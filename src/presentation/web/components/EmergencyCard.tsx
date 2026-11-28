@@ -17,7 +17,7 @@ import {
   type EmergencyCardOwnerView,
 } from '../emergency-api.ts';
 import { EMERGENCY_NOTICE_VERSION, EMERGENCY_TEXTS, EMERGENCY_UI, phoneOptInLabel } from '../emergency-texts.ts';
-import { autoOffNotice, downloadBlobAs, isSafeQrSvg, otherOwnerNotice, qrFileName, svgBlob, svgDataUri, svgToPngBlob } from '../emergency-view.ts';
+import { autoOffNotice, downloadDataUrl, isSafeQrSvg, otherOwnerNotice, qrFileName, svgDataUri, svgToPngDataUrl } from '../emergency-view.ts';
 
 const CARD = 'grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
 
@@ -265,11 +265,16 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
       onChanged?.();
     });
 
-  const downloadPng = async (): Promise<void> => {
+  const downloadPng = (): void => {
     if (issued === null) return;
-    const blob = await svgToPngBlob(issued.result.qrSvg);
-    if (blob === null) setIssued({ ...issued, pngFailed: true });
-    else downloadBlobAs(blob, qrFileName('png'));
+    const dataUrl = svgToPngDataUrl(issued.result.qrSvg);
+    if (dataUrl === null) setIssued({ ...issued, pngFailed: true });
+    else downloadDataUrl(dataUrl, qrFileName('png'));
+  };
+  const downloadSvg = (): void => {
+    if (issued === null) return;
+    const dataUrl = svgDataUri(issued.result.qrSvg);
+    if (dataUrl !== null) downloadDataUrl(dataUrl, qrFileName('svg'));
   };
   const print = (): void => {
     document.body.classList.add('printing-qr');
@@ -302,8 +307,8 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
           setFormOpen(false);
           setConsent(false);
         }}
-        onDownloadSvg={() => issued !== null && downloadBlobAs(svgBlob(issued.result.qrSvg), qrFileName('svg'))}
-        onDownloadPng={() => void downloadPng()}
+        onDownloadSvg={downloadSvg}
+        onDownloadPng={downloadPng}
         onPrint={print}
         onDismissIssued={clearIssued}
         onAskDeactivate={() => setConfirmDeactivate(true)}
