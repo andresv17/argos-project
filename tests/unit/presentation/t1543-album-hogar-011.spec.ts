@@ -171,7 +171,7 @@ describe('T1543 interfaz del álbum del hogar reutilizando PhotoAlbum (REQ-ALB11
   });
 
   it('[SC-011-045] sin mascotas visibles muestra un texto, no una lista vacía', () => {
-    expect(view({ groups: [] })).toContain('Aún no hay fotos en este hogar.');
+    expect(view({ groups: [] })).toContain('Aún no hay fotos en este Tipi.');
   });
 });
 

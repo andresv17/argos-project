@@ -96,8 +96,8 @@ async function openArgosInHousehold(page: Page): Promise<void> {
 test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', () => {
   test('[REQ-HOUSE-001][REQ-UI-006] Ana crea el hogar desde la pantalla de hogares y queda como propietaria ACTIVE con rol ADMIN', async () => {
     await anaPage.goto('/households');
-    await anaPage.getByLabel('Nombre del nuevo hogar').fill(HOUSE);
-    await anaPage.getByRole('button', { name: 'Crear hogar' }).click();
+    await anaPage.getByLabel('Nombre del nuevo Tipi').fill(HOUSE);
+    await anaPage.getByRole('button', { name: 'Crear Tipi' }).click();
     await expect(householdHeading(anaPage)).toBeVisible();
     householdId = await householdIdByName(ana.request, HOUSE);
     const view = await householdView(ana);
@@ -291,14 +291,14 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
 
   test('[REQ-HOUSE-004][REQ-UI-006] Dario abandona el hogar y vuelve a recibir 404; Ana elimina el hogar con confirmación, las mascotas siguen siendo suyas y no hubo errores de página', async () => {
     await darioPage.goto('/households');
-    await darioPage.getByRole('button', { name: 'Abandonar hogar' }).click();
-    await expect(darioPage.getByText('Aún no perteneces a ningún hogar.')).toBeVisible();
+    await darioPage.getByRole('button', { name: 'Abandonar Tipi' }).click();
+    await expect(darioPage.getByText('Aún no perteneces a ningún Tipi.')).toBeVisible();
     expect((await householdView(dario)).code).toBe('ERR-HOUSE-NOT-FOUND');
 
     await anaPage.goto('/households');
-    await anaPage.getByRole('button', { name: 'Eliminar hogar' }).click();
+    await anaPage.getByRole('button', { name: 'Eliminar Tipi' }).click();
     await anaPage.getByRole('button', { name: 'Confirmar eliminación' }).click();
-    await expect(anaPage.getByText('Aún no perteneces a ningún hogar.')).toBeVisible();
+    await expect(anaPage.getByText('Aún no perteneces a ningún Tipi.')).toBeVisible();
     for (const context of [ana, bruno]) expect((await householdView(context)).code).toBe('ERR-HOUSE-NOT-FOUND');
     expect(petNames((await apiCall<PetCardBody[]>(ana.request, 'GET', '/pets')).body)).toContain('Argos');
     expect((await apiCall(bruno.request, 'GET', `/pets/${argosId}/dashboard`)).code).toBe('ERR-PET-NOT-FOUND');

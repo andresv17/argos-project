@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { ShareLinksView, type ShareLinksViewProps } from '../../../src/presentation/web/components/ShareLinks.tsx';
 
 const noop = (): void => undefined;
-const AVISO = /si añades o retiras mascotas del hogar/;
+const AVISO = /si añades o retiras mascotas del Tipi/;
 
 function props(over: Partial<ShareLinksViewProps>): ShareLinksViewProps {
   return {
@@ -26,7 +26,7 @@ const render = (over: Partial<ShareLinksViewProps>): string => renderToStaticMar
 describe('B-4 aviso de alcance dinámico del hogar (EDGE-005-22)', () => {
   it('[EDGE-005-22] con el alcance HOUSEHOLD el aviso está presente, junto a «Todo el hogar (N mascotas)» y asociado al radio por aria-describedby', () => {
     const markup = render({ scope: 'HOUSEHOLD' });
-    expect(markup).toContain('Todo el hogar (3 mascotas)');
+    expect(markup).toContain('Todo el Tipi (3 mascotas)');
     expect(markup).toMatch(AVISO);
     expect(markup).toContain('id="share-household-dynamic"');
     expect(markup).toMatch(/<input[^>]*aria-describedby="share-household-dynamic"[^>]*value="HOUSEHOLD"/);
@@ -34,14 +34,14 @@ describe('B-4 aviso de alcance dinámico del hogar (EDGE-005-22)', () => {
 
   it('[EDGE-005-22] con el alcance PET no hay aviso, aunque exista la opción de hogar', () => {
     const markup = render({ scope: 'PET' });
-    expect(markup).toContain('Todo el hogar (3 mascotas)');
+    expect(markup).toContain('Todo el Tipi (3 mascotas)');
     expect(markup).not.toMatch(AVISO);
     expect(markup).not.toContain('share-household-dynamic');
   });
 
   it('[EDGE-005-22] sin hogar no hay opción ni aviso', () => {
     const markup = render({ scope: 'PET', household: null });
-    expect(markup).not.toContain('Todo el hogar');
+    expect(markup).not.toContain('Todo el Tipi');
     expect(markup).not.toMatch(AVISO);
   });
 });

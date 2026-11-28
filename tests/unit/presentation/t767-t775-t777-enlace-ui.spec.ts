@@ -67,8 +67,8 @@ describe('T767 S4 «Compartir con mi veterinario» (REQ-VET-001, REQ-VET-005, SC
     expect(markup).toContain('¿Qué quieres compartir?');
     expect(markup).toContain('¿Cuánto tiempo estará disponible?');
     expect(markup).toContain('Solo esta mascota (Luna)');
-    expect(markup).toContain('Todo el hogar (3 mascotas)');
-    expect(shareView({ household: null })).not.toContain('Todo el hogar');
+    expect(markup).toContain('Todo el Tipi (3 mascotas)');
+    expect(shareView({ household: null })).not.toContain('Todo el Tipi');
   });
 
   it('[REQ-VET-004] el texto de apoyo muestra la fecha de vencimiento resultante (7 días desde ahora) y el aviso permanente de credencial', () => {
@@ -188,7 +188,7 @@ describe('T775 S5 vista del resumen: solo lectura (REQ-SUM-004, SC-005-031)', ()
 
   it('[REQ-SUM-004] el alcance hogar usa el título «Resumen clínico · Hogar compartido · N mascotas», un índice de anclas y una sección h2 por mascota', () => {
     const markup = doc(model({ household: true }));
-    expect(markup).toContain('Resumen clínico · Hogar compartido · 2 mascotas');
+    expect(markup).toContain('Resumen clínico · Tipi compartido · 2 mascotas');
     expect(markup.match(/<h2/g)).toHaveLength(2);
     expect(markup).toMatch(/href="#pet-1"/);
     expect(markup).not.toContain('Casa Vallejo');

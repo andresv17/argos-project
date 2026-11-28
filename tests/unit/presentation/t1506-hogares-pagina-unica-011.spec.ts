@@ -15,7 +15,7 @@ import { HOUSEHOLD_TABS, HouseholdTabs } from '../../../src/presentation/web/pag
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 const noop = (): void => undefined;
-const AVISO = 'Incluye todas las mascotas asignadas a este hogar mientras esté activo';
+const AVISO = 'Incluye todas las mascotas asignadas a este Tipi mientras esté activo';
 
 function share(over: Partial<ShareLinksViewProps> = {}): string {
   const props = {
@@ -40,7 +40,8 @@ describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
   it('[REQ-HOG11-001] el menú principal tiene una sola entrada «Hogares» hacia /households y ninguna entrada de pestaña interna', () => {
     const markup = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Ana', pendingInvitations: 0, onLogout: noop })));
     expect(markup.match(/href="\/households"/g)).toHaveLength(1);
-    expect(markup.match(/Hogares/g)).toHaveLength(1);
+    // T1822: el rótulo es «Tipis» y el contador repite «Tipis» (sr-only «N Tipis» y texto decorativo); la entrada del menú sigue siendo una sola.
+    expect(markup.match(/<a [^>]*>\s*Tipis/g)).toHaveLength(1);
     for (const inner of ['Miembros', 'Compartir', 'Álbum', 'Escena']) expect(markup).not.toContain(inner);
   });
 
@@ -72,7 +73,7 @@ describe('T1506 compartir sin pregunta inútil (REQ-HOG11-006, REQ-HOG11-005, ED
   it('[REQ-HOG11-006] regresión: sin la prop, con elección real (mascota u hogar), la pregunta se conserva', () => {
     const markup = share({ household: { petCount: 3 } });
     expect(markup).toContain('¿Qué quieres compartir?');
-    expect(markup).toContain('Todo el hogar (3 mascotas)');
+    expect(markup).toContain('Todo el Tipi (3 mascotas)');
   });
 
   it('[REQ-HOG11-005][EDGE-011-014] sin `householdPets` (el caso de 011) el hogar crea el enlace sin selector de subconjunto, con el aviso de alcance dinámico; la restricción quedó sin efecto en Hogares por D12-19 (T1702)', () => {

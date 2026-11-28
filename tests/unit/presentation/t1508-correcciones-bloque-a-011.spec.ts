@@ -17,7 +17,7 @@ const hhLink = { id: LINK_ID, scope: 'HOUSEHOLD', petId: null, householdId: 'h1'
 
 function share(over: Partial<ShareLinksViewProps> = {}): string {
   const props = {
-    petName: 'Hogar Z', household: { petCount: 1 }, now: '2026-11-25T12:00:00.000Z', scope: 'HOUSEHOLD', expiresInDays: 7, includeMicrochip: false, includeClinicalFiles: false,
+    petName: 'Tipi Z', household: { petCount: 1 }, now: '2026-11-25T12:00:00.000Z', scope: 'HOUSEHOLD', expiresInDays: 7, includeMicrochip: false, includeClinicalFiles: false,
     busy: false, error: null, created: null, copyStatus: 'IDLE', list: { items: [], activeCount: 0, maxActiveLinks: 20 }, confirmRevokeId: null, notice: null,
     onScope: noop, onExpiry: noop, onMicrochip: noop, onClinicalFiles: noop, onCreate: noop, onCancel: noop, onCopy: noop, onDone: noop, onAskRevoke: noop, onConfirmRevoke: noop, onCancelRevoke: noop, onPreview: noop,
     ...over,
@@ -28,7 +28,7 @@ function share(over: Partial<ShareLinksViewProps> = {}): string {
 const ME = 'u-me';
 const pet = (ownerUserId: string) => ({ profile: { id: 'p1', name: 'Luna', ownerUserId } });
 function detail(myRole: string, isHouseholdOwner: boolean, pets: unknown, failed = false, tab = 'compartir'): string {
-  const view = { household: { id: 'h1', name: 'Hogar Z' }, members: [], myRole, isHouseholdOwner } as never;
+  const view = { household: { id: 'h1', name: 'Tipi Z' }, members: [], myRole, isHouseholdOwner } as never;
   return renderToStaticMarkup(h(MemoryRouter, null, h(HouseholdDetailView, { view, tab: tab as never, onTab: noop, myUserId: ME, pets: pets as never, failed, children: null })));
 }
 
@@ -36,9 +36,9 @@ describe('T1508 K-1 el enlace de hogar no revela el conteo de mascotas del cread
   it('[EDGE-011-014] la fila de un enlace HOUSEHOLD dice «Hogar compartido» sin «mascotas»; el formulario conserva «Todo el hogar (N mascotas)»', () => {
     const markup = share({ list: { items: [hhLink], activeCount: 1, maxActiveLinks: 20 } } as never);
     const row = markup.slice(markup.indexOf('<li'), markup.lastIndexOf('</li>'));
-    expect(row).toContain('Hogar compartido');
+    expect(row).toContain('Tipi compartido');
     expect(row).not.toContain('mascotas');
-    expect(share({ scope: 'PET', household: { petCount: 3 } })).toContain('Todo el hogar (3 mascotas)');
+    expect(share({ scope: 'PET', household: { petCount: 3 } })).toContain('Todo el Tipi (3 mascotas)');
   });
 });
 
@@ -77,6 +77,6 @@ describe('T1508 K-4 RBAC de la pestaña Compartir', () => {
   it('[REQ-HOG11-005] un ADMIN sin mascota propia no lo ve y recibe la guía para asignar una', () => {
     const markup = detail('ADMIN', false, [pet('u-other')]);
     expect(markup).not.toContain(PANEL_MARK);
-    expect(markup).toContain('asigna al hogar al menos una mascota tuya');
+    expect(markup).toContain('asigna al Tipi al menos una mascota tuya');
   });
 });

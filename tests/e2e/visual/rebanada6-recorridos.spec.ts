@@ -25,13 +25,13 @@ async function signedInPage(page: Page, prefix: string): Promise<{ username: str
 
 async function createHousehold(page: Page, name: string): Promise<void> {
   await page.goto('/households');
-  await page.getByLabel('Nombre del nuevo hogar').fill(name);
-  await page.getByRole('button', { name: 'Crear hogar' }).click();
+  await page.getByLabel('Nombre del nuevo Tipi').fill(name);
+  await page.getByRole('button', { name: 'Crear Tipi' }).click();
 }
 
 test.describe('Recorridos de la Rebanada 6 (T286)', () => {
   test('[REQ-UI2-005] al crear un hogar se ve el mensaje de éxito con el nombre del hogar', async ({ page }) => {
-    await signedInPage(page, 'hogar');
+    await signedInPage(page, 'Tipi');
     await createHousehold(page, 'Casa Éxito');
     await expect(page.getByRole('status').filter({ hasText: /Casa Éxito/ })).toContainText(/(creado|creaste)/i);
   });
@@ -42,8 +42,8 @@ test.describe('Recorridos de la Rebanada 6 (T286)', () => {
     await page.evaluate(() => {
       (window as unknown as { __sinRecarga: boolean }).__sinRecarga = true;
     });
-    await page.getByLabel('Nombre del nuevo hogar').fill('Casa Rol');
-    await page.getByRole('button', { name: 'Crear hogar' }).click();
+    await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Rol');
+    await page.getByRole('button', { name: 'Crear Tipi' }).click();
     const card = page.getByRole('heading', { name: 'Casa Rol', level: 3 }).locator('xpath=ancestor::*[self::article or self::section or self::li][1]');
     await expect(card).toContainText('Administrador');
     expect(await page.evaluate(() => (window as unknown as { __sinRecarga?: boolean }).__sinRecarga)).toBe(true);
@@ -120,14 +120,14 @@ test.describe('Recorridos de la Rebanada 6 (T286)', () => {
   test('[REQ-AUTH-003][REQ-UI2-001] recargar con page.reload() mantiene la sesión: /api/auth/me sigue siendo 200 con el mismo usuario, la cookie sigue siendo la misma y la pantalla protegida sigue visible', async ({ page, context }) => {
     const user = await signedInPage(page, 'recarga');
     await page.goto('/households');
-    await expect(page.getByLabel('Nombre del nuevo hogar')).toBeVisible();
+    await expect(page.getByLabel('Nombre del nuevo Tipi')).toBeVisible();
     const before = (await context.cookies()).find((c) => c.name === 'argos_session');
     expect(before?.httpOnly).toBe(true);
 
     await page.reload();
 
     await expect(page).toHaveURL(/\/households$/);
-    await expect(page.getByLabel('Nombre del nuevo hogar')).toBeVisible();
+    await expect(page.getByLabel('Nombre del nuevo Tipi')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
     const me = await apiCall<{ user: { username: string } }>(context.request, 'GET', '/auth/me');
     expect([me.status, me.code, me.body.user.username]).toEqual([200, null, user.username]);

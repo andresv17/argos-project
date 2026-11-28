@@ -116,14 +116,14 @@ describe('componentes de la SPA (render estático)', () => {
       count(markup, /data-member-role="CAREGIVER"/),
       markup.includes('tu rol: Administrador (Propietario)'),
       markup.includes('>Retirar<'),
-      markup.includes('>Eliminar hogar<'),
-      markup.includes('>Abandonar hogar<'),
+      markup.includes('>Eliminar Tipi<'),
+      markup.includes('>Abandonar Tipi<'),
     ]).toEqual([2, 0, 1, 1, true, true, true, false]);
   });
 
   it('[REQ-UI-006][REQ-RBAC-001] el Lector solo ve miembros ACTIVE y puede abandonar, sin retirar ni eliminar el hogar', () => {
     const markup = html(h(HouseholdCard, { view: household('READER'), myUserId: OTHER, onMemberAction: noop, onDelete: noop, inviteForm: null }));
-    expect([count(markup, /data-membership-status="INVITED"/), count(markup, /data-membership-status="ACTIVE"/), markup.includes('>Abandonar hogar<'), markup.includes('>Eliminar hogar<'), markup.includes('>Retirar<')]).toEqual([0, 2, true, false, false]);
+    expect([count(markup, /data-membership-status="INVITED"/), count(markup, /data-membership-status="ACTIVE"/), markup.includes('>Abandonar Tipi<'), markup.includes('>Eliminar Tipi<'), markup.includes('>Retirar<')]).toEqual([0, 2, true, false, false]);
   });
 
   it('[REQ-UI-006] las invitaciones pendientes muestran contador y acciones de aceptar y rechazar', () => {

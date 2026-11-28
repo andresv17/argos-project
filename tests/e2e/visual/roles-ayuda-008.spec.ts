@@ -14,7 +14,7 @@ const HOUSE = 'Casa Roles';
 const PASSWORD = 'RolClave2026!';
 const CAREGIVER_HELP = 'Puede registrar pesos, medidas, eventos sanitarios y subir archivos y fotos. No puede editar el perfil de la mascota, invitar personas ni crear enlaces para el veterinario.';
 const READER_HELP = 'Solo puede consultar. No puede registrar ni editar nada.';
-const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en un hogar. Un enlace de hogar incluye solo las mascotas asignadas a ese hogar que sean tuyas.';
+const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. Un enlace de Tipi incluye solo las mascotas asignadas a ese Tipi que sean tuyas.';
 
 async function openLuna(page: Page): Promise<void> {
   await page.goto('/');
@@ -120,14 +120,14 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
       await expect(c.page.getByRole('tab', { name: 'Compartir', exact: true }), `${c.name}: pestaña Compartir`).toHaveCount(0);
       await expect(c.page.getByRole('region', { name: 'Compartir con mi veterinario' }), `${c.name}: panel de enlaces`).toHaveCount(0);
       await expect(c.page.getByText('Compartir con mi veterinario'), `${c.name}: título del panel`).toHaveCount(0);
-      await expect(c.page.locator('[data-share-household-hint]'), `${c.name}: aviso de hogar (marcador)`).toHaveCount(0);
-      await expect(c.page.getByText('agrúpalas en un hogar'), `${c.name}: aviso de hogar (texto)`).toHaveCount(0);
-      await expect(c.page.getByText(LINK_NOTICE), `${c.name}: aviso de hogar (frase completa)`).toHaveCount(0);
+      await expect(c.page.locator('[data-share-household-hint]'), `${c.name}: aviso de Tipi (marcador)`).toHaveCount(0);
+      await expect(c.page.getByText('agrúpalas en un Tipi'), `${c.name}: aviso de Tipi (texto)`).toHaveCount(0);
+      await expect(c.page.getByText(LINK_NOTICE), `${c.name}: aviso de Tipi (frase completa)`).toHaveCount(0);
 
       // Su propia ayuda de rol sí aparece en la pantalla de hogares.
       await c.page.goto('/households');
       await expect(c.page.locator(`[data-role-help="${c.role}"]`, { hasText: c.help })).toHaveCount(1);
-      await expect(c.page.getByText('agrúpalas en un hogar')).toHaveCount(0);
+      await expect(c.page.getByText('agrúpalas en un Tipi')).toHaveCount(0);
     }
   });
 });

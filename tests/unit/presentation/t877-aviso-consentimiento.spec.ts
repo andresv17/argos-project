@@ -123,7 +123,7 @@ describe('T877 pantalla del aviso y del consentimiento (REQ-ESC6-023, REQ-ESC6-0
     const confirming = render({ step: 'GRANTED', confirmRevoke: true });
     expect(confirming).toContain('role="alertdialog"');
     const text = textOf(confirming);
-    expect(text).toMatch(/foto del hogar/i);
+    expect(text).toMatch(/foto del Tipi/i);
     expect(text).toMatch(/proveedor puede conservar/i);
     expect(/<button[^>]*>Sí, retirar y borrar<\/button>/.test(confirming)).toBe(true);
     expect(/<button[^>]*>Cancelar<\/button>/.test(confirming)).toBe(true);

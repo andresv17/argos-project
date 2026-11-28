@@ -37,8 +37,8 @@ describe('T1512 etiqueta de IA (REQ-IA11-001/002)', () => {
     assertAssociated(html);
     expect(html.match(new RegExp(TEXT, 'g'))).toHaveLength(1);
     // HTML: figcaption es el primer o el último hijo de figure; aquí el último, y contiene «Mi hogar» y la etiqueta asociada por aria-describedby
-    expect(html).toMatch(new RegExp(`<img\\b[^>]*/><figcaption\\b[^>]*><span\\b[^>]*>Mi hogar</span><span\\b[^>]*>${TEXT}</span></figcaption></figure>$`));
-    expect(html.indexOf('Mi hogar')).toBeLessThan(html.indexOf(TEXT));
+    expect(html).toMatch(new RegExp(`<img\\b[^>]*/><figcaption\\b[^>]*><span\\b[^>]*>Mi Tipi</span><span\\b[^>]*>${TEXT}</span></figcaption></figure>$`));
+    expect(html.indexOf('Mi Tipi')).toBeLessThan(html.indexOf(TEXT));
   });
   it('[SC-011-011] bloque «Escena del hogar»: etiqueta visible asociada a la imagen; sin imagen no hay etiqueta', () => {
     assertAssociated(block());

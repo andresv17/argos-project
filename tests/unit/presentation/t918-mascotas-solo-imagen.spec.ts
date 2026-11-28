@@ -25,7 +25,7 @@ describe('T918 vista de solo lectura (SC-ESC6-110)', () => {
     expect(html).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
     // Enmienda 008 (T1171, [GH:#55], REQ-UX8-003): D6-19 «sin textos» admite únicamente el rótulo «Mi hogar»; siguen prohibidos los textos de estado, cuota y consentimiento.
     expect(html).not.toMatch(/role="(status|alert)"|aria-live|cambios pendientes|generaciones|consentimiento|Actualizar|Regenerar|Reintentar/i);
-    expect(html.match(/>[^<>]+</g)).toEqual(['>Mi hogar<', '>Imagen generada con inteligencia artificial<']); // 011 (T1514, D11-07): se suma la etiqueta de IA
+    expect(html.match(/>[^<>]+</g)).toEqual(['>Mi Tipi<', '>Imagen generada con inteligencia artificial<']); // 011 (T1514, D11-07): se suma la etiqueta de IA
     expect(html).not.toMatch(/googleapis|X-Goog|Signature/);
   });
 
@@ -110,7 +110,7 @@ describe('T918 lectura por contexto (SC-ESC6-111)', () => {
  * sin depender del orden del arreglo. Sin jsdom: se prueba la función, la lectura con `loadHomeSceneImage` y la inspección de la fuente de `PetsPage` e `HomeSceneImage`.
  * REQ-ESC6-019, REQ-ESC6-032; SC-ESC6-119, SC-ESC6-120, SC-ESC6-121.
  */
-const hv = (id: string, createdAt: string): HouseholdView => ({ household: { id, name: `Hogar ${id.slice(-1)}`, createdAt }, myRole: 'ADMIN', isHouseholdOwner: true, members: [], pendingInvitations: [] }) as unknown as HouseholdView;
+const hv = (id: string, createdAt: string): HouseholdView => ({ household: { id, name: `Tipi ${id.slice(-1)}`, createdAt }, myRole: 'ADMIN', isHouseholdOwner: true, members: [], pendingInvitations: [] }) as unknown as HouseholdView;
 const ID_A = '22222222-2222-4222-8222-222222222201';
 const ID_B = '22222222-2222-4222-8222-222222222202';
 const ID_C = '22222222-2222-4222-8222-222222222203';

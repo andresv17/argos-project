@@ -16,8 +16,8 @@ import { HOUSEHOLD_ID, sceneView, sceneViewSinImagen } from './escena-fixtures.t
 const noop = (): void => undefined;
 const BLOCK_SOURCE = readFileSync('src/presentation/web/components/SceneBlock.tsx', 'utf8');
 const VIEW_SOURCE = readFileSync('src/presentation/web/scene-view.ts', 'utf8');
-const IDLE_TEXT = 'Agrega una mascota o la foto del hogar para crear la imagen.';
-const OLD_STRINGS = ['Actualizar imagen del hogar', 'Regenerar escena desde cero', 'Úsalo cuando quieras actualizar contenido sobre tu imagen actual.', 'Úsalo cuando quieras generar una imagen totalmente nueva.', 'No hay cambios pendientes desde la última imagen.'];
+const IDLE_TEXT = 'Agrega una mascota o la foto del Tipi para crear la imagen.';
+const OLD_STRINGS = ['Actualizar imagen del Tipi', 'Regenerar escena desde cero', 'Úsalo cuando quieras actualizar contenido sobre tu imagen actual.', 'Úsalo cuando quieras generar una imagen totalmente nueva.', 'No hay cambios pendientes desde la última imagen.'];
 
 const props = (view: SceneViewData | null, overrides: Partial<SceneBlockViewProps> = {}): SceneBlockViewProps => ({
   idPrefix: 'escena-h1',
@@ -41,13 +41,13 @@ describe('T936 etiqueta única por estado (SC-ESC6-131)', () => {
   it('[SC-ESC6-131] (a) imageTag = null y estado distinto de failed: exactamente 1 botón «Crear imagen del hogar»', () => {
     for (const status of ['outdated', 'ready'] as const) {
       const found = buttons(render(sceneView({ imageTag: null, status })));
-      expect(found.map(labelOf)).toEqual(['Crear imagen del hogar']);
+      expect(found.map(labelOf)).toEqual(['Crear imagen del Tipi']);
     }
   });
 
   it('[SC-ESC6-131] (b) imageTag no nulo y estado distinto de failed: exactamente 1 botón «Regenerar imagen del hogar»', () => {
     for (const status of ['idle', 'outdated', 'generating', 'ready'] as const) {
-      expect(buttons(render(sceneView({ status }))).map(labelOf)).toEqual(['Regenerar imagen del hogar']);
+      expect(buttons(render(sceneView({ status }))).map(labelOf)).toEqual(['Regenerar imagen del Tipi']);
     }
   });
 
@@ -57,8 +57,8 @@ describe('T936 etiqueta única por estado (SC-ESC6-131)', () => {
   });
 
   it('[SC-ESC6-131] la función pura entrega la misma etiqueta y precedencia failed > imagen > creación', () => {
-    expect(sceneGenerateState(sceneView({ imageTag: null, status: 'ready' })).label).toBe('Crear imagen del hogar');
-    expect(sceneGenerateState(sceneView()).label).toBe('Regenerar imagen del hogar');
+    expect(sceneGenerateState(sceneView({ imageTag: null, status: 'ready' })).label).toBe('Crear imagen del Tipi');
+    expect(sceneGenerateState(sceneView()).label).toBe('Regenerar imagen del Tipi');
     expect(sceneGenerateState(sceneView({ status: 'failed' })).label).toBe('Reintentar');
     expect(sceneGenerateState(sceneView({ status: 'failed', imageTag: null })).label).toBe('Reintentar');
   });
@@ -128,14 +128,14 @@ describe('T936 un clic, un POST REGENERATE (SC-ESC6-132)', () => {
 
   it('[SC-ESC6-132] NO_CHANGES y canUpdate no deshabilitan ni muestran texto alguno', () => {
     const view = sceneView({ actions: { canUpdate: false, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: 'NO_CHANGES', retryAfterSeconds: null } });
-    expect(sceneGenerateState(view)).toEqual({ label: 'Regenerar imagen del hogar', disabled: false, reason: null });
+    expect(sceneGenerateState(view)).toEqual({ label: 'Regenerar imagen del Tipi', disabled: false, reason: null });
     expect(render(view)).not.toContain('No hay cambios pendientes');
     const withUpdate = sceneView({ actions: { canUpdate: true, canRegenerate: false, canUploadHouseholdPhoto: true, blockedReason: 'ROLE', retryAfterSeconds: null } });
     expect(sceneGenerateState(withUpdate).disabled).toBe(true);
   });
 
   it.each([
-    ['ROLE', 'Solo el propietario del hogar o un administrador puede crear la imagen.'],
+    ['ROLE', 'Solo el propietario del Tipi o un administrador puede crear la imagen.'],
     ['CONSENT_REQUIRED', 'Falta tu consentimiento para enviar fotos al servicio de inteligencia artificial.'],
     ['GENERATING', 'La imagen se está generando; espera a que termine.'],
   ] as const)('[SC-ESC6-132] blockedReason %s con canRegenerate = false: deshabilitado con su motivo visible', (reason, text) => {
@@ -163,7 +163,7 @@ describe('T936 un clic, un POST REGENERATE (SC-ESC6-132)', () => {
 
   it('[SC-ESC6-132] status = idle: deshabilitado con «Agrega una mascota o la foto del hogar para crear la imagen.», aunque canRegenerate sea verdadero', () => {
     for (const view of [sceneView({ status: 'idle', imageTag: null }), sceneViewSinImagen()]) {
-      expect(sceneGenerateState(view)).toEqual({ label: 'Crear imagen del hogar', disabled: true, reason: IDLE_TEXT });
+      expect(sceneGenerateState(view)).toEqual({ label: 'Crear imagen del Tipi', disabled: true, reason: IDLE_TEXT });
       const html = render(view);
       expect(isDisabled(buttons(html)[0]!)).toBe(true);
       expect(html).toContain(IDLE_TEXT);
