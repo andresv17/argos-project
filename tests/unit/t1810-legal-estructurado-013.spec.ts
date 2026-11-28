@@ -93,3 +93,23 @@ describe('T1810 (d) versión de aviso adulto derivada (REQ-LEG13-005, INV-LEG13-
     expect(read('src/domain/auth/adult-declaration.ts')).not.toMatch(/['"]0\.1\.0['"]/);
   });
 });
+
+describe('T1810 (c) legal-documents.ts es un módulo puro, sin imports (INV-LEG13-001, REQ-LEG13-001)', () => {
+  /** Sin comentarios ni literales de cadena/plantilla, para que el texto de los metadatos no dé falsos positivos. */
+  const code = read('src/domain/legal/legal-documents.ts')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '')
+    .replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g, "''");
+  it('[INV-LEG13-001] no tiene sentencias import (estáticas, de tipo, de efecto) ni import() dinámico', () => {
+    expect(code).not.toMatch(/(^|[;}\s])import\s*(\(|[\w{*'"]|type\b)/m);
+  });
+  it('[INV-LEG13-001] no tiene `export ... from` ni `export * from` (reexportaciones que lo harían depender de otros módulos)', () => {
+    expect(code).not.toMatch(/\bexport\s+(\*|\{[^}]*\}|type\s*\{[^}]*\})\s*(as\s+\w+\s*)?from\b/);
+  });
+  it('[INV-LEG13-001] el detector sí detecta un import añadido (la aserción puede fallar)', () => {
+    const strip = (src: string): string => src.replace(/'(?:\\.|[^'\\\n])*'/g, "''");
+    const bad = [strip("import { X } from './x.ts';\nexport const a = 1;"), strip("import type { X } from './x.ts';"), strip("import './x.ts';"), strip("const m = import('./x.ts');")];
+    for (const src of bad) expect(src).toMatch(/(^|[;}\s])import\s*(\(|[\w{*'"]|type\b)/m);
+    expect(strip("export * from './x.ts';")).toMatch(/\bexport\s+(\*|\{[^}]*\})\s*(as\s+\w+\s*)?from\b/);
+  });
+});

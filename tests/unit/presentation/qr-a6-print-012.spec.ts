@@ -133,7 +133,7 @@ describe.skipIf(!HAS_CHROMIUM)('ficha QR con Chromium bajo la CSP real de produc
 });
 
 describe('descarga SVG — la URL del Blob se revoca DESPUÉS del click (SC-012-051)', () => {
-  it('[SC-012-051] no revoca en el mismo turno que el click: la revoca la siguiente descarga o pagehide, y marca rel=noopener', () => {
+  it('[SC-012-051] no revoca en el mismo turno que el click: la revoca la siguiente descarga o pagehide, y NO marca rel=noopener (Safari macOS)', () => {
     const calls: string[] = [];
     const listeners: Record<string, () => void> = {};
     const anchor = { href: '', download: '', rel: '', click: () => calls.push('click'), remove: () => calls.push('remove') };
@@ -147,7 +147,7 @@ describe('descarga SVG — la URL del Blob se revoca DESPUÉS del click (SC-012-
     try {
       downloadBlobAs(new Blob([SVG], { type: 'image/svg+xml' }), 'ficha-qr-emergencia.svg');
       expect(calls).toEqual(['append', 'click', 'remove']);
-      expect(anchor.rel).toBe('noopener');
+      expect(anchor.rel).toBe('');
       downloadBlobAs(new Blob([SVG], { type: 'image/svg+xml' }), 'ficha-qr-emergencia.svg');
       expect(calls).toEqual(['append', 'click', 'remove', 'revoke:blob:fake1', 'append', 'click', 'remove']);
       listeners.pagehide!();
