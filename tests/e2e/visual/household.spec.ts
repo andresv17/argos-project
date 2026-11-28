@@ -158,8 +158,11 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
   });
 
   test('[INV-ACC2-002][REQ-RBAC-001] ADMIN edita datos básicos pero no elimina ni asigna: 200 al editar, ERR-ACC-FORBIDDEN (403) al eliminar y al asignar', async () => {
-    const edit = await apiCall<{ profile: { breed: string } } | { breed: string }>(bruno.request, 'PATCH', `/pets/${argosId}`, { breed: 'Labrador' });
-    expect(edit.status).toBe(200);
+    // Desde 007 (REQ-FAL7-011, EDGE-007-009) PATCH /pets/:id exige If-Match con la version de la ficha, que expone el dashboard (profile.version).
+    const card = await apiCall<{ profile: { version: number } }>(bruno.request, 'GET', `/pets/${argosId}/dashboard`);
+    expect(card.status).toBe(200);
+    const patch = await bruno.request.fetch(`/api/pets/${argosId}`, { method: 'PATCH', headers: { 'X-Argos-Request': '1', 'If-Match': `"${card.body.profile.version}"` }, data: { breed: 'Labrador' } });
+    expect(patch.status()).toBe(200);
     const remove = await apiCall(bruno.request, 'DELETE', `/pets/${argosId}`);
     const assign = await apiCall(bruno.request, 'PUT', `/pets/${argosId}/assignments/${householdId}`);
     expect([remove.status, remove.code, assign.status, assign.code]).toEqual([403, 'ERR-ACC-FORBIDDEN', 403, 'ERR-ACC-FORBIDDEN']);
