@@ -21,9 +21,11 @@ const importsOf = (file: string): string[] =>
   });
 
 describe('arquitectura de la presentación', () => {
-  it('[INV-ARCH-004][REQ-UI-002] src/presentation/web solo importa de sí misma, de módulos concretos de src/generated y de react, react-dom y react-router-dom', () => {
+  it('[INV-ARCH-004][REQ-UI-002] src/presentation/web solo importa de sí misma, de `domain/legal/legal-documents.ts` (013, Q13-01), de módulos concretos de src/generated y de react, react-dom y react-router-dom', () => {
     const allowed = (target: string): boolean =>
       target.startsWith('presentation/web/') ||
+      // Feature 013 (Q13-01 = B, decidido por Neo): la presentación puede importar SOLO los metadatos legales puros del dominio (única fuente de la versión legal).
+      target === 'domain/legal/legal-documents.ts' ||
       ['generated/api/client.ts', 'generated/api/openapi-types.ts', 'generated/errors/error-codes.ts', 'generated/errors/field-errors.ts', 'generated/schemas/validators.cjs', 'generated/schemas/validators.mjs', 'generated/v31/schemas/validators.mjs', 'generated/catalogs/index.ts', 'generated/machines/sanitary-alert.machine.ts'].includes(target) ||
       ['paquete:react', 'paquete:react-dom/client', 'paquete:react-router-dom'].includes(target);
     const offending = sources.flatMap((f) => importsOf(f).filter((t) => !allowed(t)).map((t) => `${f} -> ${t}`));

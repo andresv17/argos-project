@@ -2,7 +2,7 @@
  * Marco de las páginas legales públicas (`/privacidad`, `/terminos`; T1413, REQ-LEG10-003). Sin sesión ni API: un solo `h1`, secciones con `h2`, enlace de regreso
  * y `id="main-content"`. El terracota no se usa en texto ni enlaces (solo el anillo de foco).
  *
- * @implements REQ-LEG10-003, INV-LEG10-001, SC-010-011
+ * @implements REQ-LEG10-003, REQ-LEG13-003, INV-LEG10-001, SC-010-011
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -42,6 +42,6 @@ export function LegalSection({ heading, children }: { readonly heading: string; 
   );
 }
 
-export function LegalList({ children }: { readonly children: ReactNode }): JSX.Element {
-  return <ul className="grid list-disc gap-2 pl-6">{children}</ul>;
+export function LegalList({ children, ordered = false }: { readonly children: ReactNode; readonly ordered?: boolean }): JSX.Element {
+  return ordered ? <ol className="grid list-decimal gap-2 pl-6">{children}</ol> : <ul className="grid list-disc gap-2 pl-6">{children}</ul>;
 }

@@ -1,0 +1,293 @@
+/**
+ * Contenido de la Política de privacidad pública (`/privacidad`). Texto movido sin cambios desde `PrivacyPolicyPage.tsx` (INV-LEG13-002); los literales de responsable,
+ * jurisdicción y contacto son los tokens `{owner}`, `{jurisdiction}` y `{contact}` (metadatos en `src/domain/legal/legal-documents.ts`).
+ *
+ * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002
+ */
+import type { LegalDocumentContent } from './legal-segments.ts';
+
+export const PRIVACY_CONTENT: LegalDocumentContent = {
+  title: 'Política de privacidad de Tipi',
+  sections: [
+    {
+      heading: '1. Quién es el responsable',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'El responsable del tratamiento de tus datos es {owner}. Para cualquier consulta sobre privacidad, escribe a {contact}. Esta política se rige por la jurisdicción de {jurisdiction} (pendiente de validación legal).',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2. Qué es Tipi',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'Tipi es una herramienta de registro personal para llevar la salud y los datos biométricos de tus mascotas: fichas, registros clínicos, archivos, fotos y, de forma opcional, una escena del hogar en pixel art generada con inteligencia artificial. Es informativa y no sustituye la consulta, el diagnóstico ni el tratamiento de un veterinario.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '3. Qué datos tratamos',
+      blocks: [
+        {
+          kind: 'list',
+          items: [
+            [
+              { strong: 'Cuenta' },
+              ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo si lo indicas, idioma y zona horaria. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta.',
+            ],
+            [
+              { strong: 'Mascotas y hogar' },
+              ': fichas, registros de salud, archivos y fotos que subes tú, y la composición de tu hogar y de sus miembros.',
+            ],
+            [
+              { strong: 'Registros técnicos y de auditoría' },
+              ': un registro de acciones de la cuenta (por ejemplo, la eliminación), identificado con un seudónimo y no con tus datos directos; un registro de las acciones de la administración del servicio, sin correo ni identificador de Google; y los intentos de generación de escena, con el modelo, la región y la cuenta que los inició. Plazo de conservación: pendiente de validación legal.',
+            ],
+            [
+              { strong: 'Declaración de mayoría de edad' },
+              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. No pedimos fecha de nacimiento ni documento de identidad. La conservamos mientras exista tu cuenta y se elimina junto con ella; no se incluye en el respaldo que descargas. (Pendiente de validación legal.)',
+            ],
+            [
+              { strong: 'Técnicos' },
+              ': cookies de sesión y de inicio de sesión (ver sección 8) y datos mínimos de funcionamiento y seguridad del servicio, como la dirección IP para limitar abusos (el periodo de conservación de estos registros: pendiente de validación legal).',
+            ],
+          ],
+        },
+      ],
+    },
+    {
+      heading: '4. Para qué los usamos',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'Para crear y mantener tu cuenta, mostrarte tus mascotas y registros, permitir compartir información cuando tú lo decides y mantener el servicio seguro. No vendemos tus datos, no hacemos publicidad ni usamos analítica de terceros.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '5. Cuentas en revisión',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'Toda cuenta nueva queda en estado «pendiente» hasta que una persona administradora la aprueba. Mientras está pendiente no se abre sesión. Si se rechaza, la cuenta no obtiene acceso. Esta revisión la hace una persona administradora sobre los datos de la solicitud (nombre de usuario, fecha y método de registro).',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '6. Inteligencia artificial: la escena del hogar (opcional)',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'La generación de la escena es opcional y ',
+            { strong: 'solo funciona con tu consentimiento explícito' },
+            ', que se pide antes de la primera generación y cada vez que cambia el texto del aviso o el proveedor. Puedes retirarlo en cualquier momento; al retirarlo se borran de inmediato las imágenes de la escena de nuestro almacenamiento.',
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            'Tipi puede usar ',
+            { strong: 'dos proveedores' },
+            ' de Google, y solo se usa uno por generación, el que tenga activo la administración del servicio:',
+          ],
+        },
+        {
+          kind: 'list',
+          items: [
+            [
+              { strong: 'Google Cloud Vertex AI' },
+              ' (modelo de imágenes Gemini), operado por Tipi desde su proyecto de Google Cloud.',
+            ],
+            [
+              { strong: 'Gemini Developer API' },
+              ' (API de desarrollador de Google, modelo de imágenes Gemini), operada por Tipi con la clave operativa del servicio, que Tipi gestiona en un gestor de secretos en la nube. Es una clave de Tipi: ',
+              { strong: 'no necesitas aportar ninguna clave propia' },
+              ' y nunca se te pide una.',
+            ],
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            'Cada proveedor tiene su propio aviso y su propio consentimiento. Si cambia el proveedor o el texto del aviso, se te pide consentir de nuevo antes de volver a generar.',
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [{ strong: 'Qué se envía al proveedor activo, y cuándo:' }, ' al generar o regenerar la escena, Tipi envía:'],
+        },
+        {
+          kind: 'list',
+          ordered: true,
+          items: [
+            [
+              'la foto de tu hogar, si la subiste y consentiste, ',
+              { strong: 'solo cuando la escena se genera desde cero' },
+              ' (primera generación, cambio de la foto del hogar o regeneración completa); en los cambios parciales (incrementales) no se vuelve a enviar;',
+            ],
+            ['la foto de cada mascota de la que eres Propietario Legal, si consentiste y cuando la escena incluye o conserva a la mascota;'],
+            ['la imagen de la escena anterior, cuando solo se cambian algunas mascotas;'],
+            [
+              'un texto técnico con las instrucciones y la especie, la raza y el sexo de cada mascota; cuando la especie es «otra», también el nombre de especie que escribiste;',
+            ],
+            [
+              { strong: 'la biografía de cada mascota' },
+              ' (el texto libre de su ficha, depurado de caracteres especiales y limitado a 280 caracteres), tanto de las mascotas con foto como de las que no la tienen. Solo se envía si la persona propietaria de la mascota ha dado su consentimiento para las fotos de sus mascotas; si no lo ha dado, la biografía no sale. Esta condición aplica también a las mascotas sin foto. Lo que escribas en la biografía viaja al proveedor: no escribas ahí datos que no quieras compartir.',
+            ],
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            { strong: 'Qué no se envía' },
+            ': nombres de mascotas ni de personas, número de microchip, correo, fechas de nacimiento ni datos clínicos de la ficha. Antes de enviar una foto, Tipi elimina sus metadatos (por ejemplo, la ubicación GPS), pero el contenido visual de la imagen llega tal cual al proveedor. La biografía se guarda en la ficha de la mascota, pero no se copia en los registros de escena ni en los intentos de escena: viaja de forma transitoria en la petición.',
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            { strong: 'No subas fotos con personas' },
+            ': Tipi no detecta personas, y las fotos pueden mostrar a alguien sin que lo notes, en especial menores. La imagen del hogar la ven todos los miembros activos del hogar.',
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            { strong: 'Dónde se procesa y cuánto se conserva' },
+            ': depende del proveedor y de su configuración. Con Vertex AI, la región depende del modelo activo: con gemini-2.5-flash-image, la región us-central1 (Iowa, EE. UU.); con gemini-3.1-flash-image, la región «global», en la que el procesamiento no queda fijado a una región ni a un país. En ambos casos supone una transferencia internacional de tus imágenes. Con Gemini Developer API, la región de procesamiento y el régimen de datos de ese proveedor están pendientes de confirmación y de validación legal; Tipi no afirma aquí una región. La retención por parte de Google, el uso de tus imágenes para entrenar modelos y las condiciones según el tipo de cuenta del proveedor se rigen por las condiciones de Google y están ',
+            { strong: 'pendientes de validación legal' },
+            '; Tipi no controla la copia que recibe el proveedor.',
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            { strong: 'Sin respaldo' },
+            ': la foto del hogar y las escenas generadas no se incluyen en el respaldo de la cuenta ni se restauran al importarlo. Tampoco se incluyen las imágenes de las mascotas ni los archivos clínicos; el respaldo solo lleva, si la escribiste en la ficha, la dirección (URL) del avatar de cada mascota, no la imagen.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '7. Enlaces compartidos',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'Puedes generar un enlace público de solo lectura (',
+            { code: '/shared/:token' },
+            ') para enseñar un resumen clínico a un veterinario o a otra persona. Quien tenga el enlace puede verlo sin iniciar sesión. Compártelo solo con quien quieras. Un enlace caduca a los 1, 7 o 30 días que elijas, y quien lo creó puede revocarlo en cualquier momento. El número de microchip y los archivos clínicos solo se incluyen si marcas esas casillas al crear el enlace. (Tratamiento legal del contenido del resumen: pendiente de validación legal.)',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '8. Cookies',
+      blocks: [
+        { kind: 'p', segments: ['Usamos solo cookies técnicas estrictamente necesarias:'] },
+        {
+          kind: 'list',
+          items: [
+            [{ code: 'argos_session' }, ': mantiene tu sesión abierta.'],
+            [{ code: 'argos_oauth' }, ': acompaña el flujo de inicio de sesión con Google.'],
+            [{ code: 'argos_admin_session' }, ': mantiene la sesión de la administración del servicio. Solo la usa la administración.'],
+            [
+              { code: 'argos_admin_oauth' },
+              ': acompaña el inicio de sesión de la administración con Google (de un solo uso). Solo la usa la administración.',
+            ],
+          ],
+        },
+        {
+          kind: 'p',
+          segments: ['No usamos cookies de publicidad ni de analítica de terceros (ni Google Analytics, ni Meta Pixel, ni similares).'],
+        },
+      ],
+    },
+    {
+      heading: '9. Con quién compartimos datos',
+      blocks: [
+        {
+          kind: 'list',
+          items: [
+            ['Con el proveedor de inteligencia artificial activo, solo lo descrito en la sección 6 y solo con tu consentimiento.'],
+            [
+              'Con el proveedor de infraestructura en la nube en el que funciona Tipi (almacenamiento y base de datos) y con Google para el inicio de sesión con Google. Los nombres, las ubicaciones y los contratos de tratamiento de estos encargados: pendiente de validación legal.',
+            ],
+            [
+              'No vendemos ni cedemos tus datos con fines comerciales. No procesamos pagos ni suscripciones y no enviamos correos de marketing ni boletines.',
+            ],
+          ],
+        },
+      ],
+    },
+    {
+      heading: '10. Tus derechos y cómo eliminar tus datos',
+      blocks: [
+        {
+          kind: 'list',
+          items: [
+            ['Puedes ver y corregir tus datos y los de tus mascotas desde la aplicación.'],
+            [
+              'Puedes ',
+              { strong: 'eliminar tu cuenta y tus datos' },
+              ' desde la sección «Cuenta» (',
+              { code: '/cuenta' },
+              ', zona de peligro). Si tu cuenta usa contraseña, debes confirmar con tu contraseña, escribir la frase de confirmación y haber descargado antes el respaldo de la cuenta. Si tu cuenta se creó con Google (sin contraseña), confirmas de nuevo con Google y escribes la frase de confirmación; descargar el respaldo es opcional. La eliminación borra tu cuenta, tus mascotas con sus registros, tus archivos, fotos y avatares y tus sesiones. Si eres propietario de un hogar y su único miembro activo, el hogar se elimina con la cuenta. La eliminación se bloquea mientras seas propietario de un hogar con otros miembros activos o tengas mascotas asignadas a un hogar con otros miembros activos: antes debes transferirlas o desasignarlas.',
+            ],
+            [
+              'Restos técnicos pueden permanecer en respaldos internos temporales con retención acotada que se purgan automáticamente (plazos concretos: pendiente de validación legal; no se publican cifras).',
+            ],
+            ['También puedes pedir la eliminación o consultar tus datos escribiendo a {contact}.'],
+            ['Los derechos concretos que te asisten, y los plazos de respuesta, dependen de {jurisdiction} (pendiente de validación legal).'],
+          ],
+        },
+      ],
+    },
+    {
+      heading: '11. Mayoría de edad y supresión de cuentas de menores',
+      blocks: [
+        { kind: 'p', segments: ['Tipi está dirigido a personas ', { strong: 'mayores de 18 años' }, '.'] },
+        {
+          kind: 'p',
+          segments: [
+            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. No pedimos ni verificamos fecha de nacimiento ni documento, de modo que la declaración se basa en tu palabra (pendiente de validación legal si es suficiente en {jurisdiction}). Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
+          ],
+        },
+        {
+          kind: 'p',
+          segments: [
+            'Si crees que una cuenta pertenece a una persona menor de 18 años, escribe a {contact} indicando la cuenta (nombre de usuario). El responsable del servicio revisará la solicitud y, si se confirma, procederá a la supresión de la cuenta y sus datos. Para revisar la solicitud no pediremos documentos de identidad de la persona menor ni de nadie más: usaremos solo los datos de la cuenta y de tu mensaje, que conservaremos únicamente el tiempo necesario para atenderla. Además, la propia persona titular puede eliminar su cuenta directamente desde ',
+            { code: '/cuenta' },
+            ' (sección 10). Plazo de respuesta y supresión: pendiente de validación legal.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '12. Cambios en esta política',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'Si cambiamos esta política, actualizaremos la fecha indicada al principio. Si el cambio afecta a la inteligencia artificial, se te pedirá un nuevo consentimiento antes de volver a generar.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '13. Contacto',
+      blocks: [{ kind: 'p', segments: ['{owner} — {contact}.'] }],
+    },
+  ],
+};
