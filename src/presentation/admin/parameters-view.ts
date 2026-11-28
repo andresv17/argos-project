@@ -2,7 +2,7 @@
  * Textos y reglas de la pantalla de parámetros de /admin (T1269, subfase 5a). Sin correo ni identificadores en pantalla: el autor se resume en «Tú», «Otra persona administradora» o
  * «Sin ediciones…». El rango se lee de las restricciones del servidor (no se duplica); el aviso de caducidad se calcula sobre `expiresAt` de la sesión (LCK-25: a los 25 min de 30).
  *
- * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018
+ * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 
