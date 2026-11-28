@@ -648,7 +648,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
           }, true);
         }}
       >
-        {candidates.length === 0 && rows?.length === 0 ? <p className="text-sm text-slate-700">Para dar un nivel, el cuidador debe ser miembro activo de un hogar con rol Cuidador y tener esta mascota asignada.</p> : null}
+        {candidates.length === 0 && rows?.length === 0 ? <p className="text-sm text-slate-700">Para dar un nivel, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.</p> : null}
         <div className="flex flex-col gap-1">
           <label htmlFor="care-target" className="text-sm font-medium text-slate-800">Cuidador</label>
           <select id="care-target" value={target} aria-invalid={fieldErrors['userId'] === undefined ? undefined : true} aria-describedby={fieldErrors['userId'] === undefined ? undefined : 'care-target-error'} onChange={(e) => { setTarget(e.target.value); setFieldErrors({}); }} className={SELECT_CLASS}>

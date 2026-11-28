@@ -74,7 +74,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
   return (
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <Title id={titleId} className="text-lg font-semibold text-slate-900">
-        Escena del hogar
+        Mi Tipi
       </Title>
       <div className={`grid min-w-0 gap-3 lg:items-start ${view === null || src === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
         {view === null || src === null ? null : (
@@ -107,7 +107,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
           {view === null ? null : (
             <>
               {src === null ? (
-                <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen del hogar.</p>
+                <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen del Tipi.</p>
               ) : null}
               {view.stale ? (
                 <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{SCENE_STALE_TEXT}</p>
@@ -130,7 +130,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
                   <a
                     href={downloadHref}
                     {...(downloadName === null ? {} : { download: downloadName })}
-                    aria-label="Descargar imagen del hogar"
+                    aria-label="Descargar imagen del Tipi"
                     className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
                   >
                     Descargar imagen

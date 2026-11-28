@@ -72,11 +72,11 @@ export function ShellHeader({ displayName, pendingInvitations, householdCount = 
           Mascotas
         </NavLink>
         <NavLink to="/households" className={link}>
-          Hogares
+          Tipis
           <span data-household-count={householdCount} className="rounded-full bg-primary px-2 text-xs font-bold tabular-nums text-cream">
             <span aria-hidden="true">{householdCount}</span>
-            <span className="sr-only">{householdCount === 1 ? '1 hogar' : `${householdCount} hogares`}</span>
-            <span className="ml-1 font-normal" aria-hidden="true">hogares</span>
+            <span className="sr-only">{householdCount === 1 ? '1 Tipi' : `${householdCount} Tipis`}</span>
+            <span className="ml-1 font-normal" aria-hidden="true">Tipis</span>
           </span>
           <span data-pending-invitations={pendingInvitations} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
             <span aria-hidden="true">{pendingInvitations}</span>

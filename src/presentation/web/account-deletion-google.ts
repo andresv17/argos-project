@@ -20,7 +20,7 @@ const UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
  */
 export const DELETION_REAUTH_REQUIRED_MESSAGE = 'Para eliminar tu cuenta debes volver a confirmar tu identidad con Google. Inicia la verificación y vuelve a intentarlo.';
 export const HOUSEHOLDS_ACTIVE_MESSAGE =
-  'No puedes eliminar tu cuenta mientras seas propietario de hogares con otros miembros activos o con mascotas compartidas. Transfiere la propiedad o elimina esos hogares y vuelve a intentarlo.';
+  'No puedes eliminar tu cuenta mientras seas propietario de Tipis con otros miembros activos o con mascotas compartidas. Transfiere la propiedad o elimina esos Tipis y vuelve a intentarlo.';
 
 /** Hogar bloqueante (`HouseholdsActiveProblem.households[]`). */
 export interface AffectedHousehold {

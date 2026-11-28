@@ -23,7 +23,7 @@ export interface HouseholdAlbumViewProps {
 
 export function HouseholdAlbumView({ householdName, groups, urls, onMore, onImageError }: HouseholdAlbumViewProps): JSX.Element {
   const visible = groups.filter((group) => group.status !== 'HIDDEN');
-  if (visible.length === 0) return <p className="text-sm text-slate-800">Aún no hay fotos en este hogar.</p>;
+  if (visible.length === 0) return <p className="text-sm text-slate-800">Aún no hay fotos en este Tipi.</p>;
   return (
     <ul aria-label={`Álbum de ${householdName}`} className="grid min-w-0 gap-6">
       {visible.map((group) => (

@@ -63,7 +63,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
   return (
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-300 bg-white p-4">
       <Title id={titleId} ref={fallbackRef} tabIndex={-1} className="text-base font-semibold text-slate-900">
-        Foto del hogar
+        Foto del Tipi
       </Title>
       <p className="max-w-prose text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
       {error === null ? null : (
@@ -73,11 +73,11 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
       )}
       {present ? (
         <div className="grid min-w-0 gap-2">
-          <p className="text-sm font-semibold text-slate-900">Ya hay una foto del hogar guardada</p>
+          <p className="text-sm font-semibold text-slate-900">Ya hay una foto del Tipi guardada</p>
           {thumbState === 'READY' && thumbSrc !== null ? (
-            <img src={thumbSrc} alt="Miniatura de la foto del hogar" decoding="async" style={{ maxWidth: `${THUMBNAIL_MAX_PX}px`, maxHeight: `${THUMBNAIL_MAX_PX}px` }} className="h-auto w-auto rounded-xl border border-slate-200 object-contain" />
+            <img src={thumbSrc} alt="Miniatura de la foto del Tipi" decoding="async" style={{ maxWidth: `${THUMBNAIL_MAX_PX}px`, maxHeight: `${THUMBNAIL_MAX_PX}px` }} className="h-auto w-auto rounded-xl border border-slate-200 object-contain" />
           ) : null}
-          {enlarged ? <img src={photoSrc} alt="Foto de referencia del hogar" decoding="async" onError={onPhotoError} className="mx-auto h-auto max-h-64 w-full max-w-full rounded-2xl border border-slate-200 object-contain sm:max-w-md" /> : null}
+          {enlarged ? <img src={photoSrc} alt="Foto de referencia del Tipi" decoding="async" onError={onPhotoError} className="mx-auto h-auto max-h-64 w-full max-w-full rounded-2xl border border-slate-200 object-contain sm:max-w-md" /> : null}
           <p role="status" className="sr-only">
             {thumbState === 'READY' ? 'Miniatura cargada' : ''}
           </p>
@@ -88,14 +88,14 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
           </div>
         </div>
       ) : photoState === 'ABSENT' ? (
-        <p className="text-sm font-semibold text-slate-900">Aún no hay foto del hogar.</p>
+        <p className="text-sm font-semibold text-slate-900">Aún no hay foto del Tipi.</p>
       ) : null}
       {!canUpload ? (
-        <p className="text-sm text-slate-800">Solo el propietario del hogar o un administrador puede cambiar la foto del hogar.</p>
+        <p className="text-sm text-slate-800">Solo el propietario del Tipi o un administrador puede cambiar la foto del Tipi.</p>
       ) : confirmDelete ? (
         <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-labelledby={dialogId} className="rounded-2xl border-2 border-danger bg-red-50 p-4">
           <p id={dialogId} className="text-sm text-red-900">
-            ¿Quitar la foto del hogar? Se borra de inmediato y la imagen de la escena queda desactualizada, con 1 cambio pendiente.
+            ¿Quitar la foto del Tipi? Se borra de inmediato y la imagen de la escena queda desactualizada, con 1 cambio pendiente.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button variant="danger" disabled={uploading} onClick={onConfirmDelete}>
@@ -110,12 +110,12 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
         <div ref={triggerRef} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <label htmlFor={fileId} className="text-sm font-medium text-slate-800">
-              Elegir foto del hogar
+              Elegir foto del Tipi
             </label>
             <input id={fileId} type="file" accept={PHOTO_ACCEPT} disabled={uploading} onChange={(e) => onChoose(e.target.files?.[0] ?? null)} className={FIELD} />
           </div>
           <Button disabled={uploading || chosenName === null} onClick={onUpload}>
-            {uploading ? 'Subiendo…' : present ? 'Reemplazar foto' : 'Subir foto del hogar'}
+            {uploading ? 'Subiendo…' : present ? 'Reemplazar foto' : 'Subir foto del Tipi'}
           </Button>
           {present ? (
             <Button variant="secondary" disabled={uploading} onClick={onAskDelete}>
@@ -249,8 +249,8 @@ export function PetReferenceNote({ hasAvatar }: { readonly hasAvatar: boolean })
   return (
     <p className="rounded-xl border border-slate-300 bg-meadow px-3 py-2 text-sm text-slate-900">
       {hasAvatar
-        ? 'Este avatar es la foto de referencia de tu mascota en la escena del hogar, solo si consientes el envío de fotos. Cámbialo o quítalo aquí arriba.'
-        : 'Esta mascota no tiene avatar: en la escena del hogar se dibuja por especie, raza y sexo. Si añades un avatar, será su foto de referencia.'}
+        ? 'Este avatar es la foto de referencia de tu mascota en la escena del Tipi, solo si consientes el envío de fotos. Cámbialo o quítalo aquí arriba.'
+        : 'Esta mascota no tiene avatar: en la escena del Tipi se dibuja por especie, raza y sexo. Si añades un avatar, será su foto de referencia.'}
     </p>
   );
 }

@@ -9,7 +9,7 @@
 export const HOUSEHOLD_LIMIT_MIRROR = 5;
 
 /** Texto del aviso (sin cifra: el detalle del catálogo tampoco la escribe). */
-export const HOUSEHOLD_LIMIT_NOTICE = 'Ya perteneces al máximo de hogares permitido. Sal de alguno de tus hogares antes de crear otro o de aceptar una invitación.';
+export const HOUSEHOLD_LIMIT_NOTICE = 'Ya perteneces al máximo de Tipis permitido. Sal de alguno de tus Tipis antes de crear otro o de aceptar una invitación.';
 
 /** ¿La lista cargada ya alcanza o supera el tope? Quien lo supera conserva sus hogares (EDGE-011-008): solo se le avisa. */
 export const householdLimitReached = (loadedHouseholds: number): boolean => loadedHouseholds >= HOUSEHOLD_LIMIT_MIRROR;

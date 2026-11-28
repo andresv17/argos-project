@@ -55,11 +55,11 @@ export function SceneConsentView({ idPrefix, step, accepted, busy, confirmRevoke
       )}
       {step === 'GRANTED' ? (
         <>
-          <p className={PROSE}>Diste tu consentimiento para enviar la foto de tu hogar y los avatares de tus mascotas al servicio de inteligencia artificial. Puedes retirarlo cuando quieras.</p>
+          <p className={PROSE}>Diste tu consentimiento para enviar la foto de tu Tipi y los avatares de tus mascotas al servicio de inteligencia artificial. Puedes retirarlo cuando quieras.</p>
           {confirmRevoke ? (
             <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-labelledby={dialogId} className="rounded-2xl border-2 border-danger bg-red-50 p-4">
               <p id={dialogId} className="text-sm text-red-900">
-                Se retirará tu consentimiento y se borrarán de inmediato la foto del hogar que subiste y las imágenes de la escena hechas con tus datos. El avatar de tus mascotas no se borra. El proveedor puede conservar los datos que ya recibió. Podrás consentir de nuevo cuando quieras.
+                Se retirará tu consentimiento y se borrarán de inmediato la foto del Tipi que subiste y las imágenes de la escena hechas con tus datos. El avatar de tus mascotas no se borra. El proveedor puede conservar los datos que ya recibió. Podrás consentir de nuevo cuando quieras.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button variant="danger" disabled={busy} onClick={onConfirmRevoke}>
@@ -134,7 +134,7 @@ export function SceneConsentView({ idPrefix, step, accepted, busy, confirmRevoke
 export function SceneNoticeCollapsed({ onRead }: { readonly onRead: () => void }): JSX.Element {
   return (
     <div className="grid gap-1">
-      <p className={PROSE}>La escena usa fotos de tu hogar y de tus mascotas solo si das tu consentimiento.</p>
+      <p className={PROSE}>La escena usa fotos de tu Tipi y de tus mascotas solo si das tu consentimiento.</p>
       <div>
         <button type="button" onClick={onRead} className="min-h-12 font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
           Leer el aviso

@@ -20,7 +20,7 @@ export function HomeSceneImageView({ householdId, view }: { readonly householdId
     <figure className="m-0 min-w-0 max-w-full">
       <img src={src} alt={sceneAltText(view.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" onError={() => setBroken(true)} className="aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md" style={{ imageRendering: 'pixelated' }} />
       <figcaption className="mt-2 text-sm text-slate-900">
-        <span className="block font-semibold">Mi hogar</span>
+        <span className="block font-semibold">Mi Tipi</span>
         <span id={aiLabelId} className="mt-1 block text-slate-900">{SCENE_AI_LABEL}</span>
       </figcaption>
     </figure>
