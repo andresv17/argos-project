@@ -31,7 +31,7 @@ async function createHousehold(page: Page, name: string): Promise<void> {
 
 test.describe('Recorridos de la Rebanada 6 (T286)', () => {
   test('[REQ-UI2-005] al crear un hogar se ve el mensaje de éxito con el nombre del hogar', async ({ page }) => {
-    await signedInPage(page, 'Tipi');
+    await signedInPage(page, 'hogar');
     await createHousehold(page, 'Casa Éxito');
     await expect(page.getByRole('status').filter({ hasText: /Casa Éxito/ })).toContainText(/(creado|creaste)/i);
   });
