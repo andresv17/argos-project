@@ -14,6 +14,7 @@ Cuatro ítems en cuatro bloques, orden propuesto (`Q13-08`): A `#83` → B `#85`
 - **INV-ARCH-004 (regla de capas, `constitution.md:225-230`)**: `domain` depende solo de `src/generated/`; no importa de presentación. (`INV-ARCH-002` es la prohibición de entropía, `constitution.md:220`, y no aplica a la ubicación.) Que presentación importe de dominio no está prohibido ni permitido de forma expresa (solo `scene-notice.ts` lo hace hoy): Neo resolvió esa interpretación en `Q13-01` (opción B): presentación puede importar de dominio. `src/domain/legal/` solo contiene la versión/metadatos (sin importar de presentación).
 - **Principio II (trazabilidad)**: IDs propios `LEG13|ADM13|TIP13|NAV13` y `*-013-NNN`; requiere extender `scripts/verify-traceability.sh` (OWNED_013, T1801) como se hizo para 011 y 012.
 - **Principio IV (compuerta por tarea)**: tests rojos antes de implementar; cierre de bloque con compuertas.
+- **Cierre de 013 en modo estricto de evidencia (`SDD_STRICT_EVIDENCE=1`), decisión Neo Q13-gate (i)**: las compuertas de cierre de bloque (T1816, T1828, T1835, T1848) y de feature (T1850) ejecutan `SDD_STRICT_EVIDENCE=1 bash scripts/verify-traceability.sh --feature 013`. Sin cambio de requisitos.
 - **Sin `dangerouslySetInnerHTML`** (REQ-LEG13-003); sin CMS; sin llamadas API en páginas legales (REQ-LEG13-004).
 
 ## Decisiones de diseño (`D13-NN`, de `/architect`; los marcados `[Q]` esperan a Neo)
