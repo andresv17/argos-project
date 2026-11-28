@@ -60,7 +60,7 @@ describe('T877 texto del aviso empaquetado (REQ-ESC6-026, C4)', () => {
 
   it('[REQ-ESC6-026][SC-ESC6-033] declara los 6 elementos: qué se envía, a quién, dónde, cuánto retiene, no subir personas y sin respaldo con cómo borrar', () => {
     expect(NOTICE_SECTIONS).toHaveLength(6);
-    for (const piece of [/foto de tu hogar/i, /avatar/i, /imagen de la escena anterior/i, /Google/, /Vertex AI/, /región/i, /transferencia internacional/i, /retiene|retención/i, /no subas fotos/i, /no se incluyen en el respaldo/i, /Retirar consentimiento y borrar imágenes de la escena/]) expect(all).toMatch(piece);
+    for (const piece of [/foto de tu Tipi/i, /avatar/i, /imagen de la escena anterior/i, /Google/, /Vertex AI/, /región/i, /transferencia internacional/i, /retiene|retención/i, /no subas fotos/i, /no se incluyen en el respaldo/i, /Retirar consentimiento y borrar imágenes de la escena/]) expect(all).toMatch(piece);
   });
 
   it('[N2-01 = B][EDGE-ESC6-023][SC-ESC6-067] declara que la normalización de metadatos es PARCIAL: quita metadatos pero no recodifica ni reduce la imagen', () => {
@@ -89,7 +89,7 @@ describe('T877 pantalla del aviso y del consentimiento (REQ-ESC6-023, REQ-ESC6-0
   it('[SC-ESC6-033] ASK: muestra el aviso completo, sin etiqueta de borrador y «Consentir y continuar» deshabilitado hasta marcar la casilla; «Ahora no» siempre disponible', () => {
     const html = render();
     const text = textOf(html);
-    expect(text).toContain('Crear la imagen de tu hogar con inteligencia artificial');
+    expect(text).toContain('Crear la imagen de tu Tipi con inteligencia artificial');
     expect(text).not.toMatch(/borrador/i);
     const grant = /<button[^>]*>Consentir y continuar<\/button>/.exec(html)?.[0] ?? '';
     expect(grant.replace(/class="[^"]*"/, '')).toMatch(/\sdisabled(=|\s|>)/);

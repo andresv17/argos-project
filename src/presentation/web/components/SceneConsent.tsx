@@ -106,7 +106,7 @@ export function SceneConsentView({ idPrefix, step, accepted, busy, confirmRevoke
               <div className="flex items-start gap-3">
                 <input id={checkId} type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 rounded border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" />
                 <label htmlFor={checkId} className={PROSE}>
-                  Entiendo y consiento el envío de la foto de mi hogar y de los avatares de las mascotas de las que eres Propietario Legal a Google Vertex AI para generar la imagen. Consiento solo por mis propios datos.
+                  Entiendo y consiento el envío de la foto de mi Tipi y de los avatares de las mascotas de las que eres Propietario Legal a Google Vertex AI para generar la imagen. Consiento solo por mis propios datos.
                 </label>
               </div>
               <div className="flex flex-wrap gap-3">

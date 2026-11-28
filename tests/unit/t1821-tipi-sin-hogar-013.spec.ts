@@ -27,18 +27,6 @@ const EXCEPTIONS: ReadonlyArray<{ id: string; file: string; pattern: RegExp; rea
     pattern: /tipi-hogar-/g,
     reason: 'D1 (pendiente de Neo): nombre de archivo de descarga `tipi-hogar-AAAA-MM-DD.png`, fijado por REQ-ESC6-035',
   },
-  {
-    id: 'E3',
-    file: 'web/scene-notice.ts',
-    pattern: /hogar(?:es)?/gi,
-    reason: 'D2 (pendiente de Neo): aviso de IA versionado, no se toca hasta su decisión',
-  },
-  {
-    id: 'E3',
-    file: 'web/components/SceneConsent.tsx',
-    pattern: /Entiendo y consiento el envío de la foto de mi hogar/g,
-    reason: 'D2 (pendiente de Neo): frase de consentimiento de IA, línea 109',
-  },
 ];
 
 function files(dir: string): string[] {
@@ -109,7 +97,7 @@ describe('T1821 INV-TIP13-001: la interfaz no dice «hogar»', () => {
     }
   });
 
-  it('0 coincidencias /hogar/i en src/presentation fuera de comentarios y de las excepciones E1..E3', () => {
+  it('0 coincidencias /hogar/i en src/presentation fuera de comentarios y de las excepciones E1 y E2', () => {
     const hits = scan();
     expect(hits.map((h) => `${h.file}:${h.line}  ${h.text}`)).toEqual([]);
   });

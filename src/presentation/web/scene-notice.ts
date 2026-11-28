@@ -17,8 +17,8 @@ export const NOTICE_VERSION = '3';
 export const NOTICE_PROVIDER_ID = 'vertex-gemini-image';
 /** Igual a `SCENE_GLOBAL_NOTICE_VERSION` del servidor (D9-27 (5)): variante del aviso mientras la región efectiva es `global`; pide reconsentir solo entonces. */
 export const NOTICE_GLOBAL_VERSION = '3-global';
-export const NOTICE_TITLE = 'Crear la imagen de tu hogar con inteligencia artificial';
-export const NOTICE_INTRO = 'Para dibujar tu hogar y tus mascotas en pixel art, Tipi envía imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.';
+export const NOTICE_TITLE = 'Crear la imagen de tu Tipi con inteligencia artificial';
+export const NOTICE_INTRO = 'Para dibujar tu Tipi y tus mascotas en pixel art, Tipi envía imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.';
 
 export interface NoticeSection {
   readonly title: string;
@@ -29,9 +29,9 @@ export const NOTICE_SECTIONS: readonly NoticeSection[] = [
   {
     title: '1. Qué se envía',
     paragraphs: [
-      'Se envía la foto de tu hogar, si la subiste y consentiste; el avatar de cada mascota de la que eres Propietario Legal, si consentiste; la imagen de la escena anterior cuando solo se cambian algunas mascotas; y un texto técnico con la especie, la raza y el sexo de cada mascota.',
+      'Se envía la foto de tu Tipi, si la subiste y consentiste; el avatar de cada mascota de la que eres Propietario Legal, si consentiste; la imagen de la escena anterior cuando solo se cambian algunas mascotas; y un texto técnico con la especie, la raza y el sexo de cada mascota.',
       'También se envía la biografía de cada mascota (el texto libre de su ficha, depurado de caracteres especiales y limitado a 280 caracteres) al servicio de inteligencia artificial de imágenes, junto con las instrucciones, tanto de las mascotas con foto como de las que no la tienen. No escribas en la biografía datos que no quieras compartir con el proveedor.',
-      'Cada vez que generas o regeneras la escena, Tipi vuelve a enviar al proveedor la foto de tu hogar y las fotos vigentes de las mascotas con consentimiento, aunque ya las hubiera enviado antes: Tipi no reutiliza lo enviado, lo reenvía en cada regeneración.',
+      'Cada vez que generas o regeneras la escena, Tipi vuelve a enviar al proveedor la foto de tu Tipi y las fotos vigentes de las mascotas con consentimiento, aunque ya las hubiera enviado antes: Tipi no reutiliza lo enviado, lo reenvía en cada regeneración.',
       'No se envían nombres de mascotas ni de personas, número de microchip, correo, fechas de nacimiento ni datos clínicos de la ficha; lo que escribas dentro de la biografía sí viaja.',
       'La normalización es parcial: Tipi elimina del archivo los metadatos (ubicación GPS, fecha de la cámara) antes de enviarlo, pero no recodifica ni reduce la imagen; su contenido visual llega tal cual al proveedor.',
     ],
@@ -57,16 +57,16 @@ export const NOTICE_SECTIONS: readonly NoticeSection[] = [
   {
     title: '5. No subas fotos con personas',
     paragraphs: [
-      'Las fotos del hogar y de las mascotas pueden mostrar personas sin que lo notes, como personas fortuitas al fondo. Tipi no detecta personas: no subas fotos donde aparezca alguien, en especial menores.',
-      'La imagen de tu hogar la verán todos los miembros activos del hogar. Si el dueño de una mascota no consintió, esa mascota aparece sin su foto.',
+      'Las fotos del Tipi y de las mascotas pueden mostrar personas sin que lo notes, como personas fortuitas al fondo. Tipi no detecta personas: no subas fotos donde aparezca alguien, en especial menores.',
+      'La imagen de tu Tipi la verán todos los miembros activos del Tipi. Si el dueño de una mascota no consintió, esa mascota aparece sin su foto.',
     ],
   },
   {
     title: '6. Sin respaldo y cómo borrar',
     paragraphs: [
-      'La foto del hogar y las escenas generadas no se incluyen en el respaldo ni se restauran al importarlo.',
+      'La foto del Tipi y las escenas generadas no se incluyen en el respaldo ni se restauran al importarlo.',
       'Puedes borrarlas cuando quieras con «Retirar consentimiento y borrar imágenes de la escena»: se borran de inmediato de nuestro almacenamiento. Restos técnicos pueden permanecer en copias de seguridad internas hasta su vencimiento: hasta 6 horas en la recuperación a un instante (PITR) y 14 días en los volcados de la base de datos. La copia que tenga el proveedor se rige por el punto 4.',
-      'Si editas o borras la biografía en la ficha de la mascota (o revocas tu consentimiento), dejará de enviarse en las siguientes generaciones. Puedes retirar la imagen generada del hogar en cualquier momento.',
+      'Si editas o borras la biografía en la ficha de la mascota (o revocas tu consentimiento), dejará de enviarse en las siguientes generaciones. Puedes retirar la imagen generada del Tipi en cualquier momento.',
     ],
   },
 ];

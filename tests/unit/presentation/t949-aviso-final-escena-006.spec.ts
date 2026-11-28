@@ -95,7 +95,7 @@ describe('T949 contenido final del aviso (REQ-ESC6-026, REQ-ESC6-028)', () => {
     const text = (section?.paragraphs ?? []).join(' ');
     expect(text).toMatch(/cada vez que (generas|regeneras)|cada regeneración/i);
     expect(text).toMatch(/vuelve a enviar|reenv[ií]a|se envía de nuevo/i);
-    expect(text).toMatch(/foto de tu hogar/i);
+    expect(text).toMatch(/foto de tu Tipi/i);
     expect(text).toMatch(/fotos? (vigentes?|actuales?) de (tus|las) mascotas/i);
     expect(text).toMatch(/consentimiento/i);
   });
