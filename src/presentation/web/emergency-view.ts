@@ -78,32 +78,74 @@ export function downloadBlobAs(blob: Blob, fileName: string): void {
   link.remove();
 }
 
+/** Descarga directa por `data:` URI (sin `blob:` ni `URL.createObjectURL`, no cuelga Safari/Chrome ni viola `img-src`). */
+export function downloadDataUrl(dataUrl: string, fileName: string): void {
+  const link = document.createElement('a');
+  link.href = dataUrl;
+  link.download = fileName;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
 /** `data:` URI del SVG: la CSP de producción (`img-src 'self' data:`) NO admite `blob:`. Solo tras `isSafeQrSvg`; devuelve `null` si el SVG no es seguro. */
 export const svgDataUri = (svg: string): string | null => (isSafeQrSvg(svg) ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null);
 
 export const svgBlob = (svg: string): Blob => new Blob([svg], { type: 'image/svg+xml' });
 
-/** PNG en el cliente desde el mismo SVG (canvas), `size` px de lado con margen blanco; falla con `null` si el navegador no lo permite. */
-export async function svgToPngBlob(svg: string, size = 1024): Promise<Blob | null> {
-  const url = svgDataUri(svg);
-  if (url === null) return null;
+/**
+ * Dibuja los módulos del QR (`viewBox="0 0 N N"` y `M<x> <y>h1v1h-1z`) directamente en un `<canvas>` con `fillRect`,
+ * sin pasar el SVG por `new Image()` ni por el rasterizador SVG del navegador (evita bloqueos de CPU/Safari y toma < 1 ms).
+ */
+function drawQrSvgToCanvas(svg: string, size: number): HTMLCanvasElement | null {
+  if (!isSafeQrSvg(svg)) return null;
+  const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+  const dim = vb !== null ? Number(vb[1]) : 0;
+  if (!Number.isInteger(dim) || dim <= 0 || Number(vb?.[2]) !== dim) return null;
+  const canvas = document.createElement('canvas');
+  const scale = Math.max(1, Math.round(size / dim));
+  const px = dim * scale;
+  canvas.width = px;
+  canvas.height = px;
+  const context = canvas.getContext('2d');
+  if (context === null) return null;
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, px, px);
+  context.fillStyle = '#000000';
+  let drawn = 0;
+  for (const match of svg.matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    if (x >= 0 && x < dim && y >= 0 && y < dim) {
+      context.fillRect(x * scale, y * scale, scale, scale);
+      drawn += 1;
+    }
+  }
+  return drawn > 0 ? canvas : null;
+}
+
+/** Genera `data:image/png;base64,...` de forma síncrona (< 1 ms) desde los módulos del QR, sin `blob:` ni `new Image()`. */
+export function svgToPngDataUrl(svg: string, size = 490): string | null {
   try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('svg'));
-      image.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const context = canvas.getContext('2d');
-    if (context === null) return null;
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, size, size);
-    context.imageSmoothingEnabled = false;
-    context.drawImage(image, 0, 0, size, size);
-    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const canvas = drawQrSvgToCanvas(svg, size);
+    if (canvas === null) return null;
+    const url = canvas.toDataURL('image/png');
+    return url.startsWith('data:image/png;base64,') ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** PNG en el cliente desde los módulos del QR (canvas directo, sin `new Image()` ni `canvas.toBlob`); devuelve `null` si el SVG no es seguro o no es un QR válido. */
+export async function svgToPngBlob(svg: string, size = 490): Promise<Blob | null> {
+  const dataUrl = svgToPngDataUrl(svg, size);
+  if (dataUrl === null) return null;
+  try {
+    const bin = atob(dataUrl.slice('data:image/png;base64,'.length));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: 'image/png' });
   } catch {
     return null;
   }
