@@ -4,7 +4,7 @@ Precondición: `npm run dev` levantado por Neo (web `5173`, API `3100`), sesión
 
 ## A — `[GH:#83]` Contenido legal
 1. Abrir `/terminos` y `/privacidad` sin sesión: mismo texto, mismos encabezados y fecha que antes de migrar.
-2. Editar en `src/domain/legal/legal-documents.ts` la versión de prueba y la fecha; recargar: se reflejan en ambas páginas sin tocar `.tsx`. Revertir.
+2. Editar en `src/domain/legal/legal-documents.ts` la versión de prueba y la fecha (y en `src/presentation/web/content/legal/` una cláusula); recargar: se reflejan en ambas páginas sin tocar `.tsx`. Revertir.
 3. Abrir DevTools > Network: ninguna llamada a `/api` en ambas páginas.
 4. Teclado: Tab recorre enlaces; un solo `h1`.
 
@@ -12,10 +12,10 @@ Precondición: `npm run dev` levantado por Neo (web `5173`, API `3100`), sesión
 1. Barra superior: «Tipis». Contadores accesibles: «1 Tipi» / «N Tipis».
 2. Mascotas: la escena dice «Mi Tipi» (sin «Mi hogar» ni «Escena del hogar»).
 3. Recorrer: crear Tipi, invitar, miembros, álbum, compartir, respaldo, perfil, estados vacíos, errores: ninguna palabra «hogar».
-4. `/households` redirige a `/tipis` (si `Q13-04` aprobada).
+4. La URL `/households` se conserva (sin redirección; `Q13-04`). Los textos legales dicen «Tipi/Tipis», no «hogar».
 
 ## C — `[GH:#86]` Enlaces legales
-1. En `/`, `/tipis`, `/cuenta`: pie con «Términos de uso» y «Política de privacidad»; a 320 px no desborda.
+1. En `/`, `/households`, `/cuenta`: pie con «Términos de uso» y «Política de privacidad»; a 320 px no desborda.
 2. Desde el pie abrir `/terminos`: «Volver a Tipi» regresa al portal con la sesión intacta.
 3. Navegación solo con teclado y con foco visible.
 
