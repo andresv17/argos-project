@@ -2,7 +2,7 @@
  * Contenido de los Términos de uso públicos (`/terminos`). Texto movido sin cambios desde `TermsPage.tsx` (INV-LEG13-002); los literales de responsable, jurisdicción y
  * contacto son los tokens `{owner}`, `{jurisdiction}` y `{contact}` (metadatos en `src/domain/legal/legal-documents.ts`).
  *
- * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002
+ * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003
  */
 import type { LegalDocumentContent } from './legal-segments.ts';
 
@@ -72,11 +72,11 @@ export const TERMS_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '6. Hogares compartidos',
+      heading: '6. Tipis compartidos',
       blocks: [
         {
           kind: 'p',
-          segments: ['Si compartes un hogar, los demás miembros pueden ver lo que su rol permite, incluida la imagen del hogar. Eres responsable de a quién invitas.'],
+          segments: ['Si compartes un Tipi, los demás miembros pueden ver lo que su rol permite, incluida la imagen del Tipi. Eres responsable de a quién invitas.'],
         },
       ],
     },
