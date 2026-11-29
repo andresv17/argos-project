@@ -1118,3 +1118,8 @@ Sin commit; pendiente re-firma /merovingian.
 - H-B1: downloadBlobAs usa createObjectURL (emergency-view.ts:65-67) desde 378a6bb (#116, Safari OK) tras c8727f9 (#102). Decision: mecanismo aceptado, no se migra; "sin blob:" aplica solo a la vista previa (svgDataUri). INV-QR15-001/EDGE-015-008 y T2021 (4)(5) alineados. Sin cambio de contrato.
 - H-B3: acta queda en claude/ (nota en T2020). H-B2: ayuda +573001234567 reemplazada por sati §1 (nota en T2022).
 - Lección entorno-y-lecciones.md:17 queda ambigua; se recomienda matizarla (no editada por architect).
+
+## 2026-11-29 [architect] N2 = A + verificación M-1 (antes de Bloque C, GH #88)
+- spec.md: N-2 pasa a RESUELTO (N2 = A); REQ-INV15-002, INV-INV15-001 y tabla de resoluciones actualizados. data-model.md: visibilidad de username_typed solo para el invitador. tasks.md: T2032 (11) prueba de visibilidad; T2033 sin «pendiente».
+- Contrato NO tocado (APPROVED): SentInvitation.username maxLength 32 no admite el marcador de 35 caracteres -> Caso B con Neo.
+- M-1: «exactamente una autoría» = 0 en plan.md y research.md; ambos citan data-model.md:44 (plan.md:27, research.md:31).

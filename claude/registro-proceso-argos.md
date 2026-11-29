@@ -3217,3 +3217,11 @@
 - 2026-11-29 [sati] T2020 acta de diseño Bloque B (selector E.164, refresh, vista previa QR, A6) en claude/sati-015-blocB-2026-11-29.md. H-B1 MEDIA. Sin [x].
 - 2026-11-29 09:58 [morpheus] Sati T2020 Bloque B listo. Architect H-B1 en curso.
 - 2026-11-29 10:05 [architect] H-B1 resuelto: 'sin blob' solo vista previa; descargas #116 aceptadas. T2020/T2021/T2022 y spec INV-QR15-001 ajustados.
+- 2026-11-29 [keymaker] T2021..T2024 Bloque B hechos (9eb1051, e03c177, f06ab9d, 40b5d54); gates verdes; a Oracle.
+- 2026-11-29 10:03 [morpheus] Bloque B T2021..T2024 OK en HEAD 40b5d54. T2025/T2026 en curso.
+- 2026-11-29 keymaker: T2025/T2026 Bloque B listos (foco por ref, QR>=180px a 320, e2e 7/7, PDF 1 pág A6 x3 viewports); sin styles.css; commits locales, sin [x].
+- 2026-11-29 10:10 [morpheus] Bloque B T2025/T2026 OK (995cebc, 98ed44e). Oracle T2027 en curso.
+- 2026-11-29 [oracle] Bloque B cierre 015: CUMPLE CON RESERVAS 0/0/0/4 BAJA; puede pasar a REVIEW. Acta claude/oracle-015-blocB-cierre-2026-11-29.md.
+- 2026-11-29 10:12 [morpheus] Bloque B a REVIEW; Neo decide B1..B4 por Logos.
+- 2026-11-29 12:55 [morpheus] Bloque B firmado; Bloque C (#88) arranca.
+- 2026-11-29 [architect] N2=A aplicado en spec/data-model/tasks 015; M-1 verificado; contrato requiere Caso B (username maxLength 32 vs marcador de 35).
