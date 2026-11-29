@@ -3296,3 +3296,11 @@
 - 2026-11-29 15:54 [morpheus] Logos ENCENDIDA por orden de Neo (OFF -> IN_PROGRESS, iteración 172/220). Leyendo directiva.
 - 2026-11-29 15:54 [morpheus] Neo ENM04A (Logos). Despacho architect para aplicar enmienda 0.4.0 a los contratos del Bloque E.
 - 2026-11-29 [architect] Enmienda 0.4.0 (ENM-015-04) aplicada a care-links.openapi/care-link.schema/care-link.machine en DRAFT 0.4.0; README actualizado; verify-traceability 015 CUMPLE.
+- 2026-11-29 15:55 [morpheus] Architect enmienda 0.4.0 aplicada en DRAFT (b56c605). Despacho sati T2050 y keymaker T2052..T2058.
+- 2026-11-29 [sati] T2050 Bloque E (GH #90): diseño /c/#token y opt-in medicación; H-E1/H-E2 MEDIA, dudas D1..D6. Acta claude/sati-015-blocE-2026-11-29.md. Sin [x] ni push.
+- 2026-11-29 15:59 [morpheus] Sati T2050 (3370ae2): acta con dudas D1..D6 para Neo; D3 (elegibilidad en contrato) bloquea T2057/T2058. Consolido en Logos al cierre de keymaker T2052.
+- 2026-11-29 keymaker: commit 2f5b8e5 recompila contratos 015 0.4.0 a src/generated/v39 (T2052, GH #90).
+- 2026-11-29 keymaker: commit dd60fbf T2052 resto: care-actor, contrato/maquina (verdes), lifecycle/purga/EDGEs (rojos por modulo ausente); gates tsc(7 TS2307 esperados)/oracles CUMPLE/traceability CUMPLE.
+- 2026-11-29 15:59 [morpheus] T2052 pruebas (dd60fbf, 2f5b8e5). Despacho T2053 y T2054 a keymaker; T2057/T2058 retenidos por D1..D6.
+- 2026-11-29 keymaker: T2053 (3337010) pruebas rojas de seguridad HTTP care-link-015.security (31 rojas por ruta ausente); oracles/traceability CUMPLE.
+- 2026-11-29 keymaker: T2054 dominio src/domain/care/{care-actor,care-link,care-link-lifecycle,care-link-medication,care-link-deceased}.ts; 127 verdes T2052; tsc/oracles/traceability OK; D3 sin decidir.

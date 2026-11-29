@@ -2992,3 +2992,25 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-11-29 — BAJA1A micro-fix care-api.ts:132
 - Texto «revise tu nivel.» a «revise tu acceso.» (REQ-CUI15-002, GH #89). Ninguna prueba fijaba el texto antiguo.
 - Gates: tsc rc=0; vitest dirigido 5 archivos/78 OK. Sin e2e ni test:gate.
+
+## 2026-11-29 — T2052 pruebas rojas de dominio (Bloque E, GH #90, MAG-E-01..04, 08, 09)
+- Archivos nuevos: tests/unit/care-link-015.spec.ts (estado derivado, TTL 24/48/72/168, tope 3), care-link-medication-015.spec.ts (opt-in, exclusiones 14d/futuro/umbral/vencida, SKIPPED/late, BASIC_LOG, confirmNotGiven), care-link-deceased-015.spec.ts (PET_DECEASED atomico).
+- Modulos propuestos (T2054): src/domain/care/care-link.ts, care-link-medication.ts, care-link-deceased.ts. Firmas supuestas en cabeceras de los tests.
+- Rojas por modulo ausente (TS2307 x3 en tsc; vitest 3 suites no cargan, rc=1). Sin contratos 0.4.0.
+- Discrepancia: spec REQ-ENL15-003 dice 422 para ERR-CAR12-ROUTINE-STALE; catalogo generado dice 409. Test fija solo el code. Pendiente de /architect.
+- Alcance T2052 cubierto solo (a)-(f); el resto de T2052 (schema, state machine, EDGE, purga) no se tocó en esta pasada.
+
+## 2026-11-29 — T2052 resto, pruebas rojas de contrato y dominio (Bloque E, GH #90), commits 2f5b8e5 y dd60fbf
+- `compile-contracts.sh --feature 015` regenera src/generated/v39 con care-link 0.4.0 (2f5b8e5, solo generados).
+- Nuevos: care-link-contract-015 (28 verdes: schema cerrado, token solo en Created/peticiones, confirmNotGiven, opt-in, maquina 9 transiciones/terminales/PET_DECEASED), care-actor-015 y care-link-lifecycle-015 (rojos por modulo ausente: care-actor.ts, care-link-lifecycle.ts y exports nuevos de care-link.ts). Cubren EDGE 018/019/022/023/026/027/048, etiqueta NFC, purga D1/A-1.
+- Corregidos 6 oraculos debiles de 1fbaed1 (not.toThrow -> passes()); verify-oracles CUMPLE. tsc: solo 7 TS2307 (modulos ausentes). Traceability 015 CUMPLE.
+- Decisiones: firmas supuestas en cabeceras; CARE_LINK_PURGE_DAYS inyectado. T2053..T2058 no iniciadas (dependen de T2054 impl). Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2053 pruebas rojas de seguridad HTTP (Bloque E, GH #90), commit 3337010
+- tests/security/exploits/care-link-015.security.spec.ts: 32 casos, 31 rojos por ruta/modulo ausente (open/log/revert, care-links.routes.ts) y redactor M-1 sin patron; 1 verde (conserva texto ajeno). verify-oracles prohibe it.todo: lo que exige migracion/PG/navegador (EDGE-015-046, A-1, N-1, MAG-E-01..04 en HTTP, M-2) queda documentado en la cabecera para T2055/T2056/T2058.
+- Gates: oracles CUMPLE, traceability CUMPLE, tsc solo 1 TS2307 esperado (modulo de rutas).
+
+## 2026-11-29 — T2054 dominio enlace temporal (Bloque E, GH #90)
+- Nuevos src/domain/care/{care-actor,care-link,care-link-lifecycle,care-link-medication,care-link-deceased}.ts, constantes en feature-015-limits.ts e isoFromEpochMs en care-time.ts (purity gate sin Date). Importan DomainError de generated/v39 (v38 no tiene ERR-ENL15).
+- 6 suites 015 de dominio/contrato: 127 verdes; layer-dependencies y suites care-* verdes. Ajuste de 1 caso de T2052 (isCareLinkPurgeDue con reloj 2099 contradecia la regla; ahora reloj vigente).
+- D3 (elegibilidad en CareLinkRoutineOptIn) no decidida: sin elegibilidad. CARE_LINK_PURGE_DAYS y CARE_LINK_AUDIT_RETENTION_DAYS sin definir (se inyectan). Sin [x], sin push, sin test:gate.
