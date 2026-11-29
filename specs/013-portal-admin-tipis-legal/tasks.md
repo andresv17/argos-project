@@ -51,12 +51,12 @@
 ---
 
 ## Bloque C — [GH:#86] Enlaces a privacidad y términos en el portal principal (P1)
-- [ ] T1830 [ARCH] [GH:#86] `/sati`: diseño del pie global y de la sección «Legal» de `/cuenta` (copy, orden, objetivo táctil, 320/1024/1280 px, sin recargar la barra) — decisión `Q13-09`; acta en `.specify/memory/audits/sati-013-bloqueC-<fecha>.md` — REQ-NAV13-001, REQ-NAV13-002, NFR-013-001; Dep: T1828 · **Linked PR:** _pendiente_
-- [ ] T1831 [TEST] [GH:#86] Pruebas rojas: `LegalFooter` con los dos enlaces (`/terminos`, `/privacidad`) dentro de `AppShell`; sección legal en `/cuenta`; `LegalLayout` enlaza de vuelta a `/` («Volver a Tipi») sin llamadas a API; `/login` sin cambios — REQ-NAV13-001, REQ-NAV13-002, REQ-NAV13-003, REQ-LEG13-004; Dep: T1830 · **Linked PR:** _pendiente_
-- [ ] T1832 [IMPL] [GH:#86] `LegalFooter` en `AppShell` y sección «Legal» en `AccountPage.tsx`, con foco visible y tamaño táctil — REQ-NAV13-001, REQ-NAV13-002, NFR-013-001; Dep: T1831 · **Linked PR:** _pendiente_
-- [ ] T1833 [IMPL] [GH:#86] `LegalLayout.tsx`: enlace de retorno «Volver a Tipi» hacia `/` (`D13-03`) conservando un solo `h1` y sin dependencia de sesión — REQ-NAV13-003; Dep: T1831 · **Linked PR:** _pendiente_
-- [ ] T1834 [LOCAL] [GH:#86] **Prueba local manual (antes de compuertas)**: `quickstart.md` §C con sesión: pie visible en `/`, `/households`, `/cuenta`; abrir ambas páginas y regresar sin perder sesión; 320 px sin desborde; navegación por teclado — SC-013-004, NFR-013-001; Dep: T1832, T1833 · **Linked PR:** _pendiente_
-- [ ] T1835 [GOV] [GH:#86] **Cierre del Bloque C** (solo tras T1834 verde): `npx tsc --noEmit`, `npm run test:gate`, `bash scripts/verify-oracles.sh`, `bash scripts/verify-traceability.sh --feature 013`; `/morpheus` ejecuta `gh-project-sync.mjs sync` — SC-013-004, SC-013-006; Dep: T1834 · **Linked PR:** _pendiente_
+- [x] T1830 [ARCH] [GH:#86] `/sati`: diseño del pie global y de la sección «Legal» de `/cuenta` (copy, orden, objetivo táctil, 320/1024/1280 px, sin recargar la barra) — decisión `Q13-09`; acta en `.specify/memory/audits/sati-013-bloqueC-<fecha>.md` — REQ-NAV13-001, REQ-NAV13-002, NFR-013-001; Dep: T1828 · **Linked PR:** _pendiente_
+- [x] T1831 [TEST] [GH:#86] Pruebas rojas: `LegalFooter` con los dos enlaces (`/terminos`, `/privacidad`) dentro de `AppShell`; sección legal en `/cuenta`; `LegalLayout` enlaza de vuelta a `/` («Volver a Tipi») sin llamadas a API; `/login` sin cambios — REQ-NAV13-001, REQ-NAV13-002, REQ-NAV13-003, REQ-LEG13-004; Dep: T1830 · **Linked PR:** _pendiente_
+- [x] T1832 [IMPL] [GH:#86] `LegalFooter` en `AppShell` y sección «Legal» en `AccountPage.tsx`, con foco visible y tamaño táctil — REQ-NAV13-001, REQ-NAV13-002, NFR-013-001; Dep: T1831 · **Linked PR:** _pendiente_
+- [x] T1833 [IMPL] [GH:#86] `LegalLayout.tsx`: enlace de retorno «Volver a Tipi» hacia `/` (`D13-03`) conservando un solo `h1` y sin dependencia de sesión — REQ-NAV13-003; Dep: T1831 · **Linked PR:** _pendiente_
+- [x] T1834 [LOCAL] [GH:#86] **Prueba local manual (antes de compuertas)**: `quickstart.md` §C con sesión: pie visible en `/`, `/households`, `/cuenta`; abrir ambas páginas y regresar sin perder sesión; 320 px sin desborde; navegación por teclado — SC-013-004, NFR-013-001; Dep: T1832, T1833 · **Linked PR:** _pendiente_
+- [x] T1835 [GOV] [GH:#86] **Cierre del Bloque C** (solo tras T1834 verde): `npx tsc --noEmit`, `npm run test:gate`, `bash scripts/verify-oracles.sh`, `bash scripts/verify-traceability.sh --feature 013`; `/morpheus` ejecuta `gh-project-sync.mjs sync` — SC-013-004, SC-013-006; Dep: T1834 · **Linked PR:** _pendiente_
 
 ---
 
