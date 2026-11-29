@@ -1027,6 +1027,15 @@ function adminIdentityRepository(state: MemoryState): AdminIdentityRepositoryPor
       all()[index] = { ...all()[index]!, personId: null };
       return true;
     },
+    async listAll(limit) {
+      return [...all()].sort((a, b) => (a.createdAt === b.createdAt ? (a.adminId < b.adminId ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1)).slice(0, limit).map((i) => copy(i));
+    },
+    async setPersonId(adminId, personId) {
+      const index = all().findIndex((i) => i.adminId === adminId);
+      if (index < 0) return false;
+      all()[index] = { ...all()[index]!, personId };
+      return true;
+    },
   };
 }
 

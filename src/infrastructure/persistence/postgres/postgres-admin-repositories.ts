@@ -82,6 +82,14 @@ export function adminIdentityRepository(client: PoolClientLike): AdminIdentityRe
       const result = await client.query('UPDATE admin_identities SET person_id = NULL WHERE admin_id = $1 AND person_id IS NOT NULL', [adminId]);
       return (result.rowCount ?? 0) === 1;
     },
+    async listAll(limit) {
+      const { rows } = await client.query(`SELECT ${IDENTITY_COLUMNS}, person_id FROM admin_identities ORDER BY created_at, admin_id LIMIT $1`, [limit]);
+      return rows.map((row) => ({ ...toIdentity(row), personId: nullable(row['person_id']) }));
+    },
+    async setPersonId(adminId, personId) {
+      const result = await client.query('UPDATE admin_identities SET person_id = $1 WHERE admin_id = $2', [personId, adminId]);
+      return (result.rowCount ?? 0) === 1;
+    },
   };
 }
 

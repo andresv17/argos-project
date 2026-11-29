@@ -50,6 +50,10 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'POST', path: '/api/admin/administrators/{adminId}/disable', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/administrators/{adminId}/reactivate', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/administrators/{adminId}/reinvite', access: SUPER_ONLY },
+  // 015 (T2075, admin-governance.openapi.yaml 0.3.0): person_id y step-up de gobernanza; SOLO SUPER_ADMIN (la raíz se exige además en el manejador); OPERATOR y SUPPORT quedan fuera.
+  { method: 'GET', path: '/api/admin/administrators/persons', access: SUPER_ONLY },
+  { method: 'PUT', path: '/api/admin/administrators/{adminId}/person-id', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/governance/step-up', access: SUPER_ONLY },
   // 012 (T1636, admin-disputes.openapi.yaml): cola de disputas y arbitraje; SUPPORT queda fuera (deny-by-default).
   { method: 'GET', path: '/api/admin/disputes', access: OPERATIONS },
   { method: 'GET', path: '/api/admin/disputes/{disputeId}', access: OPERATIONS },

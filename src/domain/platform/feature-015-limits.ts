@@ -65,3 +65,9 @@ export const ABSENCE_MIN_INACTIVE_DAYS_DEFAULT = 30;
 export const ADMIN_SOLO_NOTICE_HOURS = 120;
 /** Habilitaciones del arbitraje solitario por disputa (RD-09; lo usa T2077). */
 export const ADMIN_SOLO_ENABLES_PER_DISPUTE = 2;
+/**
+ * Límites de tasa de la gobernanza de `/admin` (T2075, TRI-F-28..30, M-2): por administrador autenticado e IP efectiva, ventana móvil en memoria de la instancia. Se aplican ANTES de la reverificación y del
+ * consumo del grant y cuentan también los intentos fallidos; un rechazo por CSRF o por rol no los consume. `createGovernanceStepUp` y `setAdministratorPersonId` tienen cubos propios.
+ */
+export const ADMIN_GOVERNANCE_STEPUP_LIMIT = { maxAttempts: 60, windowMinutes: 15 } as const;
+export const ADMIN_PERSON_ID_WRITE_LIMIT = { maxAttempts: 30, windowMinutes: 15 } as const;

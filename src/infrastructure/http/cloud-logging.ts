@@ -74,6 +74,13 @@ const EMERGENCY_PATH_PATTERN = /((?:\/|%2f)(?:api(?:\/|%2f)emergency|e)(?:\/|%2f
  */
 const CARE_LINK_PATH_PATTERN = /((?:\/|%2f)(?:api(?:\/|%2f)care-links|c)(?:\/|%2f))[^/?#\s"'<>]*/gi;
 const CARE_LINK_TOKEN_VALUE_PATTERN = /(token["']?\s*[:=]\s*["']?)[A-Za-z0-9_-]{43,}/gi;
+/**
+ * Gobernanza de `/admin` (015, Bloque F, T2075, TRI-F-26, INV-ADM15-006, RD-06): el valor de `person_id`/`personId`, del grant de step-up (`stepUpGrantId`, `grantId`) y del motivo libre (`reason`, `motivo`) se
+ * redacta POR FORMA (JSON, `clave=valor` o `clave: valor`, a cualquier profundidad, sin distinguir mayúsculas); `personIdMasked` no coincide (la máscara no es el valor). Y la cookie de sesión de admin
+ * `argos_admin_session=<valor>`, en `cookie` o `set-cookie`.
+ */
+const GOVERNANCE_VALUE_PATTERN = /((?:person_?id|step_?up_?grant_?id|grant_?id|reason|motivo)["']?\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;}&"']+)/gi;
+const ADMIN_SESSION_COOKIE_PATTERN = /(argos_admin_session\s*=\s*)[^;\s"',]+/gi;
 const UNIQUE_DETAIL_PATTERN = /Key \([^)]*\)=\([^)]*\)(?: already exists\.?)?/g;
 const MICROCHIP_PATTERN = /(?<![0-9])[0-9]{15}(?![0-9])/g;
 
@@ -94,6 +101,8 @@ export function redactSecrets(text: string, databaseUrl: string | undefined): st
     .replace(EMERGENCY_PATH_PATTERN, `$1${REDACTED}`)
     .replace(CARE_LINK_PATH_PATTERN, `$1${REDACTED}`)
     .replace(CARE_LINK_TOKEN_VALUE_PATTERN, `$1${REDACTED}`)
+    .replace(GOVERNANCE_VALUE_PATTERN, `$1"${REDACTED}"`)
+    .replace(ADMIN_SESSION_COOKIE_PATTERN, `$1${REDACTED}`)
     .replace(UNIQUE_DETAIL_PATTERN, REDACTED)
     .replace(MICROCHIP_PATTERN, REDACTED)
     .replace(DATABASE_URL_PATTERN, REDACTED);

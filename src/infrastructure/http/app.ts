@@ -37,6 +37,8 @@ import { registerCareRoutes } from './routes/care.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
 import { registerChipRoutes } from './routes/chip.routes.ts';
 import { registerAdminDisputeRoutes } from './routes/admin-disputes.routes.ts';
+import { registerAdminGovernanceNoStore, registerAdminGovernanceRoutes } from './routes/admin-governance.routes.ts';
+import { AdminGovernanceRateLimiter } from './admin-governance-rate-limit.ts';
 import { registerHouseholdRoutes } from './routes/households.routes.ts';
 import { registerOpsRoutes } from './routes/ops-routes.ts';
 import { registerPetRoutes } from './routes/pets.routes.ts';
@@ -121,6 +123,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const sceneLimiter = deps.scene !== undefined && deps.media !== undefined ? new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())) : undefined;
   if (deps.admin !== undefined) {
     // Puerta unica por peticion de /api/admin/* (011, H-7): antes de montar cualquier ruta de administracion (un hook global solo alcanza a las rutas posteriores).
+    registerAdminGovernanceNoStore(app); // 015 (T2075): no-store también en los rechazos de la puerta; antes de ella (los hooks globales corren en orden de registro).
     registerAdminGate(app, context.useCases);
     registerAdminRoutes(app, context, new AdminAccessLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), (userIds) => {
       for (const userId of userIds) sceneLimiter?.clearUser(userId);
@@ -129,6 +132,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     registerAdminAboutRoutes(app, context, deps.media);
     // Cola de disputas de chip y arbitraje (feature 012, T1636): bajo la misma puerta única de /api/admin/*.
     registerAdminDisputeRoutes(app, context);
+    // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias (limitador y almacén de grants propios de la instancia).
+    registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   }
   // «Acerca de» público (010, D10-07): anónimo, fuera de toda sesión; la foto solo se sirve si hay medios conectados (sin ellos, 404).
   registerPublicAboutRoutes(app, context);
