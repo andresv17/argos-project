@@ -15,6 +15,7 @@ import type { RepositorySet } from '../ports/repositories.port.ts';
 import { requireReadablePet } from './use-case-support.ts';
 
 export const DELETED_USER_NAME = 'Usuario eliminado';
+export const REVERTED_BY_OTHER_NAME = 'Revertido por otra persona';
 /** Sufijo de la autoría por enlace temporal (REQ-ENL15-004): «{etiqueta} (enlace temporal)». */
 export const LINK_AUTHOR_SUFFIX = ' (enlace temporal)';
 
@@ -33,7 +34,8 @@ export function authorNameOf(entry: CareLogRecord, names: ReadonlyMap<string, st
 export function reverterNameOf(entry: CareLogRecord, names: ReadonlyMap<string, string>): string | null {
   if (entry.revertedAt === null) return null;
   if (entry.revertedByLinkId != null) return `Deshecha por el enlace a las ${bogotaClock(entry.revertedAt)}`;
-  return entry.revertedByUserId === null ? DELETED_USER_NAME : (names.get(entry.revertedByUserId) ?? null);
+  // Ambos null: el enlace se purgó tras deshacer (B-5) o la cuenta se borró; sin etiqueta del revertidor no se distingue, y «Revertido por otra persona» no inventa ni filtra nada.
+  return entry.revertedByUserId === null ? REVERTED_BY_OTHER_NAME : (names.get(entry.revertedByUserId) ?? null);
 }
 
 /** 422 uniforme del esquema (campo opcional). */

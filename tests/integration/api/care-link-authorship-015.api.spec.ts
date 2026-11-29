@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashCareLinkToken } from '../../../src/application/use-cases/care-link-support.ts';
+import { authorNameOf, reverterNameOf } from '../../../src/application/use-cases/care-support.ts';
+import type { CareLogRecord } from '../../../src/application/ports/care.port.ts';
 import { ARGOS } from '../../fixtures/application-harness.ts';
 import { createApi, problemOf, type Api, type ApiResponse } from './api-harness.ts';
 
@@ -90,3 +92,16 @@ describe('autoría por enlace en el historial de 012 (REQ-ENL15-004, H-E4)', () 
     for (const secret of [one.token, hashCareLinkToken(one.token), one.id]) expect(conflict.text).not.toContain(secret);
   });
 });
+
+describe('purga del enlace tras deshacer (B-5)', () => {
+  const entry = (over: Partial<CareLogRecord>): CareLogRecord => ({ id: 'e1', petId: PET, routineId: 'r1', seriesId: 's1', occurrenceDate: '2026-11-26', occurrenceTime: '10:00', status: 'DONE', late: false, performedAt: NOW, performedByUserId: null, doseAmountAtTime: null, doseUnitAtTime: null, note: null, revertedAt: NOW, revertedByUserId: null, revertReason: null, performedByLinkId: null, performedByLabel: 'Cuidador temporal', revertedByLinkId: null, ...over });
+  it('enlace purgado tras deshacer (sin cuenta ni enlace que lo deshizo) dice «Revertido por otra persona», no «Usuario eliminado»', () => {
+    expect(reverterNameOf(entry({}), new Map())).toBe('Revertido por otra persona');
+  });
+  it('la rama del autor eliminado (A-1) no cambia: sigue «Usuario eliminado» desde la etiqueta, y sin deshacer no hay revertidor', () => {
+    expect(authorNameOf(entry({ performedByLabel: 'Usuario eliminado', revertedAt: null }), new Map())).toBe('Usuario eliminado');
+    expect(authorNameOf(entry({ performedByLabel: null }), new Map())).toBe('Usuario eliminado');
+    expect(reverterNameOf(entry({ revertedAt: null }), new Map())).toBeNull();
+  });
+});
+
