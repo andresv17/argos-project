@@ -53,8 +53,9 @@ describe('T2032 (5) SentInvitations por estado y «Cancelar» solo en INVITED', 
   });
 
   it('[INV-INV15-001] la fila real y la no resuelta se pintan igual: la vista solo conoce id, username, estado, fechas y canCancel (sin ningún indicio de resolución)', () => {
-    const a = render([row({ id: ID(1), status: 'INVITED', username: 'zz.nadie' })]).replace(ID(1), 'ID').replace('zz.nadie', 'U');
-    const b = render([row({ id: ID(2), status: 'INVITED', username: 'lucia.r' })]).replace(ID(2), 'ID').replace('lucia.r', 'U');
+    // El username aparece en el texto y en el aria-label del botón: se normalizan TODAS sus apariciones (la prueba original usaba replace de una sola).
+    const a = render([row({ id: ID(1), status: 'INVITED', username: 'zz.nadie' })]).split(ID(1)).join('ID').split('zz.nadie').join('U');
+    const b = render([row({ id: ID(2), status: 'INVITED', username: 'lucia.r' })]).split(ID(2)).join('ID').split('lucia.r').join('U');
     expect(a).toBe(b);
     expect(SRC('components/SentInvitations.tsx')).not.toMatch(/unresolved|resolved|exists|existe/i);
   });

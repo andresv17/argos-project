@@ -3,25 +3,28 @@
  * anuncio de resultados en una región `status`, espera de 300 ms sin teclear y descarte de respuestas obsoletas (EDGE-008-047). Solo sugiere: se puede escribir un
  * `username` completo sin elegir (la invitación sigue siendo uniforme, REQ-HOUSE2-001). Objetivos de 44 px. Sin coincidencias muestra el mensaje neutro de D8-11.
  *
- * @implements REQ-INV8-001, REQ-INV8-005, NFR-008-002, EDGE-008-047
+ * Feature 015 (T2035, ADR-015-04): un solo combobox para co-propiedad y Tipi; cada alcance aporta su función de búsqueda (`search`, memoizada por quien lo usa) y una consulta nueva cancela la anterior.
+ *
+ * @implements REQ-INV8-001, REQ-INV8-005, NFR-008-002, EDGE-008-047, REQ-INV15-003, REQ-INV15-005
  */
-import { useEffect, useReducer, useRef } from 'react';
-import { ApiProblem, unwrap } from '../api.ts';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { ApiProblem } from '../api.ts';
 import {
   INITIAL_INVITEE_STATE,
   canSearchInvitees,
+  createInviteeSearchRunner,
   inviteeAnnouncement,
   inviteeOptionId,
   inviteeReducer,
   INVITEE_EMPTY_MESSAGE,
+  type InviteeSearchFn,
   type InviteeState,
 } from '../invitee-search.ts';
-import { useSession } from '../session.tsx';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import type { FieldErrors } from '../validation.ts';
 
 /** Marcado del combobox para un estado dado (presentacional: lo ejercen las pruebas con `renderToStaticMarkup`). */
-export function InviteeComboboxView({ id, label, name, errors, state, onType, onKey, onPick, onBlur, required = true }: {
+export function InviteeComboboxView({ id, label, name, errors, state, onType, onKey, onPick, onBlur, describedBy: extraDescribedBy, required = true }: {
   readonly id: string;
   readonly label: string;
   readonly name: string;
@@ -31,6 +34,8 @@ export function InviteeComboboxView({ id, label, name, errors, state, onType, on
   readonly onKey: (key: string) => boolean;
   readonly onPick: (index: number) => void;
   readonly onBlur?: () => void;
+  /** Identificadores adicionales de ayuda asociados al campo (p. ej. el texto de plazas de co-propiedad). */
+  readonly describedBy?: string;
   readonly required?: boolean;
 }): JSX.Element {
   const error = errors[name];
@@ -39,7 +44,7 @@ export function InviteeComboboxView({ id, label, name, errors, state, onType, on
   const errorId = `${id}-error`;
   const showList = state.open && state.status === 'ready' && state.items.length > 0;
   const showEmpty = state.open && state.status === 'ready' && state.items.length === 0;
-  const describedBy = [statusId, error === undefined ? null : errorId].filter((v) => v !== null).join(' ');
+  const describedBy = [statusId, extraDescribedBy ?? null, error === undefined ? null : errorId].filter((v) => v !== null).join(' ');
   return (
     <div className="relative flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-slate-800">
@@ -108,20 +113,25 @@ export function InviteeComboboxView({ id, label, name, errors, state, onType, on
   );
 }
 
-/** Combobox conectado a la API: consulta `GET /households/{householdId}/invitees` con el prefijo ya esperado 300 ms. */
-export function InviteeCombobox({ id, householdId, label, name, value, onChange, errors }: {
+/** Combobox conectado: consulta con la búsqueda de su alcance el prefijo ya esperado 300 ms y cancela la petición previa. */
+export function InviteeCombobox({ id, search, label, name, value, onChange, errors, describedBy }: {
   readonly id: string;
-  readonly householdId: string;
+  /** Búsqueda del alcance (co-propiedad o Tipi); debe venir memoizada (`useMemo`) para no relanzar la consulta en cada render. */
+  readonly search: InviteeSearchFn;
   readonly label: string;
   readonly name: string;
   readonly value: string;
   readonly onChange: (name: string, value: string) => void;
   readonly errors: FieldErrors;
+  readonly describedBy?: string;
 }): JSX.Element {
-  const { api } = useSession();
   const [state, dispatch] = useReducer(inviteeReducer, { ...INITIAL_INVITEE_STATE, query: value });
   const debounced = useDebouncedValue(state.query);
   const chosen = useRef<string | null>(null); // la sugerencia elegida no vuelve a lanzar una búsqueda
+  const runner = useMemo(() => createInviteeSearchRunner(search), [search]);
+
+  // Al desmontar o cambiar de alcance se aborta la petición en vuelo.
+  useEffect(() => () => runner.cancel(), [runner]);
 
   // El formulario manda cuando se reinicia (tras invitar): se sincroniza el campo sin lanzar una búsqueda.
   useEffect(() => {
@@ -129,11 +139,18 @@ export function InviteeCombobox({ id, householdId, label, name, value, onChange,
   }, [value]);
 
   useEffect(() => {
-    if (!canSearchInvitees(debounced) || debounced !== state.query || debounced === chosen.current) return;
+    if (!canSearchInvitees(debounced)) {
+      runner.cancel();
+      return;
+    }
+    if (debounced !== state.query || debounced === chosen.current) return;
     const requestId = state.latest;
     dispatch({ type: 'REQUEST', requestId });
-    unwrap(api.GET('/households/{householdId}/invitees', { params: { path: { householdId }, query: { q: debounced.trim() } } }))
-      .then((result) => dispatch({ type: 'RESULTS', requestId, items: result.items.map((item) => item.username) }))
+    runner
+      .run(debounced.trim())
+      .then((items) => {
+        if (items !== null) dispatch({ type: 'RESULTS', requestId, items });
+      })
       .catch((failure: unknown) => dispatch({ type: 'FAILED', requestId, rateLimited: failure instanceof ApiProblem && failure.problem.code === 'ERR-RATE-LIMITED' }));
   }, [debounced]);
 
@@ -152,6 +169,7 @@ export function InviteeCombobox({ id, householdId, label, name, value, onChange,
       name={name}
       errors={errors}
       state={state}
+      {...(describedBy === undefined ? {} : { describedBy })}
       onType={(next) => {
         chosen.current = null;
         onChange(name, next);

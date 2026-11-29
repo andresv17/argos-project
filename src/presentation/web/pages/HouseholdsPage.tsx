@@ -8,9 +8,12 @@
  * Feature 011 (#64, D11-05 = A): página única con la lista de hogares y el detalle del hogar elegido con pestañas internas Resumen, Miembros, Mascotas, Compartir, Álbum
  * y Escena. Reutiliza los componentes y endpoints existentes (sin ruta nueva, D11-06 = A). 012 (T1702, D12-19): «Compartir» ofrece «Todas» o «Solo algunas» (subconjunto).
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Button, FormError, SelectField, TextField } from '../components/Field.tsx';
 import { InviteeCombobox } from '../components/InviteeCombobox.tsx';
+import { SentInvitations, sentHouseholdInvitationsSource } from '../components/SentInvitations.tsx';
+import { INVITEE_NEUTRAL_INVITE_NOTICE } from '../invitee-search.ts';
+import { searchHouseholdInvitees } from '../invitee-search-adapters.ts';
 import { HomeScene } from '../components/HomeScene.tsx';
 import { HouseholdCarePanel } from '../components/HouseholdCarePanel.tsx';
 import { PetsRevocationConfirm } from '../components/PetsRevocationConfirm.tsx';
@@ -238,6 +241,11 @@ export function RoleOnJoinSelect({ householdId, value, onChange, errors }: {
 
 function InviteForm({ householdId, onInvited }: { readonly householdId: string; readonly onInvited: () => Promise<void> }): JSX.Element {
   const { api } = useSession();
+  // Props memoizadas: la búsqueda del combobox (hasta 5 sugerencias en el Tipi) y la fuente de «Invitaciones enviadas» no se recrean en cada render.
+  const search = useMemo(() => searchHouseholdInvitees(api, householdId), [api, householdId]);
+  const sentSource = useMemo(() => sentHouseholdInvitationsSource(createCoOwnershipApi(), householdId), [householdId]);
+  const [sentVersion, setSentVersion] = useState(0);
+  const [notice, setNotice] = useState('');
   const form = useContractForm({
     schema: 'InviteMemberInput',
     // [FIX B-1] roleOnJoin es obligatorio en InviteMemberInput; sin él la API responde 422 (ui_blueprint §3.4). Valor inicial READER.
@@ -245,12 +253,15 @@ function InviteForm({ householdId, onInvited }: { readonly householdId: string; 
     resetOnSuccess: true,
     send: async (body) => {
       await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: body as Schemas['InviteMemberInput'] }));
+      setNotice(INVITEE_NEUTRAL_INVITE_NOTICE); // mensaje neutro tras el 202 (EDGE-015-057): no confirma que la cuenta exista
+      setSentVersion((n) => n + 1);
       await onInvited();
     },
   });
   return (
+    <>
     <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="flex flex-wrap items-end gap-3">
-      <InviteeCombobox id={`invite-${householdId}`} householdId={householdId} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
+      <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
       <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
       <Button type="submit" disabled={form.busy}>
         Invitar
@@ -258,7 +269,12 @@ function InviteForm({ householdId, onInvited }: { readonly householdId: string; 
       <div className="w-full">
         <FormError errors={form.errors} message={form.message} />
       </div>
+      <p role="status" aria-live="polite" className="w-full text-sm text-slate-800">
+        {notice}
+      </p>
     </form>
+    <SentInvitations id={`sent-${householdId}`} source={sentSource} refreshKey={sentVersion} />
+    </>
   );
 }
 

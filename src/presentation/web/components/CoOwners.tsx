@@ -1,6 +1,7 @@
 /**
  * Panel «Propietarios» de la ficha y bandeja de invitaciones y solicitudes (Feature 012, Bloque A, #22; T1617; REQ-OWN12-002, REQ-OWN12-004, REQ-OWN12-006).
- * La ficha muestra al propietario principal y a los co-propietarios (ACTIVE e INVITED), permite invitar por `username` (respuesta uniforme: nunca revela si la cuenta existe), salir, pedir
+ * La ficha muestra al propietario principal y a los co-propietarios `ACTIVE` (desde 015, C10, `ownership.coOwners` ya no trae invitados pendientes: solo el contador `pendingInvitations`; las invitaciones enviadas salen de
+ * `SentInvitations`), permite invitar por `username` con sugerencias (respuesta uniforme: nunca revela si la cuenta existe), salir, pedir
  * acciones críticas (eliminar la mascota o cambiar de principal) y reconocer el aviso «Ahora eres propietario principal». La bandeja lista las invitaciones recibidas y las solicitudes propias o
  * por decidir. La decisión la toma la API (404 uniforme a terceros); la UI solo ofrece lo que la API permite y traduce sus códigos a texto.
  */
@@ -15,10 +16,15 @@ import {
   type OwnerRequestItem,
   type OwnershipView,
 } from '../co-ownership-api.ts';
+import { createWebApi } from '../api.ts';
 import { canOfferLeave } from '../co-ownership-gating.ts';
+import { INVITEE_NEUTRAL_INVITE_NOTICE } from '../invitee-search.ts';
+import { petInviteeClientOf, searchPetCoOwnerInvitees } from '../invitee-search-adapters.ts';
 import { guardPetsRevocation } from '../pets-link-notice.ts';
 import { createShareApi, type ShareApi } from '../share-api.ts';
 import { Button } from './Field.tsx';
+import { InviteeCombobox } from './InviteeCombobox.tsx';
+import { SentInvitations, sentPetInvitationsSource } from './SentInvitations.tsx';
 import { PetsRevocationConfirm } from './PetsRevocationConfirm.tsx';
 
 const messageOf = (error: unknown): string => ownershipProblemMessage(error instanceof CoOwnershipApiError ? error.code : 'ERR-INTERNAL-UNEXPECTED');
@@ -64,7 +70,7 @@ function OwnersList({ ownership }: { readonly ownership: OwnershipView }): JSX.E
       </li>
       {ownership.coOwners.map((row) => (
         <li key={row.id} className="rounded-xl border border-border-strong p-3 text-sm text-slate-900">
-          <span className="font-semibold">@{row.username}</span> · {row.status === 'INVITED' ? `Invitación pendiente (vence ${dateOf(row.expiresAt)})` : 'Co-propietario'}
+          <span className="font-semibold">@{row.username}</span> · Co-propietario
         </li>
       ))}
     </ul>
@@ -85,8 +91,13 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
   readonly shareApi?: ShareApi;
 }): JSX.Element {
   const api = useMemo(() => apiProp ?? createCoOwnershipApi(), [apiProp]);
+  // Props memoizadas (INV-ARCH, lección PR #101): la búsqueda del combobox y la fuente de la lista saliente no se recrean en cada render.
+  const search = useMemo(() => searchPetCoOwnerInvitees(petInviteeClientOf(createWebApi()), petId), [petId]);
+  const sentSource = useMemo(() => sentPetInvitationsSource(api, petId), [api, petId]);
   const [ownership, setOwnership] = useState<OwnershipView | null>(null);
   const [username, setUsername] = useState('');
+  /** Se incrementa tras enviar una invitación para que «Invitaciones enviadas» relea su lista (sin sondeo). */
+  const [sentVersion, setSentVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -162,7 +173,8 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
 
   const isPrincipal = ownership?.principal.userId === currentUserId;
   const coOwnersActive = ownership?.coOwners.filter((r) => r.status === 'ACTIVE') ?? [];
-  const slotsUsed = 1 + (ownership?.coOwners.length ?? 0);
+  // Plazas ocupadas: el principal, los co-propietarios ACTIVE y las invitaciones vigentes (solo el contador del servidor, sin identidad).
+  const slotsUsed = 1 + (ownership?.coOwners.length ?? 0) + (ownership?.pendingInvitations ?? 0);
 
   return (
     <section aria-labelledby="owners-title" className="grid min-w-0 gap-4">
@@ -194,24 +206,13 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
               void run(async () => {
                 await api.invite(petId, typed);
                 setUsername('');
-                // Respuesta uniforme: no se confirma que la cuenta exista (INV-OWN12-004).
-                return 'Si ese nombre de usuario puede recibir la invitación, le llegará. La invitación vence a los 7 días.';
+                setSentVersion((n) => n + 1);
+                // Respuesta uniforme: no se confirma que la cuenta exista (INV-OWN12-004, EDGE-015-057).
+                return `${INVITEE_NEUTRAL_INVITE_NOTICE}. La invitación vence a los 7 días.`;
               });
             }}
           >
-            <label htmlFor="owners-invite" className="text-sm font-semibold text-slate-900">
-              Invitar a otro propietario por su nombre de usuario
-            </label>
-            <input
-              id="owners-invite"
-              name="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              autoComplete="off"
-              maxLength={32}
-              aria-describedby="owners-invite-help"
-              className="min-h-12 rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
-            />
+            <InviteeCombobox id="owners-invite" search={search} label="Invitar a otro propietario por su nombre de usuario" name="username" value={username} onChange={(_name, next) => setUsername(next)} errors={{}} describedBy="owners-invite-help" />
             <p id="owners-invite-help" className="text-sm text-slate-700">{`Una mascota admite hasta 3 propietarios, contando las invitaciones pendientes (hoy: ${slotsUsed}). Con más de un propietario, las acciones críticas necesitan la aprobación de todos.`}</p>
             <div>
               <Button type="submit" describedBy="owners-invite-help" disabled={busy || username.trim() === '' || slotsUsed >= 3}>
@@ -219,17 +220,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
               </Button>
             </div>
           </form>
-          {ownership.coOwners.some((r) => r.status === 'INVITED') ? (
-            <div className="grid gap-2">
-              {ownership.coOwners
-                .filter((r) => r.status === 'INVITED')
-                .map((row) => (
-                  <Button key={row.id} variant="secondary" disabled={busy} ariaLabel={`Cancelar la invitación a @${row.username}`} onClick={() => void run(async () => { await api.cancelInvitation(petId, row.id); return 'Invitación cancelada.'; }, () => headingRef.current?.focus())}>
-                    {`Cancelar invitación a @${row.username}`}
-                  </Button>
-                ))}
-            </div>
-          ) : null}
+          <SentInvitations id="owners-sent" source={sentSource} refreshKey={sentVersion} onChanged={() => void refresh()} />
           {coOwnersActive.length > 0 ? (
             <div className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
               <p className="text-sm font-semibold text-slate-900">Acciones que necesitan la aprobación de los demás propietarios</p>
