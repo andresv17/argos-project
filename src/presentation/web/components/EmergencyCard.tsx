@@ -1,9 +1,9 @@
 /**
  * Panel «Ficha QR de emergencia» de la ficha de la mascota (Feature 012, Bloque D, #32; T1676; REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-010): activar con aviso y consentimiento por
  * mascota (texto del contrato), descarga INMEDIATA del SVG, el PNG (generado en el cliente) y la hoja A6 porque el token se muestra UNA sola vez, regenerar, desactivar y aviso de apagado automático.
- * El SVG solo se usa como `Blob`/`<img src=blob:>` con `download`; nunca como HTML. La guarda, la normalización y el consentimiento son del servidor; aquí solo se presentan y se envían.
+ * La vista previa en pantalla usa un `<img>` con `data:` URI (nunca `blob:` ni rasterizado por imagen); las descargas usan `Blob` + `download` (#116); el SVG nunca se inserta como HTML. La guarda, la normalización y el consentimiento son del servidor; aquí solo se presentan y se envían.
  *
- * @implements REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-009, REQ-QR12-010, INV-QR12-003
+ * @implements REQ-QR15-003, INV-QR15-001, INV-QR15-002, REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-009, REQ-QR12-010, INV-QR12-003
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -54,6 +54,8 @@ export interface EmergencyCardViewProps {
   readonly busy: boolean;
   readonly error: string | null;
   readonly issued: { readonly result: EmergencyActivationResult; readonly pngFailed: boolean } | null;
+  /** `data:` URI del QR recién emitido para la vista previa (solo en memoria; `null` al confirmar, regenerar o desmontar). */
+  readonly qrSrc?: string | null;
   readonly consent: boolean;
   readonly showMyPhone: boolean;
   readonly formOpen: boolean;
@@ -92,6 +94,17 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
       {p.issued !== null ? (
         <div role="status" className="grid gap-3 rounded-2xl border border-emerald-700 bg-emerald-50 p-4 text-sm text-emerald-900">
           <p className="font-semibold">{EMERGENCY_UI.qrShownOnce}</p>
+          {p.qrSrc === undefined || p.qrSrc === null ? null : (
+            <div className="w-fit max-w-full border border-slate-400 bg-white p-4">
+              <img
+                src={p.qrSrc}
+                alt={`Código QR de la ficha de emergencia de ${p.petName}`}
+                width={192}
+                height={192}
+                className="aspect-square h-48 w-48 max-w-full lg:h-60 lg:w-60"
+              />
+            </div>
+          )}
           <div className="flex flex-wrap gap-3">
             <Button onClick={p.onDownloadSvg}>{EMERGENCY_UI.qrDownloadSvg}</Button>
             <Button onClick={p.onDownloadPng}>{EMERGENCY_UI.qrDownloadPng}</Button>
@@ -295,6 +308,7 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
         busy={busy}
         error={error}
         issued={issued}
+        qrSrc={qrSrc}
         consent={consent}
         showMyPhone={showMyPhone}
         formOpen={formOpen}
