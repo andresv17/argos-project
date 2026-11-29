@@ -2850,3 +2850,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-11-28 · 014 Bloque C (GH #93) T1937 + T1938
 - T1937 verificacion LOCAL (puertos 3461/5461, sin pkill): nuevo `tests/e2e/visual/modo-cuidador-014.spec.ts` (12 pruebas = 4 recorridos x 320/1024/1280 px, Bogota): 12/12 verdes. Titular (filtro con 2 mascotas, botones, «Proxima rutina», «Sin pendientes hoy.», «Actualizar» anuncia «Pendientes actualizados.»), BASIC_LOG (teclado, registrar y revertir), VIEW_ONLY («Solo ver el cuidado», 0 botones), READER (estado vacio neutro), Tipi sin mascotas y con 1 mascota (sin filtro); scrollWidth <= innerWidth en todos los anchos.
 - T1938 compuertas: tsc rc=0; test:gate --no-file-parallelism rc=0 (cobertura 98.35% lineas); verify-oracles rc=0 (726 archivos, 0 debiles); verify-traceability --feature 014 rc=0 (19/54 trazados, pureza 0). Sin fallos preexistentes observados en estas corridas. Contratos y package.json intactos. NO se marca [x].
+
+## 2026-11-28 — Bloque C correcciones H-1/H-2/H-3 (GH #93, aprobadas por Neo)
+- H-1: `HouseholdCarePanel` refresca con `visibilitychange` solo si `visibilityState === 'visible'` (helper `onBecameVisible`, sin temporizador); comentario erróneo de INV-AUTH2-002 retirado; prueba unitaria de visible/oculta/desuscripción.
+- H-3: caso de frontera en t1931 (hora igual a la actual, hoy, se omite). H-2: aclaración del §4 en el acta de Sati. Gates dirigidos verdes (tsc, 4 specs, oracles, trazabilidad 014). Sin `[x]`.

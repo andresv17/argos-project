@@ -23,7 +23,7 @@ import {
   nextRoutineText,
 } from '../../../src/presentation/web/care-view.ts';
 import { runCareAction } from '../../../src/presentation/web/components/CareOccurrences.tsx';
-import { HouseholdCareView, type HouseholdCareViewProps } from '../../../src/presentation/web/components/HouseholdCarePanel.tsx';
+import { HouseholdCareView, onBecameVisible, type HouseholdCareViewProps } from '../../../src/presentation/web/components/HouseholdCarePanel.tsx';
 import { HOUSEHOLD_TABS } from '../../../src/presentation/web/pages/HouseholdsPage.tsx';
 
 const HOUSE = '11111111-1111-4111-8111-111111111101';
@@ -97,6 +97,10 @@ describe('T1931 (2) nextCareOccurrence pura (REQ-CUI14-004, EDGE-014-004)', () =
     const earlySunday = bogota('2026-11-29', '00:30');
     expect(nextCareOccurrence([routine({ daysOfWeek: [7] })], earlySunday)).toMatchObject({ date: '2026-11-29', time: '08:00', daysAhead: 0 });
     expect(nextCareOccurrence([routine({ daysOfWeek: [6] })], earlySunday)).toMatchObject({ date: '2026-12-05', daysAhead: 6 });
+  });
+  it('frontera: una hora igual a la actual, hoy, se omite (la siguiente es la de mañana)', () => {
+    expect(nextCareOccurrence([routine({ timesOfDay: ['10:00'] })], SAT_10)).toEqual({ title: 'Medicina de la mañana', date: '2026-11-29', time: '10:00', daysAhead: 1 });
+    expect(nextCareOccurrence([routine({ timesOfDay: ['10:01'] })], SAT_10)).toMatchObject({ date: '2026-11-28', time: '10:01', daysAhead: 0 });
   });
   it('horizonte de 7 días inclusive y configurable; sin rutinas → null', () => {
     const weekly = routine({ daysOfWeek: [6] }); // sábado 08:00; ya pasó hoy 10:00 → sábado 5/12 es +7
@@ -286,10 +290,35 @@ describe('T1931 (4) pestaña «Modo cuidador» del Tipi y reglas de código (INV
   });
   it('el panel no usa sondeo ni create*Api() como valor por defecto; la API va en useRef/useMemo; no añade role=tabpanel', () => {
     const source = read('src/presentation/web/components/HouseholdCarePanel.tsx');
-    expect(source).not.toMatch(/setInterval|setTimeout|visibilitychange|addEventListener/); // INV-AUTH2-002: ninguna petición en segundo plano
+    expect(source).not.toMatch(/setInterval|setTimeout/); // EDGE-014-006: sin temporizador ni sondeo; solo carga, «Actualizar» y volver el foco
     expect(source).not.toMatch(/=\s*create[A-Za-z0-9]*Api\s*\(/);
     expect(source).toMatch(/useRef\(createCareApi\(\)\)|useMemo\(\(\) => apiProp \?\? createCareApi\(\), \[apiProp\]\)/);
     expect(source).not.toContain('role="tabpanel"');
+  });
+  it('onBecameVisible refresca al recuperar visibilidad, no estando oculta, y se desuscribe (EDGE-014-006)', () => {
+    const listeners = new Set<() => void>();
+    const doc = {
+      visibilityState: 'hidden' as DocumentVisibilityState,
+      addEventListener: (type: string, fn: () => void): void => { if (type === 'visibilitychange') listeners.add(fn); },
+      removeEventListener: (type: string, fn: () => void): void => { if (type === 'visibilitychange') listeners.delete(fn); },
+    };
+    const fire = (): void => listeners.forEach((fn) => fn());
+    let refreshes = 0;
+    const off = onBecameVisible(doc as unknown as Document, () => { refreshes += 1; });
+    fire(); // oculta: no refresca
+    expect(refreshes).toBe(0);
+    doc.visibilityState = 'visible';
+    fire();
+    expect(refreshes).toBe(1);
+    doc.visibilityState = 'hidden';
+    fire();
+    expect(refreshes).toBe(1);
+    off();
+    doc.visibilityState = 'visible';
+    fire();
+    expect(listeners.size).toBe(0);
+    expect(refreshes).toBe(1);
+    expect(read('src/presentation/web/components/HouseholdCarePanel.tsx')).toMatch(/onBecameVisible\(document,/);
   });
   it('CarePanel (ficha) reutiliza OccurrenceCard de CareOccurrences sin duplicarla', () => {
     const panel = read('src/presentation/web/components/CarePanel.tsx');
