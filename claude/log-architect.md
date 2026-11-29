@@ -1161,3 +1161,7 @@ Sin commit; pendiente re-firma /merovingian.
 - Migraciones Bloque E corregidas a 0044 (SQLite) / 0040 (PostgreSQL) en data-model.md:3, spec.md:48, tasks.md T2055 y deploy-rolling-bloque-E.md; sin otra colisión en disco (SQLite hasta 0043, PG hasta 0039).
 - spec.md: MAG-E-01..09 en REQ-ENL15-001/003/005/006, nueva INV-ENL15-011, Q15-15 (opt-in, A) y Q15-16 (alergias fuera, A); INV-ENL15-006 (M-1) e INV-ENL15-010 (M-2); B-1/B-2 en REQ-ENL15-007. tasks.md T2052..T2058 con pruebas/criterios. data-model.md: tabla care_link_routine_optins y motivo PET_DECEASED.
 - Opt-in no expresable sin contrato: propuesta MINOR 0.4.0 DRAFT solo en contracts/README.md (sin tocar contratos APPROVED); requiere firma de Neo antes del cierre del Bloque E. Sin [x] ni APPROVED.
+
+## 2026-11-29 [architect] Estados HTTP de códigos de 012 alineados con el catálogo APPROVED (GH #90)
+- Catálogo 012 (error-catalog.json): ROUTINE-STALE 409, OUT-OF-WINDOW 422, ALREADY-LOGGED 409, ROUTINE-LIMIT 409, OWN12-ALREADY-OWNER 409, QR12-PHONE-INVALID 422.
+- Único desvío: spec.md:125 (REQ-ENL15-003) decía 422 para ROUTINE-STALE; corregido a 409. Resto de citas coherentes; data-model, tasks y acta maggie no citan estado para ese código. Sin tocar 012, contratos, src ni tests.

@@ -3288,3 +3288,5 @@
 - 2026-11-29 15:44 [link] T2051 despliegue rodante Bloque E documentado (fase A aditiva, B con CHECK tras compuerta Neo; migraciones 0044/0040 corregidas); numeración de data-model/T2055 a /architect; sin [x] ni push.
 - 2026-11-29 15:45 [morpheus] Lote Bloque E a Neo (MAG-Q1, MAG-Q2).
 - 2026-11-29 [architect] Bloque E (GH #90): MAG-E-01..09, medias trinity M-1/M-2/B-1/B-2, migraciones 0044/0040; propuesta enmienda 015 0.4.0 DRAFT (README contratos) pendiente firma Neo.
+- 2026-11-29 keymaker: T2052 (parcial a-f) pruebas rojas de dominio enlace/medicacion, 3 archivos tests/unit/care-link*-015.spec.ts; rojas por modulo ausente; ver log-keymaker.
+- 2026-11-29 [architect] spec.md REQ-ENL15-003: ROUTINE-STALE 422 -> 409 según catálogo APPROVED de 012; resto de códigos 012 verificados sin cambios.
