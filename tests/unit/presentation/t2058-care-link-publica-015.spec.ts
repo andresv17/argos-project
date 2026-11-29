@@ -135,6 +135,11 @@ describe('T2058 el token vive solo en memoria (M-2 de /trinity, INV-ENL15-010)',
     expect(huge).toContain('Este enlace ya no está activo');
   });
 
+  it('el cleanup de la página llama forgetLinkToken para no retener el token tras desmontar', () => {
+    const src = readFileSync(new URL('../../../src/presentation/web/pages/CareLinkPage.tsx', import.meta.url), 'utf8');
+    expect(src).toMatch(/useEffect\(\(\) => \(\) => forgetLinkToken\(\), \[\]\)/);
+  });
+
   it('el código nuevo no menciona ningún almacén del navegador, innerHTML ni cookies ni enlaces salientes', () => {
     const strip = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     for (const f of ['care-link-public-api.ts', 'care-link-token.ts', 'care-link-public-view.ts', 'pages/CareLinkPage.tsx', 'components/CareLinkPublic.tsx']) {

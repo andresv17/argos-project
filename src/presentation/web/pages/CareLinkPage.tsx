@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { CareLinkPublicError, createCareLinkPublicApi, type CareLinkPublicApi, type CareLinkPublicView } from '../care-link-public-api.ts';
 import * as t from '../care-link-public-view.ts';
-import { captureLinkToken, MAX_TOKEN_CHARS, type TokenHistory, type TokenLocation } from '../care-link-token.ts';
+import { captureLinkToken, forgetLinkToken, MAX_TOKEN_CHARS, type TokenHistory, type TokenLocation } from '../care-link-token.ts';
 import { PUBLIC_HEADING_ID, PUBLIC_TODAY_ID, PublicReady, StatusScreen, UndoMedicationDialog, publicCardId, publicUndoId, type StatusScreenKind } from '../components/CareLinkPublic.tsx';
 
 type Failure = { readonly kind: 'INACTIVE' | 'RATE_LIMITED' | 'ERROR'; readonly retryAfter?: number | null };
@@ -75,6 +75,8 @@ export function CareLinkPage({ api, location: loc, history: hist }: { readonly a
       active = false;
     };
   }, [open, attempt, token]);
+  // Al desmontar la pantalla el token deja de vivir en la memoria del módulo (INV-ENL15-010).
+  useEffect(() => () => forgetLinkToken(), []);
 
   // Foco al cambiar de pantalla: al `h1` (WCAG 2.4.3); en un error de red, al botón «Reintentar».
   useEffect(() => {
