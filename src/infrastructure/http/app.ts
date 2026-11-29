@@ -94,6 +94,17 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     if (isSharedPagePath(request.url)) applySharedHeaders(reply, true);
     return payload;
   });
+  // INV-SES15-003 (ADR-015-15, H-O1): toda respuesta autenticada bajo /api (la petición pasó por una puerta de sesión: `userId` no vacío) es `private, no-store`
+  // para que «Atrás» no restaure datos de una sesión cerrada. No sobrescribe la política propia de una ruta; las públicas y los 401 no establecen `userId`.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (request.url.startsWith('/api/') && request.userId !== '' && reply.getHeader('cache-control') === undefined) {
+      reply.header('Cache-Control', 'private, no-store');
+      const vary = reply.getHeader('vary');
+      const current = Array.isArray(vary) ? vary.join(', ') : typeof vary === 'string' ? vary : '';
+      if (!/(^|,\s*)cookie\s*(,|$)/i.test(current)) reply.header('Vary', current === '' ? 'Cookie' : `${current}, Cookie`);
+    }
+    return payload;
+  });
   registerCsrfGuard(app);
   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
