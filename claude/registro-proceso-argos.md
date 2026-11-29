@@ -3304,3 +3304,5 @@
 - 2026-11-29 15:59 [morpheus] T2052 pruebas (dd60fbf, 2f5b8e5). Despacho T2053 y T2054 a keymaker; T2057/T2058 retenidos por D1..D6.
 - 2026-11-29 keymaker: T2053 (3337010) pruebas rojas de seguridad HTTP care-link-015.security (31 rojas por ruta ausente); oracles/traceability CUMPLE.
 - 2026-11-29 keymaker: T2054 dominio src/domain/care/{care-actor,care-link,care-link-lifecycle,care-link-medication,care-link-deceased}.ts; 127 verdes T2052; tsc/oracles/traceability OK; D3 sin decidir.
+- 2026-11-29 16:04 [morpheus] T2053 rojo (3337010), T2054 verde (dcc9593). Despacho T2055 migraciones. Pendientes Neo: D1..D6, D3, valores de purga.
+- 2026-11-29 keymaker: commit 631a801 T2055 migraciones 0044/0040 fase A, repositorios enlace/opt-in/traza N-1, purga y A-1 en eraseAccount; tsc solo TS2307 de T2056; oracles/traceability CUMPLE; PG pendiente de CI.
