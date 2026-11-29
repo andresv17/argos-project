@@ -239,11 +239,16 @@ export function RoleOnJoinSelect({ householdId, value, onChange, errors }: {
   );
 }
 
+/** «Invitaciones enviadas» del Tipi: el propietario y los ADMIN la leen y cancelan (H-C2; el servidor decide con `canCancel`). La fuente va memoizada. */
+export function HouseholdSentInvitations({ householdId, refreshKey = 0 }: { readonly householdId: string; readonly refreshKey?: number }): JSX.Element {
+  const sentSource = useMemo(() => sentHouseholdInvitationsSource(createCoOwnershipApi(), householdId), [householdId]);
+  return <SentInvitations id={`sent-${householdId}`} source={sentSource} refreshKey={refreshKey} />;
+}
+
 function InviteForm({ householdId, onInvited }: { readonly householdId: string; readonly onInvited: () => Promise<void> }): JSX.Element {
   const { api } = useSession();
-  // Props memoizadas: la búsqueda del combobox (hasta 5 sugerencias en el Tipi) y la fuente de «Invitaciones enviadas» no se recrean en cada render.
+  // Props memoizadas: la búsqueda del combobox (hasta 5 sugerencias en el Tipi) no se recrea en cada render.
   const search = useMemo(() => searchHouseholdInvitees(api, householdId), [api, householdId]);
-  const sentSource = useMemo(() => sentHouseholdInvitationsSource(createCoOwnershipApi(), householdId), [householdId]);
   const [sentVersion, setSentVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const form = useContractForm({
@@ -273,7 +278,7 @@ function InviteForm({ householdId, onInvited }: { readonly householdId: string; 
         {notice}
       </p>
     </form>
-    <SentInvitations id={`sent-${householdId}`} source={sentSource} refreshKey={sentVersion} />
+    <HouseholdSentInvitations householdId={householdId} refreshKey={sentVersion} />
     </>
   );
 }
@@ -676,7 +681,7 @@ export function HouseholdsPage(): JSX.Element {
                   onDelete={() => setPendingDelete(current.household.id)}
                   onChangeRole={onChangeRole(current.household.id)}
                   onTransferOwnership={(userId) => setPendingTransfer({ householdId: current.household.id, userId })}
-                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} /> : null}
+                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} /> : current.myRole === 'ADMIN' ? <HouseholdSentInvitations householdId={current.household.id} /> : null}
                 />
               </HouseholdDetail>
               {petsNotice?.householdId === current.household.id ? (

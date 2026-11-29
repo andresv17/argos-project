@@ -101,4 +101,11 @@ describe('T2032 (16) CoOwners.tsx deja la cancelación a SentInvitations', () =>
   it('[REQ-INV15-001] el Tipi también muestra SentInvitations en su pantalla de hogares', () => {
     expect(SRC('pages/HouseholdsPage.tsx')).toContain('<SentInvitations');
   });
+
+  it('[REQ-INV15-001][H-C2] el Tipi muestra la lista también al ADMIN (no solo al propietario), con fuente memoizada y sin formulario de invitar', () => {
+    const src = SRC('pages/HouseholdsPage.tsx');
+    expect(src).toMatch(/current\.myRole === 'ADMIN' \? <HouseholdSentInvitations householdId=\{current\.household\.id\} \/>/);
+    expect(src).toMatch(/useMemo\(\(\) => sentHouseholdInvitationsSource\(createCoOwnershipApi\(\), householdId\), \[householdId\]\)/);
+    expect(src.match(/<InviteForm householdId/g)).toHaveLength(1); // el ADMIN no recibe el formulario de invitar, solo la lista
+  });
 });
