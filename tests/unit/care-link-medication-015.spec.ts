@@ -17,6 +17,10 @@ import {
  * @implements REQ-ENL15-003, REQ-ENL15-006, INV-ENL15-011, MAG-E-01, MAG-E-02, MAG-E-03, MAG-E-04
  */
 const NOW = '2026-11-26T15:00:00.000Z';
+const passes = (action: () => unknown): boolean => {
+  action();
+  return true;
+};
 const codeOf = (action: () => unknown): { code: string; status: number } => {
   try {
     action();
@@ -99,7 +103,7 @@ describe('MAG-E-01: exclusiones clínicas aunque haya opt-in (REQ-ENL15-006)', (
 describe('MAG-E-02: nunca SKIPPED ni late = 1 en MEDICATION; sin escribir fila', () => {
   const base = { kind: 'MEDICATION', status: 'DONE', late: false, eligible: true } as const;
   it('DONE dentro de ventana normal pasa', () => {
-    expect(() => assertLinkCanLog({ ...base })).not.toThrow();
+    expect(passes(() => assertLinkCanLog({ ...base }))).toBe(true);
   });
   it('SKIPPED en MEDICATION: 422 ERR-CAR12-OUT-OF-WINDOW', () => {
     expect(codeOf(() => assertLinkCanLog({ ...base, status: 'SKIPPED' }))).toEqual({ code: 'ERR-CAR12-OUT-OF-WINDOW', status: 422 });
@@ -111,7 +115,7 @@ describe('MAG-E-02: nunca SKIPPED ni late = 1 en MEDICATION; sin escribir fila',
     expect(codeOf(() => assertLinkCanLog({ ...base, eligible: false })).code).toBe('ERR-CAR12-ROUTINE-STALE');
   });
   it('late = 1 en una rutina no MEDICATION no se rechaza por esta regla', () => {
-    expect(() => assertLinkCanLog({ kind: 'MEAL', status: 'DONE', late: true, eligible: true })).not.toThrow();
+    expect(passes(() => assertLinkCanLog({ kind: 'MEAL', status: 'DONE', late: true, eligible: true }))).toBe(true);
   });
 });
 
@@ -139,9 +143,9 @@ describe('MAG-E-03: deshacer DONE de MEDICATION por enlace exige confirmNotGiven
     expect(codeOf(() => assertLinkRevertMedication({ linkId: 'L1', entry, now: NOW, confirmNotGiven: false }))).toEqual({ code: 'ERR-SCHEMA-VALIDATION-FAILED', status: 422 });
   });
   it('con confirmNotGiven = true pasa', () => {
-    expect(() => assertLinkRevertMedication({ linkId: 'L1', entry, now: NOW, confirmNotGiven: true })).not.toThrow();
+    expect(passes(() => assertLinkRevertMedication({ linkId: 'L1', entry, now: NOW, confirmNotGiven: true }))).toBe(true);
   });
   it('otra categoría (MEAL) no exige la confirmación', () => {
-    expect(() => assertLinkRevertMedication({ linkId: 'L1', entry: { ...entry, kind: 'MEAL' }, now: NOW })).not.toThrow();
+    expect(passes(() => assertLinkRevertMedication({ linkId: 'L1', entry: { ...entry, kind: 'MEAL' }, now: NOW }))).toBe(true);
   });
 });

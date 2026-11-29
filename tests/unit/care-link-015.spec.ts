@@ -9,6 +9,10 @@ import { assertCareLinkCapacity, assertCareLinkTtl, computeCareLinkExpiry, deriv
  * @implements REQ-ENL15-001, REQ-ENL15-005, INV-ENL15-003, ADR-015-07, NFR-015-004
  * Cubre SC-015-017, SC-015-019, EDGE-015-048 (parte de dominio: reloj inyectado).
  */
+const passes = (action: () => unknown): boolean => {
+  action();
+  return true;
+};
 const codeOf = (action: () => unknown): { code: string; status: number } => {
   try {
     action();
@@ -38,7 +42,7 @@ describe('estado derivado del enlace (ADR-015-07)', () => {
 
 describe('vigencia máxima y lista cerrada (Q15-06)', () => {
   it.each([24, 48, 72, 168])('acepta %i h', (hours) => {
-    expect(() => assertCareLinkTtl(hours)).not.toThrow();
+    expect(passes(() => assertCareLinkTtl(hours))).toBe(true);
   });
   it.each([0, -24, 1, 25, 169, 336, 24.5, Number.NaN])('rechaza %s h con 422 ERR-SCHEMA-VALIDATION-FAILED', (hours) => {
     expect(codeOf(() => assertCareLinkTtl(hours))).toEqual({ code: 'ERR-SCHEMA-VALIDATION-FAILED', status: 422 });
@@ -51,7 +55,7 @@ describe('vigencia máxima y lista cerrada (Q15-06)', () => {
 
 describe('tope de enlaces activos por mascota (Q15-05, INV-ENL15-003)', () => {
   it.each([0, 1, 2])('con %i activos permite crear', (activeCount) => {
-    expect(() => assertCareLinkCapacity({ activeCount })).not.toThrow();
+    expect(passes(() => assertCareLinkCapacity({ activeCount }))).toBe(true);
   });
   it.each([3, 4])('con %i activos responde 409 ERR-ENL15-LINK-LIMIT', (activeCount) => {
     expect(codeOf(() => assertCareLinkCapacity({ activeCount }))).toEqual({ code: 'ERR-ENL15-LINK-LIMIT', status: 409 });
