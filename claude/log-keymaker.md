@@ -2914,3 +2914,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Creado `tests/e2e/sesion/sesion-determinista-015.spec.ts` (puertos aislados 3721/5721): reinicio vigente + mutación OK (verde); (a) cookie invalidada 320/1024/1280 `/auth/me` 401 -> `/login` sin aviso (3 verdes); (c) `goBack()` tras «Cerrar sesión» sin datos autenticados (verde, sin zombie).
 - (b) 401 en acción con sesión AUTHENTICATED a 320/1024/1280: ROJO 3/3. Llega a `/login` pero SIN aviso. Causa observada (replaceState trazado): `Guard` hace `<Navigate to="/login" replace>` sin estado antes que `NavigationBridge` navegue con `{reason:'expired'}`; `LoginPage` captura `expired` en `useState` al montar (ya sin estado) y nunca muestra el aviso. No se tocó producto; reportado a Morpheus.
 - Gates: tsc rc=0; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin test:gate.
+
+## 2026-11-29 — T2013-F aviso expired vs Guard (GH #110)
+- Roja: tests/unit/presentation/t2013f-aviso-expired-015.spec.ts (Navigate mockeado expone props; fallaba state=null).
+- Fix mínimo: session.tsx expone notice 'expired' en el contexto; Guard (App.tsx) añade state {reason:'expired'} al Navigate a /login. LoginPage y contratos intactos.
+- Gates: tsc 0, vitest dirigido 0, e2e sesion 8/8 (320/1024/1280), oracles 0, trazabilidad 0.

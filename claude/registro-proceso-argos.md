@@ -3203,3 +3203,5 @@
 - 2026-11-29 oracle: reval corta 015 bloque A -> CUMPLE CON RESERVAS (0/0/0/1 BAJA); H-O1..O3 cerrados; acta oracle-015-blocA-reval-2026-11-29.md
 - 2026-11-29 09:41 [morpheus] Oracle reval Bloque A OK (0 ALTA/MEDIA). T2014 e2e en curso.
 - 2026-11-29 [keymaker] T2014 e2e creado: 5 verdes, (b) aviso 401-en-acción 3 rojos (defecto de producto: Guard Navigate sin estado gana a NavigationBridge). Commit local.
+- 2026-11-29 09:46 [morpheus] T2014 8f43017: caso (b) rojo por carrera Guard/NavigationBridge. T2013-F en curso.
+- 2026-11-29 keymaker: T2013-F aviso expired sobrevive al Guard (App.tsx+session.tsx), e2e sesion 8/8, commit local.

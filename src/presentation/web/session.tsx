@@ -27,7 +27,7 @@ export interface SessionState {
   readonly idleExpiresAt: string | null;
   readonly lastActivityAt: string | null;
   readonly api: ApiClient;
-  /** Aviso de cambio de cuenta (E5) pendiente de «Entendido»; el de sesión vencida (E3) viaja por estado de navegación. */
+  /** Aviso de cambio de cuenta (E5) pendiente de «Entendido»; el de sesión vencida (E3) viaja por estado de navegación y el Guard lo conserva en su redirección (T2013-F). */
   readonly notice?: SessionNotice | null;
   /** Sustituye el perfil visible tras actualizarlo en `/account/profile`. */
   setUser(user: UserSelfProfile): void;
@@ -77,7 +77,7 @@ export function SessionProvider({ api, children }: { readonly api: ApiClient; re
       idleExpiresAt: state.idleExpiresAt,
       lastActivityAt: state.lastActivityAt,
       api: core.api,
-      notice: state.notice === 'identity-changed' ? state.notice : null,
+      notice: state.notice,
       setUser: core.setUser,
       dropSession: core.dropSession,
       register: core.register,

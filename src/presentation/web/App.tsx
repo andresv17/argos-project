@@ -28,7 +28,7 @@ import { SessionProvider, useSession } from './session.tsx';
 import { routeRedirect } from './view-model.ts';
 
 export function Guard({ children }: { readonly children: ReactNode }): JSX.Element {
-  const { status } = useSession();
+  const { status, notice } = useSession();
   const location = useLocation();
   if (status === 'LOADING') {
     return (
@@ -40,7 +40,9 @@ export function Guard({ children }: { readonly children: ReactNode }): JSX.Eleme
   // E4 (015): sin sesión verificada no se muestra ni la app ni /login (no se sabe si hay sesión).
   if (status === 'UNVERIFIED') return <SessionUnverifiedPage />;
   const redirect = routeRedirect(status === 'AUTHENTICATED', location.pathname);
-  return redirect === null ? <>{children}</> : <Navigate to={redirect} replace />;
+  if (redirect === null) return <>{children}</>;
+  // REQ-SES15-002: tras un 401 el Guard gana la carrera a NavigationBridge; la redirección conserva el motivo para que /login muestre E3.
+  return <Navigate to={redirect} replace {...(redirect === '/login' && notice === 'expired' ? { state: { reason: 'expired' } } : {})} />;
 }
 
 export function AppRoutes(): JSX.Element {
