@@ -291,3 +291,8 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Diseño del chip de usuario (NavLink /cuenta, aria-label «Perfil de {nombre}», aria-current, min-h-11, nombre truncado), nav sin «Perfil», copy «1 Tipi»/«N Tipis», «1 invitación»/«N invitaciones», Q14-08 «Registro/Modo cuidador/Consultar».
 - WCAG 2.2 AA analizado a 320/1024/1280 (reflow, foco, contraste, 1.4.11, 2.5.3); medición real queda en T1915.
 - Acta: .specify/memory/audits/sati-014-bloqueA-2026-11-28.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin push.
+
+## 2026-11-28 T1920 (014 Bloque B, GH #92) diseño de Registro y subnavegación
+- Barra principal de 5 pestañas (Registro, Compartir, Propietarios, Modo cuidador, Álbum) y sub-barra de 7 entradas en Registro; ambas `flex-wrap` sin selector móvil, roving tabindex con `nextFocusIndex`; estado en memoria (Q14-03), última subpestaña en `useRef`.
+- Ids: subpestañas `module-tab-<id>`/`module-panel-<id>`; Registro `section-tab-registro`; share/owners/care/album conservan ids actuales. Helper e2e `abrirRegistro(page, nombre?)` definido.
+- Acta: .specify/memory/audits/sati-014-bloqueB-2026-11-28.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin push.
