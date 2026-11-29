@@ -55,12 +55,12 @@ Quien mantiene el proyecto actualiza cláusulas, fecha, versión, responsable, j
 
 | Sección | Hash | Contenido | Visible para |
 |---|---|---|---|
-| Solicitudes pendientes | `#solicitudes` | `RegistrationsPanel` + `DisputesPanel` | `RegistrationsPanel`: todos los roles **[verificación pendiente: `AdminPortal.tsx:128` lo monta sin condición de rol, pero falta confirmar que el panel en sí no restringe por rol; `/keymaker` lo verifica en T1840/T1841 antes de fijar la matriz]**; `DisputesPanel`: los que hoy lo ven (`canSeeParameters`) |
-| Parámetros de escena | `#parametros` | `ParametersPanel` | los que hoy lo ven (`canSeeParameters`) |
-| Perfiles y roles | `#perfiles` | `AdministratorsPanel` | todos los roles (el panel ya restringe acciones por rol) |
+| Solicitudes pendientes | `#solicitudes` | `RegistrationsPanel` + `DisputesPanel` | `SUPER_ADMIN`, `OPERATOR`, `SUPPORT` (`RegistrationsPanel`, verificado en el acta de `/sati` de Bloque D); `DisputesPanel`: `SUPER_ADMIN` y `OPERATOR` (`canSeeParameters`) |
+| Parámetros de escena | `#parametros` | `ParametersPanel` | `SUPER_ADMIN`, `OPERATOR` (`canSeeParameters`) |
+| Perfiles y roles | `#perfiles` | `AdministratorsPanel` | solo `SUPER_ADMIN` (`canSeeAdministrators`; servidor `SUPER_ONLY`, `admin-role-registry.ts:48-53`; `AdministratorsPanel` devuelve `null` para otros roles; corrección H-D1) |
 | Sugerencias | `#sugerencias` | estado vacío «próximamente» (no existe bandeja ni API; ver `Q13-07`) | según `Q13-07` |
 | Términos y privacidad | `#legal` | solo lectura: versión, fecha de actualización, estado de validación y enlaces a `/terminos` y `/privacidad` (lee el módulo de contenido de US-013-A) | todos los roles |
-| Acerca de | `#acerca-de` | `AboutPanel` | los que hoy lo ven (`canSeeParameters`) |
+| Acerca de | `#acerca-de` | `AboutPanel` | `SUPER_ADMIN`, `OPERATOR` (`canSeeParameters`) |
 
 - `REQ-ADM13-003`: la visibilidad por rol es la actual de los paneles (`SUPER_ADMIN`, `OPERATOR`, `SUPPORT`); una sección no visible no aparece en la navegación **y** abrirla por hash redirige a la primera sección visible. El servidor ya autoriza cada endpoint por rol (INV-ADM11-*); 013 no añade ni relaja endpoints, y una prueba **de integración o e2e (nivel precisado en `T1846`)** confirma que un rol sin permiso recibe el mismo rechazo del servidor aunque fuerce el hash.
 - `REQ-ADM13-004`: al cambiar de sección el foco se mueve al `h2` de la sección (anunciado), la sesión y el aviso de caducidad (`SessionExpiryNotice`) son comunes al shell y no se reinician.
