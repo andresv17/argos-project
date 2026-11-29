@@ -75,9 +75,9 @@ describe('T1656 textos y reglas de presentación', () => {
     expect(DOSE_DISCLAIMER).toContain('no calcula ni verifica dosis, ni interacciones');
     expect(DOSE_DISCLAIMER).toContain('Sigue siempre la indicación de tu veterinario.');
     const viewOnly = levelDescription(ACCESS) ?? '';
-    expect(viewOnly).toContain('pesos, medidas, eventos sanitarios, archivos y fotos no cambian');
+    expect(viewOnly).toContain('pesos, vacunas, archivos y fotos no cambian'); // 015 (REQ-CUI15-002): copy nuevo sin «nivel»; los permisos clínicos siguen intactos
     expect(viewOnly.toLowerCase()).not.toContain('solo lectura');
-    expect(levelDescription({ ...ACCESS, level: 'BASIC_LOG', defaultedToViewOnly: false, canLogCare: true })).toContain('ver y registrar el cuidado');
+    expect(levelDescription({ ...ACCESS, level: 'BASIC_LOG', defaultedToViewOnly: false, canLogCare: true })).toContain('marcar tomas y comidas como hechas');
     expect(levelDescription({ ...ACCESS, caregiver: false })).toBeNull();
   });
 

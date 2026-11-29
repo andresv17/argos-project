@@ -78,7 +78,7 @@ for (const width of VIEWPORT_WIDTHS) {
     await expect(panel.getByRole('heading', { name: 'Bruma', level: 4 })).toBeVisible();
     await expect(panel.getByLabel('Mascota', { exact: true })).toBeVisible();
     await expect(panel.getByRole('button', { name: /^Marcar como hecho: Amoxicilina/ })).toBeVisible();
-    await expect(panel.getByText(/Proxima rutina|Próxima rutina/)).toBeVisible();
+    await expect(panel.getByText(/^Próxima: .+ a las \d{2}:\d{2} \(hora de Bogotá\)$/)).toBeVisible();
     await expect(panel.getByText('Sin pendientes hoy.')).toBeVisible();
     await noHScroll(page);
     await panel.getByRole('button', { name: 'Actualizar pendientes de cuidado' }).click();
