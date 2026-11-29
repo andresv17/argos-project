@@ -2,6 +2,7 @@
  * Textos y reglas de presentación del Modo Cuidador (Feature 012, Bloque C, #26; T1656; REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Presentación pura, sin leer el servidor: la
  * pantalla solo ofrece lo que `access/me` dice que el servidor permite, y el servidor vuelve a comprobarlo en cada escritura.
  */
+import { MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from '../../domain/platform/feature-012-limits.ts';
 import { BRAND_NAME } from './brand.ts';
 import type { CareKind, CareOccurrenceView, CareRoutineView, CaregiverLevel, ConflictInfo, DoseUnit, MyCareAccessView, OccurrenceState } from './care-api.ts';
 
@@ -60,15 +61,57 @@ export function conflictText(info: ConflictInfo | null): string {
   return `Ya la registró ${info.performedByDisplayName} a las ${bogotaTimeOf(info.performedAt)} (hora de Bogotá) ${state}. Revisa el registro antes de darla de nuevo.`;
 }
 
+/* ---- Límites de rutinas por mascota (015, Bloque D, `[GH:#89]`; REQ-CUI15-001): topes del dominio de 012, sin duplicar literales ---- */
+/** Aviso desde este número de activas (los dos últimos cupos). */
+const ROUTINE_NEAR_LIMIT_FROM = MAX_ROUTINES_PER_PET - 2;
+/** Aviso de historial desde este número de registros (filas). */
+const ROUTINE_ROWS_WARN_FROM = MAX_ROUTINE_ROWS_PER_PET - 10;
+export const ROUTINE_HISTORY_NOTE = `Cada cambio de dosis u horario guarda una versión; entre rutinas y versiones puede haber hasta ${MAX_ROUTINE_ROWS_PER_PET} registros.`;
+export const ROUTINE_ACTIVE_LIMIT_TEXT = `Ya tienes ${MAX_ROUTINES_PER_PET} rutinas activas, el máximo. Desactiva una para crear otra.`;
+export const ROUTINE_ROWS_LIMIT_TEXT = `Esta mascota llegó al máximo de ${MAX_ROUTINE_ROWS_PER_PET} registros entre rutinas y versiones guardadas. Desactiva rutinas que ya no uses; no se pueden crear más por ahora.`;
+
+export interface RoutineQuota {
+  readonly active: number;
+  /** Total de registros (rutinas y versiones) de `GET routines?includeInactive=true`. */
+  readonly rows: number;
+  readonly canCreate: boolean;
+  readonly text: string;
+  readonly historyNote: string | null;
+  readonly historyWarning: string | null;
+}
+
+/** Contador y avisos de límites: solo cuentan las vigentes y activas para «X de 20»; el total de 100 sale de `routines.length`. */
+export function routineQuota(routines: readonly CareRoutineView[]): RoutineQuota {
+  const active = routines.filter((r) => r.active && r.effectiveTo === null).length;
+  const rows = routines.length;
+  const left = MAX_ROUTINES_PER_PET - active;
+  const base = `${active} de ${MAX_ROUTINES_PER_PET} rutinas activas`;
+  const text = left <= 0 ? `${base}. Llegaste al máximo: desactiva una para crear otra.` : active >= ROUTINE_NEAR_LIMIT_FROM ? `${base}. ${left === 1 ? 'Te queda 1.' : `Te quedan ${left}.`}` : base;
+  const historyWarning = rows >= ROUTINE_ROWS_WARN_FROM && rows < MAX_ROUTINE_ROWS_PER_PET ? `Quedan ${MAX_ROUTINE_ROWS_PER_PET - rows} versiones guardadas antes de llegar al máximo de ${MAX_ROUTINE_ROWS_PER_PET}.` : null;
+  return { active, rows, canCreate: left > 0, text, historyNote: rows > 0 ? ROUTINE_HISTORY_NOTE : null, historyWarning };
+}
+
+/** `ERR-CAR12-ROUTINE-LIMIT`: con el tope de activas dice cuál es la causa; si no, es el tope de registros. */
+export const routineLimitErrorText = (activeCount: number): string => (activeCount >= MAX_ROUTINES_PER_PET ? ROUTINE_ACTIVE_LIMIT_TEXT : ROUTINE_ROWS_LIMIT_TEXT);
+
+/* ---- Copy del acceso del cuidador (015, REQ-CUI15-002): sin jerga ---- */
+export const CARE_ACCESS_TITLE = 'Qué puede hacer cada cuidador';
+export const CARE_LEVEL_LINES: readonly string[] = [
+  'Ver: la persona ve las rutinas y lo ya registrado.',
+  'Registrar: además puede marcar tomas y comidas como hechas.',
+  'Sus permisos sobre pesos, vacunas, archivos y fotos no cambian.',
+  'Mientras no elijas una opción, solo puede ver.',
+];
+
 /**
  * Descripción del nivel del cuidador (EDGE-012-049): `VIEW_ONLY` limita solo rutinas y registros de cuidado y NUNCA se presenta como «solo lectura» general, porque el rol
  * conserva sus permisos clínicos (pesos, medidas, eventos sanitarios, archivos y fotos).
  */
 export function levelDescription(access: MyCareAccessView): string | null {
   if (!access.caregiver) return null;
-  const clinical = access.clinicalPermissionsUnchanged ? ' Tus permisos para pesos, medidas, eventos sanitarios, archivos y fotos no cambian.' : '';
-  if (access.canLogCare) return `Tu nivel en el Modo Cuidador: ver y registrar el cuidado (tomas, comidas y paseos).${clinical}`;
-  const base = access.defaultedToViewOnly ? 'El propietario aún no te dio un nivel, así que en el Modo Cuidador solo ves las rutinas y los registros de cuidado; no puedes registrar.' : 'Tu nivel en el Modo Cuidador te deja ver las rutinas y los registros de cuidado, pero no registrar.';
+  const clinical = access.clinicalPermissionsUnchanged ? ' Tus permisos sobre pesos, vacunas, archivos y fotos no cambian.' : '';
+  if (access.canLogCare) return `Puedes ver las rutinas y marcar tomas y comidas como hechas.${clinical}`;
+  const base = access.defaultedToViewOnly ? 'Aún no te han dado permiso para marcar tomas, así que por ahora solo puedes ver.' : 'Puedes ver las rutinas y lo ya registrado, pero no marcar nada.';
   return `${base}${clinical}`;
 }
 
@@ -94,7 +137,7 @@ export const HCARE_NO_ROUTINES = 'Las mascotas de este Tipi aún no tienen rutin
 export const HCARE_NO_ACCESS = 'No hay pendientes de cuidado para ti en este Tipi hoy. Si cuidas una mascota, su propietario puede darte acceso.';
 export const HCARE_NONE_TODAY = 'Sin pendientes hoy.';
 export const HCARE_ALL_DONE = 'Todo al día por hoy.';
-export const HCARE_NO_NEXT = 'Sin rutinas programadas en los próximos 7 días';
+export const HCARE_NO_NEXT = 'Sin rutinas programadas en los próximos 7 días.';
 export const HCARE_REFRESHED = 'Pendientes actualizados.';
 export const HCARE_REFRESH = 'Actualizar';
 export const HCARE_REFRESH_LABEL = 'Actualizar pendientes de cuidado';
@@ -169,13 +212,15 @@ export function nextCareOccurrence(routines: readonly CareRoutineView[], nowMs: 
   return null;
 }
 
-/** «Próxima rutina: Paseo · lunes 30/11 17:30 (hora de Bogotá)»: solo cita el título que escribió el propietario (sin dosis ni recomendación). */
+const MONTH_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
+
+/** «Próxima: Paseo · lunes 30 nov, a las 17:30 (hora de Bogotá)»; hoy y mañana en lugar del día de la semana. Solo cita el título que escribió el propietario (sin dosis ni recomendación). */
 export function nextRoutineText(next: NextCareOccurrence): string {
   const [year, month, day] = next.date.split('-').map(Number) as [number, number, number];
-  const short = `${pad2(day)}/${pad2(month)}`;
   const weekday = WEEKDAY_ES[isoWeekday(daysFromCivil(year, month, day)) % 7]!;
-  const label = next.daysAhead === 0 ? 'hoy' : next.daysAhead === 1 ? 'mañana' : weekday;
-  return `Próxima rutina: ${next.title} · ${label} ${short} ${next.time} (${TIMEZONE_INLINE})`;
+  const dayMonth = `${day} ${MONTH_ES[month - 1]}`;
+  const label = next.daysAhead === 0 ? `hoy, ${dayMonth}` : next.daysAhead === 1 ? `mañana, ${dayMonth}` : `${weekday} ${dayMonth}`;
+  return `Próxima: ${next.title} · ${label}, a las ${next.time} (${TIMEZONE_INLINE})`;
 }
 
 /** Ejecuta `work` sobre cada elemento con a lo sumo `limit` tareas a la vez y conserva el orden del resultado. */
