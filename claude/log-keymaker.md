@@ -3070,3 +3070,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - D1 (d64c561): NOT_OPTED_IN pasa al final del dominio (solo si la rutina seria elegible); `linkRoutineInput` usa `startDate` para la v1 (R-2), causa real de que FUTURE_EFFECTIVE nunca saliera (effectiveFrom = fecha de creacion); tambien en `visibleRoutines`. PUT enabled=true de rutina no elegible: 422 ERR-SCHEMA-VALIDATION-FAILED (el contrato no fija otro codigo). Pruebas de 69f39fa sin cambio.
 - D2/D3 (8059d6b): focusId en useEffect sobre `confirming` (Cancelar) y `confirmClose` (Volver); prueba de codigo fuente en t2057.
 - Gates: tsc limpio; vitest api+unit care-link+presentation 202 archivos/2379 verdes; oracles y traceability 015 CUMPLE; e2e enlace-cuidador-015 7/7 (3461/5461). Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — Aserciones de ultima migracion obsoletas por 0044_care_links (T2055)
+- emergency-migration-012.spec.ts:131 pasa de 0043 a 0044_care_links.sql (intencion intacta: ultima = la vigente).
+- Misma familia: t1429 (SQLite y PG) at(-15)->at(-16) y t1613 at(-11)->at(-12), pues 0044 desplaza el indice desde el final; comentarios actualizados.
+- Gates: tsc limpio; vitest persistence+emergency-migration 84 archivos/950 verdes; oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.

@@ -3335,3 +3335,7 @@
 - 2026-11-29 keymaker: D1 (d64c561) y D2/D3 (8059d6b) corregidos; e2e enlace-cuidador-015 7/7; gates etapa 1 verdes.
 - 2026-11-29 17:33 [morpheus] T2061 e2e 7/7 (D1 d64c561, D2/D3 8059d6b). Cierre T2062 con oracle.
 - 2026-11-29 [oracle] 015 Bloque E cierre T2062: NO CUMPLE (test:gate rc=1, 2 rojos de prueba de 015 + 3 preexistentes); etapa 1 PASS, e2e 7/7. Acta claude/oracle-015-blocE-cierre-2026-11-29.md.
+- 2026-11-29 17:43 [morpheus] Oracle T2062 NO CUMPLE por 2 oráculos obsoletos de 015 (test:gate). Trinity dictamina lista blanca; keymaker corrige migración 0044.
+- 2026-11-29 Trinity: lista blanca fetch 015 (care-link-api, care-link-public-api) APROBADA con aserciones; acta claude/trinity-015-blocE-lista-blanca-fetch-2026-11-29.md
+- 2026-11-29 17:43 [morpheus] Trinity APROBÓ lista blanca (9714e62). Keymaker aplica tras migración 0044.
+- 2026-11-29 [keymaker] Aserciones de ultima migracion actualizadas a 0044 (emergency-migration-012, t1429, t1613); gates verdes.
