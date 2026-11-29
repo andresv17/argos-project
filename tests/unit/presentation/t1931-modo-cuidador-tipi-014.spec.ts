@@ -23,7 +23,7 @@ import {
   nextRoutineText,
 } from '../../../src/presentation/web/care-view.ts';
 import { runCareAction } from '../../../src/presentation/web/components/CareOccurrences.tsx';
-import { HouseholdCareView, onBecameVisible, type HouseholdCareViewProps } from '../../../src/presentation/web/components/HouseholdCarePanel.tsx';
+import { HouseholdCareView, type HouseholdCareViewProps } from '../../../src/presentation/web/components/HouseholdCarePanel.tsx';
 import { HOUSEHOLD_TABS } from '../../../src/presentation/web/pages/HouseholdsPage.tsx';
 
 const HOUSE = '11111111-1111-4111-8111-111111111101';
@@ -290,35 +290,16 @@ describe('T1931 (4) pestaña «Modo cuidador» del Tipi y reglas de código (INV
   });
   it('el panel no usa sondeo ni create*Api() como valor por defecto; la API va en useRef/useMemo; no añade role=tabpanel', () => {
     const source = read('src/presentation/web/components/HouseholdCarePanel.tsx');
-    expect(source).not.toMatch(/setInterval|setTimeout/); // EDGE-014-006: sin temporizador ni sondeo; solo carga, «Actualizar» y volver el foco
+    expect(source).not.toMatch(/setInterval|setTimeout/); // EDGE-014-006: sin temporizador ni sondeo; solo carga, «Actualizar» y reingreso a la pestaña
     expect(source).not.toMatch(/=\s*create[A-Za-z0-9]*Api\s*\(/);
     expect(source).toMatch(/useRef\(createCareApi\(\)\)|useMemo\(\(\) => apiProp \?\? createCareApi\(\), \[apiProp\]\)/);
     expect(source).not.toContain('role="tabpanel"');
   });
-  it('onBecameVisible refresca al recuperar visibilidad, no estando oculta, y se desuscribe (EDGE-014-006)', () => {
-    const listeners = new Set<() => void>();
-    const doc = {
-      visibilityState: 'hidden' as DocumentVisibilityState,
-      addEventListener: (type: string, fn: () => void): void => { if (type === 'visibilitychange') listeners.add(fn); },
-      removeEventListener: (type: string, fn: () => void): void => { if (type === 'visibilitychange') listeners.delete(fn); },
-    };
-    const fire = (): void => listeners.forEach((fn) => fn());
-    let refreshes = 0;
-    const off = onBecameVisible(doc as unknown as Document, () => { refreshes += 1; });
-    fire(); // oculta: no refresca
-    expect(refreshes).toBe(0);
-    doc.visibilityState = 'visible';
-    fire();
-    expect(refreshes).toBe(1);
-    doc.visibilityState = 'hidden';
-    fire();
-    expect(refreshes).toBe(1);
-    off();
-    doc.visibilityState = 'visible';
-    fire();
-    expect(listeners.size).toBe(0);
-    expect(refreshes).toBe(1);
-    expect(read('src/presentation/web/components/HouseholdCarePanel.tsx')).toMatch(/onBecameVisible\(document,/);
+  it('sin visibilitychange ni addEventListener en el panel: ninguna recarga por foco o visibilidad (EDGE-014-006, INV-AUTH2-002)', () => {
+    const source = read('src/presentation/web/components/HouseholdCarePanel.tsx');
+    expect(source).not.toMatch(/visibilitychange|addEventListener|onBecameVisible/);
+    expect(read('src/presentation/web/pages/HouseholdsPage.tsx')).toMatch(/tab === 'cuidador' \? <HouseholdCarePanel key=\{id\}/); // reingresar a la pestaña monta y recarga
+    expect(source).toMatch(/Actualizar|HCARE_REFRESH|const refresh = /);
   });
   it('CarePanel (ficha) reutiliza OccurrenceCard de CareOccurrences sin duplicarla', () => {
     const panel = read('src/presentation/web/components/CarePanel.tsx');

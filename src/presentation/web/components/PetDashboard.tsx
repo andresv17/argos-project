@@ -154,7 +154,9 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const showOwners = !flags.editing && flags.showOwners;
   const sections = visibleSections(flags);
   const { section: activeSection, sub: activeSub } = resolveActive(activeTab, flags);
-  if (activeSection === 'registro') lastSub.current = activeSub;
+  useEffect(() => {
+    if (activeSection === 'registro') lastSub.current = activeSub;
+  }, [activeSection, activeSub]);
   // WCAG 2.4.3 / 4.1.3: «Ir a Propietarios» cambia de pestaña y mueve el foco al encabezado del panel (tabIndex=-1), que anuncia el cambio.
   const focusOwnersPending = useRef(false);
   useEffect(() => {

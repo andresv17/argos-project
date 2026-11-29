@@ -1,8 +1,7 @@
 /**
  * Pestaña «Modo cuidador» del Tipi (Feature 014, Bloque C, T1935, `[GH:#93]`; REQ-CUI14-001..005, INV-CUI14-001, NFR-014-002). Una carga de `GET /households/{id}/care/today` agrupada por mascota; el
  * permiso de cada mascota (`access/me`, perezoso, concurrencia 4, caché por pestaña) solo decide qué botones se ofrecen: el servidor sigue siendo la autoridad en cada escritura. `listRoutines` se
- * consulta solo para mascotas sin pendientes hoy, para la «próxima rutina» (pura, `nextCareOccurrence`). Sin temporizador ni sondeo (EDGE-014-006): carga al abrir la pestaña, con «Actualizar» y al volver el foco
- * (`visibilitychange` con la pestaña visible; `onBecameVisible`).
+ * consulta solo para mascotas sin pendientes hoy, para la «próxima rutina» (pura, `nextCareOccurrence`). Sin temporizador ni sondeo (EDGE-014-006): carga al abrir (o reingresar a) la pestaña y con «Actualizar»; sin eventos de foco ni visibilidad (INV-AUTH2-002).
  * `HouseholdCareView` es presentación pura (sin efectos), probada con respuestas simuladas.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,15 +41,6 @@ export type RoutineInfo = { readonly next: NextCareOccurrence | null; readonly t
 export type PetAccess = MyCareAccessView | 'failed';
 const ACCESS_CONCURRENCY = 4;
 const SELECT_CLASS = 'min-h-11 min-w-0 rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-
-/** Llama a `refresh` cada vez que la pestaña del navegador pasa a visible (nunca estando oculta). Devuelve la función que cancela la suscripción. */
-export function onBecameVisible(doc: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>, refresh: () => void): () => void {
-  const handler = (): void => {
-    if (doc.visibilityState === 'visible') refresh();
-  };
-  doc.addEventListener('visibilitychange', handler);
-  return () => doc.removeEventListener('visibilitychange', handler);
-}
 
 /** Mientras no llega `access/me` (o si falla) la mascota solo se consulta: ningún botón de escritura. */
 const consultOnly = (petId: string): MyCareAccessView => ({ petId, caregiver: false, level: null, defaultedToViewOnly: false, careUntil: null, canViewRoutines: true, canLogCare: false, canManageRoutines: false, clinicalPermissionsUnchanged: true });
@@ -259,11 +249,6 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
   const skip = petCount === 0;
   useEffect(() => {
     if (!skip) void load(setError);
-  }, [skip, load, setError]);
-  // Al volver el foco a la pestaña del navegador se recarga en silencio (EDGE-014-006); sin temporizador ni sondeo.
-  useEffect(() => {
-    if (skip || typeof document === 'undefined') return undefined;
-    return onBecameVisible(document, () => void load(setError));
   }, [skip, load, setError]);
   const refresh = (): void => {
     setError(null);

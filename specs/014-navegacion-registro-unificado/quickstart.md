@@ -18,6 +18,6 @@ Precondición: `npm run dev` levantado por Neo (web `5173`, API `3100`; o puerto
 3. Mascota sin pendientes hoy: «Próxima rutina: … (hora de Bogotá)»; sin rutinas: «Sin rutinas programadas en los próximos 7 días».
 
 ## D — `[GH:#94]` Vista del Tipi en Mascotas
-1. Mascotas > [NOMBRE-HOGAR]: sin Compartir, Propietarios, Modo cuidador ni Álbum; solo Registro en modo consulta con las 7 subsecciones.
+1. Mascotas > [NOMBRE-HOGAR]: sin Compartir, Propietarios, Modo cuidador ni Álbum; solo Registro en modo consulta con las 7 subsecciones; modo consulta: el titular en lectura, los demás según permisos (`Q14-04` = B).
 2. Mascota propia en ese contexto: solo lectura y enlace a «Mis mascotas»; en «Mis mascotas» siguen las cinco pestañas.
 3. `ADMIN` del Tipi: edita alergias críticas (`Q14-05`); el resto las lee. Cada capacidad retirada se alcanza desde su destino (tabla `D14-08`).

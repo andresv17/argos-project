@@ -64,7 +64,7 @@ Quien cuida varias mascotas de un Tipi ve y marca sus pendientes desde el Tipi.
 - `EDGE-014-003`: doble toma (otro cuidador registró antes): se muestra quién y cuándo (`409 ERR-CAR12-ALREADY-LOGGED`), sin duplicar.
 - `EDGE-014-004`: usuario sin acceso de cuidado a ninguna mascota (ADMIN/MEMBER/READER no titulares): el servidor responde `200` con grupos vacíos sin diferencia observable (T-C5); el copy es neutro («No hay pendientes de cuidado para ti en este Tipi hoy…»), sin afirmar «sin permiso».
 - `EDGE-014-005`: Tipi sin mascotas o con mascotas sin rutinas: estados vacíos distintos y claros.
-- `EDGE-014-006`: cambio de día civil de Bogotá con la pestaña abierta: botón «Actualizar» y refresco al volver el foco/cambiar de pestaña; no recarga automática por temporizador.
+- `EDGE-014-006`: cambio de día civil de Bogotá con la pestaña abierta: botón explícito «Actualizar» y recarga al volver a abrir la pestaña «Modo cuidador» dentro de la app; sin recarga automática por temporizador ni `visibilitychange`/`focus` (cumple `INV-AUTH2-002` — ninguna petición autenticada en segundo plano que renueve sesión).
 - `NFR-014-002`: WCAG 2.2 AA a 320/1024/1280 px: regiones en vivo para registro/error, objetivo táctil ≥ 44 px, sin scroll horizontal, zona horaria `America/Bogota` rotulada.
 
 ### US-014-D — Vista del Tipi en Mascotas como consulta de Registro `[GH:#94]` (P2)

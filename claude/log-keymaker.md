@@ -2870,3 +2870,13 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - CriticalAllergiesBlock.tsx (h3#allergies-title, ul escapada, frase vacia literal m-6, `details` cerrado «Editar alergias críticas» solo OWNER/ADMIN con editor embebido, sin QR); CriticalAllergiesEditorView/Editor aceptan headingLevel (2 por defecto) y embedded (sin section ni titulo); PetsPage pasa `allergiesSlot` solo con consult, onSaved recarga el dashboard.
 - Sin ampliar la API: MEMBER no entra en PetEffectiveRole; canEdit = myRole OWNER|ADMIN. El editor de «Compartir» en Mis mascotas no cambia.
 - t1941 37/37, 11 suites de pestanas + no-unstable 106/106, tsc rc=0, traceability 014 CUMPLE. tests/unit/presentation: 1173/1174; el 1 rojo (session-client.spec: visibilitychange en HouseholdCarePanel) es de Bloque C H-1, no de D. tasks.md sin marcar.
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1945 verificacion local
+- tsc rc=0; vitest dirigido 13 archivos / 160 tests verdes (t1941 37, t1944 17, pestanas T1925 + no-unstable). Ajeno: session-client.spec [INV-AUTH2-002] 1 rojo / 8 verdes (visibilitychange de HouseholdCarePanel, Bloque C H-1; no se toca).
+- e2e nuevo tests/e2e/visual/ficha-tipi-consulta-014.spec.ts (puertos 3471/5471, sin pkill): 12/12 = 4 roles (titular, ADMIN, CAREGIVER, READER) x 320/1024/1280; sin scroll horizontal, teclado, 0 pestanas retiradas, enlace solo titular, ADMIN guarda alergias, READER/CAREGIVER sin editor. Requiere PHONE_HMAC_KEY + ARGOS_PUBLIC_BASE_URL (ficha QR) en el entorno.
+- Nota: ADMIN/CAREGIVER conservan «Guardar» de Registro (Q14-04 = B, por diseno). tasks.md sin marcar; sin push.
+
+## 2026-11-29 · 014 Bloque D (GH #94) correcciones H-1/Q14-04/lastSub
+- HouseholdCarePanel: retirados onBecameVisible y el listener de visibilitychange (INV-AUTH2-002); quedan carga al montar/reingresar a la pestaña y «Actualizar». t1931 ahora prohíbe visibilitychange|addEventListener|onBecameVisible y conserva frontera 10:00. Nota §2 en acta Sati Bloque C; sin listas blancas.
+- quickstart §D.1 afinado (Q14-04 = B); PetDashboard: lastSub.current se asigna en useEffect. Incluida la enmienda EDGE-014-006 de spec.md.
+- Gates: tsc 0; dirigido 11 archivos/161 verdes; test:gate (ya lanzado antes de la directiva) rc 0, 625 archivos/8966 tests; oracles 0; traceability 014 0. ci-ready omitido por directiva. tasks.md sin marcar.

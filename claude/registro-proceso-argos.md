@@ -3131,3 +3131,14 @@
 - 2026-11-29 07:31 [morpheus] T1941 OK (e0d2bcf, rojo real). Despacho keymaker T1942+T1943.
 - 2026-11-29 [keymaker] 014 Bloque D T1942 (consult-policy, ConsultBanner, consult en PetDashboard/PetsPage): t1941 33/37, 11 suites pestanas 106/106. Falta T1943 alergias.
 - 2026-11-29 [keymaker] 014 Bloque D T1943 (CriticalAllergiesBlock, headingLevel/embedded): t1941 37/37, tsc=0, traceability 014 CUMPLE. Pendiente /seraph T1944.
+- 2026-11-29 07:37 [morpheus] T1942/T1943 OK (2533ec6, a6b9fb4). Rojo ajeno INV-AUTH2-002 a decidir. Despacho seraph T1944.
+- 2026-11-29 [seraph] T1944 (014 Bloque D): CUMPLE; 17 pruebas nuevas verdes (t1944), care-012.security 13/13, tsc=0; 0 fallos de seguridad en consulta; H-1 MEDIA preexistente INV-AUTH2-002 (visibilitychange HouseholdCarePanel). Ver claude/log-seraph.md.
+- 2026-11-29 07:40 [morpheus] T1944 seraph 9b4a6c3 CUMPLE. Despacho keymaker T1945.
+- 2026-11-29 [keymaker] 014 Bloque D T1945 local: tsc=0, vitest 160/160 dirigido, e2e ficha-tipi-consulta-014 12/12 (320/1024/1280 x 4 roles, 3471/5471). Solo session-client INV-AUTH2-002 rojo ajeno. Listo para T1946.
+- 2026-11-29 07:45 [morpheus] T1945 OK (c652b35). Despacho oracle Bloque D (T1946).
+- 2026-11-29 | Oracle | 014 Bloque D (#94, T1940..T1946, c652b35): CUMPLE CON RESERVAS (0 CRIT). tsc=0, oraculos=0, traceability 014=0, test:gate rc=1 (5 rojos: 2 INV-AUTH2-002, 1 acta Sati sin seguimiento, 2 timeouts flaky), verify-ci-ready rc=1 (ii). Acta: claude/oracle-014-blocD-c652b35-2026-11-29.md
+- 2026-11-29 07:56 [morpheus] Oracle Bloque D CUMPLE CON RESERVAS (acta claude/oracle-014-blocD-c652b35-2026-11-29.md). Acta Sati 8280401; ci-ready rc0. Consolido a Neo.
+- 2026-11-29 07:57 [morpheus] Neo Logos: H-2 (b) aprobada; Q14-04=B; keymaker commit unico + gates secuenciales + oracle.
+- 2026-11-29 08:02 [morpheus] Regla Nivel 2: test:gate completo solo en cierre (T1950); intermedios con gates dirigidos. Aplicada a keymaker.
+- 2026-11-29 08:05 [morpheus] Regla de gates permanente en CLAUDE.md §7 y entorno-y-lecciones (015+).
+- 2026-11-29 [keymaker] 014 Bloque D: retirado visibilitychange de HouseholdCarePanel, quickstart §D.1, lastSub en useEffect, enmienda EDGE-014-006; tsc/dirigido 161/gate 8966/oracles/traceability verdes. Commit único.
