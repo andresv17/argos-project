@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-navegacion-registro-unificado` (creada desde `29755af`, fin de 013; 013 aún sin PR/merge, 014 toca el mismo encabezado y la misma ficha)
 **Created**: 2026-11-28
-**Status**: `DRAFT` (borrador de `/architect`; sin aprobar por Neo, Nivel 2; pasa a `APPROVED` solo por firma de Neo). Las decisiones de producto pendientes están en la sección final (`Q14-NN`).
+**Status**: `APPROVED` (Fase 0 firmada por Neo Nivel 2, 2026-11-28; antes borrador de `/architect`; pasa a `APPROVED` solo por firma de Neo). Las decisiones de producto pendientes están en la sección final (`Q14-NN`).
 **Input**: `claude/inbox-feature-014.md` (GitHub Project #5; 4 ítems: `[GH:#92]`, `[GH:#93]`, `[GH:#115]`, `[GH:#94]`), tratado como el prompt funcional de Neo. Lectura de apoyo: `specs/013-portal-admin-tipis-legal/` (convenciones, `REQ-TIP13-*`, `REQ-NAV13-*`), `specs/012-multiduenio-microchip-cuidador/` (`REQ-CAR12-*`, `REQ-QR12-002`, `care.openapi.yaml`), `specs/011-pulido-portal-hogares-admin/` (pestañas de ficha y de Tipi).
 
 > Regla de redacción: la spec **no inventa decisiones de producto**. Lo que requiere a Neo queda como `Q14-NN` (sección final) y como tarea `[HUM]`. IDs nuevos: `REQ|INV-(NAV14|REG14|CUI14|CON14)-NNN`, `NFR|EDGE|SC-014-NNN`.

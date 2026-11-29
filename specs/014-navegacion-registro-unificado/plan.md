@@ -1,7 +1,7 @@
 # Implementation Plan: Navegación y Registro unificado (Feature 014)
 
 **Branch**: `014-navegacion-registro-unificado` | **Date**: 2026-11-28 | **Spec**: `specs/014-navegacion-registro-unificado/spec.md`
-**Estado**: `DRAFT` (sin aprobar por Neo, Nivel 2). **Input**: `spec.md` y `claude/inbox-feature-014.md`.
+**Estado**: `APPROVED` (Fase 0 firmada por Neo Nivel 2, 2026-11-28). **Input**: `spec.md` y `claude/inbox-feature-014.md`.
 
 ## Summary
 Cuatro bloques por GitHub Issue. Orden de ruta crítica propuesto (`Q14-01`): **A `#115` → B `#92` → C `#93` → D `#94`**. B y D comparten la sección Registro; C crea el destino de «Modo cuidador» que D necesita antes de retirarlo de la vista del Tipi. Cada bloque exige **verificación local primero** (`npx tsc --noEmit`, Vitest dirigido a los archivos afectados y, en UI, validación a 320/1024/1280 px) **antes** de cualquier compuerta (`npm run test:gate`, `verify-oracles`, `verify-traceability --feature 014`), que van solo al cierre del bloque. Sin dependencias npm, sin migraciones, sin cambios de OpenAPI ni de esquemas (salvo `Q14-06` = B).
