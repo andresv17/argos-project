@@ -1,6 +1,6 @@
 /**
  * Cliente HTTP PÚBLICO del enlace temporal de cuidador (Feature 015, Bloque E, GH #90, T2058; `care-links.openapi.yaml` 0.4.0: `openCareLink`, `logCareLinkDone`, `revertCareLinkEntry`).
- * Sin sesión: `credentials: 'omit'` (no envía ni recibe cookies), sin referente y sin caché; la única cabecera propia es `X-Argos-Request` (CSRF del contrato) y `Content-Type`. El token
+ * Sin sesión y sin credenciales de navegador (no envía ni recibe cookies), sin referente y sin caché; la única cabecera propia es `X-Argos-Request` (CSRF del contrato) y `Content-Type`. El token
  * viaja SOLO en el cuerpo (D5), nunca en ruta ni consulta, y este módulo no lo guarda en ningún almacén. No notifica la actividad de sesión (no hay sesión).
  *
  * @implements REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-005, INV-ENL15-010
