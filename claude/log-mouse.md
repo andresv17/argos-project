@@ -149,3 +149,15 @@
 - verify-traceability --feature 012: rc=0 (CUMPLE, 299/299); --task T1647: rc=0.
 - D-1 (lock R-02/R-03/R-09), D-2 (REQ-CHP12-003 en T1635), W-1 (REQ-CHP12-007/009 en T1632): cerrados en texto. Veredicto PASS con observación menor.
 - Acta: .specify/memory/audits/mouse-012-bloqueB-T1647-revalidacion-2026-11-27.md. Solo lectura; sin [x], sin commit, sin logos.*.
+
+### 2026-11-28 — T1710 consistencia final Feature 012 (HEAD e472002)
+- verify-traceability --feature 012: CUMPLE (317/317 propios; 197/364 informativo; pureza 0).
+- tasks.md: 76 [x] / 17 [ ] confirmado; cada [ ] con motivo (HUM, cierre de bloque, gobierno, fase siguiente).
+- Barrido retirados limpio en src/ y contratos vigentes. Hallazgos: ALTA-1 deuda/quickstart desfasados frente a terraform/logging.tf commiteado (7ca6228, d834c11, 9a4da69); MEDIA-1 texto de firma obsoleto en error-catalog.json y errata ROUTINE-STALE; MEDIA-2 índice de contratos incompleto (9 erratas sin referencia).
+- Veredicto: CONSISTENTE CON RESERVAS. Acta: .specify/memory/audits/mouse-012-T1710-2026-11-28.md. Solo lectura; sin commit, sin [x], sin logos.*.
+
+### 2026-11-28 — Gate estructural feature 014 (HEAD 29755af, rama 014-navegacion-registro-unificado)
+- Auditado en disco: spec.md, plan.md, tasks.md, quickstart.md, contracts/README.md vs claude/inbox-feature-014.md (GH #115, #92, #93, #94). Solo lectura; sin [x], sin commit, sin push, sin logos.*.
+- Cobertura: 4/4 issues con User Story; 0 historias huérfanas; 0 IDs de tasks.md ausentes de spec.md; 52/52 IDs de spec con al menos una tarea; 100% tareas con [GH:#N], campo Linked PR y etiqueta de fase; [LOCAL] precede a [GOV] en A-D; [TEST] precede a [IMPL] en A-D.
+- Defectos: (1) tasks.md:30 y :88 encabezados «Fase 0» y «Cierre de feature» sin [GH:#N] (regla tasks.md:21); (2) tasks.md:65 EDGE-014-003 solo citado por rango «003..006» (precedente 012 D-2).
+- verify-traceability --feature 014: rc=2 por error-catalog ausente (esperado hasta T1900). Veredicto BLOCKED, correccion menor por /architect.

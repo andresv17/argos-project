@@ -3026,3 +3026,82 @@
 - 2026-11-28 architect: 013 revierte modo estricto A-C, [x] T1801/T1802 por firma Neo (d899e2d)
 - 2026-11-28 [morpheus] 013 sync GitHub: #83-#86 In Progress (d899e2d). Arranca Bloque A (#83).
 - 2026-11-28 [keymaker] 013 Bloque A (#83) T1810..T1815 implementados y probados en local; compuertas T1816 en el informe; pendiente /oracle.
+- 2026-11-28 [morpheus] Bloque A 013 ef5dc8f: keymaker entrega; test:gate rc=1 por timeouts de carga. Oracle auditando.
+- 2026-11-28 [oracle] 013 Bloque A ef5dc8f: CUMPLE CON RESERVAS (0 crit/0 alta; MEDIA timeout T428 por carga, previo al bloque; gate 1 worker rc=0). Acta claude/oracle-013-bloqueA-ef5dc8f-2026-11-28.md
+- 2026-11-28 [morpheus] Bloque A 013 oracle ef5dc8f: CUMPLE CON RESERVAS. Gate completo rc=0 con 1 worker. Pendiente decision Neo MEDIA-1 (timeout T428).
+- 2026-11-28 [morpheus] 013 Bloque A firmado (241d63a). Merge origin/main (PR #102) en 013.
+- 2026-11-28 [keymaker] Lote 013: timeout T428 30s, aserción sin imports legal-documents, descarga QR por Blob octet-stream sin noopener (Safari). Pendiente /oracle y prueba de Neo en Safari.
+- 2026-11-28 [morpheus] 013 lote 378a6bb (timeout, sin-imports, Safari Blob): oracle en curso.
+- 2026-11-28 [oracle] Lote 378a6bb 013: CUMPLE CON RESERVAS (2 BAJA); gates verdes; mutaciones sin-imports detectadas; acta claude/oracle-013-lote-378a6bb-2026-11-28.md
+- 2026-11-28 [morpheus] 013 lote 378a6bb: oracle CUMPLE CON RESERVAS. Pendiente prueba Safari de Neo.
+- 2026-11-28 [morpheus] Logos ON. Mensaje a Neo en canal: Safari QR, gate, deudas bajas.
+- 2026-11-28 [morpheus] Directiva Neo: lote 378a6bb aprobado; deuda DEUDA-012-QR-BLOB-TESTS; arranca Bloque B (#85).
+- 2026-11-28 [architect] 013 T1820: research.md inventario Hogar→Tipi (0eebfbc); 227+6 líneas; D1/D2 pendientes de Neo; sin [x].
+- 2026-11-28 [morpheus] 013 T1820 inventario 0eebfbc. Bloque B: keymaker T1821-T1826. D1/D2 para Neo.
+- 2026-11-28 [keymaker] 013 Bloque B T1821-T1826 hechos y T1827 local; commits 42b42fb 09fccba cde79f9 ab0b5ce + fix rebanada6; compuertas verdes; D1/D2 intactos; sin [x].
+- 2026-11-28 [morpheus] 013 Bloque B keymaker entregado (42b42fb..8dab1f0). Oracle en curso: household.spec:160 regresion?, incidente pkill, T1827.
+- 2026-11-28 [morpheus] Directiva Neo: D1 conservar, D2 cambiar sin subir version (sati), regla anti-pkill registrada.
+- 2026-11-28 [morpheus] Sati D2 OK. Keymaker aplica D2.
+- 2026-11-28 keymaker: D2 aviso IA «hogar»→«Tipi» commit 33c0065 (sin subir versión); a /oracle.
+- 2026-11-28 [morpheus] 013 D2 33c0065 entregado. Oracle Bloque B + D2 pendiente.
+- 2026-11-28 [oracle] 013 Bloque B 42b42fb..8dab1f0: CUMPLE CON RESERVAS. household.spec:160 preexistente (base=HEAD, If-Match de 007); A-01 ALTA 9 tests e2e sin correr; M-01 E3 comodin; M-02 pkill. Acta claude/oracle-013-bloqueB-42b42fb-8dab1f0-2026-11-28.md
+- 2026-11-28 [morpheus] Oracle Bloque B: CUMPLE CON RESERVAS. A-01 (e2e household If-Match) en curso.
+- 2026-11-28 keymaker: A-01 fix e2e household (If-Match) + incidente pkill registrado; regla: sin pkill, puertos alternos.
+- 2026-11-28 [morpheus] 013 A-01 a78c957: household e2e verde 14/14. Oracle D2 + A-01 en curso.
+- 2026-11-28 [oracle] 013 D2 33c0065 + A-01 a78c957: CUMPLE. tsc/oracles/trazabilidad 0; vitest 8794 ok rc0; household 14/14; 3 fallos visual preexistentes en base 8dab1f0. Acta claude/oracle-013-D2-33c0065-A01-a78c957-2026-11-28.md
+- 2026-11-28 [morpheus] Deudas 013 registradas: HOGAR-COPY-SERVIDOR, 012-QR-BLOB-TESTS, 011-E2E-VISUAL-OBSOLETOS.
+- 2026-11-28 [morpheus] Directiva Neo manual: retirar escaner rigido INV-TIP13-001, copy natural Bloque B (hogar = espacio fisico de la foto), gates y oracle rapido; push/PR no.
+- 2026-11-28 [morpheus] Neo actualiza: validacion rapida Bloque B y arranque inmediato de Bloque C. Architect y sati en curso.
+- 2026-11-28 [morpheus] 013 architect 7a053f5 escaner acotado + criterio copy. Pendiente sati y keymaker.
+- 2026-11-28 [morpheus] Sati tabla copy lista (48 lineas, 12 archivos). Keymaker aplica pulido + escaner acotado.
+- 2026-11-28 [morpheus] Logos ON (orden Neo). Keymaker copy Bloque B en curso.
+- 2026-11-28 [morpheus] Directiva Neo Logos: pulido copy Bloque B en curso (keymaker).
+- 2026-11-28 keymaker: 013 copy natural Bloque B fe7176c + tests/T1821 acotado fa4424a; tsc 0, traceability 013 rc0; a /oracle rapido.
+- 2026-11-28 [morpheus] 013 copy Bloque B: fe7176c + fa4424a (keymaker). Error de despacho: tabla sati no llegó; reenviada a sati para comparar.
+- 2026-11-28 [morpheus] Tabla sati en disco (claude/sati-copy-bloqueB-2026-11-28.md). Oracle copy en curso.
+- 2026-11-28 oracle: copy fe7176c vs sati: 31 aplicadas/4 parciales/13 no/0 no pedidas; versiones, D1, legal intactos. CUMPLE CON RESERVAS. Acta claude/oracle-013-copy-fe7176c-vs-sati-2026-11-28.md
+- 2026-11-28 [morpheus] Oracle copy: 13 filas + 4 parciales pendientes; keymaker aplicando.
+- 2026-11-28 keymaker: filas pendientes de copy Bloque B aplicadas (13+4), commit local, sin push.
+- 2026-11-28 /oracle: revalidación copy 4face26 vs tabla /sati: 17/17 filas aplicadas, 0 cambios no pedidos, tsc rc=0, traceability CUMPLE, vitest 114/114 y presentation 1085/1085. CUMPLE CON RESERVAS (posesivo «tu» menor). Acta claude/oracle-013-copy-4face26-revalidacion-2026-11-28.md
+- 2026-11-28 [morpheus] Bloque B firmado (6a61d7e). Sync GitHub. Arranca Bloque C (#86).
+- 2026-11-28 [morpheus] Bloque C: sati T1830 en curso. HEAD 6a61d7e.
+- 2026-11-28 [sati] T1830 Bloque C: acta de diseno (pie global, seccion Legal en /cuenta, retorno a /) en .specify/memory/audits/sati-013-bloqueC-2026-11-28.md. Solo propuesta.
+- 2026-11-28 [keymaker] Bloque C T1831..T1833 hecho (pie legal, seccion Legal, retorno a /); commit local, sin [x].
+- 2026-11-28 [morpheus] 013 Bloque C 46c90c1 entregado. Oracle en curso.
+- 2026-11-28 [oracle] Bloque C #86 46c90c1: CUMPLE (tsc 0; vitest 43/43; trazabilidad 013 CUMPLE). Acta claude/oracle-013-blocC-46c90c1-2026-11-28.md
+- 2026-11-28 [morpheus] 013 Bloque C oracle CUMPLE. T1834 en curso.
+- 2026-11-28 [keymaker] T1834 prueba local §C Bloque C: todos los puntos pasan (puertos 3241/5241, sin commit). Evidencia en log-keymaker.
+- 2026-11-28 [morpheus] 013 Bloque C cerrado tecnicamente (T1834 pasa; T1835 gates; cd0f166 acta sati). Pendiente firma Neo.
+- 2026-11-28 [morpheus] Bloque C firmado (e1eda94). Arranca Bloque D (#84).
+- 2026-11-28 [sati] T1840 acta de diseño Bloque D en .specify/memory/audits/sati-013-bloqueD-2026-11-28.md (RegistrationsPanel visible a los 3 roles; hallazgo H-D1: Perfiles y roles solo SUPER_ADMIN, no 'todos los roles' como dice la spec).
+- 2026-11-28 [morpheus] Bloque D: acta sati 2d51871; H-D1 corregido por architect.
+- 2026-11-28 [morpheus] Bloque D: spec corregida 057c263. Keymaker T1841-T1845 en curso.
+- 2026-11-28 keymaker: Bloque D T1841..T1845 implementado (commit local), pendiente /oracle
+- 2026-11-28 [morpheus] 013 Bloque D cb4f564 entregado. Oracle en curso.
+- 2026-11-28 [oracle] 013 Bloque D cb4f564: CUMPLE CON RESERVAS (1 MEDIA foco tras SkipLink, 2 BAJA). tsc rc0; vitest 74/74 + 44/44; trazabilidad 013 rc0. Acta claude/oracle-013-blocD-cb4f564-2026-11-28.md
+- 2026-11-28 [morpheus] Oracle Bloque D: CUMPLE CON RESERVAS. Keymaker corrige H-1.
+- 2026-11-28 [morpheus] 013 Bloque D: fix H-1 en 428cae6; revalidacion oracle en curso.
+- 2026-11-28 [oracle] 013 Bloque D 428cae6 revalidacion: CUMPLE (H-1/H-2/H-3 cerrados). tsc rc0; vitest 66/66; trazabilidad rc0. Acta claude/oracle-013-blocD-428cae6-revalidacion-2026-11-28.md
+- 2026-11-28 [morpheus] Bloque D: revalidacion 428cae6 CUMPLE. Seraph T1846 en curso.
+- 2026-11-28 seraph: T1846 verde (commit 42c0589), sin fugas de autorización, sin cambios en src/; T1846 sigue sin [x] (techo REVIEW).
+- 2026-11-28 [morpheus] 013 T1846 42c0589 seraph sin fugas. T1847 en curso.
+- 2026-11-28 keymaker: T1847 recorrido /admin + e2e diferidos ejecutados; H-D2 abierto (peticiones previas a /me con SUPPORT); commit 6cc11e9
+- 2026-11-28 [morpheus] Neo: H-D2 fix directo (keymaker); deudas residuales registradas; trailer no se reescribe.
+- 2026-11-28 keymaker: fix H-D2 ee8d721 (resolveHash pending + DisputesPanel gated); t1847 6/6; Validation Required (oracle).
+- 2026-11-28 [morpheus] 013 H-D2 fix ee8d721. Oracle en curso.
+- 2026-11-28 oracle: auditoria H-D2 ee8d721. tsc rc0; vitest 58/58; traz 013 rc0. CUMPLE (1 BAJA). Acta claude/oracle-013-blocD-ee8d721-2026-11-28.md
+- 2026-11-28 [morpheus] T1848 strict traceability 013 FALLA (18 IDs sin evidencia). Escalado a Neo.
+- 2026-11-28 [morpheus] Neo aprueba (i) trazas 18 IDs + codigo muerto; T1848/T1850 preautorizados tras lote.
+- 2026-11-28 keymaker: T1848 trazas estrictas 013 commit hecho, 38/40; faltan REQ-TIP13-004 y SC-013-006 (sin prueba que los ejerza).
+- 2026-11-28 [morpheus] 013 trazas faa6e5f: 38/40 estricto. Decision Neo sobre REQ-TIP13-004 y SC-013-006.
+- 2026-11-28 [morpheus] Neo: 004 test minimo (keymaker) + SC-013-006 waiver. Compuertas finales y T1850 despues.
+- 2026-11-28 Keymaker: test REQ-TIP13-004 (t1843-claves-household-013) commit beee87c; strict 39/40.
+- 2026-11-28 [morpheus] 013 HEAD beee87c: gates finales verdes (strict 39/40 waiver). T1850 oracle en curso.
+- 2026-11-28 Oracle T1850 cierre 013 beee87c: tsc/oracles/ci-ready rc0; trazabilidad rc0, strict 39/40 (SC-013-006 waiver); sin deriva contratos ni deps; sin push. CUMPLE CON RESERVAS (1 MEDIA tmp-t1834 untracked, 2 BAJA). Acta claude/oracle-013-T1850-cierre-beee87c-2026-11-28.md
+- 2026-11-28 [morpheus] CIERRE DE SESION (hardline): handover claude/handover-morpheus-2026-11-28-cierre-013.md. HEAD 013 29755af (remoto origin/013 en 29755af). 34 [x]/3 [ ]. Pendiente Neo: T1851 PR y T1852 cierre; T1803 no bloqueante.
+- 2026-11-28 21:02 [morpheus] Inicio de sesion: 013 en 29755af, sin tareas en curso; pendiente Neo T1851/T1852.
+- 2026-11-28 21:18 [morpheus] Neo: 013 cerrada. Inicia 014. Rama 014-navegacion-registro-unificado creada desde 29755af (013 aun sin PR/merge; 014 toca el mismo encabezado y ficha). Despacho architect con inbox-feature-014 (GH #92,#93,#115,#94). Reglas Neo: conservar [GH:#N], sync gh-project al cerrar bloques, Linked PR al final, pruebas locales antes de compuertas, Logos al final.
+- 2026-11-28 [architect] 014 paquete DRAFT en specs/014-navegacion-registro-unificado (4 bloques GH #115,#92,#93,#94; Q14-01..08 para Neo). Sin commit/push.
+- 21:25 mouse: gate estructural 014 BLOCKED (2 defectos menores, tasks.md:30/:88 y :65); verify-traceability rc=2 esperado (T1900). Ver claude/log-mouse.md.
+- 2026-11-28 [keymaker] T1900: verify-traceability.sh reconoce 014 (OWNED_014 + exencion catalogo); 014 rc=0, 013 rc=0, tsc rc=0. Sin commit. Pendiente /oracle.
+- 2026-11-28 [oracle] T1900 014: CUMPLE CON RESERVAS (014/013/012/011 rc=0, tsc rc=0; menor: comentario verify-traceability.sh:39 desfasado). Acta claude/oracle-014-T1900-29755af-2026-11-28.md.

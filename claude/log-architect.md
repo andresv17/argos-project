@@ -1028,3 +1028,46 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-11-28 architect: BAJA-2 opción (a) (Neo)
 - Annex share-link-subset-annex.md §4.7: nota "parámetro de implementación" para el límite de la vista previa (30/usuario/10 min, en memoria por instancia). 429 en OpenAPI intacto (share-links-pets.openapi.yaml no cita cifra).
 - Sin commit, sin firma, sin src/tasks/spec.
+
+## 2026-11-28 — Correcciones de texto por /mouse T1710 (misión de /morpheus, sin commit)
+- ALTA-1: deuda-012-terraform-logs-qr.md y quickstart.md alineados con 7ca6228/d834c11/9a4da69 (la 012 sí toca terraform/; queda plan+apply de Neo).
+- MEDIA-1: error-catalog.json (change_note y notas 0.3.0/0.4.0) y errata ROUTINE-STALE a APPROVED (7a269b9, 80bbf1d); sin cambiar códigos ni valores.
+- MEDIA-2/BAJA-2: contracts/README.md con ERR-CAR12-ROUTINE-STALE y ERR-QR12-ALREADY-ACTIVE y encabezado vigente. BAJA-1: frase 404 ERR-SHARE-NOT-FOUND en spec.md (REQ-CAR12-001).
+
+## 2026-11-28 — Feature 013 (borrador DRAFT) por orden de Morpheus
+- Creados `specs/013-portal-admin-tipis-legal/{spec,plan,tasks,quickstart}.md` y `contracts/README.md` (sin cambios de contrato; data-model no aplica). 37 tareas `[ ]` en 4 bloques (A #83, B #85, C #86, D #84) + Fase 0 + cierre; etiquetas `[GH:#N]` y `Linked PR` conservados.
+- Decisiones: contenido legal como datos TS en `src/domain/legal/` (el dominio no puede importar de presentación; `ADULT_NOTICE_VERSION` deriva de él); ruta `/tipis` con redirección; admin por hash sin router; Sugerencias como estado vacío. Preguntas abiertas Q13-01..Q13-09 para Neo.
+- `verify-traceability.sh --feature 013` falla: "Fuente ausente: contracts/errors/error-catalog.json" (script sin soporte 013); tarea T1801 la cubre. Sin commit de código, sin tocar src/tests/012.
+
+## 2026-11-28 — Feature 013 correcciones tras acta oracle (CC-ARCH-013-FIX) commit a5950de
+- Aplicados H-01 (INV-ARCH-004, no 002; D13-01 no D13-02), H-02/M-01 (T1801 con salida real rc=2 y opciones a/b, recomienda b), M-02 (Q13-04 sin default), M-03 (REQ-LEG13-006/T1826 pendientes de Q13-03), M-04 (Q13-02 documento gobernante), B-01..B-04.
+- Q13-01 con alternativas A/B/C y coste; recomendacion B no vinculante. Q13 para Neo: 01, 02(doc gobernante), 03(texto legal), 04, mas T1801 a/b. Nada marcado [x]/APPROVED.
+- verify-traceability --feature 013 sigue rc=2 (Fuente ausente error-catalog.json), esperado hasta T1801.
+
+## 2026-11-28 — Feature 013 decisiones Neo Q13 + N-01/N-02 (CC-ARCH-013-DECIDED)
+- Aplicadas decisiones de Neo: Q13-01=B (contenido en presentation/web/content/legal, version en domain), Q13-02 solo ADULT desde Terminos, Q13-03 conserva 0.1.0 y alinea hogar->Tipi (REQ-LEG13-006/T1826 obligatorios), Q13-04 conserva /households, T1801=(b), Q13-05..09 aceptadas.
+- N-01: T1801 sin dependencia; T1802 solo firma de Neo; T1810 depende de T1801. N-02: plan/quickstart a opcion B.
+- Acta: claude/decisiones-neo-013-2026-11-28.md. Spec/plan/tasks siguen DRAFT; nada [x]. Commit local solo de specs/013 y acta.
+
+## 2026-11-28 — 013 modo estricto de evidencia (decisión Neo Q13-gate (i))
+- tasks.md: `SDD_STRICT_EVIDENCE=1` en verify-traceability de T1816, T1828, T1835, T1848, T1850 (y nota de línea 10); plan.md: nota de compuertas tras Principio IV.
+- Extendido a los cuatro cierres de bloque por coherencia con el cierre de feature. Sin tareas [x], sin tocar scripts/src/tests.
+
+## 2026-11-28 — 013 reversión modo estricto A-C (commit d899e2d)
+- Por orden de Neo: [x] en T1801/T1802 (firma Neo); SDD_STRICT_EVIDENCE=1 revertido en T1816/T1828/T1835, solo en T1848 y T1850; notas de tasks.md (línea 10) y plan.md (línea 17) ajustadas.
+- Motivo: sin --task el modo estricto evalúa los 40 IDs y bloquearía artificialmente los cierres A, B y C.
+## 2026-11-28 — 013 T1820 inventario Hogar→Tipi (commit 0eebfbc)
+- research.md: 233 líneas (227 web/38 archivos + 6 admin/2): A 85, A-L 11, B-com 125, B-id 2, C 0 literales (7 códigos de catálogo vía api.ts), D1 1, D2 9. Cifra spec 225→227 corregida en spec.md/tasks.md.
+- Excepciones INV-TIP13-001: E1 hogar-resumen-mascotas; E2 tipi-hogar- (D1, Neo); E3 aviso IA (D2, Neo). Deuda DEUDA-013-HOGAR-COPY-SERVIDOR.
+## 2026-11-28 — 013 Bloque B: escáner acotado y criterio de copy (directiva Neo)
+- INV-TIP13-001 acotado (navegación/títulos de entidad); REQ-TIP13-003, SC-013-003, T1821/T1823/T1826 y quickstart §B ajustados; D2 (33c0065) revisada en el acta decisiones-neo-013-bloqueB-copy-2026-11-28.md.
+- verify-traceability --feature 013 rc=0; commit local de specs + acta (bitácora fuera del commit). Copy concreto pendiente de /sati.
+
+- 2026-11-28 [architect] H-D1: corregida en spec.md (REQ-ADM13-002: Perfiles solo SUPER_ADMIN; Solicitudes/Parametros/Acerca fijados) y tasks.md (T1841, T1846).
+- 2026-11-28 [architect] Commit local docs(013) H-D1; sin push, sin [x].
+
+## 2026-11-28 — Feature 014 paquete DRAFT (inbox GH #92, #93, #115, #94)
+- Creados specs/014-navegacion-registro-unificado/{spec,plan,tasks,quickstart}.md y contracts/README.md (sin cambio de contrato; consume getHouseholdCareToday ya APPROVED en 012). 37 tareas T1900..T1952, todas [ ] con Linked PR _pendiente_ y [GH:#N].
+- Hallazgos: "Pet Health Tracker" solo en AuthPages.tsx:32; "1 Tipis" por literal fijo en ShellHeader; alergias criticas del ADMIN viven en Compartir; CAREGIVER depende de Modo Cuidador en contexto Tipi (orden #115,#92,#93,#94).
+- Preguntas Q14-01..Q14-08 para Neo en spec.md. verify-traceability --feature 014 rc=2 hasta T1900 (esperado). Sin commit, sin push, sin [x].
+- 2026-11-28 Correccion BLOCKED de Mouse en specs/014/tasks.md: etiquetas [GH:#92][GH:#93][GH:#94][GH:#115] en encabezados 'Fase 0' (l.30) y 'Cierre de feature' (l.88); EDGE-014-003 citado por ID explicito en T1931 (l.65). Sin cambio de alcance, sin [x], sin commit.
