@@ -2051,6 +2051,14 @@ export interface CareLinkRoutineOptIn {
    * Instante de la ultima habilitacion; null si nunca se habilito o esta deshabilitada.
    */
   enabledAt: string | null;
+  /**
+   * D3 = A: elegibilidad calculada por el servidor (care-link-medication.ts), unica fuente de verdad. true solo si la rutina se ofreceria hoy a un enlace temporal.
+   */
+  eligible: boolean;
+  /**
+   * Motivo de inelegibilidad; null si eligible = true. Mapeo conceptual: NOT_OPTED_IN = opt-in apagado; RECENT_VERSION = version con cambio de menos de 14 dias (CARE_LINK_MED_RECENT_VERSION_DAYS); FUTURE_EFFECTIVE = empieza mas adelante; DOSE_ABOVE_THRESHOLD = dosis sobre el umbral de 012 (DOSE_CONFIRM_THRESHOLDS); EXPIRED = ya termino. Orden de evaluacion del dominio: NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED.
+   */
+  ineligibleReason: "NOT_OPTED_IN" | "RECENT_VERSION" | "FUTURE_EFFECTIVE" | "DOSE_ABOVE_THRESHOLD" | "EXPIRED" | null;
 }
 /**
  * UNICA superficie de datos del enlace: sin microchip, foto, especie, raza, pesos, vacunas, archivos, album, duenos, hogar ni notes ajenas (REQ-ENL15-002, REQ-ENL15-006).

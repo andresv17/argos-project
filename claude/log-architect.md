@@ -1170,3 +1170,7 @@ Sin commit; pendiente re-firma /merovingian.
 - care-links.openapi.yaml (+listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn, param RoutineId), care-link.schema.json (+CareLinkRoutineOptIn/List, +SetCareLinkRoutineOptInRequest, +confirmNotGiven), care-link.machine.json (+PET_DECEASED ACTIVE->REVOKED). Versión 0.4.0, status DRAFT (no APPROVED/LOCKED; firma de Neo al cierre del Bloque E).
 - Sin códigos de error nuevos; ROUTINE-STALE sigue en 409. Sin tocar 012, 014 ni src/generated (compila /keymaker). Decisión: clase no MEDICATION en setCareLinkRoutineOptIn = 422 ERR-SCHEMA-VALIDATION-FAILED; rutina ajena = 404 ERR-PET-NOT-FOUND.
 - README de contratos actualizado (propuesta -> aplicada). JSON/YAML parsean; verify-traceability --feature 015: CUMPLE.
+
+## 2026-11-29 [architect] D3 = A aplicado a 0.4.0 DRAFT: elegibilidad en CareLinkRoutineOptIn (GH #90)
+- CareLinkRoutineOptIn gana `eligible` (boolean) e `ineligibleReason` (enum nullable; ambos required): NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED (nombres reales de care-link-medication.ts; mapeo a OPT_IN_OFF/VERSION_RECENT/NOT_YET_EFFECTIVE/ENDED documentado en README y descripcion). null si eligible.
+- openapi (descripcion de listCareLinkRoutineOptIns), schema y README sec. 0.4.0 actualizados; 0.4.0 sigue DRAFT; ROUTINE-STALE sigue 409; sin codigos nuevos. verify-traceability --feature 015: CUMPLE; compile-contracts --feature 015 recompiló src/generated/v39.

@@ -3314,3 +3314,6 @@
 - 2026-11-29 keymaker: S-1/S-2 de T2059 corregidos (76805a2): open/404 de token sin candado global, etiqueta sin ancho cero; gates etapa 1 verdes.
 - 2026-11-29 16:33 [morpheus] S-1/S-2 corregidos (76805a2). Revalidación corta seraph.
 - 2026-11-29 seraph T2059 revalidacion: S-1 y S-2 CERRADOS; vitest dirigido 72/72.
+- 2026-11-29 16:33 [morpheus] S-1/S-2 cerrados (seraph 2d77d3e). Escalo a Neo por Logos: D1..D6, D3, purga, logos.json/stash, firma 0.4.0.
+- 2026-11-29 16:35 [morpheus] Neo D1A..D6A, P1, P2 aprobados (Logos). Stash drop autorizado; cadena T2057..T2062.
+- 2026-11-29 [architect] D3=A: CareLinkRoutineOptIn +eligible/+ineligibleReason en 0.4.0 DRAFT; v39 recompilado; traceability CUMPLE.

@@ -8,7 +8,7 @@
     "status": "DRAFT",
     "supersedes": "0.2.0",
     "change_type": "MINOR",
-    "change_note": "0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +CareLinkRoutineOptIn, +SetCareLinkRoutineOptInRequest (opt-in por rutina de medicacion, MAG-E-01 / Q15-15 = A); RevertCareLinkEntryRequest gana confirmNotGiven (opcional en el esquema, obligatorio true en dominio si la rutina es MEDICATION, MAG-E-03); CareLinkOccurrence sin cambio (OVERDUE de MEDICATION derivado de status y class, MAG-E-09). Sin codigos de error nuevos. 0.2.0: Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Cifras de tope y vigencia maxima = Q15-05 y Q15-06 (ABIERTAS): los maximos de este esquema son el techo de trabajo (7 dias = 168 h; 14 dias solo si Neo elige Q15-06 = B y se enmienda). 0.2.0 (Caso B 2026-11-29, DRAFT; Q15-05..Q15-08 resueltas por Neo: 3 enlaces, 168 h, una mascota, solo DONE): D5 = A, el token viaja en el FRAGMENTO de la URL compartida y en el CUERPO de las peticiones publicas (+OpenCareLinkRequest, +RevertCareLinkEntryRequest; CareLinkLogRequest gana token; CareLinkCreated.path pasa a /c/#token); H-09: loggedBy generico (Otra persona del hogar) para registros ajenos al propio enlace; D3: motivo de revocacion no expuesto.",
+    "change_note": "0.4.0 (D3 = A: CareLinkRoutineOptIn gana eligible e ineligibleReason). 0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +CareLinkRoutineOptIn, +SetCareLinkRoutineOptInRequest (opt-in por rutina de medicacion, MAG-E-01 / Q15-15 = A); RevertCareLinkEntryRequest gana confirmNotGiven (opcional en el esquema, obligatorio true en dominio si la rutina es MEDICATION, MAG-E-03); CareLinkOccurrence sin cambio (OVERDUE de MEDICATION derivado de status y class, MAG-E-09). Sin codigos de error nuevos. 0.2.0: Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Cifras de tope y vigencia maxima = Q15-05 y Q15-06 (ABIERTAS): los maximos de este esquema son el techo de trabajo (7 dias = 168 h; 14 dias solo si Neo elige Q15-06 = B y se enmienda). 0.2.0 (Caso B 2026-11-29, DRAFT; Q15-05..Q15-08 resueltas por Neo: 3 enlaces, 168 h, una mascota, solo DONE): D5 = A, el token viaja en el FRAGMENTO de la URL compartida y en el CUERPO de las peticiones publicas (+OpenCareLinkRequest, +RevertCareLinkEntryRequest; CareLinkLogRequest gana token; CareLinkCreated.path pasa a /c/#token); H-09: loggedBy generico (Otra persona del hogar) para registros ajenos al propio enlace; D3: motivo de revocacion no expuesto.",
     "traceability": ["REQ-ENL15-001", "REQ-ENL15-002", "REQ-ENL15-003", "REQ-ENL15-004", "REQ-ENL15-005", "REQ-ENL15-006", "REQ-ENL15-007", "INV-ENL15-001", "INV-ENL15-004", "INV-ENL15-006", "INV-ENL15-009", "INV-ENL15-010", "MAG-E-01", "MAG-E-03", "MAG-E-09", "ENM-015-04", "SC-015-017", "SC-015-020", "SC-015-023", "SC-015-025"]
   },
   "$defs": {
@@ -165,11 +165,13 @@
     "CareLinkRoutineOptIn": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["routineId", "enabled", "enabledAt"],
+      "required": ["routineId", "enabled", "enabledAt", "eligible", "ineligibleReason"],
       "properties": {
         "routineId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
         "enabled": { "type": "boolean", "description": "Por defecto false (MAG-Q1 = A): la rutina MEDICATION no se ofrece a enlaces temporales hasta que un titular la habilite." },
-        "enabledAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30, "description": "Instante de la ultima habilitacion; null si nunca se habilito o esta deshabilitada." }
+        "enabledAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30, "description": "Instante de la ultima habilitacion; null si nunca se habilito o esta deshabilitada." },
+        "eligible": { "type": "boolean", "description": "D3 = A: elegibilidad calculada por el servidor (care-link-medication.ts), unica fuente de verdad. true solo si la rutina se ofreceria hoy a un enlace temporal." },
+        "ineligibleReason": { "type": ["string", "null"], "enum": ["NOT_OPTED_IN", "RECENT_VERSION", "FUTURE_EFFECTIVE", "DOSE_ABOVE_THRESHOLD", "EXPIRED", null], "description": "Motivo de inelegibilidad; null si eligible = true. Mapeo conceptual: NOT_OPTED_IN = opt-in apagado; RECENT_VERSION = version con cambio de menos de 14 dias (CARE_LINK_MED_RECENT_VERSION_DAYS); FUTURE_EFFECTIVE = empieza mas adelante; DOSE_ABOVE_THRESHOLD = dosis sobre el umbral de 012 (DOSE_CONFIRM_THRESHOLDS); EXPIRED = ya termino. Orden de evaluacion del dominio: NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED." }
       },
       "description": "Opt-in por rutina de medicacion para enlaces temporales (care_link_routine_optins, MAG-E-01). Solo rutinas MEDICATION activas."
     },

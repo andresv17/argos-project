@@ -18,7 +18,7 @@ info:
     status: DRAFT
     supersedes: 0.2.0
     change_type: MINOR
-    change_note: "0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn (opt-in por rutina de medicacion, MAG-E-01); revertCareLinkEntry acepta confirmNotGiven (MAG-E-03); ERR-CAR12-ROUTINE-STALE se mantiene en 409; sin codigos nuevos. 0.2.0 (feature 015, Bloque E, Architect 2026-11-29, Caso B, DRAFT): D5 = A token en fragmento y en cuerpo (openCareLink pasa a POST /care-links/open; logCareLinkDone a POST /care-links/log; revertCareLinkEntry a POST /care-links/log/revert); cabeceras no-store/noindex/no-referrer en TODAS las respuestas publicas (H-06); 404 uniforme del espacio incluida HEAD/OPTIONS/largo (H-07); loggedBy generico (H-09); D3 revocacion automatica; EDGE-015-045/046/049; CsrfHeader const 1 (D9). 0.1.0 (Bloque E, Architect 2026-11-29): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 resueltas por Neo (A)."
+    change_note: "0.4.0 (D3 = A: el listado de opt-in expone eligible e ineligibleReason). 0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn (opt-in por rutina de medicacion, MAG-E-01); revertCareLinkEntry acepta confirmNotGiven (MAG-E-03); ERR-CAR12-ROUTINE-STALE se mantiene en 409; sin codigos nuevos. 0.2.0 (feature 015, Bloque E, Architect 2026-11-29, Caso B, DRAFT): D5 = A token en fragmento y en cuerpo (openCareLink pasa a POST /care-links/open; logCareLinkDone a POST /care-links/log; revertCareLinkEntry a POST /care-links/log/revert); cabeceras no-store/noindex/no-referrer en TODAS las respuestas publicas (H-06); 404 uniforme del espacio incluida HEAD/OPTIONS/largo (H-07); loggedBy generico (H-09); D3 revocacion automatica; EDGE-015-045/046/049; CsrfHeader const 1 (D9). 0.1.0 (Bloque E, Architect 2026-11-29): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 resueltas por Neo (A)."
     traceability: [REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-002, INV-ENL15-003, INV-ENL15-005, INV-ENL15-006, INV-ENL15-007, INV-ENL15-008, INV-ENL15-009, INV-ENL15-010, STATE-CARELINK15-001, MAG-E-01, MAG-E-03, ENM-015-04]
 servers:
   - url: http://127.0.0.1:3100/api
@@ -97,7 +97,7 @@ paths:
       operationId: listCareLinkRoutineOptIns
       summary: "Lista el opt-in de las rutinas de medicacion activas para enlaces temporales [MAG-E-01]"
       x-sdd-change: NEW
-      description: "Solo titulares (propietario principal y co-propietario ACTIVE). Devuelve una fila por rutina MEDICATION activa de la mascota; sin opt-in registrado = enabled false."
+      description: "Solo titulares (propietario principal y co-propietario ACTIVE). Devuelve una fila por rutina MEDICATION activa de la mascota; sin opt-in registrado = enabled false. D3 = A: cada fila incluye eligible e ineligibleReason (NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED; null si eligible), calculados por el servidor."
       security: [{ sessionCookie: [] }]
       parameters:
         - { $ref: '#/components/parameters/PetId' }
