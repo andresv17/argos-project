@@ -2,7 +2,7 @@
  * Raíz de la SPA: sesión, rutas y guardia. Las rutas protegidas redirigen a `/login` sin sesión, y las
  * públicas a `/` con sesión. Navegación sin recarga (react-router-dom).
  *
- * @implements REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
+ * @implements REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
  */
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
@@ -18,6 +18,7 @@ import { LoginPage, RegisterPage } from './pages/AuthPages.tsx';
 import { ChooseUsernamePage } from './pages/ChooseUsernamePage.tsx';
 import { BackupPage } from './pages/BackupPage.tsx';
 import { HouseholdsPage } from './pages/HouseholdsPage.tsx';
+import { SessionUnverifiedPage } from './pages/SessionUnverifiedPage.tsx';
 import { PetsPage } from './pages/PetsPage.tsx';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage.tsx';
 import { SharedPage } from './pages/SharedPage.tsx';
@@ -36,6 +37,8 @@ export function Guard({ children }: { readonly children: ReactNode }): JSX.Eleme
       </p>
     );
   }
+  // E4 (015): sin sesión verificada no se muestra ni la app ni /login (no se sabe si hay sesión).
+  if (status === 'UNVERIFIED') return <SessionUnverifiedPage />;
   const redirect = routeRedirect(status === 'AUTHENTICATED', location.pathname);
   return redirect === null ? <>{children}</> : <Navigate to={redirect} replace />;
 }

@@ -4,10 +4,10 @@
  * contraseña nueva (INV-AUTH2-001) con confirmación y correo opcional; el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
- * @implements REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
+ * @implements REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
  */
-import { useState, type FormEvent, type Ref } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
 import { Button, CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
 import { GOOGLE_START_PATH } from '../google-login.ts';
@@ -18,7 +18,7 @@ import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
 /** Marco de autenticación. Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
-export function AuthLayout({ title, titleId, titleRef, children }: { readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly children: JSX.Element[] }): JSX.Element {
+export function AuthLayout({ title, titleId, titleRef, notice, noticeId, children }: { readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: JSX.Element[] }): JSX.Element {
   // Marco L1 único de autenticación (blueprint §5.1): dos columnas desde 1024 px, apilado debajo; blur solo desde 640 px.
   return (
     <div className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
@@ -31,9 +31,10 @@ export function AuthLayout({ title, titleId, titleRef, children }: { readonly ti
             </h1>
           </div>
           <div>
-            <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} className="mb-4 text-lg font-semibold text-text-primary focus:outline-none">
+            <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} {...(notice === undefined || noticeId === undefined ? {} : { 'aria-describedby': noticeId })} className="mb-4 text-lg font-semibold text-text-primary focus:outline-none">
               {title}
             </h2>
+            {notice}
             {children}
           </div>
         </main>
@@ -73,9 +74,33 @@ function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
   );
 }
 
+/** E3 (015, acta de /sati): aviso de sesión vencida entre el título y el formulario; icono + texto, sin cierre ni autocierre (WCAG 2.2.1). */
+function ExpiredNotice(): JSX.Element {
+  return (
+    <div id="login-notice" role="status" className="mb-4 flex items-start gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 h-6 w-6 shrink-0">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+      <p>Tu sesión venció. Vuelve a entrar.</p>
+    </div>
+  );
+}
+
 export function LoginPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // El motivo llega por estado de navegación (no por query): se captura al montar y se limpia del historial para no repetirse al recargar.
+  const [expired] = useState(() => (location.state as { readonly reason?: unknown } | null)?.reason === 'expired');
+  useEffect(() => {
+    if (!expired) return;
+    titleRef.current?.focus();
+    navigate(location.pathname, { replace: true, state: null });
+    // Solo al montar con el aviso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const form = useContractForm({
     schema: 'LoginInput',
     initial: { username: '', password: '' },
@@ -85,7 +110,7 @@ export function LoginPage(): JSX.Element {
     },
   });
   return (
-    <AuthLayout title="Iniciar sesión">
+    <AuthLayout title="Iniciar sesión" titleId="login-title" titleRef={titleRef} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
       <form noValidate aria-label="Iniciar sesión" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <TextField id="login-username" label="Usuario o correo" name="username" autoComplete="username" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordField id="login-password" label="Contraseña" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
