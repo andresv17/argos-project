@@ -19,14 +19,22 @@ export interface CriticalAllergiesEditorViewProps {
   readonly onSave: () => void;
   /** La lista vigente NO llegó del servidor (campo ausente): el editor queda deshabilitado y no puede guardar (nunca borra lo que no pudo leer). */
   readonly unavailable?: boolean;
+  /** 014, Bloque D: nivel del título (2 por defecto, como en «Mis mascotas»); 3 cuando el editor vive bajo el h2 de la ficha. */
+  readonly headingLevel?: 2 | 3;
+  /** 014, Bloque D: dentro de un `details` del bloque «Alergias críticas»: sin `section` ni título propios (el `summary` es el nombre). */
+  readonly embedded?: boolean;
 }
 
-export function CriticalAllergiesEditorView({ text, busy, error, saved, onText, onSave, unavailable = false }: CriticalAllergiesEditorViewProps): JSX.Element {
+export function CriticalAllergiesEditorView({ text, busy, error, saved, onText, onSave, unavailable = false, headingLevel = 2, embedded = false }: CriticalAllergiesEditorViewProps): JSX.Element {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
+  const Wrapper = embedded ? 'div' : 'section';
   return (
-    <section aria-labelledby="allergies-title" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 id="allergies-title" className="text-lg font-semibold">
-        {EMERGENCY_UI.allergiesTitle}
-      </h2>
+    <Wrapper {...(embedded ? {} : { 'aria-labelledby': 'allergies-title' })} className={embedded ? 'grid gap-3' : 'grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}>
+      {embedded ? null : (
+        <Heading id="allergies-title" className="text-lg font-semibold">
+          {EMERGENCY_UI.allergiesTitle}
+        </Heading>
+      )}
       {unavailable ? (
         <p role="status" className="max-w-prose rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900">
           {EMERGENCY_UI.allergiesUnavailable}
@@ -73,7 +81,7 @@ export function CriticalAllergiesEditorView({ text, busy, error, saved, onText, 
           )}
         </div>
       </form>
-    </section>
+    </Wrapper>
   );
 }
 
@@ -86,7 +94,7 @@ export async function updateAllergiesIfLoaded(api: Pick<EmergencyApi, 'updateAll
  * Contenedor: parte de la lista conocida y reemplaza la lista completa al guardar. `initial` AUSENTE (`undefined`) significa que el servidor no entregó el campo: el editor queda deshabilitado y
  * `save` no envía nada (una lista vacía explícita `[]` sí habilita el editor). Así nunca se borra por error lo que no se pudo leer.
  */
-export function CriticalAllergiesEditor({ petId, initial, onSaved, api }: { readonly petId: string; readonly initial?: readonly string[] | undefined; readonly onSaved?: () => void; readonly api?: EmergencyApi }): JSX.Element {
+export function CriticalAllergiesEditor({ petId, initial, onSaved, api, headingLevel, embedded }: { readonly petId: string; readonly initial?: readonly string[] | undefined; readonly onSaved?: () => void; readonly api?: EmergencyApi; readonly headingLevel?: 2 | 3; readonly embedded?: boolean }): JSX.Element {
   const client = useMemo(() => api ?? createEmergencyApi(), [api]);
   const loaded = initial !== undefined;
   const [text, setText] = useState(allergiesToText(initial ?? []));
@@ -114,5 +122,5 @@ export function CriticalAllergiesEditor({ petId, initial, onSaved, api }: { read
       setBusy(false);
     }
   };
-  return <CriticalAllergiesEditorView text={text} busy={busy} error={error} saved={saved} onText={setText} onSave={() => void save()} unavailable={!loaded} />;
+  return <CriticalAllergiesEditorView text={text} busy={busy} error={error} saved={saved} onText={setText} onSave={() => void save()} unavailable={!loaded} {...(headingLevel === undefined ? {} : { headingLevel })} {...(embedded === undefined ? {} : { embedded })} />;
 }

@@ -28,6 +28,7 @@ import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
 import { consultPolicy } from '../consult-policy.ts';
 import { CriticalAllergiesEditor } from '../components/EmergencyAllergies.tsx';
+import { CriticalAllergiesBlock } from '../components/CriticalAllergiesBlock.tsx';
 import { PhotoAlbum } from '../components/PhotoAlbum.tsx';
 import { principalHouseholdId } from '../scene-view.ts';
 import { ApiProblem, CSRF_PARAMS, RECORD_CONFLICT_CODE, catalogProblem, isMicrochipRegistered, isPetVersionConflict, problemMessage, unwrap } from '../api.ts';
@@ -335,6 +336,19 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
+                {...(consult === undefined
+                  ? {}
+                  : {
+                      allergiesSlot: (
+                        <CriticalAllergiesBlock
+                          key={`tipi-allergies-${dashboard.profile.id}`}
+                          petId={dashboard.profile.id}
+                          allergies={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies}
+                          canEdit={dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'}
+                          onSaved={() => void loadDashboard()}
+                        />
+                      ),
+                    })}
                 dashboard={dashboard}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}

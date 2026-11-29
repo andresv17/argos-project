@@ -2865,3 +2865,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Decision: el modo consulta se activa con `consult.showProfileActions === false`; la politica de MINE (true) pasada a PetDashboard deja las 5 pestanas (lo exige la prueba «igual que sin politica»). h2#pet-title lleva tabIndex=-1. MEMBER: sin cambios de tipo (PetEffectiveRole no se amplia); la politica trata cualquier rol != OWNER como no titular.
 - Cambios a t1941 (error evidente, 2): cast `(p: object)` -> `(p: Record<string, unknown>)` (tsc TS2769 aun con modulo presente); regex del test CC-D4 ADMIN excluye botones con aria-label (los «Editar/Eliminar» por registro son del Q14-04 = B y no del perfil).
 - t1941: 33 verde / 4 rojo (los 4 son alergias, T1943). 11 suites de pestanas 106/106 antes y despues. tsc: solo falta CriticalAllergiesBlock (T1943).
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1943
+- CriticalAllergiesBlock.tsx (h3#allergies-title, ul escapada, frase vacia literal m-6, `details` cerrado «Editar alergias críticas» solo OWNER/ADMIN con editor embebido, sin QR); CriticalAllergiesEditorView/Editor aceptan headingLevel (2 por defecto) y embedded (sin section ni titulo); PetsPage pasa `allergiesSlot` solo con consult, onSaved recarga el dashboard.
+- Sin ampliar la API: MEMBER no entra en PetEffectiveRole; canEdit = myRole OWNER|ADMIN. El editor de «Compartir» en Mis mascotas no cambia.
+- t1941 37/37, 11 suites de pestanas + no-unstable 106/106, tsc rc=0, traceability 014 CUMPLE. tests/unit/presentation: 1173/1174; el 1 rojo (session-client.spec: visibilitychange en HouseholdCarePanel) es de Bloque C H-1, no de D. tasks.md sin marcar.

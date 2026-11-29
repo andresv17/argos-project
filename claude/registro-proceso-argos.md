@@ -3130,3 +3130,4 @@
 - 2026-11-29 [keymaker] 014 Bloque D T1941 pruebas rojas t1941-ficha-tipi-consulta-014.spec.ts: 29 rojo / 8 verde (guardas). Falta impl T1942/T1943.
 - 2026-11-29 07:31 [morpheus] T1941 OK (e0d2bcf, rojo real). Despacho keymaker T1942+T1943.
 - 2026-11-29 [keymaker] 014 Bloque D T1942 (consult-policy, ConsultBanner, consult en PetDashboard/PetsPage): t1941 33/37, 11 suites pestanas 106/106. Falta T1943 alergias.
+- 2026-11-29 [keymaker] 014 Bloque D T1943 (CriticalAllergiesBlock, headingLevel/embedded): t1941 37/37, tsc=0, traceability 014 CUMPLE. Pendiente /seraph T1944.
