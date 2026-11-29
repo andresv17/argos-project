@@ -299,7 +299,7 @@ export function sceneGenerateState(view: SceneViewData): { readonly label: strin
       case 'CONSENT_REQUIRED':
         return blocked('Falta tu consentimiento para enviar fotos al servicio de inteligencia artificial.');
       case 'ROLE':
-        return blocked('Solo el propietario del Tipi o un administrador puede crear la imagen.');
+        return blocked('Solo el propietario o un administrador puede crear la imagen.');
       case 'COOLDOWN':
         return blocked(wait === null ? 'Espera un momento antes de volver a intentarlo.' : sceneWaitText(wait));
       default:
@@ -318,8 +318,8 @@ const PROBLEM_TEXT: Readonly<Record<string, string>> = {
   'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': SCENE_GLOBAL_QUOTA_TEXT,
   'ERR-SCENE-DISABLED': 'La creación de imágenes no está disponible por ahora. Tu imagen actual sigue disponible.',
   'ERR-SCENE-NOTICE-OUTDATED': 'El aviso cambió. Léelo de nuevo y consiente otra vez.',
-  'ERR-ACC-FORBIDDEN': 'Solo el propietario del Tipi o un administrador puede cambiar la escena.',
-  'ERR-HOUSE-NOT-FOUND': 'No se encontró la escena de este Tipi.',
+  'ERR-ACC-FORBIDDEN': 'Solo el propietario o un administrador puede cambiar la escena.',
+  'ERR-HOUSE-NOT-FOUND': 'No se encontró la escena.',
   'ERR-SCHEMA-VALIDATION-FAILED': 'La petición no es válida. Recarga la pantalla e inténtalo de nuevo.',
 };
 

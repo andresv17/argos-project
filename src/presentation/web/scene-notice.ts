@@ -18,7 +18,7 @@ export const NOTICE_PROVIDER_ID = 'vertex-gemini-image';
 /** Igual a `SCENE_GLOBAL_NOTICE_VERSION` del servidor (D9-27 (5)): variante del aviso mientras la región efectiva es `global`; pide reconsentir solo entonces. */
 export const NOTICE_GLOBAL_VERSION = '3-global';
 export const NOTICE_TITLE = 'Crear la imagen de tu Tipi con inteligencia artificial';
-export const NOTICE_INTRO = 'Para dibujar tu Tipi y tus mascotas en pixel art, Tipi envía imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.';
+export const NOTICE_INTRO = 'Para dibujar tu Tipi y tus mascotas en pixel art, enviamos imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.';
 
 export interface NoticeSection {
   readonly title: string;
@@ -66,7 +66,7 @@ export const NOTICE_SECTIONS: readonly NoticeSection[] = [
     paragraphs: [
       'La foto del hogar y las escenas generadas no se incluyen en el respaldo ni se restauran al importarlo.',
       'Puedes borrarlas cuando quieras con «Retirar consentimiento y borrar imágenes de la escena»: se borran de inmediato de nuestro almacenamiento. Restos técnicos pueden permanecer en copias de seguridad internas hasta su vencimiento: hasta 6 horas en la recuperación a un instante (PITR) y 14 días en los volcados de la base de datos. La copia que tenga el proveedor se rige por el punto 4.',
-      'Si editas o borras la biografía en la ficha de la mascota (o revocas tu consentimiento), dejará de enviarse en las siguientes generaciones. Puedes retirar la imagen generada del Tipi en cualquier momento.',
+      'Si editas o borras la biografía en la ficha de la mascota (o revocas tu consentimiento), dejará de enviarse en las siguientes generaciones. Puedes retirar la imagen generada en cualquier momento.',
     ],
   },
 ];

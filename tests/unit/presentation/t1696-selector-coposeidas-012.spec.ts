@@ -42,7 +42,7 @@ describe('MEDIA-1 el selector incluye las mascotas co-poseídas (annex §4, §5.
     const view = { household: { id: 'h1', name: 'Tipi Z' }, members: [], myRole: 'ADMIN', isHouseholdOwner: false } as never;
     const pets = [profile('p-co', 'Coco', OTHER), profile('p-other', 'Ajena', OTHER)];
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(HouseholdDetailView, { view, tab: 'compartir', onTab: () => undefined, myUserId: ME, pets: pets as never, failed: false, coOwnedPetIds: new Set(['p-co']), children: null } as never)));
-    expect(markup).toContain('Todas las mascotas del Tipi (1)');
+    expect(markup).toContain('Todas las mascotas (1)');
     expect(markup).toContain('Solo algunas mascotas');
     expect(markup).not.toContain('Para compartir con tu veterinario, asigna al Tipi al menos una mascota tuya.');
   });

@@ -135,7 +135,7 @@ describe('T936 un clic, un POST REGENERATE (SC-ESC6-132)', () => {
   });
 
   it.each([
-    ['ROLE', 'Solo el propietario del Tipi o un administrador puede crear la imagen.'],
+    ['ROLE', 'Solo el propietario o un administrador puede crear la imagen.'],
     ['CONSENT_REQUIRED', 'Falta tu consentimiento para enviar fotos al servicio de inteligencia artificial.'],
     ['GENERATING', 'La imagen se está generando; espera a que termine.'],
   ] as const)('[SC-ESC6-132] blockedReason %s con canRegenerate = false: deshabilitado con su motivo visible', (reason, text) => {

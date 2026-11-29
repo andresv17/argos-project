@@ -57,7 +57,7 @@ describe('T878 foto del hogar (REQ-ESC6-001)', () => {
   it('[SC-ESC6-004] con foto: al ampliar la muestra por ruta propia (sin URL firmada), con texto alternativo; permite «Reemplazar foto» y «Quitar foto» (T1539: la carga inicial no la descarga)', () => {
     const html = render({ photoState: 'PRESENT', thumbState: 'READY', thumbSrc: 'blob:x', enlarged: true });
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
-    expect(html).toMatch(/alt="Foto de referencia del hogar"/);
+    expect(html).toMatch(/alt="Foto de referencia de tu hogar"/);
     expect(html).not.toMatch(/googleapis|X-Goog|Signature/i);
     expect(/<button[^>]*>Reemplazar foto<\/button>/.test(html)).toBe(true);
     expect(/<button[^>]*>Quitar foto<\/button>/.test(html)).toBe(true);
@@ -87,7 +87,7 @@ describe('T878 foto del hogar (REQ-ESC6-001)', () => {
   it('[REQ-ESC6-001] sin permiso (canUploadHouseholdPhoto falso) no hay controles de carga ni de borrado y se explica por qué', () => {
     const html = render({ canUpload: false, photoState: 'PRESENT' });
     expect(html).not.toMatch(/type="file"|Reemplazar foto|Quitar foto|Subir foto/);
-    expect(textOf(html)).toMatch(/Solo el propietario del Tipi o un administrador/);
+    expect(textOf(html)).toMatch(/Solo el propietario o un administrador/);
   });
 
   it('[NFR-ESC6-004] etiqueta del selector de archivo asociada, ids únicos y foco visible en los controles', () => {

@@ -99,7 +99,7 @@ const CARD = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-
 /** EDGE-011-014 (lock F-05, D11-06 = A): texto aprobado por Neo para el enlace de hogar. */
 export const HOUSEHOLD_SCOPE_DYNAMIC_NOTICE = 'Incluye todas las mascotas asignadas a este Tipi mientras esté activo';
 /** ENM-005-E (D12-19, T1702): aviso del enlace de subconjunto, estático. */
-export const PETS_SCOPE_STATIC_NOTICE = 'El enlace incluye solo las mascotas que elijas. Las que añadas después al Tipi no aparecerán.';
+export const PETS_SCOPE_STATIC_NOTICE = 'El enlace incluye solo las mascotas que elijas. Las que añadas después no aparecerán.';
 /** ENM-005-E §5.1 (D-1 = (a)): la revocación y la salida de una mascota del hogar afectan al enlace ENTERO. */
 export const PETS_REVOCATION_WARNING = 'Revocar el enlace afecta a todas las mascotas que incluye, también a las de otras personas, y dejará de funcionar de inmediato. Si solo quieres dejar de compartir tu mascota, usa «Retirar mi mascota».';
 export const PETS_LEAVE_HOUSEHOLD_WARNING = 'Si una mascota del enlace deja el Tipi, o cambia su propietario principal, el enlace entero se revoca y las demás mascotas también dejan de verse.';
@@ -124,7 +124,7 @@ export function scopeText(link: Pick<ShareLinkView, 'scope'>, props: Pick<ShareL
     case 'HOUSEHOLD':
       return 'Tipi compartido';
     case 'PETS':
-      return 'Varias mascotas del Tipi';
+      return 'Varias mascotas';
     default:
       return NEUTRAL_SCOPE_LABEL;
   }
@@ -229,10 +229,10 @@ function SubsetChoice(props: ShareLinksViewProps & { readonly householdPets: rea
   return (
     <div className="grid min-w-0 gap-2">
       <fieldset className="grid gap-1">
-        <legend className={LEGEND}>¿Qué mascotas del Tipi quieres compartir?</legend>
+        <legend className={LEGEND}>¿Qué mascotas quieres compartir?</legend>
         <label className={CHOICE}>
           <input type="radio" name="petsMode" value="ALL" checked={all} onChange={() => props.onAllPets?.(true)} aria-describedby="share-household-dynamic" className={INPUT} />
-          {`Todas las mascotas del Tipi (${props.householdPets.length})`}
+          {`Todas las mascotas (${props.householdPets.length})`}
         </label>
         <label className={CHOICE}>
           <input type="radio" name="petsMode" value="SOME" checked={!all} onChange={() => props.onAllPets?.(false)} aria-describedby="share-household-dynamic" className={INPUT} />
@@ -339,7 +339,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
             {household === null ? null : (
               <label className={CHOICE}>
                 <input type="radio" name="scope" value="HOUSEHOLD" checked={scope === 'HOUSEHOLD'} onChange={() => props.onScope('HOUSEHOLD')} aria-describedby={scope === 'HOUSEHOLD' ? 'share-household-dynamic' : undefined} className={INPUT} />
-                {householdPets === undefined ? `Todo el Tipi (${household.petCount} mascotas)` : 'Varias mascotas del Tipi'}
+                {householdPets === undefined ? `Todo el Tipi (${household.petCount} mascotas)` : 'Varias mascotas'}
               </label>
             )}
             {subset ? (
@@ -513,7 +513,7 @@ export function ShareLinksPanel({ petId, petName, household, canCreateLinks = fa
       const outcome = subsetSelected ? await api.createPetsShareLink(householdId, { ...options, petIds: selectedPetIds }, idempotencyKey.current) : await api.create(ref(scope), options, idempotencyKey.current);
       idempotencyKey.current = null;
       if (outcome.kind === 'CREATED') {
-        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'} del Tipi` : `Tipi compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
+        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `Tipi compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
         setCopyStatus('IDLE');
       } else {
         setNotice('Ese enlace ya se había creado; su dirección no se puede volver a mostrar. Revócalo y crea otro si la perdiste.');

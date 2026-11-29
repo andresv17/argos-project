@@ -139,7 +139,7 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
     expect(button(ready, 'Ampliar')).not.toBe('');
     const big = render({ thumbState: 'READY', thumbSrc: 'blob:x', enlarged: true });
     expect(big).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
-    expect(big).toMatch(/alt="Foto de referencia del hogar"/);
+    expect(big).toMatch(/alt="Foto de referencia de tu hogar"/);
     expect(big).not.toMatch(/googleapis|X-Goog|Signature/i);
     expect(button(big, 'Reducir')).not.toBe('');
   });

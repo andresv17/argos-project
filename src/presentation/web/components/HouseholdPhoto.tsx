@@ -63,7 +63,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
   return (
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-300 bg-white p-4">
       <Title id={titleId} ref={fallbackRef} tabIndex={-1} className="text-base font-semibold text-slate-900">
-        Foto del hogar
+        Foto del Hogar
       </Title>
       <p className="max-w-prose text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
       {error === null ? null : (
@@ -77,7 +77,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
           {thumbState === 'READY' && thumbSrc !== null ? (
             <img src={thumbSrc} alt="Miniatura de la foto del hogar" decoding="async" style={{ maxWidth: `${THUMBNAIL_MAX_PX}px`, maxHeight: `${THUMBNAIL_MAX_PX}px` }} className="h-auto w-auto rounded-xl border border-slate-200 object-contain" />
           ) : null}
-          {enlarged ? <img src={photoSrc} alt="Foto de referencia del hogar" decoding="async" onError={onPhotoError} className="mx-auto h-auto max-h-64 w-full max-w-full rounded-2xl border border-slate-200 object-contain sm:max-w-md" /> : null}
+          {enlarged ? <img src={photoSrc} alt="Foto de referencia de tu hogar" decoding="async" onError={onPhotoError} className="mx-auto h-auto max-h-64 w-full max-w-full rounded-2xl border border-slate-200 object-contain sm:max-w-md" /> : null}
           <p role="status" className="sr-only">
             {thumbState === 'READY' ? 'Miniatura cargada' : ''}
           </p>
@@ -91,7 +91,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
         <p className="text-sm font-semibold text-slate-900">Aún no hay foto.</p>
       ) : null}
       {!canUpload ? (
-        <p className="text-sm text-slate-800">Solo el propietario del Tipi o un administrador puede cambiar la foto.</p>
+        <p className="text-sm text-slate-800">Solo el propietario o un administrador puede cambiar la foto.</p>
       ) : confirmDelete ? (
         <div ref={dialogRef} tabIndex={-1} role="alertdialog" aria-labelledby={dialogId} className="rounded-2xl border-2 border-danger bg-red-50 p-4">
           <p id={dialogId} className="text-sm text-red-900">

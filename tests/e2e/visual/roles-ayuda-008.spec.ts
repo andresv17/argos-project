@@ -14,7 +14,7 @@ const HOUSE = 'Casa Roles';
 const PASSWORD = 'RolClave2026!';
 const CAREGIVER_HELP = 'Puede registrar pesos, medidas, eventos sanitarios y subir archivos y fotos. No puede editar el perfil de la mascota, invitar personas ni crear enlaces para el veterinario.';
 const READER_HELP = 'Solo puede consultar. No puede registrar ni editar nada.';
-const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. Un enlace de Tipi incluye solo las mascotas asignadas a ese Tipi que sean tuyas.';
+const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. El enlace incluye solo las mascotas de ese Tipi que sean tuyas.';
 
 async function openLuna(page: Page): Promise<void> {
   await page.goto('/');

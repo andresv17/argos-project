@@ -35,13 +35,13 @@ describe('T879 H-S1 jerarquía de encabezados (WCAG 1.3.1)', () => {
     expect(block()).toMatch(/<h2[^>]*>Mi Tipi<\/h2>/);
     expect(consent()).toMatch(/<h3[^>]*>/);
     expect(consent()).toMatch(/<h4[^>]*>1\./);
-    expect(photo()).toMatch(/<h3[^>]*>\s*Foto del hogar/);
+    expect(photo()).toMatch(/<h3[^>]*>\s*Foto del Hogar/);
     expect(block({ headingLevel: 4 })).toMatch(/<h4[^>]*>Mi Tipi<\/h4>/);
     const c = consent({ headingLevel: 5 });
     expect(c).toMatch(/<h5[^>]*>Crear la imagen/);
     expect(c).toMatch(/<h6[^>]*>1\./);
     expect(c).not.toMatch(/<h[234]/);
-    expect(photo({ headingLevel: 5 })).toMatch(/<h5[^>]*>\s*Foto del hogar/);
+    expect(photo({ headingLevel: 5 })).toMatch(/<h5[^>]*>\s*Foto del Hogar/);
   });
 });
 

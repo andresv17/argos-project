@@ -86,7 +86,7 @@ describe('T968 [C-2][R-2][REQ-ESC6-026] retención y borrado de la biografía en
     for (const list of [NOTICE_SECTIONS, NOTICE_GEMINI_API_SECTIONS]) {
       const t = section(list, '6.');
       expect(t).toMatch(/editas o borras la biografía[^.]*revocas tu consentimiento[^.]*dejará de enviarse/i);
-      expect(t).toMatch(/retirar la imagen generada del Tipi en cualquier momento/i);
+      expect(t).toMatch(/retirar la imagen generada en cualquier momento/i);
     }
   });
 });
