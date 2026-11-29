@@ -223,6 +223,22 @@ export function nextRoutineText(next: NextCareOccurrence): string {
   return `Próxima: ${next.title} · ${label}, a las ${next.time} (${TIMEZONE_INLINE})`;
 }
 
+/** Instante en hora de Bogotá (UTC-5 fijo, D12-12) desglosado para frases como «lunes 2 dic a las 14:35»; aritmética entera, sin `Date` (REQ-UI-002). `null` si el instante no es válido. */
+export interface BogotaMoment {
+  readonly weekday: string;
+  readonly day: number;
+  readonly month: string;
+  readonly time: string;
+}
+export function bogotaMoment(ms: number): BogotaMoment | null {
+  if (!Number.isFinite(ms)) return null;
+  const bogotaMs = ms - 5 * 3_600_000;
+  const days = Math.floor(bogotaMs / DAY_MS);
+  const minutes = Math.floor((((bogotaMs % DAY_MS) + DAY_MS) % DAY_MS) / 60_000);
+  const [, month, day] = civilFromDays(days);
+  return { weekday: WEEKDAY_ES[isoWeekday(days) % 7]!, day, month: MONTH_ES[month - 1]!, time: `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}` };
+}
+
 /** Ejecuta `work` sobre cada elemento con a lo sumo `limit` tareas a la vez y conserva el orden del resultado. */
 export async function mapLimit<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);

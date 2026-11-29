@@ -173,8 +173,9 @@ export interface CareApi {
   removeAccess(petId: string, userId: string): Promise<void>;
 }
 
-export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api'): CareApi {
-  async function send(path: string, method: string, body?: unknown): Promise<Response> {
+/** Transporte común del Modo Cuidador y de los enlaces temporales: CSRF, actividad y traducción de problem+json a `CareApiError`. */
+export function createCareSend(fetchImpl: typeof fetch, baseUrl: string): (path: string, method: string, body?: unknown) => Promise<Response> {
+  return async function send(path: string, method: string, body?: unknown): Promise<Response> {
     let response: Response;
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
@@ -202,7 +203,11 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     }
     notifyActivity();
     return response;
-  }
+  };
+}
+
+export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api'): CareApi {
+  const send = createCareSend(fetchImpl, baseUrl);
   const json = async <T>(response: Response): Promise<T> => (await response.json()) as T;
   const enc = encodeURIComponent;
   const care = (petId: string): string => `/pets/${enc(petId)}/care`;

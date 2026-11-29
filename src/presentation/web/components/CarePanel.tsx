@@ -41,10 +41,13 @@ import {
   routineQuota,
 } from '../care-view.ts';
 import { LiveRegions, OccurrenceCard, TEXTAREA_CLASS, focusId, messageOf, useCareActions } from './CareOccurrences.tsx';
+import { createCareLinkApi, type CareLinkOptInView } from '../care-link-api.ts';
+import { optInBadge, optInVersionedNotice } from '../care-link-view.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { useSession } from '../session.tsx';
 import type { FieldErrors } from '../validation.ts';
 import { Button, CheckboxField, TextField } from './Field.tsx';
+import { CareLinksSection, focusOptIn, useCareLinkOptIns } from './CareLinksPanel.tsx';
 
 /** Campos del editor de rutinas que el servidor puede señalar (`field` del 422): el error llega al campo y el foco lo sigue. */
 const ROUTINE_FIELD_ID: Readonly<Record<string, string>> = {
@@ -165,7 +168,7 @@ const formOf = (r: CareRoutineView): RoutineForm => ({
 });
 
 /** Editor de rutinas (solo titulares): crear, editar (la dosis, la unidad o el horario crean versión nueva) y desactivar. */
-function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; readonly petId: string; readonly onChanged: () => void }): JSX.Element {
+function RoutinesSection({ api, petId, onChanged, optIns }: { readonly api: CareApi; readonly petId: string; readonly onChanged: () => void; readonly optIns: readonly CareLinkOptInView[] | null }): JSX.Element {
   const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
   const [form, setForm] = useState<RoutineForm | null>(null);
   const [editing, setEditing] = useState<CareRoutineView | null>(null);
@@ -251,7 +254,9 @@ function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; rea
         setNotice('Rutina creada.');
       } else {
         const result = await api.updateRoutine(petId, editing.id, input);
-        setNotice(result.versioned ? 'Rutina actualizada. El cambio rige desde ahora: las tomas anteriores conservan la dosis que tenían.' : 'Rutina actualizada.');
+        // MAG-E-01 (acta /sati §3.4): una versión nueva nace sin opt-in; si la anterior estaba visible en enlaces, se avisa.
+        const wasInLinks = result.versioned && editing.kind === 'MEDICATION' && optIns?.some((o) => o.routineId === editing.id && o.enabled) === true;
+        setNotice(result.versioned ? `Rutina actualizada. El cambio rige desde ahora: las tomas anteriores conservan la dosis que tenían.${wasInLinks ? ` ${optInVersionedNotice(editing.title)}` : ''}` : 'Rutina actualizada.');
       }
       close();
       onChanged();
@@ -312,6 +317,12 @@ function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; rea
                 {doseText(r.doseAmount, r.doseUnit) === null ? '' : ` · ${doseText(r.doseAmount, r.doseUnit)}`}
               </p>
               <p className="text-sm tabular-nums text-slate-800">{`${r.timesOfDay.join(', ')} (${TIMEZONE_INLINE}) · ${r.daysOfWeek.length === 7 ? 'todos los días' : r.daysOfWeek.map((d) => WEEKDAYS[d - 1]?.label.slice(0, 3)).join(', ')}`}</p>
+              {r.kind !== 'MEDICATION' || optIns === null ? null : (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <p className="text-sm font-semibold text-slate-900">{optInBadge(optIns.find((o) => o.routineId === r.id)?.enabled === true)}</p>
+                  <Button variant="secondary" ariaLabel={`Cambiar si ${r.title} se muestra en enlaces temporales`} onClick={() => focusOptIn(r.id)}>Cambiar</Button>
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" disabled={busy} ariaLabel={`Editar la rutina ${r.title}`} onClick={() => { setError(null); setNotice(null); setEditing(r); setForm(formOf(r)); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>
                   Editar
@@ -541,6 +552,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
 /** Pestaña «Modo Cuidador» de una mascota. */
 export function CarePanel({ petId, petName }: { readonly petId: string; readonly petName: string }): JSX.Element {
   const api = useMemo(() => createCareApi(), []);
+  const linkApi = useMemo(() => createCareLinkApi(), []);
   const [access, setAccess] = useState<MyCareAccessView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -560,6 +572,9 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
     };
   }, [api, petId]);
 
+  const isTitular = access?.canManageRoutines === true;
+  const { optIns, reload: reloadOptIns } = useCareLinkOptIns(linkApi, petId, isTitular, refreshKey);
+
   return (
     <section aria-labelledby={`care-title-${petId}`} className="grid min-w-0 gap-5">
       <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo Cuidador de ${petName}`}</h2>
@@ -573,7 +588,8 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
           <TodaySection api={api} petId={petId} access={access} refreshKey={refreshKey} />
           {access.canManageRoutines ? (
             <>
-              <RoutinesSection api={api} petId={petId} onChanged={() => setRefreshKey((k) => k + 1)} />
+              <RoutinesSection api={api} petId={petId} onChanged={() => setRefreshKey((k) => k + 1)} optIns={optIns} />
+              <CareLinksSection api={linkApi} careApi={api} petId={petId} petName={petName} optIns={optIns} onOptInsChanged={reloadOptIns} refreshKey={refreshKey} />
               <AccessSection api={api} petId={petId} />
             </>
           ) : null}
