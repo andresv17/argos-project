@@ -83,14 +83,14 @@ function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTM
 }
 
 /** Monta solo la sección activa; cada panel conserva su lógica y su autorización en el servidor. */
-export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly onSessionLost: () => void }): JSX.Element | null {
-  const { active, self, viewerId, onSessionLost } = props;
+export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void }): JSX.Element | null {
+  const { active, self, viewerId, onSessionLost, selfResolved = true } = props;
   switch (active) {
     case 'solicitudes':
       return (
         <>
           <RegistrationsPanel onSessionLost={onSessionLost} />
-          {canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} /> : null}
+          {selfResolved && canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} /> : null}
         </>
       );
     case 'parametros':
@@ -181,7 +181,7 @@ function Shell(props: {
         <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
-          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} onSessionLost={onSessionLost} /> : null}
+          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} /> : null}
         </div>
         <p className="mt-4 max-w-3xl text-sm text-text-muted">Tu sesión dura 30 minutos como máximo y se cierra sola tras 10 minutos sin actividad.</p>
         {error ? (

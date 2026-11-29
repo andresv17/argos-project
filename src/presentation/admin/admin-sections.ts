@@ -49,6 +49,8 @@ export function resolveHash(hash: string, visible: readonly AdminSection[], self
   if (hash === NEUTRAL_HASH) return { id: current ?? first, rewrite: current === null ? '' : `#${current}`, pending: false };
   if (hash === '' || hash === '#') return { id: first, rewrite: null, pending: false };
   const known = ADMIN_SECTIONS.find((section) => `#${section.id}` === hash);
+  // H-D2: sin /me resuelto, `canSeeParameters(null)` es true (T1528); no montar secciones dependientes de rol hasta saber el rol.
+  if (known !== undefined && !selfResolved && known.visible !== ALWAYS) return { id: null, rewrite: null, pending: true };
   if (known !== undefined && visible.some((section) => section.id === known.id)) return { id: known.id, rewrite: null, pending: false };
   if (known !== undefined && !selfResolved && known.visible({ delegateId: '', role: 'SUPER_ADMIN', isRoot: false })) return { id: null, rewrite: null, pending: true };
   return { id: first, rewrite: `#${first}`, pending: false };

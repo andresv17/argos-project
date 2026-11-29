@@ -83,7 +83,6 @@ test('[REQ-ADM13-002] SUPER_ADMIN: 6 secciones, hash, aria-current, una montada,
 });
 
 test('[REQ-ADM13-002] SUPPORT: solo 3 secciones y Solicitudes sin Disputas', async ({ page }) => {
-  test.fail(true, 'H-D2 abierto: con el rol sin resolver (self=null) se monta DisputesPanel y pide /api/admin/disputes antes de que /me responda');
   const urls = await fakeAdmin(page, 'SUPPORT');
   await page.goto('/admin');
   await expect(nav(page)).toBeVisible();
@@ -96,7 +95,6 @@ test('[REQ-ADM13-002] SUPPORT: solo 3 secciones y Solicitudes sin Disputas', asy
 });
 
 test('[EDGE-013-002] SUPPORT con hash forzado cae a Solicitudes y no pide rutas prohibidas', async ({ browser }) => {
-  test.fail(true, 'H-D2 abierto: self=null trata #parametros y #acerca-de como válidos y monta su panel (GET) antes de que /me responda; el servidor responde 403 a SUPPORT');
   const lines: string[] = [];
   const violations: string[] = [];
   const FORBIDDEN = ['/api/admin/administrators', '/api/admin/parameters', '/api/admin/about'];

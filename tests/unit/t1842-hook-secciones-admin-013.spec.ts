@@ -99,3 +99,23 @@ describe('useAdminSection: bandera de navegación iniciada por la persona (H-1, 
     expect(last.consumeUserNav()).toBe(false);
   });
 });
+
+describe('useAdminSection: no monta secciones dependientes de rol antes de resolver /me (H-D2)', () => {
+  for (const target of ['#parametros', '#acerca-de', '#perfiles']) {
+    it(`self=null sin resolver y ${target}: pending y ninguna sección montada`, () => {
+      hash = target;
+      current = { self: null, resolved: false };
+      render();
+      expect(last.pending).toBe(true);
+      expect(last.active).toBeNull();
+      expect(replaceCalls).toEqual([]);
+    });
+  }
+  it('si /me falla (resuelto, self=null) conserva el fallback de T1528', () => {
+    hash = '#parametros';
+    current = { self: null, resolved: true };
+    render();
+    expect(last.pending).toBe(false);
+    expect(last.active).toBe('parametros');
+  });
+});
