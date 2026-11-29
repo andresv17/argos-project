@@ -3306,3 +3306,5 @@
 - 2026-11-29 keymaker: T2054 dominio src/domain/care/{care-actor,care-link,care-link-lifecycle,care-link-medication,care-link-deceased}.ts; 127 verdes T2052; tsc/oracles/traceability OK; D3 sin decidir.
 - 2026-11-29 16:04 [morpheus] T2053 rojo (3337010), T2054 verde (dcc9593). Despacho T2055 migraciones. Pendientes Neo: D1..D6, D3, valores de purga.
 - 2026-11-29 keymaker: commit 631a801 T2055 migraciones 0044/0040 fase A, repositorios enlace/opt-in/traza N-1, purga y A-1 en eraseAccount; tsc solo TS2307 de T2056; oracles/traceability CUMPLE; PG pendiente de CI.
+- 2026-11-29 16:17 [morpheus] Incidente stash -u (keymaker T2055); árbol íntegro. logos.json vivo en iteración 0 vs 172 en stash@{0}: decisión de Neo. T2055 631a801 verde (PG pendiente CI). Despacho T2056.
+- 2026-11-29 keymaker: commit a3324fd T2056 HTTP enlace temporal (rutas públicas/titular, redactor M-1, límites IP/token, ganchos creador-sale y fallecimiento); T2053 32/32 verdes; tsc rc0, oracles/traceability CUMPLE; D3 sin tocar.
