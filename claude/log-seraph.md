@@ -59,3 +59,8 @@ Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes
 - Auditoria de abuso del token del enlace temporal (HEAD effde5e): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 1 MEDIA, 2 BAJA, varios INFO. Sin ediciones en src/contracts/tests (sonda desechable de 7 casos creada y borrada; no queda en el arbol).
 - Vitest dirigido 144/144 (care-link-015.security 32, t2011 cache 1, unit care-link 111); tsc 0, oracles 0 debiles, traceability CUMPLE. Reuso tras revocar/caducar, revert ajeno, medicacion sin opt-in, titular ajeno, CSRF/415, XFF y 10 carreras log/revoca: sin brecha.
 - MEDIA S-1: /open y el primer resolveLink de /log y /revert corren en runInTransaction (candado asesor global PG) antes de validar el token: DoS por rotacion de IP; corregir con runReadOnly. BAJA S-2 etiqueta invisible (U+200B), S-3 limites en memoria por instancia. Pendiente T2057/T2058 (SPA): Referer, storage, render de etiqueta/instrucciones.
+
+## 2026-11-29 T2059 revalidacion S-1/S-2 (015 Bloque E) — /seraph
+- S-1 CERRADO: care-link-use-cases.ts open usa readOnly (l.182, 207); log/revert llaman precheckToken (l.254, 318) antes de runInTransaction; token valido revalida bajo lockPet (resolveLocked l.173). postgres-unit-of-work.ts runReadOnly (l.67) sin candado asesor. 404 sigue siendo el mismo DomainError ERR-ENL15-LINK-NOT-FOUND.
+- S-2 CERRADO: care-link.ts l.40 ZERO_WIDTH_CHARS elimina U+200B..200D, U+2060, U+FEFF; l.44-47 rechaza longitud < 1.
+- Vitest dirigido 3 archivos, 72/72 verdes. Sin ediciones en src/tests.
