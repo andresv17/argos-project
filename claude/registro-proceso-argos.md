@@ -3329,3 +3329,5 @@
 - 2026-11-29 [seraph] Auditoria superficie publica T2058+H-E4: CUMPLE CON RESERVAS (0 CRIT/ALTA/MEDIA, 2 BAJA); vitest 58/58. Detalle en log-seraph.
 - 2026-11-29 16:57 [morpheus] Seraph superficie pública CUMPLE CON RESERVAS (a29df9b). B-5 y cleanup a keymaker con T2060.
 - 2026-11-29 keymaker: B-5 (df3b338) y cleanup forgetLinkToken (262e1b8); T2060 local verde; /c/ verificada 320/1024/1280, panel no ejecutado.
+- 2026-11-29 17:01 [morpheus] T2060 local OK (df3b338, 262e1b8). Despacho T2061 e2e.
+- 2026-11-29 keymaker: T2061 e2e enlace-cuidador-015 (a001ee4): 4/7 verdes, 3 rojas por defectos de 015 (optIn NOT_OPTED_IN enmascara motivo; focusId antes de render en opt-in y en resultado de creacion); gates etapa 1 verdes.
