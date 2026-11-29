@@ -141,7 +141,7 @@ test.describe('autocompletado de colaboradores (T1192, Chromium)', () => {
     expect(limited).toBe(true);
     await combobox().fill('');
     await combobox().pressSequentially('lim');
-    const limitText = 'Hiciste muchas búsquedas seguidas. Espera un momento e inténtalo de nuevo.';
+    const limitText = 'Demasiadas búsquedas, prueba más tarde';
     await expect(page.locator('p.text-red-800', { hasText: limitText })).toBeVisible(); // aviso visible
     await expect(page.getByRole('status').filter({ hasText: limitText })).toHaveCount(1); // y anunciado a lectores de pantalla
     await expect(options()).toHaveCount(0);

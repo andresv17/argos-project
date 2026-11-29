@@ -53,13 +53,13 @@ describe('reglas del combobox de colaboradores (T1191)', () => {
     expect(inviteeReducer(base, { type: 'PICK' })).toBe(base); // sin opción activa no elige nada
   });
 
-  it('[REQ-INV8-005][NFR-008-002][SC-008-054] los anuncios: cantidad de resultados, buscando, mensaje neutro D8-11, tasa y fallo', () => {
+  it('[REQ-INV8-005][NFR-008-002][SC-008-054] los anuncios: cantidad de resultados, buscando, mensaje neutro D8-11, tasa (texto único de 015 C8) y fallo', () => {
     expect(inviteeAnnouncement(ready(['a1b', 'a2b']))).toBe('2 usuarios disponibles. Usa las flechas para elegir.');
     expect(inviteeAnnouncement(ready(['a1b']))).toBe('1 usuario disponible. Usa las flechas para elegir.');
     expect(inviteeAnnouncement(ready([]))).toBe('No se encontraron usuarios disponibles para invitar.');
     expect(INVITEE_EMPTY_MESSAGE).toBe('No se encontraron usuarios disponibles para invitar.');
     expect(inviteeAnnouncement(run([{ type: 'TYPE', query: 'ped' }, { type: 'REQUEST', requestId: 1 }]))).toBe('Buscando usuarios.');
-    expect(inviteeAnnouncement(run([{ type: 'TYPE', query: 'ped' }, { type: 'REQUEST', requestId: 1 }, { type: 'FAILED', requestId: 1, rateLimited: true }]))).toMatch(/muchas búsquedas/);
+    expect(inviteeAnnouncement(run([{ type: 'TYPE', query: 'ped' }, { type: 'REQUEST', requestId: 1 }, { type: 'FAILED', requestId: 1, rateLimited: true }]))).toBe('Demasiadas búsquedas, prueba más tarde');
     expect(inviteeAnnouncement(run([{ type: 'TYPE', query: 'ped' }, { type: 'REQUEST', requestId: 1 }, { type: 'FAILED', requestId: 1, rateLimited: false }]))).toMatch(/No se pudo buscar/);
   });
 });
