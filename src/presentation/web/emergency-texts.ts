@@ -32,6 +32,7 @@ export const EMERGENCY_UI = {
   accountPhoneMissingPlus: 'Escribe el número completo empezando con +.',
   accountPhoneSaved: 'Teléfono guardado.',
   accountPhoneRemoved: 'Teléfono borrado.',
+  accountPhoneRefreshFailed: 'No pudimos actualizar tu cuenta; recarga la página si no lo ves en la ficha QR.',
   accountPhoneUnavailable: 'No se pudo cargar tu teléfono; recarga la página.',
   allergiesTitle: 'Alergias críticas',
   allergiesLabel: 'Una alergia por línea (hasta 5, máximo 60 caracteres cada una)',

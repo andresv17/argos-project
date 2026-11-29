@@ -119,6 +119,33 @@ export async function updatePhoneIfLoaded(api: Pick<EmergencyApi, 'updatePhone'>
   return loaded ? api.updatePhone(value.trim() === '' ? null : value.trim()) : null;
 }
 
+/** Resultado de `refresh()` de la sesión (`session-core.ts`): `ok: false` conserva la sesión y no impide que el guardado cuente. */
+export type PhoneRefresh = () => Promise<{ readonly ok: boolean }>;
+
+/**
+ * Guarda (o borra) el teléfono y espera `refresh()` de la sesión para que la ficha QR lo vea sin recargar (REQ-QR15-001). Devuelve el valor guardado y el mensaje; si `refresh()` falla o lanza,
+ * el guardado sigue siendo válido y el mensaje explica qué hacer. Sin dato cargado no hay PUT ni refresh (`null`).
+ */
+export async function savePhone(
+  api: Pick<EmergencyApi, 'updatePhone'>,
+  loaded: boolean,
+  e164: string,
+  refresh?: PhoneRefresh,
+): Promise<{ readonly phone: string | null; readonly message: string } | null> {
+  const view = await updatePhoneIfLoaded(api, loaded, e164);
+  if (view === null) return null;
+  const base = view.phone === null ? EMERGENCY_UI.accountPhoneRemoved : EMERGENCY_UI.accountPhoneSaved;
+  let refreshed = true;
+  if (refresh !== undefined) {
+    try {
+      refreshed = (await refresh()).ok;
+    } catch {
+      refreshed = false;
+    }
+  }
+  return { phone: view.phone, message: refreshed ? base : `${base} ${EMERGENCY_UI.accountPhoneRefreshFailed}` };
+}
+
 const FIELD_ERRORS: Record<ComposeFailure, string> = {
   'repeated-prefix': EMERGENCY_UI.accountPhoneRepeatedPrefix,
   'not-digits': EMERGENCY_UI.accountPhoneNotDigits,
@@ -126,7 +153,7 @@ const FIELD_ERRORS: Record<ComposeFailure, string> = {
 };
 
 /** `initial` AUSENTE (`undefined`) = el servidor no entregó el teléfono: no se muestra campo ni se guarda nada; `null` explícito = sin teléfono (campo vacío y editable). Con valor, se descompone en país + número local. */
-export function AccountPhoneSection({ initial, api }: { readonly initial?: string | null | undefined; readonly api?: EmergencyApi }): JSX.Element {
+export function AccountPhoneSection({ initial, api, refresh }: { readonly initial?: string | null | undefined; readonly api?: EmergencyApi; readonly refresh?: PhoneRefresh | undefined }): JSX.Element {
   const client = useMemo(() => api ?? createEmergencyApi(), [api]);
   const loaded = initial !== undefined;
   const start = splitE164(initial);
@@ -155,12 +182,12 @@ export function AccountPhoneSection({ initial, api }: { readonly initial?: strin
     setFieldError(null);
     setSaved(null);
     try {
-      const view = await updatePhoneIfLoaded(client, loaded, composed.e164 ?? '');
-      if (view === null) return;
-      const parts = splitE164(view.phone);
+      const done = await savePhone(client, loaded, composed.e164 ?? '', refresh);
+      if (done === null) return;
+      const parts = splitE164(done.phone);
       setCountry(parts.countryId);
       setValue(parts.national);
-      setSaved(view.phone === null ? EMERGENCY_UI.accountPhoneRemoved : EMERGENCY_UI.accountPhoneSaved);
+      setSaved(done.message);
     } catch (e) {
       setError(emergencyProblemMessage(e instanceof EmergencyApiError ? e : new EmergencyApiError('ERR-INTERNAL-UNEXPECTED', 0)));
     } finally {

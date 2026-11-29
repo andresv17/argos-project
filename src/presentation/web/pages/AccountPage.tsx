@@ -504,7 +504,7 @@ function LegalSection(): JSX.Element {
 }
 
 export function AccountPage(): JSX.Element {
-  const { user } = useSession();
+  const { user, refresh } = useSession();
   // Una respuesta sin `authMethods` (opcional en el contrato) se trata como cuenta con contraseña.
   const hasPassword = user?.authMethods?.password !== false;
   const hasGoogle = user?.authMethods?.google === true;
@@ -513,7 +513,7 @@ export function AccountPage(): JSX.Element {
       <h1 className="text-2xl font-bold">Perfil</h1>
       <AvatarSection />
       <ProfileSection />
-      <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} />
+      <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} refresh={refresh} />
       {hasGoogle ? <GoogleLinkedStatus /> : hasPassword ? <GoogleLinkSection /> : null}
       {hasPassword ? (
         <>
