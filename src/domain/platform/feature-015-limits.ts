@@ -19,7 +19,7 @@ export const SENT_INVITATIONS_WINDOW_DAYS = 30;
 export const SENT_INVITATIONS_MAX_ITEMS = 100;
 /**
  * Vigencia derivada de una invitación de Tipi para la lista saliente y para aceptar (EDGE-015-059): la tabla `household_invitations` no guarda `expires_at`, así que el vencimiento es
- * `created_at + HOUSEHOLD_INVITE_TTL_DAYS` (mismo plazo que la co-propiedad, `CO_OWNER_INVITE_TTL_DAYS`). Decisión de `/keymaker` T2033 pendiente de confirmar por `/architect` (Caso B).
+ * `created_at + HOUSEHOLD_INVITE_TTL_DAYS` (mismo plazo que la co-propiedad, `CO_OWNER_INVITE_TTL_DAYS`). El vencimiento del Tipi es solo de presentación; aceptar sigue vigente (DEUDA-015-TIPI-EXPIRA, ver spec.md, EDGE-015-059).
  */
 export const HOUSEHOLD_INVITE_TTL_DAYS = 7;
 /** `username` que se muestra en una fila real cuya cuenta destinataria ya no existe (EDGE-015-058): la fila se lista `CANCELLED` y no conserva ningún dato del destinatario. */
