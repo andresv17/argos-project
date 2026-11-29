@@ -21,6 +21,10 @@ export type UserSelfProfile = Schemas['UserSelfProfile'];
 export type SessionStatus = 'LOADING' | 'ANONYMOUS' | 'AUTHENTICATED' | 'UNVERIFIED';
 export type SessionNotice = 'expired' | 'identity-changed';
 
+export interface RefreshResult {
+  readonly ok: boolean;
+}
+
 export interface CoreState {
   readonly status: SessionStatus;
   readonly user: UserSelfProfile | null;
@@ -45,7 +49,8 @@ export interface SessionCore {
   readonly api: ApiClient;
   start(): Promise<void>;
   retry(): Promise<void>;
-  refresh(): Promise<void>;
+  /** Con sesión AUTHENTICATED, un fallo de red/5xx/cuerpo inválido la conserva y devuelve `{ ok: false }` (ADR-015-15, H-O2). */
+  refresh(): Promise<RefreshResult>;
   register(input: Schemas['RegisterUserInput']): Promise<PendingAccountStatus | null>;
   login(input: Schemas['LoginInput']): Promise<PendingAccountStatus | null>;
   chooseGoogleUsername(input: Schemas['GoogleChooseUsernameInput']): Promise<PendingAccountStatus | null>;
@@ -157,24 +162,30 @@ export function createSessionCore(api: ApiClient): SessionCore {
     });
   };
 
-  const readMe = async (): Promise<void> => {
+  /**
+   * Lee `GET /auth/me` e interpreta el resultado según el estado previo (ADR-015-15, H-O2): con AUTHENTICATED, red/5xx/cuerpo inválido conserva la
+   * sesión (solo un `401` es evidencia de sesión inválida); con LOADING o UNVERIFIED sigue en UNVERIFIED (E4, REQ-SES15-004).
+   */
+  const readMe = async (): Promise<RefreshResult> => {
+    const unreadable = (): RefreshResult => {
+      if (state.status !== 'AUTHENTICATED') set({ status: 'UNVERIFIED', ...clearedSession });
+      return { ok: false };
+    };
     let result: Awaited<ReturnType<ApiClient['GET']>>;
     try {
       result = await api.GET('/auth/me');
     } catch {
-      set({ status: 'UNVERIFIED', ...clearedSession });
-      return;
+      return unreadable();
     }
     if (result.response.status === 401) {
-      if (state.status !== 'ANONYMOUS') toAnonymous();
-      return;
+      if (state.status === 'AUTHENTICATED') expire();
+      else if (state.status !== 'ANONYMOUS') toAnonymous();
+      return { ok: false };
     }
-    if (result.error !== undefined || !result.response.ok || result.data === undefined) {
-      set({ status: 'UNVERIFIED', ...clearedSession });
-      return;
-    }
+    if (result.error !== undefined || !result.response.ok || result.data === undefined) return unreadable();
     notifyActivity();
     applySession(result.data as Schemas['SessionView'], 'me');
+    return { ok: true };
   };
 
   /** Solo una `SessionView` inicia sesión; `{ accountStatus }` (009) deja la SPA anónima. */
@@ -190,10 +201,12 @@ export function createSessionCore(api: ApiClient): SessionCore {
     api,
     start() {
       attach();
-      started ??= state.status === 'LOADING' ? readMe() : Promise.resolve();
+      started ??= state.status === 'LOADING' ? readMe().then(() => undefined) : Promise.resolve();
       return started;
     },
-    retry: readMe,
+    async retry() {
+      await readMe();
+    },
     refresh: readMe,
     async register(input) {
       return settle(await unwrap(api.POST('/auth/register', { params: CSRF_PARAMS, body: input })));

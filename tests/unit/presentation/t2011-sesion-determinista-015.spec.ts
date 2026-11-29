@@ -263,12 +263,12 @@ describe('T2011 (9) EDGE-015-043: otra identidad en GET /auth/me limpia el estad
     expect([core.getState().notice, core.consumeNavigation()]).toEqual([null, null]);
   });
 
-  it('retry() tras un fallo de red recuerda la identidad anterior: si ahora es otra, avisa', async () => {
+  it('un refresh() fallido conserva la sesión (ADR-015-15); el siguiente retry() compara con la identidad anterior: si ahora es otra, avisa', async () => {
     script({ 'GET /auth/me': [ok(session(USER_A)), new Error('network down'), ok(session(USER_B))] });
     const core = await newCore();
     await core.start();
     await core.refresh();
-    expect(core.getState().status).toBe('UNVERIFIED');
+    expect(core.getState().status).toBe('AUTHENTICATED');
     await core.retry();
     expect([core.getState().user?.userId, core.getState().notice]).toEqual([USER_B.userId, 'identity-changed']);
   });

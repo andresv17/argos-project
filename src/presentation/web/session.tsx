@@ -42,7 +42,7 @@ export interface SessionState {
   /** Reintento manual del estado UNVERIFIED (E4): una sola lectura de `GET /auth/me`. */
   retry?(): Promise<void>;
   /** Vuelve a leer `GET /auth/me` (p. ej. tras guardar el teléfono); compara la identidad (EDGE-015-043). */
-  refresh?(): Promise<void>;
+  refresh?(): Promise<{ readonly ok: boolean }>;
   /** Oculta el aviso de cambio de cuenta. */
   dismissNotice?(): void;
 }
