@@ -2880,3 +2880,37 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - HouseholdCarePanel: retirados onBecameVisible y el listener de visibilitychange (INV-AUTH2-002); quedan carga al montar/reingresar a la pestaña y «Actualizar». t1931 ahora prohíbe visibilitychange|addEventListener|onBecameVisible y conserva frontera 10:00. Nota §2 en acta Sati Bloque C; sin listas blancas.
 - quickstart §D.1 afinado (Q14-04 = B); PetDashboard: lastSub.current se asigna en useEffect. Incluida la enmienda EDGE-014-006 de spec.md.
 - Gates: tsc 0; dirigido 11 archivos/161 verdes; test:gate (ya lanzado antes de la directiva) rc 0, 625 archivos/8966 tests; oracles 0; traceability 014 0. ci-ready omitido por directiva. tasks.md sin marcar.
+
+## 2026-11-29 — T2001 (015) extensión de scripts de compuerta [Keymaker] — NO CERRADA (bloqueada por contrato/tasks)
+- Editados: `scripts/verify-traceability.sh` (FEAT15 → rama 1:1 de 006, OWNED_015, ERR_ID_015, usos «… 014 o 015») y `scripts/compile-contracts.sh` (--feature 015 → v39, fusión 004..012+015, CONTRACT_FILES, guardas de directorios ajenos, v39 en foreign). Sin commit.
+- Gates: tsc rc=0; verify-oracles rc=0 (0 débiles); verify-traceability --feature 014 CUMPLE; compile --feature 012 rc=0 (sin regresión).
+- verify-traceability --feature 015 rc=1: 7 IDs propios huérfanos en tasks.md (NFR-015-003, ERR-ENL15-LINK-NOT-FOUND, ERR-ENL15-LINK-LIMIT, ERR-ADM15-PARAM-OUT-OF-RANGE, ERR-ADM15-SOLO-NOT-AVAILABLE, ERR-ADM15-SOLO-WINDOW-OPEN, ERR-ADM15-SOLO-LIMIT). Es defecto de tasks.md (/architect).
+- compile --feature 015 rc=1: (1) `InviteeSuggestion` duplicado entre 015 invitations-sent.schema.json y 004 identity.schema.json; (2) los 4 openapi de 015 no declaran components.parameters.CsrfHeader (const). Defectos del contrato firmado; no tocados (Caso B → /architect).
+
+## 2026-11-29 — T2001 gates feature 015 (commit 4f6acea)
+- tsc rc=0; verify-traceability 015 rc=0 (187/187 IDs propios mapeados); compile-contracts 015 rc=0 (out temporal borrado).
+- Sin regresión: traceability 014 rc=0, compile-contracts 012 rc=0, verify-oracles rc=0 (0 débiles).
+- Commit solo de scripts/verify-traceability.sh y scripts/compile-contracts.sh. specs/015 sin tocar. T2001 no marcada [x].
+
+## 2026-11-29 09:22 — T2011 (015, Bloque A, GH #110): pruebas rojas de sesión determinista
+- Creados: tests/unit/presentation/t2011-sesion-determinista-015.spec.ts (19 casos, sin jsdom, fetch guionizado) y tests/security/exploits/t2011-cache-control-sesion-015.security.spec.ts (1 caso). tsc rc=0.
+- Rojos por la razón esperada: falta src/presentation/web/session-core.ts (núcleo puro propuesto: createSessionCore/getState/start/retry/refresh/login/consumeNavigation/subscribe, estados LOADING|ANONYMOUS|AUTHENTICATED|UNVERIFIED), faltan textos E3/E4/E5 en la SPA, falta Cache-Control private, no-store en /auth/me y /pets.
+- Decisión CC-K1: la interfaz session-core.ts es propuesta mía (la spec solo nombra api.ts onUnauthorized y session.tsx retry/refresh/generation); T2012/T2013 debe implementarla o /architect ajustar. Pendiente: research.md §1 (causa raíz) no se editó (specs/** prohibido para keymaker).
+
+## 2026-11-29 09:35 — T2012 + T2013 (015 Bloque A, GH #110) — commits 1289ed5 y 501b57b
+- T2012: `session-core.ts` (ADR-015-14; middleware onUnauthorized por generación vía `id` de petición, UNVERIFIED/retry, identidad `id ?? userId` en cada `GET /auth/me`, navegación única por estado); `session.tsx` envuelve con useSyncExternalStore + NavigationBridge (solo dentro de Router) + key por identityEpoch; servidor: `Cache-Control: private, no-store` en `GET /api/auth/me` y `GET /api/pets`; @implements del spec de seguridad T2011 corregido (INV-SES15-003, EDGE-015-044).
+- T2013: LoginPage muestra E3 por `location.state.reason` (foco al h2 en useEffect, limpia el estado con navigate replace); `SessionUnverifiedPage` (E4) en Guard; banner E5 + «Entendido» en AppShell. CC-A5 (línea «no se envió») omitida.
+- Guardas ajustadas por ADR-015-14 (lógica movida a session-core): session-client.spec.ts (REQ-AUTH-004) y t1249 (lee session-core.ts). Middleware se registra en `start()` (SSR con api falsa no lo toca).
+- Gates: tsc rc=0; vitest tests/unit + tests/security/exploits + conformance/server.api/t591 verdes; verify-oracles CUMPLE; verify-traceability --feature 015 CUMPLE. Sin test:gate, sin e2e.
+- Nota: las pruebas T2011 usan `user.userId` (alias); el contrato real es `user.id`; el núcleo acepta ambos.
+
+## 2026-11-29 09:41 — T2012-F1/F2 y H-O3 (Bloque A, GH #110, ADR-015-15)
+- F1 (8366d7a): `readMe` según estado previo; con AUTHENTICATED red/5xx/cuerpo inválido conserva user/status/generation y `refresh()` devuelve `{ ok: false }`; LOADING/UNVERIFIED siguen en E4. Prueba roja nueva `t2012-refresh-conserva-sesion-015.spec.ts` (4 rojas antes). Ajuste en t2011 (9) y (4) por el cambio de semántica (ADR-015-15).
+- F2 (b18ad8f): `onSend` global en `app.ts` (`/api/` + `userId` + sin `cache-control` => `private, no-store` + `Vary: Cookie`). Prueba `tests/integration/api/t2012-cache-control-global-015.api.spec.ts` (5 rojas antes; álbum/límites conserva su `no-store` propio).
+- H-O3 (6b28e85): fixtures T2011 con `id`; alias `userId` eliminado de `identityOf`.
+- Gates: tsc rc=0; vitest dirigido 64/64 y tests/integration/api 901/901; verify-oracles CUMPLE; verify-traceability --feature 015 CUMPLE. Sin test:gate ni e2e.
+
+## 2026-11-29 — T2014 e2e sesión determinista (Bloque A, GH #110)
+- Creado `tests/e2e/sesion/sesion-determinista-015.spec.ts` (puertos aislados 3721/5721): reinicio vigente + mutación OK (verde); (a) cookie invalidada 320/1024/1280 `/auth/me` 401 -> `/login` sin aviso (3 verdes); (c) `goBack()` tras «Cerrar sesión» sin datos autenticados (verde, sin zombie).
+- (b) 401 en acción con sesión AUTHENTICATED a 320/1024/1280: ROJO 3/3. Llega a `/login` pero SIN aviso. Causa observada (replaceState trazado): `Guard` hace `<Navigate to="/login" replace>` sin estado antes que `NavigationBridge` navegue con `{reason:'expired'}`; `LoginPage` captura `expired` en `useState` al montar (ya sin estado) y nunca muestra el aviso. No se tocó producto; reportado a Morpheus.
+- Gates: tsc rc=0; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin test:gate.

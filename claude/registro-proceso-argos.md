@@ -3197,3 +3197,9 @@
 - 2026-11-29 [oracle] 015 Bloque A T2012/T2013 (501b57b): CUMPLE CON RESERVAS (0 CRIT/0 ALTA/3 MEDIA/4 BAJA); gates verdes; acta claude/oracle-015-blocA-2026-11-29.md
 - 2026-11-29 09:35 [morpheus] Oracle Bloque A CUMPLE CON RESERVAS (0 ALTA). Architect ADR-015-15 en curso.
 - 2026-11-29 09:35 [architect] ADR-015-15 en plan.md: refresh conserva AUTHENTICATED ante red/5xx (T2012-F1) y no-store global bajo /api en app.ts (T2012-F2). Sin commit (lo hace Morpheus).
+- 2026-11-29 09:36 [morpheus] 267b82b ADR-015-15. Keymaker F1/F2/H-O3 en curso.
+- 2026-11-29 09:41 [keymaker] 8366d7a F1 refresh conserva sesion; b18ad8f F2 no-store global /api; 6b28e85 H-O3 fixtures id. Gates verdes. Pendiente T2014 (e2e).
+- 2026-11-29 09:40 [morpheus] F1/F2/H-O3 verdes (8366d7a, b18ad8f, 6b28e85). Oracle reval en curso.
+- 2026-11-29 oracle: reval corta 015 bloque A -> CUMPLE CON RESERVAS (0/0/0/1 BAJA); H-O1..O3 cerrados; acta oracle-015-blocA-reval-2026-11-29.md
+- 2026-11-29 09:41 [morpheus] Oracle reval Bloque A OK (0 ALTA/MEDIA). T2014 e2e en curso.
+- 2026-11-29 [keymaker] T2014 e2e creado: 5 verdes, (b) aviso 401-en-acción 3 rojos (defecto de producto: Guard Navigate sin estado gana a NavigationBridge). Commit local.
