@@ -4,7 +4,7 @@
  * - `PlatformParameterPort`: valor entero ya interpretado con el catálogo del código, con caché por instancia (D5-07).
  * @implements REQ-PRM-001, REQ-PRM-002
  */
-import type { KnownParameterKey, ParameterWarningReason } from '../../domain/platform/platform-parameters.ts';
+import type { IntegerParameterKey, ParameterWarningReason } from '../../domain/platform/platform-parameters.ts';
 
 export interface PlatformParameterRepositoryPort {
   /** Texto de la fila o `null` si la clave no existe. No interpreta ni valida. */
@@ -13,12 +13,12 @@ export interface PlatformParameterRepositoryPort {
 
 /** Aviso sin datos: lleva la clave y el motivo, nunca el valor leído. */
 export interface ParameterWarning {
-  readonly key: KnownParameterKey;
+  readonly key: IntegerParameterKey;
   readonly reason: ParameterWarningReason;
 }
 
 export interface PlatformParameterPort {
-  getInt(key: KnownParameterKey): Promise<number>;
+  getInt(key: IntegerParameterKey): Promise<number>;
   /**
    * Interruptor `scene.enabled` (feature 009, T1266, REQ-CFG9-003) con la MISMA cache de <= 60 s: `false` solo con la fila `false`; ausente o ilegible = `true` (INV-CFG9-003).
    * Opcional para no obligar a los dobles de prueba de 005 que solo conocen `getInt`; sin el metodo la escena esta habilitada.

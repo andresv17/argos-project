@@ -3075,3 +3075,25 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - emergency-migration-012.spec.ts:131 pasa de 0043 a 0044_care_links.sql (intencion intacta: ultima = la vigente).
 - Misma familia: t1429 (SQLite y PG) at(-15)->at(-16) y t1613 at(-11)->at(-12), pues 0044 desplaza el indice desde el final; comentarios actualizados.
 - Gates: tsc limpio; vitest persistence+emergency-migration 84 archivos/950 verdes; oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29, 015 Bloque E: aserciones lista blanca fetch (acta Trinity 9714e62), DETENIDO
+- Sin cambios en tests ni src. Discrepancia: matchAll(credentials 'omit') en care-link-public-api.ts da 2 (comentario linea 3 + codigo linea 80), el acta exige 1.
+- Pendiente decision de Morpheus/Trinity: quitar la literal del comentario (src) o acotar la asercion a codigo sin comentarios.
+
+## 2026-11-29 — Lista blanca fetch 015 Bloque E (commit 1551f47)
+- Comentario de cabecera de care-link-public-api.ts reformulado (sin la forma credentials: 'omit'); codigo intacto.
+- ui-invitation-logs.security.spec.ts: toEqual con care-link-api.ts y care-link-public-api.ts + aserciones del acta Trinity (9714e62). matchAll omit = 1.
+- Desviacion: regex de cabeceras con \s* tambien entre credentials y cache (el codigo es multilinea).
+- Gates: tsc limpio, vitest 9/9, verify-oracles y verify-traceability 015 CUMPLE.
+
+## 2026-11-29 — T2073 pruebas rojas de gobernanza /admin (Bloque F, GH #91)
+- 10 archivos de prueba + 1 arnés (tests/fixtures/admin-governance-015.ts): unit (person-id, solo-arbitration, absence-min-inactive-days), api (parameter, personid, solo), security/exploits (admin-governance-015), integration (persistence SQLite, absence-param 012+015, races PG). Cubren TRI-F-01..33, RD-01/04/11/14/18, EDGE-015-050..054.
+- Rojas por modulo/ruta ausente: src/domain/admin/{person-id,solo-arbitration}.ts (import dinamico, tsc verde), rutas /api/admin/{governance/step-up,administrators/persons,...person-id,disputes/*/solo-arbitration[/execute]}, clave care.absence_min_inactive_days del catalogo, columnas solo_* y indice lower(person_id). Cada prueba negativa HTTP abre con control positivo del raiz.
+- Suposiciones registradas: mapeo admin-users por CORREO; `value` del parametro es entero JSON (a diferencia de 009 texto); API de dominio supuesta (isValidPersonId, canonicalPersonId, maskPersonId, generatePersonId, countActiveAdminsWithPersonId, isDualControl, isRootPartyToConflict, soloExecutesAfter, deriveSoloState, transitionSolo); constantes ADMIN_SOLO_NOTICE_HOURS/ADMIN_SOLO_ENABLES_PER_DISPUTE/ABSENCE_MIN_INACTIVE_DAYS_{MAX,FLOOR,DEFAULT} en feature-015-limits.ts; use case de carrera `executeSoloArbitration`/`setAdministratorPersonId` y seeding PG (rawQuery) pendientes de T2077/CI.
+- Gates etapa 1: tsc limpio; vitest dirigido 183 pruebas: 170 rojas, 6 verdes (guardas de regresion), 7 omitidas (PG sin TEST_DATABASE_URL, sin it.todo); verify-oracles CUMPLE; verify-traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2074 parametro care.absence_min_inactive_days (Bloque F, GH #91)
+- Implementado: clave en ADMIN_PARAMETER_CATALOG (ultima, entero [14,180], defecto 30; entero estricto 2-3 cifras), PARAMETER_CATALOG/IntegerParameterKey (KNOWN_PARAMETER_KEYS intacto), puerto getInt ensanchado, evaluateAbsenceTrigger con minInactiveDays inyectado (sin valor = 14 de 012; no entero = 30; piso 14), OpenAbsenceDisputeUseCase lee getInt (sin puerto = 30), UpdateAdminParameterUseCase con cuerpo entero JSON, ERR-ADM15-PARAM-OUT-OF-RANGE, motivo obligatorio al bajar y metadata de auditoria {previous,value,reason}; constantes en feature-015-limits.ts; cliente SPA (PARAMETER_KEYS, KEY_LABEL) para que el catalogo de 7 claves siga parseando.
+- Siembra: sin migracion (data-model: fila ausente = 30); el cambio 14 -> 30 queda declarado en feature-015-limits.ts. Migracion NO creada para no desplazar 0045/0041 de T2076.
+- Verdes: absence-min-inactive-days-015 (25), absence-param-015 (10 + 5 PG omitidas), admin-governance-parameter-015 (26). Gates etapa 1: tsc limpio, verify-oracles y verify-traceability 015 CUMPLE.
+- Oraculos legacy obsoletos (7 pruebas, 4 archivos; NO editados, el clasificador denego la edicion): co-ownership-012.security T1625 piso 14, t1258-009 ORDER, t1269-009 (6 claves), t1307-009 (6 items). Pendiente autorizacion de Morpheus/Neo.

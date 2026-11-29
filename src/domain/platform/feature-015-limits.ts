@@ -51,3 +51,17 @@ export const CARE_LINK_AUDIT_VISIBLE_DAYS = 30;
 export const CARE_LINK_PUBLIC_BODY_LIMIT_BYTES = 4096;
 /** `instance` constante del espacio público del enlace (INV-ENL15-006): no contiene el token ni la ruta. */
 export const CARE_LINK_PUBLIC_PROBLEM_INSTANCE = '/care-links';
+
+/**
+ * Bloque F (#91, T2074): parámetro `care.absence_min_inactive_days` (Q15-09 = A, decisión de Neo 2026-11-29). El PISO 14 es inamovible (con TTL de 7 días el mínimo físico ya es 14); el máximo es 180.
+ * CAMBIO DE COMPORTAMIENTO DECLARADO (H-F2, decisión 3 = A de Neo): el defecto pasa de 14 (`ABSENCE_MIN_INACTIVE_DAYS` de 012, que queda solo como defecto de código del evaluador puro) a 30 para
+ * toda disputa NUEVA. La «siembra» es la fila AUSENTE de `platform_parameters` (sin migración, `data-model.md` Bloque F): un valor ausente, ilegible o fuera de rango rige como 30, nunca por debajo de 14.
+ * Una disputa ya abierta conserva su disparador sellado.
+ */
+export const ABSENCE_MIN_INACTIVE_DAYS_MAX = 180;
+export const ABSENCE_MIN_INACTIVE_DAYS_FLOOR = 14;
+export const ABSENCE_MIN_INACTIVE_DAYS_DEFAULT = 30;
+/** Aviso previo del arbitraje por administrador único, en horas (Q15-10 = B, D8 = A: 5 días); lo usa T2077. */
+export const ADMIN_SOLO_NOTICE_HOURS = 120;
+/** Habilitaciones del arbitraje solitario por disputa (RD-09; lo usa T2077). */
+export const ADMIN_SOLO_ENABLES_PER_DISPUTE = 2;

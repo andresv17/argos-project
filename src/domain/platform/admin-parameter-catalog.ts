@@ -19,7 +19,7 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
-import { ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
+import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
 
 export const SCENE_ENABLED_KEY = 'scene.enabled' as const;
 export const SCENE_PROMPT_BLOCKS_KEY = 'scene.prompt.blocks' as const;
@@ -33,6 +33,7 @@ export const ADMIN_PARAMETER_KEYS = [
   SCENE_PARAM_MODEL_KEY,
   SCENE_PARAM_DRIVER_KEY,
   SCENE_PROMPT_BLOCKS_KEY,
+  ABSENCE_MIN_INACTIVE_DAYS_KEY,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -67,6 +68,9 @@ export interface AdminParameterSpec {
 
 const albumSpec = PARAMETER_CATALOG[ALBUM_MAX_PHOTOS_PER_PET_KEY];
 const CANONICAL_INTEGER = /^[1-9][0-9]{0,15}$/;
+const absenceSpec = PARAMETER_CATALOG[ABSENCE_MIN_INACTIVE_DAYS_KEY];
+/** Entero estricto de 2 o 3 cifras sin ceros a la izquierda ni signo (T2074, TRI-F-31); el rango se comprueba aparte. */
+const isAbsenceDays = (raw: string): boolean => /^[1-9][0-9]{1,2}$/.test(raw) && Number(raw) >= absenceSpec.min && Number(raw) <= absenceSpec.max;
 const isBooleanText = (raw: string): boolean => raw === 'true' || raw === 'false';
 
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
@@ -132,6 +136,17 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
     description: 'Bloques del prompt de la escena',
     isCanonical: (raw) => validatePromptBlocks(raw, PROMPT_BLOCK_MAX_LENGTH).ok,
     isEffective: (raw) => validatePromptBlocks(raw, PROMPT_BLOCK_MAX_LENGTH).ok,
+  },
+  // Feature 015 (T2074, Q15-09 = A): días de inactividad del `target` para abrir una disputa por ausencia. Defecto 30 (antes 14 en 012: cambio de comportamiento declarado en `feature-015-limits.ts`); el valor llega como ENTERO JSON.
+  [ABSENCE_MIN_INACTIVE_DAYS_KEY]: {
+    key: ABSENCE_MIN_INACTIVE_DAYS_KEY,
+    valueType: 'INTEGER',
+    defaultValue: String(absenceSpec.defaultValue),
+    constraints: { min: absenceSpec.min, max: absenceSpec.max },
+    writable: true,
+    description: 'Días de inactividad del titular ausente para abrir una disputa por ausencia',
+    isCanonical: isAbsenceDays,
+    isEffective: isAbsenceDays,
   },
 };
 

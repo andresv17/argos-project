@@ -17,6 +17,7 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'scene.provider_model': 'Modelo de imagen',
   'scene.provider_driver': 'Proveedor de imágenes',
   'scene.prompt.blocks': 'Texto base de la escena',
+  'care.absence_min_inactive_days': 'Días de inactividad para una disputa por ausencia',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

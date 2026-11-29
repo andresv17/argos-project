@@ -3339,3 +3339,24 @@
 - 2026-11-29 Trinity: lista blanca fetch 015 (care-link-api, care-link-public-api) APROBADA con aserciones; acta claude/trinity-015-blocE-lista-blanca-fetch-2026-11-29.md
 - 2026-11-29 17:43 [morpheus] Trinity APROBÓ lista blanca (9714e62). Keymaker aplica tras migración 0044.
 - 2026-11-29 [keymaker] Aserciones de ultima migracion actualizadas a 0044 (emergency-migration-012, t1429, t1613); gates verdes.
+- 2026-11-29 17:44 [morpheus] Migración 0044 corregida (946d3ed). Despacho lista blanca.
+- 2026-11-29 keymaker 015 E: aserciones lista blanca fetch detenidas por discrepancia matchAll omit (2 vs 1, comentario linea 3 de care-link-public-api.ts); sin cambios en disco.
+- 2026-11-29 17:45 [morpheus] Lista blanca: comentario de cabecera reformulado (opción a) para cumplir aserción exacta del acta.
+- 2026-11-29 Keymaker: 1551f47 aserciones lista blanca fetch 015 (acta Trinity) + comentario cabecera care-link-public-api; gates verdes; test:gate pendiente en cierre.
+- 2026-11-29 17:46 [morpheus] Lista blanca OK. test:gate cierre T2062 lanzado.
+- 2026-11-29 17:48 [morpheus] Logos encendida (ya IN_PROGRESS). test:gate cierre en curso.
+- 2026-11-29 17:53 [morpheus] Neo ordena mantener turno hasta fin de test:gate (94209); pre-ratificaciones P-1/B-5/S-3/PG/stashes.
+- 2026-11-29 17:54 [morpheus] test:gate cierre: 9388 ok, 2 fallos timing (t1238, t591R-2), aislados 37/37. Reporte a Neo.
+- 2026-11-29 17:59 [morpheus] Corrijo protocolo: wait Logos en background (run_in_background) tras cada escritura.
+- 2026-11-29 18:00 [morpheus] Bloque E firmado por Neo. Bloqueo: .git/index.lock residual impide commits (solo Neo). Bloque F dictámenes sin commit.
+- 2026-11-29 18:02 [morpheus] Trinity T2070 CUMPLE CON RESERVAS (4 MEDIA contrato). Espera rama y sati antes de architect.
+- 2026-11-29 · /rama · T2071 (Bloque F) dictamen de datos emitido: CONDICIONADO, sin ALTA; decisión N2-A pendiente de Neo sobre retención de auditoría solitaria (acta claude/rama-015-blocF-2026-11-29.md).
+- 2026-11-29 18:03 [morpheus] Rama T2071 CONDICIONADO (N2-A pendiente Neo). Espera sati y luego architect único.
+
+- 2026-11-29 [sati] T2072 acta de diseno Bloque F en claude/sati-015-blocF-2026-11-29.md; dudas D1..D9 pendientes de Neo; REVIEW.
+- 2026-11-29 18:03 [morpheus] Bloque F: trinity, rama y sati entregados. Architect Caso B único.
+- 2026-11-29 [architect] Bloque F Caso B aplicado (M-1..M-4, RD-02..18, H-F2): contratos admin-governance 0.3.0 DRAFT + spec/data-model/tasks; PENDIENTE DE NEO N2-A/N2-B/defecto 30/D1..D9; traceability CUMPLE; v39 recompilado.
+- 2026-11-29 18:07 [morpheus] Bloque F: architect 0.3.0 DRAFT aplicado. Escalo a Neo (N2-A, N2-B, 30, firma 0.3.0, D1..D9, lock).
+- 2026-11-29 keymaker: T2073 pruebas rojas Bloque F (gobernanza /admin): 183 pruebas, 170 rojas por modulo/ruta ausente, 6 guardas verdes, 7 PG omitidas; tsc, oracles y traceability 015 OK; REVIEW.
+- 2026-11-29 18:24 [morpheus] T2073 pruebas rojas Bloque F (99f14b5). Despacho T2074.
+- 2026-11-29 keymaker: T2074 parametro care.absence_min_inactive_days implementado; 3 suites T2073 verdes; tsc/oracles/traceability OK; 7 pruebas legacy (4 archivos 009/012) obsoletas por catalogo de 7 claves y defecto 30, sin editar; REVIEW.
