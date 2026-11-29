@@ -1174,3 +1174,8 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-11-29 [architect] D3 = A aplicado a 0.4.0 DRAFT: elegibilidad en CareLinkRoutineOptIn (GH #90)
 - CareLinkRoutineOptIn gana `eligible` (boolean) e `ineligibleReason` (enum nullable; ambos required): NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED (nombres reales de care-link-medication.ts; mapeo a OPT_IN_OFF/VERSION_RECENT/NOT_YET_EFFECTIVE/ENDED documentado en README y descripcion). null si eligible.
 - openapi (descripcion de listCareLinkRoutineOptIns), schema y README sec. 0.4.0 actualizados; 0.4.0 sigue DRAFT; ROUTINE-STALE sigue 409; sin codigos nuevos. verify-traceability --feature 015: CUMPLE; compile-contracts --feature 015 recompiló src/generated/v39.
+
+## 2026-11-29 [architect] Caso B Bloque F (#91): M-1..M-4 /trinity, RD-02..RD-18 /rama, H-F2 /sati aplicados (contratos admin-governance 0.3.0 DRAFT)
+- openapi/schema/machine pasan a 0.3.0 DRAFT: person_id completo una sola vez (AdministratorPersonAssignment en setAdministratorPersonId), sin lectura completa; 429 antes de la reverificacion; parte del conflicto amplia, canonica, falla cerrada y revalidada al ejecutar; cancelar/SUPERSEDED sin resolved_at.
+- spec (REQ-ADM15-001/002/004, INV-ADM15-006, NFR-015-005), data-model Bloque F (indice UNIQUE lower(person_id) en 0045/0041, CHECK por columna, sin backfill, defecto 30 vs 14 declarado) y tasks (T2071/T2074/T2076, sin [x]) actualizados.
+- PENDIENTE DE NEO marcado, sin decidir: N2-A (retencion auditoria 24 m vs 1095 d), N2-B, confirmar defecto 30 (D4 sati), D1..D9 UI sati. verify-traceability --feature 015: CUMPLE; JSON/YAML parsean; compile-contracts --feature 015 recompilo v39 sin derivas inesperadas.

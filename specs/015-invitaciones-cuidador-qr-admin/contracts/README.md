@@ -1,6 +1,6 @@
 # Contratos de la Feature 015
 
-**Estado**: `APPROVED`, salvo la **enmienda 0.4.0 del Bloque E** (`care-links.openapi.yaml`, `care-link.schema.json` y `care-link.machine.json` en `DRAFT 0.4.0`, aplicada 2026-11-29 tras `ENM-015-04 = A`; pendiente de la firma de cierre de Neo), salvo `invitations-sent.schema.json` e `invitations.openapi.yaml` 0.3.0 y la enmienda `pet-co-owner.schema.json` 0.2.0 de 012 en `DRAFT` hasta la firma de Neo (Caso B Bloque C) (Neo Nivel 2, 2026-11-29; contratos 0.2.0 tras enmienda Caso B `D1..D9` y resoluciones `N2..N7`). Contratos **incrementales**: no editan los de 001..014 (los de 012 y 014 quedan intactos). Compilan con `bash scripts/compile-contracts.sh --feature 015` (soporte en la tarea `T2001`) hacia `src/generated/` (nunca se edita a mano).
+**Estado**: `APPROVED` (todos los contratos de 015 firmados por Neo Nivel 2, 2026-11-29: base 0.2.0, enmienda Bloque C `0.3.0` + `012` `pet-co-owner.schema.json 0.2.0`, y enmienda Bloque E `0.4.0` con `D3 = A`). Contratos **incrementales**: no editan los de 001..014 (los de 012 y 014 quedan intactos). Compilan con `bash scripts/compile-contracts.sh --feature 015` (soporte en la tarea `T2001`) hacia `src/generated/` (nunca se edita a mano).
 
 ## Índice por bloque
 
@@ -53,3 +53,13 @@ El `person_id` es autoafirmado por el `SUPER_ADMIN` raíz; el control dual no pu
 4. `error-catalog.json`: **sin código nuevo** (se reutilizan `ERR-CAR12-OUT-OF-WINDOW` para `late = 1` y `ERR-CAR12-ROUTINE-STALE` para rutina no habilitada).
 
 Compilación: `bash scripts/compile-contracts.sh --feature 015` (a cargo de `/keymaker`, hacia `src/generated/v39`). Al firmar el cierre, Neo marca los tres archivos 0.4.0 `APPROVED`.
+
+## Enmienda MINOR 0.3.0 `DRAFT` del Bloque F (gobernanza) — APLICADA (Architect 2026-11-29, Caso B; **estatus `APPROVED` lo firma Neo**)
+
+`admin-governance.openapi.yaml`, `schemas/admin-governance.schema.json` y `state-machines/admin-solo-arbitration.machine.json` pasan de `0.2.0` `APPROVED` a `0.3.0` `DRAFT` (`change_type: MINOR`, `supersedes: 0.2.0`). `error-catalog.json` **no cambia** (sin códigos nuevos). Origen: actas `/trinity` (`M-1..M-4`), `/rama` (`RD-02/03/05/06/07/10/11/18`) y `/sati` (`H-F2`).
+1. **`M-1`/`RD-02`**: `setAdministratorPersonId` responde `AdministratorPersonAssignment` (`AdministratorPersonView` + `personId`): el valor completo viaja **una sola vez**, solo al raíz; `listAdministratorPersons` y toda lectura posterior van enmascaradas; **no existe** operación de lectura del valor completo.
+2. **`M-2`**: el `429` va **antes** de la reverificación en `createGovernanceStepUp` y de consumir el grant en `setAdministratorPersonId`, y cuenta intentos fallidos (solo tras CSRF, sesión y rol).
+3. **`M-3`**: «parte del conflicto» = solicitante, target y todos los titulares vigentes, por `users.id` y `person_id` canónico, falla cerrada, revalidada al ejecutar (`409 ERR-ADM15-SOLO-NOT-AVAILABLE` sin efecto parcial).
+4. **`M-4`/`RD-18`**: forma canónica en minúsculas; índice `UNIQUE` parcial sobre `lower(person_id)` en SQLite `0045` y PostgreSQL `0041` (ver `data-model.md`).
+5. **`RD-06`/`RD-07`/`RD-10`**: motivos fuera de logs, notificaciones y exportación; motivo obligatorio al bajar el parámetro; cancelar y `SUPERSEDED_BY_DUAL` no fijan `resolved_at`.
+6. **PENDIENTE DE NEO (sin decidir aquí)**: `N2-A` (retención de la auditoría solitaria), `N2-B` (motivo tras borrar cuenta), confirmación de sembrar el defecto `30` sobre el `14` vigente (`H-F2`/`D4` de `/sati`) y `D1..D9` de UI de `/sati`. El Keymaker no consume `0.3.0` antes de la firma de Neo.

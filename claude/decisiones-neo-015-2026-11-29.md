@@ -58,3 +58,88 @@
 | `N5` | Contratos 015 | **A** | Firmados los 11 contratos de `specs/015-invitaciones-cuidador-qr-admin/contracts/` a `APPROVED` y `T2001..T2005` a `[x]` (Fase 0 cerrada `6/79`). |
 | `N6` | Residuales | **A** | Aceptados los 4 residuales documentados (`EDGE-043`, `EDGE-044` mitigado con `no-store`, `EDGE-053`, revocación al abrir disputa `CHIP_*` fuera de 015). |
 | `N7` | Enmienda 012 | **A** | `/architect` verifica si 012 requiere enmienda MINOR para `"Otra persona del hogar"` / `EDGE-057` y la presenta antes de `T2050` si hace falta (sin bloquear Bloques A–D). |
+
+
+---
+
+## Adenda Nivel 2 — Resoluciones Bloque C (`#88`, `C1..C9`, 2026-11-29)
+
+| ID | Origen | Decisión | Resolución |
+|---|---|---|---|
+| `C1` | T-C1 / A-3 | **A** | `SentInvitation.username` nullable + `ownerNotice` enumerado (sin texto UI en el dato); enmienda de contrato autorizada. |
+| `C2` | T-C3 | **A** | Orden de comprobaciones: `403 CSRF → 401 → 404 → 429 → 422`. |
+| `C3` | A-1 `/rama` | **A** | Retención uniforme de 30 días para filas reales y no resueltas en co-propiedad (misma clave de purga). |
+| `C4` | A-2 / T-C2 | **A** | Ambos tipos de fila con `username` normalizado en minúsculas. |
+| `C5` | M-1 `/rama` | **A** | **Aplicada en disco por Neo (Nivel 2):** recurso `google_logging_project_exclusion.co_owner_invitees_search_requests` añadido a `terraform/logging.tf`. |
+| `C6` | M-3 `/rama` | **A** | Tope diario por IP solo como HMAC con clave, ámbito nuevo, retención 1–2 días. |
+| `C7` | M-4 / M-5 | **A** | Documentar finalidad y tratamiento de terceros sin cuenta (Ley 1581/2012) y **excluir** `username_typed` de terceros de la exportación del invitador. |
+| `C8` | D-1..D-3 `/sati` | **A** | 8 sugerencias en co-propiedad y 5 en Tipi (contrato 004); copy «Vencida»; texto único de 429 («Demasiadas búsquedas, prueba más tarde»). |
+| `C9` | T2030/T2031 | **A** | Tras revalidación corta `PASS` de `/rama` (`A-1..A-3`, `M-1..M-3`), vía libre para encadenar `T2032..T2039`; Neo firma `[x]` y enmienda `APPROVED` al cierre de Bloque C. |
+
+
+---
+
+## Adenda Nivel 2 — Contratos 0.3.0 y Enmienda 012 Bloque C (`D1..D5`, 2026-11-29)
+
+| ID | Origen | Decisión | Resolución |
+|---|---|---|---|
+| `D1` | Contratos 0.3.0 | **A** | Firmados a **`APPROVED`** `invitations-sent.schema.json` y `invitations.openapi.yaml` (v0.3.0, `oneOf` `username`/`ownerNotice`). |
+| `D2` | `C10` / 012 | **A** | Aprobada enmienda MINOR de 012 (`pet-co-owner.schema.json` `0.1.0 → 0.2.0`): `OwnershipState.coOwners` solo filas `ACTIVE`/`PROMOTED` + entero `pendingInvitations`; la lista de invitaciones sale solo de `invitations.openapi.yaml`. |
+| `D3` | M-4 Ley 1581 | **A** | Nota de diseño sobre personas sin cuenta validada tal cual (dictamen jurídico definitivo en `T1803`, no bloquea `T2035`). |
+| `D4` | `EDGE-015-056` | **A** | Mantener `409 ERR-OWN12-ALREADY-OWNER` al invitar a quien ya es propietario y ajustar `EDGE-015-056` en `spec.md` de 015. |
+| `D5` | `EDGE-015-058` | **A** | Confirmado que el `username` se libera al borrar la cuenta (prueba actual correcta). |
+
+
+---
+
+## Adenda Nivel 2 — Hallazgos Oracle Bloque C y Firma Enmienda 012 0.2.0 (`HC1..HC4`, 2026-11-29)
+
+- **`H-C1 = A`:** Exclusión en autocompletado de co-propiedad solo para principal y co-propietarios `ACTIVE` (no filtra invitados pendientes de otro titular).
+- **`H-C2 = A`:** «Invitaciones enviadas» del Tipi visible también para `ADMIN` (coherente con contrato `0.3.0` y `T2038`).
+- **`H-C3 = A`:** `coOwners` filtrando solo `ACTIVE` aceptado (subconjunto seguro de `0.2.0`).
+- **`H-C4 = A`:** No-atomicidad menor del tope `~300/día` en PostgreSQL y paridad PG en CI aceptados como residual declarado.
+- **`FIRMA012 = A`:** `specs/012-multiduenio-microchip-cuidador/contracts/schemas/pet-co-owner.schema.json` (`0.2.0`) firmado a **`APPROVED`** en disco.
+
+
+---
+
+## Adenda Nivel 2 — Condiciones Clínicas `/maggie` Bloque E (`#90`, `MAG-E-01..09`, 2026-11-29)
+
+- **`MAG-Q1 = A`:** Opt-in explícito por rutina para medicación en enlaces temporales (por defecto apagado).
+- **`MAG-Q2 = A`:** Alergias críticas NO visibles por defecto en enlaces temporales.
+- **`MAG_OK = A`:** Autorizado `/architect` a incorporar `MAG-E-01..09` a `spec.md` y `T2052..T2060` (junto con las 2 medias de `/trinity`: redactor de logs para el token en cuerpo y token solo en memoria de la SPA limpiando `#token` del hash).
+- **`T2051` firmada `[x]`** (`/maggie` + `/link` `31e1af4` verificados).
+
+
+---
+
+## Adenda Nivel 2 — Aprobación Enmienda MINOR 0.4.0 Bloque E (`ENM-015-04`, 2026-11-29)
+
+- **`ENM-015-04 = A` (APROBADA):** Autorizada la enmienda MINOR `0.4.0` (`care_link_routine_optins`, operaciones `listCareLinkRoutineOptIns` / `setCareLinkRoutineOptIn`, `RevertCareLinkEntryRequest.confirmNotGiven`, evento/motivo `PET_DECEASED` en `STATE-CARELINK15-001`; sin códigos de error nuevos ni cambios en 012/014).
+- Corrección de estado HTTP (`409` en `ERR-CAR12-ROUTINE-STALE`, `80a7e46`) validada.
+- `/architect` aplica `0.4.0` y `/keymaker` encadena `T2052..T2062`; Neo firma el estatus `APPROVED` de los archivos `0.4.0` y `[x]` de `T2050, T2052..T2062` al cierre del Bloque E.
+
+## Adenda Bloque E — Diseño `/sati` (`D1..D6`), purga (`P1`) y `0.4.0` (`P2`) — 2026-11-29
+- **D1 = A:** pantalla pública uniforme única («Este enlace ya no está activo», `INV-ENL15-001`, sin distinguir caducado/revocado/fallecido/inexistente).
+- **D2 = A:** opt-in de medicación en fieldset único dentro de «Enlaces temporales» + insignia de solo lectura en la lista de rutinas.
+- **D3 = A:** añadir `eligible: boolean` e `ineligibleReason` (enum nullable) a `CareLinkRoutineOptIn` en el contrato `0.4.0` (DRAFT) para mantener única fuente de verdad en servidor.
+- **D4 = A:** revocar en 1 clic sin diálogo de confirmación (spec).
+- **D5 = A:** rutinas `OVERDUE` que no son `MEDICATION` conservan botón «Marcar como hecha» con insignia «Atrasada» (`MAG-E-09` aplica solo a `MEDICATION`).
+- **D6 = A:** avisos de privacidad en pantalla pública («No muestra alergias ni historial médico.» + nota de pie «Algunas rutinas pueden no aparecer…») y en diálogo del titular («díselas aparte», sin sugerir escribirlas en instrucciones públicas).
+- **P1 (purga):** ratificados `CARE_LINK_PURGE_DAYS=30`, `CARE_LINK_AUDIT_RETENTION_DAYS=365`, lote `100`.
+- **P2 (`0.4.0`):** `/architect` incorpora `D3 = A` a `0.4.0` (DRAFT); `/keymaker` autorizado a compilar `src/generated/v39` y completar `T2057..T2062`. Neo firma `0.4.0` a `APPROVED` + `[x]` del Bloque E al cierre del bloque.
+- **Canal Logos / `stash@{0}`:** `logos.json` vivo en disco es la versión vigente (`max_iteraciones` ampliado a `200`); autorizado `git stash drop stash@{0}`. Prohibido `git stash -u` / `--include-untracked` en el repo.
+
+## Adenda Cierre Bloque E (`#90`, `1551f47`) — 2026-11-29
+- **Opción A (`test:gate` 9388 OK / 2 timing jitter ajenos a 015):** aceptados como residual de carga `t1238-portal-admin-009.security.spec.ts` y `t591-revalidacion.security.spec.ts` (verificados en disco **37/37 verdes** en aislamiento).
+- **Contratos `0.4.0`:** `care-links.openapi.yaml`, `care-link.schema.json`, `care-link.machine.json` y `contracts/README.md` firmados a **`APPROVED`**.
+- **Tareas firmadas `[x]`:** `T2050` y `T2052..T2062` (`52 [x] / 27 [ ]` en `tasks.md`).
+- **Ratificaciones y residuales:** `P-1` ratificado (409 con etiqueta a sesión, anónimo a enlace), `B-5` aceptado («Revertido por otra persona»), `S-3 BAJA` aceptado (límites en memoria por instancia, seguimiento en fase B), `PostgreSQL T2055` aceptado como condición de fase B (paridad PG en CI antes de desplegar), `946d3ed` (`t1429`/`t1613`/`emergency-migration-012` → `0044_care_links`) aprobado, stashes de ramas 006 intactos.
+
+## Adenda Bloque F (`#91` — Gobernanza `/admin`, dictámenes `T2070..T2072` y contratos `0.3.0`) — 2026-11-29
+- **1. `N2-A` = A:** retención de auditoría del arbitraje solitario en **24 meses** (alineado con la purga vigente de auditoría; sin exención ad hoc).
+- **2. `N2-B` = A:** conservar el motivo en auditoría tras borrado de cuenta del titular con advertencia en UI (sin Caso B sobre 012).
+- **3. Defecto `care.absence_min_inactive_days` = A:** sembrar **`30`** días (fiel a `Q15-09`) y declararlo explícitamente en la migración/catálogo.
+- **4. Contratos `admin-governance` `0.3.0`:** `admin-governance.openapi.yaml`, `admin-governance.schema.json` y `admin-solo-arbitration.machine.json` firmados a **`APPROVED`**.
+- **5. Dudas `/sati` (`D1..D9`) = A en todas:** diseño condicionado a `/rama`; insignia por disputa sin lista nueva de decisiones; texto genérico «Requiere control dual»; rango `14–180` como ayuda previa; cuenta atrás estática sin `aria-live`; confirmación en línea al ejecutar y ninguna al cancelar; ningún desenlace preseleccionado; panel dentro del expediente sin sección nueva.
+- **Tareas firmadas `[x]`:** `T2070`, `T2071`, `T2072` (`55 [x] / 24 [ ]` en `tasks.md`). `.git/index.lock` residual (0 bytes, sin procesos `git`) eliminado.

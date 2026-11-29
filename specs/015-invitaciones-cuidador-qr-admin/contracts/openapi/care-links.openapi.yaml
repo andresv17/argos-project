@@ -12,10 +12,10 @@ info:
     El registro reutiliza la logica de 012 (ventana de 24 h, tolerancia, unicidad por serie logica, reversion de CARE_LOG_UNDO_MINUTES): mismo enlace + misma ocurrencia = 200 con la fila propia (idempotente, EDGE-015-045); otro autor = 409 ERR-CAR12-ALREADY-LOGGED con la autoria generica Otra persona del hogar y la hora, sin nombres de cuentas (INV-ENL15-009). Solo DONE (Q15-08 = A). Revertir es idempotente (EDGE-015-049). Registro y revocacion se serializan bajo el bloqueo por mascota (EDGE-015-046). Dia civil y vencimientos en America/Bogota con reloj del servidor (EDGE-015-048).
     REVOCACION AUTOMATICA (D3, INV-ENL15-007): cuando el creador sale (LEAVE) o es removido (REMOVED) de la titularidad, o elimina su cuenta, sus enlaces vigentes se revocan en la misma transaccion; la siguiente peticion es el 404 uniforme.
     ORDEN DE COMPROBACIONES (titular): X-Argos-Request (403) -> sesion (401) -> lectura de la mascota (404) -> potestad de titular (403) -> esquema (422) -> tope (409) -> limite de escritura (429). ORDEN (publicas): cabecera X-Argos-Request y limite por IP (429) -> resolucion del token del cuerpo (404 uniforme, cualquier fallo del token) -> limite por token (429) -> esquema del resto del cuerpo (422) -> regla de dominio (409/422).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.4.0
-    status: DRAFT
+    status: APPROVED
     supersedes: 0.2.0
     change_type: MINOR
     change_note: "0.4.0 (D3 = A: el listado de opt-in expone eligible e ineligibleReason). 0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn (opt-in por rutina de medicacion, MAG-E-01); revertCareLinkEntry acepta confirmNotGiven (MAG-E-03); ERR-CAR12-ROUTINE-STALE se mantiene en 409; sin codigos nuevos. 0.2.0 (feature 015, Bloque E, Architect 2026-11-29, Caso B, DRAFT): D5 = A token en fragmento y en cuerpo (openCareLink pasa a POST /care-links/open; logCareLinkDone a POST /care-links/log; revertCareLinkEntry a POST /care-links/log/revert); cabeceras no-store/noindex/no-referrer en TODAS las respuestas publicas (H-06); 404 uniforme del espacio incluida HEAD/OPTIONS/largo (H-07); loggedBy generico (H-09); D3 revocacion automatica; EDGE-015-045/046/049; CsrfHeader const 1 (D9). 0.1.0 (Bloque E, Architect 2026-11-29): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 resueltas por Neo (A)."

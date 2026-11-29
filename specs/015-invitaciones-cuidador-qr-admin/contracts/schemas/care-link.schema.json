@@ -5,7 +5,7 @@
   "description": "Enlace temporal de cuidador sin cuenta [REQ-ENL15-001..009, Q15-05..Q15-08]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados. El token solo existe en CareLinkCreated (una unica vez).",
   "x-sdd-metadata": {
     "version": "0.4.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": "0.2.0",
     "change_type": "MINOR",
     "change_note": "0.4.0 (D3 = A: CareLinkRoutineOptIn gana eligible e ineligibleReason). 0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +CareLinkRoutineOptIn, +SetCareLinkRoutineOptInRequest (opt-in por rutina de medicacion, MAG-E-01 / Q15-15 = A); RevertCareLinkEntryRequest gana confirmNotGiven (opcional en el esquema, obligatorio true en dominio si la rutina es MEDICATION, MAG-E-03); CareLinkOccurrence sin cambio (OVERDUE de MEDICATION derivado de status y class, MAG-E-09). Sin codigos de error nuevos. 0.2.0: Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Cifras de tope y vigencia maxima = Q15-05 y Q15-06 (ABIERTAS): los maximos de este esquema son el techo de trabajo (7 dias = 168 h; 14 dias solo si Neo elige Q15-06 = B y se enmienda). 0.2.0 (Caso B 2026-11-29, DRAFT; Q15-05..Q15-08 resueltas por Neo: 3 enlaces, 168 h, una mascota, solo DONE): D5 = A, el token viaja en el FRAGMENTO de la URL compartida y en el CUERPO de las peticiones publicas (+OpenCareLinkRequest, +RevertCareLinkEntryRequest; CareLinkLogRequest gana token; CareLinkCreated.path pasa a /c/#token); H-09: loggedBy generico (Otra persona del hogar) para registros ajenos al propio enlace; D3: motivo de revocacion no expuesto.",

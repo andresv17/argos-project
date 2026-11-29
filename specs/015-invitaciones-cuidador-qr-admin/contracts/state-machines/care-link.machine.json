@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "id": "STATE-CARELINK15-001",
   "version": "0.4.0",
-  "status": "DRAFT",
+  "status": "APPROVED",
   "supersedes": "0.2.0",
   "x-sdd-metadata": {
     "version": "0.4.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": "0.2.0",
     "change_type": "MINOR",
     "change_note": "0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): MAG-E-08 = evento PET_DECEASED ACTIVE -> REVOKED con revoke_reason = PET_DECEASED (fallecimiento: revocacion inmediata, el enlace no se purga; PET_DELETED sigue ACTIVE -> PURGED). Maquina nueva de la feature 015 (Architect 2026-11-29, DRAFT): estado de un enlace temporal de cuidador (care_links). Estados terminales: EXPIRED, REVOKED, PURGED. El estado es DERIVADO en lectura (ADR-015-07); la unica escritura de estado es la revocacion y la purga. 0.2.0 (Caso B 2026-11-29, DRAFT): D3 = A (el creador que sale, es removido o elimina su cuenta pierde sus enlaces: revocacion automatica con revoke_reason CREATOR_LEFT / ACCOUNT_DELETED en la misma transaccion); D1 = A (al purgar, performed_by_label pasa a 'Cuidador temporal'); EDGE-015-046 (registro en vuelo revalidado bajo bloqueo).",
