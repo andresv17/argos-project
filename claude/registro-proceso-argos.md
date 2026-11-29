@@ -3323,3 +3323,7 @@
 - 2026-11-29 keymaker: T2057 SPA del titular (panel Enlaces temporales, opt-in, trazas): gates etapa 1 verdes; H-E4 hueco de backend en autoria por enlace (presentEntry); T2058 pendiente.
 - 2026-11-29 16:44 [morpheus] T2057 SPA titular 0418114. Despacho T2058 SPA /c/#token; H-E4 backend después.
 - 2026-11-29 keymaker: T2058 SPA publica /c/#token (cliente publico, token en memoria, 404 uniforme D1A, marcar/deshacer D5A/MAG-E-03/09); arreglo presentation-architecture con espejo care-limits.ts; gates etapa 1 verdes.
+- 2026-11-29 16:53 [morpheus] T2058 SPA pública 9aebcc9. Despacho H-E4 backend.
+- 2026-11-29 keymaker: H-E4 cerrado (9a755f3): historial y 409 de 012 traducen autoria por enlace; gates etapa 1 verdes.
+- 2026-11-29 16:56 [morpheus] H-E4 backend 9a755f3. Despacho seraph sobre superficie pública.
+- 2026-11-29 [seraph] Auditoria superficie publica T2058+H-E4: CUMPLE CON RESERVAS (0 CRIT/ALTA/MEDIA, 2 BAJA); vitest 58/58. Detalle en log-seraph.

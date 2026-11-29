@@ -64,3 +64,8 @@ Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes
 - S-1 CERRADO: care-link-use-cases.ts open usa readOnly (l.182, 207); log/revert llaman precheckToken (l.254, 318) antes de runInTransaction; token valido revalida bajo lockPet (resolveLocked l.173). postgres-unit-of-work.ts runReadOnly (l.67) sin candado asesor. 404 sigue siendo el mismo DomainError ERR-ENL15-LINK-NOT-FOUND.
 - S-2 CERRADO: care-link.ts l.40 ZERO_WIDTH_CHARS elimina U+200B..200D, U+2060, U+FEFF; l.44-47 rechaza longitud < 1.
 - Vitest dirigido 3 archivos, 72/72 verdes. Sin ediciones en src/tests.
+
+## 2026-11-29 T2058 + H-E4 (015 Bloque E) superficie publica — /seraph
+- Auditoria de care-link-token/public-api/CareLinkPage/CareLinkPublic, ruta /c/* fuera de SessionProvider, care-links.routes y care-support (HEAD bb22001): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 0 MEDIA, 2 BAJA, INFO. Sin ediciones en src/tests.
+- Vitest dirigido 3 archivos, 58/58 verdes (t2058 22, authorship 4, care-link-015.security 32).
+- BAJA P-1: 409 de sesion (care-log-use-cases.ts l.81-83) muestra «{etiqueta} (enlace temporal)» a cualquier rol con sesion, no solo titular. BAJA B-5: «Usuario eliminado» tras purga es copy, no fuga (solo titular; sin ids). INFO: forgetLinkToken sin uso en produccion.
