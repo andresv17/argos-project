@@ -9,7 +9,7 @@ const WIDTHS = [320, 1024, 1280] as const;
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 const BLOCKS = {
   STYLE_BASE_TEXT: 'Estilo base de prueba.',
-  HOUSEHOLD_WITH_PHOTO: 'Tipi con foto inspirado en {photoRef}.',
+  HOUSEHOLD_WITH_PHOTO: 'Hogar con foto inspirado en {photoRef}.',
   HOUSEHOLD_GENERIC: 'Tipi genérico.',
   PRESERVATION_BLOCK: 'Preservar mascotas.',
   PIXEL_REDRAW_RULE: 'Redibujar en píxeles.',
@@ -108,9 +108,9 @@ test('[REQ-CFG9-004] tope mensual: máximo derivado leído del servidor (111), m
 test('[REQ-CFG9-005] bloques: seis textareas con contador de 1000 y aviso de {photoRef}; guardar envía el JSON de los seis bloques', async ({ page }) => {
   const fake = await fakeAdmin(page);
   await openPanel(page);
-  await expect(page.getByRole('textbox', { name: /^(Estilo base|Tipi con foto|Tipi sin foto|Preservación de las mascotas|Regla de redibujado en píxeles|Cierre de estilo)$/ })).toHaveCount(6);
+  await expect(page.getByRole('textbox', { name: /^(Estilo base|Hogar con foto|Hogar sin foto|Preservación de las mascotas|Regla de redibujado en píxeles|Cierre de estilo)$/ })).toHaveCount(6);
   await expect(page.getByText('22 de 1000 caracteres')).toHaveCount(1);
-  await expect(page.getByText('{photoRef} solo puede usarse en el bloque «Tipi con foto»', { exact: false })).toBeVisible();
+  await expect(page.getByText('{photoRef} solo puede usarse en el bloque «Hogar con foto»', { exact: false })).toBeVisible();
   await page.getByLabel('Cierre de estilo').fill('Cierre nuevo.');
   await expect(page.getByText('13 de 1000 caracteres')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar texto base' }).click();
@@ -127,8 +127,8 @@ test('[REQ-CFG9-005] bloques inválidos (vacío, demasiado largo, {photoRef} fue
   await openPanel(page);
   await page.getByLabel('Estilo base').fill('x'.repeat(1001));
   await expect(page.getByText('1001 de 1000 caracteres')).toBeVisible();
-  await page.getByLabel('Tipi sin foto').fill('Usa {photoRef} aquí');
-  await page.getByLabel('Tipi con foto').fill('');
+  await page.getByLabel('Hogar sin foto').fill('Usa {photoRef} aquí');
+  await page.getByLabel('Hogar con foto').fill('');
   await page.getByRole('button', { name: 'Guardar texto base' }).click();
   await expect(page.getByLabel('Estilo base')).toBeFocused();
   await expect(page.getByLabel('Estilo base')).toHaveAttribute('aria-invalid', 'true');

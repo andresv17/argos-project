@@ -280,7 +280,7 @@ test('[REQ-CFG9-003][SC-009-021] deshabilitar escenas: caja gris, imagen vigente
   const block = b.page.getByRole('region', { name: 'Mi Tipi' });
   await expect(block.getByText('Función deshabilitada')).toBeVisible();
   await expect(block.getByRole('img').first()).toBeVisible();
-  for (const button of await block.getByRole('button', { name: /imagen del Tipi|Reintentar/ }).all()) await expect(button).toBeDisabled();
+  for (const button of await block.getByRole('button', { name: /Crear imagen|Regenerar imagen|Reintentar/ }).all()) await expect(button).toBeDisabled();
 
   // Habilitar reanuda (con un cambio pendiente para que haya algo que generar).
   await openPanel();

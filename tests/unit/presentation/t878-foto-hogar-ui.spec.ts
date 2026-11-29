@@ -44,24 +44,24 @@ function render(overrides: Partial<HouseholdPhotoViewProps> = {}): string {
 describe('T878 foto del hogar (REQ-ESC6-001)', () => {
   it('[SC-ESC6-002] sin foto: ofrece «Subir foto del hogar» (deshabilitado hasta elegir archivo), solo JPEG, PNG o WebP, con la advertencia de no subir personas', () => {
     const html = render();
-    const upload = /<button[^>]*>Subir foto del Tipi<\/button>/.exec(html)?.[0] ?? '';
+    const upload = /<button[^>]*>Subir foto<\/button>/.exec(html)?.[0] ?? '';
     expect(upload).not.toBe('');
     expect(isDisabled(upload)).toBe(true);
-    expect(isDisabled(/<button[^>]*>Subir foto del Tipi<\/button>/.exec(render({ chosenName: 'sala.jpg' }))?.[0] ?? '')).toBe(false);
+    expect(isDisabled(/<button[^>]*>Subir foto<\/button>/.exec(render({ chosenName: 'sala.jpg' }))?.[0] ?? '')).toBe(false);
     expect(html).toContain('accept="image/jpeg,image/png,image/webp"');
     expect(textOf(html)).toMatch(/No subas fotos donde aparezca alguien/);
     expect(html).not.toContain('<img');
-    expect(textOf(html)).toMatch(/Aún no hay foto del Tipi/);
+    expect(textOf(html)).toMatch(/Aún no hay foto/);
   });
 
   it('[SC-ESC6-004] con foto: al ampliar la muestra por ruta propia (sin URL firmada), con texto alternativo; permite «Reemplazar foto» y «Quitar foto» (T1539: la carga inicial no la descarga)', () => {
     const html = render({ photoState: 'PRESENT', thumbState: 'READY', thumbSrc: 'blob:x', enlarged: true });
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
-    expect(html).toMatch(/alt="Foto de referencia del Tipi"/);
+    expect(html).toMatch(/alt="Foto de referencia del hogar"/);
     expect(html).not.toMatch(/googleapis|X-Goog|Signature/i);
     expect(/<button[^>]*>Reemplazar foto<\/button>/.test(html)).toBe(true);
     expect(/<button[^>]*>Quitar foto<\/button>/.test(html)).toBe(true);
-    expect(html).not.toContain('Subir foto del Tipi');
+    expect(html).not.toContain('Subir foto');
   });
 
   it('[EDGE-ESC6-012] quitar pide confirmación y dice que la imagen de la escena queda desactualizada (1 cambio pendiente); «Cancelar» la cierra', () => {

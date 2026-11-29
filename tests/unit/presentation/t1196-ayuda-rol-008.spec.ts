@@ -106,7 +106,7 @@ describe('aviso de hogar en el diálogo de crear enlace (T1196/T1197)', () => {
   it('[GH:#25][REQ-ROL8-002][EDGE-008-049][SC-008-057] quien puede crear enlaces ve el aviso aprobado junto a la elección de alcance, asociado al grupo por aria-describedby', () => {
     const markup = share({ canCreateLinks: true });
     expect(markup).toContain(HOUSEHOLD_LINK_NOTICE);
-    expect(HOUSEHOLD_LINK_NOTICE).toBe('Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. Un enlace de Tipi incluye solo las mascotas asignadas a ese Tipi que sean tuyas.');
+    expect(HOUSEHOLD_LINK_NOTICE).toBe('Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. Un enlace de Tipi incluye solo tus mascotas asignadas a él.');
     expect(markup).toMatch(/<fieldset[^>]*aria-describedby="share-household-hint"/);
     expect(markup).toContain('id="share-household-hint"');
   });
@@ -119,7 +119,7 @@ describe('aviso de hogar en el diálogo de crear enlace (T1196/T1197)', () => {
   });
 
   it('[GH:#25][REQ-ROL8-002][EDGE-008-049] el aviso no promete mascotas ajenas: solo «asignadas a ese hogar» y «que sean tuyas»', () => {
-    expect(HOUSEHOLD_LINK_NOTICE).toMatch(/solo las mascotas asignadas a ese Tipi que sean tuyas/);
+    expect(HOUSEHOLD_LINK_NOTICE).toMatch(/solo tus mascotas asignadas a él/);
     expect(HOUSEHOLD_LINK_NOTICE).not.toMatch(/todas las mascotas|de otros|de los demás|ajenas/i);
   });
 });

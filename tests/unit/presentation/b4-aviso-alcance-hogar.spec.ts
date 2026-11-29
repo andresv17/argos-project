@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { ShareLinksView, type ShareLinksViewProps } from '../../../src/presentation/web/components/ShareLinks.tsx';
 
 const noop = (): void => undefined;
-const AVISO = /si añades o retiras mascotas del Tipi/;
+const AVISO = /si añades o retiras mascotas, lo que ve/;
 
 function props(over: Partial<ShareLinksViewProps>): ShareLinksViewProps {
   return {
