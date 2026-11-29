@@ -3114,3 +3114,4 @@
 - 2026-11-28 | Oracle | 014 Bloque B (#92, T1921..T1927, 367b073): CUMPLE CON RESERVAS (0 bloqueantes). tsc=0, trazabilidad 014=0, oraculos=0, t1921 16/16 (rojo vs 56e434f; mutacion 4/16), test:gate=0 (8874 passed). Fallos e2e reproducidos en base (preexistentes); ninguno solo en HEAD; reserva: cadenas seriales enmascaran ~13 tests. Acta: claude/oracle-014-blocB-367b073-2026-11-28.md
 - 2026-11-28 sati T1930 (014 Bloque C, GH #93): acta de diseño Modo cuidador en Tipis en .specify/memory/audits/sati-014-bloqueC-2026-11-28.md; listo para keymaker T1931..T1935.
 - 2026-11-28 [keymaker] 014 Bloque C T1931..T1935 implementados (b779d55, 89349c1, 815ce18); tsc=0, unit presentacion 1157 verdes, t1656/care-012.security verdes antes y despues. Falta /seraph T1936 y T1937.
+- 2026-11-28 [seraph] T1936 (014 Bloque C): CUMPLE, 29 pruebas verdes (t1936 nueva 8/8), tsc=0, 0 hallazgos bloqueantes; 2 info. Falta /oracle Bloque C y T1937.

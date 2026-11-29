@@ -32,3 +32,13 @@ Auditoria acceso/autenticacion Modo Cuidador 012: CUMPLE CON RESERVAS. Acta sera
 
 ## 2026-11-28 T1678 (seraph)
 Auditoria de acceso del QR de emergencia 012: CUMPLE CON RESERVAS. 293 pruebas verdes (31 PG omitidas), verify-oracles 0 debiles; sonda desechable (fuera del repo) confirmo 404 uniforme a ADMIN/CAREGIVER/READER en activar/regenerar/desactivar/consentimiento/estado, 401 y CSRF 403, token viejo 404 tras regenerar. Hallazgos S-1..S-3 (BAJA, cobertura de oraculos) y S-4/S-5 informativos. Acta seraph-012-T1678-2026-11-28.md. Sin ediciones de src ni commits.
+
+## 2026-11-28 T1699 (seraph)
+Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes (5 archivos), verify-oracles 0 debiles. 404 uniforme a no titular, 403 creador, bandera fail-closed (solo true), sesion/CSRF, sin PII y idempotencia por (usuario,clave) verificados. Hallazgos S-1/S-2 (BAJA, cobertura), S-3 (BAJA, bloqueo previo a autoridad en retirar), S-4 (info). Acta seraph-012-T1699-2026-11-28.md. Sin ediciones ni commits.
+
+## 2026-11-28 T1846 (013 Bloque D) — /seraph
+- Prueba de no regresión tests/integration/t1846-rutas-admin-por-rol-013.spec.ts (9 casos, verde): matriz rol x ruta (30 filas registro), 403 ERR-ADM11 intacto, cero endpoints nuevos, hash UI, sesión vencida. Commit 42c0589. Sin fugas.
+
+## 2026-11-28 T1936 (014 Bloque C, GH #93) — /seraph
+- Nueva prueba tests/security/t1936-modo-cuidador-tipi-014.security.spec.ts (8 casos, verdes): VIEW_ONLY 403 en registrar/omitir/deshacer sin rastro; ADMIN/MEMBER/READER cuerpo identico con y sin rutina; ajeno 404 ERR-HOUSE-NOT-FOUND uniforme (existente/inexistente/malformado); sin ids/usuarios/correos; 409 y 429 sin datos ajenos; panel sin botones de escritura (VIEW_ONLY, cargando, fallido, sin acceso).
+- care-012.security (13) y care-routes-012.api (8) verdes; tsc=0. Hallazgos: S-5 info (note del registro visible a todo lector con canViewRoutines), S-6 info (performedByDisplayName = username). Sin defectos bloqueantes. Sin [x].
