@@ -178,12 +178,12 @@ describe('T2021 (3) vista previa del QR en el panel emitido (REQ-QR15-003, EDGE-
     expect(markup).toContain('Imprimir hoja A6');
   });
 
-  it('[NFR-015-001] 192 px a 320, 240 px a ≥1024 y zona de silencio blanca de 16 px (mínimo duro 180 px)', () => {
+  it('[NFR-015-001] 192 px a 320, 240 px a ≥1024 ; el SVG ya trae su zona de silencio, el marco es p-1 a 320 (p-4 en ≥1024) para que la imagen mida ≥180 px (mínimo duro)', () => {
     const markup = card();
     expect(markup).toMatch(/<img[^>]*width="192"[^>]*height="192"/);
     expect(markup).toMatch(/lg:h-60/);
     expect(markup).toMatch(/lg:w-60/);
-    expect(markup).toMatch(/bg-white p-4/);
+    expect(markup).toMatch(/bg-white p-1 lg:p-4/);
   });
 
   it('al confirmar (issued=null, qrSrc=null) la imagen desaparece del DOM', () => {
@@ -232,5 +232,19 @@ describe('T2021 (5) regresión de #100/#102/#116: lo reutilizado sigue presente 
     expect(panel).toContain('downloadBlobAs(');
     expect(panel).toContain('className="qr-a6"');
     expect(css).toContain('.qr-a6');
+  });
+});
+
+describe('T2024/T2026 foco tras «Ya guardé el código» (acta §3, WCAG 2.4.3; INV-AUTH2-002)', () => {
+  const card_ = readFileSync('src/presentation/web/components/EmergencyCard.tsx', 'utf8');
+  const field = readFileSync('src/presentation/web/components/Field.tsx', 'utf8');
+  it('Button reenvía el ref y el contenedor enfoca «Generar un código nuevo» por ref en un efecto de estado', () => {
+    expect(field).toMatch(/forwardRef<HTMLButtonElement/);
+    expect(card_).toMatch(/useRef<HTMLButtonElement>/);
+    expect(card_).toMatch(/openFormRef\.current\?\.focus\(\)/);
+    expect(card_).toMatch(/<Button ref=\{p\.openFormRef\}/);
+  });
+  it('sin temporizadores ni listeners nuevos para mover el foco', () => {
+    expect(card_).not.toMatch(/setTimeout|requestAnimationFrame|queueMicrotask/);
   });
 });

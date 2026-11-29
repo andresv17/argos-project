@@ -3,7 +3,7 @@
  *
  * @implements REQ-UI-004, REQ-UI-005
  */
-import { useState, type ReactNode } from 'react';
+import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
 import { FORM_ERROR_KEY, type FieldErrors } from '../validation.ts';
 
@@ -210,7 +210,7 @@ export function FormError({ errors, message }: { readonly errors?: FieldErrors; 
   );
 }
 
-export function Button({ children, type = 'button', onClick, variant = 'primary', disabled = false, ariaLabel, describedBy, id }: {
+export const Button = forwardRef<HTMLButtonElement, {
   readonly children: ReactNode;
   readonly type?: 'button' | 'submit';
   readonly onClick?: () => void;
@@ -222,7 +222,7 @@ export function Button({ children, type = 'button', onClick, variant = 'primary'
   readonly describedBy?: string;
   /** Id estable para devolver el foco al disparador al cerrar un formulario inline (WCAG 2.4.3). */
   readonly id?: string;
-}): JSX.Element {
+}>(function Button({ children, type = 'button', onClick, variant = 'primary', disabled = false, ariaLabel, describedBy, id }, ref): JSX.Element {
   // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
   const styles = {
     primary: 'bg-primary text-cream hover:bg-primary-hover',
@@ -231,6 +231,7 @@ export function Button({ children, type = 'button', onClick, variant = 'primary'
   } as const;
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled}
       {...(id === undefined ? {} : { id })}
@@ -242,4 +243,4 @@ export function Button({ children, type = 'button', onClick, variant = 'primary'
       {children}
     </button>
   );
-}
+});
