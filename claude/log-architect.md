@@ -1113,3 +1113,8 @@ Sin commit; pendiente re-firma /merovingian.
 - H-O2: refresh()/readMe con AUTHENTICATED previo y red/5xx CONSERVA sesion (sin E4, sin borrar user); solo 401 -> ANONYMOUS con aviso; E4 solo arranque sin sesion (REQ-SES15-004). Sin contradiccion con spec (INV-SES15-001/002, REQ-QR15-001). Tarea T2012-F1.
 - H-O1: hook onSend global en src/infrastructure/http/app.ts:93 para /api con request.userId != '' y sin cache-control previo -> private, no-store + Vary: Cookie. Tarea T2012-F2 + verificacion goBack en T2014. Sin cambio de contrato.
 - Registrado en plan.md (ADR-015-15). No se hizo commit: la skill architect lo prohibe; lo hace Morpheus. Sin [x], sin APPROVED.
+
+## 2026-11-29 10:05 — Bloque B, H-B1/H-B2/H-B3 (acotado)
+- H-B1: downloadBlobAs usa createObjectURL (emergency-view.ts:65-67) desde 378a6bb (#116, Safari OK) tras c8727f9 (#102). Decision: mecanismo aceptado, no se migra; "sin blob:" aplica solo a la vista previa (svgDataUri). INV-QR15-001/EDGE-015-008 y T2021 (4)(5) alineados. Sin cambio de contrato.
+- H-B3: acta queda en claude/ (nota en T2020). H-B2: ayuda +573001234567 reemplazada por sati §1 (nota en T2022).
+- Lección entorno-y-lecciones.md:17 queda ambigua; se recomienda matizarla (no editada por architect).

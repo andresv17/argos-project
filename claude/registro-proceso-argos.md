@@ -3205,3 +3205,15 @@
 - 2026-11-29 [keymaker] T2014 e2e creado: 5 verdes, (b) aviso 401-en-acción 3 rojos (defecto de producto: Guard Navigate sin estado gana a NavigationBridge). Commit local.
 - 2026-11-29 09:46 [morpheus] T2014 8f43017: caso (b) rojo por carrera Guard/NavigationBridge. T2013-F en curso.
 - 2026-11-29 keymaker: T2013-F aviso expired sobrevive al Guard (App.tsx+session.tsx), e2e sesion 8/8, commit local.
+- 2026-11-29 09:48 [morpheus] ff5ab98 T2013-F; e2e 8/8. Oracle cierre en curso.
+- 2026-11-29 [oracle] 015 Bloque A (T2013/T2014, ff5ab98): CUMPLE CON RESERVAS 0/0/0/2 BAJA; gates verdes; puede pasar a REVIEW. Acta oracle-015-blocA-cierre-2026-11-29.md
+- 2026-11-29 09:49 [morpheus] Bloque A T2013/T2014 REVIEW (oracle OK). Seraph T2015 en curso.
+- 2026-11-29 seraph T2015 (015 Bloque A): CUMPLE CON RESERVAS (solo BAJA/INFO); acta claude/seraph-015-blocA-2026-11-29.md; gates rc=0.
+- 2026-11-29 09:51 [morpheus] T2015 seraph OK. T2016 en curso.
+- 2026-11-29 [keymaker] T2016 verificación local OK: tsc rc=0, vitest 37/37, e2e sesion 11/11 a 320/1024/1280; spec red-caida-015 nuevo (03baa4f). Sin [x].
+- 2026-11-29 09:54 [morpheus] Bloque A cerrado técnicamente (T2016 03baa4f). Esperando [x] de Neo.
+- 2026-11-29 09:54 [morpheus] Bloque A a Neo por Logos (firma pendiente).
+- 2026-11-29 09:56 [morpheus] Bloque A firmado (d669339). Bloque B arranca.
+- 2026-11-29 [sati] T2020 acta de diseño Bloque B (selector E.164, refresh, vista previa QR, A6) en claude/sati-015-blocB-2026-11-29.md. H-B1 MEDIA. Sin [x].
+- 2026-11-29 09:58 [morpheus] Sati T2020 Bloque B listo. Architect H-B1 en curso.
+- 2026-11-29 10:05 [architect] H-B1 resuelto: 'sin blob' solo vista previa; descargas #116 aceptadas. T2020/T2021/T2022 y spec INV-QR15-001 ajustados.
