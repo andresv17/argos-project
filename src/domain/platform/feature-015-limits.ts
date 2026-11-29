@@ -71,3 +71,8 @@ export const ADMIN_SOLO_ENABLES_PER_DISPUTE = 2;
  */
 export const ADMIN_GOVERNANCE_STEPUP_LIMIT = { maxAttempts: 60, windowMinutes: 15 } as const;
 export const ADMIN_PERSON_ID_WRITE_LIMIT = { maxAttempts: 30, windowMinutes: 15 } as const;
+/**
+ * Límites de tasa del arbitraje solitario (T2077; contrato 0.3.0: 429 al final del orden en habilitar/ejecutar, y límite propio MÁS HOLGADO al cancelar, B-4): por administrador autenticado e IP efectiva.
+ */
+export const ADMIN_SOLO_ACTION_LIMIT = { maxAttempts: 30, windowMinutes: 15 } as const;
+export const ADMIN_SOLO_CANCEL_LIMIT = { maxAttempts: 120, windowMinutes: 15 } as const;

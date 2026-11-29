@@ -5,7 +5,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, NFR-012-006, NFR-012-008, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, OwnerRequestSoloRecord } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState } from '../../../application/ports/repositories.port.ts';
 import { CO_OWNER_COLUMNS, OWNER_REQUEST_COLUMNS, TERMINAL_CO_OWNER_STATUSES, coOwnerParams, mentionsUser, ownerRequestParams, scrubUserFromRequest, toCoOwnerRecord, toOwnerRequestRecord, type SqlRow } from '../ownership-rows.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
@@ -118,12 +118,32 @@ export function sqliteOwnerRequestRepository(db: SqliteDatabase): OwnerRequestRe
        second_approver_person_id = ?, second_approved_at = ?, version = version + 1 WHERE id = ? AND status = ?`,
   );
   const deleteById = db.prepare('DELETE FROM owner_requests WHERE id = ?');
+  const soloById = db.prepare<[string], SqlRow>('SELECT solo_state, solo_outcome, solo_enabled_at, solo_executes_after, solo_enabled_by_admin_id, solo_enable_count, solo_cancelled_at FROM owner_requests WHERE id = ?');
+  const saveSolo = db.prepare(
+    'UPDATE owner_requests SET solo_state = ?, solo_outcome = ?, solo_enabled_at = ?, solo_executes_after = ?, solo_enabled_by_admin_id = ?, solo_enable_count = ?, solo_cancelled_at = ?, version = version + 1 WHERE id = ?',
+  );
   const reserved = db.prepare<[string, string], { id: string }>("SELECT id FROM owner_requests WHERE chip_hmac = ? AND action = 'CHIP_DISPUTE' AND dispute_reason = 'CHIP_APPROPRIATION' AND status = 'UNDER_REVIEW' AND expires_at > ? LIMIT 1");
   const ofChip = db.prepare<[string], SqlRow>(`SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE chip_hmac = ? ORDER BY created_at, id`);
   const mentioning = db.prepare<[string, string, string, string, string, string, string], SqlRow>(
     `SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE requester_user_id = ? OR target_user_id = ? OR rejected_by = ? OR resolved_by_user_id = ? OR second_approver_user_id = ? OR approver_set LIKE ? OR approvals LIKE ?`,
   );
   return {
+    async findSolo(id) {
+      const row = soloById.get(id);
+      if (row === undefined) return null;
+      return {
+        state: (row['solo_state'] as OwnerRequestSoloRecord['state']) ?? null,
+        outcome: (row['solo_outcome'] as OwnerRequestSoloRecord['outcome']) ?? null,
+        enabledAt: (row['solo_enabled_at'] as string | null) ?? null,
+        executesAfter: (row['solo_executes_after'] as string | null) ?? null,
+        enabledByAdminId: (row['solo_enabled_by_admin_id'] as string | null) ?? null,
+        enableCount: Number(row['solo_enable_count'] ?? 0),
+        cancelledAt: (row['solo_cancelled_at'] as string | null) ?? null,
+      };
+    },
+    async saveSolo(id, solo) {
+      saveSolo.run(solo.state, solo.outcome, solo.enabledAt, solo.executesAfter, solo.enabledByAdminId, solo.enableCount, solo.cancelledAt, id);
+    },
     async listByPet(petId) {
       return ofPet.all(petId).map(toOwnerRequestRecord);
     },

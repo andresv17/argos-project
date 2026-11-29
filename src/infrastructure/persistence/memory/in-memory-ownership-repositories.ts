@@ -5,7 +5,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, OwnerRequestSoloRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState, PetRepositoryPort } from '../../../application/ports/repositories.port.ts';
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { TERMINAL_CO_OWNER_STATUSES, mentionsUser, scrubUserFromRequest } from '../ownership-rows.ts';
@@ -15,6 +15,8 @@ export interface OwnershipMemoryState {
   pets: PetProfile[];
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
+  /** Columnas `solo_*` por id de expediente (015, T2077). */
+  ownerRequestSolo?: Record<string, OwnerRequestSoloRecord>;
   /** `co_owner_invitation_unresolved` (015, Bloque C); opcional: ausente = vacía. */
   coOwnerUnresolved?: CoOwnerUnresolvedRecord[];
   /** `pets.ownership_version` por mascota; sin entrada = 1. */
@@ -129,7 +131,16 @@ export function memoryCoOwnerUnresolvedRepository(state: OwnershipMemoryState): 
 
 export function memoryOwnerRequestRepository(state: OwnershipMemoryState): OwnerRequestRepositoryPort {
   const rows = (): OwnerRequestRecord[] => state.ownerRequests ?? [];
+  const NEVER: OwnerRequestSoloRecord = { state: null, outcome: null, enabledAt: null, executesAfter: null, enabledByAdminId: null, enableCount: 0, cancelledAt: null };
   return {
+    async findSolo(id) {
+      if (!rows().some((r) => r.id === id)) return null;
+      return { ...(state.ownerRequestSolo?.[id] ?? NEVER) };
+    },
+    async saveSolo(id, solo) {
+      state.ownerRequestSolo = { ...(state.ownerRequestSolo ?? {}), [id]: { ...solo } };
+      state.ownerRequests = rows().map((r) => (r.id === id ? { ...r, version: r.version + 1 } : r));
+    },
     async listByPet(petId) {
       return copy(rows().filter((r) => r.petId === petId).sort(byCreated));
     },

@@ -3364,3 +3364,5 @@
 - 2026-11-29 keymaker: T2075 person_id y step-up de gobernanza implementados (dominio, casos de uso, 3 rutas /admin, almacen de grants, redaccion de logs); 16 pruebas T2073 restantes dependen de solo-arbitration (T2077); 4 oraculos meta 011/013 obsoletos por rutas nuevas (sin editar); REVIEW.
 - 2026-11-29 18:40 [morpheus] T2075 (461596e). Despacho T2076 migraciones.
 - 2026-11-29 keymaker: T2076 migraciones 0045/0041 (solo_* e indice lower(person_id)) y pruebas de migracion ajustadas; gates etapa 1 verdes (ver log-keymaker).
+- 2026-11-29 18:44 [morpheus] T2076 (04f5d09). Despacho T2077.
+- 2026-11-29 keymaker: T2077 arbitraje por administrador unico (dominio, casos de uso, rutas solo-arbitration, puerto findSolo/saveSolo); unit 30, api 21, security 22 verdes; carrera PG pendiente de CI; 11 pruebas legacy (6 archivos) obsoletas sin editar; gates etapa 1 OK; REVIEW.

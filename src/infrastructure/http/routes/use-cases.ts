@@ -15,6 +15,7 @@ import {
   type AdminDelegateLimits,
 } from '../../../application/use-cases/admin-delegate-use-cases.ts';
 import { AuthenticateAdminUseCase, CompleteAdminGoogleLoginUseCase, EndAdminSessionUseCase, StartAdminGoogleLoginUseCase } from '../../../application/use-cases/admin-use-cases.ts';
+import { CancelSoloArbitrationUseCase, EnableSoloArbitrationUseCase, ExecuteSoloArbitrationUseCase, GetSoloArbitrationUseCase, SoloDisputeExistsUseCase } from '../../../application/use-cases/admin-solo-arbitration-use-cases.ts';
 import { AuthorizeGovernanceStepUpUseCase, ListAdministratorPersonsUseCase, SetAdministratorPersonIdUseCase } from '../../../application/use-cases/admin-governance-use-cases.ts';
 import { ListAdminParametersUseCase, ResetAdminSceneQuotaUseCase, UpdateAdminParameterUseCase } from '../../../application/use-cases/admin-parameter-use-cases.ts';
 import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendingRegistrationsUseCase } from '../../../application/use-cases/admin-registration-use-cases.ts';
@@ -144,6 +145,12 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminListPersons: new ListAdministratorPersonsUseCase(deps),
     adminAuthorizeGovernanceStepUp: new AuthorizeGovernanceStepUpUseCase(deps),
     adminSetPersonId: new SetAdministratorPersonIdUseCase(deps),
+    // Arbitraje por administrador único (015, Bloque F, T2077).
+    adminSoloExists: new SoloDisputeExistsUseCase(deps),
+    adminGetSolo: new GetSoloArbitrationUseCase(deps),
+    adminEnableSolo: new EnableSoloArbitrationUseCase(deps),
+    adminCancelSolo: new CancelSoloArbitrationUseCase(deps),
+    adminExecuteSolo: new ExecuteSoloArbitrationUseCase(deps),
     adminEnd: new EndAdminSessionUseCase(deps),
     adminListDelegates: new ListAdminDelegatesUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminInviteDelegate: new InviteAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),

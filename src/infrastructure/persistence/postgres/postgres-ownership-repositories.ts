@@ -6,7 +6,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, NFR-012-006, NFR-012-008, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, OwnerRequestSoloRecord } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState } from '../../../application/ports/repositories.port.ts';
 import { DomainError } from '../../../generated/v38/index.ts';
 import { OWNERSHIP_LOCK_TIMEOUT_MS } from '../../../domain/platform/feature-012-limits.ts';
@@ -104,6 +104,26 @@ export function postgresCoOwnerUnresolvedRepository(client: PoolClientLike): CoO
 
 export function postgresOwnerRequestRepository(client: PoolClientLike): OwnerRequestRepositoryPort {
   return {
+    async findSolo(id) {
+      const { rows } = await client.query('SELECT solo_state, solo_outcome, solo_enabled_at, solo_executes_after, solo_enabled_by_admin_id, solo_enable_count, solo_cancelled_at FROM owner_requests WHERE id = $1', [id]);
+      const row = rows[0] as Record<string, unknown> | undefined;
+      if (row === undefined) return null;
+      return {
+        state: (row['solo_state'] as OwnerRequestSoloRecord['state']) ?? null,
+        outcome: (row['solo_outcome'] as OwnerRequestSoloRecord['outcome']) ?? null,
+        enabledAt: (row['solo_enabled_at'] as string | null) ?? null,
+        executesAfter: (row['solo_executes_after'] as string | null) ?? null,
+        enabledByAdminId: (row['solo_enabled_by_admin_id'] as string | null) ?? null,
+        enableCount: Number(row['solo_enable_count'] ?? 0),
+        cancelledAt: (row['solo_cancelled_at'] as string | null) ?? null,
+      };
+    },
+    async saveSolo(id, solo) {
+      await client.query(
+        'UPDATE owner_requests SET solo_state = $1, solo_outcome = $2, solo_enabled_at = $3, solo_executes_after = $4, solo_enabled_by_admin_id = $5, solo_enable_count = $6, solo_cancelled_at = $7, version = version + 1 WHERE id = $8',
+        [solo.state, solo.outcome, solo.enabledAt, solo.executesAfter, solo.enabledByAdminId, solo.enableCount, solo.cancelledAt, id],
+      );
+    },
     async listByPet(petId) {
       const { rows } = await client.query(`SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE pet_id = $1 ORDER BY created_at, id`, [petId]);
       return rows.map(toOwnerRequestRecord);

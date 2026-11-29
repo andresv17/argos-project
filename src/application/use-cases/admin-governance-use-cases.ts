@@ -22,6 +22,11 @@ import type { ApplicationDeps } from './use-case-support.ts';
 export const GOVERNANCE_AUDIT_ACTIONS = {
   stepUpIssued: 'ADMIN_GOVERNANCE_STEPUP',
   personIdSet: 'ADMIN_PERSON_ID_SET',
+  soloEnabled: 'ADMIN_SOLO_ENABLED',
+  soloCancelled: 'ADMIN_SOLO_CANCELLED',
+  soloExecuted: 'ADMIN_SOLO_EXECUTED',
+  soloMoot: 'ADMIN_SOLO_MOOT',
+  soloPeersState: 'ADMIN_SOLO_PEERS_STATE',
 } as const;
 
 /** Acciones del `StepUpGrant` de gobernanza (`cancel_solo` NO existe: H-12). */
@@ -43,17 +48,17 @@ export interface GovernanceActor {
   readonly isRoot: boolean;
 }
 
-const MAX_ADMINISTRATORS = 50;
+export const MAX_ADMINISTRATORS = 50;
 const REASON_MAX = 500;
 const invalid = (field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'La petición no cumple el formato esperado.', field);
 
 /** Solo el SUPER_ADMIN raíz; cualquier otro (delegado, OPERATOR, SUPPORT) recibe el mismo 403 de rol que la puerta única. */
-function assertRoot(actor: GovernanceActor): void {
+export function assertRoot(actor: GovernanceActor): void {
   if (actor.role !== 'SUPER_ADMIN' || !actor.isRoot) throw new DomainErrorV37('ERR-ADM11-ROLE-NOT-AUTHORIZED');
 }
 
 /** Identidades de administradores ACTIVOS (acceso vigente resuelto desde la base), con su `person_id` canónico en `personId` tal como se guardó. */
-async function activeIdentities(deps: ApplicationDeps, repositories: RepositorySet): Promise<AdminIdentityRecord[]> {
+export async function activeIdentities(deps: ApplicationDeps, repositories: RepositorySet): Promise<AdminIdentityRecord[]> {
   const all = await repositories.adminIdentities.listAll(MAX_ADMINISTRATORS * 4);
   const rootEmails = deps.admin?.allowedEmails ?? [];
   const active: AdminIdentityRecord[] = [];

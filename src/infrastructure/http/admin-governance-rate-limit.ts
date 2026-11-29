@@ -7,13 +7,13 @@
  * @implements TRI-F-28, TRI-F-29, TRI-F-30, ERR-RATE-LIMITED, INV-ARCH-001
  */
 import { ipLimitKey } from '../../domain/sharing/ip-limit-key.ts';
-import { ADMIN_GOVERNANCE_STEPUP_LIMIT, ADMIN_PERSON_ID_WRITE_LIMIT } from '../../domain/platform/feature-015-limits.ts';
+import { ADMIN_GOVERNANCE_STEPUP_LIMIT, ADMIN_PERSON_ID_WRITE_LIMIT, ADMIN_SOLO_ACTION_LIMIT, ADMIN_SOLO_CANCEL_LIMIT } from '../../domain/platform/feature-015-limits.ts';
 import { DEFAULT_MAX_TRACKED, setBounded } from './bounded-map.ts';
 import { CareRateLimitedError } from './care-rate-limit.ts';
 
-export type GovernanceRateScope = 'STEP_UP' | 'PERSON_ID';
+export type GovernanceRateScope = 'STEP_UP' | 'PERSON_ID' | 'SOLO_ACTION' | 'SOLO_CANCEL';
 
-const LIMITS: Readonly<Record<GovernanceRateScope, { readonly maxAttempts: number; readonly windowMinutes: number }>> = { STEP_UP: ADMIN_GOVERNANCE_STEPUP_LIMIT, PERSON_ID: ADMIN_PERSON_ID_WRITE_LIMIT };
+const LIMITS: Readonly<Record<GovernanceRateScope, { readonly maxAttempts: number; readonly windowMinutes: number }>> = { STEP_UP: ADMIN_GOVERNANCE_STEPUP_LIMIT, PERSON_ID: ADMIN_PERSON_ID_WRITE_LIMIT, SOLO_ACTION: ADMIN_SOLO_ACTION_LIMIT, SOLO_CANCEL: ADMIN_SOLO_CANCEL_LIMIT };
 
 export class AdminGovernanceRateLimiter {
   private readonly events = new Map<string, number[]>();
@@ -37,7 +37,7 @@ export class AdminGovernanceRateLimiter {
   }
 
   private sweep(now: number): void {
-    const horizon = Math.max(ADMIN_GOVERNANCE_STEPUP_LIMIT.windowMinutes, ADMIN_PERSON_ID_WRITE_LIMIT.windowMinutes) * 60_000;
+    const horizon = Math.max(...Object.values(LIMITS).map((limit) => limit.windowMinutes)) * 60_000;
     for (const [key, times] of this.events) if (times.every((at) => at <= now - horizon)) this.events.delete(key);
   }
 }

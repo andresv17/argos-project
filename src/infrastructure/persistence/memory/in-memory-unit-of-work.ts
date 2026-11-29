@@ -69,7 +69,7 @@ import type { SessionRecord } from '../../../domain/auth/auth-policies.ts';
 import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import { hashSessionToken } from '../../../domain/auth/session-policy.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
-import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, OwnerRequestSoloRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import { memoryDisputeEvidenceRepository, memoryIpRateEventRepository, type ChipMemoryState } from './in-memory-chip-repositories.ts';
 import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
@@ -122,6 +122,8 @@ export interface MemoryState extends SceneMemoryState, CareMemoryState, Emergenc
   /** Co-propiedad (feature 012, #22): `pet_co_owners`, `owner_requests` y `pets.ownership_version` (sin entrada = 1); opcionales: ausentes = vacíos. */
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
+  /** Columnas `solo_*` por expediente (015, T2077); opcional: ausente = nunca habilitada. */
+  ownerRequestSolo?: Record<string, OwnerRequestSoloRecord>;
   /** `co_owner_invitation_unresolved` (015, Bloque C, #88); opcional: ausente = vacía. */
   coOwnerUnresolved?: CoOwnerUnresolvedRecord[];
   /** `rate_limit_events` del ámbito `INVITEE_SEARCH_DAILY_IP` (015, C6): solo HMAC, sin usuario; opcional: ausente = vacío. */

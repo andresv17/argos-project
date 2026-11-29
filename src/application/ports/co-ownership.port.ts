@@ -129,7 +129,22 @@ export interface OwnerRequestRecord {
   readonly version: number;
 }
 
+/** Columnas `solo_*` del arbitraje por administrador único (015, T2076/T2077): `state` nulo = nunca habilitada (BLOCKED). */
+export interface OwnerRequestSoloRecord {
+  readonly state: 'BLOCKED' | 'SOLO_ENABLED' | 'SOLO_EXECUTABLE' | 'EXECUTED' | 'CANCELLED' | 'SUPERSEDED_BY_DUAL' | 'MOOT' | null;
+  readonly outcome: 'REJECT' | 'ADD_CO_OWNER' | 'REQUEST_CHANGE_PRINCIPAL' | null;
+  readonly enabledAt: string | null;
+  readonly executesAfter: string | null;
+  readonly enabledByAdminId: string | null;
+  readonly enableCount: number;
+  readonly cancelledAt: string | null;
+}
+
 export interface OwnerRequestRepositoryPort {
+  /** Columnas `solo_*` de la fila (`null` si la fila no existe). */
+  findSolo(id: string): Promise<OwnerRequestSoloRecord | null>;
+  /** Reemplaza las columnas `solo_*` y sube `version` en 1 (bajo el bloqueo de la transacción de escritura). */
+  saveSolo(id: string, solo: OwnerRequestSoloRecord): Promise<void>;
   /** Solicitudes de la mascota (cualquier estado), por `createdAt` e `id`. */
   listByPet(petId: string): Promise<OwnerRequestRecord[]>;
   /** Solicitudes de cualquiera de esas mascotas (UNA lectura), por `createdAt` e `id`. */
