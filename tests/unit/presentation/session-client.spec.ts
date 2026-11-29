@@ -68,11 +68,12 @@ describe('registro con la política de contraseña nueva (REQ-UI-005)', () => {
 });
 
 describe('sesión de la SPA al arrancar (REQ-AUTH-004, INV-ARCH-003)', () => {
-  it('[REQ-AUTH-004] la SPA consulta GET /auth/me una sola vez al montar la sesión, solo en session.tsx, y la dependencia del efecto es el cliente', () => {
+  it('[REQ-AUTH-004] la SPA consulta GET /auth/me solo en el núcleo de sesión (ADR-015-14, session-core.ts) y el proveedor lo arranca una sola vez con el cliente como dependencia del efecto', () => {
     const calls = sources.flatMap(({ file, text }) => (text.match(/\.GET\('\/auth\/me'/g) ?? []).map(() => file));
-    expect(calls).toEqual([join(WEB, 'session.tsx')]);
+    expect(calls).toEqual([join(WEB, 'session-core.ts')]);
     const session = sources.find((s) => s.file.endsWith('session.tsx'))!.text;
-    expect(session).toMatch(/useEffect\(\(\) => \{[\s\S]*?GET\('\/auth\/me'\)[\s\S]*?\}, \[api\]\);/);
+    expect(session).toMatch(/useEffect\(\(\) => \{[\s\S]*?core\.start\(\)[\s\S]*?\}, \[core\]\);/);
+    expect(session).toMatch(/useMemo\(\(\) => createSessionCore\(api\), \[api\]\)/);
   });
 
   it('[REQ-AUTH-004][INV-AUTH2-002] ninguna petición autenticada en segundo plano: sin temporizadores, sin sondeo y sin renovar al recuperar el foco o la conexión', () => {

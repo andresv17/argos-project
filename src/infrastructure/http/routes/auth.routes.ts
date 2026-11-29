@@ -37,5 +37,9 @@ export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecur
     return reply.status(204).send();
   });
 
-  app.get('/api/auth/me', { onRequest: requireSession(useCases.authenticate) }, async (request) => useCases.currentSession.execute(sessionTokenOf(request)));
+  // INV-SES15-003, EDGE-015-044: la respuesta con sesión viva no se reutiliza desde la caché (botón «atrás», proxies).
+  app.get('/api/auth/me', { onRequest: requireSession(useCases.authenticate) }, async (request, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    return useCases.currentSession.execute(sessionTokenOf(request));
+  });
 }
