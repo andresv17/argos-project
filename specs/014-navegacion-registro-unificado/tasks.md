@@ -1,6 +1,6 @@
 # Tasks: Navegación y Registro unificado (Feature 014)
 
-**Estado**: `DRAFT` (todas las tareas `[ ]`; solo Neo, Nivel 2, marca `[x]`/`COMPLETED`). **Spec**: `specs/014-navegacion-registro-unificado/spec.md` · **Plan**: `plan.md` · **Input**: `claude/inbox-feature-014.md`.
+**Estado**: `APPROVED` (Fase 0 firmada por Neo Nivel 2; solo Neo marca `[x]`/`COMPLETED`). **Spec**: `specs/014-navegacion-registro-unificado/spec.md` · **Plan**: `plan.md` · **Input**: `claude/inbox-feature-014.md`.
 
 **Linked PR**: cada tarea termina con `· **Linked PR:** _pendiente_`. Cuando se abra el PR, `/morpheus` (con autorización de Neo) reemplaza `_pendiente_` por `#NNN` en las tareas que cubre; **no** cambia `[ ]` a `[x]`. El PR cierra los Issues con `Closes #92`, `Closes #93`, `Closes #94` y `Closes #115` en el cuerpo.
 
@@ -28,9 +28,9 @@
 ---
 
 ## Fase 0 — [GH:#92] [GH:#93] [GH:#94] [GH:#115] Decisiones de Neo y compuertas previas (sin código de producto)
-- [ ] T1900 [GOV] [GH:#115, #92, #93, #94] Extender `scripts/verify-traceability.sh` para reconocer la feature 014 (`OWNED_014`: `REQ|INV-(NAV14|REG14|CUI14|CON14)-NNN`, `NFR|EDGE|SC-014-NNN`), con la misma exención de catálogo de errores propio que 013 (`NO_OWN_CATALOG` acotado a 013 y 014; `contracts/README.md` declara «sin cambios de contrato») y actualizar los mensajes de uso (`--feature NNN … 012, 013 o 014`). Lo ejecuta **`/keymaker`** (no `/architect`). Criterio: `bash scripts/verify-traceability.sh --feature 014` sale con **rc=0** sobre el paquete DRAFT; hasta cerrar T1900 las tareas `[GOV]` de cierre no pueden pasar — NFR-014-001, SC-014-006; Dep: — · **Linked PR:** _pendiente_
-- [ ] T1901 [HUM] [GH:#115, #92, #93, #94] Neo (Nivel 2) resuelve `Q14-01..Q14-08` (`spec.md`, última sección; redactar acta `claude/decisiones-neo-014-<fecha>.md`) y firma: spec/plan/tasks a `APPROVED` (solo por Neo). Si `Q14-06` = B, el bloque C vuelve a `/architect` antes de implementar — SC-014-006; Dep: — · **Linked PR:** _pendiente_
-- [ ] T1902 [HUM] [GH:#94] Neo confirma (puede ir en la misma acta) la política de escritura en la vista del Tipi (`Q14-04`) y el destino de las alergias críticas del `ADMIN` (`Q14-05`); son precondición de T1941 — REQ-CON14-003, REQ-CON14-005; Dep: T1901 · **Linked PR:** _pendiente_
+- [x] T1900 [GOV] [GH:#115, #92, #93, #94] Extender `scripts/verify-traceability.sh` para reconocer la feature 014 (`OWNED_014`: `REQ|INV-(NAV14|REG14|CUI14|CON14)-NNN`, `NFR|EDGE|SC-014-NNN`), con la misma exención de catálogo de errores propio que 013 (`NO_OWN_CATALOG` acotado a 013 y 014; `contracts/README.md` declara «sin cambios de contrato») y actualizar los mensajes de uso (`--feature NNN … 012, 013 o 014`). Lo ejecuta **`/keymaker`** (no `/architect`). Criterio: `bash scripts/verify-traceability.sh --feature 014` sale con **rc=0** sobre el paquete DRAFT; hasta cerrar T1900 las tareas `[GOV]` de cierre no pueden pasar — NFR-014-001, SC-014-006; Dep: — · **Linked PR:** _pendiente_
+- [x] T1901 [HUM] [GH:#115, #92, #93, #94] Neo (Nivel 2) resuelve `Q14-01..Q14-08` (`spec.md`, última sección; redactar acta `claude/decisiones-neo-014-<fecha>.md`) y firma: spec/plan/tasks a `APPROVED` (solo por Neo). Si `Q14-06` = B, el bloque C vuelve a `/architect` antes de implementar — SC-014-006; Dep: — · **Linked PR:** _pendiente_
+- [x] T1902 [HUM] [GH:#94] Neo confirma (puede ir en la misma acta) la política de escritura en la vista del Tipi (`Q14-04`) y el destino de las alergias críticas del `ADMIN` (`Q14-05`); son precondición de T1941 — REQ-CON14-003, REQ-CON14-005; Dep: T1901 · **Linked PR:** _pendiente_
 
 ---
 
