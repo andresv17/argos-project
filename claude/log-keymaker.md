@@ -3027,3 +3027,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Redactor M-1 en cloud-logging.ts (`/c/<seg>`, `/api/care-links/<seg>` con %2f y sin anclar, campo y valor `token`). Problem-details reconoce DomainError v39. Ganchos: `revokeLinksOfNonOwners` (salida/remoción del creador, vía `revokeActiveOfCreatorOnPet`, CREATOR_LEFT) y fallecimiento en `UpdatePetUseCase` (`revokeActiveOfPet`, PET_DECEASED); ambos con traza REVOKED sin autor.
 - Decisión: el opt-in pasa a dominio `effectiveFrom` como fecha civil de Bogotá (la fila trae timestamp; sin esto toda rutina nueva salía FUTURE_EFFECTIVE). Sin campos de elegibilidad (D3 pendiente de Neo). Token de creación con `deps.tokens.nextConfirmationToken()` (32 bytes base64url). Pruebas propias: tests/integration/api/care-links-015.api.spec.ts (5).
 - Gates: tsc rc0; T2053 32/32 verdes; vitest dirigido 17 archivos/251 ok y barrido tests/security + co-ownership/pets 51 archivos/870 ok; oracles CUMPLE; traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — Correccion S-1 (MEDIA) y S-2 (BAJA) de T2059 (Bloque E, GH #90), commit 76805a2
+- S-1: OpenCareLinkUseCase lee con `uow.runReadOnly ?? runInTransaction`; log y revert resuelven el token primero con runReadOnly (precheckToken) y solo un token valido entra a runInTransaction y revalida bajo lockPet. 404 sin cambios (mismo texto).
+- S-2: assertCareLinkLabel elimina U+200B..200D, 2060, FEFF y rechaza etiquetas sin caracter visible (422).
+- Pruebas: UoW espia (open y 404 de token: 0 transacciones; log y revert validos: 1 cada uno) y unitarias de ancho cero. Gates: tsc limpio, 154 verdes, oracles y traceability 015 CUMPLE. D3 y SPA sin tocar. Sin [x], sin push, sin test:gate.

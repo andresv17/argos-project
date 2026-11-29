@@ -3308,3 +3308,7 @@
 - 2026-11-29 keymaker: commit 631a801 T2055 migraciones 0044/0040 fase A, repositorios enlace/opt-in/traza N-1, purga y A-1 en eraseAccount; tsc solo TS2307 de T2056; oracles/traceability CUMPLE; PG pendiente de CI.
 - 2026-11-29 16:17 [morpheus] Incidente stash -u (keymaker T2055); árbol íntegro. logos.json vivo en iteración 0 vs 172 en stash@{0}: decisión de Neo. T2055 631a801 verde (PG pendiente CI). Despacho T2056.
 - 2026-11-29 keymaker: commit a3324fd T2056 HTTP enlace temporal (rutas públicas/titular, redactor M-1, límites IP/token, ganchos creador-sale y fallecimiento); T2053 32/32 verdes; tsc rc0, oracles/traceability CUMPLE; D3 sin tocar.
+- 2026-11-29 16:27 [morpheus] T2056 HTTP (a3324fd). T2053 32/32 verde. Despacho T2059 seraph.
+- 2026-11-29 [seraph] T2059 (GH #90) abuso del token enlace temporal: CUMPLE CON RESERVAS (0 CRIT/0 ALTA/1 MEDIA S-1 candado global PG en rutas publicas, 2 BAJA). 144 pruebas verdes; sin edicion de src. Bitacora claude/log-seraph.md. Sin [x] ni push.
+- 2026-11-29 16:31 [morpheus] Seraph T2059 CUMPLE CON RESERVAS (S-1 MEDIA candado global, S-2 BAJA etiqueta). Despacho keymaker corrección.
+- 2026-11-29 keymaker: S-1/S-2 de T2059 corregidos (76805a2): open/404 de token sin candado global, etiqueta sin ancho cero; gates etapa 1 verdes.
