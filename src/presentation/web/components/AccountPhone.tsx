@@ -8,19 +8,30 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from './Field.tsx';
 import { EmergencyApiError, createEmergencyApi, emergencyProblemMessage, type AccountPhoneView, type EmergencyApi } from '../emergency-api.ts';
 import { EMERGENCY_UI } from '../emergency-texts.ts';
+import { OTHER_COUNTRY_ID, PHONE_COUNTRIES, composeE164, splitE164, type ComposeFailure } from '../phone-e164.ts';
 
 export interface AccountPhoneViewProps {
+  /** Texto del número: local (sin código) para un país de la lista, o completo con `+` en «Otro país». */
   readonly value: string;
+  /** Id del país elegido (`phone-e164.ts`). */
+  readonly country: string;
   readonly busy: boolean;
   readonly error: string | null;
+  /** Error del propio campo (prefijo repetido, letras): `role="alert"` asociado al número con `aria-invalid`. */
+  readonly fieldError?: string | null;
   readonly saved: string | null;
   readonly onValue: (value: string) => void;
+  readonly onCountry: (countryId: string) => void;
   readonly onSave: () => void;
   /** El teléfono vigente NO llegó del servidor (campo ausente, distinto de `null`): no hay campo ni guardado, para no borrar lo que no se pudo leer. */
   readonly unavailable?: boolean;
 }
 
-export function AccountPhoneSectionView({ value, busy, error, saved, onValue, onSave, unavailable = false }: AccountPhoneViewProps): JSX.Element {
+const CONTROL = 'min-h-12 rounded-2xl border border-slate-400 bg-white px-3 text-base';
+
+export function AccountPhoneSectionView({ value, country, busy, error, fieldError = null, saved, onValue, onCountry, onSave, unavailable = false }: AccountPhoneViewProps): JSX.Element {
+  const other = country === OTHER_COUNTRY_ID;
+  const describedBy = fieldError === null ? 'phone-help phone-national-help' : 'phone-help phone-national-help phone-field-error';
   return (
     <section aria-labelledby="phone-title" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <h2 id="phone-title" className="text-lg font-semibold">
@@ -43,22 +54,47 @@ export function AccountPhoneSectionView({ value, busy, error, saved, onValue, on
         <p id="phone-help" className="max-w-prose text-sm text-text-muted">
           {EMERGENCY_UI.accountPhoneHelp}
         </p>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="account-phone" className="text-sm font-medium text-slate-800">
-            Teléfono (opcional)
-          </label>
-          <input
-            id="account-phone"
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            value={value}
-            aria-describedby="phone-help"
-            onChange={(e) => onValue(e.target.value)}
-            className="min-h-12 rounded-2xl border border-slate-400 px-3 text-base"
-          />
-        </div>
+        <fieldset className="grid gap-3 border-0 p-0 lg:grid-cols-[auto_minmax(0,1fr)]">
+          <legend className="mb-1 text-sm font-medium text-slate-800">Teléfono (opcional)</legend>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="account-phone-country" className="text-sm font-medium text-slate-800">
+              País o región
+            </label>
+            <select id="account-phone-country" name="phoneCountry" autoComplete="tel-country-code" value={country} onChange={(e) => onCountry(e.target.value)} className={`${CONTROL} w-full lg:w-44`}>
+              {PHONE_COUNTRIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="account-phone-national" className="text-sm font-medium text-slate-800">
+              {other ? 'Número completo con +' : 'Número, sin el código de país'}
+            </label>
+            <input
+              id="account-phone-national"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete={other ? 'tel' : 'tel-national'}
+              placeholder={other ? '+49 30 1234567' : undefined}
+              value={value}
+              aria-describedby={describedBy}
+              aria-invalid={fieldError === null ? undefined : true}
+              onChange={(e) => onValue(e.target.value)}
+              className={CONTROL}
+            />
+            <p id="phone-national-help" className="text-sm text-text-muted">
+              {EMERGENCY_UI.accountPhoneNationalHelp}
+            </p>
+          </div>
+        </fieldset>
+        {fieldError === null ? null : (
+          <p id="phone-field-error" role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+            {fieldError}
+          </p>
+        )}
         {error === null ? null : (
           <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
             {error}
@@ -68,11 +104,9 @@ export function AccountPhoneSectionView({ value, busy, error, saved, onValue, on
           <Button type="submit" disabled={busy}>
             Guardar
           </Button>
-          {saved === null ? null : (
-            <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-              {saved}
-            </p>
-          )}
+          <div role="status" className="min-h-6 text-sm text-emerald-900">
+            {saved}
+          </div>
         </div>
       </form>
       )}
@@ -85,26 +119,47 @@ export async function updatePhoneIfLoaded(api: Pick<EmergencyApi, 'updatePhone'>
   return loaded ? api.updatePhone(value.trim() === '' ? null : value.trim()) : null;
 }
 
-/** `initial` AUSENTE (`undefined`) = el servidor no entregó el teléfono: no se muestra campo ni se guarda nada; `null` explícito = sin teléfono (campo vacío y editable). */
+const FIELD_ERRORS: Record<ComposeFailure, string> = {
+  'repeated-prefix': EMERGENCY_UI.accountPhoneRepeatedPrefix,
+  'not-digits': EMERGENCY_UI.accountPhoneNotDigits,
+  'missing-plus': EMERGENCY_UI.accountPhoneMissingPlus,
+};
+
+/** `initial` AUSENTE (`undefined`) = el servidor no entregó el teléfono: no se muestra campo ni se guarda nada; `null` explícito = sin teléfono (campo vacío y editable). Con valor, se descompone en país + número local. */
 export function AccountPhoneSection({ initial, api }: { readonly initial?: string | null | undefined; readonly api?: EmergencyApi }): JSX.Element {
   const client = useMemo(() => api ?? createEmergencyApi(), [api]);
   const loaded = initial !== undefined;
-  const [value, setValue] = useState(initial ?? '');
+  const start = splitE164(initial);
+  const [country, setCountry] = useState(start.countryId);
+  const [value, setValue] = useState(start.national);
   useEffect(() => {
-    if (initial !== undefined) setValue(initial ?? '');
+    if (initial === undefined) return;
+    const parts = splitE164(initial);
+    setCountry(parts.countryId);
+    setValue(parts.national);
   }, [initial]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const save = async (): Promise<void> => {
     if (!loaded) return;
+    const composed = composeE164(country, value);
+    if (!composed.ok) {
+      setFieldError(FIELD_ERRORS[composed.reason]);
+      setSaved(null);
+      return;
+    }
     setBusy(true);
     setError(null);
+    setFieldError(null);
     setSaved(null);
     try {
-      const view = await updatePhoneIfLoaded(client, loaded, value);
+      const view = await updatePhoneIfLoaded(client, loaded, composed.e164 ?? '');
       if (view === null) return;
-      setValue(view.phone ?? '');
+      const parts = splitE164(view.phone);
+      setCountry(parts.countryId);
+      setValue(parts.national);
       setSaved(view.phone === null ? EMERGENCY_UI.accountPhoneRemoved : EMERGENCY_UI.accountPhoneSaved);
     } catch (e) {
       setError(emergencyProblemMessage(e instanceof EmergencyApiError ? e : new EmergencyApiError('ERR-INTERNAL-UNEXPECTED', 0)));
@@ -112,5 +167,23 @@ export function AccountPhoneSection({ initial, api }: { readonly initial?: strin
       setBusy(false);
     }
   };
-  return <AccountPhoneSectionView value={value} busy={busy} error={error} saved={saved} onValue={setValue} onSave={() => void save()} unavailable={!loaded} />;
+  const edit = (next: () => void): void => {
+    next();
+    setSaved(null);
+    setFieldError(null);
+  };
+  return (
+    <AccountPhoneSectionView
+      value={value}
+      country={country}
+      busy={busy}
+      error={error}
+      fieldError={fieldError}
+      saved={saved}
+      onValue={(v) => edit(() => setValue(v))}
+      onCountry={(id) => edit(() => setCountry(id))}
+      onSave={() => void save()}
+      unavailable={!loaded}
+    />
+  );
 }

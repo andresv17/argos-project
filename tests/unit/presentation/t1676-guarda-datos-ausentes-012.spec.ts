@@ -60,8 +60,8 @@ describe('T1676 hueco 1: teléfono sin dato cargado', () => {
     const none = renderToStaticMarkup(h(AccountPhoneSection, { initial: null }));
     expect(none).not.toContain(PHONE_MISSING);
     expect(none).toContain('<input');
-    expect(renderToStaticMarkup(h(AccountPhoneSection, { initial: '+573001112233' }))).toContain('+573001112233');
-    expect(renderToStaticMarkup(h(AccountPhoneSectionView, { value: '', busy: false, error: null, saved: null, onValue: noop, onSave: noop, unavailable: true }))).toContain(PHONE_MISSING);
+    expect(renderToStaticMarkup(h(AccountPhoneSection, { initial: '+573001112233' }))).toContain('value="3001112233"');
+    expect(renderToStaticMarkup(h(AccountPhoneSectionView, { value: '', country: 'CO', busy: false, error: null, saved: null, onValue: noop, onCountry: noop, onSave: noop, unavailable: true }))).toContain(PHONE_MISSING);
   });
 
   it('el guardado no emite PUT sin dato cargado; con el dato cargado, vacío borra con null explícito', async () => {
