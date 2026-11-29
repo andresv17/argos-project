@@ -296,7 +296,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
   const [draft, setDraft] = useState<Readonly<Record<BlockName, string>> | null>(current);
   const [errors, setErrors] = useState<Readonly<Partial<Record<BlockName, string>>>>({});
   const refs = useRef<Partial<Record<BlockName, HTMLTextAreaElement | null>>>({});
-  const { busy, save } = useSave(props, BLOCKS_SAVED, `El servidor no aceptó el texto base. Revisa que ningún bloque esté vacío ni pase de ${max} caracteres y que ${'{photoRef}'} solo esté en «Tipi con foto».`);
+  const { busy, save } = useSave(props, BLOCKS_SAVED, `El servidor no aceptó el texto base. Revisa que ningún bloque esté vacío ni pase de ${max} caracteres y que ${'{photoRef}'} solo esté en «Hogar con foto».`);
   useEffect(() => {
     setDraft(parseBlocks(param.value));
     setErrors({});

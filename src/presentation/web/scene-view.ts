@@ -44,7 +44,7 @@ export interface ScenePendingMessage {
 }
 
 const PENDING_CHANGES_TEXT = 'Hubo cambios en tu Tipi o en tus mascotas.';
-const PENDING_INVITE_TEXT = 'Puedes volver a generar tu Tipi para ver los cambios.';
+const PENDING_INVITE_TEXT = 'Puedes volver a generarlo para ver los cambios.';
 
 /** Zona en que se dice el día de renovación (`APP_TIMEZONE`, America/Bogota; la cuota reinicia el día 1 a las 00:00 allí, REQ-ESC6-011). */
 const RENEWAL_TIME_ZONE = 'America/Bogota';
@@ -90,7 +90,7 @@ export function sceneStatusText(view: SceneViewData): string {
     case 'ready':
       return 'La imagen está al día.';
     default:
-      return view.imageTag === null ? 'Todavía no hay imagen del Tipi.' : 'Sin novedades.';
+      return view.imageTag === null ? 'Todavía no hay imagen.' : 'Sin novedades.';
   }
 }
 
@@ -204,7 +204,7 @@ export const SCENE_REFRESHING_TEXT = 'Actualizando…';
 
 /** Estado del botón durante la relectura al vencer la espera: deshabilitado con «Actualizando…», sin leer `actions.retryAfterSeconds` (defecto de contador, 2026-11-24). */
 export function sceneRefreshingState(view: SceneViewData): { readonly label: string; readonly disabled: true; readonly reason: string } {
-  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen del Tipi' : 'Regenerar imagen del Tipi';
+  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen' : 'Regenerar imagen';
   return { label, disabled: true, reason: SCENE_REFRESHING_TEXT };
 }
 
@@ -266,7 +266,7 @@ export function createLatestOnly(): { run<T>(read: Promise<T>, apply: (value: T)
 }
 
 /** Texto del botón deshabilitado con la escena `idle` (sin mascotas ni foto del hogar; la máquina rechaza `idle -> generating`, REQ-ESC6-005). */
-const SCENE_IDLE_TEXT = 'Agrega una mascota o la foto del Tipi para crear la imagen.';
+const SCENE_IDLE_TEXT = 'Agrega una mascota o la foto del hogar para crear la imagen.';
 
 /** Cuota GLOBAL mensual agotada (REQ-ESC6-039, enmienda 2026-11-24): texto empaquetado, sin cifras de cuota ni de costos ni del hogar que la consumió. */
 export const SCENE_GLOBAL_QUOTA_TEXT = 'Se agotó el cupo mensual de imágenes de la plataforma. Podrás generar de nuevo el próximo mes o cuando se amplíe el cupo. Tu imagen actual sigue disponible.';
@@ -283,7 +283,7 @@ const sceneQuotaExhaustedText = (resetsAt: string): string =>
  * La regla de cliente `idle` deshabilita el botón con su texto. Siempre hay un motivo visible cuando está deshabilitado (salvo el bloqueo transitorio `busy` del contenedor).
  */
 export function sceneGenerateState(view: SceneViewData): { readonly label: string; readonly disabled: boolean; readonly reason: string | null } {
-  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen del Tipi' : 'Regenerar imagen del Tipi';
+  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen' : 'Regenerar imagen';
   const blocked = (reason: string): { readonly label: string; readonly disabled: true; readonly reason: string } => ({ label, disabled: true, reason });
   const { blockedReason } = view.actions;
   const wait = blockedReason === 'ROLE' ? null : sceneRetryAfter(view);

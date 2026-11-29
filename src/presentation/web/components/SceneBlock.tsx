@@ -107,7 +107,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
           {view === null ? null : (
             <>
               {src === null ? (
-                <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen del Tipi.</p>
+                <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen.</p>
               ) : null}
               {view.stale ? (
                 <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{SCENE_STALE_TEXT}</p>
@@ -130,7 +130,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
                   <a
                     href={downloadHref}
                     {...(downloadName === null ? {} : { download: downloadName })}
-                    aria-label="Descargar imagen del Tipi"
+                    aria-label="Descargar imagen"
                     className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
                   >
                     Descargar imagen

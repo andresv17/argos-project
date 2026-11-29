@@ -76,4 +76,4 @@ export function roleHelpText(role: HouseholdRole): string | null {
  * prometer mascotas ajenas (REQ-VET-002, EDGE-008-049).
  */
 export const HOUSEHOLD_LINK_NOTICE =
-  'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. Un enlace de Tipi incluye solo las mascotas asignadas a ese Tipi que sean tuyas.';
+  'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. Un enlace de Tipi incluye solo tus mascotas asignadas a él.';
