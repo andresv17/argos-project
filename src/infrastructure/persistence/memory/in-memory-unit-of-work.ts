@@ -71,6 +71,7 @@ import { hashSessionToken } from '../../../domain/auth/session-policy.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
 import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import { memoryDisputeEvidenceRepository, memoryIpRateEventRepository, type ChipMemoryState } from './in-memory-chip-repositories.ts';
+import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
 import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
@@ -268,6 +269,10 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       // Modo Cuidador (012 #26): niveles del usuario caen (CASCADE); autor, revertidor y concedente quedan NULL (SET NULL, SC-012-076).
       if (state.caregiverAccess !== undefined) state.caregiverAccess = state.caregiverAccess.filter((a) => a.userId !== userId).map((a) => (a.grantedByUserId === userId ? { ...a, grantedByUserId: null } : a));
       if (state.careRoutines !== undefined) state.careRoutines = state.careRoutines.map((r) => (r.createdByUserId === userId ? { ...r, createdByUserId: null } : r));
+      // Enlace temporal (015 #90): creador, revocador, habilitador del opt-in y actor de la traza quedan NULL (SET NULL).
+      if (state.careLinks !== undefined) state.careLinks = state.careLinks.map((l) => (l.createdByUserId === userId || l.revokedByUserId === userId ? { ...l, createdByUserId: l.createdByUserId === userId ? null : l.createdByUserId, revokedByUserId: l.revokedByUserId === userId ? null : l.revokedByUserId } : l));
+      if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.map((o) => (o.enabledByUserId === userId ? { ...o, enabledByUserId: null } : o));
+      if (state.careLinkAudit !== undefined) state.careLinkAudit = state.careLinkAudit.map((a) => (a.actorUserId === userId ? { ...a, actorUserId: null } : a));
       if (state.careLog !== undefined) state.careLog = state.careLog.map((e) => (e.performedByUserId === userId || e.revertedByUserId === userId ? { ...e, performedByUserId: e.performedByUserId === userId ? null : e.performedByUserId, revertedByUserId: e.revertedByUserId === userId ? null : e.revertedByUserId } : e));
     },
     async findAvatar(userId) {
@@ -484,9 +489,11 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       if (state.careRoutines !== undefined) {
         const gone = new Set(state.careRoutines.filter((r) => r.petId === petId).map((r) => r.id));
         state.careRoutines = state.careRoutines.filter((r) => r.petId !== petId);
+        if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.filter((o) => !gone.has(o.routineId)); // como ON DELETE CASCADE de la rutina
         if (state.careLog !== undefined) state.careLog = state.careLog.filter((e) => !gone.has(e.routineId));
       }
       if (state.caregiverAccess !== undefined) state.caregiverAccess = state.caregiverAccess.filter((a) => a.petId !== petId);
+      if (state.careLinks !== undefined) state.careLinks = state.careLinks.filter((l) => l.petId !== petId); // como ON DELETE CASCADE (la traza no tiene FK y sobrevive)
       // Ficha QR (012 #32): la ficha, sus consentimientos y las alergias críticas caen con la mascota (CASCADE; `critical_allergies` es columna de `pets`).
       if (state.emergencyCards !== undefined) state.emergencyCards = state.emergencyCards.filter((c) => c.petId !== petId);
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
@@ -1309,6 +1316,9 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     careRoutines: memoryCareRoutineRepository(state),
     careLog: memoryCareLogRepository(state),
     caregiverAccess: memoryCaregiverAccessRepository(state),
+    careLinks: memoryCareLinkRepository(state),
+    careLinkOptIns: memoryCareLinkRoutineOptInRepository(state),
+    careLinkAudit: memoryCareLinkAuditRepository(state),
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
   };

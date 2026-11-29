@@ -24,6 +24,7 @@ import type { CoOwnerRepositoryPort, CoOwnerUnresolvedRepositoryPort, OwnerReque
 import type { IpRateEventRepositoryPort } from './ip-rate-events.port.ts';
 import type { DisputeEvidenceRepositoryPort } from './dispute-evidence.port.ts';
 import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessRepositoryPort } from './care.port.ts';
+import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
 import type { AdminAuditRepositoryPort, AdminDelegateRepositoryPort, AdminFlowStateRepositoryPort, AdminIdentityRepositoryPort, AdminParameterRepositoryPort, AdminSessionRepositoryPort, RegistrationDecisionRepositoryPort } from './admin.port.ts';
 
@@ -467,6 +468,10 @@ export interface RepositorySet {
   readonly careRoutines: CareRoutineRepositoryPort;
   readonly careLog: CareLogRepositoryPort;
   readonly caregiverAccess: CaregiverAccessRepositoryPort;
+  /** Enlace temporal de cuidador (015 #90, T2055): `care_links`, opt-in de medicación por rutina y traza interna (solo `care_links.id`, N-1). */
+  readonly careLinks: CareLinkRepositoryPort;
+  readonly careLinkOptIns: CareLinkRoutineOptInRepositoryPort;
+  readonly careLinkAudit: CareLinkAuditRepositoryPort;
   /** Ficha QR de emergencia (012 #32, T1675): `pet_emergency_cards` y `pets.critical_allergies`. */
   readonly emergencyCards: EmergencyCardRepositoryPort;
   /** Consentimientos de teléfono por mascota (012 #32): `pet_emergency_phone_consents`. */

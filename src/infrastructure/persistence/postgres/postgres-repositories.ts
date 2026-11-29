@@ -57,6 +57,7 @@ import { accountStatusOf, corruptData, encodeRecord, isSessionRecord, sessionTok
 import type { PoolClientLike } from './postgres-database.ts';
 import { shareAuditRepository, shareLinkPetRepository, shareLinkRepository } from './postgres-share-repositories.ts';
 import { postgresDisputeEvidenceRepository, postgresIpRateEventRepository } from './postgres-chip-repositories.ts';
+import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCareLinkRoutineOptInRepository } from './postgres-care-link-repositories.ts';
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
@@ -919,6 +920,9 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     careRoutines: postgresCareRoutineRepository(client),
     careLog: postgresCareLogRepository(client),
     caregiverAccess: postgresCaregiverAccessRepository(client),
+    careLinks: postgresCareLinkRepository(client),
+    careLinkOptIns: postgresCareLinkRoutineOptInRepository(client),
+    careLinkAudit: postgresCareLinkAuditRepository(client),
     emergencyCards: postgresEmergencyCardRepository(client),
     emergencyConsents: postgresEmergencyConsentRepository(client),
   };

@@ -72,6 +72,7 @@ import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
 import { isCanonicalUtcTimestamp } from '../../../domain/sorting/deterministic-sorter.ts';
 import { parseAccountStatus, type AccountStatus } from '../../../domain/account/account-status.ts';
 import { sqliteDisputeEvidenceRepository, sqliteIpRateEventRepository } from './sqlite-chip-repositories.ts';
+import { sqliteCareLinkAuditRepository, sqliteCareLinkRepository, sqliteCareLinkRoutineOptInRepository } from './sqlite-care-link-repositories.ts';
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
 import { sqliteCoOwnerRepository, sqliteCoOwnerUnresolvedRepository, sqliteOwnerRequestRepository, sqliteOwnershipOps } from './sqlite-ownership-repositories.ts';
@@ -1374,6 +1375,9 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     careRoutines: sqliteCareRoutineRepository(db),
     careLog: sqliteCareLogRepository(db),
     caregiverAccess: sqliteCaregiverAccessRepository(db),
+    careLinks: sqliteCareLinkRepository(db),
+    careLinkOptIns: sqliteCareLinkRoutineOptInRepository(db),
+    careLinkAudit: sqliteCareLinkAuditRepository(db),
     emergencyCards: sqliteEmergencyCardRepository(db),
     emergencyConsents: sqliteEmergencyConsentRepository(db),
   };

@@ -57,6 +57,9 @@ const toEntry = (r: Row): CareLogRecord => ({
   note: nonEmpty(r['note']),
   late: Number(r['late']) === 1,
   performedByUserId: text(r['performed_by_user_id']),
+  performedByLinkId: text(r['performed_by_link_id']),
+  performedByLabel: text(r['performed_by_label']),
+  revertedByLinkId: text(r['reverted_by_link_id']),
   performedAt: String(r['performed_at']),
   doseAmountAtTime: r['dose_amount'] === null ? null : Number(r['dose_amount']),
   doseUnitAtTime: r['dose_unit'] as CareLogRecord['doseUnitAtTime'],
@@ -121,15 +124,19 @@ export function sqliteCareRoutineRepository(db: SqliteDatabase): CareRoutineRepo
 }
 
 const ENTRY_SELECT = `SELECT e.id, r.pet_id, e.routine_id, e.series_id, e.occurrence_date, e.occurrence_time, e.status, e.note, e.late, e.performed_by_user_id, e.performed_at,
+  e.performed_by_link_id, e.performed_by_label, e.reverted_by_link_id,
   r.dose_amount, r.dose_unit, e.reverted_at, e.reverted_by_user_id, e.revert_reason
   FROM care_log_entries e JOIN care_routines r ON r.id = e.routine_id`;
 
 export function sqliteCareLogRepository(db: SqliteDatabase): CareLogRepositoryPort {
   const insert = db.prepare(
-    `INSERT INTO care_log_entries (id, routine_id, series_id, occurrence_date, occurrence_time, status, late, performed_at, performed_by_user_id, note, reverted_at, reverted_by_user_id, revert_reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO care_log_entries (id, routine_id, series_id, occurrence_date, occurrence_time, status, late, performed_at, performed_by_user_id, note, reverted_at, reverted_by_user_id, revert_reason, performed_by_link_id, performed_by_label, reverted_by_link_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const revert = db.prepare('UPDATE care_log_entries SET reverted_at = ?, reverted_by_user_id = ?, revert_reason = ? WHERE id = ?');
+  const revert = db.prepare('UPDATE care_log_entries SET reverted_at = ?, reverted_by_user_id = ?, revert_reason = ?, reverted_by_link_id = ? WHERE id = ?');
+  const anonymize = (n: number) => db.prepare(`UPDATE care_log_entries SET performed_by_link_id = NULL, performed_by_label = ? WHERE performed_by_link_id IN (${Array.from({ length: n }, () => '?').join(', ')})`);
+  const clearReverter = (n: number) => db.prepare(`UPDATE care_log_entries SET reverted_by_link_id = NULL WHERE reverted_by_link_id IN (${Array.from({ length: n }, () => '?').join(', ')})`);
+  const markDeleted = db.prepare('UPDATE care_log_entries SET performed_by_label = ? WHERE performed_by_user_id = ? AND performed_by_link_id IS NULL AND performed_by_label IS NULL');
   const byId = db.prepare<[string, string], Row>(`${ENTRY_SELECT} WHERE e.id = ? AND r.pet_id = ?`);
   const ofPet = db.prepare<[string], Row>(`${ENTRY_SELECT} WHERE r.pet_id = ? ORDER BY e.occurrence_date, e.occurrence_time, e.performed_at, e.id`);
   const purge = db.prepare(
@@ -139,10 +146,10 @@ export function sqliteCareLogRepository(db: SqliteDatabase): CareLogRepositoryPo
   const active = db.prepare<[string, string, string], Row>(`${ENTRY_SELECT} WHERE e.series_id = ? AND e.occurrence_date = ? AND e.occurrence_time = ? AND e.reverted_at IS NULL`);
   return {
     async insert(e) {
-      insert.run(e.id, e.routineId, e.seriesId, e.occurrenceDate, e.occurrenceTime, e.status, e.late ? 1 : 0, e.performedAt, e.performedByUserId, e.note ?? '', e.revertedAt, e.revertedByUserId, e.revertReason);
+      insert.run(e.id, e.routineId, e.seriesId, e.occurrenceDate, e.occurrenceTime, e.status, e.late ? 1 : 0, e.performedAt, e.performedByUserId, e.note ?? '', e.revertedAt, e.revertedByUserId, e.revertReason, e.performedByLinkId ?? null, e.performedByLabel ?? null, e.revertedByLinkId ?? null);
     },
     async update(e) {
-      const result = revert.run(e.revertedAt, e.revertedByUserId, e.revertReason, e.id);
+      const result = revert.run(e.revertedAt, e.revertedByUserId, e.revertReason, e.revertedByLinkId ?? null, e.id);
       if (result.changes === 0) throw new Error(`care_log_entries: el registro ${e.id} no existe`);
     },
     async findById(petId, id) {
@@ -158,6 +165,15 @@ export function sqliteCareLogRepository(db: SqliteDatabase): CareLogRepositoryPo
     },
     async purgeExpired(cutoffs) {
       return Number(purge.run(cutoffs.medicationBefore, cutoffs.otherBefore, cutoffs.revertedBefore).changes);
+    },
+    async anonymizeLinkAuthorship(linkIds, label) {
+      if (linkIds.length === 0) return 0;
+      const changed = Number(anonymize(linkIds.length).run(label, ...linkIds).changes);
+      clearReverter(linkIds.length).run(...linkIds);
+      return changed;
+    },
+    async markDeletedAuthor(userId, label) {
+      return Number(markDeleted.run(label, userId).changes);
     },
   };
 }

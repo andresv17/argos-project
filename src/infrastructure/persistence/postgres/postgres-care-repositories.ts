@@ -59,6 +59,9 @@ const toEntry = (r: Row): CareLogRecord => ({
   note: nonEmpty(r['note']),
   late: Number(r['late']) === 1,
   performedByUserId: text(r['performed_by_user_id']),
+  performedByLinkId: text(r['performed_by_link_id']),
+  performedByLabel: text(r['performed_by_label']),
+  revertedByLinkId: text(r['reverted_by_link_id']),
   performedAt: String(r['performed_at']),
   doseAmountAtTime: num(r['dose_amount']),
   doseUnitAtTime: r['dose_unit'] as CareLogRecord['doseUnitAtTime'],
@@ -120,6 +123,7 @@ export function postgresCareRoutineRepository(client: PoolClientLike): CareRouti
 }
 
 const ENTRY_SELECT = `SELECT e.id, r.pet_id, e.routine_id, e.series_id, e.occurrence_date, e.occurrence_time, e.status, e.note, e.late, e.performed_by_user_id, e.performed_at,
+  e.performed_by_link_id, e.performed_by_label, e.reverted_by_link_id,
   r.dose_amount, r.dose_unit, e.reverted_at, e.reverted_by_user_id, e.revert_reason
   FROM care_log_entries e JOIN care_routines r ON r.id = e.routine_id`;
 
@@ -127,13 +131,13 @@ export function postgresCareLogRepository(client: PoolClientLike): CareLogReposi
   return {
     async insert(e) {
       await client.query(
-        `INSERT INTO care_log_entries (id, routine_id, series_id, occurrence_date, occurrence_time, status, late, performed_at, performed_by_user_id, note, reverted_at, reverted_by_user_id, revert_reason)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-        [e.id, e.routineId, e.seriesId, e.occurrenceDate, e.occurrenceTime, e.status, e.late ? 1 : 0, e.performedAt, e.performedByUserId, e.note ?? '', e.revertedAt, e.revertedByUserId, e.revertReason],
+        `INSERT INTO care_log_entries (id, routine_id, series_id, occurrence_date, occurrence_time, status, late, performed_at, performed_by_user_id, note, reverted_at, reverted_by_user_id, revert_reason, performed_by_link_id, performed_by_label, reverted_by_link_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+        [e.id, e.routineId, e.seriesId, e.occurrenceDate, e.occurrenceTime, e.status, e.late ? 1 : 0, e.performedAt, e.performedByUserId, e.note ?? '', e.revertedAt, e.revertedByUserId, e.revertReason, e.performedByLinkId ?? null, e.performedByLabel ?? null, e.revertedByLinkId ?? null],
       );
     },
     async update(e) {
-      const result = await client.query('UPDATE care_log_entries SET reverted_at = $1, reverted_by_user_id = $2, revert_reason = $3 WHERE id = $4', [e.revertedAt, e.revertedByUserId, e.revertReason, e.id]);
+      const result = await client.query('UPDATE care_log_entries SET reverted_at = $1, reverted_by_user_id = $2, revert_reason = $3, reverted_by_link_id = $4 WHERE id = $5', [e.revertedAt, e.revertedByUserId, e.revertReason, e.revertedByLinkId ?? null, e.id]);
       if ((result.rowCount ?? 0) === 0) throw new Error(`care_log_entries: el registro ${e.id} no existe`);
     },
     async findById(petId, id) {
@@ -154,6 +158,16 @@ export function postgresCareLogRepository(client: PoolClientLike): CareLogReposi
            OR (reverted_at IS NOT NULL AND reverted_at < $3)`,
         [cutoffs.medicationBefore, cutoffs.otherBefore, cutoffs.revertedBefore],
       );
+      return result.rowCount ?? 0;
+    },
+    async anonymizeLinkAuthorship(linkIds, label) {
+      if (linkIds.length === 0) return 0;
+      const result = await client.query('UPDATE care_log_entries SET performed_by_link_id = NULL, performed_by_label = $1 WHERE performed_by_link_id = ANY($2::text[])', [label, [...linkIds]]);
+      await client.query('UPDATE care_log_entries SET reverted_by_link_id = NULL WHERE reverted_by_link_id = ANY($1::text[])', [[...linkIds]]);
+      return result.rowCount ?? 0;
+    },
+    async markDeletedAuthor(userId, label) {
+      const result = await client.query('UPDATE care_log_entries SET performed_by_label = $1 WHERE performed_by_user_id = $2 AND performed_by_link_id IS NULL AND performed_by_label IS NULL', [label, userId]);
       return result.rowCount ?? 0;
     },
   };

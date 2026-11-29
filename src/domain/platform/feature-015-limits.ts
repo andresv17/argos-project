@@ -31,5 +31,11 @@ export const CARE_LINK_TTL_HOURS_OPTIONS = [24, 48, 72, 168] as const;
 export const CARE_LINK_MAX_ACTIVE_PER_PET = 3;
 /** Largo máximo (code points) de la etiqueta del enlace (REQ-ENL15-001). */
 export const CARE_LINK_LABEL_MAX_CHARS = 60;
+/** Días tras vencer o revocarse que se conserva una fila de `care_links` antes de purgarla (REQ-ENL15-009; PROPUESTA del spec, valor de trabajo pendiente de ratificar por Neo). */
+export const CARE_LINK_PURGE_DAYS = 30;
+/** Retención de la traza interna del enlace (`care_link_audit`, REQ-ENL15-008; valor de trabajo `M-2` de `/rama`, pendiente de ratificar por Neo). */
+export const CARE_LINK_AUDIT_RETENTION_DAYS = 365;
+/** Filas de `care_links` purgadas por transacción en el mantenimiento (por lotes, idempotente). */
+export const CARE_LINK_PURGE_BATCH = 100;
 /** Una versión nueva de una rutina de medicación no es elegible para el enlace durante estos días (MAG-E-01). */
 export const CARE_LINK_MED_RECENT_VERSION_DAYS = 14;

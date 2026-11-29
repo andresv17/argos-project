@@ -16,7 +16,8 @@ import {
   DISPUTE_ABSENCE_RETENTION_DAYS,
   OWNERSHIP_TERMINAL_RETENTION_DAYS,
 } from '../../domain/platform/feature-012-limits.ts';
-import { CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
+import { CARE_LINK_AUDIT_RETENTION_DAYS, CARE_LINK_PURGE_BATCH, CARE_LINK_PURGE_DAYS, CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
+import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
@@ -365,6 +366,43 @@ export async function purgeCareData(deps: Pick<ApplicationDeps, 'uow' | 'clock'>
   }
 }
 
+/** Conteos de la purga del enlace temporal: solo números. */
+export interface CareLinkMaintenanceResult {
+  readonly linksPurged: number;
+  readonly auditPurged: number;
+}
+
+const NO_CARE_LINK_PURGE: CareLinkMaintenanceResult = { linksPurged: 0, auditPurged: 0 };
+
+/**
+ * Purga del enlace temporal de cuidador (feature 015, T2055, REQ-ENL15-008, REQ-ENL15-009, D1, N-1): primero escribe la traza `EXPIRED` de los enlaces vencidos (vencer genera traza, idempotente); después purga por lotes, cada lote en
+ * UNA transacción e idempotente, los enlaces ya no activos a `CARE_LINK_PURGE_DAYS` desde `min(expires_at, revoked_at)`: sustituye `performed_by_label` por «Cuidador temporal», pone `performed_by_link_id` en NULL y borra el enlace;
+ * por último borra la traza con más de `CARE_LINK_AUDIT_RETENTION_DAYS`. El reloj es el del servidor (`America/Bogota` solo para el día civil, NFR-015-004). Nunca lanza: la siguiente pasada lo reintenta.
+ */
+export async function purgeCareLinkData(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<CareLinkMaintenanceResult> {
+  try {
+    const now = deps.clock.nowIsoTimestamp();
+    await deps.uow.runInTransaction((r) => r.careLinkAudit.recordExpired(now));
+    // Reutiliza el módulo de dominio (lotes, anonimización y borrado en una transacción por lote); cada puerto recibe el `RepositorySet` de esa transacción.
+    const { purged: linksPurged } = await purgeDueCareLinks(
+      {
+        transaction: (fn) => deps.uow.runInTransaction((r) => fn(r)),
+        listDueLinkIds: (tx, input) => (tx as RepositorySet).careLinks.listPurgeableIds(shiftIsoTimestamp(input.now, -input.purgeDays * DAY_MS), input.limit),
+        anonymizeEntriesOfLinks: async (tx, linkIds, label) => {
+          await (tx as RepositorySet).careLog.anonymizeLinkAuthorship(linkIds, label);
+        },
+        deleteLinks: (tx, linkIds) => (tx as RepositorySet).careLinks.deleteByIds(linkIds),
+      },
+      { now, purgeDays: CARE_LINK_PURGE_DAYS, batchSize: CARE_LINK_PURGE_BATCH },
+    );
+    const auditPurged = await deps.uow.runInTransaction((r) => r.careLinkAudit.purgeBefore(shiftIsoTimestamp(now, -CARE_LINK_AUDIT_RETENTION_DAYS * DAY_MS)));
+    return { linksPurged, auditPurged };
+  } catch (error) {
+    reportMaintenanceFailure('purgeCareLinkData', error);
+    return NO_CARE_LINK_PURGE;
+  }
+}
+
 /**
  * Ejecuta una pasada de mantenimiento con el reloj de la aplicación; sin almacenamiento con purga devuelve ceros. Con medios conectados recorre también
  * la cola de borrado y entrega su resultado a `onMediaQueue` (la respuesta de `/internal/maintenance` conserva sus 5 conteos).
@@ -393,6 +431,7 @@ export async function runMaintenance(
   await purgeDelegateData(deps);
   await purgeOwnershipData(deps);
   await purgeCareData(deps);
+  await purgeCareLinkData(deps);
   // Feature 012 (Bloque D, #32): barrido de la ficha QR (consentimientos en espera vencidos, reconciliación, historial de 90 días, topes QR_*) y recálculo idempotente de `phone_hmac` tras una rotación de clave. Solo con la ficha configurada; nunca lanzan.
   if ((deps as Partial<ApplicationDeps>).emergency !== undefined && (deps as Partial<ApplicationDeps>).ids !== undefined) {
     await new RunEmergencyMaintenanceUseCase(deps as unknown as ApplicationDeps).execute().catch(logEmergencyMaintenanceFailure);
