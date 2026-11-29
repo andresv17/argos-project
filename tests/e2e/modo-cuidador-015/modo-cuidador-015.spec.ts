@@ -104,7 +104,7 @@ for (const width of VIEWPORT_WIDTHS) {
       const nueva = panel.getByRole('button', { name: 'Nueva rutina' });
       await expect(nueva).toBeDisabled();
       const describedBy = await nueva.getAttribute('aria-describedby');
-      expect(describedBy, 'aria-describedby del botón deshabilitado').not.toBeNull();
+      expect(describedBy ?? '', 'aria-describedby del botón deshabilitado').toMatch(/\S/);
       await expect(page.locator(`[id="${describedBy}"]`)).toContainText('Llegaste al máximo');
       await expect(limits(panel)).toContainText('registros');
       await noHScroll(page);

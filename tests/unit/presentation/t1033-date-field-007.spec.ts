@@ -68,12 +68,12 @@ describe('T1033 DateField: estructura accesible (REQ-FEC7-001, REQ-FEC7-004)', (
     for (const tag of inputs(markup)) expect(tag).not.toMatch(/\sborder-border|rounded-xl/);
   });
 
-  it('[REQ-FEC7-004] botón «Abrir calendario» (type=button, 44 px) conectado a un input type="date" oculto, fuera del orden de tabulación y del árbol de accesibilidad', () => {
+  it('[REQ-FEC7-004] botón «Abrir calendario» (type=button, 48 px) conectado a un input type="date" oculto, fuera del orden de tabulación y del árbol de accesibilidad', () => {
     const markup = field('2026-11-19');
     const button = /<button\b[^>]*>/.exec(markup)?.[0] ?? '';
     expect(button).toContain('type="button"');
     expect(button).toContain('aria-label="Abrir calendario"');
-    expect(button).toContain('h-11 w-11');
+    expect(button).toContain('h-12 w-12');
     const picker = allInputs(markup).filter((tag) => tag.includes('type="date"'));
     expect(picker).toHaveLength(1);
     expect(picker[0]).toContain('tabindex="-1"');
