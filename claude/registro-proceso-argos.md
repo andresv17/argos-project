@@ -3327,3 +3327,5 @@
 - 2026-11-29 keymaker: H-E4 cerrado (9a755f3): historial y 409 de 012 traducen autoria por enlace; gates etapa 1 verdes.
 - 2026-11-29 16:56 [morpheus] H-E4 backend 9a755f3. Despacho seraph sobre superficie pública.
 - 2026-11-29 [seraph] Auditoria superficie publica T2058+H-E4: CUMPLE CON RESERVAS (0 CRIT/ALTA/MEDIA, 2 BAJA); vitest 58/58. Detalle en log-seraph.
+- 2026-11-29 16:57 [morpheus] Seraph superficie pública CUMPLE CON RESERVAS (a29df9b). B-5 y cleanup a keymaker con T2060.
+- 2026-11-29 keymaker: B-5 (df3b338) y cleanup forgetLinkToken (262e1b8); T2060 local verde; /c/ verificada 320/1024/1280, panel no ejecutado.
