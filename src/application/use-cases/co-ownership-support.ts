@@ -8,6 +8,7 @@
  * @implements REQ-OWN12-004, REQ-OWN12-005, REQ-OWN12-011, INV-OWN12-004, INV-OWN12-005, REQ-AUD-001, ERR-OWN12-RETRYABLE
  */
 
+import { revokeCareLinksOfNonOwners } from './care-link-support.ts';
 import { DomainError } from '../../generated/v38/index.ts';
 import type { AuditMutationType } from '../../generated/v31/index.ts';
 import { isOwnerOfPet } from '../../domain/access/pet-ownership.ts';
@@ -155,6 +156,8 @@ export async function revokeLinksOfNonOwners(deps: ApplicationDeps, repositories
   }
   // ENM-005-E §5.1 fila 2 (PN-08, E-1): los `PETS` activos que contienen la mascota y cuyo creador ya no es titular se revocan ENTEROS en la misma transacción (no se borra ninguna fila).
   await PetsLinkRevocation.revokeForCreatorLostPetAuthority(deps, repositories, { petId, actorUserId, now });
+  // 015 Bloque E (EDGE-015-019, INV-ENL15-007): los enlaces temporales de cuidador cuyo creador ya no es titular se revocan en esta misma transacción (`CREATOR_LEFT`, traza sin autor).
+  await revokeCareLinksOfNonOwners(repositories, petId, now);
 }
 
 const ABSENCE_REASONS: ReadonlySet<string> = new Set(['CO_OWNER_ABSENT_OR_BLOCKING', 'PRINCIPAL_ABSENT']);

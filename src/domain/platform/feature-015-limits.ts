@@ -39,3 +39,15 @@ export const CARE_LINK_AUDIT_RETENTION_DAYS = 365;
 export const CARE_LINK_PURGE_BATCH = 100;
 /** Una versión nueva de una rutina de medicación no es elegible para el enlace durante estos días (MAG-E-01). */
 export const CARE_LINK_MED_RECENT_VERSION_DAYS = 14;
+/** Enlaces creados por titular y hora (REQ-ENL15-007; valor del spec). */
+export const CARE_LINK_CREATES_PER_USER_PER_HOUR = 10;
+/** Peticiones por IP y minuto al espacio público del enlace, contadas ANTES de resolver el token (REQ-ENL15-007, EDGE-015-047; respaldo de umbral alto). */
+export const CARE_LINK_READS_PER_IP_PER_MINUTE = 30;
+/** Escrituras (marcar y deshacer) por token y hora, contadas SOLO tras resolver un token válido (REQ-ENL15-007). */
+export const CARE_LINK_WRITES_PER_TOKEN_PER_HOUR = 60;
+/** Días que la lista del titular conserva visible un enlace vencido o revocado (REQ-ENL15-008). */
+export const CARE_LINK_AUDIT_VISIBLE_DAYS = 30;
+/** Tope de cuerpo (bytes) de las tres rutas públicas del enlace (B-1 de `/trinity`). */
+export const CARE_LINK_PUBLIC_BODY_LIMIT_BYTES = 4096;
+/** `instance` constante del espacio público del enlace (INV-ENL15-006): no contiene el token ni la ruta. */
+export const CARE_LINK_PUBLIC_PROBLEM_INSTANCE = '/care-links';

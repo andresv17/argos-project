@@ -7,7 +7,7 @@
  * El registro de petición de Cloud Run (`run.googleapis.com/requests`: IP, URL, user-agent) lo escribe la plataforma
  * fuera del control de la app; la app no lo duplica ni pretende suprimirlo.
  *
- * @implements REQ-CLD-008, SC-CLD-004, INV-AUTH-003, INV-AUD-001, REQ-ESC6-038, REQ-QR12-008, SC-012-086
+ * @implements REQ-CLD-008, SC-CLD-004, INV-AUTH-003, INV-AUD-001, REQ-ESC6-038, REQ-QR12-008, SC-012-086, INV-ENL15-006
  */
 
 import type { FastifyError } from 'fastify';
@@ -68,11 +68,17 @@ const BEARER_PATTERN = /\bBearer\s+[^\s"'<>,;}]+/gi;
  * en los 404). Prefijo en cualquier posición, sin distinguir mayúsculas y también con separador codificado (`%2f`); alcanza `req.url` y `Route GET:/… not found`. Se conserva el prefijo para el diagnóstico.
  */
 const EMERGENCY_PATH_PATTERN = /((?:\/|%2f)(?:api(?:\/|%2f)emergency|e)(?:\/|%2f))[^/?#\s"'<>]*/gi;
+/**
+ * Enlace temporal de cuidador (015, Bloque E, M-1 de `/trinity`, INV-ENL15-006): el token vive en el cuerpo y en el fragmento, pero se redacta POR FORMA lo que pudiera llegar en la ruta: `/c/<seg>` y
+ * `/api/care-links/<seg>` (cualquier longitud, sin anclar, sin distinguir mayúsculas, con `%2f`), y el valor de 43 caracteres tras la clave `token` (`token=…`, `token: …`, `"token":"…"`).
+ */
+const CARE_LINK_PATH_PATTERN = /((?:\/|%2f)(?:api(?:\/|%2f)care-links|c)(?:\/|%2f))[^/?#\s"'<>]*/gi;
+const CARE_LINK_TOKEN_VALUE_PATTERN = /(token["']?\s*[:=]\s*["']?)[A-Za-z0-9_-]{43,}/gi;
 const UNIQUE_DETAIL_PATTERN = /Key \([^)]*\)=\([^)]*\)(?: already exists\.?)?/g;
 const MICROCHIP_PATTERN = /(?<![0-9])[0-9]{15}(?![0-9])/g;
 
 /** Campos que nunca se registran, con cualquier mayúscula y a cualquier profundidad (T582). */
-const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'originalname', 'x-argos-filename', 'objectkey', 'object_key', 'microchipid', 'microchip_id', 'signedurl', 'signed_url', 'x-goog-api-key']);
+const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'originalname', 'x-argos-filename', 'objectkey', 'object_key', 'microchipid', 'microchip_id', 'signedurl', 'signed_url', 'x-goog-api-key', 'token']);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */
 export function redactSecrets(text: string, databaseUrl: string | undefined): string {
@@ -86,6 +92,8 @@ export function redactSecrets(text: string, databaseUrl: string | undefined): st
     .replace(OBJECT_KEY_PATTERN, REDACTED)
     .replace(SHARED_PATH_PATTERN, '/shared/[REDACTED]')
     .replace(EMERGENCY_PATH_PATTERN, `$1${REDACTED}`)
+    .replace(CARE_LINK_PATH_PATTERN, `$1${REDACTED}`)
+    .replace(CARE_LINK_TOKEN_VALUE_PATTERN, `$1${REDACTED}`)
     .replace(UNIQUE_DETAIL_PATTERN, REDACTED)
     .replace(MICROCHIP_PATTERN, REDACTED)
     .replace(DATABASE_URL_PATTERN, REDACTED);

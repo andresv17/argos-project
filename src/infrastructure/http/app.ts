@@ -30,6 +30,9 @@ import { registerOwnershipRoutes } from './routes/ownership.routes.ts';
 import { registerCoOwnershipRoutes } from './routes/co-ownership.routes.ts';
 import { registerInvitationsSentRoutes } from './routes/invitations-sent.routes.ts';
 import { emergencyFrameworkErrors, registerEmergencyRoutes } from './routes/emergency.routes.ts';
+import { careLinkFrameworkErrors, registerCareLinkPublicHeaders, registerCareLinkPublicRoutes } from './routes/care-links.routes.ts';
+import { registerCareLinkAdminRoutes } from './routes/care-links-admin.routes.ts';
+import { CareLinkRateLimiter } from './care-link-rate-limit.ts';
 import { registerCareRoutes } from './routes/care.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
 import { registerChipRoutes } from './routes/chip.routes.ts';
@@ -76,7 +79,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const app = Fastify({
     logger,
     trustProxy: typeof trustProxy === 'number' ? (_address: string, hop: number) => hop < trustProxy : trustProxy,
-    frameworkErrors: emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current)),
+    frameworkErrors: careLinkFrameworkErrors(emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current))),
   });
   await app.register(cookie);
   app.decorateRequest('userId', '');
@@ -106,6 +109,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     }
     return payload;
   });
+  // Enlace temporal de cuidador (015, INV-ENL15-005): las tres cabeceras del espacio `/api/care-links/**` y del shell `/c/*` se fijan ANTES del guarda CSRF para que el 403 también las lleve.
+  registerCareLinkPublicHeaders(app);
   registerCsrfGuard(app);
   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
@@ -153,6 +158,14 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.
   await registerEmergencyRoutes(app, context, deps, staticRoot === undefined ? {} : { staticRoot });
   registerCareRoutes(app, context, new CareRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+  // Enlace temporal de cuidador (feature 015, Bloque E, T2056): rutas del titular (con sesión) y rutas públicas por capacidad (token en el cuerpo); límites propios por instancia.
+  const careLinkLimiter = new CareLinkRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+  registerCareLinkAdminRoutes(app, context, deps, careLinkLimiter);
+  await registerCareLinkPublicRoutes(app, deps, {
+    ipSecret: deps.sharing?.ipHmacSecret ?? deps.auditHmacSecret,
+    clock: { now: () => new Date(Date.parse(deps.clock.nowIsoTimestamp())) },
+    tokenLimiter: careLinkLimiter,
+  });
   // Reclamación y disputa de microchip (feature 012, T1636): la IP efectiva de los contadores sale de los saltos de proxy de confianza.
   registerChipRoutes(app, context, { trustProxyHops: typeof trustProxy === 'number' ? trustProxy : 0 });
   registerBackupRoutes(app, context);

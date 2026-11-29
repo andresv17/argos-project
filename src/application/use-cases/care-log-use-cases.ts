@@ -31,7 +31,7 @@ function plainText(value: unknown, field: string, max: number): string | null {
 }
 
 /** Versión de la serie que cubre el instante de la ocurrencia (A-04); la v1 rige desde `startDate` (R-2), las demás desde su `effectiveFrom`. */
-function coveringVersion(series: readonly CareRoutineRecord[], ms: number): CareRoutineRecord | null {
+export function coveringVersion(series: readonly CareRoutineRecord[], ms: number): CareRoutineRecord | null {
   return (
     series.find((r) => {
       const from = r.supersedesRoutineId === null ? Number.NEGATIVE_INFINITY : Date.parse(r.effectiveFrom);
@@ -41,7 +41,7 @@ function coveringVersion(series: readonly CareRoutineRecord[], ms: number): Care
   );
 }
 
-function occursOn(r: CareRoutineRecord, date: string, time: string): boolean {
+export function occursOn(r: CareRoutineRecord, date: string, time: string): boolean {
   if (!r.timesOfDay.includes(time) || !r.daysOfWeek.includes(isoWeekday(date)) || r.startDate > date) return false;
   return r.ongoing || r.endDate === null || r.endDate >= date;
 }
