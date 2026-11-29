@@ -256,6 +256,13 @@ describe('T2057 opt-in por rutina de medicación (D2A, D3A, MAG-E-01)', () => {
     expect(html).not.toContain('aria-modal');
     expect(v.optInInstructions('')).toBe('Esta rutina no tiene instrucciones.');
   });
+  it('el foco entra en «Cancelar» y en «Volver» desde un efecto tras el render, no antes de que existan', () => {
+    const source = read('src/presentation/web/components/CareLinksPanel.tsx');
+    expect(source).toMatch(/useEffect\(\(\) => \{\s*if \(confirming !== null\) focusId\(`\$\{optInBoxId\(confirming\)\}-cancel`\);\s*\}, \[confirming\]\)/);
+    expect(source).toMatch(/useEffect\(\(\) => \{\s*if \(confirmingClose\) focusId\('care-link-back'\);\s*\}, \[confirmingClose\]\)/);
+    expect(source).not.toMatch(/setConfirming\(r\.id\);\s*focusId/);
+    expect(source).not.toMatch(/confirmClose: true \}\);\s*focusId/);
+  });
   it('avisos de éxito y de nueva versión literales del acta', () => {
     expect(v.optInEnabledNotice('Pastilla')).toBe('«Pastilla» ya se muestra en enlaces temporales.');
     expect(v.optInDisabledNotice('Pastilla')).toBe('«Pastilla» ya no se muestra en enlaces temporales.');

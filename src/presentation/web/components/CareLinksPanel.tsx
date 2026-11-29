@@ -383,6 +383,16 @@ export function CareLinksSection({ api, careApi, petId, petName, optIns, onOptIn
     wasOpen.current = dialog !== null;
   }, [dialog]);
 
+  // El foco entra en «Cancelar» solo cuando la confirmación ya está en el DOM.
+  useEffect(() => {
+    if (confirming !== null) focusId(`${optInBoxId(confirming)}-cancel`);
+  }, [confirming]);
+  // Y en «Volver» cuando aparece el aviso de cierre sin copiar.
+  const confirmingClose = dialog !== null && dialog.kind === 'created' && dialog.confirmClose;
+  useEffect(() => {
+    if (confirmingClose) focusId('care-link-back');
+  }, [confirmingClose]);
+
   const active = (links ?? []).filter((l) => l.state === 'ACTIVE').length;
   const full = active >= t.CARE_LINK_MAX_ACTIVE;
 
@@ -440,7 +450,6 @@ export function CareLinksSection({ api, careApi, petId, petName, optIns, onOptIn
     }
     if (t.closeNeedsConfirmation(dialog.copied)) {
       setDialog({ ...dialog, confirmClose: true });
-      focusId('care-link-back');
     } else setDialog(null); // el token se descarta con el estado del diálogo
   };
 
@@ -510,7 +519,6 @@ export function CareLinksSection({ api, careApi, petId, petName, optIns, onOptIn
             setError(null);
             setNotice(null);
             setConfirming(r.id);
-            focusId(`${optInBoxId(r.id)}-cancel`);
           } else void changeOptIn(r, false);
         }}
         onConfirm={(r) => void changeOptIn(r, true)}
