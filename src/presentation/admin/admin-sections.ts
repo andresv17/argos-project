@@ -67,10 +67,14 @@ export function useAdminSection(self: SelfView | null, selfResolved: boolean): A
   const userNavRef = useRef(false);
   const currentRef = useRef<AdminSectionId | null>(null);
   const resolved = resolveHash(hash, visibleSections(self), selfResolved, currentRef.current);
-  if (resolved.id !== null) currentRef.current = resolved.id;
+  const resolvedId = resolved.id;
+  useEffect(() => {
+    if (resolvedId !== null) currentRef.current = resolvedId;
+  }, [resolvedId]);
   useEffect(() => {
     const onHashChange = (): void => {
-      userNavRef.current = true;
+      // El `SkipLink` (#main-content) no cambia de sección: no cuenta como navegación de la persona (H-1).
+      if (window.location.hash !== NEUTRAL_HASH) userNavRef.current = true;
       setHash(window.location.hash);
     };
     window.addEventListener('hashchange', onHashChange);
