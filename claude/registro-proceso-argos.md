@@ -3247,3 +3247,20 @@
 - 2026-11-29 [keymaker] T2032(17)+T2033..T2035 Bloque C 015 (GH #88) en disco: 9cfb7f3, 867e527, 03bdddb, 7702811, 5c19b2a, b658831; gates tsc/oracles/traceability rc=0; sin [x], sin push; 012 0.2.0 sigue DRAFT (pendiente Neo).
 - 2026-11-29 14:51 [morpheus] Bloque C implementado (9cfb7f3..b658831). Architect puntos 1 y 2 en curso.
 2026-11-29 [architect] Caso B Bloque C: Tipi vencimiento = solo presentacion (DEUDA-015-TIPI-EXPIRA); cuenta eliminada = marcador sin enmienda 0.4.0
+- 2026-11-29 14:52 [morpheus] Caso B puntos 1 y 2 resueltos sin enmienda (0f3dcc7). Ajuste comentario keymaker en curso.
+- 2026-11-29 [oracle] 015 Bloque C cierre (88baae9): CUMPLE CON RESERVAS 0/0/0/4; tsc, vitest dirigido, oraculos, traceability rc=0. Acta claude/oracle-015-blocC-cierre-2026-11-29.md
+- 2026-11-29 14:56 [morpheus] Oracle Bloque C CUMPLE CON RESERVAS (88baae9). H-C1/H-C2 decisiones antes de T2038.
+- 2026-11-29 15:00 [morpheus] Lote cierre Bloque C a Neo (H-C1..H-C4, firma 012).
+- 2026-11-29 15:01 [morpheus] Firma 012 0.2.0 commit; H-C1/H-C2 a keymaker.
+- 2026-11-29 keymaker: H-C1 0691734 + H-C2 6d24717 (GH #88) entregados; gates verdes; sin [x], sin push.
+- 2026-11-29 /seraph T2036 Bloque C: CUMPLE CON RESERVAS (M-1 Tipi invitees sin ACTIVE/tope diario); gates rc=0; acta claude/seraph-015-blocC-2026-11-29.md
+- 2026-11-29 15:06 [morpheus] Seraph T2036 CUMPLE CON RESERVAS; M-1 Tipi autocomplete para Neo. T2037 en curso.
+- 2026-11-29 keymaker T2037: tsc rc0, vitest 165 ok/6 skip, oracles rc0, trazabilidad rc0, quickstart §C OK (viewports a T2038); sin cambios
+- 2026-11-29 15:07 [morpheus] T2037 local verde. T2038 e2e en curso.
+- 2026-11-29 keymaker T2038: e2e invitaciones 015 en 3d13dff; 18/21 ok; defecto InviteeCombobox.tsx:94 min-h-11 (44 px < 48 px) en sugerencias; sin [x]/push
+- 2026-11-29 15:18 [morpheus] T2038 18/21; fix min-h-12 en curso.
+- 2026-11-29 keymaker: fix(015) sugerencias min-h-12 en de3f5cb; e2e 21/21, tsc/oracles/trazab rc0; sin [x]/push
+- 2026-11-29 /oracle: 015 Bloque C T2039 CUMPLE CON RESERVAS (0/0/1/1), gates verdes, e2e 21/21; acta claude/oracle-015-blocC-T2039-2026-11-29.md
+- 2026-11-29 15:22 [morpheus] Oracle T2039 Bloque C CUMPLE CON RESERVAS; lote a Neo.
+- 2026-11-29 15:24 [morpheus] Bloque C firmado; Bloque D (#89) arranca.
+- 2026-11-29 15:25 [architect] spec 015: deudas declaradas (TIPI-AUTOCOMPLETE, PG-DAILY-CAP-ATOMIC, INVITED-ACCEPTED-ROW) + EDGE-015-060 SOLCONJA=A.

@@ -1142,3 +1142,7 @@ Sin commit; pendiente re-firma /merovingian.
 - P1 = opcion A: vencimiento del Tipi solo de presentacion; aceptar sigue vigente; deuda DEUDA-015-TIPI-EXPIRA (cerrarla = enmienda 011, Caso B Neo). spec.md EDGE-015-059, tasks.md T2033.
 - P2 = opcion B: CANCELLED + username "cuenta.eliminada" + ownerNotice null; el contrato 0.3.0 ya lo cubre ("sin distincion"); sin enmienda. spec.md EDGE-015-058.
 - No se toco src/, tests/ ni contratos. Sin [x] ni APPROVED.
+
+## 2026-11-29 15:25 [architect] Deudas declaradas e invitación conjunta (Neo M1B, GH #88)
+- spec.md: sección «Deudas declaradas» (antes de US4) con DEUDA-015-TIPI-AUTOCOMPLETE (→018), PG-DAILY-CAP-ATOMIC, INVITED-ACCEPTED-ROW, enlace a TIPI-EXPIRA; EDGE-015-060 (SOLCONJA=A) tras el bloque Edge de US3.
+- IDs y texto M-1 coinciden con actas seraph/oracle Bloque C. Sin tocar src/tests/contratos/tasks; sin [x] ni APPROVED.
