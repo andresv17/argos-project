@@ -296,3 +296,9 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Barra principal de 5 pestañas (Registro, Compartir, Propietarios, Modo cuidador, Álbum) y sub-barra de 7 entradas en Registro; ambas `flex-wrap` sin selector móvil, roving tabindex con `nextFocusIndex`; estado en memoria (Q14-03), última subpestaña en `useRef`.
 - Ids: subpestañas `module-tab-<id>`/`module-panel-<id>`; Registro `section-tab-registro`; share/owners/care/album conservan ids actuales. Helper e2e `abrirRegistro(page, nombre?)` definido.
 - Acta: .specify/memory/audits/sati-014-bloqueB-2026-11-28.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin push.
+
+## 2026-11-28 T1930 (014 Bloque C, GH #93) diseño de Tipis > Modo cuidador
+- Pestaña «Modo cuidador» (key cuidador) entre Compartir y Álbum; panel con h3, aviso de hora de Bogotá, filtro nativo «Mascota» (solo con 2+ mascotas), botón «Actualizar», grupos por mascota con OccurrenceCard reutilizada.
+- Permisos por mascota con access/me perezoso (Q14-06 A): BASIC_LOG/titular registran y revierten; VIEW_ONLY solo consulta con «Solo ver el cuidado». Próxima rutina a 7 días: «Próxima rutina: {título} · {día} {dd/mm} {HH:MM} (hora de Bogotá)»; neutral, /maggie no aplica.
+- Estados vacíos distintos para EDGE-014-004/005; sin sondeo; WCAG 2.2 AA 320/1024/1280.
+- Acta: .specify/memory/audits/sati-014-bloqueC-2026-11-28.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin push.
