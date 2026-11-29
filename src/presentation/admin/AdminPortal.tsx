@@ -1,9 +1,10 @@
 /**
  * Portal /admin (T1235, diseño de /sati: `.specify/memory/audits/sati-009-T1235-admin-ui.md`). Una sola ruta, dos vistas según `GET /api/admin/session`:
  * pantalla de acceso con Google (sin sesión, sesión vencida o rechazado: idéntica, EDGE-009-008) y shell autenticado con «Cerrar sesión».
- * El shell muestra las solicitudes de registro (T1250: contador, solicitudes paginadas, aprobar/rechazar), el editor de parámetros (T1269) y el aviso de caducidad a los 25 min (LCK-25); sin enlaces a la app de usuarios; no pinta identificadores ni correo.
+ * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por hash (`admin-sections.ts`): solicitudes de registro (T1250), parámetros (T1269), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
+ * Sin enlaces a la app de usuarios (salvo páginas legales públicas, `/terminos` y `/privacidad`, en «Términos y privacidad»); no pinta identificadores ni correo.
  *
- * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001
+ * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, EDGE-013-003
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
@@ -11,6 +12,10 @@ import { AdministratorsPanel } from './AdministratorsPanel.tsx';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
 import { canSeeParameters, type SelfView } from './administrators-view.ts';
+import { AdminNav } from './AdminNav.tsx';
+import { useAdminSection, visibleSections, type AdminSectionId } from './admin-sections.ts';
+import { LegalReferencePanel } from './LegalReferencePanel.tsx';
+import { SuggestionsPlaceholder } from './SuggestionsPlaceholder.tsx';
 import { BRAND_NAME } from './brand.ts';
 import { ParametersPanel } from './ParametersPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
@@ -77,6 +82,30 @@ function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTM
   );
 }
 
+/** Monta solo la sección activa; cada panel conserva su lógica y su autorización en el servidor. */
+export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly onSessionLost: () => void }): JSX.Element | null {
+  const { active, self, viewerId, onSessionLost } = props;
+  switch (active) {
+    case 'solicitudes':
+      return (
+        <>
+          <RegistrationsPanel onSessionLost={onSessionLost} />
+          {canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} /> : null}
+        </>
+      );
+    case 'parametros':
+      return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} /> : null;
+    case 'perfiles':
+      return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
+    case 'sugerencias':
+      return <SuggestionsPlaceholder />;
+    case 'legal':
+      return <LegalReferencePanel />;
+    case 'acerca-de':
+      return canSeeParameters(self) ? <AboutPanel onSessionLost={onSessionLost} /> : null;
+  }
+}
+
 function Shell(props: {
   readonly signingOut: boolean;
   readonly error: boolean;
@@ -88,6 +117,9 @@ function Shell(props: {
   const { signingOut, error, onSignOut, onSessionLost, session, buttonRef } = props;
   // T1528: rol efectivo solo para ocultar lo no autorizado (comodidad); el servidor autoriza cada operación. Sin respuesta, no se oculta nada salvo el panel de delegados.
   const [self, setSelf] = useState<SelfView | null>(null);
+  const [selfResolved, setSelfResolved] = useState(false);
+  const { active, pending, consumeUserNav, markUserNav } = useAdminSection(self, selfResolved);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
   useEffect(() => {
@@ -96,11 +128,32 @@ function Shell(props: {
       if (!alive) return;
       if (result.kind === 'OK') setSelf(result.value);
       else if (result.kind === 'SESSION_LOST') lostRef.current();
+      if (result.kind !== 'SESSION_LOST') setSelfResolved(true);
     });
     return () => {
       alive = false;
     };
   }, []);
+  // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un hash.
+  useEffect(() => {
+    if (active === null || !consumeUserNav()) return;
+    const heading = sectionRef.current?.querySelector('h2');
+    if (heading instanceof HTMLElement) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }, [active, consumeUserNav]);
+  const goTo = (id: AdminSectionId): void => {
+    markUserNav();
+    if (id === active) {
+      const heading = sectionRef.current?.querySelector('h2');
+      if (heading instanceof HTMLElement) {
+        heading.tabIndex = -1;
+        heading.focus();
+      }
+      consumeUserNav();
+    }
+  };
   return (
     <div className="min-h-screen bg-cream">
       <SkipLink />
@@ -125,11 +178,11 @@ function Shell(props: {
       <main id="main-content" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
-        <RegistrationsPanel onSessionLost={onSessionLost} />
-        {canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} /> : null}
-        {canSeeParameters(self) ? <ParametersPanel viewerId={session.viewerId} onSessionLost={onSessionLost} /> : null}
-        {canSeeParameters(self) ? <AboutPanel onSessionLost={onSessionLost} /> : null}
-        <AdministratorsPanel self={self} onSessionLost={onSessionLost} />
+        <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
+        <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
+          {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
+          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} onSessionLost={onSessionLost} /> : null}
+        </div>
         <p className="mt-4 max-w-3xl text-sm text-text-muted">Tu sesión dura 30 minutos como máximo y se cierra sola tras 10 minutos sin actividad.</p>
         {error ? (
           <div role="alert" className="mt-4 max-w-3xl text-sm font-medium text-danger">
