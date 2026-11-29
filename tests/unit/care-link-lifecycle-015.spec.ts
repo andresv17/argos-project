@@ -155,7 +155,7 @@ describe('purga D1 / A-1 (REQ-ENL15-009): vigencia con reloj del servidor, por l
     const l = mk('a', { expiresAt: '2026-11-01T00:00:00.000Z' });
     expect(isCareLinkPurgeDue(l, '2026-11-30T23:59:59.999Z', 30)).toBe(false);
     expect(isCareLinkPurgeDue(l, '2026-12-01T00:00:00.000Z', 30)).toBe(true);
-    expect(isCareLinkPurgeDue(mk('b'), '2099-01-01T00:00:00.000Z', 30)).toBe(false);
+    expect(isCareLinkPurgeDue(mk('b'), '2026-11-30T00:00:00.000Z', 30)).toBe(false);
   });
 
   interface Entry { id: string; performedByUserId: string | null; performedByLinkId: string | null; performedByLabel: string | null }

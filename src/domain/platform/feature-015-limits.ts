@@ -24,3 +24,12 @@ export const SENT_INVITATIONS_MAX_ITEMS = 100;
 export const HOUSEHOLD_INVITE_TTL_DAYS = 7;
 /** `username` que se muestra en una fila real cuya cuenta destinataria ya no existe (EDGE-015-058): la fila se lista `CANCELLED` y no conserva ningún dato del destinatario. */
 export const DELETED_INVITEE_PLACEHOLDER = 'cuenta.eliminada';
+
+/** Vigencias permitidas del enlace temporal de cuidador, en horas (`CareLinkTtlHours`, Q15-06; el máximo es 7 días). */
+export const CARE_LINK_TTL_HOURS_OPTIONS = [24, 48, 72, 168] as const;
+/** Tope de enlaces activos por mascota (Q15-05, INV-ENL15-003). */
+export const CARE_LINK_MAX_ACTIVE_PER_PET = 3;
+/** Largo máximo (code points) de la etiqueta del enlace (REQ-ENL15-001). */
+export const CARE_LINK_LABEL_MAX_CHARS = 60;
+/** Una versión nueva de una rutina de medicación no es elegible para el enlace durante estos días (MAG-E-01). */
+export const CARE_LINK_MED_RECENT_VERSION_DAYS = 14;
