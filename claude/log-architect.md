@@ -1156,3 +1156,8 @@ Sin commit; pendiente re-firma /merovingian.
 - Veredicto: NO REQUIERE ENMIENDA 012. `performedByDisplayName` (care-log-entry.schema.json:154-165) y `CareLogConflict.existing.performedByDisplayName` (:279) son string libre 1-60 / null: admiten «{label} (enlace temporal)» y «Otra persona del hogar». `ERR-CAR12-ALREADY-LOGGED` (error-catalog.json:253) usa detailTemplate genérico y la nota de autor visible no fija un formato.
 - El alta DONE por enlace no toca 012: 015 la define en `care-links.openapi.yaml` (`logCareLinkDone`, :125) reutilizando la lógica de 012 sin cambiar `createCareLogEntry` (que sigue 403 a no titulares/BASIC_LOG). Enlace no es rol (spec 015:29).
 - EDGE-015-057 (aceptar recomprueba elegibilidad) es de co-propiedad, no del enlace: `acceptCoOwnerInvitation` (co-ownership.openapi.yaml:210-217) ya revalida tope, vigencia y congelación; sin enmienda. Sin cambios de archivos de spec/contrato.
+
+## 2026-11-29 [architect] Bloque E (GH #90): MAG-E-01..09, medias de trinity y numeración 0044/0040
+- Migraciones Bloque E corregidas a 0044 (SQLite) / 0040 (PostgreSQL) en data-model.md:3, spec.md:48, tasks.md T2055 y deploy-rolling-bloque-E.md; sin otra colisión en disco (SQLite hasta 0043, PG hasta 0039).
+- spec.md: MAG-E-01..09 en REQ-ENL15-001/003/005/006, nueva INV-ENL15-011, Q15-15 (opt-in, A) y Q15-16 (alergias fuera, A); INV-ENL15-006 (M-1) e INV-ENL15-010 (M-2); B-1/B-2 en REQ-ENL15-007. tasks.md T2052..T2058 con pruebas/criterios. data-model.md: tabla care_link_routine_optins y motivo PET_DECEASED.
+- Opt-in no expresable sin contrato: propuesta MINOR 0.4.0 DRAFT solo en contracts/README.md (sin tocar contratos APPROVED); requiere firma de Neo antes del cierre del Bloque E. Sin [x] ni APPROVED.

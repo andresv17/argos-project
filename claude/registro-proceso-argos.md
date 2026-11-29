@@ -3283,3 +3283,8 @@
 - 2026-11-29 15:43 [morpheus] Bloque D firmado (ce21e46). Dictámenes Bloque E en curso.
 - 2026-11-29 [keymaker] BAJA1A: care-api.ts:132 «nivel» a «acceso»; tsc rc=0, vitest 5/78 OK.
 - 2026-11-29 [architect] N7 (GH #90): NO REQUIERE ENMIENDA 012 (autoría string libre 1-60; alta por enlace vive en 015 care-links; aceptar ya revalida).
+- 2026-11-29 [trinity] Bloque E N4 (token en cuerpo): CUMPLE CON RESERVAS, 2 MEDIA 3 BAJA; acta claude/trinity-015-blocE-N4-2026-11-29.md.
+- 2026-11-29 15:44 [maggie] T2050 Bloque E (GH #90): APTO CON CONDICIONES (MAG-E-01..09). Medicacion por enlace solo con opt-in por rutina, sin SKIPPED ni backfill, deshacer con confirmacion. Acta claude/maggie-015-blocE-2026-11-29.md.
+- 2026-11-29 15:44 [link] T2051 despliegue rodante Bloque E documentado (fase A aditiva, B con CHECK tras compuerta Neo; migraciones 0044/0040 corregidas); numeración de data-model/T2055 a /architect; sin [x] ni push.
+- 2026-11-29 15:45 [morpheus] Lote Bloque E a Neo (MAG-Q1, MAG-Q2).
+- 2026-11-29 [architect] Bloque E (GH #90): MAG-E-01..09, medias trinity M-1/M-2/B-1/B-2, migraciones 0044/0040; propuesta enmienda 015 0.4.0 DRAFT (README contratos) pendiente firma Neo.

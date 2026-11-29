@@ -14,7 +14,7 @@
 - Nombres de migración **corregidos respecto a la tarea**: la tarea y la petición mencionaban `0043` (SQLite) y `0039` (PostgreSQL), pero **esos números ya están ocupados en disco** por `0043_invitaciones_enviadas_015.sql` y `0039_invitaciones_enviadas_015.sql` (Bloque C). Los números libres son:
   - SQLite: `0044_care_links.sql` (fase 1) y el paso de `CHECK` de fase 2 con número siguiente libre al desplegarse.
   - PostgreSQL: `0040_care_links.sql` (fase 1) y el paso de `CHECK` de fase 2 con número siguiente libre al desplegarse.
-  - `data-model.md` §Bloque E y T2055 dicen «siguiente a 0042 / 0038»; **esa referencia está desactualizada** y debe corregirla `/architect` antes de T2055.
+  - `data-model.md` §Bloque E, `spec.md` y T2055 ya dicen `0044` / `0040` (corregido por `/architect` el 2026-11-29; sin otra colisión en disco: SQLite llega a `0043`, PostgreSQL a `0039`).
 
 ## 2. Hechos verificados en disco (base del plan)
 
@@ -42,6 +42,7 @@ Contenido:
    - `ALTER TABLE care_log_entries ADD COLUMN performed_by_link_id TEXT NULL REFERENCES care_links (id) ON DELETE SET NULL`.
    - `ALTER TABLE care_log_entries ADD COLUMN performed_by_label TEXT NULL`.
    - `revoke_reason` incluido en `CREATE TABLE care_links` según `data-model.md`.
+   - `CREATE TABLE care_link_routine_optins` (opt-in de medicación por rutina, apagado por defecto, `MAG-E-01`; aditiva, sin efecto sobre filas existentes).
    - Índices nuevos. **Sin** `CHECK` de autoría. **Sin** `UPDATE` masivo. **Sin** `DROP` ni reconstrucción de `care_log_entries`.
 2. Código nuevo de la liberación A:
    - Marcador en `eraseAccountInTransaction` (`account-use-cases.ts:186`): antes de `repositories.users.delete`, las filas de `care_log_entries` con `performed_by_user_id = userId` pasan a `performed_by_label = 'Usuario eliminado'` **en la misma transacción**. Ambas vías de borrado (`DeleteAccountUseCase`, `DeleteAccountWithGoogleUseCase`) pasan por ella.
