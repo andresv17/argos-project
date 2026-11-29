@@ -1071,3 +1071,40 @@ Sin commit; pendiente re-firma /merovingian.
 - Hallazgos: "Pet Health Tracker" solo en AuthPages.tsx:32; "1 Tipis" por literal fijo en ShellHeader; alergias criticas del ADMIN viven en Compartir; CAREGIVER depende de Modo Cuidador en contexto Tipi (orden #115,#92,#93,#94).
 - Preguntas Q14-01..Q14-08 para Neo en spec.md. verify-traceability --feature 014 rc=2 hasta T1900 (esperado). Sin commit, sin push, sin [x].
 - 2026-11-28 Correccion BLOCKED de Mouse en specs/014/tasks.md: etiquetas [GH:#92][GH:#93][GH:#94][GH:#115] en encabezados 'Fase 0' (l.30) y 'Cierre de feature' (l.88); EDGE-014-003 citado por ID explicito en T1931 (l.65). Sin cambio de alcance, sin [x], sin commit.
+
+## 2026-11-29 — Feature 015 paquete DRAFT (inbox GH #110, #97, #88, #89, #90, #91, #111)
+- Creados specs/015-invitaciones-cuidador-qr-admin/{spec,plan,tasks,research,data-model,quickstart}.md y contracts/{README.md, errors/error-catalog.json, schemas x4, openapi x4, state-machines x2}. Todo DRAFT; sin [x], sin APPROVED/LOCKED. .specify/feature.json -> specs/015-invitaciones-cuidador-qr-admin.
+- Orden de bloques de Neo: #110 -> #97 -> #88 -> #89 -> #90 -> #91 -> #111. Tareas T2000..T2104. Preguntas Q15-01..Q15-14 ABIERTAS con opciones y recomendacion (no decididas).
+- Hallazgos en disco: #97 ya corregido en PR #100/#102/#116 (A6, canvas, data:); pendiente solo refresh de sesion, selector de pais, vista previa QR y conteo de paginas. Autocompletado ya existe para Tipis (searchInvitees); co-propiedad no. nextCareOccurrence existe en care-view.ts (se reutiliza). person_id ya existe en 0037/0033 (solo falta UI/auditoria). Sin soporte --feature 015 en verify-traceability/compile-contracts (T2001, Keymaker); hasta entonces rc!=0 esperado.
+- Dictamenes encargados como tareas: trinity (#90 #110 #91), rama (#90 #91), lock (#90 #110), maggie (#90), sati (B..G), mouse una vez (T2005). No se despacharon subagentes en esta corrida.
+
+## 2026-11-29 — Feature 015: corrección D-1..D-5 del acta /mouse (solo trazabilidad/documentación)
+- tasks.md: REQ-ENL15-008 asignado a T2053 (TEST), T2054, T2055, T2057 (IMPL); NFR-015-004 citado en T2053/T2054/T2055/T2057/T2058 (E) y T2091/T2093 (G); rangos del mapa corregidos (E T2050..T2062, F T2070..T2082).
+- plan.md: `[GH:#N]` en encabezado «Bloques, dependencias y orden», diagrama y viñetas A..G; citas de ENL15-008/NFR-015-004. Sin cambios de producto; Q15-NN siguen abiertas; nada APPROVED/LOCKED/[x]; feature.json -> 015.
+
+## 2026-11-29 — Feature 015: Caso B tras dictámenes (adenda Neo D1..D9, /trinity, /rama, /lock, /mouse)
+- Aplicado sin decisión nueva: D1 (marcador «Cuidador temporal» + CHECK de autoría con caso «enlace purgado», A-1/A-2), D2 (fila uniforme para todo 202 + tope diario 300 por usuario e IP; nueva tabla aditiva `co_owner_invitation_unresolved` y op `cancelSentCoOwnerInvitation`), D3 (revocación automática del creador: EDGE-022/023, INV-ENL15-007, máquina care-link), D4 (activo = sesión Google verificada; riesgo residual aceptado documentado), D5 (token en fragmento `/c/#token` y en cuerpo de POST open/log/log-revert), D6 (sin pageshow; INV-SES15-003 no-store), D7 (T2003 sigue `[ ]`), D8 (120 h), D9 (7 IDs huérfanos citados en tasks, InviteeSuggestion renombrado PetInviteeSuggestion, CsrfHeader const '1' en los 4 OpenAPI).
+- Hallazgos: H-01/H-06/H-07 (INV-ENL15-005/006), H-03 (createGovernanceStepUp, INV-ADM15-004), H-04 (outcome sellado, INV-ADM15-005), H-08 (máscara abc…xyz solo si >=24, INV-ADM15-006), H-09 (INV-ENL15-009), H-12 (cancel sin step-up), H-19 (INV-ENL15-010); rama M-2 (traza con hash del label, retención 365), M-5 (CSPRNG 18 bytes). ENT-04: justificada la ausencia de STATE-SES15 en contracts/README.md + modelo normativo en spec US1.
+- EDGE incorporados: 042..052, 054..059 (053 excluida: requiere decisión de Neo). Cobertura reasignada en tasks (T2011, T2012, T2014, T2015, T2030, T2032..T2037, T2052, T2053, T2058, T2059, T2070, T2073, T2077).
+- Contratos 0.2.0 DRAFT, nada APPROVED ni [x]; sin tocar src/, tests/, 012/014. Pendiente: revalidación corta /rama (T2003, tabla nueva), decisiones abiertas para Neo (ver informe a Morpheus).
+
+## 2026-11-29 — Feature 015: Caso B acotado tras revalidación /rama (A-1, N-1, N-3, B-1..B-5)
+- A-1: elegido marcador «Usuario eliminado» (CARE_AUTHOR_DELETED_LABEL) escrito por el borrado de cuenta en la misma transacción, antes del DELETE; el CHECK sigue con tres casos (el 3 pasa a «autoría anonimizada»); backfill de huérfanas previas; prueba obligatoria en T2055. Archivos: data-model.md, spec.md (REQ-ENL15-009, constantes), tasks.md T2053/T2055.
+- N-1: traza de enlaces solo con care_links.id (sin label ni hash). spec REQ-ENL15-008, data-model Auditoría, T2053/T2054/T2055. N-3: job de purga NUEVO declarado en data-model y T2033. B-1/B-3/B-4/B-5 corregidos; N-2 queda PENDIENTE de Neo (opciones A/B, recomendación A) en spec.md. Sin [x], sin APPROVED, sin tocar src/tests/trinity/lock.
+
+## 2026-11-29 — Feature 015: correccion solo texto M-1, B-A, B-B, B-C
+- plan.md:27 y research.md:30 CHECK de tres casos; tasks.md T2003 (l.40), plan.md:64 traza solo con care_links.id (N-1); T2055 (l.106) nombra eraseAccountInTransaction; T2051 (l.102) y plan.md:64 condicion de despliegue rodante/marcador antes del CHECK. Sin cambios de decision/contrato, sin [x]/APPROVED.
+
+## 2026-11-29 — Feature 015: correccion solo texto M-1, B-A, B-B, B-C
+- plan.md:27 y research.md:30 CHECK de tres casos; tasks.md T2003 (l.40), plan.md:64 traza solo con care_links.id (N-1); T2055 (l.106) nombra eraseAccountInTransaction; T2051 (l.102) y plan.md:64 condicion de despliegue rodante/marcador antes del CHECK. Sin cambios de decision/contrato, sin [x]/APPROVED.
+
+## 2026-11-29 — Corrección acotada Bloque A (H-A1, CC-A5) feature 015
+- H-A1: T2014 reescrita (reinicio cookie vencida = /login SIN aviso, REQ-SES15-004/E2; 401 en acción con sesión activa = /login CON aviso, EDGE-015-001/E3). Sin cambio de contrato.
+- CC-A5: T2012 deja escrita la condición: línea «no se envió» NO incluida salvo certeza de mutación.
+- T2011 explicita EDGE-015-001 (ítem 1) y EDGE-015-043 (arranque/retry/refresh); EDGE-015-004 ya en ítem 7.
+- Nota de ruta del acta sati (claude/ vs .specify/memory/audits/) anotada en tasks.md antes de T2010; decisión pendiente de Morpheus. Sin [x], sin APPROVED, sin commit.
+
+## 2026-11-29 — CC-K1 session-core y causa raíz de sesión (T2011, Bloque A, GH #110)
+- CC-K1 CONFIRMADA sin ajustes: interfaz session-core.ts de keymaker (createSessionCore, getState LOADING|ANONYMOUS|AUTHENTICATED|UNVERIFIED, generation, notice, consumeNavigation una vez, subscribe). SessionProvider la envuelve; el núcleo no usa addEventListener, timers, online, pageshow ni visibilitychange. Registrada como ADR-015-14 en plan.md y módulo en la estructura. Nota: consumeNavigation usa estado de navegación, no ?reason= (T2013 lo menciona como alternativa).
+- Causa raíz en research.md §1 (session.tsx:48-59 catch->ANONYMOUS; api.ts:17-19 sin middleware, api.ts:113-122 unwrap sin tocar estado; sin generation). No es Caso B.
+- Trazabilidad Cache-Control: es INV-SES15-003/EDGE-015-044/D6 (spec.md:64,67,277), cubierta por T2012/T2014. REQ-SES15-005 es CSRF (spec.md:61): el @implements del test de seguridad cita un ID equivocado; reportado a Morpheus. Sin [x], sin APPROVED, contratos intactos.

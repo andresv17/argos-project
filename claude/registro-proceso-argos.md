@@ -3142,3 +3142,52 @@
 - 2026-11-29 08:02 [morpheus] Regla Nivel 2: test:gate completo solo en cierre (T1950); intermedios con gates dirigidos. Aplicada a keymaker.
 - 2026-11-29 08:05 [morpheus] Regla de gates permanente en CLAUDE.md §7 y entorno-y-lecciones (015+).
 - 2026-11-29 [keymaker] 014 Bloque D: retirado visibilitychange de HouseholdCarePanel, quickstart §D.1, lastSub en useEffect, enmienda EDGE-014-006; tsc/dirigido 161/gate 8966/oracles/traceability verdes. Commit único.
+- 2026-11-29 08:09 [morpheus] 83b0a89 keymaker OK. Oracle T1950 cierre unico.
+- 2026-11-29 08:14 [morpheus] Cierre administrativo 014 (c833d44, dispensa Neo). Rama 015 abierta desde 014; inbox-feature-015 generado.
+- 2026-11-29 08:15 [morpheus] CIERRE SESION: handover-morpheus-2026-11-29-cierre-014-015.md. HEAD 015 @ c833d44. 014 cerrada admin (dispensa Neo). Pendiente Neo: T1951/T1952, base 015, prioridad.
+- 2026-11-29 08:16 [morpheus] INICIO SESION: sin despacho. Esperando a Neo: base 015 y prioridad inbox (handover cierre-014-015).
+- 2026-11-29 08:16 [morpheus] Corrección HEAD: 1cd5a3e (no c833d44).
+- 2026-11-29 08:30 [morpheus] Directiva Neo 015: inbox -> architect; sync GH obligatorio; Linked PR al final; prueba local primero.
+- 2026-11-29 08:30 [morpheus] Architect 015 DETENIDO (TaskStop) por despacho sin confirmación previa a Neo. Espera 'adelante'.
+- 2026-11-29 08:31 [morpheus] Logos ON; escalación a Neo: OK para architect 015 pendiente.
+- 2026-11-29 08:32 [morpheus] Directiva Neo OK (1a 2a 3a). Despacho architect 015.
+- 2026-11-29 [architect] Feature 015 paquete DRAFT completo en specs/015-invitaciones-cuidador-qr-admin/ (7 GH, T2000..T2104, Q15-01..Q15-14 abiertas, contratos incrementales); .specify/feature.json -> 015. Sin commit, sin [x]. verify-traceability 015 rc!=0 hasta T2001.
+- 2026-11-29 08:44 [morpheus] Architect 015 DRAFT listo (79 tareas, Q15-01..14 abiertas). Mouse 1x en curso.
+- 2026-11-29 [mouse] Gate 015 (acta claude/mouse-015-2026-11-29.md): BLOCKED. Defectos: REQ-ENL15-008 y NFR-015-004 sin tarea; rangos E/F en tasks.md:16-17 incorrectos; plan sin GH en bloques. verify-traceability sin 015 esperado (T2001).
+- 2026-11-29 08:46 [morpheus] Mouse 015 BLOCKED (D-1..D-5). Architect corrige trazabilidad/doc.
+- 2026-11-29 architect: 015 D-1..D-5 (mouse) corregidos en tasks.md/plan.md; sin commit; pendiente revalidación corta de /mouse (D-1..D-4).
+- 2026-11-29 [mouse] Revalidación acotada 015 (adenda en claude/mouse-015-2026-11-29.md §6): D-1..D-5 CERRADOS. Veredicto PASS estructural; implementación condicionada a T2000 (Neo, Nivel 2). Sin más revalidaciones.
+- 2026-11-29 08:47 [morpheus] Mouse 015 PASS. Escalado Q15-01..14 a Neo (Logos).
+- 2026-11-29 08:49 [morpheus] Neo Logos: Q15 resueltas (10B resto A). Commit paquete 015, sync GH, T2001..T2004.
+- 2026-11-29 08:50 [morpheus] 5143c12 commit 015 spec; Fase 0 T2001..T2004 en curso.
+- 2026-11-29 Keymaker T2001(015): scripts extendidos (sin commit); traceability 015 rc=1 (7 huérfanos en tasks.md), compile 015 rc=1 (InviteeSuggestion duplicado + CsrfHeader ausente en openapi 015) → /architect (Caso B).
+- 2026-11-29 [rama] T2003 015 CONDICIONADO: 3 ALTA (A-1 CHECK vs purga, A-2 label de tercero retenido, A-3 oraculo de existencia en invitaciones enviadas). Acta claude/rama-015-2026-11-29.md. Bloquea T2052/T2071 hasta decision Neo.
+- 2026-11-29 08:52 [morpheus] T2001 keymaker BLOCKED: 7 IDs huérfanos + InviteeSuggestion duplicado + CsrfHeader ausente (015). Escalar a Neo.
+- 2026-11-29 08:52 [morpheus] Rama T2003 CONDICIONADO (3 ALTA). Esperando trinity/lock para lote a Neo.
+- 2026-11-29 08:53 [lock] T2004 Lock 015: 18 EDGE nuevos (042..059), 045 contradice contrato (idempotencia) y 055 enumeración ALTA para reabrir Q15-03. Acta claude/lock-015-2026-11-29.md. Sin [x], sin commit.
+- 2026-11-29 08:53 [morpheus] Lock T2004 recibido (EDGE-042..059, ALTA 044/050/055). Lote a Neo tras trinity.
+- 2026-11-29 [trinity] T2002 (015 #90/#110/#91): CUMPLE CON RESERVAS, 0 BLOQUEANTE/4 ALTA/9 MEDIA/7 BAJA. ALTA: redaccion logs /c/ y /care-links/, enlace de ex titular, step-up sin acciones nuevas, desenlace solitario sin sellar. Acta: claude/trinity-015-2026-11-29.md
+- 2026-11-29 08:54 [morpheus] Fase 0 completa; lote de decisiones D1..D9 a Neo por Logos.
+- 2026-11-29 08:55 [morpheus] Neo D1..D9 resueltas (D6=B sin pageshow). Architect Caso B en curso.
+- 2026-11-29 [architect] Feature 015 Caso B aplicado (D1..D9 + trinity/rama/lock/mouse): spec, data-model, plan, tasks, quickstart y contratos 0.2.0 DRAFT; T2003 sigue [ ]; sin APPROVED ni commit.
+- 2026-11-29 09:07 [morpheus] Architect Caso B listo. Rama revalidación + keymaker T2001 en curso.
+- 2026-11-29 keymaker: T2001 gates 015 verdes (tsc, trace 015/014, compile 015/012, oracles); commit 4f6acea solo scripts. Pendiente [x] de Morpheus/Neo.
+- 2026-11-29 09:08 [morpheus] T2001 verde (scripts 4f6acea). Espera rama.
+- 2026-11-29 [rama] Revalidación 015 (A-1 ABIERTO ALTA por borrado de autor SET NULL con label NULL; A-2/A-3/M-5 cerrados en diseño; M-2 nuevo ALTA N-1 hash sin clave; N-2/N-3 MEDIA). CONDICIONADO. Acta claude/rama-015-revalidacion-2026-11-29.md. Sin [x], sin commit.
+- 2026-11-29 09:10 [morpheus] Rama CONDICIONADO (A-1 y N-1 ALTA reabiertas). Architect Caso B acotado en curso.
+- 2026-11-29 [architect] Caso B 015: A-1 (marcador «Usuario eliminado»), N-1 (traza solo con care_links.id), N-3 (job nuevo), B-1/3/4/5 corregidos; N-2 pendiente de Neo. Ver log-architect.
+- 2026-11-29 09:11 [morpheus] Architect A-1/N-1 aplicados. Rama revalidación final en curso.
+- 2026-11-29 09:13 [rama] Revalidación final 015: A-1 y N-1 cerrados; CONDICIONADO por M-1 (plan.md:27 y research.md:30 'exactamente una autoría' contradicen CHECK de 3 casos). Acta claude/rama-015-revalidacion-final-2026-11-29.md
+- 2026-11-29 09:13 [morpheus] Rama final: A-1 y N-1 cerrados; M-1 texto en corrección.
+- 2026-11-29 [architect] Correccion texto 015 (M-1, B-A, B-B, B-C) aplicada en plan/research/tasks; pendiente verificacion de Morpheus.
+- 2026-11-29 [architect] Correccion texto 015 (M-1, B-A, B-B, B-C) aplicada en plan/research/tasks; pendiente verificacion de Morpheus.
+- 2026-11-29 09:14 [morpheus] Lote único Fase 0 a Neo (N2..N7).
+- 2026-11-29 09:17 [morpheus] Neo Fase 0 APROBADA (N2..N7 A). Commit Fase 0 y Bloque A.
+- 2026-11-29 09:17 [morpheus] ad27e63 Fase 0 commit. Bloque A T2010 sati en curso.
+- 2026-11-29 [sati] T2010 acta de estados de sesión 015-A lista (claude/sati-015-bloqueA-2026-11-29.md); H-A1 MEDIA para /architect.
+- 2026-11-29 09:19 [morpheus] T2010 sati OK. Architect H-A1 en curso.
+- 2026-11-29 architect: corrección acotada Bloque A 015 en tasks.md (T2011/T2012/T2014, nota ruta acta sati); H-A1 y CC-A5 resueltos, sin cambio de contrato.
+- 2026-11-29 09:19 [morpheus] H-A1 OK. Keymaker T2011 rojo en curso.
+- 2026-11-29 09:22 keymaker: T2011 pruebas rojas de sesión determinista 015 (GH #110) escritas, 20 rojos esperados, tsc ok; commit local.
+- 2026-11-29 09:22 [morpheus] T2011 rojo 8aab1b5. Architect CC-K1 en curso.
+- 2026-11-29 architect: CC-K1 confirmada (ADR-015-14 session-core) y causa raíz sesión en research §1; hallazgo: @implements REQ-SES15-005 del test Cache-Control debe ser INV-SES15-003.
