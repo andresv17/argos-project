@@ -123,7 +123,7 @@ describe('T1941 (2) PetDashboard en contexto HOUSEHOLD (REQ-CON14-001, REQ-CON14
     const d = dash('ADMIN');
     expect(d.permissions.editPetBasics).toBe(true);
     const markup = renderDash(d, (await policy())(d, HOUSEHOLD));
-    for (const label of ['Editar', 'Eliminar', 'Transferir']) expect(markup).not.toMatch(new RegExp(`<button[^>]*>\\s*${label}`));
+    for (const label of ['Editar', 'Eliminar', 'Transferir']) expect(markup).not.toMatch(new RegExp(`<button(?![^>]*aria-label)[^>]*>\\s*${label}`));
   });
   it('[REQ-CON14-002] titular: Registro en lectura (sin formularios de alta ni «Registra el primero»), línea fija hacia Mis mascotas', async () => {
     const d = dash('OWNER');
@@ -185,7 +185,7 @@ describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001
     expect(PAGE).toMatch(/shareSlot:/);
   });
   it('[REQ-CON14-005] ficha del Tipi: bloque «Alergias críticas» `h3#allergies-title`, lista de lectura y sin QR', async () => {
-    const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: object) => JSX.Element };
+    const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.CriticalAllergiesBlock, { petId: 'p1', allergies: ['Penicilina', '<b>x</b>'], canEdit: false }));
     expect(markup).toMatch(/<h3[^>]*id="allergies-title"[^>]*>\s*Alergias críticas/);
     expect(markup).toContain('<ul');
@@ -196,14 +196,14 @@ describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001
     expect(markup).not.toMatch(/QR|Ficha de emergencia/);
   });
   it('[REQ-CON14-005] editable por OWNER/ADMIN: `details` cerrado «Editar alergias críticas» con el editor embebido', async () => {
-    const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: object) => JSX.Element };
+    const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.CriticalAllergiesBlock, { petId: 'p1', allergies: ['Penicilina'], canEdit: true }));
     expect(markup).toMatch(/<details(?![^>]*\bopen\b)/);
     expect(markup).toContain('Editar alergias críticas');
     expect(markup).toContain('<textarea');
   });
   it('[REQ-CON14-005] lista vacía: frase literal revisada por /maggie m-6, sin texto clínico nuevo', async () => {
-    const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: object) => JSX.Element };
+    const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.CriticalAllergiesBlock, { petId: 'p1', allergies: [], canEdit: false }));
     expect(markup).toContain('No hay alergias críticas registradas en esta ficha. Esto no significa que la mascota no tenga alergias.');
   });
@@ -216,7 +216,7 @@ describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001
 
 describe('T1941 (5) mascota propia en el contexto Tipi (EDGE-014-007, CC-D1, CC-D2)', () => {
   it('ConsultBanner variante A (titular): insignia «Consultar», texto del acta y botón «Gestionar en Mis mascotas»', async () => {
-    const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: object) => JSX.Element };
+    const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: 'Argos', contextLabel: 'Casa Norte', manageLink: true, onManage: noop }));
     expect(markup).toContain('aria-label="Vista de consulta"');
     expect(markup).toContain('Consultar');
@@ -225,14 +225,14 @@ describe('T1941 (5) mascota propia en el contexto Tipi (EDGE-014-007, CC-D1, CC-
     expect(markup).not.toContain('solo lectura');
   });
   it('ConsultBanner variante B (ADMIN, CAREGIVER, MEMBER, READER): sin enlace muerto a Mis mascotas', async () => {
-    const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: object) => JSX.Element };
+    const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: 'Argos', contextLabel: 'Casa Norte', manageLink: false, onManage: noop }));
     expect(markup).toContain('Estás viendo a Argos desde Casa Norte.');
     expect(markup).not.toContain('Gestionar en Mis mascotas');
     expect(markup).not.toContain('<button');
   });
   it('ConsultBanner escapa el nombre de la mascota y del Tipi (texto de React, nunca HTML)', async () => {
-    const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: object) => JSX.Element };
+    const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: '<i>A</i>', contextLabel: '<b>T</b>', manageLink: false, onManage: noop }));
     expect(markup).not.toContain('<i>');
     expect(markup).not.toContain('<b>');

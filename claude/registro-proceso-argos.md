@@ -3116,3 +3116,17 @@
 - 2026-11-28 [keymaker] 014 Bloque C T1931..T1935 implementados (b779d55, 89349c1, 815ce18); tsc=0, unit presentacion 1157 verdes, t1656/care-012.security verdes antes y despues. Falta /seraph T1936 y T1937.
 - 2026-11-28 [seraph] T1936 (014 Bloque C): CUMPLE, 29 pruebas verdes (t1936 nueva 8/8), tsc=0, 0 hallazgos bloqueantes; 2 info. Falta /oracle Bloque C y T1937.
 - 2026-11-28 [keymaker] 014 Bloque C T1937 (e2e local 12/12 a 320/1024/1280, spec modo-cuidador-014) y T1938 (tsc, test:gate, oracles, traceability 014: rc=0 todas). Falta /oracle Bloque C.
+- 2026-11-28 | Oracle | 014 Bloque C (#93, T1930..T1938, 93a5095): CUMPLE CON RESERVAS (0 bloqueantes). tsc=0, trazabilidad 014=0, oraculos=0, t1931+t1936 36/36, e2e 12/12 (3461/5461), unit presentacion 1135 verdes. Base 1c29777 rojo por modulo ausente; mutacion 5/6 (sobrevive time<=nowTime). H-1 MEDIA falta visibilitychange vs EDGE-014-006 (decision Neo/Architect). Acta claude/oracle-014-blocC-93a5095-2026-11-28.md
+- 2026-11-28 keymaker: correcciones Bloque C H-1/H-2/H-3 (visibilitychange, frontera, acta Sati §4); gates dirigidos verdes; commit local pendiente de revalidación /oracle.
+- 2026-11-28 oracle: revalidación 014 Bloque C 5e3b829 → CUMPLE; H-1/H-2/H-3 cerrados (mutación time<=→< detectada); acta claude/oracle-014-blocC-5e3b829-revalidacion-2026-11-28.md
+- 2026-11-29 07:19 [morpheus] CIERRE DE SESION (hardline): handover claude/handover-morpheus-2026-11-29.md. HEAD 014 5e3b829. Bloque C listo para firma Neo; Bloque D pendiente. Logos IN_PROGRESS neo 141/160.
+- 2026-11-29 [morpheus] INICIO DE SESION: HEAD 014 5e3b829 verificado en disco; Bloque C (T1930..T1938) pendiente de firma Neo; Bloque D sin arrancar. Sin despacho.
+- 2026-11-29 07:23 [morpheus] Inicio de sesion (/morpheus): HEAD 5e3b829, 014 Bloque C esperando firma Neo; Bloque D sin arrancar. Sin despacho.
+- 2026-11-29 07:23 [morpheus] Logos apagada por orden de Neo (OFF). Modo manual.
+- 2026-11-29 07:23 [morpheus] Logos encendida por Neo (IN_PROGRESS 141/160). Espera firma Bloque C.
+- 2026-11-29 07:27 [morpheus] Bloque C firmado por Neo (f163fdf), sync GH y comentario #93. Arranca Bloque D (#94) con sati T1940.
+- 2026-11-29 [sati] T1940 014 Bloque D: diseño de la ficha del Tipi (Consultar, Registro en lectura, enlace a Mis mascotas, alergias críticas OWNER/ADMIN, 320/1024/1280) en .specify/memory/audits/sati-014-bloqueD-2026-11-29.md; CC-D1..D6, H-D1..D4. Pendiente /keymaker T1941..T1943.
+- 2026-11-29 07:29 [morpheus] Sati T1940 OK (acta sati-014-bloqueD). Despacho keymaker T1941 (pruebas rojas Bloque D).
+- 2026-11-29 [keymaker] 014 Bloque D T1941 pruebas rojas t1941-ficha-tipi-consulta-014.spec.ts: 29 rojo / 8 verde (guardas). Falta impl T1942/T1943.
+- 2026-11-29 07:31 [morpheus] T1941 OK (e0d2bcf, rojo real). Despacho keymaker T1942+T1943.
+- 2026-11-29 [keymaker] 014 Bloque D T1942 (consult-policy, ConsultBanner, consult en PetDashboard/PetsPage): t1941 33/37, 11 suites pestanas 106/106. Falta T1943 alergias.

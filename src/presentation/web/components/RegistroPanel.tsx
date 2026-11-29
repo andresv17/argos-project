@@ -194,7 +194,7 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
 }
 
 /** Subnavegación y subpanel de «Registro». El bloque de formulario y `ModuleContent` es el de `PetDashboard` antes de 014, movido sin cambios. */
-export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord, recordActions, mediaSlot, frozenOpen, rerender }: {
+export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord, recordActions, mediaSlot, frozenOpen, rerender, readOnly = false }: {
   readonly dashboard: PetDashboardView;
   readonly sub: RecordSubTab;
   readonly flags: SectionFlags;
@@ -204,12 +204,14 @@ export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord,
   readonly mediaSlot: ReactNode;
   readonly frozenOpen: MutableRefObject<Partial<Record<RecordModule, boolean>>>;
   readonly rerender: () => void;
+  /** Modo consulta del titular (014, Bloque D): sin formularios de alta; se suma a `permissions`, nunca los amplía. */
+  readonly readOnly?: boolean;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
   const subRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const subs = visibleSubTabs(flags);
   const activeSpec = RECORD_MODULES.find((m) => m.id === sub) ?? null;
-  const canWrite = activeSpec === null ? false : permissions[RECORD_WRITE_PERMISSION[activeSpec.id]];
+  const canWrite = activeSpec === null || readOnly ? false : permissions[RECORD_WRITE_PERMISSION[activeSpec.id]];
   const recordCounts = {
     weights: dashboard.weights,
     measurements: dashboard.bodyMeasurements,
@@ -257,6 +259,7 @@ export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord,
           );
         })}
       </div>
+      {readOnly ? <p className="text-sm text-slate-800">Para agregar o corregir registros, usa Gestionar en Mis mascotas.</p> : null}
       <div id={`module-panel-${sub}`} role="tabpanel" aria-labelledby={`module-tab-${sub}`} tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
         {activeSpec === null ? (
           mediaSlot

@@ -13,6 +13,7 @@ import { OwnerBadge } from './OwnerBadge.tsx';
 import { AvatarExternalLink, PetAvatar } from './PetAvatar.tsx';
 import { RecordActions } from './RecordActions.tsx';
 import { RING, RegistroPanel, type ActionsFor } from './RegistroPanel.tsx';
+import type { ConsultPolicy } from '../consult-policy.ts';
 import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-gating.ts';
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
@@ -98,7 +99,7 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
 
 const STAT_CARD = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -129,6 +130,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly ownersSlot?: ReactNode;
   /** REQ-CAR12-005 / T1656: panel «Modo Cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo Cuidador». */
   readonly careSlot?: ReactNode;
+  /** 014, Bloque D (`[GH:#94]`): resultado de `consultPolicy` en el contexto Tipi. Sin él la ficha es la de «Mis mascotas», sin cambios. Con él: sin barra de secciones (solo «Registro»), sin acciones de perfil y sin las ranuras retiradas. */
+  readonly consult?: ConsultPolicy | undefined;
+  /** 014, Bloque D: bloque «Alergias críticas» entre la cabecera y el Registro; solo se dibuja en modo consulta. */
+  readonly allergiesSlot?: ReactNode;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -136,12 +141,14 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const lastSub = useRef<RecordSubTab>('weights');
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // `[GH:#12]`: «Historial / Archivos» solo existe fuera de la edición y con `mediaSlot`; lo no visible cae a Registro / Peso.
+  // La política de «Mis mascotas» (`showProfileActions: true`) deja la ficha idéntica a la de siempre; solo la del contexto Tipi activa el modo consulta.
+  const consulting = consult !== undefined && !consult.showProfileActions;
   const flags: SectionFlags = {
     showHistory: mediaSlot !== undefined,
-    showAlbum: albumSlot !== undefined,
-    showShare: shareSlot !== undefined,
-    showOwners: ownersSlot !== undefined,
-    showCare: careSlot !== undefined,
+    showAlbum: !consulting && albumSlot !== undefined,
+    showShare: !consulting && shareSlot !== undefined,
+    showOwners: !consulting && ownersSlot !== undefined,
+    showCare: !consulting && careSlot !== undefined,
     editing: editSlot !== undefined,
   };
   const showOwners = !flags.editing && flags.showOwners;
@@ -167,7 +174,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   };
   const readOnly = isReadOnly(permissions);
   const recordActions: ActionsFor | undefined =
-    onEditRecord === undefined && onDeleteRecord === undefined
+    consulting && consult.readOnlyRegistro || (onEditRecord === undefined && onDeleteRecord === undefined)
       ? undefined
       : (module, record) => (
           <RecordActions
@@ -189,7 +196,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
             <section className="col-span-2 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
               <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 gap-2">
-                <h2 id="pet-title" className="break-words text-4xl font-bold lg:text-5xl">
+                <h2 id="pet-title" tabIndex={-1} className="break-words text-4xl font-bold focus:outline-none lg:text-5xl">
                   {profile.name}
                 </h2>
                 <p className="text-sm text-text-muted">
@@ -199,7 +206,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 {deceasedBadgeText(profile) === null ? null : (
                   <p className="w-fit rounded-xl border border-slate-500 bg-slate-100 px-3 py-1 text-sm font-bold text-slate-900">{deceasedBadgeText(profile)}</p>
                 )}
-                {permissions.editPetBasics || permissions.deletePet || (permissions.transferPetOwnership && onTransfer !== undefined) ? (
+                {consulting ? null : permissions.editPetBasics || permissions.deletePet || (permissions.transferPetOwnership && onTransfer !== undefined) ? (
                   <div className="flex flex-wrap items-center gap-2">
                     {permissions.editPetBasics ? (
                       <Button variant="secondary" onClick={onEdit}>
@@ -258,6 +265,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {transferSlot}
         </>
       )}
+      {consulting ? null : (
       <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 p-1">
         {sections.map((section, index) => {
           const selected = section === activeSection;
@@ -285,7 +293,27 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           );
         })}
       </div>
-      {activeSection === 'registro' ? (
+      )}
+      {consulting ? allergiesSlot : null}
+      {consulting ? (
+        <section aria-labelledby="registro-title" className="grid min-w-0 gap-3">
+          <h3 id="registro-title" className="text-lg font-semibold">
+            Registro
+          </h3>
+          <RegistroPanel
+            dashboard={dashboard}
+            sub={activeSub}
+            flags={flags}
+            onSubChange={onTabChange}
+            onAddRecord={onAddRecord}
+            recordActions={recordActions}
+            mediaSlot={mediaSlot}
+            frozenOpen={frozenOpen}
+            rerender={rerender}
+            readOnly={consult?.readOnlyRegistro === true}
+          />
+        </section>
+      ) : activeSection === 'registro' ? (
         <section id="section-panel-registro" role="tabpanel" aria-labelledby="section-tab-registro" tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
           <RegistroPanel
             dashboard={dashboard}

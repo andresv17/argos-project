@@ -2854,3 +2854,14 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-11-28 — Bloque C correcciones H-1/H-2/H-3 (GH #93, aprobadas por Neo)
 - H-1: `HouseholdCarePanel` refresca con `visibilitychange` solo si `visibilityState === 'visible'` (helper `onBecameVisible`, sin temporizador); comentario erróneo de INV-AUTH2-002 retirado; prueba unitaria de visible/oculta/desuscripción.
 - H-3: caso de frontera en t1931 (hora igual a la actual, hoy, se omite). H-2: aclaración del §4 en el acta de Sati. Gates dirigidos verdes (tsc, 4 specs, oracles, trazabilidad 014). Sin `[x]`.
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1941 pruebas rojas
+- tests/unit/presentation/t1941-ficha-tipi-consulta-014.spec.ts (37 casos): consultPolicy por rol, PetDashboard con prop `consult` (sin barra de secciones, 7 subs, sin Editar/Eliminar/Transferir), Mis mascotas 5 pestanas, D14-08, ConsultBanner, bloque de alergias, emptyHint. Modulos nuevos via import() para contar rojo por caso.
+- Resultado contra f163fdf: 29 rojos / 8 verdes (los 8 verdes son guardas de no-regresion: 5 pestanas, emptyHint, destinos en Tipis). Helper e2e abrirRegistro tolera la ausencia de «Registro» (H-D1).
+- Contrato propuesto: consult-policy.ts, ConsultBanner.tsx, CriticalAllergiesBlock.tsx, prop `consult` en PetDashboard, headingLevel/embedded en el editor. tasks.md sin marcar; sin push.
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1942
+- consult-policy.ts (pura: MINE -> {true,false,false}; HOUSEHOLD OWNER -> {false,true,true}; resto -> {false,false,false}), ConsultBanner.tsx, prop `consult`/`allergiesSlot` en PetDashboard, `readOnly` en RegistroPanel, PetsPage (consult solo con !isMine, slots retirados no se pasan, «Gestionar en Mis mascotas» = setContextId(MINE) + notice role=status + foco a #pet-title).
+- Decision: el modo consulta se activa con `consult.showProfileActions === false`; la politica de MINE (true) pasada a PetDashboard deja las 5 pestanas (lo exige la prueba «igual que sin politica»). h2#pet-title lleva tabIndex=-1. MEMBER: sin cambios de tipo (PetEffectiveRole no se amplia); la politica trata cualquier rol != OWNER como no titular.
+- Cambios a t1941 (error evidente, 2): cast `(p: object)` -> `(p: Record<string, unknown>)` (tsc TS2769 aun con modulo presente); regex del test CC-D4 ADMIN excluye botones con aria-label (los «Editar/Eliminar» por registro son del Q14-04 = B y no del perfil).
+- t1941: 33 verde / 4 rojo (los 4 son alergias, T1943). 11 suites de pestanas 106/106 antes y despues. tsc: solo falta CriticalAllergiesBlock (T1943).
