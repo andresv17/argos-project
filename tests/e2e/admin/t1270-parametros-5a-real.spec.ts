@@ -87,7 +87,7 @@ test.afterAll(async () => {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------- admin (UI real)
 
 async function openPanel(): Promise<void> {
-  await adminPage.goto('/admin');
+  await adminPage.goto('/admin#parametros');
   await expect(adminPage.getByRole('heading', { level: 2, name: 'Parámetros de la plataforma' })).toBeVisible();
   await expect(adminPage.getByLabel('Máximo de fotos por mascota')).toBeVisible();
 }

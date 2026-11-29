@@ -62,7 +62,7 @@ async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
   return fake;
 }
 async function openPanel(page: Page): Promise<void> {
-  await page.goto('/admin');
+  await page.goto('/admin#parametros');
   await expect(page.getByRole('heading', { level: 2, name: 'Parámetros de la plataforma' })).toBeVisible();
   await expect(page.getByLabel('Máximo de fotos por mascota')).toBeVisible();
 }
@@ -211,7 +211,7 @@ test('[EDGE-009-022] reinicio sin cuentas que reiniciar (accountsReset = 0) lo d
 
 test('[NFR-009-001] error al cargar: alerta con «Reintentar»', async ({ page }) => {
   const fake = await fakeAdmin(page, { listStatus: 500 });
-  await page.goto('/admin');
+  await page.goto('/admin#parametros');
   await expect(page.getByRole('alert').filter({ hasText: 'No se pudieron cargar los parámetros.' })).toBeVisible();
   fake.listStatus = 200;
   await page.getByRole('button', { name: 'Reintentar' }).last().click();
@@ -221,7 +221,7 @@ test('[NFR-009-001] error al cargar: alerta con «Reintentar»', async ({ page }
 test('[LCK-25] a los 25 min de sesión aparece el aviso de caducidad (reloj simulado)', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') });
   await fakeAdmin(page);
-  await page.goto('/admin');
+  await page.goto('/admin#parametros');
   await expect(page.getByLabel('Máximo de fotos por mascota')).toBeVisible();
   await expect(page.getByTestId('session-expiry-warning')).toHaveCount(0);
   await page.getByLabel('Máximo de fotos por mascota').focus();

@@ -49,7 +49,7 @@ async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
   return fake;
 }
 async function openPanel(page: Page): Promise<void> {
-  await page.goto('/admin');
+  await page.goto('/admin#parametros');
   await expect(page.getByLabel('Modelo de imagen', { exact: true }).or(page.getByLabel('Máximo de fotos por mascota')).first()).toBeVisible();
   await expect(page.getByLabel('Estilo base')).toBeVisible();
 }
