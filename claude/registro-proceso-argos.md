@@ -3264,3 +3264,10 @@
 - 2026-11-29 15:22 [morpheus] Oracle T2039 Bloque C CUMPLE CON RESERVAS; lote a Neo.
 - 2026-11-29 15:24 [morpheus] Bloque C firmado; Bloque D (#89) arranca.
 - 2026-11-29 15:25 [architect] spec 015: deudas declaradas (TIPI-AUTOCOMPLETE, PG-DAILY-CAP-ATOMIC, INVITED-ACCEPTED-ROW) + EDGE-015-060 SOLCONJA=A.
+- 2026-11-29 /sati: 015 Bloque D T2040 diseno (limites, copy, proxima); acta claude/sati-015-blocD-2026-11-29.md; H-D1 MEDIA, resto BAJA/INFO
+- 2026-11-29 15:26 [morpheus] Sati T2040 Bloque D listo; copy decisions pendientes Neo; D1/D3 verificando.
+- 2026-11-29 [architect] D1/D3 sati 015 D verificados en disco: includeInactive=true da las filas totales, sin totalRows; CAREGIVER lee GET routines (sin decision de Neo). Log: log-architect.md
+- 2026-11-29 15:27 [morpheus] Lote copy Bloque D a Neo.
+- 2026-11-29 15:28 [morpheus] Copy Bloque D validado; T2041 pruebas rojas a keymaker.
+- 2026-11-29 keymaker: T2041 pruebas rojas Bloque D (GH #89): t2041 nuevo + 012/014 actualizadas; tsc rc0, guardas verdes
+- 2026-11-29 keymaker: T2042/T2043/T2044 Bloque D (GH #89) a17c6a2 3e8d182; tsc rc0, pruebas verdes; trazabilidad rc1 preexistente EDGE-015-060

@@ -2919,3 +2919,62 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Roja: tests/unit/presentation/t2013f-aviso-expired-015.spec.ts (Navigate mockeado expone props; fallaba state=null).
 - Fix mínimo: session.tsx expone notice 'expired' en el contexto; Guard (App.tsx) añade state {reason:'expired'} al Navigate a /login. LoginPage y contratos intactos.
 - Gates: tsc 0, vitest dirigido 0, e2e sesion 8/8 (320/1024/1280), oracles 0, trazabilidad 0.
+
+## 2026-11-29 [keymaker] T2016 verificación local (015 Bloque A, GH #110)
+- tsc --noEmit rc=0 (tras corregir tipos del spec nuevo). vitest dirigido (t2011, t2012, session-client, no-unstable-default-api-prop): 4 archivos, 37 tests, rc=0. idle-notice no tiene spec propio; cubierto por t2011/session-client.
+- e2e tests/e2e/sesion (puertos 3721/5721, chromium): 11/11 verdes a 320/1024/1280 ((a) cookie invalidada, (b) 401 con aviso, (c) Atrás, + red caída).
+- Nuevo spec tests/e2e/sesion/red-caida-015.spec.ts (quickstart §A.3: /auth/me abortado, «No pudimos verificar tu sesión», Reintentar, sin llamadas autenticadas, recuperación). Commit 03baa4f. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 [keymaker] T2021..T2024 (015 Bloque B, GH #97)
+- T2021 (9eb1051): pruebas rojas t2021-selector-refresh-vista-previa-015.spec.ts; rojas por modulos/exports inexistentes (phone-e164.ts, savePhone, prop qrSrc, <img> ausente, comentario blob). Inspeccion previa: drawQrSvgToCanvas, downloadBlobAs, svgDownloadBlob, pngDownloadBlob y .qr-a6 presentes y no tocados (H-B1: descargas no se migran).
+- T2022 (e03c177): phone-e164.ts puro + selector fieldset/select/tel-national en AccountPhone; ayuda H-B2 reemplazada; props View nuevas (country/onCountry/fieldError) y 2 specs 012 ajustados.
+- T2023 (f06ab9d): savePhone() espera refresh() (ok:false o excepcion = aviso), AccountPage pasa refresh de la sesion; role=status siempre montado.
+- T2024 (ver git log): <img> data: URI 192/240 px, zona de silencio 16 px, orden aviso-imagen-botones; comentario de cabecera corregido.
+- Gates: tsc ok; vitest tests/unit/presentation + ui-invitation-logs + t1407: 117 archivos/1248 verdes; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin [x], sin push, sin test:gate. Pendiente: foco a "Generar un codigo nuevo" tras confirmar (acta §3) no implementado.
+
+## 2026-11-29 — T2025/T2026 Bloque B (015, GH #97)
+- Foco: Button con forwardRef (API pública igual); EmergencyCardPanel enfoca «Generar un código nuevo» por ref en useEffect(estado), sin setTimeout/listeners. Prueba roja e2e primero (inactive) -> verde.
+- Hallazgo real: a 320 px la vista previa medía 152 px (<180 duro, NFR-015-001) por 3 capas de padding; marco p-1 (lg:p-4) y panel p-3 (lg:p-4) -> >=180. El SVG ya trae zona de silencio. Test T2021 ajustado (regex p-1 lg:p-4).
+- T2025: PDF con emulateMedia print + page.pdf preferCSSPageSize = 1 página A6 a 320/1024/1280 y con nombre de 50 car. sin espacios (máx API 50, no 60); control negativo sin printing-qr = 4 páginas Letter. styles.css NO se tocó.
+- e2e tests/e2e/ficha-qr-015/ficha-qr-015.spec.ts (puertos 3217/5217): 7/7 verdes. tsc=0, oracles=0, traceability 015 CUMPLE.
+
+## 2026-11-29 [keymaker] T2032 pruebas rojas Bloque C (015, GH #88) — tanda ítems (1)..(16),(18)..(21)
+- Ítem (17) OMITIDO a propósito: espera la decisión C10 de Neo (getPetOwnership filtra username de INVITED a no invitadores); no se escribió prueba.
+- Archivos: tests/unit/invitee-search-policy-015.spec.ts (1, constantes 7/19), tests/integration/api/t2032-invitaciones-enviadas-015.api.spec.ts (2,3,6,8..11,13,14,18,20; 28 casos), tests/integration/api/t2032-tope-diario-015.api.spec.ts (7,19; 6), tests/integration/t2032-purga-invitaciones-015.spec.ts (12; 6 casos x memoria/SQLite, PG omitido sin TEST_DATABASE_URL), tests/unit/presentation/t2032-combobox-sugerencias-015.spec.ts (4,8 UI,21), tests/unit/presentation/t2032-invitaciones-enviadas-015.spec.ts (5,15,16), tests/fixtures/invitations-sent-015.ts.
+- 008 tocado por (21): t1191-combobox-colaboradores-008.spec.ts (regex /muchas búsquedas/ -> texto único) y e2e invitee-autocomplete-008.spec.ts (literal). Sin bajar cobertura.
+- Rojas verificadas por la razón esperada (ruta 404/no array, módulo ausente, puerto coOwnerUnresolved undefined, purga 0 de 4). tsc: solo errores de módulos/exports nuevos. Guardas verdes. Nombres de exports nuevos = API SUPUESTA (ver informe a Morpheus).
+
+## 2026-11-29 [keymaker] T2032 (17) + T2033 + T2034 + T2035 Bloque C (015, GH #88)
+- Commits: 9cfb7f3 (test (17) C10), 867e527 (T2033 dominio/migraciones 0043 SQLite y 0039 PG/puertos/purga R-1+C3+C6), 03bdddb (T2033 casos de uso, C10, D4, EDGE-015-057), 7702811 (T2034 rutas), 5c19b2a (src/generated/v39), b658831 (T2035 SPA).
+- Compuertas verdes: tsc rc=0; vitest tests/unit+integration+security; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin test:gate, sin e2e, sin [x], sin push.
+- Decisiones propias a confirmar (Caso B): (1) TTL derivado del Tipi HOUSEHOLD_INVITE_TTL_DAYS=7 solo en la lista saliente (household_invitations no guarda expires_at); aceptar en el Tipi NO se tocó (rompía 011). (2) fila real con cuenta destinataria borrada: username = 'cuenta.eliminada' (placeholder). (3) coOwners 0.2.0 entrega solo ACTIVE (PROMOTED no se lista). (4) exportación: ya no incluía invitaciones, sin cambio (C7 cumplido). (5) pruebas rojas con defectos propios corregidas: replace de una sola en t2032 SentInvitations, orden de pedro_/pedroXa, saltos de reloj sin re-login, fila IP del control.
+- Pendiente de Neo: firma del contrato 012 pet-co-owner 0.2.0 (DRAFT; no consumido; v38 sigue 0.1.0, OwnershipState ensanchado a mano con pendingInvitations).
+
+## 2026-11-29 — H-C1 y H-C2 (Neo = A, GH #88)
+- H-C1 0691734: SearchPetCoOwnerInviteesUseCase excluye solo principal y ACTIVE (INVITED ya no); prueba API de T2032 ajustada (INVITED sugerida, ACTIVE excluida). 202 uniforme y tope diario intactos.
+- H-C2 6d24717: HouseholdsPage monta HouseholdSentInvitations (useMemo) también para ADMIN; ADMIN lista y cancela (el servidor ya lo permite); sin formulario de invitar. Prueba de presentación añadida.
+- Gates: tsc rc=0, vitest dirigido y guardas verdes, verify-oracles rc=0, verify-traceability 015 rc=0.
+
+## 2026-11-29 — T2037 verificación local Bloque C (GH #88), HEAD 6d24717
+- tsc --noEmit rc=0. vitest dirigido: 15 archivos, 165 passed, 6 skipped (purga: describe.skipIf motor no habilitado, línea 68), 0 fallos.
+- verify-oracles rc=0 (746 archivos, 0 débiles); verify-traceability --feature 015 rc=0.
+- Recorrido quickstart §C pasos 1-5 contra código y pruebas: todos OK a nivel unit/API; 320/1024/1280 y teclado real quedan para T2038 (e2e). Sin cambios de código; sin commit. T2037 no marcada [x].
+
+## 2026-11-29 — T2038 e2e invitaciones enviadas y autocompletado (GH #88), commit 3d13dff
+- tests/e2e/invitaciones-enviadas-015/invitaciones-enviadas-015.spec.ts (21 casos: 7 por ancho 320/1024/1280). Puertos E2E_API_PORT=3415, E2E_WEB_PORT=5415; sin pkill.
+- tsc rc=0. e2e: 18 passed, 3 failed (solo NFR-015-001, objetivo >=48 px): defecto de producto src/presentation/web/components/InviteeCombobox.tsx:94 (min-h-11 = 44 px en las sugerencias). No corregido (fuera de alcance).
+- Hallazgo de diseño de prueba: con 2 propietarios ACTIVE invitar crea solicitud de aprobación conjunta (co-ownership-use-cases.ts:~88), no fila en la lista; Nube queda con titular solo.
+- Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — fix(015) objetivos táctiles sugerencias >= 48 px, commit de3f5cb
+- InviteeCombobox.tsx:95 min-h-11 -> min-h-12. t1191 (unit) fijaba min-h-11 en la opción (línea 82): ajustado a min-h-12.
+- tsc rc0; vitest dirigido 7 archivos / 57 ok; e2e invitaciones-enviadas-015 21/21; oracles rc0; trazabilidad 015 rc0. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2041 pruebas rojas Bloque D (GH #89), HEAD base 8623d11
+- Nuevo tests/unit/presentation/t2041-modo-cuidador-limites-copy-015.spec.ts (27 casos; 23 rojos por export/texto ausente, 4 estructurales verdes). Contrato propuesto: care-view.ts `routineQuota`, `routineLimitErrorText`, `CARE_ACCESS_TITLE`, `CARE_LEVEL_LINES`, `nextRoutineText` nuevo formato; CarePanel.tsx `RoutineLimits`, `NextRoutineLine`, `listRoutines(petId, true)`.
+- Actualizadas 012/014 sin bajar cobertura: t1931 (formato «Próxima: …», HCARE_NO_NEXT con punto), t1656 (levelDescription nuevo), e2e modo-cuidador-014 (regex «Próxima: … a las HH:MM (hora de Bogotá)»). t1656 y t1931 quedan rojos hasta T2043.
+- tsc rc=0 (accesos por cast). Guardas (ui-invitation-logs.security, session-client, no-unstable-default-api-prop, t2021, t1617, t1191, t1188, t1407): 9 archivos / 101 ok. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2042/T2043/T2044 Bloque D (GH #89), base c5b1db3
+- T2042 `a17c6a2` care-api (listRoutines includeInactive). T2042+T2043 `3e8d182` care-view (routineQuota, routineLimitErrorText, CARE_ACCESS_TITLE/LINES, nextRoutineText nuevo, HCARE_NO_NEXT con punto, levelDescription) y CarePanel (RoutineLimits, NextRoutineLine, botón Nueva rutina deshabilitado, mapeo de error, api con useMemo, copy sin «nivel» visible). care-view y CarePanel quedaron en un solo commit por mezclar ambas tareas.
+- T2044: tsc rc=0; vitest t2041(27)/t1931/t1656 y guardas (12 archivos, 168 ok); verify-oracles rc=0; verify-traceability --feature 015 rc=1 PREEXISTENTE (EDGE-015-060 huérfano en tasks.md; falla igual sin mis cambios). Recorrido 320/1024/1280 pendiente a T2045 (e2e). Sin [x], sin push.
