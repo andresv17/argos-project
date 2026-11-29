@@ -5,7 +5,7 @@
   "description": "Invitaciones enviadas y sugerencias de invitados [REQ-INV15-001..005, Q15-03, Q15-04]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados. Ningun campo revela estado de cuenta ni relaciones ajenas (INV-INV15-001).",
   "x-sdd-metadata": {
     "version": "0.3.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "change_note": "0.3.0 (Caso B Bloque C, Architect 2026-11-29, DRAFT hasta firma de Neo; C1 = A, C4 = A, C8 = A): SentInvitation.username pasa a nullable (string 3..32 normalizado en minusculas, o null) y se anade el campo obligatorio ownerNotice (enumeracion SENT_BY_OTHER_OWNER o null) para N2 = A: el servidor lo entrega con username null cuando quien consulta no es quien invito; el texto «Invitacion enviada por otro titular» es copy de la SPA, no dato. Corrige la descripcion de username. Se anade invariante oneOf (username string XOR ownerNotice no nulo). MINOR (campo requerido nuevo; consumidores de 0.2.0 no existen aun: Bloque C sin implementar). Estado 0.2.0 declaraba APPROVED con change_note DRAFT: corregido a DRAFT (A-3 /rama). PetInviteeSuggestionList conserva tope 8 (C8). Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Resueltas por Neo (2026-11-29): Q15-03 = A (minimo 3, tope 8) con tope diario ~300 por usuario e IP (D2), Q15-04 = A (30 dias). 0.2.0 (Caso B, DRAFT): D2 = fila uniforme para todo 202 (SentInvitation indistinguible para destinos reales y no resueltos); D9: InviteeSuggestion/InviteeSuggestionList renombrados PetInviteeSuggestion/PetInviteeSuggestionList para no duplicar el $defs InviteeSuggestion de 004 (identity.schema.json, hasta 5 sugerencias; el Tipi lo conserva, C8 = A).",
