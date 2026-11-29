@@ -1108,3 +1108,8 @@ Sin commit; pendiente re-firma /merovingian.
 - CC-K1 CONFIRMADA sin ajustes: interfaz session-core.ts de keymaker (createSessionCore, getState LOADING|ANONYMOUS|AUTHENTICATED|UNVERIFIED, generation, notice, consumeNavigation una vez, subscribe). SessionProvider la envuelve; el núcleo no usa addEventListener, timers, online, pageshow ni visibilitychange. Registrada como ADR-015-14 en plan.md y módulo en la estructura. Nota: consumeNavigation usa estado de navegación, no ?reason= (T2013 lo menciona como alternativa).
 - Causa raíz en research.md §1 (session.tsx:48-59 catch->ANONYMOUS; api.ts:17-19 sin middleware, api.ts:113-122 unwrap sin tocar estado; sin generation). No es Caso B.
 - Trazabilidad Cache-Control: es INV-SES15-003/EDGE-015-044/D6 (spec.md:64,67,277), cubierta por T2012/T2014. REQ-SES15-005 es CSRF (spec.md:61): el @implements del test de seguridad cita un ID equivocado; reportado a Morpheus. Sin [x], sin APPROVED, contratos intactos.
+
+## 2026-11-29 09:35 — ADR-015-15 (oracle H-O1, H-O2, Bloque A)
+- H-O2: refresh()/readMe con AUTHENTICATED previo y red/5xx CONSERVA sesion (sin E4, sin borrar user); solo 401 -> ANONYMOUS con aviso; E4 solo arranque sin sesion (REQ-SES15-004). Sin contradiccion con spec (INV-SES15-001/002, REQ-QR15-001). Tarea T2012-F1.
+- H-O1: hook onSend global en src/infrastructure/http/app.ts:93 para /api con request.userId != '' y sin cache-control previo -> private, no-store + Vary: Cookie. Tarea T2012-F2 + verificacion goBack en T2014. Sin cambio de contrato.
+- Registrado en plan.md (ADR-015-15). No se hizo commit: la skill architect lo prohibe; lo hace Morpheus. Sin [x], sin APPROVED.

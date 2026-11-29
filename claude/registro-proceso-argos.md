@@ -3191,3 +3191,9 @@
 - 2026-11-29 09:22 keymaker: T2011 pruebas rojas de sesión determinista 015 (GH #110) escritas, 20 rojos esperados, tsc ok; commit local.
 - 2026-11-29 09:22 [morpheus] T2011 rojo 8aab1b5. Architect CC-K1 en curso.
 - 2026-11-29 architect: CC-K1 confirmada (ADR-015-14 session-core) y causa raíz sesión en research §1; hallazgo: @implements REQ-SES15-005 del test Cache-Control debe ser INV-SES15-003.
+- 2026-11-29 09:23 [morpheus] b9dba79 CC-K1 y causa raíz. Keymaker T2012+T2013 en curso.
+- 2026-11-29 09:35 keymaker: T2012 (1289ed5) y T2013 (501b57b) implementados en local, tsc/vitest dirigido/oracles/traceability verdes; pendiente /oracle y T2014 e2e; sin [x].
+- 2026-11-29 09:33 [morpheus] T2012 1289ed5 + T2013 501b57b implementados. Oracle en curso.
+- 2026-11-29 [oracle] 015 Bloque A T2012/T2013 (501b57b): CUMPLE CON RESERVAS (0 CRIT/0 ALTA/3 MEDIA/4 BAJA); gates verdes; acta claude/oracle-015-blocA-2026-11-29.md
+- 2026-11-29 09:35 [morpheus] Oracle Bloque A CUMPLE CON RESERVAS (0 ALTA). Architect ADR-015-15 en curso.
+- 2026-11-29 09:35 [architect] ADR-015-15 en plan.md: refresh conserva AUTHENTICATED ante red/5xx (T2012-F1) y no-store global bajo /api en app.ts (T2012-F2). Sin commit (lo hace Morpheus).
