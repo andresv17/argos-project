@@ -3,7 +3,7 @@
  * Módulo puro, sin imports. El texto de las cláusulas vive en `src/presentation/web/content/legal/`; aquí solo versión y metadatos.
  * Valores iniciales idénticos a los vigentes antes de la migración (Q13-03: se conserva `0.1.0` y los placeholders literales; texto sujeto a revisión legal, T1803).
  *
- * @implements REQ-LEG13-001, REQ-LEG13-002, INV-LEG13-001
+ * @implements REQ-LEG13-001, REQ-LEG13-002, INV-LEG13-001, SC-013-001
  */
 
 /** Estado de validación jurídica del documento (solo informativo; lo cambia Neo, T1803). */

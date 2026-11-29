@@ -30,10 +30,10 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('T1810 (a) regresión de contenido: salida idéntica a la capturada antes de mover (INV-LEG13-002)', () => {
-  it('[INV-LEG13-002] /terminos renderiza igual que la fixture', () => {
+  it('[INV-LEG13-002][REQ-LEG13-006] /terminos renderiza igual que la fixture', () => {
     expect(render(TermsPage)).toBe(read('tests/fixtures/legal-013/terms-baseline.html'));
   });
-  it('[INV-LEG13-002] /privacidad renderiza igual que la fixture', () => {
+  it('[INV-LEG13-002][REQ-LEG13-006] /privacidad renderiza igual que la fixture', () => {
     expect(render(PrivacyPolicyPage)).toBe(read('tests/fixtures/legal-013/privacy-baseline.html'));
   });
   it('[REQ-LEG13-003] estructura: un h1 y un h2 por sección', () => {
@@ -62,14 +62,14 @@ describe('T1810 (b) metadatos legales (REQ-LEG13-002)', () => {
     const values = { owner: 'O', jurisdiction: 'J', contact: 'C' };
     expect(resolveTokens('{owner}/{jurisdiction}/{contact}/{otro}', values)).toBe('O/J/C/{otro}');
   });
-  it('[INV-LEG13-002] el contenido no repite los literales de metadatos (solo tokens)', () => {
+  it('[INV-LEG13-002][SC-013-001] el contenido no repite los literales de metadatos (solo tokens)', () => {
     const raw = JSON.stringify([TERMS_CONTENT, PRIVACY_CONTENT]);
     for (const literal of [LEGAL_DOCUMENTS.terms.owner, LEGAL_DOCUMENTS.terms.jurisdiction, LEGAL_DOCUMENTS.terms.contact]) expect(raw).not.toContain(literal);
   });
 });
 
 describe('T1810 (c) páginas sin texto legal ni HTML crudo (REQ-LEG13-001, REQ-LEG13-003)', () => {
-  it('[REQ-LEG13-001] TermsPage.tsx y PrivacyPolicyPage.tsx no contienen texto legal ni elementos de contenido', () => {
+  it('[REQ-LEG13-001][SC-013-002] TermsPage.tsx y PrivacyPolicyPage.tsx no contienen texto legal ni elementos de contenido', () => {
     for (const file of ['TermsPage.tsx', 'PrivacyPolicyPage.tsx']) {
       const src = read(`src/presentation/web/pages/${file}`);
       expect(src).not.toMatch(/<LegalSection|<LegalList|<p>|<li>|<strong>|\{OWNER\}|\{CONTACT\}|\{JURISDICTION\}/);
@@ -86,7 +86,7 @@ describe('T1810 (d) versión de aviso adulto derivada (REQ-LEG13-005, INV-LEG13-
   it('[REQ-LEG13-005] ADULT_NOTICE_VERSION es igual a LEGAL_DOCUMENTS.terms.version', () => {
     expect(ADULT_NOTICE_VERSION).toBe(LEGAL_DOCUMENTS.terms.version);
   });
-  it('[INV-LEG13-001] ningún módulo fuera de src/domain/legal/ declara un literal de ADULT_NOTICE_VERSION ni de la versión de Términos', () => {
+  it('[INV-LEG13-001][SC-013-001] ningún módulo fuera de src/domain/legal/ declara un literal de ADULT_NOTICE_VERSION ni de la versión de Términos', () => {
     for (const file of sourceFiles('src').filter((f) => /\.tsx?$/.test(f) && !f.startsWith(join('src', 'domain', 'legal')) && !f.startsWith(join('src', 'generated')))) {
       expect(read(file), file).not.toMatch(/ADULT_NOTICE_VERSION\s*(:\s*[\w'"]+\s*)?=\s*['"`]/);
     }

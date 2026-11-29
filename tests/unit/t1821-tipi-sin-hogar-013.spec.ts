@@ -109,15 +109,15 @@ describe('T1821 INV-TIP13-001 acotado: navegación, títulos de entidad y encabe
     expect(m('<p>Sube la foto de tu hogar</p>')).toEqual([]);
   });
 
-  it('navegación (AppShell): 0 coincidencias /hogar/i fuera de comentarios', () => {
+  it('[INV-TIP13-001][SC-013-003] navegación (AppShell): 0 coincidencias /hogar/i fuera de comentarios', () => {
     expect(scanNavigation()).toEqual([]);
   });
 
-  it('títulos de entidad y encabezados de sección: 0 coincidencias /hogar/i', () => {
+  it('[INV-TIP13-001][SC-013-003] títulos de entidad y encabezados de sección: 0 coincidencias /hogar/i', () => {
     expect(scanEntityTitles()).toEqual([]);
   });
 
-  it('las vistas de entidad conservan los títulos nuevos «Tipis» y «Mi Tipi»', () => {
+  it('[REQ-TIP13-002][REQ-TIP13-003] las vistas de entidad conservan los títulos nuevos «Tipis» y «Mi Tipi»', () => {
     expect(visibleText('web/pages/HouseholdsPage.tsx')).toMatch(/<h1[^>]*>Tipis<\/h1>/);
     expect(visibleText('web/components/HomeSceneImage.tsx')).toMatch(/Mi Tipi/);
     expect(visibleText('web/components/SceneBlock.tsx')).toMatch(/Mi Tipi/);
@@ -125,7 +125,7 @@ describe('T1821 INV-TIP13-001 acotado: navegación, títulos de entidad y encabe
 });
 
 describe('T1821 REQ-TIP13-005: la ruta /households se conserva', () => {
-  it('App.tsx mantiene /households y /households/:householdId/resumen, sin /tipis ni redirección', () => {
+  it('[REQ-TIP13-005] App.tsx mantiene /households y /households/:householdId/resumen, sin /tipis ni redirección', () => {
     const app = readFileSync(join(PRESENTATION, 'web', 'App.tsx'), 'utf8');
     expect(app).toMatch(/\/households/);
     expect(app).not.toMatch(/['"`]\/tipis/);

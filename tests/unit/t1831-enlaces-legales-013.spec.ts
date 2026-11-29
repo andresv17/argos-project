@@ -36,7 +36,7 @@ const sectionLegal = (html: string): string => /<section aria-labelledby="legal-
 
 describe('T1831 (a) AppShell: pie global LegalFooter (REQ-NAV13-001)', () => {
   const html = withSession(profile({ password: true, google: false }), h(AppShell, null, h('p', null, 'contenido')));
-  it('[REQ-NAV13-001] nav «Legal» con exactamente dos enlaces en orden y con sus href', () => {
+  it('[REQ-NAV13-001][SC-013-004] nav «Legal» con exactamente dos enlaces en orden y con sus href', () => {
     expect(links(navLegal(html))).toEqual(LEGAL);
   });
   it('[REQ-NAV13-001] el pie va dentro de <footer>, después de </main>, y no dentro del nav «Principal»', () => {

@@ -2,7 +2,7 @@
  * Pie global de las pantallas autenticadas (013, Bloque C, #86; D13-07): dos enlaces a las páginas legales públicas, último hijo del marco único de `AppShell`.
  * Componente puro: sin sesión, sin API, sin estado. Estilo del acta de /sati (sati-013-bloqueC-2026-11-28): objetivo táctil `min-h-11`, foco visible y `flex-wrap` sin desborde a 320 px.
  *
- * @implements REQ-NAV13-001, NFR-013-001
+ * @implements REQ-NAV13-001, NFR-013-001, SC-013-004
  */
 import { Link } from 'react-router-dom';
 

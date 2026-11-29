@@ -106,7 +106,7 @@ describe('T1411 (c) rutas públicas fuera de la sesión (REQ-LEG10-001, INV-LEG1
       expect(at, `${route} debe ir fuera de SessionProvider`).toBeLessThan(wildcard);
     }
   });
-  it('[EDGE-010-004] /privacidad y /terminos no pasan por Guard ni SessionProvider (no llaman a /auth/me)', () => {
+  it('[EDGE-010-004][INV-LEG10-001] /privacidad y /terminos no pasan por Guard ni SessionProvider (no llaman a /auth/me)', () => {
     for (const route of ['/privacidad', '/terminos']) {
       const line = appBody.split('\n').find((l) => l.includes(`path="${route}"`)) ?? '';
       expect(line, `${route} sin declarar`).not.toBe('');

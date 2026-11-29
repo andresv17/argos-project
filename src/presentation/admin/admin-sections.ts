@@ -52,7 +52,6 @@ export function resolveHash(hash: string, visible: readonly AdminSection[], self
   // H-D2: sin /me resuelto, `canSeeParameters(null)` es true (T1528); no montar secciones dependientes de rol hasta saber el rol.
   if (known !== undefined && !selfResolved && known.visible !== ALWAYS) return { id: null, rewrite: null, pending: true };
   if (known !== undefined && visible.some((section) => section.id === known.id)) return { id: known.id, rewrite: null, pending: false };
-  if (known !== undefined && !selfResolved && known.visible({ delegateId: '', role: 'SUPER_ADMIN', isRoot: false })) return { id: null, rewrite: null, pending: true };
   return { id: first, rewrite: `#${first}`, pending: false };
 }
 

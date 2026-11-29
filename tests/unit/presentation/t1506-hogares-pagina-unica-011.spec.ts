@@ -37,7 +37,7 @@ describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
     expect(markup).toMatch(/aria-selected="true"[^>]*>Compartir</);
   });
 
-  it('[REQ-HOG11-001] el menú principal tiene una sola entrada «Hogares» hacia /households y ninguna entrada de pestaña interna', () => {
+  it('[REQ-HOG11-001][REQ-TIP13-001] el menú principal tiene una sola entrada «Hogares» hacia /households y ninguna entrada de pestaña interna', () => {
     const markup = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Ana', pendingInvitations: 0, onLogout: noop })));
     expect(markup.match(/href="\/households"/g)).toHaveLength(1);
     // T1822: el rótulo es «Tipis» y el contador repite «Tipis» (sr-only «N Tipis» y texto decorativo); la entrada del menú sigue siendo una sola.

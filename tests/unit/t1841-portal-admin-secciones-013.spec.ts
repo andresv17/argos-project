@@ -51,11 +51,11 @@ describe('T1841 resolveHash (REQ-ADM13-003, EDGE-013-002)', () => {
 
 describe('T1841 AdminNav (aria-current, REQ-ADM13-001)', () => {
   const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'sugerencias', onNavigate: () => undefined }));
-  it('nav con aria-label «Secciones de administración» y enlaces a hash', () => {
+  it('[REQ-ADM13-001] nav con aria-label «Secciones de administración» y enlaces a hash', () => {
     expect(html).toContain('<nav aria-label="Secciones de administración"');
     expect([...html.matchAll(/href="(#[^"]+)"/g)].map((m) => m[1])).toEqual(['#solicitudes', '#sugerencias', '#legal']);
   });
-  it('aria-current="page" solo en la activa; objetivo táctil min-h-12; sin secciones ausentes', () => {
+  it('[REQ-ADM13-001][NFR-013-002] aria-current="page" solo en la activa; objetivo táctil min-h-12; sin secciones ausentes', () => {
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
     expect(/<a[^>]*aria-current="page"[^>]*>Sugerencias/.test(html)).toBe(true);
     expect(html).toContain('min-h-12');
@@ -76,7 +76,7 @@ describe('T1841 solo el panel activo montado (REQ-ADM13-001)', () => {
     expect(html).toContain('Aún no hay bandeja de sugerencias.');
     expect(html).not.toContain('Solicitudes de registro');
   });
-  it('solicitudes con SUPPORT no monta DisputesPanel; con OPERATOR sí', () => {
+  it('[REQ-ADM13-001][SC-013-005] solicitudes con SUPPORT no monta DisputesPanel; con OPERATOR sí', () => {
     expect(render('solicitudes', self('SUPPORT'))).not.toContain('Disputas');
     expect(render('solicitudes', self('OPERATOR'))).toContain('Solicitudes de registro');
   });
@@ -85,12 +85,12 @@ describe('T1841 solo el panel activo montado (REQ-ADM13-001)', () => {
 describe('T1841 foco y fuentes del portal (REQ-ADM13-004, EDGE-013-003)', () => {
   const portal = src('src/presentation/admin/AdminPortal.tsx');
   const sections = src('src/presentation/admin/admin-sections.ts');
-  it('el foco al h2 solo tras acción del usuario (bandera), no en la carga inicial', () => {
+  it('[REQ-ADM13-004][EDGE-013-003] el foco al h2 solo tras acción del usuario (bandera), no en la carga inicial', () => {
     expect(sections).toMatch(/hashchange/);
     expect(portal + sections).toMatch(/userNavRef|userInitiated/);
     expect(portal).toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)/);
   });
-  it('Shell conserva SessionExpiryNotice, fetchSelf, onSessionLost y aviso de duración', () => {
+  it('[REQ-ADM13-004] Shell conserva SessionExpiryNotice, fetchSelf, onSessionLost y aviso de duración', () => {
     for (const k of ['<SessionExpiryNotice', 'fetchSelf()', 'onSessionLost', 'Tu sesión dura 30 minutos', 'Cerrar sesión']) expect(portal).toContain(k);
   });
   it('comentario de cabecera menciona las páginas legales públicas', () => expect(portal.slice(0, 900)).toMatch(/páginas legales públicas/));

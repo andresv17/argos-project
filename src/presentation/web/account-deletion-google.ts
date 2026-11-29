@@ -5,7 +5,7 @@
  * La prueba de titularidad vive en el servidor, ligada a la sesión (INV-DEL9-001): la SPA no la ve ni la guarda; el cuerpo solo lleva la frase y el token de respaldo.
  * Nunca se muestra el cuerpo de error del servidor: solo su `code` y, en el 409, la lista de hogares del contrato (EDGE-009-049).
  *
- * @implements REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, INV-AUTH2-002, EDGE-009-031, EDGE-009-049, INV-AUTH-007
+ * @implements REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, INV-AUTH2-002, EDGE-009-031, EDGE-009-049, INV-AUTH-007, EDGE-013-001
  */
 import { notifyActivity } from './activity.ts';
 import { catalogProblem, createRawTransport, problemMessage, toProblem, type RawTransport } from './api.ts';

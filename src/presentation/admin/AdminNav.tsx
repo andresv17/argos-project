@@ -1,7 +1,7 @@
 /**
  * Navegación por secciones del portal /admin (Feature 013, Bloque D). Anclas nativas a `#<sección>` (sin router); la activa lleva `aria-current="page"`.
  *
- * @implements REQ-ADM13-001, REQ-ADM13-003
+ * @implements REQ-ADM13-001, REQ-ADM13-003, NFR-013-002
  */
 import type { AdminSection, AdminSectionId } from './admin-sections.ts';
 

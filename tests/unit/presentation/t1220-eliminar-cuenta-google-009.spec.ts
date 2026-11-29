@@ -271,7 +271,7 @@ describe('mensajes del borrado con Google (texto literal del contrato 009)', () 
     expect(feedback.households).toEqual([]);
   });
 
-  it('[EDGE-009-049] los hogares activos usan el texto del catálogo 009 y llevan la lista', () => {
+  it('[EDGE-009-049][EDGE-013-001] los hogares activos usan el texto del catálogo 009 y llevan la lista', () => {
     const households = [{ householdId: 'b0000000-0000-4000-8000-000000000001', name: 'Casa Norte', activeMembers: 2, sharedPets: 3 }];
     const feedback = deletionFeedback(new DeletionApiError(HOUSEHOLDS_ACTIVE_CODE, 409, households));
     // 013 Q13-05: el catálogo de servidor sigue diciendo «hogares» (DEUDA-013-HOGAR-COPY-SERVIDOR); la copia local dice «Tipis». Se compara con esa única sustitución.
