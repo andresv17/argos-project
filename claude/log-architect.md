@@ -1165,3 +1165,8 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-11-29 [architect] Estados HTTP de códigos de 012 alineados con el catálogo APPROVED (GH #90)
 - Catálogo 012 (error-catalog.json): ROUTINE-STALE 409, OUT-OF-WINDOW 422, ALREADY-LOGGED 409, ROUTINE-LIMIT 409, OWN12-ALREADY-OWNER 409, QR12-PHONE-INVALID 422.
 - Único desvío: spec.md:125 (REQ-ENL15-003) decía 422 para ROUTINE-STALE; corregido a 409. Resto de citas coherentes; data-model, tasks y acta maggie no citan estado para ese código. Sin tocar 012, contratos, src ni tests.
+
+## 2026-11-29 [architect] Enmienda MINOR 0.4.0 aplicada a contratos del Bloque E (ENM-015-04 = A, GH #90)
+- care-links.openapi.yaml (+listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn, param RoutineId), care-link.schema.json (+CareLinkRoutineOptIn/List, +SetCareLinkRoutineOptInRequest, +confirmNotGiven), care-link.machine.json (+PET_DECEASED ACTIVE->REVOKED). Versión 0.4.0, status DRAFT (no APPROVED/LOCKED; firma de Neo al cierre del Bloque E).
+- Sin códigos de error nuevos; ROUTINE-STALE sigue en 409. Sin tocar 012, 014 ni src/generated (compila /keymaker). Decisión: clase no MEDICATION en setCareLinkRoutineOptIn = 422 ERR-SCHEMA-VALIDATION-FAILED; rutina ajena = 404 ERR-PET-NOT-FOUND.
+- README de contratos actualizado (propuesta -> aplicada). JSON/YAML parsean; verify-traceability --feature 015: CUMPLE.

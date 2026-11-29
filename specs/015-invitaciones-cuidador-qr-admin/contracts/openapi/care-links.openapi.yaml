@@ -2,9 +2,9 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Argos API - delta de la feature 015 (Enlace temporal de cuidador, #90)
-  version: 0.2.0
+  version: 0.4.0
   description: >
-    Documento INCREMENTAL de la feature 015 (Bloque E, DRAFT 0.2.0). Archivo NUEVO: no altera care.openapi.yaml de 012. Dos superficies: (1) rutas del TITULAR con sesion (crear, listar, revocar) y
+    Documento INCREMENTAL de la feature 015 (Bloque E, DRAFT 0.4.0, ENM-015-04). Archivo NUEVO: no altera care.openapi.yaml de 012. Dos superficies: (1) rutas del TITULAR con sesion (crear, listar, revocar) y
     (2) rutas PUBLICAS por capacidad (token opaco), sin cookie de sesion. D5 = A: el token viaja en el FRAGMENTO de la URL compartida (/c/#token, no se envia al servidor) y en el CUERPO JSON de las peticiones publicas; NUNCA en ruta ni consulta. El servidor ademas redacta por forma /c/<seg> y /api/care-links/<seg> y el campo token en logs de acceso, de error y de auditoria.
     AUTORIZACION DEL TITULAR: solo propietario principal y co-propietario ACTIVE (el ADMIN de hogar no). Quien no puede leer la mascota recibe 404 uniforme ERR-PET-NOT-FOUND; quien la lee y no es titular, 403 ERR-ACC-FORBIDDEN.
     RUTAS PUBLICAS (INV-ENL15-005): TODAS las respuestas del espacio /api/care-links/** (200, 201, 204, 403, 404, 422, 429 y 5xx, tambien HEAD, OPTIONS y rutas desconocidas del espacio) llevan Cache-Control no-store, X-Robots-Tag noindex y Referrer-Policy no-referrer; lo mismo el shell /c/*. Token ausente, mal formado, de cualquier longitud, inexistente, vencido o revocado = el MISMO 404 ERR-ENL15-LINK-NOT-FOUND (cuerpo, cabeceras y estado identicos, mismo trabajo de consulta, sin validar el formato en el esquema ni en el enrutador; exposeHeadRoute false). El campo instance de problem+json es una constante fija del espacio (INV-ENL15-006). Una cookie argos_session presente NO altera el resultado ni la autoria; el cliente publico usa credentials omit (INV-ENL15-002, INV-ENL15-008).
@@ -12,14 +12,14 @@ info:
     El registro reutiliza la logica de 012 (ventana de 24 h, tolerancia, unicidad por serie logica, reversion de CARE_LOG_UNDO_MINUTES): mismo enlace + misma ocurrencia = 200 con la fila propia (idempotente, EDGE-015-045); otro autor = 409 ERR-CAR12-ALREADY-LOGGED con la autoria generica Otra persona del hogar y la hora, sin nombres de cuentas (INV-ENL15-009). Solo DONE (Q15-08 = A). Revertir es idempotente (EDGE-015-049). Registro y revocacion se serializan bajo el bloqueo por mascota (EDGE-015-046). Dia civil y vencimientos en America/Bogota con reloj del servidor (EDGE-015-048).
     REVOCACION AUTOMATICA (D3, INV-ENL15-007): cuando el creador sale (LEAVE) o es removido (REMOVED) de la titularidad, o elimina su cuenta, sus enlaces vigentes se revocan en la misma transaccion; la siguiente peticion es el 404 uniforme.
     ORDEN DE COMPROBACIONES (titular): X-Argos-Request (403) -> sesion (401) -> lectura de la mascota (404) -> potestad de titular (403) -> esquema (422) -> tope (409) -> limite de escritura (429). ORDEN (publicas): cabecera X-Argos-Request y limite por IP (429) -> resolucion del token del cuerpo (404 uniforme, cualquier fallo del token) -> limite por token (429) -> esquema del resto del cuerpo (422) -> regla de dominio (409/422).
-  x-sdd-status: APPROVED
+  x-sdd-status: DRAFT
   x-sdd-metadata:
-    version: 0.2.0
-    status: APPROVED
-    supersedes: null
+    version: 0.4.0
+    status: DRAFT
+    supersedes: 0.2.0
     change_type: MINOR
-    change_note: "0.2.0 (feature 015, Bloque E, Architect 2026-11-29, Caso B, DRAFT): D5 = A token en fragmento y en cuerpo (openCareLink pasa a POST /care-links/open; logCareLinkDone a POST /care-links/log; revertCareLinkEntry a POST /care-links/log/revert); cabeceras no-store/noindex/no-referrer en TODAS las respuestas publicas (H-06); 404 uniforme del espacio incluida HEAD/OPTIONS/largo (H-07); loggedBy generico (H-09); D3 revocacion automatica; EDGE-015-045/046/049; CsrfHeader const 1 (D9). 0.1.0 (Bloque E, Architect 2026-11-29): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 resueltas por Neo (A)."
-    traceability: [REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-002, INV-ENL15-003, INV-ENL15-005, INV-ENL15-006, INV-ENL15-007, INV-ENL15-008, INV-ENL15-009, INV-ENL15-010, STATE-CARELINK15-001]
+    change_note: "0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn (opt-in por rutina de medicacion, MAG-E-01); revertCareLinkEntry acepta confirmNotGiven (MAG-E-03); ERR-CAR12-ROUTINE-STALE se mantiene en 409; sin codigos nuevos. 0.2.0 (feature 015, Bloque E, Architect 2026-11-29, Caso B, DRAFT): D5 = A token en fragmento y en cuerpo (openCareLink pasa a POST /care-links/open; logCareLinkDone a POST /care-links/log; revertCareLinkEntry a POST /care-links/log/revert); cabeceras no-store/noindex/no-referrer en TODAS las respuestas publicas (H-06); 404 uniforme del espacio incluida HEAD/OPTIONS/largo (H-07); loggedBy generico (H-09); D3 revocacion automatica; EDGE-015-045/046/049; CsrfHeader const 1 (D9). 0.1.0 (Bloque E, Architect 2026-11-29): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 resueltas por Neo (A)."
+    traceability: [REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-002, INV-ENL15-003, INV-ENL15-005, INV-ENL15-006, INV-ENL15-007, INV-ENL15-008, INV-ENL15-009, INV-ENL15-010, STATE-CARELINK15-001, MAG-E-01, MAG-E-03, ENM-015-04]
 servers:
   - url: http://127.0.0.1:3100/api
     description: Servidor local (prefijo /api)
@@ -90,6 +90,55 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /pets/{petId}/care-links/routine-optins:
+    get:
+      tags: [care-links-owner]
+      operationId: listCareLinkRoutineOptIns
+      summary: "Lista el opt-in de las rutinas de medicacion activas para enlaces temporales [MAG-E-01]"
+      x-sdd-change: NEW
+      description: "Solo titulares (propietario principal y co-propietario ACTIVE). Devuelve una fila por rutina MEDICATION activa de la mascota; sin opt-in registrado = enabled false."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PetId' }
+      responses:
+        '200':
+          description: "Opt-in por rutina de medicacion"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/care-link.schema.json#/$defs/CareLinkRoutineOptInList' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /pets/{petId}/care-links/routine-optins/{routineId}:
+    put:
+      tags: [care-links-owner]
+      operationId: setCareLinkRoutineOptIn
+      summary: "Habilita o deshabilita una rutina de medicacion para enlaces temporales [MAG-E-01]"
+      x-sdd-change: NEW
+      description: "Solo titulares. Idempotente. Solo rutinas MEDICATION activas de la mascota: una rutina que no es de la mascota = 404 ERR-PET-NOT-FOUND; clase distinta de MEDICATION = 422 ERR-SCHEMA-VALIDATION-FAILED. Deshabilitar hace que el registro posterior desde un enlace responda 409 ERR-CAR12-ROUTINE-STALE."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PetId' }
+        - { $ref: '#/components/parameters/RoutineId' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/care-link.schema.json#/$defs/SetCareLinkRoutineOptInRequest' }
+      responses:
+        '200':
+          description: "Opt-in resultante"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/care-link.schema.json#/$defs/CareLinkRoutineOptIn' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
   /care-links/open:
     post:
@@ -164,7 +213,7 @@ paths:
       operationId: revertCareLinkEntry
       summary: "Deshace un registro propio dentro de CARE_LOG_UNDO_MINUTES [REQ-ENL15-003]"
       x-sdd-change: CHANGED
-      description: "Token y entryId en el CUERPO (D5). Solo registros hechos por ESTE enlace; uno ajeno o inexistente = 404 uniforme ERR-ENL15-LINK-NOT-FOUND (sin oraculo); propio fuera de ventana = 422 ERR-CAR12-OUT-OF-WINDOW; propio ya revertido = 204 (idempotente, EDGE-015-049)."
+      description: "Token y entryId en el CUERPO (D5). MAG-E-03: si la rutina del registro es MEDICATION, confirmNotGiven = true es obligatorio en dominio (si falta o es false, 422 ERR-SCHEMA-VALIDATION-FAILED). Solo registros hechos por ESTE enlace; uno ajeno o inexistente = 404 uniforme ERR-ENL15-LINK-NOT-FOUND (sin oraculo); propio fuera de ventana = 422 ERR-CAR12-OUT-OF-WINDOW; propio ya revertido = 204 (idempotente, EDGE-015-049)."
       security: []
       parameters:
         - { $ref: '#/components/parameters/CsrfHeader' }
@@ -199,6 +248,11 @@ components:
       schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
     LinkId:
       name: linkId
+      in: path
+      required: true
+      schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
+    RoutineId:
+      name: routineId
       in: path
       required: true
       schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }

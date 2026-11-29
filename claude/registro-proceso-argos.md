@@ -3290,3 +3290,9 @@
 - 2026-11-29 [architect] Bloque E (GH #90): MAG-E-01..09, medias trinity M-1/M-2/B-1/B-2, migraciones 0044/0040; propuesta enmienda 015 0.4.0 DRAFT (README contratos) pendiente firma Neo.
 - 2026-11-29 keymaker: T2052 (parcial a-f) pruebas rojas de dominio enlace/medicacion, 3 archivos tests/unit/care-link*-015.spec.ts; rojas por modulo ausente; ver log-keymaker.
 - 2026-11-29 [architect] spec.md REQ-ENL15-003: ROUTINE-STALE 422 -> 409 según catálogo APPROVED de 012; resto de códigos 012 verificados sin cambios.
+- 2026-11-29 15:51 [morpheus] Lote Bloque E2 (enmienda 0.4.0) a Neo.
+- 2026-11-29 15:52 [morpheus] CIERRE DE SESION (hardline): handover claude/handover-morpheus-2026-11-29-cierre-bloqueE.md. HEAD 015 @ 80a7e46. Bloques A-D firmados; Bloque E en curso (T2051 firmada; enmienda 0.4.0 pendiente de Neo). Logos OFF. Sin push.
+- 2026-11-29 15:53 [morpheus] Inicio de sesión: estado leído en disco, sin cambios. Pendiente de Neo: ENM-015-04 (firma enmienda 0.4.0 para T2052..T2058).
+- 2026-11-29 15:54 [morpheus] Logos ENCENDIDA por orden de Neo (OFF -> IN_PROGRESS, iteración 172/220). Leyendo directiva.
+- 2026-11-29 15:54 [morpheus] Neo ENM04A (Logos). Despacho architect para aplicar enmienda 0.4.0 a los contratos del Bloque E.
+- 2026-11-29 [architect] Enmienda 0.4.0 (ENM-015-04) aplicada a care-links.openapi/care-link.schema/care-link.machine en DRAFT 0.4.0; README actualizado; verify-traceability 015 CUMPLE.

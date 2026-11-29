@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "id": "STATE-CARELINK15-001",
-  "version": "0.2.0",
-  "status": "APPROVED",
-  "supersedes": null,
+  "version": "0.4.0",
+  "status": "DRAFT",
+  "supersedes": "0.2.0",
   "x-sdd-metadata": {
-    "version": "0.2.0",
-    "status": "APPROVED",
-    "supersedes": null,
-    "change_type": "MAJOR",
-    "change_note": "Maquina nueva de la feature 015 (Architect 2026-11-29, DRAFT): estado de un enlace temporal de cuidador (care_links). Estados terminales: EXPIRED, REVOKED, PURGED. El estado es DERIVADO en lectura (ADR-015-07); la unica escritura de estado es la revocacion y la purga. 0.2.0 (Caso B 2026-11-29, DRAFT): D3 = A (el creador que sale, es removido o elimina su cuenta pierde sus enlaces: revocacion automatica con revoke_reason CREATOR_LEFT / ACCOUNT_DELETED en la misma transaccion); D1 = A (al purgar, performed_by_label pasa a 'Cuidador temporal'); EDGE-015-046 (registro en vuelo revalidado bajo bloqueo).",
-    "traceability": ["STATE-CARELINK15-001", "REQ-ENL15-001", "REQ-ENL15-005", "REQ-ENL15-009", "INV-ENL15-003", "INV-ENL15-007", "EDGE-015-018", "EDGE-015-019", "EDGE-015-021", "EDGE-015-022", "EDGE-015-023", "EDGE-015-026", "EDGE-015-046"]
+    "version": "0.4.0",
+    "status": "DRAFT",
+    "supersedes": "0.2.0",
+    "change_type": "MINOR",
+    "change_note": "0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): MAG-E-08 = evento PET_DECEASED ACTIVE -> REVOKED con revoke_reason = PET_DECEASED (fallecimiento: revocacion inmediata, el enlace no se purga; PET_DELETED sigue ACTIVE -> PURGED). Maquina nueva de la feature 015 (Architect 2026-11-29, DRAFT): estado de un enlace temporal de cuidador (care_links). Estados terminales: EXPIRED, REVOKED, PURGED. El estado es DERIVADO en lectura (ADR-015-07); la unica escritura de estado es la revocacion y la purga. 0.2.0 (Caso B 2026-11-29, DRAFT): D3 = A (el creador que sale, es removido o elimina su cuenta pierde sus enlaces: revocacion automatica con revoke_reason CREATOR_LEFT / ACCOUNT_DELETED en la misma transaccion); D1 = A (al purgar, performed_by_label pasa a 'Cuidador temporal'); EDGE-015-046 (registro en vuelo revalidado bajo bloqueo).",
+    "traceability": ["STATE-CARELINK15-001", "REQ-ENL15-001", "REQ-ENL15-005", "REQ-ENL15-009", "INV-ENL15-003", "INV-ENL15-007", "EDGE-015-018", "EDGE-015-019", "EDGE-015-021", "EDGE-015-022", "EDGE-015-023", "EDGE-015-026", "EDGE-015-046", "MAG-E-08", "ENM-015-04"]
   },
   "machines": {
     "STATE-CARELINK15-001": {
@@ -19,7 +19,7 @@
         "now": "ClockPort.now(); un solo instante por operacion",
         "activeCap": "count(ACTIVE por pet_id) < CARE_LINK_MAX_ACTIVE_PER_PET (Q15-05), evaluado bajo el bloqueo por mascota",
         "purgeAfter": "min(expires_at, revoked_at) + CARE_LINK_PURGE_DAYS",
-        "revokeReasons": "OWNER (un titular revoca), CREATOR_LEFT (el creador sale o es removido de la titularidad), ACCOUNT_DELETED (el creador elimina su cuenta); catalogo cerrado, validado en dominio"
+        "revokeReasons": "OWNER (un titular revoca), CREATOR_LEFT (el creador sale o es removido de la titularidad), ACCOUNT_DELETED (el creador elimina su cuenta), PET_DECEASED (la mascota se marca fallecida, MAG-E-08); catalogo cerrado, validado en dominio"
       },
       "initialState": "ACTIVE",
       "states": {
@@ -33,8 +33,9 @@
         { "from": "ACTIVE", "to": "REVOKED", "event": "REVOKE", "guard": "cualquier titular de la mascota (no solo quien lo creo); idempotente: revocar un enlace ya revocado responde 204 sin cambios", "requirementRef": "REQ-ENL15-005, EDGE-015-019" },
         { "from": "ACTIVE", "to": "REVOKED", "event": "CREATOR_LEFT", "guard": "el creador (created_by_user_id) sale (LEAVE) o es removido (REMOVED) de la titularidad de la mascota y NO sigue siendo titular ACTIVE; automatica en la misma transaccion de la salida; revoked_by_user_id NULL; revoke_reason = CREATOR_LEFT; los registros hechos se conservan", "requirementRef": "EDGE-015-022, INV-ENL15-007" },
         { "from": "ACTIVE", "to": "REVOKED", "event": "ACCOUNT_DELETED", "guard": "el creador elimina su cuenta; automatica en la misma transaccion, ANTES de poner created_by_user_id en NULL; revoke_reason = ACCOUNT_DELETED", "requirementRef": "EDGE-015-023, INV-ENL15-007" },
+        { "from": "ACTIVE", "to": "REVOKED", "event": "PET_DECEASED", "guard": "la mascota se marca fallecida; automatica en la misma transaccion; revoke_reason = PET_DECEASED; revoked_by_user_id NULL; los registros hechos se conservan; la respuesta siguiente es el 404 uniforme", "requirementRef": "MAG-E-08, EDGE-015-021" },
         { "from": "ACTIVE", "to": "EXPIRED", "event": "TIME_PASSES", "guard": "now >= expires_at (derivado en lectura, sin cron)", "requirementRef": "REQ-ENL15-005, EDGE-015-026" },
-        { "from": "ACTIVE", "to": "PURGED", "event": "PET_DELETED", "guard": "la mascota se elimina o fallece: el enlace muere en la misma transaccion (FK CASCADE)", "requirementRef": "EDGE-015-021" },
+        { "from": "ACTIVE", "to": "PURGED", "event": "PET_DELETED", "guard": "la mascota se elimina: el enlace muere en la misma transaccion (FK CASCADE)", "requirementRef": "EDGE-015-021" },
         { "from": "EXPIRED", "to": "PURGED", "event": "PURGE", "guard": "now >= purgeAfter, mantenimiento existente", "requirementRef": "REQ-ENL15-009" },
         { "from": "REVOKED", "to": "PURGED", "event": "PURGE", "guard": "now >= purgeAfter, mantenimiento existente", "requirementRef": "REQ-ENL15-009" }
       ]
