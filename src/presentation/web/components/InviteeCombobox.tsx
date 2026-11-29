@@ -92,7 +92,7 @@ export function InviteeComboboxView({ id, label, name, errors, state, onType, on
                   e.preventDefault(); // evita que el campo pierda el foco antes del clic
                   onPick(index);
                 }}
-                className={`flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-text-primary ${index === state.activeIndex ? 'bg-meadow font-semibold' : ''}`}
+                className={`flex min-h-12 cursor-pointer items-center rounded-lg px-3 text-text-primary ${index === state.activeIndex ? 'bg-meadow font-semibold' : ''}`}
               >
                 {username}
               </li>

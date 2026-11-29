@@ -79,7 +79,7 @@ describe('marcado accesible del combobox (T1191)', () => {
     const markup = view(run([down, down], ready(['pedro.a', 'pedro.b'])));
     expect(markup).toMatch(/aria-expanded="true"/);
     expect(markup).toMatch(/aria-activedescendant="invite-h1-option-1"/);
-    expect(markup).toMatch(/<li[^>]*id="invite-h1-option-0"[^>]*role="option"[^>]*aria-selected="false"[^>]*min-h-11[^>]*>pedro\.a/);
+    expect(markup).toMatch(/<li[^>]*id="invite-h1-option-0"[^>]*role="option"[^>]*aria-selected="false"[^>]*min-h-12[^>]*>pedro\.a/);
     expect(markup).toMatch(/<li[^>]*id="invite-h1-option-1"[^>]*role="option"[^>]*aria-selected="true"[^>]*>pedro\.b/);
     expect(markup).not.toMatch(/<ul[^>]*hidden/);
     expect(markup).toMatch(/>2 usuarios disponibles\./);
