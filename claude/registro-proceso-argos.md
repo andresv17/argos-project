@@ -3273,3 +3273,12 @@
 - 2026-11-29 keymaker: T2042/T2043/T2044 Bloque D (GH #89) a17c6a2 3e8d182; tsc rc0, pruebas verdes; trazabilidad rc1 preexistente EDGE-015-060
 - 2026-11-29 15:33 [morpheus] Bloque D T2042..T2044 OK; T2045 en curso; EDGE-015-060 trazabilidad en curso.
 - 2026-11-29 architect: EDGE-015-060 mapeado en T2102 (no firmada); verify-traceability 015 corregido (GH #88)
+- 2026-11-29 15:33 [morpheus] EDGE-015-060 traza OK (682bf52).
+- 2026-11-29 keymaker T2045 e2e modo-cuidador-015: funcional OK 3 anchos; 6 rojos solo por objetivos 44px (DateField, filtro Tipi); local tsc rc0 / 168 ok
+- 2026-11-29 15:37 [morpheus] T2045 e2e 6 rojos por tamaño táctil y copy; fix en curso.
+- 2026-11-29 keymaker: fix 015 objetivos 48 px y copy sin «nivel» (084926f); tsc, vitest dirigido, e2e 6/6, oráculos y trazabilidad OK.
+- 2026-11-29 15:39 [morpheus] Bloque D 084926f listo para oracle cierre.
+- 2026-11-29 /oracle: 015 Bloque D cierre CUMPLE CON RESERVAS 0/0/0/4; gates rc=0, e2e 6/6; acta claude/oracle-015-blocD-cierre-2026-11-29.md
+- 2026-11-29 15:41 [morpheus] Bloque D a Neo (PRODUCTO-1, BAJA-1, firma).
+- 2026-11-29 15:43 [morpheus] Bloque D firmado (ce21e46). Dictámenes Bloque E en curso.
+- 2026-11-29 [keymaker] BAJA1A: care-api.ts:132 «nivel» a «acceso»; tsc rc=0, vitest 5/78 OK.

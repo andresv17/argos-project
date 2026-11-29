@@ -129,7 +129,7 @@ export class CareApiError extends Error {
 export function careProblemMessage(code: string, field: string | null = null, retryAfterSeconds: number | null = null): string {
   switch (code) {
     case 'ERR-ACC-FORBIDDEN':
-      return 'Tu acceso actual no permite esta acción. Si crees que es un error, pídele al propietario que revise tu nivel.';
+      return 'Tu acceso actual no permite esta acción. Si crees que es un error, pídele al propietario que revise tu acceso.';
     case 'ERR-PET-NOT-FOUND':
     case 'ERR-HOUSE-NOT-FOUND':
       return 'No encontramos eso o ya no tienes acceso.';

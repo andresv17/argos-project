@@ -2978,3 +2978,17 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-11-29 — T2042/T2043/T2044 Bloque D (GH #89), base c5b1db3
 - T2042 `a17c6a2` care-api (listRoutines includeInactive). T2042+T2043 `3e8d182` care-view (routineQuota, routineLimitErrorText, CARE_ACCESS_TITLE/LINES, nextRoutineText nuevo, HCARE_NO_NEXT con punto, levelDescription) y CarePanel (RoutineLimits, NextRoutineLine, botón Nueva rutina deshabilitado, mapeo de error, api con useMemo, copy sin «nivel» visible). care-view y CarePanel quedaron en un solo commit por mezclar ambas tareas.
 - T2044: tsc rc=0; vitest t2041(27)/t1931/t1656 y guardas (12 archivos, 168 ok); verify-oracles rc=0; verify-traceability --feature 015 rc=1 PREEXISTENTE (EDGE-015-060 huérfano en tasks.md; falla igual sin mis cambios). Recorrido 320/1024/1280 pendiente a T2045 (e2e). Sin [x], sin push.
+
+## 2026-11-29 — T2045 verificación local y e2e Modo Cuidador (GH #89)
+- Local: tsc rc=0; vitest dirigido (t2041,t1931,t1656,t1617,t1191,t1188,t1407,ui-invitation-logs.security,session-client,no-unstable-default-api-prop,t2021) 12 archivos / 168 passed / 0 fallos.
+- e2e tests/e2e/modo-cuidador-015/modo-cuidador-015.spec.ts (6 casos, 2 por ancho 320/1024/1280; puertos 3425/5425): todo lo funcional OK (contador 17/18/19/20, aviso, botón deshabilitado con aria-describedby, «registros», copy sin jerga, «Próxima» ficha y Tipi, vacío). 6 fallos solo por NFR objetivos >=48 px: DateField.tsx:160 (Abrir calendario h-11) y HouseholdCarePanel.tsx SELECT_CLASS (filtro Mascota 44 px). No corregidos (fuera de alcance D).
+- Hallazgo: CarePanel.tsx:513 «Para dar un nivel…» (jerga «nivel») visible al titular sin candidatos. Cuidadores no ven «Qué puede hacer cada cuidador» (solo titular, AccessSection).
+
+## 2026-11-29 — fix 015 e2e T2045 (084926f)
+- DateField h-11/w-11 a h-12/w-12; HouseholdCarePanel SELECT_CLASS min-h-12; CarePanel copy «Para dar acceso,» (sin «nivel»).
+- Pruebas actualizadas: t1033 (44 a 48 px, h-12 w-12); e2e spec: oráculo débil not.toBeNull cambiado a toMatch(/\S/).
+- Gates: tsc rc=0; vitest dirigido 15 archivos/212 OK; e2e 6/6 chromium; verify-oracles CUMPLE; traceability 015 CUMPLE.
+
+## 2026-11-29 — BAJA1A micro-fix care-api.ts:132
+- Texto «revise tu nivel.» a «revise tu acceso.» (REQ-CUI15-002, GH #89). Ninguna prueba fijaba el texto antiguo.
+- Gates: tsc rc=0; vitest dirigido 5 archivos/78 OK. Sin e2e ni test:gate.
