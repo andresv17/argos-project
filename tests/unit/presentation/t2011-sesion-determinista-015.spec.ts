@@ -24,7 +24,7 @@ type Status = 'LOADING' | 'ANONYMOUS' | 'AUTHENTICATED' | 'UNVERIFIED';
 interface Navigation { readonly to: string; readonly replace: boolean; readonly state: { readonly reason: 'expired' | 'identity-changed' } }
 interface CoreState {
   readonly status: Status;
-  readonly user: { readonly userId: string; readonly username: string } | null;
+  readonly user: { readonly id: string; readonly username: string } | null;
   /** Sube con cada sesión nueva (login) y con cada cambio de identidad (EDGE-015-042/043). */
   readonly generation: number;
   readonly notice: 'expired' | 'identity-changed' | null;
@@ -46,8 +46,8 @@ interface CoreModule { createSessionCore(api: ReturnType<typeof createWebApi>): 
 const CORE_PATH = '../../../src/presentation/web/session-core.ts';
 const loadCore = async (): Promise<CoreModule> => (await import(/* @vite-ignore */ CORE_PATH)) as CoreModule;
 
-const USER_A = { userId: '11111111-1111-4111-8111-111111111111', username: 'andres', displayName: 'Andrés' };
-const USER_B = { userId: '22222222-2222-4222-8222-222222222222', username: 'maria.v', displayName: 'María' };
+const USER_A = { id: '11111111-1111-4111-8111-111111111111', username: 'andres', displayName: 'Andrés' };
+const USER_B = { id: '22222222-2222-4222-8222-222222222222', username: 'maria.v', displayName: 'María' };
 const session = (user: typeof USER_A): object => ({ user, idleExpiresAt: '2026-11-29T13:00:00.000Z', lastActivityAt: '2026-11-29T12:30:00.000Z' });
 const unauthenticated = (): Response => new Response(JSON.stringify({ code: 'ERR-AUTH-UNAUTHENTICATED', title: 't', status: 401, detail: 'd', type: 'urn:argos:error:ERR-AUTH-UNAUTHENTICATED', invariantRef: 'INV-AUTH-001' }), { status: 401, headers: { 'content-type': 'application/problem+json' } });
 const invalidCredentials = (): Response => new Response(JSON.stringify({ code: 'ERR-AUTH-INVALID-CREDENTIALS', title: 't', status: 401, detail: 'd', type: 'urn:argos:error:ERR-AUTH-INVALID-CREDENTIALS', invariantRef: 'INV-AUTH-002' }), { status: 401, headers: { 'content-type': 'application/problem+json' } });
@@ -84,7 +84,7 @@ describe('T2011 (1) EDGE-015-001: el primer 401 con sesión AUTHENTICATED limpia
     script({ 'GET /auth/me': [ok(session(USER_A))], 'PATCH /account/profile': [unauthenticated()] });
     const core = await newCore();
     await core.start();
-    expect([core.getState().status, core.getState().user?.userId]).toEqual(['AUTHENTICATED', USER_A.userId]);
+    expect([core.getState().status, core.getState().user?.id]).toEqual(['AUTHENTICATED', USER_A.id]);
     await mutate(core);
     expect([core.getState().status, core.getState().user, core.getState().notice]).toEqual(['ANONYMOUS', null, 'expired']);
     expect(core.consumeNavigation()).toEqual({ to: '/login', replace: true, state: { reason: 'expired' } });
@@ -251,7 +251,7 @@ describe('T2011 (9) EDGE-015-043: otra identidad en GET /auth/me limpia el estad
     await core.start();
     const before = core.getState().generation;
     await core.refresh();
-    expect([core.getState().user?.userId, core.getState().notice, core.getState().generation > before]).toEqual([USER_B.userId, 'identity-changed', true]);
+    expect([core.getState().user?.id, core.getState().notice, core.getState().generation > before]).toEqual([USER_B.id, 'identity-changed', true]);
     expect(core.consumeNavigation()).toEqual({ to: '/', replace: true, state: { reason: 'identity-changed' } });
   });
 
@@ -270,7 +270,7 @@ describe('T2011 (9) EDGE-015-043: otra identidad en GET /auth/me limpia el estad
     await core.refresh();
     expect(core.getState().status).toBe('AUTHENTICATED');
     await core.retry();
-    expect([core.getState().user?.userId, core.getState().notice]).toEqual([USER_B.userId, 'identity-changed']);
+    expect([core.getState().user?.id, core.getState().notice]).toEqual([USER_B.id, 'identity-changed']);
   });
 });
 

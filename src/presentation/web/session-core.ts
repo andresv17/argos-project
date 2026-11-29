@@ -76,10 +76,9 @@ function isPublicPath(pathname: string): boolean {
   return path.startsWith('/shared/') || path.startsWith('/emergency/');
 }
 
-/** Identidad de la cuenta: `id` en `UserSelfProfile`; `userId` es el alias que usan las pruebas de T2011 (no está en el contrato). */
+/** Identidad de la cuenta: el `id` de `UserSelfProfile` (contrato); sin él el cambio de cuenta no se detecta (EDGE-015-043). */
 function identityOf(user: UserSelfProfile): string | null {
-  const raw = user as { readonly id?: string; readonly userId?: string };
-  return raw.id ?? raw.userId ?? null;
+  return user.id;
 }
 
 export function createSessionCore(api: ApiClient): SessionCore {
