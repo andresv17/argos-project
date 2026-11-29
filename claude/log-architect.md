@@ -1146,3 +1146,8 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-11-29 15:25 [architect] Deudas declaradas e invitación conjunta (Neo M1B, GH #88)
 - spec.md: sección «Deudas declaradas» (antes de US4) con DEUDA-015-TIPI-AUTOCOMPLETE (→018), PG-DAILY-CAP-ATOMIC, INVITED-ACCEPTED-ROW, enlace a TIPI-EXPIRA; EDGE-015-060 (SOLCONJA=A) tras el bloque Edge de US3.
 - IDs y texto M-1 coinciden con actas seraph/oracle Bloque C. Sin tocar src/tests/contratos/tasks; sin [x] ni APPROVED.
+
+- 2026-11-29 /architect (dispatch Morpheus, solo lectura): verifico D1/D3 de sati 015 Bloque D. D1: GET /pets/:petId/care/routines (care.routes.ts:59-62) -> ListCareRoutinesUseCase (care-routine-use-cases.ts:125-136) filtra `r.active` salvo includeInactive=true (contrato care.openapi.yaml:57-60); con includeInactive=true devuelve las filas totales (es lo que cuenta el servidor en :48/:89). No hace falta totalRows. D3: CAREGIVER puede GET routines (requireViewer :25-27, canViewRoutines:true care-permissions.ts:56); el endpoint today (care.routes.ts:80, todayOf :153-168) NO devuelve `next`. Sin cambio de permisos ni de contrato.
+
+## 2026-11-29 [architect] Trazabilidad EDGE-015-060 (GH #88)
+- Mapeado en T2102 (cierre GOV, no firmada) como verificación de aprobación conjunta sin fila en «Invitaciones enviadas»; T2032..T2039 (firmadas [x]) intactas. Sin [x]/APPROVED, sin src/tests/contratos.

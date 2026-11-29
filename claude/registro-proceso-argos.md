@@ -3271,3 +3271,5 @@
 - 2026-11-29 15:28 [morpheus] Copy Bloque D validado; T2041 pruebas rojas a keymaker.
 - 2026-11-29 keymaker: T2041 pruebas rojas Bloque D (GH #89): t2041 nuevo + 012/014 actualizadas; tsc rc0, guardas verdes
 - 2026-11-29 keymaker: T2042/T2043/T2044 Bloque D (GH #89) a17c6a2 3e8d182; tsc rc0, pruebas verdes; trazabilidad rc1 preexistente EDGE-015-060
+- 2026-11-29 15:33 [morpheus] Bloque D T2042..T2044 OK; T2045 en curso; EDGE-015-060 trazabilidad en curso.
+- 2026-11-29 architect: EDGE-015-060 mapeado en T2102 (no firmada); verify-traceability 015 corregido (GH #88)
