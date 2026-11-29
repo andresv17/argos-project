@@ -2828,3 +2828,9 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-11-28 T1900 verify-traceability para 014
 - scripts/verify-traceability.sh: OWNED_014 (REQ|INV-(NAV14|REG14|CUI14|CON14), NFR|EDGE|SC-014), FEAT14 en rama 006, NO_OWN_CATALOG = 013 o 014, mensaje de uso hasta 014.
 - Local: --feature 014 rc=0 (41/41 IDs 1:1), --feature 013 rc=0, tsc rc=0. Sin commit, tasks.md sin marcar.
+
+## 2026-11-28 014 Bloque A T1911..T1915 (GH #115)
+- T1911 rojas (6 fallos) -> verdes: tests/unit/presentation/t1911-encabezado-navegacion-014.spec.ts. Los selectores de «Perfil» en t1831/aviso-008/t1847 no dependían de la nav (son h1/títulos): sin cambios.
+- T1912/T1913/T1914: AuthPages sin «Pet Health Tracker»; view-model tipisLabel + invitationsShortLabel; ShellHeader sin NavLink «Perfil», chip NavLink a /cuenta (aria-label «Perfil de {nombre}»), contenedor flex-wrap.
+- T1915: tests/e2e/visual/encabezado-014.spec.ts 4/4 (320/1024/1280 con nombre de 40 car., Tab chip->Cerrar sesión, aria-current; texto 200 % a 640 px). Hallazgo propio: sin flex-wrap desbordaba a 200 %, corregido. Puertos 3271/5271. tsc rc=0, vitest presentation+t1831 109/109.
+- tasks.md sin marcar. Sin push.

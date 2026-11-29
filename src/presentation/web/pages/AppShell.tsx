@@ -1,13 +1,13 @@
 /**
  * Marco de las pantallas autenticadas (T287, blueprint §3): un único marco con la cabecera dentro, navegación directa Mascotas,
- * Hogares, Respaldo y Perfil en `<nav aria-label="Principal">`, sin menú del avatar ni barra inferior (en < 768 px la navegación
+ * Tipis, Respaldo y Acerca de en `<nav aria-label="Principal">`, sin menú del avatar ni barra inferior (en < 768 px la navegación
  * va en el flujo superior, dentro del marco, para que el orden de foco coincida con el visual), contadores de hogares e
- * invitaciones, botón de cierre de sesión siempre visible y aviso previo de expiración de sesión (REQ-UI-005).
+ * invitaciones, chip de usuario (avatar + nombre) como enlace a `/cuenta` con nombre accesible «Perfil de …» (014), botón de cierre de sesión siempre visible y aviso previo de expiración de sesión (REQ-UI-005).
  *
  * Foto de perfil de la cuenta (011, #78, REQ-PRF11-001): el marco consulta una vez `GET /account/avatar/meta` y la comparte con `/cuenta` (`useUserAvatar`); sin foto, con un fallo de la consulta
  * o si la imagen no carga, el encabezado muestra las iniciales sin error visible (EDGE-011-007).
  *
- * @implements REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
+ * @implements REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -19,7 +19,7 @@ import { unwrap } from '../api.ts';
 import { useIdleNotice, WARNING_LEAD_MINUTES } from '../idle-notice.ts';
 import { BRAND_NAME } from '../brand.ts';
 import { useSession } from '../session.tsx';
-import { invitationsLabel } from '../view-model.ts';
+import { invitationsLabel, invitationsShortLabel, tipisLabel } from '../view-model.ts';
 
 interface InvitationsState {
   readonly count: number;
@@ -58,6 +58,11 @@ export function ShellHeader({ displayName, pendingInvitations, householdCount = 
     `relative flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
       isActive ? 'bg-accent font-semibold after:absolute after:inset-x-3 sm:after:inset-x-4 after:bottom-1.5 after:h-0.5 after:bg-primary' : 'font-medium underline-offset-4 hover:underline'
     }`;
+  // Chip de usuario (014, acta /sati): avatar + nombre como enlace a /cuenta; objetivo de 44 px, nombre truncado y activo no solo por color.
+  const chip = ({ isActive }: { isActive: boolean }): string =>
+    `relative flex min-h-11 min-w-0 max-w-full flex-1 items-center gap-2 rounded-full pr-3 text-sm text-primary min-[480px]:flex-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+      isActive ? 'bg-accent font-semibold after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:bg-primary' : 'font-medium underline-offset-4 hover:underline'
+    }`;
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
@@ -75,32 +80,31 @@ export function ShellHeader({ displayName, pendingInvitations, householdCount = 
         <NavLink to="/households" className={link}>
           Tipis
           <span data-household-count={householdCount} className="rounded-full bg-primary px-2 text-xs font-bold tabular-nums text-cream">
-            <span aria-hidden="true">{householdCount}</span>
-            <span className="sr-only">{householdCount === 1 ? '1 Tipi' : `${householdCount} Tipis`}</span>
-            <span className="ml-1 font-normal" aria-hidden="true">Tipis</span>
+            <span aria-hidden="true">{tipisLabel(householdCount)}</span>
+            <span className="sr-only">{tipisLabel(householdCount)}</span>
           </span>
           <span data-pending-invitations={pendingInvitations} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
-            <span aria-hidden="true">{pendingInvitations}</span>
+            <span aria-hidden="true">{invitationsShortLabel(pendingInvitations)}</span>
             <span className="sr-only">{invitationsLabel(pendingInvitations)}</span>
-            <span className="ml-1 font-normal" aria-hidden="true">invitaciones</span>
           </span>
         </NavLink>
         <NavLink to="/backup" className={link}>
           Respaldo
         </NavLink>
-        <NavLink to="/cuenta" className={link}>
-          Perfil
-        </NavLink>
         <NavLink to="/acerca-de" className={link}>
           Acerca de
         </NavLink>
       </nav>
-      <div className="flex items-center gap-3">
-        <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} />
-        <span className="sr-only text-sm text-text-primary min-[480px]:not-sr-only">{displayName}</span>
-        <Button variant="secondary" onClick={onLogout}>
-          Cerrar sesión
-        </Button>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 min-[480px]:w-auto">
+        <NavLink to="/cuenta" aria-label={`Perfil de ${displayName}`} className={chip}>
+          <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} />
+          <span className="min-w-0 max-w-[12rem] truncate min-[480px]:max-w-[16rem]">{displayName}</span>
+        </NavLink>
+        <span className="shrink-0">
+          <Button variant="secondary" onClick={onLogout}>
+            Cerrar sesión
+          </Button>
+        </span>
       </div>
     </header>
   );
