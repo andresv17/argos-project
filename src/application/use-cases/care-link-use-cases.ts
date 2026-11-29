@@ -10,7 +10,7 @@
 import { DomainError } from '../../generated/v39/index.ts';
 import { assertActorCanRevert, linkActor, type LinkActor } from '../../domain/care/care-actor.ts';
 import { assertCareLinkCapacity, assertCareLinkLabel, assertCareLinkTtl, computeCareLinkExpiry, deriveCareLinkState, resolveActiveCareLink } from '../../domain/care/care-link.ts';
-import { assertLinkCanLog, assertLinkRevertMedication, checkMedicationRoutineForLink } from '../../domain/care/care-link-medication.ts';
+import { assertLinkCanLog, assertLinkRevertMedication, checkMedicationRoutineForLink, type LinkRoutineInput } from '../../domain/care/care-link-medication.ts';
 import { CARE_LINK_OTHER_AUTHOR_LABEL, nextCareLinkOccurrence } from '../../domain/care/care-link-view.ts';
 import { assertLogWindow } from '../../domain/care/care-log.ts';
 import { computeCareOccurrences, type OccurrenceRoutine } from '../../domain/care/care-occurrences.ts';
@@ -122,10 +122,15 @@ export class RevokeCareLinkUseCase {
   }
 }
 
+/** Entrada de elegibilidad de una rutina: la v1 rige desde su `startDate` (R-2; una rutina que empieza más adelante es FUTURE_EFFECTIVE); las versiones, desde su `effectiveFrom`. */
+function linkRoutineInput(r: CareRoutineRecord): LinkRoutineInput {
+  return { kind: r.kind, doseAmount: r.doseAmount, doseUnit: r.doseUnit, effectiveFrom: r.supersedesRoutineId === null ? r.startDate : bogotaCivilDate(r.effectiveFrom), endDate: r.endDate, supersedesRoutineId: r.supersedesRoutineId, versionCreatedAt: r.createdAt };
+}
+
 /** `CareLinkRoutineOptIn` 0.4.0 (D3 = A): `eligible` e `ineligibleReason` salen de la elegibilidad del dominio con el reloj del servidor; `ineligibleReason = null` si es elegible. */
 function presentOptIn(routine: CareRoutineRecord, enabledAt: string | null, species: string, now: string): Record<string, unknown> {
   const verdict = checkMedicationRoutineForLink({
-    routine: { kind: routine.kind, doseAmount: routine.doseAmount, doseUnit: routine.doseUnit, effectiveFrom: bogotaCivilDate(routine.effectiveFrom), endDate: routine.endDate, supersedesRoutineId: routine.supersedesRoutineId, versionCreatedAt: routine.createdAt },
+    routine: linkRoutineInput(routine),
     optedIn: enabledAt !== null,
     now,
     speciesGroup: speciesToDoseGroup(species),
@@ -161,6 +166,11 @@ export class SetCareLinkRoutineOptInUseCase {
       const input = objectInput(rawInput, ['enabled']);
       if (typeof input['enabled'] !== 'boolean') throw invalidField('enabled');
       if (routine.kind !== 'MEDICATION') throw invalidField('routineId');
+      if (input['enabled']) {
+        // La elegibilidad real manda: una rutina no elegible no se puede activar (mismo 422 que otra clase de rutina).
+        const verdict = presentOptIn(routine, null, pet.species, now);
+        if (verdict['ineligibleReason'] !== null && verdict['ineligibleReason'] !== 'NOT_OPTED_IN') throw invalidField('routineId');
+      }
       beforeWrite?.();
       if (input['enabled']) {
         await repositories.careLinkOptIns.enable({ routineId, enabledByUserId: actorUserId, enabledAt: now });
@@ -205,7 +215,7 @@ async function visibleRoutines(repositories: RepositorySet, petId: string, speci
   const optedIn = new Set((await repositories.careLinkOptIns.listByPet(petId)).map((o) => o.routineId));
   const group = speciesToDoseGroup(species);
   return (await repositories.careRoutines.listByPet(petId)).filter(
-    (r) => checkMedicationRoutineForLink({ routine: { kind: r.kind, doseAmount: r.doseAmount, doseUnit: r.doseUnit, effectiveFrom: bogotaCivilDate(r.effectiveFrom), endDate: r.endDate, supersedesRoutineId: r.supersedesRoutineId, versionCreatedAt: r.createdAt }, optedIn: optedIn.has(r.id), now, speciesGroup: group }).eligible,
+    (r) => checkMedicationRoutineForLink({ routine: linkRoutineInput(r), optedIn: optedIn.has(r.id), now, speciesGroup: group }).eligible,
   );
 }
 

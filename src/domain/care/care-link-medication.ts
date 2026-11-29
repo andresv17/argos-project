@@ -38,13 +38,14 @@ export interface LinkRoutineInput {
 export function checkMedicationRoutineForLink(input: { routine: LinkRoutineInput; optedIn: boolean; now: string; speciesGroup: CareSpeciesGroup }): MedicationEligibility {
   const { routine, now } = input;
   if (routine.kind !== 'MEDICATION') return { eligible: true };
-  if (!input.optedIn) return { eligible: false, reason: 'NOT_OPTED_IN' };
   if (routine.supersedesRoutineId !== null && Date.parse(now) - Date.parse(routine.versionCreatedAt) < CARE_LINK_MED_RECENT_VERSION_DAYS * DAY_MS) return { eligible: false, reason: 'RECENT_VERSION' };
   const today = bogotaCivilDate(now);
   if (routine.effectiveFrom > today) return { eligible: false, reason: 'FUTURE_EFFECTIVE' };
   const threshold = routine.doseUnit === null ? undefined : DOSE_CONFIRM_THRESHOLDS[input.speciesGroup][routine.doseUnit as DoseUnit];
   if (threshold !== undefined && routine.doseAmount !== null && routine.doseAmount > threshold) return { eligible: false, reason: 'DOSE_ABOVE_THRESHOLD' };
   if (routine.endDate !== null && routine.endDate < today) return { eligible: false, reason: 'EXPIRED' };
+  // NOT_OPTED_IN va al final: solo se informa cuando la rutina, por lo demás, sería elegible (D3 = A).
+  if (!input.optedIn) return { eligible: false, reason: 'NOT_OPTED_IN' };
   return { eligible: true };
 }
 

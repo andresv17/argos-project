@@ -153,6 +153,18 @@ describe('medicación por enlace (MAG-E-01, MAG-E-03)', () => {
   });
 });
 
+describe('elegibilidad real del opt-in (D3 = A)', () => {
+  it('una rutina que empieza más adelante muestra FUTURE_EFFECTIVE (no NOT_OPTED_IN) y no se puede activar (422)', async () => {
+    const owner = await setup();
+    const futureId = await routine(owner, { ...MED, title: 'Futura', startDate: '2026-12-05' });
+    const optins = await api.call('GET', `/api/pets/${PET}/care-links/routine-optins`, { cookie: owner, ...NC });
+    expect(optins.json).toEqual([{ routineId: futureId, enabled: false, enabledAt: null, eligible: false, ineligibleReason: 'FUTURE_EFFECTIVE' }]);
+    const put = await api.call('PUT', `/api/pets/${PET}/care-links/routine-optins/${futureId}`, { cookie: owner, body: { enabled: true }, ...NC });
+    expect([put.status, problemOf(put).code]).toEqual([422, 'ERR-SCHEMA-VALIDATION-FAILED']);
+    expect(((await api.call('GET', `/api/pets/${PET}/care-links/routine-optins`, { cookie: owner, ...NC })).json as Array<{ enabled: boolean }>)[0]!.enabled).toBe(false);
+  });
+});
+
 describe('revocación automática (INV-ENL15-007, EDGE-015-019)', () => {
   it('la salida del creador revoca solo los suyos y el fallecimiento (PATCH) revoca todos, con traza REVOKED sin autor', async () => {
     const owner = await setup();

@@ -48,6 +48,10 @@ describe('MAG-E-01: opt-in por rutina, apagado por defecto', () => {
   it('sin opt-in una MEDICATION no es elegible', () => {
     expect(check(routine(), false)).toEqual({ eligible: false, reason: 'NOT_OPTED_IN' });
   });
+  it('NOT_OPTED_IN solo aparece cuando la rutina sería elegible: sin opt-in manda el motivo real (D3 = A)', () => {
+    expect(check(routine({ effectiveFrom: '2026-12-05' }), false)).toEqual({ eligible: false, reason: 'FUTURE_EFFECTIVE' });
+    expect(check(routine({ endDate: '2026-11-01' }), false)).toEqual({ eligible: false, reason: 'EXPIRED' });
+  });
   it('con opt-in y sin exclusiones es elegible', () => {
     expect(check(routine(), true)).toEqual({ eligible: true });
   });
