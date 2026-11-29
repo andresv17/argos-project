@@ -1151,3 +1151,8 @@ Sin commit; pendiente re-firma /merovingian.
 
 ## 2026-11-29 [architect] Trazabilidad EDGE-015-060 (GH #88)
 - Mapeado en T2102 (cierre GOV, no firmada) como verificación de aprobación conjunta sin fila en «Invitaciones enviadas»; T2032..T2039 (firmadas [x]) intactas. Sin [x]/APPROVED, sin src/tests/contratos.
+
+## 2026-11-29 [architect] Verificación N7: enmienda 012 para enlace temporal (GH #90), solo lectura
+- Veredicto: NO REQUIERE ENMIENDA 012. `performedByDisplayName` (care-log-entry.schema.json:154-165) y `CareLogConflict.existing.performedByDisplayName` (:279) son string libre 1-60 / null: admiten «{label} (enlace temporal)» y «Otra persona del hogar». `ERR-CAR12-ALREADY-LOGGED` (error-catalog.json:253) usa detailTemplate genérico y la nota de autor visible no fija un formato.
+- El alta DONE por enlace no toca 012: 015 la define en `care-links.openapi.yaml` (`logCareLinkDone`, :125) reutilizando la lógica de 012 sin cambiar `createCareLogEntry` (que sigue 403 a no titulares/BASIC_LOG). Enlace no es rol (spec 015:29).
+- EDGE-015-057 (aceptar recomprueba elegibilidad) es de co-propiedad, no del enlace: `acceptCoOwnerInvitation` (co-ownership.openapi.yaml:210-217) ya revalida tope, vigencia y congelación; sin enmienda. Sin cambios de archivos de spec/contrato.

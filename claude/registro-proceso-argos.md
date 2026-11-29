@@ -3282,3 +3282,4 @@
 - 2026-11-29 15:41 [morpheus] Bloque D a Neo (PRODUCTO-1, BAJA-1, firma).
 - 2026-11-29 15:43 [morpheus] Bloque D firmado (ce21e46). Dictámenes Bloque E en curso.
 - 2026-11-29 [keymaker] BAJA1A: care-api.ts:132 «nivel» a «acceso»; tsc rc=0, vitest 5/78 OK.
+- 2026-11-29 [architect] N7 (GH #90): NO REQUIERE ENMIENDA 012 (autoría string libre 1-60; alta por enlace vive en 015 care-links; aceptar ya revalida).
