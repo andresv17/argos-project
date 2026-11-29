@@ -68,7 +68,7 @@ describe('T2032 (2) lista saliente de co-propiedad: titulares, IDOR y 404 unifor
     const stranger = problemOf(await sent(await api.login('carlos_88')));
     const missing = problemOf(await sent(andres, '99999999-9999-4999-8999-999999999999'));
     setNow(at(8 * DAY)); // la invitación de lucia vence (sin tocarla): EXPIRED derivado
-    const expiredCoOwner = problemOf(await sent(lucia));
+    const expiredCoOwner = problemOf(await sent(await api.login('lucia.r'))); // la sesión de antes caducó con el salto de reloj: se vuelve a entrar
     const uniform = { status: 404, code: 'ERR-PET-NOT-FOUND' };
     expect([invitedCoOwner, member, stranger, missing, expiredCoOwner]).toEqual(Array(5).fill(uniform));
   });
@@ -218,14 +218,14 @@ describe('T2032 (8, 9, 10) EDGE-015-057/058/059 aceptar, id interno y expiració
   });
 
   it('[EDGE-015-059] una invitación vencida y nunca tocada se lista EXPIRED con canCancel false y aceptarla aplica la misma expiración (404 uniforme)', async () => {
-    const { andres, lucia } = await make();
+    const { andres } = await make();
     await invite(andres, 'lucia.r');
     const coOwnerId = (await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID)))[0]!.id;
     expect(rowsOf(await sent(andres))[0]!.status).toBe('INVITED'); // control positivo
-    setNow(at(8 * DAY));
-    const accepted = await api.call('POST', `/api/co-owner-invitations/${coOwnerId}/accept`, { cookie: lucia, ...NC });
+    setNow(at(8 * DAY)); // las sesiones de antes caducan con el salto de reloj: se vuelve a entrar
+    const accepted = await api.call('POST', `/api/co-owner-invitations/${coOwnerId}/accept`, { cookie: await api.login('lucia.r'), ...NC });
     expect(problemOf(accepted)).toEqual({ status: 404, code: 'ERR-PET-NOT-FOUND' });
-    expect(rowsOf(await sent(andres)).map((r) => [r.status, r.canCancel])).toEqual([['EXPIRED', false]]);
+    expect(rowsOf(await sent(await api.login('andres'))).map((r) => [r.status, r.canCancel])).toEqual([['EXPIRED', false]]);
   });
 });
 
@@ -346,8 +346,8 @@ describe('T2032 (2) lista saliente del Tipi: propietario y ADMIN, uniforme y sin
     await api.call('POST', `/api/households/${H1}/invitations`, { cookie: andres, body: { username: 'lucia.r', roleOnJoin: 'READER' } });
     const before = rowsOf(await api.call('GET', `/api/households/${H1}/invitations/sent`, { cookie: andres, ...NC }));
     expect(before.map((r) => r.status)).toContain('INVITED');
-    setNow(at(30 * DAY));
-    const after = rowsOf(await api.call('GET', `/api/households/${H1}/invitations/sent`, { cookie: andres, ...NC }));
+    setNow(at(30 * DAY)); // la sesión de antes caducó con el salto de reloj: se vuelve a entrar
+    const after = rowsOf(await api.call('GET', `/api/households/${H1}/invitations/sent`, { cookie: await api.login('andres'), ...NC }));
     expect(after.filter((r) => r.username === 'lucia.r').map((r) => [r.status, r.canCancel])).toEqual([['EXPIRED', false]]);
   });
 });

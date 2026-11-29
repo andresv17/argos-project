@@ -28,6 +28,7 @@ import { registerBackupRoutes } from './routes/backup.routes.ts';
 import { registerAssignmentRoutes } from './routes/assignments.routes.ts';
 import { registerOwnershipRoutes } from './routes/ownership.routes.ts';
 import { registerCoOwnershipRoutes } from './routes/co-ownership.routes.ts';
+import { registerInvitationsSentRoutes } from './routes/invitations-sent.routes.ts';
 import { emergencyFrameworkErrors, registerEmergencyRoutes } from './routes/emergency.routes.ts';
 import { registerCareRoutes } from './routes/care.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
@@ -148,6 +149,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerAssignmentRoutes(app, context);
   registerOwnershipRoutes(app, context);
   registerCoOwnershipRoutes(app, context);
+  registerInvitationsSentRoutes(app, context);
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.
   await registerEmergencyRoutes(app, context, deps, staticRoot === undefined ? {} : { staticRoot });
   registerCareRoutes(app, context, new CareRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));

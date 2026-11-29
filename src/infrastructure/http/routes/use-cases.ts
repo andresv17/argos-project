@@ -112,6 +112,7 @@ import {
 import { ADMIN_DELEGATE_ACTIVE_LIMIT, ADMIN_DELEGATE_INVITATION_TTL_HOURS, ADMIN_DELEGATE_ROW_LIMIT, MAX_HOUSEHOLDS_PER_USER } from '../../config/app-config.ts';
 import { INVITEE_SEARCH_LIMITS } from '../../config/invitee-search-config.ts';
 import { InviteeSearchRateLimiter } from '../invitee-search-rate-limit.ts';
+import { CancelSentCoOwnerInvitationUseCase, ListSentCoOwnerInvitationsUseCase, ListSentHouseholdInvitationsUseCase, SearchPetCoOwnerInviteesUseCase } from '../../../application/use-cases/invitations-sent-use-cases.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 
 /** Cifras de los delegados de `/admin` (feature 011, INV-ARCH-006): viven solo en `app-config.ts` y la composición las inyecta a la capa de aplicación. */
@@ -194,6 +195,11 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     transferPetOwnership: new TransferPetOwnershipUseCase(deps),
     getPetOwnership: new GetPetOwnershipUseCase(deps),
     inviteCoOwner: new InviteCoOwnerUseCase(deps),
+    // 015 (Bloque C, #88): invitaciones enviadas y autocompletado de co-propiedad; el límite por minuto reutiliza `InviteeSearchRateLimiter` con contadores propios (el tope diario va en la base).
+    searchPetCoOwnerInvitees: new SearchPetCoOwnerInviteesUseCase(deps, new InviteeSearchRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()), INVITEE_SEARCH_LIMITS)),
+    listSentCoOwnerInvitations: new ListSentCoOwnerInvitationsUseCase(deps),
+    cancelSentCoOwnerInvitation: new CancelSentCoOwnerInvitationUseCase(deps),
+    listSentHouseholdInvitations: new ListSentHouseholdInvitationsUseCase(deps),
     cancelCoOwnerInvitation: new CancelCoOwnerInvitationUseCase(deps),
     leavePet: new LeavePetUseCase(deps),
     ackPromotionNotice: new AckPromotionNoticeUseCase(deps),

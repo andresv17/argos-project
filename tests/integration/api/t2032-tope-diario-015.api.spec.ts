@@ -43,6 +43,7 @@ async function twoOwners() {
   const id = (await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID)))[0]!.id;
   await api.call('POST', `/api/co-owner-invitations/${id}/accept`, { cookie: lucia, ...NC });
   expect((await search(lucia, '203.0.113.1')).status).toBe(200); // control positivo (cuenta 1 en el cupo de lucia, no en el de andres)
+  api.db.prepare("DELETE FROM rate_limit_events WHERE scope = 'INVITEE_SEARCH_DAILY_IP'").run(); // la fila por IP del control no cuenta en las pruebas de HMAC y de purga que siguen
   ticks = 0;
   return { andres, lucia };
 }
@@ -111,7 +112,7 @@ describe('T2032 (19) C6/M-3 el tope por IP se guarda solo como HMAC con clave', 
     const day0 = new Set(ipRows().map((r) => r['subject_ip_hmac']));
     expect(day0.size).toBe(1);
     setClock('2026-11-06T12:00:00.000Z');
-    await search(andres, '203.0.113.5');
+    await search(await api.login('andres'), '203.0.113.5'); // la sesión de antes caducó con el salto de reloj
     const all = new Set(ipRows().map((r) => r['subject_ip_hmac']));
     expect(all.size).toBe(2); // el día siguiente es otro HMAC: no se puede correlacionar entre días
   });
@@ -129,7 +130,7 @@ describe('T2032 (19) C6/M-3 el tope por IP se guarda solo como HMAC con clave', 
     const { andres } = await twoOwners();
     await search(andres, '203.0.113.5'); // día 0
     setClock('2026-11-07T12:00:00.000Z');
-    await search(andres, '203.0.113.5'); // día 2
+    await search(await api.login('andres'), '203.0.113.5'); // día 2 (la sesión de antes caducó con el salto de reloj)
     expect(ipRows()).toHaveLength(2);
     setClock('2026-11-08T12:00:00.000Z');
     await purgeOwnershipData(api.deps);

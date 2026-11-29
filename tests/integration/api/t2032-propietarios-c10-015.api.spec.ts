@@ -29,10 +29,11 @@ async function setup() {
   setNow(NOW0);
   const andres = await api.login('andres');
   const lucia = await api.login('lucia.r');
-  expect((await api.call('POST', `/api/pets/${ARGOS_ID}/co-owners`, { cookie: andres, body: { username: 'lucia.r' }, ...NC })).status).toBe(202);
-  const luciaRow = (await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID)))[0]!;
-  expect((await api.call('POST', `/api/co-owner-invitations/${luciaRow.id}/accept`, { cookie: lucia, ...NC })).status).toBe(200);
+  // Con un solo propietario invitar crea la fila; con dos, invitar pasa a solicitud de aprobación conjunta (012): ambas invitaciones se envían antes de que lucia acepte.
   expect((await api.call('POST', `/api/pets/${ARGOS_ID}/co-owners`, { cookie: andres, body: { username: 'carlos_88' }, ...NC })).status).toBe(202);
+  expect((await api.call('POST', `/api/pets/${ARGOS_ID}/co-owners`, { cookie: andres, body: { username: 'lucia.r' }, ...NC })).status).toBe(202);
+  const luciaRow = (await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID))).find((row) => row.userId !== CARLOS)!;
+  expect((await api.call('POST', `/api/co-owner-invitations/${luciaRow.id}/accept`, { cookie: lucia, ...NC })).status).toBe(200);
   return { andres, lucia };
 }
 
@@ -51,10 +52,10 @@ describe('T2032 (17) getPetOwnership sin invitados pendientes (C10 = A)', () => 
   });
 
   it('[REQ-INV15-002][C10] la invitación vencida (EXPIRED derivado) tampoco viaja: coOwners sin ella y pendingInvitations vuelve a 0', async () => {
-    const { andres, lucia } = await setup();
+    const { andres } = await setup();
     expect(((await ownership(andres)).json as Ownership).pendingInvitations).toBe(1); // control: antes de vencer cuenta 1
     setNow(new Date(Date.parse(NOW0) + 8 * DAY).toISOString());
-    for (const cookie of [andres, lucia]) {
+    for (const cookie of [await api.login('andres'), await api.login('lucia.r')]) { // las sesiones de antes caducan con el salto de reloj
       const view = await ownership(cookie);
       const body = view.json as Ownership;
       expect(body.coOwners.map((c) => c.status)).toEqual(['ACTIVE']);
@@ -70,5 +71,17 @@ describe('T2032 (17) getPetOwnership sin invitados pendientes (C10 = A)', () => 
     expect([Number.isInteger(a.pendingInvitations), a.pendingInvitations, l.pendingInvitations]).toEqual([true, 1, 1]);
     expect(a.coOwners.every((c) => c.status === 'ACTIVE' || c.status === 'PROMOTED')).toBe(true);
     expect(JSON.stringify(a.coOwners)).not.toContain(CARLOS);
+  });
+});
+
+describe('T2032 (6) D4 = A: invitar a quien ya es propietario responde 409 ERR-OWN12-ALREADY-OWNER y no crea fila', () => {
+  it('[EDGE-015-056][D4] invitar al propietario principal o a un co-propietario ACTIVE da 409 y no deja fila (ni real ni no resuelta); un destino inexistente sigue en 202', async () => {
+    const { andres } = await setup();
+    const invite = (username: string) => api.call('POST', `/api/pets/${ARGOS_ID}/co-owners`, { cookie: andres, body: { username }, ...NC });
+    const before = [(await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID))).length, (await api.deps.uow.runInTransaction((r) => r.coOwnerUnresolved.listAll())).length];
+    const [self, active] = [await invite('andres'), await invite('lucia.r')];
+    expect([self.status, (self.json as { code?: string }).code, active.status, (active.json as { code?: string }).code]).toEqual([409, 'ERR-OWN12-ALREADY-OWNER', 409, 'ERR-OWN12-ALREADY-OWNER']);
+    const after = [(await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID))).length, (await api.deps.uow.runInTransaction((r) => r.coOwnerUnresolved.listAll())).length];
+    expect(after).toEqual(before);
   });
 });
