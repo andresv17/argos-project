@@ -3234,3 +3234,7 @@
 - 2026-11-29 12:58 [morpheus] Lote Bloque C a Neo (C1..C9).
 - 2026-11-29 13:53 [morpheus] Neo C1..C9 A. Architect Caso B en curso.
 - 2026-11-29 [architect] Caso B Bloque C aplicado (C1..C8): contratos invitations 0.3.0 DRAFT, data-model/spec/tasks T2032..T2035; abierto C10 (getPetOwnership filtra username INVITED, 012).
+- 2026-11-29 13:57 [morpheus] Architect C1..C8 en DRAFT 3ca237e; C10 nuevo para Neo. Rama reval en curso.
+- 2026-11-29 [rama] Revalidación Bloque C (HEAD 3ca237e): CONDICIONADO. A-1..A-3 y M-1..M-5 cerrados en diseño; R-1 MEDIA nuevo (purga INVITED vencida sin materializar); C10 con impacto de privacidad, pendiente de Neo. Acta claude/rama-015-blocC-reval-2026-11-29.md.
+- 2026-11-29 13:59 [morpheus] Rama reval CONDICIONADO (R-1 texto + C10 Neo).
+- 2026-11-29 [architect] R-1 cerrado en texto (data-model:23, spec:289, tasks T2032 (12)); C10 sigue pendiente de Neo.
