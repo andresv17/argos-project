@@ -3319,3 +3319,7 @@
 - 2026-11-29 [architect] D3=A: CareLinkRoutineOptIn +eligible/+ineligibleReason en 0.4.0 DRAFT; v39 recompilado; traceability CUMPLE.
 - 2026-11-29 16:36 [morpheus] D3=A en 0.4.0 (51e97c6). Despacho keymaker backend eligible.
 - 2026-11-29 keymaker: D3=A backend: CareLinkRoutineOptIn devuelve eligible/ineligibleReason (dominio + reloj servidor); gates etapa 1 verdes.
+- 2026-11-29 16:37 [morpheus] Backend eligible 69f39fa. Despacho T2057 SPA titular.
+- 2026-11-29 keymaker: T2057 SPA del titular (panel Enlaces temporales, opt-in, trazas): gates etapa 1 verdes; H-E4 hueco de backend en autoria por enlace (presentEntry); T2058 pendiente.
+- 2026-11-29 16:44 [morpheus] T2057 SPA titular 0418114. Despacho T2058 SPA /c/#token; H-E4 backend después.
+- 2026-11-29 keymaker: T2058 SPA publica /c/#token (cliente publico, token en memoria, 404 uniforme D1A, marcar/deshacer D5A/MAG-E-03/09); arreglo presentation-architecture con espejo care-limits.ts; gates etapa 1 verdes.
