@@ -286,7 +286,7 @@ describe('T1931 (4) pestaña «Modo cuidador» del Tipi y reglas de código (INV
   });
   it('el panel no usa sondeo ni create*Api() como valor por defecto; la API va en useRef/useMemo; no añade role=tabpanel', () => {
     const source = read('src/presentation/web/components/HouseholdCarePanel.tsx');
-    expect(source).not.toMatch(/setInterval|setTimeout/);
+    expect(source).not.toMatch(/setInterval|setTimeout|visibilitychange|addEventListener/); // INV-AUTH2-002: ninguna petición en segundo plano
     expect(source).not.toMatch(/=\s*create[A-Za-z0-9]*Api\s*\(/);
     expect(source).toMatch(/useRef\(createCareApi\(\)\)|useMemo\(\(\) => apiProp \?\? createCareApi\(\), \[apiProp\]\)/);
     expect(source).not.toContain('role="tabpanel"');

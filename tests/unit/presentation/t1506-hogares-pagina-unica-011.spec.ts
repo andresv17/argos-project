@@ -28,11 +28,11 @@ function share(over: Partial<ShareLinksViewProps> = {}): string {
 }
 
 describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
-  it('[REQ-HOG11-001] el detalle por hogar ofrece las pestañas Resumen, Miembros, Mascotas, Compartir, Álbum y Escena, en ese orden, como tablist con una seleccionada', () => {
-    expect(HOUSEHOLD_TABS.map((t: { label: string }) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Álbum', 'Escena']);
+  it('[REQ-HOG11-001] el detalle por hogar ofrece las pestañas Resumen, Miembros, Mascotas, Compartir, Modo cuidador, Álbum y Escena, en ese orden, como tablist con una seleccionada', () => {
+    expect(HOUSEHOLD_TABS.map((t: { label: string }) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena']);
     const markup = renderToStaticMarkup(h(HouseholdTabs, { householdId: 'h1', active: 'compartir', onSelect: noop }));
     expect(markup).toContain('role="tablist"');
-    expect(markup.match(/role="tab"/g)).toHaveLength(6);
+    expect(markup.match(/role="tab"/g)).toHaveLength(7);
     expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
     expect(markup).toMatch(/aria-selected="true"[^>]*>Compartir</);
   });

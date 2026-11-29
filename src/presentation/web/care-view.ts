@@ -3,7 +3,7 @@
  * pantalla solo ofrece lo que `access/me` dice que el servidor permite, y el servidor vuelve a comprobarlo en cada escritura.
  */
 import { BRAND_NAME } from './brand.ts';
-import type { CareKind, CareOccurrenceView, CaregiverLevel, ConflictInfo, DoseUnit, MyCareAccessView, OccurrenceState } from './care-api.ts';
+import type { CareKind, CareOccurrenceView, CareRoutineView, CaregiverLevel, ConflictInfo, DoseUnit, MyCareAccessView, OccurrenceState } from './care-api.ts';
 
 /** Avisos de límites de producto (REQ-CAR12-008): sin consejo clínico (literal del contrato) y sin recordatorios. */
 export const CARE_LIMITS_NOTICE = 'Las instrucciones las define el propietario; ante dudas consulta al veterinario';
@@ -85,3 +85,110 @@ export function groupByTime(items: readonly CareOccurrenceView[]): ReadonlyArray
 
 /** Horas «08:00, 20:30» a lista; lo que no sea HH:MM se deja para que el servidor lo rechace con 422. */
 export const parseTimes = (text: string): string[] => text.split(/[\s,;]+/).filter((t) => t !== '').map((t) => (/^\d:\d{2}$/.test(t) ? `0${t}` : t));
+
+/* ---- Modo cuidador en el Tipi (014, Bloque C, `[GH:#93]`; copy final de /sati: neutral, sin criterio clínico) ---- */
+export const HCARE_TITLE = 'Modo cuidador';
+export const HCARE_LOADING = 'Cargando pendientes…';
+export const HCARE_NO_PETS = 'Este Tipi aún no tiene mascotas. Agrega una desde Mascotas.';
+export const HCARE_NO_ROUTINES = 'Las mascotas de este Tipi aún no tienen rutinas de cuidado.';
+export const HCARE_NO_ACCESS = 'No hay pendientes de cuidado para ti en este Tipi hoy. Si cuidas una mascota, su propietario puede darte acceso.';
+export const HCARE_NONE_TODAY = 'Sin pendientes hoy.';
+export const HCARE_ALL_DONE = 'Todo al día por hoy.';
+export const HCARE_NO_NEXT = 'Sin rutinas programadas en los próximos 7 días';
+export const HCARE_REFRESHED = 'Pendientes actualizados.';
+export const HCARE_REFRESH = 'Actualizar';
+export const HCARE_REFRESH_LABEL = 'Actualizar pendientes de cuidado';
+export const HCARE_RETRY = 'Reintentar';
+export const HCARE_FILTER_LABEL = 'Mascota';
+export const HCARE_FILTER_ALL = 'Todas';
+/** Horizonte de la «próxima rutina» (Q14-07). */
+export const HCARE_HORIZON_DAYS = 7;
+
+export interface NextCareOccurrence {
+  readonly title: string;
+  /** Fecha civil de Bogotá `YYYY-MM-DD`. */
+  readonly date: string;
+  readonly time: string;
+  /** 0 = hoy (hora aún por venir), 1 = mañana… */
+  readonly daysAhead: number;
+}
+
+const DAY_MS = 86_400_000;
+const WEEKDAY_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+/** Días desde 1970-01-01 → fecha civil `[año, mes, día]` (algoritmo de Hinnant; aritmética entera, sin `Date`: la UI no mide tiempo, REQ-UI-002). */
+function civilFromDays(days: number): [number, number, number] {
+  const z = days + 719_468;
+  const era = Math.floor(z / 146_097);
+  const doe = z - era * 146_097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1_460) + Math.floor(doe / 36_524) - Math.floor(doe / 146_096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const day = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const month = mp < 10 ? mp + 3 : mp - 9;
+  return [yoe + era * 400 + (month <= 2 ? 1 : 0), month, day];
+}
+/** Fecha civil → días desde 1970-01-01 (inverso de `civilFromDays`). */
+function daysFromCivil(year: number, month: number, day: number): number {
+  const y = month <= 2 ? year - 1 : year;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const doy = Math.floor((153 * (month > 2 ? month - 3 : month + 9) + 2) / 5) + day - 1;
+  return era * 146_097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719_468;
+}
+/** Día de la semana ISO (1 = lunes … 7 = domingo) de un día contado desde 1970-01-01 (jueves). */
+const isoWeekday = (days: number): number => (((days + 3) % 7) + 7) % 7 + 1;
+const isoDay = (days: number): string => {
+  const [y, m, d] = civilFromDays(days);
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+};
+
+/**
+ * Próxima ocurrencia de las rutinas, en hora de Bogotá, dentro de `horizonDays` días (inclusive; Q14-07). Pura: solo mira rutinas `active`, vigentes (no sustituidas), dentro de
+ * `startDate`/`endDate` (o `ongoing`) y con ese día en `daysOfWeek` (1 = lunes). Hoy solo cuenta una hora posterior a la actual. Devuelve la primera por fecha y hora, o `null`.
+ */
+export function nextCareOccurrence(routines: readonly CareRoutineView[], nowMs: number, horizonDays: number = HCARE_HORIZON_DAYS): NextCareOccurrence | null {
+  const bogotaMs = nowMs - 5 * 3_600_000; // Bogotá es UTC-5 fijo (D12-12)
+  const today = Math.floor(bogotaMs / DAY_MS);
+  const minutes = Math.floor((((bogotaMs % DAY_MS) + DAY_MS) % DAY_MS) / 60_000);
+  const nowTime = `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+  for (let ahead = 0; ahead <= horizonDays; ahead += 1) {
+    const day = today + ahead;
+    const date = isoDay(day);
+    const weekday = isoWeekday(day);
+    let best: { title: string; time: string } | null = null;
+    for (const r of routines) {
+      if (!r.active || r.effectiveTo !== null || !r.daysOfWeek.includes(weekday) || date < r.startDate || (!r.ongoing && r.endDate !== null && date > r.endDate)) continue;
+      for (const time of r.timesOfDay) {
+        if (ahead === 0 && time <= nowTime) continue;
+        if (best === null || time < best.time) best = { title: r.title, time };
+      }
+    }
+    if (best !== null) return { ...best, date, daysAhead: ahead };
+  }
+  return null;
+}
+
+/** «Próxima rutina: Paseo · lunes 30/11 17:30 (hora de Bogotá)»: solo cita el título que escribió el propietario (sin dosis ni recomendación). */
+export function nextRoutineText(next: NextCareOccurrence): string {
+  const [year, month, day] = next.date.split('-').map(Number) as [number, number, number];
+  const short = `${pad2(day)}/${pad2(month)}`;
+  const weekday = WEEKDAY_ES[isoWeekday(daysFromCivil(year, month, day)) % 7]!;
+  const label = next.daysAhead === 0 ? 'hoy' : next.daysAhead === 1 ? 'mañana' : weekday;
+  return `Próxima rutina: ${next.title} · ${label} ${short} ${next.time} (${TIMEZONE_INLINE})`;
+}
+
+/** Ejecuta `work` sobre cada elemento con a lo sumo `limit` tareas a la vez y conserva el orden del resultado. */
+export async function mapLimit<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      out[index] = await work(items[index]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}

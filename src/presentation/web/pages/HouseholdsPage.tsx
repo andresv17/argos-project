@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { Button, FormError, SelectField, TextField } from '../components/Field.tsx';
 import { InviteeCombobox } from '../components/InviteeCombobox.tsx';
 import { HomeScene } from '../components/HomeScene.tsx';
+import { HouseholdCarePanel } from '../components/HouseholdCarePanel.tsx';
 import { PetsRevocationConfirm } from '../components/PetsRevocationConfirm.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
 import { createCoOwnershipApi } from '../co-ownership-api.ts';
@@ -269,6 +270,7 @@ export const HOUSEHOLD_TABS = [
   { key: 'miembros', label: 'Miembros' },
   { key: 'mascotas', label: 'Mascotas' },
   { key: 'compartir', label: 'Compartir' },
+  { key: 'cuidador', label: 'Modo cuidador' },
   { key: 'album', label: 'Álbum' },
   { key: 'escena', label: 'Escena' },
 ] as const;
@@ -475,6 +477,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
             </p>
           )
         ) : null}
+        {tab === 'cuidador' ? <HouseholdCarePanel key={id} householdId={id} petCount={pets === null ? null : pets.length} /> : null}
         {tab === 'escena' ? <HomeScene scope={{ kind: 'HOUSEHOLD', householdId: id }} idPrefix={`escena-${view.household.id}`} headingLevel={4} /> : null}
       </div>
     </section>
