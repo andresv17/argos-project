@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from './e2e-support.ts';
 
-const MAIN = ['Registro', 'Compartir', 'Álbum'];
+const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
 const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos'];
 
 test.describe.configure({ mode: 'serial' });
@@ -28,7 +28,7 @@ test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () =
     await context.close();
   });
 
-  test('[SC-007-005][REQ-PES7-001] 014: la barra principal tiene Registro, Compartir y Álbum; la subnavegación «Tipo de registro» tiene 7 pestañas y Peso está activa por defecto', async () => {
+  test('[SC-007-005][REQ-PES7-001] 014: la barra principal tiene Registro, Compartir, Propietarios, Modo cuidador y Álbum; la subnavegación «Tipo de registro» tiene 7 pestañas y Peso está activa por defecto', async () => {
     await expect(page.getByRole('tablist', { name: 'Secciones de la ficha' }).getByRole('tab')).toHaveText(MAIN);
     await expect(page.getByRole('tablist', { name: 'Tipo de registro' }).getByRole('tab')).toHaveText(SUBS);
     await expect(tab('Registro')).toHaveAttribute('aria-selected', 'true');
@@ -58,6 +58,11 @@ test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () =
     await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true'); // Registro restaura la última subpestaña
     await page.keyboard.press('ArrowRight');
     await expect(tab('Compartir')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Propietarios')).toHaveAttribute('aria-selected', 'true');
+    await tab('Propietarios').focus(); // el panel «Propietarios» enfoca su encabezado al cargar (comportamiento previo a 014)
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Modo cuidador')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Registro')).toHaveAttribute('aria-selected', 'true');
   });
