@@ -1137,3 +1137,8 @@ Sin commit; pendiente re-firma /merovingian.
 - pet-co-owner.schema.json 0.1.0 -> 0.2.0 DRAFT (MINOR, supersedes 0.1.0): coOwners solo ACTIVE/PROMOTED, +pendingInvitations (int 0..2, required). co-ownership.openapi.yaml de 012 intacto (solo referencia el esquema).
 - Documentado en 015 contracts/README.md, spec.md (C10 RESUELTO, tabla de decisiones), tasks.md T2032 (6)/(17) y T2033; implementacion (co-ownership-use-cases.ts:335-362, coOwnerView :168-179, CoOwners.tsx) queda para keymaker en T2033, sin tocar src/.
 - D4 = A: invitar a principal/ACTIVE = 409 ERR-OWN12-ALREADY-OWNER (ya normado en 012: EDGE-012-001/042), sin fila; ajustados spec (INV-INV15-001, EDGE-015-056, SC-015-012), data-model, plan, invitations-sent.schema.json e invitations.openapi.yaml (descripciones, siguen 0.3.0 DRAFT). Sin [x], sin APPROVED.
+
+## 2026-11-29 [architect] Caso B Bloque C puntos 1 y 2 (Tipi vencimiento, cuenta eliminada), GH #88
+- P1 = opcion A: vencimiento del Tipi solo de presentacion; aceptar sigue vigente; deuda DEUDA-015-TIPI-EXPIRA (cerrarla = enmienda 011, Caso B Neo). spec.md EDGE-015-059, tasks.md T2033.
+- P2 = opcion B: CANCELLED + username "cuenta.eliminada" + ownerNotice null; el contrato 0.3.0 ya lo cubre ("sin distincion"); sin enmienda. spec.md EDGE-015-058.
+- No se toco src/, tests/ ni contratos. Sin [x] ni APPROVED.

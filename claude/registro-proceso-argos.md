@@ -3243,3 +3243,7 @@
 - 2026-11-29 14:10 [morpheus] Lote C2 a Neo (D1..D5); T2032 tanda 1 roja.
 - 2026-11-29 14:11 [morpheus] Firmas D1..D5 commit; enmienda 012 en curso.
 - 2026-11-29 [architect] Enmienda MINOR 012 pet-co-owner 0.2.0 DRAFT (C10/D2 = A) y EDGE-015-056 409 ALREADY-OWNER (D4 = A); T2033 implementa, firma de Neo pendiente.
+- 2026-11-29 14:13 [morpheus] Enmienda 012 0.2.0 DRAFT lista; keymaker T2033..T2035 en curso.
+- 2026-11-29 [keymaker] T2032(17)+T2033..T2035 Bloque C 015 (GH #88) en disco: 9cfb7f3, 867e527, 03bdddb, 7702811, 5c19b2a, b658831; gates tsc/oracles/traceability rc=0; sin [x], sin push; 012 0.2.0 sigue DRAFT (pendiente Neo).
+- 2026-11-29 14:51 [morpheus] Bloque C implementado (9cfb7f3..b658831). Architect puntos 1 y 2 en curso.
+2026-11-29 [architect] Caso B Bloque C: Tipi vencimiento = solo presentacion (DEUDA-015-TIPI-EXPIRA); cuenta eliminada = marcador sin enmienda 0.4.0
