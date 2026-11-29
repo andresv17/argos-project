@@ -281,3 +281,13 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Medido en Chromium + vite 5262 con API simulada: pantalla /e/ axe 0 violaciones en 5 estados x 320/1024/1280, sin desborde. QR A6: imagen 60 mm incl. silencio (módulo 1,22 mm, símbolo 50,2 mm); PNG 1024 px crujiente (módulo 20,9 px).
 - Veredicto CUMPLE CON RESERVAS en ambas. MEDIA-1: la hoja A6 es position:fixed, sale en Letter y se repite en cada página (PDF 15 KB/página vs 950 B). BAJA-1 PNG módulo no entero; BAJA-2 sin main/h1 en LOADING/ERROR; BAJA-3 teléfono sin formato ni tel:. Sin decodificador QR: falta prueba física de Neo.
 - Acta: .specify/memory/audits/sati-012-T1678-T1683-2026-11-28.md (evidencia en carpeta sati-012-T1678-T1683-evidencia/). vite cerrado. Sin ediciones en src/ ni specs/.
+
+## 2026-11-28 T1699 auditoría a11y/diseño selector de mascotas, vista previa y Compartir
+- Medido en Chromium + vite 5271 con arnés (componentes reales, 3/20/22 mascotas, 320/1024/1280): axe 0 violaciones, sin desborde, filas 44 px, conteo aria-live y tope 20 correctos (20 de 22, 2 deshabilitadas).
+- Veredicto CUMPLE CON RESERVAS. MEDIA-1: PetsRevocationConfirm (alertdialog) no recibe foco inicial (el foco queda en el disparador) y ningún llamador lo gestiona. BAJA: sin Escape, foco perdido al cerrar, vista previa sin main/h1 en LOADING/ERROR.
+- Acta: .specify/memory/audits/sati-012-T1699-2026-11-28.md. vite cerrado. Sin ediciones en src/, tests/ ni specs/.
+
+## 2026-11-28 T1910 (014 Bloque A, GH #115) diseño de encabezado y navegación
+- Diseño del chip de usuario (NavLink /cuenta, aria-label «Perfil de {nombre}», aria-current, min-h-11, nombre truncado), nav sin «Perfil», copy «1 Tipi»/«N Tipis», «1 invitación»/«N invitaciones», Q14-08 «Registro/Modo cuidador/Consultar».
+- WCAG 2.2 AA analizado a 320/1024/1280 (reflow, foco, contraste, 1.4.11, 2.5.3); medición real queda en T1915.
+- Acta: .specify/memory/audits/sati-014-bloqueA-2026-11-28.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin push.
