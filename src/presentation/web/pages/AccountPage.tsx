@@ -10,12 +10,13 @@
  *
  * Foto de perfil (011, #78, T1556): panel «Foto de perfil» con el recortador de avatar reutilizado; solo subida propia, sin leer fotos de fuentes externas.
  *
- * @implements REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
+ * @implements REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
  */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
+import { LEGAL_LINKS, LEGAL_LINK_CLASS } from '../components/LegalFooter.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
@@ -482,6 +483,26 @@ function GoogleLinkedStatus(): JSX.Element {
   );
 }
 
+/** Sección «Legal» (013, #86, REQ-NAV13-002): los mismos dos enlaces del pie, visible para toda cuenta. */
+function LegalSection(): JSX.Element {
+  return (
+    <section aria-labelledby="legal-title" className={CARD}>
+      <h2 id="legal-title" className="text-lg font-semibold">
+        Legal
+      </h2>
+      <ul className="grid gap-1">
+        {LEGAL_LINKS.map((link) => (
+          <li key={link.to}>
+            <Link to={link.to} className={LEGAL_LINK_CLASS}>
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function AccountPage(): JSX.Element {
   const { user } = useSession();
   // Una respuesta sin `authMethods` (opcional en el contrato) se trata como cuenta con contraseña.
@@ -502,6 +523,7 @@ export function AccountPage(): JSX.Element {
       ) : (
         <DeleteGoogleSection />
       )}
+      <LegalSection />
     </div>
   );
 }
