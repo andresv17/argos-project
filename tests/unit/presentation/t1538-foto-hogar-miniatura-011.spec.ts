@@ -49,7 +49,7 @@ function render(overrides: Partial<HouseholdPhotoViewProps> = {}): string {
 describe('T1538 carga inicial sin descargar el objeto (REQ-HOG11-003)', () => {
   it('[REQ-HOG11-003][SC-011-041] con foto y sin pedirla: indicador «Ya hay una foto del hogar guardada» + botón «Ver foto», y ninguna etiqueta img (cero petición del objeto)', () => {
     const html = render();
-    expect(textOf(html)).toContain('Ya hay una foto del hogar guardada');
+    expect(textOf(html)).toContain('Ya hay una foto guardada');
     expect(button(html, 'Ver foto')).not.toBe('');
     expect(html).not.toContain('<img');
     expect(html).not.toContain('/photo');
@@ -58,7 +58,7 @@ describe('T1538 carga inicial sin descargar el objeto (REQ-HOG11-003)', () => {
   it('[SC-011-041] la comprobación inicial (CHECKING) tampoco emite img ni sonda oculta que descargue el objeto', () => {
     const html = render({ photoState: 'CHECKING' });
     expect(html).not.toContain('<img');
-    expect(textOf(html)).not.toContain('Ya hay una foto del hogar guardada');
+    expect(textOf(html)).not.toContain('Ya hay una foto guardada');
   });
 
   it('[SC-011-041] la presencia se comprueba con redirect manual: UNA petición GET a la ruta propia, la 302 no se sigue (0 descargas del objeto) y no se lee el cuerpo', async () => {
@@ -139,7 +139,7 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
     expect(button(ready, 'Ampliar')).not.toBe('');
     const big = render({ thumbState: 'READY', thumbSrc: 'blob:x', enlarged: true });
     expect(big).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
-    expect(big).toMatch(/alt="Foto de referencia del hogar"/);
+    expect(big).toMatch(/alt="Foto de referencia de tu hogar"/);
     expect(big).not.toMatch(/googleapis|X-Goog|Signature/i);
     expect(button(big, 'Reducir')).not.toBe('');
   });
@@ -148,7 +148,7 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
     const html = render();
     expect(button(html, 'Reemplazar foto')).not.toBe('');
     expect(button(html, 'Quitar foto')).not.toBe('');
-    expect(html).not.toContain('Subir foto del hogar');
+    expect(html).not.toContain('Subir foto');
     const dialog = render({ confirmDelete: true });
     expect(dialog).toContain('role="alertdialog"');
     expect(button(dialog, 'Sí, quitar')).not.toBe('');
@@ -157,11 +157,11 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
   it('[SC-011-044] sin foto: «Subir foto del hogar» (deshabilitado hasta elegir archivo), sin indicador ni «Ver foto»; sin permiso, ningún control de carga', () => {
     const none = render({ photoState: 'ABSENT' });
     expect(none).not.toContain('<img');
-    expect(textOf(none)).toMatch(/Aún no hay foto del hogar/);
-    expect(textOf(none)).not.toContain('Ya hay una foto del hogar guardada');
+    expect(textOf(none)).toMatch(/Aún no hay foto/);
+    expect(textOf(none)).not.toContain('Ya hay una foto guardada');
     expect(button(none, 'Ver foto')).toBe('');
-    expect(/\sdisabled(=|\s|>)/.test(button(none, 'Subir foto del hogar').replace(/class="[^"]*"/, ''))).toBe(true);
-    expect(/\sdisabled(=|\s|>)/.test(button(render({ photoState: 'ABSENT', chosenName: 'sala.jpg' }), 'Subir foto del hogar').replace(/class="[^"]*"/, ''))).toBe(false);
+    expect(/\sdisabled(=|\s|>)/.test(button(none, 'Subir foto').replace(/class="[^"]*"/, ''))).toBe(true);
+    expect(/\sdisabled(=|\s|>)/.test(button(render({ photoState: 'ABSENT', chosenName: 'sala.jpg' }), 'Subir foto').replace(/class="[^"]*"/, ''))).toBe(false);
     expect(render({ canUpload: false })).not.toMatch(/type="file"/);
   });
 

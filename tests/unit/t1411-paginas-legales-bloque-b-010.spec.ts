@@ -106,7 +106,7 @@ describe('T1411 (c) rutas públicas fuera de la sesión (REQ-LEG10-001, INV-LEG1
       expect(at, `${route} debe ir fuera de SessionProvider`).toBeLessThan(wildcard);
     }
   });
-  it('[EDGE-010-004] /privacidad y /terminos no pasan por Guard ni SessionProvider (no llaman a /auth/me)', () => {
+  it('[EDGE-010-004][INV-LEG10-001] /privacidad y /terminos no pasan por Guard ni SessionProvider (no llaman a /auth/me)', () => {
     for (const route of ['/privacidad', '/terminos']) {
       const line = appBody.split('\n').find((l) => l.includes(`path="${route}"`)) ?? '';
       expect(line, `${route} sin declarar`).not.toBe('');
@@ -180,9 +180,9 @@ describe('T1411 (e) servidor: rutas públicas con cookie de sesión caducada res
 });
 
 describe('T1413 ajuste de marca: logo horizontal y fondo Crema (orden de Neo)', () => {
-  it('LegalLayout lleva el logo horizontal h-12 enlazado a /login con alt de marca, y legales y acceso usan el token cream (no meadow)', () => {
+  it('LegalLayout lleva el logo horizontal h-12 enlazado a / con alt de marca, y legales y acceso usan el token cream (no meadow)', () => {
     const legal = read('src/presentation/web/components/LegalLayout.tsx');
-    expect(legal).toMatch(/<Link to="\/login"[^>]*>\s*<span[^>]*><img src="\/brand\/tipi-simbolo\.svg"[^>]*h-12[^>]*\/><span[^>]*font-display[^>]*>\{BRAND_NAME\.toLowerCase\(\)\}/);
+    expect(legal).toMatch(/<Link to="\/"[^>]*>\s*<span[^>]*><img src="\/brand\/tipi-simbolo\.svg"[^>]*h-12[^>]*\/><span[^>]*font-display[^>]*>\{BRAND_NAME\.toLowerCase\(\)\}/);
     expect(legal).toMatch(/min-h-screen bg-cream/);
     expect(legal).not.toMatch(/bg-meadow/);
     expect(read('src/presentation/web/pages/AuthPages.tsx')).toMatch(/min-h-screen bg-cream/);

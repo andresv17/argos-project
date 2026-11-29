@@ -5,7 +5,7 @@
  * La prueba de titularidad vive en el servidor, ligada a la sesión (INV-DEL9-001): la SPA no la ve ni la guarda; el cuerpo solo lleva la frase y el token de respaldo.
  * Nunca se muestra el cuerpo de error del servidor: solo su `code` y, en el 409, la lista de hogares del contrato (EDGE-009-049).
  *
- * @implements REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, INV-AUTH2-002, EDGE-009-031, EDGE-009-049, INV-AUTH-007
+ * @implements REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, INV-AUTH2-002, EDGE-009-031, EDGE-009-049, INV-AUTH-007, EDGE-013-001
  */
 import { notifyActivity } from './activity.ts';
 import { catalogProblem, createRawTransport, problemMessage, toProblem, type RawTransport } from './api.ts';
@@ -20,7 +20,7 @@ const UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
  */
 export const DELETION_REAUTH_REQUIRED_MESSAGE = 'Para eliminar tu cuenta debes volver a confirmar tu identidad con Google. Inicia la verificación y vuelve a intentarlo.';
 export const HOUSEHOLDS_ACTIVE_MESSAGE =
-  'No puedes eliminar tu cuenta mientras seas propietario de hogares con otros miembros activos o con mascotas compartidas. Transfiere la propiedad o elimina esos hogares y vuelve a intentarlo.';
+  'No puedes eliminar tu cuenta mientras seas propietario de Tipis con otros miembros activos o con mascotas compartidas. Transfiere la propiedad o elimínalos y vuelve a intentarlo.';
 
 /** Hogar bloqueante (`HouseholdsActiveProblem.households[]`). */
 export interface AffectedHousehold {

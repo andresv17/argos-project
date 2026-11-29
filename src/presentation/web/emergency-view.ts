@@ -60,6 +60,7 @@ const releasePending = (): void => {
 /**
  * Descarga por `Blob` y atributo `download` (jamás HTML en línea). La URL NO se revoca en el mismo turno que `click()` (algunos navegadores cancelan la descarga):
  * se revoca al empezar la descarga siguiente o al salir de la página (`pagehide`); sin temporizadores en la UI (REQ-UI-002).
+ * Sin `rel="noopener"`: Safari macOS deja la descarga en un icono gris con ese atributo en un `<a download>` de `blob:`. La descarga por `<a download>` no pasa por `img-src` ni `connect-src`.
  */
 export function downloadBlobAs(blob: Blob, fileName: string): void {
   releasePending();
@@ -72,18 +73,6 @@ export function downloadBlobAs(blob: Blob, fileName: string): void {
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
-/** Descarga directa por `data:` URI (sin `blob:` ni `URL.createObjectURL`, no cuelga Safari/Chrome ni viola `img-src`). */
-export function downloadDataUrl(dataUrl: string, fileName: string): void {
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = fileName;
-  link.rel = 'noopener';
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -146,6 +135,28 @@ export async function svgToPngBlob(svg: string, size = 490): Promise<Blob | null
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
     return new Blob([bytes], { type: 'image/png' });
+  } catch {
+    return null;
+  }
+}
+
+
+const octetBlob = (bytes: Uint8Array): Blob => new Blob([bytes as BlobPart], { type: 'application/octet-stream' });
+
+/** Bytes del SVG como `Blob` genérico (`application/octet-stream`) para `downloadBlobAs`; `null` si el SVG no es seguro. */
+export function svgDownloadBlob(svg: string): Blob | null {
+  return isSafeQrSvg(svg) ? octetBlob(new TextEncoder().encode(svg)) : null;
+}
+
+/** Bytes del PNG (canvas directo, < 1 ms) como `Blob` genérico para `downloadBlobAs`; `null` si el SVG no es seguro o no es un QR válido. */
+export function pngDownloadBlob(svg: string, size = 490): Blob | null {
+  const dataUrl = svgToPngDataUrl(svg, size);
+  if (dataUrl === null) return null;
+  try {
+    const bin = atob(dataUrl.slice('data:image/png;base64,'.length));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return octetBlob(bytes);
   } catch {
     return null;
   }

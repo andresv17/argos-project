@@ -155,7 +155,7 @@ export function PreviewSummary({ preview }: { readonly preview: ImportPreviewRes
       <p className="font-semibold">{`Previsualización (versión ${preview.sourceSchemaVersion}): el archivo trae ${plural(counts.pets, 'mascota', 'mascotas')}.`}</p>
       <p className="tabular-nums text-text-muted">{`Pesos: ${counts.weights} · Medidas: ${counts.bodyMeasurements} · Vacunas: ${counts.vaccinations} · Desparasitaciones: ${counts.dewormings} · Consultas: ${counts.medicalVisits} · Parámetros: ${counts.customParameters}`}</p>
       <p>{`Se reemplazarán ${plural(collisions.petsReplacedCount, 'mascota propia actual', 'mascotas propias actuales')}; ${collisions.sameIdPetsCount} ${collisions.sameIdPetsCount === 1 ? 'coincide' : 'coinciden'} por identificador.`}</p>
-      {affectedSharedPets.petsCount > 0 ? <p>{`${plural(affectedSharedPets.petsCount, 'mascota compartida perderá', 'mascotas compartidas perderán')} su asignación en ${plural(affectedSharedPets.householdsCount, 'hogar', 'hogares')}.`}</p> : null}
+      {affectedSharedPets.petsCount > 0 ? <p>{`${plural(affectedSharedPets.petsCount, 'mascota compartida perderá', 'mascotas compartidas perderán')} su asignación en ${plural(affectedSharedPets.householdsCount, 'Tipi', 'Tipis')}.`}</p> : null}
       {revived > 0 ? <p className="font-semibold text-amber-950">{`${plural(revived, 'mascota fallecida', 'mascotas fallecidas')} ${revived === 1 ? 'volverá' : 'volverán'} a figurar como ${revived === 1 ? 'viva' : 'vivas'} con este archivo.`}</p> : null}
       {media > 0 ? <p className="font-semibold text-red-900">{`Los archivos y fotos no van en el respaldo y se eliminarán: ${plural(media, 'elemento', 'elementos')}`}</p> : null}
     </div>
@@ -169,7 +169,7 @@ export function ExportSection({ onDownload }: { readonly onDownload: () => void 
       <h2 id="export-title" className="text-lg font-semibold">
         Exportar
       </h2>
-      <p className="max-w-prose text-sm text-text-muted">Descarga un archivo JSON con tus mascotas y sus registros. No incluye datos de otros usuarios ni de tus hogares.</p>
+      <p className="max-w-prose text-sm text-text-muted">Descarga un archivo JSON con tus mascotas y sus registros. No incluye datos de otros usuarios ni de tus Tipis.</p>
       <SymptomLegend />
       <div>
         <Button onClick={onDownload}>Descargar respaldo</Button>

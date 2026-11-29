@@ -78,9 +78,9 @@ export function PetAssignments({ petId, shareApi }: { readonly petId: string; re
 
   return (
     <fieldset className="grid gap-2 rounded border border-slate-300 bg-white p-4">
-      <legend className="px-1 text-lg font-semibold">Hogares de la mascota</legend>
+      <legend className="px-1 text-lg font-semibold">Tipis de la mascota</legend>
       <FormError message={error} />
-      {households.length === 0 ? <p className="text-slate-700">No perteneces a ningún hogar todavía.</p> : null}
+      {households.length === 0 ? <p className="text-slate-700">No perteneces a ningún Tipi todavía.</p> : null}
       {households.map((view) => {
         const id = view.household.id;
         const checked = assigned.has(id);

@@ -39,7 +39,7 @@ export function petTransferCandidates(households: readonly HouseholdView[], assi
 /** Texto del resultado de la transferencia; pluraliza las asignaciones podadas. */
 export function petTransferNotice(petName: string, prunedCount: number): string {
   const base = `Propiedad de ${petName} transferida.`;
-  return prunedCount === 0 ? base : `${base} Se retiró ${plural(prunedCount, 'asignación', 'asignaciones')} a hogares donde el nuevo dueño no es miembro.`;
+  return prunedCount === 0 ? base : `${base} Se retiró ${plural(prunedCount, 'asignación', 'asignaciones')} a Tipis donde el nuevo dueño no es miembro.`;
 }
 
 export function PetTransferPanel({ petId, petName, ownerUserId, onTransferred, onCancel, shareApi }: {
@@ -99,7 +99,7 @@ export function PetTransferPanel({ petId, petName, ownerUserId, onTransferred, o
         Transferir la propiedad de {petName}
       </h3>
       {candidates !== null && candidates.length === 0 ? (
-        <p className="text-sm text-slate-800">Asigna la mascota a un hogar con otros miembros activos para poder transferirla.</p>
+        <p className="text-sm text-slate-800">Asigna la mascota a un Tipi con otros miembros activos para poder transferirla.</p>
       ) : (
         <>
           <p className="text-sm text-slate-800">La transferencia es inmediata y pierdes la propiedad legal de la mascota.</p>

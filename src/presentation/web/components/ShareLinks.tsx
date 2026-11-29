@@ -97,12 +97,12 @@ export interface ShareLinksViewProps {
 
 const CARD = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
 /** EDGE-011-014 (lock F-05, D11-06 = A): texto aprobado por Neo para el enlace de hogar. */
-export const HOUSEHOLD_SCOPE_DYNAMIC_NOTICE = 'Incluye todas las mascotas asignadas a este hogar mientras esté activo';
+export const HOUSEHOLD_SCOPE_DYNAMIC_NOTICE = 'Incluye todas las mascotas asignadas a este Tipi mientras esté activo';
 /** ENM-005-E (D12-19, T1702): aviso del enlace de subconjunto, estático. */
-export const PETS_SCOPE_STATIC_NOTICE = 'El enlace incluye solo las mascotas que elijas. Las que añadas después al hogar no aparecerán.';
+export const PETS_SCOPE_STATIC_NOTICE = 'El enlace incluye solo las mascotas que elijas. Las que añadas después no aparecerán.';
 /** ENM-005-E §5.1 (D-1 = (a)): la revocación y la salida de una mascota del hogar afectan al enlace ENTERO. */
 export const PETS_REVOCATION_WARNING = 'Revocar el enlace afecta a todas las mascotas que incluye, también a las de otras personas, y dejará de funcionar de inmediato. Si solo quieres dejar de compartir tu mascota, usa «Retirar mi mascota».';
-export const PETS_LEAVE_HOUSEHOLD_WARNING = 'Si una mascota del enlace deja el hogar, o cambia su propietario principal, el enlace entero se revoca y las demás mascotas también dejan de verse.';
+export const PETS_LEAVE_HOUSEHOLD_WARNING = 'Si una mascota del enlace deja el Tipi, o cambia su propietario principal, el enlace entero se revoca y las demás mascotas también dejan de verse.';
 /** EDGE-012-077: sin canal de notificaciones; los afectados por acciones de terceros lo ven en la lista (30 días). */
 export const PETS_THIRD_PARTY_NOTICE = 'Si otra persona retira una mascota o cambia sus datos de propiedad, el enlace puede quedar revocado sin aviso: míralo en esta lista.';
 const LEGEND = 'text-sm font-semibold text-slate-900';
@@ -122,9 +122,9 @@ export function scopeText(link: Pick<ShareLinkView, 'scope'>, props: Pick<ShareL
     case 'PET':
       return props.petName;
     case 'HOUSEHOLD':
-      return 'Hogar compartido';
+      return 'Tipi compartido';
     case 'PETS':
-      return 'Varias mascotas del hogar';
+      return 'Varias mascotas';
     default:
       return NEUTRAL_SCOPE_LABEL;
   }
@@ -229,10 +229,10 @@ function SubsetChoice(props: ShareLinksViewProps & { readonly householdPets: rea
   return (
     <div className="grid min-w-0 gap-2">
       <fieldset className="grid gap-1">
-        <legend className={LEGEND}>¿Qué mascotas del hogar quieres compartir?</legend>
+        <legend className={LEGEND}>¿Qué mascotas quieres compartir?</legend>
         <label className={CHOICE}>
           <input type="radio" name="petsMode" value="ALL" checked={all} onChange={() => props.onAllPets?.(true)} aria-describedby="share-household-dynamic" className={INPUT} />
-          {`Todas las mascotas del hogar (${props.householdPets.length})`}
+          {`Todas las mascotas (${props.householdPets.length})`}
         </label>
         <label className={CHOICE}>
           <input type="radio" name="petsMode" value="SOME" checked={!all} onChange={() => props.onAllPets?.(false)} aria-describedby="share-household-dynamic" className={INPUT} />
@@ -314,7 +314,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
                 <SubsetChoice {...props} householdPets={householdPets} />
               ) : scope === 'HOUSEHOLD' && household !== null ? (
                 <>
-                  <p className={LEGEND}>{`Se comparten todas las mascotas elegibles del hogar (${household.petCount})`}</p>
+                  <p className={LEGEND}>{`Se comparten todas las mascotas elegibles del Tipi (${household.petCount})`}</p>
                   <p id="share-household-dynamic" className="text-sm text-text-muted">
                     {HOUSEHOLD_SCOPE_DYNAMIC_NOTICE}
                   </p>
@@ -339,7 +339,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
             {household === null ? null : (
               <label className={CHOICE}>
                 <input type="radio" name="scope" value="HOUSEHOLD" checked={scope === 'HOUSEHOLD'} onChange={() => props.onScope('HOUSEHOLD')} aria-describedby={scope === 'HOUSEHOLD' ? 'share-household-dynamic' : undefined} className={INPUT} />
-                {householdPets === undefined ? `Todo el hogar (${household.petCount} mascotas)` : 'Varias mascotas del hogar'}
+                {householdPets === undefined ? `Todo el Tipi (${household.petCount} mascotas)` : 'Varias mascotas'}
               </label>
             )}
             {subset ? (
@@ -347,7 +347,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
             ) : scope === 'HOUSEHOLD' && household !== null ? (
               // EDGE-005-22 (B-4). Texto aprobado por /sati sin cambios (sati-B4-texto-005.md).
               <p id="share-household-dynamic" className="text-sm text-text-muted">
-                El enlace sigue al hogar tal como esté: si añades o retiras mascotas del hogar, lo que ve el veterinario cambia.
+                El enlace sigue al Tipi tal como esté: si añades o retiras mascotas, lo que ve el veterinario cambia.
               </p>
             ) : null}
           </fieldset>
@@ -412,7 +412,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
           <p className="text-sm text-text-muted tabular-nums">{`${(petsList ?? list)?.activeCount ?? 0} de ${(petsList ?? list)?.maxActiveLinks ?? 20} enlaces activos`}</p>
           {petsList === undefined || petsList === null ? null : (
             // ENM-005-E §8.3: el número del tope cuenta los enlaces de hogar y de varias mascotas de todas las personas del hogar; esta lista solo muestra los tuyos.
-            <p className="text-sm text-text-muted">Cuenta los enlaces de todo el hogar; aquí ves solo los que incluyen tus mascotas.</p>
+            <p className="text-sm text-text-muted">Cuenta los enlaces de todo el Tipi; aquí ves solo los que incluyen tus mascotas.</p>
           )}
           <ul className="grid min-w-0 gap-2">
             {(list?.items ?? []).map((link) => (
@@ -513,7 +513,7 @@ export function ShareLinksPanel({ petId, petName, household, canCreateLinks = fa
       const outcome = subsetSelected ? await api.createPetsShareLink(householdId, { ...options, petIds: selectedPetIds }, idempotencyKey.current) : await api.create(ref(scope), options, idempotencyKey.current);
       idempotencyKey.current = null;
       if (outcome.kind === 'CREATED') {
-        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'} del hogar` : `Hogar compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
+        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `Tipi compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
         setCopyStatus('IDLE');
       } else {
         setNotice('Ese enlace ya se había creado; su dirección no se puede volver a mostrar. Revócalo y crea otro si la perdiste.');

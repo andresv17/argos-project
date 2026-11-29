@@ -2985,3 +2985,44 @@
 - 2026-11-28 [link] Commits 012: 7ca6228 (Bloque D), d834c11 (Bloque E), 8c3d264 (fix de pruebas/guía/.env.example). Gates estáticos OK en worktree limpio; test:gate final en curso. Secreto a cargar: TF_VAR_phone_hmac_key.
 - 2026-11-28 [link] Cierre (b)+(c): 7ca6228 Bloque D, d834c11 Bloque E, 8c3d264 alineación de pruebas. fmt/validate/tsc/oracles/trace 012 OK. test:gate en worktree limpio: solo timeouts de carga (pasan aislados). Pendiente Neo: TF_VAR_phone_hmac_key y encendido de la bandera en paso aparte. Sin push.
 - 2026-11-28 keymaker: 5 commits locales de cierre 012 (firmas T1695-T1702, app.ts, logging regex, deploy PETS=true, gobernanza); test:gate verde 8751 tests.
+- 2026-11-28 [seraph] T1699 auditoria acceso PETS 012: CUMPLE CON RESERVAS (52 pruebas verdes, 0 oraculos debiles; S-1..S-4 BAJA/info). Acta seraph-012-T1699-2026-11-28.md. Sin ediciones ni commits.
+- 2026-11-28 sati: T1699 CUMPLE CON RESERVAS (selector OK en 320/1024/1280, axe 0). MEDIA-1: aviso PetsRevocationConfirm sin foco inicial; BAJA sin Escape/foco al cerrar. Acta sati-012-T1699-2026-11-28.md.
+- 2026-11-28 oracle: cobertura ramas HEAD 92.51% vs baseline fin-011 95.22%; causa 012 (316 ramas sin cubrir en use-cases nuevos), cubrir >=187 para 95%. Acta oracle-012-cobertura-ramas-fc6e71b-2026-11-28.md. Sin ediciones de codigo ni umbral.
+- 2026-11-28 keymaker: T1699 a11y aviso revocacion commits 134e2d9, e472002; cobertura de ramas detenida por orden de Neo (92.51% aprobado), sin pruebas de cobertura en el arbol.
+- 2026-11-28 [mouse] T1710 consistencia final 012 (e472002): CONSISTENTE CON RESERVAS. traceability CUMPLE, 76 [x]/17 [ ]. ALTA-1 deuda terraform-logs-qr y quickstart desfasados frente a terraform/logging.tf commiteado (Neo confirma autorización). Acta mouse-012-T1710-2026-11-28.md. Sin commit ni marcas.
+- 2026-11-28 architect: correcciones de texto /mouse T1710 (deuda terraform, quickstart, catálogo, errata, README, spec); gates ejecutados; sin commit.
+- 2026-11-28 [oracle] T1711 cierre final 012 (ab3df24): CUMPLE CON RESERVAS. Gates verdes; ramas 92.51% (dispensa Neo); 2 timeouts de carga T428 (BAJA). Acta oracle-012-T1711-cierre-final-ab3df24-2026-11-28.md
+- 2026-11-28 [link] H-01 rebase sobre origin/main 7c25b7a: H-01 queda en c421004 + cherry-picks 213fd68, 1df4d38; conflictos 4 resueltos aditivamente; tests dirigidos 364/364; gates verify-ci-ready/tf fmt+validate/tsc/oracles/scan OK; test:gate en curso. Worktree en scratchpad/h01-rebase. Sin push, sin apply, sin logos.
+- 2026-11-28 [link] H-01 final: rama infra/h01-cloudflare-origin-verify = 30addd0 sobre origin/main 7c25b7a. Compuertas OK: verify-ci-ready, tf fmt/validate, tsc, oracles, scan. test:gate rc=1 en 3 corridas por pruebas temporizadas bajo carga (no H-01, pasan aisladas); cobertura no evaluada. Pendiente: Neo confirma firma T1712 y gate en host libre. Worktree dejado.
+- 2026-11-28 keymaker: infra/h01 b2cb249 (QR CSP real) + 114afed (ORIGIN_VERIFY cableado) en worktree h01-rebase; verify-ci-ready LISTO, tsc/oracles/scan OK; test:gate en curso.
+- 2026-11-28 keymaker: HEAD infra/h01 243bd86 (3.er commit: raíz propia bajo body + revoke sin timers por REQ-UI-002); test:gate 3 timeouts de carga que pasan aisladas.
+
+- 2026-11-28 oracle: H-01 Cloudflare 243bd86 auditado, CUMPLE CON RESERVAS (T1712 [x] por cherry-pick pendiente de firma de Neo); acta oracle-h01-cloudflare-243bd86-2026-11-28.md
+- 2026-11-28 [morpheus] CIERRE DE SESION: handover claude/handover-morpheus-2026-11-28.md escrito. HEAD main e075369 (PR #99 y #100 fusionadas). tasks 81 [x]/12 [ ]. Pendientes Neo: terraform plan/apply logging, prueba en vivo impresion/SVG, LEGAL/ADMIN/ClamAV, createRoot, secreto ORIGIN obligatorio, orden Cloudflare.
+- 2026-11-28 [morpheus] Inicio de sesion: estado leido (main e075369, 012 cerrada en disco, 81/12 tareas, inbox 013 pendiente de decision Neo). Sin cambios de codigo.
+- 2026-11-28 [morpheus] PR #100 (H-01 Cloudflare + QR bajo CSP real) fusionado en main (e075369). Decisiones Neo ratificadas: T1712 [x] se mantiene; createRoot bajo body y revoke sin setTimeout; TF_VAR_ORIGIN_VERIFY_SECRET obligatorio (falla cerrado).
+- 2026-11-28 [morpheus] PR #101 (rama fix/web-api-usememo-loop, commit 6c48374, hotfix soberano en vivo de Neo): OwnersPanel, OwnershipInbox y ShareLinksPanel usaban api = create*Api() como default de prop, bucle infinito en useCallback/useEffect que congelaba descargas SVG/PNG e impresion A6. Corregido con useMemo + prueba de regresion no-unstable-default-api-prop.spec.ts. Leccion en entorno-y-lecciones.md. Verificado por Neo: vitest, tsc, verify-oracles 711/0, scan-secrets 0, verify-ci-ready LISTO.
+- 2026-11-28 [morpheus] Orden de Neo: iniciar Feature 013 desde claude/inbox-feature-013.md pasando a /architect. Reglas: conservar [GH:#N]; sync GitHub Projects con gh-project-sync; Linked PR al final; probar en local antes de compuertas; registrar hallazgos 012 en tasks/registro.
+- 2026-11-28 architect: borrador Feature 013 en specs/013-portal-admin-tipis-legal/ (DRAFT, 37 tareas [ ], Q13-01..09 abiertas); verify-traceability --feature 013 requiere extender script (T1801).
+- 2026-11-28 [morpheus] Borrador 013 en 8a14847 (DRAFT, 37 tareas). Oracle en curso; 9 preguntas Q13 a Neo.
+- 2026-11-28 oracle: auditoría borrador 013 (8a14847) CUMPLE CON RESERVAS: 0 CRÍTICO, 2 ALTA (cita errónea INV-ARCH-002 vs INV-ARCH-004 en Q13-01; T1801 subespecificada: gate falla por error-catalog.json ausente), 4 MEDIA. Acta: claude/oracle-013-borrador-8a14847-2026-11-28.md
+- 2026-11-28 [morpheus] Oracle 013 borrador: CUMPLE CON RESERVAS (2 ALTA). Architect corrige; Neo decide Q13-01 (3 alternativas), Q13-03, Q13-04, M-04.
+2026-11-28 | architect | 013 correcciones tras oracle aplicadas, commit a5950de local, pendiente revalidacion /oracle y decisiones Neo Q13-01..04
+- 2026-11-28 [morpheus] Borrador 013 corregido en a5950de. Revalidacion oracle en curso (ultima ronda).
+- 2026-11-28 oracle: revalidación 013 (a5950de) CUMPLE CON RESERVAS: 0 ALTA, todos los hallazgos previos cerrados; 2 BAJA nuevas; gate rc=2 esperado (T1801 pendiente de Neo). Acta: claude/oracle-013-revalidacion-a5950de-2026-11-28.md
+- 2026-11-28 [morpheus] Oracle revalidacion 013 a5950de: CUMPLE CON RESERVAS, 0 ALTA. Pendiente decision Neo (Q13-01..04, T1801, Q13-05..09).
+- 2026-11-28 [morpheus] PR #102 (rama fix/qr-png-direct-canvas, commit c8727f9, hotfix soberano de Neo): drawQrSvgToCanvas dibuja modulos con fillRect (sin new Image ni rasterizacion SVG); descarga PNG/SVG por data: URI (sin blob: ni createObjectURL). Corrige congelamiento al descargar QR. Pendiente rebase/merge cuando se fusione. Branch 013 movida a 2ddc758/c2f9275 sobre origin/main 95ef55c.
+- 2026-11-28 [morpheus] Neo decide Q13: B, solo ADULT desde Terminos, 0.1.0 + alinear hogar->Tipi, conservar /households, T1801 (b). Architect aplica; keymaker T1801 despues.
+- 2026-11-28 [architect] 013: decisiones Neo Q13 aplicadas (B, ADULT desde Terminos, 0.1.0+Tipi legal, /households, T1801 b) y N-01/N-02; acta decisiones-neo-013-2026-11-28.md. Sigue DRAFT; keymaker T1801.
+- 2026-11-28 [morpheus] Decisiones Q13 aplicadas en 7993393 (docs 013). T1801 en curso con keymaker.
+- 2026-11-28 keymaker: T1801 hecho (verify-traceability 013 rc=0, 012/011 sin regresión); commit local; pendiente /oracle y firma de Neo.
+- 2026-11-28 [morpheus] T1801 keymaker 5e36748: 013 rc=0. Oracle auditando extension FEAT6 antes de firma de Neo.
+- 2026-11-28 oracle: T1801 5e36748 CUMPLE CON RESERVAS (MEDIA: sin STRICT en cierre 013); acta oracle-013-T1801-5e36748-2026-11-28.md
+- 2026-11-28 [morpheus] Oracle T1801 5e36748: CUMPLE CON RESERVAS (MEDIA: gate 013 sin strict evidence). Escalado a Neo.
+- 2026-11-28 [morpheus] Neo aprueba opcion (i) strict en cierres 013 y T1801. Architect ajusta tasks.
+- 2026-11-28 architect: 013 modo estricto SDD_STRICT_EVIDENCE=1 en T1816/T1828/T1835/T1848/T1850 + nota plan.md (decisión Neo Q13-gate (i)); commit local.
+- 2026-11-28 [morpheus] 013 eb4d47b: modo estricto en cierres (D y feature; architect extiende a A-C). Pendiente firma T1801/T1802.
+- 2026-11-28 [morpheus] Neo: firma T1801/T1802; strict solo en T1848/T1850. Architect aplica.
+- 2026-11-28 architect: 013 revierte modo estricto A-C, [x] T1801/T1802 por firma Neo (d899e2d)
+- 2026-11-28 [morpheus] 013 sync GitHub: #83-#86 In Progress (d899e2d). Arranca Bloque A (#83).
+- 2026-11-28 [keymaker] 013 Bloque A (#83) T1810..T1815 implementados y probados en local; compuertas T1816 en el informe; pendiente /oracle.

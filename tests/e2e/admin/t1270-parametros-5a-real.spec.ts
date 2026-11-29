@@ -87,7 +87,7 @@ test.afterAll(async () => {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------- admin (UI real)
 
 async function openPanel(): Promise<void> {
-  await adminPage.goto('/admin');
+  await adminPage.goto('/admin#parametros');
   await expect(adminPage.getByRole('heading', { level: 2, name: 'Parámetros de la plataforma' })).toBeVisible();
   await expect(adminPage.getByLabel('Máximo de fotos por mascota')).toBeVisible();
 }
@@ -277,10 +277,10 @@ test('[REQ-CFG9-003][SC-009-021] deshabilitar escenas: caja gris, imagen vigente
 
   // Interfaz de usuarios: caja gris, imagen visible y botón deshabilitado.
   await b.page.goto('/households');
-  const block = b.page.getByRole('region', { name: 'Escena del hogar' });
+  const block = b.page.getByRole('region', { name: 'Mi Tipi' });
   await expect(block.getByText('Función deshabilitada')).toBeVisible();
   await expect(block.getByRole('img').first()).toBeVisible();
-  for (const button of await block.getByRole('button', { name: /imagen del hogar|Reintentar/ }).all()) await expect(button).toBeDisabled();
+  for (const button of await block.getByRole('button', { name: /Crear imagen|Regenerar imagen|Reintentar/ }).all()) await expect(button).toBeDisabled();
 
   // Habilitar reanuda (con un cambio pendiente para que haya algo que generar).
   await openPanel();
@@ -315,7 +315,7 @@ test('[REQ-CFG9-006][SC-009-026] el reinicio deja a cero la cuota de la cuenta a
   const household = await apiPost<{ household: { id: string } }>(c.request, '/households', { name: 'Casa Compartida' });
   const base = `/households/${household.household.id}`;
   expect((await apiCall(c.request, 'PUT', `/pets/${c.petId}/assignments/${household.household.id}`)).status).toBe(200);
-  const imageC = await firstImage(c.request, base); // escena de hogar: owner_user_id NULL
+  const imageC = await firstImage(c.request, base); // escena de Tipi: owner_user_id NULL
   const maxRemaining = imageA.quota.remaining + 1;
   expect(imageA.quota.remaining).toBeLessThan(maxRemaining);
   await firstImage(b.request, '/me'); // precondición propia: la cuenta ajena consume 1 (no depende del orden de pruebas)
@@ -335,7 +335,7 @@ test('[REQ-CFG9-006][SC-009-026] el reinicio deja a cero la cuota de la cuenta a
 
   expect((await ownerScene(a)).quota.remaining, 'la cuenta administradora vuelve a su cuota completa').toBe(maxRemaining);
   expect((await ownerScene(b)).quota.remaining, 'cuenta ajena intacta').toBe(remainingB);
-  expect((await apiCall<SceneBody>(c.request, 'GET', `${base}/scene`)).body.quota.remaining, 'escena de hogar compartido intacta').toBe(remainingC);
+  expect((await apiCall<SceneBody>(c.request, 'GET', `${base}/scene`)).body.quota.remaining, 'escena de Tipi compartido intacta').toBe(remainingC);
 
   // Idempotente: un segundo reinicio no falla (EDGE-009-022) y no cambia a nadie.
   await adminPage.getByRole('button', { name: 'Reiniciar cuota de escenas' }).click();

@@ -7,11 +7,12 @@
  * Foto de perfil de la cuenta (011, #78, REQ-PRF11-001): el marco consulta una vez `GET /account/avatar/meta` y la comparte con `/cuenta` (`useUserAvatar`); sin foto, con un fallo de la consulta
  * o si la imagen no carga, el encabezado muestra las iniciales sin error visible (EDGE-011-007).
  *
- * @implements REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001
+ * @implements REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Field.tsx';
+import { LegalFooter } from '../components/LegalFooter.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { unwrap } from '../api.ts';
@@ -72,11 +73,11 @@ export function ShellHeader({ displayName, pendingInvitations, householdCount = 
           Mascotas
         </NavLink>
         <NavLink to="/households" className={link}>
-          Hogares
+          Tipis
           <span data-household-count={householdCount} className="rounded-full bg-primary px-2 text-xs font-bold tabular-nums text-cream">
             <span aria-hidden="true">{householdCount}</span>
-            <span className="sr-only">{householdCount === 1 ? '1 hogar' : `${householdCount} hogares`}</span>
-            <span className="ml-1 font-normal" aria-hidden="true">hogares</span>
+            <span className="sr-only">{householdCount === 1 ? '1 Tipi' : `${householdCount} Tipis`}</span>
+            <span className="ml-1 font-normal" aria-hidden="true">Tipis</span>
           </span>
           <span data-pending-invitations={pendingInvitations} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
             <span aria-hidden="true">{pendingInvitations}</span>
@@ -154,6 +155,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
           <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
             {children}
           </main>
+          <LegalFooter />
         </div>
       </div>
       </UserAvatarContext.Provider>

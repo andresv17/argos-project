@@ -152,7 +152,7 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
 test.describe('axe-core a 320, 768, 1024 y 1280 px (Rebanada 6, T285)', () => {
   const screens: ReadonlyArray<readonly [string, string]> = [
     ['/', 'mascotas'],
-    ['/households', 'hogares'],
+    ['/households', 'Tipis'],
     ['/backup', 'respaldo'],
   ];
 

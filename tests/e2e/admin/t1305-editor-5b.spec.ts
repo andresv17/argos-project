@@ -10,7 +10,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 const BLOCKS = {
   STYLE_BASE_TEXT: 'Estilo base de prueba.',
   HOUSEHOLD_WITH_PHOTO: 'Hogar con foto inspirado en {photoRef}.',
-  HOUSEHOLD_GENERIC: 'Hogar genérico.',
+  HOUSEHOLD_GENERIC: 'Tipi genérico.',
   PRESERVATION_BLOCK: 'Preservar mascotas.',
   PIXEL_REDRAW_RULE: 'Redibujar en píxeles.',
   STYLE_CLOSING: 'Cierre de estilo.',
@@ -49,7 +49,7 @@ async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
   return fake;
 }
 async function openPanel(page: Page): Promise<void> {
-  await page.goto('/admin');
+  await page.goto('/admin#parametros');
   await expect(page.getByLabel('Modelo de imagen', { exact: true }).or(page.getByLabel('Máximo de fotos por mascota')).first()).toBeVisible();
   await expect(page.getByLabel('Estilo base')).toBeVisible();
 }

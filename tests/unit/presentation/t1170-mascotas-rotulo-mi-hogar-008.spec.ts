@@ -17,7 +17,7 @@ describe('T1170 rótulo «Mi hogar» (REQ-UX8-003)', () => {
     const html = render(HOUSEHOLD_ID, { imageTag: IMAGE_TAG, shown: 3 });
     const captions = html.match(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/g) ?? [];
     expect(captions).toHaveLength(1);
-    expect(captions[0]).toMatch(/<span\b[^>]*>Mi hogar<\/span>/);
+    expect(captions[0]).toMatch(/<span\b[^>]*>Mi Tipi<\/span>/);
     expect(captions[0]).toContain(AI_LABEL);
     expect(html.indexOf('<img')).toBeLessThan(html.indexOf('<figcaption'));
     expect(html.indexOf('</figcaption>')).toBeLessThan(html.indexOf('</figure>'));
@@ -32,8 +32,8 @@ describe('T1170 rótulo «Mi hogar» (REQ-UX8-003)', () => {
   it('[SC-008-040][EDGE-008-022] el rótulo no repite el texto alternativo de la imagen (sin duplicar para lectores de pantalla)', () => {
     const html = render(HOUSEHOLD_ID, { imageTag: IMAGE_TAG, shown: 2 });
     expect(html).toContain(`alt="${sceneAltText(2)}"`);
-    expect(sceneAltText(2)).not.toContain('Mi hogar');
-    expect(html.match(/Mi hogar/g)).toHaveLength(1);
+    expect(sceneAltText(2)).not.toContain('Mi Tipi');
+    expect(html.match(/Mi Tipi/g)).toHaveLength(1);
   });
 
   it('[SC-008-041] el rótulo no agrega controles ni textos de estado, cuota o consentimiento (el resto de D6-19 se conserva)', () => {

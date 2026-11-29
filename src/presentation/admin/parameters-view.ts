@@ -2,7 +2,7 @@
  * Textos y reglas de la pantalla de parámetros de /admin (T1269, subfase 5a). Sin correo ni identificadores en pantalla: el autor se resume en «Tú», «Otra persona administradora» o
  * «Sin ediciones…». El rango se lee de las restricciones del servidor (no se duplica); el aviso de caducidad se calcula sobre `expiresAt` de la sesión (LCK-25: a los 25 min de 30).
  *
- * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018
+ * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 
@@ -29,7 +29,7 @@ export const SCENE_ENABLED_TEXT = 'Escenas habilitadas';
 export const SCENE_DISABLED_TEXT = 'Escenas deshabilitadas';
 export const SCENE_TOGGLE_HINT_OFF = 'Mientras estén deshabilitadas no se inicia ninguna generación nueva; la imagen ya generada sigue visible.';
 export const SCENE_TOGGLE_HINT_ON = 'Se reanuda la generación de escenas para todas las personas usuarias.';
-export const RESET_HINT = 'Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a los hogares compartidos ni al tope mensual de la plataforma.';
+export const RESET_HINT = 'Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a los Tipis compartidos ni al tope mensual de la plataforma.';
 export const RESET_DONE = 'Cuota de escenas reiniciada.';
 export const RESET_NONE = 'No había cuentas de administración con cuota que reiniciar.';
 export const RESET_CONFLICT = 'El contador cambió mientras se reiniciaba. Inténtalo de nuevo.';

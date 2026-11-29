@@ -44,9 +44,9 @@ const isDisabled = (button: string): boolean => /\sdisabled(=|\s|>)/.test(attrs(
 
 describe('T875 textos y reglas puras (REQ-ESC6-005, REQ-ESC6-019)', () => {
   it('[SC-ESC6-029] texto alternativo con el número de mascotas, singular y plural', () => {
-    expect(sceneAltText(3)).toBe('Escena del hogar en pixel art con 3 mascotas');
-    expect(sceneAltText(1)).toBe('Escena del hogar en pixel art con 1 mascota');
-    expect(sceneAltText(0)).toBe('Escena del hogar en pixel art sin mascotas');
+    expect(sceneAltText(3)).toBe('Escena del Tipi en pixel art con 3 mascotas');
+    expect(sceneAltText(1)).toBe('Escena del Tipi en pixel art con 1 mascota');
+    expect(sceneAltText(0)).toBe('Escena del Tipi en pixel art sin mascotas');
   });
 
   it('[SC-ESC6-029][REQ-ESC6-005] aviso neutral de cambios pendientes (T1053, 007) y «Se muestran N de M mascotas» solo si M > N', () => {
@@ -56,7 +56,7 @@ describe('T875 textos y reglas puras (REQ-ESC6-005, REQ-ESC6-019)', () => {
   });
 
   it('[SC-ESC6-132] el botón único se habilita con canRegenerate (sin leer canUpdate) y, deshabilitado, dice el motivo de cada blockedReason', () => {
-    expect(sceneGenerateState(sceneView({ actions: { canUpdate: false, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: 'NO_CHANGES' } }))).toEqual({ label: 'Regenerar imagen del hogar', disabled: false, reason: null });
+    expect(sceneGenerateState(sceneView({ actions: { canUpdate: false, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: 'NO_CHANGES' } }))).toEqual({ label: 'Regenerar imagen', disabled: false, reason: null });
     const reasons = (['QUOTA_EXHAUSTED', 'GENERATING', 'CONSENT_REQUIRED', 'ROLE', 'COOLDOWN'] as const).map((blockedReason) => sceneGenerateState(sceneView({ actions: { canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: false, blockedReason } })));
     expect(reasons.every((r) => r.disabled && typeof r.reason === 'string' && r.reason.length > 10)).toBe(true);
     expect(new Set(reasons.map((r) => r.reason)).size).toBe(5);
@@ -90,8 +90,8 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
   it('[SC-ESC6-029] imagen con alt de N mascotas, cambios y cuota, región aria-live y sin URL firmada ni parámetros X-Goog en el DOM', () => {
     const html = render(sceneView({ pending: 2, actions: { canUpdate: true, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: null }, status: 'outdated', stale: true }));
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/scene/image?v=${IMAGE_TAG}"`);
-    expect(html).toContain('alt="Escena del hogar en pixel art con 3 mascotas"');
-    expect(html).toContain('Hubo cambios en tu hogar o en tus mascotas. Puedes volver a generar tu hogar para ver los cambios.');
+    expect(html).toContain('alt="Escena del Tipi en pixel art con 3 mascotas"');
+    expect(html).toContain('Hubo cambios en tu Tipi o en tus mascotas. Puedes volver a generarlo para ver los cambios.');
     expect(html).toContain('Generaciones restantes este mes: 7 de 10. Se renuevan el 1 de diciembre.');
     expect(html).toMatch(/aria-live="polite"/);
     expect(html).toMatch(/role="status"/);
@@ -106,18 +106,18 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
 
   it('[SC-ESC6-132] el botón único deshabilitado lleva el motivo visible y asociado por aria-describedby; habilitado no lleva motivo', () => {
     const blocked = render(sceneView({ actions: { canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: true, blockedReason: 'ROLE' } }));
-    const button = /<button[^>]*>Regenerar imagen del hogar<\/button>/.exec(blocked)?.[0] ?? '';
+    const button = /<button[^>]*>Regenerar imagen<\/button>/.exec(blocked)?.[0] ?? '';
     expect(isDisabled(button)).toBe(true);
     const describedBy = (/aria-describedby="([^"]+)"/.exec(button)?.[1] ?? '').split(' ');
     expect(describedBy).toEqual(['escena-h1-reason']);
     for (const id of describedBy) expect(blocked).toContain(`id="${id}"`);
     const enabled = render(sceneView({ pending: 1, actions: { canUpdate: true, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: null } }));
-    expect(isDisabled(/<button[^>]*>Regenerar imagen del hogar<\/button>/.exec(enabled)?.[0] ?? '')).toBe(false);
+    expect(isDisabled(/<button[^>]*>Regenerar imagen<\/button>/.exec(enabled)?.[0] ?? '')).toBe(false);
   });
 
   it('[SC-ESC6-131] con imagen vigente el botón único es primario (no hay acción secundaria) y se habilita con canRegenerate aunque no haya cambios', () => {
     const html = render(sceneView());
-    const button = /<button[^>]*>Regenerar imagen del hogar<\/button>/.exec(html)?.[0] ?? '';
+    const button = /<button[^>]*>Regenerar imagen<\/button>/.exec(html)?.[0] ?? '';
     expect(button).not.toBe('');
     expect(isDisabled(button)).toBe(false);
     expect(button).not.toContain('border-primary');
@@ -152,13 +152,13 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
     expect(render(null)).toMatch(/role="status"[^>]*>[^<]*Cargando/);
     const error = render(null, { status: 'ERROR', error: sceneProblemMessage('ERR-INTERNAL-UNEXPECTED') });
     expect(error).toMatch(/role="alert"/);
-    expect(error).not.toContain('imagen del hogar</button>');
+    expect(error).not.toMatch(/(Crear|Regenerar) imagen<\/button>/);
   });
 
   it('[SC-ESC6-029] sin imagen vigente muestra un marcador textual (no una imagen rota) y la imagen se oculta ante un error de carga', () => {
     const html = render(sceneView({ imageTag: null, status: 'idle', actions: { canUpdate: false, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: 'NO_CHANGES' } }));
     expect(html).not.toContain('<img');
-    expect(html).toContain('Aún no hay imagen del hogar');
+    expect(html).toContain('Aún no hay imagen');
   });
 });
 
@@ -166,18 +166,18 @@ describe('T875 sin imagen vigente: el botón único dice «Crear imagen del hoga
   it('[SC-ESC6-108][SC-ESC6-131] con imageTag = null el único botón es «Crear imagen del hogar» y con canRegenerate verdadero y estado distinto de idle está habilitado', () => {
     const habilitado = render(sceneView({ imageTag: null, status: 'outdated', pending: 1 }));
     expect(habilitado.match(/<button\b/g)).toHaveLength(1);
-    expect(isDisabled(/<button[^>]*>Crear imagen del hogar<\/button>/.exec(habilitado)?.[0] ?? '')).toBe(false);
-    expect(habilitado.includes('Regenerar imagen del hogar')).toBe(false);
+    expect(isDisabled(/<button[^>]*>Crear imagen<\/button>/.exec(habilitado)?.[0] ?? '')).toBe(false);
+    expect(habilitado.includes('Regenerar imagen')).toBe(false);
     const inactivo = render(sceneViewSinImagen());
-    expect(isDisabled(/<button[^>]*>Crear imagen del hogar<\/button>/.exec(inactivo)?.[0] ?? '')).toBe(true);
+    expect(isDisabled(/<button[^>]*>Crear imagen<\/button>/.exec(inactivo)?.[0] ?? '')).toBe(true);
     expect(inactivo).toContain('Agrega una mascota o la foto del hogar para crear la imagen.');
   });
 
   it('[SC-ESC6-108][SC-ESC6-131] sin imagen y con status failed queda «Reintentar»; con imageTag no nulo el botón dice «Regenerar imagen del hogar» 1 vez', () => {
     const fallo = render(sceneViewSinImagen({ status: 'failed', lastError: 'ERR-SCENE-GENERATION-FAILED' }));
     expect(fallo).toContain('Reintentar');
-    expect(fallo.includes('Crear imagen del hogar')).toBe(false);
-    expect(render(sceneView()).split('Regenerar imagen del hogar')).toHaveLength(2);
+    expect(fallo.includes('Crear imagen')).toBe(false);
+    expect(render(sceneView()).split('Regenerar imagen')).toHaveLength(2);
   });
 });
 
@@ -201,7 +201,7 @@ describe('T875 escena OWNER vacía (REQ-ESC6-019; SC-ESC6-109)', () => {
 
   it('[SC-ESC6-109] el contenedor OWNER no pinta nada mientras carga (0 elementos) y el de HOUSEHOLD sí pinta el bloque', () => {
     expect(renderToStaticMarkup(h(SceneBlock, { scope: owner, idPrefix: 'escena-mine' }))).toBe('');
-    expect(renderToStaticMarkup(h(SceneBlock, { scope: { kind: 'HOUSEHOLD', householdId: HOUSEHOLD_ID }, idPrefix: 'escena-h' }))).toContain('Escena del hogar');
+    expect(renderToStaticMarkup(h(SceneBlock, { scope: { kind: 'HOUSEHOLD', householdId: HOUSEHOLD_ID }, idPrefix: 'escena-h' }))).toContain('Mi Tipi');
   });
 });
 

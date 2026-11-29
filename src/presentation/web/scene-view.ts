@@ -21,7 +21,7 @@ const petsWord = (n: number): string => (n === 1 ? '1 mascota' : `${n} mascotas`
 export const SCENE_AI_LABEL = 'Imagen generada con inteligencia artificial';
 
 /** Texto alternativo de la imagen: cuántas mascotas hay en la escena (WCAG 1.1.1). */
-export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena del hogar en pixel art sin mascotas' : `Escena del hogar en pixel art con ${petsWord(shown)}`);
+export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena del Tipi en pixel art sin mascotas' : `Escena del Tipi en pixel art con ${petsWord(shown)}`);
 
 /** Línea de cuota mensual por hogar «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). Texto PROVISIONAL de la spec 008, pendiente de confirmación de Neo (D8-09). Sin cifras de cuota global ni de costo. */
 const sceneQuotaText = (quota: SceneViewData['quota']): string => {
@@ -43,8 +43,8 @@ export interface ScenePendingMessage {
   readonly ariaLabel: string;
 }
 
-const PENDING_CHANGES_TEXT = 'Hubo cambios en tu hogar o en tus mascotas.';
-const PENDING_INVITE_TEXT = 'Puedes volver a generar tu hogar para ver los cambios.';
+const PENDING_CHANGES_TEXT = 'Hubo cambios en tu Tipi o en tus mascotas.';
+const PENDING_INVITE_TEXT = 'Puedes volver a generarlo para ver los cambios.';
 
 /** Zona en que se dice el día de renovación (`APP_TIMEZONE`, America/Bogota; la cuota reinicia el día 1 a las 00:00 allí, REQ-ESC6-011). */
 const RENEWAL_TIME_ZONE = 'America/Bogota';
@@ -90,7 +90,7 @@ export function sceneStatusText(view: SceneViewData): string {
     case 'ready':
       return 'La imagen está al día.';
     default:
-      return view.imageTag === null ? 'Todavía no hay imagen del hogar.' : 'Sin novedades.';
+      return view.imageTag === null ? 'Todavía no hay imagen.' : 'Sin novedades.';
   }
 }
 
@@ -204,7 +204,7 @@ export const SCENE_REFRESHING_TEXT = 'Actualizando…';
 
 /** Estado del botón durante la relectura al vencer la espera: deshabilitado con «Actualizando…», sin leer `actions.retryAfterSeconds` (defecto de contador, 2026-11-24). */
 export function sceneRefreshingState(view: SceneViewData): { readonly label: string; readonly disabled: true; readonly reason: string } {
-  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen del hogar' : 'Regenerar imagen del hogar';
+  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen' : 'Regenerar imagen';
   return { label, disabled: true, reason: SCENE_REFRESHING_TEXT };
 }
 
@@ -283,7 +283,7 @@ const sceneQuotaExhaustedText = (resetsAt: string): string =>
  * La regla de cliente `idle` deshabilita el botón con su texto. Siempre hay un motivo visible cuando está deshabilitado (salvo el bloqueo transitorio `busy` del contenedor).
  */
 export function sceneGenerateState(view: SceneViewData): { readonly label: string; readonly disabled: boolean; readonly reason: string | null } {
-  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen del hogar' : 'Regenerar imagen del hogar';
+  const label = view.status === 'failed' ? 'Reintentar' : view.imageTag === null ? 'Crear imagen' : 'Regenerar imagen';
   const blocked = (reason: string): { readonly label: string; readonly disabled: true; readonly reason: string } => ({ label, disabled: true, reason });
   const { blockedReason } = view.actions;
   const wait = blockedReason === 'ROLE' ? null : sceneRetryAfter(view);
@@ -299,7 +299,7 @@ export function sceneGenerateState(view: SceneViewData): { readonly label: strin
       case 'CONSENT_REQUIRED':
         return blocked('Falta tu consentimiento para enviar fotos al servicio de inteligencia artificial.');
       case 'ROLE':
-        return blocked('Solo el propietario del hogar o un administrador puede crear la imagen.');
+        return blocked('Solo el propietario o un administrador puede crear la imagen.');
       case 'COOLDOWN':
         return blocked(wait === null ? 'Espera un momento antes de volver a intentarlo.' : sceneWaitText(wait));
       default:
@@ -318,8 +318,8 @@ const PROBLEM_TEXT: Readonly<Record<string, string>> = {
   'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': SCENE_GLOBAL_QUOTA_TEXT,
   'ERR-SCENE-DISABLED': 'La creación de imágenes no está disponible por ahora. Tu imagen actual sigue disponible.',
   'ERR-SCENE-NOTICE-OUTDATED': 'El aviso cambió. Léelo de nuevo y consiente otra vez.',
-  'ERR-ACC-FORBIDDEN': 'Solo el propietario del hogar o un administrador puede cambiar la escena.',
-  'ERR-HOUSE-NOT-FOUND': 'No se encontró la escena de este hogar.',
+  'ERR-ACC-FORBIDDEN': 'Solo el propietario o un administrador puede cambiar la escena.',
+  'ERR-HOUSE-NOT-FOUND': 'No se encontró la escena.',
   'ERR-SCHEMA-VALIDATION-FAILED': 'La petición no es válida. Recarga la pantalla e inténtalo de nuevo.',
 };
 

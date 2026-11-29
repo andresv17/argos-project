@@ -48,7 +48,7 @@ async function setup(context: BrowserContext, username: string, withImage: boole
   return householdId;
 }
 
-const sceneBlock = (page: Page) => page.getByRole('region', { name: 'Escena del hogar' });
+const sceneBlock = (page: Page) => page.getByRole('region', { name: 'Mi Tipi' });
 
 test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
   test('[REQ-UX8-001][SC-008-034][NFR-008-002] con cambios pendientes el bloque dice «Generaciones restantes este mes: R. Se renuevan el [fecha].» en 320, 1024 y 1280 px sin desbordar', async ({ browser, browserName }) => {
@@ -64,7 +64,7 @@ test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
       const expected = `Generaciones restantes este mes: ${scene.body.quota.remaining} de ${scene.body.quota.max}. Se renuevan el ${renewal}.`;
 
       await page.goto('/households');
-      await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del hogar
+      await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del Tipi
       for (const width of VIEWPORT_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await expect(sceneBlock(page).getByText(expected, { exact: true })).toBeVisible();
@@ -84,9 +84,9 @@ test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
     try {
       await setup(context, `escena.sinimg.${randomUUID().slice(0, 6)}`, false);
       await page.goto('/households');
-      await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del hogar
-      await expect(sceneBlock(page).getByRole('button', { name: 'Crear imagen del hogar' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Descargar imagen del hogar' })).toHaveCount(0);
+      await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del Tipi
+      await expect(sceneBlock(page).getByRole('button', { name: 'Crear imagen' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Descargar imagen' })).toHaveCount(0);
     } finally {
       await context.close();
     }
@@ -98,8 +98,8 @@ test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
     try {
       await setup(context, `escena.desc.${randomUUID().slice(0, 6)}`, true);
       await page.goto('/households');
-      await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del hogar
-      const link = sceneBlock(page).getByRole('link', { name: 'Descargar imagen del hogar' });
+      await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del Tipi
+      const link = sceneBlock(page).getByRole('link', { name: 'Descargar imagen' });
       await expect(link).toBeVisible();
       await expect(link).toHaveText('Descargar imagen');
 
@@ -123,7 +123,7 @@ test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
         const { readFile } = await import('node:fs/promises');
         const bytes = await readFile(path);
         expect(bytes.subarray(0, 8).toString('hex'), `${how}: bytes PNG`).toBe(PNG_SIGNATURE);
-        expect(page.url(), `${how}: no navega fuera de «Hogar»`).toMatch(/\/households/);
+        expect(page.url(), `${how}: no navega fuera de «Tipi»`).toMatch(/\/households/);
       }
       if (browserName !== 'firefox') expect(await accessibilityFindingsAt(page, 'hogar-escena-descarga', VIEWPORT_WIDTHS)).toEqual([]);
     } finally {

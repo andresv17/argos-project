@@ -2750,3 +2750,21 @@ Hechos en disco sin commitear: t1517 -12/-12 (A), prueba 61.ª QR_PRIVATE_WRITE 
 ## 2026-11-28 — Directiva Neo (Morpheus): 5 commits de cierre 012
 - Commits locales: tasks.md firmas [x] (76/17), app.ts registerCareRoutes antes de estáticos, logging.tf regex anclada /e/ y /api/emergency/, deploy ARGOS_SHARE_PETS_CREATE_ENABLED=true (cutover único), gobernanza 012.
 - Gates rc=0: tsc, verify-oracles, verify-traceability 012, terraform fmt/validate, vitest terraform-logging y deploy-workflow. test:gate: 609 archivos OK, 8751 tests OK, 0 fallos. Sin push ni apply.
+
+## 2026-11-28 T1699 y cobertura (keymaker)
+- T1699 foco/Escape/retorno de foco en PetsRevocationConfirm: commits 134e2d9 y e472002 (alert-dialog-focus.ts, PetsRevocationConfirm.tsx, t1699-foco-aviso-revocacion-012.spec.ts). tsc rc=0, verify-oracles 0 debiles.
+- Cobertura de ramas: Neo aprobo 92.51% como valido; pruebas sinteticas de cobertura retiradas del arbol, sin commit.
+
+## 2026-11-28 — Misión Morpheus: QR bajo CSP real + cableado ORIGIN_VERIFY (rama infra/h01-cloudflare-origin-verify, worktree h01-rebase)
+- Commit b2cb249: QR con data: URI (sin blob:), @page qr-a6 + .qr-a6 {page}, portal bajo body, revoke diferido 10 s + rel=noopener, svg con width/height; qr-a6-print-012.spec.ts reescrito con CSP real (Chromium bajo servidor con CSP de producción).
+- Commit 114afed: variable origin_verify_secret (default vacío), versión condicional por count, TF_VAR_origin_verify_secret en infraestructura.yml, docs de bootstrap y pruebas. Sin push, sin apply, tasks.md intacto.
+
+## 2026-11-28 — T1801 (opción b, Neo): 013 exenta del catálogo de errores propio
+- Editado `scripts/verify-traceability.sh`: `NO_OWN_CATALOG` (solo 013) omite `contracts/errors/error-catalog.json`; `FEAT13`/`OWNED_013` reutilizan la rama FEAT6 (evidencia informativa; sin esto la evidencia era bloqueante y rc=1); mensaje de uso actualizado.
+- Antes: 013 rc=2 (Fuente ausente). Después: 013 rc=0 (33/33 IDs propios); 012 y 011 rc=0 con salida idéntica (diff vacío).
+- Commit local solo de ese archivo; sin push; T1801 no marcada [x] (firma de Neo).
+
+## 2026-11-28 — Bloque A (013, #83) T1810..T1815: textos legales estructurados
+- Baseline antes de mover: HTML renderizado de TermsPage/PrivacyPolicyPage en `tests/fixtures/legal-013/{terms,privacy}-baseline.html`; tras migrar, salida BYTE-IDÉNTICA (`cmp`). Creados `src/domain/legal/legal-documents.ts`, `content/legal/{legal-segments,terms-content,privacy-content}.ts`, `components/LegalContent.tsx`; `LegalList` gana `ordered`; páginas solo componen; `ADULT_NOTICE_VERSION` deriva de `LEGAL_DOCUMENTS.terms.version` (Q13-02). Prueba: `tests/unit/t1810-legal-estructurado-013.spec.ts`.
+- T1815 [LOCAL] con `npm run dev` + Playwright: /terminos 1 h1, 13 h2; /privacidad 1 h1, 13 h2, 5 ol li, 19 ul li; 0 fetch/xhr; editar fecha en legal-documents.ts y una cláusula en terms-content.ts se reflejó sin tocar .tsx (revertido). Servidor dev detenido.
+- Cierre T1816: ver commit y salidas en el informe a Morpheus. Sin marcar [x].

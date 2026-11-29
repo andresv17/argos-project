@@ -343,10 +343,10 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
       {profile === null ? (
         <SelectField
           id={`${prefix}-baseHouseholdId`}
-          label="Hogar base (opcional)"
+          label="Tipi base (opcional)"
           name="baseHouseholdId"
           value={form.values.baseHouseholdId ?? ''}
-          options={[{ value: '', label: 'Sin hogar base' }, ...households.map((h) => ({ value: h.id, label: h.name }))]}
+          options={[{ value: '', label: 'Sin Tipi base' }, ...households.map((h) => ({ value: h.id, label: h.name }))]}
           onChange={form.onChange}
           errors={form.errors}
         />

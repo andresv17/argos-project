@@ -19,8 +19,8 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
       (window as unknown as { __sinRecarga: boolean }).__sinRecarga = true;
     });
 
-    await page.getByLabel('Nombre del nuevo hogar').fill('Casa Contador');
-    await page.getByRole('button', { name: 'Crear hogar' }).click();
+    await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Contador');
+    await page.getByRole('button', { name: 'Crear Tipi' }).click();
 
     await expect(page.getByRole('heading', { name: /Casa Contador/, level: 3 })).toBeVisible();
     await expect(counter).toHaveAttribute('data-household-count', '1');
@@ -66,7 +66,7 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
       expect((await apiCall(owner.request, 'DELETE', `/households/${householdId}/members/${caregiverId}`)).status).toBe(204);
       await caregiverPage!.reload();
       await expect(households(caregiverPage!)).toHaveAttribute('data-household-count', '0');
-      await expect(caregiverPage!.getByText('Aún no perteneces a ningún hogar.')).toBeVisible();
+      await expect(caregiverPage!.getByText('Aún no perteneces a ningún Tipi.')).toBeVisible();
     } finally {
       await Promise.all(contexts.map((context) => context.close()));
     }

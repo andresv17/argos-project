@@ -57,7 +57,7 @@ describe('T1168 botón «Descargar imagen» en SceneBlockView (SC-008-035, SC-00
     const link = anchor(render(sceneView()));
     expect(link).toContain(`href="/api/households/${HOUSEHOLD_ID}/scene/image?v=${IMAGE_TAG}&amp;download=1"`);
     expect(link).toContain('download="tipi-hogar-2026-11-18.png"');
-    expect(link).toContain('aria-label="Descargar imagen del hogar"');
+    expect(link).toContain('aria-label="Descargar imagen"');
     expect(link).toContain('min-h-12');
   });
 

@@ -39,19 +39,19 @@ describe('MEDIA-1 el selector incluye las mascotas co-poseídas (annex §4, §5.
   });
 
   it('[UI] Hogares → Compartir: un co-propietario ACTIVE no principal ve su mascota co-poseída en el selector', () => {
-    const view = { household: { id: 'h1', name: 'Hogar Z' }, members: [], myRole: 'ADMIN', isHouseholdOwner: false } as never;
+    const view = { household: { id: 'h1', name: 'Tipi Z' }, members: [], myRole: 'ADMIN', isHouseholdOwner: false } as never;
     const pets = [profile('p-co', 'Coco', OTHER), profile('p-other', 'Ajena', OTHER)];
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(HouseholdDetailView, { view, tab: 'compartir', onTab: () => undefined, myUserId: ME, pets: pets as never, failed: false, coOwnedPetIds: new Set(['p-co']), children: null } as never)));
-    expect(markup).toContain('Todas las mascotas del hogar (1)');
+    expect(markup).toContain('Todas las mascotas (1)');
     expect(markup).toContain('Solo algunas mascotas');
-    expect(markup).not.toContain('Para compartir con tu veterinario, asigna al hogar al menos una mascota tuya.');
+    expect(markup).not.toContain('Para compartir con tu veterinario, asigna al Tipi al menos una mascota tuya.');
   });
 
   it('[UI] sin co-poseídas, con solo mascotas ajenas, no hay selector (comportamiento de antes)', () => {
-    const view = { household: { id: 'h1', name: 'Hogar Z' }, members: [], myRole: 'ADMIN', isHouseholdOwner: false } as never;
+    const view = { household: { id: 'h1', name: 'Tipi Z' }, members: [], myRole: 'ADMIN', isHouseholdOwner: false } as never;
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(HouseholdDetailView, { view, tab: 'compartir', onTab: () => undefined, myUserId: ME, pets: [profile('p', 'Ajena', OTHER)] as never, failed: false, children: null } as never)));
     expect(markup).not.toContain('Solo algunas mascotas');
-    expect(markup).toContain('Para compartir con tu veterinario, asigna al hogar al menos una mascota tuya.');
+    expect(markup).toContain('Para compartir con tu veterinario, asigna al Tipi al menos una mascota tuya.');
   });
 
   it('[UI] PetsPage ya no filtra por ownerUserId === usuario: usa eligibleSharePets y loadCoOwnedPetIds', () => {

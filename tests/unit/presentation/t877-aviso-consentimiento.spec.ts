@@ -89,7 +89,7 @@ describe('T877 pantalla del aviso y del consentimiento (REQ-ESC6-023, REQ-ESC6-0
   it('[SC-ESC6-033] ASK: muestra el aviso completo, sin etiqueta de borrador y «Consentir y continuar» deshabilitado hasta marcar la casilla; «Ahora no» siempre disponible', () => {
     const html = render();
     const text = textOf(html);
-    expect(text).toContain('Crear la imagen de tu hogar con inteligencia artificial');
+    expect(text).toContain('Crear la imagen de tu Tipi con inteligencia artificial');
     expect(text).not.toMatch(/borrador/i);
     const grant = /<button[^>]*>Consentir y continuar<\/button>/.exec(html)?.[0] ?? '';
     expect(grant.replace(/class="[^"]*"/, '')).toMatch(/\sdisabled(=|\s|>)/);

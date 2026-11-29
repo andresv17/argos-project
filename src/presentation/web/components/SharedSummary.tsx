@@ -208,7 +208,7 @@ export function summaryHeading(scope: ShareScopeName, pets: ReadonlyArray<{ read
     case 'PET':
       return { multi: false, title: `Resumen clínico de ${pets[0]?.profile.name ?? ''}` };
     case 'HOUSEHOLD':
-      return { multi: true, title: `Resumen clínico · Hogar compartido · ${pets.length} mascotas` };
+      return { multi: true, title: `Resumen clínico · Tipi compartido · ${pets.length} mascotas` };
     case 'PETS':
       return { multi: true, title: `Resumen clínico · ${pets.length} ${pets.length === 1 ? 'mascota' : 'mascotas'}` };
     default:

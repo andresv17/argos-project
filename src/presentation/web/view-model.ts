@@ -386,7 +386,7 @@ export type MemberAction = 'REMOVE' | 'CANCEL_INVITATION' | 'LEAVE';
 export const MEMBER_ACTION_LABEL: Readonly<Record<MemberAction, string>> = {
   REMOVE: 'Retirar',
   CANCEL_INVITATION: 'Cancelar invitación',
-  LEAVE: 'Abandonar hogar',
+  LEAVE: 'Abandonar Tipi',
 };
 
 /**
