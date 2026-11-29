@@ -1,4 +1,4 @@
-# Quickstart — Feature 014 (DRAFT): prueba local manual
+# Quickstart — Feature 014 (APPROVED — Neo Nivel 2, 2026-11-29): prueba local manual
 
 Precondición: `npm run dev` levantado por Neo (web `5173`, API `3100`; o puertos aislados con `E2E_API_PORT`/`E2E_WEB_PORT`), usuarios de prueba: un titular con 2+ mascotas, un cuidador `BASIC_LOG`, uno `VIEW_ONLY` y un miembro `READER`/`ADMIN` no titular en el mismo Tipi. En cada paso, repetir a **320, 1024 y 1280 px** (sin scroll horizontal, foco visible) y con teclado.
 

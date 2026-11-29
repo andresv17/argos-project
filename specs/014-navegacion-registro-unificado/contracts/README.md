@@ -1,4 +1,4 @@
-# Contratos — Feature 014 (DRAFT)
+# Contratos — Feature 014 (APPROVED — Neo Nivel 2, 2026-11-29)
 
 **Sin cambios de contrato.** La feature 014 no añade ni modifica esquemas, OpenAPI, máquinas de estado ni catálogo de errores; es presentación pura (más una extensión del script de trazabilidad, T1900).
 
