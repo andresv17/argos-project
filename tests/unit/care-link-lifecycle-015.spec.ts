@@ -71,6 +71,15 @@ describe('etiqueta del enlace (REQ-ENL15-001): 1–60, NFC, sin control ni bidi'
   });
 });
 
+describe('etiqueta del enlace: ancho cero (S-2 de T2059)', () => {
+  it.each(['\u200B', '\u200B\u200C\u200D', ' \u2060\uFEFF ', '\u200B   \uFEFF'])('rechaza %j sin carácter visible con 422', (label) => {
+    expect(codeOf(() => assertCareLinkLabel(label))).toEqual({ code: 'ERR-SCHEMA-VALIDATION-FAILED', status: 422 });
+  });
+  it('elimina los Cf de ancho cero y conserva el resto', () => {
+    expect(assertCareLinkLabel('Ma\u200Bría\u2060 \uFEFFPaseo')).toBe('María Paseo');
+  });
+});
+
 describe('EDGE-015-019: revocar con una toma recién registrada conserva el registro; idempotente', () => {
   it('revoca con motivo y autor, sin tocar nada más', () => {
     const out = revokeCareLink(mk('a'), { now: NOW, byUserId: 'u2', reason: 'OWNER' });

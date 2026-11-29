@@ -175,3 +175,39 @@ describe('revocación automática (INV-ENL15-007, EDGE-015-019)', () => {
     await api.deps.uow.runInTransaction((r) => revokeCareLinksOfDeceasedPet(r, PET, now));
   });
 });
+
+describe('S-1 de T2059: el 404 de token y /open no toman el candado global', () => {
+  it('open y los 404 de token no entran a runInTransaction; un token valido en log y revert si', async () => {
+    const entered: string[] = [];
+    api = await createApi(undefined, {
+      wrapUow: (uow) => ({
+        runInTransaction: (work, options) => {
+          entered.push('tx');
+          return uow.runInTransaction(work, options);
+        },
+        runReadOnly: (work) => uow.runReadOnly!(work),
+      }),
+    });
+    api.clock.setClock(NOW.slice(0, 10), NOW);
+    const cookie = await api.login('andres');
+    const id = await routine(cookie, MEAL);
+    const { token } = await link(cookie, 'Ana');
+    const bogus = 'x'.repeat(43);
+    entered.length = 0;
+    expect((await open(token)).status).toBe(200);
+    expect(entered).toEqual([]);
+    const notFound = await open(bogus);
+    const l404 = await log(bogus, id);
+    const r404 = await revert(bogus, '00000000-0000-4000-8000-000000000001');
+    expect([notFound.status, l404.status, r404.status]).toEqual([404, 404, 404]);
+    expect(l404.text).toBe(notFound.text);
+    expect(r404.text).toBe(notFound.text);
+    expect(entered).toEqual([]);
+    const ok = await log(token, id);
+    expect(ok.status).toBe(201);
+    expect(entered).toEqual(['tx']);
+    const entryId = (ok.json as { entryId: string }).entryId;
+    expect((await revert(token, entryId)).status).toBe(204);
+    expect(entered).toEqual(['tx', 'tx']);
+  });
+});

@@ -177,6 +177,18 @@ async function resolveLocked(repositories: RepositorySet, token: unknown, now: s
   return { ...again, petId: again.link.petId };
 }
 
+/** Lectura sin candado global (S-1 de T2059): sin soporte en la unidad de trabajo, una transacción ordinaria. */
+function readOnly<T>(deps: Pick<ApplicationDeps, 'uow'>, work: (r: RepositorySet) => Promise<T>): Promise<T> {
+  return deps.uow.runReadOnly === undefined ? deps.uow.runInTransaction(work) : deps.uow.runReadOnly(work);
+}
+
+/** Resuelve el token SIN tomar el candado: el 404 uniforme de un token inválido no entra a `runInTransaction` (S-1 de T2059). */
+function precheckToken(deps: Pick<ApplicationDeps, 'uow' | 'clock'>, token: unknown): Promise<void> {
+  return readOnly(deps, async (repositories) => {
+    await resolveLink(repositories, token, deps.clock.nowIsoTimestamp());
+  });
+}
+
 const toOccurrenceRoutine = (r: CareRoutineRecord): OccurrenceRoutine => r;
 
 /** Rutinas visibles para el enlace: toda categoría salvo `MEDICATION`, que exige opt-in vigente y elegibilidad del dominio (MAG-E-01, MAG-E-02). */
@@ -195,7 +207,7 @@ export class OpenCareLinkUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   execute(token: unknown): Promise<Record<string, unknown>> {
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    return readOnly(this.deps, async (repositories) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const { link } = await resolveLink(repositories, token, now);
       const pet = await repositories.pets.findById(link.petId);
@@ -238,7 +250,8 @@ export class OpenCareLinkUseCase {
 export class LogViaCareLinkUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  execute(token: unknown, rawInput: unknown, afterToken?: AfterToken): Promise<{ entry: Record<string, unknown>; created: boolean }> {
+  async execute(token: unknown, rawInput: unknown, afterToken?: AfterToken): Promise<{ entry: Record<string, unknown>; created: boolean }> {
+    await precheckToken(this.deps, token);
     return this.deps.uow.runInTransaction(async (repositories) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const { link, tokenHash, petId } = await resolveLocked(repositories, token, now);
@@ -301,7 +314,8 @@ export class LogViaCareLinkUseCase {
 export class RevertViaCareLinkUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  execute(token: unknown, rawInput: unknown, afterToken?: AfterToken): Promise<void> {
+  async execute(token: unknown, rawInput: unknown, afterToken?: AfterToken): Promise<void> {
+    await precheckToken(this.deps, token);
     return this.deps.uow.runInTransaction(async (repositories) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const { link, tokenHash, petId } = await resolveLocked(repositories, token, now);

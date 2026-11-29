@@ -36,9 +36,12 @@ export function assertCareLinkCapacity(input: { activeCount: number }): void {
 
 const FORBIDDEN_LABEL_CHARS = /[\p{Cc}؜‎‏‪-‮⁦-⁩]/u;
 
-/** Etiqueta 1–60 code points, NFC y recortada; sin control ni marcas bidireccionales. */
+/** Ancho cero (U+200B..200D, U+2060, U+FEFF): se eliminan; una etiqueta sin ningún carácter visible se rechaza (S-2 de T2059). */
+const ZERO_WIDTH_CHARS = /[\u200B-\u200D\u2060\uFEFF]/g;
+
+/** Etiqueta 1–60 code points, NFC y recortada; sin control ni marcas bidireccionales, sin ancho cero y con al menos un carácter visible. */
 export function assertCareLinkLabel(label: string): string {
-  const clean = label.normalize('NFC').trim();
+  const clean = label.normalize('NFC').replace(ZERO_WIDTH_CHARS, '').trim();
   const length = [...clean].length;
   if (length < 1 || length > CARE_LINK_LABEL_MAX_CHARS || FORBIDDEN_LABEL_CHARS.test(clean)) throw invalid('label');
   return clean;
