@@ -11,7 +11,7 @@ import { bogotaInstantMs, isoWeekday } from '../../domain/care/care-time.ts';
 import { isIsoCalendarDate } from '../../domain/shared/date-utils.ts';
 import { isUniqueViolationOf } from './unique-violation.ts';
 import { CARE_LOG_UNIQUE_SQLITE_MESSAGE, type CareLogRecord, type CareRoutineRecord } from '../ports/care.port.ts';
-import { DELETED_USER_NAME, type AfterAuthorization, decodeCareLogCursor, encodeCareLogCursor, forbidden, invalidField, petNotFound, presentEntry, requireCareContext, usernamesById } from './care-support.ts';
+import { authorNameOf, type AfterAuthorization, decodeCareLogCursor, encodeCareLogCursor, forbidden, invalidField, petNotFound, presentEntry, requireCareContext, usernamesById } from './care-support.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,7 +80,7 @@ export class CreateCareLogEntryUseCase {
         if (existing !== null && error instanceof DomainError && error.code === 'ERR-CAR12-ALREADY-LOGGED') {
           const names = await usernamesById(repositories, [existing.performedByUserId]);
           // REQ-CAR12-009: lo único que el 409 revela a un cuidador es el autor, la hora y el estado de la ocurrencia en conflicto.
-          throw Object.assign(error, { existing: { performedByDisplayName: existing.performedByUserId === null ? DELETED_USER_NAME : (names.get(existing.performedByUserId) ?? DELETED_USER_NAME), performedAt: existing.performedAt, status: existing.status } });
+          throw Object.assign(error, { existing: { performedByDisplayName: authorNameOf(existing, names), performedAt: existing.performedAt, status: existing.status } });
         }
         throw error;
       }

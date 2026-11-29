@@ -41,6 +41,12 @@ export function bogotaCivilDate(iso: string): string {
   return civilFromEpochDays(Math.floor((Date.parse(iso) + CARE_UTC_OFFSET_HOURS * HOUR_MS) / DAY_MS));
 }
 
+/** Hora `HH:MM` de Bogotá de un instante ISO. */
+export function bogotaClock(iso: string): string {
+  const minutes = Math.floor(((Date.parse(iso) + CARE_UTC_OFFSET_HOURS * HOUR_MS) % DAY_MS) / MINUTE_MS);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 /** Instante (ms UTC) de `YYYY-MM-DD` + `HH:MM` hora de Bogotá. */
 export function bogotaInstantMs(date: string, time: string): number {
   const [hh, mm] = time.split(':').map(Number) as [number, number];
