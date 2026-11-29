@@ -69,11 +69,11 @@ import type { SessionRecord } from '../../../domain/auth/auth-policies.ts';
 import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import { hashSessionToken } from '../../../domain/auth/session-policy.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
-import type { OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import { memoryDisputeEvidenceRepository, memoryIpRateEventRepository, type ChipMemoryState } from './in-memory-chip-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
-import { memoryCoOwnerRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
+import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
@@ -121,6 +121,10 @@ export interface MemoryState extends SceneMemoryState, CareMemoryState, Emergenc
   /** Co-propiedad (feature 012, #22): `pet_co_owners`, `owner_requests` y `pets.ownership_version` (sin entrada = 1); opcionales: ausentes = vacíos. */
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
+  /** `co_owner_invitation_unresolved` (015, Bloque C, #88); opcional: ausente = vacía. */
+  coOwnerUnresolved?: CoOwnerUnresolvedRecord[];
+  /** `rate_limit_events` del ámbito `INVITEE_SEARCH_DAILY_IP` (015, C6): solo HMAC, sin usuario; opcional: ausente = vacío. */
+  inviteeIpEvents?: Array<{ id: string; ipHmac: string; occurredAt: string }>;
   ownershipVersions?: Record<string, number>;
   /** Bloque B (#23): `ip_rate_events` y `dispute_evidence`; opcionales: ausentes = vacíos. */
   ipRateEvents?: ChipMemoryState['ipRateEvents'];
@@ -212,6 +216,14 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       });
       return released;
     },
+    async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
+      return state.users
+        .filter((u) => (u.accountStatus ?? 'ACTIVE') === 'ACTIVE')
+        .map((u) => u.username)
+        .filter((name) => name.toLowerCase().startsWith(lowerPrefix))
+        .sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0))
+        .slice(0, limit);
+    },
     async searchUsernamesByPrefix(lowerPrefix, limit) {
       return state.users
         .map((u) => u.username)
@@ -245,6 +257,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
+      if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.createdByUserId !== userId); // como ON DELETE CASCADE
       state.authIdentities = (state.authIdentities ?? []).filter((i) => i.userId !== userId);
       state.oauthFlows = (state.oauthFlows ?? []).filter((f) => f.userId !== userId);
@@ -381,9 +394,16 @@ function rateLimitRepository(state: MemoryState): RateLimitRepositoryPort {
       state.rateEvents = state.rateEvents.filter((e) => e.userId !== userId);
     },
     async purgeScopesBefore(scopes, cutoffExclusive) {
-      const before = state.rateEvents.length;
+      const before = state.rateEvents.length + (state.inviteeIpEvents ?? []).length;
       state.rateEvents = state.rateEvents.filter((e) => !(scopes.includes(e.scope) && e.occurredAt < cutoffExclusive));
-      return before - state.rateEvents.length;
+      if (scopes.includes('INVITEE_SEARCH_DAILY_IP')) state.inviteeIpEvents = (state.inviteeIpEvents ?? []).filter((e) => !(e.occurredAt < cutoffExclusive));
+      return before - state.rateEvents.length - (state.inviteeIpEvents ?? []).length;
+    },
+    async recordIpEvent(event) {
+      state.inviteeIpEvents = [...(state.inviteeIpEvents ?? []), copy(event)];
+    },
+    async countIpEventsSince(ipHmac, sinceExclusive) {
+      return (state.inviteeIpEvents ?? []).filter((e) => e.ipHmac === ipHmac && e.occurredAt > sinceExclusive).length;
     },
   };
 }
@@ -457,6 +477,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.petId !== petId); // como ON DELETE CASCADE
       delete state.avatars[petId];
       if (state.coOwners !== undefined) state.coOwners = state.coOwners.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_co_owners
+      if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de co_owner_invitation_unresolved
       if (state.ownerRequests !== undefined) state.ownerRequests = state.ownerRequests.map((r) => (r.petId === petId ? { ...r, petId: null } : r)); // como ON DELETE SET NULL (INV-CHP12-005)
       if (state.ownershipVersions !== undefined) delete state.ownershipVersions[petId];
       // Modo Cuidador (012 #26): ON DELETE CASCADE de rutinas, sus registros y los niveles de la mascota.
@@ -1281,6 +1302,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     adminParameters: adminParameterRepository(state),
     aboutContent: aboutContentRepository(state),
     coOwners: memoryCoOwnerRepository(state),
+    coOwnerUnresolved: memoryCoOwnerUnresolvedRepository(state),
     ownerRequests: memoryOwnerRequestRepository(state),
     ipRateEvents: memoryIpRateEventRepository(state),
     disputeEvidence: memoryDisputeEvidenceRepository(state),

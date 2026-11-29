@@ -16,6 +16,7 @@ import {
   DISPUTE_ABSENCE_RETENTION_DAYS,
   OWNERSHIP_TERMINAL_RETENTION_DAYS,
 } from '../../domain/platform/feature-012-limits.ts';
+import { CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
@@ -287,8 +288,14 @@ export async function purgeOwnershipData(deps: Pick<ApplicationDeps, 'uow' | 'cl
   try {
     const now = deps.clock.nowIsoTimestamp();
     const cutoff = shiftIsoTimestamp(now, -OWNERSHIP_TERMINAL_RETENTION_DAYS * DAY_MS);
+    const unrealizedCutoff = shiftIsoTimestamp(now, -CO_OWNER_UNRESOLVED_RETENTION_DAYS * DAY_MS);
     return await deps.uow.runInTransaction(async (r) => {
-      const coOwnersPurged = await r.coOwners.purgeTerminalBefore(cutoff);
+      // 015 (C3 = A, C6, R-1): paso uniforme de 30 días para las invitaciones que nunca llegaron a propietario (filas no resueltas y `pet_co_owners` DECLINED/CANCELLED/EXPIRED o INVITED vencida
+      // nunca tocada) y de 2 días para los contadores diarios por IP; LEFT/PROMOTED/ENDED siguen a 90. No cuenta lo no resuelto en `coOwnersPurged` (solo `pet_co_owners`).
+      await r.coOwnerUnresolved.purgeBefore(unrealizedCutoff);
+      await r.rateLimits.purgeScopesBefore(['INVITEE_SEARCH_DAILY_USER', 'INVITEE_SEARCH_DAILY_IP'], shiftIsoTimestamp(now, -INVITEE_SEARCH_IP_RETENTION_DAYS * DAY_MS));
+      const unrealizedPurged = await r.coOwners.purgeUnrealizedInvitationsBefore(unrealizedCutoff);
+      const coOwnersPurged = unrealizedPurged + (await r.coOwners.purgeTerminalBefore(cutoff));
       const requests = await r.ownerRequests.listAll();
       const NON_TERMINAL_DISPUTE = new Set(['PENDING', 'UNDER_REVIEW']);
       const terminalDate = (request: (typeof requests)[number]): string => request.resolvedAt ?? request.decidedAt ?? request.expiresAt;

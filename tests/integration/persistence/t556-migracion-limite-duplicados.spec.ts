@@ -47,7 +47,7 @@ describe('T556 migración 0010 de SQLite (rate_limit_events admite MICROCHIP_DUP
       { id: EVENT(2), scope: 'INVITE', subject_user_id: USER, occurred_at: '2026-11-01T11:00:00.000Z' },
     ]);
     expect(db.prepare("SELECT count(*) FROM schema_migrations WHERE version = '0010_rate_limit_microchip_scope.sql'").pluck().get()).toBe(1);
-    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'rate_limit_events' AND name NOT LIKE 'sqlite_%'").pluck().all()).toEqual(['rate_limit_events_subject']);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'rate_limit_events' AND name NOT LIKE 'sqlite_%'").pluck().all()).toEqual(['rate_limit_events_subject', 'rate_limit_events_ip']); // 015 T2033: la 0043 recrea la tabla y añade el índice por HMAC de IP
     db.prepare('INSERT INTO rate_limit_events (id, scope, subject_user_id, occurred_at) VALUES (?, ?, ?, ?)').run(EVENT(3), 'MICROCHIP_DUPLICATE', USER, '2026-11-01T12:00:00.000Z');
     expect(() => db.prepare('INSERT INTO rate_limit_events (id, scope, subject_user_id, occurred_at) VALUES (?, ?, ?, ?)').run(EVENT(4), 'OTRO', USER, '2026-11-01T12:00:00.000Z')).toThrow(/CHECK constraint failed/);
     db.prepare('DELETE FROM users WHERE id = ?').run(USER);

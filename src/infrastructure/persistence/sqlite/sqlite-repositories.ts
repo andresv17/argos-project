@@ -74,7 +74,7 @@ import { parseAccountStatus, type AccountStatus } from '../../../domain/account/
 import { sqliteDisputeEvidenceRepository, sqliteIpRateEventRepository } from './sqlite-chip-repositories.ts';
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
-import { sqliteCoOwnerRepository, sqliteOwnerRequestRepository, sqliteOwnershipOps } from './sqlite-ownership-repositories.ts';
+import { sqliteCoOwnerRepository, sqliteCoOwnerUnresolvedRepository, sqliteOwnerRequestRepository, sqliteOwnershipOps } from './sqlite-ownership-repositories.ts';
 import type Database from 'better-sqlite3';
 import type { SqliteDatabase } from './sqlite-database.ts';
 
@@ -258,6 +258,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const byUsername = db.prepare<[string], UserRow>(`${select} WHERE lower(username) = lower(?)`);
   // substr y no LIKE: el `_` del username no debe actuar como comodín (REQ-INV8-001).
   const byPrefix = db.prepare<[number, string, number], { readonly username: string }>('SELECT username FROM users WHERE substr(lower(username), 1, ?) = ? ORDER BY lower(username) LIMIT ?');
+  const byPrefixActive = db.prepare<[number, string, number], { readonly username: string }>("SELECT username FROM users WHERE substr(lower(username), 1, ?) = ? AND account_status = 'ACTIVE' ORDER BY lower(username) LIMIT ?");
   const byEmail = db.prepare<[string], UserRow>(`${select} WHERE lower(email) = lower(?) LIMIT 2`);
   const byIds = db.prepare<[string], UserRow>(`${select} WHERE id IN (SELECT value FROM json_each(?))`);
   const verifiedByEmail = db.prepare<[string], UserRow>(`${select} WHERE lower(email) = lower(?) AND email_verified_at IS NOT NULL LIMIT 1`);
@@ -322,6 +323,9 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async searchUsernamesByPrefix(lowerPrefix, limit) {
       return byPrefix.all([...lowerPrefix].length, lowerPrefix, limit).map((row) => row.username);
+    },
+    async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
+      return byPrefixActive.all([...lowerPrefix].length, lowerPrefix, limit).map((row) => row.username);
     },
     async listByEmail(normalizedEmail) {
       return byEmail.all(normalizedEmail).map(toAccount);
@@ -1102,7 +1106,15 @@ function rateLimitRepository(db: SqliteDatabase): RateLimitRepositoryPort {
   );
   const remove = db.prepare('DELETE FROM rate_limit_events WHERE subject_user_id = ?');
   const purge = db.prepare('DELETE FROM rate_limit_events WHERE scope IN (SELECT value FROM json_each(?)) AND occurred_at < ?');
+  const insertIp = db.prepare("INSERT INTO rate_limit_events (id, scope, subject_user_id, subject_ip_hmac, occurred_at) VALUES (?, 'INVITEE_SEARCH_DAILY_IP', NULL, ?, ?)");
+  const countIp = db.prepare<[string, string], { readonly n: number }>("SELECT COUNT(*) AS n FROM rate_limit_events WHERE scope = 'INVITEE_SEARCH_DAILY_IP' AND subject_ip_hmac = ? AND occurred_at > ?");
   return {
+    async recordIpEvent(event) {
+      insertIp.run(event.id, event.ipHmac, event.occurredAt);
+    },
+    async countIpEventsSince(ipHmac, sinceExclusive) {
+      return countIp.get(ipHmac, sinceExclusive)!.n;
+    },
     async record(event) {
       insert.run(event.id, event.scope, event.userId, event.occurredAt);
     },
@@ -1355,6 +1367,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     adminParameters: adminParameterRepository(db),
     aboutContent: aboutContentRepository(db),
     coOwners: sqliteCoOwnerRepository(db),
+    coOwnerUnresolved: sqliteCoOwnerUnresolvedRepository(db),
     ownerRequests: sqliteOwnerRequestRepository(db),
     ipRateEvents: sqliteIpRateEventRepository(db),
     disputeEvidence: sqliteDisputeEvidenceRepository(db),

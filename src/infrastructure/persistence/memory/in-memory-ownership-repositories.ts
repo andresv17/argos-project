@@ -5,7 +5,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState, PetRepositoryPort } from '../../../application/ports/repositories.port.ts';
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { TERMINAL_CO_OWNER_STATUSES, mentionsUser, scrubUserFromRequest } from '../ownership-rows.ts';
@@ -15,6 +15,8 @@ export interface OwnershipMemoryState {
   pets: PetProfile[];
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
+  /** `co_owner_invitation_unresolved` (015, Bloque C); opcional: ausente = vacía. */
+  coOwnerUnresolved?: CoOwnerUnresolvedRecord[];
   /** `pets.ownership_version` por mascota; sin entrada = 1. */
   ownershipVersions?: Record<string, number>;
 }
@@ -81,6 +83,45 @@ export function memoryCoOwnerRepository(state: OwnershipMemoryState): CoOwnerRep
       const terminal = new Set<string>(TERMINAL_CO_OWNER_STATUSES);
       const before = rows().length;
       state.coOwners = rows().filter((r) => !(terminal.has(r.status) && (r.leftAt ?? r.expiresAt) < cutoffExclusive));
+      return before - rows().length;
+    },
+    async purgeUnrealizedInvitationsBefore(cutoffExclusive) {
+      const never = new Set<string>(['DECLINED', 'CANCELLED', 'EXPIRED']);
+      const before = rows().length;
+      state.coOwners = rows().filter((r) => !((never.has(r.status) && (r.leftAt ?? r.expiresAt) < cutoffExclusive) || (r.status === 'INVITED' && r.expiresAt < cutoffExclusive)));
+      return before - rows().length;
+    },
+  };
+}
+
+/** Filas salientes uniformes de co-propiedad (015, Bloque C): mismas reglas observables que SQLite y PostgreSQL. */
+export function memoryCoOwnerUnresolvedRepository(state: OwnershipMemoryState): CoOwnerUnresolvedRepositoryPort {
+  const rows = (): CoOwnerUnresolvedRecord[] => state.coOwnerUnresolved ?? [];
+  const byCreatedAt = (a: CoOwnerUnresolvedRecord, b: CoOwnerUnresolvedRecord): number => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+  return {
+    async insert(row) {
+      if (rows().some((r) => r.id === row.id)) throw unique('UNIQUE constraint failed: co_owner_invitation_unresolved.id');
+      if (!state.pets.some((p) => p.id === row.petId)) throw new Error('FOREIGN KEY constraint failed: co_owner_invitation_unresolved');
+      state.coOwnerUnresolved = [...rows(), copy(row)];
+    },
+    async listByPet(petId) {
+      return copy(rows().filter((r) => r.petId === petId).sort(byCreatedAt));
+    },
+    async listAll() {
+      return copy([...rows()].sort(byCreatedAt));
+    },
+    async cancel(petId, id, at) {
+      const current = rows().find((r) => r.id === id && r.petId === petId);
+      if (current === undefined || current.cancelledAt !== null) return false;
+      state.coOwnerUnresolved = rows().map((r) => (r.id === id ? { ...r, cancelledAt: at } : r));
+      return true;
+    },
+    async deleteForInviter(userId) {
+      state.coOwnerUnresolved = rows().filter((r) => r.inviterUserId !== userId);
+    },
+    async purgeBefore(cutoffExclusive) {
+      const before = rows().length;
+      state.coOwnerUnresolved = rows().filter((r) => !((r.cancelledAt !== null && r.cancelledAt < r.expiresAt ? r.cancelledAt : r.expiresAt) < cutoffExclusive));
       return before - rows().length;
     },
   };

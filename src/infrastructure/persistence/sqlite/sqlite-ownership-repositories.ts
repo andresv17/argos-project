@@ -5,7 +5,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, NFR-012-006, NFR-012-008, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerPatch, CoOwnerRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState } from '../../../application/ports/repositories.port.ts';
 import { CO_OWNER_COLUMNS, OWNER_REQUEST_COLUMNS, TERMINAL_CO_OWNER_STATUSES, coOwnerParams, mentionsUser, ownerRequestParams, scrubUserFromRequest, toCoOwnerRecord, toOwnerRequestRecord, type SqlRow } from '../ownership-rows.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
@@ -25,7 +25,13 @@ export function sqliteCoOwnerRepository(db: SqliteDatabase): CoOwnerRepositoryPo
   const scrubUser = db.prepare('UPDATE pet_co_owners SET user_pseudonym = ?, user_id = NULL, version = version + 1 WHERE user_id = ?');
   const scrubInviter = db.prepare('UPDATE pet_co_owners SET invited_by_user_id = NULL WHERE invited_by_user_id = ?');
   const purge = db.prepare(`DELETE FROM pet_co_owners WHERE status IN (${placeholders(TERMINAL_CO_OWNER_STATUSES.length)}) AND COALESCE(left_at, expires_at) < ?`);
+  const purgeUnrealized = db.prepare(
+    `DELETE FROM pet_co_owners WHERE (status IN ('DECLINED', 'CANCELLED', 'EXPIRED') AND COALESCE(left_at, expires_at) < ?) OR (status = 'INVITED' AND expires_at < ?)`,
+  );
   return {
+    async purgeUnrealizedInvitationsBefore(cutoffExclusive) {
+      return purgeUnrealized.run(cutoffExclusive, cutoffExclusive).changes;
+    },
     async listByPet(petId) {
       return ofPet.all(petId).map(toCoOwnerRecord);
     },
@@ -52,6 +58,47 @@ export function sqliteCoOwnerRepository(db: SqliteDatabase): CoOwnerRepositoryPo
     },
     async purgeTerminalBefore(cutoffExclusive) {
       return purge.run(...TERMINAL_CO_OWNER_STATUSES, cutoffExclusive).changes;
+    },
+  };
+}
+
+const UNRESOLVED_COLUMNS = 'id, pet_id, inviter_user_id, username_typed, created_at, expires_at, cancelled_at';
+const toUnresolved = (row: SqlRow): CoOwnerUnresolvedRecord => ({
+  id: String(row['id']),
+  petId: String(row['pet_id']),
+  inviterUserId: String(row['inviter_user_id']),
+  usernameTyped: String(row['username_typed']),
+  createdAt: String(row['created_at']),
+  expiresAt: String(row['expires_at']),
+  cancelledAt: row['cancelled_at'] === null || row['cancelled_at'] === undefined ? null : String(row['cancelled_at']),
+});
+
+/** Filas salientes uniformes de co-propiedad (015, Bloque C): ver `data-model.md`. @implements REQ-INV15-002, INV-INV15-001, EDGE-015-056, NFR-015-002 */
+export function sqliteCoOwnerUnresolvedRepository(db: SqliteDatabase): CoOwnerUnresolvedRepositoryPort {
+  const insert = db.prepare(`INSERT INTO co_owner_invitation_unresolved (${UNRESOLVED_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  const ofPet = db.prepare<[string], SqlRow>(`SELECT ${UNRESOLVED_COLUMNS} FROM co_owner_invitation_unresolved WHERE pet_id = ? ORDER BY created_at, id`);
+  const all = db.prepare<[], SqlRow>(`SELECT ${UNRESOLVED_COLUMNS} FROM co_owner_invitation_unresolved ORDER BY created_at, id`);
+  const cancel = db.prepare('UPDATE co_owner_invitation_unresolved SET cancelled_at = ? WHERE id = ? AND pet_id = ? AND cancelled_at IS NULL');
+  const removeForInviter = db.prepare('DELETE FROM co_owner_invitation_unresolved WHERE inviter_user_id = ?');
+  const purge = db.prepare('DELETE FROM co_owner_invitation_unresolved WHERE MIN(expires_at, COALESCE(cancelled_at, expires_at)) < ?');
+  return {
+    async insert(row) {
+      insert.run(row.id, row.petId, row.inviterUserId, row.usernameTyped, row.createdAt, row.expiresAt, row.cancelledAt);
+    },
+    async listByPet(petId) {
+      return ofPet.all(petId).map(toUnresolved);
+    },
+    async listAll() {
+      return all.all().map(toUnresolved);
+    },
+    async cancel(petId, id, at) {
+      return cancel.run(at, id, petId).changes === 1;
+    },
+    async deleteForInviter(userId) {
+      removeForInviter.run(userId);
+    },
+    async purgeBefore(cutoffExclusive) {
+      return purge.run(cutoffExclusive).changes;
     },
   };
 }

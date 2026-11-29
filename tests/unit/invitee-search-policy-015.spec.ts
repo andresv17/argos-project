@@ -56,7 +56,7 @@ describe('T2032 (1) política de sugerencias de co-propiedad (Q15-03)', () => {
   it('[REQ-INV15-004] el prefijo es literal: coincide solo al inicio y los comodines LIKE no se interpretan', () => {
     const names = ['pedro_a', 'pedroXa', 'xpedro', '%edro', 'pedro.a'].map((username) => ({ username }));
     expect(selectPetInvitees(names, [], { prefix: 'pedro_' })).toEqual(['pedro_a']);
-    expect([...selectPetInvitees(names, [], { prefix: 'ped' })].sort()).toEqual(['pedro.a', 'pedro_a', 'pedroXa']);
+    expect([...selectPetInvitees(names, [], { prefix: 'ped' })].sort()).toEqual(['pedro.a', 'pedroXa', 'pedro_a']);
     expect(selectPetInvitees(names, [], { prefix: '%ed' })).toEqual(['%edro']);
   });
 });

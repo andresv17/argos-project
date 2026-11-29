@@ -45,7 +45,7 @@ describe('B-4 migración 0035 de SQLite (rate_limit_events admite CO_OWNER_INVIT
       { id: EVENT(3), scope: 'MICROCHIP_DUPLICATE', subject_user_id: USER, occurred_at: '2026-11-01T12:00:00.000Z' },
     ]);
     expect(db.prepare("SELECT count(*) FROM schema_migrations WHERE version = '0035_co_ownership_rate_limit_scopes.sql'").pluck().get()).toBe(1);
-    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'rate_limit_events' AND name NOT LIKE 'sqlite_%'").pluck().all()).toEqual(['rate_limit_events_subject']);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'rate_limit_events' AND name NOT LIKE 'sqlite_%'").pluck().all()).toEqual(['rate_limit_events_subject', 'rate_limit_events_ip']); // 015 T2033: la 0043 recrea la tabla y añade el índice por HMAC de IP
     db.prepare(INSERT).run(EVENT(4), 'CO_OWNER_INVITE', USER, '2026-11-01T13:00:00.000Z');
     db.prepare(INSERT).run(EVENT(5), 'OWNER_REQUEST', USER, '2026-11-01T14:00:00.000Z');
     expect(() => db.prepare(INSERT).run(EVENT(6), 'OTRO', USER, '2026-11-01T14:00:00.000Z')).toThrow(/CHECK constraint failed/);

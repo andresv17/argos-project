@@ -6,7 +6,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, NFR-012-006, NFR-012-008, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerPatch, CoOwnerRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState } from '../../../application/ports/repositories.port.ts';
 import { DomainError } from '../../../generated/v38/index.ts';
 import { OWNERSHIP_LOCK_TIMEOUT_MS } from '../../../domain/platform/feature-012-limits.ts';
@@ -51,6 +51,52 @@ export function postgresCoOwnerRepository(client: PoolClientLike): CoOwnerReposi
     },
     async purgeTerminalBefore(cutoffExclusive) {
       const result = await client.query('DELETE FROM pet_co_owners WHERE status = ANY($1::text[]) AND COALESCE(left_at, expires_at) < $2', [[...TERMINAL_CO_OWNER_STATUSES], cutoffExclusive]);
+      return result.rowCount ?? 0;
+    },
+    async purgeUnrealizedInvitationsBefore(cutoffExclusive) {
+      const result = await client.query(
+        "DELETE FROM pet_co_owners WHERE (status IN ('DECLINED', 'CANCELLED', 'EXPIRED') AND COALESCE(left_at, expires_at) < $1) OR (status = 'INVITED' AND expires_at < $1)",
+        [cutoffExclusive],
+      );
+      return result.rowCount ?? 0;
+    },
+  };
+}
+
+const UNRESOLVED_COLUMNS = 'id, pet_id, inviter_user_id, username_typed, created_at, expires_at, cancelled_at';
+const toUnresolved = (row: Record<string, unknown>): CoOwnerUnresolvedRecord => ({
+  id: String(row['id']),
+  petId: String(row['pet_id']),
+  inviterUserId: String(row['inviter_user_id']),
+  usernameTyped: String(row['username_typed']),
+  createdAt: String(row['created_at']),
+  expiresAt: String(row['expires_at']),
+  cancelledAt: row['cancelled_at'] === null || row['cancelled_at'] === undefined ? null : String(row['cancelled_at']),
+});
+
+/** Filas salientes uniformes de co-propiedad (015, Bloque C): misma firma y reglas que SQLite y memoria. @implements REQ-INV15-002, INV-INV15-001, EDGE-015-056, NFR-015-002 */
+export function postgresCoOwnerUnresolvedRepository(client: PoolClientLike): CoOwnerUnresolvedRepositoryPort {
+  return {
+    async insert(row) {
+      await client.query(`INSERT INTO co_owner_invitation_unresolved (${UNRESOLVED_COLUMNS}) VALUES (${slots(7)})`, [row.id, row.petId, row.inviterUserId, row.usernameTyped, row.createdAt, row.expiresAt, row.cancelledAt]);
+    },
+    async listByPet(petId) {
+      const { rows } = await client.query(`SELECT ${UNRESOLVED_COLUMNS} FROM co_owner_invitation_unresolved WHERE pet_id = $1 ORDER BY created_at, id`, [petId]);
+      return rows.map(toUnresolved);
+    },
+    async listAll() {
+      const { rows } = await client.query(`SELECT ${UNRESOLVED_COLUMNS} FROM co_owner_invitation_unresolved ORDER BY created_at, id`);
+      return rows.map(toUnresolved);
+    },
+    async cancel(petId, id, at) {
+      const result = await client.query('UPDATE co_owner_invitation_unresolved SET cancelled_at = $1 WHERE id = $2 AND pet_id = $3 AND cancelled_at IS NULL', [at, id, petId]);
+      return result.rowCount === 1;
+    },
+    async deleteForInviter(userId) {
+      await client.query('DELETE FROM co_owner_invitation_unresolved WHERE inviter_user_id = $1', [userId]);
+    },
+    async purgeBefore(cutoffExclusive) {
+      const result = await client.query('DELETE FROM co_owner_invitation_unresolved WHERE LEAST(expires_at, COALESCE(cancelled_at, expires_at)) < $1', [cutoffExclusive]);
       return result.rowCount ?? 0;
     },
   };

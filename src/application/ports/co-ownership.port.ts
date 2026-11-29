@@ -48,6 +48,39 @@ export interface CoOwnerRepositoryPort {
   pseudonymizeUser(userId: string, pseudonym: string): Promise<void>;
   /** Mantenimiento (NFR-012-009): borra filas terminales cuya fecha terminal (`COALESCE(left_at, expires_at)`) es anterior al corte; devuelve cuántas. */
   purgeTerminalBefore(cutoffExclusive: string): Promise<number>;
+  /**
+   * Mantenimiento 015 (C3 = A, R-1): borra las invitaciones que nunca llegaron a propietario con la clave única `min(expires_at, cancelled_at)` anterior al corte: `DECLINED`/`CANCELLED`
+   * (`COALESCE(left_at, expires_at)`), `EXPIRED` materializada y `INVITED` vencida que nadie tocó (el estado almacenado sigue `INVITED`). `LEFT`/`PROMOTED`/`ENDED` no se tocan. Devuelve cuántas.
+   */
+  purgeUnrealizedInvitationsBefore(cutoffExclusive: string): Promise<number>;
+}
+
+/**
+ * Fila saliente uniforme (015, Bloque C, `co_owner_invitation_unresolved`, D2): invitación de co-propiedad aceptada con 202 cuyo destino no se resuelve (inexistente o no elegible). Solo referencia al
+ * INVITADOR; nunca guarda relación con la cuenta del destinatario. `usernameTyped` va en minúsculas y solo lo lee quien invitó (N2 = A, C1).
+ */
+export interface CoOwnerUnresolvedRecord {
+  readonly id: string;
+  readonly petId: string;
+  readonly inviterUserId: string;
+  readonly usernameTyped: string;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly cancelledAt: string | null;
+}
+
+export interface CoOwnerUnresolvedRepositoryPort {
+  insert(row: CoOwnerUnresolvedRecord): Promise<void>;
+  /** Filas de la mascota (cualquier estado), por `createdAt` e `id`. */
+  listByPet(petId: string): Promise<CoOwnerUnresolvedRecord[]>;
+  /** Todas las filas (pruebas y exportación de diagnóstico), por `createdAt` e `id`. */
+  listAll(): Promise<CoOwnerUnresolvedRecord[]>;
+  /** Marca `cancelled_at` solo si estaba nulo y la fila es de esa mascota; `true` si afectó una fila. */
+  cancel(petId: string, id: string, at: string): Promise<boolean>;
+  /** Supresión de cuenta del invitador (C7): borra sus filas (la FK ya cascada; el puerto lo hace explícito para memoria). */
+  deleteForInviter(userId: string): Promise<void>;
+  /** Mantenimiento (C3): borra las filas con `min(expires_at, cancelled_at)` anterior al corte; devuelve cuántas. */
+  purgeBefore(cutoffExclusive: string): Promise<number>;
 }
 
 export interface OwnerRequestRecord {
