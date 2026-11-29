@@ -1148,3 +1148,90 @@ Veredicto CUMPLE CON RESERVAS; D-1 literal ARGOS vs REQ-TIP10-001/t1404, D-2 ale
 - Veredicto CUMPLE: 0 ALTA/0 MEDIA/1 BAJA/1 INFO. tsc rc=0; verify-oracles 707/0 débiles; traceability 012 rc=0; vitest dirigido 4 archivos 28 verdes.
 - Guard antes del POST, fail-open, texto único reutilizado, prueba roja real (0 símbolos en 2ade05c^), solo 2 archivos tocados. Desbloquea firma T1695..T1702 por Neo.
 - Acta: .specify/memory/audits/oracle-012-MEDIA1-transferencia-2ade05c-2026-11-28.md
+
+## 2026-11-28 — Diagnóstico cobertura global de ramas HEAD fc6e71b (solo lectura)
+- Ramas 92.51% (6946/7508) en HEAD vs 95.22% (4908/5154) en baseline c8819a3 (fin 011, worktree temporal retirado). Caída -2.71 pp.
+- Causa: 012. 316 ramas sin cubrir de 2354 añadidas (nuevos 290/2158, modificados +26/196); preexistente estable en 246. Top: owner-request, co-ownership, chip-dispute-admin(+views), care-log (205 de 290).
+- Faltan >= 187 ramas cubiertas para 95%. Umbral intacto; decisión de mini-lote o ajuste es de Neo.
+- Acta: .specify/memory/audits/oracle-012-cobertura-ramas-fc6e71b-2026-11-28.md
+
+## 2026-11-28 — T1711 cierre final 012 sobre ab3df24 (solo lectura, worktree limpio retirado)
+- tsc rc0; verify-oracles 0 débiles; traceability 012 317/317 y pureza 0; compile-contracts sin deriva; terraform fmt rc0 y validate OK (init -backend=false).
+- test:gate: 2 timeouts de 5000 ms en server-composition-postgres (carga; pasa aislado); con testTimeout 30s: 8757 pasan, 0 fallos. Ramas 92.51% (dispensa de Neo).
+- 76 [x]/17 [ ]; sin secretos en 223fdcb..ab3df24; deb7542 (H-01) fuera; 4 deudas registradas.
+- Veredicto: CUMPLE CON RESERVAS. Acta: .specify/memory/audits/oracle-012-T1711-cierre-final-ab3df24-2026-11-28.md
+
+## 2026-11-28 — Oracle: H-01 Cloudflare 243bd86
+- Auditoria solo lectura de infra/h01-cloudflare-origin-verify (b2cb249, 114afed, 243bd86). Veredicto CUMPLE CON RESERVAS.
+- Dictamen (a) revoke sin setTimeout CONFORME (guarda INV-AUTH2-002 con lista exacta de setTimeout); (b) createRoot CONFORME.
+- Gates verdes; test:gate 2 timeouts por carga, aislados pasan. Hallazgos: MEDIA T1712 [x] por cherry-pick 1df4d38 (para Neo), BAJA workflow exige secreto.
+- Acta: .specify/memory/audits/oracle-h01-cloudflare-243bd86-2026-11-28.md
+
+## 2026-11-28 — Oracle: borrador Feature 013 (8a14847)
+- Auditoría solo lectura de specs/013-portal-admin-tipis-legal vs inbox #83-#86, CLAUDE.md y constitución. Veredicto CUMPLE CON RESERVAS.
+- Trazabilidad OK (37 tareas [ ], todas con [GH:#N], LOCAL antes de cierres). Sin [x]/APPROVED. Q13-03 abierta; sin texto legal inventado.
+- ALTA: INV-ARCH-002 es entropía, la regla de capas es INV-ARCH-004 (Q13-01); T1801 no cubre error-catalog.json (gate rc=2 confirmado, no corregido).
+- Acta: claude/oracle-013-borrador-8a14847-2026-11-28.md
+
+## 2026-11-28 — Oracle: revalidación Feature 013 (a5950de)
+- Revisé el diff 8a14847..a5950de (plan/spec/tasks). Cerrados H-01, H-02/M-01, M-02..M-04, B-01..B-04 y Q13-01 A/B/C.
+- Nuevos: N-01 BAJA (dependencia circular T1801/T1802), N-02 BAJA (rutas alternativa A en plan:32 y quickstart:7 sin nota).
+- Gate `--feature 013`: rc=2 (error-catalog.json ausente), esperado hasta decisión de Neo (a)/(b). Veredicto CUMPLE CON RESERVAS.
+- Acta: claude/oracle-013-revalidacion-a5950de-2026-11-28.md
+## 2026-11-28 — Oracle: T1801 (5e36748)
+- Solo scripts/verify-traceability.sh; sin contracts/errors/. 011/012 idénticos (rc=0); 013 old rc=2 -> new rc=0 (6/40 informativo); STRICT=1 -> rc=1.
+- MEDIA: FEAT6 hace informativa la evidencia de código en 013; ningún gate/CI/tarea exige STRICT. No excede a Neo (necesaria para rc=0). CUMPLE CON RESERVAS.
+- Acta: claude/oracle-013-T1801-5e36748-2026-11-28.md
+## 2026-11-28 — Oracle: Bloque A 013 (ef5dc8f)
+- tsc rc=0; verify-oracles rc=0; traceability --feature 013 rc=0; fixture == render de d899e2d (byte a byte); excepción arq. acotada (1 archivo, Q13-01).
+- Timeouts de test:gate: aislados pasan en ef5dc8f y en base d899e2d; vitest --coverage 1 worker rc=0 (8787 tests). Previos al bloque. MEDIA: margen 1 s en T428.
+- CUMPLE CON RESERVAS. Acta: claude/oracle-013-bloqueA-ef5dc8f-2026-11-28.md
+
+## 2026-11-28 — Oracle: lote 013 (378a6bb)
+- tsc rc=0; oracles 0 débiles; traceability --feature 013 rc=0; qr-a6 7/7. Mutaciones de import/export-from (9) fallan la aserción. rel=noopener sin REQ de 012; sin target, sin riesgo tabnabbing; CSP y revocación sin timers OK.
+- Gobernanza: --maxWorkers=1 falla (RangeError, vite.config.ts:62-63); usar --no-file-parallelism.
+- CUMPLE CON RESERVAS (2 BAJA, INFO). Acta: claude/oracle-013-lote-378a6bb-2026-11-28.md
+
+## 2026-11-28 — Oracle: Bloque B 013 (42b42fb..8dab1f0)
+- Alcance limpio (solo src/presentation web/admin; D1/D2 intactos). Tests: copy 1:1, sin debilitamiento. tsc 0; vitest --no-file-parallelism 614/8794 rc0; oracles 0 débiles; traceability 013 rc0.
+- household.spec:160 (422): PREEXISTENTE (falla igual en 0eebfbc y HEAD; causa If-Match exigido por 007, 83c2f5d). Efecto: 9 tests serial sin ejecutar (A-01 ALTA).
+- M-01 E3 comodín (D2 ya decidida por Neo); M-02 pkill indebido (sin pérdida de datos). T1827: Playwright aceptable con reservas.
+- CUMPLE CON RESERVAS. Acta: claude/oracle-013-bloqueB-42b42fb-8dab1f0-2026-11-28.md
+
+## 2026-11-28 [oracle] Auditoría D2 33c0065 + A-01 a78c957
+- D2: versiones de aviso intactas, D1 intacto, tests solo sustantivo, E3 retirada (E1/E2 con motivo), 0 «hogar» visible en scene-notice/SceneConsent.
+- A-01: solo test; If-Match real desde dashboard.profile.version; household 14/14 (3221/5221).
+- Base 8dab1f0 (3231/5231) vs HEAD: estado-vida:49, pestanas:30, pet-dashboard:122 fallan igual -> preexistentes 011. tsc 0, oracles 0, traceability 013 rc0, vitest 614f/8794t rc0.
+- CUMPLE. Acta claude/oracle-013-D2-33c0065-A01-a78c957-2026-11-28.md
+
+## 2026-11-28 copy fe7176c vs tabla sati
+- Comparado fe7176c/HEAD fa4424a con tabla sati y criterio Neo (solo lectura).
+- 31 aplicadas, 4 parciales (HouseholdPhoto :66/:80/:94, role-help :79), 13 no aplicadas (scene-view :302/:321/:322, scene-notice :21/:69, ShareLinks x6, HouseholdsPage :440, account-deletion-google :23). 0 no pedidas.
+- NOTICE_VERSION, D1, legal intactos. CUMPLE CON RESERVAS. Acta claude/oracle-013-copy-fe7176c-vs-sati-2026-11-28.md
+
+## 2026-11-28 — Revalidación copy 4face26 (Bloque B, feature 013)
+- Verificadas 17 filas pendientes de fe7176c: 17/17 aplicadas en 4face26 (src/presentation, 7 archivos, 17 líneas); 0 cambios no pedidos.
+- Invariantes intactos: NOTICE_VERSION '3', NOTICE_GLOBAL_VERSION '3-global', D1 scene-view.ts:362, content/legal, claves HOUSEHOLD_*.
+- Compuertas: tsc rc=0; traceability 013 CUMPLE; vitest 9 archivos 114/114; tests/unit/presentation 107 archivos 1085/1085. E2E no ejecutados.
+- Veredicto CUMPLE CON RESERVAS (posesivo «tu» en 4 textos). Acta: claude/oracle-013-copy-4face26-revalidacion-2026-11-28.md
+
+## 2026-11-28 Oracle auditoria 013 Bloque C (#86, 46c90c1)
+- Alcance limpio (8 archivos presentation/tests); pie tras </main>; Legal ultima tarjeta; retorno a "/".
+- tsc rc0; vitest 3 archivos 43/43; verify-traceability 013 rc0.
+- Veredicto CUMPLE, solo hallazgos INFO. Acta: claude/oracle-013-blocC-46c90c1-2026-11-28.md
+
+## 2026-11-28 Oracle auditoria 013 Bloque D (#84, cb4f564)
+- Alcance limpio (6 archivos); matriz 6/5/3/5 confirmada; resolveHash pending no abre secciones prohibidas.
+- tsc rc0; vitest t1841+admin 74/74 y AdminPortal importers 44/44; verify-traceability 013 rc0. E2E no ejecutados.
+- Veredicto CUMPLE CON RESERVAS: H-1 MEDIA bandera userNav armada por SkipLink; H-2/H-3 BAJA. Acta: claude/oracle-013-blocD-cb4f564-2026-11-28.md
+
+## 2026-11-28 Oracle revalidacion 013 Bloque D (428cae6)
+- H-1/H-2/H-3 cerrados; alcance limpio; tsc rc0; vitest 66/66; trazabilidad 013 rc0. Veredicto CUMPLE. Acta claude/oracle-013-blocD-428cae6-revalidacion-2026-11-28.md
+
+## 2026-11-28 Oracle auditoria H-D2 (ee8d721)
+- Alcance 4 archivos; condicion pending antes de visible.some; selfResolved true tambien en error de red; test.fail retirados (6 casos).
+- tsc rc0; vitest 58/58; trazabilidad 013 rc0. Veredicto CUMPLE. Hallazgo BAJA admin-sections.ts:55 codigo muerto. Acta claude/oracle-013-blocD-ee8d721-2026-11-28.md
+
+## 2026-11-28 Oracle T1850 cierre 013 (beee87c)
+- Compuertas rc0; strict 39/40 solo SC-013-006 (waiver Neo); contratos/deps sin deriva; 35 commits locales sin upstream.
+- Veredicto CUMPLE CON RESERVAS: H-1 MEDIA tests/e2e/tmp-t1834 untracked; H-2/H-3 BAJA. Acta claude/oracle-013-T1850-cierre-beee87c-2026-11-28.md

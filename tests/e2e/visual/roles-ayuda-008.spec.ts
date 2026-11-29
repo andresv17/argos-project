@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { apiCall, apiPost, createPetViaApi, registerViaApi } from './e2e-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 const HOUSE = 'Casa Roles';
 const PASSWORD = 'RolClave2026!';
@@ -25,9 +26,9 @@ async function openLuna(page: Page): Promise<void> {
 
 /** REQ-PET11-001: el panel «Compartir con mi veterinario» vive en la pestaña «Compartir» (solo OWNER/ADMIN); «Historial / Archivos» ya no lo trae. Se abre siempre «Historial / Archivos» para que la ausencia no sea trivial. */
 async function openHistoryTab(page: Page): Promise<void> {
-  const tab = page.getByRole('tab', { name: 'Historial / Archivos' });
+  await abrirRegistro(page, 'Historial / Archivos');
+  const tab = page.getByRole('tab', { name: 'Historial / Archivos', exact: true });
   await expect(tab).toBeVisible();
-  await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#clinical-files-title')).toBeVisible(); // el resto de la pestaña sí se renderizó (REQ-PET11-002: el álbum ya no está aquí)
   await expect(page.getByRole('link', { name: 'Ver el álbum de fotos' })).toHaveCount(0);

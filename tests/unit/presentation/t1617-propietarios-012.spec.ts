@@ -205,7 +205,7 @@ describe('(sati T1619) «Ir a Propietarios» mueve el foco al encabezado del pan
 
   it('[REQ-OWN12-002] el enlace marca el foco pendiente y cambia de pestaña; el efecto enfoca #owners-title, que es un encabezado con tabIndex=-1', () => {
     expect(src).toContain("onClick={() => { focusOwnersPending.current = true; onTabChange('owners'); }}");
-    expect(src).toMatch(/if \(!focusOwnersPending\.current \|\| activeId !== 'owners'\) return;\s*focusOwnersPending\.current = false;\s*document\.getElementById\('owners-title'\)\?\.focus\(\)/);
+    expect(src).toMatch(/if \(!focusOwnersPending\.current \|\| activeSection !== 'owners'\) return;\s*focusOwnersPending\.current = false;\s*document\.getElementById\('owners-title'\)\?\.focus\(\)/);
     expect(owners).toMatch(/<h3 id="owners-title" ref=\{headingRef\} tabIndex=\{-1\}/);
   });
 });

@@ -8,6 +8,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import Database from 'better-sqlite3';
 import { apiCall, createPetViaApi, isoDateFromToday, registerViaApi } from '../visual/e2e-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 interface Case {
   readonly tab: string;
@@ -74,7 +75,7 @@ test.describe('«Cancelar» en la edición clínica (T744)', () => {
         dialogs.push(d.message());
         void d.dismiss();
       });
-      await page.getByRole('tab', { name: c.tab }).click();
+      await abrirRegistro(page, c.tab);
       const before = JSON.stringify(await dashboard());
       const auditBefore = auditRows();
 
@@ -101,7 +102,7 @@ test.describe('«Cancelar» en la edición clínica (T744)', () => {
   }
 
   test('[REQ-CAN-001] el teclado alcanza «Cancelar» (Tab desde «Guardar») y lo activa con Enter', async () => {
-    await page.getByRole('tab', { name: 'Peso' }).click();
+    await abrirRegistro(page, 'Peso');
     await page.getByRole('button', { name: /^Editar peso/ }).click();
     await editForm().getByRole('button', { name: 'Guardar' }).focus();
     await page.keyboard.press('Tab');
@@ -111,7 +112,7 @@ test.describe('«Cancelar» en la edición clínica (T744)', () => {
   });
 
   test('[SC-005-014][REQ-CAN-002][EDGE-005-08] con el guardado en vuelo «Cancelar» está deshabilitado y el guardado manda (la revision pasa de 0 a 1)', async () => {
-    await page.getByRole('tab', { name: 'Peso' }).click();
+    await abrirRegistro(page, 'Peso');
     await page.route('**/api/pets/*/records/weights/*', async (route) => {
       if (route.request().method() === 'GET') return route.continue();
       await new Promise((resolve) => setTimeout(resolve, 1500));

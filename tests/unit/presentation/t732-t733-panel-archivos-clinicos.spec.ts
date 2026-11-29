@@ -119,7 +119,7 @@ describe('T733 pestaña «Historial / Archivos» de la ficha (REQ-CLI5-001; SC-0
 
   it('[SC-005-010][SC-007-006] la ranura vive dentro del tabpanel de la pestaña «Historial / Archivos»; ya no hay sección final con h3 duplicado', () => {
     const markup = renderToStaticMarkup(h(PetDashboard, { ...base, mediaSlot: slot }));
-    const tabpanel = markup.indexOf('role="tabpanel"');
+    const tabpanel = markup.indexOf('id="module-panel-history"'); // 014: subpanel de la subpestaña dentro de Registro
     const tab = markup.indexOf('>Historial / Archivos</button>');
     const inside = markup.indexOf('RANURA-ARCHIVOS');
     expect(tab).toBeGreaterThan(-1);

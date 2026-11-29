@@ -2768,3 +2768,115 @@ Hechos en disco sin commitear: t1517 -12/-12 (A), prueba 61.ª QR_PRIVATE_WRITE 
 - Baseline antes de mover: HTML renderizado de TermsPage/PrivacyPolicyPage en `tests/fixtures/legal-013/{terms,privacy}-baseline.html`; tras migrar, salida BYTE-IDÉNTICA (`cmp`). Creados `src/domain/legal/legal-documents.ts`, `content/legal/{legal-segments,terms-content,privacy-content}.ts`, `components/LegalContent.tsx`; `LegalList` gana `ordered`; páginas solo componen; `ADULT_NOTICE_VERSION` deriva de `LEGAL_DOCUMENTS.terms.version` (Q13-02). Prueba: `tests/unit/t1810-legal-estructurado-013.spec.ts`.
 - T1815 [LOCAL] con `npm run dev` + Playwright: /terminos 1 h1, 13 h2; /privacidad 1 h1, 13 h2, 5 ol li, 19 ul li; 0 fetch/xhr; editar fecha en legal-documents.ts y una cláusula en terms-content.ts se reflejó sin tocar .tsx (revertido). Servidor dev detenido.
 - Cierre T1816: ver commit y salidas en el informe a Morpheus. Sin marcar [x].
+
+## 2026-11-28 — Lote Morpheus: timeout T428, aserción sin imports, descarga QR Safari
+- (a) `server-composition-sqlite.spec.ts` timeout propio 30_000 (criterio del postgres). (b) `t1810-legal-estructurado-013.spec.ts`: describe (c) falla si `legal-documents.ts` tiene import/export-from (INV-LEG13-001), con prueba de que el detector detecta. (c) `emergency-view.ts`/`EmergencyCard.tsx`: descarga PNG/SVG por `downloadBlobAs` con Blob `application/octet-stream`, sin `rel=noopener`; se elimina `downloadDataUrl`; `svgDataUri` sigue para `<img>` A6.
+- Verificado con bundle real + CSP real en Chromium y WebKit (descarga OK, PNG 8950..., sin errores de consola). Safari real NO verificado. `vitest --maxWorkers=1` falla por config (minThreads/maxThreads); se usó `--no-file-parallelism`.
+
+## 2026-11-28 — Bloque B (013, #85) T1821..T1827: Hogar → Tipi
+- T1821 `tests/unit/t1821-tipi-sin-hogar-013.spec.ts` (escáner INV-TIP13-001; E1/E2/E3 dentro del test). ROJO inicial: 96 líneas (85 A + 11 A-L). Aserciones de 24 specs unit y 11 e2e actualizadas (t877 conserva el aviso IA E3; t1220 compara con el catálogo «hogares»→«Tipis», DEUDA-013-HOGAR-COPY-SERVIDOR).
+- T1822-T1825: 24 archivos de web/ y admin/; «Mi hogar» y «Escena del hogar» → «Mi Tipi»; rutas /households y HOUSEHOLD_* intactas. E1 `hogar-resumen-mascotas` se MANTIENE (t1570 lo asierta). D1/D2 sin tocar (E2/E3).
+- T1826 (commit propio): privacy 13 + terms 3 ocurrencias, v0.1.0 y placeholders intactos, fixture T1810 actualizada; INV-TIP13-001 VERDE.
+- T1827: Playwright chromium 37 pasan, 1 falla ajena (household.spec:160, PATCH breed 422, API). Compuertas: tsc 0, vitest --no-file-parallelism 614 files / 8794 tests ok, oracles CUMPLE, trace 013 rc=0. Sin [x].
+
+## 2026-11-28 D2 aviso/consentimiento «hogar»→«Tipi» (keymaker)
+- Commit 33c0065: scene-notice.ts (8 líneas) y SceneConsent.tsx:109; NOTICE_*VERSION intactas.
+- Aserciones ajustadas t877, t949, t968; E3 retiradas de t1821 (verde con E1+E2). tsc=0.
+- Pendiente: Oracle sobre D2 + Bloque B; revisión visual en navegador opcional.
+
+## 2026-11-28 — Incidente pkill + fix A-01 (013)
+- FALTA propia (sesión anterior): ejecuté `pkill -f "concurrently -n api,web"` y terminé un dev server ya en marcha de otra sesión.
+- Regla nueva: PROHIBIDO pkill/killall/kill masivo. Solo PIDs propios; puertos alternos (E2E_API_PORT/E2E_WEB_PORT); preguntar a Neo antes de liberar un puerto.
+- A-01: household.spec.ts PATCH /pets envía If-Match con profile.version (GET dashboard previo). Spec 14/14 verde con puertos 3211/5211; carpeta visual 89 pass / 3 fail / 14 did not run (3 fallos preexistentes ajenos: pestañas 011 y plural alertas).
+
+## 2026-11-28 013 copy natural Bloque B (directiva Neo)
+- Commits fe7176c (src: 10 archivos web/admin, 35 lineas; foto/consentimiento/aviso vuelven a «hogar», entidad queda «Tipi», dedup) y fa4424a (tests + T1821 acotado). NOTICE_*, D1 y content/legal intactos.
+- La tabla de /sati (48 lineas) no estaba en disco ni en el despacho: reconstruida con el criterio de Neo; R2 «generarlo» (mismo bloque), R3 admin «Hogar», R8 ya existia bajo el titulo de la foto. Gates: vitest afectados 113/113, T1821 7/7, tsc 0, traceability 013 rc0.
+
+## 2026-11-28 — filas pendientes copy Bloque B (tabla /sati)
+- Aplicadas 13 filas + 4 parciales (scene-view, scene-notice, ShareLinks, HouseholdsPage, account-deletion-google, HouseholdPhoto, role-help). NOTICE_* y D1 intactos.
+- Tests ajustados: t968, t878, t1538, t1696-selector, t936, t879, t1196, t1220, e2e roles-ayuda-008. vitest 111 files/1151 OK, tsc 0, traceability CUMPLE.
+
+## 2026-11-28 — Bloque C T1831..T1833 (#86)
+- T1831 rojas: t1831-enlaces-legales-013.spec.ts (9 fallos/11 antes de implementar). T1832: LegalFooter (nuevo) en AppShell + seccion Legal en AccountPage. T1833: LegalLayout retorno y logo a "/" con min-h-11.
+- Actualizados: t1411 (logo a /) y fixtures terms/privacy-baseline.html (href "/" y min-h-11). 15 specs 173 OK, tsc 0, traceability CUMPLE.
+
+## 2026-11-28 — T1834 prueba local §C (#86)
+- Spec Playwright temporal (borrado, copia en scratchpad t1834.spec.ts), puertos 3241/5241, sin pkill. Sesion sembrada con registerViaApi sobre page.request.
+- Pasa: pie en /, /households, /cuenta; enlaces a /terminos y /privacidad; Volver a Tipi con /api/auth/me 200; sin sesion / -> /login; 1 h1 por pagina legal; scrollWidth == viewport a 320/1024/1280; Tab H->M->F con anillo en todos los pasos. Sin commit.
+
+## 2026-11-28 — Bloque D (#84) T1841..T1845
+- T1841 rojas (módulos inexistentes) -> verde: admin-sections.ts, AdminNav, LegalReferencePanel, SuggestionsPlaceholder, AdminPortal (ActiveSection exportado, solo sección activa montada, foco al h2 solo tras acción).
+- Paneles existentes sin diff. vitest admin 15 archivos verdes, tsc rc=0, verify-traceability 013 CUMPLE. Commit local, sin push, sin [x].
+- 2026-11-28 keymaker: H-1/H-2/H-3 oracle Bloque D: SkipLink no arma bandera; currentRef a efecto; t1842 prueba real del hook.
+
+## 2026-11-28 — T1847 recorrido /admin (Bloque D, modo manual)
+- Spec nuevo tests/e2e/admin/t1847-recorrido-admin-013.spec.ts (puertos 3251/5251, sesion/API simuladas via page.route como T1250). Hallazgo H-D2: con self=null se piden /disputes, /parameters, /about antes de que /me responda (2 tests marcados test.fail).
+- Los e2e t1269/t1270/t1305/t1307 entraban por /admin: ahora van a /admin#parametros (causa 013, corregido). Residuales: zoom 200% a 320 (header, no tocado por D) y 429 de t1270 (pasa solo).
+
+### 2026-11-28 — fix H-D2 Bloque D (ee8d721)
+resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; DisputesPanel condicionado a selfResolved && canSeeParameters (ActiveSection selfResolved default true). Rojo 2 fallos en t1842, luego verde; t1847 6/6 (puertos 3261/5261); suite vitest 618 archivos verde, tsc rc=0, traceability rc=0.
+
+## 2026-11-28 T1848 trazabilidad estricta 013
+- Commit chore(013) trazas: 38/40 IDs trazados en modo estricto; anotaciones y títulos solo; retirada línea muerta admin-sections.ts:55. tsc rc=0, vitest 5 archivos 73/73, verify-oracles CUMPLE.
+- Sin prueba que los ejerza (no inventada): REQ-TIP13-004 y SC-013-006; devuelto a Morpheus.
+
+## 2026-11-28 Keymaker REQ-TIP13-004
+- Test tests/unit/t1843-claves-household-013.spec.ts (claves HOUSEHOLD_* de parameters-view); commit beee87c, sin tocar produccion.
+- vitest verde, tsc rc=0, traceability strict 39/40 (solo SC-013-006, waiver Neo).
+
+## 2026-11-28 T1900 verify-traceability para 014
+- scripts/verify-traceability.sh: OWNED_014 (REQ|INV-(NAV14|REG14|CUI14|CON14), NFR|EDGE|SC-014), FEAT14 en rama 006, NO_OWN_CATALOG = 013 o 014, mensaje de uso hasta 014.
+- Local: --feature 014 rc=0 (41/41 IDs 1:1), --feature 013 rc=0, tsc rc=0. Sin commit, tasks.md sin marcar.
+
+## 2026-11-28 014 Bloque A T1911..T1915 (GH #115)
+- T1911 rojas (6 fallos) -> verdes: tests/unit/presentation/t1911-encabezado-navegacion-014.spec.ts. Los selectores de «Perfil» en t1831/aviso-008/t1847 no dependían de la nav (son h1/títulos): sin cambios.
+- T1912/T1913/T1914: AuthPages sin «Pet Health Tracker»; view-model tipisLabel + invitationsShortLabel; ShellHeader sin NavLink «Perfil», chip NavLink a /cuenta (aria-label «Perfil de {nombre}»), contenedor flex-wrap.
+- T1915: tests/e2e/visual/encabezado-014.spec.ts 4/4 (320/1024/1280 con nombre de 40 car., Tab chip->Cerrar sesión, aria-current; texto 200 % a 640 px). Hallazgo propio: sin flex-wrap desbordaba a 200 %, corregido. Puertos 3271/5271. tsc rc=0, vitest presentation+t1831 109/109.
+- tasks.md sin marcar. Sin push.
+
+## 2026-11-28 014 Bloque B T1921..T1927 (GH #92, Registro unificado)
+- T1921 rojas: tests/unit/presentation/t1921-registro-unificado-014.spec.ts (16 casos; rojas contra 56e434f por falta de RegistroPanel/barra «Secciones de la ficha»). T1922: pet-sections.ts puro (resolveActive, visibleSections, visibleSubTabs, toSection). T1923/T1924: RegistroPanel.tsx (movido sin reescribir ModuleContent/RecordForm/details) + PetDashboard con barra de 5 secciones, sin scrollIntoView, flex-wrap; ActiveTab reexportado, PetsPage intacto. Commits 42a55e3 (rojas), 2606962 (impl), bb694c2 y 82d7c59 (pruebas).
+- Ids reales de RECORD_MODULES (measurements/vaccinations/dewormings/visits) en vez de los del acta (§3); ids module-tab/panel-<id> conservados. frozenOpen (D2) vive en PetDashboard y se pasa a RegistroPanel por ref para no cambiar el comportamiento al salir y volver a Registro.
+- T1925: 7 unit actualizados + t1617 (activeId->activeSection) + 10 e2e (helper tests/e2e/helpers/registro.ts abrirRegistro). Aserciones `expect(` unit antes->despues: t1037 35->38, resto iguales; e2e pestanas-007 22->30, roles-ayuda/wcag 34->34/33->33 tras reponer una. Sin bajar cobertura. Fallos e2e preexistentes (identicos en 56e434f): label-content-name-mismatch .max-w-full, «Dia 36x48», pet-dashboard:123 plural (deuda-011).
+- T1926 local (puertos 3941/5941, sin pkill): medicion 320/1024/1280 scrollWidth<=innerWidth en 7 subs, End/Home/flechas OK, edicion de perfil 1 principal + 6 subs, contraste text-muted 7.58:1. Pestanas-007 3/4 (el 4.o solo por axe preexistente).
+- T1927: test:gate --no-file-parallelism rc=0 (621 archivos, 8874 tests, cobertura lineas 98.35%, ramas 92.54%); verify-oracles CUMPLE (0 debiles); verify-traceability --feature 014 CUMPLE; package.json y contratos sin cambios. tasks.md sin marcar, sin push.
+
+## 2026-11-28 · 014 Bloque C (GH #93) T1931..T1935
+- T1931 rojas: tests/unit/presentation/t1931-modo-cuidador-tipi-014.spec.ts (28 casos; commit b779d55, rojo por modulos ausentes). T1932 `care-api.householdToday` (+ `ERR-HOUSE-NOT-FOUND` en careProblemMessage), T1933 `CareOccurrences.tsx` (OccurrenceCard, LiveRegions, `runCareAction`, `useCareActions`) con t1656 + care-012.security + no-unstable-default-api-prop 25/25 verdes ANTES y DESPUES (commit 89349c1).
+- T1934 `nextCareOccurrence`/`nextRoutineText`/`mapLimit` + constantes HCARE_* en care-view.ts; aritmetica civil entera SIN `Date` (presentation-architecture REQ-UI-002 lo prohibe). T1935 `HouseholdCarePanel.tsx` (`HouseholdCareView` pura + contenedor, `useMemo` para la API) y pestana key `cuidador` entre Compartir y Album (commit 815ce18).
+- Desviaciones del acta: SIN `visibilitychange` (session-client.spec/INV-AUTH2-002 prohiben peticiones al recuperar el foco; solo carga al abrir y «Actualizar»); sin h3 visible propio (el tabpanel ya trae h3 sr-only «Modo cuidador»). Actualizadas por el nuevo orden de pestanas: t1506, t1544, t1570. tsc=0; vitest tests/unit/presentation + care-012.security + care-routes-012.api: 113 archivos / 1157 tests verdes. Sin e2e ni compuertas (T1937/T1938).
+
+## 2026-11-28 · 014 Bloque C (GH #93) T1937 + T1938
+- T1937 verificacion LOCAL (puertos 3461/5461, sin pkill): nuevo `tests/e2e/visual/modo-cuidador-014.spec.ts` (12 pruebas = 4 recorridos x 320/1024/1280 px, Bogota): 12/12 verdes. Titular (filtro con 2 mascotas, botones, «Proxima rutina», «Sin pendientes hoy.», «Actualizar» anuncia «Pendientes actualizados.»), BASIC_LOG (teclado, registrar y revertir), VIEW_ONLY («Solo ver el cuidado», 0 botones), READER (estado vacio neutro), Tipi sin mascotas y con 1 mascota (sin filtro); scrollWidth <= innerWidth en todos los anchos.
+- T1938 compuertas: tsc rc=0; test:gate --no-file-parallelism rc=0 (cobertura 98.35% lineas); verify-oracles rc=0 (726 archivos, 0 debiles); verify-traceability --feature 014 rc=0 (19/54 trazados, pureza 0). Sin fallos preexistentes observados en estas corridas. Contratos y package.json intactos. NO se marca [x].
+
+## 2026-11-28 — Bloque C correcciones H-1/H-2/H-3 (GH #93, aprobadas por Neo)
+- H-1: `HouseholdCarePanel` refresca con `visibilitychange` solo si `visibilityState === 'visible'` (helper `onBecameVisible`, sin temporizador); comentario erróneo de INV-AUTH2-002 retirado; prueba unitaria de visible/oculta/desuscripción.
+- H-3: caso de frontera en t1931 (hora igual a la actual, hoy, se omite). H-2: aclaración del §4 en el acta de Sati. Gates dirigidos verdes (tsc, 4 specs, oracles, trazabilidad 014). Sin `[x]`.
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1941 pruebas rojas
+- tests/unit/presentation/t1941-ficha-tipi-consulta-014.spec.ts (37 casos): consultPolicy por rol, PetDashboard con prop `consult` (sin barra de secciones, 7 subs, sin Editar/Eliminar/Transferir), Mis mascotas 5 pestanas, D14-08, ConsultBanner, bloque de alergias, emptyHint. Modulos nuevos via import() para contar rojo por caso.
+- Resultado contra f163fdf: 29 rojos / 8 verdes (los 8 verdes son guardas de no-regresion: 5 pestanas, emptyHint, destinos en Tipis). Helper e2e abrirRegistro tolera la ausencia de «Registro» (H-D1).
+- Contrato propuesto: consult-policy.ts, ConsultBanner.tsx, CriticalAllergiesBlock.tsx, prop `consult` en PetDashboard, headingLevel/embedded en el editor. tasks.md sin marcar; sin push.
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1942
+- consult-policy.ts (pura: MINE -> {true,false,false}; HOUSEHOLD OWNER -> {false,true,true}; resto -> {false,false,false}), ConsultBanner.tsx, prop `consult`/`allergiesSlot` en PetDashboard, `readOnly` en RegistroPanel, PetsPage (consult solo con !isMine, slots retirados no se pasan, «Gestionar en Mis mascotas» = setContextId(MINE) + notice role=status + foco a #pet-title).
+- Decision: el modo consulta se activa con `consult.showProfileActions === false`; la politica de MINE (true) pasada a PetDashboard deja las 5 pestanas (lo exige la prueba «igual que sin politica»). h2#pet-title lleva tabIndex=-1. MEMBER: sin cambios de tipo (PetEffectiveRole no se amplia); la politica trata cualquier rol != OWNER como no titular.
+- Cambios a t1941 (error evidente, 2): cast `(p: object)` -> `(p: Record<string, unknown>)` (tsc TS2769 aun con modulo presente); regex del test CC-D4 ADMIN excluye botones con aria-label (los «Editar/Eliminar» por registro son del Q14-04 = B y no del perfil).
+- t1941: 33 verde / 4 rojo (los 4 son alergias, T1943). 11 suites de pestanas 106/106 antes y despues. tsc: solo falta CriticalAllergiesBlock (T1943).
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1943
+- CriticalAllergiesBlock.tsx (h3#allergies-title, ul escapada, frase vacia literal m-6, `details` cerrado «Editar alergias críticas» solo OWNER/ADMIN con editor embebido, sin QR); CriticalAllergiesEditorView/Editor aceptan headingLevel (2 por defecto) y embedded (sin section ni titulo); PetsPage pasa `allergiesSlot` solo con consult, onSaved recarga el dashboard.
+- Sin ampliar la API: MEMBER no entra en PetEffectiveRole; canEdit = myRole OWNER|ADMIN. El editor de «Compartir» en Mis mascotas no cambia.
+- t1941 37/37, 11 suites de pestanas + no-unstable 106/106, tsc rc=0, traceability 014 CUMPLE. tests/unit/presentation: 1173/1174; el 1 rojo (session-client.spec: visibilitychange en HouseholdCarePanel) es de Bloque C H-1, no de D. tasks.md sin marcar.
+
+## 2026-11-29 · 014 Bloque D (GH #94) T1945 verificacion local
+- tsc rc=0; vitest dirigido 13 archivos / 160 tests verdes (t1941 37, t1944 17, pestanas T1925 + no-unstable). Ajeno: session-client.spec [INV-AUTH2-002] 1 rojo / 8 verdes (visibilitychange de HouseholdCarePanel, Bloque C H-1; no se toca).
+- e2e nuevo tests/e2e/visual/ficha-tipi-consulta-014.spec.ts (puertos 3471/5471, sin pkill): 12/12 = 4 roles (titular, ADMIN, CAREGIVER, READER) x 320/1024/1280; sin scroll horizontal, teclado, 0 pestanas retiradas, enlace solo titular, ADMIN guarda alergias, READER/CAREGIVER sin editor. Requiere PHONE_HMAC_KEY + ARGOS_PUBLIC_BASE_URL (ficha QR) en el entorno.
+- Nota: ADMIN/CAREGIVER conservan «Guardar» de Registro (Q14-04 = B, por diseno). tasks.md sin marcar; sin push.
+
+## 2026-11-29 · 014 Bloque D (GH #94) correcciones H-1/Q14-04/lastSub
+- HouseholdCarePanel: retirados onBecameVisible y el listener de visibilitychange (INV-AUTH2-002); quedan carga al montar/reingresar a la pestaña y «Actualizar». t1931 ahora prohíbe visibilitychange|addEventListener|onBecameVisible y conserva frontera 10:00. Nota §2 en acta Sati Bloque C; sin listas blancas.
+- quickstart §D.1 afinado (Q14-04 = B); PetDashboard: lastSub.current se asigna en useEffect. Incluida la enmienda EDGE-014-006 de spec.md.
+- Gates: tsc 0; dirigido 11 archivos/161 verdes; test:gate (ya lanzado antes de la directiva) rc 0, 625 archivos/8966 tests; oracles 0; traceability 014 0. ci-ready omitido por directiva. tasks.md sin marcar.

@@ -113,7 +113,7 @@ describe('T1570 [REQ-HOG11-008][SC-011-065] pestaña «Resumen» del hogar', () 
 
 describe('T1570 [REQ-HOG11-008][SC-011-065] sin cambios de contrato, ruta ni petición extra', () => {
   it('el orden de las pestañas no cambia y la página no añade peticiones ni importa PetAvatar', () => {
-    expect(HOUSEHOLD_TABS.map((t: { label: string }) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Álbum', 'Escena']);
+    expect(HOUSEHOLD_TABS.map((t: { label: string }) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena']);
     const page = readFileSync('src/presentation/web/pages/HouseholdsPage.tsx', 'utf8');
     expect(page).not.toMatch(/PetAvatar/);
     expect((page.match(/\/households\/\{householdId\}\/pets/g) ?? []).length).toBe(1);

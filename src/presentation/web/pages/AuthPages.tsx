@@ -4,7 +4,7 @@
  * contraseña nueva (INV-AUTH2-001) con confirmación y correo opcional; el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
- * @implements REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
+ * @implements REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
  */
 import { useState, type FormEvent, type Ref } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -29,7 +29,6 @@ export function AuthLayout({ title, titleId, titleRef, children }: { readonly ti
               {/* Decisión de Neo (T1434): símbolo Tipi + texto «Tipi» en Tipi Display. */}
               <span className="inline-flex items-center gap-3"><img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" width={96} height={96} className="h-24 w-24" /><span className="font-display text-5xl font-extrabold tracking-tight text-primary">{BRAND_NAME.toLowerCase()}</span></span>
             </h1>
-            <p className="mt-1 text-sm text-text-muted">Pet Health Tracker</p>
           </div>
           <div>
             <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} className="mb-4 text-lg font-semibold text-text-primary focus:outline-none">

@@ -6,11 +6,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from './e2e-support.ts';
 
-const TABS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos', 'Compartir', 'Álbum'];
+const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
+const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos'];
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('siete pestañas de la ficha (007, T1040)', () => {
+test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () => {
   let context: BrowserContext;
   let page: Page;
   const tab = (name: string) => page.getByRole('tab', { name, exact: true });
@@ -27,33 +28,47 @@ test.describe('siete pestañas de la ficha (007, T1040)', () => {
     await context.close();
   });
 
-  test('[SC-007-005][REQ-PES7-001] el tablist tiene 9 pestañas en orden (REQ-PET11-002: «Compartir» antes de «Álbum», que queda al final) y Peso está activa por defecto', async () => {
-    const list = page.getByRole('tablist', { name: 'Módulos de la ficha' });
-    await expect(list.getByRole('tab')).toHaveText(TABS);
+  test('[SC-007-005][REQ-PES7-001] 014: la barra principal tiene Registro, Compartir, Propietarios, Modo cuidador y Álbum; la subnavegación «Tipo de registro» tiene 7 pestañas y Peso está activa por defecto', async () => {
+    await expect(page.getByRole('tablist', { name: 'Secciones de la ficha' }).getByRole('tab')).toHaveText(MAIN);
+    await expect(page.getByRole('tablist', { name: 'Tipo de registro' }).getByRole('tab')).toHaveText(SUBS);
+    await expect(tab('Registro')).toHaveAttribute('aria-selected', 'true');
     await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('[SC-007-007][REQ-PES7-003] End, Home y flechas recorren las 9 pestañas con vuelta circular y enfoque itinerante', async () => {
+  test('[SC-007-007][REQ-PES7-003] End, Home y flechas recorren cada barra con vuelta circular y enfoque itinerante', async () => {
     await tab('Peso').focus();
+    await page.keyboard.press('End');
+    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Historial / Archivos')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab('Parámetros')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Home');
+    await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
+    expect(await page.getByRole('tablist', { name: 'Tipo de registro' }).getByRole('tab').evaluateAll((els) => els.map((el) => el.getAttribute('tabindex')))).toEqual(['0', '-1', '-1', '-1', '-1', '-1', '-1']);
+    await tab('Registro').focus();
     await page.keyboard.press('End');
     await expect(tab('Álbum')).toHaveAttribute('aria-selected', 'true');
     await expect(tab('Álbum')).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowLeft');
-    await expect(tab('Álbum')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowLeft');
+    await expect(tab('Registro')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true'); // Registro restaura la última subpestaña
+    await page.keyboard.press('ArrowRight');
     await expect(tab('Compartir')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowLeft');
-    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowRight');
+    await expect(tab('Propietarios')).toHaveAttribute('aria-selected', 'true');
+    await tab('Propietarios').focus(); // el panel «Propietarios» enfoca su encabezado al cargar (comportamiento previo a 014)
     await page.keyboard.press('ArrowRight');
+    await expect(tab('Modo cuidador')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
-    await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
-    expect(await page.getByRole('tablist', { name: 'Módulos de la ficha' }).getByRole('tab').evaluateAll((els) => els.map((el) => el.getAttribute('tabindex')))).toEqual(['0', '-1', '-1', '-1', '-1', '-1', '-1', '-1', '-1']);
+    await expect(tab('Registro')).toHaveAttribute('aria-selected', 'true');
   });
 
   test('[SC-007-006][REQ-PES7-002] «Historial / Archivos» muestra solo el panel de archivos: sin «Registrar», sin formulario de alta y sin h3 duplicado', async () => {
+    await tab('Registro').click();
     await tab('Historial / Archivos').click();
     const panel = page.getByRole('tabpanel', { name: 'Historial / Archivos' });
     await expect(panel).toHaveAttribute('aria-labelledby', 'module-tab-history');
@@ -71,14 +86,13 @@ test.describe('siete pestañas de la ficha (007, T1040)', () => {
       await expect(tab('Peso')).toBeVisible();
       await tab('Peso').focus();
       await page.keyboard.press('End');
-      // El tablist desplaza horizontalmente (overflow-x-auto): el foco debe dejar la última pestaña completa dentro del propio tablist y del viewport.
-      await page.waitForTimeout(1000);
+      // 014: ambas barras usan `flex-wrap` (sin desplazamiento horizontal): la última pestaña queda completa dentro del viewport.
+      await expect(tab('Historial / Archivos')).toBeFocused();
       await expect
         .poll(() =>
-          tab('Álbum').evaluate((el) => {
-            const list = el.parentElement!.getBoundingClientRect();
+          tab('Historial / Archivos').evaluate((el) => {
             const box = el.getBoundingClientRect();
-            return box.left >= list.left - 1 && box.right <= list.right + 1 && box.left >= 0 && box.right <= window.innerWidth;
+            return box.left >= 0 && box.right <= window.innerWidth;
           }),
         )
         .toBe(true);

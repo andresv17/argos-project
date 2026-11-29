@@ -25,7 +25,10 @@ import { activeOwnerCount, hasMultipleActiveOwners } from '../co-ownership-gatin
 import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
+import { ConsultBanner } from '../components/ConsultBanner.tsx';
+import { consultPolicy } from '../consult-policy.ts';
 import { CriticalAllergiesEditor } from '../components/EmergencyAllergies.tsx';
+import { CriticalAllergiesBlock } from '../components/CriticalAllergiesBlock.tsx';
 import { PhotoAlbum } from '../components/PhotoAlbum.tsx';
 import { principalHouseholdId } from '../scene-view.ts';
 import { ApiProblem, CSRF_PARAMS, RECORD_CONFLICT_CODE, catalogProblem, isMicrochipRegistered, isPetVersionConflict, problemMessage, unwrap } from '../api.ts';
@@ -154,6 +157,21 @@ export function PetsPage(): JSX.Element {
     await loadDashboard();
   };
 
+  // 014, Bloque D (`[GH:#94]`): «Gestionar en Mis mascotas» conserva la mascota activa, cambia al contexto MINE y mueve el foco al título de la ficha (WCAG 2.4.3).
+  const focusPetTitle = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusPetTitle.current === null || contextId !== MINE_CONTEXT_ID || dashboard === null || dashboard.profile.id !== focusPetTitle.current) return;
+    focusPetTitle.current = null;
+    document.getElementById('pet-title')?.focus();
+  }, [contextId, dashboard]);
+  const manageInMine = (petId: string, petName: string): void => {
+    focusPetTitle.current = petId;
+    setContextId(MINE_CONTEXT_ID);
+    setMode('VIEW');
+    setError(null);
+    setNotice(`Ficha de ${petName} en Mis mascotas.`);
+  };
+
   const onSelectContext = (id: string): void => {
     setContextId(id);
     setMode('VIEW');
@@ -250,6 +268,9 @@ export function PetsPage(): JSX.Element {
   const ownedInContext = isMine || user === null ? 0 : sharePets.length;
   const shareHousehold = !isMine && ownedInContext > 0 && households.some((h) => h.household.id === contextId && h.myRole === 'ADMIN') ? { id: contextId, petCount: ownedInContext } : null;
   // 012 (T1696, D12-19): en el contexto de un hogar la ficha ofrece el MISMO selector de subconjunto que Hogares; en «Mis mascotas» no hay hogar ni selector (REQ-PET11-001).
+  // 014, Bloque D: en el contexto de un hogar («Tipi») la ficha es de consulta; en «Mis mascotas» no cambia nada.
+  const consult = !isMine && dashboard !== null && user !== null ? consultPolicy(dashboard, { context: 'HOUSEHOLD', viewerUserId: user.id }) : undefined;
+  const contextLabel = options.find((o) => o.id === contextId)?.label ?? '';
   const householdChoices = options.flatMap((o) => (o.context.kind === 'HOUSEHOLD' ? [{ id: o.context.householdId, name: o.label }] : []));
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
@@ -308,8 +329,26 @@ export function PetsPage(): JSX.Element {
             ) : dashboard === null ? (
               <p className="text-sm font-semibold text-slate-800">Selecciona una mascota para ver su ficha.</p>
             ) : (
+              <>
+              {consult === undefined ? null : (
+                <ConsultBanner petName={dashboard.profile.name} contextLabel={contextLabel} manageLink={consult.manageLink} onManage={() => manageInMine(dashboard.profile.id, dashboard.profile.name)} />
+              )}
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
+                consult={consult}
+                {...(consult === undefined
+                  ? {}
+                  : {
+                      allergiesSlot: (
+                        <CriticalAllergiesBlock
+                          key={`tipi-allergies-${dashboard.profile.id}`}
+                          petId={dashboard.profile.id}
+                          allergies={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies}
+                          canEdit={dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'}
+                          onSaved={() => void loadDashboard()}
+                        />
+                      ),
+                    })}
                 dashboard={dashboard}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
@@ -323,7 +362,7 @@ export function PetsPage(): JSX.Element {
                   setNotice(null);
                   setMode('TRANSFER');
                 }}
-                {...(mode === 'EDIT' && dashboard.permissions.editPetBasics
+                {...(consult === undefined && mode === 'EDIT' && dashboard.permissions.editPetBasics
                   ? {
                       editSlot: (
                         <>
@@ -350,11 +389,12 @@ export function PetsPage(): JSX.Element {
                   <ClinicalFilesPanel
                     key={`media-${dashboard.profile.id}`}
                     petId={dashboard.profile.id}
-                    canUpload={dashboard.permissions.writeHealthEvents}
-                    canDelete={dashboard.permissions.deleteHealthEvents}
+                    canUpload={dashboard.permissions.writeHealthEvents && consult?.readOnlyRegistro !== true}
+                    canDelete={dashboard.permissions.deleteHealthEvents && consult?.readOnlyRegistro !== true}
                   />
                 }
                 albumSlot={
+                  consult !== undefined ? undefined : (
                   <PhotoAlbum
                     key={`album-${dashboard.profile.id}`}
                     petId={dashboard.profile.id}
@@ -363,8 +403,9 @@ export function PetsPage(): JSX.Element {
                     canDelete={dashboard.permissions.deleteHealthEvents}
                     embedded
                   />
+                  )
                 }
-                {...(dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'
+                {...(consult === undefined && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN')
                   ? {
                       shareSlot: (
                         <>
@@ -378,13 +419,13 @@ export function PetsPage(): JSX.Element {
                       ),
                     }
                   : {})}
-                {...(user !== null && dashboard.myRole === 'OWNER'
+                {...(consult === undefined && user !== null && dashboard.myRole === 'OWNER'
                   ? { ownersSlot: <OwnersPanel key={`owners-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} currentUserId={user.id} onChanged={() => void refreshAll()} onOwnershipLoaded={(view: OwnershipView) => setOwnerInfo({ petId: dashboard.profile.id, count: activeOwnerCount(view) })} /> }
                   : {})}
-                {...(dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER'
+                {...(consult === undefined && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER')
                   ? { careSlot: <CarePanel key={`care-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} /> }
                   : {})}
-                {...(mode === 'TRANSFER' && dashboard.permissions.transferPetOwnership
+                {...(consult === undefined && mode === 'TRANSFER' && dashboard.permissions.transferPetOwnership
                   ? {
                       transferSlot: (
                         <PetTransferPanel
@@ -402,10 +443,11 @@ export function PetsPage(): JSX.Element {
                       ),
                     }
                   : {})}
-                {...(mode === 'DELETE' && dashboard.permissions.deletePet
+                {...(consult === undefined && mode === 'DELETE' && dashboard.permissions.deletePet
                   ? { deleteSlot: <DeletePetDialog petName={dashboard.profile.name} onConfirm={() => void deletePet()} onCancel={() => setMode('VIEW')} /> }
                   : {})}
               />
+              </>
             )}
           </section>
         </div>

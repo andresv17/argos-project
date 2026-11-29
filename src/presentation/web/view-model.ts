@@ -472,6 +472,16 @@ export function invitationsLabel(count: number): string {
   return count === 1 ? '1 invitación pendiente' : `${count} invitaciones pendientes`;
 }
 
+/** Contador visible de Tipis con singular correcto (REQ-NAV14-002): «0 Tipis», «1 Tipi», «N Tipis». */
+export function tipisLabel(count: number): string {
+  return count === 1 ? '1 Tipi' : `${count} Tipis`;
+}
+
+/** Contador visible de invitaciones con singular correcto (REQ-NAV14-002): «1 invitación», «N invitaciones». */
+export function invitationsShortLabel(count: number): string {
+  return count === 1 ? '1 invitación' : `${count} invitaciones`;
+}
+
 // ---------------------------------------------------------------------------
 // REQ-PET-004 en la UI: confirmación escribiendo el nombre
 // ---------------------------------------------------------------------------

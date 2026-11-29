@@ -59,7 +59,7 @@ describe('componentes de la SPA (render estático)', () => {
     expect([markup.includes('>Editar<'), markup.includes('>Eliminar<'), count(markup, /<form/), markup.includes('Solo lectura'), markup.includes('Dueño: María')]).toEqual([false, false, 0, true, true]);
   });
 
-  it('[REQ-UI-002] la ficha propia tiene 6 pestañas, un panel aislado para el módulo activo y su formulario de alta', () => {
+  it('[REQ-UI-002] la ficha propia tiene Registro y 6 subpestañas (014), un subpanel aislado para el módulo activo y su formulario de alta', () => {
     const markup = html(h(PetDashboard, { dashboard: dashboard('OWNER'), activeTab: 'weights', onTabChange: noop, onAddRecord: asyncNoop, onEdit: noop, onDelete: noop }));
     expect([
       count(markup, /role="tab"/),
@@ -69,7 +69,7 @@ describe('componentes de la SPA (render estático)', () => {
       markup.includes('Registrar peso'),
       markup.includes('>Editar<') && markup.includes('>Eliminar<'),
       markup.includes('data-pet-id="44444444-4444-4444-8444-444444444401"'),
-    ]).toEqual([6, 1, true, 1, true, true, true]);
+    ]).toEqual([7, 2, true, 1, true, true, true]); // 1 principal + 6 sub; panel de sección + subpanel
   });
 
   it('[REQ-UI-002][REQ-REC2-001] la pestaña de peso muestra el gráfico SVG y la tabla con la variación deltaKg de la API (sin porcentaje)', () => {

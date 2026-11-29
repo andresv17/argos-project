@@ -21,7 +21,7 @@ describe('HouseholdTabs a 320 px (TECHDEBT-011-ALB-TAB320)', () => {
   it('«Álbum» sigue presente, con su texto en una sola línea y altura táctil', () => {
     expect(markup).toMatch(/aria-selected="true"[^>]*>Álbum</);
     const tabs = markup.match(/<button[^>]*role="tab"[^>]*>/g) ?? [];
-    expect(tabs).toHaveLength(6);
+    expect(tabs).toHaveLength(7);
     for (const t of tabs) {
       expect(t).toContain('whitespace-nowrap');
       expect(t).toContain('min-h-12');
