@@ -7,11 +7,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CareApiError,
-  careProblemMessage,
   createCareApi,
   type CareApi,
   type CareKind,
-  type CareOccurrenceView,
   type CareRoutineView,
   type CareTodayView,
   type CaregiverAccessView,
@@ -22,31 +20,23 @@ import {
 } from '../care-api.ts';
 import {
   CARE_LIMITS_NOTICE,
-  REVERT_FORBIDDEN_TEXT,
   TIMEZONE_INLINE,
-  canOfferRevert,
   CARE_NO_REMINDERS_NOTICE,
   DOSE_DISCLAIMER,
-  DOUBLE_DOSE_WARNING,
   KIND_LABEL,
   LEVEL_LABEL,
-  STATE_LABEL,
   TIMEZONE_LABEL,
   UNIT_LABEL,
   WEEKDAYS,
-  conflictText,
   doseText,
   groupByTime,
   levelDescription,
   parseTimes,
 } from '../care-view.ts';
-import { browserRenewal } from '../browser-scheduler.ts';
+import { LiveRegions, OccurrenceCard, TEXTAREA_CLASS, focusId, messageOf, useCareActions } from './CareOccurrences.tsx';
 import { useSession } from '../session.tsx';
 import type { FieldErrors } from '../validation.ts';
 import { Button, CheckboxField, TextField } from './Field.tsx';
-
-const messageOf = (error: unknown): string =>
-  error instanceof CareApiError ? careProblemMessage(error.code, error.field, error.retryAfterSeconds) : careProblemMessage('ERR-INTERNAL-UNEXPECTED');
 
 /** Campos del editor de rutinas que el servidor puede señalar (`field` del 422): el error llega al campo y el foco lo sigue. */
 const ROUTINE_FIELD_ID: Readonly<Record<string, string>> = {
@@ -57,13 +47,6 @@ const ROUTINE_FIELD_ID: Readonly<Record<string, string>> = {
   endDate: 'care-end',
   confirmHighDose: 'care-confirm-dose',
 };
-/** Mueve el foco al elemento por id; en un campo de fecha (fieldset) entra en su primer segmento. */
-const focusId = (id: string): void => {
-  const element = document.getElementById(id);
-  if (element === null) return;
-  if (element instanceof HTMLFieldSetElement) element.querySelector('input')?.focus();
-  else element.focus();
-};
 /** Campos del formulario de niveles que el servidor puede señalar. */
 const ACCESS_FIELD_ID: Readonly<Record<string, string>> = { userId: 'care-target', level: 'care-level', careUntil: 'care-until' };
 /** Nombre del campo del servidor para cada campo del formulario de rutina. */
@@ -73,181 +56,20 @@ function FieldNote({ id, text }: { readonly id: string; readonly text: string | 
   return text === undefined ? null : <p id={`${id}-error`} className="text-sm text-red-800">{text}</p>;
 }
 const SELECT_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-const TEXTAREA_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-
-/** Regiones live persistentes (montadas vacías y luego llenadas): WCAG 4.1.3. */
-function LiveRegions({ error, notice }: { readonly error: string | null; readonly notice: string | null }): JSX.Element {
-  return (
-    <>
-      <div role="alert">{error === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}</div>
-      <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-primary bg-meadow px-4 py-3 text-sm text-slate-900">{notice}</p>}</div>
-    </>
-  );
-}
-
-type Pending = { readonly key: string; readonly mode: 'skip' | 'revert' } | null;
-/** Resultado de una acción: `ok`; `error` (el formulario sigue abierto con la nota); `closed` (la acción ya no aplica: el formulario se cierra). */
-type ActionResult = 'ok' | 'error' | 'closed';
-
-/** Un pendiente del día con sus acciones. */
-function OccurrenceCard({ occ, access, busy, pending, onPending, onLog, onRevert, petId, errorText }: {
-  readonly occ: CareOccurrenceView;
-  readonly access: MyCareAccessView;
-  readonly busy: boolean;
-  readonly pending: Pending;
-  readonly onPending: (next: Pending) => void;
-  readonly onLog: (occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string) => Promise<ActionResult>;
-  readonly onRevert: (occ: CareOccurrenceView, reason: string) => Promise<ActionResult>;
-  readonly petId: string;
-  readonly errorText: string | null;
-}): JSX.Element {
-  const key = `${occ.routineId}|${occ.occurrenceTime}`;
-  const [text, setText] = useState('');
-  const open = pending !== null && pending.key === key ? pending.mode : null;
-  const entry = occ.logEntry;
-  const dose = doseText(occ.doseAmount, occ.doseUnit);
-  const warnId = `care-warn-${petId}-${key.replace(/[^0-9a-zA-Z]/g, '')}`;
-  const isMedication = occ.kind === 'MEDICATION';
-  const canAct = access.canLogCare && entry === null;
-  // La interfaz no ofrece lo que el servidor rechaza: el autor no titular solo deshace dentro de 10 minutos (care-log.ts `assertCanRevert`).
-  const canRevert = canOfferRevert({ canLogCare: access.canLogCare, canManageRoutines: access.canManageRoutines, entry, nowMs: browserRenewal.now() });
-  const labelId = `${warnId}-label`;
-  const cardId = `${warnId}-card`;
-  const skipId = `${warnId}-skip`;
-  const revertId = `${warnId}-revert`;
-  const textId = `${warnId}-text`;
-  const isOpen = open === 'skip' ? canAct : open === 'revert' ? canRevert : false;
-  // WCAG 2.4.3: al abrir un formulario el foco entra en su primer campo.
-  useEffect(() => {
-    if (open !== null) focusId(textId);
-  }, [open, textId]);
-  const settle = (result: ActionResult): void => {
-    if (result !== 'error') focusId(cardId); // el disparador desaparece: el foco queda en la tarjeta, que es estable
-  };
-  return (
-    <li id={cardId} tabIndex={-1} className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota" aria-labelledby={labelId}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p id={labelId} className="text-base font-semibold text-slate-900">
-          {`${KIND_LABEL[occ.kind]}: ${occ.title}`}
-          {dose === null ? '' : ` · ${dose}`}
-        </p>
-        <p className="text-sm font-semibold text-slate-900">{`Estado: ${STATE_LABEL[occ.state]}`}</p>
-      </div>
-      {occ.instructions === null || occ.instructions === '' ? null : <p className="text-sm text-slate-800">{`Instrucciones: ${occ.instructions}`}</p>}
-      {entry === null ? null : (
-        <p className="text-sm text-slate-800">
-          {`${entry.status === 'DONE' ? 'Hecho' : 'Omitido'}${entry.late ? ' con retraso' : ''}`}
-          {entry.performedByDisplayName === null ? '' : ` por ${entry.performedByDisplayName}`}
-          {entry.note === '' ? '' : `. Nota: ${entry.note}`}
-        </p>
-      )}
-      {canAct ? (
-        <div className="grid gap-2">
-          {isMedication ? <p id={warnId} className="text-sm font-semibold text-slate-900">{DOUBLE_DOSE_WARNING}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} {...(isMedication ? { describedBy: warnId } : {})} ariaLabel={`Marcar como hecho: ${occ.title} de las ${occ.occurrenceTime}`} onClick={() => void onLog(occ, 'DONE', '').then(settle)}>
-              Marcar como hecho
-            </Button>
-            <Button id={skipId} variant="secondary" disabled={busy} ariaLabel={`Omitir: ${occ.title} de las ${occ.occurrenceTime}`} onClick={() => { setText(''); onPending({ key, mode: 'skip' }); }}>
-              Omitir
-            </Button>
-          </div>
-        </div>
-      ) : null}
-      {canRevert ? (
-        <div>
-          <Button id={revertId} variant="secondary" disabled={busy} ariaLabel={`Deshacer el registro: ${occ.title} de las ${occ.occurrenceTime}`} onClick={() => { setText(''); onPending({ key, mode: 'revert' }); }}>
-            Deshacer el registro
-          </Button>
-        </div>
-      ) : null}
-      {open === null || !isOpen ? null : (
-        <form
-          className="grid gap-2 rounded-xl border border-border-strong bg-white p-3"
-          onSubmit={(event: FormEvent) => {
-            event.preventDefault();
-            void (open === 'skip' ? onLog(occ, 'SKIPPED', text.trim()) : onRevert(occ, text.trim())).then(settle);
-          }}
-        >
-          <label htmlFor={textId} className="text-sm font-semibold text-slate-900">
-            {open === 'skip'
-              ? isMedication ? 'Nota (obligatoria al omitir una medicina)' : 'Nota (opcional)'
-              : access.canManageRoutines ? 'Motivo (obligatorio pasados 10 minutos desde el registro)' : 'Motivo (opcional)'}
-          </label>
-          <textarea id={textId} value={text} maxLength={140} rows={2} onChange={(e) => setText(e.target.value)} className={TEXTAREA_CLASS} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy}>{open === 'skip' ? 'Confirmar omisión' : 'Confirmar reversión'}</Button>
-            <Button variant="secondary" onClick={() => { focusId(open === 'skip' ? skipId : revertId); onPending(null); }}>Cancelar</Button>
-          </div>
-        </form>
-      )}
-      {/* El error de la acción aparece junto a ella (WCAG 3.3.1, 4.1.3), no solo arriba fuera de pantalla a 320 px. */}
-      <div role="alert">{errorText === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{errorText}</p>}</div>
-    </li>
-  );
-}
-
 /** «Hoy»: pendientes del día en hora de Bogotá. */
 function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareApi; readonly petId: string; readonly access: MyCareAccessView; readonly refreshKey: number }): JSX.Element {
   const [today, setToday] = useState<CareTodayView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<Pending>(null);
-  const [actionError, setActionError] = useState<{ readonly key: string; readonly text: string } | null>(null);
-
-  const load = useCallback(async (): Promise<void> => {
+  const load = useCallback(async (onError: (message: string) => void): Promise<void> => {
     try {
       setToday(await api.today(petId));
     } catch (e) {
-      setError(messageOf(e));
+      onError(messageOf(e));
     }
   }, [api, petId]);
+  const { error, setError, notice, busy, pending, setPending, actionError, onLog, onRevert } = useCareActions(api, load);
   useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
-
-  /** Ante un error el formulario NO se cierra ni pierde la nota (M-3); solo se cierra si la acción ya no aplica: la ocurrencia ya fue registrada, o el servidor negó deshacer. */
-  const run = async (key: string, work: () => Promise<string>, forbiddenText?: string): Promise<ActionResult> => {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    setActionError(null);
-    let result: ActionResult = 'ok';
-    try {
-      setNotice(await work());
-      setPending(null);
-    } catch (e) {
-      // El conflicto de doble registro es visible: quién, a qué hora y en qué estado (REQ-CAR12-003).
-      const conflict = e instanceof CareApiError && e.code === 'ERR-CAR12-ALREADY-LOGGED';
-      const forbidden = e instanceof CareApiError && e.code === 'ERR-ACC-FORBIDDEN' && forbiddenText !== undefined;
-      setActionError({ key, text: conflict ? conflictText(e.existing) : forbidden ? forbiddenText : messageOf(e) });
-      result = conflict || forbidden ? 'closed' : 'error';
-      if (result === 'closed') setPending(null);
-    } finally {
-      setBusy(false);
-      await load();
-    }
-    return result;
-  };
-
-  const onLog = (occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string): Promise<ActionResult> =>
-    run(`${occ.routineId}|${occ.occurrenceTime}`, async () => {
-      await api.logEntry(petId, { routineId: occ.routineId, occurrenceDate: occ.occurrenceDate, occurrenceTime: occ.occurrenceTime, status, ...(note === '' ? {} : { note }) });
-      return status === 'DONE' ? 'Registrado como hecho.' : 'Registrado como omitido.';
-    });
-  const onRevert = (occ: CareOccurrenceView, reason: string): Promise<ActionResult> => {
-    const id = occ.logEntry?.id;
-    if (id === undefined) return Promise.resolve('error');
-    return run(
-      `${occ.routineId}|${occ.occurrenceTime}`,
-      async () => {
-        await api.revertEntry(petId, id, reason === '' ? undefined : reason);
-        return 'Registro deshecho.';
-      },
-      REVERT_FORBIDDEN_TEXT,
-    );
-  };
+    void load(setError);
+  }, [load, setError, refreshKey]);
 
   const description = levelDescription(access);
   return (
@@ -268,7 +90,7 @@ function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareAp
               <h4 className="text-sm font-semibold tabular-nums text-slate-900">{`${group.time} (${TIMEZONE_INLINE})`}</h4>
               <ul className="grid min-w-0 gap-2">
                 {group.items.map((occ) => (
-                  <OccurrenceCard key={`${occ.routineId}|${occ.occurrenceTime}`} occ={occ} access={access} busy={busy} pending={pending} onPending={setPending} onLog={onLog} onRevert={onRevert} petId={petId} errorText={actionError !== null && actionError.key === `${occ.routineId}|${occ.occurrenceTime}` ? actionError.text : null} />
+                  <OccurrenceCard key={`${occ.routineId}|${occ.occurrenceTime}`} occ={occ} access={access} busy={busy} pending={pending} onPending={setPending} onLog={(o, status, note) => onLog(petId, o, status, note)} onRevert={(o, reason) => onRevert(petId, o, reason)} petId={petId} errorText={actionError !== null && actionError.key === `${occ.routineId}|${occ.occurrenceTime}` ? actionError.text : null} />
                 ))}
               </ul>
             </div>

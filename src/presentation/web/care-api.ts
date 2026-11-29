@@ -57,6 +57,17 @@ export interface CareTodayView {
   readonly graceMinutes: number;
   readonly items: readonly CareOccurrenceView[];
 }
+/** Pendientes de hoy del Tipi agrupados por mascota con acceso de cuidado (`CareHouseholdToday`, 012; solo lectura en 014). */
+export interface CareHouseholdTodayView {
+  readonly date: string;
+  readonly timezone: string;
+  readonly pets: ReadonlyArray<{
+    readonly petId: string;
+    readonly petName: string;
+    readonly criticalAllergies: string | null;
+    readonly items: readonly CareOccurrenceView[];
+  }>;
+}
 export interface MyCareAccessView {
   readonly petId: string;
   readonly caregiver: boolean;
@@ -120,6 +131,7 @@ export function careProblemMessage(code: string, field: string | null = null, re
     case 'ERR-ACC-FORBIDDEN':
       return 'Tu acceso actual no permite esta acción. Si crees que es un error, pídele al propietario que revise tu nivel.';
     case 'ERR-PET-NOT-FOUND':
+    case 'ERR-HOUSE-NOT-FOUND':
       return 'No encontramos eso o ya no tienes acceso.';
     case 'ERR-RATE-LIMITED': {
       const minutes = retryAfterSeconds === null ? null : Math.max(1, Math.ceil(retryAfterSeconds / 60));
@@ -149,6 +161,7 @@ export function careProblemMessage(code: string, field: string | null = null, re
 export interface CareApi {
   myAccess(petId: string): Promise<MyCareAccessView>;
   today(petId: string): Promise<CareTodayView>;
+  householdToday(householdId: string): Promise<CareHouseholdTodayView>;
   listRoutines(petId: string): Promise<CareRoutineView[]>;
   createRoutine(petId: string, input: RoutineInput): Promise<CareRoutineView>;
   updateRoutine(petId: string, routineId: string, input: RoutineInput): Promise<RoutineWriteResult>;
@@ -199,6 +212,9 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     },
     async today(petId) {
       return json<CareTodayView>(await send(`${care(petId)}/today`, 'GET'));
+    },
+    async householdToday(householdId) {
+      return json<CareHouseholdTodayView>(await send(`/households/${enc(householdId)}/care/today`, 'GET'));
     },
     async listRoutines(petId) {
       return (await json<{ items: CareRoutineView[] }>(await send(`${care(petId)}/routines`, 'GET'))).items;
