@@ -7,6 +7,7 @@
  * @implements REQ-INV15-004, INV-INV15-001, EDGE-015-055, SC-015-009
  */
 
+import { addMillis } from '../auth/utc-timestamp.ts';
 import { bogotaCivilDate } from '../care/care-time.ts';
 import { INVITEE_SEARCH_MAX_RESULTS_PET } from '../platform/feature-015-limits.ts';
 
@@ -45,7 +46,7 @@ export const inviteeSearchDayKey = (iso: string): string => bogotaCivilDate(iso)
 
 /** Inicio (UTC, ISO) del día civil de Bogotá que contiene `iso`. */
 export function inviteeSearchDayStart(iso: string): string {
-  return new Date(Date.parse(`${bogotaCivilDate(iso)}T00:00:00.000Z`) + BOGOTA_OFFSET_MS).toISOString();
+  return addMillis(`${bogotaCivilDate(iso)}T00:00:00.000Z`, BOGOTA_OFFSET_MS);
 }
 
 /** Segundos hasta el inicio del siguiente día civil de Bogotá (`Retry-After` del tope diario; entre 1 y 86400). */

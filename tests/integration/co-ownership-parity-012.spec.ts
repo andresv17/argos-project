@@ -87,7 +87,9 @@ for (const factory of ENGINE_FACTORIES) {
       engine.setNow(EIGHT_DAYS);
       expect(await codeOf(use.accept(MARIA, invited['id'] as string))).not.toBe('OK');
       expect(await codeOf(use.ownership(MARIA, PET))).toBe('ERR-PET-NOT-FOUND');
-      expect((await use.ownership(ANDRES, PET)).coOwners.map((c: { userId: string; status: string }) => [c.userId, c.status])).toEqual([[MARIA, 'EXPIRED']]);
+      // 015 (C10 = A, T2033): `coOwners` ya no entrega la fila vencida ni el userId del invitado; la plaza vencida deja de contar (`pendingInvitations` 0) y la lista saliente de 015 la muestra EXPIRED.
+      const ownership = await use.ownership(ANDRES, PET);
+      expect([ownership.coOwners, (ownership as { pendingInvitations?: number }).pendingInvitations]).toEqual([[], 0]);
     });
 
     it('[SC-012-008] un co-propietario que sale (LEFT) pierde el acceso al instante, se retiran sus asignaciones a hogares y la mascota sigue con el resto', async () => {
