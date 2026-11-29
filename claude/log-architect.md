@@ -1132,3 +1132,8 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-11-29 [architect] R-1 (rama, MEDIA) purga de invitaciones vencidas no materializadas, GH #88
 - Texto corregido: data-model.md:23 (paso 2 de purgeOwnershipData: DECLINED/CANCELLED por cancelled_at, INVITED por expires_at, EXPIRED si materializada), spec.md:289 (C3=A) y tasks.md:77 ítem (12) de T2032 (caso R-1, prueba roja).
 - Motivo: EXPIRED se deriva al leer (co-ownership-support.ts:100-108); maintenance-use-cases.ts:279-292 filtra por estado almacenado. Sin tocar C10, contratos, src/ ni tests. Sin [x], sin APPROVED.
+
+## 2026-11-29 [architect] Enmienda MINOR 012 0.2.0 (C10/D2 = A) y EDGE-015-056 = 409 (D4 = A), GH #88
+- pet-co-owner.schema.json 0.1.0 -> 0.2.0 DRAFT (MINOR, supersedes 0.1.0): coOwners solo ACTIVE/PROMOTED, +pendingInvitations (int 0..2, required). co-ownership.openapi.yaml de 012 intacto (solo referencia el esquema).
+- Documentado en 015 contracts/README.md, spec.md (C10 RESUELTO, tabla de decisiones), tasks.md T2032 (6)/(17) y T2033; implementacion (co-ownership-use-cases.ts:335-362, coOwnerView :168-179, CoOwners.tsx) queda para keymaker en T2033, sin tocar src/.
+- D4 = A: invitar a principal/ACTIVE = 409 ERR-OWN12-ALREADY-OWNER (ya normado en 012: EDGE-012-001/042), sin fila; ajustados spec (INV-INV15-001, EDGE-015-056, SC-015-012), data-model, plan, invitations-sent.schema.json e invitations.openapi.yaml (descripciones, siguen 0.3.0 DRAFT). Sin [x], sin APPROVED.

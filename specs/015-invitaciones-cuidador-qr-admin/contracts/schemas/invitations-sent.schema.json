@@ -45,7 +45,7 @@
       "type": "array",
       "maxItems": 100,
       "items": { "$ref": "#/$defs/SentInvitation" },
-      "description": "Ventana: pendientes mas las vencidas, canceladas y rechazadas de los ultimos 30 dias (Q15-04), medida con la misma clave min(expires_at, cancelled_at) en filas reales y no resueltas (C3 = A). Orden: INVITED primero, luego por sentAt descendente. Una fila por CADA invitacion aceptada con 202 (D2, INV-INV15-001): los destinos inexistentes, no elegibles o ya propietarios producen una fila de aspecto identico (mismo estado INVITED, mismas fechas, mismo canCancel). Los estados DECLINED/ACCEPTED solo los produce la accion de un destinatario real."
+      "description": "Ventana: pendientes mas las vencidas, canceladas y rechazadas de los ultimos 30 dias (Q15-04), medida con la misma clave min(expires_at, cancelled_at) en filas reales y no resueltas (C3 = A). Orden: INVITED primero, luego por sentAt descendente. Una fila por CADA invitacion aceptada con 202 (D2, INV-INV15-001): los destinos inexistentes o no elegibles (quien ya es propietario recibe 409 ERR-OWN12-ALREADY-OWNER y no genera fila, D4 = A) producen una fila de aspecto identico (mismo estado INVITED, mismas fechas, mismo canCancel). Los estados DECLINED/ACCEPTED solo los produce la accion de un destinatario real."
     },
     "PetInviteeSuggestion": {
       "type": "object",

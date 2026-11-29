@@ -3238,3 +3238,8 @@
 - 2026-11-29 [rama] Revalidación Bloque C (HEAD 3ca237e): CONDICIONADO. A-1..A-3 y M-1..M-5 cerrados en diseño; R-1 MEDIA nuevo (purga INVITED vencida sin materializar); C10 con impacto de privacidad, pendiente de Neo. Acta claude/rama-015-blocC-reval-2026-11-29.md.
 - 2026-11-29 13:59 [morpheus] Rama reval CONDICIONADO (R-1 texto + C10 Neo).
 - 2026-11-29 [architect] R-1 cerrado en texto (data-model:23, spec:289, tasks T2032 (12)); C10 sigue pendiente de Neo.
+- 2026-11-29 13:59 [morpheus] R-1 51efbce. T2032 rojo en curso; luego lote Logos.
+- 2026-11-29 [keymaker] T2032 pruebas rojas Bloque C (ítems 1-16,18-21; 17 espera C10): 6 specs + fixture, 46 rojos esperados, guardas verdes, 008 (21) actualizado.
+- 2026-11-29 14:10 [morpheus] Lote C2 a Neo (D1..D5); T2032 tanda 1 roja.
+- 2026-11-29 14:11 [morpheus] Firmas D1..D5 commit; enmienda 012 en curso.
+- 2026-11-29 [architect] Enmienda MINOR 012 pet-co-owner 0.2.0 DRAFT (C10/D2 = A) y EDGE-015-056 409 ALREADY-OWNER (D4 = A); T2033 implementa, firma de Neo pendiente.
