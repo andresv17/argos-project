@@ -11,6 +11,7 @@ import { ACCOUNT_STATUS_ROUTE } from './account-status.ts';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
 import { AboutPage } from './pages/AboutPage.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
+import { CareLinkPage } from './pages/CareLinkPage.tsx';
 import { EmergencyPublicPage } from './pages/EmergencyPublicPage.tsx';
 import { AccountPage } from './pages/AccountPage.tsx';
 import { AppShell } from './pages/AppShell.tsx';
@@ -72,6 +73,8 @@ export function App({ api }: { readonly api: ApiClient }): JSX.Element {
       <Route path="/shared/:token" element={<SharedPage />} />
       {/* Ficha QR de emergencia (012, T1676): pública, fuera de la sesión; el token solo viaja a `GET /api/emergency/{token}` (REQ-QR12-004). */}
       <Route path="/e/:token" element={<EmergencyPublicPage />} />
+      {/* Enlace temporal de cuidador (015, T2058): público, fuera de la sesión; el token va en el FRAGMENTO `/c/#<token>` y solo viaja en el cuerpo de `POST /api/care-links/*` (INV-ENL15-010). */}
+      <Route path="/c/*" element={<CareLinkPage />} />
       <Route path="/privacidad" element={<PrivacyPolicyPage />} />
       <Route path="/terminos" element={<TermsPage />} />
       <Route path="/acerca-de" element={<AboutPage />} />

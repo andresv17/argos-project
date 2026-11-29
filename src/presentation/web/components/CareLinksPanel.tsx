@@ -47,8 +47,8 @@ export function useCareLinkOptIns(api: CareLinkApi, petId: string, enabled: bool
 
 /* ------------------------------------------------------------------ Diálogo ------------------------------------------------------------------ */
 
-/** Diálogo modal con trampa de foco y Escape (WCAG 2.1.2, 2.4.3); en 320 ocupa casi toda la pantalla. El foco inicial lo decide quien lo usa con `initialId`. */
-function ModalShell({ labelId, initialId, onEscape, children }: { readonly labelId: string; readonly initialId: string; readonly onEscape: () => void; readonly children: ReactNode }): JSX.Element {
+/** Diálogo modal con trampa de foco y Escape (WCAG 2.1.2, 2.4.3); `alertdialog` para confirmaciones (T2058, pantalla pública); en 320 ocupa casi toda la pantalla. El foco inicial lo decide quien lo usa con `initialId`. */
+export function ModalShell({ labelId, initialId, onEscape, children, role = 'dialog', describedBy }: { readonly labelId: string; readonly initialId: string; readonly onEscape: () => void; readonly children: ReactNode; readonly role?: 'dialog' | 'alertdialog'; readonly describedBy?: string }): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     focusId(initialId);
@@ -75,7 +75,7 @@ function ModalShell({ labelId, initialId, onEscape, children }: { readonly label
   };
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60" onKeyDown={onKeyDown}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelId} className="mx-auto grid min-h-full w-full max-w-lg content-start gap-4 bg-white p-4 sm:my-8 sm:min-h-0 sm:rounded-2xl sm:p-6">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelId} {...(role === 'alertdialog' ? ({ role } as { role?: string }) : {})} {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })} className="mx-auto grid min-h-full w-full max-w-lg content-start gap-4 bg-white p-4 sm:my-8 sm:min-h-0 sm:rounded-2xl sm:p-6">
         {children}
       </div>
     </div>

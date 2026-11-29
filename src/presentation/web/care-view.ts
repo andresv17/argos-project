@@ -2,7 +2,7 @@
  * Textos y reglas de presentación del Modo Cuidador (Feature 012, Bloque C, #26; T1656; REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Presentación pura, sin leer el servidor: la
  * pantalla solo ofrece lo que `access/me` dice que el servidor permite, y el servidor vuelve a comprobarlo en cada escritura.
  */
-import { MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from '../../domain/platform/feature-012-limits.ts';
+import { MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from './care-limits.ts';
 import { BRAND_NAME } from './brand.ts';
 import type { CareKind, CareOccurrenceView, CareRoutineView, CaregiverLevel, ConflictInfo, DoseUnit, MyCareAccessView, OccurrenceState } from './care-api.ts';
 
@@ -210,6 +210,12 @@ export function nextCareOccurrence(routines: readonly CareRoutineView[], nowMs: 
     if (best !== null) return { ...best, date, daysAhead: ahead };
   }
   return null;
+}
+
+/** Días civiles de Bogotá desde el día de `nowMs` hasta `date` (`YYYY-MM-DD`): 0 = hoy, 1 = mañana. Para la próxima ocurrencia que ya trae el servidor (enlace temporal, T2058). */
+export function bogotaDaysAhead(date: string, nowMs: number): number {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  return daysFromCivil(year, month, day) - Math.floor((nowMs - 5 * 3_600_000) / DAY_MS);
 }
 
 const MONTH_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
