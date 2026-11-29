@@ -2,19 +2,19 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Argos API - delta de la feature 015 (Version, metricas publicas y fuentes, #111)
-  version: 0.1.0
+  version: 0.2.0
   description: >
     Documento INCREMENTAL de la feature 015 (Bloque G, P2, DRAFT). Archivo NUEVO. Superficie publica SIN sesion y SIN datos personales. No se almacena IP, agente, cookie, huella ni referencia por visita (INV-PUB15-001);
     solo un contador por (fuente, dia en America/Bogota). Las consultas y los QR promocionales de /admin usan la sesion de /admin (SUPER_ADMIN, OPERATOR y SUPPORT leen; solo lectura).
     METRICAS: redondeo a la baja y umbral (Q15-12); bajo el umbral {owners:null, pets:null}. Cache de servidor PUBLIC_STATS_CACHE_SECONDS; Cache-Control public, max-age=300.
     VISITAS: POST sin cookie; fuente invalida = cubeta OTRAS sin guardar el valor (Q15-13); limite por IP (estructura efimera en memoria, no persistida): 429 ERR-RATE-LIMITED con Retry-After sin sumar.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
-    version: 0.1.0
-    status: DRAFT
+    version: 0.2.0
+    status: APPROVED
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 (feature 015, Bloque G, Architect 2026-11-29, DRAFT): +getVersion, getPublicStats, recordPromoVisit, getAdminVisitsBySource, createAdminPromoQr. Q15-12..Q15-14 ABIERTAS."
+    change_note: "0.2.0 (feature 015, Bloque G, Architect 2026-11-29, Caso B, DRAFT): D9 CsrfHeader const 1 (nombre X-Argos-Request) en lugar de ArgosRequest sin const; sin otros cambios. 0.1.0: +getVersion, getPublicStats, recordPromoVisit, getAdminVisitsBySource, createAdminPromoQr; Q15-12..Q15-14 resueltas por Neo (A)."
     traceability: [REQ-PUB15-001, REQ-PUB15-002, REQ-PUB15-003, REQ-PUB15-004, INV-PUB15-001, INV-PUB15-002]
 servers:
   - url: http://127.0.0.1:3100/api
@@ -59,7 +59,7 @@ paths:
       x-sdd-change: NEW
       security: []
       parameters:
-        - { $ref: '#/components/parameters/ArgosRequest' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
       requestBody:
         required: true
         content:
@@ -105,7 +105,7 @@ paths:
       description: "Reutiliza el codificador QR de 012 (sin dependencia nueva). La URL se compone en servidor con el origen configurado; QR_URL_MAX_BYTES aplica."
       security: [{ adminSession: [] }]
       parameters:
-        - { $ref: '#/components/parameters/ArgosRequest' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
       requestBody:
         required: true
         content:
@@ -129,11 +129,12 @@ components:
       name: argos_admin_session
       description: Cookie de sesion de /admin.
   parameters:
-    ArgosRequest:
+    CsrfHeader:
       name: X-Argos-Request
       in: header
       required: true
-      schema: { type: string, minLength: 1, maxLength: 16 }
+      description: "Obligatoria en toda peticion que modifica estado; si falta, 403 ERR-AUTH-CSRF-REJECTED (INV-AUTH-007). Mismo patron que 012."
+      schema: { type: string, const: '1' }
   headers:
     NoStore:
       schema: { type: string, enum: ["no-store"] }

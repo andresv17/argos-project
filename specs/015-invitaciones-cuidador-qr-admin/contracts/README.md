@@ -1,14 +1,14 @@
 # Contratos de la Feature 015
 
-**Estado**: `DRAFT 0.1.0` (Architect, 2026-11-29). Ningún contrato es `APPROVED`: solo Neo (Nivel 2) los firma. Contratos **incrementales**: no editan los de 001..014 (los de 012 y 014 quedan intactos). Compilan con `bash scripts/compile-contracts.sh --feature 015` (soporte en la tarea `T2001`) hacia `src/generated/` (nunca se edita a mano).
+**Estado**: `APPROVED` (Neo Nivel 2, 2026-11-29; contratos 0.2.0 tras enmienda Caso B `D1..D9` y resoluciones `N2..N7`). Contratos **incrementales**: no editan los de 001..014 (los de 012 y 014 quedan intactos). Compilan con `bash scripts/compile-contracts.sh --feature 015` (soporte en la tarea `T2001`) hacia `src/generated/` (nunca se edita a mano).
 
 ## Índice por bloque
 
 | Bloque | Issue | Contrato | Archivo |
 |---|---|---|---|
-| A | `[GH:#110]` | **Sin cambio de contrato** (comportamiento del cliente: manejo global del `401` y arranque tripartito; `GET /auth/me` y la cookie de sesión no cambian) | — |
+| A | `[GH:#110]` | **Sin cambio de contrato** (comportamiento del cliente: manejo global del `401` y arranque tripartito; `GET /auth/me` y la cookie de sesión no cambian; solo se exige `Cache-Control: private, no-store` en respuestas autenticadas, `INV-SES15-003`) | — |
 | B | `[GH:#97]` | **Sin cambio de contrato** (el teléfono se compone en cliente; el endpoint de 012 y `ERR-QR12-PHONE-INVALID` no cambian) | — |
-| C | `[GH:#88]` | OpenAPI + esquemas | `openapi/invitations.openapi.yaml`, `schemas/invitations-sent.schema.json` |
+| C | `[GH:#88]` | OpenAPI + esquemas (incluye `cancelSentCoOwnerInvitation`; el esquema de sugerencias se llama `PetInviteeSuggestion` para no duplicar `InviteeSuggestion` de 004) | `openapi/invitations.openapi.yaml`, `schemas/invitations-sent.schema.json` |
 | D | `[GH:#89]` | **Sin cambio de contrato** (presentación; reutiliza `nextCareOccurrence` y las constantes de 012) | — |
 | E | `[GH:#90]` | OpenAPI, esquema, máquina de estados | `openapi/care-links.openapi.yaml`, `schemas/care-link.schema.json`, `state-machines/care-link.machine.json` (`STATE-CARELINK15-001`) |
 | F | `[GH:#91]` | OpenAPI, esquema, máquina de estados | `openapi/admin-governance.openapi.yaml`, `schemas/admin-governance.schema.json`, `state-machines/admin-solo-arbitration.machine.json` (`STATE-ADMSOLO15-001`) |
@@ -18,14 +18,24 @@
 ## Reglas de forma (verificadas por `/oracle`)
 - Todo `object` con `properties` declara `"additionalProperties": false`; cotas numéricas y de longitud explícitas; `x-sdd-metadata` en cada archivo.
 - `application/problem+json` (RFC 9457) para todos los errores; códigos heredados sin redefinir (ver `inherited` del catálogo).
-- Cabeceras: toda respuesta autenticada lleva `Cache-Control: private, no-store` (o `no-store`); las rutas públicas del enlace añaden `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer`.
+- Cabeceras: toda respuesta autenticada lleva `Cache-Control: private, no-store` (o `no-store`); **todas** las respuestas públicas del enlace (también 403, 404, 429 y 5xx) y el shell `/c/*` llevan `Cache-Control: no-store`, `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer` (`INV-ENL15-005`).
+- Los cuatro OpenAPI declaran `components.parameters.CsrfHeader` (`X-Argos-Request`, `const: '1'`), el mismo patrón que 012 (`D9`).
 
-## Decisiones abiertas que condicionan el contrato (no decididas)
-`Q15-03` (mínimo y tope de sugerencias), `Q15-04` (historial), `Q15-05..Q15-08` (enlace: tope, vigencia, alcance, `SKIPPED`), `Q15-09..Q15-11` (rango del parámetro, ventana solitaria, origen del `person_id`), `Q15-12..Q15-14` (umbral, fuentes, versión). Si Neo elige una opción distinta de la recomendada, el Architect enmienda el contrato (MINOR) **antes** de que el Keymaker lo consuma. Cifras de trabajo en los esquemas: vigencias `24/48/72/168 h`, sugerencias `≤ 8`, parámetro `[14, 180]`.
+## Decisiones de Neo incorporadas (2026-11-29)
+`Q15-01..Q15-14` resueltas (todas A salvo `Q15-10` = B, ventana de **120 h**) y adenda `D1..D9` (`claude/decisiones-neo-015-2026-11-29.md`). Cifras vigentes en los esquemas: vigencias `24/48/72/168 h`, tope 3 enlaces, sugerencias `≤ 8` con tope diario 300 por usuario e IP, parámetro `[14, 180]` (defecto 30), umbral 50. Si Neo cambia alguna, el Architect enmienda el contrato (MINOR) **antes** de que el Keymaker lo consuma.
+
+## Cambios de la enmienda Caso B (0.2.0)
+- **Enlace temporal (`D3`, `D5`, `H-01`, `H-06`, `H-07`, `H-09`, `H-19`)**: el token va en el **fragmento** `/c/#<token>` y en el **cuerpo** de `POST /care-links/open`, `POST /care-links/log` y `POST /care-links/log/revert` (ya no en la ruta); todas las respuestas del espacio y el shell `/c/*` llevan las tres cabeceras; 404 uniforme ante cualquier fallo del token, `HEAD`, `OPTIONS` y rutas desconocidas; `loggedBy` genérico; revocación automática al salir/ser removido el creador; purga con marcador «Cuidador temporal» (`D1`).
+- **Invitaciones (`D2`)**: fila uniforme para todo `202`, `cancelSentCoOwnerInvitation` y tope diario `INVITEE_SEARCH_DAILY_CAP = 300`.
+- **Gobernanza (`D4`, `D8`, `H-03`, `H-04`, `H-08`, `H-12`, `H-19`, `M-5`)**: ventana 120 h; `createGovernanceStepUp` con acciones propias; `outcome` sellado; máscara solo si longitud ≥ 24; cancelar sin step-up; lecturas solo `SUPER_ADMIN` raíz.
+- **`STATE-SES15-001` (ENT-04) — justificación de su ausencia**: el Bloque A es comportamiento del cliente sin transición de servidor ni contrato (la cookie, `GET /auth/me` y los códigos de error no cambian). Las transiciones de sesión se fijan como **modelo normativo del cliente** en `spec.md` (User Story 1: estados `LOADING/AUTHENTICATED/ANONYMOUS/UNVERIFIED`, `sessionGeneration`, `EDGE-015-042/043/044`, `INV-SES15-003`) y las prueba `T2011`; una máquina JSON adicional obligaría a `compile-contracts.sh`/`verify-traceability.sh` a compilar un contrato que ningún servidor consume. Si Neo prefiere el artefacto formal, se crea como MINOR sin cambiar el comportamiento.
+
+## Riesgo residual aceptado por Neo (`D4`)
+El `person_id` es autoafirmado por el `SUPER_ADMIN` raíz; el control dual no puede probar que dos administradores sean personas distintas. Mitigado (solo cuentan administradores con sesión Google verificada, auditoría reforzada) y aceptado.
 
 ## Extensiones sin edición de contratos firmados
 - `care.absence_min_inactive_days` se añade al **catálogo cerrado** de parámetros de `/admin` (`admin-parameter-catalog.ts`, 009/011) y a `listAdminParameters`; la operación `updateAdminParameter` no se redefine.
 - `care_log_entries` gana autoría por enlace (`data-model.md`); la lectura del historial de 012 (`listCareLog`) mostrará el nombre visible de la autoría por enlace sin cambiar su esquema público (el campo de autor ya es un nombre visible); si el esquema de 012 no admite el sufijo «(enlace temporal)», se registra como enmienda MINOR de 012 **a firmar por Neo** (Caso B, `T2054`).
 
 ## Riesgo de contrato abierto
-El cuerpo de `CareLinkOccurrence.loggedBy` y el historial de 012 deben coincidir en el formato del nombre visible; `/trinity` valida en `T2002` que no se filtre `username`, correo ni id.
+`CareLinkOccurrence.loggedBy` (vista anónima) ya no entrega nombres de cuentas (`INV-ENL15-009`); el historial con sesión de 012 mantiene el nombre visible con el sufijo «(enlace temporal)» para la autoría por enlace. `/trinity` validó en `T2002` que no se filtre `username`, correo ni id.

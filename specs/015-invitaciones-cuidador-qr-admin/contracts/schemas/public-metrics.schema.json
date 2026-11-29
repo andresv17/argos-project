@@ -5,7 +5,7 @@
   "description": "Version del portal, metricas publicas de confianza y visitas por fuente [REQ-PUB15-001..004, Q15-12..Q15-14]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados; sin PII.",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Umbral, formato de fuente y politica de version = Q15-12, Q15-13, Q15-14 (ABIERTAS).",

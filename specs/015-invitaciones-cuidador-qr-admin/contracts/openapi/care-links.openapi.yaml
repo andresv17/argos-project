@@ -2,23 +2,24 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Argos API - delta de la feature 015 (Enlace temporal de cuidador, #90)
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Documento INCREMENTAL de la feature 015 (Bloque E, DRAFT). Archivo NUEVO: no altera care.openapi.yaml de 012. Dos superficies: (1) rutas del TITULAR con sesion (crear, listar, revocar) y
-    (2) rutas PUBLICAS por capacidad (token opaco), sin cookie de sesion. El token nunca se registra: el servidor redacta /care-links/{token} en logs de acceso, de error y de auditoria.
+    Documento INCREMENTAL de la feature 015 (Bloque E, DRAFT 0.2.0). Archivo NUEVO: no altera care.openapi.yaml de 012. Dos superficies: (1) rutas del TITULAR con sesion (crear, listar, revocar) y
+    (2) rutas PUBLICAS por capacidad (token opaco), sin cookie de sesion. D5 = A: el token viaja en el FRAGMENTO de la URL compartida (/c/#token, no se envia al servidor) y en el CUERPO JSON de las peticiones publicas; NUNCA en ruta ni consulta. El servidor ademas redacta por forma /c/<seg> y /api/care-links/<seg> y el campo token en logs de acceso, de error y de auditoria.
     AUTORIZACION DEL TITULAR: solo propietario principal y co-propietario ACTIVE (el ADMIN de hogar no). Quien no puede leer la mascota recibe 404 uniforme ERR-PET-NOT-FOUND; quien la lee y no es titular, 403 ERR-ACC-FORBIDDEN.
-    RUTAS PUBLICAS: respuestas con Cache-Control no-store, X-Robots-Tag noindex y Referrer-Policy no-referrer. Token inexistente, mal formado, vencido o revocado = el MISMO 404 ERR-ENL15-LINK-NOT-FOUND (cuerpo y status identicos, mismo trabajo de consulta). Una cookie argos_session presente NO altera el resultado ni la autoria (INV-ENL15-002).
-    LIMITES: CARE_LINK_CREATES_PER_USER_PER_HOUR (titular), CARE_LINK_READS_PER_IP_PER_MINUTE y CARE_LINK_WRITES_PER_TOKEN_PER_HOUR (publicas); superado: 429 ERR-RATE-LIMITED con Retry-After. El token de creacion es de un solo despliegue (201 con no-store).
-    El registro reutiliza la logica de 012 (ventana de 24 h, tolerancia, unicidad por serie logica, reversion de CARE_LOG_UNDO_MINUTES): mismo autor + misma ocurrencia = 200 con la fila existente; otro autor = 409 ERR-CAR12-ALREADY-LOGGED con nombre visible y hora. Solo DONE (Q15-08 = A recomendada).
-    ORDEN DE COMPROBACIONES (titular): X-Argos-Request (403) -> sesion (401) -> lectura de la mascota (404) -> potestad de titular (403) -> esquema (422) -> tope (409) -> limite de escritura (429). ORDEN (publicas): formato de cabeceras -> limite por IP (429) -> resolucion del token (404) -> limite por token (429) -> esquema (422) -> regla de dominio (409/422).
-  x-sdd-status: DRAFT
+    RUTAS PUBLICAS (INV-ENL15-005): TODAS las respuestas del espacio /api/care-links/** (200, 201, 204, 403, 404, 422, 429 y 5xx, tambien HEAD, OPTIONS y rutas desconocidas del espacio) llevan Cache-Control no-store, X-Robots-Tag noindex y Referrer-Policy no-referrer; lo mismo el shell /c/*. Token ausente, mal formado, de cualquier longitud, inexistente, vencido o revocado = el MISMO 404 ERR-ENL15-LINK-NOT-FOUND (cuerpo, cabeceras y estado identicos, mismo trabajo de consulta, sin validar el formato en el esquema ni en el enrutador; exposeHeadRoute false). El campo instance de problem+json es una constante fija del espacio (INV-ENL15-006). Una cookie argos_session presente NO altera el resultado ni la autoria; el cliente publico usa credentials omit (INV-ENL15-002, INV-ENL15-008).
+    LIMITES: CARE_LINK_CREATES_PER_USER_PER_HOUR (titular), CARE_LINK_READS_PER_IP_PER_MINUTE (solo antes de resolver el token, respaldo de umbral alto) y CARE_LINK_WRITES_PER_TOKEN_PER_HOUR (publicas); superado: 429 ERR-RATE-LIMITED con Retry-After. El token de creacion es de un solo despliegue (201 con no-store) y el cliente no lo persiste (INV-ENL15-010).
+    El registro reutiliza la logica de 012 (ventana de 24 h, tolerancia, unicidad por serie logica, reversion de CARE_LOG_UNDO_MINUTES): mismo enlace + misma ocurrencia = 200 con la fila propia (idempotente, EDGE-015-045); otro autor = 409 ERR-CAR12-ALREADY-LOGGED con la autoria generica Otra persona del hogar y la hora, sin nombres de cuentas (INV-ENL15-009). Solo DONE (Q15-08 = A). Revertir es idempotente (EDGE-015-049). Registro y revocacion se serializan bajo el bloqueo por mascota (EDGE-015-046). Dia civil y vencimientos en America/Bogota con reloj del servidor (EDGE-015-048).
+    REVOCACION AUTOMATICA (D3, INV-ENL15-007): cuando el creador sale (LEAVE) o es removido (REMOVED) de la titularidad, o elimina su cuenta, sus enlaces vigentes se revocan en la misma transaccion; la siguiente peticion es el 404 uniforme.
+    ORDEN DE COMPROBACIONES (titular): X-Argos-Request (403) -> sesion (401) -> lectura de la mascota (404) -> potestad de titular (403) -> esquema (422) -> tope (409) -> limite de escritura (429). ORDEN (publicas): cabecera X-Argos-Request y limite por IP (429) -> resolucion del token del cuerpo (404 uniforme, cualquier fallo del token) -> limite por token (429) -> esquema del resto del cuerpo (422) -> regla de dominio (409/422).
+  x-sdd-status: APPROVED
   x-sdd-metadata:
-    version: 0.1.0
-    status: DRAFT
+    version: 0.2.0
+    status: APPROVED
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 (feature 015, Bloque E, Architect 2026-11-29, DRAFT): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 ABIERTAS."
-    traceability: [REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-002, INV-ENL15-003, STATE-CARELINK15-001]
+    change_note: "0.2.0 (feature 015, Bloque E, Architect 2026-11-29, Caso B, DRAFT): D5 = A token en fragmento y en cuerpo (openCareLink pasa a POST /care-links/open; logCareLinkDone a POST /care-links/log; revertCareLinkEntry a POST /care-links/log/revert); cabeceras no-store/noindex/no-referrer en TODAS las respuestas publicas (H-06); 404 uniforme del espacio incluida HEAD/OPTIONS/largo (H-07); loggedBy generico (H-09); D3 revocacion automatica; EDGE-015-045/046/049; CsrfHeader const 1 (D9). 0.1.0 (Bloque E, Architect 2026-11-29): +createCareLink, listCareLinks, revokeCareLink, openCareLink, logCareLinkDone, revertCareLinkEntry. Q15-05..Q15-08 resueltas por Neo (A)."
+    traceability: [REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-002, INV-ENL15-003, INV-ENL15-005, INV-ENL15-006, INV-ENL15-007, INV-ENL15-008, INV-ENL15-009, INV-ENL15-010, STATE-CARELINK15-001]
 servers:
   - url: http://127.0.0.1:3100/api
     description: Servidor local (prefijo /api)
@@ -53,7 +54,7 @@ paths:
       security: [{ sessionCookie: [] }]
       parameters:
         - { $ref: '#/components/parameters/PetId' }
-        - { $ref: '#/components/parameters/ArgosRequest' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
       requestBody:
         required: true
         content:
@@ -83,22 +84,28 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/PetId' }
         - { $ref: '#/components/parameters/LinkId' }
-        - { $ref: '#/components/parameters/ArgosRequest' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
       responses:
         '204': { description: "Revocado" }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
-  /care-links/{token}:
-    get:
+  /care-links/open:
+    post:
       tags: [care-links-public]
       operationId: openCareLink
       summary: "Abre el enlace sin sesion: rutinas de hoy y proxima [REQ-ENL15-002]"
-      x-sdd-change: NEW
+      x-sdd-change: CHANGED
+      description: "Token en el CUERPO (D5). Sin efectos: no hay primer uso que una vista previa pueda consumir. Cualquier fallo del token (ausente, mal formado, largo, inexistente, vencido, revocado) = 404 uniforme."
       security: []
       parameters:
-        - { $ref: '#/components/parameters/Token' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/care-link.schema.json#/$defs/OpenCareLinkRequest' }
       responses:
         '200':
           description: "Vista minima del enlace"
@@ -109,18 +116,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '../schemas/care-link.schema.json#/$defs/CareLinkView' }
+        '403': { $ref: '#/components/responses/PublicProblem' }
         '404': { $ref: '#/components/responses/LinkNotFound' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-  /care-links/{token}/log:
+        '429': { $ref: '#/components/responses/PublicRateLimited' }
+  /care-links/log:
     post:
       tags: [care-links-public]
       operationId: logCareLinkDone
       summary: "Marca una ocurrencia como hecha (DONE) [REQ-ENL15-003]"
-      x-sdd-change: NEW
+      x-sdd-change: CHANGED
+      description: "Token en el CUERPO (D5). Mismo enlace + misma ocurrencia = 200 con la fila propia (idempotente, EDGE-015-045); otro autor = 409 ERR-CAR12-ALREADY-LOGGED con la autoria generica y la hora (INV-ENL15-009). Valida el token y escribe en la misma transaccion bajo el bloqueo por mascota (EDGE-015-046)."
       security: []
       parameters:
-        - { $ref: '#/components/parameters/Token' }
-        - { $ref: '#/components/parameters/ArgosRequest' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
       requestBody:
         required: true
         content:
@@ -129,42 +137,53 @@ paths:
       responses:
         '200':
           description: "Registro ya existente del mismo enlace (idempotente)"
-          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+            X-Robots-Tag: { $ref: '#/components/headers/NoIndex' }
+            Referrer-Policy: { $ref: '#/components/headers/NoReferrer' }
           content:
             application/json:
               schema: { $ref: '../schemas/care-link.schema.json#/$defs/CareLinkLogEntry' }
         '201':
           description: "Registro creado"
-          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+            X-Robots-Tag: { $ref: '#/components/headers/NoIndex' }
+            Referrer-Policy: { $ref: '#/components/headers/NoReferrer' }
           content:
             application/json:
               schema: { $ref: '../schemas/care-link.schema.json#/$defs/CareLinkLogEntry' }
-        '403': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/PublicProblem' }
         '404': { $ref: '#/components/responses/LinkNotFound' }
-        '409': { $ref: '#/components/responses/Problem' }
-        '422': { $ref: '#/components/responses/Problem' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-  /care-links/{token}/log/{entryId}:
-    delete:
+        '409': { $ref: '#/components/responses/PublicProblem' }
+        '422': { $ref: '#/components/responses/PublicProblem' }
+        '429': { $ref: '#/components/responses/PublicRateLimited' }
+  /care-links/log/revert:
+    post:
       tags: [care-links-public]
       operationId: revertCareLinkEntry
       summary: "Deshace un registro propio dentro de CARE_LOG_UNDO_MINUTES [REQ-ENL15-003]"
-      x-sdd-change: NEW
-      description: "Solo registros hechos por ESTE enlace; uno ajeno o inexistente = 404 uniforme ERR-ENL15-LINK-NOT-FOUND (sin oraculo); propio fuera de ventana = 422 ERR-CAR12-OUT-OF-WINDOW."
+      x-sdd-change: CHANGED
+      description: "Token y entryId en el CUERPO (D5). Solo registros hechos por ESTE enlace; uno ajeno o inexistente = 404 uniforme ERR-ENL15-LINK-NOT-FOUND (sin oraculo); propio fuera de ventana = 422 ERR-CAR12-OUT-OF-WINDOW; propio ya revertido = 204 (idempotente, EDGE-015-049)."
       security: []
       parameters:
-        - { $ref: '#/components/parameters/Token' }
-        - name: entryId
-          in: path
-          required: true
-          schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
-        - { $ref: '#/components/parameters/ArgosRequest' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/care-link.schema.json#/$defs/RevertCareLinkEntryRequest' }
       responses:
-        '204': { description: "Deshecho" }
-        '403': { $ref: '#/components/responses/Problem' }
+        '204':
+          description: "Deshecho (o ya deshecho por el mismo enlace)"
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+            X-Robots-Tag: { $ref: '#/components/headers/NoIndex' }
+            Referrer-Policy: { $ref: '#/components/headers/NoReferrer' }
+        '403': { $ref: '#/components/responses/PublicProblem' }
         '404': { $ref: '#/components/responses/LinkNotFound' }
-        '422': { $ref: '#/components/responses/Problem' }
-        '429': { $ref: '#/components/responses/RateLimited' }
+        '422': { $ref: '#/components/responses/PublicProblem' }
+        '429': { $ref: '#/components/responses/PublicRateLimited' }
 components:
   securitySchemes:
     sessionCookie:
@@ -183,19 +202,15 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
-    Token:
-      name: token
-      in: path
-      required: true
-      description: "Token opaco. Sin validacion de formato en el borde: uno mal formado se resuelve igual que uno inexistente (404 uniforme)."
-      schema: { type: string, minLength: 1, maxLength: 256 }
-    ArgosRequest:
+    CsrfHeader:
       name: X-Argos-Request
       in: header
       required: true
-      schema: { type: string, minLength: 1, maxLength: 16 }
+      description: "Obligatoria en toda peticion que modifica estado y en las publicas por capacidad; si falta, 403 ERR-AUTH-CSRF-REJECTED (INV-AUTH-007). Mismo patron que 012."
+      schema: { type: string, const: '1' }
   headers:
     NoStore:
+      description: "Cache-Control no-store"
       schema: { type: string, enum: ["no-store"] }
     NoIndex:
       schema: { type: string, enum: ["noindex"] }
@@ -209,8 +224,31 @@ components:
       content:
         application/problem+json:
           schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    PublicProblem:
+      description: "application/problem+json del espacio publico; con las tres cabeceras de INV-ENL15-005 y instance constante"
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+        X-Robots-Tag: { $ref: '#/components/headers/NoIndex' }
+        Referrer-Policy: { $ref: '#/components/headers/NoReferrer' }
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    PublicRateLimited:
+      description: "429 ERR-RATE-LIMITED del espacio publico, con las tres cabeceras de INV-ENL15-005 y Retry-After"
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+        X-Robots-Tag: { $ref: '#/components/headers/NoIndex' }
+        Referrer-Policy: { $ref: '#/components/headers/NoReferrer' }
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
     LinkNotFound:
-      description: "404 uniforme ERR-ENL15-LINK-NOT-FOUND (inexistente, mal formado, vencido o revocado)"
+      description: "404 uniforme ERR-ENL15-LINK-NOT-FOUND (ausente, mal formado, largo, inexistente, vencido o revocado; tambien HEAD, OPTIONS y rutas desconocidas del espacio), con las tres cabeceras de INV-ENL15-005"
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+        X-Robots-Tag: { $ref: '#/components/headers/NoIndex' }
+        Referrer-Policy: { $ref: '#/components/headers/NoReferrer' }
       content:
         application/problem+json:
           schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }

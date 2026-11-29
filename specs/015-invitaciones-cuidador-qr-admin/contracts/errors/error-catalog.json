@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ArgosDeterministicErrorCatalogIncremental015",
   "x-sdd-metadata": {
-    "version": "0.1.0",
-    "status": "DRAFT",
+    "version": "0.2.0",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": "catalogos de 001..012 (sin editar)",
-    "change_note": "Catalogo INCREMENTAL de la feature 015 (Architect 2026-11-29, DRAFT; el estado lo fija solo Neo). Codigos nuevos: ERR-ENL15-LINK-NOT-FOUND, ERR-ENL15-LINK-LIMIT, ERR-ADM15-PERSON-ID-TAKEN, ERR-ADM15-PARAM-OUT-OF-RANGE, ERR-ADM15-SOLO-NOT-AVAILABLE, ERR-ADM15-SOLO-WINDOW-OPEN, ERR-ADM15-SOLO-LIMIT. Sin step-up vigente se conserva el 403 generico de /admin SIN codigo nuevo (decision de Neo 2026-11-27 en 012). Se REUTILIZAN sin redefinir los codigos heredados. Los bloques A, B, C, D y G no agregan codigos propios: sus errores son los heredados (ERR-RATE-LIMITED, ERR-SCHEMA-VALIDATION-FAILED, ERR-PET-NOT-FOUND, ERR-HOUSE-NOT-FOUND, ERR-ACC-FORBIDDEN, ERR-AUTH-UNAUTHENTICATED).",
+    "change_note": "0.2.0 (Caso B 2026-11-29, DRAFT; sin codigos nuevos ni removidos): notas de ERR-ENL15-LINK-NOT-FOUND (404 uniforme tambien ante token ausente, largo, HEAD, OPTIONS y rutas desconocidas del espacio; token en cuerpo, D5; H-07), ERR-ADM15-SOLO-NOT-AVAILABLE (administrador activo = sesion Google verificada, D4) y ERR-ADM15-SOLO-WINDOW-OPEN (ventana de 120 h, D8). Catalogo INCREMENTAL de la feature 015 (Architect 2026-11-29, DRAFT; el estado lo fija solo Neo). Codigos nuevos: ERR-ENL15-LINK-NOT-FOUND, ERR-ENL15-LINK-LIMIT, ERR-ADM15-PERSON-ID-TAKEN, ERR-ADM15-PARAM-OUT-OF-RANGE, ERR-ADM15-SOLO-NOT-AVAILABLE, ERR-ADM15-SOLO-WINDOW-OPEN, ERR-ADM15-SOLO-LIMIT. Sin step-up vigente se conserva el 403 generico de /admin SIN codigo nuevo (decision de Neo 2026-11-27 en 012). Se REUTILIZAN sin redefinir los codigos heredados. Los bloques A, B, C, D y G no agregan codigos propios: sus errores son los heredados (ERR-RATE-LIMITED, ERR-SCHEMA-VALIDATION-FAILED, ERR-PET-NOT-FOUND, ERR-HOUSE-NOT-FOUND, ERR-ACC-FORBIDDEN, ERR-AUTH-UNAUTHENTICATED).",
     "removed": [],
     "added": [
       "ERR-ENL15-LINK-NOT-FOUND",
@@ -43,8 +43,8 @@
       "SC-015-043"
     ]
   },
-  "version": "0.1.0",
-  "status": "DRAFT",
+  "version": "0.2.0",
+  "status": "APPROVED",
   "problemDetailsSchema": {
     "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails"
   },
@@ -56,7 +56,7 @@
       "invariantRef": "INV-ENL15-001",
       "detailTemplate": "Este enlace no existe, venció o fue revocado. Pide uno nuevo a la persona que cuida de la mascota.",
       "requirementRef": "REQ-ENL15-005, SC-015-022",
-      "note": "404 UNIFORME: token inexistente, mal formado, vencido o revocado producen el mismo status, titulo, detalle y cuerpo, sin diferencia de temporizacion distinguible. Nunca incluye el token ni la mascota."
+      "note": "404 UNIFORME: token inexistente, mal formado, vencido o revocado producen el mismo status, titulo, detalle y cuerpo, sin diferencia de temporizacion distinguible. Nunca incluye el token ni la mascota. Tambien se emite, con el mismo cuerpo y las cabeceras no-store/noindex/no-referrer (INV-ENL15-005), ante token ausente o de cualquier longitud en el cuerpo, HEAD, OPTIONS y rutas desconocidas de /api/care-links/** (INV-ENL15-006, H-07); el campo instance es una constante fija."
     },
     "ERR-ENL15-LINK-LIMIT": {
       "type": "urn:argos:error:ERR-ENL15-LINK-LIMIT",
@@ -92,7 +92,7 @@
       "invariantRef": "INV-ADM15-003",
       "detailTemplate": "Esta disputa no puede resolverse con un solo administrador. Se requiere control dual.",
       "requirementRef": "REQ-ADM15-003, REQ-ADM15-004, SC-015-040, SC-015-041",
-      "note": "Se devuelve si existen >= 2 administradores activos con person_id distinto, si la disputa no es CHIP_APPROPRIATION en UNDER_REVIEW, si el raiz es parte del conflicto o si falta person_id propio. Solo se emite a administradores."
+      "note": "Se devuelve si existen >= 2 administradores activos con person_id distinto, si la disputa no es CHIP_APPROPRIATION en UNDER_REVIEW, si el raiz es parte del conflicto (por cuenta o por person_id) o si falta person_id propio; administrador activo = sesion Google verificada al menos una vez (D4). Solo se emite al SUPER_ADMIN raiz."
     },
     "ERR-ADM15-SOLO-WINDOW-OPEN": {
       "type": "urn:argos:error:ERR-ADM15-SOLO-WINDOW-OPEN",
@@ -101,7 +101,7 @@
       "invariantRef": "INV-ADM15-003",
       "detailTemplate": "La decisión se podrá ejecutar cuando termine la ventana de aviso.",
       "requirementRef": "REQ-ADM15-003, SC-015-038",
-      "note": "Ejecutar antes de solo_executes_after. El instante de termino se devuelve en un campo extensible executesAfter del cuerpo solo al administrador autenticado."
+      "note": "Ejecutar antes de solo_executes_after (habilitacion + 120 h, Q15-10 = B). El instante de termino se devuelve en un campo extensible executesAfter del cuerpo solo al administrador autenticado."
     },
     "ERR-ADM15-SOLO-LIMIT": {
       "type": "urn:argos:error:ERR-ADM15-SOLO-LIMIT",

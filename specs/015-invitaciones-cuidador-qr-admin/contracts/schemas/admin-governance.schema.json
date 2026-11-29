@@ -4,12 +4,12 @@
   "title": "AdminGovernanceSchema",
   "description": "Gobernanza de /admin: parametro de ausencia, person_id y arbitraje por administrador unico [REQ-ADM15-001..004, Q15-09..Q15-11]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados.",
   "x-sdd-metadata": {
-    "version": "0.1.0",
-    "status": "DRAFT",
+    "version": "0.2.0",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
-    "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Maximo del parametro, defecto, ventana y tope de rehabilitaciones = Q15-09, Q15-10 (ABIERTAS); valores de trabajo: min 14, max 180, defecto 30, ventana 120 h, 2 habilitaciones. No modifica admin-disputes.schema.json de 012.",
-    "traceability": ["REQ-ADM15-001", "REQ-ADM15-002", "REQ-ADM15-003", "REQ-ADM15-004", "INV-ADM15-001", "INV-ADM15-002", "INV-ADM15-003", "SC-015-031", "SC-015-034", "SC-015-037", "SC-015-040"]
+    "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Resueltas por Neo (2026-11-29): Q15-09 = A (min 14, max 180, defecto 30), Q15-10 = B (ventana 120 h, D8), 2 habilitaciones. 0.2.0 (Caso B, DRAFT): +StepUpAction, +GovernanceStepUpRequest y +GovernanceStepUpGrant (H-03, INV-ADM15-004: acciones propias set_person_id, enable_solo, execute_solo); stepUpGrantId obligatorio en SetPersonIdRequest, EnableSoloArbitrationRequest y ExecuteSoloArbitrationRequest; +SoloOutcome y outcome sellado al habilitar (H-04, INV-ADM15-005); SetPersonIdRequest.reason (cambio de valor existente, EDGE-015-052); mascara de person_id solo si longitud >= 24 y formato abc...xyz (H-08, INV-ADM15-006); CANCEL sin step-up (H-12). No modifica admin-disputes.schema.json de 012.",
+    "traceability": ["REQ-ADM15-001", "REQ-ADM15-002", "REQ-ADM15-003", "REQ-ADM15-004", "INV-ADM15-001", "INV-ADM15-002", "INV-ADM15-003", "INV-ADM15-004", "INV-ADM15-005", "INV-ADM15-006", "SC-015-031", "SC-015-034", "SC-015-037", "SC-015-040"]
   },
   "$defs": {
     "AbsenceMinInactiveDaysValue": {
@@ -34,14 +34,40 @@
       "maxLength": 64,
       "description": "Identificador OPACO de persona fisica verificada (no de cuenta), igual al CHECK de 0037/0033."
     },
+    "StepUpAction": {
+      "type": "string",
+      "enum": ["set_person_id", "enable_solo", "execute_solo"],
+      "description": "Acciones PROPIAS de step-up de la feature 015 (INV-ADM15-004); no se reutilizan resolve/confirm de 012. cancel_solo NO lleva step-up (H-12)."
+    },
+    "GovernanceStepUpRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "targetId"],
+      "properties": {
+        "action": { "$ref": "#/$defs/StepUpAction" },
+        "targetId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36, "description": "adminId destino si action = set_person_id; disputeId si enable_solo o execute_solo." }
+      },
+      "description": "Reautenticacion del administrador por el mismo mecanismo que stepUpAdminDispute de 012 (no se redefine); el grant queda ligado a (adminId, targetId, action), es de UN SOLO USO y vive ADMIN_STEPUP_WINDOW_MINUTES = 5."
+    },
+    "GovernanceStepUpGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grantId", "expiresAt"],
+      "properties": {
+        "grantId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$", "minLength": 8, "maxLength": 64 },
+        "expiresAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 }
+      }
+    },
     "SetPersonIdRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["personId"],
+      "required": ["personId", "stepUpGrantId"],
       "properties": {
-        "personId": { "$ref": "#/$defs/PersonId" }
+        "personId": { "$ref": "#/$defs/PersonId" },
+        "stepUpGrantId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$", "minLength": 8, "maxLength": 64, "description": "Grant de la accion set_person_id ligado al adminId destino." },
+        "reason": { "type": ["string", "null"], "maxLength": 500, "description": "Obligatorio (no nulo, 1..500) cuando el administrador YA tiene un person_id y se cambia (EDGE-015-052); validado en dominio." }
       },
-      "description": "Solo SUPER_ADMIN raiz con step-up vigente. Unicidad: 409 ERR-ADM15-PERSON-ID-TAKEN."
+      "description": "Solo SUPER_ADMIN raiz con step-up vigente de la accion set_person_id. Unicidad: 409 ERR-ADM15-PERSON-ID-TAKEN. El valor puede venir del boton Generar (CSPRNG >= 128 bits: 18 bytes -> 24 caracteres base64url)."
     },
     "AdministratorPersonView": {
       "type": "object",
@@ -50,7 +76,7 @@
       "properties": {
         "adminId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
         "hasPersonId": { "type": "boolean" },
-        "personIdMasked": { "type": ["string", "null"], "maxLength": 12, "description": "Forma truncada abcd...wxyz; el valor completo solo al SUPER_ADMIN raiz mediante la operacion de consulta." }
+        "personIdMasked": { "type": ["string", "null"], "maxLength": 12, "description": "Mascara abc…xyz (3 + 3 caracteres, <= 25 %) SOLO si el person_id tiene longitud >= 24; si es menor, null (no se muestra ningun fragmento; hasPersonId indica que esta asignado). El valor completo solo al SUPER_ADMIN raiz mediante la operacion de consulta (INV-ADM15-006)." }
       }
     },
     "SoloArbitrationState": {
@@ -58,23 +84,31 @@
       "enum": ["BLOCKED", "SOLO_ENABLED", "SOLO_EXECUTABLE", "EXECUTED", "CANCELLED", "SUPERSEDED_BY_DUAL", "MOOT"],
       "description": "STATE-ADMSOLO15-001."
     },
+    "SoloOutcome": {
+      "type": "string",
+      "enum": ["REJECT", "ADD_CO_OWNER", "REQUEST_CHANGE_PRINCIPAL"],
+      "description": "Subconjunto cerrado de DisputeResolution de 012 aplicable a CHIP_APPROPRIATION (sin END_CO_OWNERSHIP). Se sella al habilitar (INV-ADM15-005)."
+    },
     "EnableSoloArbitrationRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reason", "expectedVersion"],
+      "required": ["reason", "outcome", "stepUpGrantId", "expectedVersion"],
       "properties": {
         "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "outcome": { "$ref": "#/$defs/SoloOutcome" },
+        "stepUpGrantId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$", "minLength": 8, "maxLength": 64, "description": "Grant de la accion enable_solo ligado al disputeId." },
         "expectedVersion": { "type": "integer", "minimum": 0, "maximum": 1000000 }
       }
     },
     "SoloArbitrationView": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["disputeId", "state", "activeAdminsWithPersonId", "dualControlRequired", "enabledAt", "executesAfter", "enableCount", "version"],
+      "required": ["disputeId", "state", "activeAdminsWithPersonId", "dualControlRequired", "outcome", "enabledAt", "executesAfter", "enableCount", "version"],
       "properties": {
         "disputeId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
         "state": { "$ref": "#/$defs/SoloArbitrationState" },
-        "activeAdminsWithPersonId": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "activeAdminsWithPersonId": { "type": "integer", "minimum": 0, "maximum": 1000, "description": "Administradores ACTIVOS con person_id: cuenta de /admin con sesion Google verificada (fila en admin_identities), no desactivada y con person_id valido (D4). Solo SUPER_ADMIN raiz." },
+        "outcome": { "oneOf": [{ "$ref": "#/$defs/SoloOutcome" }, { "type": "null" }], "description": "Desenlace sellado al habilitar; null mientras no haya habilitacion vigente." },
         "dualControlRequired": { "type": "boolean", "description": "true cuando hay >= 2 administradores activos con person_id distinto." },
         "enabledAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30 },
         "executesAfter": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30 },
@@ -85,11 +119,12 @@
     "ExecuteSoloArbitrationRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["expectedVersion"],
+      "required": ["stepUpGrantId", "expectedVersion"],
       "properties": {
+        "stepUpGrantId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$", "minLength": 8, "maxLength": 64, "description": "Grant de la accion execute_solo ligado al disputeId; distinto del usado al habilitar." },
         "expectedVersion": { "type": "integer", "minimum": 0, "maximum": 1000000 }
       },
-      "description": "El desenlace es el que el raiz registro al habilitar (REQ-ADM15-003); aqui solo se confirma la ejecucion con segundo step-up."
+      "description": "NO lleva desenlace: el desenlace es el sellado al habilitar (INV-ADM15-005); aqui solo se confirma la ejecucion con segundo step-up."
     }
   }
 }

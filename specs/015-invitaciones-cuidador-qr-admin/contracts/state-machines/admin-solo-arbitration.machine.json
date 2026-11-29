@@ -1,46 +1,48 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "id": "STATE-ADMSOLO15-001",
-  "version": "0.1.0",
-  "status": "DRAFT",
+  "version": "0.2.0",
+  "status": "APPROVED",
   "supersedes": null,
   "x-sdd-metadata": {
-    "version": "0.1.0",
-    "status": "DRAFT",
+    "version": "0.2.0",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MAJOR",
-    "change_note": "Maquina nueva de la feature 015 (Architect 2026-11-29, DRAFT): arbitraje por administrador unico de una disputa CHIP_APPROPRIATION en UNDER_REVIEW (REQ-ADM15-003). Extiende, sin cambiarla, STATE-OWNREQ12-001 (la fila sigue en UNDER_REVIEW). Ventana y tope de habilitaciones = Q15-10 (ABIERTA).",
-    "traceability": ["STATE-ADMSOLO15-001", "REQ-ADM15-003", "REQ-ADM15-004", "INV-ADM15-003", "EDGE-015-028", "EDGE-015-029", "EDGE-015-030", "EDGE-015-032", "EDGE-015-036"]
+    "change_note": "Maquina nueva de la feature 015 (Architect 2026-11-29, DRAFT): arbitraje por administrador unico de una disputa CHIP_APPROPRIATION en UNDER_REVIEW (REQ-ADM15-003). Extiende, sin cambiarla, STATE-OWNREQ12-001 (la fila sigue en UNDER_REVIEW). Ventana = 120 h (Q15-10 = B, D8 de Neo 2026-11-29); tope de habilitaciones ADMIN_SOLO_ENABLES_PER_DISPUTE = 2. 0.2.0 (Caso B 2026-11-29, DRAFT): desenlace (solo_outcome) sellado al habilitar (H-04, INV-ADM15-005); step-up con accion propia enable_solo / execute_solo (H-03, INV-ADM15-004); CANCEL_SOLO solo con sesion + CSRF, sin step-up (H-12); administrador activo = sesion Google verificada (D4); SUPERSEDED_BY_DUAL gana salida DUAL_LOST -> BLOCKED (ENT-05, EDGE-015-052); bloqueo de gobernanza comun (EDGE-015-051).",
+    "traceability": ["STATE-ADMSOLO15-001", "REQ-ADM15-003", "REQ-ADM15-004", "INV-ADM15-003", "INV-ADM15-004", "INV-ADM15-005", "EDGE-015-028", "EDGE-015-029", "EDGE-015-030", "EDGE-015-032", "EDGE-015-036", "EDGE-015-050", "EDGE-015-051", "EDGE-015-052", "EDGE-015-054"]
   },
   "machines": {
     "STATE-ADMSOLO15-001": {
       "description": "Estado derivado de la via solitaria de una disputa. La transicion a dual se evalua por lectura (conteo de administradores ACTIVE con person_id distinto), dentro de la transaccion de cada operacion; no hay cron.",
       "context": {
         "now": "ClockPort.now()",
-        "dual": "count(admin_identities ACTIVE con person_id NO NULO y distinto) >= 2",
-        "window": "ADMIN_SOLO_NOTICE_HOURS (Q15-10: 72 h o 120 h)",
-        "stepUp": "StepUpGrant vigente y de un solo uso de 012 (ADMIN_STEPUP_WINDOW_MINUTES = 5), exigido al habilitar y al ejecutar; sin step-up: 403 generico de /admin sin codigo de catalogo"
+        "dual": "count(administradores ACTIVOS con person_id NO NULO y distinto) >= 2; ACTIVO = fila en admin_identities (creada solo en el primer acceso verificado con Google), no desactivada, con person_id valido; las invitaciones pendientes no cuentan (D4)",
+        "window": "ADMIN_SOLO_NOTICE_HOURS = 120 (Q15-10 = B, D8)",
+        "stepUp": "StepUpGrant vigente y de un solo uso, con accion propia enable_solo (al habilitar) y execute_solo (al ejecutar), ligado a (adminId, disputeId, accion); un grant nunca sirve para otra accion u otro objetivo (INV-ADM15-004); CANCEL_SOLO NO exige step-up (solo sesion de /admin + CSRF, H-12); sin step-up valido: 403 generico de /admin sin codigo de catalogo",
+        "governanceLock": "bloqueo unico de gobernanza que serializa activar administradores, asignar/cambiar person_id, ENABLE_SOLO y EXECUTE_SOLO; dual se evalua y se repite bajo el (EDGE-015-051)"
       },
       "initialState": "BLOCKED",
       "states": {
-        "BLOCKED": { "label": "Bloqueada: requiere control dual", "isTerminal": false, "invariant": "Sin segundo administrador con person_id la disputa no se puede resolver (012); es el estado de partida." },
-        "SOLO_ENABLED": { "label": "Habilitada por el administrador unico, en ventana de aviso", "isTerminal": false, "invariant": "Cancelable; visible como 'Revision en curso' al solicitante y al target; no ejecutable antes de solo_executes_after." },
+        "BLOCKED": { "label": "Bloqueada: requiere control dual", "isTerminal": false, "invariant": "Sin segundo administrador con person_id la disputa no se puede resolver (012); es el estado de partida. Un raiz sin person_id propio permanece aqui con indicador visible (EDGE-015-054)." },
+        "SOLO_ENABLED": { "label": "Habilitada por el administrador unico, en ventana de aviso", "isTerminal": false, "invariant": "Cancelable; visible como 'Revision en curso' al solicitante y al target; no ejecutable antes de solo_executes_after (120 h); solo_outcome sellado e inmutable hasta cancelar." },
         "SOLO_EXECUTABLE": { "label": "Ventana cumplida", "isTerminal": false, "invariant": "Derivado: now >= solo_executes_after. Ejecutable con segundo step-up; sigue cancelable hasta ejecutar." },
         "EXECUTED": { "label": "Ejecutada", "isTerminal": true, "invariant": "Desenlace aplicado dentro de la transaccion con las revalidaciones de 012; auditoria inmutable." },
         "CANCELLED": { "label": "Cancelada por el administrador unico", "isTerminal": false, "invariant": "Vuelve a BLOCKED; cuenta para ADMIN_SOLO_ENABLES_PER_DISPUTE." },
-        "SUPERSEDED_BY_DUAL": { "label": "Sustituida por control dual", "isTerminal": false, "invariant": "Habilitacion solitaria anulada; la disputa sigue por resolve + confirm de 012 con la ventana estandar." },
+        "SUPERSEDED_BY_DUAL": { "label": "Sustituida por control dual", "isTerminal": false, "invariant": "Habilitacion solitaria anulada; la disputa sigue por resolve + confirm de 012 con la ventana estandar. Si dual deja de cumplirse vuelve a BLOCKED (DUAL_LOST) conservando solo_enable_count." },
         "MOOT": { "label": "Sin efecto", "isTerminal": true, "invariant": "El target salio (LEAVE), el disparador se perdio o la disputa se cerro por otra via (012)." }
       },
       "transitions": [
-        { "from": "BLOCKED", "to": "SOLO_ENABLED", "event": "ENABLE_SOLO", "guard": "SUPER_ADMIN raiz; dual = false; disputa CHIP_APPROPRIATION en UNDER_REVIEW; el raiz tiene person_id propio y no es parte del conflicto (REQ-ADM15-004); motivo 1..500; step-up vigente; solo_enable_count < ADMIN_SOLO_ENABLES_PER_DISPUTE; expectedVersion", "requirementRef": "REQ-ADM15-003, REQ-ADM15-004, INV-ADM15-003" },
+        { "from": "BLOCKED", "to": "SOLO_ENABLED", "event": "ENABLE_SOLO", "guard": "SUPER_ADMIN raiz; dual = false bajo el bloqueo de gobernanza; disputa CHIP_APPROPRIATION en UNDER_REVIEW; el raiz tiene person_id propio y no es parte del conflicto por cuenta ni por person_id (REQ-ADM15-004); motivo 1..500; outcome en {REJECT, ADD_CO_OWNER, REQUEST_CHANGE_PRINCIPAL} (se sella en solo_outcome); step-up vigente de la accion enable_solo; solo_enable_count < ADMIN_SOLO_ENABLES_PER_DISPUTE; expectedVersion; se audita el estado de los demas administradores", "requirementRef": "REQ-ADM15-003, REQ-ADM15-004, INV-ADM15-003, INV-ADM15-004, INV-ADM15-005" },
         { "from": "SOLO_ENABLED", "to": "SOLO_EXECUTABLE", "event": "TIME_PASSES", "guard": "now >= solo_executes_after (derivado)", "requirementRef": "REQ-ADM15-003" },
-        { "from": "SOLO_EXECUTABLE", "to": "EXECUTED", "event": "EXECUTE_SOLO", "guard": "SUPER_ADMIN raiz; dual = false; segundo step-up vigente; revalida bajo el bloqueo por mascota que el target sigue siendo el sujeto y que las solicitudes selladas siguen vigentes (012); si alguna falla -> MOOT", "requirementRef": "REQ-ADM15-003, INV-ADM15-003" },
-        { "from": "SOLO_ENABLED", "to": "CANCELLED", "event": "CANCEL_SOLO", "guard": "SUPER_ADMIN raiz; step-up vigente", "requirementRef": "REQ-ADM15-003, SC-015-039" },
-        { "from": "SOLO_EXECUTABLE", "to": "CANCELLED", "event": "CANCEL_SOLO", "guard": "SUPER_ADMIN raiz; step-up vigente", "requirementRef": "REQ-ADM15-003, SC-015-039" },
+        { "from": "SOLO_EXECUTABLE", "to": "EXECUTED", "event": "EXECUTE_SOLO", "guard": "SUPER_ADMIN raiz; dual = false bajo el bloqueo de gobernanza; segundo step-up vigente de la accion execute_solo (distinto del de enable_solo); aplica EXACTAMENTE el solo_outcome sellado; revalida bajo el bloqueo por mascota que el target sigue siendo el sujeto y que las solicitudes selladas siguen vigentes (012); si alguna falla -> MOOT", "requirementRef": "REQ-ADM15-003, INV-ADM15-003, INV-ADM15-004, INV-ADM15-005" },
+        { "from": "SOLO_ENABLED", "to": "CANCELLED", "event": "CANCEL_SOLO", "guard": "SUPER_ADMIN raiz; sesion de /admin + CSRF; SIN step-up (sentido seguro, H-12)", "requirementRef": "REQ-ADM15-003, SC-015-039" },
+        { "from": "SOLO_EXECUTABLE", "to": "CANCELLED", "event": "CANCEL_SOLO", "guard": "SUPER_ADMIN raiz; sesion de /admin + CSRF; SIN step-up (sentido seguro, H-12)", "requirementRef": "REQ-ADM15-003, SC-015-039" },
         { "from": "CANCELLED", "to": "BLOCKED", "event": "RESET", "guard": "automatica en la misma transaccion; solo_state se limpia, solo_enable_count se conserva", "requirementRef": "EDGE-015-030" },
         { "from": "SOLO_ENABLED", "to": "SUPERSEDED_BY_DUAL", "event": "SECOND_ADMIN_ACTIVE", "guard": "dual pasa a true (EDGE-015-028); evaluado por lectura al consultar o actuar", "requirementRef": "REQ-ADM15-003, SC-015-040" },
         { "from": "SOLO_EXECUTABLE", "to": "SUPERSEDED_BY_DUAL", "event": "SECOND_ADMIN_ACTIVE", "guard": "dual pasa a true", "requirementRef": "REQ-ADM15-003, SC-015-040" },
         { "from": "BLOCKED", "to": "SUPERSEDED_BY_DUAL", "event": "SECOND_ADMIN_ACTIVE", "guard": "dual pasa a true", "requirementRef": "REQ-ADM15-003" },
+        { "from": "SUPERSEDED_BY_DUAL", "to": "BLOCKED", "event": "DUAL_LOST", "guard": "dual deja de cumplirse por lectura (el segundo administrador pierde person_id o se desactiva); cambiar o quitar un person_id exige step-up y motivo y se audita; solo_enable_count se conserva (tope total por disputa)", "requirementRef": "EDGE-015-029, EDGE-015-052" },
         { "from": "SOLO_ENABLED", "to": "MOOT", "event": "TARGET_LEFT_OR_TRIGGER_LOST", "guard": "el target salio con LEAVE o la revalidacion de 012 falla", "requirementRef": "EDGE-015-032" },
         { "from": "SOLO_EXECUTABLE", "to": "MOOT", "event": "TARGET_LEFT_OR_TRIGGER_LOST", "guard": "el target salio con LEAVE o la revalidacion de 012 falla", "requirementRef": "EDGE-015-032" }
       ]
