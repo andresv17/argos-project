@@ -3333,3 +3333,5 @@
 - 2026-11-29 keymaker: T2061 e2e enlace-cuidador-015 (a001ee4): 4/7 verdes, 3 rojas por defectos de 015 (optIn NOT_OPTED_IN enmascara motivo; focusId antes de render en opt-in y en resultado de creacion); gates etapa 1 verdes.
 - 2026-11-29 17:28 [morpheus] T2061 e2e 4/7: D1 ALTA backend, D2/D3 MEDIA foco. Corrección a keymaker.
 - 2026-11-29 keymaker: D1 (d64c561) y D2/D3 (8059d6b) corregidos; e2e enlace-cuidador-015 7/7; gates etapa 1 verdes.
+- 2026-11-29 17:33 [morpheus] T2061 e2e 7/7 (D1 d64c561, D2/D3 8059d6b). Cierre T2062 con oracle.
+- 2026-11-29 [oracle] 015 Bloque E cierre T2062: NO CUMPLE (test:gate rc=1, 2 rojos de prueba de 015 + 3 preexistentes); etapa 1 PASS, e2e 7/7. Acta claude/oracle-015-blocE-cierre-2026-11-29.md.
