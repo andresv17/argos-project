@@ -97,8 +97,7 @@ export class SearchPetCoOwnerInviteesUseCase {
     const prefix = (assertMatchesSchema<string>('InviteeSearchPrefix', validateInviteeSearchPrefix, raw)).toLowerCase(); // 422 después del 429: la consulta malformada también gastó cupo
     return deps.uow.runInTransaction(async (repositories) => {
       const { pet, rows } = await requireOwner(repositories, actorUserId, petId);
-      const now = deps.clock.nowIsoTimestamp();
-      const live = rows.filter((row) => row.userId !== null && (row.status === 'ACTIVE' || (row.status === 'INVITED' && effectiveCoOwnerStatus(row, now) === 'INVITED')));
+      const live = rows.filter((row) => row.userId !== null && row.status === 'ACTIVE'); // H-C1 (Neo = A): solo el principal y los co-propietarios ACTIVE se excluyen; una invitación INVITED de otro titular no oculta la cuenta
       const profiles = await repositories.users.listByIds([pet.ownerUserId, ...live.map((row) => row.userId!)]);
       const excluded = profiles.map((u) => u.username);
       const candidates = await repositories.users.searchActiveUsernamesByPrefix(prefix, INVITEE_SEARCH_MAX_RESULTS_PET + excluded.length);

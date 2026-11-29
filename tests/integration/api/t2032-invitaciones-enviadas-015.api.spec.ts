@@ -116,11 +116,17 @@ describe('T2032 (2, 3) autocompletado de co-propiedad: titulares, ocho sugerenci
     expect(outcomes).toEqual(Array(3).fill({ status: 404, code: 'ERR-PET-NOT-FOUND' }));
   });
 
-  it('[REQ-INV15-004][INV-INV15-002] excluye propietarios y ya invitados de la mascota sin cambiar la forma de la respuesta', async () => {
-    const { andres } = await make();
-    await invite(andres, 'sug.01');
+  it('[REQ-INV15-004][INV-INV15-002] H-C1: excluye solo al principal y a los co-propietarios ACTIVE; una cuenta INVITED sigue sugerida y la forma de la respuesta no cambia', async () => {
+    const { andres, lucia } = await make();
+    await invite(andres, 'sug.01'); // INVITED: ya no se excluye
+    await invite(andres, 'lucia.r');
+    const coOwnerId = (await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID))).find((x) => x.userId === LUCIA)!.id;
+    const before = ((await search(andres, 'luc')).json as Array<{ username: string }>).map((x) => x.username);
+    expect((await api.call('POST', `/api/co-owner-invitations/${coOwnerId}/accept`, { cookie: lucia, ...NC })).status).toBe(200);
+    const after = ((await search(andres, 'luc')).json as Array<{ username: string }>).map((x) => x.username);
+    expect([before.includes('lucia.r'), after.includes('lucia.r')]).toEqual([true, false]); // INVITED visible, ACTIVE excluida
     const names = ((await search(andres, 'sug.')).json as Array<{ username: string }>).map((x) => x.username);
-    expect(names).not.toContain('sug.01');
+    expect(names).toContain('sug.01');
     expect(names).toHaveLength(8);
     expect((await search(andres, 'andr')).json).toEqual([]); // el principal no se sugiere a sí mismo
   });
