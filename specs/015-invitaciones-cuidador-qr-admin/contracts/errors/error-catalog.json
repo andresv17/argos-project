@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental015",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..012 (sin editar)",
+    "change_note": "Catalogo INCREMENTAL de la feature 015 (Architect 2026-11-29, DRAFT; el estado lo fija solo Neo). Codigos nuevos: ERR-ENL15-LINK-NOT-FOUND, ERR-ENL15-LINK-LIMIT, ERR-ADM15-PERSON-ID-TAKEN, ERR-ADM15-PARAM-OUT-OF-RANGE, ERR-ADM15-SOLO-NOT-AVAILABLE, ERR-ADM15-SOLO-WINDOW-OPEN, ERR-ADM15-SOLO-LIMIT. Sin step-up vigente se conserva el 403 generico de /admin SIN codigo nuevo (decision de Neo 2026-11-27 en 012). Se REUTILIZAN sin redefinir los codigos heredados. Los bloques A, B, C, D y G no agregan codigos propios: sus errores son los heredados (ERR-RATE-LIMITED, ERR-SCHEMA-VALIDATION-FAILED, ERR-PET-NOT-FOUND, ERR-HOUSE-NOT-FOUND, ERR-ACC-FORBIDDEN, ERR-AUTH-UNAUTHENTICATED).",
+    "removed": [],
+    "added": [
+      "ERR-ENL15-LINK-NOT-FOUND",
+      "ERR-ENL15-LINK-LIMIT",
+      "ERR-ADM15-PERSON-ID-TAKEN",
+      "ERR-ADM15-PARAM-OUT-OF-RANGE",
+      "ERR-ADM15-SOLO-NOT-AVAILABLE",
+      "ERR-ADM15-SOLO-WINDOW-OPEN",
+      "ERR-ADM15-SOLO-LIMIT"
+    ],
+    "inherited": [
+      "ERR-ACC-FORBIDDEN",
+      "ERR-AUTH-CSRF-REJECTED",
+      "ERR-AUTH-UNAUTHENTICATED",
+      "ERR-CAR12-ALREADY-LOGGED",
+      "ERR-CAR12-OUT-OF-WINDOW",
+      "ERR-HOUSE-NOT-FOUND",
+      "ERR-PET-NOT-FOUND",
+      "ERR-RATE-LIMITED",
+      "ERR-SCHEMA-VALIDATION-FAILED"
+    ],
+    "traceability": [
+      "REQ-ENL15-001",
+      "REQ-ENL15-005",
+      "REQ-ADM15-001",
+      "REQ-ADM15-002",
+      "REQ-ADM15-003",
+      "INV-ENL15-003",
+      "SC-015-019",
+      "SC-015-022",
+      "SC-015-032",
+      "SC-015-035",
+      "SC-015-043"
+    ]
+  },
+  "version": "0.1.0",
+  "status": "DRAFT",
+  "problemDetailsSchema": {
+    "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails"
+  },
+  "errors": {
+    "ERR-ENL15-LINK-NOT-FOUND": {
+      "type": "urn:argos:error:ERR-ENL15-LINK-NOT-FOUND",
+      "status": 404,
+      "title": "Este enlace ya no está activo",
+      "invariantRef": "INV-ENL15-001",
+      "detailTemplate": "Este enlace no existe, venció o fue revocado. Pide uno nuevo a la persona que cuida de la mascota.",
+      "requirementRef": "REQ-ENL15-005, SC-015-022",
+      "note": "404 UNIFORME: token inexistente, mal formado, vencido o revocado producen el mismo status, titulo, detalle y cuerpo, sin diferencia de temporizacion distinguible. Nunca incluye el token ni la mascota."
+    },
+    "ERR-ENL15-LINK-LIMIT": {
+      "type": "urn:argos:error:ERR-ENL15-LINK-LIMIT",
+      "status": 409,
+      "title": "Alcanzaste el límite de enlaces activos de esta mascota",
+      "invariantRef": "INV-ENL15-003",
+      "detailTemplate": "Esta mascota ya tiene el máximo de enlaces temporales activos. Revoca alguno antes de crear otro.",
+      "requirementRef": "REQ-ENL15-001, SC-015-019",
+      "note": "Tope CARE_LINK_MAX_ACTIVE_PER_PET (Q15-05) evaluado dentro de la transaccion bajo el bloqueo por mascota; la cifra vive solo en feature-015-limits.ts y no se escribe en el detalle."
+    },
+    "ERR-ADM15-PERSON-ID-TAKEN": {
+      "type": "urn:argos:error:ERR-ADM15-PERSON-ID-TAKEN",
+      "status": 409,
+      "title": "Ese identificador de persona no está disponible",
+      "invariantRef": "INV-ADM15-002",
+      "detailTemplate": "No se pudo asignar ese identificador de persona. Elige otro.",
+      "requirementRef": "REQ-ADM15-002, SC-015-035",
+      "note": "UNIQUE parcial de person_id (0037/0033). El cuerpo NO identifica a quien lo posee (sin oraculo). Solo el SUPER_ADMIN raiz lo ve."
+    },
+    "ERR-ADM15-PARAM-OUT-OF-RANGE": {
+      "type": "urn:argos:error:ERR-ADM15-PARAM-OUT-OF-RANGE",
+      "status": 422,
+      "title": "El valor está fuera del rango permitido",
+      "invariantRef": "INV-ADM15-001",
+      "detailTemplate": "El valor indicado no está dentro del rango permitido para este parámetro.",
+      "requirementRef": "REQ-ADM15-001, SC-015-032",
+      "note": "Rango [14, ABSENCE_MIN_INACTIVE_DAYS_MAX] validado en servidor para care.absence_min_inactive_days; los limites se publican en listAdminParameters, no en el detalle."
+    },
+    "ERR-ADM15-SOLO-NOT-AVAILABLE": {
+      "type": "urn:argos:error:ERR-ADM15-SOLO-NOT-AVAILABLE",
+      "status": 409,
+      "title": "El arbitraje por administrador único no está disponible",
+      "invariantRef": "INV-ADM15-003",
+      "detailTemplate": "Esta disputa no puede resolverse con un solo administrador. Se requiere control dual.",
+      "requirementRef": "REQ-ADM15-003, REQ-ADM15-004, SC-015-040, SC-015-041",
+      "note": "Se devuelve si existen >= 2 administradores activos con person_id distinto, si la disputa no es CHIP_APPROPRIATION en UNDER_REVIEW, si el raiz es parte del conflicto o si falta person_id propio. Solo se emite a administradores."
+    },
+    "ERR-ADM15-SOLO-WINDOW-OPEN": {
+      "type": "urn:argos:error:ERR-ADM15-SOLO-WINDOW-OPEN",
+      "status": 409,
+      "title": "La ventana de aviso aún no termina",
+      "invariantRef": "INV-ADM15-003",
+      "detailTemplate": "La decisión se podrá ejecutar cuando termine la ventana de aviso.",
+      "requirementRef": "REQ-ADM15-003, SC-015-038",
+      "note": "Ejecutar antes de solo_executes_after. El instante de termino se devuelve en un campo extensible executesAfter del cuerpo solo al administrador autenticado."
+    },
+    "ERR-ADM15-SOLO-LIMIT": {
+      "type": "urn:argos:error:ERR-ADM15-SOLO-LIMIT",
+      "status": 409,
+      "title": "Se alcanzó el límite de habilitaciones",
+      "invariantRef": "INV-ADM15-003",
+      "detailTemplate": "Esta disputa ya agotó las habilitaciones de arbitraje por administrador único.",
+      "requirementRef": "REQ-ADM15-003, SC-015-043",
+      "note": "Tope ADMIN_SOLO_ENABLES_PER_DISPUTE por disputa (EDGE-015-030)."
+    }
+  }
+}

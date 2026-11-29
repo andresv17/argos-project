@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/invitations-sent.schema.json",
+  "title": "InvitationsSentSchema",
+  "description": "Invitaciones enviadas y sugerencias de invitados [REQ-INV15-001..005, Q15-03, Q15-04]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados. Ningun campo revela estado de cuenta ni relaciones ajenas (INV-INV15-001).",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Cifras de busqueda (minimo de caracteres, tope de resultados) = Q15-03 (ABIERTA); ventana de historial = Q15-04 (ABIERTA). Valores de trabajo: minimo 3, tope 8, 30 dias.",
+    "traceability": ["REQ-INV15-001", "REQ-INV15-002", "REQ-INV15-003", "REQ-INV15-004", "INV-INV15-001", "INV-INV15-002", "SC-015-008", "SC-015-009", "SC-015-010", "SC-015-012"]
+  },
+  "$defs": {
+    "SentInvitationStatus": {
+      "type": "string",
+      "enum": ["INVITED", "EXPIRED", "CANCELLED", "DECLINED"],
+      "description": "Estados visibles. ACCEPTED no aparece: pasa a la lista de propietarios o miembros. CANCELLED cubre tambien 'cuenta eliminada despues' (sin distincion)."
+    },
+    "SentInvitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "username", "status", "sentAt", "expiresAt", "canCancel"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 32, "description": "El username que quien invita ya conoce; ninguna otra dato de la cuenta." },
+        "status": { "$ref": "#/$defs/SentInvitationStatus" },
+        "sentAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "expiresAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "canCancel": { "type": "boolean", "description": "true solo si status = INVITED y quien consulta puede cancelar." }
+      }
+    },
+    "SentInvitationList": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/SentInvitation" },
+      "description": "Orden: INVITED primero, luego por sentAt descendente. Solo filas reales (no existen filas para destinos no resueltos, INV-OWN12-004)."
+    },
+    "InviteeSuggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username"],
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 32 }
+      },
+      "description": "Solo el username: sin nombre visible, avatar, estado ni pertenencia a hogares (Q15-03 = A recomendada)."
+    },
+    "InviteeSuggestionList": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/InviteeSuggestion" },
+      "description": "Vacia es indistinguible de 'sin coincidencias'. Tope = INVITEE_SEARCH_MAX_RESULTS."
+    }
+  }
+}

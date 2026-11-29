@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/public-metrics.schema.json",
+  "title": "PublicMetricsSchema",
+  "description": "Version del portal, metricas publicas de confianza y visitas por fuente [REQ-PUB15-001..004, Q15-12..Q15-14]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados; sin PII.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Umbral, formato de fuente y politica de version = Q15-12, Q15-13, Q15-14 (ABIERTAS).",
+    "traceability": ["REQ-PUB15-001", "REQ-PUB15-002", "REQ-PUB15-003", "REQ-PUB15-004", "INV-PUB15-001", "INV-PUB15-002", "SC-015-046", "SC-015-047", "SC-015-048", "SC-015-049", "SC-015-050"]
+  },
+  "$defs": {
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})(-[0-9A-Za-z.-]{1,16})?$",
+      "minLength": 5,
+      "maxLength": 32
+    },
+    "VersionView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": { "version": { "$ref": "#/$defs/SemVer" } }
+    },
+    "PublicStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owners", "pets"],
+      "properties": {
+        "owners": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000, "description": "Duenos unicos con cuenta ACTIVE, redondeado a la baja; null bajo el umbral." },
+        "pets": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000, "description": "Mascotas unicas registradas (no eliminadas), redondeado a la baja; null bajo el umbral." }
+      }
+    },
+    "PromoSource": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,24}$",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "RecordVisitRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
+      "properties": { "src": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Valor crudo de ?src=; el servidor lo valida contra Q15-13 y, si no es valido, cuenta en OTRAS sin guardarlo." } }
+    },
+    "VisitsBySource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "rows"],
+      "properties": {
+        "from": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10 },
+        "to": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10 },
+        "rows": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src", "total"],
+            "properties": {
+              "src": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "total": { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+            }
+          }
+        }
+      }
+    },
+    "PromoQrRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
+      "properties": { "src": { "$ref": "#/$defs/PromoSource" } }
+    },
+    "PromoQr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "qrSvg"],
+      "properties": {
+        "url": { "type": "string", "minLength": 8, "maxLength": 106, "description": "URL absoluta con ?src=; limitada por QR_URL_MAX_BYTES de 012." },
+        "qrSvg": { "type": "string", "minLength": 20, "maxLength": 20000 }
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/admin-governance.schema.json",
+  "title": "AdminGovernanceSchema",
+  "description": "Gobernanza de /admin: parametro de ausencia, person_id y arbitraje por administrador unico [REQ-ADM15-001..004, Q15-09..Q15-11]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Maximo del parametro, defecto, ventana y tope de rehabilitaciones = Q15-09, Q15-10 (ABIERTAS); valores de trabajo: min 14, max 180, defecto 30, ventana 120 h, 2 habilitaciones. No modifica admin-disputes.schema.json de 012.",
+    "traceability": ["REQ-ADM15-001", "REQ-ADM15-002", "REQ-ADM15-003", "REQ-ADM15-004", "INV-ADM15-001", "INV-ADM15-002", "INV-ADM15-003", "SC-015-031", "SC-015-034", "SC-015-037", "SC-015-040"]
+  },
+  "$defs": {
+    "AbsenceMinInactiveDaysValue": {
+      "type": "integer",
+      "minimum": 14,
+      "maximum": 180,
+      "description": "care.absence_min_inactive_days: piso 14 inamovible (con TTL de 7 dias el minimo fisico ya es 14); maximo y defecto segun Q15-09."
+    },
+    "SetAbsenceParameterRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": { "$ref": "#/$defs/AbsenceMinInactiveDaysValue" },
+        "reason": { "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "PersonId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$",
+      "minLength": 8,
+      "maxLength": 64,
+      "description": "Identificador OPACO de persona fisica verificada (no de cuenta), igual al CHECK de 0037/0033."
+    },
+    "SetPersonIdRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["personId"],
+      "properties": {
+        "personId": { "$ref": "#/$defs/PersonId" }
+      },
+      "description": "Solo SUPER_ADMIN raiz con step-up vigente. Unicidad: 409 ERR-ADM15-PERSON-ID-TAKEN."
+    },
+    "AdministratorPersonView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adminId", "hasPersonId", "personIdMasked"],
+      "properties": {
+        "adminId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "hasPersonId": { "type": "boolean" },
+        "personIdMasked": { "type": ["string", "null"], "maxLength": 12, "description": "Forma truncada abcd...wxyz; el valor completo solo al SUPER_ADMIN raiz mediante la operacion de consulta." }
+      }
+    },
+    "SoloArbitrationState": {
+      "type": "string",
+      "enum": ["BLOCKED", "SOLO_ENABLED", "SOLO_EXECUTABLE", "EXECUTED", "CANCELLED", "SUPERSEDED_BY_DUAL", "MOOT"],
+      "description": "STATE-ADMSOLO15-001."
+    },
+    "EnableSoloArbitrationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "expectedVersion"],
+      "properties": {
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "expectedVersion": { "type": "integer", "minimum": 0, "maximum": 1000000 }
+      }
+    },
+    "SoloArbitrationView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["disputeId", "state", "activeAdminsWithPersonId", "dualControlRequired", "enabledAt", "executesAfter", "enableCount", "version"],
+      "properties": {
+        "disputeId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "state": { "$ref": "#/$defs/SoloArbitrationState" },
+        "activeAdminsWithPersonId": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "dualControlRequired": { "type": "boolean", "description": "true cuando hay >= 2 administradores activos con person_id distinto." },
+        "enabledAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "executesAfter": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "enableCount": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "version": { "type": "integer", "minimum": 0, "maximum": 1000000 }
+      }
+    },
+    "ExecuteSoloArbitrationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expectedVersion"],
+      "properties": {
+        "expectedVersion": { "type": "integer", "minimum": 0, "maximum": 1000000 }
+      },
+      "description": "El desenlace es el que el raiz registro al habilitar (REQ-ADM15-003); aqui solo se confirma la ejecucion con segundo step-up."
+    }
+  }
+}
