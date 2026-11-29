@@ -11,7 +11,7 @@ Precondición: `npm run dev` levantado por Neo (web `5173`, API `3100`), sesión
 ## B — `[GH:#85]` Tipis
 1. Barra superior: «Tipis». Contadores accesibles: «1 Tipi» / «N Tipis».
 2. Mascotas: la escena dice «Mi Tipi» (sin «Mi hogar» ni «Escena del hogar»).
-3. Recorrer: crear Tipi, invitar, miembros, álbum, compartir, respaldo, perfil, estados vacíos, errores: ninguna palabra «hogar».
+3. Recorrer: crear Tipi, invitar, miembros, álbum, compartir, respaldo, perfil, estados vacíos, errores: «Hogar/Hogares» no aparece en menú, títulos de entidad ni encabezados de sección; en el copy natural «hogar» solo aparece como espacio físico de la foto («foto de tu hogar», «Foto del Hogar»). Contrastar con la tabla de copy de `/sati`.
 4. La URL `/households` se conserva (sin redirección; `Q13-04`). Los textos legales dicen «Tipi/Tipis», no «hogar».
 
 ## C — `[GH:#86]` Enlaces legales
