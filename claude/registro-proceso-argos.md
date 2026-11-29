@@ -3362,3 +3362,5 @@
 - 2026-11-29 keymaker: T2074 parametro care.absence_min_inactive_days implementado; 3 suites T2073 verdes; tsc/oracles/traceability OK; 7 pruebas legacy (4 archivos 009/012) obsoletas por catalogo de 7 claves y defecto 30, sin editar; REVIEW.
 - 2026-11-29 18:31 [morpheus] T2074 (e6e80c8). 4 legacy pendientes de autorización Neo. Despacho T2075.
 - 2026-11-29 keymaker: T2075 person_id y step-up de gobernanza implementados (dominio, casos de uso, 3 rutas /admin, almacen de grants, redaccion de logs); 16 pruebas T2073 restantes dependen de solo-arbitration (T2077); 4 oraculos meta 011/013 obsoletos por rutas nuevas (sin editar); REVIEW.
+- 2026-11-29 18:40 [morpheus] T2075 (461596e). Despacho T2076 migraciones.
+- 2026-11-29 keymaker: T2076 migraciones 0045/0041 (solo_* e indice lower(person_id)) y pruebas de migracion ajustadas; gates etapa 1 verdes (ver log-keymaker).
