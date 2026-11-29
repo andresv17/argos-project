@@ -131,10 +131,11 @@ describe('medicación por enlace (MAG-E-01, MAG-E-03)', () => {
     expect([blocked.status, problemOf(blocked).code]).toEqual([409, 'ERR-CAR12-ROUTINE-STALE']);
 
     const optins = await api.call('GET', `/api/pets/${PET}/care-links/routine-optins`, { cookie: owner, ...NC });
-    expect(optins.json).toEqual([{ routineId: medId, enabled: false, enabledAt: null }]);
+    expect(optins.json).toEqual([{ routineId: medId, enabled: false, enabledAt: null, eligible: false, ineligibleReason: 'NOT_OPTED_IN' }]);
     const set = await api.call('PUT', `/api/pets/${PET}/care-links/routine-optins/${medId}`, { cookie: owner, body: { enabled: true }, ...NC });
-    expect([set.status, set.json]).toEqual([200, { routineId: medId, enabled: true, enabledAt: NOW }]);
-    expect(Object.keys(set.json as object).sort()).toEqual(['enabled', 'enabledAt', 'routineId']);
+    expect([set.status, set.json]).toEqual([200, { routineId: medId, enabled: true, enabledAt: NOW, eligible: true, ineligibleReason: null }]);
+    expect(Object.keys(set.json as object).sort()).toEqual(['eligible', 'enabled', 'enabledAt', 'ineligibleReason', 'routineId']);
+    expect((await api.call('GET', `/api/pets/${PET}/care-links/routine-optins`, { cookie: owner, ...NC })).json).toEqual([{ routineId: medId, enabled: true, enabledAt: NOW, eligible: true, ineligibleReason: null }]);
     expect((await open(token)).json).toMatchObject({ routines: [{ routineId: medId }], today: [{ routineId: medId }] });
 
     const done = await log(token, medId);
@@ -144,7 +145,7 @@ describe('medicación por enlace (MAG-E-01, MAG-E-03)', () => {
     expect([unconfirmed.status, problemOf(unconfirmed).code]).toEqual([422, 'ERR-SCHEMA-VALIDATION-FAILED']);
     expect((await revert(token, entryId, { confirmNotGiven: true })).status).toBe(204);
 
-    expect((await api.call('PUT', `/api/pets/${PET}/care-links/routine-optins/${medId}`, { cookie: owner, body: { enabled: false }, ...NC })).json).toEqual({ routineId: medId, enabled: false, enabledAt: null });
+    expect((await api.call('PUT', `/api/pets/${PET}/care-links/routine-optins/${medId}`, { cookie: owner, body: { enabled: false }, ...NC })).json).toEqual({ routineId: medId, enabled: false, enabledAt: null, eligible: false, ineligibleReason: 'NOT_OPTED_IN' });
     expect(problemOf(await log(token, medId)).code).toBe('ERR-CAR12-ROUTINE-STALE');
     const mealId = await routine(owner, MEAL);
     expect(problemOf(await api.call('PUT', `/api/pets/${PET}/care-links/routine-optins/${mealId}`, { cookie: owner, body: { enabled: true }, ...NC })).code).toBe('ERR-SCHEMA-VALIDATION-FAILED');

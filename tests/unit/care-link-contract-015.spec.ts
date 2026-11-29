@@ -86,11 +86,13 @@ describe('0.4.0 (ENM-015-04): confirmNotGiven y opt-in por rutina', () => {
     expect(validateRevertCareLinkEntryRequest({ token: TOKEN, entryId: ID, confirm: true })).toBe(false);
   });
   it('CareLinkRoutineOptIn: enabled booleano y enabledAt nulo o fecha-hora', () => {
-    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: false, enabledAt: null })).toBe(true);
-    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, enabledAt: TS })).toBe(true);
-    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true })).toBe(false);
-    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: 1, enabledAt: null })).toBe(false);
-    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, enabledAt: TS, x: 1 })).toBe(false);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: false, enabledAt: null, eligible: false, ineligibleReason: 'NOT_OPTED_IN' })).toBe(true);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, enabledAt: TS, eligible: true, ineligibleReason: null })).toBe(true);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, eligible: true, ineligibleReason: null })).toBe(false);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: 1, enabledAt: null, eligible: true, ineligibleReason: null })).toBe(false);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, enabledAt: TS, eligible: true, ineligibleReason: null, x: 1 })).toBe(false);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, enabledAt: TS })).toBe(false);
+    expect(validateCareLinkRoutineOptIn({ routineId: ID, enabled: true, enabledAt: TS, eligible: false, ineligibleReason: 'OTRO' })).toBe(false);
   });
   it('SetCareLinkRoutineOptInRequest solo acepta enabled', () => {
     expect(validateSetCareLinkRoutineOptInRequest({ enabled: true })).toBe(true);

@@ -3317,3 +3317,5 @@
 - 2026-11-29 16:33 [morpheus] S-1/S-2 cerrados (seraph 2d77d3e). Escalo a Neo por Logos: D1..D6, D3, purga, logos.json/stash, firma 0.4.0.
 - 2026-11-29 16:35 [morpheus] Neo D1A..D6A, P1, P2 aprobados (Logos). Stash drop autorizado; cadena T2057..T2062.
 - 2026-11-29 [architect] D3=A: CareLinkRoutineOptIn +eligible/+ineligibleReason en 0.4.0 DRAFT; v39 recompilado; traceability CUMPLE.
+- 2026-11-29 16:36 [morpheus] D3=A en 0.4.0 (51e97c6). Despacho keymaker backend eligible.
+- 2026-11-29 keymaker: D3=A backend: CareLinkRoutineOptIn devuelve eligible/ineligibleReason (dominio + reloj servidor); gates etapa 1 verdes.

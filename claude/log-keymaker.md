@@ -3032,3 +3032,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - S-1: OpenCareLinkUseCase lee con `uow.runReadOnly ?? runInTransaction`; log y revert resuelven el token primero con runReadOnly (precheckToken) y solo un token valido entra a runInTransaction y revalida bajo lockPet. 404 sin cambios (mismo texto).
 - S-2: assertCareLinkLabel elimina U+200B..200D, 2060, FEFF y rechaza etiquetas sin caracter visible (422).
 - Pruebas: UoW espia (open y 404 de token: 0 transacciones; log y revert validos: 1 cada uno) y unitarias de ancho cero. Gates: tsc limpio, 154 verdes, oracles y traceability 015 CUMPLE. D3 y SPA sin tocar. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — D3=A backend: eligible e ineligibleReason en CareLinkRoutineOptIn (contrato 0.4.0)
+- care-link-use-cases.ts: presentOptIn calcula `eligible`/`ineligibleReason` con checkMedicationRoutineForLink (nombre real; no existe evaluateMedicationEligibility) y reloj del servidor; lista y PUT lo devuelven. La ruta admin no cambia (pasa el resultado).
+- Pruebas: API (NOT_OPTED_IN al listar, eligible true/null tras habilitar, de nuevo NOT_OPTED_IN al deshabilitar; claves exactas) y contrato unitario (positivos con campos required + negativos sin ellos y razon invalida; oraculos no relajados).
+- Gates: tsc limpio; 66 verdes (api, security, contrato); oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate; SPA sin tocar.

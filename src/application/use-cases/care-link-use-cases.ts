@@ -3,7 +3,7 @@
  * TITULAR (sesión): crear (token UNA sola vez; solo se guarda su SHA-256), listar, revocar y opt-in por rutina de medicación. PÚBLICO (capacidad por token del cuerpo): abrir, marcar `DONE` y deshacer lo propio.
  * Autoridad del titular: propietario principal o co-propietario ACTIVE (el ADMIN de hogar no): sin lectura de la mascota, 404 `ERR-PET-NOT-FOUND`; con lectura y sin potestad, 403 `ERR-ACC-FORBIDDEN`.
  * Orden del titular: 404 → 403 → 422 → 409 → 429 (gancho `beforeWrite`). Orden público: token (404 uniforme, cualquier fallo) → 429 por token (gancho `afterToken`) → esquema (422) → dominio (409/422).
- * Registro y revocación se serializan bajo el bloqueo por mascota; el token se vuelve a validar tras el bloqueo (EDGE-015-046). Elegibilidad de opt-in: la de dominio (sin campos nuevos; D3 pendiente de Neo).
+ * Registro y revocación se serializan bajo el bloqueo por mascota; el token se vuelve a validar tras el bloqueo (EDGE-015-046). Elegibilidad de opt-in: la de dominio, expuesta como `eligible`/`ineligibleReason` (D3 = A, 0.4.0).
  *
  * @implements REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-008, INV-ENL15-001, INV-ENL15-003, INV-ENL15-006, INV-ENL15-009, INV-ENL15-010, MAG-E-01, MAG-E-03, EDGE-015-045, EDGE-015-046, EDGE-015-049
  */
@@ -42,9 +42,10 @@ function objectInput(raw: unknown, allowed: readonly string[]): Record<string, u
   return raw as Record<string, unknown>;
 }
 
-async function requireTitularContext(repositories: RepositorySet, userId: string, petId: string, now: string): Promise<void> {
+async function requireTitularContext(repositories: RepositorySet, userId: string, petId: string, now: string): Promise<{ species: string }> {
   const ctx = await requireCareContext(repositories, userId, petId, now);
   if (!ctx.titular) throw forbidden();
+  return ctx.pet;
 }
 
 /** Crea el enlace; devuelve `{ link, token, path }` (el token no se vuelve a ver). @implements REQ-ENL15-001, INV-ENL15-003, INV-ENL15-010 */
@@ -121,8 +122,15 @@ export class RevokeCareLinkUseCase {
   }
 }
 
-function presentOptIn(routineId: string, enabledAt: string | null): Record<string, unknown> {
-  return { routineId, enabled: enabledAt !== null, enabledAt };
+/** `CareLinkRoutineOptIn` 0.4.0 (D3 = A): `eligible` e `ineligibleReason` salen de la elegibilidad del dominio con el reloj del servidor; `ineligibleReason = null` si es elegible. */
+function presentOptIn(routine: CareRoutineRecord, enabledAt: string | null, species: string, now: string): Record<string, unknown> {
+  const verdict = checkMedicationRoutineForLink({
+    routine: { kind: routine.kind, doseAmount: routine.doseAmount, doseUnit: routine.doseUnit, effectiveFrom: bogotaCivilDate(routine.effectiveFrom), endDate: routine.endDate, supersedesRoutineId: routine.supersedesRoutineId, versionCreatedAt: routine.createdAt },
+    optedIn: enabledAt !== null,
+    now,
+    speciesGroup: speciesToDoseGroup(species),
+  });
+  return { routineId: routine.id, enabled: enabledAt !== null, enabledAt, eligible: verdict.eligible, ineligibleReason: verdict.eligible ? null : verdict.reason };
 }
 
 /** Una fila por rutina `MEDICATION` activa de la mascota; sin opt-in, `enabled = false` (MAG-Q1 = A). @implements MAG-E-01 */
@@ -131,9 +139,10 @@ export class ListCareLinkRoutineOptInsUseCase {
 
   execute(actorUserId: string, petId: string): Promise<Array<Record<string, unknown>>> {
     return this.deps.uow.runInTransaction(async (repositories) => {
-      await requireTitularContext(repositories, actorUserId, petId, this.deps.clock.nowIsoTimestamp());
+      const now = this.deps.clock.nowIsoTimestamp();
+      const pet = await requireTitularContext(repositories, actorUserId, petId, now);
       const enabled = new Map((await repositories.careLinkOptIns.listByPet(petId)).map((o) => [o.routineId, o.enabledAt] as const));
-      return (await repositories.careRoutines.listByPet(petId)).filter((r) => r.active && r.kind === 'MEDICATION').map((r) => presentOptIn(r.id, enabled.get(r.id) ?? null));
+      return (await repositories.careRoutines.listByPet(petId)).filter((r) => r.active && r.kind === 'MEDICATION').map((r) => presentOptIn(r, enabled.get(r.id) ?? null, pet.species, now));
     });
   }
 }
@@ -146,7 +155,7 @@ export class SetCareLinkRoutineOptInUseCase {
     return this.deps.uow.runInTransaction(async (repositories) => {
       await lockPet(repositories, petId);
       const now = this.deps.clock.nowIsoTimestamp();
-      await requireTitularContext(repositories, actorUserId, petId, now);
+      const pet = await requireTitularContext(repositories, actorUserId, petId, now);
       const routine = UUID.test(routineId) ? await repositories.careRoutines.findById(petId, routineId) : null;
       if (routine === null || !routine.active) throw petNotFound();
       const input = objectInput(rawInput, ['enabled']);
@@ -155,10 +164,10 @@ export class SetCareLinkRoutineOptInUseCase {
       beforeWrite?.();
       if (input['enabled']) {
         await repositories.careLinkOptIns.enable({ routineId, enabledByUserId: actorUserId, enabledAt: now });
-        return presentOptIn(routineId, (await repositories.careLinkOptIns.find(routineId))?.enabledAt ?? now);
+        return presentOptIn(routine, (await repositories.careLinkOptIns.find(routineId))?.enabledAt ?? now, pet.species, now);
       }
       await repositories.careLinkOptIns.disable(routineId);
-      return presentOptIn(routineId, null);
+      return presentOptIn(routine, null, pet.species, now);
     });
   }
 }
