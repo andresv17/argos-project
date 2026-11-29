@@ -3225,3 +3225,12 @@
 - 2026-11-29 10:12 [morpheus] Bloque B a REVIEW; Neo decide B1..B4 por Logos.
 - 2026-11-29 12:55 [morpheus] Bloque B firmado; Bloque C (#88) arranca.
 - 2026-11-29 [architect] N2=A aplicado en spec/data-model/tasks 015; M-1 verificado; contrato requiere Caso B (username maxLength 32 vs marcador de 35).
+- 2026-11-29 12:56 [morpheus] N2=A documental e090388; Caso B contrato pendiente de Neo; T2030/T2031 en curso.
+- 2026-11-29 [trinity] T2030 Bloque C: CUMPLE CON RESERVAS (1 ALTA marcador N2 vs schema maxLength, Caso B; 4 MEDIA). Acta claude/trinity-015-blocC-2026-11-29.md.
+- 2026-11-29 12:57 [morpheus] Trinity T2030 CUMPLE CON RESERVAS (1 ALTA contrato, pendiente Neo).
+- 2026-11-29 [rama] T2030 Bloque C (#88): BLOQUEADO para T2033 (3 ALTA: oráculo temporal 30/90 d, caja username, marcador 35 vs maxLength 32; 5 MEDIA). Acta claude/rama-015-blocC-2026-11-29.md. Sin [x] ni commit.
+- 2026-11-29 [sati] T2031 acta de diseño Bloque C (invitaciones enviadas + combobox ARIA, N2=A) en claude/sati-015-blocC-2026-11-29.md. H-C1 MEDIA (CoOwners lista @username INVITED a todo titular). Sin [x].
+- 2026-11-29 12:58 [morpheus] Rama T2030 BLOQUEADO (A-1..A-3, M-1..M-5); lote a Neo tras sati.
+- 2026-11-29 12:58 [morpheus] Lote Bloque C a Neo (C1..C9).
+- 2026-11-29 13:53 [morpheus] Neo C1..C9 A. Architect Caso B en curso.
+- 2026-11-29 [architect] Caso B Bloque C aplicado (C1..C8): contratos invitations 0.3.0 DRAFT, data-model/spec/tasks T2032..T2035; abierto C10 (getPetOwnership filtra username INVITED, 012).

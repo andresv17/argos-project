@@ -1123,3 +1123,8 @@ Sin commit; pendiente re-firma /merovingian.
 - spec.md: N-2 pasa a RESUELTO (N2 = A); REQ-INV15-002, INV-INV15-001 y tabla de resoluciones actualizados. data-model.md: visibilidad de username_typed solo para el invitador. tasks.md: T2032 (11) prueba de visibilidad; T2033 sin «pendiente».
 - Contrato NO tocado (APPROVED): SentInvitation.username maxLength 32 no admite el marcador de 35 caracteres -> Caso B con Neo.
 - M-1: «exactamente una autoría» = 0 en plan.md y research.md; ambos citan data-model.md:44 (plan.md:27, research.md:31).
+
+## 2026-11-29 [architect] Caso B Bloque C — C1..C8 = A (Neo), GH #88
+- Contratos 0.3.0 en DRAFT (corrige A-3: figuraban APPROVED): invitations-sent.schema.json (SentInvitation.username nullable, ownerNotice SENT_BY_OTHER_OWNER, oneOf username XOR ownerNotice; validado con ajv: 2 validas, 4 invalidas) e invitations.openapi.yaml (orden 403 CSRF->401->404->429->422, sin 403 por potestad, 429 sin distinguir contador, 8/5 sugerencias).
+- data-model.md Bloque C: minusculas (C4), retencion uniforme 30 d como paso de purgeOwnershipData (C3; 012 pasa de 90 a 30 d solo para DECLINED/CANCELLED/EXPIRED), ambito INVITEE_SEARCH_DAILY_IP + subject_ip_hmac, 2 d (C6), finalidad Ley 1581 + exportacion sin terceros (C7), C5 dependencia cerrada. spec.md: tabla C1..C9, Vencida, sin Caso B pendiente. tasks.md: T2032 (1)-(21), T2033..T2035 ajustadas. plan ADR-015-05 y contracts/README.
+- listCoOwners (getPetOwnership) verificado en disco: entrega username/userId de filas INVITED a todo titular (co-ownership-use-cases.ts:168-179, CoOwners.tsx:225-229). Contradice N2 = A. Caso B de 012 (contrato APPROVED, no editado): C10 propuesto a Neo en spec.md. Sin tocar src/tests. Sin [x], sin APPROVED. verify-traceability 015: CUMPLE.

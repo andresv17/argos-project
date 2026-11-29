@@ -2,20 +2,20 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Argos API - delta de la feature 015 (Invitaciones enviadas y autocompletado, #88)
-  version: 0.2.0
+  version: 0.3.0
   description: >
-    Documento INCREMENTAL de la feature 015 (Bloque C, DRAFT 0.2.0). Archivo NUEVO: no altera co-ownership.openapi.yaml de 012 ni el OpenAPI de 002/004. Lecturas de invitaciones salientes, cancelacion uniforme y
+    Documento INCREMENTAL de la feature 015 (Bloque C, DRAFT 0.3.0). Archivo NUEVO: no altera co-ownership.openapi.yaml de 012 ni el OpenAPI de 002/004. Lecturas de invitaciones salientes, cancelacion uniforme y
     sugerencias de invitados para co-propiedad. El autocompletado de Tipis ya existe (searchInvitees, 002/004, con InviteeSuggestion de 004) y se reutiliza SIN cambio; este documento solo anade el equivalente para co-propiedad con su propio esquema PetInviteeSuggestion (D9: sin duplicar InviteeSuggestion).
-    POLITICA (Q15-03 = A, resuelta por Neo; cerrada con tope diario, D2): minimo 3 caracteres, maximo 8 sugerencias, coincidencia por PREFIJO de username, solo cuentas ACTIVE elegibles, sin estado ni relaciones, solo titulares, limite 30 por minuto y por usuario (INVITEE_SEARCH_LIMITS, el mismo cubo de Tipis) MAS un tope diario de ~300 consultas por usuario y, de forma independiente, por IP (INVITEE_SEARCH_DAILY_CAP = 300; superado: 429 ERR-RATE-LIMITED con Retry-After hasta el siguiente dia civil en America/Bogota), SIN consumir CO_OWNER_INVITES_PER_USER_PER_DAY. Lista vacia indistinguible de 'sin coincidencias'.
-    LISTAS SALIENTES (D2 = A, INV-INV15-001): UNA fila por CADA invitacion de co-propiedad aceptada con 202, resuelva o no el username (destino inexistente, no elegible o ya propietario producen una fila de aspecto identico: INVITED, mismas fechas, mismo canCancel); la lista NO es un oraculo de existencia. Solo propietario principal y co-propietarios ACTIVE (mascota) o propietario/ADMIN del hogar; un tercero recibe 404 uniforme (ERR-PET-NOT-FOUND / ERR-HOUSE-NOT-FOUND). Ventana de historial = Q15-04 (A: pendientes + ultimos 30 dias). La lista del Tipi no cambia (sin filas no resueltas).
-    Todas las respuestas autenticadas: Cache-Control private, no-store (INV-SES15-003) y Vary Cookie. ORDEN: X-Argos-Request solo en mutaciones; sesion (401) -> lectura de la mascota u hogar (404) -> potestad (403) -> esquema (422) -> limite (429).
-  x-sdd-status: APPROVED
+    POLITICA (Q15-03 = A, resuelta por Neo; cerrada con tope diario, D2): minimo 3 caracteres, maximo 8 sugerencias, coincidencia por PREFIJO de username, solo cuentas ACTIVE elegibles, sin estado ni relaciones, solo titulares, maximo 8 sugerencias en co-propiedad y 5 en el Tipi (C8 = A, el Tipi conserva el contrato de 004), limite 30 por minuto y por usuario (INVITEE_SEARCH_LIMITS, el mismo cubo de Tipis) MAS un tope diario de ~300 consultas por usuario y, de forma independiente, por IP (INVITEE_SEARCH_DAILY_CAP = 300; superado: 429 ERR-RATE-LIMITED con Retry-After hasta el siguiente dia civil en America/Bogota), SIN consumir CO_OWNER_INVITES_PER_USER_PER_DAY. Lista vacia indistinguible de 'sin coincidencias'.
+    LISTAS SALIENTES (D2 = A, INV-INV15-001): UNA fila por CADA invitacion de co-propiedad aceptada con 202, resuelva o no el username (destino inexistente, no elegible o ya propietario producen una fila de aspecto identico: INVITED, mismas fechas, mismo canCancel); la lista NO es un oraculo de existencia. Solo propietario principal y co-propietarios ACTIVE (mascota) o propietario/ADMIN del hogar; un tercero recibe 404 uniforme (ERR-PET-NOT-FOUND / ERR-HOUSE-NOT-FOUND). Ventana de historial = Q15-04 (A: pendientes + ultimos 30 dias, medida con la misma clave min(expires_at, cancelled_at) en filas reales y no resueltas, C3 = A). VISIBILIDAD N2 = A (C1 = A): solo quien invito recibe el username (siempre en minusculas, C4 = A, en filas reales y no resueltas); para los demas titulares el servidor entrega username null y ownerNotice SENT_BY_OTHER_OWNER, ANTES de serializar (el username ajeno nunca viaja); el texto de interfaz es copy de la SPA, no dato. La lista del Tipi no cambia (sin filas no resueltas, username nunca null, ownerNotice null).
+    Todas las respuestas autenticadas: Cache-Control private, no-store (INV-SES15-003) y Vary Cookie. ORDEN DE COMPROBACIONES (C2 = A): 403 CSRF (X-Argos-Request, solo en mutaciones) -> 401 sesion -> 404 lectura de la mascota u hogar y potestad (no titular: 404 uniforme, no existe 403 por potestad, sin oraculo nuevo) -> 429 limite (la consulta malformada tambien gasta cupo) -> 422 esquema. El 429 no indica cual contador (minuto, tope diario por usuario o por IP) se agoto. El tope diario por IP se cuenta solo como HMAC con clave en un ambito propio de rate_limit_events, retencion 1-2 dias (C6 = A; data-model.md).
+  x-sdd-status: DRAFT
   x-sdd-metadata:
-    version: 0.2.0
-    status: APPROVED
+    version: 0.3.0
+    status: DRAFT
     supersedes: null
     change_type: MINOR
-    change_note: "0.2.0 (feature 015, Bloque C, Architect 2026-11-29, Caso B, DRAFT): D2 = fila uniforme para todo 202 y tope diario 300 por usuario e IP; +cancelSentCoOwnerInvitation (cancelacion uniforme de filas reales y no resueltas); D9: PetInviteeSuggestionList en lugar de InviteeSuggestionList duplicado y CsrfHeader const 1. 0.1.0: +searchPetCoOwnerInvitees, listSentCoOwnerInvitations, listSentHouseholdInvitations; Q15-03 y Q15-04 resueltas por Neo (A)."
+    change_note: "0.3.0 (Caso B Bloque C, Architect 2026-11-29, DRAFT hasta firma de Neo; C1 = A, C2 = A, C4 = A, C6 = A, C8 = A): SentInvitation con username nullable y ownerNotice (ver invitations-sent.schema.json 0.3.0); orden de comprobaciones 403 CSRF -> 401 -> 404 -> 429 -> 422; se retira 403 de las lecturas (no titular = 404 uniforme) y 403 de cancelSentCoOwnerInvitation queda solo para CSRF; 429 sin distinguir contador; 8 sugerencias en co-propiedad y 5 en el Tipi. La enmienda corrige el estado, que figuraba APPROVED con 0.2.0 en DRAFT (A-3 /rama). 0.2.0 (feature 015, Bloque C, Architect 2026-11-29, Caso B, DRAFT): D2 = fila uniforme para todo 202 y tope diario 300 por usuario e IP; +cancelSentCoOwnerInvitation (cancelacion uniforme de filas reales y no resueltas); D9: PetInviteeSuggestionList en lugar de InviteeSuggestionList duplicado y CsrfHeader const 1. 0.1.0: +searchPetCoOwnerInvitees, listSentCoOwnerInvitations, listSentHouseholdInvitations; Q15-03 y Q15-04 resueltas por Neo (A)."
     traceability: [REQ-INV15-001, REQ-INV15-002, REQ-INV15-003, REQ-INV15-004, REQ-INV15-005, INV-INV15-001, INV-INV15-002, EDGE-015-055, EDGE-015-056, EDGE-015-057, EDGE-015-058, EDGE-015-059]
 servers:
   - url: http://127.0.0.1:3100/api
@@ -42,7 +42,6 @@ paths:
             application/json:
               schema: { $ref: '../schemas/invitations-sent.schema.json#/$defs/SentInvitationList' }
         '401': { $ref: '#/components/responses/Problem' }
-        '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
   /pets/{petId}/co-owner-invitations/sent/{invitationId}:
     delete:
@@ -50,15 +49,15 @@ paths:
       operationId: cancelSentCoOwnerInvitation
       summary: "Cancela una invitacion saliente de co-propiedad (fila real o no resuelta) [REQ-INV15-001]"
       x-sdd-change: NEW
-      description: "Respuesta uniforme 204 para filas reales (delega en CANCEL de STATE-COOWN12-001) y no resueltas (marca cancelled_at), de modo que cancelar no distingue ambos casos (INV-INV15-001). Fila inexistente, ajena o de otra mascota: 404 uniforme ERR-PET-NOT-FOUND; fila no INVITED: 204 idempotente."
+      description: "Orden: 403 CSRF -> 401 -> 404. Respuesta uniforme 204 para filas reales (delega en CANCEL de STATE-COOWN12-001) y no resueltas (marca cancelled_at), de modo que cancelar no distingue ambos casos (INV-INV15-001). Fila inexistente, ajena o de otra mascota: 404 uniforme ERR-PET-NOT-FOUND; fila no INVITED: 204 idempotente."
       parameters:
         - { $ref: '#/components/parameters/PetId' }
         - { $ref: '#/components/parameters/InvitationId' }
         - { $ref: '#/components/parameters/CsrfHeader' }
       responses:
-        '204': { description: "Cancelada (o ya no pendiente)" }
+        '204': { description: "Cancelada (o ya no pendiente)", headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } } }
+        '403': { description: "403 ERR-AUTH-CSRF-REJECTED: falta X-Argos-Request (primera comprobacion, antes de la sesion; es el unico 403 de este documento)", content: { application/problem+json: { schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' } } } }
         '401': { $ref: '#/components/responses/Problem' }
-        '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
   /pets/{petId}/co-owner-invitees:
     get:
@@ -66,6 +65,7 @@ paths:
       operationId: searchPetCoOwnerInvitees
       summary: "Sugerencias de invitado para co-propiedad [REQ-INV15-003, REQ-INV15-004]"
       x-sdd-change: NEW
+      description: "Orden: 401 -> 404 -> 429 -> 422 (C2 = A). Maximo 8 sugerencias (C8 = A). Solo titulares; no titular = 404 uniforme ERR-PET-NOT-FOUND. La consulta q no se registra en ningun log de la aplicacion y la ruta esta excluida de Cloud Logging (terraform/logging.tf, C5 = A, aplicada por Neo)."
       parameters:
         - { $ref: '#/components/parameters/PetId' }
         - name: q
@@ -81,10 +81,9 @@ paths:
             application/json:
               schema: { $ref: '../schemas/invitations-sent.schema.json#/$defs/PetInviteeSuggestionList' }
         '401': { $ref: '#/components/responses/Problem' }
-        '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
-        '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        '422': { $ref: '#/components/responses/Problem' }
   /households/{householdId}/invitations/sent:
     get:
       tags: [invitations-sent]
@@ -102,7 +101,6 @@ paths:
             application/json:
               schema: { $ref: '../schemas/invitations-sent.schema.json#/$defs/SentInvitationList' }
         '401': { $ref: '#/components/responses/Problem' }
-        '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
@@ -145,7 +143,7 @@ components:
         application/problem+json:
           schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
     RateLimited:
-      description: "429 ERR-RATE-LIMITED (por minuto, o tope diario INVITEE_SEARCH_DAILY_CAP; Retry-After hasta el siguiente dia civil en America/Bogota como maximo)"
+      description: "429 ERR-RATE-LIMITED (por minuto, o tope diario INVITEE_SEARCH_DAILY_CAP por usuario o por IP; Retry-After hasta el siguiente dia civil en America/Bogota como maximo). Mismo cuerpo para todos los contadores: no revela cual se agoto. Texto unico de la SPA: «Demasiadas búsquedas, prueba más tarde» (C8 = A)."
       headers: { Retry-After: { $ref: '#/components/headers/RetryAfter' } }
       content:
         application/problem+json:
