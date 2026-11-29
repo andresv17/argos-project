@@ -8,6 +8,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createPetViaApi, registerViaApi } from '../visual/e2e-support.ts';
 import { decodeInPage, hasMetadata, isBlue, isRed, jpegWithExif, makeImage, openClientPage, pngWithText, webpWithExif } from './media-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 interface Outcome {
   readonly ok: boolean;
@@ -132,7 +133,7 @@ test.describe('subida desde el panel de archivos (T615, extremo a extremo)', () 
     await createPetViaApi(context.request, 'Argos', 'CANINE');
     await page.goto('/');
     await page.getByRole('listbox', { name: 'Mascotas' }).getByRole('option').first().click();
-    await page.getByRole('tab', { name: 'Historial / Archivos' }).click();
+    await abrirRegistro(page, 'Historial / Archivos');
     await expect(page.locator('#clinical-file')).toBeAttached();
 
     const plain = (await makeImage(page, 'image/jpeg', 80, 40))!;

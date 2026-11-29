@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { approveAndSignInViaUi, isoDateFromToday, typeDate } from './e2e-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 const USER = { username: 'duena.dashboard.e2e', displayName: 'Dueña', password: 'Secreto2026a!' };
 
@@ -83,7 +84,7 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
   });
 
   test('[REQ-UI-003] semáforo: vacuna vencida en Rojo, próxima en Ámbar, al día en Verde y la reemplazada en Gris, cada una con texto', async () => {
-    await page.getByRole('tab', { name: 'Vacunas' }).click();
+    await abrirRegistro(page, 'Vacunas');
     const vaccines = [
       ['Rabia', isoDateFromToday(-20), isoDateFromToday(-2)],
       ['Moquillo', isoDateFromToday(-100), isoDateFromToday(10)],
@@ -107,10 +108,10 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
   });
 
   test('[REQ-UI-002] las pestañas de módulos se manejan con teclado: Fin, Inicio y flechas', async () => {
-    const tab = (name: string) => page.getByRole('tab', { name });
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true });
     await tab('Vacunas').focus();
     await page.keyboard.press('End');
-    await expect(tab('Álbum')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowRight');

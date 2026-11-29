@@ -16,20 +16,24 @@ const noop = (): void => undefined;
 const MEDIA = h('p', null, 'RANURA-ARCHIVOS');
 const ALBUM = h('p', null, 'RANURA-ALBUM');
 const SHARE = h('p', null, 'RANURA-COMPARTIR');
-const ORDER = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos', 'Compartir', 'Álbum'];
+const ORDER = ['Registro', 'Compartir', 'Álbum'];
 const DASH = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
 const PAGE = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
 const render = (activeTab: string, extra: Record<string, unknown> = {}, role: 'OWNER' | 'ADMIN' | 'READER' = 'OWNER'): string =>
   renderToStaticMarkup(h(PetDashboard, { dashboard: dashboard(role), activeTab, onTabChange: noop, onAddRecord: async () => undefined, onEdit: noop, onDelete: noop, mediaSlot: MEDIA, albumSlot: ALBUM, shareSlot: SHARE, ...extra } as never));
-const tabs = (markup: string): string[] => [...markup.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+/** 014: la barra principal «Secciones de la ficha» (Registro y las secciones auxiliares); los módulos clínicos viven en la subnavegación de Registro. */
+const tabs = (markup: string): string[] => {
+  const list = /<div[^>]*aria-label="Secciones de la ficha"[^>]*>(.*?)<\/div>/s.exec(markup)?.[1] ?? '';
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+};
 const tabpanel = (markup: string): string => /<section[^>]*role="tabpanel".*?<\/section>/s.exec(markup)?.[0] ?? '';
 
 describe('T1566 pestaña Álbum (REQ-PET11-002; SC-011-064)', () => {
-  it('[SC-011-064] OWNER/ADMIN con albumSlot y shareSlot ven 9 pestañas: «Compartir» tras «Historial / Archivos» y «Álbum» al final', () => {
+  it('[SC-011-064] OWNER/ADMIN con albumSlot y shareSlot ven Registro, «Compartir» y «Álbum» (al final) en la barra principal', () => {
     for (const role of ['OWNER', 'ADMIN'] as const) expect(tabs(render('weights', {}, role))).toEqual(ORDER);
   });
 
-  it('[SC-011-064] un rol de solo lectura (sin shareSlot) con albumSlot ve «Álbum» como última pestaña (8), sin «Compartir»', () => {
+  it('[SC-011-064] un rol de solo lectura (sin shareSlot) con albumSlot ve «Álbum» como última pestaña, sin «Compartir»', () => {
     expect(tabs(render('weights', { shareSlot: undefined }, 'READER'))).toEqual(ORDER.filter((l) => l !== 'Compartir'));
   });
 
@@ -41,7 +45,7 @@ describe('T1566 pestaña Álbum (REQ-PET11-002; SC-011-064)', () => {
 
   it('[SC-011-064] en modo edición (editSlot) no hay pestaña «Álbum»', () => {
     const markup = render('weights', { editSlot: h('p', null, 'FORM') });
-    expect(tabs(markup)).toEqual(ORDER.slice(0, 6));
+    expect(tabs(markup)).toEqual(ORDER.slice(0, 1));
     expect(markup).not.toContain('Álbum');
   });
 
@@ -71,12 +75,12 @@ describe('T1566 pestaña Álbum (REQ-PET11-002; SC-011-064)', () => {
     }
   });
 
-  it('[SC-011-064] el teclado recorre las 9 pestañas con vuelta circular', () => {
+  it('[SC-011-064] el teclado recorre las pestañas principales con vuelta circular', () => {
     expect(nextFocusIndex('End', 0, 9)).toBe(8);
     expect(nextFocusIndex('Home', 8, 9)).toBe(0);
     expect(nextFocusIndex('ArrowRight', 8, 9)).toBe(0);
     expect(nextFocusIndex('ArrowLeft', 0, 9)).toBe(8);
-    expect(DASH).toMatch(/nextFocusIndex\(event\.key, index, tabs\.length\)/);
+    expect(DASH).toMatch(/nextFocusIndex\(event\.key, index, sections\.length\)/);
   });
 });
 

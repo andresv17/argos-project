@@ -7,6 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { accessibilityFindings, accessibilityFindingsAt, apiCall, apiPost, createPetViaApi, isoDateFromToday, registerViaApi, VIEWPORT_WIDTHS_V21 } from '../visual/e2e-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 const HOUSE = 'Casa Accesible';
 
@@ -79,8 +80,8 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await expect(owner.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();
     const findings: string[] = [];
     for (const tab of ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros']) {
-      await owner.getByRole('tab', { name: tab }).click();
-      await expect(owner.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+      await abrirRegistro(owner, tab);
+      await expect(owner.getByRole('tab', { name: tab, exact: true })).toHaveAttribute('aria-selected', 'true');
       if (tab === 'Vacunas') {
         for (const status of ['OVERDUE', 'DUE_SOON', 'UP_TO_DATE']) await expect(owner.locator(`[data-alert-status="${status}"]`)).toHaveCount(1);
       }
@@ -126,7 +127,7 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await expect(member.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();
     await expect(member.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
     findings.push(...(await accessibilityFindings(member, 'hogar-contexto')));
-    await member.getByRole('tab', { name: 'Vacunas' }).click();
+    await abrirRegistro(member, 'Vacunas');
     findings.push(...(await accessibilityFindings(member, 'hogar-ficha-vacunas')));
     expect(findings).toEqual([]);
   });

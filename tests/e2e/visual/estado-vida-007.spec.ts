@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { accessibilityFindings, apiCall, createPetViaApi, registerViaApi, typeDate } from './e2e-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -47,9 +48,9 @@ test.describe('estado de vida de la ficha (007, T1029)', () => {
   });
 
   test('[SC-007-012][REQ-FAL7-003] el historial sigue intacto: «Historial / Archivos» se abre y la ficha conserva los módulos', async () => {
-    await page.getByRole('tab', { name: 'Historial / Archivos', exact: true }).click();
+    await abrirRegistro(page, 'Historial / Archivos');
     await expect(page.getByRole('tabpanel', { name: 'Historial / Archivos' })).toBeVisible();
-    await expect(page.getByRole('tablist', { name: 'Módulos de la ficha' }).getByRole('tab')).toHaveCount(7);
+    await expect(page.getByRole('tablist', { name: 'Tipo de registro' }).getByRole('tab')).toHaveCount(7);
   });
 
   test('[SC-007-010][REQ-FAL7-009] el respaldo exportado lleva lifeStatus y deceasedAt y al importarlo la ficha sigue fallecida', async ({}, testInfo) => {

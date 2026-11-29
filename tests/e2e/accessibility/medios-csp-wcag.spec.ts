@@ -16,6 +16,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { buildContentSecurityPolicy } from '../../../src/infrastructure/http/plugins/security-headers.ts';
 import { createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from '../visual/e2e-support.ts';
 import { makeImage } from '../media/media-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 /**
  * El servidor de desarrollo de Vite inyecta scripts y estilos en línea que la política de producción (`default-src 'self'`) bloquearía y que no existen en
@@ -185,7 +186,7 @@ test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, 
   test('[REQ-ARC-003] visor de medios (imagen y PDF): axe a 320, 1024 y 1280 px, nombre accesible, cierre por teclado y URL del visor admitida por la CSP', async () => {
     const page = await newPage();
     await selectPet(page);
-    await page.getByRole('tab', { name: 'Historial / Archivos' }).click();
+    await abrirRegistro(page, 'Historial / Archivos');
     const photo = (await makeImage(page, 'image/png', 120, 60))!;
     await page.locator('#clinical-file').setInputFiles({ name: 'foto-visor.png', mimeType: 'image/png', buffer: photo });
     await page.getByRole('button', { name: 'Subir', exact: true }).click();

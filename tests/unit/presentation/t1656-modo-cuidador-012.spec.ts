@@ -95,8 +95,8 @@ describe('T1656 pestaña «Modo Cuidador»', () => {
     renderToStaticMarkup(h(PetDashboard, { dashboard: dashboardAs('OWNER'), activeTab: 'weights', onTabChange: noop, onAddRecord: asyncNoop, onEdit: noop, onDelete: noop, onTransfer: noop, ...(withCare ? { careSlot: h('div', null, 'panel') } : {}) }));
 
   it('la pestaña solo existe con careSlot', () => {
-    expect(render(true)).toContain('Modo Cuidador');
-    expect(render(false)).not.toContain('Modo Cuidador');
+    expect(render(true)).toContain('>Modo cuidador<'); // 014 (Q14-08): etiqueta en minúscula
+    expect(render(false)).not.toContain('>Modo cuidador<');
   });
 
   it('el panel nace en estado de carga con su título accesible', () => {

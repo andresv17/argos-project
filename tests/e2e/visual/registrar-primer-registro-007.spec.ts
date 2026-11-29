@@ -5,6 +5,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createPetViaApi, registerViaApi, typeDate } from './e2e-support.ts';
+import { abrirRegistro } from '../helpers/registro.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -58,7 +59,7 @@ test.describe('primer registro sin «Registrar» (007, T1049)', () => {
 
   for (const c of CASES) {
     test(`[SC-007-017][SC-007-018] ${c.tab}: sin registros hay formulario con «Guardar» y sin «${c.summary}»; la primera medida se guarda sin Tab y luego reaparece «${c.summary}» plegado`, async () => {
-      await page.getByRole('tab', { name: c.tab, exact: true }).click();
+      await abrirRegistro(page, c.tab);
       const panel = page.locator('[id^="module-panel-"]');
       await expect(panel.getByRole('button', { name: 'Guardar' })).toBeVisible();
       await expect(panel.locator('summary')).toHaveCount(0);
@@ -74,7 +75,7 @@ test.describe('primer registro sin «Registrar» (007, T1049)', () => {
 
   test('[REQ-REG7-001] Consultas y Parámetros sin registros conservan el <details> abierto con su «Registrar …»', async () => {
     for (const [tab, summary] of [['Consultas', 'Registrar consulta'], ['Parámetros', 'Registrar parámetro']] as const) {
-      await page.getByRole('tab', { name: tab, exact: true }).click();
+      await abrirRegistro(page, tab);
       const panel = page.locator('[id^="module-panel-"]');
       await expect(panel.locator('summary', { hasText: summary })).toBeVisible();
       expect(await panel.locator('details').first().evaluate((el) => (el as HTMLDetailsElement).open)).toBe(true);

@@ -15,26 +15,30 @@ import { dashboard } from './presentation-fixtures.ts';
 const noop = (): void => undefined;
 const MEDIA = h('p', null, 'RANURA-ARCHIVOS');
 const SHARE = h('p', null, 'RANURA-COMPARTIR');
-const ORDER = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos', 'Compartir'];
+const ORDER = ['Registro', 'Compartir'];
 const DASH = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
 const PAGE = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
 const render = (activeTab: string, extra: Record<string, unknown> = {}, role: 'OWNER' | 'ADMIN' | 'READER' = 'OWNER'): string =>
   renderToStaticMarkup(h(PetDashboard, { dashboard: dashboard(role), activeTab, onTabChange: noop, onAddRecord: async () => undefined, onEdit: noop, onDelete: noop, mediaSlot: MEDIA, shareSlot: SHARE, ...extra } as never));
-const tabs = (markup: string): string[] => [...markup.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+/** 014: la barra principal «Secciones de la ficha» (Registro y las secciones auxiliares); los módulos clínicos viven en la subnavegación de Registro. */
+const tabs = (markup: string): string[] => {
+  const list = /<div[^>]*aria-label="Secciones de la ficha"[^>]*>(.*?)<\/div>/s.exec(markup)?.[1] ?? '';
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+};
 const tabpanel = (markup: string): string => /<section[^>]*role="tabpanel".*?<\/section>/s.exec(markup)?.[0] ?? '';
 
 describe('T1562 pestaña Compartir (REQ-PET11-001; SC-011-063)', () => {
-  it('[SC-011-063] con shareSlot hay 8 pestañas y «Compartir» es la última, tras «Historial / Archivos»', () => {
+  it('[SC-011-063] con shareSlot la barra principal tiene Registro y «Compartir» (014: los módulos clínicos pasaron a la subnavegación de Registro)', () => {
     for (const role of ['OWNER', 'ADMIN'] as const) expect(tabs(render('weights', {}, role))).toEqual(ORDER);
   });
 
-  it('[SC-011-063] sin shareSlot (rol sin permiso) no hay pestaña «Compartir» y quedan 7', () => {
-    expect(tabs(render('weights', { shareSlot: undefined }, 'READER'))).toEqual(ORDER.slice(0, 7));
+  it('[SC-011-063] sin shareSlot (rol sin permiso) no hay pestaña «Compartir» y queda solo Registro', () => {
+    expect(tabs(render('weights', { shareSlot: undefined }, 'READER'))).toEqual(ORDER.slice(0, 1));
   });
 
   it('[SC-011-063] en modo edición (editSlot) no hay pestaña «Compartir»', () => {
     const markup = render('weights', { editSlot: h('p', null, 'FORM') });
-    expect(tabs(markup)).toEqual(ORDER.slice(0, 6));
+    expect(tabs(markup)).toEqual(ORDER.slice(0, 1));
     expect(markup).not.toContain('Compartir');
   });
 
@@ -65,12 +69,12 @@ describe('T1562 pestaña Compartir (REQ-PET11-001; SC-011-063)', () => {
     }
   });
 
-  it('[SC-011-063] el teclado recorre las 8 pestañas con vuelta circular', () => {
+  it('[SC-011-063] el teclado recorre las pestañas principales con vuelta circular (2 y 8 entradas)', () => {
     expect(nextFocusIndex('End', 0, 8)).toBe(7);
     expect(nextFocusIndex('Home', 7, 8)).toBe(0);
     expect(nextFocusIndex('ArrowRight', 7, 8)).toBe(0);
     expect(nextFocusIndex('ArrowLeft', 0, 8)).toBe(7);
-    expect(DASH).toMatch(/nextFocusIndex\(event\.key, index, tabs\.length\)/);
+    expect(DASH).toMatch(/nextFocusIndex\(event\.key, index, sections\.length\)/);
   });
 });
 
