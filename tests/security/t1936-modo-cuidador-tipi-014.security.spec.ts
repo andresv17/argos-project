@@ -160,7 +160,7 @@ describe('T1936 (5) 409 de doble toma y 429 no revelan datos ajenos (EDGE-014-00
       const r = await call('POST', `${base}/log/${UNKNOWN}/revert`, andres, {});
       if (r.status === 429) limited = r;
     }
-    expect(limited).not.toBeNull();
+    expect(limited?.status).toBe(429);
     expect(oracle(limited!)).toEqual([429, 'ERR-RATE-LIMITED']);
     // `instance` repite la ruta de la propia petición del llamante; el resto del problema no lleva ids ni usuarios
     const { instance: _instance, ...problem } = limited!.json as Record<string, unknown>;
