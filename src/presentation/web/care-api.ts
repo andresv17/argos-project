@@ -140,7 +140,7 @@ export function careProblemMessage(code: string, field: string | null = null, re
     case 'ERR-CAR12-ROUTINE-STALE':
       return 'Esta rutina cambió mientras la editabas, o ya no está vigente. Recargamos la lista: revisa la dosis y el horario antes de guardar de nuevo.';
     case 'ERR-CAR12-ROUTINE-LIMIT':
-      return 'La mascota ya tiene el máximo de 20 rutinas activas. Desactiva alguna para crear otra.';
+      return 'Esta mascota llegó al máximo de rutinas. Desactiva alguna que ya no uses para crear otra.';
     case 'ERR-CAR12-OUT-OF-WINDOW':
       return 'Solo se pueden registrar las últimas 24 horas, y una toma futura no se registra como hecha.';
     case 'ERR-CAR12-ALREADY-LOGGED':
@@ -162,7 +162,7 @@ export interface CareApi {
   myAccess(petId: string): Promise<MyCareAccessView>;
   today(petId: string): Promise<CareTodayView>;
   householdToday(householdId: string): Promise<CareHouseholdTodayView>;
-  listRoutines(petId: string): Promise<CareRoutineView[]>;
+  listRoutines(petId: string, includeInactive?: boolean): Promise<CareRoutineView[]>;
   createRoutine(petId: string, input: RoutineInput): Promise<CareRoutineView>;
   updateRoutine(petId: string, routineId: string, input: RoutineInput): Promise<RoutineWriteResult>;
   deactivateRoutine(petId: string, routineId: string, expectedVersion: number): Promise<CareRoutineView>;
@@ -216,8 +216,8 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     async householdToday(householdId) {
       return json<CareHouseholdTodayView>(await send(`/households/${enc(householdId)}/care/today`, 'GET'));
     },
-    async listRoutines(petId) {
-      return (await json<{ items: CareRoutineView[] }>(await send(`${care(petId)}/routines`, 'GET'))).items;
+    async listRoutines(petId, includeInactive = false) {
+      return (await json<{ items: CareRoutineView[] }>(await send(`${care(petId)}/routines${includeInactive ? '?includeInactive=true' : ''}`, 'GET'))).items;
     },
     async createRoutine(petId, input) {
       return json<CareRoutineView>(await send(`${care(petId)}/routines`, 'POST', input));
