@@ -240,7 +240,7 @@ export class GetPetDashboardUseCase {
       const avatarVersion = (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null;
       const criticalAllergies = await repositories.emergencyCards.findAllergies(petId); // 012 (anexo §1): aditivo, solo a quien ya lee la ficha de la mascota
       const deceased = pet.lifeStatus === 'DECEASED';
-      const { vaccinations, dewormings, alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today); // AD-17-01: unico helper, neutro sin READ_ALERTS
+      const { currentVaccinations, supersededVaccinations, currentDewormings, supersededDewormings, alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today); // AD-17-01: unico helper, neutro sin READ_ALERTS
       return {
         // REQ-BIO8-002: la ficha expone la biografía (null si no hay); la tarjeta del listado, el resumen veterinario y la escena no la llevan.
         profile: { ...normalizePetProfile(pet), biography: pet.biography ?? null, avatarVersion, criticalAllergies },
@@ -251,11 +251,11 @@ export class GetPetDashboardUseCase {
         alertsSummary,
         weights: computeWeightEvolutionSeries(records.weights),
         bodyMeasurements: sortHistoricalRecords(records.bodyMeasurements),
-        // T255 PENDIENTE: separación vigentes/reemplazados según REQ-REC2-002.
-        vaccinations: vaccinations.filter((v) => v.alert?.status !== 'SUPERSEDED'),
-        supersededVaccinations: vaccinations.filter((v) => v.alert?.status === 'SUPERSEDED'),
-        dewormings: dewormings.filter((d) => d.alert?.status !== 'SUPERSEDED'),
-        supersededDewormings: dewormings.filter((d) => d.alert?.status === 'SUPERSEDED'),
+        // REQ-REC2-002: particion vigentes/reemplazados calculada por el helper unico ANTES de neutralizar (el READER ve el mismo historial, sin alertas).
+        vaccinations: currentVaccinations,
+        supersededVaccinations,
+        dewormings: currentDewormings,
+        supersededDewormings,
         medicalVisits: sortHistoricalRecords(records.medicalVisits),
         customParameters: sortHistoricalRecords(records.customParameters).map(withSymptomFields),
       };

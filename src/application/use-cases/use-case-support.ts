@@ -455,9 +455,21 @@ const withoutBiography = (pet: PetProfile): PetProfile => {
 export function sanitaryAlertViewFor(role: RbacRole, deceased: boolean, records: Pick<PetRecordCollections, 'vaccinations' | 'dewormings'>, today: string) {
   const visible = can(role, 'READ_ALERTS');
   const hide = <E extends { readonly alert: { readonly status: string } | null }>(entries: readonly E[]): E[] => (visible ? [...entries] : entries.map((e) => ({ ...e, alert: null })));
-  const vaccinations = hide(silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today)));
-  const dewormings = hide(silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today)));
-  return { vaccinations, dewormings, alertsSummary: summarizeSanitaryAlerts(vaccinations, dewormings) };
+  const evaluatedVaccinations = silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today));
+  const evaluatedDewormings = silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today));
+  // La particion vigentes/reemplazados se decide ANTES de ocultar: un READER ve el mismo historial que el OWNER, solo sin alertas (MEDIA-1 oracle T2313).
+  const isSuperseded = (e: { readonly alert: { readonly status: string } | null }): boolean => e.alert?.status === 'SUPERSEDED';
+  const vaccinations = hide(evaluatedVaccinations);
+  const dewormings = hide(evaluatedDewormings);
+  return {
+    vaccinations,
+    dewormings,
+    currentVaccinations: hide(evaluatedVaccinations.filter((e) => !isSuperseded(e))),
+    supersededVaccinations: hide(evaluatedVaccinations.filter(isSuperseded)),
+    currentDewormings: hide(evaluatedDewormings.filter((e) => !isSuperseded(e))),
+    supersededDewormings: hide(evaluatedDewormings.filter(isSuperseded)),
+    alertsSummary: summarizeSanitaryAlerts(vaccinations, dewormings),
+  };
 }
 
 export function buildPetCard(pet: PetProfile, owner: OwnerTag, role: RbacRole, records: PetRecordCollections, today: string, avatarVersion: number | null = null): PetCardView {

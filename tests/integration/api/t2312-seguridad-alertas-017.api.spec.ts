@@ -243,3 +243,31 @@ describe('T2312 (6) barrido estatico (INV-BUG17-001, REQ-BUG17-002): un unico he
     expect(rbac).toMatch(/READ_ALERTS\s*:\s*\[\s*'OWNER'\s*,\s*'ADMIN'\s*,\s*'CAREGIVER'\s*\]/);
   });
 });
+
+describe('T2313 MEDIA-1 (oracle): historial reemplazado clasificado igual para READER que para OWNER, sin alertas (AD-17-01, INV-BUG17-001)', () => {
+  const idsOf = (d: Dashboard) => ({
+    vacc: d.vaccinations.map((e) => e.record.id), vaccOld: d.supersededVaccinations.map((e) => e.record.id),
+    deworm: d.dewormings.map((e) => e.record.id), dewormOld: d.supersededDewormings.map((e) => e.record.id),
+  });
+
+  it('[MEDIA-1] con un reemplazo de vacuna y de desparasitacion, el READER ve la reemplazada en superseded* (nunca como vigente), igual que el OWNER, y sin alertas', async () => {
+    const w = await world({ alerts: false });
+    const mk = async (module: string, body: object): Promise<string> => {
+      const r = await api.call('POST', `/api/pets/${w.pet}/records/${module}`, { cookie: w.cookies.andres, body, ...NC });
+      if (r.status !== 201) throw new Error(`alta ${module} fallo: ${r.status} ${r.text}`);
+      const j = r.json as { id?: string; record?: { id: string } };
+      return (j.record?.id ?? j.id)!;
+    };
+    const v1 = await mk('vaccinations', { vaccineName: 'Rabia', appliedAt: '2026-09-01', nextBoosterAt: '2026-10-01' });
+    const v2 = await mk('vaccinations', { vaccineName: 'Rabia', appliedAt: '2026-10-15', nextBoosterAt: '2026-11-10' });
+    const d1 = await mk('dewormings', { productBrand: 'Drontal', dewormingType: 'INTERNAL', appliedAt: '2026-09-01', nextSuggestedDoseAt: '2026-10-01' });
+    const d2 = await mk('dewormings', { productBrand: 'Drontal', dewormingType: 'INTERNAL', appliedAt: '2026-10-15', nextSuggestedDoseAt: '2026-11-10' });
+    const owner = await dashboardOf(w.cookies.andres, w);
+    expect(idsOf(owner)).toEqual({ vacc: [v2], vaccOld: [v1], deworm: [d2], dewormOld: [d1] }); // control: clasificacion de referencia
+    const reader = await dashboardOf(w.cookies.lucia, w);
+    expect(reader.myRole).toBe('READER');
+    expect(idsOf(reader)).toEqual(idsOf(owner));
+    expect(reader.alertsSummary).toEqual(NEUTRAL);
+    expect(alertStates(reader).filter((s) => s !== 'null')).toEqual([]);
+  });
+});
