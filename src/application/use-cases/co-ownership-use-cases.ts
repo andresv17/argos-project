@@ -1,3 +1,4 @@
+/** @implements EDGE-015-060, EDGE-012-001, EDGE-012-042 */
 /**
  * Casos de uso de co-propiedad (Feature 012, Bloque A, #22): invitar (respuesta uniforme y límite por intento), aceptar, rechazar, cancelar, salir con sucesión, ver la propiedad y reconocer el aviso.
  * Todas las transiciones de propiedad (aceptar, salir, ejecutar) toman el bloqueo por mascota DESPUÉS de autorizar y revalidan dentro de la transacción (REQ-OWN12-011): una escritura condicional que
@@ -35,6 +36,7 @@ import {
 } from './co-ownership-support.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { onOwnerRemoved } from './emergency-support.ts';
+import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
 const notFound = (): DomainError => new DomainError('ERR-PET-NOT-FOUND', undefined, 'petId');
@@ -151,6 +153,9 @@ export class InviteCoOwnerUseCase {
         };
         await repositories.coOwners.insert(row);
         await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_INVITED', petId, null, { status: 'INVITED' });
+      } else {
+        // 015 (D2, EDGE-015-056): destino inexistente o no elegible. Todo `202` deja una fila saliente de aspecto idéntico a la de un destino real; solo guarda el username TECLEADO (en minúsculas) y al invitador.
+        await insertUnresolvedInvitation(deps, repositories, { petId, inviterUserId: actorUserId, usernameTyped: username, now });
       }
       return { status: 'RECEIVED' } as const;
     });
@@ -189,6 +194,9 @@ export class AcceptCoOwnerInvitationUseCase {
     const { deps } = this;
     return runOwnershipTransaction(deps, async (repositories) => {
       const now = deps.clock.nowIsoTimestamp();
+      // 015 (EDGE-015-057): aceptar recomprueba la elegibilidad ACTUAL del destinatario; una cuenta que dejó de ser ACTIVE tras la invitación recibe el 404 uniforme y no crea la co-propiedad.
+      const account = await repositories.users.findById(actorUserId);
+      if (account === null || (account.accountStatus ?? 'ACTIVE') !== 'ACTIVE') throw notFound();
       const first = await ownInvitation(repositories, actorUserId, coOwnerId, now);
       const state = await repositories.pets.findOwnershipForUpdate(first.petId);
       if (state === null) throw notFound();
@@ -335,7 +343,7 @@ export class LeavePetUseCase {
 export class GetPetOwnershipUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(actorUserId: string, petId: string): Promise<OwnershipState> {
+  async execute(actorUserId: string, petId: string): Promise<OwnershipState & { readonly pendingInvitations: number }> {
     const { deps } = this;
     return runOwnershipTransaction(deps, async (repositories) => {
       await requireOwner(repositories, actorUserId, petId);
@@ -343,9 +351,10 @@ export class GetPetOwnershipUseCase {
       if (state === null) throw notFound();
       const now = deps.clock.nowIsoTimestamp();
       const rows = withEffectiveStatus(await repositories.coOwners.listByPet(petId), now);
-      const live = rows.filter((r) => r.status === 'ACTIVE' || r.status === 'INVITED');
-      const expired = rows.filter((r) => r.status === 'EXPIRED');
-      const shown = [...live, ...expired].slice(0, 2);
+      // 015 (C10 = A, D2): `coOwners` solo trae filas ACTIVE (nunca INVITED/EXPIRED/DECLINED/CANCELLED ni el `username`/`userId` de invitados pendientes); las invitaciones salientes salen solo de la lista de 015.
+      // `pendingInvitations` es solo el contador de plazas ocupadas por INVITED vigentes (REQ-OWN12-003), idéntico para todo titular.
+      const shown = rows.filter((r) => r.status === 'ACTIVE').slice(0, 2);
+      const pendingInvitations = Math.min(2, rows.filter((r) => r.status === 'INVITED').length);
       const usernames = await usernamesOf(repositories, [state.ownerUserId, ...shown.map((r) => r.userId), ...shown.map((r) => r.invitedByUserId)]);
       const pending = rows.some((r) => r.userId === actorUserId && r.status === 'PROMOTED' && r.promotionNoticeAckAt === null);
       // Aviso derivado de la disputa por ausencia: sin identidad del solicitante ni evidencia (Neo-K); solo el `target` puede responder y una sola vez.
@@ -357,6 +366,7 @@ export class GetPetOwnershipUseCase {
         ownershipVersion: state.ownershipVersion,
         principal: { userId: state.ownerUserId, username: usernames.get(state.ownerUserId) ?? '' },
         coOwners: shown.map((row) => coOwnerView(row, usernames, now)) as OwnershipState['coOwners'],
+        pendingInvitations,
         promotionNotice: { pending },
         absenceNotice: absenceNotice,
       };

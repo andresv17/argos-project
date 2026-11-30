@@ -23,16 +23,26 @@ import { GoogleRateLimiter } from './google-rate-limit.ts';
 import { AdminAccessLimiter } from './admin-rate-limit.ts';
 import { RegistrationRateLimiter } from './registration-rate-limit.ts';
 import { registerAdminAboutRoutes, registerPublicAboutRoutes } from './routes/about.routes.ts';
+import { registerVersionRoutes } from './routes/version.routes.ts';
+import { registerAdminPromoRoutes, registerPublicMetricsRoutes } from './routes/public-metrics.routes.ts';
+import { createPublicMetricsUseCases } from '../../application/use-cases/public-metrics-use-cases.ts';
+import { PromoVisitRateLimiter } from './promo-visit-rate-limit.ts';
 import { registerAdminRoutes } from './routes/admin.routes.ts';
 import { registerBackupRoutes } from './routes/backup.routes.ts';
 import { registerAssignmentRoutes } from './routes/assignments.routes.ts';
 import { registerOwnershipRoutes } from './routes/ownership.routes.ts';
 import { registerCoOwnershipRoutes } from './routes/co-ownership.routes.ts';
+import { registerInvitationsSentRoutes } from './routes/invitations-sent.routes.ts';
 import { emergencyFrameworkErrors, registerEmergencyRoutes } from './routes/emergency.routes.ts';
+import { careLinkFrameworkErrors, registerCareLinkPublicHeaders, registerCareLinkPublicRoutes } from './routes/care-links.routes.ts';
+import { registerCareLinkAdminRoutes } from './routes/care-links-admin.routes.ts';
+import { CareLinkRateLimiter } from './care-link-rate-limit.ts';
 import { registerCareRoutes } from './routes/care.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
 import { registerChipRoutes } from './routes/chip.routes.ts';
 import { registerAdminDisputeRoutes } from './routes/admin-disputes.routes.ts';
+import { registerAdminGovernanceNoStore, registerAdminGovernanceRoutes } from './routes/admin-governance.routes.ts';
+import { AdminGovernanceRateLimiter } from './admin-governance-rate-limit.ts';
 import { registerHouseholdRoutes } from './routes/households.routes.ts';
 import { registerOpsRoutes } from './routes/ops-routes.ts';
 import { registerPetRoutes } from './routes/pets.routes.ts';
@@ -75,7 +85,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const app = Fastify({
     logger,
     trustProxy: typeof trustProxy === 'number' ? (_address: string, hop: number) => hop < trustProxy : trustProxy,
-    frameworkErrors: emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current)),
+    frameworkErrors: careLinkFrameworkErrors(emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current))),
   });
   await app.register(cookie);
   app.decorateRequest('userId', '');
@@ -94,16 +104,32 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     if (isSharedPagePath(request.url)) applySharedHeaders(reply, true);
     return payload;
   });
+  // INV-SES15-003 (ADR-015-15, H-O1): toda respuesta autenticada bajo /api (la petición pasó por una puerta de sesión: `userId` no vacío) es `private, no-store`
+  // para que «Atrás» no restaure datos de una sesión cerrada. No sobrescribe la política propia de una ruta; las públicas y los 401 no establecen `userId`.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (request.url.startsWith('/api/') && request.userId !== '' && reply.getHeader('cache-control') === undefined) {
+      reply.header('Cache-Control', 'private, no-store');
+      const vary = reply.getHeader('vary');
+      const current = Array.isArray(vary) ? vary.join(', ') : typeof vary === 'string' ? vary : '';
+      if (!/(^|,\s*)cookie\s*(,|$)/i.test(current)) reply.header('Vary', current === '' ? 'Cookie' : `${current}, Cookie`);
+    }
+    return payload;
+  });
+  // Enlace temporal de cuidador (015, INV-ENL15-005): las tres cabeceras del espacio `/api/care-links/**` y del shell `/c/*` se fijan ANTES del guarda CSRF para que el 403 también las lleve.
+  registerCareLinkPublicHeaders(app);
   registerCsrfGuard(app);
   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   registerAuthRoutes(app, context, registrationLimiter);
   registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter);
+  // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
+  const publicMetrics = createPublicMetricsUseCases(deps);
   // Portal de administración (feature 009, Fase 3): solo si la composición conectó Google de administración; sin él `/api/admin/*` no existe (404).
   const sceneLimiter = deps.scene !== undefined && deps.media !== undefined ? new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())) : undefined;
   if (deps.admin !== undefined) {
     // Puerta unica por peticion de /api/admin/* (011, H-7): antes de montar cualquier ruta de administracion (un hook global solo alcanza a las rutas posteriores).
+    registerAdminGovernanceNoStore(app); // 015 (T2075): no-store también en los rechazos de la puerta; antes de ella (los hooks globales corren en orden de registro).
     registerAdminGate(app, context.useCases);
     registerAdminRoutes(app, context, new AdminAccessLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), (userIds) => {
       for (const userId of userIds) sceneLimiter?.clearUser(userId);
@@ -112,9 +138,16 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     registerAdminAboutRoutes(app, context, deps.media);
     // Cola de disputas de chip y arbitraje (feature 012, T1636): bajo la misma puerta única de /api/admin/*.
     registerAdminDisputeRoutes(app, context);
+    // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias (limitador y almacén de grants propios de la instancia).
+    registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), () => deps.tokens.nextConfirmationToken());
+    // Visitas por fuente y QR promocionales (015, Bloque G, T2094): lectura para los tres roles bajo la misma puerta.
+    registerAdminPromoRoutes(app, context, publicMetrics);
   }
   // «Acerca de» público (010, D10-07): anónimo, fuera de toda sesión; la foto solo se sirve si hay medios conectados (sin ellos, 404).
   registerPublicAboutRoutes(app, context);
+  // Versión del portal (015, Bloque G, T2092): pública y sin datos.
+  registerVersionRoutes(app);
+  registerPublicMetricsRoutes(app, publicMetrics, new PromoVisitRateLimiter({ secureTokens: deps.tokens, nowMs: () => Date.parse(deps.clock.nowIsoTimestamp()) }));
   registerAccountRoutes(app, context);
   registerPetRoutes(app, context);
   registerRecordEditRoutes(app, context);
@@ -137,9 +170,18 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerAssignmentRoutes(app, context);
   registerOwnershipRoutes(app, context);
   registerCoOwnershipRoutes(app, context);
+  registerInvitationsSentRoutes(app, context);
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.
   await registerEmergencyRoutes(app, context, deps, staticRoot === undefined ? {} : { staticRoot });
   registerCareRoutes(app, context, new CareRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+  // Enlace temporal de cuidador (feature 015, Bloque E, T2056): rutas del titular (con sesión) y rutas públicas por capacidad (token en el cuerpo); límites propios por instancia.
+  const careLinkLimiter = new CareLinkRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+  registerCareLinkAdminRoutes(app, context, deps, careLinkLimiter);
+  await registerCareLinkPublicRoutes(app, deps, {
+    ipSecret: deps.sharing?.ipHmacSecret ?? deps.auditHmacSecret,
+    clock: { now: () => new Date(Date.parse(deps.clock.nowIsoTimestamp())) },
+    tokenLimiter: careLinkLimiter,
+  });
   // Reclamación y disputa de microchip (feature 012, T1636): la IP efectiva de los contadores sale de los saltos de proxy de confianza.
   registerChipRoutes(app, context, { trustProxyHops: typeof trustProxy === 'number' ? trustProxy : 0 });
   registerBackupRoutes(app, context);

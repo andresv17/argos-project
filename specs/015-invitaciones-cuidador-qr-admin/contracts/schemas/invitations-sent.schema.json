@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/invitations-sent.schema.json",
+  "title": "InvitationsSentSchema",
+  "description": "Invitaciones enviadas y sugerencias de invitados [REQ-INV15-001..005, Q15-03, Q15-04]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados. Ningun campo revela estado de cuenta ni relaciones ajenas (INV-INV15-001).",
+  "x-sdd-metadata": {
+    "version": "0.3.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.3.0 (Caso B Bloque C, Architect 2026-11-29, DRAFT hasta firma de Neo; C1 = A, C4 = A, C8 = A): SentInvitation.username pasa a nullable (string 3..32 normalizado en minusculas, o null) y se anade el campo obligatorio ownerNotice (enumeracion SENT_BY_OTHER_OWNER o null) para N2 = A: el servidor lo entrega con username null cuando quien consulta no es quien invito; el texto «Invitacion enviada por otro titular» es copy de la SPA, no dato. Corrige la descripcion de username. Se anade invariante oneOf (username string XOR ownerNotice no nulo). MINOR (campo requerido nuevo; consumidores de 0.2.0 no existen aun: Bloque C sin implementar). Estado 0.2.0 declaraba APPROVED con change_note DRAFT: corregido a DRAFT (A-3 /rama). PetInviteeSuggestionList conserva tope 8 (C8). Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Resueltas por Neo (2026-11-29): Q15-03 = A (minimo 3, tope 8) con tope diario ~300 por usuario e IP (D2), Q15-04 = A (30 dias). 0.2.0 (Caso B, DRAFT): D2 = fila uniforme para todo 202 (SentInvitation indistinguible para destinos reales y no resueltos); D9: InviteeSuggestion/InviteeSuggestionList renombrados PetInviteeSuggestion/PetInviteeSuggestionList para no duplicar el $defs InviteeSuggestion de 004 (identity.schema.json, hasta 5 sugerencias; el Tipi lo conserva, C8 = A).",
+    "traceability": ["REQ-INV15-001", "REQ-INV15-002", "REQ-INV15-003", "REQ-INV15-004", "INV-INV15-001", "INV-INV15-002", "EDGE-015-055", "EDGE-015-056", "EDGE-015-057", "EDGE-015-058", "EDGE-015-059", "SC-015-008", "SC-015-009", "SC-015-010", "SC-015-012"]
+  },
+  "$defs": {
+    "SentInvitationStatus": {
+      "type": "string",
+      "enum": ["INVITED", "EXPIRED", "CANCELLED", "DECLINED"],
+      "description": "Estados visibles. ACCEPTED no aparece: pasa a la lista de propietarios o miembros. CANCELLED cubre tambien 'cuenta eliminada despues' (sin distincion)."
+    },
+    "SentOwnerNotice": {
+      "type": "string",
+      "enum": ["SENT_BY_OTHER_OWNER"],
+      "description": "Motivo por el que username es null (N2 = A): la invitacion fue enviada por otro titular. Codigo de enumeracion, no texto de interfaz: la SPA decide el copy y el idioma (es/en/pt)."
+    },
+    "SentInvitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "username", "ownerNotice", "status", "sentAt", "expiresAt", "canCancel"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36, "description": "Identificador de la fila saliente (real o no resuelta; no distinguible; UUID aleatorio, no derivado del username). Se usa en cancelSentCoOwnerInvitation." },
+        "username": { "type": ["string", "null"], "minLength": 3, "maxLength": 32, "description": "Username tecleado por quien consulta, SIEMPRE en minusculas (C4 = A: misma forma en filas reales y no resueltas; el servidor normaliza antes de serializar). null si y solo si ownerNotice no es null (N2 = A: el enmascarado ocurre en el servidor, por fila, antes de serializar; el username de otro titular nunca viaja). En la lista del Tipi (004) nunca es null. Ningun otro dato de la cuenta del destinatario." },
+        "ownerNotice": { "oneOf": [{ "$ref": "#/$defs/SentOwnerNotice" }, { "type": "null" }], "description": "SENT_BY_OTHER_OWNER cuando quien consulta no es quien invito (username es null); null cuando quien consulta es quien invito, y siempre null en la lista del Tipi." },
+        "status": { "$ref": "#/$defs/SentInvitationStatus" },
+        "sentAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "expiresAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "canCancel": { "type": "boolean", "description": "true solo si status = INVITED y quien consulta puede cancelar; identico para filas reales y no resueltas (INV-INV15-001)." }
+      },
+      "oneOf": [
+        { "properties": { "username": { "type": "string" }, "ownerNotice": { "type": "null" } } },
+        { "properties": { "username": { "type": "null" }, "ownerNotice": { "type": "string" } } }
+      ],
+      "description": "Filas reales y no resueltas con la misma forma: mismo TTL y origen de reloj en sentAt/expiresAt, mismo orden (INV-INV15-001, T-C2)."
+    },
+    "SentInvitationList": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/SentInvitation" },
+      "description": "Ventana: pendientes mas las vencidas, canceladas y rechazadas de los ultimos 30 dias (Q15-04), medida con la misma clave min(expires_at, cancelled_at) en filas reales y no resueltas (C3 = A). Orden: INVITED primero, luego por sentAt descendente. Una fila por CADA invitacion aceptada con 202 (D2, INV-INV15-001): los destinos inexistentes o no elegibles (quien ya es propietario recibe 409 ERR-OWN12-ALREADY-OWNER y no genera fila, D4 = A) producen una fila de aspecto identico (mismo estado INVITED, mismas fechas, mismo canCancel). Los estados DECLINED/ACCEPTED solo los produce la accion de un destinatario real."
+    },
+    "PetInviteeSuggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username"],
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 32 }
+      },
+      "description": "Solo el username: sin nombre visible, avatar, estado ni pertenencia a hogares (Q15-03 = A recomendada)."
+    },
+    "PetInviteeSuggestionList": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/PetInviteeSuggestion" },
+      "description": "Vacia es indistinguible de 'sin coincidencias'. Tope = INVITEE_SEARCH_MAX_RESULTS (8). Distinta de InviteeSuggestionList de 004 (Tipi, hasta 5), que se reutiliza sin cambio."
+    }
+  }
+}

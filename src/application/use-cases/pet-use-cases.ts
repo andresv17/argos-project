@@ -19,6 +19,7 @@
  * @implements REQ-BIO8-001, REQ-BIO8-002, REQ-BIO8-003, REQ-FAL7-001, REQ-FAL7-002, REQ-FAL7-004, REQ-FAL7-007, REQ-FAL7-008, REQ-FAL7-011, ERR-PET-VERSION-CONFLICT, EDGE-007-009, EDGE-007-010, REQ-PET4-001, INV-PET4-001, REQ-PET2-001, REQ-PET2-002, REQ-PET-001, REQ-PET-002, REQ-PET-003, REQ-PET-004, REQ-PET-005, INV-ACC-001, INV-ACC-002, INV-PET-003, ERR-PET-MICROCHIP-DUPLICATE, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
  */
 
+import { revokeCareLinksOfDeceasedPet } from './care-link-support.ts';
 import { normalizePetProfile } from '../../domain/pet/pet-invariants.ts';
 import { DomainError, type components, type Species } from '../../generated/index.ts';
 import { DomainError as DomainErrorV38 } from '../../generated/v38/index.ts';
@@ -157,6 +158,8 @@ export class UpdatePetUseCase {
         await mapMicrochipViolation(() => repositories.pets.save(updated));
         // 012 annex §10 (RAMA-T1683-02): solo la transición a DECEASED apaga la ficha QR, en esta misma transacción (si el hook lanza, el fallecimiento revierte). Volver a ALIVE no reactiva nada.
         if (updated.lifeStatus === 'DECEASED' && pet.lifeStatus !== 'DECEASED') await this.deps.emergencyLifecycle?.onPetDeceased(petId, repositories, userId);
+        // 015 Bloque E (INV-ENL15-007, MAG-E-08): el fallecimiento revoca todos los enlaces temporales de cuidador de la mascota (`PET_DECEASED`), en la misma transacción.
+        if (updated.lifeStatus === 'DECEASED' && pet.lifeStatus !== 'DECEASED') await revokeCareLinksOfDeceasedPet(repositories, petId, this.deps.clock.nowIsoTimestamp());
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'PET', entityId: petId, previous: auditPetView(pet), next: auditPetView(updated) });
         // `pets.save` no toca el avatar (INV-AVA-001); la respuesta lo refleja leyendo su versión actual.
         return { ...updated, biography: updated.biography ?? null, avatarVersion: (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null };

@@ -38,3 +38,67 @@ body {
   color: theme('colors.text-primary');
   background-color: theme('colors.cream');
 }
+
+/* Hoja A6 del QR promocional (015, Bloque G, T2095; H-G6 de `/sati`): solo existe en papel y solo con `body.printing-promo`; el QR mide 60 mm de lado (mínimo del contrato: 30 mm), negro sobre blanco. Misma geometría que `.qr-a6` de la app de usuarios (que /admin no carga). */
+.promo-a6 {
+  display: none;
+}
+
+@page promo-a6 {
+  size: 105mm 148mm;
+  margin: 0;
+}
+
+.promo-a6 {
+  page: promo-a6;
+}
+
+@media print {
+  body.printing-promo :not(.promo-a6, .promo-a6 *, :has(.promo-a6)) {
+    display: none !important;
+  }
+
+  body.printing-promo :has(.promo-a6) {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  body.printing-promo .promo-a6 {
+    display: grid;
+    break-inside: avoid;
+    justify-items: center;
+    align-content: center;
+    gap: 6mm;
+    width: 105mm;
+    height: 147mm;
+    padding: 10mm;
+    box-sizing: border-box;
+    background: #fff;
+    color: #000;
+    text-align: center;
+  }
+
+  .promo-a6__name {
+    font-size: 20pt;
+    font-weight: 700;
+  }
+
+  .promo-a6__code {
+    width: 60mm;
+    height: 60mm;
+    image-rendering: pixelated;
+  }
+
+  .promo-a6__caption {
+    font-size: 12pt;
+  }
+}

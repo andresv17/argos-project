@@ -69,16 +69,18 @@ import type { SessionRecord } from '../../../domain/auth/auth-policies.ts';
 import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import { hashSessionToken } from '../../../domain/auth/session-policy.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
-import type { OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, OwnerRequestSoloRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import { memoryDisputeEvidenceRepository, memoryIpRateEventRepository, type ChipMemoryState } from './in-memory-chip-repositories.ts';
+import { memoryPromoVisitRepository, type PromoMemoryState } from './in-memory-promo-visit-repository.ts';
+import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
-import { memoryCoOwnerRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
+import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState {
+export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -121,6 +123,12 @@ export interface MemoryState extends SceneMemoryState, CareMemoryState, Emergenc
   /** Co-propiedad (feature 012, #22): `pet_co_owners`, `owner_requests` y `pets.ownership_version` (sin entrada = 1); opcionales: ausentes = vacíos. */
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
+  /** Columnas `solo_*` por expediente (015, T2077); opcional: ausente = nunca habilitada. */
+  ownerRequestSolo?: Record<string, OwnerRequestSoloRecord>;
+  /** `co_owner_invitation_unresolved` (015, Bloque C, #88); opcional: ausente = vacía. */
+  coOwnerUnresolved?: CoOwnerUnresolvedRecord[];
+  /** `rate_limit_events` del ámbito `INVITEE_SEARCH_DAILY_IP` (015, C6): solo HMAC, sin usuario; opcional: ausente = vacío. */
+  inviteeIpEvents?: Array<{ id: string; ipHmac: string; occurredAt: string }>;
   ownershipVersions?: Record<string, number>;
   /** Bloque B (#23): `ip_rate_events` y `dispute_evidence`; opcionales: ausentes = vacíos. */
   ipRateEvents?: ChipMemoryState['ipRateEvents'];
@@ -212,6 +220,14 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       });
       return released;
     },
+    async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
+      return state.users
+        .filter((u) => (u.accountStatus ?? 'ACTIVE') === 'ACTIVE')
+        .map((u) => u.username)
+        .filter((name) => name.toLowerCase().startsWith(lowerPrefix))
+        .sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0))
+        .slice(0, limit);
+    },
     async searchUsernamesByPrefix(lowerPrefix, limit) {
       return state.users
         .map((u) => u.username)
@@ -245,6 +261,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
+      if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.createdByUserId !== userId); // como ON DELETE CASCADE
       state.authIdentities = (state.authIdentities ?? []).filter((i) => i.userId !== userId);
       state.oauthFlows = (state.oauthFlows ?? []).filter((f) => f.userId !== userId);
@@ -255,6 +272,10 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       // Modo Cuidador (012 #26): niveles del usuario caen (CASCADE); autor, revertidor y concedente quedan NULL (SET NULL, SC-012-076).
       if (state.caregiverAccess !== undefined) state.caregiverAccess = state.caregiverAccess.filter((a) => a.userId !== userId).map((a) => (a.grantedByUserId === userId ? { ...a, grantedByUserId: null } : a));
       if (state.careRoutines !== undefined) state.careRoutines = state.careRoutines.map((r) => (r.createdByUserId === userId ? { ...r, createdByUserId: null } : r));
+      // Enlace temporal (015 #90): creador, revocador, habilitador del opt-in y actor de la traza quedan NULL (SET NULL).
+      if (state.careLinks !== undefined) state.careLinks = state.careLinks.map((l) => (l.createdByUserId === userId || l.revokedByUserId === userId ? { ...l, createdByUserId: l.createdByUserId === userId ? null : l.createdByUserId, revokedByUserId: l.revokedByUserId === userId ? null : l.revokedByUserId } : l));
+      if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.map((o) => (o.enabledByUserId === userId ? { ...o, enabledByUserId: null } : o));
+      if (state.careLinkAudit !== undefined) state.careLinkAudit = state.careLinkAudit.map((a) => (a.actorUserId === userId ? { ...a, actorUserId: null } : a));
       if (state.careLog !== undefined) state.careLog = state.careLog.map((e) => (e.performedByUserId === userId || e.revertedByUserId === userId ? { ...e, performedByUserId: e.performedByUserId === userId ? null : e.performedByUserId, revertedByUserId: e.revertedByUserId === userId ? null : e.revertedByUserId } : e));
     },
     async findAvatar(userId) {
@@ -381,9 +402,16 @@ function rateLimitRepository(state: MemoryState): RateLimitRepositoryPort {
       state.rateEvents = state.rateEvents.filter((e) => e.userId !== userId);
     },
     async purgeScopesBefore(scopes, cutoffExclusive) {
-      const before = state.rateEvents.length;
+      const before = state.rateEvents.length + (state.inviteeIpEvents ?? []).length;
       state.rateEvents = state.rateEvents.filter((e) => !(scopes.includes(e.scope) && e.occurredAt < cutoffExclusive));
-      return before - state.rateEvents.length;
+      if (scopes.includes('INVITEE_SEARCH_DAILY_IP')) state.inviteeIpEvents = (state.inviteeIpEvents ?? []).filter((e) => !(e.occurredAt < cutoffExclusive));
+      return before - state.rateEvents.length - (state.inviteeIpEvents ?? []).length;
+    },
+    async recordIpEvent(event) {
+      state.inviteeIpEvents = [...(state.inviteeIpEvents ?? []), copy(event)];
+    },
+    async countIpEventsSince(ipHmac, sinceExclusive) {
+      return (state.inviteeIpEvents ?? []).filter((e) => e.ipHmac === ipHmac && e.occurredAt > sinceExclusive).length;
     },
   };
 }
@@ -457,15 +485,18 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.petId !== petId); // como ON DELETE CASCADE
       delete state.avatars[petId];
       if (state.coOwners !== undefined) state.coOwners = state.coOwners.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_co_owners
+      if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de co_owner_invitation_unresolved
       if (state.ownerRequests !== undefined) state.ownerRequests = state.ownerRequests.map((r) => (r.petId === petId ? { ...r, petId: null } : r)); // como ON DELETE SET NULL (INV-CHP12-005)
       if (state.ownershipVersions !== undefined) delete state.ownershipVersions[petId];
       // Modo Cuidador (012 #26): ON DELETE CASCADE de rutinas, sus registros y los niveles de la mascota.
       if (state.careRoutines !== undefined) {
         const gone = new Set(state.careRoutines.filter((r) => r.petId === petId).map((r) => r.id));
         state.careRoutines = state.careRoutines.filter((r) => r.petId !== petId);
+        if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.filter((o) => !gone.has(o.routineId)); // como ON DELETE CASCADE de la rutina
         if (state.careLog !== undefined) state.careLog = state.careLog.filter((e) => !gone.has(e.routineId));
       }
       if (state.caregiverAccess !== undefined) state.caregiverAccess = state.caregiverAccess.filter((a) => a.petId !== petId);
+      if (state.careLinks !== undefined) state.careLinks = state.careLinks.filter((l) => l.petId !== petId); // como ON DELETE CASCADE (la traza no tiene FK y sobrevive)
       // Ficha QR (012 #32): la ficha, sus consentimientos y las alergias críticas caen con la mascota (CASCADE; `critical_allergies` es columna de `pets`).
       if (state.emergencyCards !== undefined) state.emergencyCards = state.emergencyCards.filter((c) => c.petId !== petId);
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
@@ -999,6 +1030,15 @@ function adminIdentityRepository(state: MemoryState): AdminIdentityRepositoryPor
       all()[index] = { ...all()[index]!, personId: null };
       return true;
     },
+    async listAll(limit) {
+      return [...all()].sort((a, b) => (a.createdAt === b.createdAt ? (a.adminId < b.adminId ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1)).slice(0, limit).map((i) => copy(i));
+    },
+    async setPersonId(adminId, personId) {
+      const index = all().findIndex((i) => i.adminId === adminId);
+      if (index < 0) return false;
+      all()[index] = { ...all()[index]!, personId };
+      return true;
+    },
   };
 }
 
@@ -1281,12 +1321,17 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     adminParameters: adminParameterRepository(state),
     aboutContent: aboutContentRepository(state),
     coOwners: memoryCoOwnerRepository(state),
+    coOwnerUnresolved: memoryCoOwnerUnresolvedRepository(state),
     ownerRequests: memoryOwnerRequestRepository(state),
     ipRateEvents: memoryIpRateEventRepository(state),
     disputeEvidence: memoryDisputeEvidenceRepository(state),
     careRoutines: memoryCareRoutineRepository(state),
     careLog: memoryCareLogRepository(state),
     caregiverAccess: memoryCaregiverAccessRepository(state),
+    careLinks: memoryCareLinkRepository(state),
+    careLinkOptIns: memoryCareLinkRoutineOptInRepository(state),
+    careLinkAudit: memoryCareLinkAuditRepository(state),
+    promoVisits: memoryPromoVisitRepository(state),
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
   };

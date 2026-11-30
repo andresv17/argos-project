@@ -1071,3 +1071,111 @@ Sin commit; pendiente re-firma /merovingian.
 - Hallazgos: "Pet Health Tracker" solo en AuthPages.tsx:32; "1 Tipis" por literal fijo en ShellHeader; alergias criticas del ADMIN viven en Compartir; CAREGIVER depende de Modo Cuidador en contexto Tipi (orden #115,#92,#93,#94).
 - Preguntas Q14-01..Q14-08 para Neo en spec.md. verify-traceability --feature 014 rc=2 hasta T1900 (esperado). Sin commit, sin push, sin [x].
 - 2026-11-28 Correccion BLOCKED de Mouse en specs/014/tasks.md: etiquetas [GH:#92][GH:#93][GH:#94][GH:#115] en encabezados 'Fase 0' (l.30) y 'Cierre de feature' (l.88); EDGE-014-003 citado por ID explicito en T1931 (l.65). Sin cambio de alcance, sin [x], sin commit.
+
+## 2026-11-29 — Feature 015 paquete DRAFT (inbox GH #110, #97, #88, #89, #90, #91, #111)
+- Creados specs/015-invitaciones-cuidador-qr-admin/{spec,plan,tasks,research,data-model,quickstart}.md y contracts/{README.md, errors/error-catalog.json, schemas x4, openapi x4, state-machines x2}. Todo DRAFT; sin [x], sin APPROVED/LOCKED. .specify/feature.json -> specs/015-invitaciones-cuidador-qr-admin.
+- Orden de bloques de Neo: #110 -> #97 -> #88 -> #89 -> #90 -> #91 -> #111. Tareas T2000..T2104. Preguntas Q15-01..Q15-14 ABIERTAS con opciones y recomendacion (no decididas).
+- Hallazgos en disco: #97 ya corregido en PR #100/#102/#116 (A6, canvas, data:); pendiente solo refresh de sesion, selector de pais, vista previa QR y conteo de paginas. Autocompletado ya existe para Tipis (searchInvitees); co-propiedad no. nextCareOccurrence existe en care-view.ts (se reutiliza). person_id ya existe en 0037/0033 (solo falta UI/auditoria). Sin soporte --feature 015 en verify-traceability/compile-contracts (T2001, Keymaker); hasta entonces rc!=0 esperado.
+- Dictamenes encargados como tareas: trinity (#90 #110 #91), rama (#90 #91), lock (#90 #110), maggie (#90), sati (B..G), mouse una vez (T2005). No se despacharon subagentes en esta corrida.
+
+## 2026-11-29 — Feature 015: corrección D-1..D-5 del acta /mouse (solo trazabilidad/documentación)
+- tasks.md: REQ-ENL15-008 asignado a T2053 (TEST), T2054, T2055, T2057 (IMPL); NFR-015-004 citado en T2053/T2054/T2055/T2057/T2058 (E) y T2091/T2093 (G); rangos del mapa corregidos (E T2050..T2062, F T2070..T2082).
+- plan.md: `[GH:#N]` en encabezado «Bloques, dependencias y orden», diagrama y viñetas A..G; citas de ENL15-008/NFR-015-004. Sin cambios de producto; Q15-NN siguen abiertas; nada APPROVED/LOCKED/[x]; feature.json -> 015.
+
+## 2026-11-29 — Feature 015: Caso B tras dictámenes (adenda Neo D1..D9, /trinity, /rama, /lock, /mouse)
+- Aplicado sin decisión nueva: D1 (marcador «Cuidador temporal» + CHECK de autoría con caso «enlace purgado», A-1/A-2), D2 (fila uniforme para todo 202 + tope diario 300 por usuario e IP; nueva tabla aditiva `co_owner_invitation_unresolved` y op `cancelSentCoOwnerInvitation`), D3 (revocación automática del creador: EDGE-022/023, INV-ENL15-007, máquina care-link), D4 (activo = sesión Google verificada; riesgo residual aceptado documentado), D5 (token en fragmento `/c/#token` y en cuerpo de POST open/log/log-revert), D6 (sin pageshow; INV-SES15-003 no-store), D7 (T2003 sigue `[ ]`), D8 (120 h), D9 (7 IDs huérfanos citados en tasks, InviteeSuggestion renombrado PetInviteeSuggestion, CsrfHeader const '1' en los 4 OpenAPI).
+- Hallazgos: H-01/H-06/H-07 (INV-ENL15-005/006), H-03 (createGovernanceStepUp, INV-ADM15-004), H-04 (outcome sellado, INV-ADM15-005), H-08 (máscara abc…xyz solo si >=24, INV-ADM15-006), H-09 (INV-ENL15-009), H-12 (cancel sin step-up), H-19 (INV-ENL15-010); rama M-2 (traza con hash del label, retención 365), M-5 (CSPRNG 18 bytes). ENT-04: justificada la ausencia de STATE-SES15 en contracts/README.md + modelo normativo en spec US1.
+- EDGE incorporados: 042..052, 054..059 (053 excluida: requiere decisión de Neo). Cobertura reasignada en tasks (T2011, T2012, T2014, T2015, T2030, T2032..T2037, T2052, T2053, T2058, T2059, T2070, T2073, T2077).
+- Contratos 0.2.0 DRAFT, nada APPROVED ni [x]; sin tocar src/, tests/, 012/014. Pendiente: revalidación corta /rama (T2003, tabla nueva), decisiones abiertas para Neo (ver informe a Morpheus).
+
+## 2026-11-29 — Feature 015: Caso B acotado tras revalidación /rama (A-1, N-1, N-3, B-1..B-5)
+- A-1: elegido marcador «Usuario eliminado» (CARE_AUTHOR_DELETED_LABEL) escrito por el borrado de cuenta en la misma transacción, antes del DELETE; el CHECK sigue con tres casos (el 3 pasa a «autoría anonimizada»); backfill de huérfanas previas; prueba obligatoria en T2055. Archivos: data-model.md, spec.md (REQ-ENL15-009, constantes), tasks.md T2053/T2055.
+- N-1: traza de enlaces solo con care_links.id (sin label ni hash). spec REQ-ENL15-008, data-model Auditoría, T2053/T2054/T2055. N-3: job de purga NUEVO declarado en data-model y T2033. B-1/B-3/B-4/B-5 corregidos; N-2 queda PENDIENTE de Neo (opciones A/B, recomendación A) en spec.md. Sin [x], sin APPROVED, sin tocar src/tests/trinity/lock.
+
+## 2026-11-29 — Feature 015: correccion solo texto M-1, B-A, B-B, B-C
+- plan.md:27 y research.md:30 CHECK de tres casos; tasks.md T2003 (l.40), plan.md:64 traza solo con care_links.id (N-1); T2055 (l.106) nombra eraseAccountInTransaction; T2051 (l.102) y plan.md:64 condicion de despliegue rodante/marcador antes del CHECK. Sin cambios de decision/contrato, sin [x]/APPROVED.
+
+## 2026-11-29 — Feature 015: correccion solo texto M-1, B-A, B-B, B-C
+- plan.md:27 y research.md:30 CHECK de tres casos; tasks.md T2003 (l.40), plan.md:64 traza solo con care_links.id (N-1); T2055 (l.106) nombra eraseAccountInTransaction; T2051 (l.102) y plan.md:64 condicion de despliegue rodante/marcador antes del CHECK. Sin cambios de decision/contrato, sin [x]/APPROVED.
+
+## 2026-11-29 — Corrección acotada Bloque A (H-A1, CC-A5) feature 015
+- H-A1: T2014 reescrita (reinicio cookie vencida = /login SIN aviso, REQ-SES15-004/E2; 401 en acción con sesión activa = /login CON aviso, EDGE-015-001/E3). Sin cambio de contrato.
+- CC-A5: T2012 deja escrita la condición: línea «no se envió» NO incluida salvo certeza de mutación.
+- T2011 explicita EDGE-015-001 (ítem 1) y EDGE-015-043 (arranque/retry/refresh); EDGE-015-004 ya en ítem 7.
+- Nota de ruta del acta sati (claude/ vs .specify/memory/audits/) anotada en tasks.md antes de T2010; decisión pendiente de Morpheus. Sin [x], sin APPROVED, sin commit.
+
+## 2026-11-29 — CC-K1 session-core y causa raíz de sesión (T2011, Bloque A, GH #110)
+- CC-K1 CONFIRMADA sin ajustes: interfaz session-core.ts de keymaker (createSessionCore, getState LOADING|ANONYMOUS|AUTHENTICATED|UNVERIFIED, generation, notice, consumeNavigation una vez, subscribe). SessionProvider la envuelve; el núcleo no usa addEventListener, timers, online, pageshow ni visibilitychange. Registrada como ADR-015-14 en plan.md y módulo en la estructura. Nota: consumeNavigation usa estado de navegación, no ?reason= (T2013 lo menciona como alternativa).
+- Causa raíz en research.md §1 (session.tsx:48-59 catch->ANONYMOUS; api.ts:17-19 sin middleware, api.ts:113-122 unwrap sin tocar estado; sin generation). No es Caso B.
+- Trazabilidad Cache-Control: es INV-SES15-003/EDGE-015-044/D6 (spec.md:64,67,277), cubierta por T2012/T2014. REQ-SES15-005 es CSRF (spec.md:61): el @implements del test de seguridad cita un ID equivocado; reportado a Morpheus. Sin [x], sin APPROVED, contratos intactos.
+
+## 2026-11-29 09:35 — ADR-015-15 (oracle H-O1, H-O2, Bloque A)
+- H-O2: refresh()/readMe con AUTHENTICATED previo y red/5xx CONSERVA sesion (sin E4, sin borrar user); solo 401 -> ANONYMOUS con aviso; E4 solo arranque sin sesion (REQ-SES15-004). Sin contradiccion con spec (INV-SES15-001/002, REQ-QR15-001). Tarea T2012-F1.
+- H-O1: hook onSend global en src/infrastructure/http/app.ts:93 para /api con request.userId != '' y sin cache-control previo -> private, no-store + Vary: Cookie. Tarea T2012-F2 + verificacion goBack en T2014. Sin cambio de contrato.
+- Registrado en plan.md (ADR-015-15). No se hizo commit: la skill architect lo prohibe; lo hace Morpheus. Sin [x], sin APPROVED.
+
+## 2026-11-29 10:05 — Bloque B, H-B1/H-B2/H-B3 (acotado)
+- H-B1: downloadBlobAs usa createObjectURL (emergency-view.ts:65-67) desde 378a6bb (#116, Safari OK) tras c8727f9 (#102). Decision: mecanismo aceptado, no se migra; "sin blob:" aplica solo a la vista previa (svgDataUri). INV-QR15-001/EDGE-015-008 y T2021 (4)(5) alineados. Sin cambio de contrato.
+- H-B3: acta queda en claude/ (nota en T2020). H-B2: ayuda +573001234567 reemplazada por sati §1 (nota en T2022).
+- Lección entorno-y-lecciones.md:17 queda ambigua; se recomienda matizarla (no editada por architect).
+
+## 2026-11-29 [architect] N2 = A + verificación M-1 (antes de Bloque C, GH #88)
+- spec.md: N-2 pasa a RESUELTO (N2 = A); REQ-INV15-002, INV-INV15-001 y tabla de resoluciones actualizados. data-model.md: visibilidad de username_typed solo para el invitador. tasks.md: T2032 (11) prueba de visibilidad; T2033 sin «pendiente».
+- Contrato NO tocado (APPROVED): SentInvitation.username maxLength 32 no admite el marcador de 35 caracteres -> Caso B con Neo.
+- M-1: «exactamente una autoría» = 0 en plan.md y research.md; ambos citan data-model.md:44 (plan.md:27, research.md:31).
+
+## 2026-11-29 [architect] Caso B Bloque C — C1..C8 = A (Neo), GH #88
+- Contratos 0.3.0 en DRAFT (corrige A-3: figuraban APPROVED): invitations-sent.schema.json (SentInvitation.username nullable, ownerNotice SENT_BY_OTHER_OWNER, oneOf username XOR ownerNotice; validado con ajv: 2 validas, 4 invalidas) e invitations.openapi.yaml (orden 403 CSRF->401->404->429->422, sin 403 por potestad, 429 sin distinguir contador, 8/5 sugerencias).
+- data-model.md Bloque C: minusculas (C4), retencion uniforme 30 d como paso de purgeOwnershipData (C3; 012 pasa de 90 a 30 d solo para DECLINED/CANCELLED/EXPIRED), ambito INVITEE_SEARCH_DAILY_IP + subject_ip_hmac, 2 d (C6), finalidad Ley 1581 + exportacion sin terceros (C7), C5 dependencia cerrada. spec.md: tabla C1..C9, Vencida, sin Caso B pendiente. tasks.md: T2032 (1)-(21), T2033..T2035 ajustadas. plan ADR-015-05 y contracts/README.
+- listCoOwners (getPetOwnership) verificado en disco: entrega username/userId de filas INVITED a todo titular (co-ownership-use-cases.ts:168-179, CoOwners.tsx:225-229). Contradice N2 = A. Caso B de 012 (contrato APPROVED, no editado): C10 propuesto a Neo en spec.md. Sin tocar src/tests. Sin [x], sin APPROVED. verify-traceability 015: CUMPLE.
+
+## 2026-11-29 [architect] R-1 (rama, MEDIA) purga de invitaciones vencidas no materializadas, GH #88
+- Texto corregido: data-model.md:23 (paso 2 de purgeOwnershipData: DECLINED/CANCELLED por cancelled_at, INVITED por expires_at, EXPIRED si materializada), spec.md:289 (C3=A) y tasks.md:77 ítem (12) de T2032 (caso R-1, prueba roja).
+- Motivo: EXPIRED se deriva al leer (co-ownership-support.ts:100-108); maintenance-use-cases.ts:279-292 filtra por estado almacenado. Sin tocar C10, contratos, src/ ni tests. Sin [x], sin APPROVED.
+
+## 2026-11-29 [architect] Enmienda MINOR 012 0.2.0 (C10/D2 = A) y EDGE-015-056 = 409 (D4 = A), GH #88
+- pet-co-owner.schema.json 0.1.0 -> 0.2.0 DRAFT (MINOR, supersedes 0.1.0): coOwners solo ACTIVE/PROMOTED, +pendingInvitations (int 0..2, required). co-ownership.openapi.yaml de 012 intacto (solo referencia el esquema).
+- Documentado en 015 contracts/README.md, spec.md (C10 RESUELTO, tabla de decisiones), tasks.md T2032 (6)/(17) y T2033; implementacion (co-ownership-use-cases.ts:335-362, coOwnerView :168-179, CoOwners.tsx) queda para keymaker en T2033, sin tocar src/.
+- D4 = A: invitar a principal/ACTIVE = 409 ERR-OWN12-ALREADY-OWNER (ya normado en 012: EDGE-012-001/042), sin fila; ajustados spec (INV-INV15-001, EDGE-015-056, SC-015-012), data-model, plan, invitations-sent.schema.json e invitations.openapi.yaml (descripciones, siguen 0.3.0 DRAFT). Sin [x], sin APPROVED.
+
+## 2026-11-29 [architect] Caso B Bloque C puntos 1 y 2 (Tipi vencimiento, cuenta eliminada), GH #88
+- P1 = opcion A: vencimiento del Tipi solo de presentacion; aceptar sigue vigente; deuda DEUDA-015-TIPI-EXPIRA (cerrarla = enmienda 011, Caso B Neo). spec.md EDGE-015-059, tasks.md T2033.
+- P2 = opcion B: CANCELLED + username "cuenta.eliminada" + ownerNotice null; el contrato 0.3.0 ya lo cubre ("sin distincion"); sin enmienda. spec.md EDGE-015-058.
+- No se toco src/, tests/ ni contratos. Sin [x] ni APPROVED.
+
+## 2026-11-29 15:25 [architect] Deudas declaradas e invitación conjunta (Neo M1B, GH #88)
+- spec.md: sección «Deudas declaradas» (antes de US4) con DEUDA-015-TIPI-AUTOCOMPLETE (→018), PG-DAILY-CAP-ATOMIC, INVITED-ACCEPTED-ROW, enlace a TIPI-EXPIRA; EDGE-015-060 (SOLCONJA=A) tras el bloque Edge de US3.
+- IDs y texto M-1 coinciden con actas seraph/oracle Bloque C. Sin tocar src/tests/contratos/tasks; sin [x] ni APPROVED.
+
+- 2026-11-29 /architect (dispatch Morpheus, solo lectura): verifico D1/D3 de sati 015 Bloque D. D1: GET /pets/:petId/care/routines (care.routes.ts:59-62) -> ListCareRoutinesUseCase (care-routine-use-cases.ts:125-136) filtra `r.active` salvo includeInactive=true (contrato care.openapi.yaml:57-60); con includeInactive=true devuelve las filas totales (es lo que cuenta el servidor en :48/:89). No hace falta totalRows. D3: CAREGIVER puede GET routines (requireViewer :25-27, canViewRoutines:true care-permissions.ts:56); el endpoint today (care.routes.ts:80, todayOf :153-168) NO devuelve `next`. Sin cambio de permisos ni de contrato.
+
+## 2026-11-29 [architect] Trazabilidad EDGE-015-060 (GH #88)
+- Mapeado en T2102 (cierre GOV, no firmada) como verificación de aprobación conjunta sin fila en «Invitaciones enviadas»; T2032..T2039 (firmadas [x]) intactas. Sin [x]/APPROVED, sin src/tests/contratos.
+
+## 2026-11-29 [architect] Verificación N7: enmienda 012 para enlace temporal (GH #90), solo lectura
+- Veredicto: NO REQUIERE ENMIENDA 012. `performedByDisplayName` (care-log-entry.schema.json:154-165) y `CareLogConflict.existing.performedByDisplayName` (:279) son string libre 1-60 / null: admiten «{label} (enlace temporal)» y «Otra persona del hogar». `ERR-CAR12-ALREADY-LOGGED` (error-catalog.json:253) usa detailTemplate genérico y la nota de autor visible no fija un formato.
+- El alta DONE por enlace no toca 012: 015 la define en `care-links.openapi.yaml` (`logCareLinkDone`, :125) reutilizando la lógica de 012 sin cambiar `createCareLogEntry` (que sigue 403 a no titulares/BASIC_LOG). Enlace no es rol (spec 015:29).
+- EDGE-015-057 (aceptar recomprueba elegibilidad) es de co-propiedad, no del enlace: `acceptCoOwnerInvitation` (co-ownership.openapi.yaml:210-217) ya revalida tope, vigencia y congelación; sin enmienda. Sin cambios de archivos de spec/contrato.
+
+## 2026-11-29 [architect] Bloque E (GH #90): MAG-E-01..09, medias de trinity y numeración 0044/0040
+- Migraciones Bloque E corregidas a 0044 (SQLite) / 0040 (PostgreSQL) en data-model.md:3, spec.md:48, tasks.md T2055 y deploy-rolling-bloque-E.md; sin otra colisión en disco (SQLite hasta 0043, PG hasta 0039).
+- spec.md: MAG-E-01..09 en REQ-ENL15-001/003/005/006, nueva INV-ENL15-011, Q15-15 (opt-in, A) y Q15-16 (alergias fuera, A); INV-ENL15-006 (M-1) e INV-ENL15-010 (M-2); B-1/B-2 en REQ-ENL15-007. tasks.md T2052..T2058 con pruebas/criterios. data-model.md: tabla care_link_routine_optins y motivo PET_DECEASED.
+- Opt-in no expresable sin contrato: propuesta MINOR 0.4.0 DRAFT solo en contracts/README.md (sin tocar contratos APPROVED); requiere firma de Neo antes del cierre del Bloque E. Sin [x] ni APPROVED.
+
+## 2026-11-29 [architect] Estados HTTP de códigos de 012 alineados con el catálogo APPROVED (GH #90)
+- Catálogo 012 (error-catalog.json): ROUTINE-STALE 409, OUT-OF-WINDOW 422, ALREADY-LOGGED 409, ROUTINE-LIMIT 409, OWN12-ALREADY-OWNER 409, QR12-PHONE-INVALID 422.
+- Único desvío: spec.md:125 (REQ-ENL15-003) decía 422 para ROUTINE-STALE; corregido a 409. Resto de citas coherentes; data-model, tasks y acta maggie no citan estado para ese código. Sin tocar 012, contratos, src ni tests.
+
+## 2026-11-29 [architect] Enmienda MINOR 0.4.0 aplicada a contratos del Bloque E (ENM-015-04 = A, GH #90)
+- care-links.openapi.yaml (+listCareLinkRoutineOptIns, +setCareLinkRoutineOptIn, param RoutineId), care-link.schema.json (+CareLinkRoutineOptIn/List, +SetCareLinkRoutineOptInRequest, +confirmNotGiven), care-link.machine.json (+PET_DECEASED ACTIVE->REVOKED). Versión 0.4.0, status DRAFT (no APPROVED/LOCKED; firma de Neo al cierre del Bloque E).
+- Sin códigos de error nuevos; ROUTINE-STALE sigue en 409. Sin tocar 012, 014 ni src/generated (compila /keymaker). Decisión: clase no MEDICATION en setCareLinkRoutineOptIn = 422 ERR-SCHEMA-VALIDATION-FAILED; rutina ajena = 404 ERR-PET-NOT-FOUND.
+- README de contratos actualizado (propuesta -> aplicada). JSON/YAML parsean; verify-traceability --feature 015: CUMPLE.
+
+## 2026-11-29 [architect] D3 = A aplicado a 0.4.0 DRAFT: elegibilidad en CareLinkRoutineOptIn (GH #90)
+- CareLinkRoutineOptIn gana `eligible` (boolean) e `ineligibleReason` (enum nullable; ambos required): NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED (nombres reales de care-link-medication.ts; mapeo a OPT_IN_OFF/VERSION_RECENT/NOT_YET_EFFECTIVE/ENDED documentado en README y descripcion). null si eligible.
+- openapi (descripcion de listCareLinkRoutineOptIns), schema y README sec. 0.4.0 actualizados; 0.4.0 sigue DRAFT; ROUTINE-STALE sigue 409; sin codigos nuevos. verify-traceability --feature 015: CUMPLE; compile-contracts --feature 015 recompiló src/generated/v39.
+
+## 2026-11-29 [architect] Caso B Bloque F (#91): M-1..M-4 /trinity, RD-02..RD-18 /rama, H-F2 /sati aplicados (contratos admin-governance 0.3.0 DRAFT)
+- openapi/schema/machine pasan a 0.3.0 DRAFT: person_id completo una sola vez (AdministratorPersonAssignment en setAdministratorPersonId), sin lectura completa; 429 antes de la reverificacion; parte del conflicto amplia, canonica, falla cerrada y revalidada al ejecutar; cancelar/SUPERSEDED sin resolved_at.
+- spec (REQ-ADM15-001/002/004, INV-ADM15-006, NFR-015-005), data-model Bloque F (indice UNIQUE lower(person_id) en 0045/0041, CHECK por columna, sin backfill, defecto 30 vs 14 declarado) y tasks (T2071/T2074/T2076, sin [x]) actualizados.
+- PENDIENTE DE NEO marcado, sin decidir: N2-A (retencion auditoria 24 m vs 1095 d), N2-B, confirmar defecto 30 (D4 sati), D1..D9 UI sati. verify-traceability --feature 015: CUMPLE; JSON/YAML parsean; compile-contracts --feature 015 recompilo v39 sin derivas inesperadas.

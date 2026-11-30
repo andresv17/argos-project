@@ -302,3 +302,45 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Permisos por mascota con access/me perezoso (Q14-06 A): BASIC_LOG/titular registran y revierten; VIEW_ONLY solo consulta con «Solo ver el cuidado». Próxima rutina a 7 días: «Próxima rutina: {título} · {día} {dd/mm} {HH:MM} (hora de Bogotá)»; neutral, /maggie no aplica.
 - Estados vacíos distintos para EDGE-014-004/005; sin sondeo; WCAG 2.2 AA 320/1024/1280.
 - Acta: .specify/memory/audits/sati-014-bloqueC-2026-11-28.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin push.
+
+## 2026-11-29 T1940 (014 Bloque D, GH #94) diseño de la ficha del Tipi en «Mascotas» (consulta)
+- CC-D1/D2: vista «Consultar» como franja `ConsultBanner` (insignia de texto); «Gestionar en Mis mascotas» solo para titulares (button, foco a #pet-title). CC-D3: sin tablist de secciones en el Tipi; h3 «Registro» + 7 subpestañas. CC-D4: encabezado sin Editar/Transferir/Eliminar ni aviso multi-propietario.
+- CC-D5: bloque «Alergias críticas» (h3) entre cabecera y Registro; lista para todos, `details` «Editar alergias críticas» para OWNER/ADMIN con el editor existente; sin QR. CC-D6: 320/1024/1280 sin columnas nuevas.
+- H-D1 MEDIA (ids section-tab-registro desaparecen en el Tipi; ajustar abrirRegistro/T1925), H-D2 BAJA (copy vacío literal de maggie m-6), H-D3 BAJA (emptyHint cita «Editar»), H-D4 INFO (autoridad del servidor sobre ADMIN y alergias; /seraph T1944).
+- Acta: .specify/memory/audits/sati-014-bloqueD-2026-11-29.md. Sin ediciones en src/, tests/, contratos ni specs/. Sin [x], sin push.
+
+## 2026-11-29 T2010 (015 Bloque A, GH #110) diseño de estados de sesión visibles
+- CC-A1 sin aviso en reinicio anónimo (cookie HttpOnly); CC-A2 motivo por estado de navegación (una sola vez); CC-A4 sin returnTo ni reenvío; CC-A5 línea opcional «Lo último que intentabas guardar no se envió.».
+- Textos: «Tu sesión venció. Vuelve a entrar.» (role=status + aria-describedby del h2 + foco al h2 «Iniciar sesión»); E4 «No pudimos verificar tu sesión» / «Reintentar» (aria-disabled, zona viva); E5 «Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.» / «Entendido».
+- H-A1 MEDIA (T2014 espera aviso en reinicio con cookie vencida; contradice REQ-SES15-004), H-A2 BAJA ruta del acta, H-A3 BAJA, H-A4/H-A5 INFO.
+- Acta: claude/sati-015-bloqueA-2026-11-29.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin commit ni push.
+
+## 2026-11-29 T2020 (015 Bloque B, GH #97) diseño selector E.164, refresh, vista previa QR e impresión A6
+- Selector Q15-02=A: fieldset «Teléfono (opcional)», select «País o región» (+57 defecto … «Otro país»), input «Número, sin el código de país» (tel-national); error EDGE-006 «Quita el código del país del número: ya lo elegiste arriba.»
+- Refresh: guardar/eliminar -> refresh() -> role=status «Teléfono guardado.»/«Teléfono borrado.»; sin modal ni temporizador.
+- Vista previa: img del QR (192/240 px, zona blanca 16 px) entre aviso y botones; se destruye al confirmar/regenerar/desmontar. Impresión: CSS A6 existente se reutiliza; criterio 1 página por PDF.
+- H-B1 MEDIA (descarga aún por Blob; aclarar alcance de «sin blob:»), H-B2 BAJA (ayuda +573... obsoleta), H-B3 BAJA ruta, H-B4/H-B5 INFO.
+- Acta: claude/sati-015-blocB-2026-11-29.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin commit ni push.
+
+## 2026-11-29 T2031 (015 Bloque C, GH #88) diseño de invitaciones enviadas y combobox ARIA
+- CC-C1..C6: un SentInvitations (scope pet|household) con un solo DOM (ul/li/dl: tarjeta a 320, rejilla a >=1024); combobox generalizado con search inyectable; Cancelar con confirmacion en linea (role=group, foco por ref, Escape, sin modal); N2=A via recipientLabel nulo -> «Invitación enviada por otro titular».
+- Textos: «Escribe al menos 3 caracteres», «Buscando usuarios.», «N usuarios disponibles…», «No se encontraron usuarios disponibles para invitar.», «Demasiadas búsquedas, prueba más tarde»; estados Pendiente/Rechazada/Vencida/Cancelada con icono+texto; ACCEPTED no se pinta.
+- H-C1 MEDIA (CoOwners.tsx lista INVITED con @username a cualquier titular: fuga N2), H-C2 BAJA (Vencida vs Venció), H-C3 BAJA (copy 429 vs 008), H-C4 BAJA (opciones 44px), H-C5..C7 INFO.
+- Acta: claude/sati-015-blocC-2026-11-29.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin commit ni push.
+
+## 2026-11-29 T2040 (015 Bloque D, GH #89) diseno de limites visibles, copy del nivel y proxima rutina
+- Contador «X de 20 rutinas activas» (role=status polite), aviso 18/19 «Te quedan N», tope 20 con boton deshabilitado + texto visible, nota historial 100 y mapeo dual de ERR-CAR12-ROUTINE-LIMIT.
+- Copy nuevo del nivel: tres lineas literales de REQ-CUI15-002 (Ver / Registrar / permisos no cambian); levelDescription reescrito sin «nivel». «Próxima: T · dia dd mmm a las HH:MM (hora de Bogotá)» formateado en care-view.ts sobre nextCareOccurrence (sin duplicar).
+- H-D1 MEDIA (¿listRoutines trae las 100 filas?), H-D2..H-D7 BAJA/INFO. WCAG 320/1024/1280 en el acta.
+- Acta: claude/sati-015-blocD-2026-11-29.md. Sin ediciones en src/, tests/ ni specs/. Sin [x], sin commit ni push.
+
+## 2026-11-29 T2050 (015 Bloque E, GH #90) diseño del enlace temporal /c/#token y opt-in de medicación
+- Pantalla pública: una sola pantalla «Este enlace ya no está activo» para caducado/revocado/fallecido/inexistente (404 uniforme, INV-ENL15-001); «Falta el enlace» solo local; tarjetas con «Marcar como hecha», MEDICATION OVERDUE sin botón («Consulta al titular antes de dar esta toma»), deshacer de medicación con casilla «Confirmo que NO di esta toma».
+- Titular: diálogo con 72 h por defecto, «Vence el…», advertencias MAG-E-06/07 y alergias no visibles (MQ2A); token una sola vez; lista con «Revocar» en 1 clic; fieldset único de opt-in por rutina (apagado por defecto, confirmación en línea, nueva versión desactiva).
+- H-E1 MEDIA (estados distinguibles vs 404 uniforme), H-E2 MEDIA (CareLinkRoutineOptIn sin elegibilidad), H-E3..H-E7 BAJA/INFO. Dudas D1..D6 con recomendación.
+- Acta: claude/sati-015-blocE-2026-11-29.md. Sin ediciones en src/, tests/, contracts/ ni specs/. Sin [x], sin push.
+
+## 2026-11-29 — T2072 Bloque F (#91) diseno /admin gobernanza
+- Acta: claude/sati-015-blocF-2026-11-29.md (panel arbitraje solitario, step-up, parametro, person_id, estados, WCAG AA 320/1024/1280).
+- Dudas D1..D9 (A recomendada); condicionado a /rama T2071 y /trinity T2070 (no existen en disco).
+- Sin cambios en src/tests/contracts/specs; sin git.

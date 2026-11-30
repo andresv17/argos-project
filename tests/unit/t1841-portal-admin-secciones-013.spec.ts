@@ -18,15 +18,15 @@ import type { SelfView } from '../../src/presentation/admin/administrators-view.
 const self = (role: SelfView['role']): SelfView => ({ role, isRoot: false, delegateId: 'd1' }) as SelfView;
 const ids = (s: readonly { id: AdminSectionId }[]): string[] => s.map((x) => x.id);
 const src = (p: string): string => readFileSync(p, 'utf8');
-const ALL = ['solicitudes', 'parametros', 'perfiles', 'sugerencias', 'legal', 'acerca-de'];
+const ALL = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de'];
 
 describe('T1841 matriz visibleSections (REQ-ADM13-002, H-D1)', () => {
-  it('SUPER_ADMIN ve las 6 en orden estable', () => expect(ids(visibleSections(self('SUPER_ADMIN')))).toEqual(ALL));
-  it('OPERATOR ve 5 (sin perfiles)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles')));
-  it('SUPPORT ve 3: solicitudes, sugerencias, legal', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'sugerencias', 'legal']));
-  it('rol sin resolver (null) ve 5, sin perfiles', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles')));
+  it('SUPER_ADMIN ve las 7 en orden estable (015 T2095: + promocion)', () => expect(ids(visibleSections(self('SUPER_ADMIN')))).toEqual(ALL));
+  it('OPERATOR ve 6 (sin perfiles)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles')));
+  it('SUPPORT ve 4: solicitudes, promocion, sugerencias, legal', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'promocion', 'sugerencias', 'legal']));
+  it('rol sin resolver (null) ve 6, sin perfiles', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles')));
   it('etiquetas y orden de ADMIN_SECTIONS', () =>
-    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de']));
+    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de']));
 });
 
 describe('T1841 resolveHash (REQ-ADM13-003, EDGE-013-002)', () => {
@@ -53,7 +53,7 @@ describe('T1841 AdminNav (aria-current, REQ-ADM13-001)', () => {
   const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'sugerencias', onNavigate: () => undefined }));
   it('[REQ-ADM13-001] nav con aria-label «Secciones de administración» y enlaces a hash', () => {
     expect(html).toContain('<nav aria-label="Secciones de administración"');
-    expect([...html.matchAll(/href="(#[^"]+)"/g)].map((m) => m[1])).toEqual(['#solicitudes', '#sugerencias', '#legal']);
+    expect([...html.matchAll(/href="(#[^"]+)"/g)].map((m) => m[1])).toEqual(['#solicitudes', '#promocion', '#sugerencias', '#legal']);
   });
   it('[REQ-ADM13-001][NFR-013-002] aria-current="page" solo en la activa; objetivo táctil min-h-12; sin secciones ausentes', () => {
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);

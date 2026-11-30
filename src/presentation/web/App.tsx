@@ -2,15 +2,17 @@
  * Raíz de la SPA: sesión, rutas y guardia. Las rutas protegidas redirigen a `/login` sin sesión, y las
  * públicas a `/` con sesión. Navegación sin recarga (react-router-dom).
  *
- * @implements REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
+ * @implements REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
  */
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
 import { ACCOUNT_STATUS_ROUTE } from './account-status.ts';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
 import { AboutPage } from './pages/AboutPage.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
+import { CareLinkPage } from './pages/CareLinkPage.tsx';
 import { EmergencyPublicPage } from './pages/EmergencyPublicPage.tsx';
 import { AccountPage } from './pages/AccountPage.tsx';
 import { AppShell } from './pages/AppShell.tsx';
@@ -18,6 +20,7 @@ import { LoginPage, RegisterPage } from './pages/AuthPages.tsx';
 import { ChooseUsernamePage } from './pages/ChooseUsernamePage.tsx';
 import { BackupPage } from './pages/BackupPage.tsx';
 import { HouseholdsPage } from './pages/HouseholdsPage.tsx';
+import { SessionUnverifiedPage } from './pages/SessionUnverifiedPage.tsx';
 import { PetsPage } from './pages/PetsPage.tsx';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage.tsx';
 import { SharedPage } from './pages/SharedPage.tsx';
@@ -27,7 +30,7 @@ import { SessionProvider, useSession } from './session.tsx';
 import { routeRedirect } from './view-model.ts';
 
 export function Guard({ children }: { readonly children: ReactNode }): JSX.Element {
-  const { status } = useSession();
+  const { status, notice } = useSession();
   const location = useLocation();
   if (status === 'LOADING') {
     return (
@@ -36,8 +39,12 @@ export function Guard({ children }: { readonly children: ReactNode }): JSX.Eleme
       </p>
     );
   }
+  // E4 (015): sin sesión verificada no se muestra ni la app ni /login (no se sabe si hay sesión).
+  if (status === 'UNVERIFIED') return <SessionUnverifiedPage />;
   const redirect = routeRedirect(status === 'AUTHENTICATED', location.pathname);
-  return redirect === null ? <>{children}</> : <Navigate to={redirect} replace />;
+  if (redirect === null) return <>{children}</>;
+  // REQ-SES15-002: tras un 401 el Guard gana la carrera a NavigationBridge; la redirección conserva el motivo para que /login muestre E3.
+  return <Navigate to={redirect} replace {...(redirect === '/login' && notice === 'expired' ? { state: { reason: 'expired' } } : {})} />;
 }
 
 export function AppRoutes(): JSX.Element {
@@ -61,12 +68,24 @@ export function AppRoutes(): JSX.Element {
 }
 
 export function App({ api }: { readonly api: ApiClient }): JSX.Element {
+  // 015 (T2095, H-G1): la fuente `?src=` se captura en el PRIMER RENDER de la raíz (por encima de `Guard`), antes de que `Navigate` a /login descarte la query; una sola vez, sin almacenamiento.
+  const location = useLocation();
+  capturePromoVisit({
+    pathname: location.pathname,
+    search: location.search,
+    fetchImpl: (input, init) => globalThis.fetch(input, init),
+    replaceUrl: (url) => {
+      if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `${url}${window.location.hash}`);
+    },
+  });
   // La página pública `/shared/{token}` va FUERA de la sesión: no consulta `/auth/me`, no lee ni envía la cookie (REQ-VET-006, INV-005-002). Igual `/privacidad`, `/terminos` (T1413) y `/acerca-de` (T1431), EDGE-010-004.
   return (
     <Routes>
       <Route path="/shared/:token" element={<SharedPage />} />
       {/* Ficha QR de emergencia (012, T1676): pública, fuera de la sesión; el token solo viaja a `GET /api/emergency/{token}` (REQ-QR12-004). */}
       <Route path="/e/:token" element={<EmergencyPublicPage />} />
+      {/* Enlace temporal de cuidador (015, T2058): público, fuera de la sesión; el token va en el FRAGMENTO `/c/#<token>` y solo viaja en el cuerpo de `POST /api/care-links/*` (INV-ENL15-010). */}
+      <Route path="/c/*" element={<CareLinkPage />} />
       <Route path="/privacidad" element={<PrivacyPolicyPage />} />
       <Route path="/terminos" element={<TermsPage />} />
       <Route path="/acerca-de" element={<AboutPage />} />

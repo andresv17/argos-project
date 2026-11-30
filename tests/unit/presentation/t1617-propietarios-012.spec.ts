@@ -84,13 +84,16 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
   });
 
   it('[REQ-OWN12-002] input, tarjetas y bandeja usan border-border-strong; no queda border-border sin sufijo en el componente', () => {
-    expect(src).toMatch(/id="owners-invite"[\s\S]*?border-border-strong/);
+    // 015 (T2035): el input pasó al combobox compartido (`<InviteeCombobox id="owners-invite">`), que lleva border-border-strong.
+    expect(src).toMatch(/<InviteeCombobox id="owners-invite"/);
+    expect(readFileSync(new URL('../../../src/presentation/web/components/InviteeCombobox.tsx', import.meta.url), 'utf8')).toContain('border-border-strong');
     expect(occurrences('rounded-xl border border-border-strong')).toBeGreaterThanOrEqual(4);
     expect(src).not.toMatch(/border-border(?!-strong)/);
   });
 
   it('[REQ-OWN12-002] el botón Enviar invitación y el input apuntan a owners-invite-help, que existe', () => {
-    expect(src).toContain('aria-describedby="owners-invite-help"');
+    // 015 (T2035): el combobox compartido recibe la ayuda por `describedBy` y la suma a su propio aria-describedby (región de estado y error).
+    expect(src).toMatch(/<InviteeCombobox[\s\S]*?describedBy="owners-invite-help"/);
     expect(src).toContain('describedBy="owners-invite-help"');
     expect(src).toContain('id="owners-invite-help"');
   });
@@ -99,8 +102,10 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
     // La bandeja enfoca su encabezado en la rama de éxito de run(); aceptar, rechazar, aprobar, rechazar y cancelar solicitud pasan todos por run().
     expect(src).toMatch(/await refresh\(\);\s*\/\/[^\n]*\n\s*inboxHeadingRef\.current\?\.focus\(\)/);
     for (const label of ['Invitación aceptada.', 'Invitación rechazada.', 'Solicitud aprobada.', 'Solicitud rechazada.', 'Solicitud cancelada.']) expect(src).toContain(label);
-    // Cancelar una invitación enviada pasa el encabezado del panel como destino.
-    expect(src).toMatch(/cancelInvitation\(petId, row\.id\)[^\n]*headingRef\.current\?\.focus\(\)/);
+    // 015 (T2035): cancelar una invitación enviada sale de `SentInvitations` (ya no del panel); su encabezado es el destino estable del foco tras cancelar.
+    const sent = readFileSync(new URL('../../../src/presentation/web/components/SentInvitations.tsx', import.meta.url), 'utf8');
+    expect(sent).toMatch(/await source\.cancel\(item\.id\);[\s\S]*?headingRef\.current\?\.focus\(\)/);
+    expect(src).not.toMatch(/cancelInvitation\(petId, row\.id\)/);
   });
 
   it('[REQ-OWN12-006] al pulsar Salir el foco va al grupo de confirmación y al cancelarla vuelve al encabezado', () => {

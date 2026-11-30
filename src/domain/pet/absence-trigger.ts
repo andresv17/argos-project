@@ -6,7 +6,7 @@
  * - El `target` figura en el `approver_set` de cada una y NO votó ni rechazó. Un `REJECTED` del `target` en la ventana, o un voto suyo en CUALQUIER solicitud de la ventana (también una `DELETE_PET`), descarta el
  *   disparador: es prueba de vida.
  * - Secuenciales, no paralelas: la `created_at` de cada solicitud contada es >= la `expires_at` de la anterior contada; dos simultáneas no cuentan como dos. Hacen falta `ABSENCE_MIN_EXPIRED_REQUESTS` (2).
- * - Inactividad (P-5 + H-09, aplica la condición MÁS ESTRICTA): el `target` no tuvo sesión activa desde la creación de la solicitud contada más antigua Y durante al menos `ABSENCE_MIN_INACTIVE_DAYS` (14) días
+ * - Inactividad (P-5 + H-09, aplica la condición MÁS ESTRICTA): el `target` no tuvo sesión activa desde la creación de la solicitud contada más antigua Y durante al menos `minInactiveDays` días (inyectado por el caso de uso desde `care.absence_min_inactive_days`, 015; defecto de código `ABSENCE_MIN_INACTIVE_DAYS` = 14, piso 14)
  *   continuos hasta `now`. «Sesión activa» = cualquier petición autenticada o renovación de sesión del `target` (`sessions.last_activity_at`); sin registro de actividad cuenta como inactivo.
  * Devuelve los ids que SELLAN la apertura (`trigger_request_ids`, orden cronológico).
  *
@@ -14,6 +14,7 @@
  */
 
 import { addMillis, toEpochMillis } from '../auth/utc-timestamp.ts';
+import { ABSENCE_MIN_INACTIVE_DAYS_DEFAULT, ABSENCE_MIN_INACTIVE_DAYS_FLOOR } from '../platform/feature-015-limits.ts';
 import { ABSENCE_MIN_EXPIRED_REQUESTS, ABSENCE_MIN_INACTIVE_DAYS, ABSENCE_WINDOW_DAYS, DAY_MS } from '../platform/feature-012-limits.ts';
 import type { OwnerApproval, OwnerRequestAction, OwnerRequestStatus } from './co-ownership.ts';
 
@@ -40,8 +41,19 @@ const COUNTED_ACTIONS: ReadonlySet<OwnerRequestAction> = new Set<OwnerRequestAct
 const expiredByTtl = (request: AbsenceTriggerRequest, now: string): boolean =>
   (request.status === 'EXPIRED' && request.staleReason === null) || (request.status === 'PENDING' && request.expiresAt <= now);
 
-export function evaluateAbsenceTrigger(input: { readonly targetUserId: string; readonly now: string; readonly requests: readonly AbsenceTriggerRequest[]; readonly targetLastActiveAt: string | null }): AbsenceTriggerResult {
+/**
+ * Umbral de inactividad efectivo (T2074, INV-ADM15-001, TRI-F-32): `undefined` = defecto de código de 012 (14); un valor no entero o no finito (fila corrupta) cae al defecto 30 de 015; nunca baja del piso 14.
+ * La cota superior (180) la garantiza el catálogo del parámetro, no este evaluador puro.
+ */
+export function effectiveMinInactiveDays(injected: number | undefined): number {
+  if (injected === undefined) return ABSENCE_MIN_INACTIVE_DAYS;
+  const value = Number.isInteger(injected) ? injected : ABSENCE_MIN_INACTIVE_DAYS_DEFAULT;
+  return Math.max(ABSENCE_MIN_INACTIVE_DAYS_FLOOR, value);
+}
+
+export function evaluateAbsenceTrigger(input: { readonly targetUserId: string; readonly now: string; readonly requests: readonly AbsenceTriggerRequest[]; readonly targetLastActiveAt: string | null; readonly minInactiveDays?: number }): AbsenceTriggerResult {
   const { targetUserId, now, targetLastActiveAt } = input;
+  const minInactiveDays = effectiveMinInactiveDays(input.minInactiveDays);
   const windowStart = addMillis(now, -ABSENCE_WINDOW_DAYS * DAY_MS);
   const inWindow = input.requests.filter((request) => request.createdAt >= windowStart);
   // Prueba de vida: un voto o un rechazo del target en CUALQUIER solicitud de la ventana (también una DELETE_PET) descarta el disparador.
@@ -58,7 +70,7 @@ export function evaluateAbsenceTrigger(input: { readonly targetUserId: string; r
   if (chain.length < ABSENCE_MIN_EXPIRED_REQUESTS) return { eligible: false };
   const oldestCreatedAt = chain[0]!.createdAt;
   // La más estricta de las dos condiciones: la última actividad debe ser anterior (o igual) a la creación de la más antigua Y a `now - 14 días`.
-  const inactiveSince = addMillis(now, -ABSENCE_MIN_INACTIVE_DAYS * DAY_MS);
+  const inactiveSince = addMillis(now, -minInactiveDays * DAY_MS);
   const limit = oldestCreatedAt < inactiveSince ? oldestCreatedAt : inactiveSince;
   if (targetLastActiveAt !== null && targetLastActiveAt > limit) return { eligible: false };
   return { eligible: true, triggerRequestIds: chain.map((request) => request.id), oldestCreatedAt };

@@ -1,11 +1,12 @@
+/** @implements EDGE-015-007, EDGE-015-008, SC-015-006, SC-015-007, REQ-QR15-004 */
 /**
  * Panel «Ficha QR de emergencia» de la ficha de la mascota (Feature 012, Bloque D, #32; T1676; REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-010): activar con aviso y consentimiento por
  * mascota (texto del contrato), descarga INMEDIATA del SVG, el PNG (generado en el cliente) y la hoja A6 porque el token se muestra UNA sola vez, regenerar, desactivar y aviso de apagado automático.
- * El SVG solo se usa como `Blob`/`<img src=blob:>` con `download`; nunca como HTML. La guarda, la normalización y el consentimiento son del servidor; aquí solo se presentan y se envían.
+ * La vista previa en pantalla usa un `<img>` con `data:` URI (nunca `blob:` ni rasterizado por imagen); las descargas usan `Blob` + `download` (#116); el SVG nunca se inserta como HTML. La guarda, la normalización y el consentimiento son del servidor; aquí solo se presentan y se envían.
  *
- * @implements REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-009, REQ-QR12-010, INV-QR12-003
+ * @implements REQ-QR15-003, INV-QR15-001, INV-QR15-002, REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-009, REQ-QR12-010, INV-QR12-003
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button } from './Field.tsx';
 import {
@@ -54,6 +55,10 @@ export interface EmergencyCardViewProps {
   readonly busy: boolean;
   readonly error: string | null;
   readonly issued: { readonly result: EmergencyActivationResult; readonly pngFailed: boolean } | null;
+  /** `data:` URI del QR recién emitido para la vista previa (solo en memoria; `null` al confirmar, regenerar o desmontar). */
+  readonly qrSrc?: string | null;
+  /** Ref del botón «Generar un código nuevo» / «Activar ficha QR»: el contenedor le pasa el foco al confirmar «Ya guardé el código» (WCAG 2.4.3). */
+  readonly openFormRef?: Ref<HTMLButtonElement>;
   readonly consent: boolean;
   readonly showMyPhone: boolean;
   readonly formOpen: boolean;
@@ -90,8 +95,19 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
         </p>
       )}
       {p.issued !== null ? (
-        <div role="status" className="grid gap-3 rounded-2xl border border-emerald-700 bg-emerald-50 p-4 text-sm text-emerald-900">
+        <div role="status" className="grid gap-3 rounded-2xl border border-emerald-700 bg-emerald-50 p-3 text-sm lg:p-4 text-emerald-900">
           <p className="font-semibold">{EMERGENCY_UI.qrShownOnce}</p>
+          {p.qrSrc === undefined || p.qrSrc === null ? null : (
+            <div className="w-fit max-w-full border border-slate-400 bg-white p-1 lg:p-4">
+              <img
+                src={p.qrSrc}
+                alt={`Código QR de la ficha de emergencia de ${p.petName}`}
+                width={192}
+                height={192}
+                className="aspect-square h-48 w-48 max-w-full lg:h-60 lg:w-60"
+              />
+            </div>
+          )}
           <div className="flex flex-wrap gap-3">
             <Button onClick={p.onDownloadSvg}>{EMERGENCY_UI.qrDownloadSvg}</Button>
             <Button onClick={p.onDownloadPng}>{EMERGENCY_UI.qrDownloadPng}</Button>
@@ -179,7 +195,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
         </form>
       ) : status === null || p.issued !== null ? null : (
         <div className="flex flex-wrap gap-3">
-          <Button disabled={p.busy} onClick={p.onOpenForm}>
+          <Button ref={p.openFormRef} disabled={p.busy} onClick={p.onOpenForm}>
             {on ? EMERGENCY_UI.qrRegenerate : EMERGENCY_UI.qrActivate}
           </Button>
           {on ? (
@@ -218,6 +234,8 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
   const [showMyPhone, setShowMyPhone] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const openFormRef = useRef<HTMLButtonElement>(null);
+  const [focusOpenForm, setFocusOpenForm] = useState(false);
 
   const fail = useCallback((e: unknown) => setError(emergencyProblemMessage(e instanceof EmergencyApiError ? e : new EmergencyApiError('ERR-INTERNAL-UNEXPECTED', 0))), []);
   const refresh = useCallback(async () => {
@@ -237,6 +255,13 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
     setIssued(null);
   }, []);
   useEffect(() => clearIssued, [clearIssued]);
+
+  // Foco tras «Ya guardé el código» (acta §3, WCAG 2.4.3): el panel se desmonta y el botón siguiente aparece en el mismo render; el foco va por ref sin temporizadores ni listeners.
+  useEffect(() => {
+    if (!focusOpenForm) return;
+    openFormRef.current?.focus();
+    setFocusOpenForm(false);
+  }, [focusOpenForm, issued, status]);
 
   const run = async (action: () => Promise<void>): Promise<void> => {
     setBusy(true);
@@ -295,6 +320,8 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
         busy={busy}
         error={error}
         issued={issued}
+        qrSrc={qrSrc}
+        openFormRef={openFormRef}
         consent={consent}
         showMyPhone={showMyPhone}
         formOpen={formOpen}
@@ -310,7 +337,10 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api }:
         onDownloadSvg={downloadSvg}
         onDownloadPng={downloadPng}
         onPrint={print}
-        onDismissIssued={clearIssued}
+        onDismissIssued={() => {
+          clearIssued();
+          setFocusOpenForm(true);
+        }}
         onAskDeactivate={() => setConfirmDeactivate(true)}
         onConfirmDeactivate={() =>
           void run(async () => {

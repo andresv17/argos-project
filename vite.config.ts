@@ -3,6 +3,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 
+/** REQ-PUB15-001 (T2092): ÚNICA fuente de la versión = `package.json#version`; el build la inyecta como constante `__APP_VERSION__` (SPA y /admin). */
+const APP_VERSION = (JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }).version;
+
 /**
  * H-O-004US3-5: las suites contra PostgreSQL real (las que leen TEST_DATABASE_URL) comparten UNA base y `pg_advisory_xact_lock` es un candado
  * de BASE (no de esquema): `postgres-concurrency.spec.ts` lo retiene ~10 s y, en paralelo, hace vencer por statement_timeout las transacciones de
@@ -33,6 +36,7 @@ const POSTGRES_SUITES = postgresSuites('tests');
 export default defineConfig({
   root: '.',
   plugins: [react(), adminEntryInDev],
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   server: {
     host: '127.0.0.1',
     port: Number(process.env['E2E_WEB_PORT'] ?? 5173),

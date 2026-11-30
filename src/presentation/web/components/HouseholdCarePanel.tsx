@@ -40,7 +40,7 @@ import { Button } from './Field.tsx';
 export type RoutineInfo = { readonly next: NextCareOccurrence | null; readonly total: number } | 'failed';
 export type PetAccess = MyCareAccessView | 'failed';
 const ACCESS_CONCURRENCY = 4;
-const SELECT_CLASS = 'min-h-11 min-w-0 rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+const SELECT_CLASS = 'min-h-12 min-w-0 rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
 
 /** Mientras no llega `access/me` (o si falla) la mascota solo se consulta: ningún botón de escritura. */
 const consultOnly = (petId: string): MyCareAccessView => ({ petId, caregiver: false, level: null, defaultedToViewOnly: false, careUntil: null, canViewRoutines: true, canLogCare: false, canManageRoutines: false, clinicalPermissionsUnchanged: true });

@@ -1,0 +1,232 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 015 (Gobernanza /admin, #91)
+  version: 0.3.0
+  description: >
+    Documento INCREMENTAL de la feature 015 (Bloque F, DRAFT). Archivo NUEVO: no altera admin.openapi.yaml de 011 ni admin-disputes.openapi.yaml de 012. Todas las rutas usan la sesion de /admin
+    (cookie argos_admin_session, SameSite=Strict, Path=/api/admin), nunca la de usuario.
+    PARAMETRO: care.absence_min_inactive_days se edita por la operacion existente updateAdminParameter de 009/011 una vez agregada la clave al catalogo cerrado (la clave se anade al catalogo y a listAdminParameters; esta operacion queda REFERENCIADA aqui, no redefinida). Rango [14, ABSENCE_MIN_INACTIVE_DAYS_MAX] en servidor (422 ERR-ADM15-PARAM-OUT-OF-RANGE); roles SUPER_ADMIN y OPERATOR; SUPPORT 403. Defecto 30 (Q15-09 = A): sembrarlo CAMBIA el comportamiento vigente (constante de codigo 14) y la migracion/siembra debe declararlo; PENDIENTE DE NEO la confirmacion explicita (D4 de /sati, H-F2). Motivo (reason) obligatorio cuando el valor BAJA (RD-07).
+    PERSON_ID: solo el SUPER_ADMIN raiz; step-up vigente de la accion PROPIA set_person_id ligada al adminId destino (INV-ADM15-004; un solo uso); formato ^[A-Za-z0-9_-]{8,64}$; unicidad (409 ERR-ADM15-PERSON-ID-TAKEN sin revelar al poseedor); cambiar un valor ya asignado exige motivo (EDGE-015-052). El boton Generar usa un CSPRNG >= 128 bits (18 bytes -> 24 caracteres base64url). Sin step-up valido: 403 generico de /admin SIN codigo de catalogo (decision de Neo 2026-11-27, 012). VISIBILIDAD (M-1 /trinity, RD-02/RD-03/RD-05 /rama, INV-ADM15-006): el valor COMPLETO viaja UNA sola vez, en la respuesta 200 de setAdministratorPersonId (AdministratorPersonAssignment, solo al SUPER_ADMIN raiz); NO existe operacion de lectura del valor completo; listAdministratorPersons y cualquier lectura posterior van SIEMPRE enmascaradas; auditoria (incluido el valor anterior), logs y errores nunca llevan el valor completo. Mascara abc...xyz SOLO si la longitud es >= 24 (<= 25 % visible); si no, ningun fragmento. CANONICO (M-4): unicidad y toda comparacion (dual, parte del conflicto) por forma canonica en minusculas; el valor se conserva como se escribio; el indice de soporte es sobre lower(person_id) con paridad SQLite/PostgreSQL (data-model.md). MOTIVOS (RD-06): ningun reason se registra en logs, se notifica al target ni se exporta; la UI advierte no incluir datos personales de terceros.
+    STEP-UP (INV-ADM15-004): createGovernanceStepUp emite un grant ligado a (adminId, targetId, action) con action en {set_person_id, enable_solo, execute_solo}; un solo uso; ADMIN_STEPUP_WINDOW_MINUTES = 5; un grant nunca sirve para otra accion ni otro objetivo. No redefine stepUpAdminDispute de 012. cancel_solo NO lleva step-up (H-12).
+    ARBITRAJE SOLITARIO (STATE-ADMSOLO15-001): solo SUPER_ADMIN raiz (tambien las lecturas getSoloArbitration y listAdministratorPersons; OPERATOR y SUPPORT reciben 403), solo CHIP_APPROPRIATION en UNDER_REVIEW, solo si activeAdminsWithPersonId < 2 (administrador ACTIVO = cuenta de /admin con sesion Google verificada al menos una vez, no desactivada y con person_id valido; D4); doble step-up (enable_solo al habilitar y execute_solo al ejecutar); el DESENLACE (outcome) se SELLA al habilitar y la ejecucion solo lo aplica (INV-ADM15-005); ventana ADMIN_SOLO_NOTICE_HOURS = 120 h (Q15-10 = B, D8); cancelable solo con sesion + CSRF, sin step-up (H-12); tope ADMIN_SOLO_ENABLES_PER_DISPUTE; la evaluacion de dual y la ejecucion se serializan con el bloqueo de gobernanza (EDGE-015-051). Con >= 2 administradores con person_id distinto: ERR-ADM15-SOLO-NOT-AVAILABLE y la disputa sigue por resolve + confirm de 012.
+    Todas las respuestas: Cache-Control no-store. ORDEN: X-Argos-Request (403) -> sesion de admin (401) -> rol (403) -> [SOLO createGovernanceStepUp y setAdministratorPersonId: limite 429 por admin autenticado e IP, ANTES de la reverificacion/consumo del step-up y contando los intentos fallidos (M-2 /trinity); un rechazo por CSRF o rol no consume el limite] -> step-up de la accion (403 generico; no aplica a cancelSoloArbitration) -> existencia (404) -> esquema (422) -> precondicion (409) -> limite (429) en las demas operaciones (enable, execute; cancel con limite propio mas holgado). PARTE DEL CONFLICTO (M-3 /trinity, REQ-ADM15-004): parte = cuenta solicitante, cuenta target y TODOS los titulares vigentes de la mascota (propietario principal y co-propietarios ACTIVE), comparados por users.id y por person_id canonico; si el mapeo admin_identities-users no puede determinarse, FALLA CERRADO (via bloqueada); se evalua al habilitar y se REVALIDA al ejecutar (el person_id puede cambiar durante las 120 h).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.3.0
+    status: APPROVED
+    supersedes: 0.2.0
+    change_type: MINOR
+    change_note: "0.3.0 (Caso B Bloque F 2026-11-29, DRAFT hasta la firma de Neo; /trinity M-1..M-4, /rama RD-02/03/05/06/07/10/11/18, /sati H-F2): setAdministratorPersonId responde AdministratorPersonAssignment (valor completo UNA sola vez, solo raiz; lecturas siempre enmascaradas; sin operacion de lectura completa); 429 ANTES de la reverificacion en createGovernanceStepUp y setAdministratorPersonId contando fallidos; parte del conflicto = solicitante + target + todos los titulares vigentes, por cuenta y por person_id canonico, falla cerrada, revalidada al ejecutar; person_id canonico en minusculas. Sin codigos de error nuevos. PENDIENTE DE NEO: N2-A (retencion de la auditoria solitaria) y D4 /sati (defecto 30 frente al 14 vigente). 0.2.0 (feature 015, Bloque F, Architect 2026-11-29, Caso B, DRAFT): D8 ventana 120 h; H-03 +createGovernanceStepUp (acciones propias set_person_id, enable_solo, execute_solo; stepUpGrantId en las tres operaciones); H-04 outcome sellado al habilitar; H-12 cancelSoloArbitration solo sesion + CSRF; H-19/H-08 getSoloArbitration y listAdministratorPersons solo SUPER_ADMIN raiz, mascara abc...xyz solo si longitud >= 24; D4 administrador activo = sesion Google verificada; EDGE-015-050..054; CsrfHeader const 1 (D9). 0.1.0: +listAdministratorPersons, setAdministratorPersonId, getSoloArbitration, enableSoloArbitration, cancelSoloArbitration, executeSoloArbitration; +clave care.absence_min_inactive_days del catalogo. Q15-09..Q15-11 resueltas por Neo."
+    traceability: [REQ-ADM15-001, REQ-ADM15-002, REQ-ADM15-003, REQ-ADM15-004, INV-ADM15-001, INV-ADM15-002, INV-ADM15-003, INV-ADM15-004, INV-ADM15-005, INV-ADM15-006, EDGE-015-050, EDGE-015-051, EDGE-015-052, EDGE-015-054, STATE-ADMSOLO15-001]
+servers:
+  - url: http://127.0.0.1:3100/api
+    description: Servidor local (prefijo /api)
+security:
+  - adminSession: []
+tags:
+  - name: admin-persons
+  - name: admin-solo-arbitration
+paths:
+  /admin/administrators/persons:
+    get:
+      tags: [admin-persons]
+      operationId: listAdministratorPersons
+      summary: "Estado de person_id de los administradores (enmascarado) [REQ-ADM15-002]"
+      x-sdd-change: NEW
+      description: "Solo SUPER_ADMIN raiz (OPERATOR y SUPPORT: 403; revela el conteo de administradores con person_id). Aqui y en toda lectura posterior SIEMPRE enmascarado (abc...xyz solo si longitud >= 24; si no, null); no existe lectura del valor completo (RD-02, M-1)."
+      responses:
+        '200':
+          description: "Administradores con person_id (enmascarado solo si longitud >= 24)"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: '../schemas/admin-governance.schema.json#/$defs/AdministratorPersonView' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/governance/step-up:
+    post:
+      tags: [admin-persons]
+      operationId: createGovernanceStepUp
+      summary: "Emite un grant de step-up de una accion de gobernanza [INV-ADM15-004]"
+      x-sdd-change: NEW
+      description: "Solo SUPER_ADMIN raiz. El limite 429 (admin + IP) se aplica ANTES de la reverificacion y cuenta los intentos fallidos (M-2); luego reverifica la identidad por el mismo mecanismo que stepUpAdminDispute de 012 y devuelve un grant de UN SOLO USO ligado a (adminId, targetId, action), vigente ADMIN_STEPUP_WINDOW_MINUTES = 5. No cambia ningun estado. Se audita. Falla: 403 generico de /admin sin codigo de catalogo."
+      parameters:
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/GovernanceStepUpRequest' }
+      responses:
+        '200':
+          description: "Grant emitido"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/GovernanceStepUpGrant' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /admin/administrators/{adminId}/person-id:
+    put:
+      tags: [admin-persons]
+      operationId: setAdministratorPersonId
+      summary: "Asigna o cambia el person_id [REQ-ADM15-002]"
+      x-sdd-change: NEW
+      description: "Solo SUPER_ADMIN raiz. Limite 429 (admin + IP) ANTES de consumir el grant, contando fallidos (M-2). Unicidad por forma canonica en minusculas (M-4). La respuesta 200 es la UNICA que devuelve el valor completo (M-1); motivo obligatorio al cambiar o quitar un valor existente (no se registra ni se exporta, RD-06)."
+      parameters:
+        - { $ref: '#/components/parameters/AdminId' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/SetPersonIdRequest' }
+      responses:
+        '200':
+          description: "Asignado; incluye el valor completo UNA sola vez (solo raiz)"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/AdministratorPersonAssignment' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /admin/disputes/{disputeId}/solo-arbitration:
+    get:
+      tags: [admin-solo-arbitration]
+      operationId: getSoloArbitration
+      summary: "Estado de la via solitaria de una disputa [REQ-ADM15-003]"
+      x-sdd-change: NEW
+      description: "Solo SUPER_ADMIN raiz (OPERATOR y SUPPORT: 403; H-19)."
+      parameters:
+        - { $ref: '#/components/parameters/DisputeId' }
+      responses:
+        '200':
+          description: "Estado derivado"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/SoloArbitrationView' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin-solo-arbitration]
+      operationId: enableSoloArbitration
+      summary: "Habilita el arbitraje por administrador unico [REQ-ADM15-003]"
+      x-sdd-change: NEW
+      description: "Exige step-up de la accion enable_solo, motivo y desenlace (outcome) que queda SELLADO (INV-ADM15-005). Ventana de 120 h. Serializado con el bloqueo de gobernanza (EDGE-015-051). La via se bloquea si el raiz es parte del conflicto: solicitante, target o cualquier titular vigente, por cuenta y por person_id canonico, con falla cerrada (M-3); el motivo no se registra, no se notifica al target y no se exporta (RD-06)."
+      parameters:
+        - { $ref: '#/components/parameters/DisputeId' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/EnableSoloArbitrationRequest' }
+      responses:
+        '200':
+          description: "Habilitado; ventana en curso"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/SoloArbitrationView' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      tags: [admin-solo-arbitration]
+      operationId: cancelSoloArbitration
+      summary: "Cancela la habilitacion solitaria [REQ-ADM15-003]"
+      x-sdd-change: NEW
+      description: "Solo SUPER_ADMIN raiz con sesion de /admin + CSRF; SIN step-up (H-12): cancelar es el sentido seguro y no debe depender de la reautenticacion. Cancelar NO fija resolved_at del expediente (RD-10): el expediente sigue abierto y solo ejecutar lo cierra; limite de tasa propio mas holgado (B-4 /trinity)."
+      parameters:
+        - { $ref: '#/components/parameters/DisputeId' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      responses:
+        '204': { description: "Cancelada; la disputa vuelve a BLOCKED" }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{disputeId}/solo-arbitration/execute:
+    post:
+      tags: [admin-solo-arbitration]
+      operationId: executeSoloArbitration
+      summary: "Ejecuta la decision tras la ventana [REQ-ADM15-003]"
+      x-sdd-change: NEW
+      description: "Exige un segundo step-up (accion execute_solo, grant distinto del de enable_solo) y aplica EXACTAMENTE el outcome sellado al habilitar; serializado con el bloqueo de gobernanza (EDGE-015-051). Revalida bajo el bloqueo que dual = false y que el raiz sigue sin ser parte del conflicto (M-3: person_id canonico y titulares actuales); si no se cumple: 409 ERR-ADM15-SOLO-NOT-AVAILABLE sin efecto parcial."
+      parameters:
+        - { $ref: '#/components/parameters/DisputeId' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/ExecuteSoloArbitrationRequest' }
+      responses:
+        '200':
+          description: "Ejecutada"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/admin-governance.schema.json#/$defs/SoloArbitrationView' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+components:
+  securitySchemes:
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: argos_admin_session
+      description: Cookie de sesion de /admin (nunca la de usuario).
+  parameters:
+    AdminId:
+      name: adminId
+      in: path
+      required: true
+      schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
+    DisputeId:
+      name: disputeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
+    CsrfHeader:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera global anti-CSRF; si falta, 403 ERR-AUTH-CSRF-REJECTED antes de resolver la sesion de administracion (INV-AUTH-007). Mismo patron que 012."
+      schema: { type: string, const: '1' }
+  headers:
+    NoStore:
+      schema: { type: string, enum: ["no-store"] }
+    RetryAfter:
+      schema: { type: integer, minimum: 1, maximum: 86400 }
+  responses:
+    Problem:
+      description: "application/problem+json (RFC 9457)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    RateLimited:
+      description: "429 ERR-RATE-LIMITED"
+      headers: { Retry-After: { $ref: '#/components/headers/RetryAfter' } }
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }

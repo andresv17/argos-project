@@ -77,7 +77,7 @@ describe('T1648 [REQ-CHP12-009][INV-CHP12-006] migración 0037 (person_id y colu
     db.prepare("UPDATE owner_requests SET second_approver_person_id = 'persona_sin_fk' WHERE id = ?").run(ID(41));
     expect(() => db.prepare("UPDATE owner_requests SET second_approver_person_id = 'corto' WHERE id = ?").run(ID(41))).toThrow(/CHECK constraint failed/);
     const fks = db.prepare("SELECT \"from\" AS col, on_delete AS action FROM pragma_foreign_key_list('owner_requests') WHERE \"table\" = 'admin_identities' ORDER BY col").all();
-    expect(fks).toEqual([{ col: 'resolved_by_admin_id', action: 'RESTRICT' }, { col: 'second_approver_admin_id', action: 'RESTRICT' }]);
+    expect(fks).toEqual([{ col: 'resolved_by_admin_id', action: 'RESTRICT' }, { col: 'second_approver_admin_id', action: 'RESTRICT' }, { col: 'solo_enabled_by_admin_id', action: 'RESTRICT' }]); // 015 T2076: la 0045 añade solo_enabled_by_admin_id (FK RESTRICT, RD-14)
     db.close();
   });
 });

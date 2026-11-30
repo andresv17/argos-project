@@ -5,6 +5,7 @@
  * @implements REQ-NAV13-001, NFR-013-001, SC-013-004
  */
 import { Link } from 'react-router-dom';
+import { AppVersion } from './AppVersion.tsx';
 
 /** Enlace legal compartido por el pie y la sección «Legal» de `/cuenta` (mismo estilo, mismo orden). */
 export const LEGAL_LINK_CLASS =
@@ -29,6 +30,7 @@ export function LegalFooter(): JSX.Element {
           ))}
         </ul>
       </nav>
+      <AppVersion />
     </footer>
   );
 }

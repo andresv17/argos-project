@@ -21,9 +21,22 @@ export interface OwnershipView {
   readonly petId: string;
   readonly ownershipVersion: number;
   readonly principal: { readonly userId: string; readonly username: string };
+  /** 0.2.0 (015, C10): solo filas `ACTIVE`/`PROMOTED`; las invitaciones pendientes son solo el contador `pendingInvitations`. */
   readonly coOwners: readonly CoOwnerRowView[];
+  /** Plazas ocupadas por invitaciones vigentes (0..2), igual para todo titular; sin identidad. Opcional: una API anterior a 0.2.0 no lo envía. */
+  readonly pendingInvitations?: number;
   readonly promotionNotice: { readonly pending: boolean };
   readonly absenceNotice?: { readonly open: boolean; readonly respondable: boolean; readonly frozenUntil: string | null };
+}
+/** Fila de «Invitaciones enviadas» (015 `SentInvitation` 0.3.0): `username` es `null` y `ownerNotice` no nulo cuando la invitó otro titular (el servidor enmascara antes de serializar). */
+export interface SentInvitationRow {
+  readonly id: string;
+  readonly username: string | null;
+  readonly ownerNotice: 'SENT_BY_OTHER_OWNER' | null;
+  readonly status: 'INVITED' | 'EXPIRED' | 'CANCELLED' | 'DECLINED';
+  readonly sentAt: string;
+  readonly expiresAt: string;
+  readonly canCancel: boolean;
 }
 export interface CoOwnerInvitationView {
   readonly coOwnerId: string;
@@ -87,6 +100,14 @@ export interface CoOwnershipApi {
   getOwnership(petId: string): Promise<OwnershipView>;
   invite(petId: string, username: string): Promise<void>;
   cancelInvitation(petId: string, coOwnerId: string): Promise<void>;
+  /** 015: lista unificada de invitaciones de co-propiedad enviadas (filas reales y uniformes). */
+  listSentInvitations(petId: string): Promise<SentInvitationRow[]>;
+  /** 015: cancelación uniforme (`204` igual para filas reales y no resueltas). */
+  cancelSentInvitation(petId: string, invitationId: string): Promise<void>;
+  /** 015: invitaciones de Tipi enviadas (propietario y ADMIN). */
+  listSentHouseholdInvitations(householdId: string): Promise<SentInvitationRow[]>;
+  /** Cancela una invitación de Tipi `INVITED` (acción existente `DELETE /households/{id}/invitations/{invitationId}`). */
+  cancelHouseholdInvitation(householdId: string, invitationId: string): Promise<void>;
   leave(petId: string, successorUserId?: string): Promise<void>;
   ackPromotion(petId: string): Promise<void>;
   listInvitations(): Promise<CoOwnerInvitationView[]>;
@@ -135,6 +156,18 @@ export function createCoOwnershipApi(fetchImpl: typeof fetch = (...args) => fetc
     },
     async cancelInvitation(petId, coOwnerId) {
       await send(`/pets/${enc(petId)}/co-owners/${enc(coOwnerId)}/cancel`, 'POST');
+    },
+    async listSentInvitations(petId) {
+      return json<SentInvitationRow[]>(await send(`/pets/${enc(petId)}/co-owner-invitations/sent`, 'GET'));
+    },
+    async cancelSentInvitation(petId, invitationId) {
+      await send(`/pets/${enc(petId)}/co-owner-invitations/sent/${enc(invitationId)}`, 'DELETE');
+    },
+    async listSentHouseholdInvitations(householdId) {
+      return json<SentInvitationRow[]>(await send(`/households/${enc(householdId)}/invitations/sent`, 'GET'));
+    },
+    async cancelHouseholdInvitation(householdId, invitationId) {
+      await send(`/households/${enc(householdId)}/invitations/${enc(invitationId)}`, 'DELETE');
     },
     async leave(petId, successorUserId) {
       await send(`/pets/${enc(petId)}/co-owners/leave`, 'POST', successorUserId === undefined ? {} : { successorUserId });

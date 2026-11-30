@@ -8,7 +8,7 @@ import { bootEnv, loginRoot, observable, onboard, problemCode, type Env, type Re
 
 /**
  * T1846 (Feature 013, Bloque D, [GH:#84]; `/seraph`): PRUEBA DE NO REGRESIÓN de seguridad de integración. El Bloque D (secciones por hash) es solo cliente: el servidor autoriza cada operación y NO cambia.
- * Para cada fila de `ADMIN_ROUTE_REGISTRY` y cada rol (SUPER_ADMIN, OPERATOR, SUPPORT) la respuesta debe ser la de antes: 403 `ERR-ADM11-ROLE-NOT-AUTHORIZED` fuera del conjunto de la ruta, y ni 403-de-rol ni el 404 uniforme dentro.
+ * Para cada fila de `ADMIN_ROUTE_REGISTRY` y cada rol (SUPER_ADMIN, OPERATOR, SUPPORT) la respuesta debe ser la de antes: 403 `ERR-ADM11-ROLE-NOT-AUTHORIZED` fuera del conjunto de la ruta, y ni 403-de-rol ni el 404 uniforme dentro. En las 7 filas de gobernanza (015) «dentro» exige además ser el administrador raíz: el SUPER_ADMIN delegado no raíz recibe 403 ERR-ADM11-ROLE-NOT-AUTHORIZED.
  * Capa UI: forzar el hash de una sección prohibida no monta el panel (y por tanto no genera petición a la ruta prohibida); Sugerencias y Términos no hacen peticiones.
  *
  * @implements REQ-ADM13-003, INV-ADM13-001, EDGE-013-003, REQ-ADM11-003
@@ -27,12 +27,23 @@ const concrete = (path: string): string => path.replace(/\{[A-Za-z]+\}/g, FAKE_I
 const refused = (r: Resp): boolean => r.status === 403 && problemCode(r) === 'ERR-ADM11-ROLE-NOT-AUTHORIZED';
 const unmounted = (r: Resp): boolean => r.status === 404 && r.text === 'Not Found';
 
-async function sessions(e: Env): Promise<Record<Role, string | null>> {
+/** Las 7 operaciones de gobernanza (015) son solo del administrador raíz: el SUPER_ADMIN delegado no raíz es rechazado como OPERATOR y SUPPORT. */
+const ROOT_ONLY: ReadonlySet<string> = new Set([
+  'GET /api/admin/administrators/persons',
+  'PUT /api/admin/administrators/{adminId}/person-id',
+  'POST /api/admin/governance/step-up',
+  'GET /api/admin/disputes/{disputeId}/solo-arbitration',
+  'POST /api/admin/disputes/{disputeId}/solo-arbitration',
+  'DELETE /api/admin/disputes/{disputeId}/solo-arbitration',
+  'POST /api/admin/disputes/{disputeId}/solo-arbitration/execute',
+]);
+
+async function sessions(e: Env): Promise<Record<Role, string | null> & { root: string }> {
   const root = await loginRoot(e);
   const sa = await onboard(e, root, 'super@example.test', 'SUPER_ADMIN');
   const op = await onboard(e, root, 'operador@example.test', 'OPERATOR');
   const sup = await onboard(e, root, 'soporte@example.test', 'SUPPORT');
-  return { SUPER_ADMIN: sa.cookie, OPERATOR: op.cookie, SUPPORT: sup.cookie };
+  return { root, SUPER_ADMIN: sa.cookie, OPERATOR: op.cookie, SUPPORT: sup.cookie };
 }
 
 /** Matriz de LECTURAS esperadas (códigos reales previos al Bloque D). */
@@ -64,7 +75,7 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(seen).toHaveLength(GET_MATRIX.length * 3);
   });
 
-  it('[REQ-ADM13-003][INV-ADM13-001] TODA fila del registro (incluidas las 9 de disputas y las escrituras) x cada rol: fuera del conjunto -> 403 ERR-ADM11-ROLE-NOT-AUTHORIZED; dentro -> ni ese 403 ni el 404 uniforme', async () => {
+  it('[REQ-ADM13-003][INV-ADM13-001] TODA fila del registro (incluidas las 9 de disputas, las 7 de gobernanza 015 y las escrituras) x cada rol: fuera del conjunto -> 403 ERR-ADM11-ROLE-NOT-AUTHORIZED; dentro -> ni ese 403 ni el 404 uniforme', async () => {
     env = await bootEnv('sqlite');
     const s = await sessions(env);
     const rows = ADMIN_ROUTE_REGISTRY.filter((e) => e.access !== PUBLIC_PRE_SESSION && !(e.method === 'DELETE' && e.path === '/api/admin/session'));
@@ -74,11 +85,16 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
       const access = adminRouteAccess(row.method, row.path);
       for (const role of ROLES) {
         const r = await env.call(row.method, concrete(row.path), { cookie: s[role], body: row.method === 'GET' ? undefined : {}, headers: { 'if-match': '"abcdefgh12"' } });
-        const allowed = access !== undefined && !access.pre_session && access.allows(NOMINAL[role]);
+        const rootOnly = ROOT_ONLY.has(`${row.method} ${row.path}`);
+        const allowed = !rootOnly && access !== undefined && !access.pre_session && access.allows(NOMINAL[role]);
         // El detalle de una disputa inexistente es el 404 uniforme DOCUMENTADO del handler (admin-disputes.routes.ts, línea 6): no es «ruta no montada».
         const documentedMissing = row.method === 'GET' && row.path === '/api/admin/disputes/{disputeId}';
         const ok = allowed ? !refused(r) && (documentedMissing || !unmounted(r)) : refused(r);
         if (!ok) failures.push(`${role} ${row.method} ${row.path} -> ${r.status} ${problemCode(r) ?? r.text.slice(0, 20)}`);
+      }
+      if (ROOT_ONLY.has(`${row.method} ${row.path}`)) {
+        const r = await env.call(row.method, concrete(row.path), { cookie: s.root, body: row.method === 'GET' ? undefined : {}, headers: { 'if-match': '"abcdefgh12"' } });
+        if (refused(r) || unmounted(r)) failures.push(`raíz ${row.method} ${row.path} -> ${r.status} ${problemCode(r) ?? r.text.slice(0, 20)}`);
       }
     }
     expect(failures).toEqual([]);
@@ -94,13 +110,25 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 30 operaciones previas (ninguna ruta de sección, sugerencias ni legal)', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 39 operaciones (37 previas + 2 de promoción 015; ninguna ruta de sección, sugerencias ni legal)', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(30);
-    expect(new Set(keys).size).toBe(30);
+    expect(keys).toHaveLength(39);
+    expect(new Set(keys).size).toBe(39);
+    // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
+    expect(keys.filter((k) => k.includes('/api/admin/promo/')).sort()).toEqual(['GET /api/admin/promo/visits', 'POST /api/admin/promo/qr']);
+    const governance = keys.filter((k) => /\/api\/admin\/(administrators\/persons|administrators\/\{adminId\}\/person-id|governance\/|disputes\/\{disputeId\}\/solo-arbitration)/.test(k)).sort();
+    expect(governance).toEqual([
+      'DELETE /api/admin/disputes/{disputeId}/solo-arbitration',
+      'GET /api/admin/administrators/persons',
+      'GET /api/admin/disputes/{disputeId}/solo-arbitration',
+      'POST /api/admin/disputes/{disputeId}/solo-arbitration',
+      'POST /api/admin/disputes/{disputeId}/solo-arbitration/execute',
+      'POST /api/admin/governance/step-up',
+      'PUT /api/admin/administrators/{adminId}/person-id',
+    ]);
     for (const forbidden of ['sections', 'suggestions', 'sugerencias', 'legal', 'terms', 'privacy']) expect(keys.filter((k) => k.includes(forbidden))).toEqual([]);
     const prefixes = new Set(keys.map((k) => (k.split(' ')[1] as string).split('/').slice(0, 4).join('/')));
-    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/registrations', '/api/admin/session']);
+    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/promo', '/api/admin/registrations', '/api/admin/session']);
   });
 
   it('[EDGE-013-003] sesión vencida: la misma cookie vencida es indistinguible de no tener sesión (404 uniforme) en toda ruta autenticada y rol', async () => {

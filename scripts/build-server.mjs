@@ -8,7 +8,7 @@
  * Uso: node scripts/build-server.mjs [--outdir <dir>]   (por defecto `dist-server`)
  */
 
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -35,6 +35,8 @@ await build({
   external: ['better-sqlite3', 'pg-native'],
   // Las dependencias CommonJS empaquetadas usan require() de módulos integrados.
   banner: { js: "import { createRequire as __argosCreateRequire } from 'node:module'; const require = __argosCreateRequire(import.meta.url);" },
+  // REQ-PUB15-001 (T2092): la versión (única fuente: package.json) se incrusta en el bundle; la imagen final no lleva package.json.
+  define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(`${root}/package.json`, 'utf8')).version) },
   legalComments: 'none',
   logLevel: 'warning',
 });

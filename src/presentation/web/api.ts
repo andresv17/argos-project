@@ -1,3 +1,4 @@
+/** @implements REQ-SES15-005 */
 /**
  * Acceso a la API HTTP desde la SPA, solo mediante el cliente generado de `contracts/openapi/` (INV-ARCH-004).
  * El cliente añade `X-Argos-Request: 1` a toda petición (INV-AUTH-007). Los errores se exponen como

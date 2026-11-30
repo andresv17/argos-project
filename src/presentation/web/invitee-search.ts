@@ -1,15 +1,22 @@
+/** @implements EDGE-015-009, EDGE-015-010, SC-008-054 */
 /**
  * Estado y reglas del combobox de colaboradores (feature 008, `[GH:#24]`, T1191): prefijo mínimo de 3 caracteres, espera de 300 ms sin teclear (la aplica
  * `useDebouncedValue`), descarte de respuestas obsoletas por número de petición (solo se pinta la última, EDGE-008-047), teclado (flechas, Enter, Escape) y los
  * anuncios para lectores de pantalla. Es lógica pura: no toca el DOM ni la red; el componente `InviteeCombobox` la conecta con la API generada.
  *
- * @implements REQ-INV8-001, REQ-INV8-005, NFR-008-002, EDGE-008-047
+ * Feature 015 (T2035, ADR-015-04): el mismo estado y reductor sirven a co-propiedad (hasta 8 sugerencias) y al Tipi (hasta 5); `createInviteeSearchRunner` envuelve la búsqueda de cada alcance
+ * y cancela la petición previa con `AbortController` (una consulta nueva aborta la anterior y su resultado, aunque llegue, se descarta).
+ *
+ * @implements REQ-INV8-001, REQ-INV8-005, NFR-008-002, EDGE-008-047, REQ-INV15-003, REQ-INV15-005, EDGE-015-057
  */
 
 export const INVITEE_MIN_CHARS = 3;
 /** Mensaje neutro fijado por Neo para «sin coincidencias» (D8-11): no distingue entre «no existe» y «no disponible». */
 export const INVITEE_EMPTY_MESSAGE = 'No se encontraron usuarios disponibles para invitar.';
-export const INVITEE_RATE_LIMITED_MESSAGE = 'Hiciste muchas búsquedas seguidas. Espera un momento e inténtalo de nuevo.';
+/** Texto único de `429` en ambos combobox (C8 = A, 015): no distingue el contador agotado (minuto, día, usuario o IP). */
+export const INVITEE_RATE_LIMITED_MESSAGE = 'Demasiadas búsquedas, prueba más tarde';
+/** Mensaje neutro tras el `202` de una invitación (EDGE-015-057): no confirma que la cuenta exista ni que pueda recibirla. */
+export const INVITEE_NEUTRAL_INVITE_NOTICE = 'Si la cuenta puede recibir la invitación, aparecerá en la lista';
 export const INVITEE_FAILED_MESSAGE = 'No se pudo buscar usuarios en este momento.';
 
 export type InviteeStatus = 'idle' | 'loading' | 'ready' | 'rate-limited' | 'failed';
@@ -78,3 +85,36 @@ export function inviteeAnnouncement(state: InviteeState): string {
 }
 
 export const inviteeOptionId = (baseId: string, index: number): string => `${baseId}-option-${index}`;
+
+/** Búsqueda de un alcance (co-propiedad o Tipi): recibe el prefijo ya recortado y la señal de cancelación; devuelve los `username` sugeridos (ADR-015-04). */
+export type InviteeSearchFn = (query: string, signal: AbortSignal) => Promise<string[]>;
+
+export interface InviteeSearchRunner {
+  /** Lanza la búsqueda y aborta la anterior; `null` si esta petición quedó obsoleta (otra la reemplazó o se canceló), sea cual sea su desenlace. */
+  run(query: string): Promise<string[] | null>;
+  /** Aborta la petición en vuelo (p. ej. al desmontar el componente o al borrar el texto). */
+  cancel(): void;
+}
+
+/** @implements REQ-INV15-003, EDGE-008-047 */
+export function createInviteeSearchRunner(search: InviteeSearchFn): InviteeSearchRunner {
+  let current: AbortController | null = null;
+  return {
+    run(query) {
+      current?.abort();
+      const mine = new AbortController();
+      current = mine;
+      return search(query, mine.signal).then(
+        (items) => (mine.signal.aborted ? null : items),
+        (failure: unknown) => {
+          if (mine.signal.aborted) return null; // un fallo de la petición obsoleta (incluido AbortError) no se propaga
+          throw failure;
+        },
+      );
+    },
+    cancel() {
+      current?.abort();
+      current = null;
+    },
+  };
+}

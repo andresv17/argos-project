@@ -308,3 +308,35 @@
 - H-RAMA-T1691-R3-05 BAJA: EDGE-012-076 (≤300 s) depende del valor desplegado (app-config admite 30-900, defecto 300); no esta en §8.6. R2-01 ausente de la cabecera de trazabilidad.
 - Cerrados: R2-02 (§5.2, deuda y data-model 138 consistentes), R2-05 (disparadores en §5.1), R2-06 (data-model alineado). D-1 (a) aceptable en privacidad con reservas (aviso solo al actor; revocacion por cualquier co-propietario = disponibilidad).
 - Veredicto: CUMPLE CON RESERVAS (0 ALTA; 1 MEDIA; 4 BAJA; INFO). Acta .specify/memory/audits/rama-012-T1691-r3-2026-11-28.md. Sin ediciones de contratos ni codigo, sin commit, sin [x] ni push.
+- 2026-11-29 [rama] T2003 (015, HEAD 5143c12): dictamen CONDICIONADO. ALTA A-1 (CHECK autoria vs purga SET NULL), A-2 (performed_by_label 365/1095 d tras purga = dato de tercero), A-3 (sent list revela existencia de username, anula 202 uniforme). MEDIA M-1..M-6. Acta: claude/rama-015-2026-11-29.md. Sin [x], sin commit, specs/contracts intactos.
+
+## 2026-11-29 — Revalidación corta 015 (A-1, A-2, A-3, M-2, M-5 y retención; HEAD 5143c12 + architect sin commit) · solo lectura
+- CC-RAMA-REV015-01: lectura de data-model, spec (REQ-ENL15-008/009, REQ-INV15-002, REQ-ADM15-002, INV-ADM15-006, constantes L179, Q15-11), tasks (T2033, T2054..T2055, T2071), schema y openapi de admin-governance, decisiones D1..D9, migraciones 0039/0035 (performed_by_user_id ON DELETE SET NULL) y mantenimiento (household_invitations 90 d).
+- H-RAMA-REV015-01 ALTA: A-1 NO resuelto. Borrar la cuenta del autor deja user NULL, link NULL, label NULL: ningún caso válido del CHECK. Confirmado por esquema, no hipótesis.
+- H-RAMA-REV015-02 ALTA: N-1, hash SHA-256 sin clave del label en la traza 365 d reintroduce el nombre que D1 purga a 30 d. Recomendar UUID sin hash o HMAC.
+- H-RAMA-REV015-03..04 MEDIA: N-2 (username_typed visible a todos los co-propietarios), N-3 (purga 30 d no existe en mantenimiento; existente = 90 d household_invitations).
+- A-2 y A-3 cerrados en diseño; M-5 cerrado (18 B -> 24 chars, máscara >=24 coherente en spec/data-model/schema). M-2 retención cerrada; hash = N-1.
+- Retención: CARE_LINK_PURGE_DAYS 30 y audit 365 coherentes; ARBITER 1095 solo en T2071 (no en spec L179); promo 400 sin fijar en spec.
+- Veredicto: CONDICIONADO. Acta: claude/rama-015-revalidacion-2026-11-29.md. Sin edición de specs/contracts/src/tests, sin [x], sin commit ni push.
+- 2026-11-29 09:13 [rama] REVAL FINAL 015: A-1 CERRADO en diseño (3 casos + marcador 'Usuario eliminado' en eraseAccountInTransaction, account-use-cases.ts:186, ambos caminos de borrado); N-1 CERRADO (traza solo care_links.id, sin hash del label en 015). D1/D2 coherentes. Hallazgo MEDIA M-1: plan.md:27 y research.md:30 dicen 'exactamente una autoria', contradicen el CHECK de 3 casos. Veredicto CONDICIONADO (solo texto). Acta: claude/rama-015-revalidacion-final-2026-11-29.md
+
+## 2026-11-29 · Feature 015 · T2030 (Bloque C, GH #88, HEAD e090388) · solo lectura
+- CC-RAMA-T2030-01: lectura de tasks T2030..T2039, spec REQ-INV15-001..004, INV-INV15-001..002, EDGE-015-055..059, Q15-03/Q15-04; data-model Bloque C; invitations-sent.schema.json 0.2.0; openapi invitations.
+- H-RAMA-T2030-A1 ALTA: oráculo temporal. No resueltas purgan a 30 d desde min(expires_at, cancelled_at) (data-model.md:18); reales a 90 d con COALESCE(left_at, expires_at) (maintenance-use-cases.ts:289, sqlite-ownership-repositories.ts:27).
+- H-RAMA-T2030-A2 ALTA: oráculo por caja. auth-policies.ts:4 guarda username tal cual; data-model.md:13 normaliza a minúsculas en no resueltas.
+- H-RAMA-T2030-A3 ALTA (contrato): marcador de 35 caracteres vs maxLength 32 en invitations-sent.schema.json; x-sdd-metadata.status APPROVED con change_note DRAFT.
+- M-1 (logs: filtro /invitees?q= no cubre co-owner-invitees?q=), M-2 (sin prueba de purga en T2032), M-3 (IP sin almacenamiento: rate_limit_events sin IP), M-4 (base legal), M-5 (exportación).
+- Veredicto: BLOQUEADO para T2033 (spec). Acta claude/rama-015-blocC-2026-11-29.md. Sin [x], sin commit, sin push.
+
+## 2026-11-29 · Feature 015 · Revalidación corta T2030 tras Caso B C1..C8 (HEAD 3ca237e) · solo lectura
+- CC-RAMA-REVBLOCC-01: verificación en disco de A-1, A-2, A-3, M-1..M-5 y C10 (data-model, spec, tasks, schema 0.3.0, terraform/logging.tf, co-ownership, purga, rate_limit).
+- H-RAMA-REVBLOCC-R1 MEDIA (nuevo): la purga de pet_co_owners filtra por estado almacenado; INVITED vencida sin materializar (co-ownership-support.ts:100-108) escapa a 30 d y 90 d.
+- A-1, A-2, A-3, M-1, M-2, M-3 (clave existente ARGOS_AUDIT_HMAC_SECRET, sin secreto nuevo), M-4 (nota a validar por Neo), M-5: cerrados en diseño. C10: impacto de privacidad SI (getPetOwnership entrega username y userId de INVITED a titulares que no invitaron).
+- Veredicto: CONDICIONADO. Acta claude/rama-015-blocC-reval-2026-11-29.md. Sin [x], sin commit, sin push.
+
+## 2026-11-29 · T2071 (Bloque F, #91) · dictamen de datos y privacidad
+- CC: ratificar ARBITER_AUDIT_RETENTION_DAYS=1095 solo para la fila del expediente (ya en código 012); la auditoría solitaria sigue a 24 meses (AUDIT_RETENTION_MONTHS). Decisión N2-A pendiente de Neo.
+- H-1 MEDIA: spec/INV-ADM15-006 pide lectura del person_id completo al raíz, pero no existe operación en admin-governance.openapi.yaml (RD-02).
+- H-2 MEDIA: motivos libres (reason) sin regla de logs ni de borrado de cuenta (RD-06, RD-13).
+- Migraciones: siguientes libres SQLite 0045, PostgreSQL 0041 (últimas 0044/0040 verificadas en disco). Solo ADD COLUMN nulo, sin riesgo de datos (RD-17).
+- Acta: claude/rama-015-blocF-2026-11-29.md. Veredicto CONDICIONADO, sin ALTA. Sin git de escritura, sin tocar src/tests/contracts/logos.

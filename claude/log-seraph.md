@@ -42,3 +42,35 @@ Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes
 ## 2026-11-28 T1936 (014 Bloque C, GH #93) — /seraph
 - Nueva prueba tests/security/t1936-modo-cuidador-tipi-014.security.spec.ts (8 casos, verdes): VIEW_ONLY 403 en registrar/omitir/deshacer sin rastro; ADMIN/MEMBER/READER cuerpo identico con y sin rutina; ajeno 404 ERR-HOUSE-NOT-FOUND uniforme (existente/inexistente/malformado); sin ids/usuarios/correos; 409 y 429 sin datos ajenos; panel sin botones de escritura (VIEW_ONLY, cargando, fallido, sin acceso).
 - care-012.security (13) y care-routes-012.api (8) verdes; tsc=0. Hallazgos: S-5 info (note del registro visible a todo lector con canViewRoutines), S-6 info (performedByDisplayName = username). Sin defectos bloqueantes. Sin [x].
+
+## 2026-11-29 T1944 (014 Bloque D, GH #94) — /seraph
+- Nueva prueba tests/integration/api/t1944-consulta-tipi-014.security.spec.ts (17 casos, verdes): permisos por rol (READER/CAREGIVER/ADMIN) = matriz del servidor; consultPolicy nunca amplía; escrituras forzadas 403 sin rastro; ADMIN 404 uniforme en activar/regenerar/desactivar/consentimiento QR (token del titular intacto); PUT alergias 403 READER/CAREGIVER, ADMIN 200 y 404 tras ser retirado; ajeno 404 idéntico a mascota inexistente sin fuga.
+- care-012.security (13) verde; ui-invitation-logs 1 rojo: H-1 MEDIA (INV-AUTH2-002 vs visibilitychange de HouseholdCarePanel, Bloque C 5e3b829), ajeno a T1944. Sin ediciones de src. Sin [x].
+
+## 2026-11-29 T2015 (015 Bloque A, GH #110) — /seraph
+- Auditoria sesion/autenticacion: CUMPLE CON RESERVAS. Acta seraph-015-blocA-2026-11-29.md. Cookie HttpOnly/Strict/24h, no-store global, CSRF, 401 sin zombie verificados; 118 pruebas verdes, tsc/oracles/trazabilidad rc=0. S-1 BAJA (readMe 401 sin generacion), S-2/S-3 INFO. Sin ediciones de src. Sin [x].
+
+## 2026-11-29 — T2036 auditoría Bloque C (HEAD 6d24717)
+- Revisión en disco de invitations-sent.routes/use-cases, getPetOwnership, logging.tf, cloud-logging, web Bloque C. Sin ediciones en src/tests/specs.
+- Veredicto CUMPLE CON RESERVAS: M-1 (Tipi invitees sin filtro ACTIVE ni tope diario), B-1 pendingInvitations residual 012, B-2 TOCTOU/422 gasta cupo.
+- Gates: tsc 0, vitest dirigido 102 ok/6 skip, oracles 0, traceability 015 0. Acta claude/seraph-015-blocC-2026-11-29.md. T2036 sin marcar.
+
+## 2026-11-29 T2059 (015 Bloque E, GH #90) — /seraph
+- Auditoria de abuso del token del enlace temporal (HEAD effde5e): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 1 MEDIA, 2 BAJA, varios INFO. Sin ediciones en src/contracts/tests (sonda desechable de 7 casos creada y borrada; no queda en el arbol).
+- Vitest dirigido 144/144 (care-link-015.security 32, t2011 cache 1, unit care-link 111); tsc 0, oracles 0 debiles, traceability CUMPLE. Reuso tras revocar/caducar, revert ajeno, medicacion sin opt-in, titular ajeno, CSRF/415, XFF y 10 carreras log/revoca: sin brecha.
+- MEDIA S-1: /open y el primer resolveLink de /log y /revert corren en runInTransaction (candado asesor global PG) antes de validar el token: DoS por rotacion de IP; corregir con runReadOnly. BAJA S-2 etiqueta invisible (U+200B), S-3 limites en memoria por instancia. Pendiente T2057/T2058 (SPA): Referer, storage, render de etiqueta/instrucciones.
+
+## 2026-11-29 T2059 revalidacion S-1/S-2 (015 Bloque E) — /seraph
+- S-1 CERRADO: care-link-use-cases.ts open usa readOnly (l.182, 207); log/revert llaman precheckToken (l.254, 318) antes de runInTransaction; token valido revalida bajo lockPet (resolveLocked l.173). postgres-unit-of-work.ts runReadOnly (l.67) sin candado asesor. 404 sigue siendo el mismo DomainError ERR-ENL15-LINK-NOT-FOUND.
+- S-2 CERRADO: care-link.ts l.40 ZERO_WIDTH_CHARS elimina U+200B..200D, U+2060, U+FEFF; l.44-47 rechaza longitud < 1.
+- Vitest dirigido 3 archivos, 72/72 verdes. Sin ediciones en src/tests.
+
+## 2026-11-29 T2058 + H-E4 (015 Bloque E) superficie publica — /seraph
+- Auditoria de care-link-token/public-api/CareLinkPage/CareLinkPublic, ruta /c/* fuera de SessionProvider, care-links.routes y care-support (HEAD bb22001): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 0 MEDIA, 2 BAJA, INFO. Sin ediciones en src/tests.
+- Vitest dirigido 3 archivos, 58/58 verdes (t2058 22, authorship 4, care-link-015.security 32).
+- BAJA P-1: 409 de sesion (care-log-use-cases.ts l.81-83) muestra «{etiqueta} (enlace temporal)» a cualquier rol con sesion, no solo titular. BAJA B-5: «Usuario eliminado» tras purga es copy, no fuga (solo titular; sin ids). INFO: forgetLinkToken sin uso en produccion.
+
+## 2026-11-29 T2079 (015 Bloque F, GH #91) gobernanza /admin — /seraph
+- Auditoria de matriz de roles, grants, person_id, CSRF/cookie, enumeracion, tasa, parametro de ausencia y TOCTOU (HEAD 6213c88): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 0 MEDIA, 3 BAJA, INFO. Sin ediciones en src/tests.
+- Vitest dirigido 4 archivos, 94/94 verdes (security 22, solo 21, personid 25, parameter 26). Sin test:gate.
+- BAJA G-1: en enable/execute solo el grant se consume (routes l.176-180) antes del 429 (gate en use case), se pierde el grant. BAJA G-2: razon del parametro de ausencia solo-espacios cuenta como motivo (admin-parameter-use-cases.ts l.149). BAJA G-3: fallos de grant (403) y 409 del solo no cuentan en el limitador (inconsistente con M-2 de step-up/person-id). INFO: OPERATOR y SUPER_ADMIN no raiz SI editan el parametro (INV-ADM15-002/TRI-F-04), grants en memoria por instancia, limite por adminId+IP.

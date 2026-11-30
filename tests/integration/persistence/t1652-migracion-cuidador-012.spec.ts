@@ -39,7 +39,7 @@ const insertLog = (db: ReturnType<typeof openSqliteDatabase>, id: string, routin
 };
 
 describe('T1652 [REQ-CAR12-001][REQ-CAR12-007] care_routines (SQLite 0039)', () => {
-  it('acepta una rutina válida y rechaza kind, unidad (UNIT retirada), dosis, título y arreglos fuera de catálogo', () => {
+  it('[REQ-CAR12-007] acepta una rutina válida y rechaza kind, unidad (UNIT retirada), dosis, título y arreglos fuera de catálogo', () => {
     const db = openSqliteDatabase(IN_MEMORY_DATABASE);
     seed(db);
     insertRoutine(db, routine());

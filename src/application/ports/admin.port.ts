@@ -43,6 +43,10 @@ export interface AdminIdentityRepositoryPort {
   listAnonymizedWithPersonId(): Promise<string[]>;
   /** Pone `person_id = NULL`; `true` si lo cambió. */
   clearPersonId(adminId: string): Promise<boolean>;
+  /** Todas las identidades (con `personId`) por `created_at` y `admin_id`, hasta `limit` (Feature 015, T2075: lista de personas y unicidad canónica; el llamador NO las expone en claro). */
+  listAll(limit: number): Promise<AdminIdentityRecord[]>;
+  /** Fija (o, con `null`, quita) el `person_id` de una identidad existente; `true` si la fila existía. La unicidad la comprueba el llamador por forma canónica (el índice `lower()` de T2076 es la red de seguridad). */
+  setPersonId(adminId: string, personId: string | null): Promise<boolean>;
 }
 
 export interface AdminSessionRecord {

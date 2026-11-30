@@ -1235,3 +1235,57 @@ Veredicto CUMPLE CON RESERVAS; D-1 literal ARGOS vs REQ-TIP10-001/t1404, D-2 ale
 ## 2026-11-28 Oracle T1850 cierre 013 (beee87c)
 - Compuertas rc0; strict 39/40 solo SC-013-006 (waiver Neo); contratos/deps sin deriva; 35 commits locales sin upstream.
 - Veredicto CUMPLE CON RESERVAS: H-1 MEDIA tests/e2e/tmp-t1834 untracked; H-2/H-3 BAJA. Acta claude/oracle-013-T1850-cierre-beee87c-2026-11-28.md
+
+## 2026-11-28 — Oracle 014 Bloque A (0833b2d)
+Auditoría forense en disco: CUMPLE CON RESERVAS. Mutación contra ffc1897: t1911 6/6 rojo. test:gate rc=0. Acta en claude/oracle-014-blocA-0833b2d-2026-11-28.md.
+
+## 2026-11-28 Oracle 014 Bloque B (367b073)
+- CUMPLE CON RESERVAS; gates rc=0; e2e fallos preexistentes reproducidos en 56e434f. Acta claude/oracle-014-blocB-367b073-2026-11-28.md
+
+## 2026-11-28 Oracle 014 Bloque C (93a5095)
+- CUMPLE CON RESERVAS; gates rc=0; e2e 12/12; mutacion 5/6 (vivo `time <= nowTime`). H-1 MEDIA: sin visibilitychange contra EDGE-014-006/acta §2 (INV-AUTH2-002 no lo prohibe). S-5 cubierto por REQ-CAR12-009 (decision Neo 2026-11-27); S-6 filtrado en servidor. Acta claude/oracle-014-blocC-93a5095-2026-11-28.md
+
+- 2026-11-28 revalidación 014 Bloque C 5e3b829: CUMPLE; tsc/vitest 38/38/oráculos/trazabilidad verdes; mutante frontera muerto.
+
+## 2026-11-29 — 014 Bloque D (GH #94, T1940..T1946), HEAD c652b35
+- Veredicto CUMPLE CON RESERVAS. tsc=0, oraculos=0, traceability 014=0, test:gate rc=1 (5 rojos: 2 INV-AUTH2-002 por visibilitychange de HouseholdCarePanel [5e3b829], 1 verify-ci-ready (acta Sati sin seguimiento), 2 timeouts ops que pasan aislados), verify-ci-ready.sh rc=1 (solo comprobacion ii).
+- Sin deriva de contratos/dependencias. Q14-04=B vs quickstart §D.1: interpretacion valida, afinar texto via /architect. H-D1/H-D3 no violan spec.
+- Acta: claude/oracle-014-blocD-c652b35-2026-11-29.md
+
+## 2026-11-29 — 015 Bloque A (GH #110, T2012+T2013), HEAD 501b57b
+- Veredicto CUMPLE CON RESERVAS: CRIT 0, ALTA 0, MEDIA 3, BAJA 4. tsc=0, vitest dirigido 48/48 verde, oraculos=0 débiles, traceability 015=CUMPLE.
+- Pruebas session-client y t1249 modificadas por keymaker: no debilitan (ADR-015-14). H-O1 cache parcial, H-O2 refresh→UNVERIFIED, H-O3 fixture userId vs id.
+- Acta: claude/oracle-015-blocA-2026-11-29.md
+
+## 2026-11-29 Oracle reval corta 015 Bloque A (267b82b..6b28e85)
+H-O1/H-O2/H-O3 verificados y cerrados. CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/0 MEDIA/1 BAJA (H-O4 asercion de notice en test 401). Gates etapa 1 rc=0. Acta: claude/oracle-015-blocA-reval-2026-11-29.md
+
+## 2026-11-29 — Oracle 015 Bloque A cierre (T2013-F ff5ab98 + T2014)
+CUMPLE CON RESERVAS, 0/0/0/2 BAJA. Gates: tsc 0, vitest 6 arch/56 verdes, e2e sesion 8/8, verify-oracles 0, traceability 0. Acta claude/oracle-015-blocA-cierre-2026-11-29.md. Mutación en disco denegada por permisos; fallo sin fix demostrado por diff.
+
+## 2026-11-29 — Oracle 015 Bloque B cierre (HEAD 98ed44e)
+CUMPLE CON RESERVAS, 0/0/0/4 BAJA (+2 INFO). Gates: tsc 0, vitest 8 arch/93 verdes, e2e ficha-qr-015 7/7 (puertos 3917/5917), verify-oracles 0, traceability 015 0. Desvío de padding aceptable (SVG trae zona de silencio 4 módulos). Control negativo no está en el spec. Acta claude/oracle-015-blocB-cierre-2026-11-29.md.
+
+## 2026-11-29 — Oracle 015 Bloque C cierre (T2030..T2035, HEAD 88baae9)
+- CUMPLE CON RESERVAS: 0 CRIT / 0 ALTA / 0 MEDIA / 4 BAJA (H-C1 exclusión INVITED en sugerencias, H-C2 Tipi sent list oculta a ADMIN, H-C3 coOwners solo ACTIVE, H-C4 tope no atómico y paridad PG omitida) + 3 INFO.
+- Gates: tsc 0, vitest dirigido 14 archivos 156 verdes/6 omitidas (PG), verify-oracles 0, traceability 015 0. Sin test:gate ni e2e.
+- Acta claude/oracle-015-blocC-cierre-2026-11-29.md. 012 0.2.0 DRAFT pendiente de Neo.
+
+## 2026-11-29 — Oracle 015 Bloque C T2039 (HEAD de3f5cb)
+- CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/1 MEDIA (M-1 Tipi sin filtro ACTIVE, household-use-cases.ts:250)/1 BAJA (solicitudes conjuntas sin declarar).
+- Gates: tsc 0; vitest 16 archivos 175 ok/6 omitidas; oracles y traceability CUMPLE; e2e 21/21 (3415/5415). Acta claude/oracle-015-blocC-T2039-2026-11-29.md.
+
+## 2026-11-29 — Oracle 015 Bloque D cierre (T2040..T2046, HEAD 084926f)
+- CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/0 MEDIA/4 BAJA (care-api.ts:132 «nivel» visible; 18 literal; regex laxa t1931; includeInactive al cuidador) + PRODUCTO-1 (cuidador no ve AccessSection, CarePanel.tsx:574).
+- Gates: tsc 0; vitest 13 archivos/193 ok; e2e modo-cuidador-015 6/6 (3425/5425); oracles 0; traceability 015 0. Aserción e2e l.107 no debilita.
+- Acta claude/oracle-015-blocD-cierre-2026-11-29.md.
+
+## 2026-11-29 — Oracle 015 Bloque E cierre (T2062, HEAD 6e729a4)
+- NO CUMPLE por test:gate rc=1: 2 rojos de 015 (lista blanca INV-AUTH2-002 sin care-link-api.ts/care-link-public-api.ts; emergency-migration-012 espera 0043 y la última es 0044), 3 preexistentes (t1429 x2, t1613). Producto: 0 CRIT/ALTA/MEDIA.
+- Gates etapa 1 PASS (tsc 0, vitest 128 archivos/1490, oráculos 0, traceability 015). e2e 7/7 (3461/5461). P-1 no es fuga; B-5 copy; S-3 residual; PG a fase B.
+- Acta claude/oracle-015-blocE-cierre-2026-11-29.md. Sin push ni [x].
+
+## 2026-11-29 — Oracle 015 Bloque F cierre (T2082, HEAD 373e174)
+- CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/0 MEDIA. Gates etapa 1: tsc 0; vitest 13 archivos/248 verdes (5 PG omitidas); oraculos 778/0 debiles; traceability 015 CUMPLE. e2e admin-gobernanza-015 15/15 (3461/5461, sesion simulada con page.route).
+- 11 pruebas legacy rojas en 6 archivos (t1258, t1269, t1307, t1525-registro, t1846, co-ownership-012 T1625), no editadas, pendientes de Neo. 04f5d09 desplazo aserciones de ultima migracion (t1429, t1613 y otras 5), sin debilitar.
+- Decisiones N2-A, N2-B, defecto 30/piso 14, 0.3.0 APPROVED y D1..D9 verificadas. Acta claude/oracle-015-blocF-cierre-2026-11-29.md. Sin test:gate, sin push, sin [x].

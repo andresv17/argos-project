@@ -2,20 +2,23 @@
  * Sesión de la SPA (STATE-AUTH-SESSION-001 visto desde el cliente): usuario actual de `GET /auth/me`,
  * registro, login y logout por la API. La cookie `argos_session` es HttpOnly; la SPA nunca la lee.
  *
+ * Envuelve el núcleo puro `session-core.ts` (ADR-015-14): la lógica (401 determinista, generación, identidad, reintento) vive allí y este
+ * proveedor solo la suscribe a React y ejecuta la navegación pendiente (`/login` con estado `{ reason: 'expired' }`, nunca query).
  * Al arrancar consulta `GET /auth/me` una sola vez (la recarga conserva la sesión mientras sea vigente). No hay sondeo,
  * temporizadores ni renovación al recuperar el foco: solo la acción de la persona produce peticiones autenticadas, y
  * cada una renueva la inactividad de 30 min en el servidor (INV-AUTH2-002).
  *
- * @implements REQ-UI-005, REQ-SSO8-003, REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-ARCH-003
+ * @implements REQ-UI-005, REQ-SSO8-003, REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, REQ-SES15-001, REQ-SES15-002, REQ-SES15-004, INV-AUTH2-002, INV-ARCH-003, INV-SES15-001
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiProblem, CSRF_PARAMS, unwrap, type ApiClient } from './api.ts';
-import { authOutcome, type PendingAccountStatus } from './account-status.ts';
-import { submitGoogleUsername } from './google-login.ts';
+import { createContext, Fragment, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useInRouterContext, useNavigate } from 'react-router-dom';
+import type { ApiClient } from './api.ts';
+import type { PendingAccountStatus } from './account-status.ts';
+import { createSessionCore, type SessionCore, type SessionNotice, type SessionStatus } from './session-core.ts';
 import type { Schemas } from './view-model.ts';
 
 export type UserSelfProfile = Schemas['UserSelfProfile'];
-export type SessionStatus = 'LOADING' | 'ANONYMOUS' | 'AUTHENTICATED';
+export type { SessionNotice, SessionStatus };
 
 export interface SessionState {
   readonly status: SessionStatus;
@@ -24,6 +27,8 @@ export interface SessionState {
   readonly idleExpiresAt: string | null;
   readonly lastActivityAt: string | null;
   readonly api: ApiClient;
+  /** Aviso de cambio de cuenta (E5) pendiente de «Entendido»; el de sesión vencida (E3) viaja por estado de navegación y el Guard lo conserva en su redirección (T2013-F). */
+  readonly notice?: SessionNotice | null;
   /** Sustituye el perfil visible tras actualizarlo en `/account/profile`. */
   setUser(user: UserSelfProfile): void;
   /** Cierra la sesión local sin llamar a la API (la cuenta ya fue eliminada y la cookie expiró). */
@@ -34,87 +39,64 @@ export interface SessionState {
   /** Primer acceso con Google (008): crea la cuenta con el `username` elegido y deja la sesión iniciada. */
   chooseGoogleUsername(input: Schemas['GoogleChooseUsernameInput']): Promise<PendingAccountStatus | null>;
   logout(): Promise<void>;
+  /** Reintento manual del estado UNVERIFIED (E4): una sola lectura de `GET /auth/me`. */
+  retry?(): Promise<void>;
+  /** Vuelve a leer `GET /auth/me` (p. ej. tras guardar el teléfono); compara la identidad (EDGE-015-043). */
+  refresh?(): Promise<{ readonly ok: boolean }>;
+  /** Oculta el aviso de cambio de cuenta. */
+  dismissNotice?(): void;
 }
 
 export const SessionContext = createContext<SessionState | null>(null);
 
+/** Ejecuta la navegación pendiente del núcleo (una sola vez) tras cada cambio de estado; solo existe dentro de un enrutador. */
+function NavigationBridge({ core }: { readonly core: SessionCore }): null {
+  const navigate = useNavigate();
+  const state = useSyncExternalStore(core.subscribe, core.getState, core.getState);
+  useEffect(() => {
+    const pending = core.consumeNavigation();
+    if (pending !== null) navigate(pending.to, { replace: pending.replace, state: pending.state });
+  }, [core, navigate, state]);
+  return null;
+}
+
 export function SessionProvider({ api, children }: { readonly api: ApiClient; readonly children: ReactNode }): JSX.Element {
-  const [user, setUser] = useState<UserSelfProfile | null>(null);
-  const [status, setStatus] = useState<SessionStatus>('LOADING');
-  const [times, setTimes] = useState<{ readonly idleExpiresAt: string; readonly lastActivityAt: string } | null>(null);
+  const core = useMemo(() => createSessionCore(api), [api]);
+  const state = useSyncExternalStore(core.subscribe, core.getState, core.getState);
+  const inRouter = useInRouterContext();
 
   useEffect(() => {
-    let cancelled = false;
-    unwrap(api.GET('/auth/me'))
-      .then((session) => {
-        if (cancelled) return;
-        setUser(session.user);
-        setTimes({ idleExpiresAt: session.idleExpiresAt, lastActivityAt: session.lastActivityAt });
-        setStatus('AUTHENTICATED');
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setUser(null);
-        setStatus('ANONYMOUS');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api]);
-
-  /** Solo una `SessionView` inicia sesión; `{ accountStatus }` (009) deja la SPA anónima. */
-  const settle = useCallback((body: Schemas['SessionView'] | { readonly accountStatus: PendingAccountStatus }): PendingAccountStatus | null => {
-    const outcome = authOutcome<Schemas['SessionView']>(body);
-    if (outcome.kind === 'ACCOUNT_STATUS') return outcome.accountStatus;
-    setUser(outcome.session.user);
-    setTimes({ idleExpiresAt: outcome.session.idleExpiresAt, lastActivityAt: outcome.session.lastActivityAt });
-    setStatus('AUTHENTICATED');
-    return null;
-  }, []);
-
-  const register = useCallback(
-    async (input: Schemas['RegisterUserInput']): Promise<PendingAccountStatus | null> => {
-      return settle(await unwrap(api.POST('/auth/register', { params: CSRF_PARAMS, body: input })));
-    },
-    [api, settle],
-  );
-
-  const login = useCallback(
-    async (input: Schemas['LoginInput']): Promise<PendingAccountStatus | null> => {
-      return settle(await unwrap(api.POST('/auth/login', { params: CSRF_PARAMS, body: input })));
-    },
-    [api, settle],
-  );
-
-  const chooseGoogleUsername = useCallback(
-    async (input: Schemas['GoogleChooseUsernameInput']): Promise<PendingAccountStatus | null> => {
-      return settle(await submitGoogleUsername(api, input));
-    },
-    [api, settle],
-  );
-
-  const logout = useCallback(async () => {
-    try {
-      await unwrap(api.POST('/auth/logout', { params: CSRF_PARAMS }));
-    } catch (error) {
-      if (!(error instanceof ApiProblem)) throw error;
-    }
-    setUser(null);
-    setTimes(null);
-    setStatus('ANONYMOUS');
-  }, [api]);
-
-  const dropSession = useCallback(() => {
-    setUser(null);
-    setTimes(null);
-    setStatus('ANONYMOUS');
-  }, []);
+    void core.start();
+    return () => core.dispose();
+  }, [core]);
 
   const value = useMemo<SessionState>(
-    () => ({ status, user, idleExpiresAt: times?.idleExpiresAt ?? null, lastActivityAt: times?.lastActivityAt ?? null, api, setUser, dropSession, register, login, chooseGoogleUsername, logout }),
-    [status, user, times, api, dropSession, register, login, chooseGoogleUsername, logout],
+    () => ({
+      status: state.status,
+      user: state.user,
+      idleExpiresAt: state.idleExpiresAt,
+      lastActivityAt: state.lastActivityAt,
+      api: core.api,
+      notice: state.notice,
+      setUser: core.setUser,
+      dropSession: core.dropSession,
+      register: core.register,
+      login: core.login,
+      chooseGoogleUsername: core.chooseGoogleUsername,
+      logout: core.logout,
+      retry: core.retry,
+      refresh: core.refresh,
+      dismissNotice: core.dismissNotice,
+    }),
+    [state, core],
   );
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  // Con otra identidad el subárbol se reinicia: hogar activo, mascota abierta y pestañas en memoria no sobreviven al cambio de cuenta (CC-A6).
+  return (
+    <SessionContext.Provider value={value}>
+      <Fragment key={state.identityEpoch}>{children}</Fragment>
+      {inRouter ? <NavigationBridge core={core} /> : null}
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession(): SessionState {

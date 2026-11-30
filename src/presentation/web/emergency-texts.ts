@@ -25,9 +25,14 @@ export const phoneOptInLabel = (petName: string): string => EMERGENCY_TEXTS.phon
 /** Textos propios de la interfaz (no son del contrato; los revisa `/sati`). */
 export const EMERGENCY_UI = {
   accountPhoneTitle: 'Teléfono de contacto',
-  accountPhoneHelp: 'Opcional. Escríbelo con código de país, por ejemplo +573001234567. Solo se muestra en la ficha QR de una mascota si lo marcas allí; no se muestra en ningún otro lugar.',
+  accountPhoneHelp: 'Opcional. Elige tu país y escribe solo tu número, sin el código. Solo se muestra en la ficha QR de una mascota si lo marcas allí; no se muestra en ningún otro lugar.',
+  accountPhoneNationalHelp: 'Ejemplo para Colombia: 300 1234567. Puedes pegar el número con espacios o guiones.',
+  accountPhoneRepeatedPrefix: 'Quita el código del país del número: ya lo elegiste arriba.',
+  accountPhoneNotDigits: 'Escribe solo números, sin letras.',
+  accountPhoneMissingPlus: 'Escribe el número completo empezando con +.',
   accountPhoneSaved: 'Teléfono guardado.',
   accountPhoneRemoved: 'Teléfono borrado.',
+  accountPhoneRefreshFailed: 'No pudimos actualizar tu cuenta; recarga la página si no lo ves en la ficha QR.',
   accountPhoneUnavailable: 'No se pudo cargar tu teléfono; recarga la página.',
   allergiesTitle: 'Alergias críticas',
   allergiesLabel: 'Una alergia por línea (hasta 5, máximo 60 caracteres cada una)',

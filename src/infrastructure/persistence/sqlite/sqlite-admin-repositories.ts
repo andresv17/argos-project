@@ -53,6 +53,8 @@ export function adminIdentityRepository(db: SqliteDatabase): AdminIdentityReposi
     "SELECT admin_id FROM admin_identities WHERE person_id IS NOT NULL AND email = 'anon-' || admin_id || '@anonimizado.invalid' ORDER BY admin_id",
   );
   const clearPerson = db.prepare('UPDATE admin_identities SET person_id = NULL WHERE admin_id = ? AND person_id IS NOT NULL');
+  const setPerson = db.prepare('UPDATE admin_identities SET person_id = ? WHERE admin_id = ?');
+  const listRows = db.prepare<[number], IdentityRow & { person_id: string | null }>(`SELECT ${columns}, person_id FROM admin_identities ORDER BY created_at, admin_id LIMIT ?`);
   const toIdentity = (row: IdentityRow): AdminIdentityRecord => ({ adminId: row.admin_id, provider: row.provider, providerSubject: row.provider_subject, email: row.email, createdAt: row.created_at });
   return {
     async findById(adminId) {
@@ -86,6 +88,12 @@ export function adminIdentityRepository(db: SqliteDatabase): AdminIdentityReposi
     },
     async clearPersonId(adminId) {
       return clearPerson.run(adminId).changes === 1;
+    },
+    async listAll(limit) {
+      return listRows.all(limit).map((row) => ({ ...toIdentity(row), personId: row.person_id }));
+    },
+    async setPersonId(adminId, personId) {
+      return setPerson.run(personId, adminId).changes === 1;
     },
   };
 }

@@ -141,11 +141,11 @@ describe('T1676 alergias críticas y teléfono de la cuenta (REQ-QR12-001, REQ-Q
   });
 
   it('[REQ-QR12-001] «Mi cuenta» tiene el campo de teléfono E.164 opcional y no repite el valor en un error', () => {
-    const markup = renderToStaticMarkup(h(AccountPhoneSectionView, { value: '+573009998877', busy: false, error: emergencyProblemMessage(new EmergencyApiError('ERR-QR12-PHONE-INVALID', 422)), saved: null, onValue: noop, onSave: noop }));
+    const markup = renderToStaticMarkup(h(AccountPhoneSectionView, { value: '3009998877', country: 'CO', busy: false, error: emergencyProblemMessage(new EmergencyApiError('ERR-QR12-PHONE-INVALID', 422)), saved: null, onValue: noop, onCountry: noop, onSave: noop }));
     expect(markup).toContain('Teléfono de contacto');
     expect(markup).toContain('type="tel"');
     expect(markup).toContain('El teléfono no es válido');
-    expect(markup.match(/\+573009998877/g)).toHaveLength(1); // solo el valor del campo: ni la ayuda ni el error lo repiten
+    expect(markup.match(/3009998877/g)).toHaveLength(1); // solo el valor del campo: ni la ayuda ni el error lo repiten
     expect(emergencyProblemMessage(new EmergencyApiError('ERR-QR12-PHONE-INVALID', 422))).not.toContain('+573009998877');
   });
 

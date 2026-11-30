@@ -1,3 +1,4 @@
+/** @implements SC-015-031, SC-015-032, ERR-ADM15-PARAM-OUT-OF-RANGE, EDGE-015-031 */
 /**
  * Casos de uso de los parametros en caliente de `/admin` (Feature 009, Fase 5a, #20; T1264; REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-007; EDGE-009-014, EDGE-009-015, EDGE-009-016).
  * - Lectura (`listAdminParameters`): SIEMPRE las seis claves del catalogo cerrado del codigo, en orden fijo, con valor efectivo (fila valida o defecto), defecto, restricciones, `writable`,
@@ -34,6 +35,8 @@ import {
   type SceneProviderDriver,
 } from '../../domain/scene/provider-parameters.ts';
 import { DomainError } from '../../generated/v35/index.ts';
+import { DomainError as DomainError015 } from '../../generated/v39/index.ts';
+import { ABSENCE_MIN_INACTIVE_DAYS_KEY } from '../../domain/platform/platform-parameters.ts';
 import type { ParameterRowRecord } from '../ports/admin.port.ts';
 import { ADMIN_AUDIT_ACTIONS } from './admin-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
@@ -128,7 +131,8 @@ export class UpdateAdminParameterUseCase {
     const spec = ADMIN_PARAMETER_CATALOG[input.key];
     if (!spec.writable) throw invalid('key', 'El parámetro no se puede editar todavía.');
     if (typeof input.ifMatch !== 'string' || !IF_MATCH.test(input.ifMatch)) throw invalid('If-Match', 'If-Match debe ser el etag vigente del parámetro.');
-    const value = parseValue(input.body);
+    const absence = spec.key === ABSENCE_MIN_INACTIVE_DAYS_KEY ? parseAbsenceBody(input.body, spec) : null;
+    const value = absence === null ? parseValue(input.body) : absence.value;
     if (!spec.isCanonical(value)) throw invalid('value', 'El valor no cumple el formato o el rango del parámetro.');
     const ifMatch = input.ifMatch;
     const now = this.deps.clock.nowIsoTimestamp();
@@ -141,10 +145,14 @@ export class UpdateAdminParameterUseCase {
         await this.assertDriverModel(repositories, spec.key, value);
         await this.assertSpendRule(repositories, spec.key, value);
       }
+      // T2074 (RD-07): bajar el umbral de ausencia exige motivo (1..500); subirlo o dejarlo igual, no. Se compara con el valor EFECTIVO vigente (fila ausente = defecto 30).
+      const previous = Number(effectiveParameter(spec, current?.value ?? null).value);
+      if (absence !== null && Number(value) < previous && (absence.reason === null || absence.reason.length < 1)) throw invalid('reason', 'Al bajar el valor el motivo es obligatorio.');
       const written = await repositories.adminParameters.compareAndSet(spec.key, spec.description, { value, updatedAt: now }, current);
       if (!written) throw new DomainError('ERR-ADMIN-PARAMETER-PRECONDITION-FAILED');
-      // Solo el id del administrador, la clave y la marca de tiempo: nunca el valor (REQ-CFG9-007).
-      await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action: ADMIN_AUDIT_ACTIONS.parameterUpdate, objectRef: spec.key, occurredAt: now });
+      // Solo el id del administrador, la clave y la marca de tiempo: nunca el valor (REQ-CFG9-007). Excepción 015 (TRI-F-33): el umbral de ausencia deja valor anterior, nuevo y el motivo (si lo hay) en `metadata` (no sale en logs, RD-06).
+      const metadata = absence === null ? undefined : JSON.stringify({ previous, value: Number(value), ...(absence.reason === null ? {} : { reason: absence.reason }) });
+      await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action: ADMIN_AUDIT_ACTIONS.parameterUpdate, objectRef: spec.key, occurredAt: now, ...(metadata === undefined ? {} : { metadata }) });
       return viewOf(spec, { value, updatedAt: now }, input.adminId, driversOf(this.deps));
     });
   }
@@ -224,6 +232,25 @@ export class ResetAdminSceneQuotaUseCase {
       return { accountsReset: result.accountsReset, resetAt: now, userIds };
     });
   }
+}
+
+/**
+ * Cuerpo de `care.absence_min_inactive_days` (T2074, `SetAbsenceParameterRequest`): `{ value: entero, reason?: texto | null }`. Un `value` presente pero no entero o fuera de rango es `ERR-ADM15-PARAM-OUT-OF-RANGE` (422, sin
+ * revelar el rango); campos ajenos, `value` ausente o `reason` mal formado son `ERR-SCHEMA-VALIDATION-FAILED`. El valor se guarda como el texto del entero.
+ */
+function parseAbsenceBody(body: unknown, spec: AdminParameterSpec): { readonly value: string; readonly reason: string | null } {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw invalid('value', 'El cuerpo debe ser un objeto con value.');
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (!keys.includes('value') || keys.some((k) => k !== 'value' && k !== 'reason')) throw invalid('value', 'El cuerpo solo admite value y reason.');
+  const reason = record['reason'];
+  // G-2: el motivo se recorta y se normaliza en NFC; una cadena de solo espacios queda vacía y cuenta como motivo ausente.
+  const normalizedReason = typeof reason === 'string' ? reason.trim().normalize('NFC') : null;
+  if (reason !== undefined && reason !== null && (typeof reason !== 'string' || (normalizedReason as string).length > 500)) throw invalid('reason', 'El motivo debe ser un texto de hasta 500 caracteres.');
+  const raw = record['value'];
+  const text = typeof raw === 'number' && Number.isSafeInteger(raw) ? String(raw) : '';
+  if (!spec.isCanonical(text)) throw new DomainError015('ERR-ADM15-PARAM-OUT-OF-RANGE');
+  return { value: text, reason: normalizedReason === null || normalizedReason.length < 1 ? null : normalizedReason };
 }
 
 /** Cuerpo cerrado: exactamente `{ value: string }` no vacio y dentro de la cota de transporte. */

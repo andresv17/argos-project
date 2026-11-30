@@ -4,6 +4,7 @@
  *
  * @implements REQ-CAR12-001, REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-006, INV-ARCH-005
  */
+import type { CareLinkAuditRecord, CareLinkRecord, CareLinkRoutineOptInRecord } from '../../../application/ports/care-link.port.ts';
 import {
   CARE_LOG_UNIQUE_SQLITE_MESSAGE,
   type CareLogRecord,
@@ -19,13 +20,17 @@ export interface CareMemoryState {
   careRoutines?: CareRoutineRecord[] | undefined;
   careLog?: CareLogRecord[] | undefined;
   caregiverAccess?: CaregiverAccessRecord[] | undefined;
+  /** Enlace temporal de cuidador (015, Bloque E): enlaces, opt-in de medicación por rutina y traza interna (opcionales: ausentes = vacíos). */
+  careLinks?: CareLinkRecord[] | undefined;
+  careLinkOptIns?: CareLinkRoutineOptInRecord[] | undefined;
+  careLinkAudit?: CareLinkAuditRecord[] | undefined;
 }
 
 const copy = <T>(value: T): T => structuredClone(value);
 /** Las columnas `instructions` y `note` son NOT NULL DEFAULT '' en SQL: el texto vacío y la ausencia son lo mismo (se leen como null). */
 const blankToNull = (value: string | null): string | null => (value === '' ? null : value);
 const normalizeRoutine = (row: CareRoutineRecord): CareRoutineRecord => ({ ...copy(row), instructions: blankToNull(row.instructions) });
-const normalizeEntry = (row: CareLogRecord): CareLogRecord => ({ ...copy(row), note: blankToNull(row.note) });
+const normalizeEntry = (row: CareLogRecord): CareLogRecord => ({ ...copy(row), note: blankToNull(row.note), performedByLinkId: row.performedByLinkId ?? null, performedByLabel: row.performedByLabel ?? null, revertedByLinkId: row.revertedByLinkId ?? null });
 
 export function memoryCareRoutineRepository(state: CareMemoryState): CareRoutineRepositoryPort {
   const rows = (): CareRoutineRecord[] => (state.careRoutines ??= []);
@@ -82,7 +87,7 @@ export function memoryCareLogRepository(state: CareMemoryState): CareLogReposito
       if (index < 0) throw new Error(`care_log_entries: el registro ${row.id} no existe`);
       const current = rows()[index]!;
       // Solo cambian los campos de reversión: el resto del registro es inmutable.
-      rows()[index] = { ...current, revertedAt: row.revertedAt, revertedByUserId: row.revertedByUserId, revertReason: row.revertReason };
+      rows()[index] = { ...current, revertedAt: row.revertedAt, revertedByUserId: row.revertedByUserId, revertReason: row.revertReason, revertedByLinkId: row.revertedByLinkId ?? null };
     },
     async findById(petId, id) {
       const found = rows().map(withDose).find((r) => r.id === id && r.petId === petId);
@@ -103,6 +108,27 @@ export function memoryCareLogRepository(state: CareMemoryState): CareLogReposito
         return !(e.occurrenceDate < limit || (e.revertedAt !== null && e.revertedAt < cutoffs.revertedBefore));
       });
       return before - state.careLog.length;
+    },
+    async anonymizeLinkAuthorship(linkIds, label) {
+      const ids = new Set(linkIds);
+      let changed = 0;
+      state.careLog = rows().map((e) => {
+        const authored = e.performedByLinkId !== undefined && e.performedByLinkId !== null && ids.has(e.performedByLinkId);
+        const reverted = e.revertedByLinkId !== undefined && e.revertedByLinkId !== null && ids.has(e.revertedByLinkId);
+        if (!authored && !reverted) return e;
+        if (authored) changed += 1;
+        return { ...e, ...(authored ? { performedByLinkId: null, performedByLabel: label } : {}), ...(reverted ? { revertedByLinkId: null } : {}) };
+      });
+      return changed;
+    },
+    async markDeletedAuthor(userId, label) {
+      let changed = 0;
+      state.careLog = rows().map((e) => {
+        if (e.performedByUserId !== userId || (e.performedByLinkId ?? null) !== null || (e.performedByLabel ?? null) !== null) return e;
+        changed += 1;
+        return { ...e, performedByLabel: label };
+      });
+      return changed;
     },
   };
 }

@@ -81,3 +81,29 @@ resource "google_logging_project_exclusion" "pets_preview_requests" {
 
   depends_on = [google_project_service.apis]
 }
+
+# Búsqueda de co-propietarios por prefijo (Feature 015, Bloque C, GH #88, M-1 /rama, C5 de Neo).
+# La consulta de prefijo (`q`) viaja en la URL (/api/pets/{petId}/co-owner-invitees?q=...); el registro de
+# solicitudes de Cloud Run la guardaría en claro en _Default. Autorizada y aplicada por Neo (Nivel 2).
+resource "google_logging_project_exclusion" "co_owner_invitees_search_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-co-owner-invitees-search-requests"
+  description = "Excluye del sumidero _Default las solicitudes de búsqueda de co-propietarios (/co-owner-invitees?q= no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl:\"/co-owner-invitees\""
+
+  depends_on = [google_project_service.apis]
+}
+
+# Métricas públicas y visitas por fuente (Feature 015, Bloque G, GH #111; VR-5 / ALTA-01, INV-PUB15-001).
+# La landing de la campaña llega como `/?src=<fuente>` y el cuerpo del POST no viaja en la URL; aun así, `src=` identifica la
+# fuente de la visita y no debe quedar en _Default. La exclusión descarta solo las solicitudes de Cloud Run con `src=` en la query
+# (`?src=` o `&src=`) y las solicitudes a /api/public/visits. Precondición de activación en producción (no bloquea el merge).
+# Precedente: exclusión de /co-owner-invitees de este mismo archivo. Aplicar solo tras revisar `terraform plan` (lo ejecuta Neo).
+resource "google_logging_project_exclusion" "promo_visit_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-promo-visit-requests"
+  description = "Excluye del sumidero _Default las solicitudes a /api/public/visits y la landing con src= (la fuente de campaña no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND (httpRequest.requestUrl:\"/api/public/visits\" OR httpRequest.requestUrl =~ \"[?&]src=\")"
+
+  depends_on = [google_project_service.apis]
+}

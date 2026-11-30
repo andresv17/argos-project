@@ -114,9 +114,10 @@ describe('T1931 (2) nextCareOccurrence pura (REQ-CUI14-004, EDGE-014-004)', () =
     expect(nextCareOccurrence([late, early], SAT_10)).toMatchObject({ title: 'Cena', date: '2026-11-28', time: '18:00', daysAhead: 0 });
   });
   it('texto de «próxima rutina» (copy final de /sati) sin consejo clínico', () => {
-    expect(nextRoutineText({ title: 'Medicina de la mañana', date: '2026-11-29', time: '08:00', daysAhead: 1 })).toBe('Próxima rutina: Medicina de la mañana · mañana 29/11 08:00 (hora de Bogotá)');
-    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 })).toBe('Próxima rutina: Paseo · lunes 30/11 17:30 (hora de Bogotá)');
-    expect(HCARE_NO_NEXT).toBe('Sin rutinas programadas en los próximos 7 días');
+    // 015 (T2041, REQ-CUI15-003, acta /sati Bloque D): formato nuevo «Próxima: <tipo> · <día>, <d> <mes>, a las HH:MM (hora de Bogotá)»; cobertura equivalente a la de 014 (mañana, día de semana, estado vacío).
+    expect(nextRoutineText({ title: 'Medicina de la mañana', date: '2026-11-29', time: '08:00', daysAhead: 1 })).toBe('Próxima: Medicina de la mañana · mañana, 29 nov, a las 08:00 (hora de Bogotá)');
+    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 })).toMatch(/^Próxima: Paseo · lunes 30 nov,? a las 17:30 \(hora de Bogotá\)$/);
+    expect(HCARE_NO_NEXT).toBe('Sin rutinas programadas en los próximos 7 días.');
   });
 });
 
@@ -224,7 +225,7 @@ describe('T1931 (3) HouseholdCareView con respuestas simuladas (REQ-CUI14-001..0
     const empty = today([{ petId: PET_A, petName: 'Atenea', criticalAllergies: null, items: [] }]);
     const withNext = view({ petCount: 1, today: empty, routines: { [PET_A]: { next: { title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 }, total: 1 } } });
     expect(withNext).toContain('Sin pendientes hoy.');
-    expect(withNext).toContain('Próxima rutina: Paseo · lunes 30/11 17:30 (hora de Bogotá)');
+    expect(withNext).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30 \(hora de Bogotá\)/);
     const noNext = view({ petCount: 1, today: empty, routines: { [PET_A]: { next: null, total: 1 } } });
     expect(noNext).toContain('Sin pendientes hoy.');
     expect(noNext).toContain(HCARE_NO_NEXT);

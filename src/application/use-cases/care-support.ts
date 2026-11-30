@@ -8,13 +8,35 @@ import { DomainError } from '../../generated/v38/index.ts';
 import { isOwnerOfPet } from '../../domain/access/pet-ownership.ts';
 import { toRoleMembership } from '../../domain/households/household-policies.ts';
 import { computeMyCareAccess, type MyCareAccess } from '../../domain/care/care-permissions.ts';
-import { bogotaInstantMs } from '../../domain/care/care-time.ts';
+import { bogotaClock, bogotaInstantMs } from '../../domain/care/care-time.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import type { CareLogRecord, CareRoutineRecord, CaregiverAccessRecord } from '../ports/care.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { requireReadablePet } from './use-case-support.ts';
 
 export const DELETED_USER_NAME = 'Usuario eliminado';
+export const REVERTED_BY_OTHER_NAME = 'Revertido por otra persona';
+/** Sufijo de la autoría por enlace temporal (REQ-ENL15-004): «{etiqueta} (enlace temporal)». */
+export const LINK_AUTHOR_SUFFIX = ' (enlace temporal)';
+
+/**
+ * Nombre visible del autor para quien tiene sesión (REQ-ENL15-004, H-E4): cuenta viva → su nombre; enlace vigente → «{etiqueta} (enlace temporal)» (la etiqueta-instantánea ya saneada, sin id de enlace);
+ * autoría anonimizada → su marcador («Cuidador temporal» / «Usuario eliminado»); sin ningún dato → «Usuario eliminado». Nunca expone ids ni token.
+ */
+export function authorNameOf(entry: CareLogRecord, names: ReadonlyMap<string, string>): string {
+  if (entry.performedByUserId !== null) return names.get(entry.performedByUserId) ?? DELETED_USER_NAME;
+  const label = entry.performedByLabel ?? null;
+  if (label === null) return DELETED_USER_NAME;
+  return entry.performedByLinkId != null ? `${label}${LINK_AUTHOR_SUFFIX}` : label;
+}
+
+/** Quién deshizo, para el titular: cuenta → nombre; enlace → «Deshecha por el enlace a las HH:MM» (hora de Bogotá de `revertedAt`, sin datos del enlace); sin ninguno → comportamiento previo. */
+export function reverterNameOf(entry: CareLogRecord, names: ReadonlyMap<string, string>): string | null {
+  if (entry.revertedAt === null) return null;
+  if (entry.revertedByLinkId != null) return `Deshecha por el enlace a las ${bogotaClock(entry.revertedAt)}`;
+  // Ambos null: el enlace se purgó tras deshacer (B-5) o la cuenta se borró; sin etiqueta del revertidor no se distingue, y «Revertido por otra persona» no inventa ni filtra nada.
+  return entry.revertedByUserId === null ? REVERTED_BY_OTHER_NAME : (names.get(entry.revertedByUserId) ?? null);
+}
 
 /** 422 uniforme del esquema (campo opcional). */
 export const invalidField = (field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', undefined, field);
@@ -61,7 +83,7 @@ export interface EntryViewer {
 /** `CareLogEntry` del contrato. REQ-CAR12-009: los titulares ven al autor; un cuidador solo se ve a sí mismo (el autor ajeno solo aparece en el 409). */
 export function presentEntry(entry: CareLogRecord, viewer: EntryViewer, names: ReadonlyMap<string, string>, includeRevertDetail: boolean): Record<string, unknown> {
   const mine = entry.performedByUserId !== null && entry.performedByUserId === viewer.userId;
-  const author = entry.performedByUserId === null ? (viewer.titular ? DELETED_USER_NAME : null) : viewer.titular || mine ? (names.get(entry.performedByUserId) ?? null) : null;
+  const author = entry.performedByUserId === null ? (viewer.titular ? authorNameOf(entry, names) : null) : viewer.titular || mine ? (names.get(entry.performedByUserId) ?? null) : null;
   const view: Record<string, unknown> = {
     id: entry.id,
     routineId: entry.routineId,
@@ -78,7 +100,7 @@ export function presentEntry(entry: CareLogRecord, viewer: EntryViewer, names: R
     doseUnitAtTime: entry.doseUnitAtTime,
   };
   if (viewer.titular && includeRevertDetail) {
-    view['revertedByDisplayName'] = entry.revertedAt === null ? null : entry.revertedByUserId === null ? DELETED_USER_NAME : (names.get(entry.revertedByUserId) ?? null);
+    view['revertedByDisplayName'] = reverterNameOf(entry, names);
     view['revertReason'] = entry.revertReason;
   }
   return view;

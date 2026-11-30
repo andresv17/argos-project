@@ -129,7 +129,7 @@ export class CareApiError extends Error {
 export function careProblemMessage(code: string, field: string | null = null, retryAfterSeconds: number | null = null): string {
   switch (code) {
     case 'ERR-ACC-FORBIDDEN':
-      return 'Tu acceso actual no permite esta acción. Si crees que es un error, pídele al propietario que revise tu nivel.';
+      return 'Tu acceso actual no permite esta acción. Si crees que es un error, pídele al propietario que revise tu acceso.';
     case 'ERR-PET-NOT-FOUND':
     case 'ERR-HOUSE-NOT-FOUND':
       return 'No encontramos eso o ya no tienes acceso.';
@@ -140,7 +140,7 @@ export function careProblemMessage(code: string, field: string | null = null, re
     case 'ERR-CAR12-ROUTINE-STALE':
       return 'Esta rutina cambió mientras la editabas, o ya no está vigente. Recargamos la lista: revisa la dosis y el horario antes de guardar de nuevo.';
     case 'ERR-CAR12-ROUTINE-LIMIT':
-      return 'La mascota ya tiene el máximo de 20 rutinas activas. Desactiva alguna para crear otra.';
+      return 'Esta mascota llegó al máximo de rutinas. Desactiva alguna que ya no uses para crear otra.';
     case 'ERR-CAR12-OUT-OF-WINDOW':
       return 'Solo se pueden registrar las últimas 24 horas, y una toma futura no se registra como hecha.';
     case 'ERR-CAR12-ALREADY-LOGGED':
@@ -162,7 +162,7 @@ export interface CareApi {
   myAccess(petId: string): Promise<MyCareAccessView>;
   today(petId: string): Promise<CareTodayView>;
   householdToday(householdId: string): Promise<CareHouseholdTodayView>;
-  listRoutines(petId: string): Promise<CareRoutineView[]>;
+  listRoutines(petId: string, includeInactive?: boolean): Promise<CareRoutineView[]>;
   createRoutine(petId: string, input: RoutineInput): Promise<CareRoutineView>;
   updateRoutine(petId: string, routineId: string, input: RoutineInput): Promise<RoutineWriteResult>;
   deactivateRoutine(petId: string, routineId: string, expectedVersion: number): Promise<CareRoutineView>;
@@ -173,8 +173,9 @@ export interface CareApi {
   removeAccess(petId: string, userId: string): Promise<void>;
 }
 
-export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api'): CareApi {
-  async function send(path: string, method: string, body?: unknown): Promise<Response> {
+/** Transporte común del Modo Cuidador y de los enlaces temporales: CSRF, actividad y traducción de problem+json a `CareApiError`. */
+export function createCareSend(fetchImpl: typeof fetch, baseUrl: string): (path: string, method: string, body?: unknown) => Promise<Response> {
+  return async function send(path: string, method: string, body?: unknown): Promise<Response> {
     let response: Response;
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
@@ -202,7 +203,11 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     }
     notifyActivity();
     return response;
-  }
+  };
+}
+
+export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api'): CareApi {
+  const send = createCareSend(fetchImpl, baseUrl);
   const json = async <T>(response: Response): Promise<T> => (await response.json()) as T;
   const enc = encodeURIComponent;
   const care = (petId: string): string => `/pets/${enc(petId)}/care`;
@@ -216,8 +221,8 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     async householdToday(householdId) {
       return json<CareHouseholdTodayView>(await send(`/households/${enc(householdId)}/care/today`, 'GET'));
     },
-    async listRoutines(petId) {
-      return (await json<{ items: CareRoutineView[] }>(await send(`${care(petId)}/routines`, 'GET'))).items;
+    async listRoutines(petId, includeInactive = false) {
+      return (await json<{ items: CareRoutineView[] }>(await send(`${care(petId)}/routines${includeInactive ? '?includeInactive=true' : ''}`, 'GET'))).items;
     },
     async createRoutine(petId, input) {
       return json<CareRoutineView>(await send(`${care(petId)}/routines`, 'POST', input));

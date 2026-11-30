@@ -19,7 +19,9 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
-import { ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
+import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
+import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
+import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
 
 export const SCENE_ENABLED_KEY = 'scene.enabled' as const;
 export const SCENE_PROMPT_BLOCKS_KEY = 'scene.prompt.blocks' as const;
@@ -33,6 +35,9 @@ export const ADMIN_PARAMETER_KEYS = [
   SCENE_PARAM_MODEL_KEY,
   SCENE_PARAM_DRIVER_KEY,
   SCENE_PROMPT_BLOCKS_KEY,
+  ABSENCE_MIN_INACTIVE_DAYS_KEY,
+  PUBLIC_STATS_THRESHOLD_KEY,
+  PROMO_SOURCES_KEY,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -67,6 +72,9 @@ export interface AdminParameterSpec {
 
 const albumSpec = PARAMETER_CATALOG[ALBUM_MAX_PHOTOS_PER_PET_KEY];
 const CANONICAL_INTEGER = /^[1-9][0-9]{0,15}$/;
+const absenceSpec = PARAMETER_CATALOG[ABSENCE_MIN_INACTIVE_DAYS_KEY];
+/** Entero estricto de 2 o 3 cifras sin ceros a la izquierda ni signo (T2074, TRI-F-31); el rango se comprueba aparte. */
+const isAbsenceDays = (raw: string): boolean => /^[1-9][0-9]{1,2}$/.test(raw) && Number(raw) >= absenceSpec.min && Number(raw) <= absenceSpec.max;
 const isBooleanText = (raw: string): boolean => raw === 'true' || raw === 'false';
 
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
@@ -132,6 +140,39 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
     description: 'Bloques del prompt de la escena',
     isCanonical: (raw) => validatePromptBlocks(raw, PROMPT_BLOCK_MAX_LENGTH).ok,
     isEffective: (raw) => validatePromptBlocks(raw, PROMPT_BLOCK_MAX_LENGTH).ok,
+  },
+  // Feature 015 (T2074, Q15-09 = A): días de inactividad del `target` para abrir una disputa por ausencia. Defecto 30 (antes 14 en 012: cambio de comportamiento declarado en `feature-015-limits.ts`); el valor llega como ENTERO JSON.
+  [ABSENCE_MIN_INACTIVE_DAYS_KEY]: {
+    key: ABSENCE_MIN_INACTIVE_DAYS_KEY,
+    valueType: 'INTEGER',
+    defaultValue: String(absenceSpec.defaultValue),
+    constraints: { min: absenceSpec.min, max: absenceSpec.max },
+    writable: true,
+    description: 'Días de inactividad del titular ausente para abrir una disputa por ausencia',
+    isCanonical: isAbsenceDays,
+    isEffective: isAbsenceDays,
+  },
+  // Feature 015 (Bloque G, T2093, D-G1 = SÍ): umbral de las métricas públicas. Entero 10..10000, defecto 50; sin siembra (fila ausente = defecto, INV-CFG9-003).
+  [PUBLIC_STATS_THRESHOLD_KEY]: {
+    key: PUBLIC_STATS_THRESHOLD_KEY,
+    valueType: 'INTEGER',
+    defaultValue: String(PUBLIC_STATS_THRESHOLD_DEFAULT),
+    constraints: { min: PUBLIC_STATS_THRESHOLD_MIN, max: PUBLIC_STATS_THRESHOLD_MAX },
+    writable: true,
+    description: 'Mínimo de cuentas para mostrar las cifras públicas',
+    isCanonical: (raw) => parsePublicStatsThreshold(raw) !== null,
+    isEffective: (raw) => parsePublicStatsThreshold(raw) !== null,
+  },
+  // Feature 015 (Bloque G, T2093, D-G1 = SÍ): lista blanca de fuentes `?src=` (texto canónico `src1,src2,…`, 1..20 distintas, `otras` reservada); sin siembra.
+  [PROMO_SOURCES_KEY]: {
+    key: PROMO_SOURCES_KEY,
+    valueType: 'STRING',
+    defaultValue: PROMO_SOURCES_DEFAULT,
+    constraints: {},
+    writable: true,
+    description: 'Fuentes permitidas para las visitas por QR',
+    isCanonical: (raw) => parsePromoSources(raw) !== null,
+    isEffective: (raw) => parsePromoSources(raw) !== null,
   },
 };
 

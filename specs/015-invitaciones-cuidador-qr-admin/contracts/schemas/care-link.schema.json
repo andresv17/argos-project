@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/care-link.schema.json",
+  "title": "CareLinkSchema",
+  "description": "Enlace temporal de cuidador sin cuenta [REQ-ENL15-001..009, Q15-05..Q15-08]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados. El token solo existe en CareLinkCreated (una unica vez).",
+  "x-sdd-metadata": {
+    "version": "0.4.0",
+    "status": "APPROVED",
+    "supersedes": "0.2.0",
+    "change_type": "MINOR",
+    "change_note": "0.4.0 (D3 = A: CareLinkRoutineOptIn gana eligible e ineligibleReason). 0.4.0 (Bloque E, ENM-015-04 = A aprobada por Neo 2026-11-29, DRAFT pendiente de firma de cierre): +CareLinkRoutineOptIn, +SetCareLinkRoutineOptInRequest (opt-in por rutina de medicacion, MAG-E-01 / Q15-15 = A); RevertCareLinkEntryRequest gana confirmNotGiven (opcional en el esquema, obligatorio true en dominio si la rutina es MEDICATION, MAG-E-03); CareLinkOccurrence sin cambio (OVERDUE de MEDICATION derivado de status y class, MAG-E-09). Sin codigos de error nuevos. 0.2.0: Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Cifras de tope y vigencia maxima = Q15-05 y Q15-06 (ABIERTAS): los maximos de este esquema son el techo de trabajo (7 dias = 168 h; 14 dias solo si Neo elige Q15-06 = B y se enmienda). 0.2.0 (Caso B 2026-11-29, DRAFT; Q15-05..Q15-08 resueltas por Neo: 3 enlaces, 168 h, una mascota, solo DONE): D5 = A, el token viaja en el FRAGMENTO de la URL compartida y en el CUERPO de las peticiones publicas (+OpenCareLinkRequest, +RevertCareLinkEntryRequest; CareLinkLogRequest gana token; CareLinkCreated.path pasa a /c/#token); H-09: loggedBy generico (Otra persona del hogar) para registros ajenos al propio enlace; D3: motivo de revocacion no expuesto.",
+    "traceability": ["REQ-ENL15-001", "REQ-ENL15-002", "REQ-ENL15-003", "REQ-ENL15-004", "REQ-ENL15-005", "REQ-ENL15-006", "REQ-ENL15-007", "INV-ENL15-001", "INV-ENL15-004", "INV-ENL15-006", "INV-ENL15-009", "INV-ENL15-010", "MAG-E-01", "MAG-E-03", "MAG-E-09", "ENM-015-04", "SC-015-017", "SC-015-020", "SC-015-023", "SC-015-025"]
+  },
+  "$defs": {
+    "CareLinkToken": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "minLength": 43,
+      "maxLength": 43,
+      "description": "32 bytes aleatorios (CSPRNG) en base64url sin relleno. En CareLinkCreated (una sola vez) y como campo `token` del CUERPO de las peticiones publicas; NUNCA en ruta ni consulta (D5). El servidor NO aplica este patron en el borde: un token mal formado, ausente o de cualquier longitud se resuelve como 404 uniforme (INV-ENL15-006)."
+    },
+    "CareLinkLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Nombre visible del cuidador, NFC, sin caracteres de control ni bidi (422 ERR-SCHEMA-VALIDATION-FAILED); escapado en la salida."
+    },
+    "CareLinkTtlHours": {
+      "type": "integer",
+      "enum": [24, 48, 72, 168],
+      "description": "Lista cerrada de vigencias (Q15-06 = A recomendada; 168 h = 7 dias maximo de trabajo)."
+    },
+    "CareLinkState": {
+      "type": "string",
+      "enum": ["ACTIVE", "EXPIRED", "REVOKED"],
+      "description": "Derivado en lectura (ADR-015-07): ACTIVE si no revocado y now < expiresAt."
+    },
+    "CreateCareLinkRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "ttlHours"],
+      "properties": {
+        "label": { "$ref": "#/$defs/CareLinkLabel" },
+        "ttlHours": { "$ref": "#/$defs/CareLinkTtlHours" }
+      }
+    },
+    "CareLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "petId", "label", "state", "createdAt", "expiresAt", "revokedAt"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "petId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "label": { "$ref": "#/$defs/CareLinkLabel" },
+        "state": { "$ref": "#/$defs/CareLinkState" },
+        "createdAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "expiresAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "revokedAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30 }
+      }
+    },
+    "CareLinkList": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/CareLink" },
+      "description": "Activos y los revocados o vencidos de los ultimos CARE_LINK_AUDIT_VISIBLE_DAYS."
+    },
+    "CareLinkCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["link", "token", "path"],
+      "properties": {
+        "link": { "$ref": "#/$defs/CareLink" },
+        "token": { "$ref": "#/$defs/CareLinkToken" },
+        "path": { "type": "string", "pattern": "^/c/#[A-Za-z0-9_-]{43}$", "minLength": 47, "maxLength": 47, "description": "Ruta de la SPA para compartir con el token en el FRAGMENTO (D5): el navegador no envia el fragmento al servidor ni en Referer. La URL absoluta la compone el cliente con su origen. El cliente NO la persiste (INV-ENL15-010)." }
+      },
+      "description": "Respuesta de creacion con Cache-Control: no-store. El token no se vuelve a devolver."
+    },
+    "CareLinkRoutine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routineId", "seriesId", "title", "kind", "dose", "unit", "times", "instructions"],
+      "properties": {
+        "routineId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "seriesId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["MEDICATION", "MEAL", "WALK", "OTHER"] },
+        "dose": { "type": ["number", "null"], "minimum": 0, "maximum": 100000 },
+        "unit": { "type": ["string", "null"], "enum": ["MG", "MCG", "ML", "TABLET", "DROP", null] },
+        "times": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "minLength": 5, "maxLength": 5 } },
+        "instructions": { "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "CareLinkOccurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routineId", "seriesId", "date", "time", "status", "loggedBy", "loggedAt", "entryId", "canRevert"],
+      "properties": {
+        "routineId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "seriesId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "date": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10 },
+        "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "minLength": 5, "maxLength": 5 },
+        "status": { "type": "string", "enum": ["PENDING", "DONE", "OVERDUE"] },
+        "loggedBy": { "type": ["string", "null"], "maxLength": 90, "description": "Autoria para quien abre el enlace anonimo (INV-ENL15-009): el label del PROPIO enlace si lo hizo este enlace; 'Otra persona del hogar' para cualquier registro de otro enlace o de una cuenta; null si PENDING/OVERDUE. Nunca nombre de cuenta, username, correo ni id. Las vistas con sesion (012) muestran 'Nombre (enlace temporal)'." },
+        "loggedAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "entryId": { "type": ["string", "null"], "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "canRevert": { "type": "boolean", "description": "true solo si el registro es de ESTE enlace y esta dentro de CARE_LOG_UNDO_MINUTES." }
+      }
+    },
+    "NextOccurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routineId", "title", "date", "time"],
+      "properties": {
+        "routineId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "date": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10 },
+        "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "minLength": 5, "maxLength": 5 }
+      }
+    },
+    "CareLinkView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["petName", "label", "expiresAt", "routines", "today", "next"],
+      "properties": {
+        "petName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "label": { "$ref": "#/$defs/CareLinkLabel" },
+        "expiresAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "routines": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/CareLinkRoutine" } },
+        "today": { "type": "array", "maxItems": 240, "items": { "$ref": "#/$defs/CareLinkOccurrence" } },
+        "next": { "oneOf": [{ "$ref": "#/$defs/NextOccurrence" }, { "type": "null" }], "description": "Proxima ocurrencia (misma logica pura que REQ-CUI15-003) cuando no quedan pendientes hoy." }
+      },
+      "description": "UNICA superficie de datos del enlace: sin microchip, foto, especie, raza, pesos, vacunas, archivos, album, duenos, hogar ni notes ajenas (REQ-ENL15-002, REQ-ENL15-006)."
+    },
+    "OpenCareLinkRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token"],
+      "properties": {
+        "token": { "type": "string", "maxLength": 256, "description": "Token opaco en el CUERPO (D5). maxLength es solo documental: el servidor no responde 400/422 por token ausente, mal formado o largo; responde el 404 uniforme (INV-ENL15-006). Sin efectos: abrir no consume nada." }
+      }
+    },
+    "RevertCareLinkEntryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token", "entryId"],
+      "properties": {
+        "token": { "type": "string", "maxLength": 256, "description": "Igual que OpenCareLinkRequest.token." },
+        "entryId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "confirmNotGiven": { "type": "boolean", "description": "MAG-E-03: confirmacion explicita de que la medicacion NO fue administrada. Opcional en el esquema; obligatorio con valor true en dominio cuando la rutina del registro es MEDICATION; si falta o es false en ese caso, 422 ERR-SCHEMA-VALIDATION-FAILED. Se ignora en rutinas no MEDICATION." }
+      },
+      "description": "Idempotente: revertir una toma propia ya revertida responde 204 (EDGE-015-049)."
+    },
+    "CareLinkLogRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token", "routineId", "date", "time"],
+      "properties": {
+        "token": { "type": "string", "maxLength": 256, "description": "Igual que OpenCareLinkRequest.token." },
+        "routineId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "date": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10 },
+        "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "minLength": 5, "maxLength": 5 }
+      },
+      "description": "Solo DONE (Q15-08 = A): el enlace no envia status ni note."
+    },
+    "CareLinkRoutineOptIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routineId", "enabled", "enabledAt", "eligible", "ineligibleReason"],
+      "properties": {
+        "routineId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "enabled": { "type": "boolean", "description": "Por defecto false (MAG-Q1 = A): la rutina MEDICATION no se ofrece a enlaces temporales hasta que un titular la habilite." },
+        "enabledAt": { "type": ["string", "null"], "format": "date-time", "minLength": 20, "maxLength": 30, "description": "Instante de la ultima habilitacion; null si nunca se habilito o esta deshabilitada." },
+        "eligible": { "type": "boolean", "description": "D3 = A: elegibilidad calculada por el servidor (care-link-medication.ts), unica fuente de verdad. true solo si la rutina se ofreceria hoy a un enlace temporal." },
+        "ineligibleReason": { "type": ["string", "null"], "enum": ["NOT_OPTED_IN", "RECENT_VERSION", "FUTURE_EFFECTIVE", "DOSE_ABOVE_THRESHOLD", "EXPIRED", null], "description": "Motivo de inelegibilidad; null si eligible = true. Mapeo conceptual: NOT_OPTED_IN = opt-in apagado; RECENT_VERSION = version con cambio de menos de 14 dias (CARE_LINK_MED_RECENT_VERSION_DAYS); FUTURE_EFFECTIVE = empieza mas adelante; DOSE_ABOVE_THRESHOLD = dosis sobre el umbral de 012 (DOSE_CONFIRM_THRESHOLDS); EXPIRED = ya termino. Orden de evaluacion del dominio: NOT_OPTED_IN, RECENT_VERSION, FUTURE_EFFECTIVE, DOSE_ABOVE_THRESHOLD, EXPIRED." }
+      },
+      "description": "Opt-in por rutina de medicacion para enlaces temporales (care_link_routine_optins, MAG-E-01). Solo rutinas MEDICATION activas."
+    },
+    "CareLinkRoutineOptInList": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/CareLinkRoutineOptIn" }
+    },
+    "SetCareLinkRoutineOptInRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "CareLinkLogEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entryId", "loggedBy", "loggedAt", "canRevertUntil"],
+      "properties": {
+        "entryId": { "type": "string", "format": "uuid", "minLength": 36, "maxLength": 36 },
+        "loggedBy": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "loggedAt": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 },
+        "canRevertUntil": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 30 }
+      }
+    }
+  }
+}

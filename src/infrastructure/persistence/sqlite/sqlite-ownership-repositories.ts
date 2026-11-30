@@ -5,7 +5,7 @@
  * @implements REQ-OWN12-001, REQ-OWN12-004, REQ-OWN12-011, NFR-012-006, NFR-012-008, STATE-COOWN12-001, STATE-OWNREQ12-001
  */
 
-import type { CoOwnerPatch, CoOwnerRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort } from '../../../application/ports/co-ownership.port.ts';
+import type { CoOwnerPatch, CoOwnerRepositoryPort, CoOwnerUnresolvedRecord, CoOwnerUnresolvedRepositoryPort, OwnerRequestRecord, OwnerRequestRepositoryPort, OwnerRequestSoloRecord } from '../../../application/ports/co-ownership.port.ts';
 import type { OwnershipState } from '../../../application/ports/repositories.port.ts';
 import { CO_OWNER_COLUMNS, OWNER_REQUEST_COLUMNS, TERMINAL_CO_OWNER_STATUSES, coOwnerParams, mentionsUser, ownerRequestParams, scrubUserFromRequest, toCoOwnerRecord, toOwnerRequestRecord, type SqlRow } from '../ownership-rows.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
@@ -25,7 +25,13 @@ export function sqliteCoOwnerRepository(db: SqliteDatabase): CoOwnerRepositoryPo
   const scrubUser = db.prepare('UPDATE pet_co_owners SET user_pseudonym = ?, user_id = NULL, version = version + 1 WHERE user_id = ?');
   const scrubInviter = db.prepare('UPDATE pet_co_owners SET invited_by_user_id = NULL WHERE invited_by_user_id = ?');
   const purge = db.prepare(`DELETE FROM pet_co_owners WHERE status IN (${placeholders(TERMINAL_CO_OWNER_STATUSES.length)}) AND COALESCE(left_at, expires_at) < ?`);
+  const purgeUnrealized = db.prepare(
+    `DELETE FROM pet_co_owners WHERE (status IN ('DECLINED', 'CANCELLED', 'EXPIRED') AND COALESCE(left_at, expires_at) < ?) OR (status = 'INVITED' AND expires_at < ?)`,
+  );
   return {
+    async purgeUnrealizedInvitationsBefore(cutoffExclusive) {
+      return purgeUnrealized.run(cutoffExclusive, cutoffExclusive).changes;
+    },
     async listByPet(petId) {
       return ofPet.all(petId).map(toCoOwnerRecord);
     },
@@ -56,6 +62,47 @@ export function sqliteCoOwnerRepository(db: SqliteDatabase): CoOwnerRepositoryPo
   };
 }
 
+const UNRESOLVED_COLUMNS = 'id, pet_id, inviter_user_id, username_typed, created_at, expires_at, cancelled_at';
+const toUnresolved = (row: SqlRow): CoOwnerUnresolvedRecord => ({
+  id: String(row['id']),
+  petId: String(row['pet_id']),
+  inviterUserId: String(row['inviter_user_id']),
+  usernameTyped: String(row['username_typed']),
+  createdAt: String(row['created_at']),
+  expiresAt: String(row['expires_at']),
+  cancelledAt: row['cancelled_at'] === null || row['cancelled_at'] === undefined ? null : String(row['cancelled_at']),
+});
+
+/** Filas salientes uniformes de co-propiedad (015, Bloque C): ver `data-model.md`. @implements REQ-INV15-002, INV-INV15-001, EDGE-015-056, NFR-015-002 */
+export function sqliteCoOwnerUnresolvedRepository(db: SqliteDatabase): CoOwnerUnresolvedRepositoryPort {
+  const insert = db.prepare(`INSERT INTO co_owner_invitation_unresolved (${UNRESOLVED_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  const ofPet = db.prepare<[string], SqlRow>(`SELECT ${UNRESOLVED_COLUMNS} FROM co_owner_invitation_unresolved WHERE pet_id = ? ORDER BY created_at, id`);
+  const all = db.prepare<[], SqlRow>(`SELECT ${UNRESOLVED_COLUMNS} FROM co_owner_invitation_unresolved ORDER BY created_at, id`);
+  const cancel = db.prepare('UPDATE co_owner_invitation_unresolved SET cancelled_at = ? WHERE id = ? AND pet_id = ? AND cancelled_at IS NULL');
+  const removeForInviter = db.prepare('DELETE FROM co_owner_invitation_unresolved WHERE inviter_user_id = ?');
+  const purge = db.prepare('DELETE FROM co_owner_invitation_unresolved WHERE MIN(expires_at, COALESCE(cancelled_at, expires_at)) < ?');
+  return {
+    async insert(row) {
+      insert.run(row.id, row.petId, row.inviterUserId, row.usernameTyped, row.createdAt, row.expiresAt, row.cancelledAt);
+    },
+    async listByPet(petId) {
+      return ofPet.all(petId).map(toUnresolved);
+    },
+    async listAll() {
+      return all.all().map(toUnresolved);
+    },
+    async cancel(petId, id, at) {
+      return cancel.run(at, id, petId).changes === 1;
+    },
+    async deleteForInviter(userId) {
+      removeForInviter.run(userId);
+    },
+    async purgeBefore(cutoffExclusive) {
+      return purge.run(cutoffExclusive).changes;
+    },
+  };
+}
+
 export function sqliteOwnerRequestRepository(db: SqliteDatabase): OwnerRequestRepositoryPort {
   const ofPet = db.prepare<[string], SqlRow>(`SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE pet_id = ? ORDER BY created_at, id`);
   const ofPets = db.prepare<[string], SqlRow>(`SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE pet_id IN (SELECT value FROM json_each(?)) ORDER BY created_at, id`);
@@ -71,12 +118,32 @@ export function sqliteOwnerRequestRepository(db: SqliteDatabase): OwnerRequestRe
        second_approver_person_id = ?, second_approved_at = ?, version = version + 1 WHERE id = ? AND status = ?`,
   );
   const deleteById = db.prepare('DELETE FROM owner_requests WHERE id = ?');
+  const soloById = db.prepare<[string], SqlRow>('SELECT solo_state, solo_outcome, solo_enabled_at, solo_executes_after, solo_enabled_by_admin_id, solo_enable_count, solo_cancelled_at FROM owner_requests WHERE id = ?');
+  const saveSolo = db.prepare(
+    'UPDATE owner_requests SET solo_state = ?, solo_outcome = ?, solo_enabled_at = ?, solo_executes_after = ?, solo_enabled_by_admin_id = ?, solo_enable_count = ?, solo_cancelled_at = ?, version = version + 1 WHERE id = ?',
+  );
   const reserved = db.prepare<[string, string], { id: string }>("SELECT id FROM owner_requests WHERE chip_hmac = ? AND action = 'CHIP_DISPUTE' AND dispute_reason = 'CHIP_APPROPRIATION' AND status = 'UNDER_REVIEW' AND expires_at > ? LIMIT 1");
   const ofChip = db.prepare<[string], SqlRow>(`SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE chip_hmac = ? ORDER BY created_at, id`);
   const mentioning = db.prepare<[string, string, string, string, string, string, string], SqlRow>(
     `SELECT ${OWNER_REQUEST_COLUMNS} FROM owner_requests WHERE requester_user_id = ? OR target_user_id = ? OR rejected_by = ? OR resolved_by_user_id = ? OR second_approver_user_id = ? OR approver_set LIKE ? OR approvals LIKE ?`,
   );
   return {
+    async findSolo(id) {
+      const row = soloById.get(id);
+      if (row === undefined) return null;
+      return {
+        state: (row['solo_state'] as OwnerRequestSoloRecord['state']) ?? null,
+        outcome: (row['solo_outcome'] as OwnerRequestSoloRecord['outcome']) ?? null,
+        enabledAt: (row['solo_enabled_at'] as string | null) ?? null,
+        executesAfter: (row['solo_executes_after'] as string | null) ?? null,
+        enabledByAdminId: (row['solo_enabled_by_admin_id'] as string | null) ?? null,
+        enableCount: Number(row['solo_enable_count'] ?? 0),
+        cancelledAt: (row['solo_cancelled_at'] as string | null) ?? null,
+      };
+    },
+    async saveSolo(id, solo) {
+      saveSolo.run(solo.state, solo.outcome, solo.enabledAt, solo.executesAfter, solo.enabledByAdminId, solo.enableCount, solo.cancelledAt, id);
+    },
     async listByPet(petId) {
       return ofPet.all(petId).map(toOwnerRequestRecord);
     },

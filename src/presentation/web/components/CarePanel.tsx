@@ -1,10 +1,11 @@
+/** @implements INV-CUI15-002 */
 /**
  * Pestaña «Modo Cuidador» de la ficha (Feature 012, Bloque C, #26; T1656; REQ-CAR12-001, REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008). Tres bloques: (1) «Hoy» para todo el que puede ver
  * el cuidado: pendientes del día en hora de Bogotá, instrucciones, registrar y revertir, conflicto visible, advertencia de doble toma y aviso de límites; (2) «Rutinas» y (3) «Niveles de cuidadores»
  * solo para titulares (propietario principal y co-propietario ACTIVE). La interfaz usa `access/me` para mostrar u ocultar acciones, pero el servidor decide en cada escritura; los códigos de error se
  * traducen a texto sin repetir datos del servidor. `VIEW_ONLY` no se presenta como «solo lectura» general (EDGE-012-049).
  */
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CareApiError,
   createCareApi,
@@ -19,7 +20,10 @@ import {
   type RoutineInput,
 } from '../care-api.ts';
 import {
+  CARE_ACCESS_TITLE,
+  CARE_LEVEL_LINES,
   CARE_LIMITS_NOTICE,
+  HCARE_NO_NEXT,
   TIMEZONE_INLINE,
   CARE_NO_REMINDERS_NOTICE,
   DOSE_DISCLAIMER,
@@ -31,12 +35,20 @@ import {
   doseText,
   groupByTime,
   levelDescription,
+  nextCareOccurrence,
+  nextRoutineText,
   parseTimes,
+  routineLimitErrorText,
+  routineQuota,
 } from '../care-view.ts';
 import { LiveRegions, OccurrenceCard, TEXTAREA_CLASS, focusId, messageOf, useCareActions } from './CareOccurrences.tsx';
+import { createCareLinkApi, type CareLinkOptInView } from '../care-link-api.ts';
+import { optInBadge, optInVersionedNotice } from '../care-link-view.ts';
+import { browserRenewal } from '../browser-scheduler.ts';
 import { useSession } from '../session.tsx';
 import type { FieldErrors } from '../validation.ts';
 import { Button, CheckboxField, TextField } from './Field.tsx';
+import { CareLinksSection, focusOptIn, useCareLinkOptIns } from './CareLinksPanel.tsx';
 
 /** Campos del editor de rutinas que el servidor puede señalar (`field` del 422): el error llega al campo y el foco lo sigue. */
 const ROUTINE_FIELD_ID: Readonly<Record<string, string>> = {
@@ -56,14 +68,40 @@ function FieldNote({ id, text }: { readonly id: string; readonly text: string | 
   return text === undefined ? null : <p id={`${id}-error`} className="text-sm text-red-800">{text}</p>;
 }
 const SELECT_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+/** «Próxima: …» del Modo Cuidador: usa la fuente única `nextCareOccurrence` de `care-view.ts` (INV-CUI15-002); sin rutinas en 7 días, el estado vacío. */
+export function NextRoutineLine({ routines, nowMs }: { readonly routines: readonly CareRoutineView[]; readonly nowMs: number }): JSX.Element {
+  const next = nextCareOccurrence(routines, nowMs);
+  return <p className="break-words text-sm text-slate-800">{next === null ? HCARE_NO_NEXT : nextRoutineText(next)}</p>;
+}
+
+/** Contador, aviso de cupo y nota de historial de las rutinas (REQ-CUI15-001): región `status` siempre montada (WCAG 4.1.3); el ámbar acompaña al texto, no lo sustituye. */
+export function RoutineLimits({ routines, id }: { readonly routines: readonly CareRoutineView[]; readonly id?: string }): JSX.Element {
+  const quota = routineQuota(routines);
+  const warn = quota.active >= 18 || quota.historyWarning !== null;
+  return (
+    <div id={id} role="status" className="grid min-w-0 gap-1">
+      <p className={`text-sm ${warn ? 'rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 font-semibold text-amber-900' : 'text-slate-800'}`}>{quota.text}</p>
+      {quota.historyWarning === null ? null : <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{quota.historyWarning}</p>}
+      {quota.historyNote === null ? null : <p className="text-sm text-slate-700">{quota.historyNote}</p>}
+    </div>
+  );
+}
+
 /** «Hoy»: pendientes del día en hora de Bogotá. */
 function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareApi; readonly petId: string; readonly access: MyCareAccessView; readonly refreshKey: number }): JSX.Element {
   const [today, setToday] = useState<CareTodayView | null>(null);
+  const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
   const load = useCallback(async (onError: (message: string) => void): Promise<void> => {
     try {
       setToday(await api.today(petId));
     } catch (e) {
       onError(messageOf(e));
+    }
+    try {
+      // `today` del contrato no trae la próxima: el cuidador lee GET routines (permiso de lectura de rutinas) y se calcula con la fuente única.
+      setRoutines(await api.listRoutines(petId, true));
+    } catch {
+      setRoutines(null); // sin la línea «Próxima»: los pendientes de hoy siguen funcionando
     }
   }, [api, petId]);
   const { error, setError, notice, busy, pending, setPending, actionError, onLog, onRevert } = useCareActions(api, load);
@@ -82,7 +120,10 @@ function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareAp
       {today === null ? (
         <p className="text-sm text-slate-700">Cargando pendientes…</p>
       ) : today.items.length === 0 ? (
-        <p className="text-sm text-slate-700">No hay tareas de cuidado para hoy.</p>
+        <>
+          <p className="text-sm text-slate-700">No hay tareas de cuidado para hoy.</p>
+          {routines === null ? null : <NextRoutineLine routines={routines} nowMs={browserRenewal.now()} />}
+        </>
       ) : (
         <div className="grid min-w-0 gap-3">
           {groupByTime(today.items).map((group) => (
@@ -128,7 +169,7 @@ const formOf = (r: CareRoutineView): RoutineForm => ({
 });
 
 /** Editor de rutinas (solo titulares): crear, editar (la dosis, la unidad o el horario crean versión nueva) y desactivar. */
-function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; readonly petId: string; readonly onChanged: () => void }): JSX.Element {
+function RoutinesSection({ api, petId, onChanged, optIns }: { readonly api: CareApi; readonly petId: string; readonly onChanged: () => void; readonly optIns: readonly CareLinkOptInView[] | null }): JSX.Element {
   const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
   const [form, setForm] = useState<RoutineForm | null>(null);
   const [editing, setEditing] = useState<CareRoutineView | null>(null);
@@ -214,7 +255,9 @@ function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; rea
         setNotice('Rutina creada.');
       } else {
         const result = await api.updateRoutine(petId, editing.id, input);
-        setNotice(result.versioned ? 'Rutina actualizada. El cambio rige desde ahora: las tomas anteriores conservan la dosis que tenían.' : 'Rutina actualizada.');
+        // MAG-E-01 (acta /sati §3.4): una versión nueva nace sin opt-in; si la anterior estaba visible en enlaces, se avisa.
+        const wasInLinks = result.versioned && editing.kind === 'MEDICATION' && optIns?.some((o) => o.routineId === editing.id && o.enabled) === true;
+        setNotice(result.versioned ? `Rutina actualizada. El cambio rige desde ahora: las tomas anteriores conservan la dosis que tenían.${wasInLinks ? ` ${optInVersionedNotice(editing.title)}` : ''}` : 'Rutina actualizada.');
       }
       close();
       onChanged();
@@ -226,7 +269,7 @@ function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; rea
         setFieldErrors({ [field]: messageOf(e) });
       } else {
         if (e instanceof CareApiError && e.code === 'ERR-CAR12-ROUTINE-STALE') close();
-        setError(messageOf(e));
+        setError(e instanceof CareApiError && e.code === 'ERR-CAR12-ROUTINE-LIMIT' ? routineLimitErrorText(routineQuota(routines ?? []).active) : messageOf(e));
       }
     } finally {
       setBusy(false);
@@ -255,23 +298,32 @@ function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; rea
   };
 
   const errors: FieldErrors = fieldErrors;
+  const quota = routineQuota(routines ?? []);
+  const visible = (routines ?? []).filter((r) => r.active && r.effectiveTo === null);
   return (
     <section aria-labelledby={`care-routines-${petId}`} className="grid min-w-0 gap-3">
       <h3 id={`care-routines-${petId}`} ref={headingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">Rutinas de cuidado</h3>
       <LiveRegions error={form === null ? error : null} notice={notice} />
+      {routines === null ? null : <RoutineLimits routines={routines} id={`care-limits-${petId}`} />}
       {routines === null ? (
         <p className="text-sm text-slate-700">Cargando rutinas…</p>
-      ) : routines.length === 0 ? (
+      ) : visible.length === 0 ? (
         <p className="text-sm text-slate-700">Todavía no hay rutinas. Crea la primera: una medicina, una comida o un paseo.</p>
       ) : (
         <ul className="grid min-w-0 gap-2">
-          {routines.map((r) => (
+          {visible.map((r) => (
             <li key={r.id} className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
               <p className="text-sm font-semibold text-slate-900">
                 {`${KIND_LABEL[r.kind]}: ${r.title}`}
                 {doseText(r.doseAmount, r.doseUnit) === null ? '' : ` · ${doseText(r.doseAmount, r.doseUnit)}`}
               </p>
               <p className="text-sm tabular-nums text-slate-800">{`${r.timesOfDay.join(', ')} (${TIMEZONE_INLINE}) · ${r.daysOfWeek.length === 7 ? 'todos los días' : r.daysOfWeek.map((d) => WEEKDAYS[d - 1]?.label.slice(0, 3)).join(', ')}`}</p>
+              {r.kind !== 'MEDICATION' || optIns === null ? null : (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <p className="text-sm font-semibold text-slate-900">{optInBadge(optIns.find((o) => o.routineId === r.id)?.enabled === true)}</p>
+                  <Button variant="secondary" ariaLabel={`Cambiar si ${r.title} se muestra en enlaces temporales`} onClick={() => focusOptIn(r.id)}>Cambiar</Button>
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" disabled={busy} ariaLabel={`Editar la rutina ${r.title}`} onClick={() => { setError(null); setNotice(null); setEditing(r); setForm(formOf(r)); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>
                   Editar
@@ -296,7 +348,7 @@ function RoutinesSection({ api, petId, onChanged }: { readonly api: CareApi; rea
       )}
       {form === null ? (
         <div>
-          <Button disabled={busy} onClick={() => { setError(null); setNotice(null); setEditing(null); setForm(EMPTY_FORM); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>Nueva rutina</Button>
+          <Button disabled={busy || routines === null || !quota.canCreate} describedBy={`care-limits-${petId}`} onClick={() => { setError(null); setNotice(null); setEditing(null); setForm(EMPTY_FORM); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>Nueva rutina</Button>
         </div>
       ) : (
         <form className="grid min-w-0 gap-3 rounded-xl border border-border-strong p-3" onSubmit={(e) => void submit(e)} aria-label={editing === null ? 'Nueva rutina' : `Editar ${editing.title}`}>
@@ -434,15 +486,15 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
   const existing = rows?.find((r) => r.userId === target);
   return (
     <section aria-labelledby={`care-access-${petId}`} className="grid min-w-0 gap-3">
-      <h3 id={`care-access-${petId}`} className="text-base font-semibold text-slate-900">Niveles de los cuidadores</h3>
-      <p className="text-sm text-slate-800">
-        El nivel solo gobierna las rutinas y los registros de cuidado de esta mascota. No cambia lo que el cuidador puede hacer con pesos, medidas, eventos sanitarios, archivos y fotos. Sin nivel, el cuidador solo ve el cuidado.
-      </p>
+      <h3 id={`care-access-${petId}`} className="text-base font-semibold text-slate-900">{CARE_ACCESS_TITLE}</h3>
+      <ul className="grid min-w-0 gap-1 text-sm text-slate-800">
+        {CARE_LEVEL_LINES.map((line) => <li key={line}>{line}</li>)}
+      </ul>
       <LiveRegions error={error} notice={notice} />
       {rows === null ? (
-        <p className="text-sm text-slate-700">Cargando niveles…</p>
+        <p className="text-sm text-slate-700">Cargando permisos…</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-slate-700">Ningún cuidador tiene un nivel concedido todavía.</p>
+        <p className="text-sm text-slate-700">Aún no elegiste qué puede hacer ningún cuidador: por ahora solo pueden ver.</p>
       ) : (
         <ul className="grid min-w-0 gap-2">
           {rows.map((r) => (
@@ -451,8 +503,8 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
                 <span className="font-semibold">{`@${r.username}`}</span>
                 {` · ${LEVEL_LABEL[r.level]}${r.careUntil === null ? '' : ` hasta el ${r.careUntil} (inclusive)`}${r.expired ? ' · vencido' : ''}`}
               </p>
-              <Button variant="secondary" disabled={busy} ariaLabel={`Retirar el nivel de @${r.username}`} onClick={() => void run(async () => { await api.removeAccess(petId, r.userId); return `Nivel de @${r.username} retirado.`; })}>
-                Retirar nivel
+              <Button variant="secondary" disabled={busy} ariaLabel={`Quitar la elección de @${r.username}`} onClick={() => void run(async () => { await api.removeAccess(petId, r.userId); return `Elección de @${r.username} quitada: ahora solo puede ver.`; })}>
+                Quitar elección
               </Button>
             </li>
           ))}
@@ -460,17 +512,17 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
       )}
       <form
         className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3"
-        aria-label="Conceder o cambiar un nivel"
+        aria-label="Elegir qué puede hacer un cuidador"
         onSubmit={(event) => {
           event.preventDefault();
           if (target === '') return;
           void run(async () => {
             await api.setAccess(petId, target, { level, careUntil: until === '' ? null : until, ...(existing === undefined ? {} : { expectedVersion: existing.version }) });
-            return 'Nivel guardado. Rige desde la siguiente petición del cuidador.';
+            return 'Elección guardada. Rige desde la siguiente petición del cuidador.';
           }, true);
         }}
       >
-        {candidates.length === 0 && rows?.length === 0 ? <p className="text-sm text-slate-700">Para dar un nivel, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.</p> : null}
+        {candidates.length === 0 && rows?.length === 0 ? <p className="text-sm text-slate-700">Para dar acceso, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.</p> : null}
         <div className="flex flex-col gap-1">
           <label htmlFor="care-target" className="text-sm font-medium text-slate-800">Cuidador</label>
           <select id="care-target" value={target} aria-invalid={fieldErrors['userId'] === undefined ? undefined : true} aria-describedby={fieldErrors['userId'] === undefined ? undefined : 'care-target-error'} onChange={(e) => { setTarget(e.target.value); setFieldErrors({}); }} className={SELECT_CLASS}>
@@ -482,7 +534,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
           <FieldNote id="care-target" text={fieldErrors['userId']} />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="care-level" className="text-sm font-medium text-slate-800">Nivel</label>
+          <label htmlFor="care-level" className="text-sm font-medium text-slate-800">Qué puede hacer</label>
           <select id="care-level" value={level} aria-invalid={fieldErrors['level'] === undefined ? undefined : true} aria-describedby={fieldErrors['level'] === undefined ? undefined : 'care-level-error'} onChange={(e) => { setLevel(e.target.value as CaregiverLevel); setFieldErrors({}); }} className={SELECT_CLASS}>
             {(Object.keys(LEVEL_LABEL) as CaregiverLevel[]).map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
           </select>
@@ -490,7 +542,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
         </div>
         <TextField id="care-until" label="Vigente hasta (opcional, inclusive, hora de Bogotá)" name="careUntil" type="date" value={until} onChange={(_n, v) => { setUntil(v); setFieldErrors({}); }} errors={fieldErrors} />
         <div>
-          <Button type="submit" disabled={busy || target === ''}>Guardar nivel</Button>
+          <Button type="submit" disabled={busy || target === ''}>Guardar elección</Button>
         </div>
         <div role="alert">{formError === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{formError}</p>}</div>
       </form>
@@ -500,7 +552,8 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
 
 /** Pestaña «Modo Cuidador» de una mascota. */
 export function CarePanel({ petId, petName }: { readonly petId: string; readonly petName: string }): JSX.Element {
-  const api = useRef(createCareApi()).current;
+  const api = useMemo(() => createCareApi(), []);
+  const linkApi = useMemo(() => createCareLinkApi(), []);
   const [access, setAccess] = useState<MyCareAccessView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -520,6 +573,9 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
     };
   }, [api, petId]);
 
+  const isTitular = access?.canManageRoutines === true;
+  const { optIns, reload: reloadOptIns } = useCareLinkOptIns(linkApi, petId, isTitular, refreshKey);
+
   return (
     <section aria-labelledby={`care-title-${petId}`} className="grid min-w-0 gap-5">
       <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo Cuidador de ${petName}`}</h2>
@@ -527,13 +583,14 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
       {access === null ? (
         error === null ? <p className="text-sm text-slate-700">Cargando…</p> : null
       ) : !access.canViewRoutines ? (
-        <p className="text-sm text-slate-800">No tienes acceso al Modo Cuidador de esta mascota. Pídele al propietario que revise tu nivel.</p>
+        <p className="text-sm text-slate-800">No tienes acceso al Modo Cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
       ) : (
         <>
           <TodaySection api={api} petId={petId} access={access} refreshKey={refreshKey} />
           {access.canManageRoutines ? (
             <>
-              <RoutinesSection api={api} petId={petId} onChanged={() => setRefreshKey((k) => k + 1)} />
+              <RoutinesSection api={api} petId={petId} onChanged={() => setRefreshKey((k) => k + 1)} optIns={optIns} />
+              <CareLinksSection api={linkApi} careApi={api} petId={petId} petName={petName} optIns={optIns} onOptInsChanged={reloadOptIns} refreshKey={refreshKey} />
               <AccessSection api={api} petId={petId} />
             </>
           ) : null}

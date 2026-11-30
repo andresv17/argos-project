@@ -36,6 +36,7 @@ import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix, reinforceUserPrefix } from './media-use-cases.ts';
 import { chooseSuccessor } from '../../domain/pet/co-ownership.ts';
+import { CARE_AUTHOR_DELETED_LABEL } from '../../domain/care/care-actor.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
@@ -263,6 +264,7 @@ export async function eraseAccountInTransaction(
   // 012 (NFR-012-009, SC-012-076, SC-012-108): `user_id`, `invited_by_user_id`, `requester`, `target`, `rejected_by`, `resolved_by`, `second_approver`, `approver_set` y `approvals` pasan a NULL / seudónimo.
   await repositories.coOwners.pseudonymizeUser(userId, pseudonym);
   await repositories.ownerRequests.pseudonymizeUser(userId, pseudonym);
+  await repositories.coOwnerUnresolved.deleteForInviter(userId); // 015 (C7, B-3): nadie lee el `username_typed` de quien se va; la clave foránea también cascada
   await repositories.shareLinks.pseudonymizePetOwnerSnapshot(userId, pseudonym); // rama R-04: enlaces de OTROS creadores que guardaron al principal que se va
   const avatar = await repositories.users.findAvatar(userId);
   if (avatar !== null && avatar.objectId !== null) {
@@ -270,6 +272,12 @@ export async function eraseAccountInTransaction(
     await repositories.mediaQueue.enqueue(avatarKey, 'DELETE', now);
     objectKeys.push(avatarKey);
   }
+  // 015 Bloque E (A-1, EDGE-015-023, REQ-ENL15-005): ANTES de `users.delete` (la FK pondría `created_by_user_id` y la autoría en NULL) los enlaces ACTIVOS del creador se revocan con `ACCOUNT_DELETED` (traza solo con el id del enlace, N-1)
+  // y las filas de cuidado de la cuenta autora reciben «Usuario eliminado»: tras el `SET NULL` la autoría sigue siendo no nula y el `CHECK` de autoría (fase B del despliegue) queda íntegro. Misma transacción.
+  for (const link of await repositories.careLinks.revokeActiveOfCreator(userId, { revokedAt: now, revokedByUserId: null, reason: 'ACCOUNT_DELETED' }, now)) {
+    await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: null, occurredAt: now, expiresAt: link.expiresAt, revokeReason: 'ACCOUNT_DELETED' });
+  }
+  await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);
   await repositories.users.delete(userId);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {

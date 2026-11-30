@@ -234,7 +234,7 @@ describe('T1653 [SC-012-027][SC-012-028] computeCareOccurrences: función pura r
   });
   const compute = (routines: unknown[], entries: unknown[] = [], now = NOW, date = '2026-11-26') => computeCareOccurrences({ routines, entries, date, now } as never);
 
-  it('[SC-012-027] respeta daysOfWeek (jueves = 4), startDate, endDate inclusivo y ongoing', () => {
+  it('[REQ-CAR12-002] [SC-012-027] respeta daysOfWeek (jueves = 4), startDate, endDate inclusivo y ongoing', () => {
     const out = compute([
       routine('a', { daysOfWeek: [4] }),
       routine('b', { daysOfWeek: [1, 2, 3, 5, 6, 7] }),

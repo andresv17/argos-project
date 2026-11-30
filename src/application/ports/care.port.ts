@@ -62,6 +62,13 @@ export interface CareLogRecord {
   readonly late: boolean;
   /** `null` tras la supresión de la cuenta del autor (FK SET NULL, SC-012-076). */
   readonly performedByUserId: string | null;
+  /**
+   * Autoría del enlace temporal (015 Bloque E): enlace autor (FK SET NULL, `null` tras purgarlo), etiqueta-instantánea («Cuidador temporal» tras la purga, «Usuario eliminado» tras borrar la cuenta autora, A-1) y
+   * enlace revertidor. Opcionales al construir un registro (las filas de 012 no los traen); los repositorios los devuelven siempre.
+   */
+  readonly performedByLinkId?: string | null | undefined;
+  readonly performedByLabel?: string | null | undefined;
+  readonly revertedByLinkId?: string | null | undefined;
   readonly performedAt: string;
   /** Dosis de la versión de rutina que cubría la ocurrencia (A-04): se deriva de `routineId`, no se persiste aparte. */
   readonly doseAmountAtTime: number | null;
@@ -86,6 +93,16 @@ export interface CareLogRepositoryPort {
    * Las fechas son `YYYY-MM-DD`; `revertedBefore` es un instante ISO UTC. Devuelve cuántos registros borró.
    */
   purgeExpired(cutoffs: { readonly medicationBefore: string; readonly otherBefore: string; readonly revertedBefore: string }): Promise<number>;
+  /**
+   * Purga del enlace (015, D1, REQ-ENL15-009): los registros cuyo `performedByLinkId` está en `linkIds` pasan a `performedByLabel = label` y `performedByLinkId = null` (el nombre del tercero no sobrevive); los revertidos por esos enlaces
+   * quedan con `revertedByLinkId = null` (el fallback «revertido por otra persona»). Idempotente. Devuelve cuántos registros de autoría reescribió.
+   */
+  anonymizeLinkAuthorship(linkIds: readonly string[], label: string): Promise<number>;
+  /**
+   * Borrado de la cuenta autora (015, A-1): ANTES de `users.delete`, las filas de usuario (`performedByUserId = userId`, sin etiqueta) reciben `performedByLabel = label` («Usuario eliminado») en la misma transacción,
+   * de modo que tras el `SET NULL` de la FK la autoría sigue siendo no nula. Idempotente. Devuelve cuántas filas marcó.
+   */
+  markDeletedAuthor(userId: string, label: string): Promise<number>;
 }
 
 export type CareLevelValue = 'BASIC_LOG' | 'VIEW_ONLY';

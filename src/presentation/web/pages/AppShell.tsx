@@ -9,7 +9,7 @@
  *
  * @implements REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Field.tsx';
 import { LegalFooter } from '../components/LegalFooter.tsx';
@@ -117,6 +117,16 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const [householdCount, setHouseholdCount] = useState(0);
   const [avatarVersion, setAvatarVersion] = useState<number | null>(null);
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
+  const mainRef = useRef<HTMLElement>(null);
+  const accountChanged = session.notice === 'identity-changed';
+  // E5 (015, EDGE-015-043): al llegar el aviso el foco va al contenido principal de `/` (cambio de contexto); sin temporizadores.
+  useEffect(() => {
+    if (accountChanged) mainRef.current?.focus();
+  }, [accountChanged]);
+  const dismissAccountChanged = (): void => {
+    session.dismissNotice?.();
+    mainRef.current?.focus();
+  };
   const refresh = useCallback(() => {
     unwrap(session.api.GET('/invitations'))
       .then((list) => setCount(list.length))
@@ -151,12 +161,20 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
         <div className="mx-auto max-w-7xl rounded-3xl border border-white/40 bg-white/90 p-4 shadow-glass sm:bg-white/70 sm:p-6 sm:supports-[backdrop-filter]:backdrop-blur-md">
           <ShellHeader displayName={session.user?.displayName ?? ''} pendingInvitations={count} householdCount={householdCount} avatarVersion={avatarVersion} onLogout={onLogout} />
+          {accountChanged ? (
+            <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
+              <p className="min-w-0 flex-1">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</p>
+              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-auto">
+                Entendido
+              </button>
+            </div>
+          ) : null}
           {idleWarning ? (
             <p role="status" className="mb-4 rounded-2xl border border-amber-700 bg-amber-100 px-4 py-3 text-sm text-amber-900">
               {`Tu sesión expira pronto por inactividad (en menos de ${WARNING_LEAD_MINUTES} minutos). Realiza cualquier acción para mantenerla abierta.`}
             </p>
           ) : null}
-          <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
             {children}
           </main>
           <LegalFooter />

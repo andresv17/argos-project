@@ -151,7 +151,7 @@ export async function auditArbiter(deps: ApplicationDeps, repositories: Reposito
 }
 
 /** Cierra la disputa: fila terminal + retención de la evidencia desde `closed_at`. */
-async function closeDispute(repositories: RepositorySet, dispute: OwnerRequestRecord, patch: Partial<OwnerRequestRecord> & { readonly status: 'RESOLVED' }, closedAt: string): Promise<OwnerRequestRecord> {
+export async function closeDispute(repositories: RepositorySet, dispute: OwnerRequestRecord, patch: Partial<OwnerRequestRecord> & { readonly status: 'RESOLVED' }, closedAt: string): Promise<OwnerRequestRecord> {
   const next = settledRequest(dispute, { ...patch, decidedAt: closedAt, resolvedAt: patch.resolvedAt ?? closedAt, executesAfter: null });
   if (!(await repositories.ownerRequests.update(next, 'UNDER_REVIEW'))) throw stale();
   await repositories.disputeEvidence.setDeleteAfter(dispute.id, addMillis(closedAt, DISPUTE_EVIDENCE_RETENTION_DAYS * DAY_MS));
@@ -232,7 +232,7 @@ export class ResolveChipDisputeUseCase {
  * Ejecuta la decisión registrada bajo el bloqueo por mascota (misma transacción que quien la dispara: `confirm` o el temporizador). Revalida: si la mascota ya no existe cierra sin efecto (`PET_GONE`,
  * `REJECT`, sin cooldown); el tope y el estado de las partes se comprueban antes de escribir. Sube `ownership_version` UNA vez (invalida las solicitudes obsoletas).
  */
-async function executeDecision(deps: ApplicationDeps, repositories: RepositorySet, dispute: OwnerRequestRecord, closedBy: { readonly adminId: string | null; readonly personId: string | null }, now: string): Promise<OwnerRequestRecord> {
+export async function executeDecision(deps: ApplicationDeps, repositories: RepositorySet, dispute: OwnerRequestRecord, closedBy: { readonly adminId: string | null; readonly personId: string | null }, now: string): Promise<OwnerRequestRecord> {
   const closedFields = { secondApproverAdminId: closedBy.adminId, secondApproverPersonId: closedBy.personId, secondApprovedAt: now };
   const moot = (mootReason: 'PET_GONE' | 'REQUESTER_NOT_ACTIVE'): Promise<OwnerRequestRecord> =>
     closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', mootReason, ...closedFields }, now);

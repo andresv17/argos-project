@@ -80,7 +80,8 @@ describe('pantallas de estado (T1249, D9-18)', () => {
 });
 
 describe('integración con la sesión (T1249)', () => {
-  const session = readFileSync('src/presentation/web/session.tsx', 'utf8');
+  // ADR-015-14: la lógica de sesión vive en el núcleo puro `session-core.ts` (session.tsx lo envuelve).
+  const session = readFileSync('src/presentation/web/session-core.ts', 'utf8');
   const auth = readFileSync('src/presentation/web/pages/AuthPages.tsx', 'utf8');
   const choose = readFileSync('src/presentation/web/pages/ChooseUsernamePage.tsx', 'utf8');
   const app = readFileSync('src/presentation/web/App.tsx', 'utf8');

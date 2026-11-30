@@ -26,6 +26,8 @@ import { DomainError as DomainErrorV36 } from '../../../generated/v36/index.ts';
 import { DomainError as DomainErrorV37 } from '../../../generated/v37/index.ts';
 // El catálogo de la feature 012 (v38) añade los ERR-OWN12-*, ERR-CHP12-*, ERR-CAR12-*, ERR-QR12-* y ERR-VET12-*: octava clase con el mismo contrato.
 import { DomainError as DomainErrorV38 } from '../../../generated/v38/index.ts';
+// El catálogo de la feature 015 (v39) añade los ERR-ENL15-*, ERR-ADM15-* y demás: novena clase con el mismo contrato.
+import { DomainError as DomainErrorV39 } from '../../../generated/v39/index.ts';
 import { MAX_IMPORT_BYTES } from '../../../application/use-cases/backup-use-cases.ts';
 
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
@@ -47,8 +49,8 @@ function isFastifyRequestError(error: unknown): error is FastifyError {
  * Traduce cualquier error a un DomainError del catálogo.
  * @implements ERR-INTERNAL-UNEXPECTED, ERR-BACKUP-PAYLOAD-TOO-LARGE
  */
-export function toDomainError(error: unknown, request: FastifyRequest): DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 {
-  if (error instanceof DomainError || error instanceof DomainErrorV31 || error instanceof DomainErrorV33 || error instanceof DomainErrorV34 || error instanceof DomainErrorV35 || error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38) return error;
+export function toDomainError(error: unknown, request: FastifyRequest): DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 {
+  if (error instanceof DomainError || error instanceof DomainErrorV31 || error instanceof DomainErrorV33 || error instanceof DomainErrorV34 || error instanceof DomainErrorV35 || error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38 || error instanceof DomainErrorV39) return error;
   if (isFastifyRequestError(error)) {
     // Medios y avatar (REQ-ARC-001, REQ-AVA-001): el cuerpo que supera el tope de lectura es ERR-MEDIA-TOO-LARGE (413), no un fallo de esquema.
     if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' && MEDIA_UPLOAD_PATH.test(requestPath(request))) return new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
@@ -61,7 +63,7 @@ export function toDomainError(error: unknown, request: FastifyRequest): DomainEr
   return new DomainError('ERR-INTERNAL-UNEXPECTED');
 }
 
-export function sendProblem(reply: FastifyReply, request: FastifyRequest, error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38): FastifyReply {
+export function sendProblem(reply: FastifyReply, request: FastifyRequest, error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39): FastifyReply {
   const problem: Record<string, unknown> = { ...error.toProblemDetails(requestPath(request)) };
   // 012, REQ-CAR12-009 (`CareLogConflict`): el 409 de doble registro lleva autor visible, hora y estado de la ocurrencia en conflicto (lo fija el caso de uso).
   const existing = (error as { existing?: unknown }).existing;
@@ -73,7 +75,7 @@ export function sendProblem(reply: FastifyReply, request: FastifyRequest, error:
 export function registerProblemDetails(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     const problem = toDomainError(error, request);
-    if (problem.code === 'ERR-INTERNAL-UNEXPECTED' && !(error instanceof DomainError) && !(error instanceof DomainErrorV31) && !(error instanceof DomainErrorV33) && !(error instanceof DomainErrorV34) && !(error instanceof DomainErrorV35) && !(error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38)) request.log.error({ err: error }, 'error no previsto');
+    if (problem.code === 'ERR-INTERNAL-UNEXPECTED' && !(error instanceof DomainError) && !(error instanceof DomainErrorV31) && !(error instanceof DomainErrorV33) && !(error instanceof DomainErrorV34) && !(error instanceof DomainErrorV35) && !(error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38 || error instanceof DomainErrorV39)) request.log.error({ err: error }, 'error no previsto');
     // 429 de la escena (REQ-ESC6-034), de administración y del registro (009): los segundos de espera viajan en `Retry-After`.
     const retryAfter = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
     if ((problem.code === 'ERR-RATE-LIMITED' || problem.code === 'ERR-ADMIN-RATE-LIMITED' || problem.code === 'ERR-ACCOUNT-REGISTRATION-RATE-LIMITED') && typeof retryAfter === 'number') reply.header('retry-after', String(retryAfter));

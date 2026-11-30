@@ -163,3 +163,21 @@ Veredicto CUMPLE CON RESERVAS (R-1 ventana 15 min vs 24 h del anexo, R-2 endurec
 - Solo lectura. Veredicto CUMPLE CON RESERVAS: 0 CRITICA/ALTA/MEDIA, 4 BAJA, 3 INFO. MEDIA-N1 (mayusculas) y BAJA-N2 (vacio vs ausente) cerradas; bandera fail-closed y switch default-deny de las cuatro funciones confirmados contra src/.
 - BAJA-R3-1 parseo/semantica de la bandera (loadAppConfig falla con valor invalido, es por proceso no por peticion); R3-2 posicion del chequeo OFF en el orden de errores; R3-3 "ya normalizados" residual en §6; R3-4 inventario §8.5 omite shared-view-use-cases.ts.
 - Acta: .specify/memory/audits/trinity-012-T1691-r3-2026-11-28.md
+
+## 2026-11-29 T2002 (dictamen de amenazas Feature 015: #90, #110, #91; HEAD 5143c12)
+- Solo lectura sobre spec/plan/contratos 015 + codigo vigente (cloud-logging, security-headers, session-auth, admin-stepup-store). No se edito specs/contracts/src/tests.
+- Veredicto CUMPLE CON RESERVAS: 0 BLOQUEANTE, 4 ALTA, 9 MEDIA, 7 BAJA, 4 INFO. ALTA: H-01 redaccion de logs sin /c/ ni /care-links/ (ni `instance` del problem+json); H-02 ex titular conserva el enlace (EDGE-022); H-03 step-up sin acciones nuevas ni emision definida; H-04 desenlace del arbitraje solitario no sellado.
+- Acta: claude/trinity-015-2026-11-29.md (tasks.md pide .specify/memory/audits/; Morpheus indico claude/).
+
+## 2026-11-29 T2030 (Bloque C, dictamen anti-enumeracion y lista saliente; HEAD e090388)
+- Solo lectura sobre contrato invitations 0.2.0, schema invitations-sent, spec REQ-INV15-001..004, N2=A. Sin ediciones en src/tests/specs.
+- CUMPLE CON RESERVAS: 0 BLOQUEANTE, 1 ALTA (marcador N2 vs maxLength 32; Caso B), 4 MEDIA (formato username real vs normalizado, orden de comprobaciones, 403 vs 404, IP efectiva), 3 BAJA.
+- Enmascarado debe ser en servidor. Acta: claude/trinity-015-blocC-2026-11-29.md.
+
+## 2026-11-29 Bloque E, revalidación corta N4 (token en cuerpo; HEAD ce21e46)
+- Solo lectura sobre contrato care-links 0.2.0, esquema, spec REQ-ENL15-002/007, INV-ENL15-005..010 y cloud-logging/csrf-guard/security-headers. Sin ediciones en src/tests/specs.
+- CUMPLE CON RESERVAS: 0 BLOQUEANTE, 0 ALTA, 2 MEDIA (redactor y campo `token` sin implementar; norma de memoria para la SPA receptora), 3 BAJA, 2 INFO. CSRF residual bajo (sin cookie, 256 bits, X-Argos-Request, límites IP+token).
+- Acta: claude/trinity-015-blocE-N4-2026-11-29.md.
+
+## 2026-11-29 Trinity 015 Bloque E: excepcion lista blanca fetch
+- Dictamen APROBADO con aserciones (acta claude/trinity-015-blocE-lista-blanca-fetch-2026-11-29.md). Sin cambios en src/ ni tests.

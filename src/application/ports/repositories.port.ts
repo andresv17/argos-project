@@ -20,10 +20,12 @@ import type { RecordModule, RecordOf } from '../../domain/records/record-invaria
 import type { SceneConsentRepository, SceneRepository } from './scene-repositories.port.ts';
 import type { AuthIdentityRepositoryPort, OAuthFlowStateRepositoryPort } from './auth-identity.port.ts';
 import type { AboutContentRepositoryPort } from './about.port.ts';
-import type { CoOwnerRepositoryPort, OwnerRequestRepositoryPort } from './co-ownership.port.ts';
+import type { CoOwnerRepositoryPort, CoOwnerUnresolvedRepositoryPort, OwnerRequestRepositoryPort } from './co-ownership.port.ts';
 import type { IpRateEventRepositoryPort } from './ip-rate-events.port.ts';
 import type { DisputeEvidenceRepositoryPort } from './dispute-evidence.port.ts';
 import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessRepositoryPort } from './care.port.ts';
+import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
+import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
 import type { AdminAuditRepositoryPort, AdminDelegateRepositoryPort, AdminFlowStateRepositoryPort, AdminIdentityRepositoryPort, AdminParameterRepositoryPort, AdminSessionRepositoryPort, RegistrationDecisionRepositoryPort } from './admin.port.ts';
 
@@ -85,6 +87,8 @@ export interface UserRepositoryPort {
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.
    */
   searchUsernamesByPrefix(lowerPrefix: string, limit: number): Promise<string[]>;
+  /** Igual que `searchUsernamesByPrefix` pero solo cuentas `ACTIVE` (015, Q15-03: PENDING y REJECTED nunca se sugieren); el filtro va en el almacén, no en memoria. */
+  searchActiveUsernamesByPrefix(lowerPrefix: string, limit: number): Promise<string[]>;
   listByIds(userIds: readonly string[]): Promise<UserAccount[]>;
   /** Falla si el id o el username ya existen. */
   insert(user: UserAccount): Promise<void>;
@@ -158,7 +162,7 @@ export interface ConfirmationTokenRepositoryPort {
 }
 
 /** `CO_OWNER_INVITE` y `OWNER_REQUEST`: ámbitos propios de la co-propiedad (012, B-4; migraciones 0035 SQLite / 0031 PostgreSQL). */
-export type RateLimitScope = 'EXPORT' | 'INVITE' | 'MICROCHIP_DUPLICATE' | 'CO_OWNER_INVITE' | 'OWNER_REQUEST' | 'QR_CARD_MUTATION' | 'QR_PRIVATE_WRITE';
+export type RateLimitScope = 'EXPORT' | 'INVITE' | 'MICROCHIP_DUPLICATE' | 'CO_OWNER_INVITE' | 'OWNER_REQUEST' | 'QR_CARD_MUTATION' | 'QR_PRIVATE_WRITE' | 'INVITEE_SEARCH_DAILY_USER' | 'INVITEE_SEARCH_DAILY_IP';
 
 export interface RateLimitEvent {
   readonly id: string;
@@ -175,6 +179,12 @@ export interface RateLimitRepositoryPort {
   deleteForUser(userId: string): Promise<void>;
   /** Mantenimiento (012 #32, SC-012-121): borra los eventos de esos ámbitos anteriores al corte; devuelve cuántos. */
   purgeScopesBefore(scopes: readonly RateLimitScope[], cutoffExclusive: string): Promise<number>;
+  /**
+   * Tope diario por IP del autocompletado de co-propiedad (015, C6, EDGE-015-055): ámbito `INVITEE_SEARCH_DAILY_IP` con `subject_ip_hmac` (HMAC con clave de 64 hex; la IP NUNCA va en claro) y
+   * `subject_user_id` nulo. El HMAC incluye el día civil de Bogotá, así que no correlaciona entre días.
+   */
+  recordIpEvent(event: { readonly id: string; readonly ipHmac: string; readonly occurredAt: string }): Promise<void>;
+  countIpEventsSince(ipHmac: string, sinceExclusive: string): Promise<number>;
 }
 
 /** Invitación a un hogar (REQ-HOUSE2-001): `inviteeUserId` nulo es una invitación inerte (el username no existía). */
@@ -447,6 +457,8 @@ export interface RepositorySet {
   readonly aboutContent: AboutContentRepositoryPort;
   /** Co-propiedad de mascotas (feature 012, Bloque A, #22): filas de `pet_co_owners`. */
   readonly coOwners: CoOwnerRepositoryPort;
+  /** Filas salientes uniformes de co-propiedad (feature 015, Bloque C, #88): `co_owner_invitation_unresolved`. */
+  readonly coOwnerUnresolved: CoOwnerUnresolvedRepositoryPort;
   /** Solicitudes de propietarios (feature 012): aprobación conjunta, reclamación y disputa en una sola tabla `owner_requests`. */
   readonly ownerRequests: OwnerRequestRepositoryPort;
   /** Contadores de intentos de chip por usuario, IP y global (012 #23, T1640). */
@@ -457,6 +469,12 @@ export interface RepositorySet {
   readonly careRoutines: CareRoutineRepositoryPort;
   readonly careLog: CareLogRepositoryPort;
   readonly caregiverAccess: CaregiverAccessRepositoryPort;
+  /** Enlace temporal de cuidador (015 #90, T2055): `care_links`, opt-in de medicación por rutina y traza interna (solo `care_links.id`, N-1). */
+  readonly careLinks: CareLinkRepositoryPort;
+  readonly careLinkOptIns: CareLinkRoutineOptInRepositoryPort;
+  readonly careLinkAudit: CareLinkAuditRepositoryPort;
+  /** Visitas por fuente y día (015 #111, T2093): `(src, day) -> count`, sin datos personales. */
+  readonly promoVisits: PromoVisitRepositoryPort;
   /** Ficha QR de emergencia (012 #32, T1675): `pet_emergency_cards` y `pets.critical_allergies`. */
   readonly emergencyCards: EmergencyCardRepositoryPort;
   /** Consentimientos de teléfono por mascota (012 #32): `pet_emergency_phone_consents`. */

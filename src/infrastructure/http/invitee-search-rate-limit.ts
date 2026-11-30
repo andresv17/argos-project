@@ -8,7 +8,7 @@
 
 import { ipLimitKey } from '../../domain/sharing/ip-limit-key.ts';
 import type { InviteeSearchLimiterPort } from '../../application/ports/invitee-search-limiter.port.ts';
-import { DomainError } from '../../generated/index.ts';
+import { InviteeSearchRateLimitedError } from '../../application/use-cases/invitee-search-errors.ts';
 import type { InviteeSearchLimits } from '../config/invitee-search-config.ts';
 import { DEFAULT_MAX_TRACKED, setBounded } from './bounded-map.ts';
 
@@ -26,7 +26,9 @@ export class InviteeSearchRateLimiter implements InviteeSearchLimiterPort {
     if (this.events.size > this.maxTracked) this.sweep(now);
     const keys = [`U:${userId}`, `I:${ipLimitKey(normalizedClientIp)}`];
     const lives = keys.map((key) => (this.events.get(key) ?? []).filter((at) => at > now - this.windowMs));
-    if (lives.some((live) => live.length >= this.limits.maxPerWindow)) throw new DomainError('ERR-RATE-LIMITED');
+    const full = lives.filter((live) => live.length >= this.limits.maxPerWindow);
+    // `Retry-After` (015, EDGE-015-055): hasta que el evento más antiguo de la ventana más llena salga de ella; mismo cuerpo 429 para cualquier contador.
+    if (full.length > 0) throw new InviteeSearchRateLimitedError(Math.max(1, Math.ceil((Math.max(...full.map((live) => live[0]! + this.windowMs)) - now) / 1000)));
     keys.forEach((key, i) => setBounded(this.events, key, [...lives[i]!, now], this.maxTracked));
   }
 

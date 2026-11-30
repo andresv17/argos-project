@@ -5,7 +5,7 @@
  * @implements REQ-PRM-002, D5-07
  */
 import { SCENE_ENABLED_KEY, interpretSceneEnabled } from '../../domain/platform/admin-parameter-catalog.ts';
-import { PARAMETER_CACHE_TTL_MS, interpretParameter, type KnownParameterKey } from '../../domain/platform/platform-parameters.ts';
+import { PARAMETER_CACHE_TTL_MS, interpretParameter, type IntegerParameterKey } from '../../domain/platform/platform-parameters.ts';
 import type { ClockPort } from '../ports/clock.port.ts';
 import type { ParameterWarning, PlatformParameterPort, PlatformParameterRepositoryPort } from '../ports/platform-parameter.port.ts';
 
@@ -22,7 +22,7 @@ export function createCachedPlatformParameterPort(options: CachedPlatformParamet
   if (!Number.isInteger(ttlMs) || ttlMs < 1 || ttlMs > PARAMETER_CACHE_TTL_MS) {
     throw new Error(`El TTL de la caché de parámetros debe ser un entero entre 1 y ${PARAMETER_CACHE_TTL_MS} ms (D5-07)`);
   }
-  const cache = new Map<KnownParameterKey, { readonly value: number; readonly expiresAtMs: number }>();
+  const cache = new Map<IntegerParameterKey, { readonly value: number; readonly expiresAtMs: number }>();
   let sceneEnabled: { readonly value: boolean; readonly expiresAtMs: number } | null = null;
   return {
     async isSceneEnabled() {

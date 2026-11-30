@@ -2880,3 +2880,254 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - HouseholdCarePanel: retirados onBecameVisible y el listener de visibilitychange (INV-AUTH2-002); quedan carga al montar/reingresar a la pestaña y «Actualizar». t1931 ahora prohíbe visibilitychange|addEventListener|onBecameVisible y conserva frontera 10:00. Nota §2 en acta Sati Bloque C; sin listas blancas.
 - quickstart §D.1 afinado (Q14-04 = B); PetDashboard: lastSub.current se asigna en useEffect. Incluida la enmienda EDGE-014-006 de spec.md.
 - Gates: tsc 0; dirigido 11 archivos/161 verdes; test:gate (ya lanzado antes de la directiva) rc 0, 625 archivos/8966 tests; oracles 0; traceability 014 0. ci-ready omitido por directiva. tasks.md sin marcar.
+
+## 2026-11-29 — T2001 (015) extensión de scripts de compuerta [Keymaker] — NO CERRADA (bloqueada por contrato/tasks)
+- Editados: `scripts/verify-traceability.sh` (FEAT15 → rama 1:1 de 006, OWNED_015, ERR_ID_015, usos «… 014 o 015») y `scripts/compile-contracts.sh` (--feature 015 → v39, fusión 004..012+015, CONTRACT_FILES, guardas de directorios ajenos, v39 en foreign). Sin commit.
+- Gates: tsc rc=0; verify-oracles rc=0 (0 débiles); verify-traceability --feature 014 CUMPLE; compile --feature 012 rc=0 (sin regresión).
+- verify-traceability --feature 015 rc=1: 7 IDs propios huérfanos en tasks.md (NFR-015-003, ERR-ENL15-LINK-NOT-FOUND, ERR-ENL15-LINK-LIMIT, ERR-ADM15-PARAM-OUT-OF-RANGE, ERR-ADM15-SOLO-NOT-AVAILABLE, ERR-ADM15-SOLO-WINDOW-OPEN, ERR-ADM15-SOLO-LIMIT). Es defecto de tasks.md (/architect).
+- compile --feature 015 rc=1: (1) `InviteeSuggestion` duplicado entre 015 invitations-sent.schema.json y 004 identity.schema.json; (2) los 4 openapi de 015 no declaran components.parameters.CsrfHeader (const). Defectos del contrato firmado; no tocados (Caso B → /architect).
+
+## 2026-11-29 — T2001 gates feature 015 (commit 4f6acea)
+- tsc rc=0; verify-traceability 015 rc=0 (187/187 IDs propios mapeados); compile-contracts 015 rc=0 (out temporal borrado).
+- Sin regresión: traceability 014 rc=0, compile-contracts 012 rc=0, verify-oracles rc=0 (0 débiles).
+- Commit solo de scripts/verify-traceability.sh y scripts/compile-contracts.sh. specs/015 sin tocar. T2001 no marcada [x].
+
+## 2026-11-29 09:22 — T2011 (015, Bloque A, GH #110): pruebas rojas de sesión determinista
+- Creados: tests/unit/presentation/t2011-sesion-determinista-015.spec.ts (19 casos, sin jsdom, fetch guionizado) y tests/security/exploits/t2011-cache-control-sesion-015.security.spec.ts (1 caso). tsc rc=0.
+- Rojos por la razón esperada: falta src/presentation/web/session-core.ts (núcleo puro propuesto: createSessionCore/getState/start/retry/refresh/login/consumeNavigation/subscribe, estados LOADING|ANONYMOUS|AUTHENTICATED|UNVERIFIED), faltan textos E3/E4/E5 en la SPA, falta Cache-Control private, no-store en /auth/me y /pets.
+- Decisión CC-K1: la interfaz session-core.ts es propuesta mía (la spec solo nombra api.ts onUnauthorized y session.tsx retry/refresh/generation); T2012/T2013 debe implementarla o /architect ajustar. Pendiente: research.md §1 (causa raíz) no se editó (specs/** prohibido para keymaker).
+
+## 2026-11-29 09:35 — T2012 + T2013 (015 Bloque A, GH #110) — commits 1289ed5 y 501b57b
+- T2012: `session-core.ts` (ADR-015-14; middleware onUnauthorized por generación vía `id` de petición, UNVERIFIED/retry, identidad `id ?? userId` en cada `GET /auth/me`, navegación única por estado); `session.tsx` envuelve con useSyncExternalStore + NavigationBridge (solo dentro de Router) + key por identityEpoch; servidor: `Cache-Control: private, no-store` en `GET /api/auth/me` y `GET /api/pets`; @implements del spec de seguridad T2011 corregido (INV-SES15-003, EDGE-015-044).
+- T2013: LoginPage muestra E3 por `location.state.reason` (foco al h2 en useEffect, limpia el estado con navigate replace); `SessionUnverifiedPage` (E4) en Guard; banner E5 + «Entendido» en AppShell. CC-A5 (línea «no se envió») omitida.
+- Guardas ajustadas por ADR-015-14 (lógica movida a session-core): session-client.spec.ts (REQ-AUTH-004) y t1249 (lee session-core.ts). Middleware se registra en `start()` (SSR con api falsa no lo toca).
+- Gates: tsc rc=0; vitest tests/unit + tests/security/exploits + conformance/server.api/t591 verdes; verify-oracles CUMPLE; verify-traceability --feature 015 CUMPLE. Sin test:gate, sin e2e.
+- Nota: las pruebas T2011 usan `user.userId` (alias); el contrato real es `user.id`; el núcleo acepta ambos.
+
+## 2026-11-29 09:41 — T2012-F1/F2 y H-O3 (Bloque A, GH #110, ADR-015-15)
+- F1 (8366d7a): `readMe` según estado previo; con AUTHENTICATED red/5xx/cuerpo inválido conserva user/status/generation y `refresh()` devuelve `{ ok: false }`; LOADING/UNVERIFIED siguen en E4. Prueba roja nueva `t2012-refresh-conserva-sesion-015.spec.ts` (4 rojas antes). Ajuste en t2011 (9) y (4) por el cambio de semántica (ADR-015-15).
+- F2 (b18ad8f): `onSend` global en `app.ts` (`/api/` + `userId` + sin `cache-control` => `private, no-store` + `Vary: Cookie`). Prueba `tests/integration/api/t2012-cache-control-global-015.api.spec.ts` (5 rojas antes; álbum/límites conserva su `no-store` propio).
+- H-O3 (6b28e85): fixtures T2011 con `id`; alias `userId` eliminado de `identityOf`.
+- Gates: tsc rc=0; vitest dirigido 64/64 y tests/integration/api 901/901; verify-oracles CUMPLE; verify-traceability --feature 015 CUMPLE. Sin test:gate ni e2e.
+
+## 2026-11-29 — T2014 e2e sesión determinista (Bloque A, GH #110)
+- Creado `tests/e2e/sesion/sesion-determinista-015.spec.ts` (puertos aislados 3721/5721): reinicio vigente + mutación OK (verde); (a) cookie invalidada 320/1024/1280 `/auth/me` 401 -> `/login` sin aviso (3 verdes); (c) `goBack()` tras «Cerrar sesión» sin datos autenticados (verde, sin zombie).
+- (b) 401 en acción con sesión AUTHENTICATED a 320/1024/1280: ROJO 3/3. Llega a `/login` pero SIN aviso. Causa observada (replaceState trazado): `Guard` hace `<Navigate to="/login" replace>` sin estado antes que `NavigationBridge` navegue con `{reason:'expired'}`; `LoginPage` captura `expired` en `useState` al montar (ya sin estado) y nunca muestra el aviso. No se tocó producto; reportado a Morpheus.
+- Gates: tsc rc=0; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin test:gate.
+
+## 2026-11-29 — T2013-F aviso expired vs Guard (GH #110)
+- Roja: tests/unit/presentation/t2013f-aviso-expired-015.spec.ts (Navigate mockeado expone props; fallaba state=null).
+- Fix mínimo: session.tsx expone notice 'expired' en el contexto; Guard (App.tsx) añade state {reason:'expired'} al Navigate a /login. LoginPage y contratos intactos.
+- Gates: tsc 0, vitest dirigido 0, e2e sesion 8/8 (320/1024/1280), oracles 0, trazabilidad 0.
+
+## 2026-11-29 [keymaker] T2016 verificación local (015 Bloque A, GH #110)
+- tsc --noEmit rc=0 (tras corregir tipos del spec nuevo). vitest dirigido (t2011, t2012, session-client, no-unstable-default-api-prop): 4 archivos, 37 tests, rc=0. idle-notice no tiene spec propio; cubierto por t2011/session-client.
+- e2e tests/e2e/sesion (puertos 3721/5721, chromium): 11/11 verdes a 320/1024/1280 ((a) cookie invalidada, (b) 401 con aviso, (c) Atrás, + red caída).
+- Nuevo spec tests/e2e/sesion/red-caida-015.spec.ts (quickstart §A.3: /auth/me abortado, «No pudimos verificar tu sesión», Reintentar, sin llamadas autenticadas, recuperación). Commit 03baa4f. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 [keymaker] T2021..T2024 (015 Bloque B, GH #97)
+- T2021 (9eb1051): pruebas rojas t2021-selector-refresh-vista-previa-015.spec.ts; rojas por modulos/exports inexistentes (phone-e164.ts, savePhone, prop qrSrc, <img> ausente, comentario blob). Inspeccion previa: drawQrSvgToCanvas, downloadBlobAs, svgDownloadBlob, pngDownloadBlob y .qr-a6 presentes y no tocados (H-B1: descargas no se migran).
+- T2022 (e03c177): phone-e164.ts puro + selector fieldset/select/tel-national en AccountPhone; ayuda H-B2 reemplazada; props View nuevas (country/onCountry/fieldError) y 2 specs 012 ajustados.
+- T2023 (f06ab9d): savePhone() espera refresh() (ok:false o excepcion = aviso), AccountPage pasa refresh de la sesion; role=status siempre montado.
+- T2024 (ver git log): <img> data: URI 192/240 px, zona de silencio 16 px, orden aviso-imagen-botones; comentario de cabecera corregido.
+- Gates: tsc ok; vitest tests/unit/presentation + ui-invitation-logs + t1407: 117 archivos/1248 verdes; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin [x], sin push, sin test:gate. Pendiente: foco a "Generar un codigo nuevo" tras confirmar (acta §3) no implementado.
+
+## 2026-11-29 — T2025/T2026 Bloque B (015, GH #97)
+- Foco: Button con forwardRef (API pública igual); EmergencyCardPanel enfoca «Generar un código nuevo» por ref en useEffect(estado), sin setTimeout/listeners. Prueba roja e2e primero (inactive) -> verde.
+- Hallazgo real: a 320 px la vista previa medía 152 px (<180 duro, NFR-015-001) por 3 capas de padding; marco p-1 (lg:p-4) y panel p-3 (lg:p-4) -> >=180. El SVG ya trae zona de silencio. Test T2021 ajustado (regex p-1 lg:p-4).
+- T2025: PDF con emulateMedia print + page.pdf preferCSSPageSize = 1 página A6 a 320/1024/1280 y con nombre de 50 car. sin espacios (máx API 50, no 60); control negativo sin printing-qr = 4 páginas Letter. styles.css NO se tocó.
+- e2e tests/e2e/ficha-qr-015/ficha-qr-015.spec.ts (puertos 3217/5217): 7/7 verdes. tsc=0, oracles=0, traceability 015 CUMPLE.
+
+## 2026-11-29 [keymaker] T2032 pruebas rojas Bloque C (015, GH #88) — tanda ítems (1)..(16),(18)..(21)
+- Ítem (17) OMITIDO a propósito: espera la decisión C10 de Neo (getPetOwnership filtra username de INVITED a no invitadores); no se escribió prueba.
+- Archivos: tests/unit/invitee-search-policy-015.spec.ts (1, constantes 7/19), tests/integration/api/t2032-invitaciones-enviadas-015.api.spec.ts (2,3,6,8..11,13,14,18,20; 28 casos), tests/integration/api/t2032-tope-diario-015.api.spec.ts (7,19; 6), tests/integration/t2032-purga-invitaciones-015.spec.ts (12; 6 casos x memoria/SQLite, PG omitido sin TEST_DATABASE_URL), tests/unit/presentation/t2032-combobox-sugerencias-015.spec.ts (4,8 UI,21), tests/unit/presentation/t2032-invitaciones-enviadas-015.spec.ts (5,15,16), tests/fixtures/invitations-sent-015.ts.
+- 008 tocado por (21): t1191-combobox-colaboradores-008.spec.ts (regex /muchas búsquedas/ -> texto único) y e2e invitee-autocomplete-008.spec.ts (literal). Sin bajar cobertura.
+- Rojas verificadas por la razón esperada (ruta 404/no array, módulo ausente, puerto coOwnerUnresolved undefined, purga 0 de 4). tsc: solo errores de módulos/exports nuevos. Guardas verdes. Nombres de exports nuevos = API SUPUESTA (ver informe a Morpheus).
+
+## 2026-11-29 [keymaker] T2032 (17) + T2033 + T2034 + T2035 Bloque C (015, GH #88)
+- Commits: 9cfb7f3 (test (17) C10), 867e527 (T2033 dominio/migraciones 0043 SQLite y 0039 PG/puertos/purga R-1+C3+C6), 03bdddb (T2033 casos de uso, C10, D4, EDGE-015-057), 7702811 (T2034 rutas), 5c19b2a (src/generated/v39), b658831 (T2035 SPA).
+- Compuertas verdes: tsc rc=0; vitest tests/unit+integration+security; verify-oracles rc=0; verify-traceability --feature 015 rc=0. Sin test:gate, sin e2e, sin [x], sin push.
+- Decisiones propias a confirmar (Caso B): (1) TTL derivado del Tipi HOUSEHOLD_INVITE_TTL_DAYS=7 solo en la lista saliente (household_invitations no guarda expires_at); aceptar en el Tipi NO se tocó (rompía 011). (2) fila real con cuenta destinataria borrada: username = 'cuenta.eliminada' (placeholder). (3) coOwners 0.2.0 entrega solo ACTIVE (PROMOTED no se lista). (4) exportación: ya no incluía invitaciones, sin cambio (C7 cumplido). (5) pruebas rojas con defectos propios corregidas: replace de una sola en t2032 SentInvitations, orden de pedro_/pedroXa, saltos de reloj sin re-login, fila IP del control.
+- Pendiente de Neo: firma del contrato 012 pet-co-owner 0.2.0 (DRAFT; no consumido; v38 sigue 0.1.0, OwnershipState ensanchado a mano con pendingInvitations).
+
+## 2026-11-29 — H-C1 y H-C2 (Neo = A, GH #88)
+- H-C1 0691734: SearchPetCoOwnerInviteesUseCase excluye solo principal y ACTIVE (INVITED ya no); prueba API de T2032 ajustada (INVITED sugerida, ACTIVE excluida). 202 uniforme y tope diario intactos.
+- H-C2 6d24717: HouseholdsPage monta HouseholdSentInvitations (useMemo) también para ADMIN; ADMIN lista y cancela (el servidor ya lo permite); sin formulario de invitar. Prueba de presentación añadida.
+- Gates: tsc rc=0, vitest dirigido y guardas verdes, verify-oracles rc=0, verify-traceability 015 rc=0.
+
+## 2026-11-29 — T2037 verificación local Bloque C (GH #88), HEAD 6d24717
+- tsc --noEmit rc=0. vitest dirigido: 15 archivos, 165 passed, 6 skipped (purga: describe.skipIf motor no habilitado, línea 68), 0 fallos.
+- verify-oracles rc=0 (746 archivos, 0 débiles); verify-traceability --feature 015 rc=0.
+- Recorrido quickstart §C pasos 1-5 contra código y pruebas: todos OK a nivel unit/API; 320/1024/1280 y teclado real quedan para T2038 (e2e). Sin cambios de código; sin commit. T2037 no marcada [x].
+
+## 2026-11-29 — T2038 e2e invitaciones enviadas y autocompletado (GH #88), commit 3d13dff
+- tests/e2e/invitaciones-enviadas-015/invitaciones-enviadas-015.spec.ts (21 casos: 7 por ancho 320/1024/1280). Puertos E2E_API_PORT=3415, E2E_WEB_PORT=5415; sin pkill.
+- tsc rc=0. e2e: 18 passed, 3 failed (solo NFR-015-001, objetivo >=48 px): defecto de producto src/presentation/web/components/InviteeCombobox.tsx:94 (min-h-11 = 44 px en las sugerencias). No corregido (fuera de alcance).
+- Hallazgo de diseño de prueba: con 2 propietarios ACTIVE invitar crea solicitud de aprobación conjunta (co-ownership-use-cases.ts:~88), no fila en la lista; Nube queda con titular solo.
+- Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — fix(015) objetivos táctiles sugerencias >= 48 px, commit de3f5cb
+- InviteeCombobox.tsx:95 min-h-11 -> min-h-12. t1191 (unit) fijaba min-h-11 en la opción (línea 82): ajustado a min-h-12.
+- tsc rc0; vitest dirigido 7 archivos / 57 ok; e2e invitaciones-enviadas-015 21/21; oracles rc0; trazabilidad 015 rc0. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2041 pruebas rojas Bloque D (GH #89), HEAD base 8623d11
+- Nuevo tests/unit/presentation/t2041-modo-cuidador-limites-copy-015.spec.ts (27 casos; 23 rojos por export/texto ausente, 4 estructurales verdes). Contrato propuesto: care-view.ts `routineQuota`, `routineLimitErrorText`, `CARE_ACCESS_TITLE`, `CARE_LEVEL_LINES`, `nextRoutineText` nuevo formato; CarePanel.tsx `RoutineLimits`, `NextRoutineLine`, `listRoutines(petId, true)`.
+- Actualizadas 012/014 sin bajar cobertura: t1931 (formato «Próxima: …», HCARE_NO_NEXT con punto), t1656 (levelDescription nuevo), e2e modo-cuidador-014 (regex «Próxima: … a las HH:MM (hora de Bogotá)»). t1656 y t1931 quedan rojos hasta T2043.
+- tsc rc=0 (accesos por cast). Guardas (ui-invitation-logs.security, session-client, no-unstable-default-api-prop, t2021, t1617, t1191, t1188, t1407): 9 archivos / 101 ok. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2042/T2043/T2044 Bloque D (GH #89), base c5b1db3
+- T2042 `a17c6a2` care-api (listRoutines includeInactive). T2042+T2043 `3e8d182` care-view (routineQuota, routineLimitErrorText, CARE_ACCESS_TITLE/LINES, nextRoutineText nuevo, HCARE_NO_NEXT con punto, levelDescription) y CarePanel (RoutineLimits, NextRoutineLine, botón Nueva rutina deshabilitado, mapeo de error, api con useMemo, copy sin «nivel» visible). care-view y CarePanel quedaron en un solo commit por mezclar ambas tareas.
+- T2044: tsc rc=0; vitest t2041(27)/t1931/t1656 y guardas (12 archivos, 168 ok); verify-oracles rc=0; verify-traceability --feature 015 rc=1 PREEXISTENTE (EDGE-015-060 huérfano en tasks.md; falla igual sin mis cambios). Recorrido 320/1024/1280 pendiente a T2045 (e2e). Sin [x], sin push.
+
+## 2026-11-29 — T2045 verificación local y e2e Modo Cuidador (GH #89)
+- Local: tsc rc=0; vitest dirigido (t2041,t1931,t1656,t1617,t1191,t1188,t1407,ui-invitation-logs.security,session-client,no-unstable-default-api-prop,t2021) 12 archivos / 168 passed / 0 fallos.
+- e2e tests/e2e/modo-cuidador-015/modo-cuidador-015.spec.ts (6 casos, 2 por ancho 320/1024/1280; puertos 3425/5425): todo lo funcional OK (contador 17/18/19/20, aviso, botón deshabilitado con aria-describedby, «registros», copy sin jerga, «Próxima» ficha y Tipi, vacío). 6 fallos solo por NFR objetivos >=48 px: DateField.tsx:160 (Abrir calendario h-11) y HouseholdCarePanel.tsx SELECT_CLASS (filtro Mascota 44 px). No corregidos (fuera de alcance D).
+- Hallazgo: CarePanel.tsx:513 «Para dar un nivel…» (jerga «nivel») visible al titular sin candidatos. Cuidadores no ven «Qué puede hacer cada cuidador» (solo titular, AccessSection).
+
+## 2026-11-29 — fix 015 e2e T2045 (084926f)
+- DateField h-11/w-11 a h-12/w-12; HouseholdCarePanel SELECT_CLASS min-h-12; CarePanel copy «Para dar acceso,» (sin «nivel»).
+- Pruebas actualizadas: t1033 (44 a 48 px, h-12 w-12); e2e spec: oráculo débil not.toBeNull cambiado a toMatch(/\S/).
+- Gates: tsc rc=0; vitest dirigido 15 archivos/212 OK; e2e 6/6 chromium; verify-oracles CUMPLE; traceability 015 CUMPLE.
+
+## 2026-11-29 — BAJA1A micro-fix care-api.ts:132
+- Texto «revise tu nivel.» a «revise tu acceso.» (REQ-CUI15-002, GH #89). Ninguna prueba fijaba el texto antiguo.
+- Gates: tsc rc=0; vitest dirigido 5 archivos/78 OK. Sin e2e ni test:gate.
+
+## 2026-11-29 — T2052 pruebas rojas de dominio (Bloque E, GH #90, MAG-E-01..04, 08, 09)
+- Archivos nuevos: tests/unit/care-link-015.spec.ts (estado derivado, TTL 24/48/72/168, tope 3), care-link-medication-015.spec.ts (opt-in, exclusiones 14d/futuro/umbral/vencida, SKIPPED/late, BASIC_LOG, confirmNotGiven), care-link-deceased-015.spec.ts (PET_DECEASED atomico).
+- Modulos propuestos (T2054): src/domain/care/care-link.ts, care-link-medication.ts, care-link-deceased.ts. Firmas supuestas en cabeceras de los tests.
+- Rojas por modulo ausente (TS2307 x3 en tsc; vitest 3 suites no cargan, rc=1). Sin contratos 0.4.0.
+- Discrepancia: spec REQ-ENL15-003 dice 422 para ERR-CAR12-ROUTINE-STALE; catalogo generado dice 409. Test fija solo el code. Pendiente de /architect.
+- Alcance T2052 cubierto solo (a)-(f); el resto de T2052 (schema, state machine, EDGE, purga) no se tocó en esta pasada.
+
+## 2026-11-29 — T2052 resto, pruebas rojas de contrato y dominio (Bloque E, GH #90), commits 2f5b8e5 y dd60fbf
+- `compile-contracts.sh --feature 015` regenera src/generated/v39 con care-link 0.4.0 (2f5b8e5, solo generados).
+- Nuevos: care-link-contract-015 (28 verdes: schema cerrado, token solo en Created/peticiones, confirmNotGiven, opt-in, maquina 9 transiciones/terminales/PET_DECEASED), care-actor-015 y care-link-lifecycle-015 (rojos por modulo ausente: care-actor.ts, care-link-lifecycle.ts y exports nuevos de care-link.ts). Cubren EDGE 018/019/022/023/026/027/048, etiqueta NFC, purga D1/A-1.
+- Corregidos 6 oraculos debiles de 1fbaed1 (not.toThrow -> passes()); verify-oracles CUMPLE. tsc: solo 7 TS2307 (modulos ausentes). Traceability 015 CUMPLE.
+- Decisiones: firmas supuestas en cabeceras; CARE_LINK_PURGE_DAYS inyectado. T2053..T2058 no iniciadas (dependen de T2054 impl). Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2053 pruebas rojas de seguridad HTTP (Bloque E, GH #90), commit 3337010
+- tests/security/exploits/care-link-015.security.spec.ts: 32 casos, 31 rojos por ruta/modulo ausente (open/log/revert, care-links.routes.ts) y redactor M-1 sin patron; 1 verde (conserva texto ajeno). verify-oracles prohibe it.todo: lo que exige migracion/PG/navegador (EDGE-015-046, A-1, N-1, MAG-E-01..04 en HTTP, M-2) queda documentado en la cabecera para T2055/T2056/T2058.
+- Gates: oracles CUMPLE, traceability CUMPLE, tsc solo 1 TS2307 esperado (modulo de rutas).
+
+## 2026-11-29 — T2054 dominio enlace temporal (Bloque E, GH #90)
+- Nuevos src/domain/care/{care-actor,care-link,care-link-lifecycle,care-link-medication,care-link-deceased}.ts, constantes en feature-015-limits.ts e isoFromEpochMs en care-time.ts (purity gate sin Date). Importan DomainError de generated/v39 (v38 no tiene ERR-ENL15).
+- 6 suites 015 de dominio/contrato: 127 verdes; layer-dependencies y suites care-* verdes. Ajuste de 1 caso de T2052 (isCareLinkPurgeDue con reloj 2099 contradecia la regla; ahora reloj vigente).
+- D3 (elegibilidad en CareLinkRoutineOptIn) no decidida: sin elegibilidad. CARE_LINK_PURGE_DAYS y CARE_LINK_AUDIT_RETENTION_DAYS sin definir (se inyectan). Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2055 persistencia del enlace temporal (Bloque E, GH #90), commit 631a801
+- Migraciones SQLite 0044_care_links.sql y PostgreSQL 0040_care_links.sql, SOLO fase A (aditiva): `care_links`, `care_link_routine_optins`, `care_link_audit` y columnas `performed_by_link_id`, `performed_by_label`, `reverted_by_link_id` en `care_log_entries`. Sin CHECK/trigger de autoria ni backfill (fase B no aplicada; una prueba lo fija).
+- Repositorios `careLinks`, `careLinkOptIns`, `careLinkAudit` (puerto `care-link.port.ts`) en memoria, SQLite y PostgreSQL; `careLog` gana autoria por enlace, `anonymizeLinkAuthorship` y `markDeletedAuthor`. `RepositorySet` pasa de 38 a 41 claves.
+- T2055 SI fija `eraseAccountInTransaction`: hecho (revoca enlaces activos con ACCOUNT_DELETED + traza y escribe «Usuario eliminado» antes de `users.delete`). Mantenimiento: `purgeCareLinkData` (EXPIRED, purga por lotes con «Cuidador temporal», retencion de traza).
+- Decisiones: traza `care_link_audit` con PK (link_id, event), sin FK a enlace ni mascota, sin etiqueta ni hash (N-1); constantes de trabajo CARE_LINK_PURGE_DAYS=30, CARE_LINK_AUDIT_RETENTION_DAYS=365, lote 100 (pendientes de Neo); opt-in solo-MEDICATION validado en dominio (sin trigger). Incidente: un `git stash -u` mio por error se revirtio con `stash pop` (tracked y untracked intactos; `logos.json` quedo con la version viva de Morpheus; el stash@{0} se conserva sin soltar).
+- Gates: tsc solo TS2307 de routes/care-links.routes.ts (T2056); oracles CUMPLE (0 debiles); traceability 015 CUMPLE; vitest dirigido (t2055 24 verdes/9 PG omitidos, persistence 946 ok, care/account/maintenance/erasure 499 ok). Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2056 HTTP del enlace temporal (Bloque E, GH #90), commit a3324fd
+- Nuevos: routes/care-links.routes.ts (open/log/revert públicas, cabeceras no-store/noindex/no-referrer en `/api/care-links/**` y `/c/*` por hook global antes del CSRF, 404 uniforme por notFound/error/frameworkErrors, bodyLimit 4 KiB con 400/413/415 propios, `instance` constante, límite por IP con EmergencyScanLimiter 30/min), care-links-admin.routes.ts (crear, listar, revocar, opt-in), care-link-rate-limit.ts (CREATE 10/h, OWNER 60/h, TOKEN 60/h por hash), application care-link-use-cases.ts y care-link-support.ts, domain care-link-view.ts (próxima ocurrencia y autoría genérica).
+- Redactor M-1 en cloud-logging.ts (`/c/<seg>`, `/api/care-links/<seg>` con %2f y sin anclar, campo y valor `token`). Problem-details reconoce DomainError v39. Ganchos: `revokeLinksOfNonOwners` (salida/remoción del creador, vía `revokeActiveOfCreatorOnPet`, CREATOR_LEFT) y fallecimiento en `UpdatePetUseCase` (`revokeActiveOfPet`, PET_DECEASED); ambos con traza REVOKED sin autor.
+- Decisión: el opt-in pasa a dominio `effectiveFrom` como fecha civil de Bogotá (la fila trae timestamp; sin esto toda rutina nueva salía FUTURE_EFFECTIVE). Sin campos de elegibilidad (D3 pendiente de Neo). Token de creación con `deps.tokens.nextConfirmationToken()` (32 bytes base64url). Pruebas propias: tests/integration/api/care-links-015.api.spec.ts (5).
+- Gates: tsc rc0; T2053 32/32 verdes; vitest dirigido 17 archivos/251 ok y barrido tests/security + co-ownership/pets 51 archivos/870 ok; oracles CUMPLE; traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — Correccion S-1 (MEDIA) y S-2 (BAJA) de T2059 (Bloque E, GH #90), commit 76805a2
+- S-1: OpenCareLinkUseCase lee con `uow.runReadOnly ?? runInTransaction`; log y revert resuelven el token primero con runReadOnly (precheckToken) y solo un token valido entra a runInTransaction y revalida bajo lockPet. 404 sin cambios (mismo texto).
+- S-2: assertCareLinkLabel elimina U+200B..200D, 2060, FEFF y rechaza etiquetas sin caracter visible (422).
+- Pruebas: UoW espia (open y 404 de token: 0 transacciones; log y revert validos: 1 cada uno) y unitarias de ancho cero. Gates: tsc limpio, 154 verdes, oracles y traceability 015 CUMPLE. D3 y SPA sin tocar. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — D3=A backend: eligible e ineligibleReason en CareLinkRoutineOptIn (contrato 0.4.0)
+- care-link-use-cases.ts: presentOptIn calcula `eligible`/`ineligibleReason` con checkMedicationRoutineForLink (nombre real; no existe evaluateMedicationEligibility) y reloj del servidor; lista y PUT lo devuelven. La ruta admin no cambia (pasa el resultado).
+- Pruebas: API (NOT_OPTED_IN al listar, eligible true/null tras habilitar, de nuevo NOT_OPTED_IN al deshabilitar; claves exactas) y contrato unitario (positivos con campos required + negativos sin ellos y razon invalida; oraculos no relajados).
+- Gates: tsc limpio; 66 verdes (api, security, contrato); oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate; SPA sin tocar.
+
+## 2026-11-29 — T2057 SPA del titular, panel «Enlaces temporales» (Bloque E, GH #90)
+- Nuevos: care-link-api.ts (cliente: crear/listar/revocar/opt-in; reutiliza `createCareSend` extraído de care-api.ts sin cambio de comportamiento), care-link-view.ts (copys del acta /sati, fechas Bogotá con `bogotaMoment` en care-view.ts), components/CareLinksPanel.tsx (diálogo de creación 72 h por defecto con «Vence el…», avisos MAG-E-06/07 y «díselas aparte», token una sola vez con Copiar y aviso al cerrar sin copiar, lista con «Revocar» en 1 clic sin diálogo, fieldset único de opt-in con motivo visible por `eligible`/`ineligibleReason`, confirmación en línea con instrucciones actuales, desactivar inmediato). CarePanel: sección tras las rutinas, solo `canManageRoutines`; insignia «En enlaces temporales: Sí/No» + «Cambiar» en la lista de rutinas; aviso de versión nueva.
+- Decisiones sobrias (sin texto fijado): «Cargando enlaces…»; «No pudimos revocar el enlace. Vuelve a intentarlo.»; tope de 3/60/30 duplicado como espejo en care-link-view.ts (la presentación no puede importar el dominio). D5A: la tarjeta del titular ya conserva la acción en OVERDUE; `markableFromLink` queda como regla para T2058.
+- H-E4: la API de 012 expone `revertedAt` y, al titular, `revertedByDisplayName`, pero NO traduce autoría por enlace: `presentEntry` y el 409 de `care-log-use-cases` devuelven «Usuario eliminado» cuando `performedByUserId` es null (no usan `performedByLabel` ni `reverted_by_link_id`). Hueco de backend, no de SPA (la SPA pinta el nombre tal cual llega).
+- Gates etapa 1: tsc limpio; vitest dirigido 7 archivos/110 verdes + tests/unit/presentation 1303 verdes; único fallo presentation-architecture (care-view.ts -> domain/platform/feature-012-limits.ts) PREEXISTENTE en HEAD (Bloque D). oracles CUMPLE; traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2058 SPA pública `/c/#token` (Bloque E, GH #90)
+- Nuevos: care-link-public-api.ts (POST open/log/revert con `credentials: 'omit'`, sin referente ni caché, CSRF, token solo en el cuerpo), care-link-token.ts (token solo en memoria, un `replaceState` a `/c/`), care-link-public-view.ts (copys del acta; reutiliza `markableFromLink`, `expiryText`, `nextRoutineText`), components/CareLinkPublic.tsx, pages/CareLinkPage.tsx y ruta `/c/*` fuera de `SessionProvider` en App.tsx.
+- Estados: abriendo, falta el enlace, 404 uniforme (D1A; un solo componente, «Lo último que intentaste no se guardó.» si ocurre a mitad de uso), 429 con Reintentar aria-disabled hasta `Retry-After`, red/5xx. Marcar (D5A/MAG-E-09), conflicto «Otra persona del hogar», rutina cambiada, fuera de ventana; deshacer de medicación con `alertdialog` y casilla (`ModalShell` de T2057 exportado con `role`); ventana desde `CARE_UNDO_MINUTES`. Meta noindex/no-referrer añadidas al montar y retiradas al salir.
+- presentation-architecture (preexistente del Bloque D): `care-view.ts` ya no importa `domain/platform/feature-012-limits.ts`; toma `MAX_ROUTINES_PER_PET`/`MAX_ROUTINE_ROWS_PER_PET` de `care-limits.ts` (espejo de presentación) y una prueba fija la paridad con el dominio. Regla de la prueba sin relajar.
+- Gates etapa 1: tsc limpio; tests/unit/presentation 120 archivos/1326 verdes (incluye t2058 22 y presentation-architecture 4); oracles y traceability 015 CUMPLE. Sin e2e (T2061), sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — H-E4 autoria por enlace en historial y 409 de 012 (Bloque E, GH #90), commit 9a755f3
+- care-support.ts: `authorNameOf` (cuenta → nombre; enlace vigente → «{etiqueta} (enlace temporal)»; anonimizada → su marcador; sin datos → «Usuario eliminado») y `reverterNameOf` (enlace → «Deshecha por el enlace a las HH:MM» con `bogotaClock(revertedAt)`, nueva en care-time.ts). presentEntry los usa; el 409 de care-log-use-cases usa `authorNameOf` (la sesion ve el nombre; al enlace anonimo sigue «Otra persona del hogar», INV-ENL15-009, sin cambio).
+- Privacidad: ningun id de enlace/token/hash en la respuesta; cuidador con cuenta sigue sin ver autor ajeno. Sin cambio de contratos ni dominio de elegibilidad.
+- Pruebas: tests/integration/api/care-link-authorship-015.api.spec.ts (4). Gates etapa 1: tsc limpio; vitest 201 archivos/2330 verdes (api, parity 012, security 012/014, presentation, domain); oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — B-5, cleanup forgetLinkToken y T2060 verificacion local (Bloque E, GH #90)
+- B-5 (df3b338): reverterNameOf, con revertedByUserId y revertedByLinkId null, devuelve «Revertido por otra persona» (REVERTED_BY_OTHER_NAME); A-1 no depende de esa rama (autoria usa performedByLabel en authorNameOf, sin cambio). Limite conocido: un revertidor con cuenta borrada tambien cae aqui (no hay etiqueta del revertidor; ambos son indistinguibles sin cambio de esquema).
+- Cleanup (262e1b8): CareLinkPage llama forgetLinkToken al desmontar; prueba en t2058 (comprobacion de codigo fuente, no de desmontaje real).
+- Gates: tsc limpio; tests/unit/presentation 128 archivos/1487 verdes; api+security+unit care-link*-015 8 archivos/160 verdes; oracles y traceability 015 CUMPLE.
+- Anchos: /c/ capturada en 320/1024/1280 con vite en puerto 5199 y API simulada (page.route); sin desborde horizontal; hash limpiado. Panel de enlaces (requiere sesion): no ejecutado, solo lectura de clases (min-w-0, break-words, sm:flex-row, w-full). Capturas en scratchpad.
+
+## 2026-11-29 — T2061 e2e enlace-cuidador-015 (Bloque E, GH #90), commit a001ee4
+- tests/e2e/enlace-cuidador-015/enlace-cuidador-015.spec.ts (7 pruebas, puertos 3461/5461): flujo completo titular+anonimo, opt-in no elegible, 2 de foco en dialogos y 3 anchos (320/1024/1280). Verdes 4: flujo, 320, 1024, 1280 (sin desborde, foco visible, objetivos 48 px; token fuera de URL/local/session; 404 uniforme; autoria «{etiqueta} (enlace temporal)»).
+- Rojas 3 por defectos de 015 (no relajadas): (1) presentOptIn en care-link-use-cases.ts:129 pasa optedIn=enabledAt!==null y devuelve NOT_OPTED_IN antes que FUTURE_EFFECTIVE/etc., asi el motivo nunca se ve y la casilla no se bloquea (D3=A); (2) CareLinksPanel.tsx opt-in: focusId(...-cancel) se llama antes de renderizar la confirmacion, el foco no entra en Cancelar y Escape no cancela; (3) mismo patron con focusId('care-link-back') al cerrar el resultado sin copiar.
+- Notas de arnes: aria-disabled exige click({force}); controlada exige click+expect; limite IP 30/min compartido, presupuesto en archivo temporal (el worker se reinicia tras fallo); la medicacion se programa a la hora actual (ventana de 15 min). Gates: tsc 0, oracles CUMPLE, traceability 015 CUMPLE. Capturas en scratchpad/shots-015. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — Correccion D1/D2/D3 de T2061 (Bloque E, GH #90), commits d64c561 y 8059d6b
+- D1 (d64c561): NOT_OPTED_IN pasa al final del dominio (solo si la rutina seria elegible); `linkRoutineInput` usa `startDate` para la v1 (R-2), causa real de que FUTURE_EFFECTIVE nunca saliera (effectiveFrom = fecha de creacion); tambien en `visibleRoutines`. PUT enabled=true de rutina no elegible: 422 ERR-SCHEMA-VALIDATION-FAILED (el contrato no fija otro codigo). Pruebas de 69f39fa sin cambio.
+- D2/D3 (8059d6b): focusId en useEffect sobre `confirming` (Cancelar) y `confirmClose` (Volver); prueba de codigo fuente en t2057.
+- Gates: tsc limpio; vitest api+unit care-link+presentation 202 archivos/2379 verdes; oracles y traceability 015 CUMPLE; e2e enlace-cuidador-015 7/7 (3461/5461). Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — Aserciones de ultima migracion obsoletas por 0044_care_links (T2055)
+- emergency-migration-012.spec.ts:131 pasa de 0043 a 0044_care_links.sql (intencion intacta: ultima = la vigente).
+- Misma familia: t1429 (SQLite y PG) at(-15)->at(-16) y t1613 at(-11)->at(-12), pues 0044 desplaza el indice desde el final; comentarios actualizados.
+- Gates: tsc limpio; vitest persistence+emergency-migration 84 archivos/950 verdes; oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29, 015 Bloque E: aserciones lista blanca fetch (acta Trinity 9714e62), DETENIDO
+- Sin cambios en tests ni src. Discrepancia: matchAll(credentials 'omit') en care-link-public-api.ts da 2 (comentario linea 3 + codigo linea 80), el acta exige 1.
+- Pendiente decision de Morpheus/Trinity: quitar la literal del comentario (src) o acotar la asercion a codigo sin comentarios.
+
+## 2026-11-29 — Lista blanca fetch 015 Bloque E (commit 1551f47)
+- Comentario de cabecera de care-link-public-api.ts reformulado (sin la forma credentials: 'omit'); codigo intacto.
+- ui-invitation-logs.security.spec.ts: toEqual con care-link-api.ts y care-link-public-api.ts + aserciones del acta Trinity (9714e62). matchAll omit = 1.
+- Desviacion: regex de cabeceras con \s* tambien entre credentials y cache (el codigo es multilinea).
+- Gates: tsc limpio, vitest 9/9, verify-oracles y verify-traceability 015 CUMPLE.
+
+## 2026-11-29 — T2073 pruebas rojas de gobernanza /admin (Bloque F, GH #91)
+- 10 archivos de prueba + 1 arnés (tests/fixtures/admin-governance-015.ts): unit (person-id, solo-arbitration, absence-min-inactive-days), api (parameter, personid, solo), security/exploits (admin-governance-015), integration (persistence SQLite, absence-param 012+015, races PG). Cubren TRI-F-01..33, RD-01/04/11/14/18, EDGE-015-050..054.
+- Rojas por modulo/ruta ausente: src/domain/admin/{person-id,solo-arbitration}.ts (import dinamico, tsc verde), rutas /api/admin/{governance/step-up,administrators/persons,...person-id,disputes/*/solo-arbitration[/execute]}, clave care.absence_min_inactive_days del catalogo, columnas solo_* y indice lower(person_id). Cada prueba negativa HTTP abre con control positivo del raiz.
+- Suposiciones registradas: mapeo admin-users por CORREO; `value` del parametro es entero JSON (a diferencia de 009 texto); API de dominio supuesta (isValidPersonId, canonicalPersonId, maskPersonId, generatePersonId, countActiveAdminsWithPersonId, isDualControl, isRootPartyToConflict, soloExecutesAfter, deriveSoloState, transitionSolo); constantes ADMIN_SOLO_NOTICE_HOURS/ADMIN_SOLO_ENABLES_PER_DISPUTE/ABSENCE_MIN_INACTIVE_DAYS_{MAX,FLOOR,DEFAULT} en feature-015-limits.ts; use case de carrera `executeSoloArbitration`/`setAdministratorPersonId` y seeding PG (rawQuery) pendientes de T2077/CI.
+- Gates etapa 1: tsc limpio; vitest dirigido 183 pruebas: 170 rojas, 6 verdes (guardas de regresion), 7 omitidas (PG sin TEST_DATABASE_URL, sin it.todo); verify-oracles CUMPLE; verify-traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2074 parametro care.absence_min_inactive_days (Bloque F, GH #91)
+- Implementado: clave en ADMIN_PARAMETER_CATALOG (ultima, entero [14,180], defecto 30; entero estricto 2-3 cifras), PARAMETER_CATALOG/IntegerParameterKey (KNOWN_PARAMETER_KEYS intacto), puerto getInt ensanchado, evaluateAbsenceTrigger con minInactiveDays inyectado (sin valor = 14 de 012; no entero = 30; piso 14), OpenAbsenceDisputeUseCase lee getInt (sin puerto = 30), UpdateAdminParameterUseCase con cuerpo entero JSON, ERR-ADM15-PARAM-OUT-OF-RANGE, motivo obligatorio al bajar y metadata de auditoria {previous,value,reason}; constantes en feature-015-limits.ts; cliente SPA (PARAMETER_KEYS, KEY_LABEL) para que el catalogo de 7 claves siga parseando.
+- Siembra: sin migracion (data-model: fila ausente = 30); el cambio 14 -> 30 queda declarado en feature-015-limits.ts. Migracion NO creada para no desplazar 0045/0041 de T2076.
+- Verdes: absence-min-inactive-days-015 (25), absence-param-015 (10 + 5 PG omitidas), admin-governance-parameter-015 (26). Gates etapa 1: tsc limpio, verify-oracles y verify-traceability 015 CUMPLE.
+- Oraculos legacy obsoletos (7 pruebas, 4 archivos; NO editados, el clasificador denego la edicion): co-ownership-012.security T1625 piso 14, t1258-009 ORDER, t1269-009 (6 claves), t1307-009 (6 items). Pendiente autorizacion de Morpheus/Neo.
+
+## 2026-11-29 — T2075 person_id y step-up de gobernanza (Bloque F, GH #91)
+- Implementado: dominio `person-id.ts` (formato, canónica en minúsculas, máscara >= 24, CSPRNG 18 bytes, `isRootPartyToConflict` falla cerrada); casos de uso `admin-governance-use-cases.ts` (lista enmascarada, autorización del grant con auditoría, `setAdministratorPersonId` con unicidad canónica contra TODAS las identidades, motivo al cambiar, auditoría solo con máscaras); puerto `listAll`/`setPersonId` en SQLite, PostgreSQL y memoria.
+- HTTP: `GET /administrators/persons`, `POST /governance/step-up`, `PUT /administrators/{adminId}/person-id` (solo raíz; 429 por admin+IP ANTES del grant y contando fallidos, `instance` constante; CSRF y rol antes; 404 uniforme; no-store también en rechazos de la puerta); almacén de grants propio (ligado a adminId+objetivo+acción+sesión, un solo uso atómico, id CSPRNG 192 bits, consumo aunque falle la precondición; un grant de otra acción/objetivo/sesión se rechaza sin quemarlo); `redactSecrets` ampliado (person_id, grant, motivo, cookie de admin).
+- Verdes: admin-person-id-015 (8), admin-governance-personid-015 (14 de 16), admin-governance-015.security (las partes de step-up/CSRF/429/redacción). Rojas (16): dependen de `GET/POST/DELETE solo-arbitration` (T2077, 404 en la ruta ausente). Obsoletos NO editados: t1525-registro-central-rutas-h7-011 (2) y t1846-rutas-admin-por-rol-013 (2) por conjunto cerrado de rutas.
+- Gates etapa 1: tsc limpio, verify-oracles y verify-traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2076 migracion de gobernanza /admin (Bloque F, GH #91)
+- Migraciones 0045 (SQLite) y 0041 (PostgreSQL) `*_admin_governance_solo.sql`: 7 ADD COLUMN solo_* en owner_requests (CHECK por columna: solo_state 7 estados, solo_outcome 3 valores o nulo, solo_enable_count DEFAULT 0 BETWEEN 0 AND 2; FK RESTRICT a admin_identities(admin_id)) + UNIQUE parcial admin_identities_person_id_lower sobre lower(person_id); indice previo conservado; sin backfill ni columnas de usuario. Numeros 0045/0041 verificados libres.
+- Repos: sin consulta por valor de person_id (unicidad canonica en caso de uso via listAll); purga ya hace DELETE de la fila (arrastra solo_*). Riesgo T2100: duplicados por mayusculas hacen fallar y revertir la 0041/0045 (falla cerrada); verificar en la base real antes de desplegar.
+- Pruebas de migracion actualizadas por cambio legitimo: schema-parity (ruta 0041 + indice), sqlite-repositories (0001 a 0045, 2 listas), postgres-pool (ultima 0041, 41 archivos), t1429 (at(-17) x2), t1613 (at(-13)), t1633 (FK solo_enabled_by_admin_id), emergency-migration-012 (ultima 0045). Tablas siguen 52.
+- Gates: tsc limpio; vitest persistence+emergency 968 verdes, 305 omitidas (PG sin servidor), 0 rojas; T2073 persistencia 9/9 y absence-param 10 + 5 PG omitidas; oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2077 arbitraje por administrador unico (Bloque F, GH #91)
+- Dominio `solo-arbitration.ts` (deriveSoloState, transitionSolo con los 6 eventos, soloExecutesAfter 120 h, isDualControl, conteo canonico); casos de uso `admin-solo-arbitration-use-cases.ts` (get/enable/cancel/execute/exists) bajo `runOwnershipTransaction` (bloqueo por mascota + global de gobernanza), transicion a dual por lectura persistida (SUPERSEDED / DUAL_LOST) y desenlace aplicado con `executeDecision`/`closeDispute` de 012 (exportados, sin cambios de logica). Puerto `findSolo/saveSolo` en memoria, SQLite y PostgreSQL.
+- Rutas GET/POST/DELETE `.../solo-arbitration` y POST `.../execute` en admin-governance.routes.ts (SUPER_ONLY en el registro): 404 de existencia antes de quemar el grant, cuerpo cerrado 422, grant `enable_solo`/`execute_solo` de un solo uso, cancelar sin grant, gancho 429 (SOLO_ACTION 30/15 min, SOLO_CANCEL 120/15 min) tras las precondiciones. 403 y 404 de gobernanza con `instance` constante (cuerpo identico entre rutas, TRI-F-05/TRI-F-23); sin cambiar la regla de 403 generico ni 404 uniforme.
+- Decisiones de test: (1) TRI-F-27 exigia >= n+2 filas no-sesion; el recuento no contaba sesiones ni step-up, por eso habilitar emite ademas `ADMIN_SOLO_PEERS_STATE` (estado de los demas admin, data-model «se audita ademas»). (2) TRI-F-05 construia dual (segundo admin con person_id) y luego esperaba habilitar 200 (contradice EDGE-015-028): se desactiva al segundo con `demoteAdmin` tras la matriz (1 linea en el spec de seguridad).
+- Gates etapa 1: tsc limpio; vitest unit solo 30/30, api solo 21/21, security 22/22, T2075 personid 25/25, parametro 26/26, persistencia 9/9; races PG omitidas (CI); oracles y traceability 015 CUMPLE. 6 archivos legacy obsoletos (11 pruebas) sin editar. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2078 SPA /admin de gobernanza (Bloque F, GH #91)
+- Nuevos: `governance-api.ts` (cliente: personas, step-up, solo-arbitration; un clic = grant + accion, cancelar sin step-up), `governance-view.ts` (literales del acta, estado de presentacion, cuenta atras, validaciones), `SoloArbitrationPanel.tsx` (panel, insignia, indicador), `PersonIdEditor.tsx`, `AbsenceParameterEditor.tsx`; `parameters-api.ts` +`updateAbsenceParameter` (entero JSON + motivo).
+- Integrados sin seccion nueva en AdminNav (D9): `DisputesPanel` (prop `isRoot`: indicador, insignia por fila, panel en el expediente CHIP_APPROPRIATION, estados cargando/vacio/error con Reintentar), `AdministratorsPanel` (bloque propio y por fila, solo raiz, props opcionales: la vista 011 no cambia), `ParametersPanel` (editor de ausencia 14-180 como ayuda previa; motivo solo al bajar), `AdminPortal.ActiveSection` pasa `isRoot`.
+- Decisiones: 404 text/plain = sesion perdida y 404 problem+json = no existe (como 011); valor completo del person_id solo en el aviso «guardado» de la asignacion (en memoria, con «Entendido»); persons por fila solo si la fila ya tiene identidad verificada; D6 sin aria-live, un unico anuncio al pasar ENABLED->EXECUTABLE segun el servidor.
+- Pruebas: 3 archivos t2078 (api 31, view 14, ui 24 = 69 verdes, render estatico como t1528/t1636). Gates etapa 1: tsc limpio; tests/unit/presentation + t1841/1842/1843/t1235/t1236/t1517 verdes salvo legacy (t1269 x3 por catalogo de 7 claves, ya reportado; t1846 x2 por rutas nuevas, ya reportado); oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate. e2e pendientes en T2081.
+
+## 2026-11-29 — Correcciones seraph G-1/G-2/G-3 y T2080 verificacion local (Bloque F, GH #91)
+- G-1/G-3 (31e6ef2): limiter.consume(SOLO_ACTION) en las rutas enable_solo/execute_solo ANTES de claimGrant (tras 404 y cuerpo cerrado); se quito el gate del caso de uso en esas dos (cancelar lo conserva). G-2 (a8f8ea6): motivo del umbral de ausencia con trim+NFC; solo espacios = ausente (422 al bajar). Pruebas nuevas: tests/integration/api/admin-governance-fix-015.api.spec.ts (3).
+- T2080 local: Vite 5461 + Playwright con API simulada en el navegador (no sesion real); 320/1024/1280 en #solicitudes (expediente con panel), #perfiles, #parametros. Hallazgo: select Decision (012) desbordaba a 320 (361 px); corregido con w-full min-w-0 (f963549). Sin desborde tras el arreglo; radios de 20 px dentro de labels de 48 px.
+- Gates: tsc limpio; 4 suites dirigidas + nueva verdes; presentation 1394 verdes, 3 rojas legacy t1269; oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — T2081 e2e admin-gobernanza-015 (Bloque F, GH #91)
+- tests/e2e/admin-gobernanza-015/admin-gobernanza-015.spec.ts: 15 pruebas (5 x 320/1024/1280), API de /admin simulada con page.route y estado (grants de un solo uso ligados a accion y objetivo, maquina del arbitraje solitario, parametro de ausencia); sin sesion real (mismo metodo que t1250/t1847).
+- Cubre panel raiz (desenlace sin defecto, cuenta atras estatica, cancelar sin step-up, ejecutar con foco en Volver/Escape), grant por accion, #perfiles (Generar, valor una vez, mascara), #parametros (14-180, motivo al bajar), no raiz/OPERATOR sin llamadas de gobernanza, 403 raiz sin montar panel; 48 px y sin desborde.
+- Puertos 3461/5461; capturas fuera del repo (scratchpad shots-t2081). Gates: 15/15, tsc limpio, oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.

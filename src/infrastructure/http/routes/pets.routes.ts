@@ -31,7 +31,11 @@ const RECORD_ROUTES = [
 export function registerPetRoutes(app: FastifyInstance, { useCases }: RouteContext): void {
   const onRequest = requireSession(useCases.authenticate);
 
-  app.get('/api/pets', { onRequest }, async (request) => useCases.listMyPets.execute(request.userId, petListQuery(request.query)));
+  // INV-SES15-003, EDGE-015-044: la lista con sesión viva no se reutiliza desde la caché (botón «atrás», proxies).
+  app.get('/api/pets', { onRequest }, async (request, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    return useCases.listMyPets.execute(request.userId, petListQuery(request.query));
+  });
 
   app.post('/api/pets', { onRequest }, async (request, reply) => reply.status(201).send(await useCases.registerPet.execute(request.userId, jsonBody(request.body))));
 

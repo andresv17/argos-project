@@ -57,9 +57,11 @@ import { accountStatusOf, corruptData, encodeRecord, isSessionRecord, sessionTok
 import type { PoolClientLike } from './postgres-database.ts';
 import { shareAuditRepository, shareLinkPetRepository, shareLinkRepository } from './postgres-share-repositories.ts';
 import { postgresDisputeEvidenceRepository, postgresIpRateEventRepository } from './postgres-chip-repositories.ts';
+import { postgresPromoVisitRepository } from './postgres-promo-visit-repository.ts';
+import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCareLinkRoutineOptInRepository } from './postgres-care-link-repositories.ts';
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
-import { postgresCoOwnerRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
+import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
 import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from '../../../domain/households/household-policies.ts';
 import { STORED_RECORD_CHECKS, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
@@ -155,6 +157,10 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     },
     async searchUsernamesByPrefix(lowerPrefix, limit) {
       const { rows } = await client.query('SELECT username FROM users WHERE LEFT(LOWER(username), $1) = $2 ORDER BY LOWER(username) COLLATE "C" LIMIT $3', [[...lowerPrefix].length, lowerPrefix, limit]);
+      return rows.map((row) => String(row['username']));
+    },
+    async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
+      const { rows } = await client.query("SELECT username FROM users WHERE LEFT(LOWER(username), $1) = $2 AND account_status = 'ACTIVE' ORDER BY LOWER(username) COLLATE \"C\" LIMIT $3", [[...lowerPrefix].length, lowerPrefix, limit]);
       return rows.map((row) => String(row['username']));
     },
     async listByEmail(normalizedEmail) {
@@ -344,6 +350,13 @@ function rateLimitRepository(client: PoolClientLike): RateLimitRepositoryPort {
     },
     async deleteForUser(userId) {
       await client.query('DELETE FROM rate_limit_events WHERE subject_user_id = $1', [userId]);
+    },
+    async recordIpEvent(event) {
+      await client.query("INSERT INTO rate_limit_events (id, scope, subject_user_id, subject_ip_hmac, occurred_at) VALUES ($1, 'INVITEE_SEARCH_DAILY_IP', NULL, $2, $3)", [event.id, event.ipHmac, event.occurredAt]);
+    },
+    async countIpEventsSince(ipHmac, sinceExclusive) {
+      const { rows } = await client.query("SELECT COUNT(*) AS n FROM rate_limit_events WHERE scope = 'INVITEE_SEARCH_DAILY_IP' AND subject_ip_hmac = $1 AND occurred_at > $2", [ipHmac, sinceExclusive]);
+      return count(rows[0]);
     },
     async purgeScopesBefore(scopes, cutoffExclusive) {
       const result = await client.query('DELETE FROM rate_limit_events WHERE scope = ANY($1::text[]) AND occurred_at::timestamptz < $2::timestamptz', [[...scopes], cutoffExclusive]);
@@ -901,12 +914,17 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     adminParameters: adminParameterRepository(client),
     aboutContent: aboutContentRepository(client),
     coOwners: postgresCoOwnerRepository(client),
+    coOwnerUnresolved: postgresCoOwnerUnresolvedRepository(client),
     ownerRequests: postgresOwnerRequestRepository(client),
     ipRateEvents: postgresIpRateEventRepository(client),
     disputeEvidence: postgresDisputeEvidenceRepository(client),
     careRoutines: postgresCareRoutineRepository(client),
     careLog: postgresCareLogRepository(client),
     caregiverAccess: postgresCaregiverAccessRepository(client),
+    careLinks: postgresCareLinkRepository(client),
+    careLinkOptIns: postgresCareLinkRoutineOptInRepository(client),
+    careLinkAudit: postgresCareLinkAuditRepository(client),
+    promoVisits: postgresPromoVisitRepository(client),
     emergencyCards: postgresEmergencyCardRepository(client),
     emergencyConsents: postgresEmergencyConsentRepository(client),
   };

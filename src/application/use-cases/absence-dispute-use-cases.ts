@@ -1,3 +1,4 @@
+/** @implements SC-015-033 */
 /**
  * Disputa formal por ausencia (Feature 012, Bloque A, T1627; REQ-OWN12-009, N2-R1, H-09, P-1, P-3, P-5): apertura con disparador objetivo SELLADO, ancla `(pet_id, target_user_id)`, congelación por `pet_id` que permite
  * `LEAVE`, y respuesta única del `target`. No hay efecto automático: la resolución es una decisión humana en la cola de `/admin` (Bloque #23, T1632).
@@ -15,6 +16,8 @@ import { validateAbsenceResponseRequest, validateOpenAbsenceDisputeRequest, type
 import { isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { addBusinessDays, evaluateAbsenceTrigger } from '../../domain/pet/absence-trigger.ts';
+import { ABSENCE_MIN_INACTIVE_DAYS_DEFAULT } from '../../domain/platform/feature-015-limits.ts';
+import { ABSENCE_MIN_INACTIVE_DAYS_KEY } from '../../domain/platform/platform-parameters.ts';
 import { DAY_MS, DISPUTE_FREEZE_MAX_DAYS, DISPUTE_MAX_OPEN_DAYS, DISPUTE_REJECTED_COOLDOWN_DAYS, DISPUTE_SLA_BUSINESS_DAYS, MAX_OPEN_DISPUTES_PER_USER } from '../../domain/platform/feature-012-limits.ts';
 import type { OwnerRequestRecord } from '../ports/co-ownership.port.ts';
 import { materializeExpiredInvitations, runOwnershipTransaction, materializeExpiredRequests, openAbsenceDisputes, ownersOf, recordOwnershipAudit, requireOwner } from './co-ownership-support.ts';
@@ -30,6 +33,8 @@ export class OpenAbsenceDisputeUseCase {
   async execute(actorUserId: string, petId: string, input: unknown): Promise<AbsenceDisputeOpened> {
     const body = assertMatchesSchema<OpenAbsenceDisputeRequest>('OpenAbsenceDisputeRequest', validateOpenAbsenceDisputeRequest, input);
     const { deps } = this;
+    // T2074 (REQ-ADM15-001): el umbral rige de inmediato (caché <= 60 s por instancia); sin puerto rige el defecto 30 de 015 (el evaluador aplica el piso 14). Se lee ANTES de la transacción.
+    const minInactiveDays = deps.platformParameters === undefined ? ABSENCE_MIN_INACTIVE_DAYS_DEFAULT : await deps.platformParameters.getInt(ABSENCE_MIN_INACTIVE_DAYS_KEY);
     return runOwnershipTransaction(deps, async (repositories) => {
       await requireOwner(repositories, actorUserId, petId); // autorización (404 uniforme) ANTES del bloqueo (H-03)
       const state = await repositories.pets.findOwnershipForUpdate(petId);
@@ -51,6 +56,7 @@ export class OpenAbsenceDisputeUseCase {
         now,
         requests: requests.map((r) => ({ id: r.id, action: r.action, status: r.status, createdAt: r.createdAt, expiresAt: r.expiresAt, approverSet: r.approverSet, approvals: r.approvals, rejectedBy: r.rejectedBy, staleReason: r.staleReason })),
         targetLastActiveAt: await repositories.sessions.findLastActivityOfUser(body.targetUserId),
+        minInactiveDays,
       });
       if (!trigger.eligible) throw notEligible();
       // Límites del solicitante (REQ-CHP12-004): hasta MAX_OPEN_DISPUTES_PER_USER simultáneas y cooldown de 90 días tras un `REJECT` de `/admin` sobre la misma ancla (el vencimiento y el cierre sin efecto no lo activan, P-1).

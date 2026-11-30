@@ -15,6 +15,8 @@ import {
   type AdminDelegateLimits,
 } from '../../../application/use-cases/admin-delegate-use-cases.ts';
 import { AuthenticateAdminUseCase, CompleteAdminGoogleLoginUseCase, EndAdminSessionUseCase, StartAdminGoogleLoginUseCase } from '../../../application/use-cases/admin-use-cases.ts';
+import { CancelSoloArbitrationUseCase, EnableSoloArbitrationUseCase, ExecuteSoloArbitrationUseCase, GetSoloArbitrationUseCase, SoloDisputeExistsUseCase } from '../../../application/use-cases/admin-solo-arbitration-use-cases.ts';
+import { AuthorizeGovernanceStepUpUseCase, ListAdministratorPersonsUseCase, SetAdministratorPersonIdUseCase } from '../../../application/use-cases/admin-governance-use-cases.ts';
 import { ListAdminParametersUseCase, ResetAdminSceneQuotaUseCase, UpdateAdminParameterUseCase } from '../../../application/use-cases/admin-parameter-use-cases.ts';
 import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendingRegistrationsUseCase } from '../../../application/use-cases/admin-registration-use-cases.ts';
 import { ChangePasswordUseCase, DeleteAccountUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
@@ -112,6 +114,7 @@ import {
 import { ADMIN_DELEGATE_ACTIVE_LIMIT, ADMIN_DELEGATE_INVITATION_TTL_HOURS, ADMIN_DELEGATE_ROW_LIMIT, MAX_HOUSEHOLDS_PER_USER } from '../../config/app-config.ts';
 import { INVITEE_SEARCH_LIMITS } from '../../config/invitee-search-config.ts';
 import { InviteeSearchRateLimiter } from '../invitee-search-rate-limit.ts';
+import { CancelSentCoOwnerInvitationUseCase, ListSentCoOwnerInvitationsUseCase, ListSentHouseholdInvitationsUseCase, SearchPetCoOwnerInviteesUseCase } from '../../../application/use-cases/invitations-sent-use-cases.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 
 /** Cifras de los delegados de `/admin` (feature 011, INV-ARCH-006): viven solo en `app-config.ts` y la composición las inyecta a la capa de aplicación. */
@@ -138,6 +141,16 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminStart: new StartAdminGoogleLoginUseCase(deps),
     adminComplete: new CompleteAdminGoogleLoginUseCase(deps),
     adminAuthenticate: new AuthenticateAdminUseCase(deps),
+    // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias; solo el SUPER_ADMIN raíz.
+    adminListPersons: new ListAdministratorPersonsUseCase(deps),
+    adminAuthorizeGovernanceStepUp: new AuthorizeGovernanceStepUpUseCase(deps),
+    adminSetPersonId: new SetAdministratorPersonIdUseCase(deps),
+    // Arbitraje por administrador único (015, Bloque F, T2077).
+    adminSoloExists: new SoloDisputeExistsUseCase(deps),
+    adminGetSolo: new GetSoloArbitrationUseCase(deps),
+    adminEnableSolo: new EnableSoloArbitrationUseCase(deps),
+    adminCancelSolo: new CancelSoloArbitrationUseCase(deps),
+    adminExecuteSolo: new ExecuteSoloArbitrationUseCase(deps),
     adminEnd: new EndAdminSessionUseCase(deps),
     adminListDelegates: new ListAdminDelegatesUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminInviteDelegate: new InviteAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),
@@ -194,6 +207,11 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     transferPetOwnership: new TransferPetOwnershipUseCase(deps),
     getPetOwnership: new GetPetOwnershipUseCase(deps),
     inviteCoOwner: new InviteCoOwnerUseCase(deps),
+    // 015 (Bloque C, #88): invitaciones enviadas y autocompletado de co-propiedad; el límite por minuto reutiliza `InviteeSearchRateLimiter` con contadores propios (el tope diario va en la base).
+    searchPetCoOwnerInvitees: new SearchPetCoOwnerInviteesUseCase(deps, new InviteeSearchRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()), INVITEE_SEARCH_LIMITS)),
+    listSentCoOwnerInvitations: new ListSentCoOwnerInvitationsUseCase(deps),
+    cancelSentCoOwnerInvitation: new CancelSentCoOwnerInvitationUseCase(deps),
+    listSentHouseholdInvitations: new ListSentHouseholdInvitationsUseCase(deps),
     cancelCoOwnerInvitation: new CancelCoOwnerInvitationUseCase(deps),
     leavePet: new LeavePetUseCase(deps),
     ackPromotionNotice: new AckPromotionNoticeUseCase(deps),
