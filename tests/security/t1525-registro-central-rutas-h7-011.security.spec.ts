@@ -24,7 +24,10 @@ const shape = (path: string): string => path.replace(/\{[A-Za-z]+\}|:[A-Za-z]+/g
 // Feature 012 (T1636): la cola de disputas de /admin vive en su propio contrato APPROVED (`admin-disputes.openapi.yaml`, sin editar la 011): sus 9 operaciones se suman a lo declarado y se exigen en el registro.
 const DISPUTES = parseYaml(readFileSync('specs/012-multiduenio-microchip-cuidador/contracts/openapi/admin-disputes.openapi.yaml', 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
 const DISPUTE_OPS = Object.entries(DISPUTES.paths).flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
-const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
+// Feature 015 (Bloque F): la gobernanza de /admin vive en su propio contrato APPROVED (`admin-governance.openapi.yaml`, 0.3.0): sus 7 operaciones se suman a lo declarado y se exigen en el registro (21 + 9 + 7 = 37).
+const GOVERNANCE = parseYaml(readFileSync('specs/015-invitaciones-cuidador-qr-admin/contracts/openapi/admin-governance.openapi.yaml', 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
+const GOVERNANCE_OPS = Object.entries(GOVERNANCE.paths).flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
+const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
 
 /** Lee el árbol de `printRoutes` (`├── /about (GET, HEAD, PUT)`, hijos con sangría) y devuelve `METODO /ruta/completa` de las rutas bajo /api/admin, sin el comodín de respaldo. */
 function mountedAdminRoutes(tree: string): string[] {
@@ -67,12 +70,14 @@ describe('T1525 prueba meta: las rutas /api/admin/* montadas coinciden con el re
     const text = readFileSync(holders[0]!, 'utf8');
     for (const op of MATRIX) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
     for (const op of DISPUTE_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
+    expect(GOVERNANCE_OPS).toHaveLength(7);
+    for (const op of GOVERNANCE_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
   });
 
   it('[REQ-ADM11-003][H-7] ninguna ruta /api/admin/* literal de infrastructure/http/ queda fuera de la matriz (salvo el respaldo con comodín que responde el 404 uniforme)', () => {
     const literal = /\bapp\.(?:get|post|put|patch|delete|all)(?:<[^>]*>)?\(\s*[`'"](\/api\/admin[^`'"]*)[`'"]/g;
     const orphans: string[] = [];
-    const known = new Set([...MATRIX, ...DISPUTE_OPS].map((o) => shape(o.path)));
+    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS].map((o) => shape(o.path)));
     for (const file of sourceFiles('src/infrastructure/http')) {
       for (const m of readFileSync(file, 'utf8').matchAll(literal)) {
         // Una ruta con plantilla (`${action}`) no se puede leer del literal: la cubre la primera prueba (rutas montadas).

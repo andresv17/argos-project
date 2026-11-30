@@ -24,6 +24,7 @@ const catalog = (): P[] => [
   base({ key: 'scene.provider_model', valueType: 'STRING', value: 'gemini-2.5-flash-image', default: 'gemini-2.5-flash-image', constraints: { allowed: ['gemini-2.5-flash-image'] } }),
   base({ key: 'scene.provider_driver', valueType: 'STRING', value: 'vertex', default: 'vertex', constraints: { allowed: ['vertex'] } }),
   base({ key: 'scene.prompt.blocks', valueType: 'JSON_BLOCKS', value: '{"SECRETO":"x"}', default: '{"SECRETO":"x"}', constraints: { maxBlockLength: 800 } }),
+  base({ key: 'care.absence_min_inactive_days', value: '30', default: '30', constraints: { min: 14, max: 180 }, writable: true, etag: '"etag-absence-0001"' }), // 015 (T2074): catalogo de 7 claves
 ];
 
 interface Fake {
@@ -33,6 +34,7 @@ interface Fake {
 async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
   const fake: Fake = { params: catalog(), puts: [], resets: [], putStatus: 200, resetStatus: 200, accountsReset: 1, listStatus: 200, sessionExpiresAt: '2030-01-01T00:30:00Z', ...init };
   await page.route('**/api/admin/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sessionBody(fake.sessionExpiresAt)) }));
+  await page.route('**/api/admin/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ adminId: '00000000-0000-4000-8000-000000000001', role: 'SUPER_ADMIN', isRoot: true }) }));
   await page.route('**/api/admin/pending-count', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ pending: 0, warning: false }) }));
   await page.route('**/api/admin/registrations**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
   await page.route('**/api/admin/parameters**', async (route) => {
