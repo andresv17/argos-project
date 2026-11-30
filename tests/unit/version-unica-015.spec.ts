@@ -34,7 +34,7 @@ describe('T2091 versión única (REQ-PUB15-001)', () => {
   it('[REQ-PUB15-001] el pie de AuthLayout muestra la versión de forma discreta (v0.16.0), una sola vez', () => {
     const html = wrap(h(AuthLayout, { title: 'Iniciar sesión', children: [h('p', { key: 'a' }, 'x')] }));
     expect(html).toContain('v0.16.0');
-    expect(html.match(/v0\.15\.0/g)).toHaveLength(1);
+    expect(html.match(/v0\.16\.0/g)).toHaveLength(1);
   });
 
   it('[REQ-PUB15-001] LegalFooter (pie de AppShell) muestra la versión y conserva los dos enlaces legales', () => {
