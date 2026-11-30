@@ -1,7 +1,7 @@
 /**
  * Portal /admin (T1235, diseño de /sati: `.specify/memory/audits/sati-009-T1235-admin-ui.md`). Una sola ruta, dos vistas según `GET /api/admin/session`:
  * pantalla de acceso con Google (sin sesión, sesión vencida o rechazado: idéntica, EDGE-009-008) y shell autenticado con «Cerrar sesión».
- * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por hash (`admin-sections.ts`): solicitudes de registro (T1250), parámetros (T1269), visitas y QR (015, T2095), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
+ * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por `?tab=` (`admin-sections.ts`, `use-url-tab-state.ts`): solicitudes de registro (T1250), parámetros (T1269), visitas y QR (015, T2095), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
  * Sin enlaces a la app de usuarios (salvo páginas legales públicas, `/terminos` y `/privacidad`, en «Términos y privacidad»); no pinta identificadores ni correo.
  *
  * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003
@@ -133,7 +133,7 @@ function Shell(props: {
   // T1528: rol efectivo solo para ocultar lo no autorizado (comodidad); el servidor autoriza cada operación. Sin respuesta, no se oculta nada salvo el panel de delegados.
   const [self, setSelf] = useState<SelfView | null>(null);
   const [selfResolved, setSelfResolved] = useState(false);
-  const { active, pending, consumeUserNav, markUserNav } = useAdminSection(self, selfResolved);
+  const { active, pending, consumeUserNav, markUserNav, select } = useAdminSection(self, selfResolved);
   const sectionRef = useRef<HTMLDivElement>(null);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
@@ -149,7 +149,7 @@ function Shell(props: {
       alive = false;
     };
   }, []);
-  // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un hash.
+  // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un valor de la URL.
   useEffect(() => {
     if (active === null || !consumeUserNav()) return;
     const heading = sectionRef.current?.querySelector('h2');
@@ -167,7 +167,9 @@ function Shell(props: {
         heading.focus();
       }
       consumeUserNav();
+      return;
     }
+    select(id);
   };
   return (
     <div className="min-h-screen bg-cream">

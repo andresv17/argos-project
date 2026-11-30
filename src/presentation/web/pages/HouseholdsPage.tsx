@@ -31,6 +31,7 @@ import { ownerSceneVisible } from '../scene-view.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FieldErrors } from '../validation.ts';
 import { usePendingRequests } from './AppShell.tsx';
+import { useUrlTabState } from '../use-url-tab-state.ts';
 import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached } from '../household-limit.ts';
 import {
   alertsLine,
@@ -267,6 +268,8 @@ export const HOUSEHOLD_TABS = [
 export type HouseholdTabKey = (typeof HOUSEHOLD_TABS)[number]['key'];
 /** Pestaña inicial: «Miembros» conserva lo que la pantalla de hogares ya mostraba primero (REQ-HOG11-002); el orden de las pestañas sigue la spec. */
 const DEFAULT_TAB: HouseholdTabKey = 'miembros';
+/** Lista cerrada de `?tab=` de Tipis (acta sati T2320 §2.2): sin `sub` y sin filtro por rol en cliente (el servidor autoriza el contenido). */
+const HOUSEHOLD_ALLOWANCE = { tabs: HOUSEHOLD_TABS.map((t) => t.key), subs: [] as readonly string[] };
 
 const tabId = (householdId: string, key: string): string => `household-${householdId}-tab-${key}`;
 const panelId = (householdId: string): string => `household-${householdId}-panel`;
@@ -486,7 +489,13 @@ export function HouseholdsPage(): JSX.Element {
   const [pendingTransfer, setPendingTransfer] = useState<{ householdId: string; userId: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<HouseholdTabKey>(DEFAULT_TAB);
+  // 017 (T2322, REQ-TAB17-001/002): la pestaña activa vive en `?tab=` (lista cerrada, defecto `miembros` omitido); Atrás/Adelante lleva el foco a la pestaña nueva solo si cambió.
+  const shownHouseholdId = useRef<string | null>(null);
+  const urlTab = useUrlTabState('households', HOUSEHOLD_ALLOWANCE, (prev, next) => {
+    if (prev.tab === next.tab || shownHouseholdId.current === null) return;
+    document.getElementById(tabId(shownHouseholdId.current, next.tab))?.focus();
+  });
+  const tab = (HOUSEHOLD_TABS.some((t) => t.key === urlTab.tab) ? urlTab.tab : DEFAULT_TAB) as HouseholdTabKey;
 
   // S-2 (2.4.3): al alcanzar el tope por una acción propia el botón activado queda deshabilitado; el foco pasa al aviso (o al encabezado) en vez de caer en `body`.
   const createdByUser = useRef(false);
@@ -568,6 +577,7 @@ export function HouseholdsPage(): JSX.Element {
   };
 
   const current = households.find((h) => h.household.id === selectedId) ?? households[0];
+  shownHouseholdId.current = current?.household.id ?? null;
   return (
     <div className="grid min-w-0 gap-4">
       <h1 className="text-2xl font-bold">Tipis</h1>
@@ -618,7 +628,7 @@ export function HouseholdsPage(): JSX.Element {
                       aria-current={h.household.id === current?.household.id ? 'true' : undefined}
                       onClick={() => {
                         setSelectedId(h.household.id);
-                        setTab(DEFAULT_TAB);
+                        urlTab.reset();
                       }}
                       className={`min-h-12 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota ${h.household.id === current?.household.id ? 'border-primary bg-accent font-semibold text-primary' : 'border-border-strong bg-white text-text-primary'}`}
                     >
@@ -631,7 +641,7 @@ export function HouseholdsPage(): JSX.Element {
           ) : null}
           {current === undefined ? null : (
             <div key={current.household.id} className="grid gap-2">
-              <HouseholdDetail view={current} tab={tab} onTab={setTab} myUserId={user?.id ?? ''}>
+              <HouseholdDetail view={current} tab={tab} onTab={urlTab.selectTab as (key: HouseholdTabKey) => void} myUserId={user?.id ?? ''}>
                 <HouseholdCard
                   view={current}
                   myUserId={user?.id ?? ''}

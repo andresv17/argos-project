@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_SECTIONS, resolveHash, visibleSections, type AdminSectionId } from '../../src/presentation/admin/admin-sections.ts';
+import { ADMIN_SECTIONS, visibleSections, type AdminSectionId } from '../../src/presentation/admin/admin-sections.ts';
+import { createUrlTabController, parseTabState, type TabAllowance } from '../../src/presentation/web/use-url-tab-state.ts';
 import { AdminNav } from '../../src/presentation/admin/AdminNav.tsx';
 import { ActiveSection } from '../../src/presentation/admin/AdminPortal.tsx';
 import { LegalReferencePanel } from '../../src/presentation/admin/LegalReferencePanel.tsx';
@@ -11,7 +12,7 @@ import type { SelfView } from '../../src/presentation/admin/administrators-view.
 
 /**
  * T1841 (Feature 013, Bloque D, [GH:#84]): portal /admin por secciones. Diseño vinculante: `.specify/memory/audits/sati-013-bloqueD-2026-11-28.md` (§1 matriz, §2 nav/hash/foco, §3, §4, §6).
- * Sin jsdom: lógica pura (`visibleSections`, `resolveHash`), `renderToStaticMarkup` e inspección de fuentes.
+ * Sin jsdom: lógica pura (`visibleSections`, `parseTabState`), `renderToStaticMarkup` e inspección de fuentes.
  *
  * @implements REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, INV-ADM13-001, EDGE-013-002, EDGE-013-003
  */
@@ -29,31 +30,35 @@ describe('T1841 matriz visibleSections (REQ-ADM13-002, H-D1)', () => {
     expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de']));
 });
 
-describe('T1841 resolveHash (REQ-ADM13-003, EDGE-013-002)', () => {
-  const sup = visibleSections(self('SUPPORT'));
-  const sa = visibleSections(self('SUPER_ADMIN'));
-  it('hash válido -> esa sección, sin reescritura', () => expect(resolveHash('#legal', sa, true, null)).toEqual({ id: 'legal', rewrite: null, pending: false }));
-  it('hash vacío -> primera sin escribir hash', () => expect(resolveHash('', sa, true, null)).toEqual({ id: 'solicitudes', rewrite: null, pending: false }));
-  it('hash desconocido -> primera y replaceState', () => expect(resolveHash('#xyz', sa, true, null)).toEqual({ id: 'solicitudes', rewrite: '#solicitudes', pending: false }));
-  it('hash no permitido (#perfiles con SUPPORT) -> primera, sin error', () => expect(resolveHash('#perfiles', sup, true, null)).toEqual({ id: 'solicitudes', rewrite: '#solicitudes', pending: false }));
-  it('#parametros con SUPPORT -> primera', () => expect(resolveHash('#parametros', sup, true, null).id).toBe('solicitudes'));
-  it('#main-content se ignora: conserva la activa y restaura su hash', () => {
-    expect(resolveHash('#main-content', sa, true, 'legal')).toEqual({ id: 'legal', rewrite: '#legal', pending: false });
-    expect(resolveHash('#main-content', sa, true, null)).toEqual({ id: 'solicitudes', rewrite: '', pending: false });
+/* T2322 (017, D-2): `resolveHash` desaparece; la misma matriz se verifica con `parseTabState` (?tab=) y con el controlador (hash legado leído una vez). */
+describe('T1841 estado de sección en la URL (REQ-ADM13-003, EDGE-013-002; migrado a ?tab= en 017 T2322)', () => {
+  const allow = (role: SelfView['role'] | null): TabAllowance => ({ tabs: ids(visibleSections(role === null ? null : self(role))), subs: [] });
+  const parse = (search: string, role: SelfView['role'] | null = 'SUPER_ADMIN') => parseTabState(search, 'admin', allow(role));
+  it('?tab válido -> esa sección, sin reescritura', () => expect(parse('?tab=legal')).toMatchObject({ tab: 'legal', pending: false, canonical: null }));
+  it('sin ?tab -> primera sin reescribir', () => expect(parse('')).toMatchObject({ tab: 'solicitudes', pending: false, canonical: null }));
+  it('?tab desconocido -> primera y replace sin el parámetro', () => expect(parse('?tab=xyz')).toMatchObject({ tab: 'solicitudes', canonical: '' }));
+  it('?tab no permitido (perfiles con SUPPORT) -> primera, sin error', () => expect(parse('?tab=perfiles', 'SUPPORT')).toMatchObject({ tab: 'solicitudes', canonical: '' }));
+  it('?tab=parametros con SUPPORT -> primera', () => expect(parse('?tab=parametros', 'SUPPORT').tab).toBe('solicitudes'));
+  it('hash legado: se lee una vez, pasa a ?tab con replace y se quita el hash; #main-content se ignora', () => {
+    const calls: string[] = [];
+    let loc = { pathname: '/admin', search: '', hash: '#legal' };
+    const env = { location: { get pathname() { return loc.pathname; }, get search() { return loc.search; }, get hash() { return loc.hash; } }, history: { pushState: () => undefined, replaceState: (_d: unknown, _u: string, url: string) => { calls.push(url); loc = { pathname: '/admin', search: url.includes('?') ? url.slice(url.indexOf('?')) : '', hash: '' }; } } };
+    expect(createUrlTabController({ screen: 'admin', env, allowance: allow('SUPER_ADMIN') }).restore().tab).toBe('legal');
+    expect(calls).toEqual(['/admin?tab=legal']);
+    const skip = { pathname: '/admin', search: '', hash: '#main-content' };
+    expect(createUrlTabController({ screen: 'admin', env: { location: skip, history: env.history }, allowance: allow('SUPER_ADMIN') }).restore().tab).toBe('solicitudes');
+    expect(calls).toHaveLength(1);
   });
-  it('rol sin resolver: #perfiles no se reescribe y queda pendiente (Cargando…)', () => {
-    const nul = visibleSections(null);
-    expect(resolveHash('#perfiles', nul, false, null)).toEqual({ id: null, rewrite: null, pending: true });
-  });
-  it('rol sin resolver: hash válido para null se monta enseguida', () => expect(resolveHash('#legal', visibleSections(null), false, null).id).toBe('legal'));
-  it('rol resuelto como null (fallo): #perfiles pasa a hash no permitido', () => expect(resolveHash('#perfiles', visibleSections(null), true, null)).toEqual({ id: 'solicitudes', rewrite: '#solicitudes', pending: false }));
+  it('rol sin resolver: ?tab=perfiles no se reescribe y queda pendiente (Cargando…)', () => expect(parseTabState('?tab=perfiles', 'admin', null)).toMatchObject({ pending: true, canonical: null }));
+  it('rol sin resolver: ?tab válido para todos se monta enseguida (permiso sin rol)', () => expect(parseTabState('?tab=legal', 'admin', { tabs: ['solicitudes', 'promocion', 'sugerencias', 'legal'], subs: [] }).tab).toBe('legal'));
+  it('rol resuelto como null (fallo /me): ?tab=perfiles pasa a valor no permitido', () => expect(parse('?tab=perfiles', null)).toMatchObject({ tab: 'solicitudes', canonical: '' }));
 });
 
 describe('T1841 AdminNav (aria-current, REQ-ADM13-001)', () => {
   const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'sugerencias', onNavigate: () => undefined }));
-  it('[REQ-ADM13-001] nav con aria-label «Secciones de administración» y enlaces a hash', () => {
+  it('[REQ-ADM13-001] nav con aria-label «Secciones de administración» y enlaces ?tab=', () => {
     expect(html).toContain('<nav aria-label="Secciones de administración"');
-    expect([...html.matchAll(/href="(#[^"]+)"/g)].map((m) => m[1])).toEqual(['#solicitudes', '#promocion', '#sugerencias', '#legal']);
+    expect([...html.matchAll(/href="(\?tab=[^"]+)"/g)].map((m) => m[1])).toEqual(['?tab=solicitudes', '?tab=promocion', '?tab=sugerencias', '?tab=legal']);
   });
   it('[REQ-ADM13-001][NFR-013-002] aria-current="page" solo en la activa; objetivo táctil min-h-12; sin secciones ausentes', () => {
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
@@ -86,7 +91,7 @@ describe('T1841 foco y fuentes del portal (REQ-ADM13-004, EDGE-013-003)', () => 
   const portal = src('src/presentation/admin/AdminPortal.tsx');
   const sections = src('src/presentation/admin/admin-sections.ts');
   it('[REQ-ADM13-004][EDGE-013-003] el foco al h2 solo tras acción del usuario (bandera), no en la carga inicial', () => {
-    expect(sections).toMatch(/hashchange/);
+    expect(sections).toMatch(/useUrlTabState/);
     expect(portal + sections).toMatch(/userNavRef|userInitiated/);
     expect(portal).toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)/);
   });

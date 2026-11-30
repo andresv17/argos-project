@@ -34,12 +34,14 @@ const { useAdminSection } = await import('../../src/presentation/admin/admin-sec
 type Self = Parameters<typeof useAdminSection>[0];
 const SUPER = { role: 'SUPER_ADMIN', isRoot: false, delegateId: 'd1' } as Self;
 
-let hash = '';
+/* T2322 (017, D-2): el hook ya no escucha `hashchange`; usa `use-url-tab-state` (`?tab=`, `popstate`). Mismos escenarios que en 013, con el doble de `window` ajustado. */
+let url = '/admin';
 const listeners = new Map<string, Set<() => void>>();
 let replaceCalls: string[] = [];
 let last: ReturnType<typeof useAdminSection>;
 let current: { self: Self; resolved: boolean };
 
+const parsed = (): URL => new URL(url, 'http://argos.test');
 function render(): void {
   do {
     rt.dirty = false;
@@ -54,14 +56,15 @@ function render(): void {
     }
   } while (rt.dirty);
 }
-const fireHashChange = (to: string): void => { hash = to; listeners.get('hashchange')?.forEach((l) => l()); render(); };
+/** Atrás/Adelante o clic en el SkipLink: cambia la URL y dispara `popstate`. */
+const firePopState = (to: string): void => { url = to; listeners.get('popstate')?.forEach((l) => l()); render(); };
 
 beforeEach(() => {
-  rt.states = []; rt.refs = []; rt.effects = []; hash = ''; replaceCalls = []; listeners.clear();
+  rt.states = []; rt.refs = []; rt.effects = []; url = '/admin'; replaceCalls = []; listeners.clear();
   current = { self: SUPER, resolved: true };
   vi.stubGlobal('window', {
-    location: { get hash() { return hash; }, pathname: '/admin', search: '' },
-    history: { replaceState: (_s: unknown, _t: string, url: string) => { replaceCalls.push(url); hash = url.startsWith('#') ? url : ''; } },
+    location: { get pathname() { return parsed().pathname; }, get search() { return parsed().search; }, get hash() { return parsed().hash; } },
+    history: { state: null, pushState: (_s: unknown, _t: string, u: string) => { url = u; }, replaceState: (_s: unknown, _t: string, u: string) => { replaceCalls.push(u); url = u; } },
     addEventListener: (n: string, l: () => void) => { (listeners.get(n) ?? listeners.set(n, new Set()).get(n))?.add(l); },
     removeEventListener: (n: string, l: () => void) => { listeners.get(n)?.delete(l); },
   });
@@ -71,39 +74,52 @@ afterEach(() => vi.unstubAllGlobals());
 describe('useAdminSection: bandera de navegación iniciada por la persona (H-1, H-3)', () => {
   it('clic en el SkipLink (#main-content) no arma la bandera', () => {
     render();
-    fireHashChange('#main-content');
+    firePopState('/admin#main-content');
     expect(last.consumeUserNav()).toBe(false);
   });
   it('tras #main-content, una corrección posterior no arrastra la bandera', () => {
     current = { self: null, resolved: false };
     render();
-    fireHashChange('#main-content');
-    hash = '#perfiles';
-    fireHashChange('#perfiles');
+    firePopState('/admin#main-content');
+    firePopState('/admin?tab=perfiles');
     current = { self: null, resolved: true };
     render();
-    expect(last.consumeUserNav()).toBe(true); // el cambio a #perfiles sí lo hizo la persona
+    expect(last.consumeUserNav()).toBe(true); // el cambio a ?tab=perfiles sí lo hizo la persona
     expect(last.consumeUserNav()).toBe(false); // y se consume una sola vez
   });
-  it('hashchange válido a una sección arma la bandera', () => {
+  it('Atrás/Adelante a otra sección arma la bandera', () => {
     render();
-    fireHashChange('#sugerencias');
+    firePopState('/admin?tab=sugerencias');
     expect(last.active).toBe('sugerencias');
     expect(last.consumeUserNav()).toBe(true);
   });
-  it('hash inválido: replaceState corrige sin armar la bandera', () => {
-    hash = '#nada';
+  it('clic en la navegación: select cambia de sección con una sola entrada de historial', () => {
     render();
-    expect(replaceCalls).toEqual(['#solicitudes']);
+    last.select('legal');
+    render();
+    expect(url).toBe('/admin?tab=legal');
+    expect(last.active).toBe('legal');
+  });
+  it('valor inválido: replaceState corrige sin armar la bandera', () => {
+    url = '/admin?tab=nada';
+    render();
+    expect(replaceCalls).toEqual(['/admin']);
     expect(last.active).toBe('solicitudes');
+    expect(last.consumeUserNav()).toBe(false);
+  });
+  it('D-2: hash legado se lee una vez y se migra a ?tab con replace (sin armar la bandera)', () => {
+    url = '/admin#legal';
+    render();
+    expect(replaceCalls).toEqual(['/admin?tab=legal']);
+    expect(last.active).toBe('legal');
     expect(last.consumeUserNav()).toBe(false);
   });
 });
 
 describe('useAdminSection: no monta secciones dependientes de rol antes de resolver /me (H-D2)', () => {
-  for (const target of ['#parametros', '#acerca-de', '#perfiles']) {
-    it(`self=null sin resolver y ${target}: pending y ninguna sección montada`, () => {
-      hash = target;
+  for (const target of ['parametros', 'acerca-de', 'perfiles']) {
+    it(`self=null sin resolver y ?tab=${target}: pending y ninguna sección montada`, () => {
+      url = `/admin?tab=${target}`;
       current = { self: null, resolved: false };
       render();
       expect(last.pending).toBe(true);
@@ -111,8 +127,15 @@ describe('useAdminSection: no monta secciones dependientes de rol antes de resol
       expect(replaceCalls).toEqual([]);
     });
   }
+  it('sin resolver, una sección sin rol (legal) se monta enseguida', () => {
+    url = '/admin?tab=legal';
+    current = { self: null, resolved: false };
+    render();
+    expect(last.pending).toBe(false);
+    expect(last.active).toBe('legal');
+  });
   it('si /me falla (resuelto, self=null) conserva el fallback de T1528', () => {
-    hash = '#parametros';
+    url = '/admin?tab=parametros';
     current = { self: null, resolved: true };
     render();
     expect(last.pending).toBe(false);

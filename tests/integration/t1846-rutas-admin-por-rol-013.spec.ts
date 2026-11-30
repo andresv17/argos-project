@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ADMIN_ROUTE_REGISTRY, PUBLIC_PRE_SESSION, adminRouteAccess } from '../../src/infrastructure/http/admin-role-registry.ts';
-import { ADMIN_SECTIONS, resolveHash, visibleSections, type AdminSectionId } from '../../src/presentation/admin/admin-sections.ts';
+import { ADMIN_SECTIONS, visibleSections, type AdminSectionId } from '../../src/presentation/admin/admin-sections.ts';
+import { parseTabState } from '../../src/presentation/web/use-url-tab-state.ts';
 import { OPERATOR, SUPER_ADMIN, SUPPORT, type PlatformRole } from '../../src/domain/admin/platform-role.ts';
 import type { SelfView } from '../../src/presentation/admin/administrators-view.ts';
 import { bootEnv, loginRoot, observable, onboard, problemCode, type Env, type Resp } from '../fixtures/admin-delegates-011.ts';
@@ -173,8 +174,9 @@ describe('T1846 UI: hash forzado no genera petición a una ruta prohibida (REQ-A
     for (const role of ROLES) {
       const visible = visibleSections(self(role));
       for (const hash of HASHES) {
-        const { id } = resolveHash(hash, visible, true, null);
-        if (id === null) continue;
+        const { tab, pending } = parseTabState(hash === '' ? '' : `?tab=${hash.slice(1)}`, 'admin', { tabs: visible.map((x) => x.id), subs: [] });
+        if (pending) continue;
+        const id = tab as AdminSectionId;
         for (const [method, path] of SECTION_ROUTES(id, role)) {
           const access = adminRouteAccess(method, path);
           if (access === undefined || access.pre_session || !access.allows(NOMINAL[role])) offenders.push(`${role} ${hash || '(vacío)'} -> #${id} -> ${method} ${path}`);
@@ -186,7 +188,7 @@ describe('T1846 UI: hash forzado no genera petición a una ruta prohibida (REQ-A
 
   it('[REQ-ADM13-003] casos exigidos: #perfiles con OPERATOR y SUPPORT, #parametros y #acerca-de con SUPPORT caen a «Solicitudes» y se reescriben', () => {
     for (const [role, hash] of [['OPERATOR', '#perfiles'], ['SUPPORT', '#perfiles'], ['SUPPORT', '#parametros'], ['SUPPORT', '#acerca-de']] as const) {
-      expect(resolveHash(hash, visibleSections(self(role)), true, null), `${role} ${hash}`).toEqual({ id: 'solicitudes', rewrite: '#solicitudes', pending: false });
+      expect(parseTabState(`?tab=${hash.slice(1)}`, 'admin', { tabs: visibleSections(self(role)).map((x) => x.id), subs: [] }), `${role} ${hash}`).toEqual({ tab: 'solicitudes', sub: null, pending: false, canonical: '' });
     }
   });
 

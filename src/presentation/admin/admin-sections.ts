@@ -1,11 +1,12 @@
 /**
  * Secciones del portal /admin (Feature 013, Bloque D, [GH:#84]; diseño: `.specify/memory/audits/sati-013-bloqueD-2026-11-28.md` §1-§2).
- * `visibleSections` y `resolveHash` son puras (reutilizan `canSeeParameters` y `canSeeAdministrators`); `useAdminSection` las ata al hash del navegador sin router.
- * El hash es solo comodidad de navegación: el servidor autoriza cada operación (INV-ADM13-001).
+ * `visibleSections` es pura (reutiliza `canSeeParameters` y `canSeeAdministrators`); `useAdminSection` la ata a `?tab=` mediante `use-url-tab-state` (017, T2322, D-2: el hash `#<sección>` de 013 se lee una vez y se migra con `replace`).
+ * La URL es solo comodidad de navegación: el servidor autoriza cada operación (INV-ADM13-001).
  *
- * @implements REQ-ADM13-001, REQ-ADM13-003, EDGE-013-002
+ * @implements REQ-ADM13-001, REQ-ADM13-003, EDGE-013-002, REQ-TAB17-001, REQ-TAB17-003, EDGE-017-001
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
+import { useUrlTabState, type TabAllowance } from '../web/use-url-tab-state.ts';
 import { canSeeAdministrators, canSeeParameters, type SelfView } from './administrators-view.ts';
 
 export type AdminSectionId = 'solicitudes' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de';
@@ -18,7 +19,7 @@ export interface AdminSection {
 
 const ALWAYS = (): boolean => true;
 
-/** Orden y etiquetas de la navegación; el hash de cada sección es su `id`. */
+/** Orden y etiquetas de la navegación; el valor de `?tab=` de cada sección es su `id`. */
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'solicitudes', label: 'Solicitudes', visible: ALWAYS },
   { id: 'parametros', label: 'Parámetros', visible: canSeeParameters },
@@ -36,24 +37,16 @@ export function visibleSections(self: SelfView | null): readonly AdminSection[] 
 /** Hash que el `SkipLink` del portal usa; nunca cambia de sección. */
 const NEUTRAL_HASH = '#main-content';
 
-export interface ResolvedHash {
-  /** Sección a montar; `null` solo con `pending`. */
-  readonly id: AdminSectionId | null;
-  /** Hash a escribir con `replaceState` (`''` = limpiar); `null` = no tocar. */
-  readonly rewrite: string | null;
-  /** El rol aún no se resolvió y el hash apunta a una sección que lo exige: mostrar «Cargando…». */
-  readonly pending: boolean;
-}
+/** Secciones que no dependen del rol: se pueden montar antes de resolver `/me` (H-D2). */
+const ROLE_FREE: TabAllowance = { tabs: ADMIN_SECTIONS.filter((section) => section.visible === ALWAYS).map((section) => section.id), subs: [] };
 
-export function resolveHash(hash: string, visible: readonly AdminSection[], selfResolved: boolean, current: AdminSectionId | null): ResolvedHash {
-  const first = (visible[0] as AdminSection).id;
-  if (hash === NEUTRAL_HASH) return { id: current ?? first, rewrite: current === null ? '' : `#${current}`, pending: false };
-  if (hash === '' || hash === '#') return { id: first, rewrite: null, pending: false };
-  const known = ADMIN_SECTIONS.find((section) => `#${section.id}` === hash);
-  // H-D2: sin /me resuelto, `canSeeParameters(null)` es true (T1528); no montar secciones dependientes de rol hasta saber el rol.
-  if (known !== undefined && !selfResolved && known.visible !== ALWAYS) return { id: null, rewrite: null, pending: true };
-  if (known !== undefined && visible.some((section) => section.id === known.id)) return { id: known.id, rewrite: null, pending: false };
-  return { id: first, rewrite: `#${first}`, pending: false };
+/** Valor pedido por la URL (`?tab=` o, una vez, el hash legado), solo para decidir si hay que esperar al rol. */
+function requestedSection(): string | null {
+  if (typeof window === 'undefined') return null;
+  const tab = new URLSearchParams(window.location.search).get('tab');
+  if (tab !== null) return tab;
+  const { hash } = window.location;
+  return hash === '' || hash === '#' || hash === NEUTRAL_HASH ? null : hash.slice(1);
 }
 
 export interface AdminSectionState {
@@ -62,31 +55,19 @@ export interface AdminSectionState {
   /** `true` si el último cambio de sección lo inició la persona (para llevar el foco al `h2`); se consume con `consumeUserNav`. */
   readonly consumeUserNav: () => boolean;
   readonly markUserNav: () => void;
+  /** Cambia de sección con `pushState` (`?tab=`); no hace nada si la sección ya está activa. */
+  readonly select: (id: AdminSectionId) => void;
 }
 
 export function useAdminSection(self: SelfView | null, selfResolved: boolean): AdminSectionState {
-  const [hash, setHash] = useState<string>(() => (typeof window === 'undefined' ? '' : window.location.hash));
   const userNavRef = useRef(false);
-  const currentRef = useRef<AdminSectionId | null>(null);
-  const resolved = resolveHash(hash, visibleSections(self), selfResolved, currentRef.current);
-  const resolvedId = resolved.id;
-  useEffect(() => {
-    if (resolvedId !== null) currentRef.current = resolvedId;
-  }, [resolvedId]);
-  useEffect(() => {
-    const onHashChange = (): void => {
-      // El `SkipLink` (#main-content) no cambia de sección: no cuenta como navegación de la persona (H-1).
-      if (window.location.hash !== NEUTRAL_HASH) userNavRef.current = true;
-      setHash(window.location.hash);
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-  useEffect(() => {
-    if (resolved.rewrite === null) return;
-    window.history.replaceState(null, '', resolved.rewrite === '' ? window.location.pathname + window.location.search : resolved.rewrite);
-    setHash(resolved.rewrite);
-  }, [resolved.rewrite]);
+  const requested = selfResolved ? null : requestedSection();
+  // H-D2: sin /me resuelto, `canSeeParameters(null)` es true (T1528); no montar secciones dependientes de rol hasta saber el rol.
+  const allowance: TabAllowance | null = selfResolved ? { tabs: visibleSections(self).map((section) => section.id), subs: [] } : requested === null || ROLE_FREE.tabs.includes(requested) ? ROLE_FREE : null;
+  // Atrás/Adelante (y el salto a otra sección por enlace interno) cuentan como navegación de la persona; el SkipLink (#main-content) no (H-1).
+  const url = useUrlTabState('admin', allowance, () => {
+    if (window.location.hash !== NEUTRAL_HASH) userNavRef.current = true;
+  });
   const consumeUserNav = useCallback((): boolean => {
     const was = userNavRef.current;
     userNavRef.current = false;
@@ -95,5 +76,11 @@ export function useAdminSection(self: SelfView | null, selfResolved: boolean): A
   const markUserNav = useCallback((): void => {
     userNavRef.current = true;
   }, []);
-  return { active: resolved.id, pending: resolved.pending, consumeUserNav, markUserNav };
+  const select = useCallback(
+    (id: AdminSectionId): void => {
+      url.selectTab(id);
+    },
+    [url.selectTab],
+  );
+  return { active: url.pending ? null : (url.tab as AdminSectionId), pending: url.pending, consumeUserNav, markUserNav, select };
 }
