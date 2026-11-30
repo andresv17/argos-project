@@ -232,8 +232,8 @@ describe('T2312 (4) la UI refleja lo que entrega el servidor y no pinta alertas 
 describe('T2312 (6) barrido estatico (INV-BUG17-001, REQ-BUG17-002): un unico helper evalua alertas para respuesta HTTP', () => {
   const sh = (script: string): string => execFileSync('bash', ['-c', script], { encoding: 'utf8' }).trim();
 
-  it('[INV-SEC17-A2] fuera del evaluador y del barrido de emision (solo a titulares) hay A LO SUMO un modulo que llama a evaluateVaccinationAlerts/evaluateDewormingAlerts', () => {
-    const callers = sh("grep -rlE 'evaluate(Vaccination|Deworming)Alerts' src --include='*.ts' | grep -v '^src/generated/' | grep -v 'src/domain/alerts/sanitary-alert-evaluator.ts' | grep -v 'use-cases/notification-sweep.ts' | sort || true");
+  it('[INV-SEC17-A2] fuera del evaluador y del barrido de emision (solo a titulares) hay EXACTAMENTE un modulo (AD-17-04: allowlist record-use-cases.ts) que llama a evaluateVaccinationAlerts/evaluateDewormingAlerts', () => {
+    const callers = sh("grep -rlE 'evaluate(Vaccination|Deworming)Alerts' src --include='*.ts' | grep -v '^src/generated/' | grep -v 'src/domain/alerts/sanitary-alert-evaluator.ts' | grep -v 'use-cases/notification-sweep.ts' | grep -v 'use-cases/record-use-cases.ts' | sort || true");
     expect(callers.split('\n').filter((l) => l !== ''), `modulos llamadores: ${callers}`).toHaveLength(1);
   });
 

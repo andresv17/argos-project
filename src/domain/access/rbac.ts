@@ -29,11 +29,22 @@ export type MediaRbacAction = 'READ_MEDIA' | 'WRITE_MEDIA' | 'DELETE_MEDIA';
  */
 export type ShareRbacAction = 'CREATE_SHARE_LINK';
 
-/** Acción de la matriz sobre una mascota: las de la 002, las de medios y las de enlaces. */
-export type PetAction = RbacAction | MediaRbacAction | ShareRbacAction;
+/**
+ * Acción de lectura de alertas sanitarias (feature 017, AD-17-01; no es valor del `RbacAction` de 004): ver el resumen y el estado de alerta de las
+ * vacunas y desparasitaciones lo pueden hacer `OWNER`, `ADMIN` y `CAREGIVER`; el `READER` recibe un resumen neutro (INV-BUG17-001).
+ */
+export type AlertRbacAction = 'READ_ALERTS';
+
+/** Acción de la matriz sobre una mascota: las de la 002, las de medios, las de enlaces y las de alertas. */
+export type PetAction = RbacAction | MediaRbacAction | ShareRbacAction | AlertRbacAction;
+
+/** Matriz de alertas (017, AD-17-01), separada de la de 002/004: `READER` queda fuera. */
+const ALERT_MATRIX: Readonly<Record<AlertRbacAction, readonly RbacRole[]>> = {
+  READ_ALERTS: ['OWNER', 'ADMIN', 'CAREGIVER'],
+};
 
 /** Roles que pueden ejecutar cada acción (REQ-RBAC-001, tabla §5.2 de la spec). */
-const RBAC_MATRIX: Readonly<Record<PetAction, readonly RbacRole[]>> = {
+const RBAC_MATRIX: Readonly<Record<Exclude<PetAction, AlertRbacAction>, readonly RbacRole[]>> = {
   EDIT_PET_BASICS: ['OWNER', 'ADMIN'],
   DELETE_PET: ['OWNER'],
   WRITE_HEALTH_EVENTS: ['OWNER', 'ADMIN', 'CAREGIVER'],
@@ -56,7 +67,7 @@ const RBAC_MATRIX: Readonly<Record<PetAction, readonly RbacRole[]>> = {
  * @implements REQ-RBAC-001, INV-ACC2-001, INV-ACC2-002
  */
 export function can(role: RbacRole, action: PetAction): boolean {
-  return RBAC_MATRIX[action].includes(role);
+  return (action === 'READ_ALERTS' ? ALERT_MATRIX[action] : RBAC_MATRIX[action]).includes(role);
 }
 
 /**

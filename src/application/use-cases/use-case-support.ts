@@ -446,14 +446,25 @@ const withoutBiography = (pet: PetProfile): PetProfile => {
   return rest;
 };
 
+/**
+ * UNICO punto que evalua alertas sanitarias para una respuesta HTTP (AD-17-01, INV-BUG17-001/002, INV-SEC17-A2). Neutraliza ANTES de resumen, orden y conteos:
+ * sin `READ_ALERTS` (solo `READER`) cada entrada lleva `alert: null` (tambien las reemplazadas) y el resumen es de ceros; el esquema no cambia.
+ * El rol es el efectivo por mascota evaluado en la peticion.
+ * @implements REQ-BUG17-002, INV-BUG17-001, INV-BUG17-002, AD-17-01, REQ-FAL7-004
+ */
+export function sanitaryAlertViewFor(role: RbacRole, deceased: boolean, records: Pick<PetRecordCollections, 'vaccinations' | 'dewormings'>, today: string) {
+  const visible = can(role, 'READ_ALERTS');
+  const hide = <E extends { readonly alert: { readonly status: string } | null }>(entries: readonly E[]): E[] => (visible ? [...entries] : entries.map((e) => ({ ...e, alert: null })));
+  const vaccinations = hide(silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today)));
+  const dewormings = hide(silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today)));
+  return { vaccinations, dewormings, alertsSummary: summarizeSanitaryAlerts(vaccinations, dewormings) };
+}
+
 export function buildPetCard(pet: PetProfile, owner: OwnerTag, role: RbacRole, records: PetRecordCollections, today: string, avatarVersion: number | null = null): PetCardView {
   const weights = computeWeightEvolutionSeries(records.weights);
   const deceased = pet.lifeStatus === 'DECEASED';
   // REQ-FAL7-004: sin alertas ni conteo en `alertsSummary`/`globalAlertStatus` (valor neutro `null`: el cliente rotula «Sin alertas: mascota fallecida», EDGE-007-019).
-  const alertsSummary = summarizeSanitaryAlerts(
-    silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today)),
-    silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today)),
-  );
+  const { alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today);
   return {
     profile: { ...normalizePetProfile(withoutBiography(pet)), avatarVersion }, // REQ-BIO8-002: la biografía solo viaja en la ficha
     owner,
