@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "id": "STATE-NOTIF16-001",
+  "version": "0.1.1",
+  "status": "APPROVED",
+  "supersedes": null,
+  "x-sdd-metadata": {
+    "version": "0.1.1",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "Maquina nueva de la feature 016 (0.1.1 DRAFT, enmienda Caso B del Architect 2026-11-30): RESOLVE_SOURCE resuelve por source_id concreto (lock L16-01), ACCESS_LOST es borrado transaccional en la misma transaccion del cambio de acceso, la purga excluye ACTION_REQUIRED abiertos (Q16-01 = A, L16-09) y 'pendiente' = fuente abierta (resolved_at IS NULL, Q16-05 = C); decisiones firmadas por Neo 2026-11-30. El estado UNREAD/READ es DERIVADO (read_at); PURGED es la fila eliminada.",
+    "traceability": [
+      "STATE-NOTIF16-001",
+      "REQ-NOT16-005",
+      "REQ-NOT16-006",
+      "REQ-EMI16-007",
+      "REQ-RET16-001",
+      "REQ-RET16-003",
+      "EDGE-016-005",
+      "EDGE-016-006",
+      "EDGE-016-012",
+      "REQ-NOT16-011",
+      "REQ-EMI16-011",
+      "EDGE-016-025",
+      "EDGE-016-033",
+      "EDGE-016-026"
+    ]
+  },
+  "machines": {
+    "STATE-NOTIF16-001": {
+      "description": "Ciclo de vida de una notificacion de la bandeja. Un reloj unico (ClockPort.now) por operacion.",
+      "context": {
+        "now": "ClockPort.now(); un solo instante por operacion",
+        "retention": "NOTIFICATION_RETENTION_READ_DAYS (30) desde read_at; NOTIFICATION_RETENTION_UNREAD_DAYS (60) desde created_at (Q16-01 = A: predicado unico created_at < now-60d OR (read_at NOT NULL AND read_at < now-30d), el mismo en lista, resumen, lectura y purga); las ACTION_REQUIRED abiertas (resolved_at IS NULL) se excluyen de la purga"
+      },
+      "initialState": "UNREAD",
+      "states": {
+        "UNREAD": {
+          "label": "No leida",
+          "isTerminal": false,
+          "invariant": "read_at IS NULL; cuenta en el resumen solo si el destinatario conserva acceso vigente; en ACTION_REQUIRED cuenta como pendiente de accion mientras resolved_at IS NULL, este o no leida (Q16-05 = C)."
+        },
+        "READ": {
+          "label": "Leida",
+          "isTerminal": false,
+          "invariant": "read_at NOT NULL y estable (idempotente); no vuelve a UNREAD. Una ACTION_REQUIRED puede estar READ y seguir abierta (resolved_at IS NULL) hasta que su fuente se resuelva (Q16-05 = C)."
+        },
+        "PURGED": {
+          "label": "Purgada",
+          "isTerminal": true,
+          "invariant": "Fila eliminada por el mantenimiento o por perdida de acceso; sin conteo propio ni auditoria."
+        }
+      },
+      "transitions": [
+        {
+          "from": "(ninguno)",
+          "to": "UNREAD",
+          "event": "EMIT",
+          "guard": "destinatario autorizado, distinto del autor; categoria no silenciada por preferencia (ACTION_REQUIRED nunca); dedupe_key no repetida para el destinatario; params dentro de la lista blanca",
+          "requirementRef": "REQ-EMI16-001, REQ-EMI16-006, INV-NOT16-004"
+        },
+        {
+          "from": "UNREAD",
+          "to": "READ",
+          "event": "OPEN",
+          "guard": "solo el destinatario; idempotente (leer una ya leida responde 200 sin cambios)",
+          "requirementRef": "REQ-NOT16-005, EDGE-016-005"
+        },
+        {
+          "from": "UNREAD",
+          "to": "READ",
+          "event": "MARK_ALL",
+          "guard": "solo no ACTION_REQUIRED o ya resueltas; nunca toca una ACTION_REQUIRED con resolved_at IS NULL (Q16-05 = C)",
+          "requirementRef": "REQ-NOT16-006"
+        },
+        {
+          "from": "UNREAD",
+          "to": "READ",
+          "event": "RESOLVE_SOURCE",
+          "guard": "solo ACTION_REQUIRED con el source_id de la solicitud que se resolvio (aprobada, rechazada, cancelada, vencida, disputa cerrada, mascota eliminada o transferida); nunca por ancla ni target_kind; misma transaccion; fija resolved_at y read_at (COALESCE) (Q16-05 = C)",
+          "requirementRef": "REQ-EMI16-007, EDGE-016-006"
+        },
+        {
+          "from": "READ",
+          "to": "READ",
+          "event": "RESOLVE_SOURCE",
+          "guard": "ACTION_REQUIRED ya abierta (leida) con resolved_at IS NULL: la resolucion de su fuente fija resolved_at; read_at no cambia",
+          "requirementRef": "REQ-EMI16-007, EDGE-016-026"
+        },
+        {
+          "from": "READ",
+          "to": "PURGED",
+          "event": "PURGE_READ",
+          "guard": "now >= read_at + NOTIFICATION_RETENTION_READ_DAYS",
+          "requirementRef": "REQ-RET16-001"
+        },
+        {
+          "from": "UNREAD",
+          "to": "PURGED",
+          "event": "PURGE_UNREAD",
+          "guard": "now >= created_at + NOTIFICATION_RETENTION_UNREAD_DAYS y no es ACTION_REQUIRED abierta (resolved_at IS NULL; Q16-01 = A)",
+          "requirementRef": "REQ-RET16-001"
+        },
+        {
+          "from": "UNREAD",
+          "to": "PURGED",
+          "event": "ACCESS_LOST",
+          "guard": "el destinatario pierde acceso a la mascota u hogar del aviso (salida, remocion, transferencia, degradacion sin salida, revocacion, cierre de hogar) o se elimina la mascota o la cuenta; borrado en la MISMA transaccion del cambio de acceso",
+          "requirementRef": "REQ-RET16-003, EDGE-016-002"
+        },
+        {
+          "from": "READ",
+          "to": "PURGED",
+          "event": "ACCESS_LOST",
+          "guard": "el destinatario pierde acceso a la mascota u hogar del aviso (salida, remocion, transferencia, degradacion sin salida, revocacion, cierre de hogar) o se elimina la mascota o la cuenta; borrado en la MISMA transaccion del cambio de acceso",
+          "requirementRef": "REQ-RET16-003, EDGE-016-002"
+        }
+      ]
+    }
+  }
+}

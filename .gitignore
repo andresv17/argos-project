@@ -32,3 +32,8 @@ Thumbs.db
 
 # Restos de macFUSE (copias ocultas de archivos abiertos al borrar/sobrescribir)
 .fuse_hidden*
+.superdesign
+
+# Feature 016 (Q16-03 = A): el zip de activos del centro de notificaciones no se versiona
+tipi-notificacion.zip
+tipi-notificacion-final.zip

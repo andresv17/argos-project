@@ -10,15 +10,18 @@
  *
  * Foto de perfil (011, #78, T1556): panel «Foto de perfil» con el recortador de avatar reutilizado; solo subida propia, sin leer fotos de fuentes externas.
  *
- * @implements REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
+ * Notificaciones (016, Bloque E, #96, T2254): sección entre «Teléfono» y «Vincular Google» (ancla `#notificaciones`); la lógica vive en `components/NotificationPreferences.tsx`.
+ *
+ * @implements REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
  */
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
 import { LEGAL_LINKS, LEGAL_LINK_CLASS } from '../components/LegalFooter.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
+import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
 import { DeletionApiError, createAccountDeletionApi, deletionFeedback, type AffectedHousehold, type DeletionFeedback } from '../account-deletion-google.ts';
 import { humanSchemaMessage } from '../schema-messages.ts';
@@ -503,8 +506,26 @@ function LegalSection(): JSX.Element {
   );
 }
 
+/** Ancla `#notificaciones` (016, Bloque E; acta §4.3): enfoca el `h2` de la sección y la lleva a la vista sin animación; sin listeners de foco/visibilidad (INV-AUTH2-002). */
+const NOTIFICATIONS_ANCHOR = '#notificaciones';
+function showNotificationsTitle(): void {
+  const title = document.getElementById('notificaciones-title');
+  title?.focus();
+  title?.scrollIntoView({ block: 'start' });
+}
+
 export function AccountPage(): JSX.Element {
   const { user, refresh } = useSession();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === NOTIFICATIONS_ANCHOR) showNotificationsTitle();
+  }, [hash]);
+  /** Reenfoque único al terminar de cargar la sección (otras secciones empujan el contenido): solo si el foco sigue en el `h2` o en `body`. */
+  const onNotificationsSettled = useCallback((): void => {
+    if (hash !== NOTIFICATIONS_ANCHOR) return;
+    const active = document.activeElement;
+    if (active === null || active === document.body || active.id === 'notificaciones-title') showNotificationsTitle();
+  }, [hash]);
   // Una respuesta sin `authMethods` (opcional en el contrato) se trata como cuenta con contraseña.
   const hasPassword = user?.authMethods?.password !== false;
   const hasGoogle = user?.authMethods?.google === true;
@@ -514,6 +535,7 @@ export function AccountPage(): JSX.Element {
       <AvatarSection />
       <ProfileSection />
       <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} refresh={refresh} />
+      <NotificationPreferences onSettled={onNotificationsSettled} />
       {hasGoogle ? <GoogleLinkedStatus /> : hasPassword ? <GoogleLinkSection /> : null}
       {hasPassword ? (
         <>

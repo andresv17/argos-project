@@ -29,6 +29,7 @@ import { ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG } from '../../domain/pl
 import { DomainError as DomainErrorV31, type MediaAccess, type MediaItem, type MediaPage } from '../../generated/v31/index.ts';
 import { MediaStorageUnavailableError } from '../ports/media-storage.port.ts';
 import type { PetMediaRecord } from '../ports/repositories.port.ts';
+import { notifyAlbumPhotoAdded, notifyRecordCreated } from './activity-notifications.ts';
 import { recordAudit } from './audit-support.ts';
 import { lockOwnerThenPet, lockPet, requirePetAction, type ApplicationDeps, type MediaServices } from './use-case-support.ts';
 
@@ -191,6 +192,9 @@ export class UploadMediaUseCase {
         await r.media.insert(record);
         const item = toItem(record);
         await recordAudit(deps, r, { executorUserId: userId, mutationType: 'CREATE', entityType: 'PET_MEDIA', entityId: item.id, previous: null, next: item });
+        // 016 REQ-EMI16-004: foto del álbum = ALBUM_PHOTO_ADDED; archivo clínico = RECORD_CREATED; misma transacción, nunca al autor.
+        if (record.kind === 'PHOTO') await notifyAlbumPhotoAdded(deps, r, { petId, mediaId: record.id, actorUserId: userId, now: record.createdAt });
+        else await notifyRecordCreated(deps, r, { petId, recordId: record.id, actorUserId: userId, now: record.createdAt });
         await r.mediaQueue.remove(prepared.key);
         return item;
       });

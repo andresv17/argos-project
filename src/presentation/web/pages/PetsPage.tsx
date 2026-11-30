@@ -5,6 +5,8 @@
  * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { locatePetContext, parsePetParam, PET_PARAM } from '../pet-deep-link.ts';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
 import { Button, FormError } from '../components/Field.tsx';
@@ -54,6 +56,8 @@ const messageOf = (error: unknown): string => problemMessage(error instanceof Ap
 export function PetsPage(): JSX.Element {
   const { api, user } = useSession();
   const [households, setHouseholds] = useState<HouseholdView[]>([]);
+  const [householdsLoaded, setHouseholdsLoaded] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [options, setOptions] = useState<ContextOption[]>(contextOptions([]));
   const [contextId, setContextId] = useState(MINE_CONTEXT_ID);
   const [q, setQ] = useState('');
@@ -77,8 +81,12 @@ export function PetsPage(): JSX.Element {
       .then((loaded) => {
         setHouseholds(loaded);
         setOptions(contextOptions(loaded));
+        setHouseholdsLoaded(true);
       })
-      .catch((e: unknown) => setError(messageOf(e)));
+      .catch((e: unknown) => {
+        setError(messageOf(e));
+        setHouseholdsLoaded(true);
+      });
   }, [api]);
 
   const loadCards = useCallback(async (): Promise<void> => {
@@ -171,6 +179,45 @@ export function PetsPage(): JSX.Element {
     setError(null);
     setNotice(`Ficha de ${petName} en Mis mascotas.`);
   };
+
+  // 016, Bloque F (REQ-NOT16-009 «Regla ?pet=», `[GH:#87]`): `/?pet=<uuid>` abre la ficha de esa mascota. Solo UUID v4 en minúsculas (si no, se ignora); se busca en «Mis mascotas» y luego en cada hogar, se fija el
+  // contexto y la mascota activa, el foco va al título de la ficha (WCAG 2.4.3) y el parámetro se retira con `replace` para que «Atrás» y recargar no reabran la ficha. Sin acceso: aviso neutro y la lista.
+  const petParam = parsePetParam(searchParams.get(PET_PARAM));
+  const [deepLinkFocus, setDeepLinkFocus] = useState<string | null>(null);
+  const deepLinkHandled = useRef<string | null>(null);
+  useEffect(() => {
+    if (petParam === null) {
+      deepLinkHandled.current = null;
+      return;
+    }
+    if (!householdsLoaded || deepLinkHandled.current === petParam) return;
+    deepLinkHandled.current = petParam;
+    const dropParam = (): void => {
+      const next = new URLSearchParams(searchParams);
+      next.delete(PET_PARAM);
+      setSearchParams(next, { replace: true });
+    };
+    void locatePetContext(petParam, options, async (context) =>
+      context.kind === 'MINE' ? unwrap(api.GET('/pets', { params: { query: {} } })) : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query: {} } }))).pets,
+    ).then((foundContextId) => {
+      dropParam();
+      if (foundContextId === null) {
+        setNotice('Ya no tienes acceso a esa mascota.');
+        return;
+      }
+      setDeepLinkFocus(petParam);
+      setContextId(foundContextId);
+      setActivePetId(petParam);
+      setMode('VIEW');
+      setError(null);
+      setNotice(null);
+    });
+  }, [petParam, householdsLoaded, options, api, searchParams, setSearchParams]);
+  useEffect(() => {
+    if (deepLinkFocus === null || dashboard === null || dashboard.profile.id !== deepLinkFocus) return;
+    setDeepLinkFocus(null);
+    document.getElementById('pet-title')?.focus();
+  }, [dashboard, deepLinkFocus]);
 
   const onSelectContext = (id: string): void => {
     setContextId(id);
@@ -275,7 +322,7 @@ export function PetsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <h1 className="sr-only">Mascotas</h1>
-      <OwnershipInbox onChanged={() => void refreshAll()} />
+      <OwnershipInbox />
       <MyChipRequests api={chipApi} />
       <ContextSelector options={options} activeId={contextId} onSelect={onSelectContext} />
       <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${contextId}`} className="grid min-w-0 grid-cols-1 gap-4">

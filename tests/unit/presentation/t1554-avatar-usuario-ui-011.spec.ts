@@ -18,7 +18,7 @@ import { petInitials, userAvatarImagePath } from '../../../src/presentation/web/
 const noop = (): void => undefined;
 const SRC = (path: string): string => readFileSync(`src/presentation/web/${path}`, 'utf8');
 const header = (props: Record<string, unknown>): string =>
-  renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/'] }, h(ShellHeader, { displayName: 'Ana Rivas', pendingInvitations: 0, onLogout: noop, ...props } as never)));
+  renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/'] }, h(ShellHeader, { displayName: 'Ana Rivas', pendingRequests: 0, onLogout: noop, ...props } as never)));
 
 describe('T1554 ruta y fallback a iniciales (REQ-PRF11-001, SC-011-058, EDGE-011-007)', () => {
   it('[REQ-PRF11-001] la imagen se pide a /api/account/avatar?v=<versión> de la misma origen, sin id de usuario; sin versión no hay ruta', () => {

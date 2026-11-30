@@ -1,6 +1,6 @@
 # Implementation Plan: Invitaciones, Cuidador 2.0, Ficha QR y gobernanza /admin (Feature 015)
 
-**Estado**: `APPROVED` (Fase 0 `T2000` firmada por Neo Nivel 2, 2026-11-29) · **Spec**: `spec.md` · **Rama**: `015-invitaciones-cuidador-qr-admin` (base `e5878bc`) · **Input**: `claude/inbox-feature-015.md`.
+**Estado**: `LOCKED` (`APPROVED` y cerrada con PR #124 en `main` (`75852f6`), Neo Nivel 2, 2026-11-29) · **Spec**: `spec.md` · **Rama**: `015-invitaciones-cuidador-qr-admin` (base `e5878bc`) · **Input**: `claude/inbox-feature-015.md`.
 **Orden de bloques (Neo)**: `#110 → #97 → #88 → #89 → #90 → #91 → #111`. Las decisiones `Q15-01..Q15-14` se resuelven en bloque en la Fase 0 antes del primer bloque que las usa.
 
 ## Resumen técnico

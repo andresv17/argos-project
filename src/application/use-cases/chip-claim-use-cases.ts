@@ -18,6 +18,7 @@ import type { OwnerRequestRecord } from '../ports/co-ownership.port.ts';
 import { countChipAttempt, type ChipRequestContext } from './chip-ip-rate-limit.ts';
 import { chipHmacOf, chipLast4, isChipFormat } from './chip-uniqueness.ts';
 import { materializeExpiredInvitations, materializeExpiredRequests, ownersOf, recordOwnershipAudit, runOwnershipTransaction } from './co-ownership-support.ts';
+import { scheduleChipClaimReceived } from './ownership-notifications.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 /** Cuerpo 2xx único de `createChipClaim` y `openChipDispute`: idéntico para toda clase de chip (la ruta lo serializa como `{ status: 'RECEIVED' }`). */
@@ -51,20 +52,20 @@ export class CreateChipClaimUseCase {
     const message = requireMessage(input.message);
     await countChipAttempt(deps, actorUserId, { microchipId: chip }, context); // cuenta antes de resolver; 429 uniforme
     const anchor = chipHmacOf(deps, chip);
-    return runOwnershipTransaction(deps, async (repositories) => {
+    const createdClaimId = await runOwnershipTransaction<string | null>(deps, async (repositories) => {
       const now = deps.clock.nowIsoTimestamp();
       const mine = await materializeExpiredRequests(repositories, (await repositories.ownerRequests.listByChipHmac(anchor)).filter((r) => r.requesterUserId === actorUserId), now);
       const cooldownStart = addMillis(now, -CHIP_CLAIM_COOLDOWN_DAYS * DAY_MS);
       // La ancla (chip_hmac, solicitante) sobrevive a la eliminación de la mascota (SC-012-079): el enfriamiento no depende de `pet_id`.
       if (mine.some((r) => r.action === 'CLAIM_CO_OWNERSHIP' && r.status === 'REJECTED' && r.decidedAt !== null && r.decidedAt > cooldownStart)) throw new DomainError('ERR-CHP12-CLAIM-COOLDOWN');
       const holder = await repositories.pets.findMicrochipHolder(chip);
-      if (holder === null) return CHIP_REQUEST_ACCEPTED; // chip libre: 202 idéntico, SIN fila
-      if (mine.some((r) => r.action === 'CLAIM_CO_OWNERSHIP' && r.status === 'PENDING')) return CHIP_REQUEST_ACCEPTED; // una sola PENDING por (chip, solicitante): idempotente
+      if (holder === null) return null; // chip libre: 202 idéntico, SIN fila
+      if (mine.some((r) => r.action === 'CLAIM_CO_OWNERSHIP' && r.status === 'PENDING')) return null; // una sola PENDING por (chip, solicitante): idempotente
       const state = await repositories.pets.findOwnershipForUpdate(holder.petId);
-      if (state === null) return CHIP_REQUEST_ACCEPTED;
+      if (state === null) return null;
       const rows = await materializeExpiredInvitations(repositories, await repositories.coOwners.listByPet(holder.petId), now);
       const owners = ownersOf(state.ownerUserId, rows);
-      if (owners.includes(actorUserId) || rows.some((r) => r.userId === actorUserId && r.status === 'INVITED')) return CHIP_REQUEST_ACCEPTED; // chip propio: 202 idéntico, SIN fila
+      if (owners.includes(actorUserId) || rows.some((r) => r.userId === actorUserId && r.status === 'INVITED')) return null; // chip propio: 202 idéntico, SIN fila
       const request: OwnerRequestRecord = {
         id: deps.ids.nextId(),
         action: 'CLAIM_CO_OWNERSHIP',
@@ -103,8 +104,11 @@ export class CreateChipClaimUseCase {
       };
       await repositories.ownerRequests.insert(request);
       await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_CREATED', holder.petId, null, { action: request.action, status: request.status });
-      return CHIP_REQUEST_ACCEPTED;
+      return request.id;
     });
+    // 016 (REQ-EMI16-009, H-16-03): `CHIP_CLAIM_RECEIVED` es best-effort y se emite DESPUÉS de la respuesta, en UoW propia. La ruta síncrona no toca `notifications` con chip existente ni inexistente.
+    scheduleChipClaimReceived(deps, createdClaimId); // siempre una planificación, con o sin reclamación creada (coste síncrono constante)
+    return CHIP_REQUEST_ACCEPTED;
   }
 }
 

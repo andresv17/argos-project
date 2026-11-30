@@ -75,7 +75,7 @@ test.afterAll(async () => {
   await Promise.all([ana, bruno, carla, dario].map((context) => context.close()));
 });
 
-const pendingCounter = (page: Page) => page.locator('[data-pending-invitations]');
+const pendingCounter = (page: Page) => page.locator('[data-pending-requests]');
 const householdHeading = (page: Page) => page.getByRole('heading', { name: new RegExp(HOUSE), level: 3 });
 const householdView = async (context: BrowserContext) => apiCall<HouseholdViewBody>(context.request, 'GET', `/households/${householdId}`);
 const householdPets = async (context: BrowserContext) => apiCall<{ pets: PetCardBody[] }>(context.request, 'GET', `/households/${householdId}/pets`);
@@ -124,14 +124,17 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
     expect([house.status, house.code, pets.status, pets.code, JSON.stringify(house.body).includes('Argos')]).toEqual([404, 'ERR-HOUSE-NOT-FOUND', 404, 'ERR-HOUSE-NOT-FOUND', false]);
 
     await brunoPage.goto('/households');
-    await expect(pendingCounter(brunoPage)).toHaveAttribute('data-pending-invitations', '1');
+    await expect(pendingCounter(brunoPage)).toHaveAttribute('data-pending-requests', '1');
     await expect(householdHeading(brunoPage)).toHaveCount(0);
+    await expect(brunoPage.getByRole('link', { name: 'Ver invitaciones' })).toBeVisible(); // 016: las tarjetas viven en /solicitudes#tipi
   });
 
   test('[REQ-HOUSE-003][REQ-HOUSE2-004] Bruno acepta desde su navegador: el contador baja a 0 y la vista de hogar le da rol ADMIN sin ser propietario del hogar', async () => {
-    await brunoPage.getByRole('button', { name: 'Aceptar' }).click();
+    await brunoPage.goto('/solicitudes#tipi');
+    await brunoPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await expect(pendingCounter(brunoPage)).toHaveCount(0); // 016: con 0 pendientes la insignia no se pinta
+    await brunoPage.goto('/households');
     await expect(householdHeading(brunoPage)).toBeVisible();
-    await expect(pendingCounter(brunoPage)).toHaveAttribute('data-pending-invitations', '0');
     const view = await householdView(bruno);
     expect([view.status, view.body.myRole, view.body.isHouseholdOwner, view.body.pendingInvitations]).toEqual([200, 'ADMIN', false, []]);
     expect(memberSummary(view.body)).toEqual([
@@ -173,8 +176,11 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
     expect((await apiCall(ana.request, 'POST', `/households/${householdId}/invitations`, { username: 'carla.e2e', roleOnJoin: 'CAREGIVER' })).status).toBe(202);
     expect((await householdView(carla)).code).toBe('ERR-HOUSE-NOT-FOUND');
     await carlaPage.goto('/households');
-    await expect(pendingCounter(carlaPage)).toHaveAttribute('data-pending-invitations', '1');
-    await carlaPage.getByRole('button', { name: 'Aceptar' }).click();
+    await expect(pendingCounter(carlaPage)).toHaveAttribute('data-pending-requests', '1');
+    await carlaPage.goto('/solicitudes#tipi');
+    await carlaPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await expect(pendingCounter(carlaPage)).toHaveCount(0);
+    await carlaPage.goto('/households');
     await expect(householdHeading(carlaPage)).toBeVisible();
 
     expect((await apiCall(ana.request, 'POST', `/households/${householdId}/invitations`, { username: 'dario.e2e', roleOnJoin: 'READER' })).status).toBe(202);
@@ -186,10 +192,12 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
     expect([caregiver.body.myRole, caregiver.body.pendingInvitations]).toEqual(['CAREGIVER', []]);
 
     await darioPage.goto('/households');
-    await expect(pendingCounter(darioPage)).toHaveAttribute('data-pending-invitations', '1');
-    await darioPage.getByRole('button', { name: 'Aceptar' }).click();
+    await expect(pendingCounter(darioPage)).toHaveAttribute('data-pending-requests', '1');
+    await darioPage.goto('/solicitudes#tipi');
+    await darioPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await expect(pendingCounter(darioPage)).toHaveCount(0);
+    await darioPage.goto('/households');
     await expect(householdHeading(darioPage)).toBeVisible();
-    await expect(pendingCounter(darioPage)).toHaveAttribute('data-pending-invitations', '0');
 
     const reader = await householdView(dario);
     expect([reader.body.myRole, reader.body.isHouseholdOwner, reader.body.pendingInvitations]).toEqual(['READER', false, []]);

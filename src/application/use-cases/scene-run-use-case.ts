@@ -26,6 +26,7 @@ import type { AssetRef, SceneErrorCode } from '../../generated/v34/schemas/types
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { SceneReferenceImage } from '../ports/scene-image-generator.port.ts';
 import type { SceneAttemptRecord, SceneRecord } from '../ports/scene-repositories.port.ts';
+import { notifySceneChanged } from './activity-notifications.ts';
 import { purgeObjects, requireMedia } from './media-use-cases.ts';
 import { recordSceneAttemptAudit } from './scene-audit.ts';
 import { hasActiveConsent, loadLiveInputs, requireScene } from './scene-use-cases.ts';
@@ -275,6 +276,8 @@ export class RunSceneGenerationUseCase {
       if (previous !== null) await r.mediaQueue.enqueue(sceneImageObjectKey(scene.id, previous), 'DELETE', now);
       await r.mediaQueue.remove(key);
       await this.audit(r, scene, attempt, 'SCENE_PUBLISHED', 'OK');
+      // 016 REQ-EMI16-004: solo la escena DEL HOGAR avisa a los demás miembros; el solicitante del intento es el autor (misma transacción que la publicación).
+      if (current.householdId !== null) await notifySceneChanged(deps, r, { householdId: current.householdId, attemptId: attempt.id, actorUserId: attempt.actorUserId, now });
       return { outcome: 'PUBLISHED', previous } as const;
     });
     if (published.outcome === 'PUBLISHED') {

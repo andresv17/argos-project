@@ -1,0 +1,206 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 016 (Centro de Notificaciones Tipi, #87 #95 #96)
+  version: 0.1.2
+  description: >
+    Documento INCREMENTAL de la feature 016 (DRAFT 0.1.2, enmienda Caso B 2026-11-30). Archivo NUEVO: no altera ningun OpenAPI de 002..015. Bandeja de notificaciones del usuario autenticado y preferencias por categoria.
+    El texto de cada aviso lo compone la SPA con type + params; params solo admite las claves de su type (tabla cerrada por type, INV-NOT16-001; nunca microchip, telefono, correo, identidad de la contraparte en disputas ni datos del escaner del QR).
+    El destino es un par enumerado (target.kind + target.ref con formato fijo por kind); nunca una URL (INV-NOT16-003).
+    AISLAMIENTO (INV-NOT16-002): solo el destinatario lee o marca; una notificacion ajena, inexistente, purgada, con acceso perdido o con id mal formado responde 404 ERR-NOT16-NOT-FOUND BYTE-IDENTICO (un id no UUID NO da 422). markNotificationRead es un unico UPDATE ... WHERE id AND recipient AND <acceso vigente> RETURNING. Lista, resumen y lectura comparten el mismo predicado de acceso como JOIN/EXISTS en la misma consulta (REQ-NOT16-010).
+    ORDEN DE COMPROBACIONES (todas las rutas): 403 CSRF (X-Argos-Request, solo mutaciones) -> 401 sesion -> 429 -> 404 -> 422; la cuota se consume ANTES de resolver el id y cuenta tambien los 404. Solo cuentas ACTIVE (EDGE-016-020); cuentas no ACTIVE y sesiones de /admin reciben 401 uniforme.
+    TODAS las respuestas autenticadas, incluidas 4xx y 5xx: Cache-Control private, no-store; X-Content-Type-Options nosniff; Content-Type exacto (application/json o application/problem+json); SIN ETag, Last-Modified ni 304; sin CORS (mismo origen). Los logs registran la plantilla de ruta (/api/notifications/:id/read), nunca el id ni ?cursor=.
+    Limitador por usuario (NFR-016-005), en memoria POR INSTANCIA (max_instance_count = 2: efectivo hasta x2): cifras FIRMADAS por Neo (2026-11-30) 120/min lecturas (list, summary, preferences), 60/min mutaciones (read, read-all, PUT) y 30/min de 404; 429 ERR-RATE-LIMITED con Retry-After.
+    NO hay endpoints para crear notificaciones: la emision es interna (REQ-EMI16-001..008). La purga vive en POST /internal/maintenance, cuya respuesta (5 conteos del contrato 003) NO cambia.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.2
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.2 DRAFT (enmienda Caso B minima del Architect 2026-11-30, Decision 7 firmada por Neo; punto 7 del Oracle del Bloque B; el estado lo fija solo Neo): getNotificationSummary declara la cabecera opcional X-Argos-Renewal (enum [\"1\"]), misma convencion que getMediaAccess de la 004 (3.2.0): con el valor exacto 1 la sesion se valida igual pero NO se escribe lastActivityAt (INV-AUTH2-002); otro valor o su ausencia renuevan (fail-safe). La SPA la envia SOLO en el sondeo de 60 s, con parada en 401. Sin cambio de respuestas ni de esquemas; notification.schema.json (0.1.2 APPROVED), error-catalog y STATE-NOTIF16-001 intactos; la excepcion en noPollingInUi/passiveRenewalDoesNotTouch de STATE-AUTH-SESSION-001 (002/004) NO se edita aqui y queda para firma de Neo. Anterior: 0.1.1 DRAFT (enmienda Caso B del Architect 2026-11-30, dictamenes trinity/lock; el estado lo fija solo Neo): orden 403->401->429->404->422 con cifras y limitador por instancia, 404 byte-identico incluido id mal formado, cursor sin firma con parseo estricto, UPDATE atomico anti-IDOR, no-store/nosniff en 4xx sin ETag/304, 429 declarado en getNotificationPreferences. Decisiones firmadas por Neo (2026-11-30) aplicadas: paginacion 10/30 (Q16-04 = A), pendiente = fuente abierta y read-all que no toca las pendientes abiertas (Q16-05 = C), el resumen agrega attention, vigencia y retencion con predicado unico (Q16-01 = A), sondeo del contador (Q16-07 = A; summary se mantiene como ruta propia), cifras de limitador firmadas."
+    traceability: [REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-010, EDGE-016-036, EDGE-016-037, SC-016-027, REQ-NOT16-001, REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-005, REQ-NOT16-006, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-003, INV-NOT16-002, INV-NOT16-003, INV-NOT16-005, NFR-016-004, NFR-016-005, EDGE-016-013, SC-016-004, SC-016-005, SC-016-006, SC-016-016, SC-016-017, SC-016-023]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: notifications
+  - name: notification-preferences
+paths:
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: "Bandeja paginada por cursor [REQ-NOT16-003]"
+      x-sdd-change: NEW
+      description: "section=pending devuelve las ACTION_REQUIRED cuya fuente sigue abierta, leidas o no (Pendientes de accion, Q16-05 = C); section=recent el resto (Actividad reciente), de mas nueva a mas antigua; sin section, ambas en un unico orden. limit por defecto 10, maximo 30 (Q16-04 = A). Cursor keyset base64url({createdAt, id}) SIN firma y con parseo estricto (<= 200 caracteres); la consulta SIEMPRE filtra por la sesion y toma section del parametro, nunca del cursor; mal formado = 422 ERR-NOT16-INVALID-CURSOR; con la posicion de una fila ajena solo devuelve filas propias o vacio."
+      parameters:
+        - name: section
+          in: query
+          required: false
+          schema: { type: string, enum: [pending, recent] }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 30, default: 10 }
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: "Pagina de notificaciones"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' }, X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/notification.schema.json#/$defs/NotificationPage' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /notifications/summary:
+    get:
+      tags: [notifications]
+      operationId: getNotificationSummary
+      summary: "Conteo de no leidas, pendientes de accion y novedades (attention) [REQ-NOT16-004]"
+      x-sdd-change: NEW
+      parameters:
+        - name: X-Argos-Renewal
+          in: header
+          required: false
+          description: "Refresco pasivo del contador (sondeo de 60 s de la SPA, Q16-07 = A). Con el valor exacto 1 la sesion se valida igual (revocada, 30 min de inactividad, 24 h absolutas; mismo 401 uniforme) pero NO se actualiza lastActivityAt (INV-AUTH2-002; misma convencion que getMediaAccess de la 004). Otro valor o su ausencia renuevan la actividad (fail-safe). La SPA lo envia solo en el sondeo temporizado y nunca en la carga inicial, al abrir el panel ni tras una accion de la persona; el sondeo se detiene ante un 401. Solo esta operacion y getMediaAccess la honran; en list, read, read-all y preferencias se ignora y renueva."
+          schema: { type: string, enum: ['1'] }
+      responses:
+        '200':
+          description: "Resumen"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' }, X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/notification.schema.json#/$defs/NotificationSummary' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /notifications/{notificationId}/read:
+    post:
+      tags: [notifications]
+      operationId: markNotificationRead
+      summary: "Marca una notificacion como leida (idempotente) [REQ-NOT16-005]"
+      x-sdd-change: NEW
+      description: "Leer una ya leida responde 200 con read_at estable (EDGE-016-005). Ajena, inexistente, purgada, con acceso perdido o id mal formado = 404 ERR-NOT16-NOT-FOUND byte-identico (mismo cuerpo y cabeceras, sin id). El body se ignora. La SPA trata este 404 como exito silencioso (EDGE-016-037)."
+      parameters:
+        - { $ref: '#/components/parameters/NotificationId' }
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      responses:
+        '200':
+          description: "Notificacion leida"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' }, X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/notification.schema.json#/$defs/Notification' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /notifications/read-all:
+    post:
+      tags: [notifications]
+      operationId: markAllNotificationsRead
+      summary: "Marca como leidas las notificaciones informativas (Q16-05 = C) [REQ-NOT16-006]"
+      x-sdd-change: NEW
+      description: "Sin parametros ni body. WHERE recipient_user_id = :session AND read_at IS NULL AND NOT (category = 'ACTION_REQUIRED' AND resolved_at IS NULL) AND acceso y vigencia vigentes (Q16-05 = C: nunca toca las pendientes con fuente abierta). Idempotente: sin nada que marcar responde marked = 0; devuelve solo marked."
+      parameters:
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      responses:
+        '200':
+          description: "Resultado"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' }, X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/notification.schema.json#/$defs/MarkAllReadResult' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /notifications/preferences:
+    get:
+      tags: [notification-preferences]
+      operationId: getNotificationPreferences
+      summary: "Preferencias por categoria [REQ-PRE16-001]"
+      x-sdd-change: NEW
+      description: "Sin fila guardada = las tres categorias configurables activas y actionRequired = true."
+      responses:
+        '200':
+          description: "Preferencias"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' }, X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/notification-preferences.schema.json#/$defs/NotificationPreferences' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    put:
+      tags: [notification-preferences]
+      operationId: putNotificationPreferences
+      summary: "Reemplaza las preferencias [REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-003]"
+      x-sdd-change: NEW
+      description: "actionRequired, si llega, debe ser true: false = 422 ERR-PRE16-LOCKED-CATEGORY sin persistir nada (INV-NOT16-005). El servidor respeta las preferencias al EMITIR (no se crea la fila de una categoria apagada, Q16-06 = A)."
+      parameters:
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/notification-preferences.schema.json#/$defs/NotificationPreferencesUpdate' }
+      responses:
+        '200':
+          description: "Preferencias guardadas"
+          headers: { Cache-Control: { $ref: '#/components/headers/NoStore' }, X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' } }
+          content:
+            application/json:
+              schema: { $ref: '../schemas/notification-preferences.schema.json#/$defs/NotificationPreferences' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_session
+      description: Cookie de sesion de usuario.
+  parameters:
+    NotificationId:
+      name: notificationId
+      in: path
+      required: true
+      description: "Un valor que no sea UUID NO produce 422: responde el mismo 404 ERR-NOT16-NOT-FOUND byte-identico (anti-oraculo, REQ-NOT16-011)."
+      schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
+    CsrfHeader:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Obligatoria en toda peticion que modifica estado; si falta, 403 ERR-AUTH-CSRF-REJECTED (INV-AUTH-007). Mismo patron que 012 y 015."
+      schema: { type: string, const: '1' }
+  headers:
+    NoStore:
+      schema: { type: string, enum: ["private, no-store"] }
+    NoSniff:
+      schema: { type: string, enum: ["nosniff"] }
+    RetryAfter:
+      schema: { type: integer, minimum: 1, maximum: 86400 }
+  responses:
+    Problem:
+      description: "application/problem+json (RFC 9457): 403 ERR-AUTH-CSRF-REJECTED, 401 ERR-AUTH-UNAUTHENTICATED, 404 ERR-NOT16-NOT-FOUND, 422 ERR-NOT16-INVALID-CURSOR | ERR-PRE16-LOCKED-CATEGORY | ERR-SCHEMA-VALIDATION-FAILED. Lleva Cache-Control private, no-store y X-Content-Type-Options nosniff; sin ETag."
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    RateLimited:
+      description: "429 ERR-RATE-LIMITED por usuario (NFR-016-005; limitador en memoria por instancia); Retry-After en segundos. Lleva Cache-Control private, no-store y nosniff."
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }

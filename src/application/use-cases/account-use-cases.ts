@@ -41,6 +41,7 @@ import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
 import { applyLeave } from './co-ownership-use-cases.ts';
+import { anonymizeActorNotices } from './notification-retention.ts';
 import { assertMatchesAnnotatedSchema, assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
 async function requireAccount(repositories: RepositorySet, userId: string): Promise<UserAccount> {
@@ -235,9 +236,16 @@ export async function eraseAccountInTransaction(
   // B9: de hoja a raíz.
   for (const pet of ownedPets) {
     // 012 (REQ-PET-004, NFR-012-009): las invitaciones se cancelan y las solicitudes no-disputa `PENDING` pasan a `CANCELLED` (se conservan 90 días; el expediente de una disputa sobrevive con `pet_id` nulo, INV-CHP12-005).
-    for (const row of await repositories.coOwners.listByPet(pet.id)) if (row.status === 'INVITED') await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now });
+    for (const row of await repositories.coOwners.listByPet(pet.id)) {
+      if (row.status !== 'INVITED') continue;
+      await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now });
+      await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007 / EDGE-016-027: sin avisos huérfanos de la clase dirigida
+    }
     for (const request of await repositories.ownerRequests.listByPet(pet.id)) {
-      if (request.status === 'PENDING' && request.action !== 'CHIP_DISPUTE') await repositories.ownerRequests.update(settledRequest(request, { status: 'CANCELLED', decidedAt: now }), 'PENDING');
+      if (request.status === 'PENDING' && request.action !== 'CHIP_DISPUTE') {
+        await repositories.ownerRequests.update(settledRequest(request, { status: 'CANCELLED', decidedAt: now }), 'PENDING');
+        await repositories.notifications.resolveBySource(request.id, now); // 016 REQ-EMI16-007
+      }
     }
     objectKeys.push(...(await repositories.mediaQueue.enqueueObjectsOfPet(pet.id, now)));
     await repositories.records.deleteForPet(pet.id);
@@ -278,6 +286,8 @@ export async function eraseAccountInTransaction(
     await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: null, occurredAt: now, expiresAt: link.expiresAt, revokeReason: 'ACCOUNT_DELETED' });
   }
   await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);
+  // 016 (Q16-16 = B, EDGE-016-028, REQ-RET16-003): ANTES de `users.delete` (la FK `SET NULL` pondría `actor_user_id` en NULL pero dejaría el nombre en `params`), el nombre del actor se sustituye en los avisos ajenos; misma transacción.
+  await anonymizeActorNotices(repositories, userId, null);
   await repositories.users.delete(userId);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {

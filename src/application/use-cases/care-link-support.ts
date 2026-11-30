@@ -11,6 +11,7 @@ import { deriveCareLinkState } from '../../domain/care/care-link.ts';
 import type { CareLinkRevokeReason } from '../../domain/care/care-link-lifecycle.ts';
 import type { CareLinkRecord } from '../ports/care-link.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
+import { dropCareLinkNotices } from './notification-retention.ts';
 
 /** SHA-256 hexadecimal del token; se calcula SIEMPRE, también para un valor ausente o mal formado (sin cortocircuito observable). */
 export const hashCareLinkToken = (token: unknown): string => sha256Hex(typeof token === 'string' ? token : '');
@@ -25,6 +26,7 @@ export async function recordRevoked(repositories: RepositorySet, links: readonly
   for (const link of links) {
     await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: revocation.revokedByUserId, occurredAt: revocation.revokedAt, expiresAt: link.expiresAt, revokeReason: revocation.reason });
   }
+  await dropCareLinkNotices(repositories, links); // 016 REQ-RET16-003: fin del Modo Cuidador; el aviso programado de un enlace revocado deja de tener sentido
 }
 
 /**

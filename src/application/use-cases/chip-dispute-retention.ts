@@ -23,6 +23,7 @@ export async function expireLapsedDisputes(deps: Pick<ApplicationDeps, 'uow' | '
       const next = settledRequest(dispute, { status: 'EXPIRED', decidedAt: dispute.expiresAt, resolution: null, executesAfter: null });
       if (await repositories.ownerRequests.update(next, 'UNDER_REVIEW')) {
         await repositories.disputeEvidence.setDeleteAfter(dispute.id, addMillis(dispute.expiresAt, DISPUTE_EVIDENCE_RETENTION_DAYS * DAY_MS));
+        await repositories.notifications.resolveBySource(dispute.id, now); // 016 REQ-EMI16-007: la disputa vencida deja de ser pendiente
         expired += 1;
       }
     }

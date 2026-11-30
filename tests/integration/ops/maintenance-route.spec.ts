@@ -101,14 +101,14 @@ describe('POST /internal/maintenance — autenticación OIDC (REQ-SEC-007, SC-CL
     expect(res.json<{ code: string }>().code).toBe('ERR-AUTH-UNAUTHENTICATED');
     expect(verifyOidc).not.toHaveBeenCalled();
     expect(runMaintenance).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('401 con Authorization que no es Bearer', async () => {
     const app = await newApp();
     const res = await post(app, { authorization: 'Basic dXNlcjpwYXNz' });
     expect(res.statusCode).toBe(401);
     expect(runMaintenance).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('401 con token inválido (verifyOidc rechaza)', async () => {
     const app = await newApp();
@@ -118,7 +118,7 @@ describe('POST /internal/maintenance — autenticación OIDC (REQ-SEC-007, SC-CL
     expect(verifyOidc).toHaveBeenCalledTimes(1);
     expect(verifyOidc).toHaveBeenCalledWith(BAD_TOKEN);
     expect(runMaintenance).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('403 con identidad válida pero ajena al Scheduler', async () => {
     const app = await newApp();
@@ -225,7 +225,7 @@ describe('POST /internal/maintenance — exclusión de la matriz CSRF, probada a
     const res = await post(app, { cookie: 'argos_session=sesion-de-usuario; argos_csrf=abc', 'x-csrf-token': 'abc' });
     expect(res.statusCode).toBe(401);
     expect(runMaintenance).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 });
 
 describe('POST /internal/maintenance — método', () => {

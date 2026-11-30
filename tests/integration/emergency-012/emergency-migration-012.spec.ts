@@ -128,7 +128,7 @@ describe('T1674/T1673 migración 0041 de SQLite', () => {
     try {
       await scenario(db);
       const applied = sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').pluck().all() as string[];
-      expect(applied.at(-1)).toBe('0046_promo_visits.sql'); // 015 T2093: la 0046 (promo_visits) es la vigente; 015 T2076: la 0045 (gobernanza /admin) es la vigente; 015 T2055: la 0044 (care_links) es posterior a la 0043 (T2033) y a la 0042 (share_link_pets); // BAJA-3 (oracle): la última migración vigente (0042 en SQLite; 0038 en PostgreSQL); la 0041 de la ficha QR queda aplicada antes
+      expect(applied.at(-1)).toBe('0047_notifications_016.sql'); // 016 T2222: la 0047 (notificaciones) es la vigente; 015 T2093: la 0046 (promo_visits) es la vigente; 015 T2076: la 0045 (gobernanza /admin) es la vigente; 015 T2055: la 0044 (care_links) es posterior a la 0043 (T2033) y a la 0042 (share_link_pets); // BAJA-3 (oracle): la última migración vigente (0042 en SQLite; 0038 en PostgreSQL); la 0041 de la ficha QR queda aplicada antes
       expect(applied).toContain('0041_emergency_card.sql');
     } finally {
       sqlite.close();

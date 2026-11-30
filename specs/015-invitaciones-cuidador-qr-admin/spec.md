@@ -2,7 +2,7 @@
 
 **Feature Branch**: `015-invitaciones-cuidador-qr-admin` (creada desde `014-navegacion-registro-unificado`; HEAD `e5878bc`, 014 cerrada y fusionada en el PR #118)
 **Created**: 2026-11-29
-**Status**: `APPROVED` (Fase 0 `T2000` y `Q15-01..Q15-14` firmadas por Neo Nivel 2, 2026-11-29; ver `claude/decisiones-neo-015-2026-11-29.md`; `contracts/` sigue en `DRAFT` hasta `T2002..T2004`).
+**Status**: `LOCKED` (`APPROVED` y cerrada con PR #124 en `main` (`75852f6`), Neo Nivel 2, 2026-11-29; ver `claude/decisiones-neo-015-2026-11-29.md`).
 **Input**: `claude/inbox-feature-015.md` (GitHub Project #5; 7 ítems: `[GH:#110]`, `[GH:#97]`, `[GH:#88]`, `[GH:#89]`, `[GH:#90]`, `[GH:#91]`, `[GH:#111]`), tratado como el prompt funcional de Neo. Lectura de apoyo: `specs/012-multiduenio-microchip-cuidador/` (`REQ-OWN12-*`, `REQ-CAR12-*`, `REQ-QR12-*`, `REQ-CHP12-*`, `care.openapi.yaml`, `admin-disputes.openapi.yaml`), `specs/014-navegacion-registro-unificado/` (`nextCareOccurrence`, `HouseholdCarePanel`, `INV-AUTH2-002`), `specs/008-*` (`REQ-INV8-003`, autocompletado), `specs/005-*` (patrón de token opaco del enlace veterinario) y `specs/011-*` (`/admin`, `inviteAdminDelegate`).
 
 > Regla de redacción: la spec **no inventa decisiones de producto**. Lo que requiere a Neo queda como `Q15-NN` (sección final) con opciones y recomendación, y como tarea `[HUM]`. Las cifras marcadas «propuesta» son valores de trabajo del Architect, no decisiones. IDs nuevos: `REQ|INV-(SES15|QR15|INV15|CUI15|ENL15|ADM15|PUB15)-NNN`, `NFR|EDGE|SC-015-NNN`, `ERR-(SES15|INV15|ENL15|ADM15|PUB15)-*`, `STATE-CARELINK15-001`, `STATE-ADMSOLO15-001`.

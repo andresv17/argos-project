@@ -15,7 +15,7 @@ import * as vm from '../../../src/presentation/web/view-model.ts';
 const noop = (): void => undefined;
 const header = (path: string, props: Record<string, unknown> = {}): string => {
   const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const out = renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] }, h(ShellHeader, { displayName: 'Ana Rivas', pendingInvitations: 0, onLogout: noop, ...props } as never)));
+  const out = renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] }, h(ShellHeader, { displayName: 'Ana Rivas', pendingRequests: 0, onLogout: noop, ...props } as never)));
   warn.mockRestore();
   return out;
 };
@@ -28,14 +28,16 @@ describe('T1911 pluralización visible (REQ-NAV14-002, Q14-02)', () => {
     expect([0, 1, 2, 11].map((n) => tipisLabel!(n))).toEqual(['0 Tipis', '1 Tipi', '2 Tipis', '11 Tipis']);
   });
 
-  it('[REQ-NAV14-002] el contador visible no contiene «1 Tipis» y usa «1 invitación» / «N invitaciones»', () => {
-    const uno = header('/', { householdCount: 1, pendingInvitations: 1 });
+  it('[REQ-NAV14-002] el contador visible no contiene «1 Tipis»; las invitaciones pendientes ya no cuelgan de «Tipis» sino de la insignia «Solicitudes» (016, T2212)', () => {
+    const uno = header('/', { householdCount: 1, pendingRequests: 1 });
     expect(uno).not.toContain('1 Tipis');
     expect(uno).toContain('>1 Tipi<');
-    expect(uno).toContain('>1 invitación<');
-    const varios = header('/', { householdCount: 2, pendingInvitations: 3 });
+    expect(uno).toContain('data-pending-requests="1"');
+    expect(uno).toContain('>1 pendiente<');
+    expect(uno).not.toContain('data-pending-invitations');
+    const varios = header('/', { householdCount: 2, pendingRequests: 3 });
     expect(varios).toContain('>2 Tipis<');
-    expect(varios).toContain('>3 invitaciones<');
+    expect(varios).toContain('>3 pendientes<');
     expect(header('/', { householdCount: 0 })).toContain('>0 Tipis<');
   });
 });
@@ -53,7 +55,7 @@ describe('T1911 barra principal y chip de usuario (REQ-NAV14-003, INV-NAV14-001)
     const n = nav(header('/'));
     expect(n).not.toContain('Perfil');
     expect(n).not.toContain('/cuenta');
-    for (const item of ['Mascotas', 'Tipis', 'Respaldo', 'Acerca de']) expect(n).toContain(item);
+    for (const item of ['Mascotas', 'Solicitudes', 'Tipis', 'Respaldo', 'Acerca de']) expect(n).toContain(item);
   });
 
   it('[INV-NAV14-001] el chip es un enlace a /cuenta con nombre accesible «Perfil de {displayName}», fuera de la nav, y «Cerrar sesión» sigue visible', () => {

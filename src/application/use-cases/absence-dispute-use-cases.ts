@@ -21,6 +21,7 @@ import { ABSENCE_MIN_INACTIVE_DAYS_KEY } from '../../domain/platform/platform-pa
 import { DAY_MS, DISPUTE_FREEZE_MAX_DAYS, DISPUTE_MAX_OPEN_DAYS, DISPUTE_REJECTED_COOLDOWN_DAYS, DISPUTE_SLA_BUSINESS_DAYS, MAX_OPEN_DISPUTES_PER_USER } from '../../domain/platform/feature-012-limits.ts';
 import type { OwnerRequestRecord } from '../ports/co-ownership.port.ts';
 import { materializeExpiredInvitations, runOwnershipTransaction, materializeExpiredRequests, openAbsenceDisputes, ownersOf, recordOwnershipAudit, requireOwner } from './co-ownership-support.ts';
+import { notifyAbsenceAgainstMe } from './ownership-notifications.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
 const notFound = (): DomainError => new DomainError('ERR-PET-NOT-FOUND', undefined, 'petId');
@@ -106,6 +107,7 @@ export class OpenAbsenceDisputeUseCase {
       };
       await repositories.ownerRequests.insert(dispute);
       await recordOwnershipAudit(deps, repositories, actorUserId, 'ABSENCE_DISPUTE_OPENED', petId, null, { disputeReason: body.disputeReason, triggers: trigger.triggerRequestIds.length });
+      await notifyAbsenceAgainstMe(deps, repositories, dispute, now); // 016 REQ-EMI16-002: aviso al `target` sin la identidad de quien abrió la disputa
       return { status: 'UNDER_REVIEW', frozenUntil, slaDueAt } as const;
     });
   }
@@ -130,6 +132,7 @@ export class RespondAbsenceDisputeUseCase {
       if (current.targetResponse !== null) throw new DomainError('ERR-OWN12-STALE'); // escritura única: UPDATE … WHERE target_response IS NULL
       if (!(await repositories.ownerRequests.update({ ...current, targetResponse: response }, 'UNDER_REVIEW'))) throw new DomainError('ERR-OWN12-STALE');
       await recordOwnershipAudit(deps, repositories, actorUserId, 'ABSENCE_DISPUTE_TARGET_RESPONDED', petId, null, null); // sin contenido
+      await repositories.notifications.resolveBySource(current.id, deps.clock.nowIsoTimestamp()); // 016 REQ-EMI16-007: respondió, ya no hay acción pendiente
       return 204 as const;
     });
   }

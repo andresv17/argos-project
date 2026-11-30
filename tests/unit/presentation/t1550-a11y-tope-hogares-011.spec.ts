@@ -5,14 +5,21 @@
  * @implements REQ-HOG11-004, SC-011-053, SC-011-056
  */
 import { createElement as h } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { limitFocusTarget } from '../../../src/presentation/web/household-limit.ts';
-import { InvitationList } from '../../../src/presentation/web/pages/HouseholdsPage.tsx';
+import { TipiInvitationRows } from '../../../src/presentation/web/components/SolicitudCards.tsx';
+import { SolicitudesView } from '../../../src/presentation/web/pages/SolicitudesPage.tsx';
 import { invitationView } from './presentation-fixtures.ts';
 
 const noop = (): void => undefined;
-const render = (n: number, atLimit: boolean): string => renderToStaticMarkup(h(InvitationList, { invitations: Array.from({ length: n }, () => invitationView()), atLimit, onAccept: noop, onDecline: noop }));
+const render = (n: number, atLimit: boolean): string => renderToStaticMarkup(h(TipiInvitationRows, { invitations: Array.from({ length: n }, () => invitationView()), atLimit, onAccept: noop, onDecline: noop }));
+// 016 (T2213): el encabezado del grupo lo pinta `/solicitudes` (`h2#tipi-title`), no la lista; las tarjetas viven en `SolicitudCards.tsx`.
+const group = (n: number, atLimit: boolean): string =>
+  renderToStaticMarkup(
+    h(MemoryRouter, null, h(SolicitudesView as never, { aprobaciones: { kind: 'ready', items: [] }, coPropiedad: { kind: 'ready', items: [] }, tipi: { kind: 'ready', items: Array.from({ length: n }, () => invitationView()) }, disputas: { kind: 'ready', items: [] }, atLimit, pendingCount: n, busy: false, notice: null, actionError: null, onApprove: noop, onReject: noop, onCancelRequest: noop, onCoAccept: noop, onCoDecline: noop, onTipiAccept: noop, onTipiDecline: noop, onRetry: noop } as never)),
+  );
 
 describe('T1550 S-1: motivo accesible del botón deshabilitado', () => {
   it('«Aceptar» deshabilitado trae aria-describedby hacia el aviso con id existente', () => {
@@ -45,8 +52,8 @@ describe('T1550 S-2: destino del foco al alcanzar el tope (2.4.3)', () => {
     expect([limitFocusTarget(true, true, 'CREATE', 0), limitFocusTarget(false, false, 'ACCEPT', 1), limitFocusTarget(false, true, null, 1), limitFocusTarget(true, false, 'ACCEPT', 0)]).toEqual([null, null, null, null]);
   });
   it('aviso y encabezado son enfocables por programa (tabindex=-1)', () => {
-    const html = render(1, true);
-    expect(html).toMatch(/<h2[^>]*id="invitations-title"[^>]*tabindex="-1"/);
+    const html = group(1, true);
+    expect(html).toMatch(/<h2[^>]*id="tipi-title"[^>]*tabindex="-1"/);
     expect(html).toMatch(/<p[^>]*id="invitations-limit-notice"[^>]*tabindex="-1"/);
   });
 });

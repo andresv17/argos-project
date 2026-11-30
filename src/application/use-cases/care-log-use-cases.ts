@@ -12,6 +12,7 @@ import { isIsoCalendarDate } from '../../domain/shared/date-utils.ts';
 import { isUniqueViolationOf } from './unique-violation.ts';
 import { CARE_LOG_UNIQUE_SQLITE_MESSAGE, type CareLogRecord, type CareRoutineRecord } from '../ports/care.port.ts';
 import { authorNameOf, type AfterAuthorization, decodeCareLogCursor, encodeCareLogCursor, forbidden, invalidField, petNotFound, presentEntry, requireCareContext, usernamesById } from './care-support.ts';
+import { notifyCareDone, notifyCareReverted } from './care-notifications.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -112,6 +113,8 @@ export class CreateCareLogEntryUseCase {
         if (isUniqueViolationOf(error, OCCURRENCE_UNIQUE)) throw new DomainError('ERR-CAR12-ALREADY-LOGGED');
         throw error;
       }
+      // 016 REQ-EMI16-003: aviso genérico a los titulares (nunca al autor), en la misma UoW que el registro; solo toma realizada (DONE).
+      if (row.status === 'DONE') await notifyCareDone(this.deps, repositories, { petId, routine: covering, entry: row, actor: { userId: actorUserId }, now });
       const names = await usernamesById(repositories, [actorUserId]);
       return { entry: presentEntry(row, viewer, names, false), created: true };
     });
@@ -142,6 +145,7 @@ export class RevertCareLogEntryUseCase {
       assertCanRevert({ actor: { userId: actorUserId, titular: ctx.titular, level: ctx.access.level }, entry, now, reason });
       const next: CareLogRecord = { ...entry, revertedAt: now, revertedByUserId: actorUserId, revertReason: reason };
       await repositories.careLog.update(next);
+      if (entry.status === 'DONE') await notifyCareReverted(this.deps, repositories, { petId, entry, actor: { userId: actorUserId }, now }); // 016 REQ-EMI16-003
       return respond(next);
     });
   }

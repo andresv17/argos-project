@@ -21,6 +21,9 @@ import { runOwnershipTransaction, assertPetNotFrozen, chargeOwnershipAttempt, ef
 import { recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix } from './media-use-cases.ts';
 import { deletePetInTransaction } from './pet-use-cases.ts';
+import { notifyOwnerRequestDecided } from './activity-notifications.ts';
+import { dropNoticesWithoutAccess } from './notification-retention.ts';
+import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
 const notFound = (): DomainError => new DomainError('ERR-PET-NOT-FOUND', undefined, 'petId');
@@ -150,6 +153,7 @@ export class CreateOwnerRequestUseCase {
       };
       await repositories.ownerRequests.insert(request);
       await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_CREATED', petId, null, { action: request.action, status: request.status });
+      await notifyOwnerRequestPending(deps, repositories, request, now); // 016 REQ-EMI16-002: los demás titulares ACTIVE deciden (nunca el autor)
       return toView(repositories, request, actorUserId, now);
     });
   }
@@ -239,6 +243,7 @@ abstract class VoteOnOwnerRequest {
         if (error instanceof DomainError && error.code === 'ERR-OWN12-APPROVAL-EXPIRED') {
           const next = settledRequest(request, { status: 'EXPIRED', decidedAt: request.expiresAt });
           if (request.status === 'PENDING') await repositories.ownerRequests.update(next, 'PENDING');
+          await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
           await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_EXPIRED', petId, null, null);
           return { view: await toView(repositories, next, actorUserId, now), error, objectKeys: [], deletedPetId: null };
         }
@@ -247,13 +252,16 @@ abstract class VoteOnOwnerRequest {
       if (outcome.status === 'EXPIRED') {
         const next = settledRequest(request, { status: 'EXPIRED', decidedAt: now, staleReason: 'ERR-OWN12-STALE', approvals: [...outcome.approvals] });
         await repositories.ownerRequests.update(next, 'PENDING');
+        await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
         await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_STALE', petId, null, null);
         return { view: await toView(repositories, next, actorUserId, now), error: new DomainError('ERR-OWN12-STALE'), objectKeys: [], deletedPetId: null };
       }
       if (outcome.status === 'REJECTED') {
         const next = settledRequest(request, { status: 'REJECTED', decidedAt: now, approvals: [...outcome.approvals], rejectedBy: outcome.rejectedBy ?? null });
         await repositories.ownerRequests.update(next, 'PENDING');
+        await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
         await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_REJECTED', petId, null, null);
+        await notifyOwnerRequestDecided(deps, repositories, request, actorUserId, now); // 016 REQ-EMI16-004
         const error = outcome.errorCode === undefined ? null : new DomainError(outcome.errorCode);
         return { view: await toView(repositories, next, actorUserId, now), error, objectKeys: [], deletedPetId: null };
       }
@@ -267,12 +275,15 @@ abstract class VoteOnOwnerRequest {
       if (executed.rejectedWith !== null) {
         const next = settledRequest(request, { status: 'REJECTED', decidedAt: now, approvals: [...outcome.approvals] });
         await repositories.ownerRequests.update(next, 'PENDING');
+        await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
         await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_REJECTED', petId, null, null);
         return { view: await toView(repositories, next, actorUserId, now), error: new DomainError(executed.rejectedWith), objectKeys: [], deletedPetId: null };
       }
       const next = settledRequest(request, { status: 'APPROVED', decidedAt: now, approvals: [...outcome.approvals] });
       await repositories.ownerRequests.update(next, 'PENDING');
+      await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
       await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_APPROVED', petId, null, { action: request.action });
+      await notifyOwnerRequestDecided(deps, repositories, request, actorUserId, now); // 016 REQ-EMI16-004 (si la mascota ya no existe, nadie conserva acceso: sin aviso)
       return { view: await toView(repositories, next, actorUserId, now), error: null, objectKeys: executed.objectKeys, deletedPetId: executed.deletedPetId };
     });
     if (result.objectKeys.length > 0) await purgeObjects(deps, [...result.objectKeys]);
@@ -309,6 +320,7 @@ export class CancelOwnerRequestUseCase {
       const now = deps.clock.nowIsoTimestamp();
       if (found.status !== 'PENDING' || now >= found.expiresAt) throw new DomainError('ERR-OWN12-STALE');
       if (!(await repositories.ownerRequests.update(settledRequest(found, { status: 'CANCELLED', decidedAt: now }), 'PENDING'))) throw new DomainError('ERR-OWN12-STALE');
+      await repositories.notifications.resolveBySource(found.id, now); // 016 REQ-EMI16-007
       await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_CANCELLED', found.petId, null, null);
       return 204 as const;
     });
@@ -336,11 +348,15 @@ async function executeCritical(deps: ApplicationDeps, repositories: RepositorySe
     case 'DELETE_PET': {
       // EDGE-012-034: al aprobarse la baja, todas las demás solicitudes de la mascota pasan a CANCELLED (antes de que la mascota desaparezca).
       for (const other of await materializeExpiredRequests(repositories, await repositories.ownerRequests.listByPet(petId), now)) {
-        if (other.id !== request.id && other.status === 'PENDING') await repositories.ownerRequests.update(settledRequest(other, { status: 'CANCELLED', decidedAt: now }), 'PENDING');
+        if (other.id !== request.id && other.status === 'PENDING' && (await repositories.ownerRequests.update(settledRequest(other, { status: 'CANCELLED', decidedAt: now }), 'PENDING'))) await repositories.notifications.resolveBySource(other.id, now); // 016 REQ-EMI16-007
       }
       const pet = await repositories.pets.findById(petId);
       if (pet === null) throw notFound();
-      for (const row of rows) if (row.status === 'INVITED') await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now });
+      for (const row of rows) {
+        if (row.status !== 'INVITED') continue;
+        await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now });
+        await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007
+      }
       const objectKeys = await deletePetInTransaction(deps, repositories, actorUserId, pet);
       return { objectKeys, deletedPetId: petId, rejectedWith: null };
     }
@@ -372,7 +388,10 @@ async function executeCritical(deps: ApplicationDeps, repositories: RepositorySe
         version: 1,
       });
       await recordAudit(deps, repositories, { executorUserId: actorUserId, mutationType: 'OWNERSHIP_TRANSFER', entityType: 'PET', entityId: petId, previous: { principal: 'PREVIOUS' }, next: { principal: 'NEW' } });
+      // 016 REQ-EMI16-002: el nuevo principal recibe el aviso; con fila PROMOTED el acuse lo resuelve, sin ella (traspaso a un no propietario) nace resuelto.
+      await notifyPromoted(deps, repositories, { petId, userId: target, sourceId: targetRow?.id ?? request.id, actorUserId, acknowledgeable: targetRow !== undefined }, now);
       await revokeLinksOfNonOwners(deps, repositories, petId, actorUserId, now); // ENM-005-A §2.2: incluidos los creados como ADMIN de hogar
+      await dropNoticesWithoutAccess(repositories, { recipientUserIds: [state.ownerUserId], petId }); // 016 REQ-RET16-003: el principal anterior sigue siendo titular (co-propietario), así que no pierde nada; el espejo del acceso lo garantiza
       return { objectKeys: [], deletedPetId: null, rejectedWith: null };
     }
     case 'INVITE_CO_OWNER': {
@@ -380,8 +399,9 @@ async function executeCritical(deps: ApplicationDeps, repositories: RepositorySe
       const target = request.targetUserId;
       // Destino no resuelto o que ya es propietario: misma respuesta de éxito aparente, sin crear fila (trinity R-09).
       if (target !== null && !owners.includes(target) && !rows.some((row) => row.userId === target && effectiveCoOwnerStatus(row, now) === 'INVITED')) {
+        const invitedRowId = deps.ids.nextId();
         await repositories.coOwners.insert({
-          id: deps.ids.nextId(),
+          id: invitedRowId,
           petId,
           userId: target,
           userPseudonym: null,
@@ -396,6 +416,7 @@ async function executeCritical(deps: ApplicationDeps, repositories: RepositorySe
           version: 1,
         });
         await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_INVITED', petId, null, { status: 'INVITED' });
+        await notifyCoOwnerInvited(deps, repositories, { id: invitedRowId, userId: target, invitedByUserId: request.requesterUserId }, now); // 016 REQ-EMI16-002
       }
       return { objectKeys: [], deletedPetId: null, rejectedWith: null };
     }

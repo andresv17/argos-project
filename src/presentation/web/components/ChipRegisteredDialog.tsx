@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { chipProblemMessage, EVIDENCE_ACCEPT, MAX_EVIDENCE_FILES, type ChipApi } from '../chip-api.ts';
 import { Button } from './Field.tsx';
+import { ChipRequestRows } from './SolicitudCards.tsx';
 
 type Step = 'CHOOSE' | 'CLAIM' | 'DISPUTE' | 'SENT';
 
@@ -129,9 +130,6 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
   );
 }
 
-const STATUS_TEXT: Readonly<Record<string, string>> = { PENDING: 'En espera de los propietarios', UNDER_REVIEW: 'En revisión por administración', APPROVED: 'Aprobada', REJECTED: 'Rechazada', CANCELLED: 'Cancelada', EXPIRED: 'Vencida', RESOLVED: 'Cerrada' };
-const OUTCOME_TEXT: Readonly<Record<string, string>> = { RESOLVED_APPROVED: 'Resuelta a tu favor', RESOLVED_REJECTED: 'Resuelta sin cambios', EXPIRED: 'Venció sin resolución' };
-
 /** «Mis solicitudes de microchip»: estado de las reclamaciones y disputas PROPIAS (solo `chipLast4`; el desenlace de una disputa es solo cerrado, sin identidades). */
 export function MyChipRequests({ api }: { readonly api: ChipApi }): JSX.Element | null {
   const [items, setItems] = useState<Awaited<ReturnType<ChipApi['listMine']>> | null>(null);
@@ -159,15 +157,7 @@ export function MyChipRequests({ api }: { readonly api: ChipApi }): JSX.Element 
       <h3 id="my-chip-requests-title" className="font-semibold text-slate-900">
         Mis solicitudes de microchip
       </h3>
-      <ul className="mt-2 grid gap-2 text-sm">
-        {items.map((item) => (
-          <li key={item.id} className="rounded-xl border border-slate-300 px-3 py-2">
-            <span className="font-semibold">{item.action === 'CHIP_DISPUTE' ? 'Disputa' : 'Copropiedad'}</span>
-            {` · microchip terminado en ${item.chipLast4} · `}
-            {item.outcome !== null ? (OUTCOME_TEXT[item.outcome] ?? item.outcome) : (STATUS_TEXT[item.status] ?? item.status)}
-          </li>
-        ))}
-      </ul>
+      <ChipRequestRows items={items} />
     </section>
   );
 }

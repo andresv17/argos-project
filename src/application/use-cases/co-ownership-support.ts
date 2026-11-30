@@ -106,7 +106,10 @@ export const withEffectiveStatus = (rows: readonly PetCoOwnerRecord[], now: stri
 /** Persiste `EXPIRED` en las invitaciones vencidas (bajo el bloqueo por mascota) y devuelve las filas ya con su estado efectivo. */
 export async function materializeExpiredInvitations(repositories: RepositorySet, rows: readonly PetCoOwnerRecord[], now: string): Promise<PetCoOwnerRecord[]> {
   for (const row of rows) {
-    if (row.status === 'INVITED' && now >= row.expiresAt) await repositories.coOwners.transition(row.id, 'INVITED', { status: 'EXPIRED' });
+    if (row.status === 'INVITED' && now >= row.expiresAt) {
+      await repositories.coOwners.transition(row.id, 'INVITED', { status: 'EXPIRED' });
+      await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007: el aviso de la invitación vencida deja de contar (por source_id concreto)
+    }
   }
   return withEffectiveStatus(rows, now);
 }
@@ -130,6 +133,7 @@ export async function materializeExpiredRequests(repositories: RepositorySet, re
     if (request.status === 'PENDING' && now >= request.expiresAt) {
       const next = settledRequest(request, { status: 'EXPIRED', decidedAt: request.expiresAt });
       if (await repositories.ownerRequests.update(next, 'PENDING')) {
+        await repositories.notifications.resolveBySource(request.id, now); // 016 REQ-EMI16-007
         out.push({ ...next, version: request.version + 1 });
         continue;
       }
@@ -190,6 +194,7 @@ export async function mootAbsenceDisputesOnLeave(deps: ApplicationDeps, reposito
     const reason = dispute.targetUserId === leavingUserId ? 'TARGET_LEFT' : dispute.requesterUserId === leavingUserId ? 'REQUESTER_NOT_ACTIVE' : null;
     if (reason === null) continue;
     await repositories.ownerRequests.update(settledRequest(dispute, { status: 'RESOLVED', resolution: 'REJECT', mootReason: reason, resolvedAt: now, decidedAt: now }), 'UNDER_REVIEW');
+    await repositories.notifications.resolveBySource(dispute.id, now); // 016 REQ-EMI16-007
     await recordOwnershipAudit(deps, repositories, leavingUserId, 'OWNER_REQUEST_EXPIRED', petId, null, { moot: reason });
   }
 }

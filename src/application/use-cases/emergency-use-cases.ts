@@ -44,6 +44,7 @@ import {
   reconcileCard,
   recordEmergencyAudit,
 } from './emergency-support.ts';
+import { scheduleQrScanned } from './qr-notifications.ts';
 import { assertMatchesSchema, requirePetAction, type ApplicationDeps } from './use-case-support.ts';
 
 const DAY_MS = 86_400_000;
@@ -271,6 +272,7 @@ export class GetEmergencyCardPublicUseCase {
     const config = emergencyOf(deps);
     const now = deps.clock.nowIsoTimestamp();
     let refreshPetId: string | null = null;
+    let scannedPetId: string | null = null;
     const view = await deps.uow.runInTransaction(async (repositories): Promise<PublicLookup> => {
       const card = await repositories.emergencyCards.findByTokenHash(tokenHash);
       if (card === null || card.status !== 'ON' || card.tokenHash === null || !sameHex(card.tokenHash, tokenHash)) return null;
@@ -279,8 +281,11 @@ export class GetEmergencyCardPublicUseCase {
       const petName = sanitizePublicPetName(state.pet.name);
       if (petName === null) return null;
       if (shouldRefreshLastScanned(card.lastScannedAt, now)) refreshPetId = card.petId;
+      scannedPetId = card.petId;
       return { petName, criticalAllergies: state.allergies as EmergencyCardPublicView['criticalAllergies'], contactPhones: state.phones.map((phone) => ({ phone })) as EmergencyCardPublicView['contactPhones'] };
     });
+    // 016 REQ-EMI16-009: solo ficha válida y activa; best-effort posterior a la respuesta, con coalescencia en memoria (cero escrituras por intento inválido); sin dato del escáner.
+    if (view !== null && scannedPetId !== null) scheduleQrScanned(deps, scannedPetId, now);
     if (view !== null && refreshPetId !== null) {
       const petId: string = refreshPetId;
       // Fuera de la transacción de lectura: en PostgreSQL un error de sentencia aborta la transacción y degradaría el COMMIT de la respuesta pública.

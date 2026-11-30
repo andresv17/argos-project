@@ -112,13 +112,20 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await expect(owner.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     const ownerFindings = await accessibilityFindings(owner, 'hogares-owner');
     await member.goto('/households');
-    await expect(member.locator('[data-pending-invitations]')).toHaveAttribute('data-pending-invitations', '1');
-    await expect(member.getByRole('heading', { name: /Invitaciones/, level: 2 })).toBeVisible();
-    expect([...ownerFindings, ...(await accessibilityFindings(member, 'hogares-invitado'))]).toEqual([]);
+    await expect(member.locator('[data-pending-requests]')).toHaveAttribute('data-pending-requests', '1');
+    await expect(member.getByRole('link', { name: 'Ver invitaciones' })).toBeVisible();
+    const invitadoFindings = await accessibilityFindings(member, 'hogares-invitado');
+    // 016 (T2213): las invitaciones de Tipi se ven y se resuelven en `/solicitudes#tipi`.
+    await member.goto('/solicitudes#tipi');
+    await expect(member.getByRole('heading', { name: 'Invitaciones de Tipi recibidas', level: 2 })).toBeVisible();
+    expect([...ownerFindings, ...invitadoFindings, ...(await accessibilityFindings(member, 'solicitudes-invitado'))]).toEqual([]);
   });
 
   test('[REQ-UI-004][REQ-UI-007] contexto de hogar: tarjetas con dueño y color, ficha ajena de solo lectura y hogares del MEMBER', async () => {
-    await member.getByRole('button', { name: 'Aceptar' }).click();
+    await member.goto('/solicitudes#tipi');
+    await member.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await expect(member.locator('[data-pending-requests]')).toHaveCount(0); // 016: con 0 pendientes la insignia no se pinta
+    await member.goto('/households');
     await expect(member.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     const findings = await accessibilityFindings(member, 'hogares-member');
     await member.getByRole('link', { name: 'Mascotas' }).click();

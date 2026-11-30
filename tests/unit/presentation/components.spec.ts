@@ -8,7 +8,8 @@ import { PetCardList } from '../../../src/presentation/web/components/PetCards.t
 import { DeletePetDialog, PetDashboard } from '../../../src/presentation/web/components/PetDashboard.tsx';
 import { PetForm } from '../../../src/presentation/web/components/PetForm.tsx';
 import { ShellHeader } from '../../../src/presentation/web/pages/AppShell.tsx';
-import { HouseholdCard, InvitationList } from '../../../src/presentation/web/pages/HouseholdsPage.tsx';
+import { HouseholdCard, TipiInvitationsNotice } from '../../../src/presentation/web/pages/HouseholdsPage.tsx';
+import { TipiInvitationRows } from '../../../src/presentation/web/components/SolicitudCards.tsx';
 import { contextOptions } from '../../../src/presentation/web/view-model.ts';
 import { alert, card, dashboard, household, invitationView, ME, OTHER, profile } from './presentation-fixtures.ts';
 
@@ -100,11 +101,11 @@ describe('componentes de la SPA (render estático)', () => {
   it('[REQ-UI-005] estando autenticado el botón de cierre de sesión está siempre en la cabecera', () => {
     // NavLink usa useLayoutEffect: React lo avisa en render de servidor; el aviso no afecta al marcado.
     const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const markup = html(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Andrés', pendingInvitations: 2, onLogout: noop })));
+    const markup = html(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Andrés', pendingRequests: 2, onLogout: noop })));
     const warnings = warn.mock.calls.map((c) => String(c[0]));
     warn.mockRestore();
     expect(warnings.every((w) => w.includes('useLayoutEffect does nothing on the server'))).toBe(true);
-    expect([markup.includes('>Cerrar sesión<'), markup.includes('Andrés'), markup.includes('data-pending-invitations="2"'), markup.includes('2 invitaciones pendientes')]).toEqual([true, true, true, true]);
+    expect([markup.includes('>Cerrar sesión<'), markup.includes('Andrés'), markup.includes('data-pending-requests="2"'), markup.includes('2 pendientes')]).toEqual([true, true, true, true]);
   });
 
   it('[REQ-UI-006][REQ-HOUSE2-001][REQ-HOUSE2-002] el propietario ve solo miembros ACTIVE con su rol y "Propietario", y las acciones de retirar y eliminar el hogar; no abandona', () => {
@@ -126,10 +127,11 @@ describe('componentes de la SPA (render estático)', () => {
     expect([count(markup, /data-membership-status="INVITED"/), count(markup, /data-membership-status="ACTIVE"/), markup.includes('>Abandonar Tipi<'), markup.includes('>Eliminar Tipi<'), markup.includes('>Retirar<')]).toEqual([0, 2, true, false, false]);
   });
 
-  it('[REQ-UI-006] las invitaciones pendientes muestran contador y acciones de aceptar y rechazar', () => {
+  it('[REQ-UI-006] las invitaciones pendientes muestran contador (enlace a /solicitudes#tipi) y acciones de aceptar y rechazar', () => {
     const invitation = invitationView('READER');
-    const markup = html(h(InvitationList, { invitations: [invitation], onAccept: noop, onDecline: noop }));
-    const empty = html(h(InvitationList, { invitations: [], onAccept: noop, onDecline: noop }));
-    expect([markup.includes('1 invitación pendiente'), markup.includes('>Aceptar<'), markup.includes('>Rechazar<'), empty.includes('No tienes invitaciones pendientes.')]).toEqual([true, true, true, true]);
+    const markup = html(h(TipiInvitationRows, { invitations: [invitation], onAccept: noop, onDecline: noop }));
+    const notice = html(h(MemoryRouter, null, h(TipiInvitationsNotice, { count: 1 })));
+    const empty = html(h(MemoryRouter, null, h(TipiInvitationsNotice, { count: 0 })));
+    expect([notice.includes('1 invitación pendiente'), markup.includes('>Aceptar<'), markup.includes('>Rechazar<'), empty]).toEqual([true, true, true, '']);
   });
 });

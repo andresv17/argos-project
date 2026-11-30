@@ -67,8 +67,10 @@ test.describe.serial('biografía de la mascota (Feature 008)', () => {
     petId = await createPetViaApi(owner.request, 'Luna', 'CANINE');
     expect((await apiCall(owner.request, 'PUT', `/pets/${petId}/assignments/${householdId}`)).status).toBe(200);
     expect((await apiCall(owner.request, 'POST', `/households/${householdId}/invitations`, { username: `bio.dario.${tag}`, roleOnJoin: 'READER' })).status).toBe(202);
+    // 016 (T2213): la invitación de Tipi se acepta en `/solicitudes#tipi`; después se verifica el hogar en `/households`.
+    await readerPage.goto('/solicitudes#tipi');
+    await readerPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
     await readerPage.goto('/households');
-    await readerPage.getByRole('button', { name: 'Aceptar' }).click();
     await expect(readerPage.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     // Escena con imagen vigente ANTES de tocar la biografía: es la referencia contra la que se compara (REQ-BIO8-003).
     const notice = await apiCall<{ noticeVersion: string; providerId: string; scopes: string[] }>(owner.request, 'GET', '/scene-consent/notice');

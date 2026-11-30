@@ -25,6 +25,7 @@ import type { IpRateEventRepositoryPort } from './ip-rate-events.port.ts';
 import type { DisputeEvidenceRepositoryPort } from './dispute-evidence.port.ts';
 import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessRepositoryPort } from './care.port.ts';
 import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
+import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
 import type { AdminAuditRepositoryPort, AdminDelegateRepositoryPort, AdminFlowStateRepositoryPort, AdminIdentityRepositoryPort, AdminParameterRepositoryPort, AdminSessionRepositoryPort, RegistrationDecisionRepositoryPort } from './admin.port.ts';
@@ -479,4 +480,6 @@ export interface RepositorySet {
   readonly emergencyCards: EmergencyCardRepositoryPort;
   /** Consentimientos de teléfono por mascota (012 #32): `pet_emergency_phone_consents`. */
   readonly emergencyConsents: EmergencyConsentRepositoryPort;
+  /** Centro de Notificaciones Tipi (016 #95, T2221): `notifications` (y, desde T2252, sus preferencias), un único puerto para los tres motores. */
+  readonly notifications: NotificationRepositoryPort;
 }
