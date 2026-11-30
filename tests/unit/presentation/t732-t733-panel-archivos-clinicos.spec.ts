@@ -90,7 +90,8 @@ describe('T732 panel «Archivos» solo de archivos clínicos (REQ-CLI5-001)', ()
     expect(clinicalFilesMessage('ERR-MEDIA-TYPE-NOT-ALLOWED')).toBe('Ese formato no se admite. Usa PDF, JPEG, PNG o WebP.');
     expect(clinicalFilesMessage('ERR-MEDIA-QUOTA-EXCEEDED')).toBe('No hay espacio suficiente en tu cuota. Elimina archivos o fotos para liberar espacio.');
     expect(clinicalFilesMessage('ERR-MEDIA-TOO-LARGE')).toBe('El archivo supera el máximo de 10 MB.');
-    expect(clinicalFilesMessage(undefined)).toContain('inesperado');
+    // T2315 AD-17-02: sin código, el traductor único da el texto propio de interfaz (UNAVAILABLE), no el genérico del catálogo.
+    expect(clinicalFilesMessage(undefined)).toBe('No pudimos confirmar si la acción se completó. Comprueba tu conexión, recarga la pantalla para ver el estado actual y, si hace falta, inténtalo de nuevo.');
     const markup = view({ error: clinicalFilesMessage('ERR-MEDIA-QUOTA-EXCEEDED') });
     expect(markup).toContain('role="alert"');
     expect(markup).toContain('No hay espacio suficiente en tu cuota.');

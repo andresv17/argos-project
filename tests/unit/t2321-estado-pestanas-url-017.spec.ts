@@ -225,7 +225,8 @@ describe('T2321 (3) valor invalido, no autorizado o inyectado cae al defecto sin
       const search = raw === '%00' ? '?tab=%00' : `?tab=${encodeURIComponent(raw)}`;
       const e = makeEnv(`/${search}`);
       const c = mod.createUrlTabController({ screen: 'pet', env: e.env, allowance: FULL });
-      expect(() => c.restore()).not.toThrow();
+      const s = c.restore();
+      expect(s).toEqual(DEFAULT_PET);
       expect(c.current()).toEqual(DEFAULT_PET);
       expect(e.calls).toEqual([{ kind: 'replace', url: '/' }]);
       expect(e.url()).toBe('/');
@@ -235,7 +236,8 @@ describe('T2321 (3) valor invalido, no autorizado o inyectado cae al defecto sin
       const search = raw === '%00' ? '?sub=%00' : `?sub=${encodeURIComponent(raw)}`;
       const e = makeEnv(`/${search}`);
       const c = mod.createUrlTabController({ screen: 'pet', env: e.env, allowance: FULL });
-      expect(() => c.restore()).not.toThrow();
+      const s = c.restore();
+      expect(s).toEqual(DEFAULT_PET);
       expect(c.current()).toEqual(DEFAULT_PET);
       expect(pushes(e.calls)).toHaveLength(0);
       expect(replaces(e.calls)).toEqual([{ kind: 'replace', url: '/' }]);
