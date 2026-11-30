@@ -1284,3 +1284,8 @@ CUMPLE CON RESERVAS, 0/0/0/4 BAJA (+2 INFO). Gates: tsc 0, vitest 8 arch/93 verd
 - NO CUMPLE por test:gate rc=1: 2 rojos de 015 (lista blanca INV-AUTH2-002 sin care-link-api.ts/care-link-public-api.ts; emergency-migration-012 espera 0043 y la última es 0044), 3 preexistentes (t1429 x2, t1613). Producto: 0 CRIT/ALTA/MEDIA.
 - Gates etapa 1 PASS (tsc 0, vitest 128 archivos/1490, oráculos 0, traceability 015). e2e 7/7 (3461/5461). P-1 no es fuga; B-5 copy; S-3 residual; PG a fase B.
 - Acta claude/oracle-015-blocE-cierre-2026-11-29.md. Sin push ni [x].
+
+## 2026-11-29 — Oracle 015 Bloque F cierre (T2082, HEAD 373e174)
+- CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/0 MEDIA. Gates etapa 1: tsc 0; vitest 13 archivos/248 verdes (5 PG omitidas); oraculos 778/0 debiles; traceability 015 CUMPLE. e2e admin-gobernanza-015 15/15 (3461/5461, sesion simulada con page.route).
+- 11 pruebas legacy rojas en 6 archivos (t1258, t1269, t1307, t1525-registro, t1846, co-ownership-012 T1625), no editadas, pendientes de Neo. 04f5d09 desplazo aserciones de ultima migracion (t1429, t1613 y otras 5), sin debilitar.
+- Decisiones N2-A, N2-B, defecto 30/piso 14, 0.3.0 APPROVED y D1..D9 verificadas. Acta claude/oracle-015-blocF-cierre-2026-11-29.md. Sin test:gate, sin push, sin [x].
