@@ -64,8 +64,8 @@ describe('T1617 panel «Propietarios» y bandeja', () => {
     expect(panel).toContain('aria-labelledby="owners-title"');
     expect(panel).toContain('Propietarios de Argos');
     expect(panel).toContain('Cargando propietarios');
-    // Solo queda la región live vacía y oculta (WCAG 4.1.3): sin sección ni encabezado visibles.
-    expect(renderToStaticMarkup(h(OwnershipInbox, {}))).toBe('<div role="status" aria-live="polite" class="sr-only"></div>');
+    // 016 (T2213): el aviso ya no pinta tarjetas ni región live (WCAG 4.1.3: sin región nueva); sin pendientes no pinta nada.
+    expect(renderToStaticMarkup(h(OwnershipInbox, {}))).toBe('');
   });
 });
 
@@ -87,7 +87,10 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
     // 015 (T2035): el input pasó al combobox compartido (`<InviteeCombobox id="owners-invite">`), que lleva border-border-strong.
     expect(src).toMatch(/<InviteeCombobox id="owners-invite"/);
     expect(readFileSync(new URL('../../../src/presentation/web/components/InviteeCombobox.tsx', import.meta.url), 'utf8')).toContain('border-border-strong');
-    expect(occurrences('rounded-xl border border-border-strong')).toBeGreaterThanOrEqual(4);
+    // 016 (T2213): las tarjetas de invitación y solicitud se mudaron a `SolicitudCards.tsx`; el total entre ambos archivos no baja de 4.
+    const cards = readFileSync(new URL('../../../src/presentation/web/components/SolicitudCards.tsx', import.meta.url), 'utf8');
+    expect(occurrences('rounded-xl border border-border-strong') + cards.split('rounded-xl border border-border-strong').length - 1).toBeGreaterThanOrEqual(4);
+    expect(cards).not.toMatch(/border-border(?!-strong)/);
     expect(src).not.toMatch(/border-border(?!-strong)/);
   });
 
@@ -98,10 +101,11 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
     expect(src).toContain('id="owners-invite-help"');
   });
 
-  it('[REQ-OWN12-004] el foco pasa al encabezado tras aceptar, rechazar o resolver solicitudes (run de la bandeja) y tras cancelar la invitación', () => {
-    // La bandeja enfoca su encabezado en la rama de éxito de run(); aceptar, rechazar, aprobar, rechazar y cancelar solicitud pasan todos por run().
-    expect(src).toMatch(/await refresh\(\);\s*\/\/[^\n]*\n\s*inboxHeadingRef\.current\?\.focus\(\)/);
-    for (const label of ['Invitación aceptada.', 'Invitación rechazada.', 'Solicitud aprobada.', 'Solicitud rechazada.', 'Solicitud cancelada.']) expect(src).toContain(label);
+  it('[REQ-OWN12-004] el foco pasa al encabezado del grupo tras aceptar, rechazar o resolver solicitudes (act de /solicitudes) y tras cancelar la invitación', () => {
+    // 016 (T2213): la bandeja se mudó a `/solicitudes`; aceptar, rechazar, aprobar y cancelar pasan por act(), que enfoca el h2 del mismo grupo tras recargar.
+    const solicitudes = readFileSync(new URL('../../../src/presentation/web/pages/SolicitudesPage.tsx', import.meta.url), 'utf8');
+    expect(solicitudes).toMatch(/pending\.refresh\(\);\s*titleOf\(group\)\?\.focus\(\)/);
+    for (const label of ['Invitación aceptada.', 'Invitación rechazada.', 'Solicitud aprobada.', 'Solicitud rechazada.', 'Solicitud cancelada.']) expect(solicitudes).toContain(label);
     // 015 (T2035): cancelar una invitación enviada sale de `SentInvitations` (ya no del panel); su encabezado es el destino estable del foco tras cancelar.
     const sent = readFileSync(new URL('../../../src/presentation/web/components/SentInvitations.tsx', import.meta.url), 'utf8');
     expect(sent).toMatch(/await source\.cancel\(item\.id\);[\s\S]*?headingRef\.current\?\.focus\(\)/);
@@ -113,10 +117,12 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
     expect(src).toMatch(/ref=\{confirmRef\} tabIndex=\{-1\} role="group" aria-label="Confirmar la salida"/);
   });
 
-  it('[REQ-OWN12-004] la bandeja vacía tras una acción no desmonta el encabezado: el foco no cae a body', () => {
-    expect(src).toContain('if (empty && !acted) return live;');
-    expect(src).toMatch(/setActed\(true\)/);
-    expect(src).toContain('No tienes invitaciones ni solicitudes pendientes.');
+  it('[REQ-OWN12-004] el grupo vacío tras una acción no desmonta el encabezado: el foco no cae a body', () => {
+    // 016 (T2213): los cuatro grupos se pintan siempre (también vacíos), de modo que el h2 destino del foco sigue montado.
+    const solicitudes = readFileSync(new URL('../../../src/presentation/web/pages/SolicitudesPage.tsx', import.meta.url), 'utf8');
+    expect(solicitudes).toContain('tabIndex={-1}');
+    expect(solicitudes).toContain('No tienes invitaciones de co-propiedad pendientes.');
+    expect(src).not.toContain('setActed');
   });
 });
 

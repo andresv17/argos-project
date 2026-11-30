@@ -477,9 +477,49 @@ export function tipisLabel(count: number): string {
   return count === 1 ? '1 Tipi' : `${count} Tipis`;
 }
 
-/** Contador visible de invitaciones con singular correcto (REQ-NAV14-002): «1 invitación», «N invitaciones». */
-export function invitationsShortLabel(count: number): string {
-  return count === 1 ? '1 invitación' : `${count} invitaciones`;
+/** Estados de una solicitud de propiedad que aún esperan decisión (misma regla que usa `/solicitudes`). */
+export const OPEN_OWNER_REQUEST_STATUSES: readonly string[] = ['PENDING', 'UNDER_REVIEW'];
+
+/**
+ * Única fuente del número de «pendientes de ti» (016, REQ-SOL16-003, acta sati §2.1): invitaciones de Tipi y de co-propiedad recibidas más las solicitudes de propiedad con `canVote`
+ * en estado abierto. No cuenta las solicitudes propias que solo se cancelan ni las reclamaciones/disputas de microchip (solo estado, sin acción). Presentación pura: suma listas ya filtradas por el backend.
+ */
+export function countPendingRequests(sources: {
+  readonly tipiInvitations: readonly unknown[];
+  readonly coOwnerInvitations: readonly unknown[];
+  readonly ownerRequests: readonly { readonly canVote: boolean; readonly status: string }[];
+}): number {
+  const votable = sources.ownerRequests.filter((r) => r.canVote && OPEN_OWNER_REQUEST_STATUSES.includes(r.status)).length;
+  return sources.tipiInvitations.length + sources.coOwnerInvitations.length + votable;
+}
+
+/** Texto visible de la insignia «Solicitudes» (`99+` por encima de 99). */
+export function pendingRequestsBadgeText(count: number): string {
+  return count > 99 ? '99+' : String(count);
+}
+
+/** Texto para lector de pantalla de la insignia «Solicitudes» (`sr-only`, sin región live). */
+export function pendingRequestsSrLabel(count: number): string {
+  return count === 1 ? '1 pendiente' : count > 99 ? 'más de 99 pendientes' : `${count} pendientes`;
+}
+
+export type PendingRequestAnchor = 'aprobaciones' | 'co-propiedad';
+
+/**
+ * Mascotas con algo pendiente (invitación de co-propiedad recibida o solicitud de propiedad abierta), en el orden de aparición: invitaciones primero y solicitudes después.
+ * El ancla es `aprobaciones` si hay una solicitud abierta de esa mascota; si solo hay invitación, `co-propiedad`.
+ */
+export function pendingByPet(
+  invitations: readonly { readonly petName: string }[],
+  requests: readonly { readonly petName?: string | null; readonly status: string }[],
+): readonly { readonly petName: string; readonly anchor: PendingRequestAnchor }[] {
+  const byPet = new Map<string, PendingRequestAnchor>();
+  for (const inv of invitations) if (!byPet.has(inv.petName)) byPet.set(inv.petName, 'co-propiedad');
+  for (const req of requests) {
+    if (!OPEN_OWNER_REQUEST_STATUSES.includes(req.status) || req.petName === undefined || req.petName === null) continue;
+    byPet.set(req.petName, 'aprobaciones');
+  }
+  return [...byPet.entries()].map(([petName, anchor]) => ({ petName, anchor }));
 }
 
 // ---------------------------------------------------------------------------

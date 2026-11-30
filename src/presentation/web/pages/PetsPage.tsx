@@ -275,7 +275,7 @@ export function PetsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <h1 className="sr-only">Mascotas</h1>
-      <OwnershipInbox onChanged={() => void refreshAll()} />
+      <OwnershipInbox />
       <MyChipRequests api={chipApi} />
       <ContextSelector options={options} activeId={contextId} onSelect={onSelectContext} />
       <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${contextId}`} className="grid min-w-0 grid-cols-1 gap-4">

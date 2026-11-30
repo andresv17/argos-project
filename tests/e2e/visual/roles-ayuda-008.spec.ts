@@ -58,8 +58,10 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
     expect((await apiCall(owner.request, 'POST', `/households/${householdId}/invitations`, { username: `rol.beto.${tag}`, roleOnJoin: 'CAREGIVER' })).status).toBe(202);
     expect((await apiCall(owner.request, 'POST', `/households/${householdId}/invitations`, { username: `rol.dario.${tag}`, roleOnJoin: 'READER' })).status).toBe(202);
     for (const page of [caregiverPage, readerPage]) {
+      // 016 (T2213): la invitación de Tipi se acepta en `/solicitudes#tipi`; después se verifica el hogar en `/households`.
+      await page.goto('/solicitudes#tipi');
+      await page.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
       await page.goto('/households');
-      await page.getByRole('button', { name: 'Aceptar' }).click();
       await expect(page.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     }
   });

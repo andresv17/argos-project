@@ -1,8 +1,8 @@
 /**
  * E2E del contador de hogares (hallazgo 6-B de Neo): al crear un hogar, el contador de "Hogares" del
  * encabezado se actualiza sin recargar la página y el hogar aparece en la lista de la pantalla. Con tres navegadores
- * (propietaria, CAREGIVER y READER) los contadores de Hogares y de invitaciones pendientes siguen a cada persona
- * cuando acepta, rechaza, es expulsada o abandona (REQ-HOUSE2-004, INV-ACC2-001, SC-017).
+ * (propietaria, CAREGIVER y READER) el contador de Hogares y la insignia de Solicitudes (`data-pending-requests`, 016) siguen a cada persona
+ * cuando acepta o rechaza en `/solicitudes#tipi`, es expulsada o abandona (REQ-HOUSE2-004, INV-ACC2-001, SC-017, REQ-SOL16-002). Con 0 pendientes la insignia no se pinta.
  */
 import { expect, test } from '@playwright/test';
 import { apiCall, registerViaApi } from './e2e-support.ts';
@@ -31,12 +31,12 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
     await context.close();
   });
 
-  test('[REQ-HOUSE2-004][INV-ACC2-001][SC-017] tres navegadores por rol: los contadores de hogares e invitaciones de propietaria, CAREGIVER y READER cambian al aceptar, rechazar y ser expulsado', async ({ browser }) => {
+  test('[REQ-HOUSE2-004][INV-ACC2-001][SC-017] tres navegadores por rol: el contador de hogares y la insignia de solicitudes de propietaria, CAREGIVER y READER cambian al aceptar, rechazar y ser expulsado', async ({ browser }) => {
     const contexts = [await browser.newContext(), await browser.newContext(), await browser.newContext()];
     const [owner, caregiver, reader] = contexts as [(typeof contexts)[0], (typeof contexts)[0], (typeof contexts)[0]];
     const [ownerPage, caregiverPage, readerPage] = await Promise.all(contexts.map((context) => context.newPage()));
     const households = (page: NonNullable<typeof ownerPage>) => page.locator('[data-household-count]');
-    const pending = (page: NonNullable<typeof ownerPage>) => page.locator('[data-pending-invitations]');
+    const pending = (page: NonNullable<typeof ownerPage>) => page.locator('[data-pending-requests]');
     try {
       await registerViaApi(owner.request, 'duena.e2e', 'Dueña', 'DuenaClave2026!');
       await registerViaApi(caregiver.request, 'cuidador.e2e', 'Cuidador', 'CuidadorClave2026!');
@@ -48,18 +48,22 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
 
       await Promise.all([ownerPage!.goto('/households'), caregiverPage!.goto('/households'), readerPage!.goto('/households')]);
       await expect(households(ownerPage!)).toHaveAttribute('data-household-count', '1');
-      await expect(pending(ownerPage!)).toHaveAttribute('data-pending-invitations', '0');
+      await expect(pending(ownerPage!)).toHaveCount(0); // 016: con 0 pendientes la insignia no se pinta
       for (const page of [caregiverPage!, readerPage!]) {
         await expect(households(page)).toHaveAttribute('data-household-count', '0');
-        await expect(pending(page)).toHaveAttribute('data-pending-invitations', '1');
+        await expect(pending(page)).toHaveAttribute('data-pending-requests', '1');
       }
 
-      await caregiverPage!.getByRole('button', { name: 'Aceptar' }).click();
+      // 016 (T2213): aceptar y rechazar la invitación de Tipi ocurre en `/solicitudes#tipi`, no en `/households`.
+      await Promise.all([caregiverPage!.goto('/solicitudes#tipi'), readerPage!.goto('/solicitudes#tipi')]);
+      await caregiverPage!.getByRole('button', { name: 'Aceptar la invitación al Tipi Casa Tres' }).click();
       await expect(households(caregiverPage!)).toHaveAttribute('data-household-count', '1');
-      await expect(pending(caregiverPage!)).toHaveAttribute('data-pending-invitations', '0');
-      await readerPage!.getByRole('button', { name: 'Rechazar' }).click();
-      await expect(pending(readerPage!)).toHaveAttribute('data-pending-invitations', '0');
+      await expect(pending(caregiverPage!)).toHaveCount(0);
+      await readerPage!.getByRole('button', { name: 'Rechazar la invitación al Tipi Casa Tres' }).click();
+      await expect(pending(readerPage!)).toHaveCount(0);
       await expect(households(readerPage!)).toHaveAttribute('data-household-count', '0');
+      await caregiverPage!.goto('/households');
+      await expect(households(caregiverPage!)).toHaveAttribute('data-household-count', '1');
 
       const members = await apiCall<{ members: Array<{ membership: { userId: string; username: string } }> }>(owner.request, 'GET', `/households/${householdId}`);
       const caregiverId = members.body.members.find((m) => m.membership.username === 'cuidador.e2e')?.membership.userId;

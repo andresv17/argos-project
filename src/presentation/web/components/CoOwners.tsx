@@ -1,19 +1,17 @@
 /**
- * Panel «Propietarios» de la ficha y bandeja de invitaciones y solicitudes (Feature 012, Bloque A, #22; T1617; REQ-OWN12-002, REQ-OWN12-004, REQ-OWN12-006).
+ * Panel «Propietarios» de la ficha y aviso «Ver solicitudes» (Feature 012, Bloque A, #22; T1617; REQ-OWN12-002, REQ-OWN12-004, REQ-OWN12-006; 016 T2213: las tarjetas de invitaciones y solicitudes se mudaron a `SolicitudCards.tsx` y `/solicitudes`).
  * La ficha muestra al propietario principal y a los co-propietarios `ACTIVE` (desde 015, C10, `ownership.coOwners` ya no trae invitados pendientes: solo el contador `pendingInvitations`; las invitaciones enviadas salen de
  * `SentInvitations`), permite invitar por `username` con sugerencias (respuesta uniforme: nunca revela si la cuenta existe), salir, pedir
- * acciones críticas (eliminar la mascota o cambiar de principal) y reconocer el aviso «Ahora eres propietario principal». La bandeja lista las invitaciones recibidas y las solicitudes propias o
- * por decidir. La decisión la toma la API (404 uniforme a terceros); la UI solo ofrece lo que la API permite y traduce sus códigos a texto.
+ * acciones críticas (eliminar la mascota o cambiar de principal) y reconocer el aviso «Ahora eres propietario principal». El aviso `OwnershipInbox` solo enlaza a `/solicitudes` por mascota con pendientes.
+ * La decisión la toma la API (404 uniforme a terceros); la UI solo ofrece lo que la API permite y traduce sus códigos a texto.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CoOwnershipApiError,
   createCoOwnershipApi,
   ownershipProblemMessage,
-  type CoOwnerInvitationView,
   type CoOwnershipApi,
-  type OwnerRequestActionName,
-  type OwnerRequestItem,
   type OwnershipView,
 } from '../co-ownership-api.ts';
 import { createWebApi } from '../api.ts';
@@ -26,26 +24,10 @@ import { Button } from './Field.tsx';
 import { InviteeCombobox } from './InviteeCombobox.tsx';
 import { SentInvitations, sentPetInvitationsSource } from './SentInvitations.tsx';
 import { PetsRevocationConfirm } from './PetsRevocationConfirm.tsx';
+import { pendingByPet, type PendingRequestAnchor } from '../view-model.ts';
 
 const messageOf = (error: unknown): string => ownershipProblemMessage(error instanceof CoOwnershipApiError ? error.code : 'ERR-INTERNAL-UNEXPECTED');
 
-const ACTION_LABEL: Readonly<Record<OwnerRequestActionName, string>> = {
-  DELETE_PET: 'Eliminar la mascota',
-  TRANSFER_PRINCIPAL: 'Transferir la propiedad principal',
-  CHANGE_PRINCIPAL: 'Cambiar al propietario principal',
-  INVITE_CO_OWNER: 'Invitar a un co-propietario',
-  CLAIM_CO_OWNERSHIP: 'Reclamar la co-propiedad',
-  CHIP_DISPUTE: 'Disputa de microchip',
-};
-const STATUS_LABEL: Readonly<Record<string, string>> = {
-  PENDING: 'Esperando aprobación',
-  APPROVED: 'Aprobada',
-  REJECTED: 'Rechazada',
-  EXPIRED: 'Vencida',
-  CANCELLED: 'Cancelada',
-  UNDER_REVIEW: 'En revisión',
-  RESOLVED: 'Resuelta',
-};
 /** Región live persistente (montada vacía y luego llenada): WCAG 4.1.3. */
 function LiveRegions({ error, notice }: { readonly error: string | null; readonly notice: string | null }): JSX.Element {
   return (
@@ -59,8 +41,6 @@ function LiveRegions({ error, notice }: { readonly error: string | null; readonl
     </>
   );
 }
-const dateOf = (iso: string): string => iso.slice(0, 10);
-
 /** Propietarios de la mascota con su estado (texto, no solo color). */
 function OwnersList({ ownership }: { readonly ownership: OwnershipView }): JSX.Element {
   return (
@@ -299,123 +279,45 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
   );
 }
 
-function RequestRow({ item, busy, onApprove, onReject, onCancel }: { readonly item: OwnerRequestItem; readonly busy: boolean; readonly onApprove: () => void; readonly onReject: () => void; readonly onCancel: () => void }): JSX.Element {
-  const mine = item.role === 'REQUESTER';
+/** Una fila por mascota con pendientes: texto + enlace «Ver solicitudes» a la ancla del grupo (`/solicitudes#…`); sin pendientes no pinta nada y no añade región live. @implements REQ-SOL16-003 */
+export function PendingRequestsNotice({ items }: { readonly items: readonly { readonly petName: string; readonly anchor: PendingRequestAnchor }[] }): JSX.Element | null {
+  if (items.length === 0) return null;
   return (
-    <li className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
-      <p className="min-w-0 break-words text-sm text-slate-900">
-        <span className="font-semibold">{ACTION_LABEL[item.action]}</span>
-        {item.petName === undefined || item.petName === null ? '' : ` · ${item.petName}`}
-        {item.requesterUsername === undefined || item.requesterUsername === null ? '' : ` · pedida por @${item.requesterUsername}`}
-        {item.targetUsername === undefined || item.targetUsername === null ? '' : ` · para @${item.targetUsername}`}
-      </p>
-      <p className="text-sm text-slate-700">{`${STATUS_LABEL[item.status] ?? item.status} · vence ${dateOf(item.expiresAt)}`}</p>
-      {item.approvers === undefined || item.approvers.length === 0 ? null : (
-        <p className="text-sm text-slate-700">{item.approvers.map((a) => `@${a.username}: ${a.vote === 'APPROVED' ? 'aprobó' : a.vote === 'REJECTED' ? 'rechazó' : 'pendiente'}`).join(' · ')}</p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {item.canVote ? (
-          <>
-            <Button disabled={busy} onClick={onApprove}>Aprobar</Button>
-            <Button variant="danger" disabled={busy} onClick={onReject}>Rechazar</Button>
-          </>
-        ) : null}
-        {mine && item.status === 'PENDING' ? (
-          <Button variant="secondary" disabled={busy} onClick={onCancel}>Cancelar mi solicitud</Button>
-        ) : null}
-      </div>
-    </li>
+    <ul className="grid min-w-0 gap-2" aria-label="Solicitudes pendientes por mascota">
+      {items.map((item) => (
+        <li key={item.petName} className="flex min-w-0 flex-wrap items-center gap-x-3 rounded-2xl border border-border-strong bg-white px-4 py-1 text-sm text-slate-900">
+          <p className="min-w-0 break-words">{`Tienes solicitudes pendientes de ${item.petName}.`}</p>
+          <Link
+            to={`/solicitudes#${item.anchor}`}
+            aria-label={`Ver solicitudes de ${item.petName}`}
+            className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          >
+            Ver solicitudes
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/** Bandeja de invitaciones recibidas y de solicitudes propias o por decidir; no se pinta si no hay nada. @implements REQ-OWN12-002, REQ-OWN12-004, INV-OWN12-004 */
-export function OwnershipInbox({ onChanged, api: apiProp }: { readonly onChanged?: () => void; readonly api?: CoOwnershipApi }): JSX.Element | null {
+/**
+ * Aviso de la lista de mascotas: carga las invitaciones de co-propiedad y las solicitudes de propiedad y enlaza a `/solicitudes` por mascota con pendientes. Ya no pinta tarjetas ni acciones (016, T2213).
+ * Un fallo de carga no muestra nada: la sección `/solicitudes` y su insignia son el lugar donde se ve el error. @implements REQ-SOL16-003, REQ-OWN12-002
+ */
+export function OwnershipInbox({ api: apiProp }: { readonly api?: CoOwnershipApi }): JSX.Element | null {
   const api = useMemo(() => apiProp ?? createCoOwnershipApi(), [apiProp]);
-  const [invitations, setInvitations] = useState<CoOwnerInvitationView[] | null>(null);
-  const [requests, setRequests] = useState<OwnerRequestItem[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [announce, setAnnounce] = useState<string | null>(null);
-  const inboxHeadingRef = useRef<HTMLHeadingElement>(null);
-  // Tras una acción la sección sigue montada aunque quede vacía: el encabezado es el destino estable del foco (WCAG 2.4.3).
-  const [acted, setActed] = useState(false);
-
-  const refresh = useCallback(async (): Promise<void> => {
-    try {
-      const [inv, req] = await Promise.all([api.listInvitations(), api.listRequests()]);
-      setInvitations(inv);
-      setRequests(req.filter((r) => r.status === 'PENDING' || r.status === 'UNDER_REVIEW'));
-    } catch (e) {
-      setError(messageOf(e));
-    }
-  }, [api]);
+  const [items, setItems] = useState<readonly { readonly petName: string; readonly anchor: PendingRequestAnchor }[]>([]);
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const run = async (work: () => Promise<unknown>, done: string): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    setAnnounce(null);
-    setActed(true);
-    try {
-      await work();
-      await refresh();
-      // El botón pulsado desaparece con su fila: el foco pasa al encabezado de la bandeja (WCAG 2.4.3) y la región live lo anuncia (4.1.3).
-      inboxHeadingRef.current?.focus();
-      setAnnounce(done);
-      onChanged?.();
-    } catch (e) {
-      setError(messageOf(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const empty = error === null && (invitations?.length ?? 0) === 0 && (requests?.length ?? 0) === 0;
-  const live = (
-    <div role="status" aria-live="polite" className="sr-only">
-      {announce}
-    </div>
-  );
-  if (empty && !acted) return live;
-  return (
-    <>
-    {live}
-    <section aria-labelledby="ownership-inbox-title" className="grid min-w-0 gap-3 rounded-2xl border border-border-strong bg-white p-4">
-      <h2 id="ownership-inbox-title" ref={inboxHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-        Invitaciones y solicitudes de propiedad
-      </h2>
-      <div role="alert">{error === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}</div>
-      {empty ? <p className="text-sm text-slate-700">No tienes invitaciones ni solicitudes pendientes.</p> : null}
-      {(invitations?.length ?? 0) > 0 ? (
-        <ul className="grid min-w-0 gap-2" aria-label="Invitaciones recibidas">
-          {invitations!.map((inv) => (
-            <li key={inv.coOwnerId} className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
-              <p className="min-w-0 break-words text-sm text-slate-900">{`@${inv.invitedByUsername} te invita a ser propietario de ${inv.petName} (vence ${dateOf(inv.expiresAt)}).`}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={busy} ariaLabel={`Aceptar la invitación para ${inv.petName}`} onClick={() => void run(() => api.acceptInvitation(inv.coOwnerId), 'Invitación aceptada.')}>Aceptar</Button>
-                <Button variant="secondary" disabled={busy} ariaLabel={`Rechazar la invitación para ${inv.petName}`} onClick={() => void run(() => api.declineInvitation(inv.coOwnerId), 'Invitación rechazada.')}>Rechazar</Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {(requests?.length ?? 0) > 0 ? (
-        <ul className="grid min-w-0 gap-2" aria-label="Solicitudes de propiedad">
-          {requests!.map((item) => (
-            <RequestRow
-              key={item.id}
-              item={item}
-              busy={busy}
-              onApprove={() => void run(async () => { await api.approve(item.id); }, 'Solicitud aprobada.')}
-              onReject={() => void run(async () => { await api.reject(item.id); }, 'Solicitud rechazada.')}
-              onCancel={() => void run(() => api.cancelRequest(item.id), 'Solicitud cancelada.')}
-            />
-          ))}
-        </ul>
-      ) : null}
-    </section>
-    </>
-  );
+    let alive = true;
+    Promise.all([api.listInvitations(), api.listRequests()]).then(
+      ([invitations, requests]) => {
+        if (alive) setItems(pendingByPet(invitations, requests));
+      },
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [api]);
+  return <PendingRequestsNotice items={items} />;
 }

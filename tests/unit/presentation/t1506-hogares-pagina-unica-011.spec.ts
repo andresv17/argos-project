@@ -38,7 +38,7 @@ describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
   });
 
   it('[REQ-HOG11-001][REQ-TIP13-001] el menú principal tiene una sola entrada «Hogares» hacia /households y ninguna entrada de pestaña interna', () => {
-    const markup = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Ana', pendingInvitations: 0, onLogout: noop })));
+    const markup = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Ana', pendingRequests: 0, onLogout: noop })));
     expect(markup.match(/href="\/households"/g)).toHaveLength(1);
     // T1822: el rótulo es «Tipis» y el contador repite «Tipis» (sr-only «N Tipis» y texto decorativo); la entrada del menú sigue siendo una sola.
     expect(markup.match(/<a [^>]*>\s*Tipis/g)).toHaveLength(1);
@@ -56,7 +56,11 @@ describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
 
   it('[REQ-HOG11-002] sin pérdida de funciones: invitar, aceptar/rechazar, retirar/salir, transferir propiedad, escena y foto siguen en la página', () => {
     const page = read('src/presentation/web/pages/HouseholdsPage.tsx');
-    for (const needle of ['/households/{householdId}/invitations', '/invitations/{householdId}/accept', '/invitations/{householdId}/decline', '/households/{householdId}/members/{userId}', '/households/{householdId}/ownership-transfer', '<InviteForm', '<HouseholdCard', 'transferHouseholdText', 'kind: \'OWNER\'']) {
+    // 016 (T2213): aceptar/rechazar invitaciones de Tipi se mudó a `/solicitudes` (misma ruta de API); aquí queda el aviso con el enlace.
+    const solicitudes = read('src/presentation/web/pages/SolicitudesPage.tsx');
+    for (const needle of ['/invitations/{householdId}/accept', '/invitations/{householdId}/decline']) expect(solicitudes, needle).toContain(needle);
+    expect(page).toContain('/solicitudes#tipi');
+    for (const needle of ['/households/{householdId}/invitations', '/households/{householdId}/members/{userId}', '/households/{householdId}/ownership-transfer', '<InviteForm', '<HouseholdCard', 'transferHouseholdText', 'kind: \'OWNER\'']) {
       expect(page, needle).toContain(needle);
     }
   });

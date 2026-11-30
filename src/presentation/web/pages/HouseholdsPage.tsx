@@ -9,6 +9,7 @@
  * y Escena. Reutiliza los componentes y endpoints existentes (sin ruta nueva, D11-06 = A). 012 (T1702, D12-19): «Compartir» ofrece «Todas» o «Solo algunas» (subconjunto).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, FormError, SelectField, TextField } from '../components/Field.tsx';
 import { InviteeCombobox } from '../components/InviteeCombobox.tsx';
 import { SentInvitations, sentHouseholdInvitationsSource } from '../components/SentInvitations.tsx';
@@ -29,7 +30,7 @@ import { roleHelpText } from '../role-help.ts';
 import { ownerSceneVisible } from '../scene-view.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FieldErrors } from '../validation.ts';
-import { useInvitations } from './AppShell.tsx';
+import { usePendingRequests } from './AppShell.tsx';
 import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached, limitFocusTarget, type LimitFocusAction } from '../household-limit.ts';
 import {
   alertsLine,
@@ -70,48 +71,16 @@ export function transferHouseholdText(view: HouseholdView, targetUserId: string)
   return `¿Transferir la propiedad del Tipi ${view.household.name} a ${target}? Conservarás el rol de Administrador.`;
 }
 
-export function InvitationList({ invitations, onAccept, onDecline, atLimit = false, noticeRef, headingRef }: {
-  readonly invitations: readonly InvitationView[];
-  /** REQ-HOG11-004: la lista de hogares ya alcanza el tope; se avisa y «Aceptar» no se ofrece (la invitación sigue abierta, EDGE-011-016). */
-  readonly atLimit?: boolean;
-  /** S-2 (2.4.3): destinos de foco al alcanzar el tope (aviso y encabezado, `tabIndex=-1`). */
-  readonly noticeRef?: React.RefObject<HTMLParagraphElement>;
-  readonly headingRef?: React.RefObject<HTMLHeadingElement>;
-  readonly onAccept: (householdId: string) => void;
-  readonly onDecline: (householdId: string) => void;
-}): JSX.Element {
+/** Aviso de invitaciones de Tipi pendientes (016, T2213): las tarjetas viven en `/solicitudes#tipi`; sin invitaciones no pinta nada (sin UI muerta) y no añade región live. @implements REQ-SOL16-003 */
+export function TipiInvitationsNotice({ count }: { readonly count: number }): JSX.Element | null {
+  if (count === 0) return null;
   return (
-    <section aria-labelledby="invitations-title" className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 id="invitations-title" ref={headingRef} tabIndex={-1} className="text-lg font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-        Invitaciones <span className="text-sm font-normal text-text-muted">({invitationsLabel(invitations.length)})</span>
-      </h2>
-      {atLimit && invitations.length > 0 ? (
-        <p id="invitations-limit-notice" ref={noticeRef} tabIndex={-1} className="text-sm font-semibold text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-          {HOUSEHOLD_LIMIT_NOTICE}
-        </p>
-      ) : null}
-      {invitations.length === 0 ? (
-        <p className="text-sm text-text-muted">No tienes invitaciones pendientes.</p>
-      ) : (
-        <ul className="divide-y divide-slate-200">
-          {invitations.map((inv) => (
-            <li key={inv.household.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="min-w-0 break-words text-sm">
-                <strong>{inv.household.name}</strong> · invita {inv.invitedBy.displayName} (@{inv.invitedBy.username})
-              </span>
-              <span className="flex gap-2">
-                <Button disabled={atLimit} {...(atLimit ? { describedBy: 'invitations-limit-notice' } : {})} onClick={() => onAccept(inv.household.id)}>
-                  Aceptar
-                </Button>
-                <Button variant="secondary" onClick={() => onDecline(inv.household.id)}>
-                  Rechazar
-                </Button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 rounded-2xl border border-slate-200 bg-white px-4 py-1 text-sm shadow-sm">
+      <p className="min-w-0 break-words">{`Tienes ${invitationsLabel(count)} de Tipi.`}</p>
+      <Link to="/solicitudes#tipi" className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+        Ver invitaciones
+      </Link>
+    </div>
   );
 }
 
@@ -507,7 +476,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
 
 export function HouseholdsPage(): JSX.Element {
   const { api, user } = useSession();
-  const invitationsState = useInvitations();
+  const invitationsState = usePendingRequests();
   const [households, setHouseholds] = useState<HouseholdView[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [invitations, setInvitations] = useState<InvitationView[]>([]);
@@ -523,8 +492,6 @@ export function HouseholdsPage(): JSX.Element {
   const lastLimitAction = useRef<LimitFocusAction | null>(null);
   const wasLimitReached = useRef(false);
   const createNoticeRef = useRef<HTMLParagraphElement>(null);
-  const invitationsNoticeRef = useRef<HTMLParagraphElement>(null);
-  const invitationsHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -544,12 +511,13 @@ export function HouseholdsPage(): JSX.Element {
 
   const limitReached = householdLimitReached(households.length);
   useEffect(() => {
-    const target = limitFocusTarget(wasLimitReached.current, limitReached, lastLimitAction.current, invitations.length);
+    // 016 (T2213): aceptar invitaciones de Tipi ocurre en `/solicitudes`; aquí solo queda el foco tras crear el último Tipi permitido.
+    const target = limitFocusTarget(wasLimitReached.current, limitReached, lastLimitAction.current, 0);
     wasLimitReached.current = limitReached;
     if (target === null) return;
     lastLimitAction.current = null;
-    (target === 'CREATE_NOTICE' ? createNoticeRef : target === 'INVITATIONS_NOTICE' ? invitationsNoticeRef : invitationsHeadingRef).current?.focus();
-  }, [limitReached, invitations.length]);
+    if (target === 'CREATE_NOTICE') createNoticeRef.current?.focus();
+  }, [limitReached]);
 
   const run = async (action: () => Promise<unknown>): Promise<void> => {
     setError(null);
@@ -611,17 +579,7 @@ export function HouseholdsPage(): JSX.Element {
       )}
       <div className="grid min-w-0 gap-4 lg:grid-cols-3">
         <div className="grid min-w-0 content-start gap-4 lg:col-span-1">
-          <InvitationList
-            invitations={invitations}
-            atLimit={householdLimitReached(households.length)}
-            noticeRef={invitationsNoticeRef}
-            headingRef={invitationsHeadingRef}
-            onAccept={(householdId) => {
-              lastLimitAction.current = 'ACCEPT';
-              void run(() => unwrap(api.POST('/invitations/{householdId}/accept', { params: { ...CSRF_PARAMS, path: { householdId } } })));
-            }}
-            onDecline={(householdId) => void run(() => unwrap(api.POST('/invitations/{householdId}/decline', { params: { ...CSRF_PARAMS, path: { householdId } } })))}
-          />
+          <TipiInvitationsNotice count={invitations.length} />
           <form
             noValidate
             aria-label="Crear Tipi"

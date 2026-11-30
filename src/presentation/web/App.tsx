@@ -2,7 +2,7 @@
  * Raíz de la SPA: sesión, rutas y guardia. Las rutas protegidas redirigen a `/login` sin sesión, y las
  * públicas a `/` con sesión. Navegación sin recarga (react-router-dom).
  *
- * @implements REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
+ * @implements REQ-SOL16-001, REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
  */
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
@@ -22,6 +22,7 @@ import { BackupPage } from './pages/BackupPage.tsx';
 import { HouseholdsPage } from './pages/HouseholdsPage.tsx';
 import { SessionUnverifiedPage } from './pages/SessionUnverifiedPage.tsx';
 import { PetsPage } from './pages/PetsPage.tsx';
+import { SolicitudesPage } from './pages/SolicitudesPage.tsx';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage.tsx';
 import { SharedPage } from './pages/SharedPage.tsx';
 import { SummaryPreviewPage } from './pages/SummaryPreviewPage.tsx';
@@ -60,6 +61,7 @@ export function AppRoutes(): JSX.Element {
       <Route path="/mascotas/:petId/resumen" element={<Guard><AppShell><SummaryPreviewPage /></AppShell></Guard>} />
       <Route path="/households/:householdId/resumen" element={<Guard><AppShell><SummaryPreviewPage /></AppShell></Guard>} />
       <Route path="/households" element={<Guard><AppShell><HouseholdsPage /></AppShell></Guard>} />
+      <Route path="/solicitudes" element={<Guard><AppShell><SolicitudesPage /></AppShell></Guard>} />
       <Route path="/backup" element={<Guard><AppShell><BackupPage /></AppShell></Guard>} />
       <Route path="/cuenta" element={<Guard><AppShell><AccountPage /></AppShell></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
