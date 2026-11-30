@@ -268,7 +268,7 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
             <div className="mt-3 grid gap-2">
               <label className="flex flex-col gap-1 font-semibold">
                 Decisión
-                <select value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)} className="min-h-12 rounded-xl border border-border-strong px-3">
+                <select value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)} className="w-full min-w-0 min-h-12 rounded-xl border border-border-strong px-3">
                   {resolutionsFor(file.kind).map((r) => (
                     <option key={r} value={r}>
                       {RESOLUTION_LABEL[r]}
