@@ -1,0 +1,38 @@
+/**
+ * Constantes de la Feature 016 (Centro de Notificaciones Tipi), Bloque B (#95): un solo lugar para los números (INV-ARCH-006). Sin I/O. Los valores marcados «firmado» los fijó Neo (Nivel 2) el 2026-11-30
+ * (`Q16-01`, `Q16-04`, `Q16-07` y las cifras de `spec.md`, «Decisiones firmadas por Neo»). Este archivo crece por bloque: solo se declaran las que el código usa en runtime.
+ *
+ * @implements INV-ARCH-006, REQ-NOT16-003, REQ-EMI16-010, REQ-RET16-001, NFR-016-004, NFR-016-005, INV-NOT16-001
+ */
+
+/** Retención de una notificación leída, en días desde `read_at` (`Q16-01` = A, firmado). */
+export const NOTIFICATION_RETENTION_READ_DAYS = 30;
+/** Vida máxima de una notificación, en días desde `created_at` (`Q16-01` = A, firmado). */
+export const NOTIFICATION_RETENTION_UNREAD_DAYS = 60;
+/** Tamaño de página por defecto de la bandeja (`Q16-04` = A, firmado). */
+export const NOTIFICATION_PAGE_DEFAULT = 10;
+/** Tamaño máximo de página de la bandeja (`Q16-04` = A, firmado). */
+export const NOTIFICATION_PAGE_MAX = 30;
+/** Tope de la insignia numérica: sobre este número la SPA muestra `99+` (REQ-NOT16-008). */
+export const NOTIFICATION_BADGE_CAP = 99;
+/** Tamaño máximo de `params` serializado, en bytes UTF-8 (`CHECK (length(params) <= 512)` en la base). */
+export const NOTIFICATION_PARAMS_MAX_BYTES = 512;
+/** Un texto de `params` con esta cantidad (o más) de dígitos consecutivos, tras quitar separadores, se rechaza (microchip y teléfono; firmado). */
+export const NOTIFICATION_PARAM_MAX_DIGIT_RUN = 7;
+/** Tope de notificaciones por destinatario (firmado). */
+export const NOTIFICATION_MAX_PER_RECIPIENT = 500;
+/** Longitud máxima del cursor opaco (`NotificationPage.nextCursor`). */
+export const NOTIFICATION_CURSOR_MAX_LENGTH = 200;
+/** Longitud máxima de `dedupe_key` y de `source_id` (`CHECK` de la base). */
+export const NOTIFICATION_DEDUPE_KEY_MAX = 128;
+export const NOTIFICATION_SOURCE_ID_MAX = 64;
+/** Cifras del limitador por usuario, por minuto y por instancia (firmadas): lecturas, mutaciones y respuestas `404`. */
+export const NOTIFICATION_RATE_READ_PER_MIN = 120;
+export const NOTIFICATION_RATE_MUTATE_PER_MIN = 60;
+export const NOTIFICATION_RATE_NOTFOUND_PER_MIN = 30;
+/** Ventana del limitador, en milisegundos. */
+export const NOTIFICATION_RATE_WINDOW_MS = 60_000;
+/** Ventana de emisión de los barridos (firmado; siempre menor que la retención mínima de 30 días). */
+export const NOTIFICATION_SWEEP_LOOKBACK_DAYS = 14;
+/** Plazo de la emisión best-effort fuera de la ruta crítica (firmado). */
+export const NOTIFICATION_BESTEFFORT_TIMEOUT_MS = 2000;

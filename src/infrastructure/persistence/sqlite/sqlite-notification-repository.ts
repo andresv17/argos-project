@@ -1,0 +1,58 @@
+/**
+ * Repositorio SQLite de `notifications` (feature 016, Bloque B, T2222; migración 0047): mismo contrato que PostgreSQL y memoria. Los predicados de acceso y de vigencia y cada sentencia salen de
+ * `notification-sql.ts` (una sola redacción compartida con PostgreSQL). `markRead` es UN `UPDATE … RETURNING` (REQ-NOT16-011); la lista y el resumen, UNA consulta con `EXISTS` (NFR-016-004).
+ *
+ * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002, NFR-016-004
+ */
+import type { NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
+import { INSERT_COLUMNS, QUESTION, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
+import type { SqliteDatabase } from './sqlite-database.ts';
+
+export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRepositoryPort {
+  const exists = db.prepare<[string, string], { one: number }>('SELECT 1 AS one FROM notifications WHERE recipient_user_id = ? AND dedupe_key = ?');
+  const count = db.prepare<[string], { c: number }>('SELECT COUNT(*) AS c FROM notifications WHERE recipient_user_id = ?');
+  const discard = db.prepare<[string]>('DELETE FROM notifications WHERE id = ?');
+  const insert = db.prepare(`INSERT INTO notifications (${INSERT_COLUMNS}) VALUES (${INSERT_COLUMNS.split(', ').map(() => '?').join(', ')}) ON CONFLICT (recipient_user_id, dedupe_key) DO NOTHING`);
+  const all = db.prepare<[], Record<string, unknown>>(`SELECT ${INSERT_COLUMNS} FROM notifications ORDER BY created_at ASC, id ASC`);
+  return {
+    async insert(record, maxPerRecipient) {
+      if (exists.get(record.recipientUserId, record.dedupeKey) !== undefined) return 'DUPLICATE';
+      // Tope por destinatario (REQ-EMI16-010): descarta primero la leída más antigua y luego la informativa no leída más antigua; nunca una ACTION_REQUIRED abierta.
+      while ((count.get(record.recipientUserId)?.c ?? 0) >= maxPerRecipient) {
+        const built = evictionCandidateSql(QUESTION, record.recipientUserId);
+        const candidate = db.prepare<Array<string | number>, { id: string }>(built.sql).get(...built.values);
+        if (candidate === undefined) {
+          if (record.category === 'ACTION_REQUIRED') break; // la acota el límite del caso de uso de origen
+          return 'CAP_REACHED';
+        }
+        discard.run(candidate.id);
+      }
+      return insert.run(...insertValues(record)).changes === 1 ? 'CREATED' : 'DUPLICATE';
+    },
+    async list(query) {
+      const built = listSql(QUESTION, query);
+      return db.prepare<Array<string | number>, Record<string, unknown>>(built.sql).all(...built.values).map(toNotificationRecord);
+    },
+    async summary(recipientUserId, nowIso) {
+      const built = summarySql(QUESTION, recipientUserId, nowIso);
+      const row = db.prepare<Array<string | number>, { unread: number; pending_action: number; attention: number }>(built.sql).get(...built.values);
+      return { unread: Number(row?.unread ?? 0), pendingAction: Number(row?.pending_action ?? 0), attention: Number(row?.attention ?? 0) };
+    },
+    async markRead(id, recipientUserId, nowIso) {
+      const built = markReadSql(QUESTION, id, recipientUserId, nowIso);
+      const row = db.prepare<Array<string | number>, Record<string, unknown>>(built.sql).get(...built.values);
+      return row === undefined ? null : toNotificationRecord(row);
+    },
+    async markAllRead(recipientUserId, nowIso) {
+      const built = markAllReadSql(QUESTION, recipientUserId, nowIso);
+      return Number(db.prepare(built.sql).run(...built.values).changes);
+    },
+    async resolveBySource(sourceId, nowIso) {
+      const built = resolveBySourceSql(QUESTION, sourceId, nowIso);
+      return Number(db.prepare(built.sql).run(...built.values).changes);
+    },
+    async listAll() {
+      return all.all().map(toNotificationRecord);
+    },
+  };
+}

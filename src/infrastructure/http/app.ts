@@ -37,6 +37,8 @@ import { emergencyFrameworkErrors, registerEmergencyRoutes } from './routes/emer
 import { careLinkFrameworkErrors, registerCareLinkPublicHeaders, registerCareLinkPublicRoutes } from './routes/care-links.routes.ts';
 import { registerCareLinkAdminRoutes } from './routes/care-links-admin.routes.ts';
 import { CareLinkRateLimiter } from './care-link-rate-limit.ts';
+import { NotificationRateLimiter } from './notification-rate-limit.ts';
+import { notificationFrameworkErrors, registerNotificationRoutes } from './routes/notifications.routes.ts';
 import { registerCareRoutes } from './routes/care.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
 import { registerChipRoutes } from './routes/chip.routes.ts';
@@ -85,7 +87,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const app = Fastify({
     logger,
     trustProxy: typeof trustProxy === 'number' ? (_address: string, hop: number) => hop < trustProxy : trustProxy,
-    frameworkErrors: careLinkFrameworkErrors(emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current))),
+    frameworkErrors: notificationFrameworkErrors(careLinkFrameworkErrors(emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current)))),
   });
   await app.register(cookie);
   app.decorateRequest('userId', '');
@@ -171,6 +173,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerOwnershipRoutes(app, context);
   registerCoOwnershipRoutes(app, context);
   registerInvitationsSentRoutes(app, context);
+  // Centro de Notificaciones Tipi (016, Bloque B, T2224): bandeja del destinatario; limitador por usuario en memoria, por instancia (NFR-016-005).
+  registerNotificationRoutes(app, context, new NotificationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.
   await registerEmergencyRoutes(app, context, deps, staticRoot === undefined ? {} : { staticRoot });
   registerCareRoutes(app, context, new CareRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));

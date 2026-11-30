@@ -72,6 +72,7 @@ import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts
 import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, OwnerRequestSoloRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import { memoryDisputeEvidenceRepository, memoryIpRateEventRepository, type ChipMemoryState } from './in-memory-chip-repositories.ts';
 import { memoryPromoVisitRepository, type PromoMemoryState } from './in-memory-promo-visit-repository.ts';
+import { memoryNotificationRepository, type NotificationMemoryState } from './in-memory-notification-repository.ts';
 import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
@@ -80,7 +81,7 @@ import type { RecordModule, RecordOf } from '../../../domain/records/record-inva
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState {
+export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -261,6 +262,8 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
+      // Notificaciones (016 #95): las del destinatario caen (CASCADE) y `actor_user_id` queda NULL (SET NULL, Q16-16 = B).
+      if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.recipientUserId !== userId).map((n) => (n.actorUserId === userId ? { ...n, actorUserId: null } : n));
       if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.createdByUserId !== userId); // como ON DELETE CASCADE
       state.authIdentities = (state.authIdentities ?? []).filter((i) => i.userId !== userId);
@@ -480,6 +483,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
     },
     async delete(petId) {
       state.pets = state.pets.filter((p) => p.id !== petId);
+      if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.petId !== petId); // como ON DELETE CASCADE de notifications.pet_id (016 #95)
       state.assignments = state.assignments.filter((a) => a.petId !== petId); // como ON DELETE CASCADE
       state.media = state.media.filter((m) => m.petId !== petId); // como ON DELETE CASCADE (la cola no se toca: no tiene clave foránea)
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.petId !== petId); // como ON DELETE CASCADE
@@ -672,6 +676,7 @@ function householdRepository(state: MemoryState): HouseholdRepositoryPort {
     },
     async deleteWithMemberships(householdId) {
       state.households = state.households.filter((h) => h.id !== householdId);
+      if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.householdId !== householdId); // como ON DELETE CASCADE de notifications.household_id (016 #95)
       state.memberships = state.memberships.filter((m) => m.householdId !== householdId);
       state.invitations = state.invitations.filter((i) => i.householdId !== householdId); // como ON DELETE CASCADE
       state.assignments = state.assignments.filter((a) => a.householdId !== householdId); // como ON DELETE CASCADE
@@ -1334,6 +1339,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     promoVisits: memoryPromoVisitRepository(state),
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
+    notifications: memoryNotificationRepository(state),
   };
 }
 

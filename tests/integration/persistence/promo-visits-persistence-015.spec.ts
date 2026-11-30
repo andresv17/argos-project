@@ -23,8 +23,8 @@ describe('T2091 migraciones de promo_visits (REQ-PUB15-003, NFR-015-002)', () =>
   it('[NFR-015-002] SQLite 0046 y PostgreSQL 0042 son las siguientes a 0045 y 0041', () => {
     expect(list('sqlite').filter((f) => f.startsWith('0046_'))).toHaveLength(1);
     expect(list('postgres').filter((f) => f.startsWith('0042_'))).toHaveLength(1);
-    expect(list('sqlite').at(-1)!.startsWith('0046_')).toBe(true);
-    expect(list('postgres').at(-1)!.startsWith('0042_')).toBe(true);
+    expect(list('sqlite').at(-2)!.startsWith('0046_')).toBe(true); // 016 T2222: la 0047 (notificaciones) es posterior
+    expect(list('postgres').at(-2)!.startsWith('0042_')).toBe(true); // 016 T2222: la 0043 (notificaciones) es posterior
   });
 
   it('[INV-PUB15-001] la tabla tiene exactamente (src, day, count), PK (src, day) y los CHECK del modelo', () => {

@@ -73,6 +73,7 @@ import { isCanonicalUtcTimestamp } from '../../../domain/sorting/deterministic-s
 import { parseAccountStatus, type AccountStatus } from '../../../domain/account/account-status.ts';
 import { sqliteDisputeEvidenceRepository, sqliteIpRateEventRepository } from './sqlite-chip-repositories.ts';
 import { sqlitePromoVisitRepository } from './sqlite-promo-visit-repository.ts';
+import { sqliteNotificationRepository } from './sqlite-notification-repository.ts';
 import { sqliteCareLinkAuditRepository, sqliteCareLinkRepository, sqliteCareLinkRoutineOptInRepository } from './sqlite-care-link-repositories.ts';
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
@@ -1380,6 +1381,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     careLinkOptIns: sqliteCareLinkRoutineOptInRepository(db),
     careLinkAudit: sqliteCareLinkAuditRepository(db),
     promoVisits: sqlitePromoVisitRepository(db),
+    notifications: sqliteNotificationRepository(db),
     emergencyCards: sqliteEmergencyCardRepository(db),
     emergencyConsents: sqliteEmergencyConsentRepository(db),
   };

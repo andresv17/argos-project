@@ -37,6 +37,16 @@ export function normalizeCriticalAllergies(input: unknown): string[] {
   return result;
 }
 
+/**
+ * `TEXT_POLICY` aplicada a un texto que ya llega recortado y en NFC (feature 016, `params` de las notificaciones): `true` solo si el texto es idéntico a su forma NFC recortada, no contiene categorías rechazadas, bidi ni
+ * rellenos invisibles, no encadena más de 3 marcas combinantes y tiene al menos un carácter visible. Es la MISMA política que `normalizeCriticalAllergies` (una sola fuente), sin lanzar ni normalizar.
+ * @implements REQ-QR12-009, INV-NOT16-001
+ */
+export function satisfiesTextPolicy(text: string): boolean {
+  if (text !== text.normalize('NFC') || text !== text.trim()) return false;
+  return ![...text].some(isRejectedChar) && !MARK_RUN.test(text.normalize('NFD')) && VISIBLE.test(text);
+}
+
 /** Nombre de la mascota para la vista pública: NFC, sin los caracteres rechazados y con al menos un carácter visible; `null` = 404 uniforme (falla cerrada). */
 export function sanitizePublicPetName(name: string): string | null {
   const cleaned = [...name.normalize('NFC')].filter((char) => !isRejectedChar(char)).join('').trim();

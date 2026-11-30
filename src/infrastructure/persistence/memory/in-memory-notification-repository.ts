@@ -1,0 +1,118 @@
+/**
+ * Repositorio en memoria de `notifications` (feature 016, Bloque B, T2222): mismas reglas observables que SQLite y PostgreSQL (NFR-016-002): `CHECK` replicados desde `notification-policy.ts`, claves foráneas
+ * (destinatario, mascota, hogar y actor deben existir), idempotencia por (destinatario, `dedupe_key`), tope por destinatario, predicado de acceso único y predicado de vigencia único (Q16-01 = A) compartidos por
+ * `list`, `summary`, `markRead` y `markAllRead`. Las cascadas por FK las ejecutan los repositorios de usuarios, mascotas y hogares (`in-memory-unit-of-work.ts`).
+ *
+ * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002
+ */
+import type { PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { NotificationRecord, NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
+import type { PetAssignmentRecord } from '../../../application/ports/repositories.port.ts';
+import { isNotificationAlive, isOpenAction, notificationRowViolation } from '../../../domain/notifications/notification-policy.ts';
+
+export interface NotificationMemoryState {
+  /** `notifications` (feature 016); opcional: ausente = vacía. */
+  notifications?: NotificationRecord[] | undefined;
+  users: readonly { readonly id: string }[];
+  pets: readonly { readonly id: string; readonly ownerUserId: string }[];
+  households: readonly { readonly id: string }[];
+  memberships: readonly { readonly userId: string; readonly householdId: string; readonly status: string }[];
+  assignments: readonly PetAssignmentRecord[];
+  coOwners?: PetCoOwnerRecord[] | undefined;
+}
+
+const copy = <T>(value: T): T => structuredClone(value);
+const constraint = (what: string): Error => new Error(`notifications: ${what} constraint failed`);
+
+export function memoryNotificationRepository(state: NotificationMemoryState): NotificationRepositoryPort {
+  const rows = (): NotificationRecord[] => (state.notifications ??= []);
+
+  /** Predicado de acceso único (REQ-NOT16-010): lo que `JOIN`/`EXISTS` hacen en SQL. */
+  const hasAccess = (n: NotificationRecord): boolean => {
+    const activeHouseholds = (): Set<string> => new Set(state.memberships.filter((m) => m.userId === n.recipientUserId && m.status === 'ACTIVE').map((m) => m.householdId));
+    if (n.petId !== null) {
+      const pet = state.pets.find((p) => p.id === n.petId);
+      if (pet === undefined) return false;
+      const owner = pet.ownerUserId === n.recipientUserId || (state.coOwners ?? []).some((c) => c.petId === pet.id && c.userId === n.recipientUserId && c.status === 'ACTIVE');
+      const viaHousehold = n.category === 'ACTIVITY' && state.assignments.some((a) => a.petId === pet.id && activeHouseholds().has(a.householdId));
+      if (!owner && !viaHousehold) return false;
+    }
+    return n.householdId === null || activeHouseholds().has(n.householdId);
+  };
+  const visible = (n: NotificationRecord, recipientUserId: string, nowIso: string): boolean => n.recipientUserId === recipientUserId && isNotificationAlive(n, nowIso) && hasAccess(n);
+  const newestFirst = (a: NotificationRecord, b: NotificationRecord): number => (a.createdAt === b.createdAt ? (a.id < b.id ? 1 : a.id > b.id ? -1 : 0) : a.createdAt < b.createdAt ? 1 : -1);
+
+  return {
+    async insert(record, maxPerRecipient) {
+      const violation = notificationRowViolation(record);
+      if (violation !== null) throw constraint(`CHECK (${violation})`);
+      if (!state.users.some((u) => u.id === record.recipientUserId)) throw constraint('FOREIGN KEY (recipient_user_id)');
+      if (record.petId !== null && !state.pets.some((p) => p.id === record.petId)) throw constraint('FOREIGN KEY (pet_id)');
+      if (record.householdId !== null && !state.households.some((h) => h.id === record.householdId)) throw constraint('FOREIGN KEY (household_id)');
+      if (record.actorUserId !== null && !state.users.some((u) => u.id === record.actorUserId)) throw constraint('FOREIGN KEY (actor_user_id)');
+      if (rows().some((n) => n.id === record.id)) throw constraint('PRIMARY KEY (id) UNIQUE');
+      if (rows().some((n) => n.recipientUserId === record.recipientUserId && n.dedupeKey === record.dedupeKey)) return 'DUPLICATE';
+      // Tope por destinatario (REQ-EMI16-010): primero la leída más antigua, luego la informativa no leída más antigua; nunca una ACTION_REQUIRED abierta.
+      for (;;) {
+        const mine = rows().filter((n) => n.recipientUserId === record.recipientUserId);
+        if (mine.length < maxPerRecipient) break;
+        const candidate = mine
+          .filter((n) => !isOpenAction(n))
+          .sort((a, b) => (a.readAt === null ? 1 : 0) - (b.readAt === null ? 1 : 0) || (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+        if (candidate === undefined) {
+          if (record.category === 'ACTION_REQUIRED') break; // la acota el límite del caso de uso de origen
+          return 'CAP_REACHED';
+        }
+        state.notifications = rows().filter((n) => n.id !== candidate.id);
+      }
+      state.notifications = [...rows(), copy(record)];
+      return 'CREATED';
+    },
+    async list({ recipientUserId, nowIso, section, limit, after }) {
+      return copy(
+        rows()
+          .filter((n) => visible(n, recipientUserId, nowIso))
+          .filter((n) => section === 'all' || (section === 'pending') === isOpenAction(n))
+          .filter((n) => after === null || n.createdAt < after.createdAt || (n.createdAt === after.createdAt && n.id < after.id))
+          .sort(newestFirst)
+          .slice(0, limit),
+      );
+    },
+    async summary(recipientUserId, nowIso) {
+      const mine = rows().filter((n) => visible(n, recipientUserId, nowIso));
+      return {
+        unread: mine.filter((n) => n.readAt === null).length,
+        pendingAction: mine.filter(isOpenAction).length,
+        attention: mine.filter((n) => n.readAt === null || isOpenAction(n)).length,
+      };
+    },
+    async markRead(id, recipientUserId, nowIso) {
+      const target = rows().find((n) => n.id === id && visible(n, recipientUserId, nowIso));
+      if (target === undefined) return null;
+      const updated: NotificationRecord = { ...target, readAt: target.readAt ?? nowIso };
+      state.notifications = rows().map((n) => (n.id === id ? updated : n));
+      return copy(updated);
+    },
+    async markAllRead(recipientUserId, nowIso) {
+      let marked = 0;
+      state.notifications = rows().map((n) => {
+        if (n.readAt !== null || isOpenAction(n) || !visible(n, recipientUserId, nowIso)) return n;
+        marked += 1;
+        return { ...n, readAt: nowIso };
+      });
+      return marked;
+    },
+    async resolveBySource(sourceId, nowIso) {
+      let resolved = 0;
+      state.notifications = rows().map((n) => {
+        if (n.sourceId !== sourceId || !isOpenAction(n)) return n;
+        resolved += 1;
+        return { ...n, resolvedAt: nowIso, readAt: n.readAt ?? nowIso };
+      });
+      return resolved;
+    },
+    async listAll() {
+      return copy(rows()).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1));
+    },
+  };
+}
