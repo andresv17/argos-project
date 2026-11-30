@@ -3370,3 +3370,5 @@
 - 2026-11-29 keymaker: T2078 SPA /admin gobernanza (panel arbitraje solitario, indicador, person_id, parametro de ausencia; sin seccion nueva en AdminNav); 69 pruebas nuevas verdes; tsc/oracles/traceability 015 OK; legacy t1269 (3) y t1846 (2) obsoletos sin editar; REVIEW.
 - 2026-11-29 19:05 [morpheus] T2078 SPA /admin (6213c88). Despacho T2079.
 - 2026-11-29 /seraph T2079 Bloque F gobernanza: CUMPLE CON RESERVAS (0 CRIT/ALTA/MEDIA, 3 BAJA); vitest 94/94
+- 2026-11-29 19:08 [morpheus] Seraph T2079 CUMPLE CON RESERVAS. Keymaker G-1/G-2 + T2080.
+- 2026-11-29 keymaker: G-1/G-3 (31e6ef2), G-2 (a8f8ea6), T2080 verificacion local de /admin sin desborde (fix f963549); gates etapa 1 verdes salvo 3 legacy t1269.
