@@ -58,5 +58,17 @@ export function postgresNotificationRepository(client: PoolClientLike): Notifica
       const { rows } = await client.query(`SELECT ${INSERT_COLUMNS} FROM notifications ORDER BY created_at ASC, id ASC`);
       return rows.map((row: Record<string, unknown>) => toNotificationRecord(row));
     },
+    async sweepPetIdsWithActiveRoutines(afterPetId, limit) {
+      const { rows } = await client.query('SELECT DISTINCT pet_id FROM care_routines WHERE active = 1 AND effective_to IS NULL AND pet_id > $1 ORDER BY pet_id LIMIT $2', [afterPetId ?? '', limit]);
+      return rows.map((row: Record<string, unknown>) => String(row['pet_id']));
+    },
+    async sweepLinksExpiring(fromExclusive, toInclusive, limit) {
+      const { rows } = await client.query('SELECT id, pet_id, created_by_user_id, expires_at FROM care_links WHERE revoked_at IS NULL AND expires_at > $1 AND expires_at <= $2 ORDER BY expires_at, id LIMIT $3', [fromExclusive, toInclusive, limit]);
+      return rows.map((row: Record<string, unknown>) => ({ id: String(row['id']), petId: String(row['pet_id']), createdByUserId: row['created_by_user_id'] === null ? null : String(row['created_by_user_id']), expiresAt: String(row['expires_at']) }));
+    },
+    async sweepPendingChipClaimIds(createdSince, limit) {
+      const { rows } = await client.query("SELECT id FROM owner_requests WHERE action = 'CLAIM_CO_OWNERSHIP' AND status = 'PENDING' AND created_at >= $1 ORDER BY created_at, id LIMIT $2", [createdSince, limit]);
+      return rows.map((row: Record<string, unknown>) => String(row['id']));
+    },
   };
 }

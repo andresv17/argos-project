@@ -28,6 +28,7 @@ import { forbidden, invalidField, petNotFound, requireCareContext, type AfterAut
 import { hashCareLinkToken, presentCareLink, recordRevoked } from './care-link-support.ts';
 import { isUniqueViolationOf } from './unique-violation.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
+import { notifyCareDone, notifyCareLinkFirstUse, notifyCareReverted } from './care-notifications.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -319,12 +320,16 @@ export class LogViaCareLinkUseCase {
         revertedByUserId: null,
         revertReason: null,
       };
+      const firstUse = !(await repositories.careLog.listByPet(petId)).some((e) => e.performedByLinkId === link.id);
       try {
         await repositories.careLog.insert(row);
       } catch (error) {
         if (isUniqueViolationOf(error, OCCURRENCE_UNIQUE)) throw new DomainError('ERR-CAR12-ALREADY-LOGGED');
         throw error;
       }
+      // 016 REQ-EMI16-003 (Q16-08 = B, Q16-10 = B): aviso genérico con la etiqueta constante «Cuidador temporal»; sin id, token ni hash del enlace.
+      await notifyCareDone(this.deps, repositories, { petId, routine: covering, entry: row, actor: { userId: null }, now });
+      if (firstUse) await notifyCareLinkFirstUse(this.deps, repositories, { petId, linkId: link.id, createdByUserId: link.createdByUserId, now });
       return present(row, true);
     });
   }
@@ -352,6 +357,7 @@ export class RevertViaCareLinkUseCase {
       const routine = await repositories.careRoutines.findById(petId, entry.routineId);
       assertLinkRevertMedication({ linkId: link.id, entry: { kind: routine?.kind ?? 'OTHER' }, now, confirmNotGiven: confirmNotGiven === true });
       await repositories.careLog.update({ ...entry, revertedAt: now, revertedByUserId: null, revertReason: null, revertedByLinkId: link.id });
+      await notifyCareReverted(this.deps, repositories, { petId, entry, actor: { userId: null }, now }); // 016 REQ-EMI16-003
     });
   }
 }

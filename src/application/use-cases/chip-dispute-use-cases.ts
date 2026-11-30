@@ -26,6 +26,7 @@ import { countChipAttempt, recordChipAttempt, type ChipRequestContext } from './
 import { chipHmacOf, chipLast4 } from './chip-uniqueness.ts';
 import { materializeExpiredInvitations, ownersOf, recordOwnershipAudit, runOwnershipTransaction } from './co-ownership-support.ts';
 import { mapStorageError, purgeObjects, requireMedia } from './media-use-cases.ts';
+import { notifyDisputeOpened } from './ownership-notifications.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 export const EVIDENCE_CONTENT_TYPES: readonly EvidenceContentType[] = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
@@ -146,6 +147,7 @@ export class OpenChipDisputeUseCase {
           await repositories.mediaQueue.remove(item.key); // los objetos ya tienen fila: dejan de ser huérfanos
         }
         if (holder !== null) await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_CREATED', holder.petId, null, { action: 'CHIP_DISPUTE', status: 'UNDER_REVIEW' });
+        await notifyDisputeOpened(deps, repositories, dispute, now); // 016 REQ-EMI16-002: titulares de la mascota, solo `petName` (nunca el chip ni la identidad del reclamante)
         return true;
       });
     } catch (error) {

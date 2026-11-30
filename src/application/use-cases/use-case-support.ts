@@ -248,6 +248,13 @@ export interface ApplicationDeps {
   readonly emergency?: EmergencyServices;
   /** Hook de fallecimiento de la ficha QR (feature 012, annex §10). Ausente: solo opera la reconciliación perezosa. */
   readonly emergencyLifecycle?: EmergencyCardLifecycle;
+  /** Generador de ids de notificaciones (016, T2232). Ausente: el de auditoría (`auditIds`, CSPRNG en producción), para no alterar la secuencia de ids de las entidades. */
+  readonly notificationIds?: IdGeneratorPort;
+  /**
+   * Planificador de la emisión best-effort posterior a la respuesta (016, `REQ-EMI16-009`): ejecuta la tarea fuera de la ruta crítica e impone `NOTIFICATION_BESTEFFORT_TIMEOUT_MS`; nunca propaga errores.
+   * Ausente: una microtarea posterior a la respuesta (sin plazo).
+   */
+  readonly emitAfterResponse?: (task: () => Promise<void>) => void;
 }
 
 /** Puerto mínimo del log estructurado de servidor para eventos operativos. */

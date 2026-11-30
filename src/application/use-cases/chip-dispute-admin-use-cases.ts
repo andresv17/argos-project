@@ -34,6 +34,7 @@ import type { OwnerRequestRecord } from '../ports/co-ownership.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { materializeExpiredInvitations, ownersOf, recordOwnershipAudit, retryable, revokeLinksOfNonOwners, runOwnershipTransaction, settledRequest } from './co-ownership-support.ts';
 import { onOwnerRemoved } from './emergency-support.ts';
+import { notifyDisputeResolved, notifyPromoted } from './ownership-notifications.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 export type AdminRole = 'SUPER_ADMIN' | 'OPERATOR' | 'SUPPORT';
@@ -151,11 +152,15 @@ export async function auditArbiter(deps: ApplicationDeps, repositories: Reposito
 }
 
 /** Cierra la disputa: fila terminal + retención de la evidencia desde `closed_at`. */
-export async function closeDispute(repositories: RepositorySet, dispute: OwnerRequestRecord, patch: Partial<OwnerRequestRecord> & { readonly status: 'RESOLVED' }, closedAt: string): Promise<OwnerRequestRecord> {
+export async function closeDispute(repositories: RepositorySet, dispute: OwnerRequestRecord, patch: Partial<OwnerRequestRecord> & { readonly status: 'RESOLVED' }, closedAt: string, deps?: ApplicationDeps): Promise<OwnerRequestRecord> {
   const next = settledRequest(dispute, { ...patch, decidedAt: closedAt, resolvedAt: patch.resolvedAt ?? closedAt, executesAfter: null });
   if (!(await repositories.ownerRequests.update(next, 'UNDER_REVIEW'))) throw stale();
   await repositories.disputeEvidence.setDeleteAfter(dispute.id, addMillis(closedAt, DISPUTE_EVIDENCE_RETENTION_DAYS * DAY_MS));
-  return { ...next, version: dispute.version + 1 };
+  const closed = { ...next, version: dispute.version + 1 };
+  // 016 (REQ-EMI16-002, REQ-EMI16-007): resuelve los pendientes del origen y avisa a las partes según la matriz tipo × rol (el reclamante sin acceso recibe el aviso genérico, sin la mascota).
+  if (deps === undefined) await repositories.notifications.resolveBySource(dispute.id, closedAt);
+  else await notifyDisputeResolved(deps, repositories, closed, closedAt);
+  return closed;
 }
 
 /** Una sola prórroga de `DISPUTE_FREEZE_EXTENSION_DAYS` con motivo, con techo absoluto de 60 días desde la apertura (EDGE-012-061). @implements REQ-CHP12-004, EDGE-012-061, SC-012-098 */
@@ -215,7 +220,7 @@ export class ResolveChipDisputeUseCase {
       validateResolution(dispute, body);
       let result: OwnerRequestRecord;
       if (body.resolution === 'REJECT') {
-        result = await closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, now);
+        result = await closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, now, deps);
       } else {
         const window = dispute.disputeReason !== 'CHIP_APPROPRIATION' && body.executionMode === 'WINDOW_72H';
         const next = { ...dispute, resolution: body.resolution, resolvedAt: now, resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId, executesAfter: window ? addMillis(now, ARBITRATION_DELAY_HOURS * 3_600_000) : null };
@@ -235,7 +240,7 @@ export class ResolveChipDisputeUseCase {
 export async function executeDecision(deps: ApplicationDeps, repositories: RepositorySet, dispute: OwnerRequestRecord, closedBy: { readonly adminId: string | null; readonly personId: string | null }, now: string): Promise<OwnerRequestRecord> {
   const closedFields = { secondApproverAdminId: closedBy.adminId, secondApproverPersonId: closedBy.personId, secondApprovedAt: now };
   const moot = (mootReason: 'PET_GONE' | 'REQUESTER_NOT_ACTIVE'): Promise<OwnerRequestRecord> =>
-    closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', mootReason, ...closedFields }, now);
+    closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', mootReason, ...closedFields }, now, deps);
   const petId = dispute.petId;
   const state = petId === null ? null : await repositories.pets.findOwnershipForUpdate(petId);
   if (petId === null || state === null) return moot('PET_GONE');
@@ -258,6 +263,7 @@ export async function executeDecision(deps: ApplicationDeps, repositories: Repos
       await deps.sceneHooks?.onPetOwnershipTransferred(repositories, { petId, previousOwnerUserId: state.ownerUserId, newOwnerUserId: requester, now });
       if ((await repositories.pets.compareAndSetOwner(petId, state.ownerUserId, state.ownershipVersion, requester)) !== 1) throw retryable();
       if (requesterRow !== undefined && !(await repositories.coOwners.transition(requesterRow.id, 'ACTIVE', { status: 'PROMOTED', leftAt: now, promotionKind: 'DESIGNATED' }))) throw retryable();
+      await notifyPromoted(deps, repositories, { petId, userId: requester, sourceId: requesterRow?.id ?? dispute.id, actorUserId: null, acknowledgeable: requesterRow !== undefined }, now); // 016 REQ-EMI16-002
       // El principal anterior sigue siendo propietario (nunca se elimina ni se expulsa): pasa a co-propietario ACTIVE.
       await repositories.coOwners.insert({ id: deps.ids.nextId(), petId, userId: state.ownerUserId, userPseudonym: null, status: 'ACTIVE', invitedByUserId: null, invitedAt: now, expiresAt: now, joinedAt: now, leftAt: null, promotionKind: null, promotionNoticeAckAt: null, version: 1 });
       await revokeLinksOfNonOwners(deps, repositories, petId, requester, now);
@@ -278,7 +284,7 @@ export async function executeDecision(deps: ApplicationDeps, repositories: Repos
       throw stale();
   }
   await recordOwnershipAudit(deps, repositories, requester, dispute.resolution === 'END_CO_OWNERSHIP' ? 'CO_OWNER_ENDED' : 'PRINCIPAL_CHANGED_BY_DISPUTE', petId, null, { resolution: dispute.resolution });
-  return closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: dispute.resolution as DisputeResolutionKind, resolvedAt: dispute.resolvedAt ?? now, ...closedFields }, now);
+  return closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: dispute.resolution as DisputeResolutionKind, resolvedAt: dispute.resolvedAt ?? now, ...closedFields }, now, deps);
 }
 
 /**
@@ -336,7 +342,7 @@ export class CloseChipDisputeMootUseCase {
       const allowed = dispute.disputeReason === 'CHIP_APPROPRIATION' ? ['PET_GONE', 'REQUESTER_NOT_ACTIVE'] : ['TARGET_LEFT', 'TARGET_NOT_ACTIVE', 'REQUESTER_NOT_ACTIVE', 'TRIGGER_LOST', 'PET_GONE'];
       if (!allowed.includes(body.mootReason)) throw new DomainErrorRoot('ERR-SCHEMA-VALIDATION-FAILED', 'Motivo de cierre no válido.', 'mootReason');
       const columns = await actorColumns(repositories, actor);
-      const closed = await closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', mootReason: body.mootReason, resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, now);
+      const closed = await closeDispute(repositories, dispute, { status: 'RESOLVED', resolution: 'REJECT', mootReason: body.mootReason, resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, now, deps);
       await auditArbiter(deps, repositories, actor, 'DISPUTE_CLOSED_MOOT', disputeId, now);
       return closed;
     });

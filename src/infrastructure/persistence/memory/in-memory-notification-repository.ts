@@ -5,7 +5,9 @@
  *
  * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002
  */
-import type { PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
+import type { CareLinkRecord } from '../../../application/ports/care-link.port.ts';
+import type { CareRoutineRecord } from '../../../application/ports/care.port.ts';
 import type { NotificationRecord, NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
 import type { PetAssignmentRecord } from '../../../application/ports/repositories.port.ts';
 import { isNotificationAlive, isOpenAction, notificationRowViolation } from '../../../domain/notifications/notification-policy.ts';
@@ -19,6 +21,10 @@ export interface NotificationMemoryState {
   memberships: readonly { readonly userId: string; readonly householdId: string; readonly status: string }[];
   assignments: readonly PetAssignmentRecord[];
   coOwners?: PetCoOwnerRecord[] | undefined;
+  /** Fuentes del barrido (016, T2234): rutinas, enlaces temporales y solicitudes; opcionales (ausentes = vacías). */
+  careRoutines?: CareRoutineRecord[] | undefined;
+  careLinks?: CareLinkRecord[] | undefined;
+  ownerRequests?: OwnerRequestRecord[] | undefined;
 }
 
 const copy = <T>(value: T): T => structuredClone(value);
@@ -113,6 +119,24 @@ export function memoryNotificationRepository(state: NotificationMemoryState): No
     },
     async listAll() {
       return copy(rows()).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1));
+    },
+    async sweepPetIdsWithActiveRoutines(afterPetId, limit) {
+      const ids = new Set((state.careRoutines ?? []).filter((r) => r.active && r.effectiveTo === null && r.petId > (afterPetId ?? '')).map((r) => r.petId));
+      return [...ids].sort().slice(0, limit);
+    },
+    async sweepLinksExpiring(fromExclusive, toInclusive, limit) {
+      return (state.careLinks ?? [])
+        .filter((l) => l.revokedAt === null && l.expiresAt > fromExclusive && l.expiresAt <= toInclusive)
+        .sort((a, b) => (a.expiresAt === b.expiresAt ? (a.id < b.id ? -1 : 1) : a.expiresAt < b.expiresAt ? -1 : 1))
+        .slice(0, limit)
+        .map((l) => ({ id: l.id, petId: l.petId, createdByUserId: l.createdByUserId, expiresAt: l.expiresAt }));
+    },
+    async sweepPendingChipClaimIds(createdSince, limit) {
+      return (state.ownerRequests ?? [])
+        .filter((r) => r.action === 'CLAIM_CO_OWNERSHIP' && r.status === 'PENDING' && r.createdAt >= createdSince)
+        .sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1))
+        .slice(0, limit)
+        .map((r) => r.id);
     },
   };
 }

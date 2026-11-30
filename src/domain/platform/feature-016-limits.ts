@@ -36,3 +36,16 @@ export const NOTIFICATION_RATE_WINDOW_MS = 60_000;
 export const NOTIFICATION_SWEEP_LOOKBACK_DAYS = 14;
 /** Plazo de la emisión best-effort fuera de la ruta crítica (firmado). */
 export const NOTIFICATION_BESTEFFORT_TIMEOUT_MS = 2000;
+
+/** `lock_timeout` corto de cada lote del barrido de notificaciones, en milisegundos (`REQ-EMI16-008`; propuesta de `/rama`: 2 s). Ante `55P03` el paso termina y reintenta en la siguiente pasada. */
+export const NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS = 2000;
+/** Tamaño máximo de un lote del barrido y de la purga (una UoW por lote, nunca una global; `REQ-EMI16-008`, `REQ-RET16-001`). */
+export const NOTIFICATION_PURGE_BATCH = 500;
+/** Presupuesto de tiempo de cada paso del barrido, en milisegundos; agotado, el paso termina y continúa en la siguiente pasada (`EDGE-016-032`). */
+export const NOTIFICATION_SWEEP_STEP_BUDGET_MS = 20_000;
+/** Antelación del aviso `CARE_LINK_EXPIRING` respecto del vencimiento del enlace temporal, en horas (`Q16-09` = A: 24 h antes). */
+export const NOTIFICATION_LINK_EXPIRING_HOURS = 24;
+/** Etiqueta constante del enlace temporal en `actorLabel` (`Q16-10` = B): sin `care_link_id`, sin token ni hash. */
+export const NOTIFICATION_CARE_LINK_ACTOR_LABEL = 'Cuidador temporal';
+/** Texto que sustituye a `actorLabel` tras la baja del actor (`Q16-16` = B). */
+export const NOTIFICATION_DELETED_ACTOR_LABEL = 'Un miembro de tu Tipi';

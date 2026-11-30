@@ -55,8 +55,8 @@ export class PostgresUnitOfWork implements UnitOfWorkPort {
     private readonly createRepositories: (client: PoolClientLike) => RepositorySet,
   ) {}
 
-  runInTransaction<T>(work: (repositories: RepositorySet) => Promise<T>, options?: { readonly boundedLockWait?: boolean }): Promise<T> {
-    return this.transaction((client) => work(this.createRepositories(client)), options?.boundedLockWait === true);
+  runInTransaction<T>(work: (repositories: RepositorySet) => Promise<T>, options?: { readonly boundedLockWait?: boolean; readonly lockTimeoutMs?: number }): Promise<T> {
+    return this.transaction((client) => work(this.createRepositories(client)), options?.boundedLockWait === true, options?.lockTimeoutMs);
   }
 
   /**
@@ -89,11 +89,12 @@ export class PostgresUnitOfWork implements UnitOfWorkPort {
     return this.transaction((client) => purgeExpiredInBatches(client, cutoffs));
   }
 
-  private async transaction<T>(work: (client: PoolClientLike) => Promise<T>, boundedLockWait = false): Promise<T> {
+  private async transaction<T>(work: (client: PoolClientLike) => Promise<T>, boundedLockWait = false, lockTimeoutMs?: number): Promise<T> {
     const client = await this.begin();
     try {
       for (const sql of SESSION_CAPS) await client.query(sql);
       if (boundedLockWait) await client.query(OWNERSHIP_LOCK_TIMEOUT_SQL);
+      else if (lockTimeoutMs !== undefined) await client.query(`SET LOCAL lock_timeout = '${Math.trunc(lockTimeoutMs)}ms'`); // 016 REQ-EMI16-008: lote del barrido con espera corta del candado global
       try {
         await client.query(ADVISORY_LOCK_SQL, [PG_ADVISORY_LOCK_KEY]);
       } catch (error) {

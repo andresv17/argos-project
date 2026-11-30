@@ -36,6 +36,7 @@ import {
 } from './co-ownership-support.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { onOwnerRemoved } from './emergency-support.ts';
+import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
@@ -55,6 +56,7 @@ async function withdrawDepartingOwner(deps: ApplicationDeps, repositories: Repos
   for (const request of await materializeExpiredRequests(repositories, await repositories.ownerRequests.listByPet(petId), now)) {
     if (request.status === 'PENDING' && request.requesterUserId === leavingUserId) {
       if (await repositories.ownerRequests.update(settledRequest(request, { status: 'CANCELLED', decidedAt: now }), 'PENDING')) {
+        await repositories.notifications.resolveBySource(request.id, now); // 016 REQ-EMI16-007
         await recordOwnershipAudit(deps, repositories, leavingUserId, 'OWNER_REQUEST_CANCELLED', petId, null, null);
       }
     }
@@ -133,6 +135,7 @@ export class InviteCoOwnerUseCase {
         };
         await repositories.ownerRequests.insert(request);
         await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_CREATED', petId, null, { action: request.action, status: request.status });
+        await notifyOwnerRequestPending(deps, repositories, request, now); // 016 REQ-EMI16-002: los demás titulares deciden
         return { status: 'RECEIVED' } as const;
       }
       if (eligible) {
@@ -153,6 +156,7 @@ export class InviteCoOwnerUseCase {
         };
         await repositories.coOwners.insert(row);
         await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_INVITED', petId, null, { status: 'INVITED' });
+        await notifyCoOwnerInvited(deps, repositories, row, now); // 016 REQ-EMI16-002: aviso genérico al invitado (clase dirigida)
       } else {
         // 015 (D2, EDGE-015-056): destino inexistente o no elegible. Todo `202` deja una fila saliente de aspecto idéntico a la de un destino real; solo guarda el username TECLEADO (en minúsculas) y al invitador.
         await insertUnresolvedInvitation(deps, repositories, { petId, inviterUserId: actorUserId, usernameTyped: username, now });
@@ -213,6 +217,7 @@ export class AcceptCoOwnerInvitationUseCase {
       }
       if (!(await repositories.coOwners.transition(row.id, 'INVITED', { status: 'ACTIVE', joinedAt: now }))) throw new DomainError('ERR-OWN12-STALE');
       await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_ACCEPTED', row.petId, { status: 'INVITED' }, { status: 'ACTIVE' });
+      await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007
       const usernames = await usernamesOf(repositories, [actorUserId, row.invitedByUserId]);
       return coOwnerView({ ...row, status: 'ACTIVE', joinedAt: now, version: row.version + 1 }, usernames, now);
     });
@@ -231,6 +236,7 @@ export class DeclineCoOwnerInvitationUseCase {
       if (row.status === 'DECLINED') return 204 as const; // idempotente sobre el estado final propio (H-06)
       if (!(await repositories.coOwners.transition(row.id, 'INVITED', { status: 'DECLINED', leftAt: now }))) throw new DomainError('ERR-OWN12-STALE');
       await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_DECLINED', row.petId, { status: 'INVITED' }, { status: 'DECLINED' });
+      await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007
       return 204 as const;
     });
   }
@@ -250,6 +256,7 @@ export class CancelCoOwnerInvitationUseCase {
       if (row.status === 'CANCELLED') return 204 as const;
       if (effectiveCoOwnerStatus(row, now) !== 'INVITED' || !(await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now }))) throw new DomainError('ERR-OWN12-STALE');
       await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_CANCELLED', petId, { status: 'INVITED' }, { status: 'CANCELLED' });
+      await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007
       return 204 as const;
     });
   }
@@ -306,12 +313,16 @@ export async function applyLeave(
       if ((await repositories.pets.compareAndSetOwner(petId, state.ownerUserId, state.ownershipVersion, plan.resultingPrincipalUserId)) !== 1) continue;
       if (!(await repositories.coOwners.transition(plan.successorRowId, 'ACTIVE', { status: 'PROMOTED', leftAt: now, promotionKind: plan.kind }))) throw retryable();
       await recordOwnershipAudit(deps, repositories, leavingUserId, plan.audit, petId, { principal: 'LEAVING' }, { principal: 'SUCCESSOR', kind: plan.kind });
+      await notifyPromoted(deps, repositories, { petId, userId: plan.resultingPrincipalUserId, sourceId: plan.successorRowId, actorUserId: leavingUserId, acknowledgeable: true }, now); // 016 REQ-EMI16-002
     } else {
       if ((await repositories.pets.bumpOwnershipVersion(petId, state.ownershipVersion)) !== 1) continue;
       if (!(await repositories.coOwners.transition(plan.leavingRowId, 'ACTIVE', { status: 'LEFT', leftAt: now }))) throw retryable();
       await recordOwnershipAudit(deps, repositories, leavingUserId, 'CO_OWNER_LEFT', petId, { status: 'ACTIVE' }, { status: 'LEFT' });
     }
-    for (const rowId of plan.cancelInvitedRowIds) await repositories.coOwners.transition(rowId, 'INVITED', { status: 'CANCELLED', leftAt: now });
+    for (const rowId of plan.cancelInvitedRowIds) {
+      await repositories.coOwners.transition(rowId, 'INVITED', { status: 'CANCELLED', leftAt: now });
+      await repositories.notifications.resolveBySource(rowId, now); // 016 REQ-EMI16-007
+    }
     await withdrawDepartingOwner(deps, repositories, petId, leavingUserId, now);
     await mootAbsenceDisputesOnLeave(deps, repositories, petId, leavingUserId, now);
     await revokeLinksOfNonOwners(deps, repositories, petId, leavingUserId, now);
@@ -383,7 +394,12 @@ export class AckPromotionNoticeUseCase {
     return runOwnershipTransaction(deps, async (repositories) => {
       const rows = (await repositories.coOwners.listByPet(petId)).filter((r) => r.userId === actorUserId && r.status === 'PROMOTED');
       if (rows.length === 0) throw notFound();
-      for (const row of rows) if (row.promotionNoticeAckAt === null) await repositories.coOwners.acknowledgePromotion(row.id, deps.clock.nowIsoTimestamp());
+      for (const row of rows) {
+        if (row.promotionNoticeAckAt !== null) continue;
+        const now = deps.clock.nowIsoTimestamp();
+        await repositories.coOwners.acknowledgePromotion(row.id, now);
+        await repositories.notifications.resolveBySource(row.id, now); // 016 REQ-EMI16-007: el acuse cierra el aviso de ascenso
+      }
       return 204 as const;
     });
   }

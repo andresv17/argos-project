@@ -85,7 +85,7 @@ export const NOTIFICATION_PARAMS_BY_TYPE: Readonly<Record<NotificationType, Para
   PROMOTED_TO_PRINCIPAL: P_ONLY,
   CARE_DOSE_LOGGED: P_O_A,
   CARE_DOSE_REVERTED: P_O_A,
-  CARE_ROUTINE_DONE: { required: ['petName', 'routineName', 'occurredAt', 'actorLabel'], optional: [] },
+  CARE_ROUTINE_DONE: { required: ['petName', 'occurredAt', 'actorLabel'], optional: ['routineName'] },
   CARE_ROUTINE_OVERDUE: P_O,
   CARE_LINK_FIRST_USE: P_O_A,
   CARE_LINK_EXPIRING: P_O,

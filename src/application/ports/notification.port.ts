@@ -55,6 +55,14 @@ export interface NotificationCounts {
   readonly attention: number;
 }
 
+/** Enlace temporal próximo a vencer, solo con lo que el barrido necesita (sin token, hash ni etiqueta). */
+export interface SweepExpiringLink {
+  readonly id: string;
+  readonly petId: string;
+  readonly createdByUserId: string | null;
+  readonly expiresAt: string;
+}
+
 export interface NotificationRepositoryPort {
   /**
    * Inserta una fila ya validada por `validateNotificationDraft`. Idempotente por (`recipient_user_id`, `dedupe_key`). Aplica el tope `maxPerRecipient` (REQ-EMI16-010): al exceder, antes de insertar descarta la
@@ -77,4 +85,13 @@ export interface NotificationRepositoryPort {
   resolveBySource(sourceId: string, nowIso: string): Promise<number>;
   /** Todas las filas sin predicados (pruebas, mantenimiento y evidencia). */
   listAll(): Promise<NotificationRecord[]>;
+  /**
+   * FUENTES del barrido de mantenimiento (016, T2234; `REQ-EMI16-008`): lecturas acotadas por lote, sin escribir. Ids de mascotas con alguna rutina de cuidado activa y vigente, en orden de id y después de `afterPetId`
+   * (keyset), hasta `limit`.
+   */
+  sweepPetIdsWithActiveRoutines(afterPetId: string | null, limit: number): Promise<string[]>;
+  /** Enlaces temporales no revocados que vencen en `(fromExclusive, toInclusive]`, hasta `limit` (el trabajo es O(ventana), no O(total)). */
+  sweepLinksExpiring(fromExclusive: string, toInclusive: string, limit: number): Promise<SweepExpiringLink[]>;
+  /** Ids de reclamaciones de co-propiedad `PENDING` creadas desde `createdSince` (inclusive), hasta `limit`: reconciliación de `CHIP_CLAIM_RECEIVED`. */
+  sweepPendingChipClaimIds(createdSince: string, limit: number): Promise<string[]>;
 }

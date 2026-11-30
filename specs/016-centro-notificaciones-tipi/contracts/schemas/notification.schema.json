@@ -4,11 +4,11 @@
   "title": "NotificationSchema",
   "description": "Bandeja de notificaciones del Centro Tipi [REQ-NOT16-001..009, INV-NOT16-001..003]. Esquemas INCREMENTALES de la feature 016 (DRAFT). Objetos cerrados. El texto lo compone la SPA con type + params; params solo admite las claves de su type (tabla cerrada, INV-NOT16-001) (nunca microchip, telefono, correo, identidad de la contraparte en disputas ni datos del escaner del QR).",
   "x-sdd-metadata": {
-    "version": "0.1.1",
-    "status": "APPROVED",
+    "version": "0.1.2",
+    "status": "DRAFT",
     "supersedes": null,
     "change_type": "MINOR",
-    "change_note": "0.1.1 DRAFT (enmienda Caso B del Architect 2026-11-30, dictamenes trinity/rama/lock, y decisiones firmadas por Neo el mismo dia): NotificationParams con tabla cerrada por type (x-sdd-params-by-type) y TEXT_POLICY (trinity H-16-01); se retira 'count' de la lista blanca; target.ref con formato fijo por kind via oneOf (trinity H-16-05); cursor sin firma con parseo estricto (trinity H-16-07). Decisiones de Neo: Q16-08 = B (aviso clinico generico: se RETIRAN medicationName y doseText, y routineName queda prohibido en CARE_DOSE_* y CARE_ROUTINE_OVERDUE), Q16-10 = B (actorLabel del enlace temporal = 'Cuidador temporal'), Q16-16 = B (actorLabel sustituido por 'Un miembro de tu Tipi' tras la baja del actor), Q16-05 = C (pendingAction = ACTION_REQUIRED con fuente abierta; se agrega attention al resumen), Q16-04 = A (10/30), Q16-01 = A. El estado lo fija solo Neo.",
+    "change_note": "0.1.2 DRAFT (Caso B minimo del Architect 2026-11-30, hallazgo R1 de trinity/lock en T2230): en CARE_ROUTINE_DONE routineName pasa de obligatoria a OPCIONAL y solo se acepta para rutinas que NO son de medicacion; el emisor clasifica la rutina y, si es de medicacion o la clasificacion no es fiable, la omite (Q16-08 = B, sin cambiar decisiones firmadas). Sin cambio en el resto. | 0.1.1 DRAFT (enmienda Caso B del Architect 2026-11-30, dictamenes trinity/rama/lock, y decisiones firmadas por Neo el mismo dia): NotificationParams con tabla cerrada por type (x-sdd-params-by-type) y TEXT_POLICY (trinity H-16-01); se retira 'count' de la lista blanca; target.ref con formato fijo por kind via oneOf (trinity H-16-05); cursor sin firma con parseo estricto (trinity H-16-07). Decisiones de Neo: Q16-08 = B (aviso clinico generico: se RETIRAN medicationName y doseText, y routineName queda prohibido en CARE_DOSE_* y CARE_ROUTINE_OVERDUE), Q16-10 = B (actorLabel del enlace temporal = 'Cuidador temporal'), Q16-16 = B (actorLabel sustituido por 'Un miembro de tu Tipi' tras la baja del actor), Q16-05 = C (pendingAction = ACTION_REQUIRED con fuente abierta; se agrega attention al resumen), Q16-04 = A (10/30), Q16-01 = A. El estado lo fija solo Neo.",
     "traceability": [
       "REQ-NOT16-001",
       "REQ-NOT16-002",
@@ -110,7 +110,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80,
-          "description": "Solo CARE_ROUTINE_DONE (rutinas que no son de medicacion). PROHIBIDO en CARE_DOSE_LOGGED, CARE_DOSE_REVERTED y CARE_ROUTINE_OVERDUE (Q16-08 = B: el nombre de una rutina de medicacion puede contener el medicamento)."
+          "description": "Solo CARE_ROUTINE_DONE y OPCIONAL: unicamente para rutinas que NO son de medicacion; si la rutina es de medicacion o la clasificacion no es fiable, el emisor la omite. PROHIBIDO en CARE_DOSE_LOGGED, CARE_DOSE_REVERTED y CARE_ROUTINE_OVERDUE (Q16-08 = B: el nombre de una rutina de medicacion puede contener el medicamento)."
         },
         "occurredAt": {
           "type": "string",
@@ -269,11 +269,12 @@
         "CARE_ROUTINE_DONE": {
           "required": [
             "petName",
-            "routineName",
             "occurredAt",
             "actorLabel"
           ],
-          "optional": [],
+          "optional": [
+            "routineName"
+          ],
           "prohibited": [
             "medicationName",
             "doseText"

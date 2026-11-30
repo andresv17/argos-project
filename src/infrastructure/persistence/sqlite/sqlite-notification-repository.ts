@@ -54,5 +54,17 @@ export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRe
     async listAll() {
       return all.all().map(toNotificationRecord);
     },
+    async sweepPetIdsWithActiveRoutines(afterPetId, limit) {
+      return db.prepare<[string, number], { pet_id: string }>('SELECT DISTINCT pet_id FROM care_routines WHERE active = 1 AND effective_to IS NULL AND pet_id > ? ORDER BY pet_id LIMIT ?').all(afterPetId ?? '', limit).map((row) => row.pet_id);
+    },
+    async sweepLinksExpiring(fromExclusive, toInclusive, limit) {
+      return db
+        .prepare<[string, string, number], { id: string; pet_id: string; created_by_user_id: string | null; expires_at: string }>('SELECT id, pet_id, created_by_user_id, expires_at FROM care_links WHERE revoked_at IS NULL AND expires_at > ? AND expires_at <= ? ORDER BY expires_at, id LIMIT ?')
+        .all(fromExclusive, toInclusive, limit)
+        .map((row) => ({ id: row.id, petId: row.pet_id, createdByUserId: row.created_by_user_id, expiresAt: row.expires_at }));
+    },
+    async sweepPendingChipClaimIds(createdSince, limit) {
+      return db.prepare<[string, number], { id: string }>("SELECT id FROM owner_requests WHERE action = 'CLAIM_CO_OWNERSHIP' AND status = 'PENDING' AND created_at >= ? ORDER BY created_at, id LIMIT ?").all(createdSince, limit).map((row) => row.id);
+    },
   };
 }

@@ -19,6 +19,7 @@ import {
 import { CARE_LINK_AUDIT_RETENTION_DAYS, CARE_LINK_PURGE_BATCH, CARE_LINK_PURGE_DAYS, CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS, PROMO_VISITS_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
 import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
+import { runNotificationSweep } from './notification-sweep.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
 import { expireLapsedDisputes, purgeExpiredDisputeEvidence, sweepOrphanDisputeEvidence } from './chip-dispute-retention.ts';
@@ -448,6 +449,8 @@ export async function runMaintenance(
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);
+  // Feature 016 (Bloque C, T2234; REQ-EMI16-008): barrido de notificaciones (rutina vencida, enlace por vencer, reconciliación de reclamaciones). Una UoW por lote, idempotente, sin cambiar los 5 conteos; nunca lanza.
+  if ((deps as Partial<ApplicationDeps>).ids !== undefined && (deps as Partial<ApplicationDeps>).auditIds !== undefined) await runNotificationSweep(deps as unknown as ApplicationDeps).catch(() => null);
   // Feature 012 (Bloque D, #32): barrido de la ficha QR (consentimientos en espera vencidos, reconciliación, historial de 90 días, topes QR_*) y recálculo idempotente de `phone_hmac` tras una rotación de clave. Solo con la ficha configurada; nunca lanzan.
   if ((deps as Partial<ApplicationDeps>).emergency !== undefined && (deps as Partial<ApplicationDeps>).ids !== undefined) {
     await new RunEmergencyMaintenanceUseCase(deps as unknown as ApplicationDeps).execute().catch(logEmergencyMaintenanceFailure);

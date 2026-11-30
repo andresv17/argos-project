@@ -58,6 +58,7 @@ import type { InvitationRecord, RepositorySet } from '../ports/repositories.port
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
+import { notifyHouseholdInvited } from './ownership-notifications.ts';
 import { keepsCard, petListFilterOf, type PetListQuery } from './pet-use-cases.ts';
 import {
   assertMatchesSchema,
@@ -220,6 +221,7 @@ export class InviteMemberUseCase {
         const invitation = this.invitationOf(householdId, invitee?.username ?? username, invitee?.id ?? null, roleOnJoin, userId, now);
         await repositories.invitations.save(invitation);
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: null, next: invitation });
+        await notifyHouseholdInvited(this.deps, repositories, invitation, now); // 016 REQ-EMI16-002: aviso genérico al invitado (clase dirigida)
       }
       return { received: true };
     });
@@ -290,6 +292,7 @@ export class RespondInvitationUseCase {
       if (response === 'DECLINE') {
         const declined: InvitationRecord = { ...invitation, status: 'DECLINED', respondedAt: now };
         await repositories.invitations.save(declined);
+        await repositories.notifications.resolveBySource(invitation.invitationId, now); // 016 REQ-EMI16-007
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: invitation, next: declined });
         return 204 as const;
       }
@@ -299,6 +302,7 @@ export class RespondInvitationUseCase {
       const row = membershipFromAcceptedInvitation({ memberships, invitation, userId, membershipId: this.deps.ids.nextId(), nowIsoTimestamp: now });
       const accepted: InvitationRecord = { ...invitation, status: 'ACCEPTED', respondedAt: now };
       await repositories.invitations.save(accepted);
+      await repositories.notifications.resolveBySource(invitation.invitationId, now); // 016 REQ-EMI16-007
       await repositories.households.saveMembership(row);
       // La membresía nace como consecuencia de aceptar: 1 sola fila UPDATE sobre la invitación (REQ-AUD-001).
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: invitation, next: accepted });
@@ -330,6 +334,7 @@ async function endMembership(deps: ApplicationDeps, actorUserId: string, househo
         requireManager(memberships, householdId, actorUserId);
         const cancelled: InvitationRecord = { ...invitation, status: 'CANCELLED', respondedAt: deps.clock.nowIsoTimestamp() };
         await repositories.invitations.save(cancelled);
+        await repositories.notifications.resolveBySource(invitation.invitationId, cancelled.respondedAt as string); // 016 REQ-EMI16-007
         await recordAudit(deps, repositories, { executorUserId: actorUserId, mutationType: 'UPDATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: invitation, next: cancelled });
         return 204 as const;
       }
@@ -444,6 +449,7 @@ export class CancelHouseholdInvitationUseCase {
       if (invitation === undefined) throw new DomainError('ERR-HOUSE-INVITATION-NOT-FOUND', undefined, 'invitationId');
       const cancelled: InvitationRecord = { ...invitation, status: 'CANCELLED', respondedAt: this.deps.clock.nowIsoTimestamp() };
       await repositories.invitations.save(cancelled);
+      await repositories.notifications.resolveBySource(invitation.invitationId, cancelled.respondedAt as string); // 016 REQ-EMI16-007
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: invitation, next: cancelled });
       return 204 as const;
     });

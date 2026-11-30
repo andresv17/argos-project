@@ -13,6 +13,7 @@ import type { FastifyInstance } from 'fastify';
 import { createCachedPlatformParameterPort } from '../../application/platform-parameters/cached-platform-parameter.ts';
 import type { PlatformParameterRepositoryPort } from '../../application/ports/platform-parameter.port.ts';
 import type { UnitOfWorkPort } from '../../application/ports/unit-of-work.port.ts';
+import { NOTIFICATION_BESTEFFORT_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
 import { RunSceneGenerationUseCase } from '../../application/use-cases/scene-run-use-case.ts';
 import { SceneLifecycleHooks } from '../../application/use-cases/scene-lifecycle-hooks.ts';
 import { EmergencyCardLifecycleHook } from '../../application/use-cases/emergency-support.ts';
@@ -197,6 +198,20 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret: config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET,
     auditIds: ids,
+    // 016 (T2232, REQ-EMI16-009): la emisión best-effort corre DESPUÉS de la respuesta (siguiente turno del bucle de eventos) con el plazo firmado de 2 s; vencido, se abandona y se registra sin identificadores.
+    emitAfterResponse: (task) => {
+      setImmediate(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<'TIMEOUT'>((resolve) => {
+          timer = setTimeout(() => resolve('TIMEOUT'), NOTIFICATION_BESTEFFORT_TIMEOUT_MS);
+        });
+        void Promise.race([task(), deadline])
+          .then((outcome) => {
+            if (outcome === 'TIMEOUT') console.error('[notifications] emisión best-effort abandonada por plazo');
+          })
+          .finally(() => clearTimeout(timer));
+      });
+    },
     platformParameters,
     // 008 (T1121, REQ-SSO8-007): acceso con Google solo con las tres variables GOOGLE_OAUTH_*; sin ellas las operaciones de Google fallan cerrado.
     ...(config.google === undefined

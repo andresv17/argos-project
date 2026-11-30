@@ -164,6 +164,7 @@ export class CancelSentCoOwnerInvitationUseCase {
         if (real.userId === null || effectiveCoOwnerStatus(real, now) !== 'INVITED') return 204 as const; // ya no pendiente (vencida o cuenta inexistente): sin cambios
         if (!(await repositories.coOwners.transition(real.id, 'INVITED', { status: 'CANCELLED', leftAt: now }))) return 204 as const; // otra transacción ya la movió
         await recordOwnershipAudit(deps, repositories, actorUserId, 'CO_OWNER_CANCELLED', petId, { status: 'INVITED' }, { status: 'CANCELLED' });
+        await repositories.notifications.resolveBySource(real.id, now); // 016 REQ-EMI16-007
         return 204 as const;
       }
       const row = (await repositories.coOwnerUnresolved.listByPet(petId)).find((r) => r.id === invitationId);

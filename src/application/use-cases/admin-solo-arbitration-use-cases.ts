@@ -265,7 +265,7 @@ export class ExecuteSoloArbitrationUseCase {
         const columns = { adminId: actor.adminId, personId: facts.rootPersonId };
         const sealed = next.outcome as SoloOutcome;
         if (sealed === 'REJECT') {
-          await closeDispute(repositories, ctx.dispute, { status: 'RESOLVED', resolution: 'REJECT', resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, ctx.now);
+          await closeDispute(repositories, ctx.dispute, { status: 'RESOLVED', resolution: 'REJECT', resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, ctx.now, deps);
         } else {
           await executeDecision(deps, repositories, { ...ctx.dispute, resolution: sealed, resolvedAt: null, resolvedByAdminId: columns.adminId, resolvedByPersonId: columns.personId }, columns, ctx.now);
         }
