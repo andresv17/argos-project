@@ -1,6 +1,6 @@
 # Implementation Plan: Centro de Notificaciones Tipi (Feature 016)
 
-**Estado**: `APPROVED` (firmado por Neo, Nivel 2, 2026-11-30; enmienda Caso B y decisiones `Q16-01..Q16-16` aplicadas) · **Spec**: `spec.md` · **Rama**: `016-centro-notificaciones-tipi` (base `fe8f97c`, 015 cerrada en `main` por PR #124) · **Input**: `claude/inbox-feature-016.md` (`[GH:#87]`, `[GH:#95]`, `[GH:#96]`).
+**Estado**: `LOCKED` (firmado por Neo, Nivel 2, 2026-11-30; enmienda Caso B y decisiones `Q16-01..Q16-16` aplicadas) · **Spec**: `spec.md` · **Rama**: `016-centro-notificaciones-tipi` (base `fe8f97c`, 015 cerrada en `main` por PR #124) · **Input**: `claude/inbox-feature-016.md` (`[GH:#87]`, `[GH:#95]`, `[GH:#96]`).
 **Orden de bloques**: `A (#87) → B (#95) → C (#95) → D (#95) → E (#96) → F (#87) → G (#96)`. Neo resolvió `Q16-01..Q16-16` (Logos iter 38; valores en `spec.md`, «Decisiones firmadas por Neo 2026-11-30»); los SVG de F están confirmados (`Q16-03` = A) y T2270 solo espera su firma `[x]`. Los dictámenes de Fase 0 (`sati`, `trinity`, `rama`, `lock`, `mifune`, 2026-11-30) ya están en `.specify/memory/audits/` y esta enmienda los incorpora (registro en `spec.md`).
 
 ## Resumen técnico
