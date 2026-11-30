@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/notification-preferences.schema.json",
+  "title": "NotificationPreferencesSchema",
+  "description": "Preferencias por categoria en Mi cuenta [REQ-PRE16-001..004, INV-NOT16-005]. Esquemas INCREMENTALES de la feature 016 (DRAFT). Fila ausente = las tres activas. No existe campo para ACTION_REQUIRED: no es configurable por modelo; un intento de enviarlo como propiedad extra es 422 ERR-SCHEMA-VALIDATION-FAILED y apagarla explicitamente (actionRequired=false) es 422 ERR-PRE16-LOCKED-CATEGORY.",
+  "x-sdd-metadata": {
+    "version": "0.1.1",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.1 DRAFT (uniformidad de versiones de la feature 016, INFO-1 de /mouse; Architect 2026-11-30, decisiones de Neo): sin cambio de forma. Q16-06 = A (preferencia apagada: no se emite) afecta solo al comportamiento del servidor. La tabla notification_preferences se crea en la misma migracion que notifications (0047 SQLite / 0043 PostgreSQL, Q16-15 = A). El estado lo fija solo Neo.",
+    "traceability": [
+      "REQ-PRE16-001",
+      "REQ-PRE16-002",
+      "REQ-PRE16-003",
+      "REQ-PRE16-004",
+      "INV-NOT16-005",
+      "SC-016-016",
+      "SC-016-017",
+      "SC-016-018"
+    ]
+  },
+  "$defs": {
+    "NotificationPreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caregiver",
+        "activity",
+        "healthQr",
+        "actionRequired"
+      ],
+      "properties": {
+        "caregiver": {
+          "type": "boolean"
+        },
+        "activity": {
+          "type": "boolean"
+        },
+        "healthQr": {
+          "type": "boolean"
+        },
+        "actionRequired": {
+          "type": "boolean",
+          "const": true,
+          "description": "Siempre true y solo lectura en la respuesta; en el PUT es opcional y, si llega, debe ser true (false = 422 ERR-PRE16-LOCKED-CATEGORY)."
+        }
+      }
+    },
+    "NotificationPreferencesUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caregiver",
+        "activity",
+        "healthQr"
+      ],
+      "properties": {
+        "caregiver": {
+          "type": "boolean"
+        },
+        "activity": {
+          "type": "boolean"
+        },
+        "healthQr": {
+          "type": "boolean"
+        },
+        "actionRequired": {
+          "type": "boolean",
+          "description": "Opcional; cualquier valor distinto de true = 422 ERR-PRE16-LOCKED-CATEGORY."
+        }
+      }
+    }
+  }
+}

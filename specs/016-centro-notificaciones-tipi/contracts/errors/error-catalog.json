@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental016",
+  "x-sdd-metadata": {
+    "version": "0.1.1",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..015 (sin editar)",
+    "change_note": "Catalogo INCREMENTAL de la feature 016 (0.1.1 DRAFT, enmienda Caso B del Architect 2026-11-30; el estado lo fija solo Neo). Codigos: ERR-NOT16-NOT-FOUND (404 uniforme byte-identico: ajena, inexistente, purgada, acceso perdido o id mal formado), ERR-NOT16-INVALID-CURSOR (solo cursor mal formado; sin firma) y ERR-PRE16-LOCKED-CATEGORY. Trinity (T2202) confirmo mantener codigo propio y no fusionar con ERR-*-NOT-FOUND de dominio (insinuarian recurso). El resto de errores son heredados.",
+    "removed": [],
+    "added": [
+      "ERR-NOT16-NOT-FOUND",
+      "ERR-NOT16-INVALID-CURSOR",
+      "ERR-PRE16-LOCKED-CATEGORY"
+    ],
+    "inherited": [
+      "ERR-AUTH-CSRF-REJECTED",
+      "ERR-AUTH-UNAUTHENTICATED",
+      "ERR-RATE-LIMITED",
+      "ERR-SCHEMA-VALIDATION-FAILED"
+    ],
+    "traceability": [
+      "REQ-NOT16-005",
+      "REQ-NOT16-003",
+      "REQ-PRE16-002",
+      "INV-NOT16-002",
+      "INV-NOT16-005",
+      "EDGE-016-013",
+      "SC-016-017",
+      "SC-016-023",
+      "REQ-NOT16-010",
+      "REQ-NOT16-011",
+      "EDGE-016-036",
+      "EDGE-016-037",
+      "SC-016-027"
+    ]
+  },
+  "version": "0.1.1",
+  "status": "APPROVED",
+  "problemDetailsSchema": {
+    "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails"
+  },
+  "errors": {
+    "ERR-NOT16-NOT-FOUND": {
+      "type": "urn:argos:error:ERR-NOT16-NOT-FOUND",
+      "status": 404,
+      "title": "Esta notificación ya no está disponible",
+      "invariantRef": "INV-NOT16-002",
+      "detailTemplate": "La notificación no existe o ya no está disponible.",
+      "requirementRef": "REQ-NOT16-005, REQ-NOT16-011, SC-016-023, SC-016-027",
+      "note": "404 UNIFORME BYTE-IDENTICO: id inexistente, de otra persona, ya purgado, con acceso perdido o mal formado (no UUID) producen el mismo status, titulo, detalle, cuerpo y cabeceras, sin id en el cuerpo y sin diferencia de temporizacion distinguible; un 422 distinto para un id mal formado esta prohibido. Se resuelve con un UPDATE atomico ... WHERE id AND recipient AND acceso RETURNING (0 filas = 404). La SPA trata el 404 de una lectura como exito silencioso (EDGE-016-037). Nunca incluye el id ni la mascota. Cache-Control private, no-store, X-Content-Type-Options nosniff y sin ETag/304."
+    },
+    "ERR-NOT16-INVALID-CURSOR": {
+      "type": "urn:argos:error:ERR-NOT16-INVALID-CURSOR",
+      "status": 422,
+      "title": "No se pudo continuar la lista",
+      "invariantRef": "INV-NOT16-002",
+      "detailTemplate": "La lista de notificaciones cambió. Vuelve a abrirla.",
+      "requirementRef": "REQ-NOT16-003, EDGE-016-013",
+      "note": "Cursor mal formado (no base64url, JSON/ISO-8601/UUID invalidos o > 200 caracteres). Mismo cuerpo en todos los casos; no revela si el cursor existio. El cursor NO se firma ni lleva recipient/section: uno con la posicion de una fila ajena no es un error y solo devuelve filas propias o vacio. Cache-Control private, no-store y nosniff."
+    },
+    "ERR-PRE16-LOCKED-CATEGORY": {
+      "type": "urn:argos:error:ERR-PRE16-LOCKED-CATEGORY",
+      "status": 422,
+      "title": "Esta categoría no se puede desactivar",
+      "invariantRef": "INV-NOT16-005",
+      "detailTemplate": "Los avisos que requieren tu acción (solicitudes, aprobaciones y disputas) siempre están activos.",
+      "requirementRef": "REQ-PRE16-002, SC-016-017",
+      "note": "Se devuelve cuando el PUT incluye actionRequired distinto de true. No se persiste ningun cambio (ni de las otras categorias) en esa peticion. Cache-Control private, no-store y nosniff."
+    }
+  }
+}

@@ -1,0 +1,640 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/notification.schema.json",
+  "title": "NotificationSchema",
+  "description": "Bandeja de notificaciones del Centro Tipi [REQ-NOT16-001..009, INV-NOT16-001..003]. Esquemas INCREMENTALES de la feature 016 (DRAFT). Objetos cerrados. El texto lo compone la SPA con type + params; params solo admite las claves de su type (tabla cerrada, INV-NOT16-001) (nunca microchip, telefono, correo, identidad de la contraparte en disputas ni datos del escaner del QR).",
+  "x-sdd-metadata": {
+    "version": "0.1.1",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.1 DRAFT (enmienda Caso B del Architect 2026-11-30, dictamenes trinity/rama/lock, y decisiones firmadas por Neo el mismo dia): NotificationParams con tabla cerrada por type (x-sdd-params-by-type) y TEXT_POLICY (trinity H-16-01); se retira 'count' de la lista blanca; target.ref con formato fijo por kind via oneOf (trinity H-16-05); cursor sin firma con parseo estricto (trinity H-16-07). Decisiones de Neo: Q16-08 = B (aviso clinico generico: se RETIRAN medicationName y doseText, y routineName queda prohibido en CARE_DOSE_* y CARE_ROUTINE_OVERDUE), Q16-10 = B (actorLabel del enlace temporal = 'Cuidador temporal'), Q16-16 = B (actorLabel sustituido por 'Un miembro de tu Tipi' tras la baja del actor), Q16-05 = C (pendingAction = ACTION_REQUIRED con fuente abierta; se agrega attention al resumen), Q16-04 = A (10/30), Q16-01 = A. El estado lo fija solo Neo.",
+    "traceability": [
+      "REQ-NOT16-001",
+      "REQ-NOT16-002",
+      "REQ-NOT16-003",
+      "REQ-NOT16-004",
+      "REQ-NOT16-005",
+      "REQ-NOT16-006",
+      "REQ-NOT16-009",
+      "INV-NOT16-001",
+      "INV-NOT16-002",
+      "INV-NOT16-003",
+      "SC-016-003",
+      "SC-016-004",
+      "SC-016-022",
+      "SC-016-023",
+      "STATE-NOTIF16-001",
+      "REQ-NOT16-010",
+      "REQ-NOT16-011",
+      "INV-NOT16-007",
+      "EDGE-016-034",
+      "EDGE-016-036",
+      "EDGE-016-037",
+      "SC-016-027",
+      "SC-016-029"
+    ]
+  },
+  "$defs": {
+    "NotificationCategory": {
+      "type": "string",
+      "enum": [
+        "ACTION_REQUIRED",
+        "CAREGIVER",
+        "ACTIVITY",
+        "HEALTH_QR"
+      ],
+      "description": "Cuatro categorias (Q16-02 = A). ACTION_REQUIRED no es silenciable (INV-NOT16-005)."
+    },
+    "NotificationType": {
+      "type": "string",
+      "enum": [
+        "CO_OWNER_INVITE_RECEIVED",
+        "HOUSEHOLD_INVITE_RECEIVED",
+        "OWNER_REQUEST_PENDING",
+        "CHIP_CLAIM_RECEIVED",
+        "DISPUTE_OPENED",
+        "DISPUTE_RESOLVED",
+        "ABSENCE_DISPUTE_AGAINST_ME",
+        "PROMOTED_TO_PRINCIPAL",
+        "CARE_DOSE_LOGGED",
+        "CARE_ROUTINE_DONE",
+        "CARE_DOSE_REVERTED",
+        "CARE_ROUTINE_OVERDUE",
+        "CARE_LINK_FIRST_USE",
+        "CARE_LINK_EXPIRING",
+        "RECORD_CREATED",
+        "ALBUM_PHOTO_ADDED",
+        "SCENE_CHANGED",
+        "INVITE_ACCEPTED",
+        "MEMBER_LEFT",
+        "OWNER_REQUEST_DECIDED",
+        "VACCINE_DUE_SOON",
+        "DEWORMING_DUE_SOON",
+        "QR_AUTO_DEACTIVATED",
+        "QR_SCANNED"
+      ],
+      "description": "Catalogo cerrado de tipos; la pareja (type, category) valida en dominio: A=CO_OWNER_INVITE_RECEIVED, HOUSEHOLD_INVITE_RECEIVED, OWNER_REQUEST_PENDING, CHIP_CLAIM_RECEIVED, DISPUTE_OPENED, DISPUTE_RESOLVED, ABSENCE_DISPUTE_AGAINST_ME, PROMOTED_TO_PRINCIPAL; B=CARE_DOSE_LOGGED, CARE_ROUTINE_DONE, CARE_DOSE_REVERTED, CARE_ROUTINE_OVERDUE, CARE_LINK_FIRST_USE, CARE_LINK_EXPIRING; C=RECORD_CREATED, ALBUM_PHOTO_ADDED, SCENE_CHANGED, INVITE_ACCEPTED, MEMBER_LEFT, OWNER_REQUEST_DECIDED; D=VACCINE_DUE_SOON, DEWORMING_DUE_SOON, QR_AUTO_DEACTIVATED, QR_SCANNED."
+    },
+    "NotificationTargetKind": {
+      "type": "string",
+      "enum": [
+        "SOLICITUDES",
+        "PET",
+        "PET_CARE",
+        "PET_RECORDS",
+        "PET_ALBUM",
+        "PET_QR",
+        "HOUSEHOLD",
+        "ACCOUNT_NOTIFICATIONS"
+      ],
+      "description": "Destino enumerado: la SPA compone la ruta; nunca una URL (INV-NOT16-003)."
+    },
+    "NotificationParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Union de claves permitidas; la tabla cerrada por type (x-sdd-params-by-type) restringe cuales aplican a cada tipo y es la que valida el dominio. Un params con claves ajenas al type falla cerrado (no se crea la fila ni se aborta la mutacion de origen). Valores de texto: TEXT_POLICY (QR12-009 de 012: NFC, sin Cc/Cf/Zl/Zp/Co/Cn/Cs, sin bidi ni invisibles, >= 1 caracter visible), texto plano, rechazo de >= 7 digitos consecutivos (tras quitar espacios, guiones, puntos, parentesis y +) y de patrones URL/esquema. Tamano maximo NOTIFICATION_PARAMS_MAX_BYTES (512).",
+      "properties": {
+        "petName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "actorLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Nombre de usuario visible entre miembros que ya se ven; 'Cuidador temporal' para acciones por enlace temporal (Q16-10 = B; sin id ni etiqueta del titular, por D1 de 015); 'Un miembro de tu Tipi' una vez dado de baja el actor o fuera del hogar (Q16-16 = B: el nombre se sustituye, no se persiste). PROHIBIDO en CHIP_CLAIM_RECEIVED, DISPUTE_OPENED, DISPUTE_RESOLVED, ABSENCE_DISPUTE_AGAINST_ME, PROMOTED_TO_PRINCIPAL, CARE_ROUTINE_OVERDUE, CARE_LINK_EXPIRING, VACCINE_DUE_SOON, DEWORMING_DUE_SOON y QR_*."
+        },
+        "routineName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Solo CARE_ROUTINE_DONE (rutinas que no son de medicacion). PROHIBIDO en CARE_DOSE_LOGGED, CARE_DOSE_REVERTED y CARE_ROUTINE_OVERDUE (Q16-08 = B: el nombre de una rutina de medicacion puede contener el medicamento)."
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC; la SPA lo muestra en America/Bogota (EDGE-016-019). En QR_SCANNED y QR_AUTO_DEACTIVATED es el unico dato del evento (INV-NOT16-006). En VACCINE_DUE_SOON/DEWORMING_DUE_SOON es la fecha de vencimiento; en CARE_ROUTINE_OVERDUE es due_at."
+        }
+      },
+      "x-sdd-text-policy": {
+        "ref": "QR12-009 de 012",
+        "maxConsecutiveDigits": 6,
+        "rejectUrlPatterns": [
+          "://",
+          "www.",
+          "javascript:",
+          "mailto:"
+        ],
+        "render": "texto plano; sin dangerouslySetInnerHTML ni autoenlazado"
+      },
+      "x-sdd-params-by-type": {
+        "CO_OWNER_INVITE_RECEIVED": {
+          "required": [],
+          "optional": [],
+          "prohibited": [
+            "petName",
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText",
+            "occurredAt"
+          ]
+        },
+        "HOUSEHOLD_INVITE_RECEIVED": {
+          "required": [],
+          "optional": [],
+          "prohibited": [
+            "petName",
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText",
+            "occurredAt"
+          ]
+        },
+        "OWNER_REQUEST_PENDING": {
+          "required": [
+            "petName"
+          ],
+          "optional": [
+            "actorLabel"
+          ],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "OWNER_REQUEST_DECIDED": {
+          "required": [
+            "petName"
+          ],
+          "optional": [
+            "actorLabel"
+          ],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CHIP_CLAIM_RECEIVED": {
+          "required": [
+            "petName"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "DISPUTE_OPENED": {
+          "required": [
+            "petName"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "DISPUTE_RESOLVED": {
+          "required": [
+            "petName"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "ABSENCE_DISPUTE_AGAINST_ME": {
+          "required": [
+            "petName"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "PROMOTED_TO_PRINCIPAL": {
+          "required": [
+            "petName"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CARE_DOSE_LOGGED": {
+          "required": [
+            "petName",
+            "occurredAt",
+            "actorLabel"
+          ],
+          "optional": [],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CARE_DOSE_REVERTED": {
+          "required": [
+            "petName",
+            "occurredAt",
+            "actorLabel"
+          ],
+          "optional": [],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CARE_ROUTINE_DONE": {
+          "required": [
+            "petName",
+            "routineName",
+            "occurredAt",
+            "actorLabel"
+          ],
+          "optional": [],
+          "prohibited": [
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CARE_ROUTINE_OVERDUE": {
+          "required": [
+            "petName",
+            "occurredAt"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CARE_LINK_FIRST_USE": {
+          "required": [
+            "petName",
+            "occurredAt",
+            "actorLabel"
+          ],
+          "optional": [],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "CARE_LINK_EXPIRING": {
+          "required": [
+            "petName",
+            "occurredAt"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "RECORD_CREATED": {
+          "required": [
+            "petName",
+            "actorLabel"
+          ],
+          "optional": [
+            "occurredAt"
+          ],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "ALBUM_PHOTO_ADDED": {
+          "required": [
+            "petName",
+            "actorLabel"
+          ],
+          "optional": [],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText",
+            "occurredAt"
+          ]
+        },
+        "SCENE_CHANGED": {
+          "required": [
+            "actorLabel"
+          ],
+          "optional": [
+            "petName"
+          ],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "INVITE_ACCEPTED": {
+          "required": [
+            "actorLabel"
+          ],
+          "optional": [
+            "petName"
+          ],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "MEMBER_LEFT": {
+          "required": [
+            "actorLabel"
+          ],
+          "optional": [
+            "petName"
+          ],
+          "prohibited": [
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "VACCINE_DUE_SOON": {
+          "required": [
+            "petName",
+            "occurredAt"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "DEWORMING_DUE_SOON": {
+          "required": [
+            "petName",
+            "occurredAt"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "QR_AUTO_DEACTIVATED": {
+          "required": [
+            "petName",
+            "occurredAt"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "QR_SCANNED": {
+          "required": [
+            "petName",
+            "occurredAt"
+          ],
+          "optional": [],
+          "prohibited": [
+            "actorLabel",
+            "routineName",
+            "medicationName",
+            "doseText"
+          ]
+        },
+        "_nota": "Fila 'required: []' = aviso generico sin params (clase solicitud dirigida: invitado, reclamante o parte sin acceso; INV-NOT16-007). Para disputas y reclamaciones, petName solo cuando el destinatario es titular/co-propietario ACTIVE; a quien no lo es se le emite un aviso generico sin petName ni pet_id. Una clave 'prohibited' o ajena = fila no creada."
+      }
+    },
+    "NotificationTarget": {
+      "description": "Destino enumerado con formato de ref fijo por kind (INV-NOT16-003); la SPA lo traduce con una tabla cerrada kind -> ruta y encodeURIComponent. Un ref fuera de formato (//evil, ..%2f, javascript:) se rechaza al crear y, si se sirviera, el destino es la pantalla neutra.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "ref"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "SOLICITUDES"
+              ]
+            },
+            "ref": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "aprobaciones",
+                    "co-propiedad",
+                    "tipi",
+                    "disputas"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "ref"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "PET",
+                "PET_CARE",
+                "PET_RECORDS",
+                "PET_ALBUM",
+                "PET_QR",
+                "HOUSEHOLD"
+              ]
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "minLength": 36,
+              "maxLength": 36
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "ref"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "ACCOUNT_NOTIFICATIONS"
+              ]
+            },
+            "ref": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    },
+    "Notification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "type",
+        "target",
+        "params",
+        "createdAt",
+        "readAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "category": {
+          "$ref": "#/$defs/NotificationCategory"
+        },
+        "type": {
+          "$ref": "#/$defs/NotificationType"
+        },
+        "target": {
+          "$ref": "#/$defs/NotificationTarget"
+        },
+        "params": {
+          "$ref": "#/$defs/NotificationParams"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "readAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "NotificationPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/Notification"
+          },
+          "description": "Maximo NOTIFICATION_PAGE_MAX (30); por defecto 10 (Q16-04 = A)."
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Cursor opaco keyset base64url({createdAt, id}) SIN firma, parseo estricto (ISO-8601 UTC y UUID, <= 200 caracteres), sin recipient ni section incrustados: la consulta siempre filtra por la sesion y toma section del parametro. Cursor mal formado = 422 ERR-NOT16-INVALID-CURSOR; un cursor con la posicion de una fila ajena solo produce filas propias o vacio."
+        }
+      }
+    },
+    "NotificationSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unread",
+        "pendingAction",
+        "attention"
+      ],
+      "properties": {
+        "unread": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "Total no leidas con acceso vigente y vigentes (mismos predicados de acceso y vigencia que la lista, REQ-NOT16-010)."
+        },
+        "pendingAction": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "Pendientes de accion = ACTION_REQUIRED cuya fuente sigue abierta (resolved_at IS NULL), aunque esten leidas (Q16-05 = C), con los mismos predicados de acceso y vigencia que la lista."
+        },
+        "attention": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "Notificaciones DISTINTAS sin leer o ACTION_REQUIRED con fuente abierta (read_at IS NULL OR (ACTION_REQUIRED AND resolved_at IS NULL)); es el numero de la insignia (la SPA muestra 99+ sobre NOTIFICATION_BADGE_CAP) y decide el estado del icono (attention = 0: sin novedades)."
+        }
+      }
+    },
+    "MarkAllReadResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "marked"
+      ],
+      "properties": {
+        "marked": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    }
+  }
+}
