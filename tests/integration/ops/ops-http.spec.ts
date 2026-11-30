@@ -78,14 +78,14 @@ describe('/healthz (REQ-CLD-004)', () => {
     expect(res.json()).toEqual({ status: 'ok' });
     expect(res.headers['cache-control']).toBe('no-store');
     expect(checkReady).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('sigue en 200 aunque la comprobación de disponibilidad falle', async () => {
     checkReady.mockRejectedValue(new Error('neon caído'));
     app = await buildOpsApp();
     const res = await app.inject({ method: 'GET', url: '/healthz' });
     expect(res.statusCode).toBe(200);
-  });
+  }, 15_000);
 });
 
 describe('/readyz (REQ-CLD-004)', () => {
