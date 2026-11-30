@@ -72,6 +72,7 @@ import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
 import { isCanonicalUtcTimestamp } from '../../../domain/sorting/deterministic-sorter.ts';
 import { parseAccountStatus, type AccountStatus } from '../../../domain/account/account-status.ts';
 import { sqliteDisputeEvidenceRepository, sqliteIpRateEventRepository } from './sqlite-chip-repositories.ts';
+import { sqlitePromoVisitRepository } from './sqlite-promo-visit-repository.ts';
 import { sqliteCareLinkAuditRepository, sqliteCareLinkRepository, sqliteCareLinkRoutineOptInRepository } from './sqlite-care-link-repositories.ts';
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
@@ -1378,6 +1379,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     careLinks: sqliteCareLinkRepository(db),
     careLinkOptIns: sqliteCareLinkRoutineOptInRepository(db),
     careLinkAudit: sqliteCareLinkAuditRepository(db),
+    promoVisits: sqlitePromoVisitRepository(db),
     emergencyCards: sqliteEmergencyCardRepository(db),
     emergencyConsents: sqliteEmergencyConsentRepository(db),
   };

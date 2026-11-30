@@ -110,10 +110,12 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 37 operaciones (30 previas + 7 de gobernanza 015; ninguna ruta de sección, sugerencias ni legal)', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 39 operaciones (37 previas + 2 de promoción 015; ninguna ruta de sección, sugerencias ni legal)', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(37);
-    expect(new Set(keys).size).toBe(37);
+    expect(keys).toHaveLength(39);
+    expect(new Set(keys).size).toBe(39);
+    // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
+    expect(keys.filter((k) => k.includes('/api/admin/promo/')).sort()).toEqual(['GET /api/admin/promo/visits', 'POST /api/admin/promo/qr']);
     const governance = keys.filter((k) => /\/api\/admin\/(administrators\/persons|administrators\/\{adminId\}\/person-id|governance\/|disputes\/\{disputeId\}\/solo-arbitration)/.test(k)).sort();
     expect(governance).toEqual([
       'DELETE /api/admin/disputes/{disputeId}/solo-arbitration',
@@ -126,7 +128,7 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     ]);
     for (const forbidden of ['sections', 'suggestions', 'sugerencias', 'legal', 'terms', 'privacy']) expect(keys.filter((k) => k.includes(forbidden))).toEqual([]);
     const prefixes = new Set(keys.map((k) => (k.split(' ')[1] as string).split('/').slice(0, 4).join('/')));
-    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/registrations', '/api/admin/session']);
+    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/promo', '/api/admin/registrations', '/api/admin/session']);
   });
 
   it('[EDGE-013-003] sesión vencida: la misma cookie vencida es indistinguible de no tener sesión (404 uniforme) en toda ruta autenticada y rol', async () => {

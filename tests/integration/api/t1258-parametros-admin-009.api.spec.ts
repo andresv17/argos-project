@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const NOW = '2026-11-23T12:00:00.000Z';
 const KEY = 'album.max_photos_per_pet';
-const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days']; // D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
+const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources']; // D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
 const WRITABLE_5B = ['scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks'];
 const ETAG = /^"[A-Za-z0-9_-]{8,64}"$/;
 

@@ -150,3 +150,22 @@
 - **C = A (`S-3`):** residual multi-instancia (limitadores y grants en memoria) aceptado y diferido a `T2100`.
 - Ratificados `04f5d09` (migraciones `0045`/`0041`) y las 4 decisiones de `T2077` (`TRI-F-05`, `instance '/governance'`, `ADMIN_SOLO_PEERS_STATE`, `MOOT 200`).
 - **Opción (b) cierre Bloque F (`fd6ad0a`):** los 6 archivos legacy (`129/129`, incluyendo `t1846` `9/9` con `ROOT_ONLY`) y `20/21` e2e `t1269`/`t1307` en verde; la única prueba roja (`t1269 [NFR-009-001]` texto 200 % a 320 px, `scrollWidth 478 vs 320`) es defecto preexistente de `AdminPortal.tsx:162-166` (Feature 010, no causado por 015) y queda documentada como deuda **`DEUDA-010-ADMIN-HEADER-200PCT`** (para cierre/backlog fuera de Bloque F). **Firmadas `[x]` `T2073..T2082`** (`65 [x] / 14 [ ]` en `tasks.md`).
+
+## Adenda Bloque G (`#111` — SemVer, métricas públicas y QRs promocionales, `/rama T2090` `VR-1..VR-5`) — 2026-11-29
+- **VR-1 (paso de redondeo):** **paso `10`** (redondeo a la baja al múltiplo de 10; umbral comparado sobre el bruto `R-U1`; nunca altera visibilidad `R-U5`).
+- **VR-2 (definición de dueño/mascotas):** dueño = usuario `ACTIVE`; mascotas de dueños `ACTIVE` cuentan (incluyendo fallecidas), sin desglose.
+- **VR-3 (retención y rango):** `promo_visits` retenido **400 días** (`day < hoy_Bogota - 400`), y rango `from`/`to` en `/admin` acotado a **400 días** (`422` si excede).
+- **VR-4 (`/admin`):** sin umbral en `/admin`, con copy de campaña genérica (prohibido usar nombres de personas como fuente).
+- **VR-5 (`ALTA-01`):** aprobada exclusión en `terraform/logging.tf` para `/api/public/visits` y solicitudes de landing con `src=` (precedente `/co-owner-invitees`; precondición de activación en producción verificada en `T2100`, no bloquea merge); `fetch` de la landing con `referrerPolicy: 'no-referrer'`.
+- **Medias `/rama`:** limitador por IP con **HMAC-SHA-256 de clave aleatoria efímera al arranque** (no derivada de `ARGOS_AUDIT_HMAC_SECRET`, sin loguear clave/hash/IP).
+- **1. `D-G1` = SÍ:** claves de catálogo editables en `/admin` (`PUBLIC_STATS_THRESHOLD` y `PROMO_SOURCES`, siguiendo la convención de claves del catálogo) y `getAdminVisitsBySource` devuelve fuentes configuradas sin visitas con `total: 0`. Autorizada de antemano la actualización mínima de los oráculos de conteo de catálogo (`7 -> 9`) en `t1258`, `t1269` y `t1307` sin borrar ni relajar aserciones.
+- **2. Contratos `public-metrics`:** `/architect` aplica `D-G1` + alinea `data-model.md`; `/keymaker` autorizado a compilar `src/generated/v39` y ejecutar `T2091..T2098` sin pausa intermedia (Neo firma el estatus `APPROVED` final junto con `T2091..T2098 [x]` al cierre del Bloque G).
+- **3. Limitador por IP `POST /api/public/visits`:** ventana **24 h**, tope **600 POST/IP/día** (`429` con `Retry-After` sin sumar).
+- **4. `D-G3` = SÍ:** bloque de métricas públicas solo en `/login`.
+- **5. `D-G4`:** leyenda impresa aprobada: `«Escanéame para conocer Tipi»`.
+- **Tarea firmada `[x]`:** `T2090` (`66 [x] / 13 [ ]`).
+
+## Adenda Cierre Bloque G (`#111`, `T2091..T2098`) — 2026-11-29
+- **1. `M-G1` (`t1269-editor-parametros.spec.ts:101`):** autorizada actualización de `1` a `3` textboxes (por las dos claves nuevas editables `public.stats_threshold` y `public.promo_sources`, sin relajar aserciones). Residuales `B-G1`, `B-G2` y `B-G5` (`DEUDA-010-ADMIN-HEADER-200PCT`) aceptados sin micro-rondas.
+- **2. Leyenda impresa:** se mantiene **`«Escanéame para conocer Tipi»`** (`D-G4`).
+- **3. Firmas soberanas:** `public-metrics.openapi.yaml` (`0.2.2`) y `public-metrics.schema.json` (`0.1.2`) firmados a **`APPROVED`**; `T2091..T2098` firmadas `[x]` en `tasks.md` (**`74 [x] / 5 [ ]`** — Bloques A–G 100 % cerrados; solo cierre final `T2100..T2104`).

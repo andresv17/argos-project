@@ -10,7 +10,7 @@
  * Source: contracts/schemas/media.schema.json (v1.0.0, DRAFT)
  * Source: contracts/schemas/medical-records.schema.json (v3.1.0, DRAFT)
  * Source: contracts/schemas/pet.schema.json (v3.2.0, DRAFT)
- * Source: contracts/schemas/public-metrics.schema.json (v0.1.0, APPROVED)
+ * Source: contracts/schemas/public-metrics.schema.json (v0.1.2, APPROVED)
  * @implements EDGE-009-005, EDGE-009-038, EDGE-015-055, EDGE-015-056, EDGE-015-057, EDGE-015-058, EDGE-015-059, ENM-015-04, INV-ACC2-001, INV-ACC2-002, INV-ADM15-001, INV-ADM15-002, INV-ADM15-003, INV-ADM15-004, INV-ADM15-005, INV-ADM15-006, INV-ALB-001, INV-ARC-001, INV-ARC-002, INV-ARC-003, INV-ARC-004, INV-ARCH-001, INV-ARCH-003, INV-AUD-001, INV-AUTH-001, INV-AUTH-003, INV-AUTH-006, INV-AUTH2-001, INV-AUTH2-002, INV-AVA-001, INV-BACKUP-001, INV-ENL15-001, INV-ENL15-004, INV-ENL15-006, INV-ENL15-009, INV-ENL15-010, INV-ESC6-016, INV-HOUSE-003, INV-HOUSE-004, INV-HOUSE-005, INV-HOUSE2-001, INV-INV15-001, INV-INV15-002, INV-LOG-001, INV-LOG-002, INV-OWN2-001, INV-PET-002, INV-PET-003, INV-PET-006, INV-PET2-001, INV-PET4-001, INV-PUB15-001, INV-PUB15-002, INV-RAZ-001, INV-REC-001, INV-REC-003, INV-REC-004, INV-REC-005, INV-REC-006, INV-REC2-002, INV-REG-003, INV-SIN-001, INV-SIN-002, INV-SORT-001, MAG-E-01, MAG-E-03, MAG-E-09, REQ-ACC-001, REQ-ACC-002, REQ-ADM15-001, REQ-ADM15-002, REQ-ADM15-003, REQ-ADM15-004, REQ-ALB-001, REQ-APR9-001, REQ-APR9-002, REQ-ARC-001, REQ-ARC-003, REQ-AUD-001, REQ-AUTH-003, REQ-AUTH-004, REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH2-003, REQ-AVA-001, REQ-BACKUP2-001, REQ-BACKUP2-002, REQ-BOR-001, REQ-BOR-005, REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-007, REQ-ESC6-021, REQ-GCS-005, REQ-HOUSE-001, REQ-HOUSE-003, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE2-004, REQ-IMP-001, REQ-INV15-001, REQ-INV15-002, REQ-INV15-003, REQ-INV15-004, REQ-LOG-001, REQ-LOG-002, REQ-MDC-001, REQ-MIG-001, REQ-OWN-001, REQ-PET-002, REQ-PET-004, REQ-PET2-001, REQ-PET2-002, REQ-PET2-003, REQ-PET4-001, REQ-PET4-002, REQ-PUB15-001, REQ-PUB15-002, REQ-PUB15-003, REQ-PUB15-004, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003, REQ-RBAC-001, REQ-REC-002, REQ-REC-005, REQ-REC-006, REQ-REC2-001, REQ-REC2-002, REQ-REC2-003, REQ-SIN-001, REQ-TIME-001, SC-012, SC-014, SC-015-008, SC-015-009, SC-015-010, SC-015-012, SC-015-017, SC-015-020, SC-015-023, SC-015-025, SC-015-031, SC-015-034, SC-015-037, SC-015-040, SC-015-046, SC-015-047, SC-015-048, SC-015-049, SC-015-050, STATE-ACCT9-001, STATE-ALERT-001, STATE-AUTH-SESSION-001, STATE-BACKUP-001, STATE-HOUSE-MEMBERSHIP-001
  */
 
@@ -1135,10 +1135,24 @@ export type UpdatePetInput = {
  */
 export type PromoSource = string;
 /**
+ * Texto canonico de la clave de catalogo public.promo_sources (valueType STRING): fuentes separadas por coma, sin espacios, en minusculas, de 1 a 20 distintas entre si, cada una con el formato de PromoSource; 'otras' esta reservada. Defecto: instagram,facebook,whatsapp,folleto,veterinaria. La distincion (unicidad, tope 20, reservada) la valida el servidor.
+ *
+ * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
+ * via the `definition` "PromoSourcesParameterValue".
+ */
+export type PromoSourcesParameterValue = string;
+/**
  * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
  * via the `definition` "SemVer".
  */
 export type SemVer = string;
+/**
+ * Texto canonico de la clave de catalogo public.stats_threshold (valueType INTEGER): entero 10..10000 sin signo, espacios ni ceros a la izquierda. Defecto: 50.
+ *
+ * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
+ * via the `definition` "StatsThresholdParameterValue".
+ */
+export type StatsThresholdParameterValue = string;
 
 /**
  * Respuesta de setAdministratorPersonId: AdministratorPersonView + el valor completo, una sola vez (M-1 /trinity, RD-05 /rama).
@@ -3217,11 +3231,11 @@ export interface PromoQrRequest {
  */
 export interface PublicStats {
   /**
-   * Duenos unicos con cuenta ACTIVE, redondeado a la baja; null bajo el umbral.
+   * Duenos (usuarios ACTIVE, con o sin mascotas), redondeado a la baja con paso 10; null bajo el umbral, comparado sobre el bruto; el redondeo nunca lo vuelve null.
    */
   owners: number | null;
   /**
-   * Mascotas unicas registradas (no eliminadas), redondeado a la baja; null bajo el umbral.
+   * Mascotas no eliminadas de duenos ACTIVE (incluidas fallecidas), redondeado a la baja con paso 10; null bajo el umbral, comparado sobre el bruto; el redondeo nunca lo vuelve null.
    */
   pets: number | null;
 }
@@ -3243,6 +3257,8 @@ export interface VersionView {
   version: SemVer;
 }
 /**
+ * Una fila por cada fuente configurada (clave public.promo_sources), en el orden de la lista y con total 0 si no tiene visitas en el rango; luego fuentes historicas retiradas de la lista con visitas; OTRAS al final solo si tiene visitas.
+ *
  * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
  * via the `definition` "VisitsBySource".
  */

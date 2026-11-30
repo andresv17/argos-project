@@ -5,7 +5,7 @@
  *
  * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-017, SC-009-018, SC-009-026
  */
-export const PARAMETER_KEYS = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days'] as const;
+export const PARAMETER_KEYS = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources'] as const; // 015 Bloque G (T2093, D-G1): el cliente acepta el catálogo de 9 claves; sus editores son T2095 (mientras tanto, lectura en «Otros parámetros»)
 export type ParameterKey = (typeof PARAMETER_KEYS)[number];
 export type ParameterValueType = 'INTEGER' | 'BOOLEAN' | 'STRING' | 'JSON_BLOCKS';
 

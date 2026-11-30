@@ -63,3 +63,20 @@ Compilación: `bash scripts/compile-contracts.sh --feature 015` (a cargo de `/ke
 4. **`M-4`/`RD-18`**: forma canónica en minúsculas; índice `UNIQUE` parcial sobre `lower(person_id)` en SQLite `0045` y PostgreSQL `0041` (ver `data-model.md`).
 5. **`RD-06`/`RD-07`/`RD-10`**: motivos fuera de logs, notificaciones y exportación; motivo obligatorio al bajar el parámetro; cancelar y `SUPERSEDED_BY_DUAL` no fijan `resolved_at`.
 6. **PENDIENTE DE NEO (sin decidir aquí)**: `N2-A` (retención de la auditoría solitaria), `N2-B` (motivo tras borrar cuenta), confirmación de sembrar el defecto `30` sobre el `14` vigente (`H-F2`/`D4` de `/sati`) y `D1..D9` de UI de `/sati`. El Keymaker no consume `0.3.0` antes de la firma de Neo.
+
+## Enmienda PATCH del Bloque G (`public-metrics.openapi.yaml 0.2.1`, `public-metrics.schema.json 0.1.1`) `DRAFT` — APLICADA (Architect 2026-11-29, Caso B; **estatus `APPROVED` lo firma Neo**)
+
+Solo texto, sin cambiar la forma de ninguna operación ni esquema (`change_type: PATCH`, `supersedes` 0.2.0 / 0.1.0). Origen: adenda `VR-1..VR-5` de Neo y actas `/rama` y `/sati` del Bloque G.
+1. `getPublicStats`: paso de redondeo **10** a la baja, umbral sobre el bruto, el redondeo nunca anula un valor válido (`VR-1`); dueño = `ACTIVE`, mascotas de dueños `ACTIVE` incluidas fallecidas, sin desglose (`VR-2`).
+2. `getAdminVisitsBySource`: sin umbral; rango `from`/`to` máximo 400 días (`422`); retención de `promo_visits` 400 días (`VR-3`, `VR-4`).
+3. `recordPromoVisit`: limitador con HMAC-SHA-256 de clave efímera aleatoria (no derivada de `ARGOS_AUDIT_HMAC_SECRET`; sin loguear clave, hash ni IP).
+4. **`D-G1` resuelta (Neo = SÍ), ver la enmienda 0.2.2 / 0.1.2 más abajo.** `error-catalog.json` no cambia. `src/generated/` no se toca; el Keymaker compila `v39` con 0.2.2/0.1.2 (autorizado por Neo) y consume el `DRAFT`.
+
+## Enmienda PATCH `D-G1` del Bloque G (`public-metrics.openapi.yaml 0.2.2`, `public-metrics.schema.json 0.1.2`) `DRAFT` — APLICADA (Architect 2026-11-29; `D-G1` = SÍ de Neo; **estatus `APPROVED` lo firma Neo al cierre del Bloque G**)
+
+Supera 0.2.1 / 0.1.1. `change_type: PATCH`: **ninguna operación ni esquema de respuesta cambia de forma**; sin códigos de error nuevos (`error-catalog.json` intacto: un valor inválido de las claves nuevas es el `422 ERR-SCHEMA-VALIDATION-FAILED` ya vigente de `updateAdminParameter`).
+1. **Claves de catálogo (no son operaciones nuevas)**: `public.stats_threshold` (`INTEGER`, defecto 50, `10..10000`) y `public.promo_sources` (`STRING`, lista `a,b,c` en minúsculas sin espacios, 1..20 fuentes distintas, cada una `^[a-z0-9_-]{1,24}$`, `otras` reservada, defecto `instagram,facebook,whatsapp,folleto,veterinaria`) se agregan al **catálogo cerrado** de `/admin` y a `listAdminParameters` (misma extensión «sin edición de contratos firmados» que `care.absence_min_inactive_days`; `updateAdminParameter` de 009/011 REFERENCIADA, no redefinida; **ninguna ruta nueva en `/api/admin/*` por esta decisión**). Catálogo: 7 → **9** claves. Cuerpo de edición: `{ "value": "<texto>" }` (forma de 009, no la forma entera de `care.absence_min_inactive_days`). Acceso: el del catálogo (`SUPER_ADMIN` y `OPERATOR` editan; `SUPPORT` `403`).
+2. `getAdminVisitsBySource`: una fila por cada fuente configurada, también con `total: 0`, en el orden de la lista; luego fuentes históricas retiradas con visitas; `OTRAS` solo si tiene visitas.
+3. `recordPromoVisit`: ventana 24 h, tope 600 `POST` por IP y día, `429` con `Retry-After` sin sumar.
+4. `public-metrics.schema.json`: `$defs` aditivos `PromoSourcesParameterValue` y `StatsThresholdParameterValue` (formato normativo del texto de las claves); ningún `$ref` existente cambia. `x-sdd-status` del openapi corregido a `DRAFT` (decía `APPROVED` por arrastre).
+5. **Operaciones nuevas de `/api/admin/*` del Bloque G** (ya declaradas desde 0.1.0, aún sin registro): `GET /api/admin/promo/visits` y `POST /api/admin/promo/qr` (clase `ALL_ROLES`). El registro de rutas y los oráculos `t1525`/`t1846` deben contarlas al implementarse `T2094` (ver acta `claude/architect-015-blocG-D-G1-2026-11-29.md`).

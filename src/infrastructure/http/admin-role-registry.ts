@@ -59,6 +59,9 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/solo-arbitration', access: SUPER_ONLY },
   { method: 'DELETE', path: '/api/admin/disputes/{disputeId}/solo-arbitration', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/solo-arbitration/execute', access: SUPER_ONLY },
+  // 015 (T2094, public-metrics.openapi.yaml 0.2.2): visitas por fuente y QR promocionales; lectura para los tres roles (el QR no escribe estado).
+  { method: 'GET', path: '/api/admin/promo/visits', access: ALL_ROLES },
+  { method: 'POST', path: '/api/admin/promo/qr', access: ALL_ROLES },
   // 012 (T1636, admin-disputes.openapi.yaml): cola de disputas y arbitraje; SUPPORT queda fuera (deny-by-default).
   { method: 'GET', path: '/api/admin/disputes', access: OPERATIONS },
   { method: 'GET', path: '/api/admin/disputes/{disputeId}', access: OPERATIONS },

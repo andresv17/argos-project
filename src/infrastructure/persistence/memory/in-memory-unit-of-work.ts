@@ -71,6 +71,7 @@ import { hashSessionToken } from '../../../domain/auth/session-policy.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
 import type { CoOwnerUnresolvedRecord, OwnerRequestRecord, OwnerRequestSoloRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import { memoryDisputeEvidenceRepository, memoryIpRateEventRepository, type ChipMemoryState } from './in-memory-chip-repositories.ts';
+import { memoryPromoVisitRepository, type PromoMemoryState } from './in-memory-promo-visit-repository.ts';
 import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
@@ -79,7 +80,7 @@ import type { RecordModule, RecordOf } from '../../../domain/records/record-inva
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState {
+export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -1330,6 +1331,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     careLinks: memoryCareLinkRepository(state),
     careLinkOptIns: memoryCareLinkRoutineOptInRepository(state),
     careLinkAudit: memoryCareLinkAuditRepository(state),
+    promoVisits: memoryPromoVisitRepository(state),
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
   };

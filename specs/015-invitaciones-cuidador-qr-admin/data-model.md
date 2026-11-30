@@ -101,7 +101,14 @@ La transición a dual es **por lectura** (conteo de administradores activos con 
 | `count` | INTEGER | NOT NULL DEFAULT 0, `>= 0` |
 | PK | | `(src, day)`; `UPSERT` incremental atómico |
 
-Sin IP, agente, cookie, referencia ni marca por visita (`INV-PUB15-001`). Retención propuesta: 400 días (valor de `/rama`, T2090). Parámetros editables (si `Q15-12`/`Q15-13` = A): `public.stats_threshold` y `public.promo_sources` en el catálogo de `/admin` (texto en `platform_parameters`, sin tabla).
+Sin IP, agente, cookie, referencia ni marca por visita (`INV-PUB15-001`). **Retención: 400 días** (`PROMO_VISITS_RETENTION_DAYS`, ratificada por Neo en `VR-3`): purga diaria de filas con `day < hoy_Bogotá − 400`; se conserva la fila de `hoy − 400`. El contador `count` se incrementa por `UPSERT` atómico; las filas de fuentes retiradas de la lista blanca se conservan hasta la retención.
+
+**Parámetros editables (`D-G1` = SÍ de Neo)**: dos claves nuevas del **catálogo cerrado** de `/admin` (`ADMIN_PARAMETER_CATALOG`, orden fijo tras `care.absence_min_inactive_days`; **sin tabla ni migración de esquema**: filas de texto en `platform_parameters`, fila ausente o ilegible = defecto del código, `INV-CFG9-003`). El catálogo pasa de 7 a **9 claves**.
+| Clave | `valueType` | Defecto | Restricciones |
+|---|---|---|---|
+| `public.stats_threshold` | `INTEGER` | `50` (`PUBLIC_STATS_THRESHOLD`) | `10..10000`; texto canónico `^[1-9][0-9]{1,4}$`, sin ceros a la izquierda ni signo |
+| `public.promo_sources` | `STRING` | `instagram,facebook,whatsapp,folleto,veterinaria` (`PROMO_SOURCES`) | lista `src1,src2,…` sin espacios; 1..20 fuentes distintas; cada una `^[a-z0-9_-]{1,24}$`; `otras` reservada; máx. 499 caracteres |
+Siembra: **no se siembra fila** (rige el defecto del código); la fila se crea en la primera edición (patrón de `updateAdminParameter`). La auditoría registra clave y administrador, nunca el valor (ADR-009-08).
 **Métricas públicas**: sin tabla; `COUNT` de `users` (estado `ACTIVE`) y `pets` (no eliminadas) con cache en memoria.
 
 ## Datos que NO cambian

@@ -57,6 +57,7 @@ import { accountStatusOf, corruptData, encodeRecord, isSessionRecord, sessionTok
 import type { PoolClientLike } from './postgres-database.ts';
 import { shareAuditRepository, shareLinkPetRepository, shareLinkRepository } from './postgres-share-repositories.ts';
 import { postgresDisputeEvidenceRepository, postgresIpRateEventRepository } from './postgres-chip-repositories.ts';
+import { postgresPromoVisitRepository } from './postgres-promo-visit-repository.ts';
 import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCareLinkRoutineOptInRepository } from './postgres-care-link-repositories.ts';
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
@@ -923,6 +924,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     careLinks: postgresCareLinkRepository(client),
     careLinkOptIns: postgresCareLinkRoutineOptInRepository(client),
     careLinkAudit: postgresCareLinkAuditRepository(client),
+    promoVisits: postgresPromoVisitRepository(client),
     emergencyCards: postgresEmergencyCardRepository(client),
     emergencyConsents: postgresEmergencyConsentRepository(client),
   };

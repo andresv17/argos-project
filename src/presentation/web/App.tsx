@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
 import { ACCOUNT_STATUS_ROUTE } from './account-status.ts';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
@@ -67,6 +68,16 @@ export function AppRoutes(): JSX.Element {
 }
 
 export function App({ api }: { readonly api: ApiClient }): JSX.Element {
+  // 015 (T2095, H-G1): la fuente `?src=` se captura en el PRIMER RENDER de la raíz (por encima de `Guard`), antes de que `Navigate` a /login descarte la query; una sola vez, sin almacenamiento.
+  const location = useLocation();
+  capturePromoVisit({
+    pathname: location.pathname,
+    search: location.search,
+    fetchImpl: (input, init) => globalThis.fetch(input, init),
+    replaceUrl: (url) => {
+      if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `${url}${window.location.hash}`);
+    },
+  });
   // La página pública `/shared/{token}` va FUERA de la sesión: no consulta `/auth/me`, no lee ni envía la cookie (REQ-VET-006, INV-005-002). Igual `/privacidad`, `/terminos` (T1413) y `/acerca-de` (T1431), EDGE-010-004.
   return (
     <Routes>

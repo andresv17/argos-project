@@ -23,6 +23,10 @@ import { GoogleRateLimiter } from './google-rate-limit.ts';
 import { AdminAccessLimiter } from './admin-rate-limit.ts';
 import { RegistrationRateLimiter } from './registration-rate-limit.ts';
 import { registerAdminAboutRoutes, registerPublicAboutRoutes } from './routes/about.routes.ts';
+import { registerVersionRoutes } from './routes/version.routes.ts';
+import { registerAdminPromoRoutes, registerPublicMetricsRoutes } from './routes/public-metrics.routes.ts';
+import { createPublicMetricsUseCases } from '../../application/use-cases/public-metrics-use-cases.ts';
+import { PromoVisitRateLimiter } from './promo-visit-rate-limit.ts';
 import { registerAdminRoutes } from './routes/admin.routes.ts';
 import { registerBackupRoutes } from './routes/backup.routes.ts';
 import { registerAssignmentRoutes } from './routes/assignments.routes.ts';
@@ -119,6 +123,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   registerAuthRoutes(app, context, registrationLimiter);
   registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter);
+  // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
+  const publicMetrics = createPublicMetricsUseCases(deps);
   // Portal de administración (feature 009, Fase 3): solo si la composición conectó Google de administración; sin él `/api/admin/*` no existe (404).
   const sceneLimiter = deps.scene !== undefined && deps.media !== undefined ? new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())) : undefined;
   if (deps.admin !== undefined) {
@@ -134,9 +140,14 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     registerAdminDisputeRoutes(app, context);
     // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias (limitador y almacén de grants propios de la instancia).
     registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+    // Visitas por fuente y QR promocionales (015, Bloque G, T2094): lectura para los tres roles bajo la misma puerta.
+    registerAdminPromoRoutes(app, context, publicMetrics);
   }
   // «Acerca de» público (010, D10-07): anónimo, fuera de toda sesión; la foto solo se sirve si hay medios conectados (sin ellos, 404).
   registerPublicAboutRoutes(app, context);
+  // Versión del portal (015, Bloque G, T2092): pública y sin datos.
+  registerVersionRoutes(app);
+  registerPublicMetricsRoutes(app, publicMetrics, new PromoVisitRateLimiter({ secureTokens: deps.tokens, nowMs: () => Date.parse(deps.clock.nowIsoTimestamp()) }));
   registerAccountRoutes(app, context);
   registerPetRoutes(app, context);
   registerRecordEditRoutes(app, context);

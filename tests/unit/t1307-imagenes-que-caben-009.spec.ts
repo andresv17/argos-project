@@ -57,9 +57,9 @@ describe('T1307 GET /api/admin/parameters: el caso de uso devuelve sceneImagesFi
     return new ListAdminParametersUseCase(deps);
   };
 
-  it('devuelve items (7: D9-29 sin region, T1314 con scene.provider_driver, 015 con care.absence_min_inactive_days) y sceneImagesFit solo de pares Vertex', async () => {
+  it('devuelve items (9: D9-29 sin region, T1314 con scene.provider_driver, 015 con care.absence_min_inactive_days, public.stats_threshold y public.promo_sources) y sceneImagesFit solo de pares Vertex', async () => {
     const out = await build([], new Date('2026-11-23T12:00:00.000Z')).execute();
-    expect(out.items).toHaveLength(7);
+    expect(out.items).toHaveLength(9);
     expect(out.sceneImagesFit).toEqual([
       { model: FLASH, location: LOC, imagesFit: 111 },
       { model: FLASH31, location: LOC31, imagesFit: 66 },

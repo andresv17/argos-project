@@ -24,6 +24,7 @@ import type { CoOwnerRepositoryPort, CoOwnerUnresolvedRepositoryPort, OwnerReque
 import type { IpRateEventRepositoryPort } from './ip-rate-events.port.ts';
 import type { DisputeEvidenceRepositoryPort } from './dispute-evidence.port.ts';
 import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessRepositoryPort } from './care.port.ts';
+import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
 import type { AdminAuditRepositoryPort, AdminDelegateRepositoryPort, AdminFlowStateRepositoryPort, AdminIdentityRepositoryPort, AdminParameterRepositoryPort, AdminSessionRepositoryPort, RegistrationDecisionRepositoryPort } from './admin.port.ts';
@@ -472,6 +473,8 @@ export interface RepositorySet {
   readonly careLinks: CareLinkRepositoryPort;
   readonly careLinkOptIns: CareLinkRoutineOptInRepositoryPort;
   readonly careLinkAudit: CareLinkAuditRepositoryPort;
+  /** Visitas por fuente y día (015 #111, T2093): `(src, day) -> count`, sin datos personales. */
+  readonly promoVisits: PromoVisitRepositoryPort;
   /** Ficha QR de emergencia (012 #32, T1675): `pet_emergency_cards` y `pets.critical_allergies`. */
   readonly emergencyCards: EmergencyCardRepositoryPort;
   /** Consentimientos de teléfono por mascota (012 #32): `pet_emergency_phone_consents`. */

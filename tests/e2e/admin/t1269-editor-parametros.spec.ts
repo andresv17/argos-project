@@ -24,7 +24,9 @@ const catalog = (): P[] => [
   base({ key: 'scene.provider_model', valueType: 'STRING', value: 'gemini-2.5-flash-image', default: 'gemini-2.5-flash-image', constraints: { allowed: ['gemini-2.5-flash-image'] } }),
   base({ key: 'scene.provider_driver', valueType: 'STRING', value: 'vertex', default: 'vertex', constraints: { allowed: ['vertex'] } }),
   base({ key: 'scene.prompt.blocks', valueType: 'JSON_BLOCKS', value: '{"SECRETO":"x"}', default: '{"SECRETO":"x"}', constraints: { maxBlockLength: 800 } }),
-  base({ key: 'care.absence_min_inactive_days', value: '30', default: '30', constraints: { min: 14, max: 180 }, writable: true, etag: '"etag-absence-0001"' }), // 015 (T2074): catalogo de 7 claves
+  base({ key: 'care.absence_min_inactive_days', value: '30', default: '30', constraints: { min: 14, max: 180 }, writable: true, etag: '"etag-absence-0001"' }), // 015 (T2074): catalogo de 9 claves (Bloque G, D-G1)
+  base({ key: 'public.stats_threshold', value: '50', default: '50', constraints: { min: 10, max: 10000 }, writable: true, etag: '"etag-stats-000001"' }),
+  base({ key: 'public.promo_sources', valueType: 'STRING', value: 'instagram,facebook,whatsapp,folleto,veterinaria', default: 'instagram,facebook,whatsapp,folleto,veterinaria', constraints: {}, writable: true, etag: '"etag-promo-000001"' }),
 ];
 
 interface Fake {
@@ -96,7 +98,7 @@ test('[REQ-CFG9-001] las claves de la subfase 5b (writable=false) no tienen camp
       await expect(card.locator('input, textarea, select, button')).toHaveCount(0);
     }
   }
-  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await expect(page.getByRole('textbox')).toHaveCount(3);
 });
 
 test('[SC-009-017][SC-009-018] guardar 12 envía PUT con If-Match del etag vigente y muestra el valor nuevo; el siguiente guardado usa el etag nuevo', async ({ page }) => {

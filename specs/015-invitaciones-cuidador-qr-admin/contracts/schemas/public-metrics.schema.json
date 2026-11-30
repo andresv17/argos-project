@@ -4,11 +4,11 @@
   "title": "PublicMetricsSchema",
   "description": "Version del portal, metricas publicas de confianza y visitas por fuente [REQ-PUB15-001..004, Q15-12..Q15-14]. Esquemas INCREMENTALES de la feature 015 (DRAFT). Objetos cerrados; sin PII.",
   "x-sdd-metadata": {
-    "version": "0.1.0",
+    "version": "0.1.2",
     "status": "APPROVED",
-    "supersedes": null,
-    "change_type": "MINOR",
-    "change_note": "Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Umbral, formato de fuente y politica de version = Q15-12, Q15-13, Q15-14 (ABIERTAS).",
+    "supersedes": "0.1.1",
+    "change_type": "PATCH",
+    "change_note": "0.1.2 (Bloque G, Architect 2026-11-29, D-G1 = SI de Neo, DRAFT pendiente de firma de Neo): PATCH aditivo; ninguna forma existente cambia. Se documenta VisitsBySource (una fila por fuente configurada, total 0 incluido; maxItems 200 sin cambio) y se anaden los $defs PromoSourcesParameterValue y StatsThresholdParameterValue como FORMATO NORMATIVO del texto canonico de las claves de catalogo public.promo_sources y public.stats_threshold (valores de AdminParameterView.value de 009; no son cuerpos de ninguna operacion de este archivo). 0.1.1 (Bloque G, Architect 2026-11-29, Caso B, DRAFT pendiente de firma de Neo): solo descripciones de PublicStats (VR-1 paso 10 sobre el bruto, VR-2 duenos ACTIVE y mascotas incluidas fallecidas); forma intacta; D-G1 no resuelto. 0.1.0: Archivo nuevo de la feature 015 (Architect 2026-11-29, DRAFT). Umbral, formato de fuente y politica de version = Q15-12, Q15-13, Q15-14 (ABIERTAS).",
     "traceability": ["REQ-PUB15-001", "REQ-PUB15-002", "REQ-PUB15-003", "REQ-PUB15-004", "INV-PUB15-001", "INV-PUB15-002", "SC-015-046", "SC-015-047", "SC-015-048", "SC-015-049", "SC-015-050"]
   },
   "$defs": {
@@ -29,9 +29,25 @@
       "additionalProperties": false,
       "required": ["owners", "pets"],
       "properties": {
-        "owners": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000, "description": "Duenos unicos con cuenta ACTIVE, redondeado a la baja; null bajo el umbral." },
-        "pets": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000, "description": "Mascotas unicas registradas (no eliminadas), redondeado a la baja; null bajo el umbral." }
+        "owners": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000, "description": "Duenos (usuarios ACTIVE, con o sin mascotas), redondeado a la baja con paso 10; null bajo el umbral, comparado sobre el bruto; el redondeo nunca lo vuelve null." },
+        "pets": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000, "description": "Mascotas no eliminadas de duenos ACTIVE (incluidas fallecidas), redondeado a la baja con paso 10; null bajo el umbral, comparado sobre el bruto; el redondeo nunca lo vuelve null." }
       }
+    },
+    "PromoSourcesParameterValue": {
+      "type": "string",
+      "description": "Texto canonico de la clave de catalogo public.promo_sources (valueType STRING): fuentes separadas por coma, sin espacios, en minusculas, de 1 a 20 distintas entre si, cada una con el formato de PromoSource; 'otras' esta reservada. Defecto: instagram,facebook,whatsapp,folleto,veterinaria. La distincion (unicidad, tope 20, reservada) la valida el servidor.",
+      "pattern": "^[a-z0-9_-]{1,24}(,[a-z0-9_-]{1,24}){0,19}$",
+      "minLength": 1,
+      "maxLength": 499,
+      "default": "instagram,facebook,whatsapp,folleto,veterinaria"
+    },
+    "StatsThresholdParameterValue": {
+      "type": "string",
+      "description": "Texto canonico de la clave de catalogo public.stats_threshold (valueType INTEGER): entero 10..10000 sin signo, espacios ni ceros a la izquierda. Defecto: 50.",
+      "pattern": "^[1-9][0-9]{1,4}$",
+      "minLength": 2,
+      "maxLength": 5,
+      "default": "50"
     },
     "PromoSource": {
       "type": "string",
@@ -47,6 +63,7 @@
     },
     "VisitsBySource": {
       "type": "object",
+      "description": "Una fila por cada fuente configurada (clave public.promo_sources), en el orden de la lista y con total 0 si no tiene visitas en el rango; luego fuentes historicas retiradas de la lista con visitas; OTRAS al final solo si tiene visitas.",
       "additionalProperties": false,
       "required": ["from", "to", "rows"],
       "properties": {

@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { canSeeAdministrators, canSeeParameters, type SelfView } from './administrators-view.ts';
 
-export type AdminSectionId = 'solicitudes' | 'parametros' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de';
+export type AdminSectionId = 'solicitudes' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de';
 
 export interface AdminSection {
   readonly id: AdminSectionId;
@@ -22,6 +22,7 @@ const ALWAYS = (): boolean => true;
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'solicitudes', label: 'Solicitudes', visible: ALWAYS },
   { id: 'parametros', label: 'Parámetros', visible: canSeeParameters },
+  { id: 'promocion', label: 'Visitas y QR', visible: ALWAYS },
   { id: 'perfiles', label: 'Perfiles y roles', visible: canSeeAdministrators },
   { id: 'sugerencias', label: 'Sugerencias', visible: ALWAYS },
   { id: 'legal', label: 'Términos y privacidad', visible: ALWAYS },

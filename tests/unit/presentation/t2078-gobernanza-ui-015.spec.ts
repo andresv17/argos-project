@@ -203,7 +203,7 @@ describe('T2078 lista de disputas: nada nuevo para quien no es raíz (INV-ADM15-
   });
 
   it('[INV-ADM15-002] la navegación no gana ninguna sección (D9 = A) para ningún rol', () => {
-    expect(ADMIN_SECTIONS.map((s) => s.id)).toEqual(['solicitudes', 'parametros', 'perfiles', 'sugerencias', 'legal', 'acerca-de']);
+    expect(ADMIN_SECTIONS.map((s) => s.id)).toEqual(['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de']); // 015 T2095: «Visitas y QR» es de Bloque G, no de gobernanza
     const root: SelfView = { delegateId: ID, role: 'SUPER_ADMIN', isRoot: true };
     const nav = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(root), active: 'solicitudes', onNavigate: noop }));
     expect(nav).not.toMatch(/Gobernanza|Arbitraje|Identificador/);

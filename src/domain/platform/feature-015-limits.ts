@@ -76,3 +76,28 @@ export const ADMIN_PERSON_ID_WRITE_LIMIT = { maxAttempts: 30, windowMinutes: 15 
  */
 export const ADMIN_SOLO_ACTION_LIMIT = { maxAttempts: 30, windowMinutes: 15 } as const;
 export const ADMIN_SOLO_CANCEL_LIMIT = { maxAttempts: 120, windowMinutes: 15 } as const;
+
+/**
+ * Bloque G (#111, T2093; REQ-PUB15-002, REQ-PUB15-003, REQ-PUB15-004): cifras de las métricas públicas y de las visitas por fuente. Umbral y lista blanca son claves editables del catálogo de `/admin` (D-G1 = SÍ de Neo,
+ * `public.stats_threshold` y `public.promo_sources`); aquí viven sus defectos y límites, y los límites que NO son del catálogo (limitador, caché, retención).
+ */
+export const PUBLIC_STATS_THRESHOLD_DEFAULT = 50;
+export const PUBLIC_STATS_THRESHOLD_MIN = 10;
+export const PUBLIC_STATS_THRESHOLD_MAX = 10000;
+/** Paso del redondeo a la baja de las cifras públicas (VR-1). */
+export const PUBLIC_STATS_ROUNDING_STEP = 10;
+/** Caché de servidor de la respuesta ya filtrada (REQ-PUB15-002). */
+export const PUBLIC_STATS_CACHE_SECONDS = 3600;
+export const PROMO_SOURCES_DEFAULT = 'instagram,facebook,whatsapp,folleto,veterinaria';
+/** Tope de fuentes editables distintas (`OTRAS` es reservada y no cuenta, H-RAMA-T2090-08). */
+export const PROMO_SRC_MAX_DISTINCT = 20;
+export const PROMO_SRC_MAX_LENGTH = 24;
+/** Cubeta reservada de las fuentes inválidas o retiradas; no es editable ni se ofrece para QR. */
+export const PROMO_OTHERS_BUCKET = 'OTRAS';
+/** Retención de `promo_visits` (VR-3): se purgan las filas con `day < hoy_Bogotá − 400`. */
+export const PROMO_VISITS_RETENTION_DAYS = 400;
+/** Limitador de `POST /api/public/visits`: ventana de 24 h por IP (HMAC efímero), tope de POST por ventana. */
+export const PROMO_VISITS_PER_IP_PER_DAY = 600;
+export const PROMO_VISITS_WINDOW_HOURS = 24;
+/** Tope de claves HMAC distintas del limitador de visitas en memoria (mapa acotado; descarta la menos reciente). */
+export const PROMO_VISITS_MAX_TRACKED_IPS = 50_000;

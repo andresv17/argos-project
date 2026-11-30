@@ -9,6 +9,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
+import { AppVersion } from '../components/AppVersion.tsx';
+import { PublicStatsBlock } from '../components/PublicStatsBlock.tsx';
+import { usePublicStats } from '../use-public-stats.ts';
 import { Button, CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
@@ -18,7 +21,7 @@ import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
 /** Marco de autenticación. Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
-export function AuthLayout({ title, titleId, titleRef, notice, noticeId, children }: { readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: JSX.Element[] }): JSX.Element {
+export function AuthLayout({ title, titleId, titleRef, notice, noticeId, aside, children }: { readonly aside?: ReactNode; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: JSX.Element[] }): JSX.Element {
   // Marco L1 único de autenticación (blueprint §5.1): dos columnas desde 1024 px, apilado debajo; blur solo desde 640 px.
   return (
     <div className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
@@ -30,13 +33,14 @@ export function AuthLayout({ title, titleId, titleRef, notice, noticeId, childre
               <span className="inline-flex items-center gap-3"><img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" width={96} height={96} className="h-24 w-24" /><span className="font-display text-5xl font-extrabold tracking-tight text-primary">{BRAND_NAME.toLowerCase()}</span></span>
             </h1>
           </div>
-          <div>
+          <div {...(aside === undefined ? {} : { className: 'lg:col-start-2 lg:row-span-2 lg:row-start-1' })}>
             <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} {...(notice === undefined || noticeId === undefined ? {} : { 'aria-describedby': noticeId })} className="mb-4 text-lg font-semibold text-text-primary focus:outline-none">
               {title}
             </h2>
             {notice}
             {children}
           </div>
+          {aside}
         </main>
       </div>
       <footer className="mx-auto mt-4 max-w-4xl text-center text-sm text-text-muted">
@@ -51,6 +55,7 @@ export function AuthLayout({ title, titleId, titleRef, notice, noticeId, childre
             Acerca de
           </Link>
         </nav>
+        <AppVersion />
       </footer>
     </div>
   );
@@ -101,6 +106,8 @@ export function LoginPage(): JSX.Element {
     // Solo al montar con el aviso.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 015 (T2095): cifras públicas solo en /login (una consulta, sin cookie); sin cifras no se pinta nada.
+  const stats = usePublicStats();
   const form = useContractForm({
     schema: 'LoginInput',
     initial: { username: '', password: '' },
@@ -110,7 +117,7 @@ export function LoginPage(): JSX.Element {
     },
   });
   return (
-    <AuthLayout title="Iniciar sesión" titleId="login-title" titleRef={titleRef} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
+    <AuthLayout title="Iniciar sesión" titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
       <form noValidate aria-label="Iniciar sesión" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <TextField id="login-username" label="Usuario o correo" name="username" autoComplete="username" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordField id="login-password" label="Contraseña" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
