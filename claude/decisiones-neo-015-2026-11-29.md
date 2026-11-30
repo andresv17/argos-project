@@ -143,3 +143,10 @@
 - **4. Contratos `admin-governance` `0.3.0`:** `admin-governance.openapi.yaml`, `admin-governance.schema.json` y `admin-solo-arbitration.machine.json` firmados a **`APPROVED`**.
 - **5. Dudas `/sati` (`D1..D9`) = A en todas:** diseño condicionado a `/rama`; insignia por disputa sin lista nueva de decisiones; texto genérico «Requiere control dual»; rango `14–180` como ayuda previa; cuenta atrás estática sin `aria-live`; confirmación en línea al ejecutar y ninguna al cancelar; ningún desenlace preseleccionado; panel dentro del expediente sin sección nueva.
 - **Tareas firmadas `[x]`:** `T2070`, `T2071`, `T2072` (`55 [x] / 24 [ ]` en `tasks.md`). `.git/index.lock` residual (0 bytes, sin procesos `git`) eliminado.
+
+## Adenda Cierre Bloque F (`#91`, `a09b250` — legacy obsoletas, `INFO-3`, `S-3`) — 2026-11-29
+- **A = A:** autorizada actualización mínima (sin relajar aserciones) de los 6 archivos legacy (`t1258`, `t1269` unit, `t1307` unit, `co-ownership-012` inyectando piso 14 en `T1625 H-09`, `t1525` y `t1846` con visto bueno previo de `/architect` o `/trinity` por las 7 operaciones nuevas) y revisión de los e2e hermanos `t1269` y `t1307`.
+- **B = A (`INFO-3`):** `OPERATOR` conserva permiso de edición de `care.absence_min_inactive_days` (`REQ-ADM15-001` / `INV-ADM15-002`).
+- **C = A (`S-3`):** residual multi-instancia (limitadores y grants en memoria) aceptado y diferido a `T2100`.
+- Ratificados `04f5d09` (migraciones `0045`/`0041`) y las 4 decisiones de `T2077` (`TRI-F-05`, `instance '/governance'`, `ADMIN_SOLO_PEERS_STATE`, `MOOT 200`).
+- **Opción (b) cierre Bloque F (`fd6ad0a`):** los 6 archivos legacy (`129/129`, incluyendo `t1846` `9/9` con `ROOT_ONLY`) y `20/21` e2e `t1269`/`t1307` en verde; la única prueba roja (`t1269 [NFR-009-001]` texto 200 % a 320 px, `scrollWidth 478 vs 320`) es defecto preexistente de `AdminPortal.tsx:162-166` (Feature 010, no causado por 015) y queda documentada como deuda **`DEUDA-010-ADMIN-HEADER-200PCT`** (para cierre/backlog fuera de Bloque F). **Firmadas `[x]` `T2073..T2082`** (`65 [x] / 14 [ ]` en `tasks.md`).
