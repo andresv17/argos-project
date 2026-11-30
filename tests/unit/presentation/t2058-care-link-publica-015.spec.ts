@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe('T2058 cliente público (REQ-ENL15-002, REQ-ENL15-003, INV-ENL15-005, INV-ENL15-010)', () => {
-  it('usa POST con credentials omit, sin referente ni caché, CSRF y el token SOLO en el cuerpo', async () => {
+  it('[INV-ENL15-005] usa POST con credentials omit, sin referente ni caché, CSRF y el token SOLO en el cuerpo', async () => {
     const calls: Call[] = [];
     const entry = { entryId: ENTRY, loggedBy: 'María', loggedAt: '2026-11-29T13:00:00.000Z', canRevertUntil: '2026-11-29T13:10:00.000Z' };
     expect(await createCareLinkPublicApi(fakeFetch(200, view(), calls)).open(TOKEN)).toMatchObject({ petName: 'Luna' });

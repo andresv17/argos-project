@@ -1,3 +1,4 @@
+/** @implements SC-015-031, SC-015-032, ERR-ADM15-PARAM-OUT-OF-RANGE, EDGE-015-031 */
 /**
  * Casos de uso de los parametros en caliente de `/admin` (Feature 009, Fase 5a, #20; T1264; REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-007; EDGE-009-014, EDGE-009-015, EDGE-009-016).
  * - Lectura (`listAdminParameters`): SIEMPRE las seis claves del catalogo cerrado del codigo, en orden fijo, con valor efectivo (fila valida o defecto), defecto, restricciones, `writable`,

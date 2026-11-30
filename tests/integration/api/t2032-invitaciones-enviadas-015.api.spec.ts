@@ -116,7 +116,7 @@ describe('T2032 (2, 3) autocompletado de co-propiedad: titulares, ocho sugerenci
     expect(outcomes).toEqual(Array(3).fill({ status: 404, code: 'ERR-PET-NOT-FOUND' }));
   });
 
-  it('[REQ-INV15-004][INV-INV15-002] H-C1: excluye solo al principal y a los co-propietarios ACTIVE; una cuenta INVITED sigue sugerida y la forma de la respuesta no cambia', async () => {
+  it('[EDGE-015-012] [REQ-INV15-004][INV-INV15-002] H-C1: excluye solo al principal y a los co-propietarios ACTIVE; una cuenta INVITED sigue sugerida y la forma de la respuesta no cambia', async () => {
     const { andres, lucia } = await make();
     await invite(andres, 'sug.01'); // INVITED: ya no se excluye
     await invite(andres, 'lucia.r');
@@ -223,7 +223,7 @@ describe('T2032 (8, 9, 10) EDGE-015-057/058/059 aceptar, id interno y expiració
     expect(inherited.filter((x) => x.userId !== null)).toEqual([]);
   });
 
-  it('[EDGE-015-059] una invitación vencida y nunca tocada se lista EXPIRED con canCancel false y aceptarla aplica la misma expiración (404 uniforme)', async () => {
+  it('[EDGE-015-011] [EDGE-015-059] una invitación vencida y nunca tocada se lista EXPIRED con canCancel false y aceptarla aplica la misma expiración (404 uniforme)', async () => {
     const { andres } = await make();
     await invite(andres, 'lucia.r');
     const coOwnerId = (await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID)))[0]!.id;

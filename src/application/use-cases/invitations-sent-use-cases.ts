@@ -1,3 +1,4 @@
+/** @implements EDGE-015-011, EDGE-015-012 */
 /**
  * Invitaciones enviadas y autocompletado de invitados de co-propiedad (Feature 015, Bloque C, T2033, GH #88): `searchPetCoOwnerInvitees` (solo titulares, mínimo 3 caracteres, hasta 8 `ACTIVE`, tope por minuto,
  * por día y usuario y por día e IP), `listSentCoOwnerInvitations` y `cancelSentCoOwnerInvitation` (fila real `pet_co_owners` y fila uniforme `co_owner_invitation_unresolved`, indistinguibles, `INV-INV15-001`)

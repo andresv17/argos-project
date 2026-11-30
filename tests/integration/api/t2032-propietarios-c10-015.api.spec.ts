@@ -75,7 +75,7 @@ describe('T2032 (17) getPetOwnership sin invitados pendientes (C10 = A)', () => 
 });
 
 describe('T2032 (6) D4 = A: invitar a quien ya es propietario responde 409 ERR-OWN12-ALREADY-OWNER y no crea fila', () => {
-  it('[EDGE-015-056][D4] invitar al propietario principal o a un co-propietario ACTIVE da 409 y no deja fila (ni real ni no resuelta); un destino inexistente sigue en 202', async () => {
+  it('[EDGE-012-001][EDGE-012-042] [EDGE-015-056][D4] invitar al propietario principal o a un co-propietario ACTIVE da 409 y no deja fila (ni real ni no resuelta); un destino inexistente sigue en 202', async () => {
     const { andres } = await setup();
     const invite = (username: string) => api.call('POST', `/api/pets/${ARGOS_ID}/co-owners`, { cookie: andres, body: { username }, ...NC });
     const before = [(await api.deps.uow.runInTransaction((r) => r.coOwners.listByPet(ARGOS_ID))).length, (await api.deps.uow.runInTransaction((r) => r.coOwnerUnresolved.listAll())).length];

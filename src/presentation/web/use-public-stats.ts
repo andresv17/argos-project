@@ -1,3 +1,4 @@
+/** @implements SC-015-047, EDGE-015-040 */
 /**
  * Cifras públicas de confianza para `/login` (015, Bloque G, T2095; REQ-PUB15-002, INV-PUB15-002). Una sola consulta `GET /api/public/stats` sin cookie al montar; solo hay cifras si `owners` y `pets`
  * llegan ambas como enteros (si una es `null`, el bloque se oculta entero). Mientras carga, ante cualquier fallo o bajo el umbral no se muestra nada: ni esqueleto ni mensaje.

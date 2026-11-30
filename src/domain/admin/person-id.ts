@@ -7,7 +7,7 @@
  * @implements REQ-ADM15-002, REQ-ADM15-004, INV-ADM15-006, TRI-F-15, TRI-F-17, TRI-F-25, RD-03, RD-05, M-3, M-4
  */
 
-import { randomBytes } from 'node:crypto';
+import type { OneTimeTokenEntropyPort } from '../auth/one-time-token.ts';
 
 const PERSON_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -34,9 +34,9 @@ export function maskPersonId(value: string): string | null {
   return `${value.slice(0, VISIBLE_EACH_SIDE)}${ELLIPSIS}${value.slice(-VISIBLE_EACH_SIDE)}`;
 }
 
-/** Valor nuevo de «Generar»: 18 bytes del CSPRNG (`node:crypto`) en base64url. `entropy` solo se inyecta en pruebas. */
-export function generatePersonId(entropy: (bytes: number) => Uint8Array = randomBytes): string {
-  return Buffer.from(entropy(PERSON_ID_GENERATED_BYTES)).toString('base64url');
+/** Valor nuevo de «Generar»: 18 bytes de la fuente de entropía INYECTADA (puerto de dominio; en producción `CryptoOneTimeTokenEntropyAdapter`, CSPRNG) en base64url. Sin valor por defecto: el dominio no toca `node:crypto`. */
+export function generatePersonId(entropy: OneTimeTokenEntropyPort): string {
+  return Buffer.from(entropy.nextEntropyBytes(PERSON_ID_GENERATED_BYTES)).toString('base64url');
 }
 
 /** Parte del conflicto de una disputa: cuenta de usuario y su `person_id` (si la cuenta lo tiene mapeado). */

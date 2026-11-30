@@ -1,3 +1,4 @@
+/** @implements SC-015-017, SC-015-018, SC-015-020, SC-015-021, SC-015-023, SC-015-025, SC-015-030, EDGE-015-017, EDGE-015-020, EDGE-015-025, EDGE-015-046, INV-ENL15-004, INV-ENL15-011, ERR-ENL15-LINK-NOT-FOUND */
 /**
  * Casos de uso del enlace temporal de cuidador (Feature 015, Bloque E, GH #90; T2056; `contracts/openapi/care-links.openapi.yaml` 0.4.0).
  * TITULAR (sesión): crear (token UNA sola vez; solo se guarda su SHA-256), listar, revocar y opt-in por rutina de medicación. PÚBLICO (capacidad por token del cuerpo): abrir, marcar `DONE` y deshacer lo propio.

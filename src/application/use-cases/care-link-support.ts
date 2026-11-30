@@ -1,3 +1,4 @@
+/** @implements EDGE-015-021 */
 /**
  * Piezas comunes del enlace temporal de cuidador (Feature 015, Bloque E, GH #90): hash del token, presentación, traza interna y revocaciones automáticas
  * (salida del creador, EDGE-015-019, y fallecimiento de la mascota, INV-ENL15-007) para llamarlas DENTRO de la transacción que cambia la titularidad o el estado de vida.

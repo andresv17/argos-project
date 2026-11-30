@@ -1,3 +1,4 @@
+/** @implements SC-015-034, SC-015-035, EDGE-015-034, EDGE-015-035, ERR-ADM15-PERSON-ID-TAKEN */
 /**
  * Gobernanza de `/admin` (Feature 015, Bloque F, T2075, GH #91; `admin-governance.openapi.yaml` 0.3.0 APPROVED): `person_id` de administradores y step-up de las acciones propias de gobernanza.
  * - SOLO el SUPER_ADMIN RAÍZ opera (los casos de uso lo comprueban de nuevo: el rol y la raíz salen de la base en la petición, nunca de la cookie).

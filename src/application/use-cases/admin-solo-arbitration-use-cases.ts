@@ -1,3 +1,4 @@
+/** @implements STATE-ADMSOLO15-001, SC-015-038, SC-015-039, SC-015-042, SC-015-044, EDGE-015-032 */
 /**
  * Arbitraje por administrador único (Feature 015, Bloque F, T2077, GH #91; `admin-governance.openapi.yaml` 0.3.0 y `STATE-ADMSOLO15-001` 0.3.0, ambos APPROVED): `getSoloArbitration`, `enableSoloArbitration`,
  * `cancelSoloArbitration` y `executeSoloArbitration`. SOLO el SUPER_ADMIN RAÍZ (los casos de uso lo comprueban de nuevo).

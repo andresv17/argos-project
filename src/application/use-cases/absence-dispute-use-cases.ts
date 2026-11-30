@@ -1,3 +1,4 @@
+/** @implements SC-015-033 */
 /**
  * Disputa formal por ausencia (Feature 012, Bloque A, T1627; REQ-OWN12-009, N2-R1, H-09, P-1, P-3, P-5): apertura con disparador objetivo SELLADO, ancla `(pet_id, target_user_id)`, congelación por `pet_id` que permite
  * `LEAVE`, y respuesta única del `target`. No hay efecto automático: la resolución es una decisión humana en la cola de `/admin` (Bloque #23, T1632).

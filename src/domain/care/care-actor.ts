@@ -1,3 +1,4 @@
+/** @implements SC-015-024, SC-015-030 */
 /**
  * Actor polimórfico del registro de cuidado (Feature 015, Bloque E): `USER` (cuenta) o `LINK` (enlace temporal). Autoría con el `CHECK` de tres casos, anonimización por purga o por borrado de cuenta
  * y reversión del enlace solo de lo propio. Funciones puras (`now` por parámetro).

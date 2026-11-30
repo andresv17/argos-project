@@ -23,7 +23,7 @@ interface PersonView {
 }
 
 describe('T2073 asignar person_id: respuesta y visibilidad (M-1, INV-ADM15-006, RD-02, RD-05)', () => {
-  it('[M-1] el PUT del raíz devuelve el valor completo UNA sola vez con la forma cerrada y no-store; el estado queda guardado como se escribió', async () => {
+  it('[SC-015-034] [M-1] el PUT del raíz devuelve el valor completo UNA sola vez con la forma cerrada y no-store; el estado queda guardado como se escribió', async () => {
     g = await bootGov();
     const r = await putPersonId(g, g.root, g.root.adminId, PID_24);
     expect(r.status).toBe(200);
@@ -143,7 +143,7 @@ describe('T2073 formato, motivo y generación (TRI-F-17, EDGE-015-052, RD-05)', 
 });
 
 describe('T2073 unicidad canónica sin oráculo (TRI-F-18, M-4, EDGE-015-050)', () => {
-  it('[TRI-F-18] asignar el person_id de OTRO administrador activo es 409 ERR-ADM15-PERSON-ID-TAKEN; el cuerpo no contiene el valor ni al poseedor', async () => {
+  it('[SC-015-035][EDGE-015-034][ERR-ADM15-PERSON-ID-TAKEN] [TRI-F-18] asignar el person_id de OTRO administrador activo es 409 ERR-ADM15-PERSON-ID-TAKEN; el cuerpo no contiene el valor ni al poseedor', async () => {
     g = await bootGov();
     const second = await addAdmin(g, 'ROOT', 'segundo');
     expect((await putPersonId(g, second, second.adminId, PID_24_B)).status).toBe(200); // control positivo: la asignación válida funciona

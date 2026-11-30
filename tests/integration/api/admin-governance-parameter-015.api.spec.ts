@@ -62,7 +62,7 @@ describe('T2073 entero estricto y rango [14, 180] (TRI-F-31, INV-ADM15-001)', ()
   });
 
   it.each([13, 181, 30.5, '30', '1e1', '0x1e', '030', null, '', -5, 0, 1e21, [30], { v: 30 }, true])(
-    '[TRI-F-31] el valor %j se rechaza con 422 ERR-ADM15-PARAM-OUT-OF-RANGE, sin escribir, sin auditar y sin revelar el rango interno',
+    '[SC-015-032][ERR-ADM15-PARAM-OUT-OF-RANGE] [TRI-F-31] el valor %j se rechaza con 422 ERR-ADM15-PARAM-OUT-OF-RANGE, sin escribir, sin auditar y sin revelar el rango interno',
     async (bad) => {
       g = await bootGov();
       expect((await put(g, g.root, { value: 20, reason: 'control positivo' })).status).toBe(200); // la ruta y la clave existen
@@ -98,7 +98,7 @@ describe('T2073 entero estricto y rango [14, 180] (TRI-F-31, INV-ADM15-001)', ()
 });
 
 describe('T2073 roles (INV-ADM15-002, TRI-F-04) y CSRF', () => {
-  it('[TRI-F-04] SUPER_ADMIN raíz, SUPER_ADMIN delegado y OPERATOR editan el parámetro; SUPPORT recibe 403 ERR-ADM11-ROLE-NOT-AUTHORIZED y no cambia nada', async () => {
+  it('[SC-015-031] [TRI-F-04] SUPER_ADMIN raíz, SUPER_ADMIN delegado y OPERATOR editan el parámetro; SUPPORT recibe 403 ERR-ADM11-ROLE-NOT-AUTHORIZED y no cambia nada', async () => {
     g = await bootGov();
     const operator = await addAdmin(g, 'OPERATOR', 'operador');
     const support = await addAdmin(g, 'SUPPORT', 'soporte');
@@ -177,7 +177,7 @@ describe('T2073 motivo al bajar, auditoría y logs (TRI-F-33, RD-06, RD-07)', ()
 });
 
 describe('T2073 la disputa abierta conserva su sellado (TRI-F-33)', () => {
-  it('[TRI-F-33][REQ-ADM15-001] cambiar el parámetro no reevalúa una disputa ya abierta: sigue UNDER_REVIEW con sus trigger_request_ids y su congelación', async () => {
+  it('[SC-015-033][EDGE-015-031] [TRI-F-33][REQ-ADM15-001] cambiar el parámetro no reevalúa una disputa ya abierta: sigue UNDER_REVIEW con sus trigger_request_ids y su congelación', async () => {
     g = await bootGov();
     const id = await openDispute(g);
     const before = g.api.db.prepare('SELECT status, trigger_request_ids AS triggers, frozen_until AS frozen, version FROM owner_requests WHERE id = ?').get(id);

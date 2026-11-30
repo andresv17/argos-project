@@ -1,3 +1,4 @@
+/** @implements SC-015-052, EDGE-015-038 */
 /**
  * Rutas de las métricas públicas y las visitas por fuente (Feature 015, Bloque G, GH #111, T2094; `contracts/openapi/public-metrics.openapi.yaml` 0.2.2).
  * - Públicas, sin sesión y sin cookie: `GET /api/public/stats` (agregados ya filtrados, `Cache-Control: public, max-age=300`, sin `Set-Cookie` ni `Vary: Cookie`) y `POST /api/public/visits`

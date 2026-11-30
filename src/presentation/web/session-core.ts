@@ -1,3 +1,4 @@
+/** @implements EDGE-015-002, SC-015-001, SC-015-002, STATE-SES15-001 */
 /**
  * Núcleo puro de la sesión de la SPA (ADR-015-14, CC-K1): máquina de estados sin React ni DOM que `SessionProvider` envuelve.
  * Estados: LOADING, ANONYMOUS, AUTHENTICATED y UNVERIFIED (red o 5xx al verificar: ni sesión ni anónimo, con `retry()` manual).

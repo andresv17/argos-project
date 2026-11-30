@@ -44,7 +44,7 @@ for (const factory of ENGINE_FACTORIES) {
       expect(await codeOfChip(cases(engine.deps).ownership(ANDRES, luna.id))).toBe('ERR-PET-NOT-FOUND');
     });
 
-    it('[SC-012-017] aprobada con tope libre el solicitante pasa a co-propietario ACTIVE; con el tope superado da ERR-OWN12-CO-OWNER-LIMIT', async () => {
+    it('[STATE-OWNREQ12-001] [SC-012-017] aprobada con tope libre el solicitante pasa a co-propietario ACTIVE; con el tope superado da ERR-OWN12-CO-OWNER-LIMIT', async () => {
       const mod = await loadChipModule<ClaimModule>('chip-claim-use-cases');
       engine = await factory.make();
       const luna = await new RegisterPetUseCase(engine.deps).execute(MARIA, REG('Luna', CHIP_A));

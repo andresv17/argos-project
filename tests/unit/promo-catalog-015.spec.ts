@@ -6,7 +6,7 @@ import { ADMIN_PARAMETER_CATALOG, ADMIN_PARAMETER_KEYS, effectiveParameter, type
  * orden fijo tras `care.absence_min_inactive_days`, tipos, defectos del código, restricciones y texto canónico EXACTO; fila ausente o ilegible = defecto (INV-CFG9-003); sin siembra.
  *
  * @implements REQ-PUB15-002, REQ-PUB15-003, REQ-PUB15-004, INV-CFG9-003
- * Cubre SC-015-047, SC-015-050
+ * Cubre SC-015-047, SC-015-049
  */
 const THRESHOLD = 'public.stats_threshold' as AdminParameterKey;
 const SOURCES = 'public.promo_sources' as AdminParameterKey;

@@ -1,3 +1,4 @@
+/** @implements REQ-QR15-001, SC-015-004 */
 /**
  * Campo «Teléfono de contacto» de «Mi cuenta» (Feature 012, Bloque D, #32; T1676; REQ-QR12-001): E.164, opcional, con consentimiento aparte (se muestra en la ficha QR solo si el titular lo
  * marca por mascota). La validación y la normalización son del servidor (`ERR-QR12-PHONE-INVALID`, sin eco del valor); aquí no hay regex de negocio. El teléfono no se registra ni se repite en errores.

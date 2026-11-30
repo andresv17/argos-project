@@ -1,3 +1,4 @@
+/** @implements EDGE-015-009 */
 /**
  * Adaptadores de búsqueda del combobox de invitados por alcance (feature 015, T2035, ADR-015-04): co-propiedad consulta `GET /pets/{petId}/co-owner-invitees` (hasta 8, solo titulares) y el Tipi conserva
  * `GET /households/{householdId}/invitees` (hasta 5). Ambos reciben el prefijo, recortan, pasan la señal de cancelación y devuelven solo los `username`; el combobox no sabe de qué alcance viene.

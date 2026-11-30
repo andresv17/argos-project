@@ -158,7 +158,7 @@ describe('T2057 resultado de la creación: token una sola vez (INV-ENL15-010)', 
     expect(v.closeNeedsConfirmation(false)).toBe(true);
     expect(v.closeNeedsConfirmation(true)).toBe(false);
   });
-  it('el token no toca ningún almacén ni la URL: ni localStorage, sessionStorage, IndexedDB, cookie ni history', () => {
+  it('[INV-ENL15-010] el token no toca ningún almacén ni la URL: ni localStorage, sessionStorage, IndexedDB, cookie ni history', () => {
     for (const file of ['src/presentation/web/components/CareLinksPanel.tsx', 'src/presentation/web/care-link-api.ts', 'src/presentation/web/care-link-view.ts']) {
       expect(read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|history\.(push|replace)State|useSearchParams/);
     }

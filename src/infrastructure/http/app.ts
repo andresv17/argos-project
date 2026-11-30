@@ -139,7 +139,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     // Cola de disputas de chip y arbitraje (feature 012, T1636): bajo la misma puerta única de /api/admin/*.
     registerAdminDisputeRoutes(app, context);
     // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias (limitador y almacén de grants propios de la instancia).
-    registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+    registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), () => deps.tokens.nextConfirmationToken());
     // Visitas por fuente y QR promocionales (015, Bloque G, T2094): lectura para los tres roles bajo la misma puerta.
     registerAdminPromoRoutes(app, context, publicMetrics);
   }

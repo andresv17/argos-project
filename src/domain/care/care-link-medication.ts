@@ -1,3 +1,4 @@
+/** @implements INV-ENL15-011 */
 /**
  * Medicación por enlace temporal (Feature 015, Bloque E): opt-in por rutina apagado por defecto, exclusiones clínicas, nunca `SKIPPED` ni `late`, nivel `BASIC_LOG` y confirmación al deshacer.
  * Funciones puras (`now` por parámetro; día civil en `America/Bogota`). Sin elegibilidad adicional por D3 (pendiente de Neo).

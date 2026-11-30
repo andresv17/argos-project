@@ -169,3 +169,21 @@
 - **1. `M-G1` (`t1269-editor-parametros.spec.ts:101`):** autorizada actualización de `1` a `3` textboxes (por las dos claves nuevas editables `public.stats_threshold` y `public.promo_sources`, sin relajar aserciones). Residuales `B-G1`, `B-G2` y `B-G5` (`DEUDA-010-ADMIN-HEADER-200PCT`) aceptados sin micro-rondas.
 - **2. Leyenda impresa:** se mantiene **`«Escanéame para conocer Tipi»`** (`D-G4`).
 - **3. Firmas soberanas:** `public-metrics.openapi.yaml` (`0.2.2`) y `public-metrics.schema.json` (`0.1.2`) firmados a **`APPROVED`**; `T2091..T2098` firmadas `[x]` en `tasks.md` (**`74 [x] / 5 [ ]`** — Bloques A–G 100 % cerrados; solo cierre final `T2100..T2104`).
+
+## Adenda T2100 (`/link` — Despliegue y Operación) — 2026-11-29
+- **(a) `terraform plan/apply` (`terraform/logging.tf`):** lo ejecuta Neo como precondición de activación en producción (archivo commiteado en la rama 015).
+- **(b) Duplicados `lower(admin_identities.person_id)` antes de PG 0041:** verificación operativa a cargo de Neo antes del despliegue en producción.
+- **(c) `max_instance_count`:** se mantiene en `2`; residual `S-3` aceptado (falla cerrada por instancia).
+- **(d) `ARGOS_TRUST_PROXY_HOPS`:** confirmado `1` (sin Cloudflare delante por ahora).
+- **(e) `ARGOS_SHARE_PETS_CREATE_ENABLED=true`:** confirmado intencional (cutover 012 en vivo).
+- **(f) `git push` / PR / despliegue:** retenidos hasta cierre verde de `T2101` + `T2102` (los ejecuta/autoriza Neo en `T2103`).
+- **Tarea firmada `[x]`:** `T2100` (`75 [x] / 4 [ ]`).
+
+## Adenda Cierre T2102 (`947fad8` — Remediación `ALTA-1..4` y `MEDIA-2`) — 2026-11-29
+- **MEDIA-2 (`ui-invitation-logs.security.spec.ts:64`):** autorizada inclusión de `App.tsx`, `promo-visit.ts` y `use-public-stats.ts` en la lista blanca de `fetch` tras revisión breve de `/trinity` (con aserciones específicas `credentials: 'omit'`, sin `notifyActivity`, sin cookies, `referrerPolicy: 'no-referrer'` en `promo-visit.ts`; sin relajar `INV-AUTH2-002`).
+- **ALTA-1 y ALTA-2:** autorizada refactorización de entropía en `admin-governance-stepup-store.ts` y `src/domain/admin/person-id.ts` inyectando puerto (`SecureTokenPort`/`IdGeneratorPort`), eliminando `node:crypto` del dominio y `randomBytes` fuera de adaptadores (visto bueno `/architect` + `/trinity`, sin cambio de contratos).
+- **ALTA-4 (`EDGE-015-060`):** autorizada prueba real de integración/API demostrando aprobación conjunta con `>=2` titulares `ACTIVE` sin crear fila en «Invitaciones enviadas».
+- **ALTA-3 (`SDD_STRICT_EVIDENCE=1`):** autorizado etiquetado de evidencia (`@implements` en `src/` e IDs en `it`/`test` de `tests/`) hasta lograr `rc=0 CUMPLE`.
+- **Revalidación corta (CLAUDE.md §7.3):** `SDD_STRICT_EVIDENCE=1 verify-traceability`, `tsc`, vitest dirigido, `verify-oracles`, `verify-ci-ready` (4/4) y cierre `/oracle` (sin repetir `npm run test:gate` completo). Confirmado `package.json#version = 0.15.0` intencional (`Q15-14`).
+- **DECISIÓN 1 (`NFR-015-006` y `SC-015-053`) = A:** exclusión explícita y acotada a 015 en `scripts/verify-traceability.sh` con justificación escrita (son requisitos puramente de proceso/gobernanza, no código en `src/`; precedente `NO_OWN_CATALOG` de 013/014; evita `@implements` artificiales en `src/`).
+- **DECISIÓN 2 (`EDGE-015-009`):** errata firmada y aplicada por Neo en `specs/015-invitaciones-cuidador-qr-admin/spec.md:97` (`250 ms` → `300 ms`, heredado de 008 `t1191`/`SC-008-054`).

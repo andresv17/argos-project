@@ -33,7 +33,7 @@ async function noHorizontalScroll(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-test('reinicio con sesión vigente: la acción mutante funciona sin error', async ({ browser, baseURL }) => {
+test('[SC-015-001][REQ-SES15-005] reinicio con sesión vigente: la acción mutante funciona sin error', async ({ browser, baseURL }) => {
   const { ctx } = await sessionContext(browser, baseURL!);
   const page = await ctx.newPage();
   await page.goto('/households');
@@ -64,7 +64,7 @@ for (const width of VIEWPORT_WIDTHS) {
     await ctx.close();
   });
 
-  test(`(b) 401 en una acción con sesión activa a ${width}px: /login con aviso una sola vez`, async ({ browser, baseURL }) => {
+  test(`[SC-015-002] (b) 401 en una acción con sesión activa a ${width}px: /login con aviso una sola vez`, async ({ browser, baseURL }) => {
     const { ctx } = await sessionContext(browser, baseURL!);
     const page = await ctx.newPage();
     await page.setViewportSize({ width, height: 900 });

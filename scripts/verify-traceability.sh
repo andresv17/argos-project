@@ -147,8 +147,8 @@ const NUM_ID = FEAT6
   : CLOUD || FEAT4
   ? /\b(?:REQ|INV|STATE|NFR|SC)-[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{3}\b/g
   : /\b(?:REQ|INV|STATE)-[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{3}\b/g;
-const ERR_ID = /\bERR-[A-Z]+(?:-[A-Z0-9]+)+\b/g;
-// 011 (T1524): ERR_ID exige letras puras en el primer segmento y por eso no reconoce ERR-ADM11-* (el segmento lleva dígitos); este patrón solo se usa en la rama 1:1 de la 011 (OWNED_011 ya declara esos prefijos).
+const ERR_ID = /\bERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g;
+// 011 (T1524): ERR_ID admite dígitos tras la primera letra del primer segmento (T2102, 015: ERR-ADM15-*); ERR_ID_011/012 conservan prefijos propios y este patrón solo se usa en la rama 1:1 de la 011 (OWNED_011 ya declara esos prefijos).
 const ERR_ID_011 = /\bERR-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)(?:-[A-Z0-9]+)+\b/g;
 const ERR_ID_012 = /\bERR-(?:OWN12|CAR12|QR12|CHP12|VET12)(?:-[A-Z0-9]+)+\b/g;
 const ERR_ID_015 = /\bERR-(?:SES15|INV15|ENL15|ADM15|PUB15)(?:-[A-Z0-9]+)+\b/g;
@@ -296,7 +296,14 @@ const EXCLUDED_BY_DECISION = new Map(
             ['REQ-APR8-001', 'Diferido de 008 y reemplazado por REQ-APR9-001 (aprobacion de registro, spec.md Bloque C).'],
             ['STATE-ACCT8-001', 'Diferido de 008 y reemplazado por STATE-ACCT9-001 (contracts/state-machines/account-registration.machine.json).'],
           ]
-        : [],
+        : feature === '015'
+          ? [
+              // Decision de Neo (Nivel 2, claude/decisiones-neo-015-2026-11-29.md, adenda DECISIÓN 1 = A): NFR-015-006 y SC-015-053 son requisitos de
+              // proceso/gobernanza (sin codigo en src/): no hay artefacto de runtime que probar. Exclusion explicita y acotada a la feature 015; no es global.
+              ['NFR-015-006', 'EXCLUIDO por decision de Neo (Nivel 2, decisiones-neo-015, adenda DECISION 1 = A): requisito de proceso/gobernanza, sin codigo en src/.'],
+              ['SC-015-053', 'EXCLUIDO por decision de Neo (Nivel 2, decisiones-neo-015, adenda DECISION 1 = A): criterio de proceso/gobernanza, sin codigo en src/.'],
+            ]
+          : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 

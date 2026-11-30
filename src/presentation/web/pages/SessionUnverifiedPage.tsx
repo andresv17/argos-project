@@ -1,3 +1,4 @@
+/** @implements SC-015-003 */
 /**
  * E4 (015, T2013, acta de /sati): la SPA no pudo verificar la sesión (red caída o 5xx en `GET /auth/me`). Sin datos ni acciones autenticadas
  * (INV-SES15-001); «Reintentar» es manual y hace UNA lectura: no hay reintento automático ni temporizador (INV-SES15-002).

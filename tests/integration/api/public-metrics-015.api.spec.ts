@@ -60,7 +60,7 @@ const visitRows = (): Array<{ src: string; day: string; count: number }> => {
 };
 
 describe('T2091 GET /api/version (REQ-PUB15-001)', () => {
-  it('[REQ-PUB15-001] responde 200 { version } igual a package.json, sin sesión, sin cookie y con el cuerpo cerrado', async () => {
+  it('[SC-015-046] [REQ-PUB15-001] responde 200 { version } igual a package.json, sin sesión, sin cookie y con el cuerpo cerrado', async () => {
     await boot();
     const r = await api.call('GET', '/api/version', { cookie: null, ...NC });
     expect(r.status).toBe(200);
@@ -90,7 +90,7 @@ describe('T2091 GET /api/public/stats (REQ-PUB15-002, INV-PUB15-002)', () => {
     expect(r.text).not.toMatch(/\b61\b|\b55\b/);
   });
 
-  it('[SC-015-048][VR-1] umbral 12 sobre el BRUTO por métrica: dueños 21 -> 20; mascotas 14 -> 10 (el redondeo nunca lo anula aunque 10 < 12); pendientes y mascotas de pendientes no cuentan', async () => {
+  it('[SC-015-047][VR-1] umbral 12 sobre el BRUTO por métrica: dueños 21 -> 20; mascotas 14 -> 10 (el redondeo nunca lo anula aunque 10 < 12); pendientes y mascotas de pendientes no cuentan', async () => {
     await boot();
     setParam(THRESHOLD_KEY, '12');
     const owners = addUsers(21 - rawOwners());
@@ -110,7 +110,7 @@ describe('T2091 GET /api/public/stats (REQ-PUB15-002, INV-PUB15-002)', () => {
     expect((await getStats()).json).toEqual({ owners: 20, pets: null });
   });
 
-  it('[SC-015-049] la caché guarda la respuesta ya filtrada: un alta posterior no cambia el valor dentro del plazo ni expone el bruto; vence tras PUBLIC_STATS_CACHE_SECONDS', async () => {
+  it('[EDGE-015-039] [SC-015-047] la caché guarda la respuesta ya filtrada: un alta posterior no cambia el valor dentro del plazo ni expone el bruto; vence tras PUBLIC_STATS_CACHE_SECONDS', async () => {
     await boot();
     setParam(THRESHOLD_KEY, '12');
     const owners = addUsers(21 - rawOwners());
@@ -146,7 +146,7 @@ describe('T2091 GET /api/public/stats (REQ-PUB15-002, INV-PUB15-002)', () => {
 });
 
 describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
-  it('[SC-015-050] una fuente de la lista blanca y una inválida dan 204 idéntico (cuerpo, cabeceras, sin cookie); la inválida suma a OTRAS y su valor nunca se guarda', async () => {
+  it('[EDGE-015-037] [SC-015-049] una fuente de la lista blanca y una inválida dan 204 idéntico (cuerpo, cabeceras, sin cookie); la inválida suma a OTRAS y su valor nunca se guarda', async () => {
     await boot();
     const ok = await visit({ src: 'instagram' });
     const bad = await visit({ src: 'campana-rara-xyz' });
@@ -164,7 +164,7 @@ describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
     expect(JSON.stringify(visitRows())).not.toContain('campana-rara-xyz');
   });
 
-  it('[SC-015-050] la lista blanca vigente es la clave public.promo_sources (editada, rige; la retirada pasa a OTRAS)', async () => {
+  it('[SC-015-049] la lista blanca vigente es la clave public.promo_sources (editada, rige; la retirada pasa a OTRAS)', async () => {
     await boot();
     setParam(SOURCES_KEY, 'tiktok,instagram');
     api.clock.setClock(NOW.slice(0, 10), '2026-11-26T15:01:30.000Z');
@@ -175,7 +175,7 @@ describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
     ]);
   });
 
-  it('[NFR-015-004] el día del contador es el día civil de America/Bogota con el reloj del servidor (03:30Z del 26 = 22:30 del 25)', async () => {
+  it('[EDGE-015-041] [NFR-015-004] el día del contador es el día civil de America/Bogota con el reloj del servidor (03:30Z del 26 = 22:30 del 25)', async () => {
     await boot();
     api.clock.setClock('2026-11-25', '2026-11-26T03:30:00.000Z');
     expect((await visit({ src: 'folleto' })).status).toBe(204);
@@ -194,7 +194,7 @@ describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
     ['src no texto', { src: 7 }],
     ['src vacío', { src: '' }],
     ['src de más de 64 caracteres', { src: 'a'.repeat(65) }],
-  ])('[SC-015-050] cuerpo inválido (%s): 422 sin sumar nada', async (_name, body) => {
+  ])('[SC-015-049] cuerpo inválido (%s): 422 sin sumar nada', async (_name, body) => {
     await boot();
     const r = await visit(body);
     expect(r.status).toBe(422);
@@ -209,7 +209,7 @@ describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
     expect(visitRows()).toEqual([]);
   });
 
-  it('[SC-015-051] límite de 600 POST por IP y día: el 601 es 429 ERR-RATE-LIMITED con Retry-After, no suma, no escribe ni IP ni hash; otra IP sigue; a las 24 h se libera', async () => {
+  it('[EDGE-015-038] [SC-015-052] límite de 600 POST por IP y día: el 601 es 429 ERR-RATE-LIMITED con Retry-After, no suma, no escribe ni IP ni hash; otra IP sigue; a las 24 h se libera', async () => {
     await boot();
     for (let i = 0; i < 600; i += 1) expect((await visit({ src: 'whatsapp' }, '198.51.100.20')).status).toBe(204);
     const limited = await visit({ src: 'whatsapp' }, '198.51.100.20');
@@ -225,7 +225,7 @@ describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
     expect((await visit({ src: 'whatsapp' }, '198.51.100.20')).status).toBe(204);
   });
 
-  it('[SC-015-051] el limitador usa una clave HMAC efímera propia: ni deriva de ARGOS_AUDIT_HMAC_SECRET (auditHmacSecret/ipHmacSecret) ni guarda nada en disco', () => {
+  it('[SC-015-052] el limitador usa una clave HMAC efímera propia: ni deriva de ARGOS_AUDIT_HMAC_SECRET (auditHmacSecret/ipHmacSecret) ni guarda nada en disco', () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true, recursive: true }).filter((e) => e.isFile() && e.name.endsWith('.ts')).map((e) => join(e.parentPath, e.name));
     const sources = files(fileURLToPath(new URL('../../../src/infrastructure', import.meta.url))).filter((f) => readFileSync(f, 'utf8').includes('/api/public/visits') && !f.includes('/generated/'));
     expect(sources.length, 'una ruta POST /api/public/visits registrada en src/infrastructure').toBeGreaterThan(0);
@@ -240,7 +240,7 @@ describe('T2091 POST /api/public/visits (REQ-PUB15-003, INV-PUB15-001)', () => {
 });
 
 describe('T2091 sin datos personales en registros ni respuestas (INV-PUB15-001, SC-015-052)', () => {
-  it('[SC-015-052] ningún registro ni respuesta contiene la IP, el User-Agent, el Referer ni el src crudo (válido o inválido)', async () => {
+  it('[SC-015-050] ningún registro ni respuesta contiene la IP, el User-Agent, el Referer ni el src crudo (válido o inválido)', async () => {
     const lines: string[] = [];
     const stream = new Writable({
       write(chunk: Buffer, _encoding, done) {

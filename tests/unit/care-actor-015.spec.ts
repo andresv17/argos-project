@@ -84,7 +84,7 @@ describe('anonimización conserva autoría no nula y CHECK íntegro', () => {
 
 describe('reversión por enlace: solo lo propio, dentro de la ventana (EDGE-015-027)', () => {
   const own = { performedByLinkId: 'l1', performedAt: '2026-11-29T14:55:00.000Z', revertedAt: null };
-  it('propio dentro de 10 min: permitido', () => {
+  it('[EDGE-015-027] propio dentro de 10 min: permitido', () => {
     expect(assertActorCanRevert({ actor: linkActor('l1', 'Ana'), entry: own, now: NOW })).toEqual({ action: 'REVERT' });
   });
   it('propio fuera de ventana: 422 ERR-CAR12-OUT-OF-WINDOW', () => {

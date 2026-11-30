@@ -1,3 +1,4 @@
+/** @implements EDGE-015-060, EDGE-012-001, EDGE-012-042 */
 /**
  * Casos de uso de co-propiedad (Feature 012, Bloque A, #22): invitar (respuesta uniforme y límite por intento), aceptar, rechazar, cancelar, salir con sucesión, ver la propiedad y reconocer el aviso.
  * Todas las transiciones de propiedad (aceptar, salir, ejecutar) toman el bloqueo por mascota DESPUÉS de autorizar y revalidan dentro de la transacción (REQ-OWN12-011): una escritura condicional que

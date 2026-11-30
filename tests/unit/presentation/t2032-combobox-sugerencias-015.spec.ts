@@ -74,7 +74,7 @@ describe('T2032 (4) adaptador de búsqueda por alcance y cancelación de la peti
     expect(names).toEqual(['ana']);
   });
 
-  it('[REQ-INV15-003] una consulta nueva cancela la anterior: su señal queda abortada y su resultado, aunque llegue, se descarta (null); solo la última se entrega', async () => {
+  it('[EDGE-015-009] [REQ-INV15-003] una consulta nueva cancela la anterior: su señal queda abortada y su resultado, aunque llegue, se descarta (null); solo la última se entrega', async () => {
     const pending: Array<{ q: string; signal: AbortSignal; resolve: (names: string[]) => void }> = [];
     const runner = createInviteeSearchRunner((q, signal) => new Promise<string[]>((resolve) => pending.push({ q, signal, resolve })));
     const first = runner.run('ped');
@@ -103,7 +103,7 @@ describe('T2032 (4) adaptador de búsqueda por alcance y cancelación de la peti
 });
 
 describe('T2032 (21) C8 texto único de 429 en ambos combobox', () => {
-  it('[REQ-INV15-005][C8] el texto de 429 es «Demasiadas búsquedas, prueba más tarde», se anuncia en la región status y se muestra visible; el literal antiguo ya no existe', () => {
+  it('[EDGE-015-010] [REQ-INV15-005][C8] el texto de 429 es «Demasiadas búsquedas, prueba más tarde», se anuncia en la región status y se muestra visible; el literal antiguo ya no existe', () => {
     const limited = run([{ type: 'TYPE', query: 'ped' }, { type: 'REQUEST', requestId: 1 }, { type: 'FAILED', requestId: 1, rateLimited: true }]);
     expect(INVITEE_RATE_LIMITED_MESSAGE).toBe('Demasiadas búsquedas, prueba más tarde');
     expect(inviteeAnnouncement(limited)).toBe('Demasiadas búsquedas, prueba más tarde');

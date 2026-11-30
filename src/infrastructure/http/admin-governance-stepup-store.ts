@@ -1,14 +1,13 @@
 /**
  * Almacén de los `StepUpGrant` de gobernanza de `/admin` (Feature 015, Bloque F, T2075; INV-ADM15-004, TRI-F-05..08; `createGovernanceStepUp`). Aparte del de 012 (`admin-stepup-store.ts`, que no se redefine).
  * Un grant está ligado a `(adminId, targetId, acción, SESIÓN de admin emisora)` (B-2: no sirve en otra sesión del mismo administrador), es de UN SOLO USO con consumo ATÓMICO (síncrono: dos peticiones
- * simultáneas con el mismo id no pueden ganar a la vez) y vive `ADMIN_STEPUP_WINDOW_MINUTES` (5). El id es CSPRNG de 24 bytes (192 bits >= 128, base64url). Vive en la MEMORIA de la instancia
+ * simultáneas con el mismo id no pueden ganar a la vez) y vive `ADMIN_STEPUP_WINDOW_MINUTES` (5). El id lo genera la fuente CSPRNG inyectada por la ruta (`newId`, `SecureTokenPort`; >= 128 bits, base64url). Vive en la MEMORIA de la instancia
  * (acotado, purga perezosa): una instancia que no lo emitió responde 403 genérico y se pide otro (falla cerrada). El grant se CONSUME aunque la precondición posterior falle (409/422); un grant presentado con
  * otra acción, objetivo o sesión se rechaza SIN quemarlo (no sirve y no se puede usar para anular el del dueño) y el de un administrador ajeno nunca se toca.
  *
  * @implements INV-ADM15-004, TRI-F-05, TRI-F-06, TRI-F-07, TRI-F-08, B-2
  */
 
-import { randomBytes } from 'node:crypto';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { ADMIN_STEPUP_WINDOW_MINUTES } from '../../domain/platform/feature-012-limits.ts';
 import type { GovernanceStepUpAction } from '../../application/use-cases/admin-governance-use-cases.ts';
@@ -36,7 +35,7 @@ export class AdminGovernanceStepUpStore {
   private readonly grants = new Map<string, GrantRecord>();
 
   /** Emite un grant nuevo y devuelve su id y vencimiento. Con el almacén global lleno falla cerrado (403 genérico). */
-  issue(binding: GovernanceGrantBinding, now: string, newId: () => string = () => randomBytes(24).toString('base64url')): { readonly grantId: string; readonly expiresAt: string } {
+  issue(binding: GovernanceGrantBinding, now: string, newId: () => string): { readonly grantId: string; readonly expiresAt: string } {
     this.purge(now);
     const own = [...this.grants.entries()].filter(([, grant]) => grant.adminId === binding.adminId);
     if (own.length >= MAX_GRANTS_PER_ADMIN) this.grants.delete(own[0]![0]); // el Map conserva el orden de inserción: el primero es el más antiguo

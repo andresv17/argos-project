@@ -1,3 +1,4 @@
+/** @implements SC-015-022, SC-015-027, SC-015-028, SC-015-029, EDGE-015-024 */
 /**
  * Superficie PÚBLICA del enlace temporal de cuidador (Feature 015, Bloque E, GH #90; T2056; `contracts/openapi/care-links.openapi.yaml` 0.4.0): `POST /api/care-links/open`, `/log` y `/log/revert`.
  * Capacidad por token en el CUERPO JSON (D5; nunca en ruta ni consulta), sin sesión, sin CORS y con `credentials: omit` en la SPA: una cookie `argos_session` no cambia nada (INV-ENL15-002, INV-ENL15-008).

@@ -1,3 +1,4 @@
+/** @implements SC-015-005 */
 /**
  * Composición y descomposición del teléfono E.164 de «Mi cuenta» (Feature 015, Bloque B, #97; Q15-02 = A). Módulo puro: sin red, sin reloj ni DOM.
  * Solo normaliza (espacios, guiones, puntos y paréntesis) y compone `+<indicativo><número>`; la validación de negocio sigue siendo del servidor (`ERR-QR12-PHONE-INVALID`).

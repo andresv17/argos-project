@@ -1,3 +1,4 @@
+/** @implements EDGE-015-044 */
 /**
  * Rutas `auth` del OpenAPI: registro (201), login (200), logout idempotente (204, también sin sesión, D-04) y
  * sesión actual (200). Registro y login envían la cookie `argos_session`; logout la borra.

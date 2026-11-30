@@ -25,7 +25,7 @@ describe('T2091 versión única (REQ-PUB15-001)', () => {
     expect(pkg.version).toMatch(/^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/);
   });
 
-  it('[REQ-PUB15-001] vite.config.ts inyecta __APP_VERSION__ por `define` leyendo package.json (sin segunda fuente)', () => {
+  it('[SC-015-046] [REQ-PUB15-001] vite.config.ts inyecta __APP_VERSION__ por `define` leyendo package.json (sin segunda fuente)', () => {
     const config = readFileSync(root('vite.config.ts'), 'utf8');
     expect(config).toMatch(/define\s*:\s*\{[^}]*__APP_VERSION__/s);
     expect(config).toMatch(/package\.json/);

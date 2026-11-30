@@ -46,7 +46,7 @@ function makeWorld(links: LinkRow[], opts: { failRevoke?: boolean } = {}) {
 }
 
 describe('MAG-E-08: fallecimiento revoca todos los enlaces de la mascota', () => {
-  it('revoca los activos con PET_DECEASED y revoked_by_user_id NULL, y marca el fallecimiento', async () => {
+  it('[EDGE-015-021] revoca los activos con PET_DECEASED y revoked_by_user_id NULL, y marca el fallecimiento', async () => {
     const w = makeWorld([mk('a', 'p1'), mk('b', 'p1'), mk('c', 'p2')]);
     await revokeAllLinksOnPetDeceased(w.ports, { petId: 'p1', now: NOW });
     expect(w.state.deceased.has('p1')).toBe(true);

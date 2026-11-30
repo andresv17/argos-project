@@ -1,3 +1,4 @@
+/** @implements EDGE-015-009, EDGE-015-010, SC-008-054 */
 /**
  * Estado y reglas del combobox de colaboradores (feature 008, `[GH:#24]`, T1191): prefijo mínimo de 3 caracteres, espera de 300 ms sin teclear (la aplica
  * `useDebouncedValue`), descarte de respuestas obsoletas por número de petición (solo se pinta la última, EDGE-008-047), teclado (flechas, Enter, Escape) y los

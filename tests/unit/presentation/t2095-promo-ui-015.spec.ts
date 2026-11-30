@@ -12,13 +12,13 @@ import { parsePublicStats } from '../../../src/presentation/web/use-public-stats
  * T2095 (Feature 015, Bloque G, GH #111; `/keymaker`): UI de métricas públicas, «Visitas y QR» y editores de umbral y fuentes. Sin jsdom: lógica pura y `renderToStaticMarkup`.
  *
  * @implements REQ-PUB15-002, REQ-PUB15-004, INV-PUB15-001, INV-PUB15-002
- * Cubre SC-015-047, SC-015-049, SC-015-051
+ * Cubre SC-015-047, SC-015-051
  */
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 3"><path d="M0 0h1v1h-1z"/></svg>';
 const src = (p: string): string => readFileSync(p, 'utf8');
 
 describe('T2095 cifras públicas (REQ-PUB15-002)', () => {
-  it('[SC-015-047] una cifra null (bajo el umbral) oculta el bloque entero; forma inválida también', () => {
+  it('[EDGE-015-040] [SC-015-047] una cifra null (bajo el umbral) oculta el bloque entero; forma inválida también', () => {
     expect(parsePublicStats({ owners: null, pets: null })).toBeNull();
     expect(parsePublicStats({ owners: 120, pets: null })).toBeNull();
     expect(parsePublicStats({ owners: 120, pets: 300 })).toEqual({ owners: 120, pets: 300 });

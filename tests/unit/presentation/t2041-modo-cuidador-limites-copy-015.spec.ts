@@ -55,7 +55,7 @@ describe('T2041 (1) límites de rutinas: contador y avisos (REQ-CUI15-001, SC-01
     expect(q.text).toBe(`${n} de 20 rutinas activas`);
     expect(q.canCreate).toBe(true);
   });
-  it('18 y 19 activas: aviso «Te quedan N» (singular en 19) y se puede crear', () => {
+  it('[EDGE-015-016] 18 y 19 activas: aviso «Te quedan N» (singular en 19) y se puede crear', () => {
     expect(quota(routinesWith(18))).toMatchObject({ text: '18 de 20 rutinas activas. Te quedan 2.', canCreate: true });
     expect(quota(routinesWith(19))).toMatchObject({ text: '19 de 20 rutinas activas. Te queda 1.', canCreate: true });
   });
@@ -174,7 +174,7 @@ describe('T2041 (4) «Próxima: …» con fecha y hora de Bogotá (REQ-CUI15-003
     expect(text).not.toContain('Próxima rutina');
     expect(text).not.toMatch(/\d{2}\/\d{2}/);
   });
-  it('estado vacío sin rutinas en 7 días (H-D4, Neo): «Sin rutinas programadas en los próximos 7 días.»', () => {
+  it('[EDGE-015-015] estado vacío sin rutinas en 7 días (H-D4, Neo): «Sin rutinas programadas en los próximos 7 días.»', () => {
     expect(HCARE_NO_NEXT).toBe('Sin rutinas programadas en los próximos 7 días.');
   });
   it('HouseholdCarePanel (Tipi) muestra el formato nuevo cuando no hay pendientes hoy', () => {
@@ -200,7 +200,7 @@ describe('T2041 (4) «Próxima: …» con fecha y hora de Bogotá (REQ-CUI15-003
     const today = renderToStaticMarkup(h(NextRoutineLine, { routines: [routine(2, { title: 'Medicina', timesOfDay: ['20:00'] })], nowMs: sat10 }));
     expect(today).toContain('Próxima: Medicina · hoy, 28 nov, a las 20:00 (hora de Bogotá)');
   });
-  it('el borde de medianoche usa Bogotá y no UTC (23:30 -05 sigue siendo el mismo día)', () => {
+  it('[EDGE-015-014] el borde de medianoche usa Bogotá y no UTC (23:30 -05 sigue siendo el mismo día)', () => {
     const late = bogota('2026-11-28', '23:30'); // en UTC ya es domingo 29
     const next = nextCareOccurrence([routine(1, { daysOfWeek: [6], timesOfDay: ['23:45'] })], late);
     expect(next).toMatchObject({ date: '2026-11-28', daysAhead: 0 });
@@ -217,7 +217,7 @@ describe('T2041 (5) estructural: una sola implementación de «próxima ocurrenc
   const web = walk('src/presentation/web');
   const others = web.filter((f) => !f.endsWith('presentation/web/care-view.ts'));
 
-  it('nextCareOccurrence se define solo en care-view.ts', () => {
+  it('[INV-CUI15-002] nextCareOccurrence se define solo en care-view.ts', () => {
     expect(read('src/presentation/web/care-view.ts')).toMatch(/export function nextCareOccurrence\(/);
     for (const file of others) expect(read(file), file).not.toMatch(/function\s+nextCareOccurrence\b|const\s+nextCareOccurrence\b/);
   });

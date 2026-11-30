@@ -45,7 +45,7 @@ const routine = (extra: Record<string, unknown> = {}) => ({
 const check = (r: ReturnType<typeof routine>, optedIn: boolean) => checkMedicationRoutineForLink({ routine: r, optedIn, now: NOW, speciesGroup: 'CANINE_FELINE' });
 
 describe('MAG-E-01: opt-in por rutina, apagado por defecto', () => {
-  it('sin opt-in una MEDICATION no es elegible', () => {
+  it('[INV-ENL15-011] sin opt-in una MEDICATION no es elegible', () => {
     expect(check(routine(), false)).toEqual({ eligible: false, reason: 'NOT_OPTED_IN' });
   });
   it('NOT_OPTED_IN solo aparece cuando la rutina sería elegible: sin opt-in manda el motivo real (D3 = A)', () => {
@@ -109,7 +109,7 @@ describe('MAG-E-02: nunca SKIPPED ni late = 1 en MEDICATION; sin escribir fila',
   it('DONE dentro de ventana normal pasa', () => {
     expect(passes(() => assertLinkCanLog({ ...base }))).toBe(true);
   });
-  it('SKIPPED en MEDICATION: 422 ERR-CAR12-OUT-OF-WINDOW', () => {
+  it('[INV-ENL15-011] SKIPPED en MEDICATION: 422 ERR-CAR12-OUT-OF-WINDOW', () => {
     expect(codeOf(() => assertLinkCanLog({ ...base, status: 'SKIPPED' }))).toEqual({ code: 'ERR-CAR12-OUT-OF-WINDOW', status: 422 });
   });
   it('late = 1 en MEDICATION: 422 ERR-CAR12-OUT-OF-WINDOW', () => {
@@ -127,7 +127,7 @@ describe('MAG-E-04: el enlace nunca supera BASIC_LOG', () => {
   it('el nivel del enlace es BASIC_LOG', () => {
     expect(CARE_LINK_LEVEL).toBe('BASIC_LOG');
   });
-  it('capacidades: solo registrar DONE; nada de rutinas, SKIPPED, QR ni crear enlaces', () => {
+  it('[REQ-ENL15-006] capacidades: solo registrar DONE; nada de rutinas, SKIPPED, QR ni crear enlaces', () => {
     expect(linkCan('LOG_DONE')).toBe(true);
     for (const action of ['LOG_SKIPPED', 'CREATE_ROUTINE', 'EDIT_ROUTINE', 'DEACTIVATE_ROUTINE', 'REVERT_OTHERS_ENTRY', 'READ_CLINICAL', 'USE_VET_LINK', 'CREATE_LINK'] as const) {
       expect(linkCan(action), action).toBe(false);

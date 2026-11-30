@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CryptoOneTimeTokenEntropyAdapter } from '../../src/infrastructure/adapters/crypto-one-time-token-entropy.adapter.ts';
 import { PID_23, PID_24, PID_24_B, PID_8, loadGovernanceModule } from '../fixtures/admin-governance-015.ts';
 
 /**
@@ -14,7 +15,7 @@ interface PersonIdModule {
   isValidPersonId(value: unknown): boolean;
   canonicalPersonId(value: string): string;
   maskPersonId(value: string): string | null;
-  generatePersonId(randomBytes?: (n: number) => Uint8Array): string;
+  generatePersonId(entropy: { nextEntropyBytes(length: number): Uint8Array }): string;
   readonly PERSON_ID_MASK_MIN_LENGTH: number;
 }
 const load = (): Promise<PersonIdModule> => loadGovernanceModule<PersonIdModule>('person-id');
@@ -70,29 +71,32 @@ describe('T2073 person-id: «Generar» con CSPRNG de 18 bytes (TRI-F-17, RD-05)'
   it('[TRI-F-17] 18 bytes -> 24 caracteres base64url, válidos como person_id', async () => {
     const m = await load();
     let asked = 0;
-    const value = m.generatePersonId((n) => {
-      asked = n;
-      return new Uint8Array(n).fill(0xff);
+    const value = m.generatePersonId({
+      nextEntropyBytes: (n) => {
+        asked = n;
+        return new Uint8Array(n).fill(0xff);
+      },
     });
     expect(asked).toBe(18);
     expect(value).toBe('_'.repeat(24));
     expect(m.isValidPersonId(value)).toBe(true);
-    expect(m.generatePersonId(() => new Uint8Array(18))).toBe('A'.repeat(24));
+    expect(m.generatePersonId({ nextEntropyBytes: () => new Uint8Array(18) })).toBe('A'.repeat(24));
   });
 
   it('[TRI-F-17] dos generaciones consecutivas con el CSPRNG real son distintas, de 24 caracteres base64url', async () => {
     const m = await load();
-    const a = m.generatePersonId();
-    const b = m.generatePersonId();
+    const a = m.generatePersonId(new CryptoOneTimeTokenEntropyAdapter());
+    const b = m.generatePersonId(new CryptoOneTimeTokenEntropyAdapter());
     expect(a).toMatch(/^[A-Za-z0-9_-]{24}$/);
     expect(b).toMatch(/^[A-Za-z0-9_-]{24}$/);
     expect(a).not.toBe(b);
   });
 
-  it('[TRI-F-17] el módulo usa node:crypto y nunca Math.random', async () => {
+  it('[TRI-F-17] el módulo recibe la entropía inyectada (puerto), no importa node:crypto y nunca usa Math.random', async () => {
     await load();
     const source = readFileSync(new URL('../../src/domain/admin/person-id.ts', import.meta.url), 'utf8');
     expect(source).not.toMatch(/Math\.random/);
-    expect(source).toMatch(/randomBytes|getRandomValues/);
+    expect(source).toMatch(/nextEntropyBytes/);
+    expect(source).not.toMatch(/from 'node:crypto'|randomBytes\(/);
   });
 });

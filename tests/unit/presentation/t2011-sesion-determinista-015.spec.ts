@@ -80,7 +80,7 @@ const deferred = (): { readonly promise: Promise<Response>; resolve(response: Re
 afterEach(() => vi.unstubAllGlobals());
 
 describe('T2011 (1) EDGE-015-001: el primer 401 con sesión AUTHENTICATED limpia y redirige (REQ-SES15-001, INV-SES15-001)', () => {
-  it('GET /auth/me 200 y luego una mutación con 401: ya no queda AUTHENTICATED; usuario limpio, aviso «expired» y navegación a /login por estado', async () => {
+  it('[REQ-SES15-001] [INV-SES15-001] [EDGE-015-001] [STATE-SES15-001] GET /auth/me 200 y luego una mutación con 401: ya no queda AUTHENTICATED; usuario limpio, aviso «expired» y navegación a /login por estado', async () => {
     script({ 'GET /auth/me': [ok(session(USER_A))], 'PATCH /account/profile': [unauthenticated()] });
     const core = await newCore();
     await core.start();
@@ -100,7 +100,7 @@ describe('T2011 (1) EDGE-015-001: el primer 401 con sesión AUTHENTICATED limpia
 });
 
 describe('T2011 (2) E2: reinicio con cookie vencida es anónimo y SIN aviso (REQ-SES15-004)', () => {
-  it('GET /auth/me 401 al arrancar: ANONYMOUS, sin aviso ni navegación pendiente; la pantalla /login no muestra «Tu sesión venció.»', async () => {
+  it('[REQ-SES15-004] GET /auth/me 401 al arrancar: ANONYMOUS, sin aviso ni navegación pendiente; la pantalla /login no muestra «Tu sesión venció.»', async () => {
     script({ 'GET /auth/me': [unauthenticated()] });
     const core = await newCore();
     await core.start();
@@ -114,7 +114,7 @@ describe('T2011 (2) E2: reinicio con cookie vencida es anónimo y SIN aviso (REQ
 });
 
 describe('T2011 (3) E3: una sola vez, sin reaparecer al recargar, estado de navegación y no query (EDGE-015-003, CC-A2, CC-A3)', () => {
-  it('ráfaga de 3 mutaciones con 401: un solo aviso y una sola navegación; consumir la navegación la vacía', async () => {
+  it('[EDGE-015-003] ráfaga de 3 mutaciones con 401: un solo aviso y una sola navegación; consumir la navegación la vacía', async () => {
     script({ 'GET /auth/me': [ok(session(USER_A))], 'PATCH /account/profile': [unauthenticated(), unauthenticated(), unauthenticated()] });
     const core = await newCore();
     await core.start();
@@ -147,7 +147,7 @@ describe('T2011 (3) E3: una sola vez, sin reaparecer al recargar, estado de nave
 });
 
 describe('T2011 (4) E4: red o 5xx en el arranque es «no verificada», con reintento manual (REQ-SES15-004, INV-SES15-001)', () => {
-  it('error de red en GET /auth/me: UNVERIFIED (no ANONYMOUS), sin usuario ni aviso; sin reintento automático', async () => {
+  it('[INV-SES15-001] error de red en GET /auth/me: UNVERIFIED (no ANONYMOUS), sin usuario ni aviso; sin reintento automático', async () => {
     const net = script({ 'GET /auth/me': [new Error('network down')] });
     const core = await newCore();
     await core.start();
@@ -179,7 +179,7 @@ describe('T2011 (4) E4: red o 5xx en el arranque es «no verificada», con reint
 });
 
 describe('T2011 (5) 401 de login fallido o de rutas públicas no limpia ni avisa (REQ-SES15-003)', () => {
-  it('login con credenciales inválidas (401) sin sesión: sigue ANONYMOUS, sin aviso ni navegación', async () => {
+  it('[REQ-SES15-003] login con credenciales inválidas (401) sin sesión: sigue ANONYMOUS, sin aviso ni navegación', async () => {
     script({ 'GET /auth/me': [unauthenticated()], 'POST /auth/login': [invalidCredentials()] });
     const core = await newCore();
     await core.start();
@@ -197,7 +197,7 @@ describe('T2011 (5) 401 de login fallido o de rutas públicas no limpia ni avisa
 });
 
 describe('T2011 (6) sesión cerrada en otra pestaña: el 401 de la acción es el único disparo (REQ-SES15-001)', () => {
-  it('sin sondeo ni foco: mientras no haya acción no se hace ninguna petición; la primera acción con 401 limpia', async () => {
+  it('[EDGE-015-002] sin sondeo ni foco: mientras no haya acción no se hace ninguna petición; la primera acción con 401 limpia', async () => {
     const net = script({ 'GET /auth/me': [ok(session(USER_A))], 'PATCH /account/profile': [unauthenticated()] });
     const core = await newCore();
     await core.start();
@@ -208,7 +208,7 @@ describe('T2011 (6) sesión cerrada en otra pestaña: el 401 de la acción es el
 });
 
 describe('T2011 (7) EDGE-015-004: tras el login no se reenvía la mutación que falló', () => {
-  it('401 durante un guardado, luego login 200: la mutación se envió una sola vez y no se reintenta', async () => {
+  it('[EDGE-015-004] 401 durante un guardado, luego login 200: la mutación se envió una sola vez y no se reintenta', async () => {
     const net = script({
       'GET /auth/me': [ok(session(USER_A))],
       'PATCH /account/profile': [unauthenticated()],
@@ -223,7 +223,7 @@ describe('T2011 (7) EDGE-015-004: tras el login no se reenvía la mutación que 
 });
 
 describe('T2011 (8) EDGE-015-042: un 401 de una generación anterior se ignora tras el re-login', () => {
-  it('la petición lenta de la sesión vieja recibe 401 después del login nuevo: la sesión nueva sigue viva, sin aviso', async () => {
+  it('[EDGE-015-042] la petición lenta de la sesión vieja recibe 401 después del login nuevo: la sesión nueva sigue viva, sin aviso', async () => {
     const slow = deferred();
     script({
       'GET /auth/me': [ok(session(USER_A))],
@@ -245,7 +245,7 @@ describe('T2011 (8) EDGE-015-042: un 401 de una generación anterior se ignora t
 });
 
 describe('T2011 (9) EDGE-015-043: otra identidad en GET /auth/me limpia el estado derivado y avisa (E5)', () => {
-  it('refresh() con otra identidad: usuario nuevo, generación mayor, aviso «identity-changed» y navegación a / (replace) con estado', async () => {
+  it('[EDGE-015-043] refresh() con otra identidad: usuario nuevo, generación mayor, aviso «identity-changed» y navegación a / (replace) con estado', async () => {
     script({ 'GET /auth/me': [ok(session(USER_A)), ok(session(USER_B))] });
     const core = await newCore();
     await core.start();
@@ -284,7 +284,7 @@ describe('T2011 (10) E4 y E5: textos literales de /sati en la SPA y sin disparad
     }
   });
 
-  it('la SPA no registra eventos de ventana ni temporizadores nuevos para la sesión: session-core.ts existe y no los usa', () => {
+  it('[INV-SES15-002] la SPA no registra eventos de ventana ni temporizadores nuevos para la sesión: session-core.ts existe y no los usa', () => {
     const core = readFileSync('src/presentation/web/session-core.ts', 'utf8');
     expect(/addEventListener|setTimeout|setInterval|\bonline\b|pageshow|visibilitychange/.test(core)).toBe(false);
   });

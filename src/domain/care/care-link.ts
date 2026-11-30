@@ -1,3 +1,4 @@
+/** @implements SC-015-019, ERR-ENL15-LINK-LIMIT, STATE-CARELINK15-001 */
 /**
  * Enlace temporal de cuidador (Feature 015, Bloque E): estado derivado, vigencia, tope por mascota, etiqueta, resolución de un enlace activo y plazo de purga.
  * Funciones puras; el reloj llega por parámetro (`now`, servidor, `America/Bogota` solo para el día civil).

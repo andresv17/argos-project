@@ -119,7 +119,7 @@ describe('T2073 parte del conflicto (M-3, REQ-ADM15-004, TRI-F-15)', () => {
 });
 
 describe('T2073 STATE-ADMSOLO15-001: habilitar (TRI-F-09, TRI-F-10, TRI-F-11, TRI-F-16)', () => {
-  it('[REQ-ADM15-003] ENABLE_SOLO sella el desenlace, fija la ventana de 120 h y cuenta la habilitación', async () => {
+  it('[STATE-ADMSOLO15-001] [REQ-ADM15-003] ENABLE_SOLO sella el desenlace, fija la ventana de 120 h y cuenta la habilitación', async () => {
     const m = await load();
     const out = m.transitionSolo(BLOCKED, okEnable);
     expect(out).toEqual({ state: 'SOLO_ENABLED', outcome: 'REJECT', enabledAt: T0, executesAfter: addHours(T0, 120), enableCount: 1, resolvedAt: null });

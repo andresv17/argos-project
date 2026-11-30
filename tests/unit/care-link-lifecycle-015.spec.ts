@@ -35,18 +35,23 @@ describe('EDGE-015-018 / EDGE-015-026: vencido entre cargar y marcar, reloj del 
   it('activo y vigente: resuelve', () => {
     expect(resolveActiveCareLink(mk('a'), NOW)).toMatchObject({ id: 'a' });
   });
+  it('[EDGE-015-018] vigente al cargar y vencido al marcar: el mismo enlace pasa de resolver a 404 uniforme ERR-ENL15-LINK-NOT-FOUND con el reloj del servidor', () => {
+    const link = mk('a', { expiresAt: '2026-11-29T15:00:30.000Z' });
+    expect(resolveActiveCareLink(link, NOW)).toMatchObject({ id: 'a' });
+    expect(codeOf(() => resolveActiveCareLink(link, '2026-11-29T15:00:31.000Z'))).toEqual({ code: 'ERR-ENL15-LINK-NOT-FOUND', status: 404 });
+  });
   it.each([
     ['inexistente', null, NOW],
     ['now == expiresAt (EDGE-015-026)', mk('a', { expiresAt: NOW }), NOW],
     ['vencido', mk('a', { expiresAt: '2026-11-29T14:59:59.999Z' }), NOW],
     ['revocado', mk('a', { revokedAt: '2026-11-29T10:00:00.000Z', revokeReason: 'OWNER' }), NOW],
-  ])('%s: 404 uniforme ERR-ENL15-LINK-NOT-FOUND', (_name, link, now) => {
+  ])('[EDGE-015-018][EDGE-015-026][SC-015-022][ERR-ENL15-LINK-NOT-FOUND] %s: 404 uniforme ERR-ENL15-LINK-NOT-FOUND', (_name, link, now) => {
     expect(codeOf(() => resolveActiveCareLink(link, now))).toEqual({ code: 'ERR-ENL15-LINK-NOT-FOUND', status: 404 });
   });
 });
 
 describe('EDGE-015-048: día civil y vencimiento en America/Bogota con reloj inyectado', () => {
-  it('el día civil sale de la zona de Bogotá, no de UTC ni del cliente', () => {
+  it('[EDGE-015-048] el día civil sale de la zona de Bogotá, no de UTC ni del cliente', () => {
     expect(bogotaCivilDate('2026-11-30T03:59:59.000Z')).toBe('2026-11-29');
     expect(bogotaCivilDate('2026-11-30T05:00:00.000Z')).toBe('2026-11-30');
   });

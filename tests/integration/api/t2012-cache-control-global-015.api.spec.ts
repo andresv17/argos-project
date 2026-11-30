@@ -21,7 +21,7 @@ describe('INV-SES15-003 (global): no-store en respuestas autenticadas bajo /api'
     ['propiedad de la mascota', `/api/pets/${ARGOS_ID}/ownership`],
     ['álbum (límites)', `/api/pets/${ARGOS_ID}/album/limits`],
     ['álbum (lista)', `/api/pets/${ARGOS_ID}/media`],
-  ])('GET %s con sesión viva lleva «private, no-store» y «Vary: Cookie»', async (_name, url) => {
+  ])('[INV-SES15-003] GET %s con sesión viva lleva «private, no-store» y «Vary: Cookie»', async (_name, url) => {
     api = await createApi(undefined, { media: { storage: new ControlledStorage(() => new Date('2026-11-05T12:00:00.000Z')), limits: DEFAULT_LIMITS } });
     const cookie = await api.login('andres');
     const response = await api.call('GET', url, { cookie, contract: false });

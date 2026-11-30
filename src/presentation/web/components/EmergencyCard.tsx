@@ -1,3 +1,4 @@
+/** @implements EDGE-015-007, EDGE-015-008, SC-015-006, SC-015-007, REQ-QR15-004 */
 /**
  * Panel «Ficha QR de emergencia» de la ficha de la mascota (Feature 012, Bloque D, #32; T1676; REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-010): activar con aviso y consentimiento por
  * mascota (texto del contrato), descarga INMEDIATA del SVG, el PNG (generado en el cliente) y la hoja A6 porque el token se muestra UNA sola vez, regenerar, desactivar y aviso de apagado automático.

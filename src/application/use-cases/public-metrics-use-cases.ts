@@ -1,3 +1,4 @@
+/** @implements EDGE-015-037, EDGE-015-038, EDGE-015-039, EDGE-015-040, EDGE-015-041, SC-015-047, SC-015-049, SC-015-050 */
 /**
  * Casos de uso de las métricas públicas y las visitas por fuente (feature 015, Bloque G, GH #111, T2094; REQ-PUB15-002, REQ-PUB15-003, REQ-PUB15-004, INV-PUB15-001, INV-PUB15-002, ADR-015-11, D-G1 = SÍ).
  * - `getPublicStats`: lee el conteo BRUTO, aplica umbral por métrica y redondeo a la baja (`toPublicStats`) y GUARDA SOLO la respuesta ya filtrada (nunca el bruto) durante `PUBLIC_STATS_CACHE_SECONDS`;

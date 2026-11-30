@@ -30,7 +30,7 @@ describe('estado derivado del enlace (ADR-015-07)', () => {
   it('ACTIVE mientras no esté revocado y now < expiresAt', () => {
     expect(deriveCareLinkState(link(), '2026-11-30T00:00:00.000Z')).toBe('ACTIVE');
   });
-  it('now == expiresAt ya está vencido (EXPIRED), con reloj inyectado', () => {
+  it('[EDGE-015-026] now == expiresAt ya está vencido (EXPIRED), con reloj inyectado', () => {
     expect(deriveCareLinkState(link(), '2026-12-02T15:00:00.000Z')).toBe('EXPIRED');
     expect(deriveCareLinkState(link(), '2026-12-02T14:59:59.999Z')).toBe('ACTIVE');
   });
@@ -57,7 +57,7 @@ describe('tope de enlaces activos por mascota (Q15-05, INV-ENL15-003)', () => {
   it.each([0, 1, 2])('con %i activos permite crear', (activeCount) => {
     expect(passes(() => assertCareLinkCapacity({ activeCount }))).toBe(true);
   });
-  it.each([3, 4])('con %i activos responde 409 ERR-ENL15-LINK-LIMIT', (activeCount) => {
+  it.each([3, 4])('[ERR-ENL15-LINK-LIMIT][SC-015-019] con %i activos responde 409 ERR-ENL15-LINK-LIMIT', (activeCount) => {
     expect(codeOf(() => assertCareLinkCapacity({ activeCount }))).toEqual({ code: 'ERR-ENL15-LINK-LIMIT', status: 409 });
   });
 });

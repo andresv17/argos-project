@@ -13,7 +13,7 @@ import type { ApiClient } from '../../../src/presentation/web/api.ts';
  * `src/presentation/web/promo-visit.ts` con `capturePromoVisit({ pathname, search, fetchImpl, replaceUrl })` y `resetPromoVisitCaptureForTests()`; `App` lo invoca en su render.
  *
  * @implements REQ-PUB15-003, INV-PUB15-001
- * Cubre SC-015-050, SC-015-052; EDGE-015-037..041
+ * Cubre SC-015-048, SC-015-050; EDGE-015-037..041
  */
 interface CaptureModule {
   capturePromoVisit(env: { pathname: string; search: string; fetchImpl: typeof fetch; replaceUrl: (url: string) => void }): void;
@@ -34,7 +34,7 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('T2091 capturePromoVisit (REQ-PUB15-003)', () => {
-  it('[SC-015-050] en "/" con ?src= envía UN POST { src } con credentials omit, referrerPolicy no-referrer y X-Argos-Request, y quita src de la URL visible', async () => {
+  it('[SC-015-048] en "/" con ?src= envía UN POST { src } con credentials omit, referrerPolicy no-referrer y X-Argos-Request, y quita src de la URL visible', async () => {
     const { capturePromoVisit } = await load();
     const replaceUrl = vi.fn();
     const f = vi.fn(async () => new Response(null, { status: 204 }));
@@ -49,7 +49,7 @@ describe('T2091 capturePromoVisit (REQ-PUB15-003)', () => {
     expect(String(replaceUrl.mock.calls[0]![0])).not.toContain('src=');
   });
 
-  it('[SC-015-050] no repite el POST (guarda en memoria: StrictMode y re-render no duplican), sin cookie, localStorage ni sessionStorage', async () => {
+  it('[SC-015-048, SC-015-050] no repite el POST (guarda en memoria: StrictMode y re-render no duplican), sin cookie, localStorage ni sessionStorage', async () => {
     const { capturePromoVisit } = await load();
     const f = vi.fn(async () => new Response(null, { status: 204 }));
     const env = { pathname: '/', search: '?src=instagram', fetchImpl: f as unknown as typeof fetch, replaceUrl: vi.fn() };
@@ -90,7 +90,7 @@ describe('T2091 capturePromoVisit (REQ-PUB15-003)', () => {
 });
 
 describe('T2091 H-G1: la captura ocurre en el primer render de App, por encima de Guard (criterio e)', () => {
-  it('[H-G1][SC-015-050] al renderizar App en /?src=instagram SIN sesión (Guard todavía no resuelto) ya se envió exactamente un POST con la fuente', () => {
+  it('[H-G1][SC-015-048] al renderizar App en /?src=instagram SIN sesión (Guard todavía no resuelto) ya se envió exactamente un POST con la fuente', () => {
     renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/?src=instagram'] }, h(App, { api: fakeApi })));
     const posts = fetchSpy.mock.calls.filter((c) => c[0] === '/api/public/visits');
     expect(posts).toHaveLength(1);

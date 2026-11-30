@@ -31,7 +31,7 @@ const guardAt = (path: string, notice: 'expired' | null): string =>
   renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] }, h(SessionContext.Provider, { value: sessionValue(notice) }, h(Guard, { children: 'privado' as ReactNode }))));
 
 describe('T2013-F aviso de sesión vencida y Guard (REQ-SES15-002)', () => {
-  it('tras expire() el Guard redirige a /login conservando { reason: "expired" } y /login muestra el aviso con role=status', () => {
+  it('[REQ-SES15-002] tras expire() el Guard redirige a /login conservando { reason: "expired" } y /login muestra el aviso con role=status', () => {
     const html = guardAt('/', 'expired');
     const nav = JSON.parse(/data-navigate="([^"]*)"/.exec(html)![1]!.replaceAll('&quot;', '"')) as { to: string; state: { reason?: string } | null };
     expect(nav.to).toBe('/login');

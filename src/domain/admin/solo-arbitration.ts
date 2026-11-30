@@ -1,3 +1,4 @@
+/** @implements SC-015-037, SC-015-038, SC-015-039, SC-015-040, SC-015-041, SC-015-042, SC-015-043, ERR-ADM15-SOLO-LIMIT, ERR-ADM15-SOLO-NOT-AVAILABLE, ERR-ADM15-SOLO-WINDOW-OPEN */
 /**
  * Arbitraje por administrador único (Feature 015, Bloque F, T2077, GH #91; `STATE-ADMSOLO15-001` 0.3.0 APPROVED; REQ-ADM15-003, REQ-ADM15-004, INV-ADM15-003, INV-ADM15-005).
  * Dominio PURO: sin reloj propio (el instante entra por parámetro), sin E/S. Estados persistidos: `BLOCKED`, `SOLO_ENABLED`, `SUPERSEDED_BY_DUAL`, `EXECUTED`, `MOOT`; `SOLO_EXECUTABLE` es DERIVADO

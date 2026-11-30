@@ -105,7 +105,7 @@ describe('T2021 (2b) guardar teléfono llama a refresh() y muestra el mensaje (R
     },
   });
 
-  it('guarda y luego espera refresh() antes de devolver «Teléfono guardado.»', async () => {
+  it('[REQ-QR15-001] guarda y luego espera refresh() antes de devolver «Teléfono guardado.»', async () => {
     const calls: string[] = [];
     const refresh = async (): Promise<{ readonly ok: boolean }> => {
       calls.push('refresh');
@@ -162,7 +162,7 @@ function card(over: Partial<EmergencyCardViewProps> = {}): string {
 }
 
 describe('T2021 (3) vista previa del QR en el panel emitido (REQ-QR15-003, EDGE-015-007)', () => {
-  it('muestra <img> con alt del nombre, src data: y orden aviso -> imagen -> botones', () => {
+  it('[EDGE-015-007] muestra <img> con alt del nombre, src data: y orden aviso -> imagen -> botones', () => {
     const markup = card();
     expect(markup).toContain('alt="Código QR de la ficha de emergencia de Luna"');
     expect(markup).toContain(`src="${DATA_URI.replace(/&/g, '&amp;')}"`);
@@ -200,7 +200,7 @@ describe('T2021 (3) vista previa del QR en el panel emitido (REQ-QR15-003, EDGE-
 });
 
 describe('T2021 (4) la vista previa no usa blob: ni new Image() ni persistencia (INV-QR15-001, EDGE-015-008)', () => {
-  it('el <img src> de la vista previa es un data: URI', () => {
+  it('[INV-QR15-001] [EDGE-015-008] el <img src> de la vista previa es un data: URI', () => {
     const src = /<img[^>]*src="([^"]+)"[^>]*alt="Código QR de la ficha de emergencia de Luna"/.exec(card()) ?? /<img[^>]*alt="Código QR de la ficha de emergencia de Luna"[^>]*src="([^"]+)"/.exec(card());
     expect(src?.[1]?.startsWith('data:image/svg+xml')).toBe(true);
     expect(card()).not.toContain('blob:');

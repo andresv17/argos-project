@@ -110,7 +110,7 @@ describe('0.4.0 (ENM-015-04): confirmNotGiven y opt-in por rutina', () => {
 describe('STATE-CARELINK15-001 0.4.0: transiciones y terminales', () => {
   const t = STATE_CARELINK15_001.transitions as readonly { from: string; to: string; event: string }[];
   const has = (from: string, to: string, event: string) => t.some((x) => x.from === from && x.to === to && x.event === event);
-  it('estados y estado inicial', () => {
+  it('[STATE-CARELINK15-001] estados y estado inicial', () => {
     expect([...STATE_CARELINK15_001_STATES]).toEqual(['ACTIVE', 'EXPIRED', 'REVOKED', 'PURGED']);
     expect(STATE_CARELINK15_001.initialState).toBe('ACTIVE');
   });

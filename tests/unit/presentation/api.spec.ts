@@ -12,7 +12,7 @@ describe('errores de la API en la SPA', () => {
     await expect(unwrap(Promise.resolve({ error: foreign, response: new Response(null, { status: 401 }) }))).rejects.toMatchObject({ problem: { code: 'ERR-INTERNAL-UNEXPECTED' } });
   });
 
-  it('[INV-AUTH-007] las operaciones mutantes envían X-Argos-Request: 1 con el cliente generado', () => {
+  it('[INV-AUTH-007] [REQ-SES15-005] las operaciones mutantes envían X-Argos-Request: 1 con el cliente generado', () => {
     expect(CSRF_PARAMS).toEqual({ header: { 'X-Argos-Request': '1' } });
   });
 

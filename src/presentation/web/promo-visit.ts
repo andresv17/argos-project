@@ -1,3 +1,4 @@
+/** @implements SC-015-048 */
 /**
  * Captura de la visita promocional (015, Bloque G, T2095; REQ-PUB15-003, INV-PUB15-001, H-G1 de `/sati`). La landing no tiene ruta propia: `/` es la lista de mascotas tras `Guard`, y sin sesión
  * `Guard` redirige a `/login` SIN conservar la query. Por eso `App` llama a `capturePromoVisit` durante su PRIMER RENDER (por encima de `Guard`, antes de cualquier efecto de `Navigate`).

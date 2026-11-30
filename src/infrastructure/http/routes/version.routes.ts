@@ -1,3 +1,4 @@
+/** @implements SC-015-046 */
 /**
  * `GET /api/version` (feature 015, Bloque G, T2092; REQ-PUB15-001, NFR-015-003): versión SemVer del portal, pública, sin sesión, sin cookie y sin más datos que `{ version }`
  * (contrato `public-metrics.openapi.yaml`, operación `getVersion`). La versión sale de la única fuente (`package.json`, ver `config/app-version.ts`).

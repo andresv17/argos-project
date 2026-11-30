@@ -1,3 +1,4 @@
+/** @implements SC-015-036, EDGE-015-033, SC-015-045 */
 /**
  * Rutas de gobernanza de `/admin` (Feature 015, Bloque F, T2075, GH #91; `contracts/openapi/admin-governance.openapi.yaml` 0.3.0 APPROVED): `listAdministratorPersons`, `createGovernanceStepUp` y `setAdministratorPersonId`.
  * T2077 añade el arbitraje solitario (`/disputes/{id}/solo-arbitration`, `/execute`): GET, POST (habilitar), DELETE (cancelar, SIN step-up) y POST execute; comparten limitador y almacén de grants. Orden de ellas: CSRF 403 -> sesión (404) -> rol/raíz 403 -> origen ajeno 403 -> existencia 404 -> esquema del cuerpo 422 -> grant 403 (acción `enable_solo`/`execute_solo` ligada a la disputa; un grant de otra acción u objetivo no sirve) -> 422 de valores -> 409 -> 429 (gancho invocado tras superar las precondiciones y antes de escribir; cancelar con límite más holgado).
@@ -63,6 +64,7 @@ export function registerAdminGovernanceRoutes(
   app: FastifyInstance,
   { useCases }: RouteContext,
   limiter: AdminGovernanceRateLimiter,
+  newGrantId: () => string,
   stepUps: AdminGovernanceStepUpStore = new AdminGovernanceStepUpStore(),
 ): void {
   const noStore = (reply: FastifyReply): FastifyReply => reply.header('cache-control', 'no-store');
@@ -126,7 +128,7 @@ export function registerAdminGovernanceRoutes(
     if (typeof targetId !== 'string' || !UUID.test(targetId)) throw invalid('targetId');
     return guarded(request, reply, async () => {
       await useCases.adminAuthorizeGovernanceStepUp.execute(actor, action as GovernanceStepUpAction, targetId);
-      return stepUps.issue({ adminId: actor.adminId, targetId, action: action as GovernanceStepUpAction, sessionHash: sessionHashOf(request) }, useCases.nowIso());
+      return stepUps.issue({ adminId: actor.adminId, targetId, action: action as GovernanceStepUpAction, sessionHash: sessionHashOf(request) }, useCases.nowIso(), newGrantId);
     });
   });
 

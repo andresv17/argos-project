@@ -86,7 +86,7 @@ describe('T2073 person_id canónico: índice UNIQUE sobre lower(person_id) (M-4,
         .run(`7000000${n}-0000-4000-8000-000000000000`, 'GOOGLE', `sub-persist-${n}`, `persist.${n}@example.test`, GOV_NOW, personId),
     );
 
-  it('[M-4] AbC12345 y abc12345 no pueden coexistir: la segunda inserción viola el índice único; un valor distinto sí cabe y varios NULL conviven', async () => {
+  it('[EDGE-015-035] [M-4] AbC12345 y abc12345 no pueden coexistir: la segunda inserción viola el índice único; un valor distinto sí cabe y varios NULL conviven', async () => {
     g = await bootGov();
     expect(insertAdmin(g, 1, 'AbC12345')).toBe('OK');
     expect(insertAdmin(g, 2, 'abc12345')).toMatch(/UNIQUE constraint/i);

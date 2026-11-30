@@ -54,7 +54,7 @@ async function ready(h: Gov): Promise<string> {
 }
 
 describe('T2073 habilitar: desenlace sellado y ventana de 120 h (TRI-F-09, TRI-F-10, INV-ADM15-005)', () => {
-  it('[REQ-ADM15-003][TRI-F-10] el administrador único habilita: estado SOLO_ENABLED, desenlace sellado, executesAfter = ahora + 120 h (calculado por el servidor), tope en 1 y columnas solo_* persistidas', async () => {
+  it('[SC-015-037] [REQ-ADM15-003][TRI-F-10] el administrador único habilita: estado SOLO_ENABLED, desenlace sellado, executesAfter = ahora + 120 h (calculado por el servidor), tope en 1 y columnas solo_* persistidas', async () => {
     g = await bootGov();
     const id = await ready(g);
     const before = await getSolo(g, g.root, id);
@@ -102,7 +102,7 @@ describe('T2073 habilitar: desenlace sellado y ventana de 120 h (TRI-F-09, TRI-F
     expect((await enableSolo(g, g.root, id, { version })).status).toBe(200);
   });
 
-  it('[INV-ADM15-005] habilitar de nuevo con la vía ya habilitada no cambia el desenlace sellado: ERR-ADM15-SOLO-NOT-AVAILABLE', async () => {
+  it('[ERR-ADM15-SOLO-NOT-AVAILABLE] [INV-ADM15-005] habilitar de nuevo con la vía ya habilitada no cambia el desenlace sellado: ERR-ADM15-SOLO-NOT-AVAILABLE', async () => {
     g = await bootGov();
     const id = await ready(g);
     expect((await enableSolo(g, g.root, id, { outcome: 'ADD_CO_OWNER' })).status).toBe(200);
@@ -128,7 +128,7 @@ describe('T2073 habilitar: desenlace sellado y ventana de 120 h (TRI-F-09, TRI-F
 });
 
 describe('T2073 ventana y ejecución (TRI-F-10, TRI-F-12, RD-10)', () => {
-  it('[TRI-F-10] a 119 h 59 min 59 s: 409 ERR-ADM15-SOLO-WINDOW-OPEN y nada cambia; a 120 h exactas ejecuta EXACTAMENTE el desenlace sellado, cierra la disputa y fija resolved_at', async () => {
+  it('[SC-015-038][ERR-ADM15-SOLO-WINDOW-OPEN] [TRI-F-10] a 119 h 59 min 59 s: 409 ERR-ADM15-SOLO-WINDOW-OPEN y nada cambia; a 120 h exactas ejecuta EXACTAMENTE el desenlace sellado, cierra la disputa y fija resolved_at', async () => {
     g = await bootGov();
     const id = await ready(g);
     expect((await enableSolo(g, g.root, id, { outcome: 'REJECT' })).status).toBe(200);
@@ -191,7 +191,7 @@ describe('T2073 ventana y ejecución (TRI-F-10, TRI-F-12, RD-10)', () => {
 });
 
 describe('T2073 cancelar sin step-up y el tope de habilitaciones (H-12, EDGE-015-030, RD-10, TRI-F-11)', () => {
-  it('[H-12][RD-10] DELETE con sesión + CSRF y SIN step-up: 204, vuelve a BLOCKED, conserva el conteo, limpia la habilitación y NO fija resolved_at', async () => {
+  it('[SC-015-039] [H-12][RD-10] DELETE con sesión + CSRF y SIN step-up: 204, vuelve a BLOCKED, conserva el conteo, limpia la habilitación y NO fija resolved_at', async () => {
     g = await bootGov();
     const id = await ready(g);
     expect((await enableSolo(g, g.root, id, { outcome: 'ADD_CO_OWNER' })).status).toBe(200);
@@ -210,7 +210,7 @@ describe('T2073 cancelar sin step-up y el tope de habilitaciones (H-12, EDGE-015
     expect(problem(await g.call(g.root, 'DELETE', PATHS.solo(id)))).toEqual({ status: 409, code: 'ERR-ADM15-SOLO-NOT-AVAILABLE' });
   });
 
-  it('[TRI-F-11][EDGE-015-030] el ciclo habilitar/cancelar consume el tope: la 3.ª habilitación es 409 ERR-ADM15-SOLO-LIMIT y la re-habilitación sí exige step-up', async () => {
+  it('[SC-015-043][ERR-ADM15-SOLO-LIMIT] [TRI-F-11][EDGE-015-030] el ciclo habilitar/cancelar consume el tope: la 3.ª habilitación es 409 ERR-ADM15-SOLO-LIMIT y la re-habilitación sí exige step-up', async () => {
     g = await bootGov();
     const id = await ready(g);
     for (let i = 1; i <= 2; i += 1) {
@@ -234,7 +234,7 @@ describe('T2073 transición a dual por lectura (D4, EDGE-015-028, EDGE-015-029, 
     expect((await enableSolo(g, g.root, id)).status).toBe(200);
   });
 
-  it('[EDGE-015-028][RD-10] al activarse el segundo administrador con person_id distinto, la lectura pasa a SUPERSEDED_BY_DUAL sin fijar resolved_at; ejecutar y habilitar son NOT-AVAILABLE', async () => {
+  it('[SC-015-040] [EDGE-015-028][RD-10] al activarse el segundo administrador con person_id distinto, la lectura pasa a SUPERSEDED_BY_DUAL sin fijar resolved_at; ejecutar y habilitar son NOT-AVAILABLE', async () => {
     g = await bootGov();
     const id = await ready(g);
     expect((await enableSolo(g, g.root, id)).status).toBe(200);
@@ -280,7 +280,7 @@ describe('T2073 transición a dual por lectura (D4, EDGE-015-028, EDGE-015-029, 
 });
 
 describe('T2073 parte del conflicto (M-3, REQ-ADM15-004, TRI-F-15)', () => {
-  it('[REQ-ADM15-004] el raíz cuya cuenta es la SOLICITANTE de la disputa queda bloqueado: 409 ERR-ADM15-SOLO-NOT-AVAILABLE al habilitar, sin revelar quién es parte', async () => {
+  it('[SC-015-041] [REQ-ADM15-004] el raíz cuya cuenta es la SOLICITANTE de la disputa queda bloqueado: 409 ERR-ADM15-SOLO-NOT-AVAILABLE al habilitar, sin revelar quién es parte', async () => {
     g = await bootGov();
     const id = await ready(g);
     const ok = await getSolo(g, g.root, id); // control positivo: la lectura funciona
@@ -314,7 +314,7 @@ describe('T2073 parte del conflicto (M-3, REQ-ADM15-004, TRI-F-15)', () => {
 });
 
 describe('T2073 step-up de enable_solo vencido (INV-ADM15-004, TRI-F-05)', () => {
-  it('[TRI-F-05] el grant vence a los 5 min + 1 s con el reloj inyectado: 403 genérico sin código de catálogo y la disputa no cambia; uno nuevo sí sirve', async () => {
+  it('[SC-015-042] [TRI-F-05] el grant vence a los 5 min + 1 s con el reloj inyectado: 403 genérico sin código de catálogo y la disputa no cambia; uno nuevo sí sirve', async () => {
     g = await bootGov();
     const id = await ready(g);
     const stale = await grant(g, g.root, 'enable_solo', id);

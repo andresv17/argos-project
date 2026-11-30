@@ -14,7 +14,7 @@ async function noHorizontalScroll(page: Page): Promise<void> {
 }
 
 for (const width of VIEWPORT_WIDTHS) {
-  test(`red caída al arrancar a ${width}px: aviso con Reintentar y recuperación`, async ({ browser, baseURL }) => {
+  test(`[SC-015-003] red caída al arrancar a ${width}px: aviso con Reintentar y recuperación`, async ({ browser, baseURL }) => {
     const user = `red15.${Date.now().toString(36)}.${width}`;
     const first = await browser.newContext({ baseURL: baseURL! });
     await registerViaApi(first.request, user, 'Red Quince', PASSWORD);

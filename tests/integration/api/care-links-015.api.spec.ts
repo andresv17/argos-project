@@ -41,7 +41,7 @@ async function link(cookie: string, label: string): Promise<{ token: string; id:
 }
 
 describe('flujo del titular y del cuidador anónimo (REQ-ENL15-001..005, EDGE-015-045, EDGE-015-049)', () => {
-  it('abre, marca (201 y 200 idempotente), 409 genérico a otro enlace, deshace solo lo propio, revoca y deja traza sin etiqueta', async () => {
+  it('[REQ-ENL15-003] [REQ-ENL15-002] [REQ-ENL15-001] [EDGE-015-045] [EDGE-015-017] abre, marca (201 y 200 idempotente), 409 genérico a otro enlace, deshace solo lo propio, revoca y deja traza sin etiqueta', async () => {
     const owner = await setup();
     const routineId = await routine(owner, MEAL);
     const one = await link(owner, 'María — fin de semana');
@@ -102,7 +102,7 @@ describe('flujo del titular y del cuidador anónimo (REQ-ENL15-001..005, EDGE-01
 });
 
 describe('límite por token (REQ-ENL15-007)', () => {
-  it('429 con Retry-After solo en escrituras con token válido: la solicitud 61 por hora, aunque cambie la IP', async () => {
+  it('[REQ-ENL15-007] 429 con Retry-After solo en escrituras con token válido: la solicitud 61 por hora, aunque cambie la IP', async () => {
     const owner = await setup();
     const { token } = await link(owner, 'Prueba');
     const statuses: number[] = [];
@@ -166,7 +166,7 @@ describe('elegibilidad real del opt-in (D3 = A)', () => {
 });
 
 describe('revocación automática (INV-ENL15-007, EDGE-015-019)', () => {
-  it('la salida del creador revoca solo los suyos y el fallecimiento (PATCH) revoca todos, con traza REVOKED sin autor', async () => {
+  it('[INV-ENL15-007] la salida del creador revoca solo los suyos y el fallecimiento (PATCH) revoca todos, con traza REVOKED sin autor', async () => {
     const owner = await setup();
     const mine = await link(owner, 'Del titular');
     const now = NOW;
