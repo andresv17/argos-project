@@ -171,7 +171,7 @@ for (const name of ENGINE_NAMES) {
       expect(auditWrites).toBe(0); // INV-AUD-001: la purga no es una mutación del usuario
     });
 
-    it('[REQ-RET16-001][SC-016-019] lectura concurrente con purga: la lista nunca devuelve una fila vencida ni pierde una vigente, y nada lanza', async () => {
+    it('[EDGE-016-012][REQ-RET16-001][SC-016-019] lectura concurrente con purga: la lista nunca devuelve una fila vencida ni pierde una vigente, y nada lanza', async () => {
       const e = await boot();
       for (let n = 1; n <= 40; n += 1) await insert(e, rec(n, { createdAt: n % 2 === 0 ? at(70, n) : at(3, n) }));
       const alive = Array.from({ length: 20 }, (_, i) => nid(2 * i + 1)).sort();

@@ -94,7 +94,7 @@ for (const factory of ENGINE_FACTORIES) {
       }
     });
 
-    it('[SC-016-008][EDGE-016-038] el emisor excluye al autor y a las cuentas NO ACTIVE (no solo la API); reintentar el mismo evento no duplica', async () => {
+    it('[REQ-EMI16-001][INV-NOT16-004][SC-016-008][EDGE-016-038] el emisor excluye al autor y a las cuentas NO ACTIVE (no solo la API); reintentar el mismo evento no duplica', async () => {
       const { e } = await boot();
       const PENDING = 'f0000000-0000-4000-8000-000000000a01';
       await extraAccount(e, PENDING, 'pend.cuenta', 'PENDING');
@@ -124,7 +124,7 @@ for (const factory of ENGINE_FACTORIES) {
       expect((await all(e)).map((n) => n.dedupeKey)).toEqual(['OWNER_REQUEST_PENDING:req-2c']);
     });
 
-    it('[EDGE-016-034][INV-NOT16-001] una etiqueta con microchip o teléfono, o un actorLabel donde está prohibido (reclamación, disputa), omite la fila', async () => {
+    it('[SC-016-022][EDGE-016-034][INV-NOT16-001] una etiqueta con microchip o teléfono, o un actorLabel donde está prohibido (reclamación, disputa), omite la fila', async () => {
       const { e } = await boot();
       const claim = { type: 'CHIP_CLAIM_RECEIVED' as const, now: NOW, actorUserId: null, recipients: asMembers([MARIA]), target: { kind: 'SOLICITUDES' as const, ref: 'disputas' }, petId: PET, sourceId: 'c-1', dedupeKey: 'CHIP_CLAIM_RECEIVED:c-1' };
       expect(await e.run((r) => emitNotifications(e.deps, r, { ...claim, params: { petName: ARGOS.name, actorLabel: 'ana.v' } }))).toBe(0);
@@ -227,7 +227,7 @@ for (const factory of ENGINE_FACTORIES) {
       expect(open(after)).toHaveLength(1);
     });
 
-    it('[REQ-EMI16-007] cancelar, vencer y aprobar la eliminación de la mascota resuelven el pendiente de ESA solicitud sin huérfanos (EDGE-016-027)', async () => {
+    it('[EDGE-016-006][REQ-EMI16-007] cancelar, vencer y aprobar la eliminación de la mascota resuelven el pendiente de ESA solicitud sin huérfanos (EDGE-016-027)', async () => {
       const { e, use } = await boot();
       await unshare(e.deps);
       await makeCoOwners(e, [MARIA]);

@@ -3,7 +3,7 @@
  * «marcar todo» comparten la misma condición, expresada como `EXISTS` dentro de la MISMA sentencia: una consulta por página, sin N+1, NFR-016-004). Los marcadores de posición los entrega cada motor
  * (`?` en SQLite, `$n` en PostgreSQL) y se piden SIEMPRE en el orden en que aparecen en el texto. Solo SQL estándar compartido por ambos motores.
  *
- * @implements REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, INV-NOT16-002, NFR-016-004
+ * @implements REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, INV-NOT16-002, NFR-016-004, EDGE-016-033, SC-016-003, SC-016-027
  */
 import type { NotificationCategory, NotificationParams, NotificationTargetKind } from '../../domain/notifications/notification-policy.ts';
 import { NOTIFICATION_SWEEP_TYPES, notificationCutoffs } from '../../domain/notifications/notification-policy.ts';

@@ -140,7 +140,7 @@ describe('T2272 (1) icono, insignia y nombre accesible (REQ-NOT16-007, REQ-NOT16
     expect(markup).toMatch(/<span[^>]*data-notification-badge[^>]*>3<\/span>/);
   });
 
-  it('[REQ-NOT16-007] con más de 99 la insignia dice 99+ y el nombre «más de 99 novedades»; con 0 no hay insignia y el icono es el de sin novedades', () => {
+  it('[EDGE-016-011][REQ-NOT16-007] con más de 99 la insignia dice 99+ y el nombre «más de 99 novedades»; con 0 no hay insignia y el icono es el de sin novedades', () => {
     const many = view({ attention: 250 });
     expect(many).toMatch(/<span[^>]*data-notification-badge[^>]*>99\+<\/span>/);
     expect(buttonOf(many)['aria-label']).toBe('Notificaciones, más de 99 novedades');
@@ -192,7 +192,7 @@ describe('T2272 (2) disclosure: aria-expanded, aria-controls, cierre y foco (REQ
     expect(open).not.toMatch(/role="(menu|menuitem|dialog|alertdialog)"/);
   });
 
-  it('[H-16-06] Escape: cierra y devuelve el foco solo si el foco estaba en el panel o en body; con el foco en otro control cierra SIN robarlo', () => {
+  it('[EDGE-016-023][H-16-06] Escape: cierra y devuelve el foco solo si el foco estaba en el panel o en body; con el foco en otro control cierra SIN robarlo', () => {
     const esc = L('decideEscape');
     expect(esc({ defaultPrevented: false, fromOtherDialog: false, activeElement: 'PANEL' })).toEqual({ close: true, returnFocus: true });
     expect(esc({ defaultPrevented: false, fromOtherDialog: false, activeElement: 'BODY' })).toEqual({ close: true, returnFocus: true });
@@ -294,7 +294,7 @@ describe('T2272 (3) secciones, «Ver más», «Marcar todo» y estados (REQ-NOT1
     expect(next.recent.map((i) => [i.id, i.readAt])).toEqual([[NID(3), NOW], [NID(4), '2026-11-30T10:00:00.000Z']]);
   });
 
-  it('[REQ-NOT16-006] «Marcar todo como leído» solo si unread > 0 (botón nativo, sin aria-disabled muerto); con unread 0 no se pinta', () => {
+  it('[SC-016-006][REQ-NOT16-006] «Marcar todo como leído» solo si unread > 0 (botón nativo, sin aria-disabled muerto); con unread 0 no se pinta', () => {
     const withUnread = openView({ recent: [item(1)], unread: 3 }, { attention: 3 });
     expect(withUnread).toMatch(/<button[^>]*>Marcar todo como leído<\/button>/);
     const without = openView({ recent: [item(1, { readAt: NOW })], unread: 0 }, { attention: 0 });
@@ -404,7 +404,7 @@ describe('T2272 (3b) copy de los 24 tipos (acta §3.7; INV-NOT16-001, Q16-08 = B
     ['QR_AUTO_DEACTIVATED', { ...m, occurredAt: '2026-11-30T10:05:00.000Z' }, /^El QR de Luna se desactivó solo \(\S.*\)\.$/],
     ['QR_SCANNED', { ...m, occurredAt: '2026-11-30T10:05:00.000Z' }, /^Escanearon el QR de Luna\. \S.*/],
   ];
-  it.each(withDate)('[%s] compone la fecha de occurredAt sin imprimir el ISO crudo', (type, params, pattern) => {
+  it.each(withDate)('[EDGE-016-019][%s] compone la fecha de occurredAt sin imprimir el ISO crudo', (type, params, pattern) => {
     const text = L('notificationText')(type, params);
     expect(text).toMatch(pattern);
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
@@ -496,7 +496,7 @@ describe('T2272 (4) activar un ítem: marca leída y navega por la tabla cerrada
     return { events, release: () => release?.(), args };
   }
 
-  it('[REQ-NOT16-005] activar marca leída SIN esperar la red: navega y cierra antes de que markRead responda', async () => {
+  it('[SC-016-005][REQ-NOT16-005] activar marca leída SIN esperar la red: navega y cierra antes de que markRead responda', async () => {
     const a = activation('READ');
     const pending = L('activateNotification')({ ...a.args, item: item(1, { target: { kind: 'PET_ALBUM', ref: PET } }) });
     expect(a.events).toEqual([`markRead:${NID(1)}`, `navigate:/mascotas/${PET}/album`, 'close']);

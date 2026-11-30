@@ -3,7 +3,7 @@
  * cierre (`Escape` y `pointerdown`), reductores locales de lectura, texto de los avisos (tabla cerrada `type` -> texto, §3.7) y la activación de un ítem. Sin DOM, sin reloj propio ni azar: el
  * momento actual llega por parámetro y las peticiones por el cliente inyectado.
  *
- * @implements REQ-NOT16-003, REQ-NOT16-005, REQ-NOT16-006, REQ-NOT16-007, REQ-NOT16-008, REQ-NOT16-009, INV-NOT16-001, INV-NOT16-003, INV-AUTH2-002, EDGE-016-014, EDGE-016-026, EDGE-016-037
+ * @implements REQ-NOT16-003, REQ-NOT16-005, REQ-NOT16-006, REQ-NOT16-007, REQ-NOT16-008, REQ-NOT16-009, INV-NOT16-001, INV-NOT16-003, INV-AUTH2-002, EDGE-016-014, EDGE-016-026, EDGE-016-037, EDGE-016-011, EDGE-016-019, SC-016-005, SC-016-006, SC-016-007
  */
 import type { Notification, NotificationParams, NotificationsApi } from './notifications-api.ts';
 import { resolveNotificationTarget } from './notification-routes.ts';

@@ -6,7 +6,7 @@
  * Contenido (`INV-NOT16-001`, `INV-NOT16-007`): ningún aviso lleva microchip, token, hash ni la identidad de la contraparte en una disputa; quien no tiene acceso a la mascota (invitado, reclamante)
  * recibe la clase DIRECTED (genérica, sin `pet_id` ni `petName`).
  *
- * @implements REQ-EMI16-001, REQ-EMI16-002, REQ-EMI16-009, REQ-EMI16-011, INV-NOT16-001, INV-NOT16-004, INV-NOT16-007, EDGE-016-015, EDGE-016-016, EDGE-016-027
+ * @implements REQ-EMI16-001, REQ-EMI16-002, REQ-EMI16-009, REQ-EMI16-011, INV-NOT16-001, INV-NOT16-004, INV-NOT16-007, EDGE-016-015, EDGE-016-016, EDGE-016-027, SC-016-009, SC-016-022
  */
 import type { OwnerRequestRecord, PetCoOwnerRecord } from '../ports/co-ownership.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';

@@ -2,7 +2,7 @@
  * Repositorio SQLite de `notifications` (feature 016, Bloque B, T2222; migración 0047): mismo contrato que PostgreSQL y memoria. Los predicados de acceso y de vigencia y cada sentencia salen de
  * `notification-sql.ts` (una sola redacción compartida con PostgreSQL). `markRead` es UN `UPDATE … RETURNING` (REQ-NOT16-011); la lista y el resumen, UNA consulta con `EXISTS` (NFR-016-004).
  *
- * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002, NFR-016-004
+ * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002, NFR-016-004, SC-016-003, SC-016-027
  */
 import type { NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
 import { INSERT_COLUMNS, QUESTION, actorRowsSql, deleteWithoutAccessSql, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, purgeBatchSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';

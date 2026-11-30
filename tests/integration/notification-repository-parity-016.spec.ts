@@ -263,7 +263,7 @@ for (const name of ENGINE_NAMES) {
       expect(raw.filter((n) => n.readAt === null).map((n) => n.id).sort()).toEqual([nid(3), nid(4)]); // las inaccesibles siguen intactas
     });
 
-    it('[REQ-NOT16-010] co-propietario ACTIVE tiene acceso; INVITED/LEFT no; el acceso se revalida en cada consulta (sin copia del permiso en la fila)', async () => {
+    it('[NFR-016-004][REQ-NOT16-010] co-propietario ACTIVE tiene acceso; INVITED/LEFT no; el acceso se revalida en cada consulta (sin copia del permiso en la fila)', async () => {
       const e = await boot();
       await insert(e, rec(1, { recipientUserId: LUCIA, params: { petName: 'Argos', actorLabel: 'andres' } }));
       expect(await list(e, {}, LUCIA)).toEqual([]); // sin acceso todavía

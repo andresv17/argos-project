@@ -7,7 +7,7 @@
  * unidad de trabajo de la composición (por proceso, no compartido entre instancias, como los demás limitadores en memoria) y solo guarda el último bucket de cada ficha. Si la emisión falla se libera el bucket
  * para que el siguiente escaneo la reintente.
  *
- * @implements REQ-EMI16-005, REQ-EMI16-009, REQ-EMI16-011, INV-NOT16-006, EDGE-016-008
+ * @implements REQ-EMI16-005, REQ-EMI16-009, REQ-EMI16-011, INV-NOT16-006, EDGE-016-008, SC-016-012, SC-016-026
  */
 import { bogotaCivilDate } from '../../domain/care/care-time.ts';
 import { QR_SCANNED_COALESCE_MINUTES } from '../../domain/platform/feature-016-limits.ts';

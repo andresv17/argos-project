@@ -11,7 +11,7 @@
  *
  * Bloque D (T2243): añade el paso `VACCINE_DUE_SOON`/`DEWORMING_DUE_SOON` (ancla = fecha de vencimiento en `[hoy, hoy + 15 d]`; purga → barrido = 0 filas, `EDGE-016-029`).
  *
- * @implements REQ-EMI16-003, REQ-EMI16-005, REQ-EMI16-008, REQ-EMI16-009, REQ-EMI16-011, EDGE-016-018, EDGE-016-029, EDGE-016-032, SC-016-010, SC-016-015
+ * @implements REQ-EMI16-003, REQ-EMI16-005, REQ-EMI16-008, REQ-EMI16-009, REQ-EMI16-011, EDGE-016-018, EDGE-016-029, EDGE-016-032, SC-016-010, SC-016-015, EDGE-016-030
  */
 import { bogotaCivilDate, bogotaInstantMs, isoFromEpochMs } from '../../domain/care/care-time.ts';
 import { computeCareOccurrences } from '../../domain/care/care-occurrences.ts';

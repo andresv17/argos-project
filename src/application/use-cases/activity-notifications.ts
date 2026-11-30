@@ -7,7 +7,7 @@
  * Interpretaciones de Neo (Nivel 2) a revisar: `SCENE_CHANGED` = publicación de la escena DEL HOGAR por el worker (el solicitante es el autor; destino `HOUSEHOLD`); `INVITE_ACCEPTED` = invitación a un
  * hogar (la aceptación de co-propietario no emite Actividad); `MEMBER_LEFT` = salida VOLUNTARIA (hogar o co-propiedad); la expulsión y la baja de cuenta no la emiten.
  *
- * @implements REQ-EMI16-004, REQ-EMI16-006, REQ-EMI16-011, INV-NOT16-001, INV-NOT16-004
+ * @implements REQ-EMI16-004, REQ-EMI16-006, REQ-EMI16-011, INV-NOT16-001, INV-NOT16-004, SC-016-011
  */
 import type { OwnerRequestRecord } from '../ports/co-ownership.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';

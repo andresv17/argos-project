@@ -9,7 +9,7 @@
  * `Last-Modified` ni `304`, sin CORS. Los errores usan la PLANTILLA de la ruta como `instance` (nunca el id ni `?cursor=`, REQ-NOT16-011) y el registro de peticiones ya reduce la petición a esa plantilla.
  * Limitador por usuario, en memoria por instancia: 120/min lectura, 60/min mutación, 30/min de `404` (cifras firmadas).
  *
- * @implements REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-005, REQ-NOT16-006, REQ-NOT16-011, INV-NOT16-002, NFR-016-005, ERR-NOT16-NOT-FOUND, ERR-NOT16-INVALID-CURSOR, EDGE-016-020, EDGE-016-037
+ * @implements REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-005, REQ-NOT16-006, REQ-NOT16-011, INV-NOT16-002, NFR-016-005, ERR-NOT16-NOT-FOUND, ERR-NOT16-INVALID-CURSOR, EDGE-016-020, EDGE-016-037, SC-016-023
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteShorthandOptions } from 'fastify';
 import { DomainError } from '../../../generated/v40/index.ts';

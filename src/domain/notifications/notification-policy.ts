@@ -5,7 +5,7 @@
  * `target_ref` por `target_kind` (INV-NOT16-003), la coherencia `petName <=> pet_id` (INV-NOT16-007), las claves `dedupe_key` opacas (REQ-EMI16-011), el cursor sin firma de parseo estricto (EDGE-016-013), el
  * predicado de vigencia único (Q16-01 = A) y la réplica en código de los `CHECK` de la tabla para el repositorio en memoria (paridad, NFR-016-002).
  *
- * @implements REQ-NOT16-001, REQ-NOT16-009, REQ-NOT16-010, INV-NOT16-001, INV-NOT16-003, INV-NOT16-007, REQ-EMI16-011, NFR-016-002, NFR-016-004, STATE-NOTIF16-001, EDGE-016-013, EDGE-016-034
+ * @implements REQ-NOT16-001, REQ-NOT16-009, REQ-NOT16-010, INV-NOT16-001, INV-NOT16-003, INV-NOT16-007, REQ-EMI16-011, NFR-016-002, NFR-016-004, STATE-NOTIF16-001, EDGE-016-013, EDGE-016-034, SC-016-003, SC-016-022, SC-016-023, SC-016-029
  */
 import { satisfiesTextPolicy } from '../emergency/text-policy.ts';
 import { isIsoCalendarDate, shiftIsoTimestamp } from '../shared/date-utils.ts';

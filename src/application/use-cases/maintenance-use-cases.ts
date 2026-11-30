@@ -428,6 +428,8 @@ export async function purgePromoVisits(deps: Pick<ApplicationDeps, 'uow' | 'cloc
  * Purga de notificaciones (feature 016, Bloque G, T2281; `REQ-RET16-001`, `REQ-RET16-002`, `NFR-016-004`): borra las VENCIDAS con el predicado único de `Q16-01` = A (`created_at < now−60d OR read_at < now−30d`, salvo
  * `ACTION_REQUIRED` con fuente abierta) por lotes de `NOTIFICATION_PURGE_BATCH`, cada lote en SU PROPIA UoW con `lock_timeout` corto (nunca una UoW global: PostgreSQL toma el candado asesor global en toda escritura,
  * `EDGE-016-032`). Idempotente. El fallo de un lote (p. ej. `55P03`) no lanza: termina la pasada y reintenta en la siguiente. No suma a los 5 conteos del contrato 003 ni escribe auditoría (`INV-AUD-001`). Devuelve cuántas borró.
+ *
+ * @implements REQ-RET16-001, REQ-RET16-002, NFR-016-004, EDGE-016-012, EDGE-016-032, SC-016-019, SC-016-020
  */
 export async function purgeExpiredNotifications(deps: Pick<ApplicationDeps, 'uow' | 'clock'> & Partial<Pick<ApplicationDeps, 'structuredLog'>>): Promise<number> {
   const now = deps.clock.nowIsoTimestamp();

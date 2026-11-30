@@ -6,7 +6,7 @@
  * - `dropCareLinkNotices`: el aviso programado `CARE_LINK_EXPIRING` de un enlace que se revoca deja de tener sentido.
  * - `anonymizeActorNotices`: actor eliminado o que sale del hogar → «Un miembro de tu Tipi» y `actor_user_id` nulo.
  *
- * @implements REQ-RET16-003, NFR-016-004
+ * @implements REQ-RET16-003, NFR-016-004, EDGE-016-002, EDGE-016-003, EDGE-016-004, EDGE-016-028, SC-016-021
  */
 import { NOTIFICATION_DELETED_ACTOR_LABEL } from '../../domain/platform/feature-016-limits.ts';
 import type { CareLinkRecord } from '../ports/care-link.port.ts';

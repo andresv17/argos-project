@@ -193,7 +193,7 @@ describe('T2251 (5) guardado optimista con rollback (REQ-PRE16-004; acta §4.2)'
     }
   });
 
-  it('[REQ-PRE16-004] fallo de red (fetch rechazado): REVIERTE al último estado confirmado y devuelve el mensaje exacto', async () => {
+  it('[EDGE-016-024][REQ-PRE16-004] fallo de red (fetch rechazado): REVIERTE al último estado confirmado y devuelve el mensaje exacto', async () => {
     const confirmed: Prefs = { caregiver: true, activity: false, healthQr: true };
     const failing = (async () => { throw new TypeError('network'); }) as unknown as typeof fetch;
     const out = await compMod().savePreferenceChange({ api: apiOver(failing), confirmed, key: 'caregiver', next: false });

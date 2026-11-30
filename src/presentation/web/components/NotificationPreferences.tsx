@@ -4,7 +4,7 @@
  * guardado (`savePreferenceChange`) es una función pura con la API inyectada; el contenedor solo orquesta. Sin `<form>` ni «Guardar», sin listeners de foco/visibilidad (`INV-AUTH2-002`), sin
  * temporizadores. El `PUT` lleva SIEMPRE las tres claves y omite `actionRequired`. Los controles no se deshabilitan al guardar (perderían el foco del teclado): la sección marca `aria-busy`.
  *
- * @implements REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, NFR-016-001, INV-NOT16-005
+ * @implements REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, NFR-016-001, INV-NOT16-005, EDGE-016-024
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NotificationApiError, createNotificationPreferencesApi, type NotificationPreferences, type NotificationPreferencesUpdate } from '../notifications-api.ts';

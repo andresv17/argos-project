@@ -6,7 +6,7 @@
  *
  * Las tres excepciones best-effort de `REQ-EMI16-009` usan `emitAfterResponse`: la emisión corre DESPUÉS de la respuesta, en UoW propia, y un fallo nunca altera la respuesta.
  *
- * @implements REQ-EMI16-001, REQ-EMI16-006, REQ-EMI16-007, REQ-EMI16-009, REQ-EMI16-010, REQ-EMI16-011, INV-NOT16-001, INV-NOT16-004, INV-NOT16-007, EDGE-016-038
+ * @implements REQ-EMI16-001, REQ-EMI16-006, REQ-EMI16-007, REQ-EMI16-009, REQ-EMI16-010, REQ-EMI16-011, INV-NOT16-001, INV-NOT16-004, INV-NOT16-007, EDGE-016-038, REQ-PRE16-003, EDGE-016-006, EDGE-016-007, EDGE-016-009, EDGE-016-010, EDGE-016-021, EDGE-016-025, SC-016-008, SC-016-013, SC-016-014, SC-016-018, SC-016-028
  */
 import { validateNotificationDraft, type NotificationParams, type NotificationRecipientClass, type NotificationTargetKind, type NotificationType } from '../../domain/notifications/notification-policy.ts';
 import { NOTIFICATION_MAX_PER_RECIPIENT } from '../../domain/platform/feature-016-limits.ts';

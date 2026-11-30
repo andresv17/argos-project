@@ -6,7 +6,7 @@
  * listeners de ventana ni de documento salvo `keydown` y `pointerdown` mientras el panel está abierto) y el cierre (`Escape`, `pointerdown` fuera o activar un ítem). El foco NO se mueve al abrir. UNA sola región
  * `aria-live` (`#notif-live`), fuera del botón y del panel. Los textos de los avisos son nodos de texto de React (nunca HTML). Sin animaciones.
  *
- * @implements REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-005, REQ-NOT16-006, REQ-NOT16-007, REQ-NOT16-008, REQ-NOT16-009, NFR-016-001, INV-NOT16-003, INV-AUTH2-002, EDGE-016-001, EDGE-016-011, EDGE-016-022, EDGE-016-023, EDGE-016-031
+ * @implements REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-005, REQ-NOT16-006, REQ-NOT16-007, REQ-NOT16-008, REQ-NOT16-009, NFR-016-001, INV-NOT16-003, INV-AUTH2-002, EDGE-016-001, EDGE-016-011, EDGE-016-022, EDGE-016-023, EDGE-016-031, EDGE-016-035, SC-016-005, SC-016-006, SC-016-007, SC-016-024
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';

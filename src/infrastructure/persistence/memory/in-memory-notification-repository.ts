@@ -3,7 +3,7 @@
  * (destinatario, mascota, hogar y actor deben existir), idempotencia por (destinatario, `dedupe_key`), tope por destinatario, predicado de acceso único y predicado de vigencia único (Q16-01 = A) compartidos por
  * `list`, `summary`, `markRead` y `markAllRead`. Las cascadas por FK las ejecutan los repositorios de usuarios, mascotas y hogares (`in-memory-unit-of-work.ts`).
  *
- * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002
+ * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002, SC-016-003, SC-016-027
  */
 import type { OwnerRequestRecord, PetCoOwnerRecord } from '../../../application/ports/co-ownership.port.ts';
 import type { CareLinkRecord } from '../../../application/ports/care-link.port.ts';
