@@ -84,6 +84,8 @@ const GOVERNANCE_VALUE_PATTERN = /((?:person_?id|step_?up_?grant_?id|grant_?id|r
 const ADMIN_SESSION_COOKIE_PATTERN = /(argos_admin_session\s*=\s*)[^;\s"',]+/gi;
 const UNIQUE_DETAIL_PATTERN = /Key \([^)]*\)=\([^)]*\)(?: already exists\.?)?/g;
 const MICROCHIP_PATTERN = /(?<![0-9])[0-9]{15}(?![0-9])/g;
+/** Correo electrónico (017, H-17-05, NFR-017-002): cualquier dirección en un texto del registro se oculta, venga en un mensaje, un campo anidado o un error. */
+const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
 /** Campos que nunca se registran, con cualquier mayúscula y a cualquier profundidad (T582). */
 const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'originalname', 'x-argos-filename', 'objectkey', 'object_key', 'microchipid', 'microchip_id', 'signedurl', 'signed_url', 'x-goog-api-key', 'token']);
@@ -106,6 +108,7 @@ export function redactSecrets(text: string, databaseUrl: string | undefined): st
     .replace(ADMIN_SESSION_COOKIE_PATTERN, `$1${REDACTED}`)
     .replace(UNIQUE_DETAIL_PATTERN, REDACTED)
     .replace(MICROCHIP_PATTERN, REDACTED)
+    .replace(EMAIL_PATTERN, REDACTED)
     .replace(DATABASE_URL_PATTERN, REDACTED);
   for (const fragment of sensitiveFragments(databaseUrl)) clean = clean.split(fragment).join(REDACTED);
   return clean;
@@ -115,6 +118,8 @@ export function redactSecrets(text: string, databaseUrl: string | undefined): st
 const ROUTE_NOT_FOUND_PATTERN = /^Route [A-Z]+:.* not found$/s;
 
 const MAX_DEPTH = 6;
+/** Claves con serializador de pino (`req`, `err`): su objeto con clase llega intacto al serializador. */
+const SERIALIZED_KEYS: ReadonlySet<string> = new Set(['req', 'err', 'res']);
 
 function isPlain(value: object): boolean {
   const prototype: unknown = Object.getPrototypeOf(value);
@@ -127,7 +132,14 @@ function scrubValue(value: unknown, databaseUrl: string | undefined, depth: numb
   if (typeof value !== 'object' || value === null || depth >= MAX_DEPTH) return value;
   if (Array.isArray(value)) return value.map((item) => scrubValue(item, databaseUrl, depth + 1));
   if (!isPlain(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, SENSITIVE_FIELDS.has(key.toLowerCase()) ? REDACTED : scrubValue(item, databaseUrl, depth + 1)]));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => {
+      if (SENSITIVE_FIELDS.has(key.toLowerCase())) return [key, REDACTED];
+      // Un Error de clase (p. ej. DomainError) bajo una clave sin serializador propio se serializaría con TODOS sus campos (`detail` puede llevar un correo): se copian redactados (017, H-17-05).
+      if (item instanceof Error && !SERIALIZED_KEYS.has(key)) return [key, scrubValue({ ...item }, databaseUrl, depth + 1)];
+      return [key, scrubValue(item, databaseUrl, depth + 1)];
+    }),
+  );
 }
 
 interface RequestLike {

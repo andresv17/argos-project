@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DeleteRecordDialog } from '../../../src/presentation/web/components/RecordActions.tsx';
 import { PetDashboard } from '../../../src/presentation/web/components/PetDashboard.tsx';
+import { UNAVAILABLE_MESSAGE } from '../../../src/presentation/web/error-translator.ts';
 import { ApiProblem, catalogProblem, toProblem } from '../../../src/presentation/web/api.ts';
 import { RECORD_MODULES, deleteRecord, updateRecord, type RecordModule } from '../../../src/presentation/web/records.ts';
 import { canDeleteRecord, canEditRecord, recordActionMessage, recordInitialValues, recordLabel } from '../../../src/presentation/web/record-actions.ts';
@@ -118,7 +119,8 @@ describe('T544 mensaje del 409 de SUPERSEDED y de los demás errores (REQ-BOR-00
 
   it('[ERR-ACC-FORBIDDEN][ERR-INTERNAL-UNEXPECTED] un 403 usa su texto y un error ajeno a la API cae en el error inesperado', () => {
     expect(recordActionMessage(new ApiProblem(catalogProblem('ERR-ACC-FORBIDDEN')))).toContain('tu rol no permite');
-    expect(recordActionMessage(new TypeError('boom'))).toBe(recordActionMessage(new ApiProblem(catalogProblem('ERR-INTERNAL-UNEXPECTED'))));
+    // T2315 (AD-17-02): un fallo que no es de la API (red) usa el texto propio de interfaz, no el generico que promete «sin cambios parciales».
+    expect(recordActionMessage(new TypeError('boom'))).toBe(UNAVAILABLE_MESSAGE);
   });
 });
 

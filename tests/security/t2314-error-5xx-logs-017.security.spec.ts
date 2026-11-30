@@ -197,11 +197,12 @@ describe('[REQ-BUG17-003] auditoria enumerada de respuestas de error sin `code` 
     const offenders: string[] = [];
     for (const file of sourceFiles('src/infrastructure/http/routes')) {
       if (INTENTIONAL.some((name) => file.endsWith(name))) continue;
-      readFileSync(file, 'utf8')
-        .split('\n')
-        .forEach((line, index) => {
-          if (/\.(?:status|code)\((?:4|5)\d\d\)/.test(line) && /about:blank|error: 'Bad Request'/.test(line)) offenders.push(`${file}:${index + 1}`);
-        });
+      const lines = readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, index) => {
+        // AD-17-07: la excepcion es por LINEA/funcion, marcada en el sitio (`// INTENTIONAL-NO-CODE: <motivo>`, en la propia linea o en las dos anteriores).
+        const marked = lines.slice(Math.max(0, index - 2), index + 1).some((l) => l.includes('INTENTIONAL-NO-CODE:'));
+        if (!marked && /\.(?:status|code)\((?:4|5)\d\d\)/.test(line) && /about:blank|error: 'Bad Request'/.test(line)) offenders.push(`${file}:${index + 1}`);
+      });
     }
     expect(offenders.length, `respuestas de error sin code del catalogo:\n${offenders.join('\n')}`).toBe(0);
   });

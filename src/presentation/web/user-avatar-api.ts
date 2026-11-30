@@ -6,6 +6,7 @@
  * @implements REQ-PRF11-001, REQ-PRF11-002, INV-AUTH-007, EDGE-011-007
  */
 import { notifyActivity } from './activity.ts';
+import { catalogText, isCatalogCode } from './error-translator.ts';
 
 export interface UserAvatarMeta {
   readonly avatarVersion: number | null;
@@ -27,7 +28,7 @@ export class UserAvatarApiError extends Error {
   }
 }
 
-/** Textos para la persona de los errores de la foto de perfil (413, 415, 422, 429 y 502); un código desconocido usa el genérico. */
+/** Textos propios de los errores de la foto de perfil (413, 415, 422, 429 y 502); el resto de códigos usa el traductor único (catálogo vigente, AD-17-02). */
 export const USER_AVATAR_MESSAGES: Readonly<Record<string, string>> = {
   'ERR-MEDIA-TOO-LARGE': 'La foto supera el máximo de 512 KB. Prueba con otra o recórtala más.',
   'ERR-MEDIA-TYPE-NOT-ALLOWED': 'Formato no admitido. Usa una foto JPEG, PNG o WebP.',
@@ -36,7 +37,7 @@ export const USER_AVATAR_MESSAGES: Readonly<Record<string, string>> = {
   'ERR-MEDIA-STORAGE-UNAVAILABLE': 'El almacenamiento de fotos no responde. Intenta de nuevo en unos minutos.',
 };
 export const userAvatarProblemMessage = (code: string | undefined): string =>
-  (code === undefined ? undefined : USER_AVATAR_MESSAGES[code]) ?? 'Ocurrió un error inesperado. Intenta de nuevo.';
+  (code === undefined ? undefined : USER_AVATAR_MESSAGES[code]) ?? (code !== undefined && code !== UNEXPECTED_CODE && isCatalogCode(code) ? catalogText(code) : 'Ocurrió un error inesperado. Intenta de nuevo.');
 
 export interface UserAvatarApi {
   /** `PUT /account/avatar` con el recorte como cuerpo crudo; el `Content-Type` es el del recorte (el servidor lo compara con la firma). */

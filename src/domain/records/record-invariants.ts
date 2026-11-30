@@ -290,7 +290,7 @@ function assertDomainRules(
     const { field, error } = rules.nextDate;
     const nextDate = value[field] as string;
     if (nextDate <= eventDate) {
-      throw new DomainError(error, `${field} (${nextDate}) debe ser estrictamente posterior a ${rules.eventDateField} (${eventDate}).`, field);
+      throw new DomainError(error, `${field} debe ser estrictamente posterior a ${rules.eventDateField}.`, field);
     }
   }
 }

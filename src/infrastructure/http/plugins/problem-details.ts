@@ -30,6 +30,7 @@ import { DomainError as DomainErrorV38 } from '../../../generated/v38/index.ts';
 import { DomainError as DomainErrorV39 } from '../../../generated/v39/index.ts';
 // El catálogo de la feature 016 (v40) añade los ERR-NOT16-* y ERR-PRE16-*: décima clase con el mismo contrato.
 import { DomainError as DomainErrorV40 } from '../../../generated/v40/index.ts';
+import { ERROR_CATALOG as ERROR_CATALOG_V40 } from '../../../generated/v40/errors/error-codes.ts';
 import { MAX_IMPORT_BYTES } from '../../../application/use-cases/backup-use-cases.ts';
 
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
@@ -65,19 +66,41 @@ export function toDomainError(error: unknown, request: FastifyRequest): DomainEr
   return new DomainError('ERR-INTERNAL-UNEXPECTED');
 }
 
+/**
+ * Cuerpo `problem+json` de un error: en todo `5xx` el `detail` es el texto del catálogo vigente, nunca un texto propio del lanzador (AD-17-07 (4), NFR-017-002: un fallo interno no refleja datos en la respuesta).
+ * @implements NFR-017-002
+ */
+export function problemBodyOf(error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40, instance: string | null): Record<string, unknown> {
+  const body: Record<string, unknown> = { ...error.toProblemDetails(instance) };
+  const entry = (ERROR_CATALOG_V40 as Readonly<Record<string, { readonly detailTemplate: string } | undefined>>)[error.code];
+  if (error.status >= 500 && entry !== undefined) body['detail'] = entry.detailTemplate;
+  return body;
+}
+
 export function sendProblem(reply: FastifyReply, request: FastifyRequest, error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40): FastifyReply {
-  const problem: Record<string, unknown> = { ...error.toProblemDetails(requestPath(request)) };
+  const problem = problemBodyOf(error, requestPath(request));
   // 012, REQ-CAR12-009 (`CareLogConflict`): el 409 de doble registro lleva autor visible, hora y estado de la ocurrencia en conflicto (lo fija el caso de uso).
   const existing = (error as { existing?: unknown }).existing;
   if (error.code === 'ERR-CAR12-ALREADY-LOGGED' && typeof existing === 'object' && existing !== null) problem['existing'] = existing;
   return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(problem);
 }
 
+/**
+ * Registro de todo `5xx` (AD-17-03, NFR-017-002): UNA línea estructurada con `code`, ruta con plantilla (serializador `req`) y `requestId` (el `reqId` de Fastify; solo en log, no va al cuerpo
+ * `problem+json`). Nunca el `message` ni el `detail`; de una excepción cruda solo se serializa el `err` reducido (SQLSTATE y restricción).
+ * @implements ERR-INTERNAL-UNEXPECTED, NFR-017-002
+ */
+export function logServerProblem(request: FastifyRequest, problem: { readonly code: string; readonly status: number }, rawError?: unknown): void {
+  if (problem.status < 500) return;
+  request.log.error({ req: request, requestId: request.id, code: problem.code, status: problem.status, ...(rawError === undefined ? {} : { err: rawError }) }, 'error 5xx');
+}
+
 /** @implements ERR-INTERNAL-UNEXPECTED */
 export function registerProblemDetails(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     const problem = toDomainError(error, request);
-    if (problem.code === 'ERR-INTERNAL-UNEXPECTED' && !(error instanceof DomainError) && !(error instanceof DomainErrorV31) && !(error instanceof DomainErrorV33) && !(error instanceof DomainErrorV34) && !(error instanceof DomainErrorV35) && !(error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38 || error instanceof DomainErrorV39 || error instanceof DomainErrorV40)) request.log.error({ err: error }, 'error no previsto');
+    // Todo 5xx deja una línea (también el DomainError lanzado a propósito); la excepción cruda aporta solo su `err` reducido.
+    logServerProblem(request, problem, problem === (error as unknown) ? undefined : error);
     // 429 de la escena (REQ-ESC6-034), de administración y del registro (009): los segundos de espera viajan en `Retry-After`.
     const retryAfter = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
     if ((problem.code === 'ERR-RATE-LIMITED' || problem.code === 'ERR-ADMIN-RATE-LIMITED' || problem.code === 'ERR-ACCOUNT-REGISTRATION-RATE-LIMITED') && typeof retryAfter === 'number') reply.header('retry-after', String(retryAfter));

@@ -119,13 +119,13 @@ export function accountStatusOf(value: unknown, userId: string): AccountStatus {
  * Dato persistido inválido o corrupto (F4).
  * @implements ERR-INTERNAL-UNEXPECTED
  */
-export function corruptData(table: string, key: string): DomainError {
-  return new DomainError('ERR-INTERNAL-UNEXPECTED', `Dato persistido inválido o corrupto en ${table} (${key}).`);
+export function corruptData(_table: string, _key: string): DomainError {
+  return new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
 }
 
 /** Serializa un objeto validado; si no cumple el contrato, no se escribe. */
-function encode<T>(table: string, key: string, value: T, check: Check<T>): string {
-  if (!check(value)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para ${table} (${key}); no se guarda.`);
+function encode<T>(_table: string, _key: string, value: T, check: Check<T>): string {
+  if (!check(value)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
   return JSON.stringify(value);
 }
 
@@ -145,10 +145,10 @@ function decode<T>(table: string, key: string, raw: unknown, check: Check<T>, co
  * Serializa un registro validado: `data` NO lleva `revision` (la columna es la autoridad, D-16 A); el registro se valida con ella (0 si falta).
  * @implements REQ-BOR-005
  */
-export function encodeRecord<T extends { readonly id: string }>(table: string, record: T, check: Check<T>): { readonly data: string; readonly revision: number } {
+export function encodeRecord<T extends { readonly id: string }>(_table: string, record: T, check: Check<T>): { readonly data: string; readonly revision: number } {
   const revision = revisionOf(record);
   const complete = { ...record, revision };
-  if (!check(complete)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para ${table} (${record.id}); no se guarda.`);
+  if (!check(complete)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
   const { revision: _revision, ...stored } = complete;
   return { data: JSON.stringify(stored), revision };
 }
@@ -307,7 +307,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   };
   const split = (user: UserAccount) => {
     const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
-    if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Usuario sin hash de contraseña (${user.id}); no se guarda.`);
+    if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
   return {
@@ -350,7 +350,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     async update(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
       if (update.run(passwordHash, data, email, preferredLanguage, timezone, user.id, user.username).changes !== 1) {
-        throw new DomainError('ERR-INTERNAL-UNEXPECTED', `El usuario ${user.id} no existe; no se actualiza.`);
+        throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'El usuario no existe; no se actualiza.');
       }
     },
     async delete(userId) {

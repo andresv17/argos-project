@@ -6,7 +6,7 @@
  * @implements REQ-ESC6-039, INV-ESC6-021, REQ-UX8-001, REQ-UX8-002, EDGE-008-020, EDGE-008-021, REQ-ESC7-001, REQ-ESC7-002, REQ-ESC6-005, REQ-ESC6-019, REQ-ESC6-021, REQ-ESC6-034, NFR-ESC6-003, NFR-ESC6-004, INV-ESC6-016, INV-ESC6-019
  */
 import type { Scheduler } from './access-renewer.ts';
-import { ERROR_CATALOG } from '../../generated/errors/error-codes.ts';
+import { translateCode } from './error-translator.ts';
 import { mediaProblemMessage, uploadDateText } from './media-view.ts';
 import type { SceneErrorCode, SceneScope, SceneViewData } from './scene-api.ts';
 import type { HouseholdView } from './view-model.ts';
@@ -313,7 +313,6 @@ export function sceneGenerateState(view: SceneViewData): { readonly label: strin
   return { label, disabled: false, reason: null };
 }
 
-const GENERIC_MESSAGE = ERROR_CATALOG['ERR-INTERNAL-UNEXPECTED'].detailTemplate;
 const PROBLEM_TEXT: Readonly<Record<string, string>> = {
   'ERR-SCENE-CONSENT-REQUIRED': 'Antes de crear la imagen debes leer el aviso y dar tu consentimiento.',
   'ERR-SCENE-QUOTA-EXCEEDED': 'Se agotaron las generaciones de este mes. La imagen actual se conserva.',
@@ -330,7 +329,7 @@ export function sceneProblemMessage(code: string, retryAfterSeconds?: number): s
   if (code === 'ERR-RATE-LIMITED') return retryAfterSeconds === undefined ? 'Espera un momento antes de volver a intentarlo.' : sceneWaitText(retryAfterSeconds);
   const own = PROBLEM_TEXT[code];
   if (own !== undefined) return own;
-  return code.startsWith('ERR-MEDIA-') ? mediaProblemMessage(code) : GENERIC_MESSAGE;
+  return code.startsWith('ERR-MEDIA-') ? mediaProblemMessage(code) : translateCode(code);
 }
 
 /** Ruta propia de la imagen vigente del ámbito (302 firmada por el servidor); `null` sin imagen. */

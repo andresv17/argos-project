@@ -8,7 +8,8 @@
  */
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE, createApiClient } from '../../generated/api/client.ts';
 import type { components } from '../../generated/api/openapi-types.ts';
-import { ERROR_CATALOG, type ErrorCode } from '../../generated/errors/error-codes.ts';
+import { CLIENT_REJECTED_CODE, CLIENT_UNAVAILABLE_CODE, REJECTED_MESSAGE, UNAVAILABLE_MESSAGE, catalogText, isCatalogCode, type ErrorCode } from './error-translator.ts';
+import { ERROR_CATALOG } from '../../generated/v40/errors/error-codes.ts';
 import { notifyActivity } from './activity.ts';
 import { businessRuleMessage, humanSchemaMessage } from './schema-messages.ts';
 
@@ -57,8 +58,6 @@ export class ApiProblem extends Error {
   }
 }
 
-const isCatalogCode = (code: string): code is ErrorCode => Object.prototype.hasOwnProperty.call(ERROR_CATALOG, code);
-
 /** Código del 409 de revisión desactualizada (3.1.0, D-16 A): el catálogo 002 que usa la SPA no lo trae. @implements REQ-BOR-005 */
 export const RECORD_CONFLICT_CODE = 'ERR-REC-CONFLICT';
 /** Texto de la interfaz para ese 409 (REQ-BOR-005, D-16 A). */
@@ -86,22 +85,36 @@ export function catalogProblem(code: ErrorCode, field?: string): ProblemDetails 
   };
 }
 
-/** Normaliza el cuerpo de error recibido: si no es un `ProblemDetails` del catálogo, ERR-INTERNAL-UNEXPECTED. */
-export function toProblem(error: unknown): ProblemDetails {
+/** `ProblemDetails` de interfaz (NO de catálogo) con su texto propio: red/5xx sin `problem+json` o 4xx sin código del catálogo (AD-17-02). */
+function interfaceProblem(code: typeof CLIENT_UNAVAILABLE_CODE | typeof CLIENT_REJECTED_CODE, status: number): ProblemDetails {
+  return { type: 'about:blank', code, title: 'Error de interfaz', status, detail: code === CLIENT_UNAVAILABLE_CODE ? UNAVAILABLE_MESSAGE : REJECTED_MESSAGE, invariantRef: 'AD-17-02' };
+}
+
+/** Problema de interfaz para un fallo sin respuesta utilizable (red, timeout): no promete «sin cambios parciales». */
+export const unavailableProblem = (): ProblemDetails => interfaceProblem(CLIENT_UNAVAILABLE_CODE, 0);
+
+/**
+ * Normaliza el cuerpo de error recibido (con el estado HTTP si se conoce): un `ProblemDetails` con código del catálogo vigente se conserva (el texto saldrá del catálogo, nunca de su `detail`);
+ * sin código del catálogo, un 4xx lleva el texto propio de rechazo y lo demás (5xx/502 con cuerpo que no es `problem+json`) el de red.
+ */
+export function toProblem(error: unknown, status?: number): ProblemDetails {
   if (typeof error === 'object' && error !== null && typeof (error as { code?: unknown }).code === 'string') {
     const candidate = error as ProblemDetails;
-    if (isCatalogCode(candidate.code) || candidate.code === RECORD_CONFLICT_CODE || candidate.code === MICROCHIP_REGISTERED_CODE) return candidate;
+    if (isCatalogCode(candidate.code)) return candidate;
   }
-  return catalogProblem('ERR-INTERNAL-UNEXPECTED');
+  return status !== undefined && status >= 400 && status < 500 ? interfaceProblem(CLIENT_REJECTED_CODE, status) : interfaceProblem(CLIENT_UNAVAILABLE_CODE, status ?? 0);
 }
 
 /** Texto para el usuario: el `detailTemplate` del catálogo para el código recibido; el de esquema formal se redacta en llano (T293). */
 export function problemMessage(problem: ProblemDetails): string {
   if (problem.code === RECORD_CONFLICT_CODE) return RECORD_CONFLICT_MESSAGE;
   if (problem.code === MICROCHIP_REGISTERED_CODE) return MICROCHIP_REGISTERED_MESSAGE;
+  if (problem.code === CLIENT_UNAVAILABLE_CODE) return UNAVAILABLE_MESSAGE;
+  if (problem.code === CLIENT_REJECTED_CODE) return REJECTED_MESSAGE;
   // El detalle de una regla de negocio (p. ej. fecha posterior al fallecimiento) se conserva; el error técnico crudo de esquema cae en el texto llano por campo.
   if (problem.code === 'ERR-SCHEMA-VALIDATION-FAILED') return businessRuleMessage(problem.detail) ?? humanSchemaMessage(typeof problem.field === 'string' ? problem.field : undefined);
-  return isCatalogCode(problem.code) ? ERROR_CATALOG[problem.code].detailTemplate : problem.detail;
+  // El texto sale siempre del catálogo vigente (traductor único), nunca de `problem.detail` del servidor (H-17-09); un código desconocido usa el texto propio de interfaz.
+  return isCatalogCode(problem.code) ? catalogText(problem.code) : UNAVAILABLE_MESSAGE;
 }
 
 interface FetchResult<T> {
@@ -110,15 +123,16 @@ interface FetchResult<T> {
   readonly response: Response;
 }
 
-/** Devuelve `data` o lanza `ApiProblem`. Un fallo de red se convierte en ERR-INTERNAL-UNEXPECTED. */
+/** Devuelve `data` o lanza `ApiProblem`. Un fallo de red se convierte en un problema de interfaz (`CLIENT-UNAVAILABLE`), no en el genérico del catálogo. */
 export async function unwrap<T>(request: Promise<FetchResult<T>>): Promise<T> {
   let result: FetchResult<T>;
   try {
     result = await request;
   } catch {
-    throw new ApiProblem(catalogProblem('ERR-INTERNAL-UNEXPECTED'));
+    // Fallo de red: la acción pudo haberse aplicado; texto propio de interfaz, no el genérico que promete «sin cambios parciales».
+    throw new ApiProblem(unavailableProblem());
   }
-  if (result.error !== undefined || !result.response.ok) throw new ApiProblem(toProblem(result.error));
+  if (result.error !== undefined || !result.response.ok) throw new ApiProblem(toProblem(result.error, result.response.status));
   notifyActivity();
   return result.data as T;
 }

@@ -14,7 +14,7 @@ export const CO_OWNER_COLUMNS = 'id, pet_id, user_id, user_pseudonym, status, in
 export const OWNER_REQUEST_COLUMNS =
   'id, action, pet_id, pet_version, requester_user_id, requester_pseudonym, target_user_id, target_username_sealed, target_response, trigger_request_ids, status, approver_set, approvals, rejected_by, rejected_by_pseudonym, message, created_at, expires_at, decided_at, stale_reason, dispute_reason, chip_last4, chip_hmac, frozen_until, freeze_extended_at, sla_due_at, escalated_at, resolved_at, resolution, moot_reason, resolved_by_user_id, second_approver_user_id, executes_after, version, resolved_by_admin_id, second_approver_admin_id, resolved_by_person_id, second_approver_person_id, second_approved_at';
 
-const corrupt = (table: string, key: string): DomainError => new DomainError('ERR-INTERNAL-UNEXPECTED', `Dato corrupto en ${table} (${key}); la transacción se descarta.`);
+const corrupt = (_table: string, _key: string): DomainError => new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
 const str = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 
 function parseJson(table: string, key: string, raw: unknown): unknown {

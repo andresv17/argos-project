@@ -20,6 +20,6 @@ export function isIanaTimeZone(timeZone: string): boolean {
 /** Lanza ERR-SCHEMA-VALIDATION-FAILED (campo `timezone`) si la zona no existe en la base IANA. @implements REQ-ACC-001 */
 export function assertIanaTimeZone(timeZone: string): void {
   if (!isIanaTimeZone(timeZone)) {
-    throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `UpdateProfileInput: timezone no es una zona horaria IANA válida (${timeZone}).`, 'timezone');
+    throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `UpdateProfileInput: timezone no es una zona horaria IANA válida.`, 'timezone');
   }
 }

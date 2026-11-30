@@ -101,7 +101,8 @@ export function sharedFrameworkErrors(getFailure: () => ((request: FastifyReques
       return;
     }
     const code = (error as { code?: string }).code ?? 'FST_ERR_BAD_URL';
-    void reply.status(400).type('application/json; charset=utf-8').send({ error: 'Bad Request', code, message: error.message, statusCode: 400 });
+    // INTENTIONAL-NO-CODE: error de framework (FST_*) fuera de /api/shared; se conserva el identificador sin datos y el texto es estático, sin `error.message` (AD-17-07, NFR-017-002).
+    void reply.status(400).type('application/json; charset=utf-8').send({ error: 'Bad Request', code, message: 'Solicitud no válida.', statusCode: 400 });
   };
 }
 

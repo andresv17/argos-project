@@ -44,6 +44,7 @@ function decodeCursor(userId: string, cursor: unknown): { readonly createdAt: st
 
 /** Respuesta 411 genérica de la plataforma (sin esquema ni código propios; trinity B-N12). */
 function lengthRequired(request: FastifyRequest, reply: FastifyReply): FastifyReply {
+  // INTENTIONAL-NO-CODE: 411 de protocolo previo al cuerpo; no existe código de catálogo y la SPA lo traduce con su texto propio de red (AD-17-02, AD-17-07).
   return reply.status(411).type(PROBLEM_CONTENT_TYPE).send({ type: 'about:blank', title: 'Length Required', status: 411, instance: requestPath(request) });
 }
 
@@ -88,7 +89,7 @@ export function registerChipRoutes(app: FastifyInstance, { useCases }: RouteCont
   app.get<{ Querystring: { limit?: unknown; cursor?: unknown } }>('/api/chip-requests', { onRequest }, async (request, reply) => {
     const { limit: rawLimit, cursor, ...rest } = request.query;
     const unknown = Object.keys(rest)[0];
-    if (unknown !== undefined) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `Parámetro de consulta no permitido: ${unknown}.`, unknown);
+    if (unknown !== undefined) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'Parámetro de consulta no permitido.', unknown);
     const limit = rawLimit === undefined ? 25 : Number(rawLimit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'limit debe estar entre 1 y 100.', 'limit');
     const after = decodeCursor(request.userId, cursor);

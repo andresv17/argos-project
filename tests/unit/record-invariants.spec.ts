@@ -263,7 +263,8 @@ describe('ventana temporal y fechas siguientes (INV-REC-001, INV-REC-004, INV-RE
     expect(recordCode('vaccinations', { appliedAt: '2026-11-01', nextBoosterAt: '2026-11-02' })).toBe('OK');
     expect(inputCode('vaccinations', payload)).toBe('ERR-REC-INVALID-BOOSTER-DATE@nextBoosterAt');
     expect(errorOf(() => validateRecord('vaccinations', { ...baseRecord('vaccinations'), ...payload }, birthFor('vaccinations'), TODAY)).message).toBe(
-      '[ERR-REC-INVALID-BOOSTER-DATE] nextBoosterAt (2026-11-01) debe ser estrictamente posterior a appliedAt (2026-11-01).',
+      // T2315 (AD-17-07): el mensaje ya no repite las fechas del usuario (texto estatico).
+      '[ERR-REC-INVALID-BOOSTER-DATE] nextBoosterAt debe ser estrictamente posterior a appliedAt.',
     );
   });
 

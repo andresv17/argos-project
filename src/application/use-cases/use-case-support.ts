@@ -23,6 +23,8 @@ import { effectiveRole } from '../../domain/access/effective-role.ts';
 import { isOwnerOfPet, isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { can, petPermissionsFor, type PetAction, type RbacRole } from '../../domain/access/rbac.ts';
 import { toRoleMembership } from '../../domain/households/household-policies.ts';
+// ERR-REC-CONFLICT es de la 3.1.0 (feature 004): el catálogo 002 que usa `DomainError` no lo trae; se toma su entrada del catálogo 3.1.0 (texto, título y estado, sin texto propio).
+import { ERROR_CATALOG as ERROR_CATALOG_V31 } from '../../generated/v31/errors/error-codes.ts';
 import { evaluateDewormingAlerts, evaluateVaccinationAlerts, summarizeSanitaryAlerts } from '../../domain/alerts/sanitary-alert-evaluator.ts';
 import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import { computeWeightEvolutionSeries } from '../../domain/records/record-invariants.ts';
@@ -379,6 +381,20 @@ export async function lockPet(repositories: RepositorySet, petId: string): Promi
 }
 
 /**
+ * AD-17-07: la carrera agotada de `lockOwnerThenPet` (traspaso concurrente) es previsible: 409 `ERR-REC-CONFLICT` con el texto accionable del catálogo 3.1.0, no el genérico.
+ * Es un `DomainError` (la capa HTTP y los casos de uso lo tratan como tal) cuyos datos salen de la entrada del catálogo 3.1.0, porque el constructor del catálogo 002 no conoce ese código.
+ * @implements ERR-REC-CONFLICT
+ */
+class OwnerChangedConflict extends DomainError {
+  constructor() {
+    super('ERR-PET-VERSION-CONFLICT');
+    const entry = ERROR_CATALOG_V31['ERR-REC-CONFLICT'];
+    Object.assign(this, { code: 'ERR-REC-CONFLICT', title: entry.title, status: entry.status, detail: entry.detailTemplate, invariantRef: entry.invariantRef });
+    this.message = `[ERR-REC-CONFLICT] ${entry.detailTemplate}`;
+  }
+}
+
+/**
  * Candado de propietario y luego de mascota, en ESE orden (usuario → mascota, sin ciclos), para las transacciones que además validan la
  * cuota del propietario (REQ-BOR-005). El propietario se conoce leyendo la mascota; tras bloquearlo se vuelve a leer con el candado de la
  * mascota y, si el propietario cambió entre medias (traspaso), se repite con el nuevo (como máximo 3 intentos; después falla cerrado).
@@ -392,7 +408,7 @@ export async function lockOwnerThenPet(repositories: RepositorySet, petId: strin
     const locked = await repositories.pets.findByIdForUpdate(petId);
     if (locked === null || isPrincipalOfPet(unlocked.ownerUserId, locked)) return;
   }
-  throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'El propietario de la mascota cambió durante el bloqueo; reintenta.');
+  throw new OwnerChangedConflict();
 }
 
 /**

@@ -7,6 +7,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { UNAVAILABLE_MESSAGE } from '../../../src/presentation/web/error-translator.ts';
 import { SceneBlock, SceneBlockView, type SceneBlockViewProps } from '../../../src/presentation/web/components/SceneBlock.tsx';
 import {
   ARGOS_SCENE_POLL_SECONDS,
@@ -76,7 +77,8 @@ describe('T875 textos y reglas puras (REQ-ESC6-005, REQ-ESC6-019)', () => {
       expect(text).not.toMatch(/prompt|Luna|gemini|googleapis|stack/i);
     }
     expect(sceneProblemMessage('ERR-RATE-LIMITED', 42)).toContain('42');
-    expect(sceneProblemMessage('ERR-NO-EXISTE')).toBe(sceneProblemMessage('ERR-INTERNAL-UNEXPECTED'));
+    // T2315 (AD-17-02): un codigo fuera del catalogo usa el texto propio de interfaz; el generico queda solo para el 5xx real del catalogo.
+    expect(sceneProblemMessage('ERR-NO-EXISTE')).toBe(UNAVAILABLE_MESSAGE);
   });
 
   it('[INV-ESC6-019][REQ-ESC6-019] la imagen se pide a la ruta del ámbito con v = imageTag (etiqueta de caché): ruta propia, nunca una URL firmada', () => {

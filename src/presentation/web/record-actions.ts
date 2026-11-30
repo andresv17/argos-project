@@ -5,7 +5,7 @@
  *
  * @implements REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, REQ-RBAC-001
  */
-import { ApiProblem, catalogProblem, problemMessage } from './api.ts';
+import { ApiProblem, problemMessage, unavailableProblem } from './api.ts';
 import { RECORD_MODULES, RECORD_WRITE_PERMISSION, type RecordModule } from './records.ts';
 import type { PetPermissions } from './view-model.ts';
 
@@ -57,7 +57,7 @@ export function recordInitialValues(module: RecordModule, record: Fields): Recor
   return values;
 }
 
-/** Texto para el usuario de un error de edición o borrado: el del catálogo (409 de SUPERSEDED, 403, ...) o el error inesperado. */
+/** Texto para el usuario de un error de edición o borrado: el del catálogo vigente (409 de SUPERSEDED, 403, ...); un fallo que no es de la API (red) usa el texto propio de interfaz, que no promete «sin cambios parciales». */
 export function recordActionMessage(error: unknown): string {
-  return problemMessage(error instanceof ApiProblem ? error.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED'));
+  return problemMessage(error instanceof ApiProblem ? error.problem : unavailableProblem());
 }
