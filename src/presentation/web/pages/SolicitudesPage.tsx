@@ -29,7 +29,7 @@ import { usePendingRequests } from './AppShell.tsx';
 
 type InvitationView = Schemas['InvitationView'];
 
-export const SOLICITUD_GROUP_IDS = ['aprobaciones', 'co-propiedad', 'tipi', 'disputas'] as const;
+const SOLICITUD_GROUP_IDS = ['aprobaciones', 'co-propiedad', 'tipi', 'disputas'] as const;
 export type SolicitudGroupId = (typeof SOLICITUD_GROUP_IDS)[number];
 
 /** Estado de carga independiente de cada grupo: la página no se tumba por una lista que falla. */

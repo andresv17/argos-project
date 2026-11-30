@@ -22,7 +22,7 @@ export interface NotificationPreferencesUpdate {
   readonly healthQr: boolean;
 }
 
-export const NOTIFICATION_UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
+const NOTIFICATION_UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
 
 /** Error de la API de notificaciones: `code` del catálogo, estado HTTP (0 sin respuesta) y `Retry-After` en segundos (`null` si no vino o no es un entero). */
 export class NotificationApiError extends Error {

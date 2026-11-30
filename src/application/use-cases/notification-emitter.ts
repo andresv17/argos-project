@@ -120,11 +120,6 @@ export async function emitNotifications(deps: ApplicationDeps, repositories: Rep
   return created;
 }
 
-/** Resolución automática por `source_id` concreto (nunca por ancla; `REQ-EMI16-007`, `EDGE-016-025`): fija `resolved_at` y `read_at` en la misma transacción. */
-export async function resolveNotificationsBySource(repositories: RepositorySet, sourceId: string, now: string): Promise<number> {
-  return repositories.notifications.resolveBySource(sourceId, now);
-}
-
 /** Titulares de la mascota (principal y co-propietarios `ACTIVE`) con las reglas vigentes, leídas en la UoW en curso. */
 export async function titularsOf(repositories: RepositorySet, petId: string): Promise<string[]> {
   const state = await repositories.pets.findOwnership(petId);

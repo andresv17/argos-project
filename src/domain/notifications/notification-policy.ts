@@ -20,7 +20,7 @@ import {
 } from '../platform/feature-016-limits.ts';
 
 export type NotificationCategory = 'ACTION_REQUIRED' | 'CAREGIVER' | 'ACTIVITY' | 'HEALTH_QR';
-export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = ['ACTION_REQUIRED', 'CAREGIVER', 'ACTIVITY', 'HEALTH_QR'];
+const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = ['ACTION_REQUIRED', 'CAREGIVER', 'ACTIVITY', 'HEALTH_QR'];
 
 /** Catálogo cerrado `type -> categoría` (Q16-02 = A). La pareja se valida aquí; la base solo acota la longitud de `type` (`/mifune` P5). */
 export const NOTIFICATION_TYPE_CATEGORY = {
@@ -58,7 +58,7 @@ export const NOTIFICATION_TARGET_KINDS = ['SOLICITUDES', 'PET', 'PET_CARE', 'PET
 export type NotificationTargetKind = (typeof NOTIFICATION_TARGET_KINDS)[number];
 /** Destinos que llevan una mascota (`CHECK`: `pet_id` no nulo). */
 const PET_TARGET_KINDS: readonly NotificationTargetKind[] = ['PET', 'PET_CARE', 'PET_RECORDS', 'PET_ALBUM', 'PET_QR'];
-export const NOTIFICATION_SOLICITUDES_ANCHORS = ['aprobaciones', 'co-propiedad', 'tipi', 'disputas'] as const;
+const NOTIFICATION_SOLICITUDES_ANCHORS = ['aprobaciones', 'co-propiedad', 'tipi', 'disputas'] as const;
 
 export type NotificationParamKey = 'petName' | 'actorLabel' | 'routineName' | 'occurredAt';
 export type NotificationParams = Readonly<Partial<Record<NotificationParamKey, string>>>;

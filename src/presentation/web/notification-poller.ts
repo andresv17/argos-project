@@ -9,7 +9,7 @@
 import type { Scheduler } from './access-renewer.ts';
 import type { NotificationSummary, NotificationsApi } from './notifications-api.ts';
 
-export const SUMMARY_POLL_INTERVAL_MS = 60_000;
+const SUMMARY_POLL_INTERVAL_MS = 60_000;
 const JITTER_RATIO = 0.1;
 
 export interface SummaryPoller {

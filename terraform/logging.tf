@@ -107,3 +107,18 @@ resource "google_logging_project_exclusion" "promo_visit_requests" {
 
   depends_on = [google_project_service.apis]
 }
+
+# Bandeja de notificaciones (Feature 016, GH #87/#95/#96; NFR-016-005, sección «API de bandeja»; decisión de Neo (d)).
+# Exclusión QUIRÚRGICA: solo descarta del registro automático de Cloud Run (a) las solicitudes a la ruta con id
+# (/api/notifications/{id}/read: el id viaja en la ruta) y (b) las solicitudes a la lista /api/notifications con ?cursor=
+# (el cursor viaja en la query). Se preserva la telemetría HTTP del resto: /api/notifications/summary,
+# /api/notifications/preferences, /api/notifications/read-all y la lista sin cursor. Precedente: exclusiones de /api/public/visits y ?src=.
+# Aplicar solo tras revisar `terraform plan` (lo ejecuta Neo).
+resource "google_logging_project_exclusion" "notifications_id_cursor_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-notifications-id-cursor-requests"
+  description = "Excluye del sumidero _Default las solicitudes a /api/notifications/{id}/... y la lista de notificaciones con cursor (el id y el cursor no deben quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND (httpRequest.requestUrl =~ \"^https?://[^/]+/api/notifications/[^/?]+/\" OR httpRequest.requestUrl =~ \"^https?://[^/]+/api/notifications[?]([^&]*&)?cursor=\")"
+
+  depends_on = [google_project_service.apis]
+}

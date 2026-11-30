@@ -24,7 +24,7 @@ export interface NotificationView {
   readonly readAt: string | null;
 }
 
-export function toNotificationView(row: NotificationRecord): NotificationView {
+function toNotificationView(row: NotificationRecord): NotificationView {
   return { id: row.id, category: row.category, type: row.type, target: { kind: row.targetKind, ref: row.targetRef }, params: { ...row.params }, createdAt: row.createdAt, readAt: row.readAt };
 }
 

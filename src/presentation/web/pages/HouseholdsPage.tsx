@@ -31,7 +31,7 @@ import { ownerSceneVisible } from '../scene-view.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FieldErrors } from '../validation.ts';
 import { usePendingRequests } from './AppShell.tsx';
-import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached, limitFocusTarget, type LimitFocusAction } from '../household-limit.ts';
+import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached } from '../household-limit.ts';
 import {
   alertsLine,
   alertTone,
@@ -489,7 +489,7 @@ export function HouseholdsPage(): JSX.Element {
   const [tab, setTab] = useState<HouseholdTabKey>(DEFAULT_TAB);
 
   // S-2 (2.4.3): al alcanzar el tope por una acción propia el botón activado queda deshabilitado; el foco pasa al aviso (o al encabezado) en vez de caer en `body`.
-  const lastLimitAction = useRef<LimitFocusAction | null>(null);
+  const createdByUser = useRef(false);
   const wasLimitReached = useRef(false);
   const createNoticeRef = useRef<HTMLParagraphElement>(null);
 
@@ -512,11 +512,11 @@ export function HouseholdsPage(): JSX.Element {
   const limitReached = householdLimitReached(households.length);
   useEffect(() => {
     // 016 (T2213): aceptar invitaciones de Tipi ocurre en `/solicitudes`; aquí solo queda el foco tras crear el último Tipi permitido.
-    const target = limitFocusTarget(wasLimitReached.current, limitReached, lastLimitAction.current, 0);
+    const reachedByCreate = !wasLimitReached.current && limitReached && createdByUser.current;
     wasLimitReached.current = limitReached;
-    if (target === null) return;
-    lastLimitAction.current = null;
-    if (target === 'CREATE_NOTICE') createNoticeRef.current?.focus();
+    if (!reachedByCreate) return;
+    createdByUser.current = false;
+    createNoticeRef.current?.focus();
   }, [limitReached]);
 
   const run = async (action: () => Promise<unknown>): Promise<void> => {
@@ -585,7 +585,7 @@ export function HouseholdsPage(): JSX.Element {
             aria-label="Crear Tipi"
             onSubmit={(e) => {
               setNotice(null);
-              lastLimitAction.current = 'CREATE';
+              createdByUser.current = true;
               void createForm.onSubmit(e);
             }}
             className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"

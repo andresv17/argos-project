@@ -12,19 +12,19 @@ import type { NotificationListQuery, NotificationRecord } from '../../applicatio
 /** Registra un valor y devuelve su marcador de posición. */
 export type Placeholder = (value: string | number) => string;
 
-export const NOTIFICATION_COLUMNS =
+const NOTIFICATION_COLUMNS =
   'notifications.id, notifications.recipient_user_id, notifications.category, notifications.type, notifications.target_kind, notifications.target_ref, notifications.pet_id, notifications.household_id, notifications.source_id, notifications.params, notifications.dedupe_key, notifications.created_at, notifications.read_at, notifications.resolved_at, notifications.actor_user_id';
 /** Columnas sin prefijo para `RETURNING` (la sentencia `UPDATE` no admite alias en todos los motores). */
-export const NOTIFICATION_RETURNING = NOTIFICATION_COLUMNS.split('notifications.').join('');
+const NOTIFICATION_RETURNING = NOTIFICATION_COLUMNS.split('notifications.').join('');
 
 /** `ACTION_REQUIRED` cuya fuente sigue abierta (Q16-05 = C). */
-export const OPEN_ACTION = "(notifications.category = 'ACTION_REQUIRED' AND notifications.resolved_at IS NULL)";
+const OPEN_ACTION = "(notifications.category = 'ACTION_REQUIRED' AND notifications.resolved_at IS NULL)";
 
 /**
  * Predicado de ACCESO único (REQ-NOT16-010): sin mascota, o propietario principal o co-propietario ACTIVE de ella (para `ACTIVITY`, también miembro ACTIVE de un hogar al que está asignada); y sin hogar, o miembro
  * ACTIVE de ese hogar. La clase *solicitud dirigida* (ambos nulos) pasa. No lleva parámetros.
  */
-export const ACCESS_PREDICATE = `(
+const ACCESS_PREDICATE = `(
   (notifications.pet_id IS NULL OR EXISTS (
     SELECT 1 FROM pets np WHERE np.id = notifications.pet_id AND (
       np.owner_user_id = notifications.recipient_user_id
@@ -38,7 +38,7 @@ export const ACCESS_PREDICATE = `(
 )`;
 
 /** Predicado de VIGENCIA único (Q16-01 = A): vigente = (creada hace menos de 60 días Y, si se leyó, leída hace menos de 30) O pendiente abierta. */
-export function alivePredicate(ph: Placeholder, nowIso: string): string {
+function alivePredicate(ph: Placeholder, nowIso: string): string {
   const { createdBefore, readBefore } = notificationCutoffs(nowIso);
   return `((notifications.created_at >= ${ph(createdBefore)} AND (notifications.read_at IS NULL OR notifications.read_at >= ${ph(readBefore)})) OR ${OPEN_ACTION})`;
 }

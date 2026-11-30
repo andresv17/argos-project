@@ -41,8 +41,8 @@ export const NOTIFICATION_BESTEFFORT_TIMEOUT_MS = 2000;
 export const NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS = 2000;
 /** Tamaño máximo de un lote del barrido y de la purga (una UoW por lote, nunca una global; `REQ-EMI16-008`, `REQ-RET16-001`). */
 export const NOTIFICATION_PURGE_BATCH = 500;
-/** Presupuesto de tiempo de cada paso del barrido, en milisegundos; agotado, el paso termina y continúa en la siguiente pasada (`EDGE-016-032`). */
-export const NOTIFICATION_SWEEP_STEP_BUDGET_MS = 20_000;
+/** Presupuesto de tiempo de cada paso del barrido, en milisegundos (no supera `statement_timeout` = 10 s, T2286; decisión de Neo b = A); agotado, el paso termina y continúa en la siguiente pasada (`EDGE-016-032`). */
+export const NOTIFICATION_SWEEP_STEP_BUDGET_MS = 10_000;
 /** Antelación del aviso `CARE_LINK_EXPIRING` respecto del vencimiento del enlace temporal, en horas (`Q16-09` = A: 24 h antes). */
 export const NOTIFICATION_LINK_EXPIRING_HOURS = 24;
 /** Etiqueta constante del enlace temporal en `actorLabel` (`Q16-10` = B): sin `care_link_id`, sin token ni hash. */
