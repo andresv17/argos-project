@@ -22,9 +22,4 @@ export interface SceneGlobalQuotaPort {
    * `false` si queda cupo o si la lectura falla (sin falsa alarma: el worker sigue protegiendo con `tryConsume`, que falla cerrado). Nunca lanza ni escribe.
    */
   isExhausted(window: string): Promise<boolean>;
-  /**
-   * Lectura de SOLO LECTURA, sin consumo (feature 017, REQ-BUG17-001, T2311): generaciones globales que quedan en la ventana `YYYY-MM` (`max(0, maximo - usado)`), o `null` si
-   * no se pudo leer (ventana invalida, tope ilegible o fallo; sin falsa alarma). Nunca lanza ni escribe. OPCIONAL: sin ella se usa `isExhausted` (0 si agotada, desconocido si no).
-   */
-  remaining?(window: string): Promise<number | null>;
 }

@@ -3434,3 +3434,12 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Nuevo admin/admin-url-tab-state.ts (copia recortada, precedente admin-clock.ts); admin-sections.ts importa de ./; comentarios de AdminPortal y web/use-url-tab-state.ts sin cadenas /admin; paridad nueva t2322-paridad-url-tab-admin-017 (125 verdes).
 - BAJA-1: onPop solo si cambia la pestana; excepcion (pendiente o valor valido aun no permitido) para no romper t1842 "tras #main-content" sin relajarlo. admin-sections.ts cita `use-url-tab-state` en comentario para t2321:514 (sin tocar la prueba).
 - Gates: tsc 0; vitest 8 suites/279 verdes; verify-oracles CUMPLE; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2323 [LOCAL] + T2324 [TEST] Bloque B (GH #121, REQ-TAB17-001..003, EDGE-017-001, SC-017-004)
+- T2323: tsc 0; vitest t2321 93/93 verde (no-unstable-default-api-prop vive en t1931-modo-cuidador-tipi-014, no se toca). Recorrido manual de navegador a 320/1024/1280 NO hecho por mi (sin sesion de navegador manual); cubierto automatizado por T2324 (F5, Atras/Adelante, invalido; sin matriz de anchos).
+- T2324: nuevo tests/e2e/pulido-017/pulido-017-bloque-b.spec.ts (7 pruebas: ficha, invalidos/Atras, sin permiso+D-1, Tipis, BAJA-3, /admin SUPER_ADMIN, SUPPORT). t1847 ajustado a ?tab= (hrefs, URL final exacta /admin sin query ni hash por D-4, hash legado y ?tab= no autorizados) y lista de secciones con 'Visitas y QR' (deuda de 015: 4 pruebas ya fallaban).
+- Puertos 4317/4318 libres. 13/13 verdes chromium. tsc 0; oracles 0 debiles; traza 017 CUMPLE. Sin fallos de producto. Sin [x], sin push.
+
+### 2026-11-30 — 017 REVERT T2311 (directiva Neo N2: reabre REQ-BUG17-001; A2 lo disena /architect)
+- `git revert --no-commit 5d03617` sin conflictos (auto-merge scene-view.ts). Retirados effectiveQuota/sceneQuotaState/globalQuotaRemaining, SceneGlobalQuotaPort.remaining? y SqlSceneGlobalQuota.remaining (sin otros usos), texto «limite compartido», limitedByGlobal de scene.schema.json (vuelve 1.3.0) y src/generated/v34 (compile-contracts --feature 006: sin diff extra). Borrado t2311-cuota-global-texto-017.spec.ts; t2310 y t1208 vuelven a su estado previo (t2310 NO relajado).
+- Gates: tsc 0; vitest 8 suites 286 verdes / 8 rojos esperados (todos t2310, memoria+SQLite, casos 1, 2 x2 y 3); oracles CUMPLE; traza 017 CUMPLE. Sin [x], sin push.

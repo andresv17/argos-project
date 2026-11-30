@@ -28,8 +28,6 @@ const ENGINES: EngineName[] = ENGINE_NAMES.filter((n) => n !== 'PostgreSQL');
 const HOUSE: SceneTarget = { kind: 'HOUSEHOLD', householdId: HOUSEHOLD.id };
 const KEY = (n: number): string => `b0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const GLOBAL_MAX = 5;
-/** Cupo global holgado (T2311): los controles del contador por hogar no deben depender del tope global por defecto (5), que desde T2311 limita el restante efectivo. */
-const GLOBAL_AMPLE = 50;
 
 /** Doble en memoria con la misma semantica que `SqlSceneGlobalQuota` (descuento atomico `usado < max`, lectura sin consumo). */
 class CountingGlobalQuota implements SceneGlobalQuotaPort {
@@ -46,9 +44,6 @@ class CountingGlobalQuota implements SceneGlobalQuotaPort {
   }
   async isExhausted(window: string): Promise<boolean> {
     return (this.used.get(window) ?? 0) >= this.max;
-  }
-  async remaining(window: string): Promise<number | null> {
-    return Math.max(0, this.max - (this.used.get(window) ?? 0));
   }
 }
 
@@ -127,7 +122,7 @@ const jobOf = async (t: Rig) => {
 describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre %s', (name) => {
   describe('(1) usuario/hogar nuevo con «10 de 10»', () => {
     it('[SC-017-001] con cupo global disponible genera sin ERR-SCENE-*-QUOTA y queda «9 de 10» (control verde: el camino feliz de codigo funciona)', async () => {
-      const t = await rig(name, GLOBAL_AMPLE);
+      const t = await rig(name);
       const before = await t.get.execute(ANDRES, HOUSE);
       expect(before.quota).toMatchObject({ max: 10, remaining: 10 });
       const result = await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(1));
@@ -166,7 +161,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
     });
 
     it('[SC-017-001] verde: max, ventana y consumedGenerations del hogar dan el mismo restante en la vista y en la validacion del servidor (funcion unica remainingQuota)', async () => {
-      const t = await rig(name, GLOBAL_AMPLE);
+      const t = await rig(name);
       await seedScene(t, { consumedGenerations: 4 });
       const view = await t.get.execute(ANDRES, HOUSE);
       expect(view.quota).toMatchObject({ max: 10, remaining: remainingQuota({ max: 10, consumed: 4, consumedWindow: t.window, currentWindow: t.window }), window: t.window });
@@ -183,8 +178,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
       expect(await t.quota.isExhausted('2026-10')).toBe(true);
       expect(await t.quota.isExhausted(t.window)).toBe(false);
       const view = await t.get.execute(ANDRES, HOUSE);
-      // T2311: la ventana vigente tiene 5 de 5 libres; el hogar tiene 10; el restante efectivo es min(10, 5) = 5 (antes de T2311 la vista decia 10).
-      expect(view.quota.remaining).toBe(5);
+      expect(view.quota.remaining).toBe(10);
       expect(view.actions.blockedReason).not.toBe('GLOBAL_QUOTA_EXHAUSTED');
     });
 
@@ -225,7 +219,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
 
   describe('(4) caso diegov96: registros con consumedGenerations / quotaWindow inconsistentes (¿codigo o datos?)', () => {
     it('[REQ-BUG17-001] verde: contador de OTRA ventana (mes anterior, 10 consumidas) no cuenta: «10 de 10» y el servidor deja generar', async () => {
-      const t = await rig(name, GLOBAL_AMPLE);
+      const t = await rig(name);
       await seedScene(t, { consumedGenerations: 10, quotaWindow: '2026-10' });
       const view = await t.get.execute(ANDRES, HOUSE);
       expect(view.quota.remaining).toBe(10);
@@ -233,7 +227,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
     });
 
     it('[REQ-BUG17-001] verde: ventana mal formada («YYYY-MM-DD») se trata como otra ventana, igual en vista y servidor (el codigo no es la causa)', async () => {
-      const t = await rig(name, GLOBAL_AMPLE);
+      const t = await rig(name);
       await seedScene(t, { consumedGenerations: 10, quotaWindow: `${t.window}-05` });
       const view = await t.get.execute(ANDRES, HOUSE);
       const code = await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(8)));

@@ -48,22 +48,6 @@ export function remainingQuota(input: RemainingQuotaInput): number {
   return Math.max(0, input.max - used);
 }
 
-export interface EffectiveQuota {
-  /** `min(restante del hogar, restante global)`; sin lectura global (`null`) manda el del hogar. */
-  readonly remaining: number;
-  /** `true` si el restante global es MENOR que el del hogar (manda la cuota global de la plataforma). */
-  readonly limitedByGlobal: boolean;
-}
-
-/**
- * UNICO calculo del restante efectivo, compartido por la vista de la escena y la validacion del servidor (REQ-BUG17-001, SC-017-001). `globalRemaining = null` = sin cuota global
- * consultable (driver simulado o lectura fallida): manda el hogar (sin falsa alarma; el worker protege con `tryConsume`).
- */
-export function effectiveQuota(householdRemaining: number, globalRemaining: number | null): EffectiveQuota {
-  if (globalRemaining === null || globalRemaining >= householdRemaining) return { remaining: householdRemaining, limitedByGlobal: false };
-  return { remaining: Math.max(0, globalRemaining), limitedByGlobal: true };
-}
-
 export interface PublicationInput {
   readonly consumed: number;
   readonly window: string;

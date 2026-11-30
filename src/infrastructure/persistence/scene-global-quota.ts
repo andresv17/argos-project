@@ -5,7 +5,7 @@
  * esquema nuevo: la tabla `platform_parameters` ya admite las filas (sin migración). Falla CERRADO: cualquier error o ventana inválida devuelve `false`, sin eco del mensaje.
  * La fila queda fuera del respaldo exportable (RAMA-005-008) por pertenecer a `platform_parameters`.
  *
- * `isExhausted` (enmienda 2026-11-24, REQ-ESC6-039): lectura sin consumo; falla a `false`. `remaining` (feature 017, REQ-BUG17-001): restante global sin consumo; falla a `null`.
+ * `isExhausted` (enmienda 2026-11-24, REQ-ESC6-039): lectura sin consumo; falla a `false`.
  *
  * @implements REQ-ESC6-039, INV-ESC6-021, REQ-ESC6-017, REQ-ESC6-031, REQ-LIM9-003, INV-LIM9-002, EDGE-009-042
  */
@@ -87,19 +87,6 @@ export class SqlSceneGlobalQuota implements SceneGlobalQuotaPort {
       return Number.isInteger(used) && used >= max;
     } catch {
       return false;
-    }
-  }
-
-  /** Solo lectura (feature 017, REQ-BUG17-001): `max(0, maximo - usado)` con el tope vigente; `null` si la ventana, el tope o la lectura no son validos. No escribe. */
-  async remaining(window: string): Promise<number | null> {
-    if (!WINDOW_PATTERN.test(window)) return null;
-    try {
-      const max = await this.deps.readMax();
-      if (!Number.isInteger(max) || max < 1) return null;
-      const used = await this.readUsed(`${SCENE_GLOBAL_QUOTA_USED_PREFIX}${window}`);
-      return Number.isInteger(used) ? Math.max(0, max - used) : null;
-    } catch {
-      return null;
     }
   }
 

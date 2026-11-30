@@ -260,10 +260,7 @@ export interface components {
         SceneQuota: {
             /** @description ARGOS_SCENE_QUOTA_MAX (1-50, H-TRI-006-02); fijado en cada intento al crearlo (EDGE-ESC6-031) */
             max: number;
-            /** @description Restante efectivo = min(restante del hogar, restante global de la plataforma) (feature 017, REQ-BUG17-001) */
             remaining: number;
-            /** @description OPCIONAL (1.4.0, feature 017): true si el restante efectivo lo fija la cuota global mensual de la plataforma; ausente o false = manda la del hogar. No expone cifras globales */
-            limitedByGlobal?: boolean;
             /** @description Ventana mensual YYYY-MM en APP_TIMEZONE (D6-03) */
             window: string;
             /** @description Inicio de la ventana siguiente (día 1 00:00 de APP_TIMEZONE, expresado en UTC) */

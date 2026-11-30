@@ -15,7 +15,7 @@ import { ATTEMPT_WINDOW_SECONDS, evaluateAttemptLimits } from '../../domain/scen
 import { buildInputsSnapshot, computeFingerprint, countPendingChanges, hasInputs, parseInputsSnapshot, serializeInputsSnapshot, type InputsSnapshot, type SnapshotPet } from '../../domain/scene/inputs-snapshot.ts';
 import { SCENE_GEMINI_API_NOTICE_VERSION, SCENE_GEMINI_API_PROVIDER_ID, SCENE_GLOBAL_NOTICE_VERSION, SCENE_PROVIDER_ID } from '../../domain/scene/notice.ts';
 import { decideMode } from '../../domain/scene/decide-mode.ts';
-import { effectiveQuota, quotaWindowOf, remainingQuota, windowResetsAt } from '../../domain/scene/quota-window.ts';
+import { quotaWindowOf, remainingQuota, windowResetsAt } from '../../domain/scene/quota-window.ts';
 import { canGenerateScene, canManageHouseholdPhoto, type SceneRole } from '../../domain/scene/scene-policy.ts';
 import { deriveStatus, type DerivedStatus } from '../../domain/scene/scene-state.ts';
 import { selectVisiblePets } from '../../domain/scene/select-visible-pets.ts';
@@ -220,47 +220,26 @@ async function isGlobalQuotaExhausted(deps: ApplicationDeps, window: string): Pr
   }
 }
 
-/**
- * Restante GLOBAL de la ventana sin consumo (feature 017, REQ-BUG17-001): `SceneGlobalQuotaPort.remaining` si existe; si no, `isExhausted` (0 si agotada, `null` = desconocido).
- * Sin puerto o con una lectura que falla devuelve `null` (sin falsa alarma).
- */
-async function globalQuotaRemaining(deps: ApplicationDeps, window: string): Promise<number | null> {
-  const port = requireScene(deps).globalQuota;
-  if (port === undefined) return null;
-  try {
-    if (port.remaining !== undefined) return await port.remaining(window);
-    return (await isGlobalQuotaExhausted(deps, window)) ? 0 : null;
-  } catch {
-    return null;
-  }
-}
-
-/** UNICO calculo de cuota efectiva (vista y validacion del servidor, SC-017-001): restante del hogar y global leidos una vez; `remaining = min(hogar, global)`. */
-async function sceneQuotaState(deps: ApplicationDeps, scene: { readonly consumedGenerations: number; readonly quotaWindow: string }, window: string) {
-  const household = remainingQuota({ max: requireScene(deps).quotaMax, consumed: scene.consumedGenerations, consumedWindow: scene.quotaWindow, currentWindow: window });
-  const global = await globalQuotaRemaining(deps, window);
-  return { household, global, globalExhausted: global !== null && global < 1, ...effectiveQuota(household, global) };
-}
-
 /** Vista de la escena (contrato `SceneView`): estado derivado, cambios pendientes, cuota, acciones habilitadas y consentimiento del usuario que consulta. */
 async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string, access: SceneAccess, reading: SceneReading): Promise<SceneView> {
   const svc = requireScene(deps);
   const { scene, live, derived, last, window, now } = reading;
   const pending = countPendingChanges(last, live.snapshot);
-  const { household, remaining, limitedByGlobal, globalExhausted } = await sceneQuotaState(deps, scene, window);
+  const remaining = remainingQuota({ max: svc.quotaMax, consumed: scene.consumedGenerations, consumedWindow: scene.quotaWindow, currentWindow: window });
   const petPhotosGranted = await hasActiveConsent(r, svc, userId, 'PET_PHOTOS');
   const householdPhotoGranted = await hasActiveConsent(r, svc, userId, 'HOUSEHOLD_PHOTO');
   const consentRequired = svc.realDriver && !petPhotosGranted && !householdPhotoGranted;
   const limits = await evaluateLimits(deps, r, scene.id, userId, now);
   const roleOk = canGenerateScene(access.role);
   const disabled = await isSceneDisabled(deps);
+  const globalExhausted = await isGlobalQuotaExhausted(deps, window);
   const hasChange = pending >= 1 || derived.status === 'failed' || (scene.image === null && hasInputs(live.snapshot));
   const statusOk = derived.status === 'outdated' || derived.status === 'failed';
   let blockedReason: SceneView['actions']['blockedReason'] = null;
   if (!roleOk) blockedReason = 'ROLE';
   else if (derived.status === 'generating') blockedReason = 'GENERATING';
   else if (consentRequired) blockedReason = 'CONSENT_REQUIRED';
-  else if (household < 1) blockedReason = 'QUOTA_EXHAUSTED';
+  else if (remaining < 1) blockedReason = 'QUOTA_EXHAUSTED';
   else if (globalExhausted) blockedReason = 'GLOBAL_QUOTA_EXHAUSTED';
   else if (!statusOk || !hasChange) blockedReason = 'NO_CHANGES';
   else if (!limits.allowed) blockedReason = 'COOLDOWN';
@@ -270,7 +249,7 @@ async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string
     status: derived.status,
     imageTag: scene.image?.id ?? null,
     pending,
-    quota: { max: svc.quotaMax, remaining, ...(limitedByGlobal ? { limitedByGlobal: true } : {}), window, resetsAt: windowResetsAt(window, svc.utcOffsetMinutes) },
+    quota: { max: svc.quotaMax, remaining, window, resetsAt: windowResetsAt(window, svc.utcOffsetMinutes) },
     pets: { shown: live.shown, total: live.total, maxPets: svc.maxPets },
     actions: {
       // Deshabilitada: ninguna accion de generar; `blockedReason` conserva la causa de siempre (no revela la configuracion) y la imagen vigente sigue visible.
@@ -522,10 +501,11 @@ export class RequestSceneGenerationUseCase {
       if (derived.status === 'generating') return respond(false);
       const hasChange = countPendingChanges(last, live.snapshot) >= 1 || derived.status === 'failed' || (reading.scene.image === null && hasInputs(live.snapshot));
       if (action === 'UPDATE' && !((derived.status === 'outdated' || derived.status === 'failed') && hasChange)) return respond(false);
-      const quotaState = await sceneQuotaState(deps, reading.scene, window);
-      if (quotaState.household < 1) throw new DomainErrorV34('ERR-SCENE-QUOTA-EXCEEDED');
+      if (remainingQuota({ max: svc.quotaMax, consumed: reading.scene.consumedGenerations, consumedWindow: reading.scene.quotaWindow, currentWindow: window }) < 1) {
+        throw new DomainErrorV34('ERR-SCENE-QUOTA-EXCEEDED');
+      }
       // REQ-ESC6-039 (enmienda 2026-11-24): cuota global agotada = 409 explícito, sin intento, sin descontar cuota del hogar y sin llamar al generador; antes de los límites de tasa.
-      if (quotaState.globalExhausted) throw new DomainErrorV34('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
+      if (await isGlobalQuotaExhausted(deps, window)) throw new DomainErrorV34('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
       const limits = await evaluateLimits(deps, r, scene.id, userId, now);
       if (!limits.allowed) throw new SceneRateLimitedError(limits.retryAfterSeconds);
 
