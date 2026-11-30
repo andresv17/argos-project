@@ -176,3 +176,43 @@ export function updateParameter(key: ParameterKey, value: string, etag: string):
 
 export const resetSceneQuota = (): Promise<ParamOutcome<QuotaResetResult>> =>
   call(`${BASE}/scene-quota/reset`, { method: 'POST', headers: { Accept: 'application/json', 'X-Argos-Request': '1' } }, parseQuotaReset);
+
+/**
+ * Edición de `care.absence_min_inactive_days` (feature 015, T2078, REQ-ADM15-001; `SetAbsenceParameterRequest`): a diferencia de 009 el valor viaja como ENTERO JSON y puede llevar `reason`
+ * (obligatorio al bajar el valor; el servidor lo valida). `OUT_OF_RANGE` es el 422 `ERR-ADM15-PARAM-OUT-OF-RANGE`; `FORBIDDEN`, el 403 de rol (soporte); `RATE_LIMITED`, el 429.
+ */
+export type AbsenceOutcome =
+  | { readonly kind: 'OK'; readonly value: ParameterView }
+  | { readonly kind: 'SESSION_LOST' }
+  | { readonly kind: 'PRECONDITION' }
+  | { readonly kind: 'OUT_OF_RANGE' }
+  | { readonly kind: 'INVALID' }
+  | { readonly kind: 'FORBIDDEN' }
+  | { readonly kind: 'RATE_LIMITED' }
+  | { readonly kind: 'FAILED' };
+
+export async function updateAbsenceParameter(days: number, reason: string | null, etag: string): Promise<AbsenceOutcome> {
+  try {
+    const response = await fetch(`${BASE}/care.absence_min_inactive_days`, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'If-Match': etag, 'X-Argos-Request': '1' },
+      body: JSON.stringify(reason === null ? { value: days } : { value: days, reason }),
+    });
+    if (response.status === 200) {
+      const view = parseParameterView(await response.json());
+      return view === null ? { kind: 'FAILED' } : { kind: 'OK', value: view };
+    }
+    if (response.status === 401 || response.status === 404) return { kind: 'SESSION_LOST' };
+    if (response.status === 412) return { kind: 'PRECONDITION' };
+    if (response.status === 403) return { kind: 'FORBIDDEN' };
+    if (response.status === 429) return { kind: 'RATE_LIMITED' };
+    if (response.status === 422) {
+      const code = await response.json().then((b: unknown) => (typeof b === 'object' && b !== null ? (b as { code?: unknown }).code : undefined), () => undefined);
+      return { kind: code === 'ERR-ADM15-PARAM-OUT-OF-RANGE' ? 'OUT_OF_RANGE' : 'INVALID' };
+    }
+    return { kind: 'FAILED' };
+  } catch {
+    return { kind: 'FAILED' };
+  }
+}

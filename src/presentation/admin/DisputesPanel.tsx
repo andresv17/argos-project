@@ -3,8 +3,10 @@
  * expediente SEUDONIMIZADO (alias, evidencia sin contenido, actores por alias), permite leer cada evidencia (lectura auditada, requisito previo del segundo administrador), prorrogar la congelación
  * una vez y registrar la decisión: `resolve` pide un step-up de un solo uso y, si cambia titularidad, queda «a la espera de confirmación» de un SEGUNDO administrador distinto (control dual). Una
  * fila donde el administrador es parte se muestra «recusada» y no abre expediente. Sin chip completo, correo ni identidad de las partes.
+ * Feature 015 (T2078, Bloque F): solo para la persona raíz (`isRoot`), la cabecera lleva el indicador «Administrador único / Control dual», cada fila de apropiación de microchip una insignia
+ * con el estado del arbitraje por administrador único (sin lista nueva, D2 = A) y su expediente el panel `SoloArbitrationPanel`. Al resto no se le muestra nada nuevo (INV-ADM15-002).
  *
- * @implements REQ-CHP12-004, REQ-CHP12-008, REQ-CHP12-009, INV-CHP12-004, INV-CHP12-006, EDGE-012-043
+ * @implements REQ-CHP12-004, REQ-CHP12-008, REQ-CHP12-009, INV-CHP12-004, INV-CHP12-006, EDGE-012-043, REQ-ADM15-003, INV-ADM15-002
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -23,6 +25,9 @@ import {
   type QueueItem,
   type Resolution,
 } from './disputes-api.ts';
+import { getSoloArbitration, listAdministratorPersons, type PersonView, type SoloArbitrationView as SoloView } from './governance-api.ts';
+import { DISPUTES_EMPTY, DISPUTES_LOADING, DISPUTES_LOAD_FAILED, SOLO_BADGE, soloKind, type SoloKind } from './governance-view.ts';
+import { SoloArbitrationPanel, SoloBadge, SoloIndicator } from './SoloArbitrationPanel.tsx';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 items-center justify-center rounded-full border px-5 text-sm font-semibold ${FOCUS_RING}`;
@@ -73,7 +78,7 @@ const fail = (outcome: Outcome<unknown>): string => {
   }
 };
 
-export function DisputesPanel({ onSessionLost }: { readonly onSessionLost: () => void }): JSX.Element {
+export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSessionLost: () => void; readonly isRoot?: boolean }): JSX.Element {
   const [items, setItems] = useState<readonly QueueItem[] | null>(null);
   const [file, setFile] = useState<DisputeFile | null>(null);
   const [reason, setReason] = useState('');
@@ -81,6 +86,9 @@ export function DisputesPanel({ onSessionLost }: { readonly onSessionLost: () =>
   const [moot, setMoot] = useState<MootReason>('PET_GONE');
   const [message, setMessage] = useState<{ readonly text: string; readonly isError: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [persons, setPersons] = useState<readonly PersonView[] | null>(null);
+  const [soloKinds, setSoloKinds] = useState<Readonly<Record<string, SoloKind>>>({});
   const reasonInvalid = message?.isError === true && message.text.startsWith('Revisa los datos');
   const heading = useRef<HTMLHeadingElement>(null);
   const lost = useRef(onSessionLost);
@@ -94,10 +102,43 @@ export function DisputesPanel({ onSessionLost }: { readonly onSessionLost: () =>
     return null;
   }, []);
 
+  /** Insignia por fila (solo raíz, solo apropiación de microchip): un 403 u otro fallo deja la fila sin insignia, nunca bloquea la lista. */
+  const loadSoloKinds = useCallback(async (queue: readonly QueueItem[]): Promise<void> => {
+    const targets = queue.filter((item) => item.kind === 'CHIP_APPROPRIATION' && item.iAmParty !== true);
+    const results = await Promise.all(targets.map(async (item) => [item.disputeId, await getSoloArbitration(item.disputeId)] as const));
+    const next: Record<string, SoloKind> = {};
+    for (const [id, result] of results) {
+      if (result.kind === 'SESSION_LOST') return lost.current();
+      if (result.kind === 'OK') next[id] = soloKind(result.value);
+    }
+    setSoloKinds(next);
+  }, []);
+
   const reload = useCallback(async (): Promise<void> => {
-    const page = unwrap(await fetchQueue());
-    setItems(page === null ? [] : page.items);
-  }, [unwrap]);
+    const outcome = await fetchQueue();
+    if (outcome.kind === 'SESSION_LOST') return lost.current();
+    if (outcome.kind !== 'OK') {
+      setLoadError(true);
+      setItems([]);
+      return;
+    }
+    setLoadError(false);
+    setItems(outcome.value.items);
+    if (isRoot) void loadSoloKinds(outcome.value.items);
+  }, [isRoot, loadSoloKinds]);
+  const reloadPersons = useCallback(async (): Promise<void> => {
+    if (!isRoot) return;
+    const result = await listAdministratorPersons();
+    if (result.kind === 'OK') setPersons(result.value);
+    else if (result.kind === 'SESSION_LOST') lost.current();
+  }, [isRoot]);
+  useEffect(() => {
+    void reloadPersons();
+  }, [reloadPersons]);
+  /** Un estado confirmado por el panel actualiza la insignia de su fila sin volver a pedir la cola. */
+  const recordSolo = useCallback((view: SoloView): void => {
+    setSoloKinds((current) => ({ ...current, [view.disputeId]: soloKind(view) }));
+  }, []);
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -146,8 +187,23 @@ export function DisputesPanel({ onSessionLost }: { readonly onSessionLost: () =>
           {message.text}
         </p>
       )}
-      {items === null ? <p className="mt-2 text-sm">Cargando…</p> : null}
-      {items !== null && items.length === 0 ? <p className="mt-2 text-sm">No hay disputas abiertas.</p> : null}
+      {isRoot && persons !== null ? <SoloIndicator persons={persons} /> : null}
+      {items === null ? (
+        <p role="status" className="mt-2 text-sm">
+          {DISPUTES_LOADING}
+        </p>
+      ) : null}
+      {loadError ? (
+        <div role="alert" className="mt-2 grid gap-3">
+          <p className="text-sm font-semibold text-danger">{DISPUTES_LOAD_FAILED}</p>
+          <div>
+            <button type="button" className={OUTLINE} onClick={() => void reload()}>
+              Reintentar
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {items !== null && items.length === 0 && !loadError ? <p className="mt-2 text-sm">{DISPUTES_EMPTY}</p> : null}
       <ul className="mt-3 grid gap-2">
         {(items ?? []).map((item) => (
           <li key={item.disputeId} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm">
@@ -156,10 +212,16 @@ export function DisputesPanel({ onSessionLost }: { readonly onSessionLost: () =>
               {item.chipLast4 === undefined ? '' : ` · microchip terminado en ${item.chipLast4}`}
             </p>
             <p>{`${PHASE_LABEL[item.decisionPhase]} · plazo ${readableDate(item.slaDueAt, false)}${item.slaOverdue ? ' (vencido)' : ''}`}</p>
+            {isRoot && soloKinds[item.disputeId] !== undefined ? (
+              <p className="mt-1 flex flex-wrap items-center gap-2">
+                <span>Arbitraje:</span>
+                <SoloBadge kind={soloKinds[item.disputeId] as SoloKind} />
+              </p>
+            ) : null}
             {item.iAmParty === true ? (
               <p className="font-semibold text-danger">Recusada: eres parte de este caso.</p>
             ) : (
-              <button type="button" aria-label={`Abrir expediente: ${KIND_LABEL[item.kind]}${item.chipLast4 === undefined ? '' : `, microchip terminado en ${item.chipLast4}`}`} className={`${OUTLINE} mt-2`} onClick={() => void open(item.disputeId)}>
+              <button type="button" aria-label={`Abrir expediente: ${KIND_LABEL[item.kind]}${item.chipLast4 === undefined ? '' : `, microchip terminado en ${item.chipLast4}`}${isRoot && soloKinds[item.disputeId] !== undefined ? `, arbitraje: ${SOLO_BADGE[soloKinds[item.disputeId] as SoloKind]}` : ''}`} className={`${OUTLINE} mt-2`} onClick={() => void open(item.disputeId)}>
                 Abrir expediente
               </button>
             )}
@@ -186,6 +248,7 @@ export function DisputesPanel({ onSessionLost }: { readonly onSessionLost: () =>
               </li>
             ))}
           </ul>
+          {isRoot && file.kind === 'CHIP_APPROPRIATION' ? <SoloArbitrationPanel key={`${file.disputeId}:${file.status}:${file.decisionPhase}`} disputeId={file.disputeId} onSessionLost={onSessionLost} onView={recordSolo} /> : null}
           <label className="mt-3 flex flex-col gap-1 font-semibold">
             Motivo (obligatorio, hasta 500 caracteres)
             <textarea value={reason} maxLength={500} aria-invalid={reasonInvalid ? true : undefined} aria-describedby={reasonInvalid ? 'dispute-reason-help dispute-reason-privacy dispute-reason-error' : 'dispute-reason-help dispute-reason-privacy'} onChange={(e) => setReason(e.target.value)} className="min-h-20 rounded-xl border border-border-strong px-3 py-2 font-normal" />

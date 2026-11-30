@@ -3,9 +3,12 @@
  * el tope de fotos (con `If-Match`) y el interruptor de escenas (con confirmación en línea), más el reinicio de cuota (confirmación en línea). Las claves de la subfase 5b (`writable = false`)
  * se muestran de solo lectura y sin campo de edición. Mismo patrón WCAG que `RegistrationsPanel`: confirmación sin ventana modal, foco al bloque y de vuelta al botón de origen, Escape cancela.
  *
- * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-017..021, SC-009-026
+ * Feature 015 (T2078): `care.absence_min_inactive_days` tiene su editor (`AbsenceParameterEditor`) con rango 14 a 180 visible como ayuda previa y motivo al bajar el valor.
+ *
+ * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001, REQ-ADM15-001; SC-009-017..021, SC-009-026
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AbsenceParameterEditor } from './AbsenceParameterEditor.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, QuotaEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { fetchParameterCatalog, resetSceneQuota, updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
 import {
@@ -49,6 +52,7 @@ type Confirming = 'toggle' | 'reset' | null;
 type Scope = 'album' | 'toggle' | 'reset' | EditorScope;
 const ALBUM: ParameterKey = 'album.max_photos_per_pet';
 const ENABLED: ParameterKey = 'scene.enabled';
+const ABSENCE: ParameterKey = 'care.absence_min_inactive_days';
 const EDITORS_5B: readonly ParameterKey[] = ['scene.provider_model', 'scene.provider_driver', 'scene.global_quota_max', 'scene.prompt.blocks'];
 
 function Facts({ param, viewerId }: { readonly param: ParameterView; readonly viewerId: string | null }): JSX.Element {
@@ -222,7 +226,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const enabled = scene?.value === 'true';
   // T1305: las claves de 5b con writable=true tienen su editor; si el servidor las marca de solo lectura se listan en «Otros parámetros» sin campos.
   const editable = (key: ParameterKey): ParameterView | undefined => params.find((p) => p.key === key && p.writable);
-  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(EDITORS_5B.includes(p.key) && p.writable));
+  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable));
+  const absence = editable(ABSENCE);
   const editorProps = (param: ParameterView, scope: EditorScope) => ({
     param,
     viewerId,
@@ -374,6 +379,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
             {inline('reset')}
           </div>
         ) : null}
+
+        {state === 'ready' && absence !== undefined ? <AbsenceParameterEditor param={absence} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
 
         {state === 'ready' && driver !== undefined ? <DriverEditor {...editorProps(driver, 'driver')} /> : null}
         {state === 'ready' && model !== undefined ? <ModelEditor {...editorProps(model, 'model')} imagesFit={imagesFit} driver={params.find((x) => x.key === 'scene.provider_driver')?.value} /> : null}

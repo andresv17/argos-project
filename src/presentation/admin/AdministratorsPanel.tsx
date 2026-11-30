@@ -4,10 +4,15 @@
  * reactivar, reinvitar (si caducó) y cancelar invitación, cada escritura con `If-Match` (412: se refresca la lista y se avisa). Sin borrado (H-9), sin correo en mensajes de error,
  * mensajes desde los códigos `ERR-ADM11-*`. La interfaz oculta lo no autorizado como comodidad; el servidor decide (REQ-ADM11-003). Confirmación en línea sin ventana modal (patrón de `RegistrationsPanel`).
  *
- * @implements REQ-ADM11-001, REQ-ADM11-002, REQ-ADM11-003, REQ-ADM11-005, REQ-ADM11-007, REQ-ADM11-008, NFR-011-001; SC-011-021..034
+ * Feature 015 (T2078, REQ-ADM15-002): solo para la persona raíz, cada administrador con identidad verificada lleva su bloque «Identificador de persona» (`PersonIdEditor.tsx`) y arriba va el propio.
+ *
+ * @implements REQ-ADM11-001, REQ-ADM11-002, REQ-ADM11-003, REQ-ADM11-005, REQ-ADM11-007, REQ-ADM11-008, NFR-011-001, REQ-ADM15-002; SC-011-021..034
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchDelegates, inviteDelegate, writeDelegate } from './administrators-api.ts';
+import { listAdministratorPersons, type PersonView } from './governance-api.ts';
+import { PERSON_LIST_FAILED } from './governance-view.ts';
+import { PersonIdBlock } from './PersonIdEditor.tsx';
 import { systemClock, type Clock } from './admin-clock.ts';
 import {
   ACTION_DONE,
@@ -78,6 +83,9 @@ export interface AdministratorsViewProps {
   readonly onRetry: () => void;
   readonly headingRef?: React.RefObject<HTMLHeadingElement>;
   readonly confirmRef?: React.RefObject<HTMLDivElement>;
+  /** Solo raíz (015): bloque propio sobre el alta y bloque por fila (devuelve `null` si la fila aún no tiene identidad verificada). Sin ellos, la vista es la de 011. */
+  readonly ownPersonBlock?: JSX.Element | null | undefined;
+  readonly personBlock?: ((delegateId: string, label: string) => JSX.Element | null) | undefined;
 }
 
 function RoleSelect(props: { readonly id: string; readonly label: string; readonly ariaLabel?: string; readonly value: PlatformRole; readonly roles: readonly PlatformRole[]; readonly onChange: (role: PlatformRole) => void }): JSX.Element {
@@ -117,6 +125,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
       <p data-testid="active-count" className="mt-1 text-sm text-text-muted">
         Cupos en uso: {activeCount} de {activeLimit}
       </p>
+      {props.ownPersonBlock ?? null}
 
       <form
         aria-labelledby="invite-heading"
@@ -207,6 +216,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
                     {row.delegateId === self.delegateId ? ' · Tú' : ''}
                   </p>
                   {statusDetail(row, nowMs) !== '' ? <p className="mt-1 text-sm text-text-muted">{statusDetail(row, nowMs)}</p> : null}
+                  {row.delegateId === self.delegateId ? null : (props.personBlock?.(row.delegateId, row.email) ?? null)}
                   {active !== null ? (
                     <div ref={props.confirmRef} role="group" tabIndex={-1} aria-labelledby={`adm-confirm-${row.delegateId}`} className={`mt-3 rounded-lg border border-slate-300 bg-cream p-3 ${FOCUS_RING}`}>
                       <p id={`adm-confirm-${row.delegateId}`} className="text-base font-semibold text-text-primary">
@@ -271,6 +281,9 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
   /** Disparador de la confirmación en línea (el botón original se desmonta al abrirla, así que se recuerda su fila y acción y se re-localiza al cancelar). */
   const triggerRef = useRef<{ readonly id: string; readonly action: string } | null>(null);
   const [restoreFocus, setRestoreFocus] = useState(0);
+  const isRoot = self !== null && self.isRoot;
+  const [persons, setPersons] = useState<ReadonlyMap<string, PersonView>>(new Map());
+  const [personsState, setPersonsState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const load = useCallback(
     async (quiet: boolean): Promise<void> => {
@@ -291,6 +304,19 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
   useEffect(() => {
     if (visible) void load(false);
   }, [visible, load]);
+
+  const loadPersons = useCallback(async (): Promise<void> => {
+    const result = await listAdministratorPersons();
+    if (result.kind === 'OK') {
+      setPersons(new Map(result.value.map((person) => [person.delegateId, person])));
+      setPersonsState('ready');
+    } else if (result.kind === 'SESSION_LOST') onSessionLost();
+    else setPersonsState('error');
+  }, [onSessionLost]);
+
+  useEffect(() => {
+    if (visible && isRoot) void loadPersons();
+  }, [visible, isRoot, loadPersons]);
 
   useEffect(() => {
     if (confirming !== null) confirmRef.current?.focus();
@@ -342,9 +368,37 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
     await load(true);
   };
 
+  const personBlock = isRoot
+    ? (delegateId: string, label: string): JSX.Element | null => {
+        const person = persons.get(delegateId) ?? null;
+        if (person === null && delegateId !== self.delegateId) return null;
+        return <PersonIdBlock key={delegateId} delegateId={delegateId} label={label} person={person} onSaved={() => void loadPersons()} onSessionLost={onSessionLost} />;
+      }
+    : undefined;
+  const ownPersonBlock = !isRoot ? null : (
+    <div className="mt-4" data-testid="own-person-id">
+      <h3 className="text-base font-semibold text-text-primary">Tu identificador de persona</h3>
+      {personsState === 'error' ? (
+        <div role="alert" className="mt-2 grid gap-3">
+          <p className="text-sm font-medium text-danger">{PERSON_LIST_FAILED}</p>
+          <div>
+            <button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" onClick={() => void loadPersons()}>
+              Reintentar
+            </button>
+          </div>
+        </div>
+      ) : personsState === 'loading' ? (
+        <p role="status" className="mt-2 text-sm text-text-primary">Cargando identificadores…</p>
+      ) : (
+        personBlock?.(self.delegateId, 'tu cuenta')
+      )}
+    </div>
+  );
   return (
     <AdministratorsView
       self={self}
+      ownPersonBlock={ownPersonBlock}
+      personBlock={personBlock}
       items={items}
       activeCount={counts.activeCount}
       activeLimit={counts.activeLimit}

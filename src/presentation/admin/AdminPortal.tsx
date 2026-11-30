@@ -90,7 +90,7 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
       return (
         <>
           <RegistrationsPanel onSessionLost={onSessionLost} />
-          {selfResolved && canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} /> : null}
+          {selfResolved && canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} isRoot={self !== null && self.isRoot} /> : null}
         </>
       );
     case 'parametros':
