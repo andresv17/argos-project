@@ -3372,3 +3372,5 @@
 - 2026-11-29 /seraph T2079 Bloque F gobernanza: CUMPLE CON RESERVAS (0 CRIT/ALTA/MEDIA, 3 BAJA); vitest 94/94
 - 2026-11-29 19:08 [morpheus] Seraph T2079 CUMPLE CON RESERVAS. Keymaker G-1/G-2 + T2080.
 - 2026-11-29 keymaker: G-1/G-3 (31e6ef2), G-2 (a8f8ea6), T2080 verificacion local de /admin sin desborde (fix f963549); gates etapa 1 verdes salvo 3 legacy t1269.
+- 2026-11-29 19:13 [morpheus] Bloque F: G-1/G-2 corregidos (31e6ef2, a8f8ea6), T2080 local OK (f963549). Despacho T2081 e2e.
+- 2026-11-29 keymaker: T2081 e2e admin-gobernanza-015 15/15 (320/1024/1280, puertos 3461/5461, API simulada); tsc, oracles y traceability 015 OK; REVIEW.
