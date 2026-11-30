@@ -26,6 +26,12 @@ export async function dropNoticesWithoutAccess(repositories: RepositorySet, scop
   return dropped;
 }
 
+/** Mascota desasignada de un hogar: los miembros ACTIVE de ese hogar pierden los avisos de la mascota que ya no ven (quien conserva acceso por otra vía no pierde nada: el espejo lo decide). Misma transacción. */
+export async function dropNoticesForUnassignedPet(repositories: RepositorySet, petId: string, householdId: string): Promise<number> {
+  const members = (await repositories.households.listMemberships(householdId)).filter((m) => m.status === 'ACTIVE').map((m) => m.userId);
+  return dropNoticesWithoutAccess(repositories, { recipientUserIds: members, petId });
+}
+
 /** Enlaces temporales revocados: se borra su `CARE_LINK_EXPIRING` (clave opaca, nunca el id). */
 export async function dropCareLinkNotices(repositories: RepositorySet, links: readonly Pick<CareLinkRecord, 'id'>[]): Promise<void> {
   for (const link of links) await repositories.notifications.deleteByDedupeKey(`CARE_LINK_EXPIRING:${careLinkNotificationRef(link.id)}`);

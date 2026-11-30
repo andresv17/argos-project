@@ -13,6 +13,7 @@ import type { PetAssignmentRecord, RepositorySet } from '../ports/repositories.p
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { assignmentAuditId, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
+import { dropNoticesForUnassignedPet } from './notification-retention.ts';
 import { requirePetAction, type ApplicationDeps } from './use-case-support.ts';
 
 /**
@@ -91,6 +92,7 @@ export class UnassignPetFromHouseholdUseCase {
       if (existing !== undefined) {
         // ENM-005-E §5.1 fila 1 (PN-08, E-1): la mascota deja de estar asignada al hogar: se revocan los `PETS` activos del hogar que la contienen y se borra su fila, en esta misma transacción.
         await PetsLinkRevocation.revokeForPetLeftHousehold(this.deps, repositories, { petId, householdId, actorUserId: userId, now: this.deps.clock.nowIsoTimestamp() });
+        await dropNoticesForUnassignedPet(repositories, petId, householdId); // 016 REQ-RET16-003: misma transacción
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UNASSIGN', entityType: 'PET_ASSIGNMENT', entityId: assignmentAuditId(this.deps, petId, householdId), previous: existing, next: null });
       }
       return 204 as const;

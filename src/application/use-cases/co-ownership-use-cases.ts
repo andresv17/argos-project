@@ -37,7 +37,7 @@ import {
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { onOwnerRemoved } from './emergency-support.ts';
 import { notifyPetOwnerLeft } from './activity-notifications.ts';
-import { dropNoticesWithoutAccess } from './notification-retention.ts';
+import { dropNoticesForUnassignedPet, dropNoticesWithoutAccess } from './notification-retention.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
@@ -53,6 +53,7 @@ async function withdrawDepartingOwner(deps: ApplicationDeps, repositories: Repos
     await deps.sceneHooks?.onPetUnassigned(repositories, { petId, householdId: assignment.householdId, now });
     await repositories.assignments.remove(petId, assignment.householdId);
     await PetsLinkRevocation.revokeForPetLeftHousehold(deps, repositories, { petId, householdId: assignment.householdId, actorUserId: leavingUserId, now }); // ENM-005-E §5.1 fila 1
+    await dropNoticesForUnassignedPet(repositories, petId, assignment.householdId); // 016 REQ-RET16-003
     await recordAssignmentRemoved(deps, repositories, leavingUserId, assignment);
   }
   for (const request of await materializeExpiredRequests(repositories, await repositories.ownerRequests.listByPet(petId), now)) {
