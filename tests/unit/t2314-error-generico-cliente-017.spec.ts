@@ -151,7 +151,7 @@ describe('[REQ-BUG17-003] el 5xx real del servidor conserva el generico (control
 
 describe('[INV-BUG17-003] los demas traductores de la SPA (AD-17-02: traductor unico) no degradan al generico', () => {
   const REAL = ALL_CODES.filter((code) => code !== 'ERR-INTERNAL-UNEXPECTED');
-  const AVATAR_FALLBACK = 'Ocurrió un error inesperado. Intenta de nuevo.';
+  const AVATAR_FALLBACK = 'No pudimos completar la acción con tu foto. Intenta de nuevo.';
 
   it('scene-view.sceneProblemMessage: ningun codigo del catalogo vigente cae al generico', () => {
     const bad = REAL.filter((code) => !notGeneric(sceneProblemMessage(code)));

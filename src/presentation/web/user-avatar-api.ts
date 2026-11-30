@@ -37,7 +37,7 @@ export const USER_AVATAR_MESSAGES: Readonly<Record<string, string>> = {
   'ERR-MEDIA-STORAGE-UNAVAILABLE': 'El almacenamiento de fotos no responde. Intenta de nuevo en unos minutos.',
 };
 export const userAvatarProblemMessage = (code: string | undefined): string =>
-  (code === undefined ? undefined : USER_AVATAR_MESSAGES[code]) ?? (code !== undefined && code !== UNEXPECTED_CODE && isCatalogCode(code) ? catalogText(code) : 'Ocurrió un error inesperado. Intenta de nuevo.');
+  (code === undefined ? undefined : USER_AVATAR_MESSAGES[code]) ?? (code !== undefined && code !== UNEXPECTED_CODE && isCatalogCode(code) ? catalogText(code) : 'No pudimos completar la acción con tu foto. Intenta de nuevo.');
 
 export interface UserAvatarApi {
   /** `PUT /account/avatar` con el recorte como cuerpo crudo; el `Content-Type` es el del recorte (el servidor lo compara con la firma). */

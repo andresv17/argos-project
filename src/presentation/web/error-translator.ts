@@ -23,10 +23,10 @@ export const CLIENT_UNAVAILABLE_CODE = 'CLIENT-UNAVAILABLE';
 /** Código de interfaz (NO de catálogo) para un 4xx sin `code` del catálogo (p. ej. 411, 403/404 de plataforma, error de framework). */
 export const CLIENT_REJECTED_CODE = 'CLIENT-REJECTED';
 
-/** Texto propio de interfaz (copy pendiente de `/sati`): no promete «sin cambios parciales» porque la acción pudo haberse aplicado. */
-export const UNAVAILABLE_MESSAGE = 'No pudimos confirmar si se completó la acción. Revisa tu conexión y comprueba el resultado antes de intentarlo de nuevo.';
+/** Texto propio de interfaz (copy ratificado por `/sati`, T2315-copy): no promete «sin cambios parciales» porque la acción pudo haberse aplicado. */
+export const UNAVAILABLE_MESSAGE = 'No pudimos confirmar si la acción se completó. Comprueba tu conexión, recarga la pantalla para ver el estado actual y, si hace falta, inténtalo de nuevo.';
 /** Texto propio de interfaz para un 4xx sin código del catálogo. */
-export const REJECTED_MESSAGE = 'No se pudo completar la solicitud. Recarga la pantalla e inténtalo de nuevo.';
+export const REJECTED_MESSAGE = 'No pudimos completar la solicitud. Recarga la pantalla e inténtalo de nuevo.';
 
 /** Texto propio según el código de interfaz (`undefined` si no es uno de ellos). */
 export function interfaceText(code: unknown): string | undefined {
