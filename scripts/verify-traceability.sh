@@ -310,7 +310,14 @@ const EXCLUDED_BY_DECISION = new Map(
               ['NFR-015-006', 'EXCLUIDO por decision de Neo (Nivel 2, decisiones-neo-015, adenda DECISION 1 = A): requisito de proceso/gobernanza, sin codigo en src/.'],
               ['SC-015-053', 'EXCLUIDO por decision de Neo (Nivel 2, decisiones-neo-015, adenda DECISION 1 = A): criterio de proceso/gobernanza, sin codigo en src/.'],
             ]
-          : [],
+          : feature === '016'
+            ? [
+                // T2288 (Neo, Nivel 2, Logos 2026-11-30; acta oracle-016-cierre ALTA-2): NFR-016-003 y SC-016-025 son requisitos de
+                // proceso/gobernanza (sin artefacto de runtime en src/). Mismo precedente que 015. Exclusion acotada a --feature 016 y solo a estos dos IDs.
+                ['NFR-016-003', 'EXCLUIDO por decision de Neo (Nivel 2, T2288): requisito de proceso/gobernanza, sin codigo en src/.'],
+                ['SC-016-025', 'EXCLUIDO por decision de Neo (Nivel 2, T2288): criterio de proceso/gobernanza, sin codigo en src/.'],
+              ]
+            : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
