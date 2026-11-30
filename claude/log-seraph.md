@@ -69,3 +69,8 @@ Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes
 - Auditoria de care-link-token/public-api/CareLinkPage/CareLinkPublic, ruta /c/* fuera de SessionProvider, care-links.routes y care-support (HEAD bb22001): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 0 MEDIA, 2 BAJA, INFO. Sin ediciones en src/tests.
 - Vitest dirigido 3 archivos, 58/58 verdes (t2058 22, authorship 4, care-link-015.security 32).
 - BAJA P-1: 409 de sesion (care-log-use-cases.ts l.81-83) muestra «{etiqueta} (enlace temporal)» a cualquier rol con sesion, no solo titular. BAJA B-5: «Usuario eliminado» tras purga es copy, no fuga (solo titular; sin ids). INFO: forgetLinkToken sin uso en produccion.
+
+## 2026-11-29 T2079 (015 Bloque F, GH #91) gobernanza /admin — /seraph
+- Auditoria de matriz de roles, grants, person_id, CSRF/cookie, enumeracion, tasa, parametro de ausencia y TOCTOU (HEAD 6213c88): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 0 MEDIA, 3 BAJA, INFO. Sin ediciones en src/tests.
+- Vitest dirigido 4 archivos, 94/94 verdes (security 22, solo 21, personid 25, parameter 26). Sin test:gate.
+- BAJA G-1: en enable/execute solo el grant se consume (routes l.176-180) antes del 429 (gate en use case), se pierde el grant. BAJA G-2: razon del parametro de ausencia solo-espacios cuenta como motivo (admin-parameter-use-cases.ts l.149). BAJA G-3: fallos de grant (403) y 409 del solo no cuentan en el limitador (inconsistente con M-2 de step-up/person-id). INFO: OPERATOR y SUPER_ADMIN no raiz SI editan el parametro (INV-ADM15-002/TRI-F-04), grants en memoria por instancia, limite por adminId+IP.

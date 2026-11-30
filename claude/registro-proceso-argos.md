@@ -3368,3 +3368,5 @@
 - 2026-11-29 keymaker: T2077 arbitraje por administrador unico (dominio, casos de uso, rutas solo-arbitration, puerto findSolo/saveSolo); unit 30, api 21, security 22 verdes; carrera PG pendiente de CI; 11 pruebas legacy (6 archivos) obsoletas sin editar; gates etapa 1 OK; REVIEW.
 - 2026-11-29 18:53 [morpheus] T2077 (c5b07f7). Despacho T2078 SPA /admin.
 - 2026-11-29 keymaker: T2078 SPA /admin gobernanza (panel arbitraje solitario, indicador, person_id, parametro de ausencia; sin seccion nueva en AdminNav); 69 pruebas nuevas verdes; tsc/oracles/traceability 015 OK; legacy t1269 (3) y t1846 (2) obsoletos sin editar; REVIEW.
+- 2026-11-29 19:05 [morpheus] T2078 SPA /admin (6213c88). Despacho T2079.
+- 2026-11-29 /seraph T2079 Bloque F gobernanza: CUMPLE CON RESERVAS (0 CRIT/ALTA/MEDIA, 3 BAJA); vitest 94/94
