@@ -22,7 +22,8 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const PINNED_SHA256 = {
   // T805 (N2-08, Neo): único cambio autorizado de package.json tras 44c83e0, el script test:gate (compile y trazabilidad 006). El hash anterior era ca9158d5...; dependencias y lock siguen intactos (lo demuestra el hash del lock y t805-test-gate-006.spec.ts).
   // 015 T2092 (Q15-14 = A, firmado por Neo): único cambio de package.json en 015, `version` 1.0.0 -> 0.15.0 (REQ-PUB15-001); dependencias y lock intactos (el hash del lock no cambia). Hash anterior: d239eba5...
-  'package.json': 'a59c9bf886b1f45747b6e070531bb3bc1cced10b8327882e950d22768a5f9e27',
+  // 016 T2285 (Neo): único cambio de package.json en 016, version 0.15.0 -> 0.16.0 (hash anterior a59c9bf8...); dependencias y lock intactos.
+  'package.json': '0470aaa02c29b98c30c8c07c7df1187f3c2bf644cbdfd34c07392becbc2daee8',
   'package-lock.json': 'cb1c84443f10107c56e0486b3084aba191a0d95fcbe490a95779c1232038ef25',
 } as const;
 const SCHEMA_FILE = join(ROOT, 'specs/005-album-archivos-clinicos/contracts/schemas/clinical-summary.schema.json');
