@@ -243,11 +243,13 @@ function parseAbsenceBody(body: unknown, spec: AdminParameterSpec): { readonly v
   const keys = Object.keys(record);
   if (!keys.includes('value') || keys.some((k) => k !== 'value' && k !== 'reason')) throw invalid('value', 'El cuerpo solo admite value y reason.');
   const reason = record['reason'];
-  if (reason !== undefined && reason !== null && (typeof reason !== 'string' || reason.length > 500)) throw invalid('reason', 'El motivo debe ser un texto de hasta 500 caracteres.');
+  // G-2: el motivo se recorta y se normaliza en NFC; una cadena de solo espacios queda vacía y cuenta como motivo ausente.
+  const normalizedReason = typeof reason === 'string' ? reason.trim().normalize('NFC') : null;
+  if (reason !== undefined && reason !== null && (typeof reason !== 'string' || (normalizedReason as string).length > 500)) throw invalid('reason', 'El motivo debe ser un texto de hasta 500 caracteres.');
   const raw = record['value'];
   const text = typeof raw === 'number' && Number.isSafeInteger(raw) ? String(raw) : '';
   if (!spec.isCanonical(text)) throw new DomainError015('ERR-ADM15-PARAM-OUT-OF-RANGE');
-  return { value: text, reason: typeof reason === 'string' ? reason : null };
+  return { value: text, reason: normalizedReason === null || normalizedReason.length < 1 ? null : normalizedReason };
 }
 
 /** Cuerpo cerrado: exactamente `{ value: string }` no vacio y dentro de la cota de transporte. */
