@@ -21,3 +21,16 @@ export const browserRenewal: { readonly now: () => number; readonly scheduler: S
   now: () => Date.now(),
   scheduler: browserScheduler,
 };
+
+/**
+ * Azar y reloj ISO reales del navegador para el centro de notificaciones (016, T2274): el sondeo de 60 s usa un jitter de ±10 % (`Math.random`) y las actualizaciones locales de lectura estampan `readAt`.
+ * Se concentran aquí porque este módulo es el único de la interfaz con permiso de reloj, azar y temporizadores; `notification-poller.ts` y `NotificationCenter.tsx` los reciben inyectados.
+ *
+ * @implements REQ-NOT16-004, REQ-NOT16-007
+ */
+export const browserEntropy: { readonly random: () => number; readonly nowIso: () => string } = {
+  // nosemgrep: tests.security.sast-rules.argos-no-entropy-outside-adapters
+  random: () => Math.random(),
+  // nosemgrep: tests.security.sast-rules.argos-no-entropy-outside-adapters
+  nowIso: () => new Date().toISOString(),
+};

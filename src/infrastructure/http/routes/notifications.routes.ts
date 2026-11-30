@@ -1,5 +1,5 @@
 /**
- * Rutas de la bandeja de notificaciones (Feature 016, Bloque B, T2224, GH #95; `contracts/openapi/notifications.openapi.yaml` 0.1.1):
+ * Rutas de la bandeja de notificaciones (Feature 016, Bloque B, T2224, GH #95; `contracts/openapi/notifications.openapi.yaml` 0.1.2):
  * `GET /api/notifications`, `GET /api/notifications/summary`, `POST /api/notifications/{notificationId}/read` y `POST /api/notifications/read-all`; y (Bloque E, T2252, GH #96) `GET`/`PUT /api/notifications/preferences`
  * (lectura = cubo READ, `PUT` = cubo MUTATE; mismo orden 403 -> 401 -> 429 -> 422 y mismas cabeceras `no-store`, sin ETag).
  *
@@ -16,7 +16,7 @@ import { DomainError } from '../../../generated/v40/index.ts';
 import { jsonBody } from '../request-input.ts';
 import type { NotificationRateLimiter } from '../notification-rate-limit.ts';
 import { PROBLEM_CONTENT_TYPE, toDomainError } from '../plugins/problem-details.ts';
-import { sessionTokenOf } from '../plugins/session-auth.ts';
+import { RENEWAL_HEADER, sessionTokenOf } from '../plugins/session-auth.ts';
 import type { RouteContext } from './use-cases.ts';
 
 const NO_STORE = 'private, no-store';
@@ -81,7 +81,19 @@ export function registerNotificationRoutes(app: FastifyInstance, { useCases }: R
     return useCases.listNotifications.execute(request.userId, request.query);
   });
 
-  app.get('/api/notifications/summary', options, async (request) => {
+  /**
+   * Renovación pasiva (Decisión 7, `notifications.openapi.yaml` 0.1.2, INV-AUTH2-002): SOLO este `GET` valida la sesión sin renovar `lastActivityAt` cuando `X-Argos-Renewal` vale EXACTAMENTE `1` (el sondeo de
+   * 60 s del centro); cualquier otro valor, repetido o ausente renueva (fail-safe). Mismo mapeo 401 uniforme para cuentas no `ACTIVE`. Las demás rutas de 016 ignoran la cabecera.
+   */
+  const summaryOnRequest = async (request: FastifyRequest): Promise<void> => {
+    try {
+      request.userId = await useCases.authenticate.execute(sessionTokenOf(request), { renew: request.headers[RENEWAL_HEADER] !== '1' });
+    } catch (error) {
+      if (INACTIVE_ACCOUNT_CODES.has((error as { code?: unknown }).code)) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
+      throw error;
+    }
+  };
+  app.get('/api/notifications/summary', { ...options, onRequest: summaryOnRequest }, async (request) => {
     limiter.consume('READ', request.userId);
     return useCases.getNotificationSummary.execute(request.userId);
   });

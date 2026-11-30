@@ -6,11 +6,14 @@
  * Foto de perfil de la cuenta (011, #78, REQ-PRF11-001): el marco consulta una vez `GET /account/avatar/meta` y la comparte con `/cuenta` (`useUserAvatar`); sin foto, con un fallo de la consulta
  * o si la imagen no carga, el encabezado muestra las iniciales sin error visible (EDGE-011-007).
  *
- * @implements REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
+ * Centro de notificaciones (016, Bloque F, T2274, GH #87): `components/NotificationCenter.tsx` va como primer elemento del clúster derecho del encabezado.
+ *
+ * @implements REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Field.tsx';
+import { NotificationCenter } from '../components/NotificationCenter.tsx';
 import { LegalFooter } from '../components/LegalFooter.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { createCoOwnershipApi, type CoOwnerInvitationView, type OwnerRequestItem } from '../co-ownership-api.ts';
@@ -66,7 +69,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
       isActive ? 'bg-accent font-semibold after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:bg-primary' : 'font-medium underline-offset-4 hover:underline'
     }`;
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4">
+    <header className="relative z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
@@ -103,6 +106,8 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         </NavLink>
       </nav>
       <div className="flex w-full min-w-0 flex-wrap items-center gap-3 min-[480px]:w-auto">
+        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (relative). */}
+        <NotificationCenter />
         <NavLink to="/cuenta" aria-label={`Perfil de ${displayName}`} className={chip}>
           <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} />
           <span className="min-w-0 max-w-[12rem] truncate min-[480px]:max-w-[16rem]">{displayName}</span>

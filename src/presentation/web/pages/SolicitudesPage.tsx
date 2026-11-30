@@ -241,7 +241,7 @@ export function SolicitudesPage({ coApi: coApiProp, chipApi: chipApiProp }: { re
     for (const id of SOLICITUD_GROUP_IDS) void loadGroup(id);
   }, [loadGroup]);
 
-  // Foco programático al grupo del hash (el BrowserRouter no enfoca anclas).
+  // Foco programático al grupo del hash (el BrowserRouter no enfoca anclas). `location.key` cambia en cada navegación, también con el mismo hash (activar un aviso desde el centro de notificaciones, acta §3.3).
   const hash = location.hash;
   useEffect(() => {
     const id = hashGroup(hash);
@@ -249,7 +249,7 @@ export function SolicitudesPage({ coApi: coApiProp, chipApi: chipApiProp }: { re
     const title = titleOf(id);
     title?.focus();
     title?.scrollIntoView({ block: 'start' });
-  }, [hash]);
+  }, [hash, location.key]);
   // Reenfoque único tras la carga: las listas empujan el contenido; si la persona ya movió el foco, no se le roba.
   const settled = [aprobaciones, coPropiedad, tipi, disputas].every((g) => g.kind !== 'loading');
   useEffect(() => {
