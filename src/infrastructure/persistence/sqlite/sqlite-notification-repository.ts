@@ -7,6 +7,10 @@
 import type { NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
 import { INSERT_COLUMNS, QUESTION, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
+import { NOTIFICATION_SWEEP_PROTECT_DAYS } from '../../../domain/platform/feature-016-limits.ts';
+import { shiftIsoTimestamp } from '../../../domain/shared/date-utils.ts';
+
+const DAY_MS = 86_400_000;
 
 export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRepositoryPort {
   const exists = db.prepare<[string, string], { one: number }>('SELECT 1 AS one FROM notifications WHERE recipient_user_id = ? AND dedupe_key = ?');
@@ -19,7 +23,7 @@ export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRe
       if (exists.get(record.recipientUserId, record.dedupeKey) !== undefined) return 'DUPLICATE';
       // Tope por destinatario (REQ-EMI16-010): descarta primero la leída más antigua y luego la informativa no leída más antigua; nunca una ACTION_REQUIRED abierta.
       while ((count.get(record.recipientUserId)?.c ?? 0) >= maxPerRecipient) {
-        const built = evictionCandidateSql(QUESTION, record.recipientUserId);
+        const built = evictionCandidateSql(QUESTION, record.recipientUserId, shiftIsoTimestamp(record.createdAt, -NOTIFICATION_SWEEP_PROTECT_DAYS * DAY_MS));
         const candidate = db.prepare<Array<string | number>, { id: string }>(built.sql).get(...built.values);
         if (candidate === undefined) {
           if (record.category === 'ACTION_REQUIRED') break; // la acota el límite del caso de uso de origen
@@ -62,6 +66,14 @@ export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRe
         .prepare<[string, string, number], { id: string; pet_id: string; created_by_user_id: string | null; expires_at: string }>('SELECT id, pet_id, created_by_user_id, expires_at FROM care_links WHERE revoked_at IS NULL AND expires_at > ? AND expires_at <= ? ORDER BY expires_at, id LIMIT ?')
         .all(fromExclusive, toInclusive, limit)
         .map((row) => ({ id: row.id, petId: row.pet_id, createdByUserId: row.created_by_user_id, expiresAt: row.expires_at }));
+    },
+    async sweepPetIdsWithDueRecords(fromDate, toDate, afterPetId, limit) {
+      return db
+        .prepare<[string, string, string, string, string, number], { pet_id: string }>(
+          'SELECT pet_id FROM (SELECT pet_id FROM vaccinations WHERE next_booster_at >= ? AND next_booster_at <= ? UNION SELECT pet_id FROM dewormings WHERE next_suggested_dose_at >= ? AND next_suggested_dose_at <= ?) WHERE pet_id > ? ORDER BY pet_id LIMIT ?',
+        )
+        .all(fromDate, toDate, fromDate, toDate, afterPetId ?? '', limit)
+        .map((row) => row.pet_id);
     },
     async sweepPendingChipClaimIds(createdSince, limit) {
       return db.prepare<[string, number], { id: string }>("SELECT id FROM owner_requests WHERE action = 'CLAIM_CO_OWNERSHIP' AND status = 'PENDING' AND created_at >= ? ORDER BY created_at, id LIMIT ?").all(createdSince, limit).map((row) => row.id);

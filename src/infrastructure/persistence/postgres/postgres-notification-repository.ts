@@ -7,6 +7,10 @@
 import type { NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
 import { DOLLAR, INSERT_COLUMNS, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
 import type { PoolClientLike } from './postgres-database.ts';
+import { NOTIFICATION_SWEEP_PROTECT_DAYS } from '../../../domain/platform/feature-016-limits.ts';
+import { shiftIsoTimestamp } from '../../../domain/shared/date-utils.ts';
+
+const DAY_MS = 86_400_000;
 
 export function postgresNotificationRepository(client: PoolClientLike): NotificationRepositoryPort {
   const placeholders = INSERT_COLUMNS.split(', ').map((_, index) => `$${index + 1}`).join(', ');
@@ -18,7 +22,7 @@ export function postgresNotificationRepository(client: PoolClientLike): Notifica
       for (;;) {
         const counted = await client.query('SELECT COUNT(*) AS c FROM notifications WHERE recipient_user_id = $1', [record.recipientUserId]);
         if (Number(counted.rows[0]?.['c'] ?? 0) < maxPerRecipient) break;
-        const built = evictionCandidateSql(DOLLAR, record.recipientUserId);
+        const built = evictionCandidateSql(DOLLAR, record.recipientUserId, shiftIsoTimestamp(record.createdAt, -NOTIFICATION_SWEEP_PROTECT_DAYS * DAY_MS));
         const candidate = await client.query(built.sql, built.values);
         if (candidate.rows.length === 0) {
           if (record.category === 'ACTION_REQUIRED') break; // la acota el límite del caso de uso de origen
@@ -65,6 +69,13 @@ export function postgresNotificationRepository(client: PoolClientLike): Notifica
     async sweepLinksExpiring(fromExclusive, toInclusive, limit) {
       const { rows } = await client.query('SELECT id, pet_id, created_by_user_id, expires_at FROM care_links WHERE revoked_at IS NULL AND expires_at > $1 AND expires_at <= $2 ORDER BY expires_at, id LIMIT $3', [fromExclusive, toInclusive, limit]);
       return rows.map((row: Record<string, unknown>) => ({ id: String(row['id']), petId: String(row['pet_id']), createdByUserId: row['created_by_user_id'] === null ? null : String(row['created_by_user_id']), expiresAt: String(row['expires_at']) }));
+    },
+    async sweepPetIdsWithDueRecords(fromDate, toDate, afterPetId, limit) {
+      const { rows } = await client.query(
+        'SELECT pet_id FROM (SELECT pet_id FROM vaccinations WHERE next_booster_at >= $1 AND next_booster_at <= $2 UNION SELECT pet_id FROM dewormings WHERE next_suggested_dose_at >= $1 AND next_suggested_dose_at <= $2) due WHERE pet_id > $3 ORDER BY pet_id LIMIT $4',
+        [fromDate, toDate, afterPetId ?? '', limit],
+      );
+      return rows.map((row: Record<string, unknown>) => String(row['pet_id']));
     },
     async sweepPendingChipClaimIds(createdSince, limit) {
       const { rows } = await client.query("SELECT id FROM owner_requests WHERE action = 'CLAIM_CO_OWNERSHIP' AND status = 'PENDING' AND created_at >= $1 ORDER BY created_at, id LIMIT $2", [createdSince, limit]);

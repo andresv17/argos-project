@@ -56,6 +56,7 @@ import { matchesPetListFilter } from '../../domain/sorting/deterministic-sorter.
 import type { InviteeSearchLimiterPort } from '../ports/invitee-search-limiter.port.ts';
 import type { InvitationRecord, RepositorySet } from '../ports/repositories.port.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
+import { notifyHouseholdMemberLeft, notifyInviteAccepted } from './activity-notifications.ts';
 import { recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { notifyHouseholdInvited } from './ownership-notifications.ts';
@@ -306,6 +307,8 @@ export class RespondInvitationUseCase {
       await repositories.households.saveMembership(row);
       // La membresía nace como consecuencia de aceptar: 1 sola fila UPDATE sobre la invitación (REQ-AUD-001).
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: invitation, next: accepted });
+      // 016 REQ-EMI16-004: a los miembros que ya estaban (quien invitó incluido), nunca a quien acepta.
+      await notifyInviteAccepted(this.deps, repositories, { householdId, invitationId: invitation.invitationId, memberIds: memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId), actorUserId: userId, now });
       return memberView(repositories, [...memberships, row], row);
     });
   }
@@ -371,6 +374,9 @@ async function endMembership(deps: ApplicationDeps, actorUserId: string, househo
     }
     // ENM-005-E §5.1 fila 3 (EDGE-012-075): quien deja de ser propietario o ADMIN ACTIVE del hogar pierde sus `PETS` (candado del hogar, sin bloqueos de mascota).
     await PetsLinkRevocation.revokeForCreatorsWithoutHouseholdRole(deps, repositories, { householdId, actorUserId, now: deps.clock.nowIsoTimestamp() });
+    // 016 REQ-EMI16-004: solo la salida VOLUNTARIA avisa (a los miembros ACTIVE que quedan); la expulsión no emite MEMBER_LEFT.
+    const leaverRow = actorUserId === targetUserId ? changedRows.find((row) => row.userId === targetUserId && row.status !== 'ACTIVE') : undefined;
+    if (leaverRow !== undefined) await notifyHouseholdMemberLeft(deps, repositories, { householdId, membershipId: leaverRow.membershipId, remainingIds: result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId), actorUserId, now: deps.clock.nowIsoTimestamp() });
     return 204 as const;
   });
 }

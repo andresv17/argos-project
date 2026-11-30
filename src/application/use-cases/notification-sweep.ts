@@ -9,12 +9,15 @@
  *
  * Cadencia: cada 15 min por el cron del MISMO job (cambio de Nivel 2 que `/link` prepara en T2286); la instancia SQLite local sigue cada 24 h (`scheduleMaintenance`).
  *
- * @implements REQ-EMI16-003, REQ-EMI16-008, REQ-EMI16-009, REQ-EMI16-011, EDGE-016-018, EDGE-016-029, EDGE-016-032, SC-016-010, SC-016-015
+ * Bloque D (T2243): añade el paso `VACCINE_DUE_SOON`/`DEWORMING_DUE_SOON` (ancla = fecha de vencimiento en `[hoy, hoy + 15 d]`; purga → barrido = 0 filas, `EDGE-016-029`).
+ *
+ * @implements REQ-EMI16-003, REQ-EMI16-005, REQ-EMI16-008, REQ-EMI16-009, REQ-EMI16-011, EDGE-016-018, EDGE-016-029, EDGE-016-032, SC-016-010, SC-016-015
  */
 import { bogotaCivilDate, bogotaInstantMs, isoFromEpochMs } from '../../domain/care/care-time.ts';
 import { computeCareOccurrences } from '../../domain/care/care-occurrences.ts';
+import { evaluateDewormingAlerts, evaluateVaccinationAlerts } from '../../domain/alerts/sanitary-alert-evaluator.ts';
 import { shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
-import { NOTIFICATION_LINK_EXPIRING_HOURS, NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS, NOTIFICATION_SWEEP_LOOKBACK_DAYS, NOTIFICATION_SWEEP_STEP_BUDGET_MS } from '../../domain/platform/feature-016-limits.ts';
+import { NOTIFICATION_DUE_SOON_THRESHOLD_DAYS, NOTIFICATION_LINK_EXPIRING_HOURS, NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS, NOTIFICATION_SWEEP_LOOKBACK_DAYS, NOTIFICATION_SWEEP_STEP_BUDGET_MS } from '../../domain/platform/feature-016-limits.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { careLinkNotificationRef } from './care-notifications.ts';
 import { asMembers, emitNotifications, petNameOf, titularsOf } from './notification-emitter.ts';
@@ -127,6 +130,47 @@ export async function runNotificationSweep(deps: ApplicationDeps): Promise<Notif
     });
     if (!ok || pets.length < PET_PAGE) break;
     after = pets[pets.length - 1] ?? null;
+  }
+
+  // 4. VACCINE_DUE_SOON / DEWORMING_DUE_SOON (Q16-09 = A, REQ-EMI16-008): ancla = FECHA DE VENCIMIENTO en `[hoy, hoy + 15 d]` (las ya vencidas son OVERDUE y no se avisan); el estado lo decide el evaluador sanitario
+  // vigente (`DUE_SOON`, sin regla clínica nueva, y sin las SUPERSEDED). Una vez por (registro, fecha, umbral): editar la fecha genera un aviso nuevo (EDGE-016-030). Paginado por mascota (keyset), a titulares y co-propietarios.
+  const today = deps.clock.todayIsoDate();
+  const dueUntil = shiftIsoTimestamp(`${today}T12:00:00.000Z`, NOTIFICATION_DUE_SOON_THRESHOLD_DAYS * DAY_MS).slice(0, 10);
+  const dueStart = startedMs();
+  let afterDue: string | null = null;
+  while (withinBudget(dueStart)) {
+    const pets: string[] = [];
+    const ok = await batch(async (repositories) => {
+      pets.push(...(await repositories.notifications.sweepPetIdsWithDueRecords(today, dueUntil, afterDue, PET_PAGE)));
+      const now = deps.clock.nowIsoTimestamp();
+      let made = 0;
+      for (const petId of pets) {
+        const pet = await repositories.pets.findById(petId);
+        if (pet === null || pet.lifeStatus === 'DECEASED') continue;
+        const records = await repositories.records.listForPet(petId);
+        const due: Array<{ readonly type: 'VACCINE_DUE_SOON' | 'DEWORMING_DUE_SOON'; readonly recordId: string; readonly date: string }> = [];
+        for (const { record, alert } of evaluateVaccinationAlerts(records.vaccinations, today)) if (alert?.status === 'DUE_SOON' && record.nextBoosterAt) due.push({ type: 'VACCINE_DUE_SOON', recordId: record.id, date: record.nextBoosterAt });
+        for (const { record, alert } of evaluateDewormingAlerts(records.dewormings, today)) if (alert?.status === 'DUE_SOON' && record.nextSuggestedDoseAt) due.push({ type: 'DEWORMING_DUE_SOON', recordId: record.id, date: record.nextSuggestedDoseAt });
+        if (due.length === 0) continue;
+        const titulars = await titularsOf(repositories, petId);
+        for (const item of due) {
+          made += await emitNotifications(deps, repositories, {
+            type: item.type,
+            now,
+            actorUserId: null,
+            recipients: asMembers(titulars),
+            target: { kind: 'PET_RECORDS', ref: petId },
+            petId,
+            sourceId: null,
+            dedupeKey: `${item.type}:${item.recordId}:${item.date}:${NOTIFICATION_DUE_SOON_THRESHOLD_DAYS}`,
+            params: { petName: pet.name, occurredAt: isoFromEpochMs(bogotaInstantMs(item.date, '00:00')) },
+          });
+        }
+      }
+      return made;
+    });
+    if (!ok || pets.length < PET_PAGE) break;
+    afterDue = pets[pets.length - 1] ?? null;
   }
   return { created, failedBatches };
 }

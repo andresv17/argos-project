@@ -42,6 +42,7 @@ import { stateHash } from '../../domain/audit/state-hash.ts';
 import { DomainError } from '../../generated/index.ts';
 // ERR-REC-CONFLICT es de la 3.1.0 (feature 004): el catálogo 002 no lo trae; la capa HTTP reconoce ambas clases (problem-details.ts).
 import { DomainError as DomainErrorV31 } from '../../generated/v31/index.ts';
+import { notifyRecordCreated } from './activity-notifications.ts';
 import { RECORD_ENTITY_TYPE, recordAudit } from './audit-support.ts';
 import { lockPet, requirePetAction, type ApplicationDeps } from './use-case-support.ts';
 
@@ -106,6 +107,7 @@ abstract class AddRecordUseCase<M extends RecordModule, View> {
       const existing = await repositories.records.listForPet(petId);
       await repositories.records.add(this.module, record);
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: RECORD_ENTITY_TYPE[this.module], entityId: record.id, previous: null, next: record });
+      await notifyRecordCreated(this.deps, repositories, { petId, recordId: (record as { id: string }).id, actorUserId: userId, now: (record as { createdAt: string }).createdAt }); // 016 REQ-EMI16-004: titulares, nunca el autor
       return this.present(record, existing, today);
     });
   }

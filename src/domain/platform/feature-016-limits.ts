@@ -49,3 +49,10 @@ export const NOTIFICATION_LINK_EXPIRING_HOURS = 24;
 export const NOTIFICATION_CARE_LINK_ACTOR_LABEL = 'Cuidador temporal';
 /** Texto que sustituye a `actorLabel` tras la baja del actor (`Q16-16` = B). */
 export const NOTIFICATION_DELETED_ACTOR_LABEL = 'Un miembro de tu Tipi';
+
+/** Antelación del aviso `VACCINE_DUE_SOON`/`DEWORMING_DUE_SOON`: la del umbral `DUE_SOON` del evaluador sanitario vigente (STATE-ALERT-001, `daysRemaining <= 15`); NO es una regla clínica nueva (`REQ-EMI16-005`). */
+export const NOTIFICATION_DUE_SOON_THRESHOLD_DAYS = 15;
+/** Constante derivada (Bloque D, `REQ-EMI16-010`): el tope por destinatario nunca expulsa una fila de barrido con `created_at >= now − 29 d` (14 de ventana + 15 de antelación; siempre menor que la retención mínima de 30). */
+export const NOTIFICATION_SWEEP_PROTECT_DAYS = NOTIFICATION_SWEEP_LOOKBACK_DAYS + NOTIFICATION_DUE_SOON_THRESHOLD_DAYS;
+/** Ventana FIJA (bucket) de coalescencia en memoria de `QR_SCANNED`, en minutos (`REQ-EMI16-009`, `REQ-EMI16-011`): `bucket = floor(epoch_ms / (60 × 60 000))`. */
+export const QR_SCANNED_COALESCE_MINUTES = 60;

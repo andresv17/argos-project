@@ -36,6 +36,7 @@ import {
 } from './co-ownership-support.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { onOwnerRemoved } from './emergency-support.ts';
+import { notifyPetOwnerLeft } from './activity-notifications.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
@@ -326,6 +327,7 @@ export async function applyLeave(
     await withdrawDepartingOwner(deps, repositories, petId, leavingUserId, now);
     await mootAbsenceDisputesOnLeave(deps, repositories, petId, leavingUserId, now);
     await revokeLinksOfNonOwners(deps, repositories, petId, leavingUserId, now);
+    if (input.accountDeletion !== true) await notifyPetOwnerLeft(deps, repositories, { petId, actorUserId: leavingUserId, now }); // 016 REQ-EMI16-004: a los titulares que quedan; la baja de cuenta no emite
     // 012 Bloque D (REQ-QR12-010, SC-012-087): el consentimiento de teléfono de quien sale se borra y la ficha se reconcilia (puede caer a OFF con AUTO_GUARD_LOST), en esta misma transacción.
     await onOwnerRemoved(deps, repositories, petId, leavingUserId);
     return { plan, resultingPrincipalUserId: plan.resultingPrincipalUserId };

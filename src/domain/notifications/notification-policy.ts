@@ -51,6 +51,9 @@ export const NOTIFICATION_TYPE_CATEGORY = {
 } as const satisfies Record<string, NotificationCategory>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPE_CATEGORY;
 
+/** Tipos que genera el barrido de mantenimiento (`REQ-EMI16-008`): el tope por destinatario no expulsa sus filas de menos de `NOTIFICATION_SWEEP_PROTECT_DAYS` (`REQ-EMI16-010`). */
+export const NOTIFICATION_SWEEP_TYPES: readonly NotificationType[] = ['CARE_ROUTINE_OVERDUE', 'CARE_LINK_EXPIRING', 'VACCINE_DUE_SOON', 'DEWORMING_DUE_SOON', 'CHIP_CLAIM_RECEIVED'];
+
 export const NOTIFICATION_TARGET_KINDS = ['SOLICITUDES', 'PET', 'PET_CARE', 'PET_RECORDS', 'PET_ALBUM', 'PET_QR', 'HOUSEHOLD', 'ACCOUNT_NOTIFICATIONS'] as const;
 export type NotificationTargetKind = (typeof NOTIFICATION_TARGET_KINDS)[number];
 /** Destinos que llevan una mascota (`CHECK`: `pet_id` no nulo). */

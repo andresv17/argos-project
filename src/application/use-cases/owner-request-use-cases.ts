@@ -21,6 +21,7 @@ import { runOwnershipTransaction, assertPetNotFrozen, chargeOwnershipAttempt, ef
 import { recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix } from './media-use-cases.ts';
 import { deletePetInTransaction } from './pet-use-cases.ts';
+import { notifyOwnerRequestDecided } from './activity-notifications.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
@@ -259,6 +260,7 @@ abstract class VoteOnOwnerRequest {
         await repositories.ownerRequests.update(next, 'PENDING');
         await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
         await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_REJECTED', petId, null, null);
+        await notifyOwnerRequestDecided(deps, repositories, request, actorUserId, now); // 016 REQ-EMI16-004
         const error = outcome.errorCode === undefined ? null : new DomainError(outcome.errorCode);
         return { view: await toView(repositories, next, actorUserId, now), error, objectKeys: [], deletedPetId: null };
       }
@@ -280,6 +282,7 @@ abstract class VoteOnOwnerRequest {
       await repositories.ownerRequests.update(next, 'PENDING');
       await repositories.notifications.resolveBySource(requestId, now); // 016 REQ-EMI16-007
       await recordOwnershipAudit(deps, repositories, actorUserId, 'OWNER_REQUEST_APPROVED', petId, null, { action: request.action });
+      await notifyOwnerRequestDecided(deps, repositories, request, actorUserId, now); // 016 REQ-EMI16-004 (si la mascota ya no existe, nadie conserva acceso: sin aviso)
       return { view: await toView(repositories, next, actorUserId, now), error: null, objectKeys: executed.objectKeys, deletedPetId: executed.deletedPetId };
     });
     if (result.objectKeys.length > 0) await purgeObjects(deps, [...result.objectKeys]);

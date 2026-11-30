@@ -19,6 +19,7 @@ import type { AuditMutationType } from '../../generated/v31/index.ts';
 import { DomainError, type EmergencyCardOwnerView } from '../../generated/v38/index.ts';
 import type { EmergencyCardRecord, EmergencyConsentRecord, EmergencyStatusReason } from '../ports/emergency.port.ts';
 import type { RateLimitScope, RepositorySet } from '../ports/repositories.port.ts';
+import { scheduleQrAutoDeactivated } from './qr-notifications.ts';
 import type { ApplicationDeps, EmergencyCardLifecycle, EmergencyServices } from './use-case-support.ts';
 
 const DAY_MS = 86_400_000;
@@ -151,6 +152,7 @@ export async function reconcileCard(deps: ApplicationDeps, repositories: Reposit
   if (!(await repositories.emergencyCards.switchOffIfOn(petId, reason, now))) return false; // otro proceso ya reconcilió: sin segundo evento
   await repositories.emergencyConsents.deleteByPet(petId); // toda transición a OFF borra en el acto los consentimientos de teléfono (anexo §1)
   await recordEmergencyAudit(deps, repositories, SYSTEM_EXECUTOR, 'EMERGENCY_CARD_AUTO_DEACTIVATED', petId);
+  scheduleQrAutoDeactivated(deps, petId, now); // 016 REQ-EMI16-005/009: best-effort posterior a la respuesta, sin token ni hash
   return true;
 }
 
@@ -165,7 +167,10 @@ export class EmergencyCardLifecycleHook implements EmergencyCardLifecycle {
   async onPetDeceased(petId: string, tx: RepositorySet, actorUserId: string): Promise<void> {
     const deps = this.depsOf();
     const affected = await tx.emergencyCards.switchOffIfOn(petId, 'AUTO_PET_DECEASED', deps.clock.nowIsoTimestamp());
-    if (affected) await recordEmergencyAudit(deps, tx, actorUserId, 'EMERGENCY_CARD_AUTO_DEACTIVATED', petId);
+    if (affected) {
+      await recordEmergencyAudit(deps, tx, actorUserId, 'EMERGENCY_CARD_AUTO_DEACTIVATED', petId);
+      scheduleQrAutoDeactivated(deps, petId, deps.clock.nowIsoTimestamp()); // 016 REQ-EMI16-005/009
+    }
     await tx.emergencyConsents.deleteByPet(petId);
   }
 }

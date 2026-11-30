@@ -92,6 +92,8 @@ export interface NotificationRepositoryPort {
   sweepPetIdsWithActiveRoutines(afterPetId: string | null, limit: number): Promise<string[]>;
   /** Enlaces temporales no revocados que vencen en `(fromExclusive, toInclusive]`, hasta `limit` (el trabajo es O(ventana), no O(total)). */
   sweepLinksExpiring(fromExclusive: string, toInclusive: string, limit: number): Promise<SweepExpiringLink[]>;
+  /** Ids de mascotas con una vacuna (`nextBoosterAt`) o desparasitación (`nextSuggestedDoseAt`) con vencimiento en `[fromDate, toDate]` (fechas `YYYY-MM-DD`), en orden de id y después de `afterPetId`, hasta `limit` (016, T2243). */
+  sweepPetIdsWithDueRecords(fromDate: string, toDate: string, afterPetId: string | null, limit: number): Promise<string[]>;
   /** Ids de reclamaciones de co-propiedad `PENDING` creadas desde `createdSince` (inclusive), hasta `limit`: reconciliación de `CHIP_CLAIM_RECEIVED`. */
   sweepPendingChipClaimIds(createdSince: string, limit: number): Promise<string[]>;
 }

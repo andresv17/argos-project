@@ -6,7 +6,7 @@
  * @implements REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, INV-NOT16-002, NFR-016-004
  */
 import type { NotificationCategory, NotificationParams, NotificationTargetKind } from '../../domain/notifications/notification-policy.ts';
-import { notificationCutoffs } from '../../domain/notifications/notification-policy.ts';
+import { NOTIFICATION_SWEEP_TYPES, notificationCutoffs } from '../../domain/notifications/notification-policy.ts';
 import type { NotificationListQuery, NotificationRecord } from '../../application/ports/notification.port.ts';
 
 /** Registra un valor y devuelve su marcador de posición. */
@@ -106,11 +106,17 @@ export function resolveBySourceSql(style: PlaceholderStyle, sourceId: string, no
   return { sql: `UPDATE notifications SET resolved_at = ${resolved}, read_at = COALESCE(read_at, ${read}) WHERE source_id = ${ph(sourceId)} AND ${OPEN_ACTION}`, values };
 }
 
-/** Candidata a descartarse por el tope (REQ-EMI16-010): primero las leídas, luego las no leídas informativas, de más antigua a más nueva; nunca una `ACTION_REQUIRED` abierta. */
-export function evictionCandidateSql(style: PlaceholderStyle, recipientUserId: string): BuiltSql {
+/**
+ * Candidata a descartarse por el tope (REQ-EMI16-010): primero las leídas, luego las no leídas informativas, de más antigua a más nueva; nunca una `ACTION_REQUIRED` abierta ni una fila de tipo de barrido
+ * con `created_at >= protectedSince` (`NOTIFICATION_SWEEP_PROTECT_DAYS`: su ocurrencia puede seguir en la ventana del barrido y se reemitiría).
+ */
+export function evictionCandidateSql(style: PlaceholderStyle, recipientUserId: string, protectedSince: string): BuiltSql {
   const { ph, values } = builder(style);
+  const sweepTypes = NOTIFICATION_SWEEP_TYPES.map((type) => `'${type}'`).join(', ');
+  const recipient = ph(recipientUserId);
+  const since = ph(protectedSince);
   return {
-    sql: `SELECT notifications.id FROM notifications WHERE notifications.recipient_user_id = ${ph(recipientUserId)} AND NOT ${OPEN_ACTION} ORDER BY (notifications.read_at IS NULL) ASC, notifications.created_at ASC, notifications.id ASC LIMIT 1`,
+    sql: `SELECT notifications.id FROM notifications WHERE notifications.recipient_user_id = ${recipient} AND NOT ${OPEN_ACTION} AND NOT (notifications.type IN (${sweepTypes}) AND notifications.created_at >= ${since}) ORDER BY (notifications.read_at IS NULL) ASC, notifications.created_at ASC, notifications.id ASC LIMIT 1`,
     values,
   };
 }

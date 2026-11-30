@@ -10,7 +10,9 @@ import type { CareLinkRecord } from '../../../application/ports/care-link.port.t
 import type { CareRoutineRecord } from '../../../application/ports/care.port.ts';
 import type { NotificationRecord, NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
 import type { PetAssignmentRecord } from '../../../application/ports/repositories.port.ts';
-import { isNotificationAlive, isOpenAction, notificationRowViolation } from '../../../domain/notifications/notification-policy.ts';
+import { NOTIFICATION_SWEEP_TYPES, isNotificationAlive, isOpenAction, notificationRowViolation } from '../../../domain/notifications/notification-policy.ts';
+import { NOTIFICATION_SWEEP_PROTECT_DAYS } from '../../../domain/platform/feature-016-limits.ts';
+import { shiftIsoTimestamp } from '../../../domain/shared/date-utils.ts';
 
 export interface NotificationMemoryState {
   /** `notifications` (feature 016); opcional: ausente = vacía. */
@@ -25,8 +27,14 @@ export interface NotificationMemoryState {
   careRoutines?: CareRoutineRecord[] | undefined;
   careLinks?: CareLinkRecord[] | undefined;
   ownerRequests?: OwnerRequestRecord[] | undefined;
+  /** Fechas de vencimiento de vacunas y desparasitaciones (016, T2243): fuente del barrido `DUE_SOON`; opcional (ausente = vacía). */
+  records?: {
+    readonly vaccinations: readonly { readonly petId: string; readonly nextBoosterAt?: string | null | undefined }[];
+    readonly dewormings: readonly { readonly petId: string; readonly nextSuggestedDoseAt?: string | null | undefined }[];
+  } | undefined;
 }
 
+const DAY_MS = 86_400_000;
 const copy = <T>(value: T): T => structuredClone(value);
 const constraint = (what: string): Error => new Error(`notifications: ${what} constraint failed`);
 
@@ -62,8 +70,9 @@ export function memoryNotificationRepository(state: NotificationMemoryState): No
       for (;;) {
         const mine = rows().filter((n) => n.recipientUserId === record.recipientUserId);
         if (mine.length < maxPerRecipient) break;
+        const protectedSince = shiftIsoTimestamp(record.createdAt, -NOTIFICATION_SWEEP_PROTECT_DAYS * DAY_MS);
         const candidate = mine
-          .filter((n) => !isOpenAction(n))
+          .filter((n) => !isOpenAction(n) && !((NOTIFICATION_SWEEP_TYPES as readonly string[]).includes(n.type) && n.createdAt >= protectedSince))
           .sort((a, b) => (a.readAt === null ? 1 : 0) - (b.readAt === null ? 1 : 0) || (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
         if (candidate === undefined) {
           if (record.category === 'ACTION_REQUIRED') break; // la acota el límite del caso de uso de origen
@@ -130,6 +139,13 @@ export function memoryNotificationRepository(state: NotificationMemoryState): No
         .sort((a, b) => (a.expiresAt === b.expiresAt ? (a.id < b.id ? -1 : 1) : a.expiresAt < b.expiresAt ? -1 : 1))
         .slice(0, limit)
         .map((l) => ({ id: l.id, petId: l.petId, createdByUserId: l.createdByUserId, expiresAt: l.expiresAt }));
+    },
+    async sweepPetIdsWithDueRecords(fromDate, toDate, afterPetId, limit) {
+      const within = (date: string | null | undefined): boolean => typeof date === 'string' && date >= fromDate && date <= toDate;
+      const ids = new Set<string>();
+      for (const v of state.records?.vaccinations ?? []) if (within(v.nextBoosterAt)) ids.add(v.petId);
+      for (const d of state.records?.dewormings ?? []) if (within(d.nextSuggestedDoseAt)) ids.add(d.petId);
+      return [...ids].filter((id) => id > (afterPetId ?? '')).sort().slice(0, limit);
     },
     async sweepPendingChipClaimIds(createdSince, limit) {
       return (state.ownerRequests ?? [])
