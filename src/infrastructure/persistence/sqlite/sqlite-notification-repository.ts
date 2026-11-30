@@ -18,6 +18,10 @@ export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRe
   const discard = db.prepare<[string]>('DELETE FROM notifications WHERE id = ?');
   const insert = db.prepare(`INSERT INTO notifications (${INSERT_COLUMNS}) VALUES (${INSERT_COLUMNS.split(', ').map(() => '?').join(', ')}) ON CONFLICT (recipient_user_id, dedupe_key) DO NOTHING`);
   const all = db.prepare<[], Record<string, unknown>>(`SELECT ${INSERT_COLUMNS} FROM notifications ORDER BY created_at ASC, id ASC`);
+  const getPrefs = db.prepare<[string], { caregiver: number; activity: number; health_qr: number }>('SELECT caregiver, activity, health_qr FROM notification_preferences WHERE user_id = ?');
+  const putPrefs = db.prepare(
+    'INSERT INTO notification_preferences (user_id, caregiver, activity, health_qr, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET caregiver = excluded.caregiver, activity = excluded.activity, health_qr = excluded.health_qr, updated_at = excluded.updated_at',
+  );
   return {
     async insert(record, maxPerRecipient) {
       if (exists.get(record.recipientUserId, record.dedupeKey) !== undefined) return 'DUPLICATE';
@@ -54,6 +58,13 @@ export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRe
     async resolveBySource(sourceId, nowIso) {
       const built = resolveBySourceSql(QUESTION, sourceId, nowIso);
       return Number(db.prepare(built.sql).run(...built.values).changes);
+    },
+    async getPreferences(userId) {
+      const row = getPrefs.get(userId);
+      return row === undefined ? { caregiver: true, activity: true, healthQr: true } : { caregiver: row.caregiver === 1, activity: row.activity === 1, healthQr: row.health_qr === 1 };
+    },
+    async putPreferences(userId, preferences, nowIso) {
+      putPrefs.run(userId, preferences.caregiver ? 1 : 0, preferences.activity ? 1 : 0, preferences.healthQr ? 1 : 0, nowIso);
     },
     async listAll() {
       return all.all().map(toNotificationRecord);

@@ -10,7 +10,7 @@
  */
 import { validateNotificationDraft, type NotificationParams, type NotificationRecipientClass, type NotificationTargetKind, type NotificationType } from '../../domain/notifications/notification-policy.ts';
 import { NOTIFICATION_MAX_PER_RECIPIENT } from '../../domain/platform/feature-016-limits.ts';
-import type { NotificationRecord } from '../ports/notification.port.ts';
+import type { NotificationPreferenceSet, NotificationRecord } from '../ports/notification.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { ownersOf } from './co-ownership-support.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
@@ -44,6 +44,10 @@ export interface NotificationEvent {
   readonly resolvedAtCreation?: boolean;
 }
 
+/** Valor de la preferencia de una categoría informativa (`ACTION_REQUIRED` no se consulta). */
+const preferenceOf = (preferences: NotificationPreferenceSet, category: NotificationRecord['category']): boolean =>
+  category === 'CAREGIVER' ? preferences.caregiver : category === 'ACTIVITY' ? preferences.activity : category === 'HEALTH_QR' ? preferences.healthQr : true;
+
 /** Id de las filas: generador propio si la composición lo da; si no, el de auditoría (CSPRNG en producción). */
 const idOf = (deps: ApplicationDeps): string => (deps.notificationIds ?? deps.auditIds).nextId();
 
@@ -62,6 +66,13 @@ export async function emitNotifications(deps: ApplicationDeps, repositories: Rep
   const accounts = await repositories.users.listByIds([...wanted.keys()]);
   const active = new Set(accounts.filter((a) => (a.accountStatus ?? 'ACTIVE') === 'ACTIVE').map((a) => a.id));
   let created = 0;
+  const cache = new Map<string, Promise<NotificationPreferenceSet>>();
+  /** Una lectura por destinatario y emisión, dentro de la UoW en curso (no hay caché entre emisiones). */
+  const preferencesFor = (userId: string): Promise<NotificationPreferenceSet> => {
+    const known = cache.get(userId) ?? repositories.notifications.getPreferences(userId);
+    cache.set(userId, known);
+    return known;
+  };
   for (const recipient of wanted.values()) {
     if (!active.has(recipient.userId)) continue;
     const directed = recipient.recipientClass === 'DIRECTED';
@@ -84,6 +95,9 @@ export async function emitNotifications(deps: ApplicationDeps, repositories: Rep
       continue;
     }
     const value = verdict.value;
+    // Preferencias (`Q16-06` = A, `INV-NOT16-005`): leídas por `repositories` en la MISMA UoW; una categoría informativa apagada NO crea fila (ni leída ni oculta) y `ACTION_REQUIRED` nunca se omite.
+    const optedOut = value.category === 'ACTION_REQUIRED' ? false : !preferenceOf(await preferencesFor(recipient.userId), value.category);
+    if (optedOut) continue;
     const record: NotificationRecord = {
       id: idOf(deps),
       recipientUserId: recipient.userId,

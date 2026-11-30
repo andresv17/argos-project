@@ -1,6 +1,7 @@
 /**
  * Rutas de la bandeja de notificaciones (Feature 016, Bloque B, T2224, GH #95; `contracts/openapi/notifications.openapi.yaml` 0.1.1):
- * `GET /api/notifications`, `GET /api/notifications/summary`, `POST /api/notifications/{notificationId}/read` y `POST /api/notifications/read-all`.
+ * `GET /api/notifications`, `GET /api/notifications/summary`, `POST /api/notifications/{notificationId}/read` y `POST /api/notifications/read-all`; y (Bloque E, T2252, GH #96) `GET`/`PUT /api/notifications/preferences`
+ * (lectura = cubo READ, `PUT` = cubo MUTATE; mismo orden 403 -> 401 -> 429 -> 422 y mismas cabeceras `no-store`, sin ETag).
  *
  * ORDEN de comprobaciones: 403 CSRF (guarda global, antes de la sesión) -> 401 (sesión; una cuenta que no es `ACTIVE` recibe el MISMO 401, EDGE-016-020) -> 429 (cuota por usuario consumida ANTES de resolver
  * el id; los `404` cuentan en su cubo) -> 404 (`ERR-NOT16-NOT-FOUND` uniforme y BYTE-IDÉNTICO, también con un id mal formado) -> 422 (cursor, `limit`, `section`).
@@ -12,6 +13,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteShorthandOptions } from 'fastify';
 import { DomainError } from '../../../generated/v40/index.ts';
+import { jsonBody } from '../request-input.ts';
 import type { NotificationRateLimiter } from '../notification-rate-limit.ts';
 import { PROBLEM_CONTENT_TYPE, toDomainError } from '../plugins/problem-details.ts';
 import { sessionTokenOf } from '../plugins/session-auth.ts';
@@ -94,6 +96,16 @@ export function registerNotificationRoutes(app: FastifyInstance, { useCases }: R
       if ((error as { code?: unknown }).code === 'ERR-NOT16-NOT-FOUND') limiter.recordNotFound(userId);
       throw error;
     }
+  });
+
+  app.get('/api/notifications/preferences', options, async (request) => {
+    limiter.consume('READ', request.userId);
+    return useCases.getNotificationPreferences.execute(request.userId);
+  });
+
+  app.put('/api/notifications/preferences', options, async (request) => {
+    limiter.consume('MUTATE', request.userId);
+    return useCases.putNotificationPreferences.execute(request.userId, jsonBody(request.body));
   });
 
   app.post('/api/notifications/read-all', options, async (request) => {

@@ -42,7 +42,7 @@ import {
   SearchInviteesUseCase,
   TransferHouseholdOwnershipUseCase,
 } from '../../../application/use-cases/household-use-cases.ts';
-import { GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase } from '../../../application/use-cases/notification-use-cases.ts';
+import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase, PutNotificationPreferencesUseCase } from '../../../application/use-cases/notification-use-cases.ts';
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
 import { GetSceneNoticeUseCase, GrantSceneConsentUseCase, RevokeSceneConsentUseCase } from '../../../application/use-cases/scene-consent-use-cases.ts';
@@ -275,6 +275,8 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     getNotificationSummary: new GetNotificationSummaryUseCase(deps),
     markNotificationRead: new MarkNotificationReadUseCase(deps),
     markAllNotificationsRead: new MarkAllNotificationsReadUseCase(deps),
+    getNotificationPreferences: new GetNotificationPreferencesUseCase(deps),
+    putNotificationPreferences: new PutNotificationPreferencesUseCase(deps),
     exportBackup: new ExportBackupUseCase(deps),
     previewBackupImport: new PreviewBackupImportUseCase(deps),
     importBackup: new ImportBackupUseCase(deps),

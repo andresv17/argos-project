@@ -23,6 +23,8 @@ export interface NotificationMemoryState {
   memberships: readonly { readonly userId: string; readonly householdId: string; readonly status: string }[];
   assignments: readonly PetAssignmentRecord[];
   coOwners?: PetCoOwnerRecord[] | undefined;
+  /** `notification_preferences` (feature 016, T2252); opcional: ausente = vacía (todo activo). */
+  notificationPreferences?: { userId: string; caregiver: boolean; activity: boolean; healthQr: boolean; updatedAt: string }[] | undefined;
   /** Fuentes del barrido (016, T2234): rutinas, enlaces temporales y solicitudes; opcionales (ausentes = vacías). */
   careRoutines?: CareRoutineRecord[] | undefined;
   careLinks?: CareLinkRecord[] | undefined;
@@ -125,6 +127,15 @@ export function memoryNotificationRepository(state: NotificationMemoryState): No
         return { ...n, resolvedAt: nowIso, readAt: n.readAt ?? nowIso };
       });
       return resolved;
+    },
+    async getPreferences(userId) {
+      const row = (state.notificationPreferences ?? []).find((p) => p.userId === userId);
+      return row === undefined ? { caregiver: true, activity: true, healthQr: true } : { caregiver: row.caregiver, activity: row.activity, healthQr: row.healthQr };
+    },
+    async putPreferences(userId, preferences, nowIso) {
+      if (!state.users.some((u) => u.id === userId)) throw constraint('FOREIGN KEY (user_id)');
+      const next = { userId, caregiver: preferences.caregiver, activity: preferences.activity, healthQr: preferences.healthQr, updatedAt: nowIso };
+      state.notificationPreferences = [...(state.notificationPreferences ?? []).filter((p) => p.userId !== userId), next];
     },
     async listAll() {
       return copy(rows()).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1));

@@ -264,6 +264,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       state.users = state.users.filter((u) => u.id !== userId);
       // Notificaciones (016 #95): las del destinatario caen (CASCADE) y `actor_user_id` queda NULL (SET NULL, Q16-16 = B).
       if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.recipientUserId !== userId).map((n) => (n.actorUserId === userId ? { ...n, actorUserId: null } : n));
+      if (state.notificationPreferences !== undefined) state.notificationPreferences = state.notificationPreferences.filter((p) => p.userId !== userId); // como ON DELETE CASCADE de notification_preferences (016 #96)
       if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.createdByUserId !== userId); // como ON DELETE CASCADE
       state.authIdentities = (state.authIdentities ?? []).filter((i) => i.userId !== userId);

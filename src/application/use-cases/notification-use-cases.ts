@@ -105,3 +105,50 @@ export class MarkAllNotificationsReadUseCase {
     return { marked: await this.deps.uow.runInTransaction((r) => r.notifications.markAllRead(userId, nowIso)) };
   }
 }
+
+/** `NotificationPreferences` del contrato: las tres categorías configurables y `actionRequired` siempre `true` (solo lectura; `INV-NOT16-005`). */
+export interface NotificationPreferencesView {
+  readonly caregiver: boolean;
+  readonly activity: boolean;
+  readonly healthQr: boolean;
+  readonly actionRequired: true;
+}
+
+const toPreferencesView = (p: { caregiver: boolean; activity: boolean; healthQr: boolean }): NotificationPreferencesView => ({ caregiver: p.caregiver, activity: p.activity, healthQr: p.healthQr, actionRequired: true });
+
+/** @implements REQ-PRE16-001, SC-016-016 */
+export class GetNotificationPreferencesUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  /** Fila ausente = las tres activas (el repositorio no crea fila al leer). */
+  async execute(userId: string): Promise<NotificationPreferencesView> {
+    return toPreferencesView(await readOnly(this.deps, (r) => r.notifications.getPreferences(userId)));
+  }
+}
+
+const PREFERENCE_KEYS: ReadonlySet<string> = new Set(['caregiver', 'activity', 'healthQr', 'actionRequired']);
+
+/** @implements REQ-PRE16-001, REQ-PRE16-002, INV-NOT16-005, SC-016-017, ERR-PRE16-LOCKED-CATEGORY */
+export class PutNotificationPreferencesUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  /**
+   * Reemplaza las tres claves. Validación cerrada: objeto plano con `caregiver`, `activity` y `healthQr` booleanos y ninguna otra clave salvo `actionRequired` booleano (otro tipo o clave extra = `422
+   * ERR-SCHEMA-VALIDATION-FAILED`). `actionRequired = false` = `422 ERR-PRE16-LOCKED-CATEGORY` ANTES de escribir: no persiste nada, ni los otros cambios.
+   */
+  async execute(userId: string, body: unknown): Promise<NotificationPreferencesView> {
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) throw invalid('body');
+    const input = body as Record<string, unknown>;
+    for (const key of Object.keys(input)) if (!PREFERENCE_KEYS.has(key)) throw invalid(key);
+    const { caregiver, activity, healthQr, actionRequired } = input;
+    if (typeof caregiver !== 'boolean') throw invalid('caregiver');
+    if (typeof activity !== 'boolean') throw invalid('activity');
+    if (typeof healthQr !== 'boolean') throw invalid('healthQr');
+    if (actionRequired !== undefined && typeof actionRequired !== 'boolean') throw invalid('actionRequired');
+    if (actionRequired === false) throw new DomainError('ERR-PRE16-LOCKED-CATEGORY', undefined, 'actionRequired');
+    const preferences = { caregiver, activity, healthQr };
+    const nowIso = this.deps.clock.nowIsoTimestamp();
+    await this.deps.uow.runInTransaction((r) => r.notifications.putPreferences(userId, preferences, nowIso));
+    return toPreferencesView(preferences);
+  }
+}

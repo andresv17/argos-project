@@ -58,6 +58,17 @@ export function postgresNotificationRepository(client: PoolClientLike): Notifica
       const built = resolveBySourceSql(DOLLAR, sourceId, nowIso);
       return (await client.query(built.sql, built.values)).rowCount ?? 0;
     },
+    async getPreferences(userId) {
+      const { rows } = await client.query('SELECT caregiver, activity, health_qr FROM notification_preferences WHERE user_id = $1', [userId]);
+      const row = rows[0] as Record<string, unknown> | undefined;
+      return row === undefined ? { caregiver: true, activity: true, healthQr: true } : { caregiver: Number(row['caregiver']) === 1, activity: Number(row['activity']) === 1, healthQr: Number(row['health_qr']) === 1 };
+    },
+    async putPreferences(userId, preferences, nowIso) {
+      await client.query(
+        'INSERT INTO notification_preferences (user_id, caregiver, activity, health_qr, updated_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id) DO UPDATE SET caregiver = EXCLUDED.caregiver, activity = EXCLUDED.activity, health_qr = EXCLUDED.health_qr, updated_at = EXCLUDED.updated_at',
+        [userId, preferences.caregiver ? 1 : 0, preferences.activity ? 1 : 0, preferences.healthQr ? 1 : 0, nowIso],
+      );
+    },
     async listAll() {
       const { rows } = await client.query(`SELECT ${INSERT_COLUMNS} FROM notifications ORDER BY created_at ASC, id ASC`);
       return rows.map((row: Record<string, unknown>) => toNotificationRecord(row));

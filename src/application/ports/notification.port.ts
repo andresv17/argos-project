@@ -63,6 +63,13 @@ export interface SweepExpiringLink {
   readonly expiresAt: string;
 }
 
+/** Preferencias por categoría configurable (T2252; `INV-NOT16-005`: `ACTION_REQUIRED` no tiene columna ni campo, nunca se omite). */
+export interface NotificationPreferenceSet {
+  readonly caregiver: boolean;
+  readonly activity: boolean;
+  readonly healthQr: boolean;
+}
+
 export interface NotificationRepositoryPort {
   /**
    * Inserta una fila ya validada por `validateNotificationDraft`. Idempotente por (`recipient_user_id`, `dedupe_key`). Aplica el tope `maxPerRecipient` (REQ-EMI16-010): al exceder, antes de insertar descarta la
@@ -83,6 +90,10 @@ export interface NotificationRepositoryPort {
   markAllRead(recipientUserId: string, nowIso: string): Promise<number>;
   /** Resuelve por `source_id` concreto (nunca por ancla): fija `resolved_at` y `read_at` (COALESCE) en las `ACTION_REQUIRED` abiertas de ese origen. Devuelve cuántas resolvió. */
   resolveBySource(sourceId: string, nowIso: string): Promise<number>;
+  /** Preferencias del usuario (T2252): fila ausente = las tres activas; la lectura NO crea fila. Se invoca dentro de la misma UoW que la emisión (lectura coherente). */
+  getPreferences(userId: string): Promise<NotificationPreferenceSet>;
+  /** Upsert que REEMPLAZA las tres claves (`updated_at` = `nowIso`). La cuenta debe existir (clave foránea). */
+  putPreferences(userId: string, preferences: NotificationPreferenceSet, nowIso: string): Promise<void>;
   /** Todas las filas sin predicados (pruebas, mantenimiento y evidencia). */
   listAll(): Promise<NotificationRecord[]>;
   /**
