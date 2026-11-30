@@ -10,7 +10,7 @@ import type { CareLinkRecord } from '../../../application/ports/care-link.port.t
 import type { CareRoutineRecord } from '../../../application/ports/care.port.ts';
 import type { NotificationRecord, NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
 import type { PetAssignmentRecord } from '../../../application/ports/repositories.port.ts';
-import { NOTIFICATION_SWEEP_TYPES, isNotificationAlive, isOpenAction, notificationRowViolation } from '../../../domain/notifications/notification-policy.ts';
+import { NOTIFICATION_SWEEP_TYPES, isNotificationAlive, isOpenAction, notificationRowViolation, paramsWithoutActorName } from '../../../domain/notifications/notification-policy.ts';
 import { NOTIFICATION_SWEEP_PROTECT_DAYS } from '../../../domain/platform/feature-016-limits.ts';
 import { shiftIsoTimestamp } from '../../../domain/shared/date-utils.ts';
 
@@ -136,6 +136,36 @@ export function memoryNotificationRepository(state: NotificationMemoryState): No
       if (!state.users.some((u) => u.id === userId)) throw constraint('FOREIGN KEY (user_id)');
       const next = { userId, caregiver: preferences.caregiver, activity: preferences.activity, healthQr: preferences.healthQr, updatedAt: nowIso };
       state.notificationPreferences = [...(state.notificationPreferences ?? []).filter((p) => p.userId !== userId), next];
+    },
+    async purgeExpired(nowIso, limit) {
+      const expired = rows().filter((n) => !isNotificationAlive(n, nowIso)).slice(0, limit);
+      const gone = new Set(expired.map((n) => n.id));
+      state.notifications = rows().filter((n) => !gone.has(n.id));
+      return gone.size;
+    },
+    async deleteWithoutAccess(scope) {
+      if (scope.recipientUserId === undefined && scope.petId === undefined && scope.householdId === undefined) throw new RangeError('El borrado por pérdida de acceso exige un alcance.');
+      const inScope = (n: NotificationRecord): boolean =>
+        (scope.recipientUserId === undefined || n.recipientUserId === scope.recipientUserId) && (scope.petId === undefined || n.petId === scope.petId) && (scope.householdId === undefined || n.householdId === scope.householdId);
+      const before = rows().length;
+      state.notifications = rows().filter((n) => !inScope(n) || hasAccess(n));
+      return before - rows().length;
+    },
+    async deleteByDedupeKey(dedupeKey) {
+      const before = rows().length;
+      state.notifications = rows().filter((n) => n.dedupeKey !== dedupeKey);
+      return before - rows().length;
+    },
+    async anonymizeActor(actorUserId, label, householdId) {
+      const assigned = householdId === null ? new Set<string>() : new Set(state.assignments.filter((a) => a.householdId === householdId).map((a) => a.petId));
+      let changed = 0;
+      state.notifications = rows().map((n) => {
+        if (n.actorUserId !== actorUserId) return n;
+        if (householdId !== null && n.householdId !== householdId && !(n.category === 'ACTIVITY' && n.petId !== null && assigned.has(n.petId))) return n;
+        changed += 1;
+        return { ...n, params: paramsWithoutActorName(n.params, label) ?? n.params, actorUserId: null };
+      });
+      return changed;
     },
     async listAll() {
       return copy(rows()).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1));

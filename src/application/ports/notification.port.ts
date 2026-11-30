@@ -94,6 +94,23 @@ export interface NotificationRepositoryPort {
   getPreferences(userId: string): Promise<NotificationPreferenceSet>;
   /** Upsert que REEMPLAZA las tres claves (`updated_at` = `nowIso`). La cuenta debe existir (clave foránea). */
   putPreferences(userId: string, preferences: NotificationPreferenceSet, nowIso: string): Promise<void>;
+  /**
+   * Retención (016, Bloque G; `REQ-RET16-001`): borra hasta `limit` filas VENCIDAS con el predicado único de `Q16-01` = A (`created_at < now − 60 d OR read_at < now − 30 d`), salvo `ACTION_REQUIRED` con fuente abierta.
+   * Una llamada = un lote; el llamador abre una UoW por lote. Devuelve cuántas borró (`< limit` = no quedan).
+   */
+  purgeExpired(nowIso: string, limit: number): Promise<number>;
+  /**
+   * Borrado por PÉRDIDA DE ACCESO (`REQ-RET16-003`), en la misma transacción del cambio de acceso: borra, dentro del alcance, las filas a las que el destinatario ya no tiene acceso (el espejo físico del predicado de
+   * acceso). Exige al menos un criterio. Devuelve cuántas borró.
+   */
+  deleteWithoutAccess(scope: { readonly recipientUserId?: string; readonly petId?: string; readonly householdId?: string }): Promise<number>;
+  /** Borra los avisos con esa `dedupe_key` exacta (todos los destinatarios): p. ej. `CARE_LINK_EXPIRING` de un enlace revocado. Devuelve cuántas borró. */
+  deleteByDedupeKey(dedupeKey: string): Promise<number>;
+  /**
+   * Actor eliminado o que sale del hogar (`Q16-16` = B): sustituye `params.actorLabel` por `label` y deja `actor_user_id` en `NULL` en los avisos del actor. Con `householdId`: solo los del hogar y los de actividad
+   * de sus mascotas asignadas; con `null`: todos (baja de la cuenta, antes de borrarla). Devuelve cuántos modificó.
+   */
+  anonymizeActor(actorUserId: string, label: string, householdId: string | null): Promise<number>;
   /** Todas las filas sin predicados (pruebas, mantenimiento y evidencia). */
   listAll(): Promise<NotificationRecord[]>;
   /**

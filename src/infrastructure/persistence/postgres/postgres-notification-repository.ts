@@ -5,7 +5,10 @@
  * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002, NFR-016-004
  */
 import type { NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
-import { DOLLAR, INSERT_COLUMNS, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
+import { DOLLAR, INSERT_COLUMNS, actorRowsSql, deleteWithoutAccessSql, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
+import { paramsWithoutActorName } from '../../../domain/notifications/notification-policy.ts';
+import type { NotificationParams } from '../../../domain/notifications/notification-policy.ts';
+import { purgeExpiredNotificationBatch } from './postgres-maintenance.ts';
 import type { PoolClientLike } from './postgres-database.ts';
 import { NOTIFICATION_SWEEP_PROTECT_DAYS } from '../../../domain/platform/feature-016-limits.ts';
 import { shiftIsoTimestamp } from '../../../domain/shared/date-utils.ts';
@@ -68,6 +71,25 @@ export function postgresNotificationRepository(client: PoolClientLike): Notifica
         'INSERT INTO notification_preferences (user_id, caregiver, activity, health_qr, updated_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id) DO UPDATE SET caregiver = EXCLUDED.caregiver, activity = EXCLUDED.activity, health_qr = EXCLUDED.health_qr, updated_at = EXCLUDED.updated_at',
         [userId, preferences.caregiver ? 1 : 0, preferences.activity ? 1 : 0, preferences.healthQr ? 1 : 0, nowIso],
       );
+    },
+    async purgeExpired(nowIso, limit) {
+      return purgeExpiredNotificationBatch(client, nowIso, limit);
+    },
+    async deleteWithoutAccess(scope) {
+      const built = deleteWithoutAccessSql(DOLLAR, scope);
+      return (await client.query(built.sql, built.values)).rowCount ?? 0;
+    },
+    async deleteByDedupeKey(dedupeKey) {
+      return (await client.query('DELETE FROM notifications WHERE dedupe_key = $1', [dedupeKey])).rowCount ?? 0;
+    },
+    async anonymizeActor(actorUserId, label, householdId) {
+      const built = actorRowsSql(DOLLAR, actorUserId, householdId);
+      const { rows } = await client.query(built.sql, built.values);
+      for (const row of rows as Array<Record<string, unknown>>) {
+        const params = JSON.parse(String(row['params'])) as NotificationParams;
+        await client.query('UPDATE notifications SET params = $1, actor_user_id = NULL WHERE id = $2', [JSON.stringify(paramsWithoutActorName(params, label) ?? params), row['id']]);
+      }
+      return rows.length;
     },
     async listAll() {
       const { rows } = await client.query(`SELECT ${INSERT_COLUMNS} FROM notifications ORDER BY created_at ASC, id ASC`);

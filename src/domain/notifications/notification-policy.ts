@@ -316,6 +316,17 @@ export function isNotificationAlive(row: LifecycleShape, nowIso: string): boolea
   return row.createdAt >= createdBefore && (row.readAt === null || row.readAt >= readBefore);
 }
 
+/**
+ * `params` de un aviso tras la baja o la salida del hogar del actor (`Q16-16` = B, REQ-RET16-003): `actorLabel` pasa a `label` («Un miembro de tu Tipi»). `null` = el aviso no lleva `actorLabel` (nada que cambiar).
+ * Si la sustitución superara el tope de `params` (la etiqueta nueva es más larga que un nombre muy corto) se retira la clave: nunca se persiste un nombre y la baja de la cuenta nunca falla por un `CHECK`.
+ */
+export function paramsWithoutActorName(params: NotificationParams, label: string): NotificationParams | null {
+  if (params.actorLabel === undefined) return null;
+  const replaced: NotificationParams = { ...params, actorLabel: label };
+  if (new TextEncoder().encode(JSON.stringify(replaced)).length <= NOTIFICATION_PARAMS_MAX_BYTES) return replaced;
+  return Object.fromEntries(Object.entries(params).filter(([key]) => key !== 'actorLabel')) as NotificationParams;
+}
+
 /** Estado derivado de `STATE-NOTIF16-001` mientras la fila existe (`PURGED` es la fila ausente). */
 export function deriveNotificationState(row: { readonly readAt: string | null }): 'UNREAD' | 'READ' {
   return row.readAt === null ? 'UNREAD' : 'READ';

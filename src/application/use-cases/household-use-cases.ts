@@ -57,6 +57,7 @@ import type { InviteeSearchLimiterPort } from '../ports/invitee-search-limiter.p
 import type { InvitationRecord, RepositorySet } from '../ports/repositories.port.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { notifyHouseholdMemberLeft, notifyInviteAccepted } from './activity-notifications.ts';
+import { anonymizeActorNotices, dropNoticesWithoutAccess } from './notification-retention.ts';
 import { recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { notifyHouseholdInvited } from './ownership-notifications.ts';
@@ -374,6 +375,10 @@ async function endMembership(deps: ApplicationDeps, actorUserId: string, househo
     }
     // ENM-005-E §5.1 fila 3 (EDGE-012-075): quien deja de ser propietario o ADMIN ACTIVE del hogar pierde sus `PETS` (candado del hogar, sin bloqueos de mascota).
     await PetsLinkRevocation.revokeForCreatorsWithoutHouseholdRole(deps, repositories, { householdId, actorUserId, now: deps.clock.nowIsoTimestamp() });
+    // 016 REQ-RET16-003 / Q16-16 = B: en esta misma transacción, el miembro que sale pierde los avisos del hogar y de las mascotas que veía por él, los que quedan pierden los de las mascotas que salieron del hogar con él,
+    // y su nombre deja de persistirse en los avisos del hogar (ANTES de emitir `MEMBER_LEFT`, cuyo propósito es nombrar a quien sale).
+    await dropNoticesWithoutAccess(repositories, { recipientUserIds: [targetUserId, ...result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId)] });
+    await anonymizeActorNotices(repositories, targetUserId, householdId);
     // 016 REQ-EMI16-004: solo la salida VOLUNTARIA avisa (a los miembros ACTIVE que quedan); la expulsión no emite MEMBER_LEFT.
     const leaverRow = actorUserId === targetUserId ? changedRows.find((row) => row.userId === targetUserId && row.status !== 'ACTIVE') : undefined;
     if (leaverRow !== undefined) await notifyHouseholdMemberLeft(deps, repositories, { householdId, membershipId: leaverRow.membershipId, remainingIds: result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId), actorUserId, now: deps.clock.nowIsoTimestamp() });
@@ -477,11 +482,13 @@ export class DeleteHouseholdUseCase {
 
   async execute(userId: string, householdId: string): Promise<204> {
     return this.deps.uow.runInTransaction(async (repositories) => {
-      requireOwner(await repositories.households.listMemberships(householdId), householdId, userId);
+      const members = await repositories.households.listMemberships(householdId);
+      requireOwner(members, householdId, userId);
       const household = (await repositories.households.findById(householdId))!;
       // 006 (T865, REQ-ESC6-029, EDGE-ESC6-022/033): ANTES del DELETE la escena encola sus objetos y la foto del hogar y arrastra la cuota; misma transacción.
       await this.deps.sceneHooks?.onHouseholdDeleting(repositories, { householdId, now: this.deps.clock.nowIsoTimestamp() });
       await repositories.households.deleteWithMemberships(householdId);
+      await dropNoticesWithoutAccess(repositories, { recipientUserIds: members.filter((m) => m.status === 'ACTIVE').map((m) => m.userId) }); // 016 REQ-RET16-003: los avisos con `household_id` caen por la FK; aquí, los de las mascotas que veían por el hogar
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'DELETE', entityType: 'HOUSEHOLD', entityId: householdId, previous: household, next: null });
       return 204 as const;
     });

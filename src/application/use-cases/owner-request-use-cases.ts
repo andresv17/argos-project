@@ -22,6 +22,7 @@ import { recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix } from './media-use-cases.ts';
 import { deletePetInTransaction } from './pet-use-cases.ts';
 import { notifyOwnerRequestDecided } from './activity-notifications.ts';
+import { dropNoticesWithoutAccess } from './notification-retention.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
@@ -390,6 +391,7 @@ async function executeCritical(deps: ApplicationDeps, repositories: RepositorySe
       // 016 REQ-EMI16-002: el nuevo principal recibe el aviso; con fila PROMOTED el acuse lo resuelve, sin ella (traspaso a un no propietario) nace resuelto.
       await notifyPromoted(deps, repositories, { petId, userId: target, sourceId: targetRow?.id ?? request.id, actorUserId, acknowledgeable: targetRow !== undefined }, now);
       await revokeLinksOfNonOwners(deps, repositories, petId, actorUserId, now); // ENM-005-A §2.2: incluidos los creados como ADMIN de hogar
+      await dropNoticesWithoutAccess(repositories, { recipientUserIds: [state.ownerUserId], petId }); // 016 REQ-RET16-003: el principal anterior sigue siendo titular (co-propietario), así que no pierde nada; el espejo del acceso lo garantiza
       return { objectKeys: [], deletedPetId: null, rejectedWith: null };
     }
     case 'INVITE_CO_OWNER': {

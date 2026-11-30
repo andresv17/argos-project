@@ -20,6 +20,7 @@ import { CARE_LINK_AUDIT_RETENTION_DAYS, CARE_LINK_PURGE_BATCH, CARE_LINK_PURGE_
 import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
+import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
 import { expireLapsedDisputes, purgeExpiredDisputeEvidence, sweepOrphanDisputeEvidence } from './chip-dispute-retention.ts';
@@ -423,6 +424,27 @@ export async function purgePromoVisits(deps: Pick<ApplicationDeps, 'uow' | 'cloc
  * Ejecuta una pasada de mantenimiento con el reloj de la aplicación; sin almacenamiento con purga devuelve ceros. Con medios conectados recorre también
  * la cola de borrado y entrega su resultado a `onMediaQueue` (la respuesta de `/internal/maintenance` conserva sus 5 conteos).
  */
+/**
+ * Purga de notificaciones (feature 016, Bloque G, T2281; `REQ-RET16-001`, `REQ-RET16-002`, `NFR-016-004`): borra las VENCIDAS con el predicado único de `Q16-01` = A (`created_at < now−60d OR read_at < now−30d`, salvo
+ * `ACTION_REQUIRED` con fuente abierta) por lotes de `NOTIFICATION_PURGE_BATCH`, cada lote en SU PROPIA UoW con `lock_timeout` corto (nunca una UoW global: PostgreSQL toma el candado asesor global en toda escritura,
+ * `EDGE-016-032`). Idempotente. El fallo de un lote (p. ej. `55P03`) no lanza: termina la pasada y reintenta en la siguiente. No suma a los 5 conteos del contrato 003 ni escribe auditoría (`INV-AUD-001`). Devuelve cuántas borró.
+ */
+export async function purgeExpiredNotifications(deps: Pick<ApplicationDeps, 'uow' | 'clock'> & Partial<Pick<ApplicationDeps, 'structuredLog'>>): Promise<number> {
+  const now = deps.clock.nowIsoTimestamp();
+  let total = 0;
+  for (;;) {
+    let deleted: number;
+    try {
+      deleted = await deps.uow.runInTransaction((r) => r.notifications.purgeExpired(now, NOTIFICATION_PURGE_BATCH), { lockTimeoutMs: NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS });
+    } catch {
+      deps.structuredLog?.warn('notification.purge_batch_failed', {}); // sin identificadores; el lote se reintenta en la próxima pasada
+      return total;
+    }
+    total += deleted;
+    if (deleted < NOTIFICATION_PURGE_BATCH) return total;
+  }
+}
+
 /** Registra solo el nombre del error (nunca identificadores ni mensajes) y sigue: el barrido se reintenta en la próxima pasada. */
 const logEmergencyMaintenanceFailure = (error: unknown): null => {
   console.error(`[maintenance] barrido de la ficha QR falló (${error instanceof Error ? error.name : 'Unknown'}); se reintenta en la próxima pasada`);
@@ -449,6 +471,8 @@ export async function runMaintenance(
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);
+  // Feature 016 (Bloque G, T2281; REQ-RET16-001): purga de notificaciones vencidas ANTES del barrido (así el barrido, con su ventana fija de 14 días, nunca recrea lo purgado, EDGE-016-029). Una UoW por lote; nunca lanza.
+  await purgeExpiredNotifications(deps).catch(() => 0);
   // Feature 016 (Bloque C, T2234; REQ-EMI16-008): barrido de notificaciones (rutina vencida, enlace por vencer, reconciliación de reclamaciones). Una UoW por lote, idempotente, sin cambiar los 5 conteos; nunca lanza.
   if ((deps as Partial<ApplicationDeps>).ids !== undefined && (deps as Partial<ApplicationDeps>).auditIds !== undefined) await runNotificationSweep(deps as unknown as ApplicationDeps).catch(() => null);
   // Feature 012 (Bloque D, #32): barrido de la ficha QR (consentimientos en espera vencidos, reconciliación, historial de 90 días, topes QR_*) y recálculo idempotente de `phone_hmac` tras una rotación de clave. Solo con la ficha configurada; nunca lanzan.

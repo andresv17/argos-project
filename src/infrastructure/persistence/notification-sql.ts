@@ -43,6 +43,15 @@ export function alivePredicate(ph: Placeholder, nowIso: string): string {
   return `((notifications.created_at >= ${ph(createdBefore)} AND (notifications.read_at IS NULL OR notifications.read_at >= ${ph(readBefore)})) OR ${OPEN_ACTION})`;
 }
 
+/**
+ * Predicado de VENCIMIENTO de la purga (Q16-01 = A, REQ-RET16-001): el complemento exacto de `alivePredicate` escrito en forma positiva para que cada rama use su índice (`created_at` y `read_at`):
+ * `created_at < now−60d OR read_at < now−30d`, salvo una `ACTION_REQUIRED` con fuente abierta (`resolved_at IS NULL`), que nunca vence (EDGE-016-033). Mismos cortes que lista, resumen y lectura (`notificationCutoffs`).
+ */
+export function expiredPredicate(ph: Placeholder, nowIso: string): string {
+  const { createdBefore, readBefore } = notificationCutoffs(nowIso);
+  return `((notifications.created_at < ${ph(createdBefore)} OR (notifications.read_at IS NOT NULL AND notifications.read_at < ${ph(readBefore)})) AND NOT ${OPEN_ACTION})`;
+}
+
 export interface BuiltSql {
   readonly sql: string;
   readonly values: Array<string | number>;
@@ -119,6 +128,42 @@ export function evictionCandidateSql(style: PlaceholderStyle, recipientUserId: s
     sql: `SELECT notifications.id FROM notifications WHERE notifications.recipient_user_id = ${recipient} AND NOT ${OPEN_ACTION} AND NOT (notifications.type IN (${sweepTypes}) AND notifications.created_at >= ${since}) ORDER BY (notifications.read_at IS NULL) ASC, notifications.created_at ASC, notifications.id ASC LIMIT 1`,
     values,
   };
+}
+
+/** Un lote de la purga (SQLite): `DELETE` de hasta `limit` filas vencidas. PostgreSQL usa `ctid` en `postgres-maintenance.ts` con el MISMO `expiredPredicate`. */
+export function purgeBatchSql(style: PlaceholderStyle, nowIso: string, limit: number): BuiltSql {
+  const { ph, values } = builder(style);
+  const expired = expiredPredicate(ph, nowIso);
+  return { sql: `DELETE FROM notifications WHERE id IN (SELECT notifications.id FROM notifications WHERE ${expired} LIMIT ${ph(limit)})`, values };
+}
+
+/** Acota un borrado por pérdida de acceso (REQ-RET16-003): al menos un criterio; todos se combinan con AND. */
+export interface AccessLossScope {
+  readonly recipientUserId?: string;
+  readonly petId?: string;
+  readonly householdId?: string;
+}
+
+/**
+ * Borra, dentro del alcance dado, las filas a las que el destinatario YA NO tiene acceso: es el espejo físico de `ACCESS_PREDICATE` (la misma condición que hace responder 404 en lectura), de modo que la
+ * pérdida de acceso y el borrado no pueden divergir. Se ejecuta en la MISMA transacción del cambio de acceso.
+ */
+export function deleteWithoutAccessSql(style: PlaceholderStyle, scope: AccessLossScope): BuiltSql {
+  const { ph, values } = builder(style);
+  const parts: string[] = [];
+  if (scope.recipientUserId !== undefined) parts.push(`notifications.recipient_user_id = ${ph(scope.recipientUserId)}`);
+  if (scope.petId !== undefined) parts.push(`notifications.pet_id = ${ph(scope.petId)}`);
+  if (scope.householdId !== undefined) parts.push(`notifications.household_id = ${ph(scope.householdId)}`);
+  if (parts.length === 0) throw new RangeError('El borrado por pérdida de acceso exige un alcance.');
+  return { sql: `DELETE FROM notifications WHERE id IN (SELECT notifications.id FROM notifications WHERE ${parts.join(' AND ')} AND NOT ${ACCESS_PREDICATE})`, values };
+}
+
+/** Avisos con el actor dado, acotados al hogar (los del hogar y los de actividad de sus mascotas asignadas) o sin acotar (baja de la cuenta). Solo `id` y `params`. */
+export function actorRowsSql(style: PlaceholderStyle, actorUserId: string, householdId: string | null): BuiltSql {
+  const { ph, values } = builder(style);
+  const actor = ph(actorUserId);
+  const scope = householdId === null ? '' : ` AND (notifications.household_id = ${ph(householdId)} OR (notifications.category = 'ACTIVITY' AND notifications.pet_id IN (SELECT pa.pet_id FROM pet_assignments pa WHERE pa.household_id = ${ph(householdId)})))`;
+  return { sql: `SELECT notifications.id, notifications.params FROM notifications WHERE notifications.actor_user_id = ${actor}${scope}`, values };
 }
 
 export const INSERT_COLUMNS = 'id, recipient_user_id, category, type, target_kind, target_ref, pet_id, household_id, source_id, params, dedupe_key, created_at, read_at, resolved_at, actor_user_id';

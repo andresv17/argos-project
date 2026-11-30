@@ -41,6 +41,7 @@ import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
 import { applyLeave } from './co-ownership-use-cases.ts';
+import { anonymizeActorNotices } from './notification-retention.ts';
 import { assertMatchesAnnotatedSchema, assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
 async function requireAccount(repositories: RepositorySet, userId: string): Promise<UserAccount> {
@@ -285,6 +286,8 @@ export async function eraseAccountInTransaction(
     await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: null, occurredAt: now, expiresAt: link.expiresAt, revokeReason: 'ACCOUNT_DELETED' });
   }
   await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);
+  // 016 (Q16-16 = B, EDGE-016-028, REQ-RET16-003): ANTES de `users.delete` (la FK `SET NULL` pondría `actor_user_id` en NULL pero dejaría el nombre en `params`), el nombre del actor se sustituye en los avisos ajenos; misma transacción.
+  await anonymizeActorNotices(repositories, userId, null);
   await repositories.users.delete(userId);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {

@@ -5,7 +5,9 @@
  * @implements REQ-NOT16-001, REQ-NOT16-002, REQ-NOT16-010, REQ-NOT16-011, REQ-EMI16-007, REQ-EMI16-010, INV-NOT16-002, NFR-016-002, NFR-016-004
  */
 import type { NotificationRepositoryPort } from '../../../application/ports/notification.port.ts';
-import { INSERT_COLUMNS, QUESTION, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
+import { INSERT_COLUMNS, QUESTION, actorRowsSql, deleteWithoutAccessSql, evictionCandidateSql, insertValues, listSql, markAllReadSql, markReadSql, purgeBatchSql, resolveBySourceSql, summarySql, toNotificationRecord } from '../notification-sql.ts';
+import { paramsWithoutActorName } from '../../../domain/notifications/notification-policy.ts';
+import type { NotificationParams } from '../../../domain/notifications/notification-policy.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
 import { NOTIFICATION_SWEEP_PROTECT_DAYS } from '../../../domain/platform/feature-016-limits.ts';
 import { shiftIsoTimestamp } from '../../../domain/shared/date-utils.ts';
@@ -65,6 +67,24 @@ export function sqliteNotificationRepository(db: SqliteDatabase): NotificationRe
     },
     async putPreferences(userId, preferences, nowIso) {
       putPrefs.run(userId, preferences.caregiver ? 1 : 0, preferences.activity ? 1 : 0, preferences.healthQr ? 1 : 0, nowIso);
+    },
+    async purgeExpired(nowIso, limit) {
+      const built = purgeBatchSql(QUESTION, nowIso, limit);
+      return Number(db.prepare(built.sql).run(...built.values).changes);
+    },
+    async deleteWithoutAccess(scope) {
+      const built = deleteWithoutAccessSql(QUESTION, scope);
+      return Number(db.prepare(built.sql).run(...built.values).changes);
+    },
+    async deleteByDedupeKey(dedupeKey) {
+      return Number(db.prepare('DELETE FROM notifications WHERE dedupe_key = ?').run(dedupeKey).changes);
+    },
+    async anonymizeActor(actorUserId, label, householdId) {
+      const built = actorRowsSql(QUESTION, actorUserId, householdId);
+      const rows = db.prepare<Array<string | number>, { id: string; params: string }>(built.sql).all(...built.values);
+      const update = db.prepare('UPDATE notifications SET params = ?, actor_user_id = NULL WHERE id = ?');
+      for (const row of rows) update.run(JSON.stringify(paramsWithoutActorName(JSON.parse(row.params) as NotificationParams, label) ?? JSON.parse(row.params)), row.id);
+      return rows.length;
     },
     async listAll() {
       return all.all().map(toNotificationRecord);

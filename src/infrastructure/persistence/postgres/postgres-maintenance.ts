@@ -18,6 +18,7 @@
 import type { MaintenanceCounts, MaintenanceCutoffs } from '../../../application/ports/unit-of-work.port.ts';
 import { loginAttemptsExpiryCutoff } from '../../../domain/auth/auth-policies.ts';
 import type { PoolClientLike } from './postgres-database.ts';
+import { DOLLAR, expiredPredicate } from '../notification-sql.ts';
 
 /** Filas por lote: acota cada sentencia y el tiempo que se retiene el candado entre lotes. */
 export const PURGE_BATCH_SIZE = 500;
@@ -56,6 +57,22 @@ const STEPS: readonly PurgeStep[] = [
   // RAMA-T1239-03 (REQ-ADM9-004, ADR-009-08): auditoría de administración con el mismo plazo de 24 meses; suma a la misma clave `auditRowsPurged`.
   { key: 'auditRowsPurged', table: 'admin_audit_entries', where: `occurred_at::timestamptz < ${AT_NOW}`, cutoff: (c) => c.auditBefore },
 ];
+
+/**
+ * Un lote de la purga de notificaciones (feature 016, T2281; `REQ-RET16-001`, `NFR-016-004`): `DELETE … WHERE ctid IN (SELECT ctid … LIMIT $n)` con el MISMO `expiredPredicate` que el resto de motores
+ * (`created_at < now−60d OR read_at < now−30d`, salvo `ACTION_REQUIRED` abierta). Lo invoca `purgeExpiredNotifications` con UNA UoW por lote (`lock_timeout` corto): NO forma parte de la transacción global de
+ * `purgeExpiredInBatches` ni de sus 5 conteos. Devuelve cuántas borró.
+ */
+export async function purgeExpiredNotificationBatch(client: PoolClientLike, nowIso: string, limit: number): Promise<number> {
+  const values: Array<string | number> = [];
+  const ph = (value: string | number): string => {
+    values.push(value);
+    return DOLLAR(values.length);
+  };
+  const expired = expiredPredicate(ph, nowIso);
+  const sql = `DELETE FROM notifications WHERE ctid IN (SELECT ctid FROM notifications WHERE ${expired} LIMIT ${ph(limit)})`;
+  return (await client.query(sql, values)).rowCount ?? 0;
+}
 
 /** Borra por lotes lo vencido y devuelve solo conteos. Debe llamarse dentro de una transacción ya abierta. */
 export async function purgeExpiredInBatches(client: PoolClientLike, cutoffs: MaintenanceCutoffs, batchSize: number = PURGE_BATCH_SIZE): Promise<MaintenanceCounts> {
