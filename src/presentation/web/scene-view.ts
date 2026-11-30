@@ -25,6 +25,8 @@ export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena de
 
 /** Línea de cuota mensual por hogar «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). Texto PROVISIONAL de la spec 008, pendiente de confirmación de Neo (D8-09). Sin cifras de cuota global ni de costo. */
 const sceneQuotaText = (quota: SceneViewData['quota']): string => {
+  // Feature 017 (REQ-BUG17-001, decision de Neo): cuando manda la cuota GLOBAL de la plataforma no se muestra el «de M» del hogar; es copy de interfaz, sin codigo de catalogo.
+  if (quota.limitedByGlobal === true) return quota.remaining === 1 ? 'Queda 1 generación hoy (límite compartido de la plataforma)' : `Quedan ${quota.remaining} generaciones hoy (límite compartido de la plataforma)`;
   const date = sceneRenewalDateText(quota.resetsAt);
   const count = `Generaciones restantes este mes: ${quota.remaining} de ${quota.max}.`;
   return date === null ? count : `${count} Se renuevan el ${date}.`;

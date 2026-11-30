@@ -191,6 +191,6 @@ describe('sobreconteo conservador ante caída física (T1280, EDGE-009-042, P5-0
 
   it('[EDGE-009-042] no existe reconciliación: el puerto de cuota solo expone tryConsume, refund y la lectura sin consumo isExhausted (REQ-ESC6-039), y tryConsume y la marca NO comparten transacción (el contador queda descontado tras la caída: sobreconteo, no gasto sin descontar)', () => {
     const methods = Object.getOwnPropertyNames(SqlSceneGlobalQuota.prototype).filter((m) => m !== 'constructor');
-    expect(methods.sort()).toEqual(['isExhausted', 'refund', 'tryConsume']);
+    expect(methods.sort()).toEqual(['isExhausted', 'refund', 'remaining', 'tryConsume']);
   });
 });
