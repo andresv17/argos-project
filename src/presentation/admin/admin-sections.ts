@@ -1,12 +1,12 @@
 /**
  * Secciones del portal /admin (Feature 013, Bloque D, [GH:#84]; diseño: `.specify/memory/audits/sati-013-bloqueD-2026-11-28.md` §1-§2).
- * `visibleSections` es pura (reutiliza `canSeeParameters` y `canSeeAdministrators`); `useAdminSection` la ata a `?tab=` mediante `use-url-tab-state` (017, T2322, D-2: el hash `#<sección>` de 013 se lee una vez y se migra con `replace`).
+ * `visibleSections` es pura (reutiliza `canSeeParameters` y `canSeeAdministrators`); `useAdminSection` la ata a `?tab=` mediante `admin-url-tab-state` (copia recortada de `use-url-tab-state`, 017, T2322, D-2: el hash `#<sección>` de 013 se lee una vez y se migra con `replace`).
  * La URL es solo comodidad de navegación: el servidor autoriza cada operación (INV-ADM13-001).
  *
  * @implements REQ-ADM13-001, REQ-ADM13-003, EDGE-013-002, REQ-TAB17-001, REQ-TAB17-003, EDGE-017-001
  */
 import { useCallback, useRef } from 'react';
-import { useUrlTabState, type TabAllowance } from '../web/use-url-tab-state.ts';
+import { useUrlTabState, type TabAllowance } from './admin-url-tab-state.ts';
 import { canSeeAdministrators, canSeeParameters, type SelfView } from './administrators-view.ts';
 
 export type AdminSectionId = 'solicitudes' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de';
@@ -65,7 +65,7 @@ export function useAdminSection(self: SelfView | null, selfResolved: boolean): A
   // H-D2: sin /me resuelto, `canSeeParameters(null)` es true (T1528); no montar secciones dependientes de rol hasta saber el rol.
   const allowance: TabAllowance | null = selfResolved ? { tabs: visibleSections(self).map((section) => section.id), subs: [] } : requested === null || ROLE_FREE.tabs.includes(requested) ? ROLE_FREE : null;
   // Atrás/Adelante (y el salto a otra sección por enlace interno) cuentan como navegación de la persona; el SkipLink (#main-content) no (H-1).
-  const url = useUrlTabState('admin', allowance, () => {
+  const url = useUrlTabState(allowance, () => {
     if (window.location.hash !== NEUTRAL_HASH) userNavRef.current = true;
   });
   const consumeUserNav = useCallback((): boolean => {

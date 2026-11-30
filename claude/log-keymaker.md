@@ -3395,3 +3395,42 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Causa: `GetPetDashboardUseCase` particionaba por `alert.status==='SUPERSEDED'` DESPUES de que `sanitaryAlertViewFor` ponia `alert: null` (READER); las reemplazadas caian en vigentes. Prueba RED nueva en t2312 (OWNER ok, READER: vacc/deworm con 2 vigentes y superseded* vacio) fallo por esa causa.
 - Fix: el helper unico devuelve `current*`/`superseded*` clasificados ANTES de `hide`; la ficha los usa tal cual. Resumen sigue en ceros para READER. record-use-cases.ts y RbacAction intactos.
 - Gates: tsc 0; t2312 18/18; 33 ficheros dirigidos 557 verdes; oracles 0; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2314 [TEST] pruebas rojas del error generico (GH #119, REQ-BUG17-003, INV-BUG17-003, AD-17-02, AD-17-03, NFR-017-002)
+- Ficheros nuevos: `tests/unit/t2314-error-generico-cliente-017.spec.ts` (26 pruebas: 22 rojas) y `tests/security/t2314-error-5xx-logs-017.security.spec.ts` (11 pruebas: 9 rojas). Total 31 rojas / 6 verdes (controles: 5xx real conserva generico, 4xx sin linea de error, composicion ausente).
+- Causas demostradas: (1) SPA importa catalogo 002 (41) y `toProblem` degrada 75 codigos de v40 (118) al generico (37 son 409/412); scene-view 102, media-view 71, user-avatar-api 112 degradan; (2) red/502/504/cuerpo no problem+json y 4xx sin code (411/403/404/400) muestran «sin cambios parciales»; (3) `DomainError(ERR-INTERNAL-UNEXPECTED)` no deja linea de log (problem-details y notifications.routes), el raw no incluye `code`; (4) redactSecrets sin patron de correo; (5) 22 interpolaciones de datos/ids en DomainError; (6) respuestas sin code: chip.routes 411 y shared.routes 400 (con error.message); (7) carrera lockOwnerThenPet agotada -> 500 generico. `requestId` (reqId de Fastify) YA sale en logs; falta solo en 5xx de DomainError.
+- tsc 0. Sin [x], sin push; commit local solo de los 2 ficheros de test.
+
+### 2026-11-30 — 017 T2315 [IMPL] traductor exhaustivo de errores y log 5xx sin PII (GH #119, REQ-BUG17-003, INV-BUG17-003, AD-17-02, AD-17-03, AD-17-07)
+- Cliente: nuevo `presentation/web/error-translator.ts` (traductor unico sobre `generated/v40`; textos propios CLIENT-UNAVAILABLE/CLIENT-REJECTED sin «sin cambios parciales»); `api.ts` (toProblem con estado, unwrap, problemMessage solo del catalogo), `record-actions`, `media-view`, `scene-view`, `user-avatar-api` pasan por el. Allowlist de capas: se anade `generated/v40/errors/error-codes.ts`.
+- Servidor: `logServerProblem` (code, ruta con plantilla, requestId) en problem-details y notifications; `problemBodyOf` emite el detailTemplate en todo 5xx; `redactSecrets` con correo y Error de clase redactado; 22 interpolaciones a texto estatico; `lockOwnerThenPet` -> 409 ERR-REC-CONFLICT (subclase de DomainError con datos del catalogo 3.1.0); marcas `INTENTIONAL-NO-CODE` en chip 411 y shared 400 (sin `error.message`).
+- Tests ajustados (anotados): record-invariants, api.spec, t544, t875, presentation-architecture (allowlist), allowlist por marca en t2314 security (decision 2 de Architect). tsc 0; oracles 0; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2316 [LOCAL] verificacion local (GH #119, REQ-BUG17-001/002/003)
+- `npx tsc --noEmit`: exit 0. Vitest dirigido (5 ficheros: t2310 persistence, t2312 api, t2314 unit + t2314 security, ui-invitation-logs.security): 5/5 ficheros, 88/88 verdes.
+- Recorrido quickstart §A (dos cuentas, navegador real): NO ejecutado en esta tarea; pendiente y cubierto por T2317 (Playwright, puertos aislados E2E_API_PORT/E2E_WEB_PORT). Motivo: requiere levantar API+SPA y sembrar dos cuentas con UI; no se hizo para no inventar resultados. Equivalentes automaticos: t2310 (cupo), t2312 (READER sin alertas), t2314 (error generico/logs).
+- Sin fallos, sin cambios de codigo, sin [x], sin push, sin commit.
+
+### 2026-11-30 — 017 T2317 [TEST] e2e dirigido Bloque A (GH #119, SC-017-001/002/003)
+- Fichero nuevo `tests/e2e/pulido-017/pulido-017-bloque-a.spec.ts` (3 pruebas, Chromium, puertos aislados E2E_API_PORT=4317 / E2E_WEB_PORT=4318, libres segun lsof). Dos cuentas sembradas (ana OWNER, beto READER).
+- A.1 cuota 10 de 10 -> «Crear imagen» -> 9 de 10 (UI y API). A.2 READER sin alertas en Tipis (Resumen/Mascotas), /api/pets, Tipi pets, dashboard y notificaciones; ana conserva «1 vencida». A.3 Tipi eliminado en otra sesion -> 404 y texto del catalogo ERR-HOUSE-NOT-FOUND, no generico.
+- 3/3 verdes a la primera salvo ajustes de mis aserciones (neutro = «0 vencidas · 0 próximas»). tsc 0; oracles 0 debiles; traza 017 CUMPLE. Sin fallos de producto. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2321 [TEST] pruebas rojas del estado de pestanas en la URL (GH #121, REQ-TAB17-001/002/003, EDGE-017-001)
+- Fichero nuevo `tests/unit/t2321-estado-pestanas-url-017.spec.ts` (93 pruebas, 93 rojas). Sin jsdom: doble de location/history y API pura que fija el contrato para T2322 en `src/presentation/web/use-url-tab-state.ts`: `parseTabState`, `buildTabUrl`, `petAllowance(flags)`, `createUrlTabController({screen, env, allowance})` (restore/current/onPopState/selectTab/selectSub/reset/setAllowance) y hook `useUrlTabState`.
+- Cubre: lectura/escritura/restauracion; tab=push, sub=replace; D-4 (defecto omitido, canonicalizacion); inyectados (javascript:, <, //, .., %00, mayusculas, repetidos, >32, 10000) x tab y sub; indistinguible no-existe/no-autorizado; pendiente; READER sin compartir, sin mediaSlot, edicion, consulta; coexistencia con ?pet/ctx/hash (D-1 A, D-3); /admin ?tab + hash legado una vez (D-2); sin pageshow/visibilitychange/focus; adopcion en PetsPage/HouseholdsPage/admin.
+- Causa roja: el modulo no existe (import dinamico falla) y 3 inspecciones de fuente (adopcion, AdminNav sigue con href #id). tsc 0. Sin [x], sin push; commit local solo del test.
+
+### 2026-11-30 — 017 T2322 [IMPL] estado de pestanas en la URL (GH #121, REQ-TAB17-001/002/003, EDGE-017-001, AD-17-08)
+- Nuevo `src/presentation/web/use-url-tab-state.ts` (parseTabState, buildTabUrl, petAllowance, createUrlTabController, useUrlTabState; solo popstate; listas cerradas; tab=push, sub=replace, normalizacion=replace; hash legado /admin leido una vez). Adopcion: PetsPage (mapa en pet-sections.ts), HouseholdsPage, `/admin` (admin-sections.ts reescrito sin resolveHash/hashchange; AdminNav `?tab=` con preventDefault + pushState; AdminPortal usa `select`).
+- Tests de 013 ajustados (D-2): t1841 (bloque resolveHash -> parseTabState/controlador; regex AdminNav href ?tab=; fuente hashchange -> useUrlTabState), t1842 (hook: doble de window con popstate/URL), t1846 (resolveHash -> parseTabState). t2321 sin tocar: 93/93 verde. tsc 0; unit completo 358/359 (1 roja ajena: t732 copy 'inesperado' de T2315); verify-oracles FALLA por 2 `.not.toThrow()` de t2321 (lineas 228, 238); traza 017 CUMPLE.
+- Sin [x], sin push; commit local solo de src + 3 tests de 013. Pendiente e2e: t1847 asserta hash '#solicitudes' (T2324).
+
+### 2026-11-30 — 017 fix oraculo MEDIA-1 + regresion t732 (autorizado por Morpheus)
+- t2321 l.228/238: `expect(()=>c.restore()).not.toThrow()` -> `const s = c.restore(); expect(s).toEqual(DEFAULT_PET)`. t732:93: clinicalFilesMessage(undefined) = UNAVAILABLE_MESSAGE (sin promesa de "sin cambios parciales"), anotado T2315 AD-17-02. Sin codigo de produccion.
+- Gates: tsc 0; vitest 11 suites/219 verdes (t2321 93/93, t732, t1841/42/46, Pets/Households); verify-oracles CUMPLE 0 debiles; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2322 fix ALTA-1 oraculo (opcion b architect, AD-17-08)
+- Nuevo admin/admin-url-tab-state.ts (copia recortada, precedente admin-clock.ts); admin-sections.ts importa de ./; comentarios de AdminPortal y web/use-url-tab-state.ts sin cadenas /admin; paridad nueva t2322-paridad-url-tab-admin-017 (125 verdes).
+- BAJA-1: onPop solo si cambia la pestana; excepcion (pendiente o valor valido aun no permitido) para no romper t1842 "tras #main-content" sin relajarlo. admin-sections.ts cita `use-url-tab-state` en comentario para t2321:514 (sin tocar la prueba).
+- Gates: tsc 0; vitest 8 suites/279 verdes; verify-oracles CUMPLE; traza 017 CUMPLE. Sin [x], sin push.

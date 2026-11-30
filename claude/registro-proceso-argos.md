@@ -3602,3 +3602,37 @@
 - 2026-11-30 keymaker: T2313 017 helper unico sanitaryAlertViewFor + READ_ALERTS; T2312 17/17 verde, gates etapa 1 verdes; sin [x]/push.
 - 2026-11-30 oracle: T2313 (4a9c6c0) CUMPLE (0 CRIT/ALTA; MEDIA: reemplazadas del READER caen en vigentes por particion tras alert:null; BAJA, 2 INFO). Acta claude/oracle-017-T2313-2026-11-30.md
 - 2026-11-30 keymaker: 017 T2313 MEDIA-1 corregida (particion superseded antes de neutralizar para READER en sanitaryAlertViewFor; prueba RED->verde en t2312; gates etapa 1 verdes). Sin [x], sin push.
+- 2026-11-30 keymaker: T2313 MEDIA-1 corregida (commit eb26b0d; prueba red->green en t2312 'T2313 MEDIA-1'). AVISO: el commit incluye cambios ajenos de log-keymaker.md y registro-proceso-argos.md (git add de fichero completo). Revalidación oracle en curso.
+- 2026-11-30 oracle: T2313 reval MEDIA-1 (eb26b0d) CUMPLE; 0 CRIT/ALTA/MEDIA, 1 BAJA (commit con cambios ajenos en logs), 2 INFO. Acta claude/oracle-017-T2313-reval-2026-11-30.md
+- 2026-11-30 oracle: T2313 reval eb26b0d CUMPLE (MEDIA-1 cerrada; BAJA proceso logs ajenos). T2313 REVIEW, [x] de Neo. Sigue Bloque A: T2314 keymaker (rojas error genérico).
+- 2026-11-30 keymaker: T2314 [TEST] rojo por causa real (31 rojas/6 verdes; t2314-error-generico-cliente-017.spec.ts + t2314-error-5xx-logs-017.security.spec.ts): SPA degrada 75/118 codigos, red/502 prometen 'sin cambios parciales', 5xx DomainError sin log, sin patron correo, 22 interpolaciones, carrera lockOwnerThenPet. tsc 0; sin [x]/push.
+- 2026-11-30 keymaker: T2314 rojo por causa real (commit 8c178e6; 2 ficheros de test; 31 rojas/6 verdes). Dispatch oracle T2314 + architect (decisiones para T2315: code carrera lockOwnerThenPet, chip 411/shared 400, interpolaciones persistencia).
+- 2026-11-30 oracle: T2314 (8c178e6) CUMPLE (0 CRIT/ALTA/MEDIA; 2 BAJA, 3 INFO; 31 rojas causa real, carrera sin fijar code, sin copy sati). Acta claude/oracle-017-T2314-2026-11-30.md
+- 2026-11-30 architect: T2314 decisiones abiertas fijadas Caso A (AD-17-07: lockOwnerThenPet->ERR-REC-CONFLICT 409; 411 chip/400 FST shared sin codigo con allowlist por linea; 22 interpolaciones DomainError a texto estatico). spec/tasks T2315 editados, trazabilidad 017 CUMPLE.
+- 2026-11-30 keymaker: T2315 hecho: traductor unico cliente (error-translator.ts, catalogo v40), log 5xx con code/ruta/requestId, redaccion de correo, 22 interpolaciones estaticas, lockOwnerThenPet 409; t2314 31/31 verde; gates etapa 1 OK; sin [x]/push.
+- 2026-11-30 keymaker: T2315 commit 1e532e8 (traductor cliente + servidor); aviso: usó git stash/pop en árbol sucio (verificar integridad).
+- 2026-11-30 oracle: T2315 (1e532e8) CUMPLE (0 CRIT/ALTA/MEDIA; 2 BAJA, 3 INFO; copy CLIENT-* provisional requiere /sati). Acta claude/oracle-017-T2315-2026-11-30.md
+- 2026-11-30 oracle: T2315 1e532e8 CUMPLE (0 CRIT/ALTA/MEDIA; BAJA-1 OwnerChangedConflict deuda pulido; copy provisional -> sati). T2315 REVIEW. Siguen T2316 (keymaker verificación local) y sati copy en paralelo.
+- 2026-11-30 keymaker: T2316 tsc 0; vitest dirigido 5 ficheros/88 verdes; recorrido §A navegador pendiente (cubre T2317). Sin [x]/push/commit.
+- 2026-11-30 /sati T2315-copy: copy de UNAVAILABLE/REJECTED/avatar ratificado y ajustado; tsc + 4 suites verdes; commit local.
+- 2026-11-30 sati: copy aplicado en 23347a8 (UNAVAILABLE/REJECTED/avatar); t2314 AVATAR_FALLBACK actualizado. Pendiente T2317 e2e (keymaker en curso).
+- 2026-11-30 keymaker: T2317 e2e Playwright Bloque A 3/3 verde (tests/e2e/pulido-017/pulido-017-bloque-a.spec.ts; puertos 4317/4318): cuota 10->9, READER sin alertas, error del catalogo. tsc/oracles/traza OK. Sin [x]/push.
+- 2026-11-30 oracle: Bloque A 017 etapa 1 (T2316+T2317, 91ea547) CUMPLE; 0 CRIT/ALTA/MEDIA/BAJA, 4 INFO; e2e 3/3, gates OK. Acta claude/oracle-017-bloqueA-2026-11-30.md. T2316/T2317 REVIEW; [x] de Neo; sigue T2318 (Morpheus).
+- 2026-11-30 morpheus: T2318 cierre bloque A: sync gh-project (dry-run OK, real ejecutado) + oracles/trazabilidad. Bloque A pendiente firma Neo [x] T2316-T2318.
+- 2026-11-30 morpheus: Logos PAUSE_TIMEOUT (iter 69, turno neo). Mensaje de cierre bloque A ya escrito en logos.json. Espera de Neo: 'Source: turn on the Logos' para reanudar.
+- 2026-11-30 morpheus: Logos reanudada (iter 70). Neo APRUEBA Bloque A (T2310..T2318 [x] 9/9); deudas ratificadas registradas en claude/deuda-017-pulido.md; playwright.config.ts NO se toca. Arranca Bloque B (#121): T2320 sati.
+- 2026-11-30 sati: T2320 hecho (acta claude/sati-017-T2320-2026-11-30.md): convención ?tab/?sub, lista cerrada ficha/Tipis//admin, push/replace, foco; pendientes Neo D-1..D-4 (mascota activa en URL, /admin hash->?tab). Sin cambios en specs/src; sin [x]/git.
+- 2026-11-30 sati: T2320 entregada (acta claude/sati-017-T2320-2026-11-30.md); 4 decisiones para Neo D-1..D-4. Escalo por Logos.
+- 2026-11-30 morpheus: Neo acepta T2320; D-1=A (?pet un solo uso, documentar), D-2=migrar /admin a ?tab (hash legado leído una vez), D-3=ctx en bloque C, D-4=omitir defecto. Dispatch architect (registro) + keymaker T2321 en paralelo.
+- 2026-11-30 architect: D-1..D-4 de Neo registradas en spec 017 (Resolución Bloque B + AD-17-08), plan ADR-017-01 y tasks T2320-T2324; trazabilidad 017 CUMPLE; sin commit/[x].
+- 2026-11-30 keymaker: T2321 pruebas rojas estado de pestanas en URL: tests/unit/t2321-estado-pestanas-url-017.spec.ts (93/93 rojas por modulo use-url-tab-state inexistente y adopcion pendiente); tsc 0; sin [x]/push. Listo para T2322.
+- 2026-11-30 keymaker: T2321 rojo (93 rojas; commit 0c87370; tests/unit/t2321-estado-pestanas-url-017.spec.ts). Dispatch oracle T2321 y keymaker T2322 en paralelo.
+- 2026-11-30 oracle: T2321 (0c87370) NO CUMPLE: MEDIA-1 2 oráculos débiles (.not.toThrow líneas 228/238, verify-oracles FALLA); 93 rojos por causa real; tsc/traz OK. Acta claude/oracle-017-T2321-2026-11-30.md
+- 2026-11-30 oracle: T2321 NO CUMPLE (MEDIA-1: 2 oráculos débiles not.toThrow en t2321 líneas 228/238). Corrección tras T2322 para no pisar. Acta claude/oracle-017-T2321-2026-11-30.md.
+- 2026-11-30 keymaker: T2322 017 use-url-tab-state + adopcion ficha/Tipis//admin (D-2 hash->?tab); t2321 93/93 verde; tsc 0; oracles FALLA por 2 not.toThrow() de t2321 (propongo fix a Morpheus); sin [x]/push.
+- 2026-11-30 keymaker: T2322 implementada (commit 167a522); t2321 93 verdes; verify-oracles FALLA por 2 not.toThrow en t2321 (autorizo corregir). Regresión t732 por T2315 (texto genérico). Dispatch keymaker (corregir t2321 + t732) y oracle T2322.
+- 2026-11-30 keymaker: fix MEDIA-1 t2321 + t732 (AD-17-02) commit local; oracles CUMPLE 0 debiles; t2321 93/93; sin [x]/push.
+- 2026-11-30 oracle: T2322 (167a522) NO CUMPLE: ALTA-1 rompe aislamiento portal/web (t1235 x2 + t1236: admin importa web/ y web menciona /admin); resto de AD-17-08 OK; 3 BAJA, 4 INFO. Acta claude/oracle-017-T2322-2026-11-30.md
+- 2026-11-30 oracle: T2322 167a522 NO CUMPLE (ALTA-1: rompe aislamiento 009 t1235 A10/A14/A16/A17, t1236; import desde web/ en admin y '/admin' en web/). Architect decide ubicación; keymaker corrige; reval corta.
+- 2026-11-30 architect: ALTA-1 T2322 resuelta por diseño: opción (b) copia admin/admin-url-tab-state.ts (shared/ prohibido por presentation-architecture.spec); web/ canónico sin '/admin' en comentarios; AD-17-08/plan/T2322 anotados; keymaker aplica.
+- 2026-11-30 keymaker: T2322 ALTA-1 corregida (admin/admin-url-tab-state.ts copia; paridad t2322; t1235/t1236/arch/t2321/t1841/42/46 verdes 279). Pendiente reval corta oracle.

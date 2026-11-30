@@ -1,10 +1,10 @@
 /**
  * Estado de pestañas en la URL (Feature 017, Bloque B, T2322, `[GH:#121]`; diseño: `claude/sati-017-T2320-2026-11-30.md`, `AD-17-08`; Neo D-1..D-4).
- * Un único módulo para la ficha de mascota, Tipis y `/admin`: la pestaña (`?tab=`) y la subsección de Registro (`?sub=`) viven en la URL y se restauran al montar.
+ * Módulo canónico para la ficha de mascota y Tipis (la pantalla de administración tiene su copia recortada en su propio paquete): la pestaña (`?tab=`) y la subsección de Registro (`?sub=`) viven en la URL y se restauran al montar.
  * - Lectura: función pura `parseTabState`; el valor se busca por igualdad exacta en la LISTA CERRADA de la pantalla y jamás se renderiza, concatena ni usa como ruta, selector o id (EDGE-017-001).
  * - Escritura: solo se tocan `tab` y `sub`; se conservan el resto de parámetros (`pet`, ...) y el `hash`. Cambio de pestaña = `pushState`; de subsección y normalizaciones = `replaceState`.
  * - D-4: el valor por defecto se OMITE de la URL. D-1 = A: `?pet` sigue siendo de un solo uso (lo consume 016). D-3: sin `ctx`.
- * - D-2: `/admin` lee UNA vez el hash legado (`#parametros`) y lo reescribe a `?tab=` con `replace` quitando el hash; `#main-content` (SkipLink) se ignora.
+ * - D-2: la pantalla de administración lee UNA vez el hash legado (`#parametros`) y lo reescribe a `?tab=` con `replace` quitando el hash; `#main-content` (SkipLink) se ignora.
  * - Sin eventos de visibilidad ni de foco de ventana (INV-AUTH2-002): solo `popstate` para Atrás/Adelante.
  * - Una pestaña no autorizada nunca se monta: el valor cae al defecto sin distinguir «no existe» de «no autorizado»; con el rol aún sin resolver el estado es «pendiente» (sin reescribir).
  *
@@ -133,7 +133,7 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
   let allow = options.allowance;
   let lastSub: string | null = null;
 
-  /** D-2: solo `/admin`, sin `?tab`, con un hash que no sea el del SkipLink. */
+  /** D-2: solo la pantalla de administración, sin `?tab`, con un hash que no sea el del SkipLink. */
   const legacyHash = (): string | null => {
     if (screen !== 'admin') return null;
     const { hash, search } = env.location;
