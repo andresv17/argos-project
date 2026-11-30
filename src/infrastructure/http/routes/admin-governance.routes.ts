@@ -177,8 +177,9 @@ export function registerAdminGovernanceRoutes(
     return guarded(request, reply, async () => {
       await useCases.adminSoloExists.execute(actor, disputeId); // 404 uniforme ANTES de quemar el grant
       const body = strictBody(request.body, ['reason', 'outcome', 'stepUpGrantId', 'expectedVersion']);
+      limiter.consume('SOLO_ACTION', actor.adminId, request.ip); // G-1/G-3: el límite 429 ANTES del grant (un 429 no lo consume) y contando los fallidos
       claimGrant(request, actor, disputeId, 'enable_solo', body);
-      return useCases.adminEnableSolo.execute(actor, disputeId, { reason: body['reason'], outcome: body['outcome'], expectedVersion: body['expectedVersion'] }, soloGate('SOLO_ACTION', actor, request));
+      return useCases.adminEnableSolo.execute(actor, disputeId, { reason: body['reason'], outcome: body['outcome'], expectedVersion: body['expectedVersion'] });
     });
   });
 
@@ -200,8 +201,9 @@ export function registerAdminGovernanceRoutes(
     return guarded(request, reply, async () => {
       await useCases.adminSoloExists.execute(actor, disputeId);
       const body = strictBody(request.body, ['stepUpGrantId', 'expectedVersion']); // sin `outcome`: se aplica el sellado (INV-ADM15-005)
+      limiter.consume('SOLO_ACTION', actor.adminId, request.ip); // G-1/G-3: ver enable_solo
       claimGrant(request, actor, disputeId, 'execute_solo', body);
-      return useCases.adminExecuteSolo.execute(actor, disputeId, { expectedVersion: body['expectedVersion'] }, soloGate('SOLO_ACTION', actor, request));
+      return useCases.adminExecuteSolo.execute(actor, disputeId, { expectedVersion: body['expectedVersion'] });
     });
   });
 }
