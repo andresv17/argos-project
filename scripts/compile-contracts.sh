@@ -3,7 +3,7 @@
 #
 # Uso:
 #   bash scripts/compile-contracts.sh                      feature 002 por defecto (override: ARGOS_FEATURE=NNN), salida en src/generated/
-#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016  elige la feature cuyos contratos se compilan
+#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017  elige la feature cuyos contratos se compilan
 #   bash scripts/compile-contracts.sh --contracts DIR      (solo 004, pruebas) lee los contratos de DIR en vez de <feature>/contracts
 #   bash scripts/compile-contracts.sh --out DIR            escribe en DIR en vez del destino por defecto (pruebas, comparaciones)
 #
@@ -77,7 +77,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015 o 016)" >&2
+        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016 o 017)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -119,12 +119,18 @@ case "$FEATURE" in
   012) FEATURE_DIR="specs/012-multiduenio-microchip-cuidador" ;;
   015) FEATURE_DIR="specs/015-invitaciones-cuidador-qr-admin" ;;
   016) FEATURE_DIR="specs/016-centro-notificaciones-tipi" ;;
+  017) FEATURE_DIR="specs/017-pulido-post-pruebas-reales" ;;
   *)
-    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016)" >&2
+    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017)" >&2
     exit 2
     ;;
 esac
 CONTRACTS_DIR="$FEATURE_DIR/contracts"
+# Feature 017 (T2301): sin contratos propios (Q17-01..05 = A, catálogo exento por Neo); no hay nada que compilar y src/generated/ no se toca.
+if [[ "$FEATURE" == "017" ]]; then
+  echo "[SDD Contract Compiler] Feature 017: sin contratos propios (solo README.md en $CONTRACTS_DIR); nada que compilar, src/generated/ intacto."
+  exit 0
+fi
 if [[ -n "$CONTRACTS_OVERRIDE" ]]; then
   if [[ "$FEATURE" != "004" ]]; then
     echo "[SDD Contract Compiler] --contracts solo se admite con --feature 004 (pruebas de fixtures)" >&2
