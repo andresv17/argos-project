@@ -146,7 +146,7 @@ describe('T2341 listado de Parametros: fecha y hora del sintoma (REQ-PAR17-004, 
     const item = itemOf('Con hora');
     expect(item).not.toBe('');
     expect(clean(item)).toContain('2026-11-05');
-    expect(clean(item)).toMatch(/2026-11-05\s*·\s*09:30/);
+    expect(clean(item)).toMatch(/2026-11-05\s*·\s*(a las\s*)?09:30/); // el texto sr-only «a las » queda entre el separador y la hora en el orden del DOM
     expect(item).toContain('<span class="sr-only">a las </span>');
     expect(item).toMatch(/<span[^>]*aria-hidden="true"[^>]*>\s*·\s*<\/span>/);
     expect(item).toContain('tabular-nums'); // misma tipografia del chip de fecha

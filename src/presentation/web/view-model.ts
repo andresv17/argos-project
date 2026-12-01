@@ -20,6 +20,8 @@ export type CustomParameterView = Omit<Schemas['CustomParameterRecord'], 'catego
   readonly category: Schemas['CustomParameterRecord']['category'] | 'SYMPTOM';
   readonly symptomType?: 'VOMIT' | 'APPETITE' | 'STOOL' | 'ENERGY' | null;
   readonly severity?: 'MILD' | 'MODERATE' | 'SEVERE' | null;
+  /** Hora del síntoma `HH:mm` (REQ-PAR17-004); `null` o ausente en registros previos y en las demás categorías. */
+  readonly occurredTime?: string | null;
 };
 export type OwnerColorToken = Schemas['OwnerColorToken'];
 export type AlertStateMetadata = Schemas['AlertStateMetadata'];
