@@ -32,7 +32,7 @@ for (const width of VIEWPORT_WIDTHS) {
     test(`${width} px: selector de paises en Mi cuenta (lista, busqueda con tildes y por indicativo, teclado, axe)`, async ({ page }, info) => {
       await page.setViewportSize({ width, height: 900 });
       await registerViaApi(page.request, `t2365.sel.${width}.${info.project.name}`, 'Dueña F', PW);
-      await page.goto('/cuenta');
+      await page.goto('/cuenta?tab=datos');
       const field = combo(page);
       await expect(field).toBeVisible();
       expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(47.5);
@@ -81,7 +81,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await registerViaApi(page.request, `t2365.tel.${width}.${info.project.name}`, 'Dueña Tel', PW);
       expect((await apiCall(page.request, 'PUT', '/account/phone', { phone: '123' })).code).toBe('ERR-QR12-PHONE-INVALID');
       expect((await apiCall(page.request, 'PUT', '/account/phone', { phone: '+57abc' })).code).toBe('ERR-QR12-PHONE-INVALID');
-      await page.goto('/cuenta');
+      await page.goto('/cuenta?tab=datos');
       const field = combo(page);
       await field.fill('colombia');
       await field.press('ArrowDown');
@@ -102,7 +102,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await registerViaApi(page.request, `t2365.qr.${width}.${info.project.name}`, 'Dueña QR F', PW);
       await createPetViaApi(page.request, 'Nube', 'CANINE');
-      await page.goto('/cuenta');
+      await page.goto('/cuenta?tab=datos');
       const field = combo(page);
       await field.fill('perú');
       await field.press('ArrowDown');

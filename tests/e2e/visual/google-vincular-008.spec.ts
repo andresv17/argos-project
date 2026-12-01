@@ -60,7 +60,7 @@ async function routeGoogleConsent(page: Page): Promise<void> {
 }
 
 async function openLinkForm(page: Page): Promise<void> {
-  await page.goto('/cuenta');
+  await page.goto('/cuenta?tab=seguridad');
   await expect(page.getByRole('heading', { name: 'Vincular Google' })).toBeVisible();
 }
 
@@ -79,7 +79,7 @@ test.describe('vinculación de Google desde el perfil, Google simulado (T1132)',
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('body')).not.toContainText(/ERR-|urn:argos|problem\+json|pérdida de sesión/);
     // Sin navegación hacia Google: sigue en el perfil con el formulario y sin vínculo.
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(page).toHaveURL(/\/cuenta\?tab=seguridad$/);
     await expect(linkForm(page)).toBeVisible();
     const me = await apiCall<MeView>(page.context().request, 'GET', '/auth/me');
     expect(me.status).toBe(200);
@@ -109,7 +109,7 @@ test.describe('vinculación de Google desde el perfil, Google simulado (T1132)',
     expect(me.body.user.username).toBe(username);
     expect(me.body.user.authMethods).toEqual({ password: true, google: true });
     // Cuenta ya con Google: tarjeta «Google vinculado», sin formulario ni campo de contraseña de la vinculación.
-    await page.goto('/cuenta');
+    await page.goto('/cuenta?tab=seguridad');
     await expect(page.getByRole('heading', { name: 'Google vinculado' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Vincular Google' })).toHaveCount(0);
     await expect(linkForm(page)).toHaveCount(0);
@@ -155,7 +155,7 @@ test.describe('vinculación de Google desde el perfil, Google simulado (T1132)',
     expect((await callback).status()).toBe(400);
     // Hallazgo conocido (callback 400 = JSON crudo; Firefox no termina de navegar): se comprueba el estado desde otra pestaña del mismo contexto.
     const next = await page.context().newPage();
-    await next.goto('/cuenta');
+    await next.goto('/cuenta?tab=seguridad');
     await expect(next.getByRole('heading', { name: 'Vincular Google' })).toBeVisible();
     await expect(next.getByRole('heading', { name: 'Google vinculado' })).toHaveCount(0);
     const me = await apiCall<MeView>(page.context().request, 'GET', '/auth/me');

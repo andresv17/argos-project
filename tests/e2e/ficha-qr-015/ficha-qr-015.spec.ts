@@ -49,7 +49,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await registerViaApi(page.request, `qr15.${width}.${info.project.name}`, 'Dueña QR', 'QrClave2026!');
       await createPetViaApi(page.request, petName, 'CANINE');
-      await page.goto('/cuenta');
+      await page.goto('/cuenta?tab=datos');
       await page.getByRole('button', { name: 'Mostrar países' }).click();
       expect(await page.getByRole('listbox', { name: 'Países' }).getByRole('option').count()).toBeGreaterThanOrEqual(240);
       await page.getByRole('combobox', { name: 'País o región' }).press('Escape');

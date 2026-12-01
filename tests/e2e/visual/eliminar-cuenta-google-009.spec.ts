@@ -78,13 +78,14 @@ async function reauthWithGoogle(page: Page, sub: string, email: string): Promise
   await page.getByRole('button', { name: 'Confirmar con Google' }).click();
   expect((await callback).status()).toBe(200);
   await expect(page).toHaveURL(/\/cuenta$/);
+  await page.getByRole('tab', { name: 'Seguridad y sesión' }).click(); // 017 Bloque G: la zona de peligro vive en el grupo Seguridad
   await expect(page.locator('[data-account-delete-google]')).toBeVisible();
 }
 
 test.describe('eliminar la cuenta nacida con Google, con Google simulado (T1221)', () => {
   test('[REQ-DEL9-001][INV-DEL9-001][SC-009-047] sin la prueba de titularidad: 403, mensaje del catálogo, foco en el título y la cuenta se conserva', async ({ page }) => {
     await bornWithGoogle(page, `google-sub-${tag}-del1`, `${tag}.del1@example.test`, `${tag}del1`);
-    await page.goto('/cuenta');
+    await page.goto('/cuenta?tab=seguridad');
     const zone = page.locator('[data-account-delete-google]');
     await expect(zone).toBeVisible();
     await expect(page.locator('body')).not.toContainText('Contraseña actual');
@@ -104,7 +105,7 @@ test.describe('eliminar la cuenta nacida con Google, con Google simulado (T1221)
     const sub = `google-sub-${tag}-del2`;
     const email = `${tag}.del2@example.test`;
     await bornWithGoogle(page, sub, email, `${tag}del2`);
-    await page.goto('/cuenta');
+    await page.goto('/cuenta?tab=seguridad');
     await reauthWithGoogle(page, sub, email);
     await backupAndPhrase(page);
     const deletion = page.waitForResponse((r) => r.url().endsWith('/api/account/deletion/google'));
@@ -134,7 +135,7 @@ test.describe('eliminar la cuenta nacida con Google, con Google simulado (T1221)
       expect((await apiCall(request, 'POST', `/households/${house.id}/invitations`, { username: guestName, roleOnJoin: 'READER' })).status).toBe(202);
       expect((await apiCall(guest.request, 'POST', `/invitations/${house.id}/accept`)).status).toBe(200);
 
-      await page.goto('/cuenta');
+      await page.goto('/cuenta?tab=seguridad');
       await reauthWithGoogle(page, sub, email);
       await backupAndPhrase(page);
       const deletion = page.waitForResponse((r) => r.url().endsWith('/api/account/deletion/google'));

@@ -133,7 +133,7 @@ for (const width of WIDTHS) {
           await gotoAlbum(petId);
           trigger = albumTrigger();
         } else if (surface === 'cuenta') {
-          await page.goto('/cuenta');
+          await page.goto('/cuenta?tab=datos');
           trigger = page.getByRole('button', { name: 'Ampliar tu foto de perfil' });
         } else if (surface === 'hogar') {
           await page.goto('/households');
