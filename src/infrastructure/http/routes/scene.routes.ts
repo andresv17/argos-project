@@ -65,3 +65,17 @@ export function registerSceneRoutes(app: FastifyInstance, { useCases }: RouteCon
   bind('/api/households/:householdId', (request) => ({ kind: 'HOUSEHOLD', householdId: (request.params as { householdId: string }).householdId }));
   bind('/api/me', () => ({ kind: 'OWNER' }));
 }
+
+/**
+ * `GET /api/scene/allowances` (017, T2416, `scene-limits.openapi.yaml` `getSceneAllowances`): remanentes PROPIOS del usuario; solo lectura, sin limite de tasa de generacion y nunca cacheable
+ * (INV-BUG17-007). Independiente de la composicion de la generacion: lee contadores y limites, no genera.
+ *
+ * @implements REQ-BUG17-011, INV-BUG17-007
+ */
+export function registerSceneAllowancesRoute(app: FastifyInstance, { useCases }: RouteContext): void {
+  const onRequest = requireSession(useCases.authenticate);
+  app.get('/api/scene/allowances', { onRequest }, async (request, reply) => {
+    const body = await useCases.getSceneAllowances.execute(request.userId, (request.query as { sceneId?: unknown } | undefined)?.sceneId);
+    return reply.header('cache-control', 'private, no-store').status(200).send(body);
+  });
+}

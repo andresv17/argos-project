@@ -48,6 +48,7 @@ import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
 import { GetSceneNoticeUseCase, GrantSceneConsentUseCase, RevokeSceneConsentUseCase } from '../../../application/use-cases/scene-consent-use-cases.ts';
 import { DeleteHouseholdPhotoUseCase, GetHouseholdPhotoUseCase, PutHouseholdPhotoUseCase } from '../../../application/use-cases/scene-photo-use-cases.ts';
+import { GetSceneAllowancesUseCase } from '../../../application/use-cases/scene-allowances-use-case.ts';
 import { GetSceneImageUseCase, GetSceneUseCase, RequestSceneGenerationUseCase } from '../../../application/use-cases/scene-use-cases.ts';
 import { CreateShareLinkUseCase, ListShareLinksUseCase, RevokeShareLinkUseCase } from '../../../application/use-cases/share-link-use-cases.ts';
 import { CreatePetsShareLinkUseCase, ListHouseholdPetsShareLinksUseCase, ListPetPetsShareLinksUseCase, PreviewPetsClinicalSummaryUseCase, WithdrawPetFromShareLinkUseCase } from '../../../application/use-cases/share-pets-use-cases.ts';
@@ -309,6 +310,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     sharedFile: new GetSharedFileUseCase(deps),
     sharedAvatar: new GetSharedPetAvatarUseCase(deps),
     getScene: new GetSceneUseCase(deps),
+    getSceneAllowances: new GetSceneAllowancesUseCase(deps),
     requestScene: new RequestSceneGenerationUseCase(deps),
     getSceneImage: new GetSceneImageUseCase(deps),
     putHouseholdPhoto: new PutHouseholdPhotoUseCase(deps),

@@ -55,7 +55,7 @@ import { applySharedHeaders, createSharedFailure, isSharedPagePath, registerShar
 import { registerHouseholdPhotoRoutes } from './routes/household-photo.routes.ts';
 import { registerSceneConsentRoutes } from './routes/scene-consent.routes.ts';
 import { registerSceneHeaders } from './routes/scene-headers.ts';
-import { registerSceneRoutes } from './routes/scene.routes.ts';
+import { registerSceneAllowancesRoute, registerSceneRoutes } from './routes/scene.routes.ts';
 import { SceneRateLimiter } from './scene-rate-limit.ts';
 import { registerRecordEditRoutes } from './routes/records-edit.routes.ts';
 import { createUseCases } from './routes/use-cases.ts';
@@ -157,6 +157,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   if (deps.media !== undefined) registerMediaRoutes(app, context, deps.media);
   // Foto de perfil de la cuenta (feature 011, #78): solo con medios conectados; su limitador (ámbito USER_AVATAR) es propio de la instancia.
   if (deps.media !== undefined) registerUserAvatarRoutes(app, context, deps.media, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+  // Remanentes propios de la escena (feature 017, T2416): solo lectura, no exige la composicion de la generacion.
+  registerSceneAllowancesRoute(app, context);
   // Escena del hogar (feature 006): solo si la composición conectó la escena y los medios; sin ellos las rutas no existen (404).
   if (deps.scene !== undefined && deps.media !== undefined && sceneLimiter !== undefined) {
     const limiter = sceneLimiter;

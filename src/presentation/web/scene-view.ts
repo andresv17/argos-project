@@ -9,6 +9,7 @@ import type { Scheduler } from './access-renewer.ts';
 import { translateCode } from './error-translator.ts';
 import { mediaProblemMessage, uploadDateText } from './media-view.ts';
 import type { SceneErrorCode, SceneScope, SceneViewData } from './scene-api.ts';
+import { SCENE_BLOCK_FALLBACK, isSceneBlockCode } from './scene-allowances-view.ts';
 import type { HouseholdView } from './view-model.ts';
 
 /** Intervalo del sondeo mientras `generating` (constante del cliente, no variable del servidor, H-MIF-006-06). */
@@ -327,6 +328,8 @@ export function sceneProblemMessage(code: string, retryAfterSeconds?: number): s
   if (code === 'ERR-RATE-LIMITED') return retryAfterSeconds === undefined ? 'Espera un momento antes de volver a intentarlo.' : sceneWaitText(retryAfterSeconds);
   const own = PROBLEM_TEXT[code];
   if (own !== undefined) return own;
+  // 017 (AD-17-28): los bloqueos por causa nunca muestran «409», un codigo HTTP ni el texto generico; sin `getSceneAllowances` rige el respaldo del codigo (la fecha o ventana la compone `sceneBlockMessage`).
+  if (isSceneBlockCode(code)) return SCENE_BLOCK_FALLBACK[code];
   return code.startsWith('ERR-MEDIA-') ? mediaProblemMessage(code) : translateCode(code);
 }
 

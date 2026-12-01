@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bootGov, type Gov } from '../fixtures/admin-governance-015.ts';
 import { MARIA } from '../fixtures/application-harness.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
 
 /**
  * T2406 servidor (Feature 017, Bloque A2, GH #119; PRUEBAS ROJAS hasta T2416; `/keymaker`; cierra MEDIA-2 del acta de /oracle): `GET /api/scene/allowances` (`getSceneAllowances`) sobre la API real.
@@ -56,7 +57,8 @@ describe('T2406 servidor getSceneAllowances (REQ-BUG17-011, INV-BUG17-007, SC-01
 
   it('[INV-BUG17-007][REQ-BUG17-011] los contadores son del usuario autenticado: lo consumido por MARIA en su cuota no cambia el remaining de ANDRES', async () => {
     g = await bootGov();
-    g.api.db.prepare('INSERT INTO scene_quota_carry (owner_user_id, quota_window, consumed_generations) VALUES (?, ?, ?)').run(MARIA, '2026-11', 5);
+    // 017 T2416 (AD-17-30): la cuota propia es la fila por correo (`scene_email_quota_usage`), ya no `scene_quota_carry`; MARIA consume sus 5 en la ventana MONTH vigente.
+    await spendOwnQuota(g.api.deps, MARIA, '2026-11', '2026-11-05T12:00:00.000Z', 5);
     const andres = (await g.call(g.andres, 'GET', URL_ALLOWANCES)).json as { userQuota: { remaining: number } };
     const maria = (await g.call(g.maria, 'GET', URL_ALLOWANCES)).json as { userQuota: { remaining: number } };
     expect({ andres: andres.userQuota.remaining, maria: maria.userQuota.remaining }).toEqual({ andres: 5, maria: 0 });
