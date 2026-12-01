@@ -79,6 +79,7 @@ import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAc
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
 import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
+import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
@@ -629,6 +630,8 @@ function recordRepository(state: MemoryState): MedicalRecordRepositoryPort {
         // `revision` siempre se devuelve (D-16 A): las filas anteriores a la 004 valen 0.
         (result[module] as unknown[]) = copy((state.records[module] as Array<{ petId: string; revision?: number }>).filter((r) => r.petId === petId)).map((r) => ({ ...r, revision: r.revision ?? 0 }));
       }
+      // 017 (REQ-PAR17-004, paridad con SQLite y PostgreSQL): los parámetros previos sin `symptomType`/`severity`/`occurredTime` se leen con null (lectura tolerante) y el listado va por fecha DESC, hora DESC (sin hora al final), createdAt DESC, id ASC.
+      result.customParameters = (result.customParameters as unknown as Array<{ symptomType?: string | null; severity?: string | null; occurredTime?: string | null }>).map((r) => ({ ...r, symptomType: r.symptomType ?? null, severity: r.severity ?? null, occurredTime: r.occurredTime ?? null })).sort(compareHistoricalRecords as never) as unknown as typeof result.customParameters;
       return result;
     },
     async findPetIdOfRecord(recordId) {

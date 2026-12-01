@@ -30,7 +30,7 @@ import { ownerTag } from '../../domain/households/household-policies.ts';
 import { collectRecordEventDates, computedAgeOf, createPetProfile, updatePetProfile } from '../../domain/pet/pet-invariants.ts';
 import { mapMicrochipViolation } from './microchip-violation.ts';
 import { assertMicrochipWithinLimit, withDuplicateRecording } from './microchip-rate-limit.ts';
-import { computeWeightEvolutionSeries, withSymptomFields } from '../../domain/records/record-invariants.ts';
+import { computeWeightEvolutionSeries, withOccurredTime, withSymptomFields } from '../../domain/records/record-invariants.ts';
 import { matchesPetListFilter, sortHistoricalRecords, sortPetsForListing, type PetListFilter } from '../../domain/sorting/deterministic-sorter.ts';
 import { assignOwnedPetToHousehold } from './assignment-use-cases.ts';
 import { assertPetNotFrozen } from './co-ownership-support.ts';
@@ -257,7 +257,7 @@ export class GetPetDashboardUseCase {
         dewormings: currentDewormings,
         supersededDewormings,
         medicalVisits: sortHistoricalRecords(records.medicalVisits),
-        customParameters: sortHistoricalRecords(records.customParameters).map(withSymptomFields),
+        customParameters: sortHistoricalRecords(records.customParameters).map((c) => withOccurredTime(withSymptomFields(c))),
       };
     });
   }

@@ -68,6 +68,7 @@ import type {
   OAuthFlowStateRepositoryPort,
 } from '../../../application/ports/auth-identity.port.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
+import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 import { STORED_RECORD_CHECKS, revisionOf, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
 import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
 import { isCanonicalUtcTimestamp } from '../../../domain/sorting/deterministic-sorter.ts';
@@ -154,6 +155,16 @@ export function encodeRecord<T extends { readonly id: string }>(_table: string, 
   return { data: JSON.stringify(stored), revision };
 }
 
+/**
+ * Lectura tolerante de un parámetro adicional (REQ-SIN-001, REQ-PAR17-004, EDGE-017-004): los guardados antes de 004 no traen `symptomType` ni `severity` y los anteriores a 017 no traen `occurredTime`;
+ * se leen con null (sin inventar la hora a partir de `recordedAt` ni de `createdAt`). La hora vive solo en `data`: sin columna ni DDL (AD-17-05).
+ */
+function tolerantParameterFields(value: Record<string, unknown>): Record<string, null> {
+  const missing: Record<string, null> = {};
+  for (const field of ['symptomType', 'severity', 'occurredTime']) if (!(field in value)) missing[field] = null;
+  return missing;
+}
+
 /** Une la columna `revision` al objeto guardado para validarlo y devolverlo completo (D-16 A). */
 export function withRevision(table: string, key: string, raw: unknown, revision: unknown): unknown {
   let value: unknown = raw;
@@ -165,7 +176,7 @@ export function withRevision(table: string, key: string, raw: unknown, revision:
     }
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 0) throw corruptData(table, key);
-  return { ...(value as Record<string, unknown>), revision };
+  return { ...(value as Record<string, unknown>), ...(table === 'custom_parameters' ? tolerantParameterFields(value as Record<string, unknown>) : {}), revision };
 }
 
 /** Parámetro de lista para `IN (SELECT value FROM json_each(?))`. */
@@ -941,6 +952,8 @@ function recordRepository(db: SqliteDatabase): MedicalRecordRepositoryPort {
             ),
           );
       }
+      // 017 (REQ-PAR17-004): fecha DESC, hora DESC (sin hora al final), createdAt DESC, id ASC; paridad con memoria y PostgreSQL.
+      result['customParameters'] = (result['customParameters'] as Array<unknown>).sort(compareHistoricalRecords as never);
       return result as unknown as PetRecordCollections;
     },
     async findPetIdOfRecord(recordId) {

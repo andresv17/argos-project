@@ -67,6 +67,7 @@ import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
 import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from '../../../domain/households/household-policies.ts';
 import { STORED_RECORD_CHECKS, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
+import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
 
 type Check<T> = (value: unknown) => value is T;
@@ -606,6 +607,8 @@ function recordRepository(client: PoolClientLike): MedicalRecordRepositoryPort {
           ),
         );
       }
+      // 017 (REQ-PAR17-004): fecha DESC, hora DESC (sin hora al final), createdAt DESC, id ASC; paridad con memoria y SQLite.
+      result['customParameters'] = (result['customParameters'] as Array<unknown>).sort(compareHistoricalRecords as never);
       return result as unknown as PetRecordCollections;
     },
     async findPetIdOfRecord(recordId) {

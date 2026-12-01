@@ -207,3 +207,27 @@ export function liftEnvelopeV31ToV32<E extends { readonly exportedAt: string; re
     records: envelope.records as Readonly<Record<string, ReadonlyArray<Record<string, unknown>>>>,
   };
 }
+
+/** Sobre 3.4.0 en su forma estructural mínima: lo que produce la lectura de cualquier versión anterior o del propio 3.4.0 (017, REQ-PAR17-004). */
+export interface BackupEnvelopeV34Shape {
+  readonly schemaVersion: '3.4.0';
+  readonly exportedAt: string;
+  readonly pets: ReadonlyArray<Record<string, unknown>>;
+  readonly records: Readonly<Record<string, ReadonlyArray<Record<string, unknown>>>>;
+}
+
+/**
+ * Sobre 3.3.0 (o anterior ya elevado, o el propio 3.4.0) ya validado -> sobre en forma 3.4.0 para el resto de la importación (017, REQ-PAR17-004, EDGE-017-004):
+ * cada parámetro adicional lleva `occurredTime`; los respaldos que no la traen (1.0.0 .. 3.3.0) se leen con `null`, SIN inventar la hora a partir de
+ * `recordedAt` ni de `createdAt`, y los 3.4.0 conservan la suya. No muta la entrada.
+ * @implements REQ-PAR17-004, EDGE-017-004
+ */
+export function liftEnvelopeV33ToV34<E extends { readonly exportedAt: string; readonly pets: ReadonlyArray<object>; readonly records: object }>(envelope: E): BackupEnvelopeV34Shape {
+  const records = envelope.records as Readonly<Record<string, ReadonlyArray<Record<string, unknown>>>>;
+  return {
+    schemaVersion: '3.4.0',
+    exportedAt: envelope.exportedAt,
+    pets: envelope.pets as ReadonlyArray<Record<string, unknown>>,
+    records: { ...records, customParameters: (records['customParameters'] ?? []).map((c) => ({ ...c, occurredTime: c['occurredTime'] ?? null })) },
+  };
+}
