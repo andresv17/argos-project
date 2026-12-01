@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental017",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "specs/006-escena-hogar-pixel-art/contracts/errors/error-catalog.json 1.2.0 y specs/009-aprobacion-admin-correo/contracts/errors/error-catalog.json (sin editarlos)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-11-30, bloque A2): +5 codigos por causa de bloqueo de generacion. REQUIERE que Neo levante la exencion del catalogo propio para el bloque A2 (Q17-A2-07, opcion A) y la enmienda de 006 (REQ-ESC6-034, SC-ESC6-072/078). Si Neo elige la opcion B (cabecera X-Argos-Limit-Kind) este archivo se retira. Reutiliza sin redefinir: ERR-SCENE-QUOTA-EXCEEDED, ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED, ERR-SCENE-DISABLED, ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, ERR-ADMIN-PARAMETER-PRECONDITION-FAILED, ERR-SCHEMA-VALIDATION-FAILED. El estado lo fija solo Neo.",
+    "traceability": [
+      "REQ-BUG17-010",
+      "INV-BUG17-004",
+      "SC-017-013"
+    ]
+  },
+  "version": "0.1.0",
+  "status": "DRAFT",
+  "errors": {
+    "ERR-SCENE-SPEND-CAP-REACHED": {
+      "type": "urn:argos:error:ERR-SCENE-SPEND-CAP-REACHED",
+      "status": 409,
+      "title": "Presupuesto mensual de imágenes alcanzado",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Se alcanzó el presupuesto mensual de imágenes de la plataforma. Podrás generar de nuevo cuando se renueve, a partir del día 1 del próximo mes. Tu imagen actual sigue disponible.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Bloqueo 1 del orden (techo USD). 0 llamadas; si se había descontado una unidad del cupo global se devuelve (INV-BUG17-005). Sin cifras de USD."
+    },
+    "ERR-SCENE-COOLDOWN-ACTIVE": {
+      "type": "urn:argos:error:ERR-SCENE-COOLDOWN-ACTIVE",
+      "status": 429,
+      "title": "Espera antes de volver a intentarlo",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Acabas de pedir una imagen de esta escena. Espera unos segundos antes de intentarlo de nuevo.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Enfriamiento por usuario y escena; Retry-After en segundos. Sustituye ERR-RATE-LIMITED solo en el POST de generacion (Q17-A2-07)."
+    },
+    "ERR-SCENE-FAILED-LIMIT": {
+      "type": "urn:argos:error:ERR-SCENE-FAILED-LIMIT",
+      "status": 429,
+      "title": "Demasiados intentos fallidos en esta escena",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Esta escena acumuló demasiados intentos fallidos hoy. Podrás intentarlo de nuevo cuando termine la ventana de 24 horas.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Fallos por usuario y escena en 24 h; Retry-After."
+    },
+    "ERR-SCENE-CLOSED-LIMIT": {
+      "type": "urn:argos:error:ERR-SCENE-CLOSED-LIMIT",
+      "status": 429,
+      "title": "Demasiados intentos cerrados sin imagen en esta escena",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Tuviste demasiados intentos cerrados sin resultado en esta escena hoy. Podrás intentarlo de nuevo cuando termine la ventana de 24 horas.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Intentos cerrados sin llamada por usuario y escena en 24 h; Retry-After."
+    },
+    "ERR-SCENE-ACTOR-LIMIT": {
+      "type": "urn:argos:error:ERR-SCENE-ACTOR-LIMIT",
+      "status": 429,
+      "title": "Límite diario de intentos alcanzado",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Alcanzaste tu límite de intentos de hoy. Podrás intentarlo de nuevo cuando termine la ventana de 24 horas.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Intentos iniciados por usuario en 24 h; Retry-After."
+    }
+  }
+}

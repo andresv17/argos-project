@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/scene-limits.schema.json",
+  "title": "SceneLimitsSchema",
+  "description": "Limites de escenas administrables y remanentes del usuario (feature 017, bloque A2). T_GEN y T_LEASE NO figuran: se quedan en codigo (AD-17-19). Sin cifras de USD ni costos en la vista de usuario.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.0 DRAFT (Architect 2026-11-30, bloque A2, directiva de Neo Nivel 2; actualizacion: limites INDIVIDUALES por usuario): catalogo cerrado de 11 limites de escenas editables desde /admin, lista/edicion/vista previa de la regla de guardado, y remanentes del usuario en el portal. Archivo NUEVO: no edita 006, 009 ni 001..016. El estado lo fija solo Neo.",
+    "traceability": [
+      "REQ-BUG17-004",
+      "REQ-BUG17-005",
+      "REQ-BUG17-006",
+      "REQ-BUG17-007",
+      "REQ-BUG17-008",
+      "REQ-BUG17-009",
+      "REQ-BUG17-011",
+      "REQ-BUG17-012",
+      "INV-BUG17-006",
+      "SC-017-012"
+    ]
+  },
+  "$defs": {
+    "LimitKey": {
+      "type": "string",
+      "enum": [
+        "scene.monthly_cap_micro_usd",
+        "scene.cost_micro_usd.gemini-2.5-flash-image",
+        "scene.cost_micro_usd.gemini-3.1-flash-image",
+        "scene.global_quota_max",
+        "scene.user_quota.max",
+        "scene.user_quota.period",
+        "scene.limit.failed_per_user_scene_day",
+        "scene.limit.closed_without_call_per_user_scene_day",
+        "scene.limit.attempts_per_user_day",
+        "scene.limit.cooldown_seconds",
+        "scene.limit.max_pets"
+      ],
+      "description": "Catalogo cerrado (INV-BUG17-006): no se crean claves desde la interfaz."
+    },
+    "LimitScope": {
+      "type": "string",
+      "enum": [
+        "PLATFORM_MONTH",
+        "PER_USER_PERIOD",
+        "PER_USER_SCENE_DAY",
+        "PER_USER_DAY",
+        "PER_USER_SCENE",
+        "PLATFORM_INSTANT"
+      ]
+    },
+    "LimitUnit": {
+      "type": "string",
+      "enum": [
+        "MICRO_USD",
+        "IMAGES",
+        "GENERATIONS",
+        "ATTEMPTS",
+        "SECONDS",
+        "PETS",
+        "PERIOD"
+      ]
+    },
+    "LimitValue": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        {
+          "type": "string",
+          "enum": [
+            "DAY",
+            "WEEK",
+            "MONTH"
+          ]
+        }
+      ]
+    },
+    "LimitItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "value",
+        "defaultValue",
+        "unit",
+        "scope",
+        "description",
+        "min",
+        "max",
+        "lastEditedAt",
+        "lastEditedBy",
+        "writable"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/LimitKey"
+        },
+        "value": {
+          "$ref": "#/$defs/LimitValue"
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/LimitValue"
+        },
+        "unit": {
+          "$ref": "#/$defs/LimitUnit"
+        },
+        "scope": {
+          "$ref": "#/$defs/LimitScope"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Texto de /sati; sin datos personales."
+        },
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 5000000,
+          "description": "Techo vigente de codigo; para el techo mensual es el techo absoluto (5000000 hasta la Enmienda 009-D)."
+        },
+        "lastEditedAt": {
+          "oneOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastEditedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "Etiqueta opaca de la identidad de administracion tomada de admin_audit_entries (MER-09); null si el valor es el sembrado."
+        },
+        "writable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ImagesFit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "costMicroUsd",
+        "fits"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]{1,64}$"
+        },
+        "costMicroUsd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "fits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000,
+          "description": "floor(techo / costo) de ese modelo"
+        }
+      }
+    },
+    "SceneLimitsList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items",
+        "imagesFit",
+        "activeModel",
+        "monthSpendMicroUsd",
+        "monthlyCapMicroUsd"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 11,
+          "items": {
+            "$ref": "#/$defs/LimitItem"
+          }
+        },
+        "imagesFit": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/ImagesFit"
+          }
+        },
+        "activeModel": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]{1,64}$"
+        },
+        "monthSpendMicroUsd": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "monthlyCapMicroUsd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "LimitUpdateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/LimitValue"
+        }
+      }
+    },
+    "LimitPreviewRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "value"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/LimitKey"
+        },
+        "value": {
+          "$ref": "#/$defs/LimitValue"
+        }
+      }
+    },
+    "LimitPreviewResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "fits",
+        "globalQuotaMax",
+        "capacityMicroUsd",
+        "monthlyCapMicroUsd"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean",
+          "description": "false si cupo global x costo del modelo activo supera el techo (AD-17-14)."
+        },
+        "fits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000,
+          "description": "floor(techo / costo del modelo activo) con los valores propuestos"
+        },
+        "globalQuotaMax": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "capacityMicroUsd": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000000,
+          "description": "cupo global x costo del modelo activo con los valores propuestos"
+        },
+        "monthlyCapMicroUsd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "AllowanceWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "remaining",
+        "windowKey",
+        "resetsAt"
+      ],
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "windowKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-(?:\\d{2}(?:-\\d{2})?|W\\d{2})$"
+        },
+        "resetsAt": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoTimestamp"
+        }
+      }
+    },
+    "UserAntiAbuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attemptsPerDay",
+        "failedForScene",
+        "closedWithoutCallForScene",
+        "cooldownSecondsRemaining"
+      ],
+      "properties": {
+        "attemptsPerDay": {
+          "$ref": "#/$defs/AllowanceWindow"
+        },
+        "failedForScene": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AllowanceWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "closedWithoutCallForScene": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AllowanceWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cooldownSecondsRemaining": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      }
+    },
+    "SceneAllowances": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "userQuota",
+        "platformQuota",
+        "antiAbuse",
+        "period"
+      ],
+      "properties": {
+        "period": {
+          "type": "string",
+          "enum": [
+            "DAY",
+            "WEEK",
+            "MONTH"
+          ]
+        },
+        "userQuota": {
+          "$ref": "#/$defs/AllowanceWindow"
+        },
+        "platformQuota": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AllowanceWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Conteo de imagenes del cupo global (decision de Neo, AD-17-16); null si el administrador lo oculta. NUNCA cifras de USD ni costos."
+        },
+        "antiAbuse": {
+          "$ref": "#/$defs/UserAntiAbuse"
+        }
+      }
+    }
+  }
+}

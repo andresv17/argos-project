@@ -1,0 +1,47 @@
+# Enmiendas propuestas por el bloque A2 (Caso B) — pendientes de Neo
+
+**TO: Neo (Andrés Vallejo — Level 2)** · Estado: `PROPUESTA` (ninguna se aplica sin tu firma; `/architect` no edita contratos `LOCKED` de 006/009 ni la constitución). Origen: directiva de Neo 2026-11-30 (bloque A2) y su actualización (límites individuales por usuario). IDs: `AD-17-09..AD-17-20`, `REQ-BUG17-004..013`.
+
+## Decisiones tuyas pendientes (valor por defecto si no respondes)
+
+| ID | Decisión | Defecto aplicado por el bloque |
+|---|---|---|
+| `Q17-A2-01` | **Valores iniciales incompatibles con tu regla de guardado.** 250 imágenes × 45 000 µUSD (modelo `gemini-2.5-flash-image`) = 11,25 USD > 5 USD; con `gemini-3.1-flash-image` (75 000 µUSD) = 18,75 USD. Con techo 5 USD caben 111 y 66 imágenes. Opciones: **A** techo 5, cupo inicial 111 (= `floor(5 / costo activo)`); **B** techo 12 USD (exige Enmienda 009-D); **C** cupo 250 y costo ≤ 0,02 USD (contradice la fuente oficial del Anexo A). | **A** (la semilla vive en una constante única `SCENE_LIMITS_SEED`; cambiarla es una línea). Las filas ya existentes en BD **no** se sobrescriben. |
+| `Q17-A2-02` | **Enmienda constitucional 009-D** (ver abajo): el techo mensual y el costo por imagen dejan de ser constantes de la constitución. | Hasta tu firma: **techo absoluto de código = 5 000 000 µUSD** (el techo editable solo puede bajar) y el costo editable no puede ser menor que 1 µUSD, con aviso visible si queda por debajo de la referencia del Anexo A. |
+| `Q17-A2-03` | **Migración aditiva** `provider_cost_micro_usd INTEGER NULL` en `scene_attempts` (SQLite `0048`, PostgreSQL `0044`; es de Nivel 2, precedente `D9-22`). | Sin tu firma no se implementa `T2413`. Alternativa sin DDL: **no existe** (el gasto por intento exige guardar el costo vigente de cada llamada). |
+| `Q17-A2-04` | Unidad de la cuota propia: tu actualización la fija **por usuario** (cada usuario con su contador). Se entiende el usuario que **genera** (rol `OWNER` de la escena: titular o co-propietario `ACTIVE`). Cambia `REQ-ESC6-011` (hoy por hogar). | Por usuario que genera; el consumo previo por hogar/propietario (`home_scenes.consumed_generations`, `scene_quota_carry`) **no** se migra (cada usuario arranca con su cupo completo en la primera ventana tras el despliegue). Dime si quieres un paso de datos. |
+| `Q17-A2-05` | Mostrar al usuario el **conteo** del cupo global de la plataforma (decisión 10: «cuántas quedan de cada tipo»). Contradice `D9-28` (4) («sin cifras de cuota global ni de costo»). Nunca se muestran USD ni costos. | Se muestra el conteo de imágenes del cupo global y su renovación; sin USD. |
+| `Q17-A2-06` | Un cambio del **modelo activo** también se rechaza si `cupo × costo(modelo nuevo) > techo` (tu regla nombra cupo, techo y costo; sin esto el modelo sería una vía para saltarla). | Se aplica a `scene.provider_model` (en `009`) y a los tres valores. |
+| `Q17-A2-07` | Mensajes por causa del antiabuso (cooldown, fallos, cerrados, actor): **A** cinco códigos nuevos (`ERR-SCENE-SPEND-CAP-REACHED` 409 y cuatro 429) en `contracts/errors/error-catalog.json`, que levanta la exención de catálogo propio **solo para A2** y enmienda `REQ-ESC6-034`/`SC-ESC6-072`/`SC-ESC6-078` de 006 (hoy `429 ERR-RATE-LIMITED` único); **B** mantener `ERR-RATE-LIMITED` y discriminar con la cabecera `X-Argos-Limit-Kind` (sin catálogo propio, pero igual exige un código nuevo para el techo USD). | **A** (más claro y verificable; en B se retira el catálogo). |
+| `Q17-A2-08` | `Q17-06`/diagnóstico de `diegov96`: sigue **cancelado**; ningún paso de datos en producción. | Sin cambio. |
+
+## Contradicciones con textos firmados (para ratificar)
+
+| # | Texto vigente | Contradicción con la directiva | Propuesta |
+|---|---|---|---|
+| C-1 | `EDGE-009-036` (009, `D9-21` = A corregida): `gastoAcumulado + max(0, cupo − usadas) × costo ≤ 5 USD`; costo en `app-config.ts`; techo derivado `floor(5 / costoMínimo)` | Regla nueva: `cupo × costo del modelo activo ≤ techo` (techo y costo en BD); sin techo derivado de la tabla | Sustituir. La parte «gasto acumulado» sigue como **bloqueo en generación** (orden 1). `SC-009-051` y `SC-009-053` quedan vigentes solo en lo que no choque (par sin costo no seleccionable) |
+| C-2 | `EDGE-009-045`/`D9-22`: cada intento guarda modelo y ubicación | Añade el **costo vigente** por intento | Columna aditiva (`Q17-A2-03`); intentos previos sin costo se leen con la referencia del Anexo A de su modelo (sin relleno retroactivo) |
+| C-3 | `REQ-CFG9-008`/`D12 = A`: límites de intentos, cuota por propietario, cooldown y mascotas **siguen en código**; `REQ-CFG9-001` catálogo de 6 claves | Ahora son editables (11 claves) | Enmienda de 009: catálogo ampliado; en 017 viven en un endpoint propio (`scene-limits.openapi.yaml`); `scene.global_quota_max` conserva su fila pero ambas vías usan **una sola función** de la regla |
+| C-4 | `REQ-ESC6-011`, `INV-ESC6-004`, `EDGE-ESC6-031/033` (006): cuota **por hogar**, ventana mensual, máximo fijado en T1 | Cuota **por usuario**, con período configurable (`DAY`/`WEEK`/`MONTH`) | Enmienda de 006: unidad = usuario; `EDGE-ESC6-031` se conserva (ventana y máximo fijados en T1); `EDGE-ESC6-033` (arrastre al recrear hogar) deja de aplicar a la cuota por usuario |
+| C-5 | `REQ-ESC6-034`, `SC-ESC6-072`, `SC-ESC6-078`: 3 fallos/escena, 12 intentos/actor, 20 cerrados; `429 ERR-RATE-LIMITED` único | Valores iniciales 10, 15, 20; contadores **por usuario**; códigos por causa | Enmienda de 006 (valores, alcance y códigos); `D9-31` (reinicio de límites) se conserva y pasa a actuar sobre contadores por usuario |
+| C-6 | `D9-28` (4): sin cifras de cuota global ni de costo al usuario | Decisión 10 (`Q17-A2-05`) | Conteo sí, USD y costo no |
+| C-7 | `scene.schema.json` 006 `SceneQuota.window` patrón `^\d{4}-\d{2}$` y `ERR-SCENE-QUOTA-EXCEEDED` «podrás generar otra el día 1» | Período `DAY`/`WEEK` | Enmienda de 006: patrón ampliado a `YYYY-MM`, `YYYY-MM-DD`, `YYYY-Www` y texto «cuando se renueve tu cuota»; el portal usa `getSceneAllowances` |
+| C-8 | `scene.schema.json` 006 **1.4.0 DRAFT** (`limitedByGlobal`, `remaining = min(hogar, global)`) y `ADR-017-04` | Orden de Neo: revertir, no firmar | `T2411` restaura 1.3.0 desde el commit previo a `5d03617` (hunk del esquema) y regenera por script; esta retirada la **ordena la directiva de Neo** (DRAFT propio de 017) |
+| C-9 | Constitución Principio VI (Enmiendas 009-B/009-C): tope de 5 USD «no se amplía»; Anexo A y regla de lectura 3: cambiar una celda exige Nivel 2; (f) techo derivado `floor(5 000 000 / costeMin)` | Techo y costo editables desde `/admin`; techo derivado desaparece | **Enmienda 009-D** (abajo) |
+
+## Propuesta de Enmienda constitucional 009-D (borrador, `PROPUESTA`; solo Neo firma)
+
+1. **Principio VI**: el tope mensual deja de ser la constante `5_000_000` µUSD y pasa a ser el parámetro `scene.monthly_cap_micro_usd` (valor inicial `5_000_000`), acotado por un **techo absoluto de código** (`SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD`, hoy `5_000_000`; subirlo es Nivel 2). La garantía de gasto se aplica con el gasto acumulado del mes **medido de los costos registrados por intento**.
+2. **Anexo A**: pasa a ser el **registro de fuentes oficiales y valores semilla/referencia** (URL, fecha de consulta, estado del modelo). El valor **operativo** del costo por imagen de cada modelo de la lista cerrada vive en BD (`scene.cost_micro_usd.<modelo>`), es editable por el administrador y lo usa la plataforma para calcular gasto; `/admin` muestra la referencia del Anexo A y avisa si el valor queda por debajo. La lista cerrada de modelos y los pares seleccionables no cambian (añadir o quitar un modelo sigue siendo Nivel 2).
+3. **Condiciones (e) y (f) de 009-B**: se sustituyen por la regla de guardado `cupo global × costo del modelo activo ≤ techo` y por el bloqueo de generación por gasto acumulado; desaparece el techo derivado `floor(5 000 000 / costeMin)`.
+4. **Regla de lectura 3 del Anexo A**: «cambio de una celda requiere Nivel 2» se limita a la **referencia** del Anexo; el valor operativo lo gobierna el administrador con auditoría (sin valores en el registro, `REQ-ADM9-004`).
+5. `Q17-A2-02` define si, hasta que firmes, el techo editable queda acotado a 5 USD (defecto) o con otro absoluto.
+
+## Enmiendas de contratos propuestas (Caso B)
+
+- **E-006-01** (`scene.schema.json`): retirar 1.4.0 DRAFT y restaurar 1.3.0 (`C-8`). Ordenada por Neo.
+- **E-006-02** (`scene.schema.json`, `SceneQuota`): `window` con los tres formatos de período; semántica de `remaining` = restante del **usuario** (`C-4`, `C-7`). MINOR, nueva versión DRAFT.
+- **E-006-03** (`error-catalog.json` 006): `ERR-SCENE-QUOTA-EXCEEDED` sin «el día 1» (`C-7`); `REQ-ESC6-034` con cinco causas y sus códigos (`Q17-A2-07` = A).
+- **E-006-04** (`home-scene.openapi.yaml`): en el POST de generación, los 409/429 por causa (códigos de `errors/error-catalog.json` de 017).
+- **E-009-01** (`admin.openapi.yaml`): `scene.global_quota_max` delega en la misma función de la regla; consolidar en el catálogo de 017.
+- **E-009-02** (`spec.md` 009): `EDGE-009-036` y `EDGE-009-045` anotadas «sustituida por 017/A2» (`C-1`, `C-2`).
