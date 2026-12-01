@@ -24,12 +24,18 @@ const catalog = (): P[] => [
   p({ key: 'scene.provider_model', valueType: 'STRING', value: 'gemini-2.5-flash-image', default: 'gemini-2.5-flash-image', constraints: { allowed: ['gemini-2.5-flash-image', 'gemini-3.1-flash-image', 'gemini-3-pro-image'] }, etag: '"etag-model-000001"' }),
   p({ key: 'scene.provider_driver', valueType: 'STRING', value: 'vertex', default: 'vertex', constraints: { allowed: ['vertex'] } }),
   p({ key: 'scene.prompt.blocks', valueType: 'JSON_BLOCKS', value: JSON.stringify(BLOCKS), default: JSON.stringify(BLOCKS), constraints: { maxBlockLength: 1000 }, etag: '"etag-blocks-000001"' }),
+  // 015 (T2074): el catalogo de la plataforma es de 9 claves y la vista rechaza una lista distinta; T2455 completa las tres que faltaban.
+  p({ key: 'care.absence_min_inactive_days', value: '30', default: '30', constraints: { min: 14, max: 180 }, etag: '"etag-absence-0001"' }),
+  p({ key: 'public.stats_threshold', value: '50', default: '50', constraints: { min: 10, max: 10000 }, etag: '"etag-stats-000001"' }),
+  p({ key: 'public.promo_sources', valueType: 'STRING', value: 'instagram,facebook,whatsapp,folleto,veterinaria', default: 'instagram,facebook,whatsapp,folleto,veterinaria', etag: '"etag-promo-000001"' }),
 ];
 interface Fake { params: P[]; puts: Array<{ key: string; ifMatch: string | undefined; body: string | null }>; putStatus: number; putCode: string }
 async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
   const fake: Fake = { params: catalog(), puts: [], putStatus: 200, putCode: 'ERR-SCHEMA-VALIDATION-FAILED', ...init };
   const json = (body: unknown, status = 200) => ({ status, contentType: status === 200 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body) });
   await page.route('**/api/admin/session', (r) => r.fulfill(json({ authenticated: true, adminId: 'adm-opaque', expiresAt: '2030-01-01T00:30:00Z', idleExpiresAt: '2030-01-01T00:10:00Z' })));
+  // 013: el portal consulta el rol antes de pintar las pestanas (sin esta respuesta queda en «Cargando…»); T2455 lo restituye para esta suite simulada.
+  await page.route('**/api/admin/me', (r) => r.fulfill(json({ adminId: '00000000-0000-4000-8000-000000000001', role: 'SUPER_ADMIN', isRoot: true })));
   await page.route('**/api/admin/pending-count', (r) => r.fulfill(json({ pending: 0, warning: false })));
   await page.route('**/api/admin/registrations**', (r) => r.fulfill(json({ items: [], nextCursor: null })));
   await page.route('**/api/admin/parameters**', async (route) => {

@@ -6,7 +6,7 @@ import { apiCall, createPetViaApi, registerViaApi } from '../visual/e2e-support.
 /**
  * T2418 (Feature 017, Bloque A2, GH #119; `/keymaker`): E2E dirigido con la API REAL (servidor de produccion de `createProductionApp`, base SQLite nueva, `/admin` y portal reales; puertos aislados del
  * harness de 009: API 3300 y web 5373 con los valores por defecto). Lo unico simulado es Google del administrador y el generador de imagen. Recorridos: (1) usuario NUEVO genera con su cuota propia
- * (5 de 5 -> 4 de 5) y el portal muestra «Tus generaciones»; (2) cada bloqueo que el servidor devuelve y el simulado permite provocar (techo USD, cuota propia, actor, enfriamiento) se muestra con SU mensaje, con fecha o
+ * (5 de 5 -> 4 de 5) y el portal muestra «Tu disponibilidad»; (2) cada bloqueo que el servidor devuelve y el simulado permite provocar (techo USD, cuota propia, actor, enfriamiento) se muestra con SU mensaje, con fecha o
  * ventana, sin «409», USD ni texto generico; (3) `/admin` edita un limite («Generaciones por usuario») y rechaza uno que viola la regla (cupo global 250) con «caben 111 imagenes» sin escribir.
  * NO cubre (limite del generador simulado): el cupo global agotado (solo el driver real descuenta el contador de la plataforma) y los bloqueos de fallos y de cerrados sin llamada (exigen intentos fallidos); los cubren los unitarios t2404, t2416 y t2406.
  *
@@ -89,6 +89,12 @@ async function openTipi(): Promise<ReturnType<Page['getByRole']>> {
   await expect(block.getByRole('button', { name: /Regenerar imagen|Crear imagen|Reintentar/ })).toBeEnabled({ timeout: 20_000 });
   return block;
 }
+/** Bloque I (H-17-I5): cada prueba abre el bloque del acordeon antes de interactuar; el boton se nombra por su titulo (el resumen va dentro del nombre). */
+async function openBlock(section: ReturnType<Page['getByTestId']>, title: string): Promise<void> {
+  const button = section.getByRole('button', { name: new RegExp(`^${title}`) });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
 const NO_DEV_TEXT = /409|429|USD|\$|presupuesto|costo|inesperado|cambios parciales/i;
 
 /** Endurece un limite con la pagina ya cargada y pulsa el boton: el servidor rechaza y la interfaz dice SU causa con fecha o ventana. */
@@ -114,10 +120,11 @@ test('[SC-017-016][SC-017-018] usuario NUEVO genera con su cuota propia (5 de 5 
 
   const block = await openTipi();
   const panel = block.getByTestId('scene-allowances');
-  await expect(panel.getByRole('heading', { name: 'Tus generaciones' })).toBeVisible();
-  await expect(panel.getByText(`Te quedan ${SEEDED.quota - 1} de ${SEEDED.quota}`)).toBeVisible();
-  // El generador simulado no consume el cupo global (solo el real descuenta el contador de la plataforma): se comprueba el maximo, no un descuento.
-  await expect(panel.getByText(new RegExp(`Quedan \\d+ de ${SEEDED.global} este mes`))).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Tu disponibilidad' })).toBeVisible();
+  await expect(panel.getByText(new RegExp(`Te quedan ${SEEDED.quota - 1} de ${SEEDED.quota} generaciones este mes\\. Se renueva el \\d+ de \\w+`))).toBeVisible();
+  // Bloque I (SC-017-027): sin fila de la plataforma ni cupo global; el servidor puede seguir enviando platformQuota, la interfaz no lo pinta.
+  await expect(panel.getByText(/Imágenes de la plataforma|Generaciones tuyas|Tus generaciones/)).toHaveCount(0);
+  await expect(panel.getByText(new RegExp(`de ${SEEDED.global}\\b`))).toHaveCount(0);
   await expect(panel.getByText(/USD|costo|presupuesto/i)).toHaveCount(0);
 });
 
@@ -160,6 +167,7 @@ test('[SC-017-012][SC-017-015] /admin lista los 11 limites, edita «Generaciones
   await expect(section.getByRole('heading', { level: 3, name: 'Límites de escenas' })).toBeVisible({ timeout: 20_000 });
   await expect(section.locator('[data-limit-key]')).toHaveCount(11);
   await expect(section.getByText(/T_GEN|T_LEASE/)).toHaveCount(0);
+  await openBlock(section, 'Cuota por usuario');
 
   // Edicion valida: guarda, anuncia y el servidor lo conserva.
   const quotaCard = section.locator('[data-limit-key="scene.user_quota.max"]');
@@ -172,6 +180,7 @@ test('[SC-017-012][SC-017-015] /admin lista los 11 limites, edita «Generaciones
   await expect(section.locator('[data-limit-key]')).toHaveCount(11, { timeout: 20_000 });
 
   // Regla de guardado: 250 x 0,045 USD supera el techo de 5 USD; la vista previa lo dice y el guardado se rechaza sin escribir.
+  await openBlock(section, 'Presupuesto y costos de escenas');
   const globalCard = section.locator('[data-limit-key="scene.global_quota_max"]');
   const field = globalCard.getByLabel('Cupo global de imágenes (imágenes)');
   await field.fill('250');

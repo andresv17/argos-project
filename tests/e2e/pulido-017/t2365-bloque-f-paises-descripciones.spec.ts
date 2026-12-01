@@ -11,7 +11,10 @@ import { apiCall, apiPost, createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } fr
  */
 const PW = 'ClaveE2E2026!';
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
-const HCARE = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
+// Bloque I (T2443): HCARE_INTRO ya no se pinta; la descripcion de Modo cuidador es la finalidad (parrafo central + frase del Tipi).
+const HCARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
+const HCARE_PURPOSE_BODY = 'El Modo cuidador sirve para cuidar juntos a una mascota.';
+const HCARE_PURPOSE_TIPI = 'Aquí ves las mascotas de este Tipi.';
 const SHARE = 'Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
 
 async function axeSerious(page: Page): Promise<string[]> {
@@ -128,7 +131,9 @@ for (const width of VIEWPORT_WIDTHS) {
       expect((await apiCall(page.request, 'PUT', `/pets/${petId}/assignments/${created.household.id}`)).status).toBe(200);
       await page.goto('/households');
       await page.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-      await expect(page.getByText(HCARE, { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: HCARE_PURPOSE_TITLE })).toBeVisible();
+      await expect(page.getByText(HCARE_PURPOSE_BODY)).toBeVisible();
+      await expect(page.getByText(HCARE_PURPOSE_TIPI)).toBeVisible();
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Modo cuidador').toEqual([]);
       await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
