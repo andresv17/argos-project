@@ -236,6 +236,14 @@ export function adminParameterRepository(client: PoolClientLike): AdminParameter
         providerCallStartedAt: r['provider_call_started_at'] === null ? null : r['provider_call_started_at'] instanceof Date ? r['provider_call_started_at'].toISOString() : String(r['provider_call_started_at']),
       }));
     },
+    async listSceneSpendCosts(window) {
+      const { rows } = await client.query('SELECT provider_model, provider_call_started_at, provider_cost_micro_usd FROM scene_attempts WHERE quota_window = $1', [window]);
+      return rows.map((r) => ({
+        providerModel: r['provider_model'] === null ? null : String(r['provider_model']),
+        providerCallStartedAt: r['provider_call_started_at'] === null ? null : r['provider_call_started_at'] instanceof Date ? r['provider_call_started_at'].toISOString() : String(r['provider_call_started_at']),
+        providerCostMicroUsd: r['provider_cost_micro_usd'] === null || r['provider_cost_micro_usd'] === undefined ? null : Number(r['provider_cost_micro_usd']),
+      }));
+    },
     async listAdminAccountUserIds(subjects, emails) {
       const { rows } = await client.query(
         `SELECT id FROM users WHERE id IN (SELECT user_id FROM auth_identities WHERE provider = 'GOOGLE' AND provider_subject = ANY($1::text[]))

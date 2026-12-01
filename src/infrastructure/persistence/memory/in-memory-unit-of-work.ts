@@ -1277,6 +1277,9 @@ function adminParameterRepository(state: MemoryState): AdminParameterRepositoryP
     async listSceneSpendAttempts(window) {
       return (state.sceneAttempts ?? []).filter((a) => a.quotaWindow === window).map((a) => ({ providerModel: a.providerModel ?? null, providerLocation: a.providerLocation ?? null, providerCallStartedAt: a.providerCallStartedAt }));
     },
+    async listSceneSpendCosts(window) {
+      return (state.sceneAttempts ?? []).filter((a) => a.quotaWindow === window).map((a) => ({ providerModel: a.providerModel ?? null, providerCallStartedAt: a.providerCallStartedAt, providerCostMicroUsd: a.providerCostMicroUsd ?? null }));
+    },
   };
 }
 

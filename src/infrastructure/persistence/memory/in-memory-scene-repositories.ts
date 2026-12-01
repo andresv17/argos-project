@@ -114,7 +114,7 @@ export function memorySceneRepository(state: SceneMemoryState): SceneRepository 
       return closed === undefined ? null : copy(closed);
     },
     async markProviderCall(attemptId, now, call) {
-      replaceAttempt(attemptId, { providerCallStartedAt: now, providerModel: call.model, providerLocation: call.location });
+      replaceAttempt(attemptId, { providerCallStartedAt: now, providerModel: call.model, providerLocation: call.location, providerCostMicroUsd: call.costMicroUsd ?? null });
     },
     async closeAttempt({ sceneId, attemptId, outcome, errorCode, degraded, now }) {
       const attempt = attempts().find((a) => a.id === attemptId && a.sceneId === sceneId);

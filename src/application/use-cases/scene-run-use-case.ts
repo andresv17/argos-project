@@ -21,6 +21,7 @@ import { parseInputsSnapshot, type InputsSnapshot } from '../../domain/scene/inp
 import { applyPublication, quotaWindowOf } from '../../domain/scene/quota-window.ts';
 import { buildScenePayload } from '../../domain/scene/scene-payload.ts';
 import { referenceLabel, type ReferenceSlotKind } from '../../domain/scene/reference-labels.ts';
+import { isSceneLimitIntegerKey } from '../../domain/platform/platform-parameters.ts';
 import { shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
 import type { AssetRef, SceneErrorCode } from '../../generated/v34/schemas/types.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -201,9 +202,21 @@ export class RunSceneGenerationUseCase {
         /* null/null: el adaptador falla cerrado con la misma lectura */
       }
     } else if (svc.providerCall !== undefined) providerCall = svc.providerCall;
+    // T2413 (REQ-BUG17-005): costo VIGENTE del modelo (fila `scene.cost_micro_usd.<modelo>`, cache <= 60 s) guardado por intento; sin modelo, sin lector o con fallo queda NULL (referencia del Anexo A al leer el gasto).
+    let costMicroUsd: number | null = null;
+    if (providerCall.model !== null && deps.platformParameters !== undefined) {
+      const costKey = `scene.cost_micro_usd.${providerCall.model}`;
+      if (isSceneLimitIntegerKey(costKey)) {
+        try {
+          costMicroUsd = await deps.platformParameters.getInt(costKey);
+        } catch {
+          costMicroUsd = null;
+        }
+      }
+    }
     const started = await deps.uow.runInTransaction(async (r) => {
       if (!(await stillCurrent(r))) return false;
-      await r.scenes.markProviderCall(attempt.id, deps.clock.nowIsoTimestamp(), providerCall);
+      await r.scenes.markProviderCall(attempt.id, deps.clock.nowIsoTimestamp(), { ...providerCall, costMicroUsd });
       return true;
     });
     if (!started) {

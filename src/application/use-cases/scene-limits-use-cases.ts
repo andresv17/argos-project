@@ -128,9 +128,9 @@ function ruleWith(values: ReadonlyMap<string, LimitValue>, activeModel: string, 
 }
 
 async function monthSpendOf(repositories: RepositorySet, deps: ApplicationDeps): Promise<number> {
-  // El costo guardado por intento llega con la columna aditiva de T2413; hasta entonces rige la referencia del Anexo A (`providerCostMicroUsd` nulo).
-  const attempts = await repositories.adminParameters.listSceneSpendAttempts(quotaWindowOf(deps.clock.todayIsoDate()));
-  return sceneMonthSpend(attempts.map((a) => ({ providerModel: a.providerModel, providerCallStartedAt: a.providerCallStartedAt, providerCostMicroUsd: null })));
+  // Costo guardado por intento (T2413); la referencia del Anexo A rige solo cuando es NULL (intento previo a la migracion).
+  const attempts = await repositories.adminParameters.listSceneSpendCosts(quotaWindowOf(deps.clock.todayIsoDate()));
+  return sceneMonthSpend(attempts.map((a) => ({ providerModel: a.providerModel, providerCallStartedAt: a.providerCallStartedAt, providerCostMicroUsd: a.providerCostMicroUsd ?? null })));
 }
 
 function itemOf(entry: SceneLimitCatalogEntry, raw: ParameterRowRecord | null, editor: string | null): SceneLimitItemView {
