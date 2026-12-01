@@ -148,7 +148,7 @@ describe('T2341 dominio: orden de listado con hora (fecha desc., hora desc., sin
       rec('d', '2026-11-05', undefined, '2026-11-05T19:00:00.000Z'),
       rec('b', '2026-11-05', '23:59', '2026-11-05T08:00:00.000Z'),
     ];
-    expect(sortHistoricalRecords(rows).map((r) => r.id)).toEqual(['b', 'a', 'd', 'c']); // sin hora: createdAt desc (INV-SORT-001) dentro del grupo sin hora
+    expect(sortHistoricalRecords(rows).map((r) => r.id)).toEqual(['b', 'a', 'c', 'd']); // sin hora (c null, d ausente): createdAt desc (INV-SORT-001): c 20:00 antes que d 19:00
   });
 
   it('[REQ-PAR17-004] la fecha manda sobre la hora: un dia posterior con 00:00 va antes que un dia anterior con 23:59; empate total = createdAt desc y luego id asc', () => {

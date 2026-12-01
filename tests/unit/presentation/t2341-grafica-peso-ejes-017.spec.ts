@@ -63,6 +63,7 @@ describe.each([1, 2, 8, 40])('T2341 grafica de peso con %i medicion(es): ejes ro
 
   it('[REQ-PAR17-003][G3] las marcas de X son cronologicas: la primera es la fecha mas antigua y la ultima la mas reciente (se omiten intermedias, no se rotan ni se truncan)', () => {
     const x = xTicks(svg);
+    expect(x.length, 'debe haber marcas de X para indexar').toBeGreaterThan(0);
     if (n === 1) {
       expect(x[0]!.startsWith('01/01/')).toBe(true);
       return;
