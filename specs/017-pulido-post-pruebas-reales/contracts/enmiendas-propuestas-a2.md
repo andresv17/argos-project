@@ -65,9 +65,9 @@
 - **H-17-A2-01 (resuelto en 017)**: `detailTemplate` de los 5 códigos A2 reescritos (periodo configurable, ámbito por usuario, sin USD/«presupuesto»). El texto de `ERR-SCENE-QUOTA-EXCEEDED` de 006 («este mes… el día 1») **no se toca**: queda cubierto por **`E-006-03` (DRAFT)** con el texto propuesto «Alcanzaste el máximo de imágenes de tu cuota. Conservamos la última imagen y podrás generar otra cuando se renueve.» La interfaz ignora `detail` y compone su texto (`AD-17-02`), así que la discrepancia no llega al usuario mientras `E-006-03` espera firma.
 - **H-17-A2-02 / 03 / 04 / 05**: aplicados en `scene-limits.schema.json` y `spec.md` (`REQ-BUG17-011`); no requieren enmienda de 006/009 (H-17-A2-05 es una anotación sobre la regla de 009, ya cubierta por `E-009-02`).
 
-## Q17-A2-09 — Techo absoluto configurable desde `/admin` (nota de Neo, 2026-11-30) — **PROPUESTA; ESCALADA A NEO**
+## Q17-A2-09 — Techo absoluto configurable desde `/admin` (nota de Neo, 2026-11-30) — **RESUELTA: Neo (Nivel 2, Logos 2026-11-30) = opción (a); `AD-17-27` VIGENTE; sin Enmienda 009-D**
 
-**TO: Neo (Andrés Vallejo — Level 2)** · Estado: `DRAFT` sin aplicar. Ningún agente firma enmiendas; el contrato `scene-limits.schema.json` y el código **no se tocan** hasta tu decisión (cambiar el catálogo regenera `src/generated`).
+**TO: Neo (Andrés Vallejo — Level 2)** · **DECISIÓN DE NEO: (a)** (tope constitucional de 5 USD intacto; absoluto solo hacia abajo 1..5 000 000; roja 4 = (a): 009 intacto, la regla solo por la ruta de A2). Texto histórico de la propuesta: `DRAFT` sin aplicar. Ningún agente firma enmiendas; el contrato `scene-limits.schema.json` y el código **no se tocan** hasta tu decisión (cambiar el catálogo regenera `src/generated`).
 
 ### 1. Qué se configura (recomendación del Architect)
 Clave nueva **`scene.monthly_cap_absolute_micro_usd`** («techo absoluto operativo»), unidad `MICRO_USD`, alcance `PLATFORM_INSTANT`, defecto **5 000 000**, rango **1..5 000 000**. Alternativa descartada: solo ampliar el rango del techo editable, porque entonces no existe un tope separado y el administrador movería el techo sin ninguna barrera.

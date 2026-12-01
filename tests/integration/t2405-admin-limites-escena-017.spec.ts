@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { bootGov, type Gov } from '../fixtures/admin-governance-015.ts';
+import { addAdmin, bootGov, type Gov } from '../fixtures/admin-governance-015.ts';
 import { ANDRES } from '../fixtures/application-harness.ts';
 import { LIMIT_KEYS, LIMIT_SCOPE, SEED_VALUES, constant } from '../fixtures/scene-limits-a2-017.ts';
 
@@ -142,13 +142,19 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
     expect(JSON.stringify(rows)).not.toMatch(/\b33\b/);
   });
 
-  it('[REQ-BUG17-006] scene.global_quota_max por la via de 009 (/api/admin/parameters) usa la MISMA regla: 250 se rechaza con ERR-ADMIN-SCENE-COST-CAP-EXCEEDED', async () => {
+  // Roja 4 de /oracle T2412 RESUELTA por Neo (Nivel 2, Logos 2026-11-30) = (a): la regla cupo x costo <= techo rige SOLO por /api/admin/scene-limits (A2);
+  // 009 queda intacto (t1258/t1296) y /api/admin/parameters no recibe ninguna regla nueva. La prueba que exigia la regla por la via de 009 se retira.
+  it('[B-2][REQ-BUG17-009] un administrador SUPPORT recibe 403 en el PUT de scene-limits y no se escribe ni audita; sin cabecera X-Argos-Request (csrf) tambien 403', async () => {
     g = await bootGov();
-    const current = await g.call(g.root, 'GET', '/api/admin/parameters');
-    expect(current.status).toBe(200);
-    const row = (current.json as { items?: Array<{ key: string; etag: string }> }).items?.find((i) => i.key === 'scene.global_quota_max');
-    const r = await g.call(g.root, 'PUT', '/api/admin/parameters/scene.global_quota_max', { value: '250' }, { headers: { 'if-match': row?.etag ?? '' } });
-    expect({ status: r.status, code: (r.json as { code?: string }).code }).toEqual({ status: 422, code: 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED' });
+    const support = await addAdmin(g, 'SUPPORT', 'sup');
+    const { etag } = await list(g);
+    const audits = auditCount(g);
+    const denied = await g.call(support, 'PUT', ONE('scene.limit.max_pets'), { value: 5 }, { headers: { 'if-match': etag ?? '' } });
+    expect(denied.status).toBe(403);
+    const noCsrf = await g.call(g.root, 'PUT', ONE('scene.limit.max_pets'), { value: 5 }, { csrf: false, headers: { 'if-match': etag ?? '' } });
+    expect(noCsrf.status).toBe(403);
+    expect(auditCount(g)).toBe(audits);
+    expect((await list(g)).items.find((i) => i.key === 'scene.limit.max_pets')?.value).toBe(8);
   });
 });
 
@@ -170,7 +176,8 @@ describe('T2405 cache <= 60 s y valores invalidos (REQ-BUG17-012, SC-017-019)', 
     const port = (g.api.deps as unknown as { platformParameters?: { getInt?: (k: string) => Promise<number> } }).platformParameters;
     const read = async (): Promise<number> => (port?.getInt as (k: string) => Promise<number>)('scene.limit.max_pets');
     expect(await read()).toBe(8);
-    g.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, updated_at) VALUES ('scene.limit.max_pets', '3', ?)").run(g.api.clock.nowIsoTimestamp());
+    // T2413 corrige defecto de test: `platform_parameters.description` es NOT NULL, el INSERT original no la aportaba.
+    g.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, description, updated_at) VALUES ('scene.limit.max_pets', '3', 'prueba T2405', ?)").run(g.api.clock.nowIsoTimestamp());
     const next = new Date(Date.parse(g.api.clock.nowIsoTimestamp()) + 61_000).toISOString();
     g.api.clock.setClock(next.slice(0, 10), next);
     expect(await read()).toBe(3);
