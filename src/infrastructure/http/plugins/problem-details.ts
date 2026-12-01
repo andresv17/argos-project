@@ -33,6 +33,9 @@ import { DomainError as DomainErrorV40 } from '../../../generated/v40/index.ts';
 import { ERROR_CATALOG as ERROR_CATALOG_V40 } from '../../../generated/v40/errors/error-codes.ts';
 import { MAX_IMPORT_BYTES } from '../../../application/use-cases/backup-use-cases.ts';
 
+/** 429 por causa de la generacion de escenas (017 A2, REQ-BUG17-010): los segundos de espera viajan en `Retry-After`. */
+const SCENE_RETRY_AFTER_CODES: ReadonlySet<string> = new Set(['ERR-SCENE-COOLDOWN-ACTIVE', 'ERR-SCENE-FAILED-LIMIT', 'ERR-SCENE-CLOSED-LIMIT', 'ERR-SCENE-ACTOR-LIMIT']);
+
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
 export const BACKUP_IMPORT_PATH = '/api/backup/import';
 /** `POST /api/pets/<id>/media`, `PUT /api/pets/<id>/avatar` y `PUT /api/households/<id>/photo` (006) `PUT /api/admin/about/photo` (010) y `PUT /api/account/avatar` (011, #78, Trinity H-1): rutas de cuerpo crudo de medios. */
@@ -103,7 +106,7 @@ export function registerProblemDetails(app: FastifyInstance): void {
     logServerProblem(request, problem, problem === (error as unknown) ? undefined : error);
     // 429 de la escena (REQ-ESC6-034), de administración y del registro (009): los segundos de espera viajan en `Retry-After`.
     const retryAfter = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
-    if ((problem.code === 'ERR-RATE-LIMITED' || problem.code === 'ERR-ADMIN-RATE-LIMITED' || problem.code === 'ERR-ACCOUNT-REGISTRATION-RATE-LIMITED') && typeof retryAfter === 'number') reply.header('retry-after', String(retryAfter));
+    if ((problem.code === 'ERR-RATE-LIMITED' || problem.code === 'ERR-ADMIN-RATE-LIMITED' || problem.code === 'ERR-ACCOUNT-REGISTRATION-RATE-LIMITED' || SCENE_RETRY_AFTER_CODES.has(problem.code)) && typeof retryAfter === 'number') reply.header('retry-after', String(retryAfter));
     // 503 reintentable de la 012: `Retry-After` CONSTANTE, idéntico para cualquier chip (REQ-OWN12-011, trinity H-A1).
     if (problem.code === 'ERR-OWN12-RETRYABLE') reply.header('retry-after', '2');
     // 429 de administración (009, EDGE-009-035): sin caché y sin revelar nada más que el código del catálogo.

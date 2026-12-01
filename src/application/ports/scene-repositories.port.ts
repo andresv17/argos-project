@@ -156,9 +156,9 @@ export interface SceneRepository {
   /** T2: publica la imagen y cierra el intento `SUCCEEDED`; devuelve el id de la imagen anterior (para encolar su borrado) o `null`. */
   publishImage(input: PublishImageInput): Promise<string | null>;
   /** Inicio del intento más reciente de la escena (base del enfriamiento de 60 s y de su `Retry-After`) o `null`. */
-  lastAttemptStartedAt(sceneId: string): Promise<string | null>;
+  lastAttemptStartedAt(sceneId: string, actorUserId?: string): Promise<string | null>;
   /** Resultado del intento más reciente de la escena por inicio (`null` si no hay intentos o el último sigue en vuelo): el enfriamiento solo aplica tras `SUCCEEDED` (REQ-ESC6-034, enmienda 2026-11-24). */
-  lastAttemptOutcome(sceneId: string): Promise<'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null>;
+  lastAttemptOutcome(sceneId: string, actorUserId?: string): Promise<'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null>;
   /** Inicio más antiguo de los intentos del actor con `started_at >= since` (base de `Retry-After` del tope por actor) o `null`. */
   oldestActorAttemptAt(actorUserId: string, since: string): Promise<string | null>;
   /** Contador de `REQ-ESC6-034` (enfriamiento de 60 s): TODO intento de la escena con `started_at >= since`, con o sin llamada al proveedor (EDGE-009-030). */
@@ -179,12 +179,17 @@ export interface SceneRepository {
    * posterior a `max(ahora - 24 h, marca)`. Solo lectura: las marcas las escribe `resetAdminAccountsSceneQuota`.
    */
   findLimitResetMarks(sceneId: string, actorUserId: string): Promise<{ readonly scene: string | null; readonly actor: string | null }>;
-  countFailedAttemptsByScene(sceneId: string, since: string): Promise<{ readonly count: number; readonly oldestAt: string | null }>;
+  countFailedAttemptsByScene(sceneId: string, since: string, actorUserId?: string): Promise<{ readonly count: number; readonly oldestAt: string | null }>;
   /**
    * Tope diario de intentos CERRADOS sin llamada (EDGE-009-043, `D9-25`): intentos de la escena con `outcome` no nulo, `provider_call_started_at IS NULL` y
    * `started_at >= since`; `oldestAt` es el menor `started_at` (`null` si `count = 0`). Se evalúa con el código de `FAILED_LIMIT`.
    */
-  countClosedWithoutCallByScene(sceneId: string, since: string): Promise<{ readonly count: number; readonly oldestAt: string | null }>;
+  countClosedWithoutCallByScene(sceneId: string, since: string, actorUserId?: string): Promise<{ readonly count: number; readonly oldestAt: string | null }>;
+  /**
+   * Cuota propia por usuario (017 A2, REQ-BUG17-008, INV-BUG17-007): publicaciones exitosas (`outcome = 'SUCCEEDED'`) del actor cuyo intento fijo la ventana `quotaWindow` en T1. Sin migrar consumo previo (Q17-A2-04):
+   * se deriva de los intentos del propio usuario. Los parametros `actorUserId` opcionales de los contadores de arriba acotan la cuenta al usuario (alcance usuario x escena).
+   */
+  countSucceededAttemptsByActor(actorUserId: string, quotaWindow: string): Promise<number>;
   /**
    * Plazo único de 10 min del intento sin marca (EDGE-009-041, `P5-01` = B): cierra `CANCELLED` (sin llamada, `finished_at = now`) los intentos de la escena o del actor
    * sin `outcome` y sin `provider_call_started_at` con `started_at <= startedBefore`; si el intento era el vigente de su escena la libera (`run_state = NULL`, igual

@@ -5,17 +5,20 @@
  * `deriveStatus` sobre la huella del estado vivo (REQ-ESC6-003, ADR-006-09); lo único que la lectura materializa es el vencimiento del arrendamiento, por
  * compare-and-set idempotente bajo el candado de la escena (data-model.md §7, `H-TRI-006-12`). El reloj y los identificadores salen de los puertos (INV-ARCH-001/002).
  *
- * @implements REQ-ESC6-039, INV-ESC6-021, REQ-CFG9-003, EDGE-009-019, SC-009-021, REQ-UX8-002, REQ-FAL7-006, REQ-ESC6-003, REQ-ESC6-004, REQ-ESC6-005, REQ-ESC6-008, REQ-ESC6-011, REQ-ESC6-019, REQ-ESC6-020, REQ-ESC6-024, REQ-ESC6-032, REQ-ESC6-034, INV-ESC6-007, INV-ESC6-014, INV-ESC6-019, EDGE-ESC6-003, EDGE-ESC6-006, SC-ESC6-014, SC-ESC6-018, SC-ESC6-081, SC-ESC6-093
+ * 017 A2 (T2414): limites por usuario, orden techo -> cupo global -> cuota propia -> antiabuso, un codigo por causa y tope de mascotas leido por solicitud.
+ *
+ * @implements REQ-BUG17-008, REQ-BUG17-010, REQ-BUG17-012, INV-BUG17-007, EDGE-017-015, EDGE-017-016, REQ-ESC6-039, INV-ESC6-021, REQ-CFG9-003, EDGE-009-019, SC-009-021, REQ-UX8-002, REQ-FAL7-006, REQ-ESC6-003, REQ-ESC6-004, REQ-ESC6-005, REQ-ESC6-008, REQ-ESC6-011, REQ-ESC6-019, REQ-ESC6-020, REQ-ESC6-024, REQ-ESC6-032, REQ-ESC6-034, INV-ESC6-007, INV-ESC6-014, INV-ESC6-019, EDGE-ESC6-003, EDGE-ESC6-006, SC-ESC6-014, SC-ESC6-018, SC-ESC6-081, SC-ESC6-093
  */
 
 import { sha256Hex } from '../../domain/audit/sha256.ts';
 import { householdPhotoObjectKey, sceneImageObjectKey } from '../../domain/media/media-keys.ts';
 import { isOwnerRow } from '../../domain/households/household-policies.ts';
-import { ATTEMPT_WINDOW_SECONDS, evaluateAttemptLimits } from '../../domain/scene/attempt-limits.ts';
+import { ATTEMPT_WINDOW_SECONDS } from '../../domain/scene/attempt-limits.ts';
 import { buildInputsSnapshot, computeFingerprint, countPendingChanges, hasInputs, parseInputsSnapshot, serializeInputsSnapshot, type InputsSnapshot, type SnapshotPet } from '../../domain/scene/inputs-snapshot.ts';
 import { SCENE_GEMINI_API_NOTICE_VERSION, SCENE_GEMINI_API_PROVIDER_ID, SCENE_GLOBAL_NOTICE_VERSION, SCENE_PROVIDER_ID } from '../../domain/scene/notice.ts';
 import { decideMode } from '../../domain/scene/decide-mode.ts';
-import { quotaWindowOf, remainingQuota, windowResetsAt } from '../../domain/scene/quota-window.ts';
+import { quotaWindowOf } from '../../domain/scene/quota-window.ts';
+import { evaluateUserAttemptLimits, isSpendCapReached, userQuotaWindow, type UserAttemptLimitsResult } from '../../domain/scene/scene-limits.ts';
 import { canGenerateScene, canManageHouseholdPhoto, type SceneRole } from '../../domain/scene/scene-policy.ts';
 import { deriveStatus, type DerivedStatus } from '../../domain/scene/scene-state.ts';
 import { selectVisiblePets } from '../../domain/scene/select-visible-pets.ts';
@@ -28,6 +31,7 @@ import type { MediaReadUrl } from '../ports/media-storage.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { SceneAttemptMode, SceneAttemptRecord, SceneConsentScope, SceneRecord } from '../ports/scene-repositories.port.ts';
 import { requireMedia } from './media-use-cases.ts';
+import { SceneBlockedError, activeSceneModel, effectiveCapOf, monthSpendOf, readSceneLimits, type SceneLimitValues } from './scene-limits-runtime.ts';
 import { opaqueRef, recordSceneAttemptAudit, recordSceneAudit } from './scene-audit.ts';
 import type { ApplicationDeps, SceneServices } from './use-case-support.ts';
 
@@ -124,7 +128,8 @@ export async function loadLiveInputs(deps: ApplicationDeps, r: RepositorySet, ac
     const pet = await r.pets.findById(candidate.id);
     if (pet !== null && pet.lifeStatus !== 'DECEASED') alive.push(candidate);
   }
-  const { visible, total } = selectVisiblePets(alive, svc.maxPets);
+  // 017 A2 (AD-17-18, EDGE-017-016): el tope de mascotas se lee POR SOLICITUD; nunca queda congelado en el arranque ni en el payload de un intento.
+  const { visible, total } = selectVisiblePets(alive, (await readSceneLimits(r, svc)).maxPets);
   const pets: SnapshotPet[] = [];
   for (const entry of visible) {
     const pet = await r.pets.findById(entry.id);
@@ -142,29 +147,38 @@ export async function loadLiveInputs(deps: ApplicationDeps, r: RepositorySet, ac
   return { snapshot, fingerprint: computeFingerprint(snapshot), shown: pets.length, total };
 }
 
-/** Contadores de `REQ-ESC6-034` leídos bajo el candado de la escena y evaluados por la función pura de dominio (con `Retry-After` exacto). */
-async function evaluateLimits(deps: ApplicationDeps, r: RepositorySet, sceneId: string, actorUserId: string, now: string): Promise<ReturnType<typeof evaluateAttemptLimits>> {
+/**
+ * Contadores del antiabuso POR USUARIO (017 A2, REQ-BUG17-010, INV-BUG17-007): enfriamiento, fallos con llamada y cerrados sin llamada del usuario en la escena, e intentos iniciados por el
+ * usuario; cada limite sale de la configuracion de esta solicitud. Leidos bajo el candado de la escena y evaluados por la funcion pura de dominio (con `Retry-After` exacto).
+ */
+async function evaluateLimits(deps: ApplicationDeps, r: RepositorySet, sceneId: string, actorUserId: string, now: string, limits: SceneLimitValues): Promise<UserAttemptLimitsResult> {
   const svc = requireScene(deps);
   const since = shiftIsoTimestamp(now, -ATTEMPT_WINDOW_SECONDS * 1000);
-  // EDGE-009-041 (P5-01 = B): a los 10 min de su inicio el intento sin marca y sin `outcome` se cierra CANCELLED sin llamada y deja de contar para ACTOR_LIMIT.
+  // EDGE-009-041 (P5-01 = B): a los 10 min de su inicio el intento sin marca y sin `outcome` se cierra CANCELLED sin llamada y deja de contar para el limite del usuario.
   await r.scenes.cancelStaleUnmarkedAttempts(sceneId, actorUserId, shiftIsoTimestamp(now, -svc.unmarkedAttemptTtlSeconds * 1000), now);
-  // D9-31 (T1315): cuenta solo intentos con inicio ESTRICTAMENTE posterior a max(ahora - 24 h, marca). Escena: FAILED_LIMIT y cerrados sin llamada; actor: la mayor entre la de la escena y la suya.
+  // D9-31 (T1315): cuenta solo intentos con inicio ESTRICTAMENTE posterior a max(ahora - 24 h, marcas de reinicio de la escena y del usuario).
   const marks = await r.scenes.findLimitResetMarks(sceneId, actorUserId);
   const after = (...stamps: readonly (string | null)[]): string => stamps.reduce<string>((acc, m) => { const next = m === null ? acc : shiftIsoTimestamp(m, 1); return next > acc ? next : acc; }, since);
-  const sceneSince = after(marks.scene);
-  const actorSince = after(marks.scene, marks.actor);
-  const failed = await r.scenes.countFailedAttemptsByScene(sceneId, sceneSince);
-  const closedWithoutCall = await r.scenes.countClosedWithoutCallByScene(sceneId, sceneSince);
-  return evaluateAttemptLimits({
+  const from = after(marks.scene, marks.actor);
+  const failed = await r.scenes.countFailedAttemptsByScene(sceneId, from, actorUserId);
+  const closedWithoutCall = await r.scenes.countClosedWithoutCallByScene(sceneId, from, actorUserId);
+  return evaluateUserAttemptLimits({
     now,
-    lastStartedAt: await r.scenes.lastAttemptStartedAt(sceneId),
-    lastOutcome: await r.scenes.lastAttemptOutcome(sceneId),
-    failedInWindow: failed.count,
-    oldestFailedStartedAt: failed.oldestAt,
-    startedByActor: await r.scenes.countAttemptsByActor(actorUserId, actorSince),
-    oldestActorStartedAt: await r.scenes.oldestActorAttemptAt(actorUserId, actorSince),
-    closedWithoutCall: { count: closedWithoutCall.count, oldestAt: closedWithoutCall.oldestAt, max: svc.maxClosedWithoutCallPerDay },
+    cooldownSeconds: limits.cooldownSeconds,
+    lastStartedAt: await r.scenes.lastAttemptStartedAt(sceneId, actorUserId),
+    lastOutcome: await r.scenes.lastAttemptOutcome(sceneId, actorUserId),
+    failed: { count: failed.count, oldestAt: failed.oldestAt, max: limits.failedPerUserSceneDay },
+    closedWithoutCall: { count: closedWithoutCall.count, oldestAt: closedWithoutCall.oldestAt, max: limits.closedPerUserSceneDay },
+    actor: { count: await r.scenes.countAttemptsByActor(actorUserId, from), oldestAt: await r.scenes.oldestActorAttemptAt(actorUserId, from), max: limits.attemptsPerUserDay },
   });
+}
+
+/** Cuota PROPIA del usuario (REQ-BUG17-008): ventana del periodo configurado y generaciones restantes = maximo - publicaciones exitosas del usuario en la ventana (un usuario nuevo parte completo). */
+async function userQuotaOf(deps: ApplicationDeps, r: RepositorySet, userId: string, limits: SceneLimitValues): Promise<{ readonly windowKey: string; readonly resetsAt: string; readonly remaining: number }> {
+  const svc = requireScene(deps);
+  const quotaWindow = userQuotaWindow(limits.userQuotaPeriod, deps.clock.todayIsoDate(), svc.utcOffsetMinutes);
+  const used = await r.scenes.countSucceededAttemptsByActor(userId, quotaWindow.windowKey);
+  return { windowKey: quotaWindow.windowKey, resetsAt: quotaWindow.resetsAt, remaining: Math.max(0, limits.userQuotaMax - used) };
 }
 
 interface SceneReading {
@@ -225,11 +239,13 @@ async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string
   const svc = requireScene(deps);
   const { scene, live, derived, last, window, now } = reading;
   const pending = countPendingChanges(last, live.snapshot);
-  const remaining = remainingQuota({ max: svc.quotaMax, consumed: scene.consumedGenerations, consumedWindow: scene.quotaWindow, currentWindow: window });
+  const limitValues = await readSceneLimits(r, svc);
+  const own = await userQuotaOf(deps, r, userId, limitValues);
+  const remaining = own.remaining;
   const petPhotosGranted = await hasActiveConsent(r, svc, userId, 'PET_PHOTOS');
   const householdPhotoGranted = await hasActiveConsent(r, svc, userId, 'HOUSEHOLD_PHOTO');
   const consentRequired = svc.realDriver && !petPhotosGranted && !householdPhotoGranted;
-  const limits = await evaluateLimits(deps, r, scene.id, userId, now);
+  const limits = await evaluateLimits(deps, r, scene.id, userId, now, limitValues);
   const roleOk = canGenerateScene(access.role);
   const disabled = await isSceneDisabled(deps);
   const globalExhausted = await isGlobalQuotaExhausted(deps, window);
@@ -249,8 +265,8 @@ async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string
     status: derived.status,
     imageTag: scene.image?.id ?? null,
     pending,
-    quota: { max: svc.quotaMax, remaining, window, resetsAt: windowResetsAt(window, svc.utcOffsetMinutes) },
-    pets: { shown: live.shown, total: live.total, maxPets: svc.maxPets },
+    quota: { max: limitValues.userQuotaMax, remaining, window: own.windowKey, resetsAt: own.resetsAt },
+    pets: { shown: live.shown, total: live.total, maxPets: limitValues.maxPets },
     actions: {
       // Deshabilitada: ninguna accion de generar; `blockedReason` conserva la causa de siempre (no revela la configuracion) y la imagen vigente sigue visible.
       canUpdate: blockedReason === null && !disabled,
@@ -464,6 +480,11 @@ export class RequestSceneGenerationUseCase {
       // 009 (T1266, REQ-CFG9-003, EDGE-009-019): con `scene.enabled = false` no se inicia nada. Va DESPUES de autorizar (404/403) y ANTES de consentimiento, cuota, idempotencia y limites de tasa:
       // sin intento, sin cuota, sin trabajo y sin llamada al generador. No revela la causa. La generacion ya en curso (la ejecuta `RunSceneGenerationUseCase`, sin esta guarda) termina (D9-16 = A).
       if (await isSceneDisabled(deps)) throw new DomainErrorV34('ERR-SCENE-DISABLED');
+      // 017 A2 (REQ-BUG17-012, EDGE-017-014): los 12 limites se leen POR SOLICITUD; techo o costo del modelo activo invalido = generacion no disponible, sin intento, sin tarea y sin llamada.
+      const limitValues = await readSceneLimits(r, svc);
+      const activeCost = limitValues.costs[await activeSceneModel(svc)] ?? null;
+      const capEffective = effectiveCapOf(limitValues);
+      if (activeCost === null || capEffective === null) throw new DomainErrorV34('ERR-SCENE-DISABLED');
       if (svc.realDriver && !(await hasActiveConsent(r, svc, userId, 'PET_PHOTOS')) && !(await hasActiveConsent(r, svc, userId, 'HOUSEHOLD_PHOTO'))) {
         throw new DomainErrorV34('ERR-SCENE-CONSENT-REQUIRED');
       }
@@ -498,16 +519,21 @@ export class RequestSceneGenerationUseCase {
         reading = await readScene(deps, r, access, await current(), now, window);
       }
       const { derived, live, last } = reading;
+      // REQ-BUG17-010 / AD-17-13: orden estricto techo USD -> cupo global -> cuota propia -> antiabuso; cada bloqueo con su propio codigo y sin intento, descuento ni llamada. Los tres primeros bloqueos
+      // son de PLATAFORMA o del USUARIO (no del estado de la escena): preceden al atajo de una generacion ya en curso de OTRO usuario del hogar (INV-BUG17-007, EDGE-017-015).
+      // (1) Techo USD (regla `gasto + costo > techo`; `==` se acepta). La reverificacion con el costo vigente al marcar la llamada vive en el worker (EDGE-009-045).
+      if (isSpendCapReached(await monthSpendOf(deps, r), capEffective, activeCost)) throw new SceneBlockedError('ERR-SCENE-SPEND-CAP-REACHED');
+      // (2) Cupo global mensual (REQ-ESC6-039): lectura SIN consumo; el descuento atomico lo hace el worker.
+      if (await isGlobalQuotaExhausted(deps, window)) throw new SceneBlockedError('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
+      // (3) Cuota PROPIA del usuario que genera (valor y periodo configurables; INV-BUG17-007: el consumo de otro usuario del hogar no cuenta).
+      const own = await userQuotaOf(deps, r, userId, limitValues);
+      if (own.remaining < 1) throw new SceneBlockedError('ERR-SCENE-QUOTA-EXCEEDED');
       if (derived.status === 'generating') return respond(false);
       const hasChange = countPendingChanges(last, live.snapshot) >= 1 || derived.status === 'failed' || (reading.scene.image === null && hasInputs(live.snapshot));
       if (action === 'UPDATE' && !((derived.status === 'outdated' || derived.status === 'failed') && hasChange)) return respond(false);
-      if (remainingQuota({ max: svc.quotaMax, consumed: reading.scene.consumedGenerations, consumedWindow: reading.scene.quotaWindow, currentWindow: window }) < 1) {
-        throw new DomainErrorV34('ERR-SCENE-QUOTA-EXCEEDED');
-      }
-      // REQ-ESC6-039 (enmienda 2026-11-24): cuota global agotada = 409 explícito, sin intento, sin descontar cuota del hogar y sin llamar al generador; antes de los límites de tasa.
-      if (await isGlobalQuotaExhausted(deps, window)) throw new DomainErrorV34('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
-      const limits = await evaluateLimits(deps, r, scene.id, userId, now);
-      if (!limits.allowed) throw new SceneRateLimitedError(limits.retryAfterSeconds);
+      // (4) Antiabuso por usuario (enfriamiento, fallos, cerrados sin llamada, intentos del usuario).
+      const limits = await evaluateLimits(deps, r, scene.id, userId, now, limitValues);
+      if (!limits.allowed) throw new SceneBlockedError(limits.code, limits.retryAfterSeconds);
 
       const hasImage = reading.scene.image !== null;
       const plan = decideMode({ last, now: live.snapshot, hasImage, action }) ?? decideMode({ last: null, now: live.snapshot, hasImage: false, action: 'UPDATE' });
@@ -518,7 +544,7 @@ export class RequestSceneGenerationUseCase {
         sceneId: scene.id,
         attempt: {
           id: attemptId, sceneId: scene.id, actorUserId: userId, action, mode, fingerprint: live.fingerprint, inputsSnapshot: serializeInputsSnapshot(live.snapshot), resultObjectId,
-          phase: 'PENDING', claimedAt: null, providerCallStartedAt: null, providerModel: null, providerLocation: null, quotaWindow: window, quotaMax: svc.quotaMax, outcome: null, errorCode: null, degraded: false,
+          phase: 'PENDING', claimedAt: null, providerCallStartedAt: null, providerModel: null, providerLocation: null, quotaWindow: own.windowKey, quotaMax: limitValues.userQuotaMax, outcome: null, errorCode: null, degraded: false,
           idempotencyKeyHash: sceneIdempotencyHash(userId, scene.id, action, key), idempotencyExpiresAt: shiftIsoTimestamp(now, IDEMPOTENCY_TTL_MS), startedAt: now, finishedAt: null,
         },
         now,

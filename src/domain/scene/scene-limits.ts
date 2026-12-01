@@ -8,6 +8,7 @@
 
 import { shiftIsoTimestamp, toEpochDays } from '../shared/date-utils.ts';
 import { nextQuotaWindow, quotaWindowOf } from './quota-window.ts';
+import { epochMillis } from './utc-instant.ts';
 
 /** Techo absoluto de codigo del techo mensual editable (Q17-A2-02, AD-17-21): 5 USD en µUSD. Subirlo es cambio de codigo de Nivel 2. */
 export const SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD = 5_000_000;
@@ -201,4 +202,46 @@ export function sceneMonthSpend(attempts: readonly SceneSpendAttemptCost[]): num
 /** Techo alcanzado si `gasto + costo > techo`; `==` se acepta (frontera exacta, REQ-BUG17-004). */
 export function isSpendCapReached(spendMicroUsd: number, capMicroUsd: number, costMicroUsd: number): boolean {
   return spendMicroUsd + costMicroUsd > capMicroUsd;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// Antiabuso por usuario (REQ-BUG17-010, INV-BUG17-007, EDGE-017-015)
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+export const USER_ATTEMPT_WINDOW_SECONDS = 86_400;
+
+export interface UserAttemptLimitsInput {
+  /** Instante de la operacion (UTC canonico). */
+  readonly now: string;
+  readonly cooldownSeconds: number;
+  /** Inicio y resultado del ultimo intento DEL USUARIO en la escena (`null` si no hay o sigue en vuelo): el enfriamiento solo rige tras `SUCCEEDED`. */
+  readonly lastStartedAt: string | null;
+  readonly lastOutcome: 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null;
+  /** Fallos con llamada del usuario en la escena (24 h) y su limite. */
+  readonly failed: { readonly count: number; readonly oldestAt: string | null; readonly max: number };
+  /** Cerrados sin llamada del usuario en la escena (24 h) y su limite. */
+  readonly closedWithoutCall: { readonly count: number; readonly oldestAt: string | null; readonly max: number };
+  /** Intentos iniciados por el usuario (todas las escenas, 24 h) y su limite. */
+  readonly actor: { readonly count: number; readonly oldestAt: string | null; readonly max: number };
+}
+
+export type UserAttemptLimitsResult =
+  | { readonly allowed: true }
+  | { readonly allowed: false; readonly code: 'ERR-SCENE-COOLDOWN-ACTIVE' | 'ERR-SCENE-FAILED-LIMIT' | 'ERR-SCENE-CLOSED-LIMIT' | 'ERR-SCENE-ACTOR-LIMIT'; readonly retryAfterSeconds: number };
+
+const msOf = epochMillis;
+const secondsUntil = (targetMs: number, nowMs: number): number => Math.max(1, Math.ceil((targetMs - nowMs) / 1000));
+const windowRetry = (oldest: string | null, nowMs: number): number => (oldest === null ? USER_ATTEMPT_WINDOW_SECONDS : secondsUntil(msOf(oldest) + USER_ATTEMPT_WINDOW_SECONDS * 1000, nowMs));
+
+/** Antiabuso en el orden enfriamiento -> fallos -> cerrados sin llamada -> intentos del usuario; cada causa con su propio codigo y `Retry-After` exacto. Cooldown 0 = desactivado. */
+export function evaluateUserAttemptLimits(input: UserAttemptLimitsInput): UserAttemptLimitsResult {
+  const now = msOf(input.now);
+  if (input.cooldownSeconds > 0 && input.lastStartedAt !== null && input.lastOutcome === 'SUCCEEDED') {
+    const readyAt = msOf(input.lastStartedAt) + input.cooldownSeconds * 1000;
+    if (now < readyAt) return { allowed: false, code: 'ERR-SCENE-COOLDOWN-ACTIVE', retryAfterSeconds: secondsUntil(readyAt, now) };
+  }
+  if (input.failed.count >= input.failed.max) return { allowed: false, code: 'ERR-SCENE-FAILED-LIMIT', retryAfterSeconds: windowRetry(input.failed.oldestAt, now) };
+  if (input.closedWithoutCall.count >= input.closedWithoutCall.max) return { allowed: false, code: 'ERR-SCENE-CLOSED-LIMIT', retryAfterSeconds: windowRetry(input.closedWithoutCall.oldestAt, now) };
+  if (input.actor.count >= input.actor.max) return { allowed: false, code: 'ERR-SCENE-ACTOR-LIMIT', retryAfterSeconds: windowRetry(input.actor.oldestAt, now) };
+  return { allowed: true };
 }

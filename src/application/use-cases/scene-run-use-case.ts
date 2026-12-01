@@ -9,7 +9,9 @@
  * publicar y encola el objeto para borrar. Un fallo o timeout no descuenta cuota y deja intacta la imagen anterior. La señal de `T_GEN` entra por parámetro
  * (los temporizadores viven en `infrastructure`). Solo escribe tablas de la escena (INV-ESC6-012). Sin reloj ni entropía propios (INV-ARCH-001/002).
  *
- * @implements REQ-LIM9-003, REQ-LIM9-006, INV-LIM9-002, EDGE-009-028, EDGE-009-042, REQ-FAL7-006, EDGE-007-014, REQ-ESC6-013, REQ-ESC6-014, REQ-ESC6-027, REQ-ESC6-036, INV-ESC6-003, INV-ESC6-004, INV-ESC6-005, INV-ESC6-012, EDGE-ESC6-003, EDGE-ESC6-004, EDGE-ESC6-005, EDGE-ESC6-006, EDGE-ESC6-009, EDGE-ESC6-021, EDGE-ESC6-024, EDGE-ESC6-025, EDGE-ESC6-026, EDGE-ESC6-027, EDGE-ESC6-028, EDGE-ESC6-031, SC-ESC6-017, SC-ESC6-018, SC-ESC6-020, SC-ESC6-032, SC-ESC6-059, SC-ESC6-062, SC-ESC6-063, SC-ESC6-068, SC-ESC6-069, SC-ESC6-070, SC-ESC6-071
+ * 017 A2 (T2414): reverificacion del techo USD con costo y techo vigentes (lectura directa de la fila) al marcar la llamada, devolucion idempotente del cupo global y cuota propia en T2.
+ *
+ * @implements REQ-BUG17-005, REQ-BUG17-010, INV-BUG17-005, EDGE-017-012, EDGE-009-045, REQ-LIM9-003, REQ-LIM9-006, INV-LIM9-002, EDGE-009-028, EDGE-009-042, REQ-FAL7-006, EDGE-007-014, REQ-ESC6-013, REQ-ESC6-014, REQ-ESC6-027, REQ-ESC6-036, INV-ESC6-003, INV-ESC6-004, INV-ESC6-005, INV-ESC6-012, EDGE-ESC6-003, EDGE-ESC6-004, EDGE-ESC6-005, EDGE-ESC6-006, EDGE-ESC6-009, EDGE-ESC6-021, EDGE-ESC6-024, EDGE-ESC6-025, EDGE-ESC6-026, EDGE-ESC6-027, EDGE-ESC6-028, EDGE-ESC6-031, SC-ESC6-017, SC-ESC6-018, SC-ESC6-020, SC-ESC6-032, SC-ESC6-059, SC-ESC6-062, SC-ESC6-063, SC-ESC6-068, SC-ESC6-069, SC-ESC6-070, SC-ESC6-071
  */
 
 import { isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
@@ -21,7 +23,7 @@ import { parseInputsSnapshot, type InputsSnapshot } from '../../domain/scene/inp
 import { applyPublication, quotaWindowOf } from '../../domain/scene/quota-window.ts';
 import { buildScenePayload } from '../../domain/scene/scene-payload.ts';
 import { referenceLabel, type ReferenceSlotKind } from '../../domain/scene/reference-labels.ts';
-import { isSceneLimitIntegerKey } from '../../domain/platform/platform-parameters.ts';
+import { isSpendCapReached } from '../../domain/scene/scene-limits.ts';
 import { shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
 import type { AssetRef, SceneErrorCode } from '../../generated/v34/schemas/types.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -30,6 +32,7 @@ import type { SceneAttemptRecord, SceneRecord } from '../ports/scene-repositorie
 import { notifySceneChanged } from './activity-notifications.ts';
 import { purgeObjects, requireMedia } from './media-use-cases.ts';
 import { recordSceneAttemptAudit } from './scene-audit.ts';
+import { activeSceneModel, effectiveCapOf, monthSpendOf, readSceneLimits } from './scene-limits-runtime.ts';
 import { hasActiveConsent, loadLiveInputs, requireScene } from './scene-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -146,7 +149,9 @@ export class RunSceneGenerationUseCase {
       // T1306: bloques editados en /admin leidos en caliente; si la lectura falla rige el prompt de codigo (INV-CFG9-003).
       const blocks = svc.promptBlocks === undefined ? undefined : await svc.promptBlocks().catch(() => undefined);
       // Enmienda 2026-11-24 (INV-ESC6-010/017): la biografía cruda se lee del repositorio (única fuente: el servidor) y `buildScenePayload` la sanea; nunca se registra ni se guarda en el snapshot.
-      const { biographies, speciesOthers } = await deps.uow.runInTransaction(async (r) => {
+      const { biographies, speciesOthers, maxPets } = await deps.uow.runInTransaction(async (r) => {
+        // 017 A2 (AD-17-18): el tope de mascotas del payload se lee en ESTA solicitud (T2), no del arranque.
+        const livePets = (await readSceneLimits(r, svc)).maxPets;
         const found = new Map<string, string | null>();
         // REQ-IA11-004: el texto libre `speciesOther` ya no vive en el snapshot; viaja solo en memoria, leído del repositorio con la biografía.
         const others = new Map<string, string | null>();
@@ -158,9 +163,9 @@ export class RunSceneGenerationUseCase {
           const consented = pet !== null && (!svc.realDriver || (await hasActiveConsent(r, svc, pet.ownerUserId, 'PET_PHOTOS')));
           found.set(entry.petId, consented ? (pet.biography ?? null) : null);
         }
-        return { biographies: found, speciesOthers: others };
+        return { biographies: found, speciesOthers: others, maxPets: livePets };
       });
-      prompt = buildImagePrompt(buildScenePayload({ plan: adjusted, last, now: snapshot, householdId: scene.householdId, maxPets: svc.maxPets, totalPets: claim.totalPets, biographies, speciesOthers }), blocks);
+      prompt = buildImagePrompt(buildScenePayload({ plan: adjusted, last, now: snapshot, householdId: scene.householdId, maxPets, totalPets: claim.totalPets, biographies, speciesOthers }), blocks);
     } catch {
       return this.close(scene.id, attempt, 'FAILED', 'ERR-SCENE-GENERATION-FAILED', degraded);
     }
@@ -202,26 +207,22 @@ export class RunSceneGenerationUseCase {
         /* null/null: el adaptador falla cerrado con la misma lectura */
       }
     } else if (svc.providerCall !== undefined) providerCall = svc.providerCall;
-    // T2413 (REQ-BUG17-005): costo VIGENTE del modelo (fila `scene.cost_micro_usd.<modelo>`, cache <= 60 s) guardado por intento; sin modelo, sin lector o con fallo queda NULL (referencia del Anexo A al leer el gasto).
-    let costMicroUsd: number | null = null;
-    if (providerCall.model !== null && deps.platformParameters !== undefined) {
-      const costKey = `scene.cost_micro_usd.${providerCall.model}`;
-      if (isSceneLimitIntegerKey(costKey)) {
-        try {
-          costMicroUsd = await deps.platformParameters.getInt(costKey);
-        } catch {
-          costMicroUsd = null;
-        }
-      }
-    }
-    const started = await deps.uow.runInTransaction(async (r) => {
-      if (!(await stillCurrent(r))) return false;
+    // T2414 (REQ-BUG17-005, EDGE-009-045, BAJA-1 de `/oracle` T2413): costo y techo VIGENTES en el momento de marcar la llamada, por LECTURA DIRECTA de las filas (sin la cache de 60 s). Si el techo
+    // USD bloquea ahora (gasto + costo > techo efectivo) o el costo del modelo activo es invalido, no hay llamada: se devuelve la unidad del cupo global (idempotente: solo este worker, solo una vez
+    // por intento, porque un intento no vigente es `NOOP` en el claim) y el intento se cierra sin marca (EDGE-017-012, INV-BUG17-005).
+    const costModel = providerCall.model ?? (await activeSceneModel(svc));
+    const marked = await deps.uow.runInTransaction(async (r) => {
+      if (!(await stillCurrent(r))) return { kind: 'STALE' } as const;
+      const limits = await readSceneLimits(r, svc);
+      const costMicroUsd = limits.costs[costModel] ?? null;
+      const cap = effectiveCapOf(limits);
+      if (costMicroUsd === null || cap === null || isSpendCapReached(await monthSpendOf(deps, r), cap, costMicroUsd)) return { kind: 'CAP' } as const;
       await r.scenes.markProviderCall(attempt.id, deps.clock.nowIsoTimestamp(), { ...providerCall, costMicroUsd });
-      return true;
+      return { kind: 'MARKED' } as const;
     });
-    if (!started) {
+    if (marked.kind !== 'MARKED') {
       if (svc.globalQuota !== undefined) await svc.globalQuota.refund(window);
-      return this.close(scene.id, attempt, 'CANCELLED', null, degraded);
+      return marked.kind === 'STALE' ? this.close(scene.id, attempt, 'CANCELLED', null, degraded) : this.close(scene.id, attempt, 'FAILED', 'ERR-SCENE-GENERATION-FAILED', degraded);
     }
 
     let generated: Awaited<ReturnType<typeof svc.generator.generate>>;
@@ -273,9 +274,14 @@ export class RunSceneGenerationUseCase {
       if (current.leaseExpiresAt === null || current.leaseExpiresAt <= now) return finish('FAILED', 'ERR-SCENE-LEASE-EXPIRED');
       const owners = await this.dataOwners(r, current, snapshot, attempt.actorUserId, sent);
       if (owners === null) return finish('CANCELLED', null);
-      const quota = applyPublication({ consumed: current.consumedGenerations, window: current.quotaWindow, attemptWindow: attempt.quotaWindow, attemptMax: attempt.quotaMax });
-      // H-KEY-F5-7: el código visible es el estable; el motivo interno (no es un ERR-*) solo va a la auditoría.
-      if (!quota.allowed) return finish('FAILED', 'ERR-SCENE-GENERATION-FAILED', 'SCENE_QUOTA_AT_T2');
+      // 017 A2 (REQ-BUG17-008, INV-BUG17-007): la cuota de T2 es la PROPIA del usuario que genero (publicaciones exitosas suyas en la ventana y con el maximo fijados en T1, EDGE-ESC6-031);
+      // lo publicado por otro usuario de la escena no cuenta. El contador por escena (`consumedGenerations`, mes) solo se conserva como arrastre de recreacion del hogar (EDGE-ESC6-033).
+      if ((await r.scenes.countSucceededAttemptsByActor(attempt.actorUserId, attempt.quotaWindow)) >= attempt.quotaMax) {
+        // H-KEY-F5-7: el código visible es el estable; el motivo interno (no es un ERR-*) solo va a la auditoría.
+        return finish('FAILED', 'ERR-SCENE-GENERATION-FAILED', 'SCENE_QUOTA_AT_T2');
+      }
+      const bookWindow = /^\d{4}-\d{2}$/.test(attempt.quotaWindow) ? attempt.quotaWindow : quotaWindowOf(deps.clock.todayIsoDate());
+      const quota = applyPublication({ consumed: current.consumedGenerations, window: current.quotaWindow, attemptWindow: bookWindow, attemptMax: Number.MAX_SAFE_INTEGER });
       const previous = await r.scenes.publishImage({
         sceneId: scene.id,
         attemptId: attempt.id,

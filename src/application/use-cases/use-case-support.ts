@@ -138,7 +138,14 @@ export interface SceneServices {
    * `providerId`/`noticeVersion` (driver simulado). `resolve` nunca lanza hacia el llamador como exito: un fallo de lectura es `configured: false` (falla cerrado).
    */
   readonly providerRouting?: SceneProviderRouting;
+  /**
+   * Los 12 limites de escenas de A2 (017, T2414, AD-17-18), leidos POR SOLICITUD: un objeto (doble de pruebas) o una funcion; sin el, la generacion lee la fila de `platform_parameters`
+   * por el repositorio de la transaccion. Los campos `maxPets`, `quotaMax` y `maxClosedWithoutCallPerDay` quedan solo como compatibilidad de composicion: ya no gobiernan.
+   */
+  readonly limits?: SceneLimitsSource;
 }
+
+export type SceneLimitsSource = Readonly<Record<string, number | string>> | (() => Promise<Readonly<Record<string, number | string>>>);
 
 export interface SceneProviderRouting {
   readonly available: readonly SceneProviderDriver[];

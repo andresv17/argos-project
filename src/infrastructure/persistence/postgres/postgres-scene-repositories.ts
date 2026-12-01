@@ -110,12 +110,16 @@ export function postgresSceneRepository(client: PoolClientLike): SceneRepository
       for (const owner of new Set(ownerUserIds)) await client.query('INSERT INTO scene_image_sources (scene_id, owner_user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [sceneId, owner]);
       return previous;
     },
-    async lastAttemptStartedAt(sceneId) {
-      const { rows } = await client.query('SELECT max(started_at) AS m FROM scene_attempts WHERE scene_id = $1', [sceneId]);
+    async lastAttemptStartedAt(sceneId, actorUserId) {
+      const { rows } = actorUserId === undefined
+        ? await client.query('SELECT max(started_at) AS m FROM scene_attempts WHERE scene_id = $1', [sceneId])
+        : await client.query('SELECT max(started_at) AS m FROM scene_attempts WHERE scene_id = $1 AND actor_user_id = $2', [sceneId, actorUserId]);
       return typeof rows[0]?.['m'] === 'string' ? rows[0]['m'] : null;
     },
-    async lastAttemptOutcome(sceneId) {
-      const { rows } = await client.query('SELECT outcome AS o FROM scene_attempts WHERE scene_id = $1 ORDER BY started_at DESC, id DESC LIMIT 1', [sceneId]);
+    async lastAttemptOutcome(sceneId, actorUserId) {
+      const { rows } = actorUserId === undefined
+        ? await client.query('SELECT outcome AS o FROM scene_attempts WHERE scene_id = $1 ORDER BY started_at DESC, id DESC LIMIT 1', [sceneId])
+        : await client.query('SELECT outcome AS o FROM scene_attempts WHERE scene_id = $1 AND actor_user_id = $2 ORDER BY started_at DESC, id DESC LIMIT 1', [sceneId, actorUserId]);
       return (typeof rows[0]?.['o'] === 'string' ? rows[0]['o'] : null) as 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null;
     },
     async findLimitResetMarks(sceneId, actorUserId) {
@@ -131,10 +135,10 @@ export function postgresSceneRepository(client: PoolClientLike): SceneRepository
       const { rows } = await client.query('SELECT count(*) AS n FROM scene_attempts WHERE scene_id = $1 AND started_at >= $2', [sceneId, since]);
       return Number(rows[0]?.['n'] ?? 0);
     },
-    async countFailedAttemptsByScene(sceneId, since) {
+    async countFailedAttemptsByScene(sceneId, since, actorUserId) {
       const { rows } = await client.query(
-        "SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = $1 AND outcome = 'FAILED' AND provider_call_started_at IS NOT NULL AND started_at >= $2",
-        [sceneId, since],
+        `SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = $1 AND outcome = 'FAILED' AND provider_call_started_at IS NOT NULL AND started_at >= $2${actorUserId === undefined ? '' : ' AND actor_user_id = $3'}`,
+        actorUserId === undefined ? [sceneId, since] : [sceneId, since, actorUserId],
       );
       const count = Number(rows[0]?.['n'] ?? 0);
       const oldest = rows[0]?.['oldest'];
@@ -144,10 +148,14 @@ export function postgresSceneRepository(client: PoolClientLike): SceneRepository
       const { rows } = await client.query('SELECT count(*) AS n FROM scene_attempts WHERE actor_user_id = $1 AND started_at >= $2 AND (provider_call_started_at IS NOT NULL OR outcome IS NULL)', [actorUserId, since]);
       return Number(rows[0]?.['n'] ?? 0);
     },
-    async countClosedWithoutCallByScene(sceneId, since) {
+    async countSucceededAttemptsByActor(actorUserId, quotaWindow) {
+      const { rows } = await client.query("SELECT count(*) AS n FROM scene_attempts WHERE actor_user_id = $1 AND outcome = 'SUCCEEDED' AND quota_window = $2", [actorUserId, quotaWindow]);
+      return Number(rows[0]?.['n'] ?? 0);
+    },
+    async countClosedWithoutCallByScene(sceneId, since, actorUserId) {
       const { rows } = await client.query(
-        'SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = $1 AND outcome IS NOT NULL AND provider_call_started_at IS NULL AND started_at >= $2',
-        [sceneId, since],
+        `SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = $1 AND outcome IS NOT NULL AND provider_call_started_at IS NULL AND started_at >= $2${actorUserId === undefined ? '' : ' AND actor_user_id = $3'}`,
+        actorUserId === undefined ? [sceneId, since] : [sceneId, since, actorUserId],
       );
       const count = Number(rows[0]?.['n'] ?? 0);
       const oldest = rows[0]?.['oldest'];

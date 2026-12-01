@@ -102,10 +102,10 @@ export class NullSceneRepository implements SceneRepository {
   publishImage(_input: PublishImageInput): Promise<string | null> {
     return Promise.resolve(null);
   }
-  lastAttemptStartedAt(_sceneId: string): Promise<string | null> {
+  lastAttemptStartedAt(_sceneId: string, _actorUserId?: string): Promise<string | null> {
     return Promise.resolve(null);
   }
-  lastAttemptOutcome(_sceneId: string): Promise<'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null> {
+  lastAttemptOutcome(_sceneId: string, _actorUserId?: string): Promise<'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null> {
     return Promise.resolve(null);
   }
   findLimitResetMarks(_sceneId: string, _actorUserId: string): Promise<{ readonly scene: string | null; readonly actor: string | null }> {
@@ -117,14 +117,17 @@ export class NullSceneRepository implements SceneRepository {
   countAttemptsByScene(_sceneId: string, _since: string): Promise<number> {
     return Promise.resolve(0);
   }
-  countFailedAttemptsByScene(_sceneId: string, _since: string): Promise<{ readonly count: number; readonly oldestAt: string | null }> {
+  countFailedAttemptsByScene(_sceneId: string, _since: string, _actorUserId?: string): Promise<{ readonly count: number; readonly oldestAt: string | null }> {
     return Promise.resolve({ count: 0, oldestAt: null });
   }
   countAttemptsByActor(_actorUserId: string, _since: string): Promise<number> {
     return Promise.resolve(0);
   }
-  countClosedWithoutCallByScene(_sceneId: string, _since: string): Promise<{ readonly count: number; readonly oldestAt: string | null }> {
+  countClosedWithoutCallByScene(_sceneId: string, _since: string, _actorUserId?: string): Promise<{ readonly count: number; readonly oldestAt: string | null }> {
     return Promise.resolve({ count: 0, oldestAt: null });
+  }
+  countSucceededAttemptsByActor(_actorUserId: string, _quotaWindow: string): Promise<number> {
+    return Promise.resolve(0);
   }
   cancelStaleUnmarkedAttempts(_sceneId: string, _actorUserId: string, _startedBefore: string, _now: string): Promise<number> {
     return Promise.resolve(0);
