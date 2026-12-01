@@ -30,7 +30,7 @@ function view(overrides: Partial<PhotoAlbumViewProps> = {}): string {
     canUpload: true,
     canDelete: true,
     uploading: false,
-    chosenName: null,
+    selectedCount: 0,
     confirmDeleteId: null,
     onChoose: noop,
     onUpload: noop,
@@ -105,8 +105,27 @@ describe('T726 subir, ver y eliminar fotos (REQ-ALB5-001, REQ-ALB5-004; SC-005-0
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Subir/);
   });
 
+  // 017 (T2353, H-E1 del acta de /oracle T2351): la mitad «con seleccion queda habilitado» que la reescritura de T2351 dejo sin cubrir.
+  it('[REQ-ALB5-001][REQ-MED17-002][H-E1] con una o mas fotos elegidas «Subir» queda HABILITADO y dice «Subir 1 foto» / «Subir 3 fotos»', () => {
+    const one = /<button\b[^>]*>Subir 1 foto<\/button>/.exec(view({ selectedCount: 1 }))?.[0] ?? '';
+    const three = /<button\b[^>]*>Subir 3 fotos<\/button>/.exec(view({ selectedCount: 3 }))?.[0] ?? '';
+    for (const button of [one, three]) {
+      expect(button).not.toBe('');
+      expect(button).not.toMatch(/\sdisabled=""/);
+    }
+  });
+
+  it('[REQ-MED17-002][EDGE-017-003] la lista de subida se pinta bajo el selector y sigue visible con el album lleno (la tanda llena el album a mitad)', () => {
+    const uploadList = { rows: [{ id: 'f1', name: 'foto-1.jpg', sizeBytes: 100, status: 'DONE', detail: null, retryable: false, waiting: false }], summary: 'Listo: 1 foto subida.', progress: { processed: 1, total: 1 }, canRetryAll: false, finished: true, onRetry: noop, onRetryFailed: noop, onRemove: noop, onFinish: noop } as const;
+    const full = view({ limits: { photoCount: 10, maxPhotosPerPet: 10 }, uploadList });
+    expect(full).not.toContain('type="file"');
+    expect(full).toContain('Subida de fotos');
+    expect(full).toContain('Listo: 1 foto subida.');
+    expect(view({ uploadList: null })).not.toContain('Subida de fotos');
+  });
+
   it('[REQ-ALB5-001] subiendo, el botón dice «Subiendo…» y queda deshabilitado', () => {
-    expect(view({ uploading: true, chosenName: 'perro.png' })).toMatch(/<button[^>]*disabled=""[^>]*>Subiendo…<\/button>/);
+    expect(view({ uploading: true, selectedCount: 1 })).toMatch(/<button[^>]*disabled=""[^>]*>Subiendo…<\/button>/);
   });
 
   it('[REQ-ALB5-001] un lector (sin permisos) ve las fotos pero no el selector ni los botones de borrar', () => {
