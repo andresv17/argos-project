@@ -33,7 +33,7 @@ const auditCount = (h: Gov): number => (h.api.db.prepare('SELECT COUNT(*) AS n F
 const stored = (h: Gov, key: string): string | null => (h.api.db.prepare('SELECT value FROM platform_parameters WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
 
 describe('T2405 listSceneLimits (REQ-BUG17-009, SC-017-012)', () => {
-  it('[SC-017-012] lista las 11 claves con valor vigente (semilla), defecto, alcance, descripcion y editor null (valor sembrado); T_GEN/T_LEASE ausentes', async () => {
+  it('[SC-017-012] lista las 12 claves con valor vigente (semilla), defecto, alcance, descripcion y editor null (valor sembrado); T_GEN/T_LEASE ausentes', async () => {
     g = await bootGov();
     const result = await list(g);
     expect(result.status).toBe(200);
@@ -195,5 +195,49 @@ describe('T2405 columna aditiva provider_cost_micro_usd (SC-017-020, EDGE-017-01
     expect(cols.find((c) => c.name === 'provider_cost_micro_usd')).toMatchObject({ type: 'INTEGER', notnull: 0, dflt_value: null });
     const dir = new URL('../../src/infrastructure/persistence/sqlite/migrations/', import.meta.url);
     expect(existsSync(new URL('0048_scene_attempt_cost.sql', dir))).toBe(true);
+  });
+});
+
+describe('T2405 techo absoluto operativo (AD-17-27, EDGE-017-017, EDGE-017-019)', () => {
+  it('[EDGE-017-017] el techo editable tiene max dinamico = absoluto vigente; techo > absoluto = 422 y absoluto < techo = 422 sin escribir ni auditar; bajar primero el techo y luego el absoluto = 200', async () => {
+    g = await bootGov();
+    let { etag } = await list(g);
+    const audits = auditCount(g);
+    expect((await put(g, 'scene.monthly_cap_absolute_micro_usd', 3_599_999, etag)).status).toBe(422);
+    expect((await put(g, 'scene.monthly_cap_absolute_micro_usd', 5_000_001, etag)).status).toBe(422);
+    expect(auditCount(g)).toBe(audits);
+    expect(stored(g, 'scene.monthly_cap_absolute_micro_usd')).toBeNull();
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_600_000, etag)).status).toBe(200);
+    etag = (await list(g)).etag;
+    expect((await put(g, 'scene.monthly_cap_absolute_micro_usd', 3_599_999, etag)).status).toBe(422);
+    expect((await put(g, 'scene.monthly_cap_absolute_micro_usd', 3_600_000, etag)).status).toBe(200);
+    const after = await list(g);
+    expect(after.items.find((i) => i.key === 'scene.monthly_cap_micro_usd')).toMatchObject({ value: 3_600_000, max: 3_600_000 });
+    expect(after.items.find((i) => i.key === 'scene.monthly_cap_absolute_micro_usd')).toMatchObject({ value: 3_600_000, max: 5_000_000, scope: 'PLATFORM_INSTANT' });
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_600_001, after.etag)).status).toBe(422);
+  });
+
+  it('[EDGE-017-018] fila incoherente por edicion directa (techo 4 000 000 > absoluto 3 000 000): el techo efectivo mostrado y en la vista previa es el minimo; absoluto invalido cae a 5 000 000', async () => {
+    g = await bootGov();
+    const now = g.api.clock.nowIsoTimestamp();
+    const up = g.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, description, updated_at) VALUES (?, ?, 'prueba T2413', ?)");
+    up.run('scene.monthly_cap_micro_usd', '4000000', now);
+    up.run('scene.monthly_cap_absolute_micro_usd', '3000000', now);
+    expect((await list(g)).body).toMatchObject({ monthlyCapMicroUsd: 3_000_000 });
+    const preview = await g.call(g.root, 'POST', PREVIEW, { key: 'scene.global_quota_max', value: 60 });
+    expect(preview.json).toMatchObject({ monthlyCapMicroUsd: 3_000_000, accepted: true });
+    up.run('scene.monthly_cap_absolute_micro_usd', 'basura', now);
+    expect((await list(g)).body).toMatchObject({ monthlyCapMicroUsd: 4_000_000 });
+  });
+
+  it('[EDGE-017-019] la validacion cruzada lee las filas dentro de la transaccion de escritura (no la cache): tras escribir el absoluto en BD, un PUT del techo posterior lo respeta de inmediato', async () => {
+    g = await bootGov();
+    const first = await list(g);
+    expect((await put(g, 'scene.monthly_cap_absolute_micro_usd', 5_000_000, first.etag)).status).toBe(200);
+    const now = g.api.clock.nowIsoTimestamp();
+    g.api.db.prepare("UPDATE platform_parameters SET value = '3600000', updated_at = ? WHERE key = 'scene.monthly_cap_absolute_micro_usd'").run(now);
+    const { etag } = await list(g);
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 4_000_000, etag)).status).toBe(422);
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_600_000, etag)).status).toBe(200);
   });
 });

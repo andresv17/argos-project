@@ -18,8 +18,8 @@ const COSTS = { 'gemini-2.5-flash-image': 45_000, 'gemini-3.1-flash-image': 75_0
 const saveRule = async (input: SaveRuleInput): Promise<SaveRule> => (await fn<SaveRule>(M, 'evaluateSceneSaveRule'))(input as never);
 const base: SaveRuleInput = { monthlyCapMicroUsd: 5_000_000, globalQuotaMax: 80, activeModel: 'gemini-2.5-flash-image', costs: COSTS };
 
-describe('T2403 catalogo cerrado de 11 claves (INV-BUG17-006, SC-017-012)', () => {
-  it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 11 claves del contrato, sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
+describe('T2403 catalogo cerrado de 12 claves (INV-BUG17-006, SC-017-012)', () => {
+  it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 12 claves del contrato, sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
     const catalog = await constant<readonly CatalogEntry[]>(M, 'SCENE_LIMIT_CATALOG');
     expect(catalog.map((e) => e.key).sort()).toEqual([...LIMIT_KEYS].sort());
     expect(catalog.map((e) => e.key).filter((k) => /t_gen|t_lease|gen_timeout|lease/i.test(k))).toEqual([]);
@@ -35,6 +35,7 @@ describe('T2403 catalogo cerrado de 11 claves (INV-BUG17-006, SC-017-012)', () =
     expect([by('scene.cost_micro_usd.gemini-2.5-flash-image')?.min, by('scene.cost_micro_usd.gemini-2.5-flash-image')?.max]).toEqual([1, 1_000_000]);
     expect([by('scene.cost_micro_usd.gemini-3.1-flash-image')?.min, by('scene.cost_micro_usd.gemini-3.1-flash-image')?.max]).toEqual([1, 1_000_000]);
     expect([by('scene.monthly_cap_micro_usd')?.min, by('scene.monthly_cap_micro_usd')?.max]).toEqual([1, 5_000_000]);
+    expect([by('scene.monthly_cap_absolute_micro_usd')?.min, by('scene.monthly_cap_absolute_micro_usd')?.max]).toEqual([1, 5_000_000]);
     expect([by('scene.user_quota.max')?.min, by('scene.user_quota.max')?.max]).toEqual([1, 50]);
     expect(by('scene.user_quota.period')?.unit).toBe('PERIOD');
   });
@@ -156,5 +157,22 @@ describe('T2403 gasto del mes solo de costos por intento (INV-BUG17-004, EDGE-01
     expect(reached(45_001 as never, 90_000 as never, 45_000 as never)).toBe(true);
     expect(reached(4_955_000 as never, 5_000_000 as never, 45_000 as never)).toBe(false);
     expect(reached(4_955_001 as never, 5_000_000 as never, 45_000 as never)).toBe(true);
+  });
+});
+
+describe('T2403 techo absoluto operativo configurable solo hacia abajo (AD-17-27, EDGE-017-017, EDGE-017-018)', () => {
+  it('[EDGE-017-018] techo efectivo = min(techo, absoluto, tope duro); absoluto ausente o invalido (null) cae a 5 000 000; nunca supera el tope duro', async () => {
+    const effective = (await fn<number>(M, 'effectiveMonthlyCap')) as unknown as (cap: number, absolute: number | null) => number;
+    expect(effective(5_000_000, 5_000_000)).toBe(5_000_000);
+    expect(effective(5_000_000, 3_000_000)).toBe(3_000_000);
+    expect(effective(2_000_000, 3_000_000)).toBe(2_000_000);
+    expect(effective(4_000_000, null)).toBe(4_000_000);
+    expect(effective(9_000_000, null)).toBe(5_000_000);
+    expect(effective(9_000_000, 7_000_000)).toBe(5_000_000);
+  });
+
+  it('[EDGE-017-017] la regla de guardado rechaza un techo mayor que el absoluto vigente aunque quepa el cupo (techo 4 000 000 con absoluto 3 600 000) y acepta la frontera exacta', async () => {
+    expect((await saveRule({ ...base, monthlyCapMicroUsd: 4_000_000, absoluteMicroUsd: 3_600_000 } as never)).accepted).toBe(false);
+    expect((await saveRule({ ...base, monthlyCapMicroUsd: 3_600_000, absoluteMicroUsd: 3_600_000 } as never)).accepted).toBe(true);
   });
 });

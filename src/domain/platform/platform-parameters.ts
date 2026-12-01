@@ -17,9 +17,10 @@ export type KnownParameterKey = (typeof KNOWN_PARAMETER_KEYS)[number];
 /** Claves enteras que interpreta `interpretParameter` y lee `PlatformParameterPort.getInt`. */
 export type IntegerParameterKey = KnownParameterKey | typeof ABSENCE_MIN_INACTIVE_DAYS_KEY | SceneLimitIntegerKey;
 
-/** Feature 017 (T2412, ADR-017-09): las 10 claves ENTERAS de los limites de escenas del catalogo de `scene-limits` (la clave de periodo es texto y no pasa por `getInt`). */
+/** Feature 017 (T2412, ADR-017-09): las 11 claves ENTERAS de los limites de escenas del catalogo de `scene-limits` (la clave de periodo es texto y no pasa por `getInt`). */
 export const SCENE_LIMIT_INTEGER_KEYS = [
   'scene.monthly_cap_micro_usd',
+  'scene.monthly_cap_absolute_micro_usd',
   'scene.cost_micro_usd.gemini-2.5-flash-image',
   'scene.cost_micro_usd.gemini-3.1-flash-image',
   'scene.global_quota_max',

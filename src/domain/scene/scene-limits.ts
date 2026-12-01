@@ -1,6 +1,6 @@
 /**
  * Limites de escenas administrables (feature 017, Bloque A2, T2410; ADR-017-14, AD-17-13, AD-17-17, AD-17-18, AD-17-24). PURO: sin E/S, sin reloj, sin entorno; enteros en micro-USD.
- * Catalogo cerrado de 11 claves (T_GEN y T_LEASE se quedan en codigo, AD-17-19), semilla unica, regla de guardado `cupo x costo del modelo activo <= techo`, ventanas de la cuota propia,
+ * Catalogo cerrado de 12 claves (AD-17-27) (T_GEN y T_LEASE se quedan en codigo, AD-17-19), semilla unica, regla de guardado `cupo x costo del modelo activo <= techo`, ventanas de la cuota propia,
  * orden de bloqueo por causa y gasto reconstruible solo de costos por intento.
  *
  * @implements REQ-BUG17-004, REQ-BUG17-005, REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-008, REQ-BUG17-009, REQ-BUG17-010, INV-BUG17-004, INV-BUG17-006, EDGE-017-008, EDGE-017-010, EDGE-017-011, EDGE-017-013
@@ -31,6 +31,7 @@ const COST_MODEL_31 = 'gemini-3.1-flash-image';
 /** Semilla unica (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD, costos del Anexo A. */
 export const SCENE_LIMITS_SEED: Readonly<Record<string, number | string>> = Object.freeze({
   'scene.monthly_cap_micro_usd': 5_000_000,
+  'scene.monthly_cap_absolute_micro_usd': 5_000_000,
   'scene.cost_micro_usd.gemini-2.5-flash-image': 45_000,
   'scene.cost_micro_usd.gemini-3.1-flash-image': 75_000,
   'scene.global_quota_max': 80,
@@ -46,9 +47,10 @@ export const SCENE_LIMITS_SEED: Readonly<Record<string, number | string>> = Obje
 const entry = (key: string, unit: SceneLimitUnit, scope: SceneLimitScope, min: number | null, max: number | null): SceneLimitCatalogEntry =>
   Object.freeze({ key, unit, scope, defaultValue: SCENE_LIMITS_SEED[key] as number | string, min, max });
 
-/** Catalogo cerrado (INV-BUG17-006): 11 claves, sin crear mas desde la interfaz. */
+/** Catalogo cerrado (INV-BUG17-006): 12 claves, sin crear mas desde la interfaz. */
 export const SCENE_LIMIT_CATALOG: readonly SceneLimitCatalogEntry[] = Object.freeze([
   entry('scene.monthly_cap_micro_usd', 'MICRO_USD', 'PLATFORM_MONTH', 1, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD),
+  entry('scene.monthly_cap_absolute_micro_usd', 'MICRO_USD', 'PLATFORM_INSTANT', 1, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD),
   entry(`scene.cost_micro_usd.${COST_MODEL_25}`, 'MICRO_USD', 'PLATFORM_MONTH', 1, 1_000_000),
   entry(`scene.cost_micro_usd.${COST_MODEL_31}`, 'MICRO_USD', 'PLATFORM_MONTH', 1, 1_000_000),
   entry('scene.global_quota_max', 'IMAGES', 'PLATFORM_MONTH', 1, 5_000_000),
@@ -67,6 +69,8 @@ export const SCENE_LIMIT_CATALOG: readonly SceneLimitCatalogEntry[] = Object.fre
 
 export interface SceneSaveRuleInput {
   readonly monthlyCapMicroUsd: number;
+  /** Techo absoluto OPERATIVO vigente (AD-17-27); ausente = tope duro de codigo. */
+  readonly absoluteMicroUsd?: number | null;
   readonly globalQuotaMax: number;
   readonly activeModel: string;
   /** Costo por imagen por modelo; solo interviene el del modelo ACTIVO. */
@@ -81,13 +85,19 @@ export interface SceneSaveRuleResult {
   readonly capacityMicroUsd: number;
 }
 
+/** Techo EFECTIVO (AD-17-27, EDGE-017-018): `min(techo, absoluto, tope duro)`; el absoluto ausente o invalido (`null`) cae al tope duro. */
+export function effectiveMonthlyCap(monthlyCapMicroUsd: number, absoluteMicroUsd: number | null): number {
+  return Math.min(monthlyCapMicroUsd, absoluteMicroUsd ?? SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD);
+}
+
 /** Acepta si `cupo x costo <= techo` y el techo no supera el absoluto de codigo; el costo del modelo no activo no interviene. */
 export function evaluateSceneSaveRule(input: SceneSaveRuleInput): SceneSaveRuleResult {
   const cost = input.costs[input.activeModel];
   if (cost === undefined || !Number.isInteger(cost) || cost < 1) return { accepted: false, fits: 0, capacityMicroUsd: 0 };
   const capacityMicroUsd = input.globalQuotaMax * cost;
   const fits = Math.floor(input.monthlyCapMicroUsd / cost);
-  const withinAbsolute = input.monthlyCapMicroUsd >= 1 && input.monthlyCapMicroUsd <= SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD;
+  const absolute = Math.min(input.absoluteMicroUsd ?? SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD);
+  const withinAbsolute = input.monthlyCapMicroUsd >= 1 && input.monthlyCapMicroUsd <= absolute;
   return { accepted: withinAbsolute && capacityMicroUsd <= input.monthlyCapMicroUsd, fits, capacityMicroUsd };
 }
 
