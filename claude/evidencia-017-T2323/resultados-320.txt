@@ -1,0 +1,82 @@
+[320] ficha /: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha /: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha: foco tras Tab -> A outline=auto 1px box-shadow=none
+[320] ficha Vacunas: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Vacunas: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Vacunas: click->/?sub=vacunas ok; F5 conserva=pasa
+[320] ficha Medidas: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Medidas: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Medidas: click->/?sub=medidas ok; F5 conserva=pasa
+[320] ficha Desparasitación: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Desparasitación: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Desparasitación: click->/?sub=desparasitacion ok; F5 conserva=pasa
+[320] ficha Consultas: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Consultas: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Consultas: click->/?sub=consultas ok; F5 conserva=pasa
+[320] ficha Parámetros: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Parámetros: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Parámetros: click->/?sub=parametros ok; F5 conserva=pasa
+[320] ficha Compartir: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Compartir: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Compartir: click->/?tab=compartir ok; F5 conserva=pasa
+[320] ficha Propietarios: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Propietarios: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Propietarios: click->/?tab=propietarios ok; F5 conserva=pasa
+[320] ficha Modo cuidador: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Modo cuidador: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Modo cuidador: click->/?tab=cuidador ok; F5 conserva=pasa
+[320] ficha Álbum: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] ficha Álbum: controles=5 filas=3 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] ficha Álbum: click->/?tab=album ok; F5 conserva=pasa
+[320] ficha Atras->/ pasa; Adelante->/?tab=album pasa
+[320] ficha /?tab=zzz: URL final /; Registro seleccionado=true; alertas=0
+[320] ficha /?sub=zzz: URL final /; Registro seleccionado=true; alertas=0
+[320] ficha /?tab=%3Cscript%3E: URL final /; Registro seleccionado=true; alertas=0
+[320] tipis /households: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis /households: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Resumen: click ok; F5 pasa
+[320] tipis Resumen: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis Resumen: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Mascotas: click ok; F5 pasa
+[320] tipis Mascotas: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis Mascotas: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Compartir: click ok; F5 pasa
+[320] tipis Compartir: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis Compartir: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Modo cuidador: click ok; F5 pasa
+[320] tipis Modo cuidador: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis Modo cuidador: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Álbum: click ok; F5 pasa
+[320] tipis Álbum: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis Álbum: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Escena: click ok; F5 pasa
+[320] tipis Escena: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] tipis Escena: controles=7 filas=4 fuera-de-viewport=0 overflow-x=visible wrap=wrap tablist scroll/client=254/254 fuente-min=14px
+[320] tipis Atras->?tab=escena pasa; Adelante->/households pasa
+[320] tipis /households?tab=zzz: URL final /households; Miembros=true
+[320] tipis /households?tab=%00: URL final /households; Miembros=true
+[320] admin /admin: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin /admin: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin: foco tras Tab -> A outline=solid 2px box-shadow=yes
+[320] admin Parámetros: click ok; F5 pasa
+[320] admin Parámetros: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin Parámetros: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin Visitas y QR: click ok; F5 pasa
+[320] admin Visitas y QR: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin Visitas y QR: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin Perfiles y roles: click ok; F5 pasa
+[320] admin Perfiles y roles: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin Perfiles y roles: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin Sugerencias: click ok; F5 pasa
+[320] admin Sugerencias: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin Sugerencias: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin Términos y privacidad: click ok; F5 pasa
+[320] admin Términos y privacidad: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin Términos y privacidad: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin Acerca de: click ok; F5 pasa
+[320] admin Acerca de: scrollW=320 clientW=320 bodyW=320 -> SIN scroll horizontal
+[320] admin Acerca de: controles=7 filas=5 fuera-de-viewport=0 overflow-x=visible wrap=nowrap tablist scroll/client=288/288 fuente-min=14px
+[320] admin Atras->legal pasa; Adelante->acerca-de pasa
+[320] admin hash legado #perfiles -> /admin?tab=perfiles; Perfiles aria-current=page
+[320] admin /admin?tab=zzz: URL final /admin; Solicitudes=page
+[320] admin /admin?tab=%3Cscript%3E: URL final /admin; Solicitudes=page

@@ -1,0 +1,153 @@
+import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { registerViaApi, createPetViaApi, apiPost, apiCall, householdIdByName } from '../visual/e2e-support.ts';
+
+const OUT = 'claude/evidencia-017-T2323';
+const PASSWORD = 'ClaveE2E2026!';
+const results: string[] = [];
+const secTl = (p: Page, n: string) => p.getByRole('tab', { name: n, exact: true }).locator('xpath=ancestor::*[@role="tablist"]');
+const rel = (p: Page): string => { const u = new URL(p.url()); return `${u.pathname}${u.search}${u.hash}`; };
+const log = (s: string): void => { results.push(s); };
+
+async function reflow(page: Page, vw: number, where: string, tablist: ReturnType<Page['getByRole']>): Promise<void> {
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, bw: document.body.scrollWidth }));
+  log(`[${vw}] ${where}: scrollW=${m.sw} clientW=${m.cw} bodyW=${m.bw} -> ${m.sw <= m.cw + 1 ? 'SIN scroll horizontal' : 'FALLA scroll horizontal'}`);
+  const info = await tablist.first().evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const kids = Array.from(el.querySelectorAll('[role=tab],a')).map((k) => { const b = k.getBoundingClientRect(); const fs = parseFloat(getComputedStyle(k).fontSize); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), fs }; });
+    const cs = getComputedStyle(el);
+    return { l: Math.round(r.left), r: Math.round(r.right), n: kids.length, minFs: Math.min(...kids.map((k) => k.fs)), outside: kids.filter((k) => k.r > innerWidth + 1 || k.l < -1).length, ox: cs.overflowX, wrap: cs.flexWrap, sw: (el as HTMLElement).scrollWidth, cw: (el as HTMLElement).clientWidth, rows: new Set(kids.map((k) => k.t)).size };
+  });
+  log(`[${vw}] ${where}: controles=${info.n} filas=${info.rows} fuera-de-viewport=${info.outside} overflow-x=${info.ox} wrap=${info.wrap} tablist scroll/client=${info.sw}/${info.cw} fuente-min=${info.minFs}px`);
+}
+async function focusVisible(page: Page, vw: number, where: string): Promise<void> {
+  await page.keyboard.press('Tab');
+  const f = await page.evaluate(() => { const e = document.activeElement as HTMLElement | null; if (!e || e === document.body) return null; const s = getComputedStyle(e); return { tag: e.tagName, role: e.getAttribute('role'), outline: `${s.outlineStyle} ${s.outlineWidth}`, shadow: s.boxShadow === 'none' ? 'none' : 'yes' }; });
+  log(`[${vw}] ${where}: foco tras Tab -> ${f ? `${f.tag}${f.role ? '/' + f.role : ''} outline=${f.outline} box-shadow=${f.shadow}` : 'sin elemento enfocado'}`);
+}
+
+for (const vw of [320, 1024, 1280] as const) {
+  test(`recorrido B a ${vw}`, async ({ browser }) => {
+    test.setTimeout(240_000);
+    const tag = randomUUID().slice(0, 6);
+    const ctx = await browser.newContext({ locale: 'es-CO', timezoneId: 'America/Bogota', viewport: { width: vw, height: 800 } });
+    const owner = `ana.m${vw}.${tag}`;
+    await registerViaApi(ctx.request, owner, 'Ana', PASSWORD);
+    await createPetViaApi(ctx.request, 'Luna', 'CANINE');
+    await createPetViaApi(ctx.request, 'Mishi', 'FELINE');
+    await apiPost(ctx.request, '/households', { name: 'Tipi M' });
+    const hid = await householdIdByName(ctx.request, 'Tipi M');
+    void apiCall; void hid;
+    const page = await ctx.newPage();
+    const errs: string[] = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.setViewportSize({ width: vw, height: 800 });
+    // FICHA
+    await page.goto('/');
+    const reg = page.getByRole('tab', { name: 'Registro', exact: true });
+    await expect(reg).toBeVisible();
+    const tl = secTl(page, 'Registro');
+    await reflow(page, vw, 'ficha /', tl);
+    await focusVisible(page, vw, 'ficha');
+    await reg.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}/ficha-${vw}-inicio.png`, fullPage: false });
+    const seq: Array<[string, string]> = [['Vacunas', '/?sub=vacunas'], ['Medidas', '/?sub=medidas'], ['Desparasitación', '/?sub=desparasitacion'], ['Consultas', '/?sub=consultas'], ['Parámetros', '/?sub=parametros'], ['Compartir', '/?tab=compartir'], ['Propietarios', '/?tab=propietarios'], ['Modo cuidador', '/?tab=cuidador'], ['Álbum', '/?tab=album']];
+    for (const [label, url] of seq) {
+      const t = page.getByRole('tab', { name: label, exact: true });
+      if ((await t.count()) === 0) { log(`[${vw}] ficha ${label}: pestana no presente`); continue; }
+      await t.scrollIntoViewIfNeeded(); await t.click();
+      const okClick = await expect.poll(() => rel(page)).toBe(url).then(() => true).catch(() => false);
+      await page.reload();
+      const sel = await t.getAttribute('aria-selected');
+      const okF5 = rel(page) === url && sel === 'true';
+      await reflow(page, vw, `ficha ${label}`, secTl(page, 'Registro'));
+      log(`[${vw}] ficha ${label}: click->${url} ${okClick ? 'ok' : 'FALLA'}; F5 conserva=${okF5 ? 'pasa' : 'FALLA (' + rel(page) + ' sel=' + sel + ')'}`);
+      if (label === 'Compartir' || label === 'Álbum') await page.getByRole('tab', { name: label, exact: true }).scrollIntoViewIfNeeded();
+      if (label === 'Compartir' || label === 'Álbum') await page.screenshot({ path: `${OUT}/ficha-${vw}-${label === 'Álbum' ? 'album' : 'compartir'}.png` });
+    }
+    // Atras/Adelante ficha
+    await page.goto('/'); await expect(reg).toBeVisible();
+    const alb = page.getByRole('tab', { name: 'Álbum', exact: true });
+    if ((await alb.count()) > 0) {
+      await alb.scrollIntoViewIfNeeded(); await alb.click(); await expect.poll(() => rel(page)).toBe('/?tab=album');
+      await page.goBack(); const b = rel(page) === '/' ; await page.goForward(); const f = rel(page) === '/?tab=album';
+      log(`[${vw}] ficha Atras->/ ${b ? 'pasa' : 'FALLA'}; Adelante->/?tab=album ${f ? 'pasa' : 'FALLA'}`);
+    }
+    for (const bad of ['/?tab=zzz', '/?sub=zzz', '/?tab=%3Cscript%3E']) {
+      await page.goto(bad); await expect(reg).toBeVisible();
+      await page.waitForTimeout(300);
+      log(`[${vw}] ficha ${bad}: URL final ${rel(page)}; Registro seleccionado=${await reg.getAttribute('aria-selected')}; alertas=${await page.getByRole('alert').count()}`);
+    }
+    await reg.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}/ficha-${vw}-invalido.png` });
+    // TIPIS
+    await page.goto('/households');
+    await expect(page.getByRole('heading', { name: 'Tipis' })).toBeVisible();
+    await reflow(page, vw, 'tipis /households', secTl(page, 'Miembros'));
+    await page.getByRole('tab', { name: 'Miembros', exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}/tipis-${vw}-inicio.png` });
+    const tseq: Array<[string, string]> = [['Resumen', 'resumen'], ['Mascotas', 'mascotas'], ['Compartir', 'compartir'], ['Modo cuidador', 'cuidador'], ['Álbum', 'album'], ['Escena', 'escena']];
+    for (const [label, tab] of tseq) {
+      const t = page.getByRole('tab', { name: label, exact: true });
+      await t.scrollIntoViewIfNeeded(); await t.click();
+      const okClick = await expect.poll(() => rel(page)).toBe(`/households?tab=${tab}`).then(() => true).catch(() => false);
+      await page.reload();
+      const sel = await page.getByRole('tab', { name: label, exact: true }).getAttribute('aria-selected');
+      log(`[${vw}] tipis ${label}: click ${okClick ? 'ok' : 'FALLA'}; F5 ${rel(page) === `/households?tab=${tab}` && sel === 'true' ? 'pasa' : 'FALLA (' + rel(page) + ' sel=' + sel + ')'}`);
+      await reflow(page, vw, `tipis ${label}`, secTl(page, 'Miembros'));
+      if (label === 'Escena') await t.scrollIntoViewIfNeeded();
+      if (label === 'Escena') await page.screenshot({ path: `${OUT}/tipis-${vw}-escena.png` });
+    }
+    await page.getByRole('tab', { name: 'Miembros', exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole('tab', { name: 'Miembros', exact: true }).click();
+    await expect.poll(() => rel(page)).toBe('/households');
+    await page.goBack(); const tb = rel(page) === '/households?tab=escena'; await page.goForward(); const tf = rel(page) === '/households';
+    log(`[${vw}] tipis Atras->?tab=escena ${tb ? 'pasa' : 'FALLA'}; Adelante->/households ${tf ? 'pasa' : 'FALLA'}`);
+    for (const bad of ['/households?tab=zzz', '/households?tab=%00']) {
+      await page.goto(bad); await page.waitForTimeout(300);
+      log(`[${vw}] tipis ${bad}: URL final ${rel(page)}; Miembros=${await page.getByRole('tab', { name: 'Miembros', exact: true }).getAttribute('aria-selected')}`);
+    }
+    expect(errs, 'pageerror').toEqual([]);
+    await ctx.close();
+    // ADMIN (sesion simulada, como T1847)
+    const actx = await browser.newContext({ locale: 'es-CO', timezoneId: 'America/Bogota', viewport: { width: vw, height: 800 } });
+    const ap = await actx.newPage();
+    const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    await ap.route('**/api/admin/**', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/admin/session') return route.fulfill(json({ authenticated: true, adminId: 'adm-opaque-7f3a', expiresAt: '2030-01-01T00:30:00Z', idleExpiresAt: '2030-01-01T00:10:00Z' }));
+      if (path === '/api/admin/me') return route.fulfill(json({ adminId: '00000000-0000-4000-8000-000000000001', role: 'SUPER_ADMIN', isRoot: true }));
+      if (path === '/api/admin/pending-count') return route.fulfill(json({ pending: 0, warning: false }));
+      if (path === '/api/admin/about') return route.fulfill(json({ bodyMarkdown: 'Texto', photoUrl: null, photoAlt: '', updatedAt: null, version: 1, etag: '"1"' }));
+      return route.fulfill(json({ items: [], nextCursor: null }));
+    });
+    const nav = ap.getByRole('navigation', { name: 'Secciones de administración' });
+    await ap.goto('/admin'); await expect(nav).toBeVisible();
+    await reflow(ap, vw, 'admin /admin', nav);
+    await focusVisible(ap, vw, 'admin');
+    await ap.screenshot({ path: `${OUT}/admin-${vw}-inicio.png` });
+    const aseq: Array<[string, string]> = [['Parámetros', 'parametros'], ['Visitas y QR', 'promocion'], ['Perfiles y roles', 'perfiles'], ['Sugerencias', 'sugerencias'], ['Términos y privacidad', 'legal'], ['Acerca de', 'acerca-de']];
+    for (const [label, tab] of aseq) {
+      const l = nav.getByRole('link', { name: label });
+      await l.scrollIntoViewIfNeeded(); await l.click();
+      const okClick = await expect.poll(() => rel(ap)).toBe(`/admin?tab=${tab}`).then(() => true).catch(() => false);
+      await ap.reload();
+      await expect(nav.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page', { timeout: 8000 }).catch(() => undefined);
+      const cur = await nav.getByRole('link', { name: label }).getAttribute('aria-current');
+      log(`[${vw}] admin ${label}: click ${okClick ? 'ok' : 'FALLA'}; F5 ${rel(ap) === `/admin?tab=${tab}` && cur === 'page' ? 'pasa' : 'FALLA (' + rel(ap) + ' cur=' + cur + ')'}`);
+      await reflow(ap, vw, `admin ${label}`, nav);
+      if (label === 'Perfiles y roles') await ap.screenshot({ path: `${OUT}/admin-${vw}-perfiles.png` });
+    }
+    await ap.goBack(); const ab = rel(ap) === '/admin?tab=legal'; await ap.goForward(); const af = rel(ap) === '/admin?tab=acerca-de';
+    log(`[${vw}] admin Atras->legal ${ab ? 'pasa' : 'FALLA'}; Adelante->acerca-de ${af ? 'pasa' : 'FALLA'}`);
+    await ap.goto('/admin#perfiles'); await ap.waitForTimeout(400);
+    log(`[${vw}] admin hash legado #perfiles -> ${rel(ap)}; Perfiles aria-current=${await nav.getByRole('link', { name: 'Perfiles y roles' }).getAttribute('aria-current')}`);
+    for (const bad of ['/admin?tab=zzz', '/admin?tab=%3Cscript%3E']) {
+      await ap.goto(bad); await ap.waitForTimeout(300);
+      log(`[${vw}] admin ${bad}: URL final ${rel(ap)}; Solicitudes=${await nav.getByRole('link', { name: 'Solicitudes' }).getAttribute('aria-current')}`);
+    }
+    await ap.screenshot({ path: `${OUT}/admin-${vw}-invalido.png` });
+    await actx.close();
+    writeFileSync(`${OUT}/resultados-${vw}.txt`, results.filter((r) => r.startsWith(`[${vw}]`)).join('\n') + '\n');
+  });
+}
