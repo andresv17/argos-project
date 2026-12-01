@@ -3724,3 +3724,36 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ### 2026-12-01 — 017 T2385 fix IMPL fecha civil historial (3c80441)
 - care-history.ts: nuevo `toBogotaCivilDate` (instante ISO -> YYYY-MM-DD en UTC-5; fecha civil pasa igual) aplicado a statusDate (:50); endDate (:65) queda corregido por derivación. t2381 caso nuevo (ISO 22:03Z -> 2026-12-01; 02T03:30Z -> 01). Gates: tsc 0; t2381 2 suites 85/85; care- 17 archivos 349 pass; oráculos 0 débiles; traza CUMPLE. e2e T2385 chromium 9/9. Sin [x]/push.
+
+### 2026-12-01 — 017 Bloque I (sin punto B) T2442 [TEST] + T2443 [IMPL] + T2444 [LOCAL]
+- T2442 (6c56ba8): 2 suites nuevas (t2442-bloque-i-parametros 19, t2442-bloque-i-cuidador-escena 20 = 39 casos; 36 rojos por causa esperada, 3 guardas). Contrato en JSDoc: LIMIT_BLOCKS/LIMIT_DESCRIPTION/blockSummary/userQuotaScope, LimitBlock/LimitCard exportados, CarePurpose, filas sin platformQuota, cuerpo global sin cifras.
+- T2443: SceneLimitsPanel en acordeon (cuatro bloques, hidden, «● Cambios sin guardar», periodDraft elevado, tarjetas h5, copy cliente); Modo cuidador (CarePurpose + bloques Mascotas que ver/Pendientes de hoy/Historial; ficha con finalidad y Cuidadores antes de Enlaces); Escena («Tu disponibilidad», frase directa, fecha siempre, sin plataforma; mensaje global sin cifras). Ajustados solo textos pinneados en t2361, t2406, t2416 (AD-17-42). Actualizar quedo en el bloque «Pendientes de hoy» (siempre presente aun con 1 mascota).
+- T2444: tsc 0; vitest presentation 157 archivos 1 fallo PREEXISTENTE (presentation-architecture REQ-UI-002: care-history.ts usa new Date desde 3c80441); oraculos 881/0 debiles; traza 017 CUMPLE. Recorrido 320/1024/1280 NO hecho (queda en T2455). e2e t2418/t2365 pinneados al texto viejo: hay que actualizarlos en T2455. Sin [x]/push; logs sin commit.
+
+### 2026-12-01 — 017 fix REQ-UI-002 en care-history.ts (sin Date)
+- toBogotaCivilDate reescrita con aritmética pura (regex de componentes + offset + dias civiles Hinnant); sin `new Date`/`Date.parse`. Bordes verificados (fin de mes, bisiesto, fin de año, offset -05:00). t2381 intacto.
+- Gates: tsc 0; presentation-architecture + t2381 + care-* 19 archivos 396 ok/33 skipped; oraculos 881/0; traza 017 CUMPLE. Sin e2e/test:gate/[x]/push.
+
+### 2026-12-01 — 017 Bloque I punto B T2445 [TEST] (796449f)
+- 2 suites nuevas: tests/unit/t2445-techo-unico-sin-tope-017.spec.ts (24: dominio, casos de uso con harness, runtime, auditoria, If-Match) y tests/unit/presentation/t2445-techo-unico-confirmacion-017.spec.ts (19: vista, panel, CapConfirmation). 43 casos: 36 rojos por causa esperada (12 claves, tope/absoluto vigentes, exports y CapConfirmation ausentes), 7 guardas verdes.
+- Contrato fijado en JSDoc para T2446/T2447: catalogo de 11 claves, max del techo = Number.MAX_SAFE_INTEGER, sin SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD/effectiveMonthlyCap/absoluteMicroUsd, SCENE_LIMIT_INTEGER_KEYS 10; vista: LIM_CAP_CONFIRM_FROM_MICRO_USD, requiresCapConfirmation, capConfirmTitle/Body/Yes/YesLabel, LIM_CAP_CONFIRM_CANCEL, limHintRange «Mínimo 0,000001 USD, sin máximo.»; CapConfirmation sin hooks (groupRef, Esc=onCancel).
+- Foco al aparecer/retorno al campo y envío solo tras confirmar: e2e T2455 (sin jsdom). tsc 0; oráculos 883/0; traza CUMPLE. Tests A2 pinneados a 12 claves (t2403, t2404, t2405, t2406, t2415, t2418, t2420, t2423, t2442-parametros, fixture scene-limits-a2-017) quedan para T2447. Sin [x]/push.
+
+### 2026-12-01 — 017 Bloque I punto B T2447 [IMPL] (opcion U)
+- Retirada `scene.monthly_cap_absolute_micro_usd` y `effectiveMonthlyCap`/`SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD`/`absoluteMicroUsd` en dominio, runtime, casos de uso, platform-parameters y vista; catalogo 11 claves (10 enteras), techo max = MAX_SAFE_INTEGER, semilla 5 000 000; fila absoluta en BD inerte (no se lee, no entra al etag ni a invalidKeys).
+- UI: `CapConfirmation` (sin hooks, Esc cancela, foco al grupo desde LimitCard, envio solo tras confirmar) al superar 5 USD; copy `Mínimo 0,000001 USD, sin máximo.`; parseUsdToMicro admite hasta 12 enteros.
+- Suites actualizadas: fixture a2, t2403, t2420-generacion, t2405 (int), t2415, t2442-parametros, t2418 (e2e, solo conteo 12->11), t2445-presentacion (fixture: max real de costos 1 000 000, antes 5 000 000 provocaba «Entre 0,000001 y 5,00 USD» en tarjetas de costo). Gates etapa 1 verdes; 7 fallos preexistentes ajenos (migraciones pinneadas, codegen-drift) iguales en HEAD. Sin [x]/push.
+
+### 2026-12-01 — 017 T2448 [LOCAL] verificacion punto B
+- tsc 0; vitest dirigido 16 archivos 259 ok/12 skip/0 fallos; oraculos 883/0; traza 017 CUMPLE 86/158 pureza 0. Grep clave absoluta: 0 vivas (solo texto en src/generated). Lecturas platform_parameters por clave. 7 preexistentes identicos (codegen-drift x2, notifications-migrations-016, promo-visits-015, t1429 x2, t1613). Evidencia claude/evidencia-t2448/. Sin [x]/push.
+
+### 2026-12-01 — 017 T2455 [TEST] e2e + axe Bloque I (puertos 3846/5846, ARGOS_PUBLIC_BASE_URL=https://argos.example.test, sin PHONE_HMAC_KEY salvo t2365)
+- Nuevo tests/e2e/pulido-017/t2455-bloque-i-e2e-axe.spec.ts (8 casos; 7 verdes, 1 rojo por DEFECTO src). Actualizados t2418 (heading «Tu disponibilidad», sin fila plataforma, abre bloques; 3/3), t2365 (finalidad en lugar de HCARE_INTRO; 12/12 con PHONE_HMAC_KEY, necesario para ficha QR), t1305 (mock /api/admin/me + catalogo de 9 claves; 10/11).
+- DEFECTO src 1 (rojo t2455 «plegado oculto»): SceneLimitsPanel.tsx:435 `hidden={!open}` + clase `grid` => display:grid anula `hidden`; el bloque plegado sigue visible y enfocable (usar `hidden:` o quitar `grid` del contenedor). NO corregido.
+- DEFECTO src 2 (preexistente, t1305 200 % a 320 px): SceneParameterEditors.tsx:155 select de modelo desborda (scrollWidth 478 > 320). NO corregido.
+- Observaciones: clic en «Guardar» del techo se pierde si la vista previa cambia la altura entre mousedown y mouseup (test usa Enter); scene-view duplica cuota propia («Generaciones restantes del período») junto a «Tu disponibilidad». Medidas/axe: claude/evidencia-t2455/medidas-i.json. Sin [x]/push.
+
+## 2026-12-01 keymaker T2455 correccion IMPL (f8e1e33)
+- SceneLimitsPanel:435 clase grid solo si open (hidden:display none cuando plegado; panel sigue montado, borradores intactos).
+- Desborde 200%/320: select modelo (min-w-0 max-w-full, grid minmax(0,1fr); etiqueta y valor intactos, pinneados en e2e t1307/t1305), cabecera AdminPortal (flex-wrap) y BlocksEditor (minmax + break-words).
+- Prueba nueva t2455-correccion-plegado-select-017 (3). tsc 0; presentation 2027 ok; oraculos CUMPLE; e2e t2455 8/8 + t1305 11/11. Sin [x]/push.

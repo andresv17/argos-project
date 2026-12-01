@@ -1361,3 +1361,16 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-12-01 architect 017 — Bloque H, Caso B de sati T2380 (H-17-H1..H5)
 - spec.md: AD-17-37 (sin delta de lectura ni enmienda de care.openapi.yaml; composición en cliente; listLog en care-api.ts, 1+N, perezosa, concurrencia 4; H-17-H4/H5 como notas; D-H1 No, D-H2 botón, D-H3 No); REQ-CUI17-001 y fila Bloque H ajustados; AD-17-08 gana el contrato de URL `mascotas`.
 - tasks.md: T2380 (cláusula de delta eliminada), T2382 (listRoutines(petId,true)+listLog), T2383 (extiende use-url-tab-state.ts, parser puro, EDGE-017-001). Sin contratos/src/tests/[x]. Traza 017 CUMPLE.
+
+## 2026-12-01 architect 017 — Bloque I (diseño; guardrail Principio VI)
+- spec.md: US-I (REQ-ADM17-001..007, REQ-CUI17-003..005, REQ-ESC17-001..003), AD-17-38..42, Q17-I-01..04, EDGE-017-022..026, SC-017-023..027; fila I en tabla de bloques. AD-17-42 modifica el «conteo global visible» de AD-17-16/23. AD-17-37: «sin paginar en cliente» (BAJA-1 A).
+- Punto B (tope 5 USD) afecta Principio VI: borrador claude/enmienda-constitucional-017-bloque-I-2026-12-01.md (Enmienda 017-A, MINOR 3.12.0, opciones U/D/N). Constitución NO editada. Sin código ni contrato del punto B hasta T2441 (Neo).
+- tasks.md: Bloque I T2440..T2457 (T2441 [HUM] Nivel 2; T2445..T2448 bloqueadas por T2441; T2390 depende de T2457); T2382 ajustada («sin paginar en cliente, tope 100»; [x] intacta). Traza 017 CUMPLE. Sin [x]/APPROVED/push.
+
+## 2026-12-01 architect 017 — Bloque I ajustado a Q17-I-01 = U (1e3a0f7)
+- spec.md/tasks.md: U sin opciones D/N (11 claves, sin tope de 5 USD en código, 5 USD = semilla); Q17-I-01..04 resueltas/ratificadas; Q17-I-02 conserva solo la pregunta opcional del equivalente en pesos (defecto: no).
+- H-17-I3: mensaje ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED sin cifras globales (texto nuevo en spec EDGE-017-025, T2442(5), T2443). H-17-I1/I2/I4/I5/I7 incorporadas en T2442/T2443/T2455; T2445..T2448 desbloqueadas con U (contratos a 11 claves vía compile-contracts.sh en T2446). Sin src/tests/contratos, sin [x]/push. Traza 017 CUMPLE.
+
+## 2026-12-01 architect 017 — T2446 contrato scene-limits a 11 claves (opcion U)
+- scene-limits.schema.json: LimitKey sin scene.monthly_cap_absolute_micro_usd, SceneLimitsList maxItems 11; techo 1..MAX_SAFE_INTEGER (9007199254740991), 5000000 solo semilla; maximos derivados (LimitValue, LimitItem min/max, monthSpend/monthlyCap, ImagesFit.fits, preview fits/monthlyCap) a la cota tecnica. openapi (change_note, summary, 422) y data-model.md (fila absoluta inerte) alineados.
+- Recompilado con compile-contracts.sh --feature 017 (4 archivos de src/generated/v41); tsc 0; traza 017 CUMPLE. Sin src/tests, sin [x]/push.

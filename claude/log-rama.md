@@ -368,3 +368,10 @@
 - Dictamen 2: opción A para clave por correo (fila hasta fin de ventana, purga mantenimiento); B solo para `user:` (borrar con la cuenta, userId no reutilizable). B para correo anula (c) y EDGE-017-021.
 - Dictamen 3: `user:<userId>` es dato personal seudonimizado (RGPD art. 4.1, cdo. 26): mismo tratamiento. Dictamen 4: 0049/0045 aprobables como aditivas sin backfill (el backfill exigiría secreto en migración); sobre de respaldo intacto (tabla no exportable); firma Neo requerida.
 - Acta: claude/rama-017-AD30-privacidad-2026-12-01.md (commit local, sin push). Decisiones Nivel 2 pendientes: firma 0049/0045, secreto nuevo en Terraform, procedimiento de rotación, plazo en política de privacidad.
+
+## 2026-12-01 · Feature 017 · T2446 · dictamen de migración: retirada de scene.monthly_cap_absolute_micro_usd
+- CC-RAMA-T2446-01: lectura de bus, log, data-model (fila Parámetros) y contrato scene-limits 11 claves (3a529e3). Sin cambios en src/, migraciones ni contratos.
+- Verificado: platform_parameters sin CHECK ni enumeración de claves (SQLite 0011, PG 0007); ninguna migración siembra la clave; todas las lecturas filtran por clave; tabla fuera del respaldo exportable (RAMA-005-008); sin dato personal (updated_by_user_id NULL).
+- H-RAMA-T2446-01 BAJA: HEAD aún lee la clave (scene-limits-use-cases.ts, scene-limits-runtime.ts, platform-parameters.ts:23). Se resuelve en T2447.
+- H-RAMA-T2446-02 BAJA: riesgo de reversión a código previo (R2) que reaplicaría un techo absoluto oculto.
+- Dictamen: SIN MIGRACIÓN (condicionado a T2447 y a no reversiones sin revisar la fila). Acta claude/rama-017-T2446-dictamen-2026-12-01.md.

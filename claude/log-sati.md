@@ -433,3 +433,9 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-01 — T2380 (017, Bloque H, #123) diseño de Historial de rutinas y filtro multiselección
 - Acta: claude/sati-017-T2380-2026-12-01.md. El repositorio SÍ permite leer inactivas (`includeInactive`, tope 100 filas/mascota sin paginar) y el log ya pagina por cursor (`routineId`/`from`/`to`); no hace falta delta de contrato. Historial compuesto en cliente: series por `seriesId`, desactivada/finalizada (derivada), tomas solo registradas, solo lectura.
 - Filtro: fieldset de casillas (48 px), botón «Ver todas», mínimo una, `?mascotas=` con `replace`, lista cerrada. H-17-H1..H5 INFO (H-17-H3: extender hook de URL, a architect; falta `listLog` en care-api). D-H1..H3 opcionales Neo. Sin src/tests/spec; sin [x]/push.
+
+## 2026-12-01 — T2440 (017, Bloque I, #119 #123) diseño de Parámetros en 4 bloques, techo/período, Modo cuidador y Escena
+- Acta: claude/sati-017-T2440-2026-12-01.md. Parámetros: acordeón de 4 bloques con resumen visible plegado, abiertos de forma independiente, paneles `hidden` (conservan borradores) con aviso «Cambios sin guardar»; `Q17-I-03` = no persistir (sin `sub`). Copy de descripciones pasa a ser del cliente.
+- Techo: copy en lenguaje simple para U, D y N, sin decidir (Q17-I-01 y Q17-I-02 son de Neo, T2441); confirmación en línea al superar 5,00 USD. Período: «Valores permitidos: Día, Semana o Mes» y alcance de Generaciones por usuario según el borrador de `period`.
+- Modo cuidador: párrafo de finalidad idéntico en Tipi y ficha + frase por rol; bloques-tarjeta sin pestañas nuevas. Escena: línea directa («Te quedan N de M generaciones hoy…»), sin fila global ni «Generaciones tuyas»; `Q17-I-04` = solo cliente.
+- Hallazgos H-17-I1..I7 (INFO salvo H-17-I3: el mensaje de cupo global agotado muestra «Las N imágenes»; a architect para T2442/T2443). Sin src/tests/spec/contratos/constitución; sin [x]/push.

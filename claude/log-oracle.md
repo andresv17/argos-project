@@ -1471,3 +1471,12 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 
 ## 2026-12-01 Oracle: T2386 cierre Bloque H (HEAD 3c80441)
 - CUMPLE CON ESCALADA: tsc 0; oraculos 879/0; traza 017 CUMPLE; vitest t2381 85/85 + care-/t1931/t2041/t2058 274/274; e2e t2385 9/9 (sin PHONE_HMAC_KEY, puertos 3971/5971). EDGE-017-001, VIEW_ONLY/BASIC_LOG sin escritura, sin tomas inventadas, toBogotaCivilDate (UTC-5, fechas sin T intactas) OK. 2 BAJA (D-H1 «Mostrar más rutinas» desvío de T2382 sin decisión de Neo; logs sin commit), 3 INFO. Acta claude/oracle-017-T2386-cierre-bloque-H-2026-12-01.md
+
+## 2026-12-01 Oracle: T2442..T2444 Bloque I sin punto B (HEAD 07628b1)
+- CUMPLE: tsc 0; oraculos 881/0; traza 017 CUMPLE; vitest presentation+t2442 157 archivos 1981/1981. EDGE-017-025, acordeon, Modo cuidador (finalidad unica), Escena (sin plataforma, Q17-I-04 contrato intacto), toBogotaCivilDate sin Date OK. Punto B sin implementar (T2445..T2448 pendientes). 0 CRIT/ALTA/MEDIA, 1 BAJA, 4 INFO. Acta claude/oracle-017-T2444-bloque-I-local-2026-12-01.md
+
+## 2026-12-01 Oracle: T2445..T2448 punto B Bloque I (HEAD 89bc9cb)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 883/0; traza 017 CUMPLE; vitest dirigido 16 archivos 259 ok/12 skip/0 fallos. Techo 100 USD, 11 claves, 0 refs vivas a la clave absoluta, fila BD inerte (SIN MIGRACION), auditoria/If-Match/regla cupo x costo intactas, confirmacion >5 USD (Esc cancela, Enter no confirma, foco al grupo). 7 fallos preexistentes ajenos (migraciones pinneadas + drift v41). Fixture t2445 sin relajar. 0 CRIT/ALTA/MEDIA; BAJA-1 (equivalente en pesos, H-17-I6) a Neo; BAJA-2 deuda; 3 INFO. Acta claude/oracle-017-T2448-punto-B-2026-12-01.md
+
+## 2026-12-01 Oracle: T2456 cierre Bloque I (HEAD f8e1e33)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest presentation+t2445+t2442+t2455 160 archivos 2027/2027; e2e t2455 8/8 + t2418 + t1305 22/22 (sin PHONE_HMAC_KEY, puertos 3991/5991), t2365 12/12 (con clave). Plegados display:none (criterio 1 sati §6) verificado; SC-017-023..027 y EDGE-017-022..026 cubiertos; bloqueo global sin cifras. 0 CRIT/ALTA/MEDIA, 2 BAJA (equivalente en pesos para Neo; AdminPortal.tsx cabecera fuera de brief, solo clases), 4 INFO. Acta claude/oracle-017-T2456-cierre-bloque-I-2026-12-01.md

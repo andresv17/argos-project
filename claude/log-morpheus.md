@@ -3925,3 +3925,54 @@
 
 ## 2026-12-01 — Cierre Bloque H
 - Oracle T2386 CUMPLE CON ESCALADA (c68aa54). Escalo BAJA-1 y marcas T2380..T2386.
+
+## 2026-12-01 — Bloque H aprobado
+- Neo: [x] T2380..T2386, BAJA-1 (A). Arranco Bloque I: architect+sati; enmienda constitucional antes de código del punto B.
+
+## 2026-12-01 — Bloque I diseño
+- 90e2d63. Escalo T2441 a Neo; sati T2440 en paralelo.
+
+## 2026-12-01 — T2441 aprobada
+- Q17-I-01 U + salvaguardas. Constitución 3.12.0 commit. Espero T2440.
+
+## 2026-12-01 — sati T2440
+- 72279f4. Architect recoge H-17-I1..I7 y U.
+
+## 2026-12-01 — Bloque I U
+- 1e3a0f7. Despacho T2442..T2444.
+
+## 2026-12-01 — T2442..T2444
+- 6c56ba8, e8d3c80. Fix REQ-UI-002 (new Date en care-history) antes de oracle.
+
+## 2026-12-01 — fix REQ-UI-002
+- 07628b1. Despacho oracle T2444.
+
+## 2026-12-01 — oracle T2444
+- CUMPLE (b29bd52). Despacho T2445.
+
+## 2026-12-01 — T2445
+- 796449f. Despacho architect T2446.
+
+## 2026-12-01 — T2446
+- 3a529e3. Despacho T2447 y rama.
+
+## 2026-12-01 — rama
+- SIN MIGRACIÓN (a6efaf6). Condición a T2447.
+
+## 2026-12-01 — T2447
+- 3308c75. Despacho T2448.
+
+## 2026-12-01 — T2448
+- 89bc9cb. Despacho oracle punto B.
+
+## 2026-12-01 — oracle punto B
+- 50a9489. Deuda 7 fallos registrada. Despacho T2455.
+
+## 2026-12-01 — T2455
+- bfcc78e. Defectos src acordeón (hidden) y select modelo. Despacho fix.
+
+## 2026-12-01 — fix T2455
+- f8e1e33. Despacho oracle T2456.
+
+## 2026-12-01 — Cierre Bloque I
+- Oracle T2456 CUMPLE CON ESCALADA (667a349). Escalo BAJA-1 y marcas a Neo.
