@@ -28,7 +28,7 @@ let context: BrowserContext;
 /** Bucket de medios de producción simulado: la CSP real lo admite en `img-src` y `frame-src` (REQ-GCS-004) y el visor recibe URLs de ese host. */
 const MEDIA_HOST = 'argos-media-t592.storage.googleapis.com';
 const PRODUCTION_CSP = buildContentSecurityPolicy(MEDIA_HOST);
-const DEV_API = 'http://127.0.0.1:3100';
+const DEV_API = `http://127.0.0.1:${process.env['E2E_API_PORT'] ?? '3100'}`; // 017 (T2355): respeta los puertos aislados
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 /** Registra violaciones de CSP del documento y sirve la SPA compilada con la cabecera de producción. */
