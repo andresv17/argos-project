@@ -63,11 +63,11 @@ describe('T1831 (a) AppShell: pie global LegalFooter (REQ-NAV13-001)', () => {
 
 describe('T1831 (b) AccountPage: sección «Legal» (REQ-NAV13-002)', () => {
   for (const [name, methods] of [['con contraseña', { password: true, google: false }], ['sin contraseña (Google)', { password: false, google: true }]] as const) {
-    it(`[REQ-NAV13-002] ${name}: h2 «Legal» con los dos enlaces, un solo h1 «Perfil»`, () => {
+    it(`[REQ-NAV13-002] ${name}: h2 «Legal» con los dos enlaces y «Acerca de Tipi», un solo h1 «Perfil»`, () => {
       const html = withSession(profile(methods), h(AccountPage));
       expect(html).toContain('<h2 id="legal-title"');
       expect(/<h2 id="legal-title"[^>]*>Legal<\/h2>/.test(html)).toBe(true);
-      expect(links(sectionLegal(html))).toEqual(LEGAL);
+      expect(links(sectionLegal(html))).toEqual([...LEGAL, ['/acerca-de', 'Acerca de Tipi']]); // 017 T2372 (D-G1): «Acerca de Tipi» en el panel Legal
       expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
       expect(html).toContain('>Perfil</h1>');
     });
@@ -75,7 +75,7 @@ describe('T1831 (b) AccountPage: sección «Legal» (REQ-NAV13-002)', () => {
   it('[REQ-NAV13-002] la sección Legal es la última tarjeta (después de la zona de peligro)', () => {
     const html = withSession(profile({ password: true, google: false }), h(AccountPage));
     expect(html.indexOf('id="legal-title"')).toBeGreaterThan(html.indexOf('id="danger-title"'));
-    expect(/min-h-11/.test(sectionLegal(html))).toBe(true);
+    expect(/min-h-12/.test(sectionLegal(html))).toBe(true); // 017 T2372 (H-17-G4): 48 px solo en el panel; el pie conserva min-h-11
     expect(sectionLegal(html)).toContain('focus-visible:ring-2');
   });
 });

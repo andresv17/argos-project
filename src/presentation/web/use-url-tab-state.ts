@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type TabScreen = 'pet' | 'households' | 'admin';
+export type TabScreen = 'pet' | 'households' | 'admin' | 'account';
 export interface TabState {
   readonly tab: string;
   readonly sub: string | null;
@@ -55,7 +55,7 @@ export interface TabController {
 export type ParsedTabState = TabState & { readonly canonical: string | null };
 
 /** Valores por defecto por pantalla (se omiten de la URL, D-4). */
-const DEFAULT_TAB: Readonly<Record<TabScreen, string>> = { pet: 'registro', households: 'miembros', admin: 'solicitudes' };
+const DEFAULT_TAB: Readonly<Record<TabScreen, string>> = { pet: 'registro', households: 'miembros', admin: 'solicitudes', account: 'datos' };
 const DEFAULT_PET_SUB = 'peso';
 const MAX_VALUE_LENGTH = 32;
 const NEUTRAL_HASH = '#main-content';
@@ -64,6 +64,8 @@ const NEUTRAL_HASH = '#main-content';
 export const PET_TABS = ['registro', 'compartir', 'propietarios', 'cuidador', 'album'] as const;
 export const PET_SUBS = ['peso', 'medidas', 'vacunas', 'desparasitacion', 'consultas', 'parametros', 'historial'] as const;
 export const HOUSEHOLD_TABS = ['resumen', 'miembros', 'mascotas', 'compartir', 'cuidador', 'album', 'escena'] as const;
+/** Mi perfil (`/cuenta`, T2372, AD-17-08): solo `tab`, sin `sub`. `#notificaciones` sin `?tab=` válido abre Preferencias (ancla de 016). */
+export const ACCOUNT_TABS = ['datos', 'seguridad', 'preferencias', 'legal'] as const;
 export const ADMIN_TABS = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de'] as const;
 
 /** Pestañas y subsecciones de la ficha que existen según los flags (misma regla que `visibleSections`/`visibleSubTabs`). */
@@ -140,11 +142,19 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
     if (hash === '' || hash === '#' || hash === NEUTRAL_HASH) return null;
     return new URLSearchParams(search).getAll('tab').length === 0 ? hash.slice(1) : null;
   };
+  /** Mi perfil: `#notificaciones` sin `?tab=` válido abre Preferencias y se normaliza conservando el hash. */
+  const accountHash = (params: URLSearchParams): boolean => {
+    if (screen !== 'account' || allow === null || env.location.hash !== '#notificaciones') return false;
+    const raw = params.getAll('tab')[0];
+    return raw === undefined || !allow.tabs.includes(raw);
+  };
   const read = (): { readonly parsed: ParsedTabState; readonly legacy: boolean } => {
     const params = new URLSearchParams(env.location.search);
     const legacy = legacyHash();
     if (legacy !== null) params.set('tab', legacy);
-    return { parsed: evaluate(params, screen, allow, legacy !== null), legacy: legacy !== null };
+    const fromHash = accountHash(params);
+    if (fromHash) params.set('tab', 'preferencias');
+    return { parsed: evaluate(params, screen, allow, legacy !== null || fromHash), legacy: legacy !== null };
   };
   const toState = (p: ParsedTabState): TabState => ({ tab: p.tab, sub: p.sub, pending: p.pending });
   let state: TabState = toState(read().parsed);

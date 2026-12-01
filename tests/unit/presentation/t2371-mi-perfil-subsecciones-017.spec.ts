@@ -116,7 +116,7 @@ describe('T2371 (1) subsecciones diferenciadas (G1, REQ-PRF17-001)', () => {
     expect(panels.map((t) => attr(t.raw, 'id'))).toEqual(TABS.map((v) => `account-panel-${v}`));
     expect(panels.filter((t) => attr(t.raw, 'hidden') === null)).toHaveLength(1);
     expect(attr(panelTag(WITH_PASSWORD, 'datos'), 'hidden')).toBeNull();
-    for (const v of ['seguridad', 'preferencias', 'legal'] as const) expect(attr(panelTag(WITH_PASSWORD, v), 'hidden'), v).not.toBeNull();
+    for (const v of ['seguridad', 'preferencias', 'legal'] as const) expect(attr(panelTag(WITH_PASSWORD, v), 'hidden'), v).toBe('');
   });
 
   it('[G1] Datos contiene Foto, Datos de perfil (con Idioma y Zona horaria, D-G2) y Telefono; nada de las demas secciones', () => {
