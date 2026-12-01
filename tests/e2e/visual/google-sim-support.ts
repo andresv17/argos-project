@@ -92,6 +92,8 @@ export async function startGoogleSim(): Promise<GoogleSim> {
     GOOGLE_OAUTH_CLIENT_ID: CLIENT_ID,
     GOOGLE_OAUTH_CLIENT_SECRET: CLIENT_SECRET,
     GOOGLE_OAUTH_REDIRECT_URI: `${SIM_WEB_URL}/api/auth/google/callback`,
+    // Base pública de prueba: con PHONE_HMAC_KEY definido, loadEmergencyServices la exige (si no, EmergencyConfigError). El simulador no usa el QR.
+    ARGOS_PUBLIC_BASE_URL: 'https://argos.example.test',
   });
   const app: FastifyInstance = await createProductionApp(config, false, { googleFetch, googleJwks: jwks });
   const sim: GoogleSim = {
