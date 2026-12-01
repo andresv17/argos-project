@@ -1374,3 +1374,7 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-12-01 architect 017 — T2446 contrato scene-limits a 11 claves (opcion U)
 - scene-limits.schema.json: LimitKey sin scene.monthly_cap_absolute_micro_usd, SceneLimitsList maxItems 11; techo 1..MAX_SAFE_INTEGER (9007199254740991), 5000000 solo semilla; maximos derivados (LimitValue, LimitItem min/max, monthSpend/monthlyCap, ImagesFit.fits, preview fits/monthlyCap) a la cota tecnica. openapi (change_note, summary, 422) y data-model.md (fila absoluta inerte) alineados.
 - Recompilado con compile-contracts.sh --feature 017 (4 archivos de src/generated/v41); tsc 0; traza 017 CUMPLE. Sin src/tests, sin [x]/push.
+
+## 2026-12-01 architect 017 — DEUDA-017-OWNER-CHANGED-CONFLICT analizada
+- Solucion: lanzar DomainErrorV31('ERR-REC-CONFLICT') en lockOwnerThenPet (precedente record-use-cases:229; problem-details ya acepta V31); borrar subclase privada. Sin cambio de catalogo/contrato; Nivel 2: no.
+- Unico ajuste de test: t2314 security toBeInstanceOf(DomainError) -> DomainErrorV31. Doc: claude/architect-017-owner-changed-conflicto-2026-12-01.md. Sin src/tests/contratos, sin [x]/push.

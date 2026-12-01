@@ -3915,3 +3915,9 @@
 - 2026-12-01 keymaker fix (f8e1e33): acordeón hidden, select min-w-0, AdminPortal cabecera (fuera de brief). t2455 8/8, t1305 11/11. Despacho oracle T2456 (revalidación Bloque I).
 - 2026-12-01 oracle T2456 cierre Bloque I (f8e1e33): CUMPLE CON ESCALADA; 0 CRIT/ALTA/MEDIA; BAJA-1 equivalente en pesos (Neo), BAJA-2 AdminPortal.tsx cabecera (solo clases, reflow). Acta claude/oracle-017-T2456-cierre-bloque-I-2026-12-01.md. Sin [x], sin push.
 - 2026-12-01 oracle T2456 CUMPLE CON ESCALADA (667a349): 0 CRIT/ALTA/MEDIA; BAJA-1 equivalente pesos (Neo); BAJA-2 AdminPortal clases (aceptada). Escalo a Neo: BAJA-1 y marcas T2442..T2448, T2455..T2457.
+- 2026-12-01 morpheus: Neo (iter 106) aprueba Bloque I [x]; BAJA-1 sin pesos; BAJA-2 aceptada; INFO-4 a T2396. MANDATO DEUDA CERO antes de T2390: 6 deudas. Commits tasks.md y logs; gh sync; despacho keymaker lote de deuda.
+- 2026-12-01 keymaker lote 1 DEUDA CERO: PREEXIST-7-FALLOS y PRE-CODEGEN-DRIFT resueltas (ce93c4c); PRE-T2314-HOUSEHOLD-PET-IDS resuelta (08aa516). tsc 0, oraculos 885/0, traza CUMPLE. Sin [x]/push.
+- 2026-12-01 keymaker lote 1 deuda cero: T2314 (08aa516), 7 fallos (ce93c4c), codegen-drift v41 ajeno. Despacho lote 2 (waitForTimeout, simulador Google, 44->48px, OWNER_CHANGED).
+- 2026-12-01 keymaker lote 2 deuda cero: INFRA-T2374 (fe28a32), WAIT-FIJO (14f6a91), INFO-T2364 (f49f1df) resueltas; OWNER-CHANGED-CONFLICT vigente (requiere architect). tsc 0, e2e 57/57, oraculos 885/0, traza CUMPLE. Sin [x]/push.
+- 2026-12-01 keymaker lote 2 (fe28a32, 14f6a91, f49f1df; docs b04a958): 3 de 4 resueltas. Queda DEUDA-017-OWNER-CHANGED-CONFLICT (requiere contrato de errores). Mandato deuda cero -> architect analiza.
+- 2026-12-01 architect OWNER-CHANGED-CONFLICT: solucion DomainErrorV31 directo, sin tocar catalogo/contrato, Nivel 2 no. Doc claude/architect-017-owner-changed-conflicto-2026-12-01.md. Despacho keymaker (3 archivos).
