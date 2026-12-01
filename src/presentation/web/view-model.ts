@@ -285,35 +285,99 @@ export function weightRows(entries: readonly WeightEntryView[]): WeightRow[] {
   }));
 }
 
+export interface ChartMargins {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
 export interface WeightChartModel {
   readonly width: number;
   readonly height: number;
+  readonly margins: ChartMargins;
   readonly points: ReadonlyArray<{ readonly x: number; readonly y: number; readonly label: string }>;
   readonly path: string;
   readonly minLabel: string;
   readonly maxLabel: string;
+  /** Marcas del eje Y (REQ-PAR17-003): entre 3 y 5, paso regular de la lista de pasos «bonitos»; `y` en unidades del viewBox. */
+  readonly yTicks: ReadonlyArray<{ readonly y: number; readonly label: string }>;
+  /** Marcas del eje X: entre 2 y 8 (`floor(anchoInterior / 72)`), 1 con un único punto; `x` es la posición del punto y `labelX` la del texto, acotada para no salir del viewBox. */
+  readonly xTicks: ReadonlyArray<{ readonly x: number; readonly labelX: number; readonly label: string }>;
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
+const round3 = (n: number): number => Math.round(n * 1000) / 1000;
+
+/** Ancho del viewBox acotado a [280, 720] (REQ-PAR17-003): el ancho medido del contenedor, sin escala que encoja el texto. */
+export const WEIGHT_CHART_MIN_WIDTH = 280;
+export const WEIGHT_CHART_MAX_WIDTH = 720;
+export const clampChartWidth = (measured: number): number => Math.min(WEIGHT_CHART_MAX_WIDTH, Math.max(WEIGHT_CHART_MIN_WIDTH, Math.round(measured)));
+const TICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+const X_TICK_SPACING = 72;
+const MAX_X_TICKS = 8;
+const X_LABEL_HALF_WIDTH = 28;
+
+const defaultChartHeight = (width: number): number => (width <= 480 ? 240 : 280);
+const defaultChartMargins = (width: number): ChartMargins => (width <= 480 ? { left: 52, right: 16, top: 16, bottom: 52 } : { left: 56, right: 20, top: 16, bottom: 52 });
+
+/** Fecha `dd/MM/aa` de un ISO `YYYY-MM-DD` (forma corta de las marcas del eje X). */
+const shortDate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+
+/** Marcas de Y: 3 a 5 con paso de la lista «bonita» que cubre el mínimo y el máximo reales; con un único valor, tres marcas centradas en él. */
+function niceYTicks(min: number, max: number): number[] {
+  if (max === min) {
+    const step = min >= 2 ? 1 : 0.2;
+    const base = min - step < 0 ? 0 : min - step;
+    return [base, round3(base + step), round3(base + 2 * step)];
+  }
+  for (const step of TICK_STEPS) {
+    let lo = Math.floor(round3(min / step));
+    let hi = Math.ceil(round3(max / step));
+    if (hi - lo + 1 > 5) continue;
+    while (hi - lo + 1 < 3) {
+      if ((hi - lo) % 2 === 1 && lo > 0) lo -= 1;
+      else hi += 1;
+    }
+    return Array.from({ length: hi - lo + 1 }, (_, k) => round3((lo + k) * step));
+  }
+  return [round3(min), round3(max)];
+}
+
+const yTickLabel = (value: number, step: number): string => (step < 1 ? value.toFixed(1) : String(Math.round(value))).replace('.', ',');
 
 /**
- * Geometría del gráfico: puntos equiespaciados en orden cronológico (inverso al de la API) y escala lineal en kg.
- * Mismo input → mismo SVG. No usa fechas ni reloj.
+ * Geometría del gráfico: puntos equiespaciados en orden cronológico (inverso al de la API), escala lineal en kg sobre el dominio de las marcas del eje Y y
+ * marcas de los dos ejes (REQ-PAR17-003). Mismo input → mismo SVG. No usa fechas ni reloj. `margins` numérico = el mismo margen en los cuatro lados.
  */
-export function weightChart(entries: readonly WeightEntryView[], width = 600, height = 220, padding = 32): WeightChartModel {
+export function weightChart(entries: readonly WeightEntryView[], width = 600, height: number = defaultChartHeight(width), margins: number | ChartMargins = defaultChartMargins(width)): WeightChartModel {
+  const m: ChartMargins = typeof margins === 'number' ? { left: margins, right: margins, top: margins, bottom: margins } : margins;
   const chronological = [...entries].reverse();
   const values = chronological.map((e) => e.record.weightKg);
   const min = values.length === 0 ? 0 : Math.min(...values);
   const max = values.length === 0 ? 0 : Math.max(...values);
-  const innerW = width - 2 * padding;
-  const innerH = height - 2 * padding;
+  const innerW = width - m.left - m.right;
+  const innerH = height - m.top - m.bottom;
+  const tickValues = values.length === 0 ? [] : niceYTicks(min, max);
+  const domainMin = tickValues[0] ?? min;
+  const domainMax = tickValues[tickValues.length - 1] ?? max;
+  const yOf = (v: number): number => (domainMax === domainMin ? m.top + innerH / 2 : m.top + ((domainMax - v) * innerH) / (domainMax - domainMin));
+  const xOf = (i: number): number => (chronological.length === 1 ? m.left + innerW / 2 : m.left + (i * innerW) / (chronological.length - 1));
   const points = chronological.map((e, i) => ({
-    x: round2(chronological.length === 1 ? width / 2 : padding + (i * innerW) / (chronological.length - 1)),
-    y: round2(max === min ? height / 2 : padding + ((max - e.record.weightKg) * innerH) / (max - min)),
+    x: round2(xOf(i)),
+    y: round2(yOf(e.record.weightKg)),
     label: `${e.record.recordedAt}: ${formatKg(e.record.weightKg)}`,
   }));
   const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
-  return { width, height, points, path, minLabel: formatKg(values.length === 0 ? null : min), maxLabel: formatKg(values.length === 0 ? null : max) };
+  const yStep = tickValues.length > 1 ? round3(tickValues[1]! - tickValues[0]!) : 1;
+  const yTicks = tickValues.map((v) => ({ y: round2(yOf(v)), label: yTickLabel(v, yStep) }));
+  const xCount = chronological.length === 0 ? 0 : chronological.length === 1 ? 1 : Math.min(chronological.length, MAX_X_TICKS, Math.max(2, Math.floor(innerW / X_TICK_SPACING)));
+  const xTicks = Array.from({ length: xCount }, (_, j) => {
+    const index = xCount === 1 ? 0 : Math.round((j * (chronological.length - 1)) / (xCount - 1));
+    const x = round2(xOf(index));
+    return { x, labelX: round2(Math.min(width - X_LABEL_HALF_WIDTH, Math.max(X_LABEL_HALF_WIDTH, x))), label: shortDate(chronological[index]!.record.recordedAt) };
+  });
+  return { width, height, margins: m, points, path, minLabel: formatKg(values.length === 0 ? null : min), maxLabel: formatKg(values.length === 0 ? null : max), yTicks, xTicks };
 }
 
 // ---------------------------------------------------------------------------

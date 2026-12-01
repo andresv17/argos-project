@@ -112,10 +112,10 @@ describe('modelo de presentación puro', () => {
     ]);
   });
 
-  it('[REQ-UI-002] una sola medición o pesos iguales quedan centrados y sin división por cero', () => {
+  it('[REQ-UI-002] una sola medición o pesos iguales quedan centrados (margenes por defecto 56/20/16/52, alto 280) y sin división por cero', () => {
     expect([weightChart([weight('w1', '2026-01-10', 30, null)]).path, weightChart([weight('b', '2026-02-10', 30, 0), weight('a', '2026-01-10', 30, null)]).path]).toEqual([
-      'M300 110',
-      'M32 110 L568 110',
+      'M318 122',
+      'M56 122 L580 122',
     ]);
   });
 
