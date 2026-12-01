@@ -36,3 +36,8 @@ Sin ronda /oracle (CLAUDE.md §7.3). No bloquea el cierre de 017.
 - **DEUDA-017-E2E-WAIT-FIJO: RESUELTA (14f6a91).** t2347: las dos `waitForTimeout(1200)` pasan a un reintento por aserciones (`expect(...).toPass`, reintenta la tecla hasta que cambia la opcion; el buffer de type-ahead del select no es observable). t2355: el bucle con `waitForTimeout(200)` pasa a `expect.poll`. t2374 no tenia esperas fijas.
 - **DEUDA-017-INFO-T2364: RESUELTA (f49f1df).** `ShareLinks.tsx` «Ver vista previa del resumen» y `LEGAL_LINK_CLASS` (pie y panel Legal, ahora la misma clase) a `min-h-12` (48 px); `LEGAL_PANEL_LINK_CLASS` deja de hacer `replace`. Pruebas ajustadas: t1831 (2 asserts), t2371 (1). Presentation 2021/2021; e2e 57/57.
 - **DEUDA-017-OWNER-CHANGED-CONFLICT: RESUELTA (5cb9a39).** `lockOwnerThenPet` lanza `new DomainErrorV31('ERR-REC-CONFLICT')` (409, texto del catalogo 3.1.0); se borra la subclase privada y el import del catalogo. Sin Nivel 2 ni cambio de contrato (architect d115942). t2314 asevera DomainErrorV31, code, 409 y detalle del catalogo.
+
+## Estado final del lote de deuda cero (2026-12-01, oracle 881f06e)
+- RESUELTAS: PREEXIST-7-FALLOS (ce93c4c), PRE-T2314 (08aa516), CODEGEN-DRIFT (ce93c4c, exclusión v41 verificada), INFRA-T2374 (fe28a32), E2E-WAIT-FIJO (14f6a91), INFO-T2364 (f49f1df), OWNER-CHANGED-CONFLICT (5cb9a39).
+- DECIDIDA (Neo): H-MOSTRAR-MAS-RUTINAS = no implementar (BAJA-1 A).
+- MANUAL-NEO (no bloquea): COPY-SATI (ratificada), E2E-CALENDARIO-NATIVO (quickstart §D), checklist T2396.
