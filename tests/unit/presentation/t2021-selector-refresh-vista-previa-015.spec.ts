@@ -45,15 +45,19 @@ describe('T2021 (1) phone-e164.ts puro (REQ-QR15-002, EDGE-015-005, EDGE-015-006
     expect(splitE164('+573001234567')).toEqual({ countryId: 'CO', national: '3001234567' });
     expect(splitE164('+593991234567')).toEqual({ countryId: 'EC', national: '991234567' });
     expect(splitE164('+14155550132')).toEqual({ countryId: 'US', national: '4155550132' });
-    expect(splitE164('+49301234567')).toEqual({ countryId: 'OTHER', national: '+49301234567' });
+    // T2362 (017): Alemania (+49) ya esta en el dataset ISO; «Otro país» queda para un indicativo sin asignar.
+    expect(splitE164('+49301234567')).toEqual({ countryId: 'DE', national: '301234567' });
+    expect(splitE164('+99912345678')).toEqual({ countryId: 'OTHER', national: '+99912345678' });
     expect(splitE164(null)).toEqual({ countryId: 'CO', national: '' });
     expect(splitE164('')).toEqual({ countryId: 'CO', national: '' });
   });
 
-  it('la lista tiene 9 opciones en el orden del acta de /sati', () => {
-    expect(PHONE_COUNTRIES.map((c) => c.label)).toEqual([
-      'Colombia (+57)', 'México (+52)', 'Estados Unidos o Canadá (+1)', 'España (+34)', 'Argentina (+54)', 'Chile (+56)', 'Perú (+51)', 'Ecuador (+593)', 'Otro país',
-    ]);
+  // T2362 (017): la lista de 9 se reemplaza por el dataset ISO (>= 240); se conserva el orden de los 8 frecuentes en country-search y «Otro país» al final.
+  it('la lista incluye los 8 paises del acta con su etiqueta y termina en «Otro país» (dataset ISO desde 017)', () => {
+    const labels = new Map(PHONE_COUNTRIES.map((c) => [c.id, c.label]));
+    expect(['CO', 'MX', 'ES', 'AR', 'CL', 'PE', 'EC'].map((id) => labels.get(id))).toEqual(['Colombia (+57)', 'México (+52)', 'España (+34)', 'Argentina (+54)', 'Chile (+56)', 'Perú (+51)', 'Ecuador (+593)']);
+    expect(labels.get('US')).toBe('Estados Unidos (+1)');
+    expect(PHONE_COUNTRIES[PHONE_COUNTRIES.length - 1]).toEqual({ id: 'OTHER', label: 'Otro país', dial: null });
   });
 });
 
@@ -62,7 +66,7 @@ const viewProps = (over: Partial<Parameters<typeof AccountPhoneSectionView>[0]> 
 });
 
 describe('T2021 (2) selector en «Mi cuenta» (REQ-QR15-002; acta §1)', () => {
-  it('fieldset con leyenda, select «País o región» y número con tel-national', () => {
+  it('fieldset con leyenda, combobox «País o región» (CountrySelect, 017) y número con tel-national', () => {
     const markup = renderToStaticMarkup(h(AccountPhoneSectionView, viewProps()));
     expect(markup).toMatch(/<fieldset[^>]*>\s*<legend[^>]*>Teléfono \(opcional\)<\/legend>/);
     expect(markup).toContain('País o región');
@@ -70,9 +74,9 @@ describe('T2021 (2) selector en «Mi cuenta» (REQ-QR15-002; acta §1)', () => {
     expect(markup).toContain('autoComplete="tel-national"');
     expect(markup).toContain('inputMode="tel"');
     expect(markup).toContain('type="tel"');
-    const options = [...markup.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
-    expect(options).toEqual(PHONE_COUNTRIES.map((c) => c.label));
-    expect(markup).toMatch(/<option[^>]*selected[^>]*>Colombia \(\+57\)<\/option>/);
+    // T2362 (017): el <select> se sustituye por el combobox; el pais vigente es el valor del campo.
+    expect(markup).toContain('role="combobox"');
+    expect(markup).toMatch(/value="Colombia \(\+57\)"/);
   });
 
   it('«Otro país» sustituye el número por un único campo «Número completo con +»', () => {

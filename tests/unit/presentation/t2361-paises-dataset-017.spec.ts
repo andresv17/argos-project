@@ -20,7 +20,7 @@ const INVALID = 'ERR-QR12-PHONE-INVALID';
 async function dataset(): Promise<readonly Row[]> {
   expect(existsSync(MODULE), `${MODULE} debe existir (T2362)`).toBe(true);
   const mod = (await import(/* @vite-ignore */ `../../../${MODULE}`)) as { PHONE_COUNTRY_DATASET?: readonly Row[] };
-  expect(mod.PHONE_COUNTRY_DATASET, 'PHONE_COUNTRY_DATASET debe estar exportado').toBeDefined();
+  expect(Array.isArray(mod.PHONE_COUNTRY_DATASET), 'PHONE_COUNTRY_DATASET debe estar exportado').toBe(true);
   return mod.PHONE_COUNTRY_DATASET as readonly Row[];
 }
 const codeOf = (fn: () => unknown): string | null => {

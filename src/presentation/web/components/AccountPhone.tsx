@@ -7,9 +7,10 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from './Field.tsx';
+import { CountrySelect } from './CountrySelect.tsx';
 import { EmergencyApiError, createEmergencyApi, emergencyProblemMessage, type AccountPhoneView, type EmergencyApi } from '../emergency-api.ts';
 import { EMERGENCY_UI } from '../emergency-texts.ts';
-import { OTHER_COUNTRY_ID, PHONE_COUNTRIES, composeE164, splitE164, type ComposeFailure } from '../phone-e164.ts';
+import { OTHER_COUNTRY_ID, composeE164, splitE164, type ComposeFailure } from '../phone-e164.ts';
 
 export interface AccountPhoneViewProps {
   /** Texto del número: local (sin código) para un país de la lista, o completo con `+` en «Otro país». */
@@ -57,17 +58,8 @@ export function AccountPhoneSectionView({ value, country, busy, error, fieldErro
         </p>
         <fieldset className="grid gap-3 border-0 p-0 lg:grid-cols-[auto_minmax(0,1fr)]">
           <legend className="mb-1 text-sm font-medium text-slate-800">Teléfono (opcional)</legend>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="account-phone-country" className="text-sm font-medium text-slate-800">
-              País o región
-            </label>
-            <select id="account-phone-country" name="phoneCountry" autoComplete="tel-country-code" value={country} onChange={(e) => onCountry(e.target.value)} className={`${CONTROL} w-full lg:w-44`}>
-              {PHONE_COUNTRIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+          <div className="w-full lg:w-72">
+            <CountrySelect id="account-phone-country" label="País o región" value={country} onChange={onCountry} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="account-phone-national" className="text-sm font-medium text-slate-800">

@@ -80,7 +80,7 @@ describe('T2361 (6) las descripciones se pintan en las superficies (REQ-UXC17-00
 
   it('[C1][EDGE-017-007 copy] Escena CON cupo visible: SCENE_INTRO (remite al cupo); SIN cupo (rol sin permiso): SCENE_INTRO_NO_QUOTA y ninguna mencion al cupo en la descripcion', () => {
     const withQuota = renderToStaticMarkup(h(SceneBlockView, sceneProps(sceneView())));
-    expect(sceneViewMod.sceneQuotaLine(sceneView())).not.toBeNull();
+    expect(typeof sceneViewMod.sceneQuotaLine(sceneView())).toBe('string');
     expect(withQuota).toContain(SCENE_QUOTA);
     const roleView = sceneView({ actions: { canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: false, blockedReason: 'ROLE', retryAfterSeconds: null } });
     expect(sceneViewMod.sceneQuotaLine(roleView)).toBeNull();
