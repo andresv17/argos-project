@@ -15,7 +15,7 @@ info:
     status: DRAFT
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-11-30): catalogo de 12 limites (AD-17-27 VIGENTE, Q17-A2-09 = a: +scene.monthly_cap_absolute_micro_usd, invariante techo <= absoluto <= 5000000 validada en la misma transaccion; incoherencia = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir ni auditar). +listSceneLimits, +updateSceneLimit, +previewSceneLimit (admin) y +getSceneAllowances (usuario). Sin editar contratos de otras features. El estado lo fija solo Neo."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-01, T2446, AD-17-39/AD-17-40, opcion U de Neo, Enmienda 017-A): catalogo de 11 limites (se retira scene.monthly_cap_absolute_micro_usd; techo mensual unico scene.monthly_cap_micro_usd 1..9007199254740991, cota tecnica sin maximo de politica; 5000000 solo semilla; fila absoluta en BD inerte; sin invariante techo <= absoluto). Historial: catalogo de 12 limites (AD-17-27 VIGENTE, Q17-A2-09 = a: +scene.monthly_cap_absolute_micro_usd, invariante techo <= absoluto <= 5000000 validada en la misma transaccion; incoherencia = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir ni auditar). +listSceneLimits, +updateSceneLimit, +previewSceneLimit (admin) y +getSceneAllowances (usuario). Sin editar contratos de otras features. El estado lo fija solo Neo."
     traceability: [REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-009, REQ-BUG17-011, REQ-BUG17-012, INV-BUG17-006, INV-BUG17-007, SC-017-012]
 servers:
   - url: /api
@@ -27,7 +27,7 @@ paths:
     get:
       tags: [admin-scene-limits]
       operationId: listSceneLimits
-      summary: "Lista los 12 limites con valor vigente, defecto, alcance, descripcion y autor de la ultima edicion [REQ-BUG17-009]"
+      summary: "Lista los 11 limites con valor vigente, defecto, alcance, descripcion y autor de la ultima edicion [REQ-BUG17-009]"
       x-sdd-requirements: [REQ-BUG17-009, REQ-BUG17-005]
       security: [{adminSession: []}]
       responses:
@@ -66,7 +66,7 @@ paths:
         "401": {description: "ERR-AUTH-UNAUTHENTICATED heredado"}
         "403": {description: "ERR-AUTH-CSRF-REJECTED heredado (falta X-Argos-Request) o rol sin permiso"}
         "412": {description: "ERR-ADMIN-PARAMETER-PRECONDITION-FAILED (If-Match desfasado, otra edicion concurrente)"}
-        "422": {description: "ERR-SCHEMA-VALIDATION-FAILED (If-Match ausente, precedente 009 AD-17-25; clave fuera del catalogo, tipo o rango, o invariante techo <= absoluto <= 5000000 violada, AD-17-27) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir"}
+        "422": {description: "ERR-SCHEMA-VALIDATION-FAILED (If-Match ausente, precedente 009 AD-17-25; clave fuera del catalogo, tipo o rango, o techo fuera de 1..9007199254740991, o clave retirada scene.monthly_cap_absolute_micro_usd, AD-17-40) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir"}
   /admin/scene-limits/preview:
     post:
       tags: [admin-scene-limits]

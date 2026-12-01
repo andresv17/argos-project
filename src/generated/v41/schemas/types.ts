@@ -772,14 +772,13 @@ export type AllowanceWindow = {
  */
 export type WindowType = "CALENDAR" | "ROLLING_24H";
 /**
- * Catalogo cerrado (INV-BUG17-006): no se crean claves desde la interfaz. Alcance por clave (AD-17-24): scene.monthly_cap_micro_usd=PLATFORM_MONTH; scene.monthly_cap_absolute_micro_usd=PLATFORM_INSTANT; scene.cost_micro_usd.gemini-2.5-flash-image=PLATFORM_MONTH; scene.cost_micro_usd.gemini-3.1-flash-image=PLATFORM_MONTH; scene.global_quota_max=PLATFORM_MONTH; scene.user_quota.max=PER_USER_PERIOD; scene.user_quota.period=PER_USER_PERIOD; scene.limit.failed_per_user_scene_day=PER_USER_SCENE_DAY; scene.limit.closed_without_call_per_user_scene_day=PER_USER_SCENE_DAY; scene.limit.attempts_per_user_day=PER_USER_DAY; scene.limit.cooldown_seconds=PER_USER_SCENE; scene.limit.max_pets=PLATFORM_INSTANT. Rangos validos por clave (AD-17-26; min..max, enteros): scene.monthly_cap_micro_usd 1..valor vigente de scene.monthly_cap_absolute_micro_usd (dinamico, nunca mayor que 5000000; inicial 5000000); scene.monthly_cap_absolute_micro_usd 1..5000000 (techo absoluto operativo, configurable solo hacia abajo; el tope duro de codigo 5000000 = tope constitucional de 5 USD no se supera; inicial 5000000; unidad MICRO_USD; Q17-A2-09 = a). Invariante 1 <= techo <= absoluto <= 5000000: escribir un techo > absoluto vigente o un absoluto < techo vigente = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir ni auditar; la validacion cruzada lee ambas filas dentro de la misma transaccion (nunca la cache de 60 s). Techo efectivo en generacion = min(techo, absoluto, tope duro); fila incoherente en BD (EDGE-017-018) = se aplica el minimo; scene.cost_micro_usd.<modelo> 1..1000000; scene.global_quota_max 1..5000000 (inicial 80); scene.user_quota.max 1..50 (inicial 5); scene.user_quota.period DAY|WEEK|MONTH (inicial MONTH); scene.limit.failed_per_user_scene_day 1..1000 (inicial 10); scene.limit.closed_without_call_per_user_scene_day 1..1000 (inicial 20); scene.limit.attempts_per_user_day 1..1000 (inicial 15); scene.limit.cooldown_seconds 0..3600 (inicial 60; 0 = enfriamiento desactivado, valido); scene.limit.max_pets 1..8 (inicial 8; 8 es el maximo contractual). Fuera de rango = 422 ERR-SCHEMA-VALIDATION-FAILED; la regla cupo x costo <= techo se evalua despues (AD-17-14).
+ * Catalogo cerrado de 11 claves (INV-BUG17-006): no se crean claves desde la interfaz. Alcance por clave (AD-17-24): scene.monthly_cap_micro_usd=PLATFORM_MONTH; scene.cost_micro_usd.gemini-2.5-flash-image=PLATFORM_MONTH; scene.cost_micro_usd.gemini-3.1-flash-image=PLATFORM_MONTH; scene.global_quota_max=PLATFORM_MONTH; scene.user_quota.max=PER_USER_PERIOD; scene.user_quota.period=PER_USER_PERIOD; scene.limit.failed_per_user_scene_day=PER_USER_SCENE_DAY; scene.limit.closed_without_call_per_user_scene_day=PER_USER_SCENE_DAY; scene.limit.attempts_per_user_day=PER_USER_DAY; scene.limit.cooldown_seconds=PER_USER_SCENE; scene.limit.max_pets=PLATFORM_INSTANT. Rangos validos por clave (min..max, enteros): scene.monthly_cap_micro_usd 1..9007199254740991 (techo mensual UNICO de gasto; cota tecnica de entero seguro, sin maximo de politica; la semilla/defecto 5000000 = 5 USD es solo valor inicial, no maximo; unidad MICRO_USD; AD-17-39, AD-17-40, Enmienda 017-A). La clave scene.monthly_cap_absolute_micro_usd (AD-17-27) se RETIRA: ya no es clave valida (PUT/preview = 422 ERR-SCHEMA-VALIDATION-FAILED), no aparece en la lista, y su fila en BD, si existe, queda inerte (no se lee, no se aplica, no se borra). Techo efectivo en generacion = valor vigente de la fila del techo. scene.cost_micro_usd.<modelo> 1..1000000; scene.global_quota_max 1..5000000 (inicial 80); scene.user_quota.max 1..50 (inicial 5); scene.user_quota.period DAY|WEEK|MONTH (inicial MONTH); scene.limit.failed_per_user_scene_day 1..1000 (inicial 10); scene.limit.closed_without_call_per_user_scene_day 1..1000 (inicial 20); scene.limit.attempts_per_user_day 1..1000 (inicial 15); scene.limit.cooldown_seconds 0..3600 (inicial 60; 0 = enfriamiento desactivado, valido); scene.limit.max_pets 1..8 (inicial 8; 8 es el maximo contractual). Fuera de rango = 422 ERR-SCHEMA-VALIDATION-FAILED; la regla cupo x costo <= techo se evalua despues (AD-17-14). Superar 5 USD exige confirmacion explicita en la interfaz (cliente; el servidor no la exige).
  *
  * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
  * via the `definition` "LimitKey".
  */
 export type LimitKey =
   | "scene.monthly_cap_micro_usd"
-  | "scene.monthly_cap_absolute_micro_usd"
   | "scene.cost_micro_usd.gemini-2.5-flash-image"
   | "scene.cost_micro_usd.gemini-3.1-flash-image"
   | "scene.global_quota_max"
@@ -2412,7 +2411,7 @@ export interface LimitItem {
   description: string;
   min: number | null;
   /**
-   * Maximo vigente de la clave. Para scene.monthly_cap_micro_usd es DINAMICO e igual al valor vigente de scene.monthly_cap_absolute_micro_usd (AD-17-27); para scene.monthly_cap_absolute_micro_usd es 5000000 (tope duro de codigo = tope constitucional de 5 USD; Q17-A2-09 = a; Enmienda 009-D descartada).
+   * Maximo vigente de la clave. Para scene.monthly_cap_micro_usd es la cota tecnica de entero seguro (9007199254740991, Number.MAX_SAFE_INTEGER), NO un maximo de politica (AD-17-39/AD-17-40; Enmienda 017-A, constitucion 3.12.0); el tope duro de 5 USD se retira y 5000000 es solo la semilla. Para las demas claves, el maximo de su rango.
    */
   max: number | null;
   lastEditedAt: IsoTimestamp | null;
@@ -2465,7 +2464,7 @@ export interface SceneAllowances {
   period: "DAY" | "WEEK" | "MONTH";
   userQuota: AllowanceWindow;
   /**
-   * Conteo de imagenes del cupo global (decision de Neo, AD-17-16). null = sin dato (p. ej. cupo global no legible): la interfaz OMITE la fila (H-17-A2-03, AD-17-24). Ninguna de las 12 claves controla su visibilidad; no se anade clave. NUNCA cifras de USD ni costos.
+   * Conteo de imagenes del cupo global (decision de Neo, AD-17-16). null = sin dato (p. ej. cupo global no legible): la interfaz OMITE la fila (H-17-A2-03, AD-17-24). Ninguna de las 11 claves controla su visibilidad; no se anade clave. NUNCA cifras de USD ni costos.
    */
   platformQuota: AllowanceWindow | null;
   antiAbuse: UserAntiAbuse;
@@ -2486,7 +2485,7 @@ export interface UserAntiAbuse {
  */
 export interface SceneLimitsList {
   /**
-   * @maxItems 12
+   * @maxItems 11
    */
   items:
     | []
@@ -2501,20 +2500,6 @@ export interface SceneLimitsList {
     | [LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem]
     | [LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem, LimitItem]
     | [
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem,
-        LimitItem
-      ]
-    | [
-        LimitItem,
         LimitItem,
         LimitItem,
         LimitItem,
