@@ -76,6 +76,8 @@ async function smallTargets(page: Page, selector: string): Promise<string[]> {
   return page.locator(selector).evaluateAll((els) =>
     els
       .filter((el) => (el as HTMLElement).offsetParent !== null)
+      // Un control fuera del arbol de accesibilidad Y sin eventos de puntero (p. ej. el <input type=date> oculto de DateField: aria-hidden, tabindex -1, pointer-events none) no es un objetivo tactil.
+      .filter((el) => !(el.closest('[aria-hidden="true"]') !== null && getComputedStyle(el).pointerEvents === 'none'))
       .map((el) => ({ name: el.getAttribute('aria-label') ?? el.textContent?.trim() ?? el.tagName, box: el.getBoundingClientRect() }))
       .filter(({ box }) => box.height < 44 || box.width < 44)
       .map(({ name, box }) => `${name} ${Math.round(box.width)}x${Math.round(box.height)}`),
@@ -134,6 +136,8 @@ test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, 
     const unnamed = await page.locator('form input, form select, form textarea').evaluateAll((els) =>
       els.filter((el) => {
         const e = el as HTMLInputElement;
+        // Fuera del arbol de accesibilidad y sin foco por teclado (aria-hidden + tabindex -1: el <input type=date> oculto de DateField): no necesita nombre.
+        if (e.closest('[aria-hidden="true"]') !== null && e.tabIndex === -1) return false;
         return !(e.labels && e.labels.length > 0) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby');
       }).map((el) => el.id || el.getAttribute('name') || el.tagName),
     );

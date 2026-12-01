@@ -23,7 +23,7 @@ interface DateFieldProps {
 
 const SEGMENT_LABEL: Readonly<Record<SegmentName, string>> = { day: 'Día', month: 'Mes', year: 'Año' };
 const SEGMENT_PLACEHOLDER: Readonly<Record<SegmentName, string>> = { day: 'DD', month: 'MM', year: 'AAAA' };
-const SEGMENT_WIDTH: Readonly<Record<SegmentName, string>> = { day: 'w-9', month: 'w-9', year: 'w-14' };
+const SEGMENT_WIDTH: Readonly<Record<SegmentName, string>> = { day: 'w-12 shrink-0', month: 'w-12 shrink-0', year: 'w-14 min-w-12' };
 
 /** Abre el calendario nativo: `showPicker()` si existe; si falta o lanza (p. ej. sin gesto del usuario), `focus()` y `click()` de respaldo, sin romper el campo. */
 export function openNativePicker(picker: HTMLInputElement | null): void {
@@ -167,7 +167,7 @@ export function DateField({ id, label, name, value, onChange, errors, required =
               onChange={(e) => handleChange(e, segment)}
               onKeyDown={(e) => handleKeyDown(e, segment)}
               onPaste={handlePaste}
-              className={`min-h-12 min-w-0 ${SEGMENT_WIDTH[segment]} border-0 bg-transparent px-1 py-3 text-center tabular-nums text-text-primary placeholder:text-slate-500 focus-visible:outline-none`}
+              className={`min-h-12 ${SEGMENT_WIDTH[segment]} border-0 bg-transparent px-1 py-3 text-center tabular-nums text-text-primary placeholder:text-slate-500 focus-visible:outline-none`}
             />
           </Fragment>
         ))}
