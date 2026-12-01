@@ -34,6 +34,7 @@ interface Card {
   readonly entries: readonly { readonly id: string; readonly status: 'DONE' | 'SKIPPED'; readonly routineId: string }[];
 }
 interface HistoryModule {
+  formatCivilDate(date: string): string;
   buildRoutineHistory(routines: readonly unknown[], entries: readonly unknown[], today: string): Card[];
   loadRoutineHistory(api: unknown, petId: string, today: string, cursor?: string | null): Promise<{ cards: Card[]; nextCursor: string | null }>;
 }
@@ -57,6 +58,21 @@ describe('T2381 (1) composicion en cliente del historial: buildRoutineHistory (R
     expect(cards).toHaveLength(1);
     expect(cards[0]).toMatchObject({ seriesId: 's1', status: 'DEACTIVATED', statusDate: '2026-03-10', title: 'Amoxicilina' });
     expect(cards[0]?.entries.map((e) => e.id)).toEqual(['e1', 'e2']);
+  });
+
+  it('[1] effectiveTo como instante ISO con hora se convierte a fecha civil de Bogota (UTC-5) antes de formatear', async () => {
+    const { buildRoutineHistory } = await history();
+    const { formatCivilDate } = await history();
+    const cards = buildRoutineHistory(
+      [routine({ id: 'r1', seriesId: 's1', active: false, startDate: '2026-11-30', effectiveTo: '2026-12-01T22:03:08.019Z' }), routine({ id: 'r2', seriesId: 's2', active: false, effectiveTo: '2026-12-02T03:30:00.000Z' })],
+      [],
+      TODAY,
+    );
+    const byId = (id: string) => cards.find((c) => c.seriesId === id);
+    expect(byId('s1')).toMatchObject({ statusDate: '2026-12-01', endDate: '2026-12-01' });
+    expect(formatCivilDate(byId('s1')?.statusDate ?? '')).toBe('01/12/2026');
+    expect(formatCivilDate(byId('s1')?.endDate ?? '')).toBe('01/12/2026');
+    expect(byId('s2')?.statusDate).toBe('2026-12-01');
   });
 
   it('[1] rutina FINALIZADA (activa, no continua, endDate vencida) entra como ENDED con fecha endDate; endDate == hoy NO es finalizada', async () => {

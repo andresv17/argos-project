@@ -36,6 +36,13 @@ export const formatCivilDate = (date: string): string => {
   return y === undefined || m === undefined || d === undefined ? date : `${d}/${m}/${y}`;
 };
 
+/** Fecha civil `YYYY-MM-DD` en America/Bogota (UTC-5, sin horario de verano). Acepta fecha civil (se devuelve igual) o instante ISO con hora (`effectiveTo`). */
+export const toBogotaCivilDate = (value: string): string => {
+  if (!value.includes('T')) return value;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? value.slice(0, 10) : new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10);
+};
+
 /** Series inactivas o finalizadas con sus tomas, la más reciente primero. `today` = fecha civil de Bogotá. */
 export function buildRoutineHistory(routines: readonly CareRoutineView[], entries: readonly CareHistoryEntryView[], today: string): RoutineHistoryCard[] {
   const bySeries = new Map<string, CareRoutineView[]>();
@@ -47,7 +54,7 @@ export function buildRoutineHistory(routines: readonly CareRoutineView[], entrie
     let statusDate: string;
     if (!latest.active) {
       status = 'DEACTIVATED';
-      statusDate = latest.effectiveTo ?? latest.endDate ?? latest.startDate;
+      statusDate = toBogotaCivilDate(latest.effectiveTo ?? latest.endDate ?? latest.startDate);
     } else if (!latest.ongoing && latest.endDate !== null && latest.endDate < today) {
       status = 'ENDED';
       statusDate = latest.endDate;
