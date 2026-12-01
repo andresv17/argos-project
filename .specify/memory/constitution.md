@@ -1,4 +1,24 @@
 <!--
+SYNC IMPACT REPORT (3.11.0 -> 3.12.0, 2026-12-01)
+==================
+Version change: 3.11.0 -> 3.12.0
+Bump rationale: MINOR. Enmienda 017-A (Q17-I-01 = U, Q17-I-02, tarea T2441, 2026-12-01):
+  retira el tope duro de 5 USD/mes (5_000_000 µUSD) como máximo fijado en código para el techo mensual de gasto
+  de escenas (Principio VI, 006 (b), 009-B (e) y 009-C (c)), convirtiendo 5 USD en el valor inicial (semilla)
+  unificado en «Techo mensual de gasto» (opción U: catálogo de 12 a 11 claves, retirando
+  `scene.monthly_cap_absolute_micro_usd`), con las salvaguardas (a)..(f): auditoría e `If-Match`, regla
+  `cupo × costo <= techo` y orden de bloqueo intactos, confirmación explícita en `/admin` al superar 5 USD,
+  tope en consola del proveedor bajo control de Neo como barrera última, sin nuevo servicio/modelo/dependencia,
+  y 0 USD en desarrollo local y CI.
+Modified principles: VI (Enmienda 017-A sobre tope de 5 USD/mes en excepción 006/009-B/009-C).
+Modified sections: Principio VI, Anexo A, línea de versión.
+Added/Removed sections: ninguna.
+Follow-up TODOs: actualizar contrato propio de 017 (`scene-limits.schema.json`, `scene-limits.openapi.yaml`) a 11 claves sin tope duro de 5 USD (T2446) y retirar `SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD` como cota de política (T2447).
+Autorizada y firmada (`APPROVED`) por Andrés Vallejo (Neo, Nivel 2), 2026-12-01 (tarea T2441). Borrador:
+claude/enmienda-constitucional-017-bloque-I-2026-12-01.md.
+-->
+
+<!--
 SYNC IMPACT REPORT (3.10.0 -> 3.11.0, 2026-11-24)
 ==================
 Version change: 3.10.0 -> 3.11.0
@@ -296,6 +316,8 @@ El stack tecnológico y el árbol de carpetas son los de la sección «Technolog
 
 **Acotación de modelos de la excepción 006 (Enmienda 009-B, `P5-02`, `APPROVED` 3.10.0, 2026-11-23, `T1255`).** Sin modificar el servicio, el proveedor (Google Vertex AI, Gemini Image), el tope ni las condiciones (a)..(d) de la excepción de la feature 006, la condición (d) se concreta así: el único conjunto de modelos de generación de imágenes que la plataforma puede configurar es la **lista cerrada** `gemini-2.5-flash-image`, `gemini-3.1-flash-image` y `gemini-3-pro-image`. Condiciones: (e) el tope de 5 USD equivalentes (22500 COP) por mes **no se amplía** y se garantiza sobre el gasto acumulado del mes por modelo × región, con el coste unitario en micro-USD enteros por intento (cota superior, redondeado hacia arriba) del Anexo A; un par modelo × región sin coste en esa tabla **no es seleccionable** (fail-closed) y el reinicio de cuota de una cuenta no reduce el gasto acumulado; (f) `scene.global_quota_max` es el freno de imágenes y su techo se deriva de la tabla, `floor(5_000_000 / costeMin)` (`111` imágenes/mes con `costeMin = 45_000` µUSD), no es un valor fijo de código; (g) la región `global` **no forma parte** de las regiones admitidas por esta Enmienda: queda declarada latente (constante de código `SCENE_GLOBAL_LOCATION_ENABLED = false`) y su habilitación exige una decisión posterior de Nivel 2 tras el dictamen de ubicación de `/rama` y la enmienda versionada de la feature 006 (`T1299`); (h) `gemini-2.5-flash-image` figura **deprecado por el proveedor con retiro el 2027-03-15** (fuente: página oficial del modelo, consulta 2026-11-23); la Enmienda lo mantiene en la lista **únicamente hasta esa fecha** y a partir de ella deja de ser seleccionable sin necesidad de nueva enmienda; queda registrada la deuda `DEUDA-009-MODEL-DEFAULT-2027` (cambiar el defecto de `scene.provider_model` y su semilla; fecha límite 2027-02-01); (i) añadir, quitar o sustituir un modelo de la lista, o modificar el Anexo A con valores nuevos, requiere una autorización nueva (Nivel 2).
 
+**Enmienda 017-A — Retiro del tope duro de 5 USD/mes y unificación en «Techo mensual de gasto» (`Q17-I-01` = U, `Q17-I-02`, `APPROVED` 3.12.0, 2026-12-01, `T2441`).** Sustituye las referencias de la excepción 006 (b), 009-B (e) y 009-C (c) a «tope de 5 USD/mes» como máximo fijo: el valor de **5 USD equivalentes (`5_000_000` µUSD) por mes** es el **valor inicial** (semilla) del techo mensual de gasto de la excepción de generación de imágenes del Principio VI, **no un máximo fijado en código**. El **techo mensual de gasto** (`scene.monthly_cap_micro_usd`, unificado en catálogo de 11 claves retirando `scene.monthly_cap_absolute_micro_usd`) es un parámetro de plataforma almacenado en base de datos, editable solo por el rol `ADMIN` desde `/admin`, **sin tope superior de política en el código** (solo cota técnica de entero seguro). Condiciones: (a) cada cambio del techo queda auditado en `admin_audit_entries` (quién, cuándo, clave, sin valores) y exige `If-Match` vigente; (b) la regla de guardado `cupo global × costo unitario del modelo activo <= techo` y el orden de bloqueo (techo → cupo global → cuota propia → antiabuso) se conservan, y el gasto del mes sigue calculándose con el costo guardado en cada intento; (c) **confirmación explícita**: fijar un techo mayor que la semilla de 5 USD exige confirmación expresa en la interfaz de `/admin` (texto con el valor en USD y su equivalente); (d) el **tope de gasto en la consola del proveedor, bajo control de Neo, sigue siendo la barrera financiera última**; (e) la excepción sigue sin cubrir ningún otro servicio, modelo ni proveedor: añadir o sustituir uno, o modificar el Anexo A con valores nuevos, exige autorización Nivel 2, sin dependencia npm nueva; (f) en desarrollo local y CI el gasto sigue siendo 0 USD (adaptador simulado).
+
 **Rationale**: mantiene reproducible el entorno y acotado el coste de mantenimiento.
 
 ## Technology Stack & Repository Structure
@@ -348,7 +370,7 @@ Esta constitución prevalece sobre cualquier plan, tarea o línea de código.
 - **Revisión de cumplimiento.** Toda revisión verifica el cumplimiento de estos principios. Una desviación aceptada se registra con responsable y condición de cierre en «Complexity Tracking» del plan y como tarea abierta en `tasks.md`.
 - **Guía operativa.** `spec-system.md` y `CLAUDE.md` son la guía de ejecución para agentes; ante una diferencia con este documento prevalece la constitución.
 
-**Version**: 3.11.0 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-11-24
+**Version**: 3.12.0 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-12-01
 
 Versión 3.3.0 firmada por Andrés Vallejo (Nivel 2) el 2026-11-15 (tarea T403). Firmada por Neo (Level 2), 2026-11-15.
 
@@ -368,12 +390,14 @@ Versión 3.11.0 (Enmienda 009-C, 2026-11-24: levanta la restricción «solo loca
 
 2026-11-24 (nota de retirada, sin cambio de versión ni de firma): `gemini-3.1-flash-image-preview` retirado del Anexo A y de la Enmienda 009-C (`D9-32`; devuelve 404 en Vertex `global`, verificado en producción); aprobado por Neo en Logos. Quedan `gemini-2.5-flash-image` (45_000 µUSD) y `gemini-3.1-flash-image` (75_000 µUSD).
 
+Versión 3.12.0 (Enmienda 017-A, 2026-12-01, `Q17-I-01` = U, `Q17-I-02`, tarea `T2441`): retira el tope duro de 5 USD/mes en código (`5_000_000` µUSD pasa a valor inicial/semilla) y unifica el parámetro en «Techo mensual de gasto» (`scene.monthly_cap_micro_usd`, 11 claves), con confirmación explícita en `/admin` sobre 5 USD, auditoría, `If-Match`, regla `cupo × costo <= techo` y barrera última en la consola del proveedor. Autorizada y firmada (`APPROVED`) por Andrés Vallejo (Neo, Nivel 2) el 2026-12-01.
+
 
 ---
 
 ## Anexo A — Costes unitarios por modelo × región (Enmienda 009-B, `APPROVED`, 2026-11-23, `T1255`)
 
-**Unidad:** micro-USD enteros por intento de generación (1 USD = 1 000 000), cota superior (imagen de salida 1K a la resolución fija de la plataforma + entradas máximas de 9 imágenes + 2 000 tokens de texto), redondeado hacia arriba (`D-2`). Moneda USD; sin conversión a COP en código. Tope mensual: `5_000_000` micro-USD. Techo derivado de `scene.global_quota_max`: `floor(5_000_000 / 45_000) = 111` imágenes/mes.
+**Unidad:** micro-USD enteros por intento de generación (1 USD = 1 000 000), cota superior (imagen de salida 1K a la resolución fija de la plataforma + entradas máximas de 9 imágenes + 2 000 tokens de texto), redondeado hacia arriba (`D-2`). Moneda USD; sin conversión a COP en código. Valor inicial (semilla): `5_000_000` micro-USD (5 USD/mes); techo editable conforme a la Enmienda 017-A (`Q17-I-01` = U).
 
 **Fuente oficial verificada (consulta 2026-11-23, Nivel 2 / `T1301`):** `https://cloud.google.com/vertex-ai/generative-ai/pricing` y `https://cloud.google.com/vertex-ai/generative-ai/docs/data-governance`.
 - `gemini-2.5-flash-image` (GA, deprecado, retiro `2027-03-15`): salida 1K = 1 290 tokens (`$0.039`) + entrada `$0.30/1M` (~13 610 tok = `$0.0041`) → cota superior **`45_000` µUSD** (`$0.045`/intento).
