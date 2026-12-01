@@ -39,8 +39,8 @@ paths:
           content:
             application/json:
               schema: {$ref: "../schemas/scene-limits.schema.json#/$defs/SceneLimitsList"}
-        "401": {description: "ERR-ADMIN-UNAUTHENTICATED heredado"}
-        "403": {description: "ERR-ADMIN-CSRF heredado o rol sin permiso"}
+        "401": {description: "ERR-AUTH-UNAUTHENTICATED heredado"}
+        "403": {description: "ERR-AUTH-CSRF-REJECTED heredado o rol sin permiso"}
   /admin/scene-limits/{key}:
     put:
       tags: [admin-scene-limits]

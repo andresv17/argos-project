@@ -126,11 +126,6 @@ case "$FEATURE" in
     ;;
 esac
 CONTRACTS_DIR="$FEATURE_DIR/contracts"
-# Feature 017 (T2301): sin contratos propios (Q17-01..05 = A, catálogo exento por Neo); no hay nada que compilar y src/generated/ no se toca.
-if [[ "$FEATURE" == "017" ]]; then
-  echo "[SDD Contract Compiler] Feature 017: sin contratos propios (solo README.md en $CONTRACTS_DIR); nada que compilar, src/generated/ intacto."
-  exit 0
-fi
 if [[ -n "$CONTRACTS_OVERRIDE" ]]; then
   if [[ "$FEATURE" != "004" ]]; then
     echo "[SDD Contract Compiler] --contracts solo se admite con --feature 004 (pruebas de fixtures)" >&2
@@ -144,6 +139,13 @@ echo "[SDD Contract Compiler] Verificando existencia de contratos en $CONTRACTS_
 if [[ "$FEATURE" == "003" ]]; then
   CONTRACT_FILES=(
     "openapi/ops.openapi.yaml"
+  )
+elif [[ "$FEATURE" == "017" ]]; then
+  # T2401 (Q17-A2-07 = A, AD-17-22): solo los contratos del bloque A2; el resto de archivos de 017 (C, D) no se compila aquí.
+  CONTRACT_FILES=(
+    "schemas/scene-limits.schema.json"
+    "openapi/scene-limits.openapi.yaml"
+    "errors/error-catalog.json"
   )
 elif [[ "$FEATURE" == "016" ]]; then
   CONTRACT_FILES=(
@@ -1141,7 +1143,151 @@ JS
   exit 0
 fi
 
-CODEGEN_ARGS=(--contracts "$CONTRACTS_DIR")
+if [[ "$FEATURE" == "017" ]]; then
+  OUT_DIR="${OUT_DIR:-src/generated}"
+  case "${OUT_DIR%/}" in
+    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/catalogs|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/catalogs")
+      echo "[ERROR] La 017 no puede escribir sobre artefactos de la 002..016 ($OUT_DIR); destino admitido: src/generated/ (raíz) o un directorio ajeno" >&2
+      exit 2
+      ;;
+  esac
+  INHERITED_DIRS=(
+    "specs/004-catalogos-registros-archivos/contracts"
+    "specs/005-album-archivos-clinicos/contracts"
+    "specs/006-escena-hogar-pixel-art/contracts"
+    "specs/009-aprobacion-admin-correo/contracts"
+    "specs/010-tipi-identidad-legal-borde/contracts"
+    "specs/011-pulido-portal-hogares-admin/contracts"
+    "specs/012-multiduenio-microchip-cuidador/contracts"
+    "specs/015-invitaciones-cuidador-qr-admin/contracts"
+    "specs/016-centro-notificaciones-tipi/contracts"
+  )
+  for inherited_dir in "${INHERITED_DIRS[@]}"; do
+    if [[ ! -d "$inherited_dir" ]]; then
+      echo "[ERROR] La 017 hereda de 004, 005, 006, 009, 010, 011, 012, 015 y 016 y falta $inherited_dir" >&2
+      exit 1
+    fi
+  done
+  STAGE_DIR="$(mktemp -d)"
+  trap 'rm -rf "$STAGE_DIR"' EXIT
+  echo "[SDD Contract Compiler] Fusionando catálogos 004..016 + 017 (A2) y preparando ensayo (feature 017)..."
+  SDD_INHERITED="$(IFS=:; echo "${INHERITED_DIRS[*]}")" SDD_C17="$CONTRACTS_DIR" SDD_STAGE="$STAGE_DIR" node --input-type=module - <<'JS'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+
+const { SDD_INHERITED: inherited, SDD_C17: c17, SDD_STAGE: stage } = process.env;
+const die = (message) => {
+  console.error(`[ERROR] ${message}`);
+  process.exit(1);
+};
+const readJson = (path) => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    return die(`no se pudo leer ${path}: ${e.message}`);
+  }
+};
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const STATUS = new Set(['DRAFT', 'REVIEW', 'APPROVED', 'LOCKED']);
+const metaOk = (meta) => meta && SEMVER.test(meta.version ?? '') && STATUS.has(meta.status) && Array.isArray(meta.traceability) && meta.traceability.length > 0;
+
+// Catálogos heredados: unión 004..016 sin pisar ningún código (duplicados prohibidos); el de la 017 (A2) es incremental.
+const union = {};
+for (const dir of inherited.split(':')) {
+  const entries = readJson(join(dir, 'errors/error-catalog.json')).errors ?? die(`el catálogo de ${dir} no declara "errors"`);
+  for (const code of Object.keys(entries)) {
+    if (code in union) die(`código de error duplicado en los catálogos heredados (${dir}): ${code}`);
+    union[code] = entries[code];
+  }
+}
+const cat17 = readJson(join(c17, 'errors/error-catalog.json'));
+const e17 = cat17.errors ?? die('el catálogo de la 017 no declara "errors"');
+if (Object.keys(e17).length === 0) die('el catálogo de la 017 no declara códigos');
+for (const code of Object.keys(e17)) {
+  if (code in union) die(`código de error de la 017 duplicado con uno de 004..016: ${code}`);
+  if (!/^ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/.test(code)) die(`código de error de la 017 con forma inválida: ${code}`);
+}
+if (!metaOk(cat17['x-sdd-metadata'])) die('el catálogo de la 017 tiene x-sdd-metadata inválido (se exige version semver, status y traceability no vacía)');
+for (const code of cat17['x-sdd-metadata'].inherited ?? []) {
+  if (!(code in union)) die(`el catálogo de la 017 hereda ${code}, que no existe en los catálogos de 004..016`);
+}
+mkdirSync(join(stage, 'errors'), { recursive: true });
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ ...cat17, errors: { ...union, ...e17 } }, null, 2));
+
+// Esquemas: los de la 004 (resuelven $ref a common) más scene-limits (A2), con x-sdd-metadata validado y additionalProperties false en todo objeto.
+mkdirSync(join(stage, 'schemas'), { recursive: true });
+cpSync(join(inherited.split(':')[0], 'schemas'), join(stage, 'schemas'), { recursive: true });
+const doc = readJson(join(c17, 'schemas/scene-limits.schema.json'));
+if (!metaOk(doc['x-sdd-metadata'])) die('scene-limits.schema.json: x-sdd-metadata inválido (se exige version semver, status y traceability no vacía)');
+const open = [];
+const walk = (node, path) => {
+  if (Array.isArray(node)) node.forEach((n, i) => walk(n, `${path}/${i}`));
+  else if (node !== null && typeof node === 'object') {
+    if (node.type === 'object' && node.properties && node.additionalProperties !== false) open.push(path || '/');
+    for (const [k, v] of Object.entries(node)) walk(v, `${path}/${k}`);
+  }
+};
+walk(doc, '');
+if (open.length > 0) die(`scene-limits.schema.json: objetos con propiedades sin additionalProperties:false en ${open.join(', ')}`);
+delete doc.$ref;
+const DOC_ONLY = new Set(['x-sdd-constants', 'x-sdd-normalization', 'x-sdd-field-matrix', 'x-sdd-text-policy', 'x-sdd-params-by-type']);
+const strip = (node) => {
+  if (Array.isArray(node)) node.forEach(strip);
+  else if (node !== null && typeof node === 'object') {
+    for (const key of Object.keys(node)) {
+      if (DOC_ONLY.has(key)) delete node[key];
+      else strip(node[key]);
+    }
+  }
+};
+strip(doc);
+writeFileSync(join(stage, 'schemas/scene-limits.schema.json'), JSON.stringify(doc, null, 2));
+
+// Máquinas: la 017 no define ninguna (directorio vacío para el generador).
+mkdirSync(join(stage, 'state-machines'), { recursive: true });
+
+// OpenAPI: YAML bien formado, x-sdd-metadata, y todo error 4xx/5xx referencia Problem/ProblemDetails o cita un código ERR-* del catálogo fusionado.
+mkdirSync(join(stage, 'openapi'), { recursive: true });
+const rawYaml = readFileSync(join(c17, 'openapi/scene-limits.openapi.yaml'), 'utf8');
+let api;
+try {
+  api = parseYaml(rawYaml);
+} catch (e) {
+  die(`scene-limits.openapi.yaml mal formado: ${e.message}`);
+}
+if (!/x-sdd-metadata:/.test(rawYaml) || !/traceability: \[/.test(rawYaml)) die('scene-limits.openapi.yaml: sin x-sdd-metadata ni traceability');
+if (!metaOk(api.info?.['x-sdd-metadata'])) die('scene-limits.openapi.yaml: x-sdd-metadata inválido');
+const allCodes = new Set([...Object.keys(union), ...Object.keys(e17)]);
+let errorResponses = 0;
+for (const [route, item] of Object.entries(api.paths ?? {})) {
+  for (const [method, op] of Object.entries(item)) {
+    if (typeof op !== 'object' || op === null || !op.responses) continue;
+    for (const [status, resp] of Object.entries(op.responses)) {
+      if (!/^[45]\d\d$/.test(status)) continue;
+      errorResponses += 1;
+      const ref = resp.$ref ?? '';
+      if (/#\/components\/responses\/(?:Problem|ProblemDetails)$/.test(ref)) continue;
+      const cited = String(resp.description ?? '').match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
+      if (cited.length === 0) die(`${method.toUpperCase()} ${route} ${status}: el error no referencia Problem/ProblemDetails ni cita un código ERR-* del catálogo`);
+      for (const code of cited) if (!allCodes.has(code)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..017`);
+    }
+  }
+}
+writeFileSync(join(stage, 'openapi/scene-limits.openapi.yaml'), rawYaml.replaceAll('https://argos.local/contracts/schemas/', '../schemas/'));
+console.log(`[SDD Contract Compiler] Catálogos fusionados 004..016: ${Object.keys(union).length} + ${Object.keys(e17).length} (017 A2) = ${Object.keys(union).length + Object.keys(e17).length} códigos; ${errorResponses} respuestas de error del OpenAPI A2 validadas`);
+JS
+  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v41 (feature 017, bloque A2)..."
+  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/v41"
+  if [[ -n "$(git diff --stat -- src/generated/api 2>/dev/null)" ]]; then
+    echo "[ERROR] La compilación de la 017 modificó src/generated/api (INV-ARCH-003)" >&2
+    exit 1
+  fi
+  echo "[SDD Contract Compiler] git diff --stat -- src/generated/api vacío: OK"
+  exit 0
+fi
+
+CODEGEN_ARGS=( --contracts "$CONTRACTS_DIR")
 if [[ -n "$OUT_DIR" ]]; then
   CODEGEN_ARGS+=(--out "$OUT_DIR")
   echo "[SDD Contract Compiler] Regenerando en $OUT_DIR..."
@@ -1152,14 +1298,14 @@ fi
 TARGET_DIR="${OUT_DIR:-src/generated}"
 KEEP_DIR="$(mktemp -d)"
 trap 'rm -rf "$KEEP_DIR"' EXIT
-for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40; do
+for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41; do
   if [[ -d "$TARGET_DIR/$foreign" ]]; then
     mv "$TARGET_DIR/$foreign" "$KEEP_DIR/$foreign"
   fi
 done
 restore_foreign() {
   mkdir -p "$TARGET_DIR"
-  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40; do
+  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41; do
     if [[ -d "$KEEP_DIR/$foreign" ]]; then
       rm -rf "${TARGET_DIR:?}/$foreign"
       mv "$KEEP_DIR/$foreign" "$TARGET_DIR/$foreign"

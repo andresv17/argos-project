@@ -3448,3 +3448,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Recorrido con Playwright (chromium, puertos 4317/4318 libres) y viewport fijado por contexto: ficha, Tipis y /admin (sesion admin simulada, como T1847). F5 en cada pestana/subseccion, Atras/Adelante, ?tab/?sub invalidos, hash legado /admin#perfiles; por viewport: scroll horizontal de pagina, controles de pestanas dentro del viewport, foco con Tab, fuente minima. 72/72 verificaciones de reflow sin scroll horizontal; 0 FALLA en los tres anchos. Una FALLA espuria del script (lectura de aria-current antes de renderizar tras F5) corregida con espera y repetida limpia.
 - Evidencia sin PII: claude/evidencia-017-T2323/ (capturas, resultados-{320,1024,1280}.txt, recorrido-b-viewports.spec.ts.txt). Spec temporal retirado de tests/ (no entra al gate).
 - Gates: tsc 0; t2321 93/93; e2e bloque B + t1847 13/13; verify-oracles CUMPLE 0 debiles; traza 017 CUMPLE; gh-project-sync --dry-run sin cambios (todo ya In Progress). Sin [x], sin push, sin sync real.
+
+### 2026-11-30 — 017 T2401 [GOV] scripts A2 (Q17-A2-07 = A, AD-17-22)
+- verify-traceability.sh: 017 sale de NO_OWN_CATALOG (catalogo A2 obligatorio); OWNED_017 admite los 5 ERR-SCENE-* por causa; 92/92 tras cita de /architect en T2404.
+- compile-contracts.sh: bloque 017 (catalogos 004..016 + A2, x-sdd-metadata, additionalProperties false, OpenAPI YAML y errores por Problem o ERR-* del catalogo) -> src/generated/v41; v41 en listas de dirs ajenos. Architect (Caso B x2): citas ERR en tasks T2404 y ERR-AUTH-* en openapi.
+- BLOQUEO: codegen exige components.parameters.CsrfHeader en scene-limits.openapi.yaml (falta); compile 017 aun falla ahi. MAX_HOPS con architect agotado: escalo a Morpheus. Sin [x], sin push.

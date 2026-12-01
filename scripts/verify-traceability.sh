@@ -39,7 +39,7 @@
 # catálogo de errores propio (contracts/errors/error-catalog.json), que no se crea ni se exige; exención acotada a 013 y 014 (NO_OWN_CATALOG).
 # Feature 013 reutiliza la rama de la 006 (evidencia de código informativa hasta implementar) con OWNED_013.
 # Feature 016 (T2201): igual que la 015 con sus prefijos (ver OWNED_016); exige contracts/errors/error-catalog.json.
-# Feature 017 (T2301): igual que la 013/014 (sin catálogo propio, NO_OWN_CATALOG) con OWNED_017; evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre).
+# Feature 017 (T2301): igual que la 013/014 con OWNED_017; T2401 levanta NO_OWN_CATALOG solo para el bloque A2 (catálogo 0.1.0 DRAFT obligatorio, 5 códigos ERR-SCENE-*); evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre).
 # Feature 011: mismo patrón que la 006/010 (prefijos NFR/SC/EDGE, rangos y segmento numérico `011` o alfanumérico `ADM11|HOG11|IA11|VET11|ALB11|PRF11`);
 # sus IDs propios son REQ|INV-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-NNN, (NFR|EDGE|SC)-011-NNN, STATE-ADM11-NNN y ERR-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-*.
 # Las decisiones `D11-NN` NO son REQ. Evidencia de código INFORMATIVA hasta implementar (SDD_STRICT_EVIDENCE=1 la vuelve bloqueante).
@@ -102,7 +102,8 @@ const TASKS = `${featureDir}/tasks.md`;
 const CONTRACTS = `${featureDir}/contracts`;
 const CATALOG = `${featureDir}/contracts/errors/error-catalog.json`;
 // 013 (T1801): sin catálogo de errores propio (no hay cambios de contrato); exención acotada a 013 y 014 (T1900); la 015 sí tiene catálogo propio.
-const NO_OWN_CATALOG = feature === '013' || feature === '014' || feature === '017';
+// 017 (T2401, Q17-A2-07 = A, AD-17-22): la exención se levanta SOLO para el bloque A2; el catálogo 0.1.0 DRAFT de 017 es obligatorio.
+const NO_OWN_CATALOG = feature === '013' || feature === '014';
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 // Feature 003 (T406): además de REQ/INV/STATE, reconoce los prefijos NFR-CLD y SC-CLD (y REQ-CLD/PG/IAC/CICD/SEC, ya cubiertos).
 // 001 y 002 conservan el patrón original para no cambiar sus IDs exigidos.
@@ -149,8 +150,10 @@ const OWNED_004 =
   /^(?:REQ-(?:ALB|ARC|AVA|BOR|ESP|FRM|GCS|IMP|LOG|MDC|PET4|RAZ|SIN)|INV-(?:ALB|ARC|AVA|GCS|LOG|PET4|RAZ|REG|SIN)|NFR-ALM|SC-(?:CAT|ALM))-\d{3}$/;
 // IDs propios de la 003. La constitución 3.3.0 (principio II) los cita, pero no son exigibles a la 001 ni a la 002.
 const OWNED_003 = /^(?:REQ-(?:CLD|PG|IAC|CICD|SEC)|NFR-CLD|SC-CLD)-\d{3}$/;
-// Feature 017 (T2301): IDs propios REQ|INV-(BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)-NNN y (NFR|EDGE|SC)-017-NNN; sin ERR-* ni STATE-* (catálogo propio exento).
-const OWNED_017 = /^(?:(?:REQ|INV)-(?:BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)|(?:NFR|EDGE|SC)-017)-\d{3}$/;
+// Feature 017 (T2301): IDs propios REQ|INV-(BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)-NNN y (NFR|EDGE|SC)-017-NNN.
+// T2401 (Q17-A2-07 = A, AD-17-22): el catálogo A2 (errors/error-catalog.json) aporta 5 códigos propios ERR-SCENE-* por causa de bloqueo, exigidos 1:1 en tasks.md.
+const OWNED_017 =
+  /^(?:(?:REQ|INV)-(?:BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)|(?:NFR|EDGE|SC)-017)-\d{3}$|^ERR-SCENE-(?:SPEND-CAP-REACHED|COOLDOWN-ACTIVE|FAILED-LIMIT|CLOSED-LIMIT|ACTOR-LIMIT)$/;
 const NUM_ID = FEAT6
   ? /\b(?:REQ|INV|STATE|NFR|SC|EDGE)-(?:[A-Z][A-Z0-9]*|\d{3})(?:-[A-Z][A-Z0-9]*)*-\d{3}\b/g
   : FEAT5
