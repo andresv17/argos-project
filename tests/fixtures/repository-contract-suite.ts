@@ -229,8 +229,9 @@ export function defineRepositoryContractSuite(adapterName: string, createUnitOfW
         }
       });
       const argosRecords = await read(uow, (r) => r.records.listForPet(ARGOS.id));
-      // D-16 A: la lectura siempre trae `revision` (los registros sin ella valen 0).
-      const expected = Object.fromEntries(Object.entries(envelope.records).map(([m, list]) => [m, (list as Array<{ petId: string }>).filter((x) => x.petId === ARGOS.id).map((x) => ({ ...x, revision: 0 }))]));
+      // D-16 A: la lectura siempre trae `revision` (los registros sin ella valen 0). 017 (REQ-PAR17-004, lectura tolerante): los parámetros sin `symptomType`/`severity`/`occurredTime` se leen con null.
+      const tolerant = (m: string, x: object): object => (m === 'customParameters' ? { symptomType: null, severity: null, occurredTime: null, ...x } : x);
+      const expected = Object.fromEntries(Object.entries(envelope.records).map(([m, list]) => [m, (list as Array<{ petId: string }>).filter((x) => x.petId === ARGOS.id).map((x) => ({ ...tolerant(m, x), revision: 0 }))]));
       expect(argosRecords).toEqual(expected);
       expect(await rejection(seed(uow, (r) => r.records.add('weights', envelope.records.weights[0]!)))).not.toBe('resolved');
       await seed(uow, (r) => r.records.deleteForPet(ARGOS.id));
