@@ -389,14 +389,14 @@ describe('T2371 (4) accesibilidad (G5, G6, NFR-017-004)', () => {
     expect(src).toMatch(/min-h-12/);
   });
 
-  it('[G7/H-17-G4] filas de pestana de 48 px (min-h-12) y gap de 4 px; el panel Legal sube sus enlaces a 48 px sin tocar LEGAL_LINK_CLASS del pie', () => {
+  it('[G7/H-17-G4] filas de pestana de 48 px (min-h-12) y gap de 4 px; el panel Legal y el pie comparten LEGAL_LINK_CLASS a 48 px (DEUDA-017-INFO-T2364)', () => {
     const tab = tabTag(WITH_PASSWORD, 'datos');
     expect(attr(tab, 'class') ?? '').toMatch(/min-h-12/);
     expect(attr(tagsWithRole(WITH_PASSWORD, 'tablist')[0]?.raw ?? '', 'class') ?? '').toMatch(/gap-1\b/);
     const legalLinks = [...panelOf(WITH_PASSWORD, 'legal').matchAll(/<a[^>]*>/g)].map((m) => attr(m[0], 'class') ?? '');
     expect(legalLinks.length).toBeGreaterThanOrEqual(3);
     for (const cls of legalLinks) expect(cls).toMatch(/min-h-12/);
-    expect(readFileSync('src/presentation/web/components/LegalFooter.tsx', 'utf8')).toMatch(/LEGAL_LINK_CLASS\s*=\s*\n?\s*['"`][^'"`]*min-h-11/);
+    expect(readFileSync('src/presentation/web/components/LegalFooter.tsx', 'utf8')).toMatch(/LEGAL_LINK_CLASS\s*=\s*\n?\s*['"`][^'"`]*min-h-12/);
   });
 
   it('[G7] diseno responsivo: columna en movil y rejilla 14rem + panel desde lg, sin desborde (max-w-5xl)', () => {

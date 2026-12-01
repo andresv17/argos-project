@@ -47,9 +47,9 @@ describe('T1831 (a) AppShell: pie global LegalFooter (REQ-NAV13-001)', () => {
     expect(principal).not.toContain('/terminos');
     expect(principal).not.toContain('/privacidad');
   });
-  it('[NFR-013-001] los enlaces llevan min-h-11 y foco visible', () => {
+  it('[NFR-013-001] los enlaces llevan min-h-12 (48 px, 017) y foco visible', () => {
     for (const m of navLegal(html).matchAll(/<a [^>]*class="([^"]*)"/g)) {
-      expect(m[1]).toContain('min-h-11');
+      expect(m[1]).toContain('min-h-12');
       expect(m[1]).toContain('focus-visible:ring-2');
     }
     expect(navLegal(html)).toContain('flex-wrap');
@@ -75,7 +75,7 @@ describe('T1831 (b) AccountPage: sección «Legal» (REQ-NAV13-002)', () => {
   it('[REQ-NAV13-002] la sección Legal es la última tarjeta (después de la zona de peligro)', () => {
     const html = withSession(profile({ password: true, google: false }), h(AccountPage));
     expect(html.indexOf('id="legal-title"')).toBeGreaterThan(html.indexOf('id="danger-title"'));
-    expect(/min-h-12/.test(sectionLegal(html))).toBe(true); // 017 T2372 (H-17-G4): 48 px solo en el panel; el pie conserva min-h-11
+    expect(/min-h-12/.test(sectionLegal(html))).toBe(true); // 017 T2372 (H-17-G4): el pie y el panel comparten min-h-12 (DEUDA-017-INFO-T2364)
     expect(sectionLegal(html)).toContain('focus-visible:ring-2');
   });
 });

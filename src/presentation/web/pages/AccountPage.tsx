@@ -507,8 +507,8 @@ function GoogleLinkedStatus(): JSX.Element {
   );
 }
 
-/** Enlace del panel Legal a 48 px (H-17-G4): solo aquí; `LEGAL_LINK_CLASS` del pie (44 px) no cambia. */
-const LEGAL_PANEL_LINK_CLASS = LEGAL_LINK_CLASS.replace('min-h-11', 'min-h-12');
+/** Enlace del panel Legal a 48 px (H-17-G4): comparte `LEGAL_LINK_CLASS` con el pie (ambos 48 px desde DEUDA-017-INFO-T2364). */
+const LEGAL_PANEL_LINK_CLASS = LEGAL_LINK_CLASS;
 
 /** Sección «Legal» (013, #86, REQ-NAV13-002): los dos enlaces del pie más «Acerca de Tipi» (017, D-G1), visible para toda cuenta. */
 function LegalSection(): JSX.Element {

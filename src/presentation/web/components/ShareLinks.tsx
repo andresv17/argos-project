@@ -400,7 +400,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
               Elige al menos una mascota para crear el enlace.
             </p>
           ) : null}
-          <button type="button" onClick={props.onPreview} className="w-fit min-h-11 text-left text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+          <button type="button" onClick={props.onPreview} className="w-fit min-h-12 text-left text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
             Ver vista previa del resumen
           </button>
         </form>

@@ -1,6 +1,6 @@
 /**
  * Pie global de las pantallas autenticadas (013, Bloque C, #86; D13-07): dos enlaces a las páginas legales públicas, último hijo del marco único de `AppShell`.
- * Componente puro: sin sesión, sin API, sin estado. Estilo del acta de /sati (sati-013-bloqueC-2026-11-28): objetivo táctil `min-h-11`, foco visible y `flex-wrap` sin desborde a 320 px.
+ * Componente puro: sin sesión, sin API, sin estado. Estilo del acta de /sati (sati-013-bloqueC-2026-11-28): objetivo táctil `min-h-12` (48 px, 017 DEUDA-017-INFO-T2364), foco visible y `flex-wrap` sin desborde a 320 px.
  *
  * @implements REQ-NAV13-001, NFR-013-001, SC-013-004
  */
@@ -9,7 +9,7 @@ import { AppVersion } from './AppVersion.tsx';
 
 /** Enlace legal compartido por el pie y la sección «Legal» de `/cuenta` (mismo estilo, mismo orden). */
 export const LEGAL_LINK_CLASS =
-  'inline-flex min-h-11 items-center text-sm text-text-muted underline underline-offset-4 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+  'inline-flex min-h-12 items-center text-sm text-text-muted underline underline-offset-4 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export const LEGAL_LINKS: ReadonlyArray<{ readonly to: string; readonly label: string }> = [
   { to: '/terminos', label: 'Términos de uso' },
