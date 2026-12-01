@@ -142,7 +142,7 @@ Tres fallos aparecidos en pruebas reales con dos cuentas (`diegov96`):
 ### US-F — [GH:#125] UX y contenido (P1)
 
 - **REQ-UXC17-001**: **Modo cuidador**, **Compartir** y **Escena** muestran una descripción introductoria breve y no intrusiva (copy de `/sati`, 1–2 frases, plegable o discreta), legible a 320/1024/1280 px.
-- **REQ-UXC17-002**: el selector de indicativo telefónico cubre el catálogo completo de países (ISO 3166-1 / E.164) en **todos** los formularios con teléfono (Mi cuenta, Ficha QR/contacto de emergencia, cuidador), con países frecuentes y Colombia arriba o búsqueda rápida, validación consistente del número resultante y **sin regresión** de `ERR-QR12-PHONE-INVALID` (`phone-e164.ts`, `src/domain/emergency/phone.ts`).
+- **REQ-UXC17-002**: el selector de indicativo telefónico cubre el catálogo completo de países (ISO 3166-1 / E.164) mediante un componente único y reutilizable, `CountrySelect`, que es el **único** selector de indicativo de `src/` (hoy lo usa `AccountPhone` en Mi cuenta, el único campo editable de teléfono; la Ficha QR solo muestra la casilla «Mostrar mi teléfono» y el cuidador no tiene teléfono; cualquier formulario futuro con teléfono debe reutilizarlo), con países frecuentes y Colombia arriba o búsqueda rápida, validación consistente del número resultante y **sin regresión** de `ERR-QR12-PHONE-INVALID` (`phone-e164.ts`, `src/domain/emergency/phone.ts`).
 - **REQ-UXC17-003**: la decisión técnica (librería estándar vs dataset estático completo) queda documentada en `research.md`; recomendación `Q17-04`: **dataset estático propio** (≈ 240 entradas: ISO alfa-2, nombre es, indicativo E.164) sin dependencia nueva; si Neo prefiere una librería, es dependencia de Nivel 2 y requiere su autorización.
 - **REQ-UXC17-004**: selector accesible (WCAG 2.2 AA): navegación por teclado, lector de pantalla (combobox con rol y estado), búsqueda tolerante a tildes.
 
@@ -184,7 +184,7 @@ Tres fallos aparecidos en pruebas reales con dos cuentas (`diegov96`):
 - **SC-017-005**: «Mis mascotas» no muestra mascotas ajenas; el Tipi principal va primero; crear Tipi asigna mascotas propias en un paso.
 - **SC-017-006**: calendario se cierra, peso con paso `0.1`, gráfica con ejes, hora de síntoma persistida y orden de categorías correcto.
 - **SC-017-007**: toda imagen cargada abre en lightbox accesible; álbum sube N fotos con resultado por archivo.
-- **SC-017-008**: catálogo de países completo en todos los formularios con teléfono y `ERR-QR12-PHONE-INVALID` sin regresión.
+- **SC-017-008**: catálogo de países completo en `CountrySelect` (único selector de indicativo, sin otro `type="tel"` ni otro `select` de países en `src/`) y `ERR-QR12-PHONE-INVALID` sin regresión.
 - **SC-017-009**: Mi perfil en subsecciones sin pérdida de función; historial de rutinas y multiselección de mascotas operativos.
 - **SC-017-010**: el cron `*/15` queda en el PR 017, Terraform aplica con aprobación de Neo y Neo confirma el apply (`T2395`).
 - **SC-017-011**: cierre con `verify-traceability --feature 017` estricta, `tsc` 0, `verify-oracles` 0 débiles y `test:gate` verde una sola vez.
