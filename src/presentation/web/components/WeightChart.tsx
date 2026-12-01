@@ -11,13 +11,16 @@ import { clampChartWidth, formatKg, weightChart, weightRows, type WeightEntryVie
 const INITIAL_WIDTH = 600;
 const longDate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
-/** Ancho CSS medido del contenedor (acotado); sin `ResizeObserver` (SSR, pruebas) se queda en el valor inicial. */
-function useMeasuredWidth(): readonly [RefObject<HTMLElement>, number] {
+/**
+ * Ancho CSS medido del contenedor (acotado); sin `ResizeObserver` (SSR, pruebas) se queda en el valor inicial. `present` indica si el contenedor ya esta en el DOM: el efecto se
+ * re-ejecuta cuando aparece (0 -> 1 mediciones en la misma sesion), de modo que se mide en cuanto el nodo existe.
+ */
+function useMeasuredWidth(present: boolean): readonly [RefObject<HTMLElement>, number] {
   const ref = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(INITIAL_WIDTH);
   useEffect(() => {
     const node = ref.current;
-    if (node === null) return;
+    if (!present || node === null) return;
     const measure = (): void => {
       if (node.clientWidth > 0) setWidth(clampChartWidth(node.clientWidth));
     };
@@ -26,12 +29,12 @@ function useMeasuredWidth(): readonly [RefObject<HTMLElement>, number] {
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [present]);
   return [ref, width];
 }
 
 export function WeightChart({ entries }: { readonly entries: readonly WeightEntryView[] }): JSX.Element {
-  const [ref, width] = useMeasuredWidth();
+  const [ref, width] = useMeasuredWidth(entries.length > 0);
   const captionId = useId();
   if (entries.length === 0) {
     return (
