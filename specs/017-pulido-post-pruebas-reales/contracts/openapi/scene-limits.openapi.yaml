@@ -50,7 +50,7 @@ paths:
       security: [{adminSession: []}]
       parameters:
         - {name: key, in: path, required: true, schema: {$ref: "../schemas/scene-limits.schema.json#/$defs/LimitKey"}}
-        - {name: If-Match, in: header, required: true, schema: {type: string, maxLength: 128}}
+        - {name: If-Match, in: header, required: true, description: "Ausente = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir (precedente 009, AD-17-25); presente y desfasado = 412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED.", schema: {type: string, maxLength: 128}}
         - {$ref: '#/components/parameters/CsrfHeader'}
       requestBody:
         required: true
@@ -66,7 +66,7 @@ paths:
         "401": {description: "ERR-AUTH-UNAUTHENTICATED heredado"}
         "403": {description: "ERR-AUTH-CSRF-REJECTED heredado (falta X-Argos-Request) o rol sin permiso"}
         "412": {description: "ERR-ADMIN-PARAMETER-PRECONDITION-FAILED (If-Match desfasado, otra edicion concurrente)"}
-        "422": {description: "ERR-SCHEMA-VALIDATION-FAILED (clave fuera del catalogo, tipo o rango) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir"}
+        "422": {description: "ERR-SCHEMA-VALIDATION-FAILED (If-Match ausente, precedente 009 AD-17-25; clave fuera del catalogo, tipo o rango) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir"}
   /admin/scene-limits/preview:
     post:
       tags: [admin-scene-limits]

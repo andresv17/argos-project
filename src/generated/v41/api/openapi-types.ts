@@ -221,6 +221,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Ausente = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir (precedente 009, AD-17-25); presente y desfasado = 412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED. */
                 "If-Match": string;
                 /** @description Obligatoria en toda peticion que modifica estado; si falta, 403 ERR-AUTH-CSRF-REJECTED (INV-AUTH-007). Mismo patron que 009 y 016. */
                 "X-Argos-Request": components["parameters"]["CsrfHeader"];
@@ -266,7 +267,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ERR-SCHEMA-VALIDATION-FAILED (clave fuera del catalogo, tipo o rango) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir */
+            /** @description ERR-SCHEMA-VALIDATION-FAILED (If-Match ausente, precedente 009 AD-17-25; clave fuera del catalogo, tipo o rango) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir */
             422: {
                 headers: {
                     [name: string]: unknown;
