@@ -25,7 +25,7 @@ export function ConsultBanner({ petName, contextLabel, manageLink, onManage }: {
       <span className="rounded-full border border-border-strong px-2 py-0.5 text-xs font-semibold text-slate-900">Consultar</span>
       <p className="min-w-0 break-words text-sm text-slate-800">{text}</p>
       {manageLink ? (
-        <button type="button" onClick={onManage} className={`min-h-11 rounded px-2 text-sm font-semibold text-slate-900 underline lg:ml-auto ${RING}`}>
+        <button type="button" onClick={onManage} className={`min-h-12 rounded px-2 text-sm font-semibold text-slate-900 underline lg:ml-auto ${RING}`}>
           Gestionar en Mis mascotas
         </button>
       ) : null}
