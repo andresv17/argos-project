@@ -1408,3 +1408,9 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 ## 2026-12-01 Oracle: revalidacion T2319 (4aa0217)
 - CUMPLE: ALTA-1 cerrada, tsc 0 errores en t2319, vitest 4/4, traza 017 CUMPLE. Delta solo spec + log-keymaker.
 - Ajeno T2331 en curso: 1 TS18048 (api.spec:95), 3 debiles (api.spec:85,208; unit presentation spec:62). Acta claude/oracle-017-T2319-revalidacion-2026-12-01.md
+
+## 2026-12-01 Oracle: T2331 [TEST] (10b249f)
+- CUMPLE: 48 rojas nuevas por causa real + 2 t1941 intencionales (50 rojas), 4 verdes de entrada legitimas; tsc 0, oraculos 0 debiles, traza CUMPLE; 0 oraculos debiles. Acta claude/oracle-017-T2331-tests-2026-12-01.md
+
+## 2026-12-01 Oracle: T2332 [IMPL] (3adf226)
+- CUMPLE: ownedPetCards/orderHouseholds puros y sin mutar; MINE filtrado en carga y locatePetContext; Tipi sin filtro; sin CSS de ocultar; 0 hallazgos, 2 INFO. Gates: tsc 0; t2331 9/9; t1941 35/37 (2 rojas T2334 intencionales); oraculos 0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2332-2026-12-01.md
