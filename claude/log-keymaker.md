@@ -3559,3 +3559,9 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ### 2026-12-01 — 017 T2332 [IMPL] filtro «Mis mascotas» y orden de Tipis
 - view-model.ts: `ownedPetCards` (myRole==='OWNER') y `orderHouseholds` (principal via principalHouseholdId + resto localeCompare es, estable); contextOptions los usa. PetsPage aplica ownedPetCards solo en MINE (lista y locatePetContext); HouseholdsPage ordena con orderHouseholds. Sin CSS.
 - t2331-mis-mascotas-orden-tipis 9/9 verdes; presentation+t2321+t1821: 1709 verdes, 25 rojas = solo t2331-selector (23) y t1941 (2) de T2333/T2334. tsc 0, oracles 0, traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2333 [IMPL] `petIds` al crear/editar Tipi (todo o nada, INV-MPT17-001)
+- Backend: `domain/households/household-pet-ids.ts` (parsePetIds 1..20 UUID v4 sin duplicados, 422 sin eco, ANTES de leer repos), `authorizePetsToAssign` + `AssignPetsToHouseholdUseCase` (assignment-use-cases.ts), `CreateHouseholdUseCase` autoriza todas las mascotas y asigna en la MISMA UoW; `PUT /households/{id}/pet-assignments` (404 de Tipi antes del 422, idempotente). Sin tocar contratos ni src/generated (sin validadores v41 para el delta: parser a mano).
+- UI: `tipi-pets.ts` (puro), `components/TipiPetsSelector.tsx` (estados cargando/error/vacio/1/n, tope 20), selector en «Crear Tipi» (conserva lo escrito y nota «No se creó el Tipi…»), panel «Asignar mis mascotas» en la pestaña Mascotas.
+- Gancho de inyeccion alcanzable (INFO-2): disparadores BEFORE INSERT sobre pet_assignments/audit_log abortan la 2.ª fila y dan 5xx con estado intacto (t2331 API 18/18, con el control sin disparador en 201).
+- Contradiccion para /architect: PetIdList minItems 1 vs «vacio = comportamiento 004» en createHousehold; aplicado el literal (lista vacia = 422). Quedan rojas solo T2334 (copy 4 + Miembros 5 en t2331-selector; 2 en t1941). Sin [x]/push.

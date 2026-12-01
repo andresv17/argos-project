@@ -25,6 +25,8 @@ import { createShareApi } from '../share-api.ts';
 import { eligibleSharePets, loadCoOwnedPetIds } from '../share-eligible-pets.ts';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
 import { HouseholdAlbum } from '../components/HouseholdAlbum.tsx';
+import { TipiPetsSelector } from '../components/TipiPetsSelector.tsx';
+import { PETS_NOT_ASSIGNED_NOTE, PETS_NOT_CREATED_NOTE, PETS_REQUEST_CAP, assignedSuffix, createHouseholdBody, toggleSelected } from '../tipi-pets.ts';
 import { useSession } from '../session.tsx';
 import { roleHelpText } from '../role-help.ts';
 import { ownerSceneVisible } from '../scene-view.ts';
@@ -54,6 +56,7 @@ import {
   petIdentityLine,
   petsBySpeciesText,
   orderHouseholds,
+  ownedPetCards,
   type PetCardView,
   type HouseholdView,
   type HouseholdRole,
@@ -317,7 +320,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
 }
 
 /** Mascotas asignadas al hogar (endpoint existente de 004/005); `null` mientras carga. */
-function useHouseholdPets(householdId: string): { readonly pets: readonly PetRow[] | null; readonly failed: boolean } {
+function useHouseholdPets(householdId: string, reloadKey = 0): { readonly pets: readonly PetRow[] | null; readonly failed: boolean } {
   const { api } = useSession();
   const [pets, setPets] = useState<readonly PetRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -338,12 +341,110 @@ function useHouseholdPets(householdId: string): { readonly pets: readonly PetRow
     return () => {
       alive = false;
     };
-  }, [api, householdId]);
+  }, [api, householdId, reloadKey]);
   return { pets, failed };
 }
 
 const PET_TONE_CLASS = { DANGER: 'bg-red-100 text-red-900', WARNING: 'bg-amber-100 text-amber-900', NEUTRAL: 'bg-slate-100 text-slate-800' } as const;
 const PANEL = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+
+/** «Mis mascotas» propias para los selectores de 017: se leen una vez; `null` mientras cargan y `failed` si la lectura falla (no bloquea nada). */
+function useOwnedPets(): { readonly pets: readonly PetCardView[] | null; readonly failed: boolean } {
+  const { api } = useSession();
+  const [pets, setPets] = useState<readonly PetCardView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    unwrap(api.GET('/pets', { params: { query: {} } }))
+      .then((cards) => {
+        if (alive) setPets(ownedPetCards(cards));
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [api]);
+  return { pets, failed };
+}
+
+/** `PUT /households/{id}/pet-assignments` (017, `assignPetsToHousehold`): el cliente tipado de 002 aun no conoce esta ruta, asi que la ruta y el cuerpo se declaran aqui. */
+function putPetAssignments(api: ReturnType<typeof useSession>['api'], householdId: string, petIds: readonly string[]): Promise<unknown> {
+  const put = api.PUT as unknown as (path: string, init: unknown) => Promise<Parameters<typeof unwrap>[0] extends Promise<infer R> ? R : never>;
+  return unwrap(put('/households/{householdId}/pet-assignments', { params: { ...CSRF_PARAMS, path: { householdId } }, body: { petIds: [...petIds] } }) as never);
+}
+
+/**
+ * Panel «Asignar mis mascotas» de la pestaña Mascotas (017, T2333; acta /sati §3.5): solo AÑADE mis mascotas aun no asignadas al Tipi, todo o nada. Tras el exito la lista se recarga y el foco queda
+ * en el encabezado del panel; el fallo conserva lo marcado y dice que no se asigno ninguna.
+ * @implements REQ-MPT17-003, INV-MPT17-001, EDGE-017-002
+ */
+export function AssignMyPetsPanel({ householdId, owned, ownedFailed, assignedIds, onAssigned }: {
+  readonly householdId: string;
+  readonly owned: readonly PetCardView[] | null;
+  readonly ownedFailed: boolean;
+  readonly assignedIds: ReadonlySet<string>;
+  readonly onAssigned: () => void;
+}): JSX.Element | null {
+  const { api } = useSession();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState('');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const candidates = owned === null ? null : owned.filter((p) => !assignedIds.has(p.profile.id));
+  if (owned !== null && owned.length > 0 && candidates !== null && candidates.length === 0 && done === '') {
+    return <p className="text-sm text-slate-800">Todas tus mascotas ya están en este Tipi.</p>;
+  }
+  const submit = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    setDone('');
+    try {
+      await putPetAssignments(api, householdId, selected);
+      setDone(selected.length === 1 ? '1 mascota asignada a este Tipi.' : `${selected.length} mascotas asignadas a este Tipi.`);
+      setSelected([]);
+      onAssigned();
+      headingRef.current?.focus();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-labelledby={`assign-${householdId}-title`} className="grid gap-3 border-t border-slate-200 pt-4">
+      <h4 id={`assign-${householdId}-title`} ref={headingRef} tabIndex={-1} className="text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+        Asignar mis mascotas
+      </h4>
+      <TipiPetsSelector
+        pets={candidates}
+        failed={ownedFailed}
+        selected={selected}
+        onToggle={(id) => setSelected((cur) => toggleSelected(cur, id, PETS_REQUEST_CAP))}
+        legend="Asignar mis mascotas a este Tipi"
+        idPrefix={`assign-${householdId}`}
+      />
+      {candidates === null || candidates.length === 0 ? null : (
+        <div>
+          <Button disabled={busy || selected.length === 0} describedBy={`assign-${householdId}-count`} onClick={() => void submit()}>
+            Asignar al Tipi
+          </Button>
+        </div>
+      )}
+      {error === null ? null : (
+        <>
+          <FormError message={error} />
+          <p className="text-sm text-slate-800">{PETS_NOT_ASSIGNED_NOTE}</p>
+        </>
+      )}
+      <p role="status" className="text-sm text-emerald-900">
+        {done}
+      </p>
+    </section>
+  );
+}
 
 function HouseholdDetail(props: {
   readonly view: HouseholdView;
@@ -352,7 +453,9 @@ function HouseholdDetail(props: {
   readonly myUserId: string;
   readonly children: JSX.Element | null;
 }): JSX.Element {
-  const { pets, failed } = useHouseholdPets(props.view.household.id);
+  const [petsReload, setPetsReload] = useState(0);
+  const { pets, failed } = useHouseholdPets(props.view.household.id, petsReload);
+  const owned = useOwnedPets();
   const [coOwnedPetIds, setCoOwnedPetIds] = useState<ReadonlySet<string>>(new Set());
   // MEDIA-1 (annex §4, §5.3): las mascotas que co-poseo como ACTIVE también son elegibles en el subconjunto, igual que en el servidor.
   useEffect(() => {
@@ -366,11 +469,15 @@ function HouseholdDetail(props: {
       alive = false;
     };
   }, [pets, props.myUserId]);
-  return <HouseholdDetailView {...props} pets={pets} failed={failed} coOwnedPetIds={coOwnedPetIds} />;
+  const assignPanel =
+    props.tab === 'mascotas' && pets !== null && !failed ? (
+      <AssignMyPetsPanel householdId={props.view.household.id} owned={owned.pets} ownedFailed={owned.failed} assignedIds={new Set(pets.map((p) => p.profile.id))} onAssigned={() => setPetsReload((n) => n + 1)} />
+    ) : null;
+  return <HouseholdDetailView {...props} pets={pets} failed={failed} coOwnedPetIds={coOwnedPetIds} assignPanel={assignPanel} />;
 }
 
 /** Vista pura del detalle (exportada para pruebas de presentación; sin cambios en la lógica de permisos). */
-export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, coOwnedPetIds, children }: {
+export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, coOwnedPetIds, assignPanel = null, children }: {
   readonly view: HouseholdView;
   readonly tab: HouseholdTabKey;
   readonly onTab: (key: HouseholdTabKey) => void;
@@ -379,6 +486,8 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
   readonly failed: boolean;
   /** Mascotas del hogar que el usuario co-posee como co-propietario ACTIVE (MEDIA-1): se suman a las suyas como principal en el selector del subconjunto. */
   readonly coOwnedPetIds?: ReadonlySet<string>;
+  /** 017 (T2333): panel «Asignar mis mascotas» de la pestaña Mascotas; lo entrega el contenedor (la vista pura no lee mascotas propias). */
+  readonly assignPanel?: JSX.Element | null;
   readonly children: JSX.Element | null;
 }): JSX.Element {
   const id = view.household.id;
@@ -458,6 +567,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
             )}
           </div>
         ) : null}
+        {tab === 'mascotas' && pets !== null && !failed && assignPanel !== null ? <div className={PANEL}>{assignPanel}</div> : null}
         {tab === 'compartir' ? (
           canShare && pets !== null && mine.length > 0 ? (
             <ShareLinksPanel hideScopeChoice petId="" petName={view.household.name} household={{ id, petCount: mine.length }} householdPets={mine.map((p) => ({ id: p.profile.id, name: p.profile.name }))} canCreateLinks />
@@ -502,6 +612,10 @@ export function HouseholdsPage(): JSX.Element {
   const createdByUser = useRef(false);
   const wasLimitReached = useRef(false);
   const createNoticeRef = useRef<HTMLParagraphElement>(null);
+  // 017 (T2333): mascotas propias marcadas en «Crear Tipi»; se conservan si el servidor rechaza (todo o nada) y se vacian solo al crear.
+  const owned = useOwnedPets();
+  const [selectedPetIds, setSelectedPetIds] = useState<string[]>([]);
+  const [createFailedWithPets, setCreateFailedWithPets] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -544,9 +658,18 @@ export function HouseholdsPage(): JSX.Element {
     initial: { name: '' },
     resetOnSuccess: true,
     send: async (body) => {
-      const created = await unwrap(api.POST('/households', { params: CSRF_PARAMS, body: body as Schemas['CreateHouseholdInput'] }));
+      const sent = selectedPetIds.length;
+      setCreateFailedWithPets(false);
+      let created;
+      try {
+        created = await unwrap(api.POST('/households', { params: CSRF_PARAMS, body: createHouseholdBody(String(body['name'] ?? ''), selectedPetIds) as Schemas['CreateHouseholdInput'] }));
+      } catch (e) {
+        if (sent > 0) setCreateFailedWithPets(true);
+        throw e;
+      }
+      setSelectedPetIds([]);
       await load();
-      setNotice(`Tipi «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.`);
+      setNotice(`Tipi «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
 
@@ -602,6 +725,13 @@ export function HouseholdsPage(): JSX.Element {
             className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
           >
             <TextField id="household-name" label="Nombre del nuevo Tipi" name="name" required value={createForm.values.name ?? ''} onChange={createForm.onChange} errors={createForm.errors} />
+            <TipiPetsSelector
+              pets={owned.pets}
+              failed={owned.failed}
+              selected={selectedPetIds}
+              onToggle={(id) => setSelectedPetIds((cur) => toggleSelected(cur, id, PETS_REQUEST_CAP))}
+              disabled={householdLimitReached(households.length)}
+            />
             {householdLimitReached(households.length) ? (
               <p id="household-limit-notice" ref={createNoticeRef} tabIndex={-1} role="status" className="text-sm font-semibold text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
                 {HOUSEHOLD_LIMIT_NOTICE}
@@ -613,6 +743,7 @@ export function HouseholdsPage(): JSX.Element {
               </Button>
             </div>
             <FormError errors={createForm.errors} message={createForm.message} />
+            {createFailedWithPets ? <p className="text-sm text-slate-800">{PETS_NOT_CREATED_NOTE}</p> : null}
           </form>
         </div>
         <div className="grid min-w-0 content-start gap-4 lg:col-span-2">

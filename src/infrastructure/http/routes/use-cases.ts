@@ -23,7 +23,7 @@ import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendin
 import { ChangePasswordUseCase, DeleteAccountUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
 import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } from '../../../application/use-cases/account-google-deletion-use-cases.ts';
 import { DeleteAvatarUseCase, GetAvatarUseCase, PutAvatarUseCase } from '../../../application/use-cases/avatar-use-cases.ts';
-import { AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
+import { AssignPetsToHouseholdUseCase, AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
 import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase } from '../../../application/use-cases/auth-use-cases.ts';
 import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
 import { ExportBackupUseCase, ImportBackupUseCase, PreviewBackupImportUseCase } from '../../../application/use-cases/backup-use-cases.ts';
@@ -209,6 +209,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     householdPets: new GetHouseholdPetsUseCase(deps),
     listPetAssignments: new ListPetAssignmentsUseCase(deps),
     assignPetToHousehold: new AssignPetToHouseholdUseCase(deps),
+    assignPetsToHousehold: new AssignPetsToHouseholdUseCase(deps),
     unassignPetFromHousehold: new UnassignPetFromHouseholdUseCase(deps),
     transferPetOwnership: new TransferPetOwnershipUseCase(deps),
     getPetOwnership: new GetPetOwnershipUseCase(deps),

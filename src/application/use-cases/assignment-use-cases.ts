@@ -14,6 +14,8 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { assignmentAuditId, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { dropNoticesForUnassignedPet } from './notification-retention.ts';
+import { requireActiveMembership } from '../../domain/households/household-policies.ts';
+import { parseAssignPetsInput } from '../../domain/households/household-pet-ids.ts';
 import { requirePetAction, type ApplicationDeps } from './use-case-support.ts';
 
 /**
@@ -71,6 +73,38 @@ export async function assignOwnedPetToHousehold(
   await repositories.assignments.save(created);
   await recordAudit(deps, repositories, { executorUserId, mutationType: 'ASSIGN', entityType: 'PET_ASSIGNMENT', entityId: assignmentAuditId(deps, petId, householdId), previous: null, next: created });
   return created;
+}
+
+/**
+ * 017 (T2333, INV-MPT17-001): autoriza TODAS las mascotas del lote (ASSIGN_PET_TO_HOUSEHOLDS, rol efectivo OWNER) antes de escribir nada. Una mascota que el solicitante no ve da 404
+ * ERR-PET-NOT-FOUND y una que ve sin ser titular o co-propietario ACTIVE da 403 ERR-ACC-FORBIDDEN, igual para inexistente y ajena; se corta en la primera que falla (solo lecturas).
+ * @implements INV-MPT17-001, REQ-MPT17-003, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND
+ */
+export async function authorizePetsToAssign(repositories: RepositorySet, userId: string, petIds: readonly string[]): Promise<Array<{ readonly id: string; readonly ownerUserId: string }>> {
+  const pets: Array<{ readonly id: string; readonly ownerUserId: string }> = [];
+  for (const petId of petIds) pets.push((await requirePetAction(repositories, userId, petId, 'ASSIGN_PET_TO_HOUSEHOLDS')).pet);
+  return pets;
+}
+
+/**
+ * `PUT /households/{householdId}/pet-assignments` (017, T2333): asigna en lote, TODO O NADA y en una sola UoW, mascotas propias a un Tipi del que el solicitante es miembro ACTIVE.
+ * Orden: acceso al Tipi (404 ERR-HOUSE-NOT-FOUND uniforme, como el resto de rutas con id de hogar) -> forma del cuerpo (422, sin leer mascotas) -> autorizacion de cada mascota -> escrituras.
+ * Idempotente: una asignacion ya vigente no escribe fila ni auditoria. Devuelve las asignaciones del lote en el orden recibido.
+ * @implements REQ-MPT17-003, INV-MPT17-001, AD-17-04, ERR-HOUSE-NOT-FOUND, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND, ERR-SCHEMA-VALIDATION-FAILED
+ */
+export class AssignPetsToHouseholdUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, householdId: string, body: unknown): Promise<PetAssignment[]> {
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      requireActiveMembership(await repositories.households.listMemberships(householdId), householdId, userId);
+      const petIds = parseAssignPetsInput(body);
+      const pets = await authorizePetsToAssign(repositories, userId, petIds);
+      const assigned: PetAssignment[] = [];
+      for (const pet of pets) assigned.push(toPetAssignment(await assignOwnedPetToHousehold(this.deps, repositories, userId, pet, householdId), pet.ownerUserId));
+      return assigned;
+    });
+  }
 }
 
 /** @implements REQ-HOUSE2-003, SC-017, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND */
