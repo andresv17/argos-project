@@ -1400,3 +1400,11 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 ## 2026-12-01 Oracle: revalidacion corta T2423 (5f90daa, d0d7dcf, 9eb8570, f3206d5)
 - CUMPLE: MEDIA-1 y MEDIA-2 de A2 cerradas; 0 CRIT/ALTA/MEDIA/BAJA nuevas, 4 INFO. Ruta 009 usa evaluateSceneSaveRule (assertSpendRule solo modelo/proveedor), prueba de cruce real, sin tercer camino de escritura. Pruebas movidas de t1296/t1305/t1306 conservan intencion (AD-17-14/32), sin relajar.
 - Gates: tsc 0; oraculos 839/0 debiles; traza 017 CUMPLE; vitest 31 archivos/538 verdes con PG 55432; t1525 5/5. Acta claude/oracle-017-T2423-revalidacion-2026-12-01.md
+
+## 2026-12-01 Oracle: T2319 feature 017 (972a63a)
+- NO CUMPLE por 1 ALTA mecanica: tsc rc=2, 7 TS2722 en t2319-contratos-propios-017.spec.ts:22-34 (Record + noUncheckedIndexedAccess). 2 BAJA (idempotencia parcial en la prueba; toContain en OpenAPI), 2 INFO (exencion if/then/else legitima; rewriteXref solo en paths). Script, fusion (6 operaciones, HouseholdView+HouseholdMemberView), v41 idempotente, 001..016 y api intactos, stash 2 sin nuevos, log-sati/bus sin perdidas: OK.
+- Gates: tsc ROJO; oraculos 840/0; traza 017 CUMPLE; t2319 4/4; codegen-drift 2 rojas preexistentes. Acta claude/oracle-017-T2319-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion T2319 (4aa0217)
+- CUMPLE: ALTA-1 cerrada, tsc 0 errores en t2319, vitest 4/4, traza 017 CUMPLE. Delta solo spec + log-keymaker.
+- Ajeno T2331 en curso: 1 TS18048 (api.spec:95), 3 debiles (api.spec:85,208; unit presentation spec:62). Acta claude/oracle-017-T2319-revalidacion-2026-12-01.md
