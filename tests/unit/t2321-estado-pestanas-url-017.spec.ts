@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * T2321 (Feature 017, Bloque B, GH #121; PRUEBAS ROJAS hasta T2322; `/keymaker`): la pestana y la subseccion activas viven en la URL (`?tab=` / `?sub=`, Q17-01 = A) y se restauran al montar.
- * Diseno vinculante: `claude/sati-017-T2320-2026-11-30.md` (lista cerrada §2, push/replace §3, casos §5) y decisiones de Neo D-1 = A (`?pet` de un solo uso), D-2 (/admin migra a `?tab`, hash legado leido una vez),
+ * Diseno vinculante (SATI T2320): (lista cerrada §2, push/replace §3, casos §5) y decisiones de Neo D-1 = A (`?pet` de un solo uso), D-2 (/admin migra a `?tab`, hash legado leido una vez),
  * D-3 (sin `ctx` en B), D-4 (el valor por defecto se omite de la URL). Sin jsdom: el modulo `src/presentation/web/use-url-tab-state.ts` (inexistente hasta T2322) expone una API PURA y un doble de `location`/`history`.
  * Contrato que fija esta prueba para T2322 (ver `UrlTabModule`): `parseTabState`, `buildTabUrl`, `petAllowance(flags)`, `createUrlTabController(...)` y el hook `useUrlTabState`.
  * Sin PII ni claves reales (UUID sintetico).
