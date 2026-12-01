@@ -197,12 +197,15 @@ export function SceneBlock({ scope, idPrefix, headingLevel, reloadToken, childre
         setError(sceneProblemMessage('ERR-INTERNAL-UNEXPECTED'));
         return;
       }
-      setError(sceneProblemMessage(e.code, e.retryAfterSeconds));
       // Bloqueo por causa (AD-17-28): el texto propio con la fecha o ventana de `getSceneAllowances`; sin ellos queda el respaldo del codigo. Nunca el `detail` del servidor.
+      // AD-17-33: se anuncia UNA sola vez (sin texto provisional que luego se reemplace); si la lectura falla, `sceneBlockMessage` devuelve el respaldo del codigo.
       if (isSceneBlockCode(e.code)) {
         const code = e.code;
+        setError(null);
         void readAllowances(sceneRef.current).then((next) => setError(sceneBlockMessage(code, next, e.retryAfterSeconds, browserRenewal.now())));
+        return;
       }
+      setError(sceneProblemMessage(e.code, e.retryAfterSeconds));
     },
     [readAllowances],
   );

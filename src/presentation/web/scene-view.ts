@@ -24,10 +24,10 @@ export const SCENE_AI_LABEL = 'Imagen generada con inteligencia artificial';
 /** Texto alternativo de la imagen: cuántas mascotas hay en la escena (WCAG 1.1.1). */
 export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena del Tipi en pixel art sin mascotas' : `Escena del Tipi en pixel art con ${petsWord(shown)}`);
 
-/** Línea de cuota mensual por hogar «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). Texto PROVISIONAL de la spec 008, pendiente de confirmación de Neo (D8-09). Sin cifras de cuota global ni de costo. */
+/** Línea de cuota propia «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). 017 (AD-17-33): texto NEUTRO por período (DAY/WEEK/MONTH son configurables), sin «este mes» fijo. Sin cifras de cuota global ni de costo. */
 const sceneQuotaText = (quota: SceneViewData['quota']): string => {
   const date = sceneRenewalDateText(quota.resetsAt);
-  const count = `Generaciones restantes este mes: ${quota.remaining} de ${quota.max}.`;
+  const count = `Generaciones restantes del período: ${quota.remaining} de ${quota.max}.`;
   return date === null ? count : `${count} Se renuevan el ${date}.`;
 };
 
@@ -275,8 +275,8 @@ export const SCENE_GLOBAL_QUOTA_TEXT = 'Se agotó el cupo mensual de imágenes d
 /** Motivo con la cuota agotada (H-OR-F-2): conserva la fecha «1 dic 2026» que fijan t875/t936 (SC-ESC6-132); sin instante legible (misma regla que `sceneRenewalDateText`) sale sin fecha. */
 const sceneQuotaExhaustedText = (resetsAt: string): string =>
   sceneRenewalDateText(resetsAt) === null
-    ? 'Se agotaron las generaciones de este mes; la imagen actual se conserva.'
-    : `Se agotaron las generaciones de este mes. Se reinician el ${uploadDateText(resetsAt)}; la imagen actual se conserva.`;
+    ? 'Se agotaron las generaciones del período; la imagen actual se conserva.'
+    : `Se agotaron las generaciones del período. Se reinician el ${uploadDateText(resetsAt)}; la imagen actual se conserva.`;
 
 /**
  * Estado del botón único de generación (D6-21, REQ-ESC6-019, REQ-ESC6-005, REQ-ESC6-007; SC-ESC6-131, SC-ESC6-132). Etiqueta: «Reintentar» con `failed`, «Regenerar imagen del
@@ -314,7 +314,7 @@ export function sceneGenerateState(view: SceneViewData): { readonly label: strin
 
 const PROBLEM_TEXT: Readonly<Record<string, string>> = {
   'ERR-SCENE-CONSENT-REQUIRED': 'Antes de crear la imagen debes leer el aviso y dar tu consentimiento.',
-  'ERR-SCENE-QUOTA-EXCEEDED': 'Se agotaron las generaciones de este mes. La imagen actual se conserva.',
+  // 017 (AD-17-33): ERR-SCENE-QUOTA-EXCEEDED ya no tiene texto propio aqui; lo cubre el respaldo neutro por periodo de `SCENE_BLOCK_FALLBACK` (sin «este mes» fijo).
   'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': SCENE_GLOBAL_QUOTA_TEXT,
   'ERR-SCENE-DISABLED': 'La creación de imágenes no está disponible por ahora. Tu imagen actual sigue disponible.',
   'ERR-SCENE-NOTICE-OUTDATED': 'El aviso cambió. Léelo de nuevo y consiente otra vez.',

@@ -1,5 +1,5 @@
 /**
- * E2E de la escena del hogar en el bloque «Hogar» (Feature 008): texto mensual «Generaciones restantes este mes: R. Se renuevan el [fecha].» (T1165, `[GH:#53]`) y botón
+ * E2E de la escena del hogar en el bloque «Hogar» (Feature 008): texto mensual «Generaciones restantes del período: R. Se renuevan el [fecha].» (T1165, `[GH:#53]`) y botón
  * «Descargar imagen» (T1169, `[GH:#54]`). La API es la real de los E2E (driver de escena simulado y medios en memoria, generación en proceso); la fecha de renovación se
  * calcula en el test desde `quota.resetsAt` que entrega el servidor, en `America/Bogota`. La descarga se verifica con el evento `download` del navegador: nombre sugerido
  * `argos-hogar-AAAA-MM-DD.png` (sin PII) y bytes PNG, con ratón y con teclado; sin imagen vigente no hay botón. Chromium siempre; Firefox y WebKit con `E2E_FIREFOX=1` /
@@ -51,7 +51,7 @@ async function setup(context: BrowserContext, username: string, withImage: boole
 const sceneBlock = (page: Page) => page.getByRole('region', { name: 'Mi Tipi' });
 
 test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
-  test('[REQ-UX8-001][SC-008-034][NFR-008-002] con cambios pendientes el bloque dice «Generaciones restantes este mes: R. Se renuevan el [fecha].» en 320, 1024 y 1280 px sin desbordar', async ({ browser, browserName }) => {
+  test('[REQ-UX8-001][SC-008-034][NFR-008-002] con cambios pendientes el bloque dice «Generaciones restantes del período: R. Se renuevan el [fecha].» en 320, 1024 y 1280 px sin desbordar', async ({ browser, browserName }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
@@ -61,7 +61,7 @@ test.describe('escena del hogar en «Hogar» (Feature 008)', () => {
       const scene = await apiCall<SceneBody & { pending: number }>(context.request, 'GET', `/households/${householdId}/scene`);
       expect(scene.body.pending).toBeGreaterThan(0);
       const renewal = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' }).format(Date.parse(scene.body.quota.resetsAt));
-      const expected = `Generaciones restantes este mes: ${scene.body.quota.remaining} de ${scene.body.quota.max}. Se renuevan el ${renewal}.`;
+      const expected = `Generaciones restantes del período: ${scene.body.quota.remaining} de ${scene.body.quota.max}. Se renuevan el ${renewal}.`;
 
       await page.goto('/households');
       await page.getByRole('tab', { name: 'Escena' }).click(); // 011 (#64, D11-05 = A): la escena vive en la pestaña «Escena» del detalle del Tipi

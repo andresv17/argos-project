@@ -61,9 +61,9 @@ test.describe('017 Bloque A: recorrido quickstart §A', () => {
     await anaPage.goto('/households');
     await anaPage.getByRole('tab', { name: 'Escena' }).click();
     const block = anaPage.getByRole('region', { name: 'Mi Tipi' });
-    await expect(block.getByText(/Generaciones restantes este mes: 10 de 10\./)).toBeVisible();
+    await expect(block.getByText(/Generaciones restantes del período: 10 de 10\./)).toBeVisible();
     await block.getByRole('button', { name: 'Crear imagen' }).click();
-    await expect(block.getByText(/Generaciones restantes este mes: 9 de 10\./)).toBeVisible({ timeout: 30_000 });
+    await expect(block.getByText(/Generaciones restantes del período: 9 de 10\./)).toBeVisible({ timeout: 30_000 });
     await expect(block.getByRole('alert')).toHaveCount(0);
     const after = await apiCall<SceneBody>(ana.request, 'GET', `/households/${householdId}/scene`);
     expect(after.body.quota.remaining).toBe(9);
