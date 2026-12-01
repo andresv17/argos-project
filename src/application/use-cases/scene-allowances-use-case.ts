@@ -10,7 +10,7 @@ import { ATTEMPT_WINDOW_SECONDS } from '../../domain/scene/attempt-limits.ts';
 import { quotaWindowOf } from '../../domain/scene/quota-window.ts';
 import { SCENE_GLOBAL_QUOTA_USED_PREFIX } from '../../domain/scene/provider-parameters.ts';
 import { userQuotaWindow } from '../../domain/scene/scene-limits.ts';
-import { shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
+import { isoTimestampToEpochMs, shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
 import { DomainError } from '../../generated/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
@@ -90,8 +90,8 @@ export class GetSceneAllowancesUseCase {
         closedWithoutCallForScene = rolling(limits.closedPerUserSceneDay, closed.count, closed.oldestAt);
         const lastStartedAt = await r.scenes.lastAttemptStartedAt(sceneId, userId);
         if (limits.cooldownSeconds > 0 && lastStartedAt !== null && (await r.scenes.lastAttemptOutcome(sceneId, userId)) === 'SUCCEEDED') {
-          const readyAt = Date.parse(shiftIsoTimestamp(lastStartedAt, limits.cooldownSeconds * 1000));
-          cooldownSecondsRemaining = Math.min(COOLDOWN_CAP_SECONDS, Math.max(0, Math.ceil((readyAt - Date.parse(now)) / 1000)));
+          const readyAt = isoTimestampToEpochMs(shiftIsoTimestamp(lastStartedAt, limits.cooldownSeconds * 1000));
+          cooldownSecondsRemaining = Math.min(COOLDOWN_CAP_SECONDS, Math.max(0, Math.ceil((readyAt - isoTimestampToEpochMs(now)) / 1000)));
         }
       }
       return { period: limits.userQuotaPeriod, userQuota, platformQuota, antiAbuse: { attemptsPerDay, failedForScene, closedWithoutCallForScene, cooldownSecondsRemaining } };

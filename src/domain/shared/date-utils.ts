@@ -176,6 +176,18 @@ const MS_PER_DAY = 86_400_000;
 const CANONICAL_TIMESTAMP = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})Z$/;
 
 /**
+ * Milisegundos desde la epoca de un instante UTC canonico (`YYYY-MM-DDTHH:mm:ss.sssZ`), con aritmetica entera: sin objetos `Date` ni reloj (INV-ARCH-001, INV-ESC6-001).
+ * Sirve para restar dos instantes ya obtenidos del reloj inyectado (p. ej. el enfriamiento restante de la escena, T2416).
+ * @implements INV-ARCH-001, INV-ESC6-001
+ */
+export function isoTimestampToEpochMs(isoTimestamp: string): number {
+  const match = CANONICAL_TIMESTAMP.exec(isoTimestamp);
+  if (match === null) throw new RangeError('El instante no es UTC canónico YYYY-MM-DDTHH:mm:ss.sssZ.');
+  const [, date, hours, minutes, seconds, millis] = match as unknown as [string, string, string, string, string, string];
+  return toEpochDays(date) * MS_PER_DAY + ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000 + Number(millis);
+}
+
+/**
  * Desplaza un instante UTC canónico (`YYYY-MM-DDTHH:mm:ss.sssZ`) `deltaMs` milisegundos, con aritmética entera (days_from_civil / civil_from_days):
  * sin objetos `Date` ni reloj (INV-ARCH-001). Lo usan los umbrales de la cola de borrado de medios (1 h y 48 h, REQ-GCS-004, REQ-GCS-006).
  * @implements INV-ARCH-001, REQ-GCS-004
