@@ -6,6 +6,7 @@
  * @implements REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-006, REQ-UI-007, STATE-ALERT-001, INV-ARCH-004
  */
 import type { components, paths } from '../../generated/api/openapi-types.ts';
+import { principalHouseholdId } from './scene-view.ts';
 import { STATE_ALERT_001 } from '../../generated/machines/sanitary-alert.machine.ts';
 
 export type Schemas = components['schemas'];
@@ -329,11 +330,24 @@ export interface ContextOption {
 
 export const MINE_CONTEXT_ID = 'mine';
 
+/** REQ-MPT17-002: Tipi principal (el mas antiguo) primero y el resto por nombre `es`, estable ante empates; no muta la entrada. */
+export function orderHouseholds(households: readonly HouseholdView[]): HouseholdView[] {
+  const principalId = principalHouseholdId(households);
+  const principal = households.filter((h) => h.household.id === principalId);
+  const rest = households.filter((h) => h.household.id !== principalId).sort((a, b) => a.household.name.localeCompare(b.household.name, 'es'));
+  return [...principal, ...rest];
+}
+
+/** REQ-MPT17-001: «Mis mascotas» solo con mascotas propias (titular o co-propietario ACTIVE: rol efectivo OWNER). Filtro de datos, no de CSS. */
+export function ownedPetCards<T extends { readonly myRole: string }>(cards: readonly T[]): T[] {
+  return cards.filter((c) => c.myRole === 'OWNER');
+}
+
 /** "Mis mascotas" y cada hogar que devuelve `listMyHouseholds` (solo membresías ACTIVE). */
 export function contextOptions(households: readonly HouseholdView[]): ContextOption[] {
   return [
     { id: MINE_CONTEXT_ID, label: 'Mis mascotas', context: { kind: 'MINE' } },
-    ...households.map((h) => ({ id: h.household.id, label: h.household.name, context: { kind: 'HOUSEHOLD' as const, householdId: h.household.id } })),
+    ...orderHouseholds(households).map((h) => ({ id: h.household.id, label: h.household.name, context: { kind: 'HOUSEHOLD' as const, householdId: h.household.id } })),
   ];
 }
 

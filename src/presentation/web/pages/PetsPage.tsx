@@ -49,6 +49,7 @@ import {
   avatarVersionOf,
   type HouseholdView,
   type Schemas,
+  ownedPetCards,
 } from '../view-model.ts';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
@@ -99,7 +100,7 @@ export function PetsPage(): JSX.Element {
       if (species !== '') query.filter = species;
       const next: PetCardView[] =
         context.kind === 'MINE'
-          ? await unwrap(api.GET('/pets', { params: { query } }))
+          ? ownedPetCards(await unwrap(api.GET('/pets', { params: { query } })))
           : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query } }))).pets;
       if (ticket !== cardsRequest.current) return;
       setCards(next);
@@ -200,7 +201,7 @@ export function PetsPage(): JSX.Element {
       setSearchParams(next, { replace: true });
     };
     void locatePetContext(petParam, options, async (context) =>
-      context.kind === 'MINE' ? unwrap(api.GET('/pets', { params: { query: {} } })) : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query: {} } }))).pets,
+      context.kind === 'MINE' ? ownedPetCards(await unwrap(api.GET('/pets', { params: { query: {} } }))) : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query: {} } }))).pets,
     ).then((foundContextId) => {
       dropParam();
       if (foundContextId === null) {

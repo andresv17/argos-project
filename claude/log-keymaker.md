@@ -3555,3 +3555,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Nuevos: tests/integration/api/t2331-petids-todo-o-nada-017.api.spec.ts (18; POST /households y PUT pet-assignments, disparadores SQLite para fallo a mitad, conteos de hogar/membresia/asignacion/auditoria/notificacion/invitacion), tests/unit/presentation/t2331-mis-mascotas-orden-tipis-017.spec.ts (9), t2331-selector-aviso-miembros-017.spec.ts (25). t1941 lineas 223/230 reescritas al copy A/B del acta sati.
 - Contrato para T2332/T2333/T2334: view-model `ownedPetCards`/`orderHouseholds`; `tipi-pets.ts`; `TipiPetsSelector`; `HouseholdCard.sentInvitations`; Miembros en orden literal de REQ-MPT17-005. Imports de modulos futuros por ruta en variable (tsc 0).
 - Rojas 48 de 52 por ausencia real (+2 t1941 reescritas); verdes de entrada 4 (control sin petIds, 422 por esquema, escape de nombre, instantanea de controles por rol). Gates: tsc 0; oracles 0 debiles (843); traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2332 [IMPL] filtro «Mis mascotas» y orden de Tipis
+- view-model.ts: `ownedPetCards` (myRole==='OWNER') y `orderHouseholds` (principal via principalHouseholdId + resto localeCompare es, estable); contextOptions los usa. PetsPage aplica ownedPetCards solo en MINE (lista y locatePetContext); HouseholdsPage ordena con orderHouseholds. Sin CSS.
+- t2331-mis-mascotas-orden-tipis 9/9 verdes; presentation+t2321+t1821: 1709 verdes, 25 rojas = solo t2331-selector (23) y t1941 (2) de T2333/T2334. tsc 0, oracles 0, traza 017 CUMPLE. Sin [x]/push/test:gate.

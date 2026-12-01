@@ -53,6 +53,7 @@ import {
   petAgeWeightLine,
   petIdentityLine,
   petsBySpeciesText,
+  orderHouseholds,
   type PetCardView,
   type HouseholdView,
   type HouseholdRole,
@@ -505,7 +506,7 @@ export function HouseholdsPage(): JSX.Element {
   const load = useCallback(async (): Promise<void> => {
     try {
       const [h, i] = await Promise.all([unwrap(api.GET('/households')), unwrap(api.GET('/invitations'))]);
-      setHouseholds(h);
+      setHouseholds(orderHouseholds(h));
       setLoaded(true);
       setInvitations(i);
       invitationsState.refresh();
