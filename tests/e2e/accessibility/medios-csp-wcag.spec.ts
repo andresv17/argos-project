@@ -197,26 +197,25 @@ test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, 
     await expect(page.getByRole('button', { name: 'Ver informe.pdf' })).toBeVisible();
 
     const findings: string[] = [];
-    // Imagen.
+    // Imagen (017, H-T2355-1, S6): «Ver» abre el lightbox unico (dialog nativo), no el visor en linea.
     await page.getByRole('button', { name: 'Ver foto-visor.png' }).click();
-    const viewer = page.getByRole('region', { name: 'Visor de foto-visor.png' });
-    const image = viewer.getByRole('img', { name: 'foto-visor.png' });
+    const lightbox = page.locator('dialog[open]');
+    await expect(lightbox).toHaveCount(1);
+    await expect(page.getByRole('region', { name: 'Visor de foto-visor.png' })).toHaveCount(0);
+    const image = lightbox.getByRole('img', { name: 'foto-visor.png' });
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     expect(new URL((await image.getAttribute('src'))!).host).toBe(MEDIA_HOST);
+    // S6 (medicion minima): foco en «Cerrar», axe sin serious/critical a 320/1024/1280 y Escape cierra devolviendo el foco.
+    const closeLightbox = lightbox.getByRole('button', { name: 'Cerrar' });
+    await expect(closeLightbox).toBeFocused();
     for (const width of VIEWPORT_WIDTHS) {
-      findings.push(...(await wcagAt(page, 'visor-imagen', width)));
-      expect(await smallTargets(page, 'section[aria-label^="Visor de"] button')).toEqual([]);
+      findings.push(...(await wcagAt(page, 'lightbox-archivos', width)));
+      expect(await smallTargets(page, 'dialog[open] button')).toEqual([]);
     }
-    // Enlace «Abrir o descargar» seguro (WCAG 3.2.5/seguridad): se abre aparte sin pasar el opener.
-    const link = viewer.getByRole('link', { name: 'Abrir o descargar' });
-    await expect(link).toHaveAttribute('rel', /noopener/);
-    // Teclado: el botón de cierre se alcanza y se activa con Enter.
-    const close = viewer.getByRole('button', { name: 'Cerrar visor' });
-    await close.focus();
-    await expect(close).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(viewer).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Ver foto-visor.png' })).toBeFocused();
     // PDF: bajo `sm` el iframe se oculta y queda el enlace; en escritorio el marco lleva título.
     await page.getByRole('button', { name: 'Ver informe.pdf' }).click();
     const pdfViewer = page.getByRole('region', { name: 'Visor de informe.pdf' });

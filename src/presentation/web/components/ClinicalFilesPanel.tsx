@@ -11,6 +11,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from './Field.tsx';
 import { Viewer, type ViewerState } from './MediaPanel.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
+import { lightboxTriggerLabel, opensInLightbox } from '../image-lightbox.ts';
 import { createMediaApi, MediaApiError, type MediaItem } from '../media-api.ts';
 import { createAccessRenewer, type Scheduler } from '../access-renewer.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
@@ -36,6 +38,8 @@ export interface ClinicalFilesPanelViewProps {
   readonly onConfirmDelete: (item: MediaItem) => void;
   readonly onCancelDelete: () => void;
   readonly onPage: (page: number) => void;
+  /** 017 (H-T2355-1, S6): acceso nuevo a una imagen para el `ImageLightbox`; sin él las imágenes usan el visor en línea. El PDF conserva siempre su visor. */
+  readonly onResolveImage?: (item: MediaItem) => Promise<string>;
 }
 
 const FIELD = 'min-h-12 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -91,9 +95,24 @@ export function ClinicalFilesPanelView(props: ClinicalFilesPanelViewProps): JSX.
                 </span>
               ) : (
                 <span className="flex flex-wrap gap-2">
-                  <Button variant="secondary" ariaLabel={`Ver ${item.originalName}`} onClick={() => props.onView(item)}>
-                    Ver
-                  </Button>
+                  {props.onResolveImage !== undefined && opensInLightbox('FILES', item.mime) ? (
+                    <ImageLightbox
+                      idPrefix={`files-lightbox-${item.id}`}
+                      title={item.originalName}
+                      alt={item.originalName}
+                      src={null}
+                      resolve={() => props.onResolveImage!(item)}
+                      renderTrigger={({ ref, open }) => (
+                        <Button ref={ref} variant="secondary" ariaLabel={lightboxTriggerLabel('FILES', { originalName: item.originalName })} onClick={open}>
+                          Ver
+                        </Button>
+                      )}
+                    />
+                  ) : (
+                    <Button variant="secondary" ariaLabel={`Ver ${item.originalName}`} onClick={() => props.onView(item)}>
+                      Ver
+                    </Button>
+                  )}
                   {canDelete ? (
                     <Button variant="secondary" ariaLabel={`Borrar ${item.originalName}`} onClick={() => props.onAskDelete(item.id)}>
                       Borrar
@@ -233,6 +252,7 @@ export function ClinicalFilesPanel({ petId, canUpload, canDelete, renewal = brow
       onConfirmDelete={(item) => void remove(item)}
       onCancelDelete={() => setConfirmDeleteId(null)}
       onPage={setPage}
+      onResolveImage={async (item) => (await api.access(petId, item.id)).url}
     />
   );
 }
