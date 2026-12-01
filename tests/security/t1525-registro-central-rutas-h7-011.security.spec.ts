@@ -31,7 +31,12 @@ const PROMO = parseYaml(readFileSync('specs/015-invitaciones-cuidador-qr-admin/c
 const PROMO_OPS = Object.entries(PROMO.paths)
   .filter(([path]) => path.startsWith('/admin/'))
   .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
-const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
+// Feature 017 (T2423, H-PRE del acta /oracle A2): los limites de escenas de /admin viven en su propio contrato (`scene-limits.openapi.yaml`, sin editar la 011): sus 3 operaciones /admin/* se suman a lo declarado y se exigen en el registro (`GET /scene/allowances` es de usuario, no /admin).
+const SCENE_LIMITS = parseYaml(readFileSync('specs/017-pulido-post-pruebas-reales/contracts/openapi/scene-limits.openapi.yaml', 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
+const SCENE_LIMITS_OPS = Object.entries(SCENE_LIMITS.paths)
+  .filter(([path]) => path.startsWith('/admin/'))
+  .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
+const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
 
 /** Lee el árbol de `printRoutes` (`├── /about (GET, HEAD, PUT)`, hijos con sangría) y devuelve `METODO /ruta/completa` de las rutas bajo /api/admin, sin el comodín de respaldo. */
 function mountedAdminRoutes(tree: string): string[] {
@@ -78,12 +83,14 @@ describe('T1525 prueba meta: las rutas /api/admin/* montadas coinciden con el re
     for (const op of GOVERNANCE_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
     expect(PROMO_OPS).toHaveLength(2);
     for (const op of PROMO_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
+    expect(SCENE_LIMITS_OPS.map((o) => `${o.method} ${o.path}`).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
+    for (const op of SCENE_LIMITS_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
   });
 
   it('[REQ-ADM11-003][H-7] ninguna ruta /api/admin/* literal de infrastructure/http/ queda fuera de la matriz (salvo el respaldo con comodín que responde el 404 uniforme)', () => {
     const literal = /\bapp\.(?:get|post|put|patch|delete|all)(?:<[^>]*>)?\(\s*[`'"](\/api\/admin[^`'"]*)[`'"]/g;
     const orphans: string[] = [];
-    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS].map((o) => shape(o.path)));
+    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS].map((o) => shape(o.path)));
     for (const file of sourceFiles('src/infrastructure/http')) {
       for (const m of readFileSync(file, 'utf8').matchAll(literal)) {
         // Una ruta con plantilla (`${action}`) no se puede leer del literal: la cubre la primera prueba (rutas montadas).

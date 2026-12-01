@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AbsenceParameterEditor } from './AbsenceParameterEditor.tsx';
 import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
-import { BlocksEditor, DriverEditor, ModelEditor, QuotaEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
+import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { fetchParameterCatalog, resetSceneQuota, updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
 import {
   ALBUM_HEADING,
@@ -248,7 +248,6 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   });
   const model = editable('scene.provider_model');
   const driver = editable('scene.provider_driver');
-  const quota = editable('scene.global_quota_max');
   const blocks = editable('scene.prompt.blocks');
 
   return (
@@ -393,7 +392,6 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
 
         {state === 'ready' && driver !== undefined ? <DriverEditor {...editorProps(driver, 'driver')} /> : null}
         {state === 'ready' && model !== undefined ? <ModelEditor {...editorProps(model, 'model')} imagesFit={imagesFit} driver={params.find((x) => x.key === 'scene.provider_driver')?.value} /> : null}
-        {state === 'ready' && quota !== undefined ? <QuotaEditor {...editorProps(quota, 'quota')} /> : null}
         {state === 'ready' ? <SceneLimitsSection viewerId={viewerId} onSessionLost={onSessionLost} /> : null}
         {state === 'ready' && blocks !== undefined ? (
           <div className="grid gap-2">

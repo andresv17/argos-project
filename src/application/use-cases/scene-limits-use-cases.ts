@@ -196,6 +196,16 @@ class SceneCostCapError extends DomainError {
 
 const costCapError = (fits: number): DomainError => new SceneCostCapError(fits);
 
+/**
+ * Veredicto de la regla de guardado para un cupo global propuesto, con costos del modelo activo y techo efectivo leidos de la BD en la transaccion vigente (AD-17-32).
+ * Lo usa la ruta 009 (`/api/admin/parameters`, `scene.global_quota_max`) para que 009 y A2 acepten y rechacen lo mismo.
+ */
+export async function evaluateGlobalQuotaSave(repositories: RepositorySet, proposedGlobalQuotaMax: number): Promise<{ readonly accepted: boolean; readonly fits: number }> {
+  const rows = await readRows(repositories);
+  const verdict = ruleWith(valuesOf(rows), await activeModelOf(repositories), { key: GLOBAL_QUOTA_KEY, value: proposedGlobalQuotaMax });
+  return { accepted: verdict.accepted, fits: verdict.fits };
+}
+
 const isRuleKey = (key: string): boolean => key === CAP_KEY || key === GLOBAL_QUOTA_KEY || key.startsWith(COST_PREFIX);
 
 /** @implements REQ-BUG17-009, REQ-BUG17-012, INV-BUG17-006, SC-017-012 */

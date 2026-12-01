@@ -21,9 +21,6 @@ import {
   MODEL_DEPRECATION,
   MODEL_SAVED,
   PROPAGATION_NOTICE,
-  QUOTA_HEADING,
-  QUOTA_HINT,
-  QUOTA_SAVED,
   REGION_NOTICE,
   SAVE_COST_CAP,
   SAVE_FAILED,
@@ -41,10 +38,8 @@ import {
   formatEditedAt,
   NEVER_EDITED,
   parseBlocks,
-  rangeText,
   selectableOptions,
   serializeBlocks,
-  validateQuota,
   type BlockName,
 } from './parameters-view.ts';
 
@@ -215,77 +210,6 @@ export function ModelEditor(props: EditorProps & { readonly driver?: string | un
       fitFor={(v) => props.imagesFit?.find((f) => f.model === v)?.imagesFit ?? null}
       notes={[<>{MODEL_DEPRECATION}</>, <>{REGION_NOTICE}</>, <>Solo se pueden elegir los modelos de esta lista.</>]}
     />
-  );
-}
-
-export function QuotaEditor(props: EditorProps): JSX.Element {
-  const { param, viewerId, feedback, feedbackId } = props;
-  const [draft, setDraft] = useState(param.value);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { busy, save } = useSave(props, QUOTA_SAVED, SAVE_INVALID);
-  useEffect(() => {
-    setDraft(param.value);
-    setError(null);
-  }, [param.value, param.etag]);
-  const describedBy = [error !== null ? 'quota-error' : null, 'quota-hint', feedbackId].filter((v) => v !== null).join(' ');
-  return (
-    <div data-testid={`param-${param.key}`} className={CARD}>
-      <h3 className="break-words text-base font-semibold text-text-primary">{QUOTA_HEADING}</h3>
-      <p className="mt-1 text-sm text-text-primary">
-        Valor vigente: {param.value} · Valor por defecto: {param.default}
-      </p>
-      <Facts param={param} viewerId={viewerId} />
-      <form
-        className="mt-3 grid gap-2"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy) return;
-          const problem = validateQuota(draft, param.constraints);
-          props.notify('quota', null);
-          setError(problem);
-          if (problem !== null) {
-            inputRef.current?.focus();
-            return;
-          }
-          void save(draft);
-        }}
-      >
-        <label htmlFor="scene-quota" className="text-sm font-semibold text-text-primary">
-          {KEY_LABEL[param.key]}
-        </label>
-        <input
-          id="scene-quota"
-          ref={inputRef}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={draft}
-          aria-invalid={error !== null || feedbackId !== null ? 'true' : undefined}
-          aria-describedby={describedBy}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setError(null);
-          }}
-          className={`${CONTROL} sm:max-w-xs`}
-        />
-        {error !== null ? (
-          <p role="alert" id="quota-error" className="text-sm font-medium text-danger">
-            {error}
-          </p>
-        ) : null}
-        <p id="quota-hint" className="text-sm text-text-muted">
-          {rangeText(param.constraints)}. {QUOTA_HINT} {PROPAGATION_NOTICE}.
-        </p>
-        <div>
-          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
-            {busy ? 'Guardando…' : 'Guardar tope mensual'}
-          </button>
-        </div>
-      </form>
-      {feedback}
-    </div>
   );
 }
 

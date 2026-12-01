@@ -88,21 +88,13 @@ test('[REQ-CFG9-002] 422 por tope de coste: mensaje sin cifras, asociado al camp
   expect(fake.puts).toHaveLength(1);
 });
 
-test('[REQ-CFG9-004] tope mensual: máximo derivado leído del servidor (111), mensaje al excederlo y guardado válido', async ({ page }) => {
+test('[REQ-CFG9-004][AD-17-32] el editor heredado del tope mensual se retiró de /admin: el cupo global se edita solo desde «Límites de escenas» (T2423)', async ({ page }) => {
   const fake = await fakeAdmin(page);
   await openPanel(page);
-  const input = page.getByLabel('Tope mensual de escenas de la plataforma');
-  await expect(page.getByTestId('param-scene.global_quota_max')).toContainText('De 1 a 111');
-  await input.fill('112');
-  await page.getByRole('button', { name: 'Guardar tope mensual' }).click();
-  await expect(page.getByRole('alert')).toContainText('El tope no puede superar 111 imágenes al mes.');
-  await expect(input).toHaveAttribute('aria-invalid', 'true');
-  await expect(input).toBeFocused();
+  await expect(page.getByTestId('param-scene.global_quota_max')).toHaveCount(0);
+  await expect(page.getByLabel('Tope mensual de escenas de la plataforma')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Guardar tope mensual' })).toHaveCount(0);
   expect(fake.puts).toEqual([]);
-  await input.fill('111');
-  await page.getByRole('button', { name: 'Guardar tope mensual' }).click();
-  await expect(page.getByTestId('param-scene.global_quota_max')).toContainText('Valor vigente: 111');
-  expect(fake.puts).toEqual([{ key: 'scene.global_quota_max', ifMatch: '"etag-quota-000001"', body: '{"value":"111"}' }]);
 });
 
 test('[REQ-CFG9-005] bloques: seis textareas con contador de 1000 y aviso de {photoRef}; guardar envía el JSON de los seis bloques', async ({ page }) => {
@@ -144,17 +136,6 @@ test('[REQ-CFG9-005] 422 de esquema en los bloques muestra el mensaje y no cambi
   await page.getByLabel('Cierre de estilo').fill('Otro cierre.');
   await page.getByRole('button', { name: 'Guardar texto base' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'El servidor no aceptó el texto base' })).toHaveCount(1);
-});
-
-test('[EDGE-009-016] 412 recarga el valor vigente del tope mensual', async ({ page }) => {
-  const fake = await fakeAdmin(page, { putStatus: 412, putCode: 'ERR-ADMIN-PARAMETER-PRECONDITION-FAILED' });
-  await openPanel(page);
-  const i = fake.params.findIndex((x) => x.key === 'scene.global_quota_max');
-  fake.params[i] = { ...fake.params[i]!, value: '70', etag: '"etag-quota-000009"' };
-  await page.getByLabel('Tope mensual de escenas de la plataforma').fill('60');
-  await page.getByRole('button', { name: 'Guardar tope mensual' }).click();
-  await expect(page.getByRole('alert')).toContainText('Otra persona cambió este valor');
-  await expect(page.getByLabel('Tope mensual de escenas de la plataforma')).toHaveValue('70');
 });
 
 for (const width of WIDTHS) {

@@ -87,10 +87,12 @@ describe('T1296 (i) [EDGE-009-036] el guardado rechaza combinaciones que superan
     expect(message).not.toMatch(/\d{5,}/);
   });
 
-  it('filas de intentos sin par (previas a T1298) se valoran con el coste maximo y pueden bloquear el guardado', async () => {
-    const t = setup({ rows: { 'scene.provider_model': FLASH, 'scene.global_quota_used.2026-11': '60' }, attempts: many(60, '2026-11', null, null) }); // 60 x 75_000 = 4_500_000
-    expect(await codeOf(t.put('scene.global_quota_max', '111'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED'); // + 51 x 45_000
-    expect((await t.put('scene.global_quota_max', '71')).value).toBe('71'); // + 11 x 45_000 = 4_995_000
+  it('filas de intentos sin par (previas a T1298) se valoran con el coste maximo y pueden bloquear el cambio de modelo (el cupo global usa la regla de A2, AD-17-32)', async () => {
+    const rows = { 'scene.provider_model': FLASH, 'scene.global_quota_used.2026-11': '60' };
+    const t = setup({ rows: { ...rows, 'scene.global_quota_max': '111' }, attempts: many(60, '2026-11', null, null) }); // 60 x 75_000 = 4_500_000
+    expect(await codeOf(t.put('scene.provider_model', FLASH31))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED'); // + 51 x 75_000
+    const ok = setup({ rows: { ...rows, 'scene.global_quota_max': '66' }, attempts: many(60, '2026-11', null, null) });
+    expect((await ok.put('scene.provider_model', FLASH31)).value).toBe(FLASH31); // + 6 x 75_000 = 4_950_000
   });
 
   it('el reinicio de cuota no reduce el gasto: usadas = 0 con 66 intentos de 75_000 y max 67 supera el tope', async () => {
@@ -140,28 +142,27 @@ describe('T1296 (i) auditoria: la misma accion de edicion de parametro, sin valo
   });
 });
 
-describe('T1296 (i) [EDGE-009-036] el mes de la regla es el calendario de America/Bogota (quota_window), no el de UTC', () => {
+describe('T1296 (i) [EDGE-009-036] el mes de la regla es el calendario de America/Bogota (quota_window), no el de UTC (cambio de modelo; el cupo global usa la regla de A2, AD-17-32)', () => {
   const attempts = (): ReturnType<typeof attempt>[] => [...many(10, '2026-11', FLASH31, LOC31), ...many(60, '2026-12', FLASH31, LOC31)]; // nov: 750_000; dic: 4_500_000
-  const rows = { 'scene.provider_model': FLASH31, 'scene.provider_location': LOC31 };
+  const rows = (max: string) => ({ 'scene.provider_model': FLASH, 'scene.global_quota_max': max });
 
   it('el 30-nov 22:00 en Bogota (1-dic 03:00 UTC) rige la ventana 2026-11: 750_000 + 56 x 75_000 = 4_950_000 cabe', async () => {
-    const t = setup({ rows, attempts: attempts(), now: BOGOTA_NOV_30_22H });
-    expect((await t.put('scene.global_quota_max', '56')).value).toBe('56');
+    const t = setup({ rows: rows('56'), attempts: attempts(), now: BOGOTA_NOV_30_22H });
+    expect((await t.put('scene.provider_model', FLASH31)).value).toBe(FLASH31);
   });
 
   it('el 1-dic 00:00 en Bogota rige la ventana 2026-12: 4_500_000 + 56 x 75_000 supera el tope', async () => {
-    const t = setup({ rows, attempts: attempts(), now: BOGOTA_DEC_1_00H });
-    expect(await codeOf(t.put('scene.global_quota_max', '56'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+    const t = setup({ rows: rows('56'), attempts: attempts(), now: BOGOTA_DEC_1_00H });
+    expect(await codeOf(t.put('scene.provider_model', FLASH31))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
   });
 
-  it('las usadas son las de la ventana de Bogota: scene.global_quota_used.2026-11 descuenta en el 30-nov 22:00 (usadas 10: 750_000 + 46 x 75_000 cabe; max 56 con usadas 0 no)', async () => {
-    const used = setup({ rows: { ...rows, 'scene.global_quota_used.2026-11': '10', 'scene.global_quota_used.2026-12': '60' }, attempts: attempts(), now: BOGOTA_NOV_30_22H });
-    expect((await used.put('scene.global_quota_max', '56')).value).toBe('56');
-    const none = setup({ rows, attempts: attempts(), now: BOGOTA_NOV_30_22H });
-    expect(await codeOf(none.put('scene.global_quota_max', '60'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED'); // 750_000 + 60 x 75_000 = 5_250_000
+  it('las usadas son las de la ventana de Bogota: scene.global_quota_used.2026-11 descuenta en el 30-nov 22:00 (usadas 10: 750_000 + 46 x 75_000 cabe; max 60 con usadas 0 no)', async () => {
+    const used = setup({ rows: { ...rows('56'), 'scene.global_quota_used.2026-11': '10', 'scene.global_quota_used.2026-12': '60' }, attempts: attempts(), now: BOGOTA_NOV_30_22H });
+    expect((await used.put('scene.provider_model', FLASH31)).value).toBe(FLASH31);
+    const none = setup({ rows: rows('60'), attempts: attempts(), now: BOGOTA_NOV_30_22H });
+    expect(await codeOf(none.put('scene.provider_model', FLASH31))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED'); // 750_000 + 60 x 75_000 = 5_250_000
   });
 });
-
 describe('T1296 OBS-1 scene.prompt.blocks: guardado de bloques validado con validatePromptBlocks (A-2, maxBlockLength 1000)', () => {
   const KEY = 'scene.prompt.blocks';
   const withBlock = (text: string): string => JSON.stringify({ ...DEFAULT_PROMPT_BLOCKS, [PROMPT_BLOCK_NAMES[0]]: text });
