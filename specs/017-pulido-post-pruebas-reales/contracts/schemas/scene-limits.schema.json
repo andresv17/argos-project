@@ -133,7 +133,7 @@
           ],
           "minimum": 0,
           "maximum": 5000000,
-          "description": "Techo vigente de codigo; para el techo mensual es el techo absoluto (5000000 hasta la Enmienda 009-D)."
+          "description": "Techo vigente de codigo; para el techo mensual es el techo absoluto (5000000 µUSD fijo en codigo por decision de Neo Q17-A2-02; Enmienda 009-D descartada)."
         },
         "lastEditedAt": {
           "oneOf": [

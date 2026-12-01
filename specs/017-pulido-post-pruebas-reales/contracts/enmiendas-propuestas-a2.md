@@ -1,8 +1,22 @@
 # Enmiendas propuestas por el bloque A2 (Caso B) — pendientes de Neo
 
-**TO: Neo (Andrés Vallejo — Level 2)** · Estado: `PROPUESTA` (ninguna se aplica sin tu firma; `/architect` no edita contratos `LOCKED` de 006/009 ni la constitución). Origen: directiva de Neo 2026-11-30 (bloque A2) y su actualización (límites individuales por usuario). IDs: `AD-17-09..AD-17-20`, `REQ-BUG17-004..013`.
+**TO: Neo (Andrés Vallejo — Level 2)** · Estado: **`RESUELTO POR NEO` (Logos, 2026-11-30)**: `Q17-A2-01..08` decididas, `C-1..C-8` aprobadas como propuesta y las enmiendas de 006/009 (`E-006-02..04`, `E-009-01..02`) quedan **`DRAFT` para firma posterior de Neo**; `C-9`/Enmienda 009-D **DESCARTADA** (no se firma ni se aplica). Texto original conservado abajo como registro (` `/architect` no edita contratos `LOCKED` de 006/009 ni la constitución). Origen: directiva de Neo 2026-11-30 (bloque A2) y su actualización (límites individuales por usuario). IDs: `AD-17-09..AD-17-20`, `REQ-BUG17-004..013`.
 
-## Decisiones tuyas pendientes (valor por defecto si no respondes)
+## Decisiones de Neo (resueltas; la tercera columna conserva el defecto original solo como registro)
+
+| ID | Decisión de Neo |
+|---|---|
+| `Q17-A2-01` | **Cupo global inicial 80** (80 × 0,045 = 3,60 USD ≤ techo 5 USD); regla de guardado `cupo × costo(modelo activo) ≤ techo` |
+| `Q17-A2-02` | **Enmienda 009-D NO se firma ni se aplica**; techo absoluto de código **5 000 000 µUSD** (`AD-17-17`, `AD-17-21`); el techo editable se acota por ese absoluto (sustituye «solo puede bajar de 5 USD») |
+| `Q17-A2-03` | **APROBADA** migración aditiva `provider_cost_micro_usd` (SQLite `0048`, PostgreSQL `0044`) → `T2413` |
+| `Q17-A2-04` | **APROBADA** cuota por usuario que genera (OWNER), sin migrar consumo previo |
+| `Q17-A2-05` | **APROBADO** mostrar el conteo del cupo global; nunca USD ni costos |
+| `Q17-A2-06` | **APROBADO** rechazo de cambio de modelo activo si `cupo × costo > techo` |
+| `Q17-A2-07` | **A**: cinco códigos nuevos; exención de catálogo levantada **solo para A2** (`AD-17-22`) |
+| `Q17-A2-08` | Sin cambio (diagnóstico `diegov96` cancelado) |
+| `E-006-01` | Restauración de `scene.schema.json` a 1.3.0 confirmada (hecha en `ba8e812`) |
+
+### Registro original (propuesta y defectos; superado por la tabla anterior)
 
 | ID | Decisión | Defecto aplicado por el bloque |
 |---|---|---|
@@ -29,7 +43,7 @@
 | C-8 | `scene.schema.json` 006 **1.4.0 DRAFT** (`limitedByGlobal`, `remaining = min(hogar, global)`) y `ADR-017-04` | Orden de Neo: revertir, no firmar | `T2411` restaura 1.3.0 desde el commit previo a `5d03617` (hunk del esquema) y regenera por script; esta retirada la **ordena la directiva de Neo** (DRAFT propio de 017) |
 | C-9 | Constitución Principio VI (Enmiendas 009-B/009-C): tope de 5 USD «no se amplía»; Anexo A y regla de lectura 3: cambiar una celda exige Nivel 2; (f) techo derivado `floor(5 000 000 / costeMin)` | Techo y costo editables desde `/admin`; techo derivado desaparece | **Enmienda 009-D** (abajo) |
 
-## Propuesta de Enmienda constitucional 009-D (borrador, `PROPUESTA`; solo Neo firma)
+## Enmienda constitucional 009-D — **DESCARTADA por Neo (`Q17-A2-02`); NO se aplica; la constitución no cambia** (registro histórico)
 
 1. **Principio VI**: el tope mensual deja de ser la constante `5_000_000` µUSD y pasa a ser el parámetro `scene.monthly_cap_micro_usd` (valor inicial `5_000_000`), acotado por un **techo absoluto de código** (`SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD`, hoy `5_000_000`; subirlo es Nivel 2). La garantía de gasto se aplica con el gasto acumulado del mes **medido de los costos registrados por intento**.
 2. **Anexo A**: pasa a ser el **registro de fuentes oficiales y valores semilla/referencia** (URL, fecha de consulta, estado del modelo). El valor **operativo** del costo por imagen de cada modelo de la lista cerrada vive en BD (`scene.cost_micro_usd.<modelo>`), es editable por el administrador y lo usa la plataforma para calcular gasto; `/admin` muestra la referencia del Anexo A y avisa si el valor queda por debajo. La lista cerrada de modelos y los pares seleccionables no cambian (añadir o quitar un modelo sigue siendo Nivel 2).
@@ -37,7 +51,7 @@
 4. **Regla de lectura 3 del Anexo A**: «cambio de una celda requiere Nivel 2» se limita a la **referencia** del Anexo; el valor operativo lo gobierna el administrador con auditoría (sin valores en el registro, `REQ-ADM9-004`).
 5. `Q17-A2-02` define si, hasta que firmes, el techo editable queda acotado a 5 USD (defecto) o con otro absoluto.
 
-## Enmiendas de contratos propuestas (Caso B)
+## Enmiendas de contratos (Caso B) — `E-006-01` hecha; `E-006-02..04` y `E-009-01..02` en `DRAFT` para firma posterior de Neo (`T2409`)
 
 - **E-006-01** (`scene.schema.json`): retirar 1.4.0 DRAFT y restaurar 1.3.0 (`C-8`). Ordenada por Neo.
 - **E-006-02** (`scene.schema.json`, `SceneQuota`): `window` con los tres formatos de período; semántica de `remaining` = restante del **usuario** (`C-4`, `C-7`). MINOR, nueva versión DRAFT.
