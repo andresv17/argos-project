@@ -304,6 +304,7 @@ describe('T2351 cola: seleccion, tope y cupo previo (U6, §3.3)', () => {
     const t = await setup(entries(5), { remaining: 3 });
     expect(t.queue.rows().map((r) => r.status)).toEqual(['QUEUED', 'QUEUED', 'QUEUED', 'SKIPPED', 'SKIPPED']);
     expect(t.row('f4').detail).toBe('No cabe: el álbum solo admite 3 fotos más.');
+    expect(t.row('f4').retryable).toBe(false);
     const done = t.queue.start();
     await flush();
     for (let i = 0; i < 3; i += 1) {
@@ -314,6 +315,7 @@ describe('T2351 cola: seleccion, tope y cupo previo (U6, §3.3)', () => {
     expect(t.calls.map((c) => c.entry.id)).toEqual(['f1', 'f2', 'f3']);
     const one = await setup(entries(2), { remaining: 1 });
     expect(one.row('f2').detail).toBe('No cabe: el álbum solo admite 1 foto más.');
+    expect(one.row('f2').retryable).toBe(false);
   });
 
   it('[REQ-MED17-002][U3] un archivo fuera de JPEG/PNG/WebP entra como SKIPPED sin enviarse; no se compara el tamano original con 10 MB (manda la reexportacion y el 413)', async () => {

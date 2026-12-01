@@ -162,7 +162,7 @@ export function createUploadQueue({ entries, remaining, send, scheduler, onFinis
     const base = { id: entry.id, name: entry.name, sizeBytes: entry.sizeBytes, rateAttempts: 0, cancelWait: null, waiting: false, entry };
     if (!ACCEPTED_MIMES.has(entry.mime)) return { ...base, valid: false, status: 'SKIPPED', detail: FORMAT, retryable: false };
     if (remaining !== null && capacityUsed >= remaining) {
-      return { ...base, valid: false, status: 'SKIPPED', detail: `No cabe: el álbum solo admite ${remaining} ${plural(remaining, 'foto', 'fotos')} más.`, retryable: true };
+      return { ...base, valid: false, status: 'SKIPPED', detail: `No cabe: el álbum solo admite ${remaining} ${plural(remaining, 'foto', 'fotos')} más.`, retryable: false };
     }
     capacityUsed += 1;
     return { ...base, valid: true, status: 'QUEUED', detail: null, retryable: false };
