@@ -4,11 +4,13 @@ Sin ronda /oracle (CLAUDE.md §7.3). No bloquea el cierre de 017.
 
 - **DEUDA-017-OWNER-CHANGED-CONFLICT** (origen oracle T2315 BAJA-1, commit 1e532e8): `lockOwnerThenPet` lanza una subclase privada `OwnerChangedConflict extends DomainError` que emite 409 `ERR-REC-CONFLICT` con texto del catálogo v31 sin tocar el catálogo 002. Limpieza futura: ampliar el constructor base o lanzar `DomainErrorV31`.
 - **DEUDA-017-COPY-SATI** (commit 23347a8): copy de `UNAVAILABLE_MESSAGE`, `REJECTED_MESSAGE` y fallback de avatar aplicado por /sati; ratificado por Neo tal cual.
+  - Estado: RATIFICADA.
 - **Aceptado, sin reescritura de historia:** commits eb26b0d y 1e532e8 arrastran cambios ajenos de `claude/log-keymaker.md` y `claude/registro-proceso-argos.md`.
 - **Fuera de alcance de 017:** `playwright.config.ts` con cambios ajenos; no se toca ni se commitea (lo revisa Neo; lo vigila el gate de Playwright de `verify-ci-ready`).
 - **DEUDA-017-PRE-CODEGEN-DRIFT** (origen oracle T2344 BAJA-1, commit 98d5953): `codegen-drift.spec.ts` (2 tests: deriva de `src/generated` y `--feature 002`). Preexistente, no atribuible a 017. Pagar antes del `test:gate` de cierre (T2390).
 - **DEUDA-017-PRE-T2314-HOUSEHOLD-PET-IDS** (origen oracle T2344 BAJA-1): `t2314-error-5xx-logs-017` falla por `household-pet-ids.ts:14` (interpola `${reason}`). Preexistente. Pagar antes de T2390.
 - **DEUDA-017-E2E-CALENDARIO-NATIVO** (origen oracle T2348, pendiente manual H-17-D4): popup nativo del calendario y flecha del select de categoría en navegador real. Comprobación manual de quickstart §D, a cargo de Neo.
+  - Estado: MANUAL-NEO.
 - **DEUDA-017-E2E-WAIT-FIJO** (origen oracle T2348 BAJA-2): `t2347-bloque-d-e2e-axe.spec.ts:175,178` usan `waitForTimeout(1200)` para el type-ahead. Frágil, sin impacto actual.
 
 ## DEUDA-017-INFO-T2364 (Bloque F, hallazgos INFO del recorrido táctil)
@@ -22,6 +24,7 @@ Sin ronda /oracle (CLAUDE.md §7.3). No bloquea el cierre de 017.
 
 ## DEUDA-017-H-MOSTRAR-MAS-RUTINAS
 - Acta sati T2380 §3.4 pide «Mostrar más rutinas» (10 en 10). No implementado en T2382 (tope 100 filas/mascota). Decidir si entra en 017 o queda para después. Origen: keymaker T2382 desvío 2.
+- Estado: DECIDIDA (Neo): no implementar (BAJA-1 A).
 
 ## DEUDA-017-PREEXIST-7-FALLOS (registrada por Morpheus tras oracle punto B, 50a9489)
 - 7 fallos preexistentes: t1429 x2, t1613 x1 (migraciones pinneadas a numeración vieja); notifications-migrations-016 x1, promo-visits-persistence-015 x1 (0046/0042 vs 0047/0043); codegen-drift x2 (INV-ARCH-003, T201 vs v41). Rompen test:gate. Deben resolverse antes de T2393.
