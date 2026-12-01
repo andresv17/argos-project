@@ -3670,3 +3670,4 @@
 - 2026-11-30 architect 017: AD-17-26 rangos de los 11 limites A2 fijados y contrato reconciliado (0.1.0 DRAFT); traza CUMPLE.
 - 2026-11-30 oracle 017: T2410 (4efddec) CUMPLE (0 CRIT/ALTA/MEDIA, 3 BAJA); t2403 19/19, gates etapa 1 OK. Acta claude/oracle-017-T2410-2026-11-30.md
 - 2026-11-30 keymaker 017: T2412 impl (scene-limits GET/PUT/preview + 10 claves en getInt); t2405 9/13 (rojas: columna T2413 x2, INSERT sin description, 250 por via 009 vs t1258/t1296); t1846 39->42; gates OK. Sin [x]/push.
+- 2026-12-01 sati 017: T2330 [ARCH] diseño selector petIds, copy aviso de consulta (A/B), estructura Miembros; acta claude/sati-017-T2330-2026-12-01.md; sin Caso B. Sin [x]/push.

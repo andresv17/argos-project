@@ -344,3 +344,8 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Acta: claude/sati-015-blocF-2026-11-29.md (panel arbitraje solitario, step-up, parametro, person_id, estados, WCAG AA 320/1024/1280).
 - Dudas D1..D9 (A recomendada); condicionado a /rama T2071 y /trinity T2070 (no existen en disco).
 - Sin cambios en src/tests/contracts/specs; sin git.
+
+## 2026-12-01 — T2330 (017, Bloque C, #120) diseño del selector de mascotas propias, aviso de consulta y «Miembros del Tipi»
+- Acta: claude/sati-017-T2330-2026-12-01.md. Selector = fieldset de casillas nativas 48 px con contador (único status), tope 20 explicado, 5 estados (cargando, 0 propias, 1, error, todas asignadas) sin controles muertos; panel «Asignar mis mascotas» en pestaña Mascotas como «editar» (no existe form editar Tipi).
+- Copy de consulta revisado (H-17-C1): variantes A (titular, con «Gestionar en Mis mascotas») y B (sin enlace); se evita «gestiónala» (género, 404 para no titular). H-17-C2 texto de RegistroPanel; D-3 recomendado NO `ctx`.
+- «Miembros»: 3 secciones h4, filas 2 columnas desde 640, invitar en grid con alineación superior; 10 criterios medibles a 320/1024/1280. Sin Caso B. Sin cambios en src/tests/specs; sin [x], sin push.
