@@ -60,22 +60,21 @@ describe('T2406 (1) un mensaje por causa, sin dinero (SC-017-013, REQ-BUG17-010)
 });
 
 describe('T2406 (2) portal: contadores propios con ventana (REQ-BUG17-011, SC-017-018, INV-BUG17-007)', () => {
-  it('[SC-017-018] filas: cuota propia, cupo de la plataforma, intentos del dia, fallos, cerrados y enfriamiento; cada una con restantes; ninguna menciona USD, costos ni windowKey', async () => {
+  it('[SC-017-018] filas (T2443: sin cupo de la plataforma, REQ-ESC17-001): cuota propia, intentos del dia, fallos, cerrados y enfriamiento; cada una con restantes; ninguna menciona USD, costos ni windowKey', async () => {
     const result = await rows(ALLOWANCES);
-    expect(result.map((r) => r.id)).toEqual(['userQuota', 'platformQuota', 'attemptsPerDay', 'failedForScene', 'closedWithoutCallForScene', 'cooldown']);
+    expect(result.map((r) => r.id)).toEqual(['userQuota', 'attemptsPerDay', 'failedForScene', 'closedWithoutCallForScene', 'cooldown']);
     for (const row of result) {
       expect(`${row.label} ${row.text}`, row.id).not.toMatch(MONEY);
       expect(`${row.label} ${row.text}`, row.id).not.toMatch(/2026-11|2026-W/);
     }
-    expect(result.find((r) => r.id === 'platformQuota')?.text).toMatch(/\b37\b.*\b80\b/);
-    expect(result.find((r) => r.id === 'userQuota')?.text).toMatch(/\b0\b.*\b5\b/);
+    expect(result.some((r) => r.id === 'platformQuota')).toBe(false);
+    expect(result.find((r) => r.id === 'userQuota')?.text).toMatch(/\b5\b/);
   });
 
-  it('[REQ-BUG17-011] la fecha solo se muestra con remaining = 0: la cuota agotada la muestra, el cupo de la plataforma con 37 restantes no; los intentos del dia agotados muestran la fecha de la ventana movil', async () => {
+  it('[REQ-BUG17-011] la fecha de la cuota propia se muestra siempre que sea legible (T2443, H-17-I4); los intentos del dia agotados muestran la fecha de la ventana movil', async () => {
     const result = await rows(ALLOWANCES);
     const date = sceneRenewalDateText(RESETS) as string;
     expect(result.find((r) => r.id === 'userQuota')?.text).toContain(date);
-    expect(result.find((r) => r.id === 'platformQuota')?.text).not.toContain(date);
     expect(result.find((r) => r.id === 'attemptsPerDay')?.text).toMatch(/\b0\b.*\b15\b/);
     expect(result.find((r) => r.id === 'failedForScene')?.text).not.toMatch(/se libera|renueva/i);
   });
@@ -87,7 +86,7 @@ describe('T2406 (2) portal: contadores propios con ventana (REQ-BUG17-011, SC-01
 
   it('[SC-017-018] la ventana del antiabuso se presenta como intentos restantes («le quedan N de M»), con fallos y cerrados nulos omitidos cuando no hay escena', async () => {
     const result = await rows({ ...ALLOWANCES, antiAbuse: { attemptsPerDay: rolling(9, 15), failedForScene: null, closedWithoutCallForScene: null, cooldownSecondsRemaining: 0 } });
-    expect(result.map((r) => r.id)).toEqual(['userQuota', 'platformQuota', 'attemptsPerDay']);
+    expect(result.map((r) => r.id)).toEqual(['userQuota', 'attemptsPerDay']);
     expect(result.find((r) => r.id === 'attemptsPerDay')?.text).toMatch(/9/);
     expect(result.find((r) => r.id === 'attemptsPerDay')?.text).toMatch(/15/);
   });

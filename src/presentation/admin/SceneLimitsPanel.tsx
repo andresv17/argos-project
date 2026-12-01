@@ -7,11 +7,19 @@
  *
  * @implements REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { fetchSceneLimits, previewSceneLimit, updateSceneLimit, type LimitsLoaded } from './scene-limits-api.ts';
 import {
   COST_KEYS,
-  GROUPS,
+  LIMIT_BLOCKS,
+  LIMIT_DESCRIPTION,
+  LIM_BLOCK_RULE,
+  LIM_UNSAVED,
+  SCOPE_ALL_USERS,
+  blockSummary,
+  userQuotaScope,
+  type LimitBlockDef,
+  type LimitBlockId,
   LIMIT_NAME,
   LIMIT_UNIT,
   LIM_ACTIVE_MARK,
@@ -52,6 +60,7 @@ import {
   summaryFits,
   summarySpend,
   type LimitItemView,
+  type LimitKey,
   type LimitPreview,
   type SceneLimitsList,
 } from './scene-limits-view.ts';
@@ -78,7 +87,21 @@ const initialDraft = (item: LimitItemView): string => (LIMIT_UNIT[item.key] === 
 
 type PreviewState = { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonly kind: 'ready'; readonly preview: LimitPreview } | { readonly kind: 'failed' };
 
-function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: { readonly item: LimitItemView; readonly etag: string; readonly viewerId: string | null; readonly period: string | null; readonly onChanged: () => void; readonly onSessionLost: () => void }): JSX.Element {
+export interface LimitCardProps {
+  readonly item: LimitItemView;
+  readonly etag: string;
+  readonly viewerId: string | null;
+  /** Periodo del FORMULARIO (borrador elevado al panel, H-17-I7). */
+  readonly period: string;
+  /** Periodo vigente guardado. */
+  readonly savedPeriod: string;
+  readonly onPeriodDraft: (period: string) => void;
+  readonly onDirty: (key: LimitKey, dirty: boolean) => void;
+  readonly onChanged: () => void;
+  readonly onSessionLost: () => void;
+}
+
+export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodDraft, onDirty, onChanged, onSessionLost }: LimitCardProps): JSX.Element {
   const key = item.key;
   const id = idOf(key);
   const unit = LIMIT_UNIT[key];
@@ -129,6 +152,7 @@ function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: {
 
   const onType = (text: string): void => {
     setDraft(text);
+    if (unit === 'PERIOD') onPeriodDraft(text);
     setError(null);
     setSaved(null);
     if (timer.current !== null) clearTimeout(timer.current);
@@ -170,13 +194,18 @@ function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: {
   const describedBy = [hintId, RULE_KEYS.has(key) ? previewId : null, error !== null ? errorId : null].filter((v): v is string => v !== null).join(' ');
   const fits = preview.kind === 'ready' && !preview.preview.accepted ? preview.preview.fits : null;
   const dirty = draft !== initialDraft(item);
+  useEffect(() => {
+    onDirty(key, dirty);
+  }, [key, dirty, onDirty]);
+  useEffect(() => () => onDirty(key, false), [key, onDirty]);
+  const scope = key === 'scene.user_quota.period' ? SCOPE_ALL_USERS : key === 'scene.user_quota.max' ? userQuotaScope(period, savedPeriod) : scopeText(item.scope, null);
 
   return (
     <li data-limit-key={key} className={CARD}>
-      <h4 id={`${id}-name`} className="break-words text-base font-semibold text-text-primary">
+      <h5 id={`${id}-name`} className="break-words text-base font-semibold text-text-primary">
         {LIMIT_NAME[key]}
-      </h4>
-      <p className="mt-1 break-words text-sm text-text-muted">{item.description}</p>
+      </h5>
+      <p className="mt-1 break-words text-sm text-text-muted">{LIMIT_DESCRIPTION[key]}</p>
       <dl className="mt-2 grid gap-1 text-sm text-text-primary">
         <div>
           <dt className="inline font-medium">{LIM_DL_VALUE}: </dt>
@@ -188,7 +217,7 @@ function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: {
         </div>
         <div>
           <dt className="inline font-medium">{LIM_DL_SCOPE}: </dt>
-          <dd className="inline">{scopeText(item.scope, period)}</dd>
+          <dd className="inline">{scope}</dd>
         </div>
         <div>
           <dt className="inline font-medium">{LIM_DL_EDITED}: </dt>
@@ -290,10 +319,70 @@ function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: {
   );
 }
 
+export interface LimitBlockProps {
+  readonly block: Pick<LimitBlockDef, 'id' | 'title' | 'description'>;
+  readonly open: boolean;
+  readonly unsaved: boolean;
+  readonly summary: string;
+  readonly onToggle: () => void;
+  readonly children?: ReactNode;
+}
+
+/**
+ * Bloque de acordeon (patron WAI-ARIA de boton de encabezado; acta `/sati` T2440 §1.2): el boton nombra el bloque, el resumen y «Cambios sin guardar» van por `aria-describedby`. El panel se monta siempre y se
+ * oculta con `hidden` para conservar borradores, vista previa y foco logico al plegar.
+ */
+export function LimitBlock({ block, open, unsaved, summary, onToggle, children }: LimitBlockProps): JSX.Element {
+  const base = `lim-block-${block.id}`;
+  const described = unsaved ? `${base}-summary ${base}-unsaved` : `${base}-summary`;
+  return (
+    <section className="rounded-xl border border-slate-300 bg-white">
+      <h4 className="m-0">
+        <button
+          type="button"
+          id={`${base}-btn`}
+          aria-expanded={open ? 'true' : 'false'}
+          aria-controls={`${base}-panel`}
+          aria-describedby={described}
+          onClick={onToggle}
+          className={`flex min-h-14 w-full items-start justify-between gap-3 rounded-xl p-4 text-left ${FOCUS_RING}`}
+        >
+          <span className="grid min-w-0 gap-1">
+            <span id={`${base}-title`} className="break-words text-base font-semibold text-text-primary">{block.title}</span>
+            <span id={`${base}-summary`} className="break-words text-sm font-normal text-text-primary">{summary}</span>
+            {unsaved ? <span id={`${base}-unsaved`} className="break-words text-sm font-medium text-text-primary">{LIM_UNSAVED}</span> : null}
+          </span>
+          <span aria-hidden="true" className="shrink-0 text-xl leading-none text-text-primary">{open ? '▾' : '▸'}</span>
+        </button>
+      </h4>
+      <div id={`${base}-panel`} role="region" aria-labelledby={`${base}-title`} hidden={!open} className="grid gap-3 px-4 pb-4">
+        <p className="text-sm text-text-muted">{block.description}</p>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId = null, onChanged, onSessionLost }: SceneLimitsPanelProps): JSX.Element {
   const noop = (): void => undefined;
   const byKey = new Map(list.items.map((i) => [i.key, i] as const));
-  const period = String(byKey.get('scene.user_quota.period')?.value ?? 'MONTH');
+  const savedPeriod = String(byKey.get('scene.user_quota.period')?.value ?? 'MONTH');
+  const [periodDraft, setPeriodDraft] = useState(savedPeriod);
+  const [openBlocks, setOpenBlocks] = useState<Readonly<Partial<Record<LimitBlockId, boolean>>>>({});
+  const [dirtyKeys, setDirtyKeys] = useState<ReadonlySet<string>>(new Set());
+  // Tras releer la lista (guardado propio o ajeno) el borrador del periodo parte del valor vigente.
+  useEffect(() => {
+    setPeriodDraft(savedPeriod);
+  }, [savedPeriod]);
+  const onDirty = useCallback((key: LimitKey, dirty: boolean): void => {
+    setDirtyKeys((prev) => {
+      if (prev.has(key) === dirty) return prev;
+      const next = new Set(prev);
+      if (dirty) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
   return (
     <section aria-labelledby="limits-heading" data-testid="scene-limits" className="grid gap-4">
       <h3 id="limits-heading" className="break-words text-lg font-semibold text-text-primary">
@@ -312,20 +401,25 @@ export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId
           ))}
         </ul>
       </div>
-      {GROUPS.map((group) => {
-        const items = group.keys.map((k) => byKey.get(k)).filter((i): i is LimitItemView => i !== undefined);
+      {LIMIT_BLOCKS.map((block) => {
+        const items = block.keys.map((k) => byKey.get(k)).filter((i): i is LimitItemView => i !== undefined);
         if (items.length === 0) return null;
         return (
-          <section key={group.id} aria-labelledby={`lim-group-${group.id}`} className="grid gap-3">
-            <h4 id={`lim-group-${group.id}`} className="break-words text-base font-semibold text-text-primary">
-              {group.title}
-            </h4>
+          <LimitBlock
+            key={block.id}
+            block={block}
+            open={openBlocks[block.id] === true}
+            unsaved={block.keys.some((k) => dirtyKeys.has(k))}
+            summary={blockSummary(block.id, list)}
+            onToggle={() => setOpenBlocks((prev) => ({ ...prev, [block.id]: prev[block.id] !== true }))}
+          >
+            {block.id === 'budget' ? <p className="text-sm text-text-primary">{LIM_BLOCK_RULE}</p> : null}
             <ul className="grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0 lg:grid-cols-2">
               {items.map((item) => (
-                <LimitCard key={item.key} item={item} etag={etag} viewerId={viewerId} period={period} onChanged={onChanged ?? noop} onSessionLost={onSessionLost ?? noop} />
+                <LimitCard key={item.key} item={item} etag={etag} viewerId={viewerId} period={periodDraft} savedPeriod={savedPeriod} onPeriodDraft={setPeriodDraft} onDirty={onDirty} onChanged={onChanged ?? noop} onSessionLost={onSessionLost ?? noop} />
               ))}
             </ul>
-          </section>
+          </LimitBlock>
         );
       })}
     </section>

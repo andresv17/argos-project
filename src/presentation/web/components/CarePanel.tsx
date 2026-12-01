@@ -48,6 +48,7 @@ import { browserRenewal } from '../browser-scheduler.ts';
 import { useSession } from '../session.tsx';
 import type { FieldErrors } from '../validation.ts';
 import { Button, CheckboxField, TextField } from './Field.tsx';
+import { CarePurpose } from './CarePurpose.tsx';
 import { CareLinksSection, focusOptIn, useCareLinkOptIns } from './CareLinksPanel.tsx';
 
 /** Campos del editor de rutinas que el servidor puede señalar (`field` del 422): el error llega al campo y el foco lo sigue. */
@@ -586,12 +587,13 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
         <p className="text-sm text-slate-800">No tienes acceso al Modo Cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
       ) : (
         <>
+          <CarePurpose audience={access.canManageRoutines ? 'OWNER' : 'CAREGIVER'} idPrefix={`care-${petId}`} />
           <TodaySection api={api} petId={petId} access={access} refreshKey={refreshKey} />
           {access.canManageRoutines ? (
             <>
               <RoutinesSection api={api} petId={petId} onChanged={() => setRefreshKey((k) => k + 1)} optIns={optIns} />
-              <CareLinksSection api={linkApi} careApi={api} petId={petId} petName={petName} optIns={optIns} onOptInsChanged={reloadOptIns} refreshKey={refreshKey} />
               <AccessSection api={api} petId={petId} />
+              <CareLinksSection api={linkApi} careApi={api} petId={petId} petName={petName} optIns={optIns} onOptInsChanged={reloadOptIns} refreshKey={refreshKey} />
             </>
           ) : null}
         </>

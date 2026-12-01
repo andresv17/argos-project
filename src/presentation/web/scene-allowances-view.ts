@@ -1,7 +1,7 @@
 /**
  * Vista de usuario de los remanentes de escenas y mensajes de bloqueo por causa (feature 017, Bloque A2, T2416; acta `/sati` T2402 §2, §3 y §5; REQ-BUG17-010, REQ-BUG17-011, INV-BUG17-007, AD-17-02, AD-17-24,
  * AD-17-28). Sin React ni red. La fecha o la ventana la compone la interfaz con `getSceneAllowances` (el `problem+json` no se amplia); el texto sale SIEMPRE de aqui, nunca de `detail` del servidor,
- * y la persona nunca ve «409», un codigo HTTP, USD, costos ni «presupuesto». `windowKey` es interno y no se muestra. Con `remaining > 0` no se muestra fecha.
+ * y la persona nunca ve «409», un codigo HTTP, USD, costos ni «presupuesto». `windowKey` es interno y no se muestra. Bloque I (T2443): la cuota propia se dice con una frase directa y la fecha de renovacion siempre que sea legible; el cupo global NO se renderiza ni aparece en ningun mensaje (REQ-ESC17-001, EDGE-017-025).
  *
  * @implements REQ-BUG17-010, REQ-BUG17-011, INV-BUG17-007, SC-017-013, SC-017-018
  */
@@ -20,7 +20,7 @@ export type SceneBlockCode =
 export const SCENE_BLOCK_CODES: readonly SceneBlockCode[] = ['ERR-SCENE-SPEND-CAP-REACHED', 'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED', 'ERR-SCENE-QUOTA-EXCEEDED', 'ERR-SCENE-COOLDOWN-ACTIVE', 'ERR-SCENE-FAILED-LIMIT', 'ERR-SCENE-CLOSED-LIMIT', 'ERR-SCENE-ACTOR-LIMIT'];
 export const isSceneBlockCode = (code: string): code is SceneBlockCode => (SCENE_BLOCK_CODES as readonly string[]).includes(code);
 
-export const ALW_HEADING = 'Tus generaciones';
+export const ALW_HEADING = 'Tu disponibilidad';
 export const ALW_DETAILS_SUMMARY = 'Límites de uso';
 export const ALW_DETAILS_SUMMARY_EXHAUSTED = 'Límites de uso: hay un límite agotado';
 export const ALW_LOAD_FAIL = 'No pudimos cargar tus límites de uso. Puedes seguir usando la escena.';
@@ -72,6 +72,7 @@ export function waitSpan(seconds: number): string {
   return `${hours} ${hours === 1 ? 'hora' : 'horas'}`;
 }
 
+const periodPer = (period: SceneAllowances['period']): string => (period === 'DAY' ? 'por día' : period === 'WEEK' ? 'por semana' : 'por mes');
 const periodWord = (period: SceneAllowances['period']): string => (period === 'DAY' ? 'hoy' : period === 'WEEK' ? 'esta semana' : 'este mes');
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -89,29 +90,21 @@ const rollingWhen = (window: AllowanceWindow, nowMs?: number): string => {
 };
 
 /**
- * Filas del portal (SC-017-018): cuota propia, cupo de la plataforma (solo conteo de imagenes; se OMITE con `platformQuota = null`), intentos del dia, fallos y cerrados de la escena (omitidos sin
- * escena) y espera entre intentos (solo mientras hay segundos). Cada una con restantes; la fecha solo con `remaining = 0`. Sin USD, costos ni `windowKey`.
+ * Filas del portal (SC-017-018): cuota propia (frase directa), intentos del dia, fallos y cerrados de la escena (omitidos sin escena) y espera entre intentos (solo mientras hay segundos). Sin cupo de la plataforma,
+ * USD, costos ni `windowKey`.
  */
 export function sceneAllowanceRows(allowances: SceneAllowances, nowMs?: number): readonly AllowanceRow[] {
   const rows: AllowanceRow[] = [];
-  const { userQuota, platformQuota, antiAbuse, period } = allowances;
+  const { userQuota, antiAbuse, period } = allowances;
   const userDate = calendarRenewalText(userQuota.resetsAt, period, nowMs);
-  const userEnd = userQuota.remaining === 0 && userDate !== null ? ` Se renueva ${userDate}.` : '';
-  rows.push({
-    id: 'userQuota',
-    label: 'Generaciones tuyas',
-    exhausted: userQuota.remaining === 0,
-    text: `${userQuota.remaining === 0 ? 'Agotado. ' : ''}Te quedan ${userQuota.remaining} de ${userQuota.max} ${periodWord(period)}.${userEnd}`,
-  });
-  if (platformQuota !== null) {
-    const date = calendarRenewalText(platformQuota.resetsAt, 'MONTH', nowMs);
-    rows.push({
-      id: 'platformQuota',
-      label: 'Imágenes de la plataforma',
-      exhausted: platformQuota.remaining === 0,
-      text: `${platformQuota.remaining === 0 ? 'Agotado. ' : ''}Quedan ${platformQuota.remaining} de ${platformQuota.max} este mes.${platformQuota.remaining === 0 && date !== null ? ` Se renueva ${date}.` : ''}`,
-    });
-  }
+  const userEnd = userDate === null ? '' : ` Se renueva ${userDate}.`;
+  const generations = (n: number): string => (n === 1 ? '1 generación' : `${n} generaciones`);
+  // Frase directa (REQ-ESC17-002): sin rotulo comparativo ni cupo global (REQ-ESC17-001); la fecha de renovacion se dice siempre que sea legible (H-17-I4).
+  const userText =
+    userQuota.remaining === 0
+      ? `Llegaste a tu límite de ${generations(userQuota.max)} ${periodPer(period)}.${userEnd}`
+      : `${userQuota.remaining === 1 ? 'Te queda' : 'Te quedan'} ${userQuota.remaining} de ${userQuota.max === 1 ? '1 generación' : `${userQuota.max} generaciones`} ${periodWord(period)}.${userEnd}`;
+  rows.push({ id: 'userQuota', label: ALW_HEADING, exhausted: userQuota.remaining === 0, text: userText });
   const windowRow = (id: AllowanceRow['id'], label: string, window: AllowanceWindow, unit: string): AllowanceRow => ({
     id,
     label,
@@ -128,7 +121,7 @@ export function sceneAllowanceRows(allowances: SceneAllowances, nowMs?: number):
 /** Titulo corto de cada bloqueo (§3). */
 export const SCENE_BLOCK_TITLE: Readonly<Record<SceneBlockCode, string>> = {
   'ERR-SCENE-SPEND-CAP-REACHED': 'La plataforma llegó a su límite por ahora',
-  'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': 'Se agotó el cupo de imágenes de la plataforma',
+  'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': 'Por ahora no hay imágenes disponibles',
   'ERR-SCENE-QUOTA-EXCEEDED': 'Agotaste tus generaciones',
   'ERR-SCENE-FAILED-LIMIT': 'Demasiados intentos con error en esta escena',
   'ERR-SCENE-CLOSED-LIMIT': 'Demasiados intentos sin imagen en esta escena',
@@ -139,7 +132,7 @@ export const SCENE_BLOCK_TITLE: Readonly<Record<SceneBlockCode, string>> = {
 /** Respaldos sin `getSceneAllowances` (§3.1): mismo codigo, sin cifras ni fecha. */
 export const SCENE_BLOCK_FALLBACK: Readonly<Record<SceneBlockCode, string>> = {
   'ERR-SCENE-SPEND-CAP-REACHED': 'Por ahora ya no se pueden generar más imágenes. Podrás generar de nuevo cuando se renueve el período de la plataforma. Tu imagen actual sigue disponible.',
-  'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': 'Las imágenes del período ya se usaron entre todos. El cupo se renueva más adelante. Tu imagen actual sigue disponible.',
+  'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': 'Por ahora no hay imágenes disponibles entre todos. Podrás generar de nuevo más adelante. Tu imagen actual sigue disponible.',
   'ERR-SCENE-QUOTA-EXCEEDED': 'Agotaste tus generaciones del período. Se renuevan cuando termine. Conservamos tu última imagen.',
   'ERR-SCENE-FAILED-LIMIT': 'Tuviste demasiados intentos con error en esta escena. Podrás intentarlo de nuevo cuando termine la ventana de 24 horas.',
   'ERR-SCENE-CLOSED-LIMIT': 'Tuviste demasiados intentos cerrados sin imagen en esta escena. Podrás intentarlo de nuevo cuando termine la ventana de 24 horas.',
@@ -164,8 +157,7 @@ export function sceneBlockBody(code: SceneBlockCode, allowances: SceneAllowances
     case 'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': {
       const date = platformQuota === null ? null : calendarRenewalText(platformQuota.resetsAt, 'MONTH', nowMs);
       if (platformQuota === null || date === null) return SCENE_BLOCK_FALLBACK[code];
-      const used = platformQuota.max === 1 ? 'La imagen del período ya se usó' : `Las ${platformQuota.max} imágenes del período ya se usaron`;
-      return `${used} entre todos. El cupo se renueva ${date}. Tu imagen actual sigue disponible.`;
+      return `Las imágenes de este período ya se usaron entre todos. Podrás generar de nuevo ${date}. Tu imagen actual sigue disponible.`;
     }
     case 'ERR-SCENE-QUOTA-EXCEEDED': {
       const date = calendarRenewalText(userQuota.resetsAt, period, nowMs);

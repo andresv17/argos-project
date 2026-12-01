@@ -24,14 +24,14 @@ const base = (antiAbuse: Partial<SceneAllowances['antiAbuse']> = {}): SceneAllow
 const MONEY = /USD|US\$|\$|costo|precio|gasto|presupuesto|micro|d[oó]lar|\b409\b|\b429\b/i;
 
 describe('T2416 panel «Tus generaciones»', () => {
-  it('[SC-017-018] con saldo: dos filas visibles, antiabuso dentro de un <details> cerrado y sin fecha ni dinero ni windowKey', () => {
+  it('[SC-017-018] con saldo: frase directa de la cuota propia (T2443), antiabuso dentro de un <details> cerrado y sin dinero ni windowKey', () => {
     const html = renderToStaticMarkup(h(SceneAllowancesPanel, { idPrefix: 'x', allowances: base() }));
-    expect(html).toContain('Te quedan 3 de 5 este mes.');
-    expect(html).toContain('Quedan 42 de 80 este mes.');
+    expect(html).toContain('Te quedan 3 de 5 generaciones este mes.');
+    expect(html).not.toContain('Quedan 42 de 80');
     expect(html).toContain('Límites de uso');
     expect(html).not.toMatch(/<details[^>]*open/);
     expect(html).not.toMatch(MONEY);
-    expect(html).not.toMatch(/2026-11|2026-W|Se renueva/);
+    expect(html).not.toMatch(/2026-11|2026-W/);
   });
 
   it('[SC-017-018] con un limite agotado: el <details> se abre, el resumen lo dice y la fila dice «Agotado» con la ventana', () => {

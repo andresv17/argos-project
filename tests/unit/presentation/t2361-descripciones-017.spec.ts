@@ -65,10 +65,10 @@ describe('T2361 (6) constantes de copy con el texto final de /sati (C1, REQ-UXC1
 });
 
 describe('T2361 (6) las descripciones se pintan en las superficies (REQ-UXC17-001, SC-017-009)', () => {
-  it('[C1] Modo cuidador (Tipi): HCARE_INTRO visible con mascotas asignadas', () => {
+  it('[C1] Modo cuidador (Tipi): la finalidad (CARE_PURPOSE_BODY, T2443/REQ-CUI17-003, que reemplaza a HCARE_INTRO) visible con mascotas asignadas', () => {
     const markup = renderToStaticMarkup(h(HouseholdCareView, careProps(1)));
-    expect(markup).toContain(HCARE_INTRO);
-    expect(markup).not.toMatch(/<[^>]*aria-live[^>]*>[^<]*Revisa las rutinas/);
+    expect(markup).toContain(String(exported(careView, 'CARE_PURPOSE_BODY')));
+    expect(markup).not.toMatch(/<[^>]*aria-live[^>]*>[^<]*El Modo cuidador sirve/);
   });
 
   it('[C1] Compartir: la ficha muestra SHARE_INTRO con el nombre de la mascota y el Tipi (alcance hogar) la variante del Tipi', () => {
@@ -90,7 +90,7 @@ describe('T2361 (6) las descripciones se pintan en las superficies (REQ-UXC17-00
   });
 
   it('[C1] las superficies referencian las constantes (una sola cadena, no copias): HouseholdCarePanel, ShareLinks y SceneBlock', () => {
-    expect(read('src/presentation/web/components/HouseholdCarePanel.tsx')).toContain('HCARE_INTRO');
+    expect(read('src/presentation/web/components/HouseholdCarePanel.tsx')).toContain('CarePurpose');
     expect(read('src/presentation/web/components/ShareLinks.tsx')).toMatch(/SHARE_INTRO\b/);
     expect(read('src/presentation/web/components/ShareLinks.tsx')).toContain('SHARE_INTRO_HOUSEHOLD');
     const scene = read('src/presentation/web/components/SceneBlock.tsx');

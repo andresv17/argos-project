@@ -38,7 +38,9 @@ import {
   HCARE_REFRESHED,
   HCARE_REFRESH_LABEL,
   HCARE_RETRY,
-  HCARE_INTRO,
+  HCARE_BLOCK_FILTER_LINE,
+  HCARE_BLOCK_TODAY_LINE,
+  HCARE_BLOCK_TODAY_TITLE,
   HCARE_TITLE,
   LEVEL_LABEL,
   TIMEZONE_INLINE,
@@ -56,6 +58,7 @@ import { parsePetFilter, writePetFilter } from '../use-url-tab-state.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { LiveRegions, OccurrenceCard, messageOf, useCareActions, type ActionResult, type Pending } from './CareOccurrences.tsx';
 import { Button } from './Field.tsx';
+import { CarePurpose } from './CarePurpose.tsx';
 
 /** Rutinas de una mascota sin pendientes hoy: su próxima rutina y cuántas activas tiene; `'failed'` si no se pudieron leer (la mascota solo dice «Sin pendientes hoy.»). */
 export type RoutineInfo = { readonly next: NextCareOccurrence | null; readonly total: number } | 'failed';
@@ -177,7 +180,7 @@ function HistorySection({ groups, props }: { readonly groups: ReadonlyArray<{ re
   const allEmpty = states.length > 0 && states.every((x) => x.value !== undefined && x.value.status === 'ready' && x.value.cards.length === 0);
   const loading = history.open && states.some((x) => x.value === undefined || x.value.status === 'loading');
   return (
-    <section aria-labelledby="hcare-history-title" aria-busy={loading} className="grid min-w-0 gap-2">
+    <section aria-labelledby="hcare-history-title" aria-busy={loading} className="grid min-w-0 gap-2 rounded-2xl border border-border-strong bg-white p-4 md:p-5">
       <h3 id="hcare-history-title" className="text-lg font-semibold text-slate-900">{HCARE_HISTORY_TITLE}</h3>
       <p className="text-sm text-slate-800">{HCARE_HISTORY_INTRO}</p>
       <p className="text-sm text-slate-800">{HCARE_HISTORY_RETENTION}</p>
@@ -249,8 +252,8 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
   const counterId = `hcare-filter-count-${householdId}`;
   const filter =
     groups.length >= 2 ? (
-      <fieldset aria-describedby={counterId} className="grid min-w-0 gap-2 rounded-2xl border border-border-strong p-3">
-        <legend className="px-1 text-sm font-semibold text-slate-900">{HCARE_FILTER_LEGEND}</legend>
+      <fieldset aria-describedby={counterId} className="grid min-w-0 gap-2 border-0 p-0">
+        <legend className="sr-only">{HCARE_FILTER_LEGEND}</legend>
         <p id={counterId} className="text-sm text-slate-800">{`${selectedCount} de ${groups.length} mascotas`}</p>
         <button type="button" aria-disabled={selectedCount === groups.length ? 'true' : undefined} onClick={() => (selectedCount === groups.length ? undefined : props.onSeeAll())} className={`${BTN_CLASS} w-full sm:w-auto sm:justify-self-start`}>{HCARE_SEE_ALL}</button>
         <div className="grid min-w-0 gap-1 sm:grid-cols-2 xl:grid-cols-3">
@@ -271,15 +274,29 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
         </div>
       </fieldset>
     ) : null;
+  const filterBlock =
+    filter === null ? null : (
+      <section aria-labelledby="hcare-block-filter-title" className="grid min-w-0 gap-2 rounded-2xl border border-border-strong bg-white p-4 md:p-5">
+        <h3 id="hcare-block-filter-title" className="text-lg font-semibold text-slate-900">{HCARE_FILTER_LEGEND}</h3>
+        <p className="text-sm text-slate-800">{HCARE_BLOCK_FILTER_LINE}</p>
+        {filter}
+      </section>
+    );
   return (
-    <section aria-label={HCARE_TITLE} aria-busy={status === 'loading'} className="grid min-w-0 gap-3">
-      <p className="text-sm text-slate-800">{HCARE_INTRO}</p>
+    <section aria-label={HCARE_TITLE} aria-busy={status === 'loading'} className="grid min-w-0 gap-4 lg:gap-6">
+      <CarePurpose audience="TIPI" idPrefix="hcare">
+        {petCount === 0 ? null : (
+          <>
+            <p>{`${TIMEZONE_LABEL}${today === null ? '' : ` · ${today.date}`}`}</p>
+            <p>{`${CARE_LIMITS_NOTICE}.`}</p>
+            <p>{CARE_NO_REMINDERS_NOTICE}</p>
+          </>
+        )}
+      </CarePurpose>
       {petCount === 0 ? (
         <p className="text-sm text-slate-800">{HCARE_NO_PETS}</p>
       ) : (
         <>
-          <p className="text-sm text-slate-800">{`${TIMEZONE_LABEL}${today === null ? '' : ` · ${today.date}`}`}</p>
-          <p className="text-sm text-slate-800">{`${CARE_LIMITS_NOTICE}. ${CARE_NO_REMINDERS_NOTICE}`}</p>
           <LiveRegions error={props.error} notice={props.filterNotice ?? props.notice} />
           {status === 'loading' ? <p className="text-sm text-slate-700">{HCARE_LOADING}</p> : null}
           {status === 'error' ? (
@@ -289,62 +306,68 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
           ) : null}
           {status === 'ready' ? (
             <>
-              {filter}
-              {actions}
-              {groups.length === 0 ? (
-                <p className="text-sm text-slate-800">{HCARE_NO_ACCESS}</p>
-              ) : noRoutinesAtAll ? (
-                <p className="text-sm text-slate-800">{HCARE_NO_ROUTINES}</p>
-              ) : (
-                shown.map((group) => {
-                  const loaded = access[group.petId];
-                  const petAccess = loaded === undefined || loaded === 'failed' ? consultOnly(group.petId) : loaded;
-                  const viewOnly = loaded !== undefined && loaded !== 'failed' && !loaded.canLogCare;
-                  const info = routines[group.petId];
-                  const allDone = group.items.length > 0 && group.items.every((i) => i.state !== 'PENDING' && i.state !== 'OVERDUE');
-                  const headingId = `hcare-pet-${group.petId}`;
-                  return (
-                    <section key={group.petId} aria-labelledby={headingId} className="grid min-w-0 gap-2">
-                      <h4 id={headingId} className="break-words text-base font-semibold text-slate-900">{group.petName}</h4>
-                      {viewOnly ? <p className="text-sm text-slate-800">{LEVEL_LABEL.VIEW_ONLY}</p> : null}
-                      {group.items.length === 0 ? (
-                        <>
-                          <p className="text-sm text-slate-800">{HCARE_NONE_TODAY}</p>
-                          {info === undefined || info === 'failed' ? null : <p className="break-words text-sm text-slate-800">{info.next === null ? HCARE_NO_NEXT : nextRoutineText(info.next)}</p>}
-                        </>
-                      ) : (
-                        <>
-                          {allDone ? <p className="text-sm font-semibold text-slate-900">{HCARE_ALL_DONE}</p> : null}
-                          {groupByTime(group.items).map((slot) => (
-                            <div key={slot.time} className="grid min-w-0 gap-2">
-                              <h5 className="text-sm font-semibold tabular-nums text-slate-900">{`${slot.time} (${TIMEZONE_INLINE})`}</h5>
-                              <ul className="grid min-w-0 gap-2">
-                                {slot.items.map((occ) => {
-                                  const key = `${occ.routineId}|${occ.occurrenceTime}`;
-                                  return (
-                                    <OccurrenceCard
-                                      key={key}
-                                      occ={occ}
-                                      access={petAccess}
-                                      busy={props.busy}
-                                      pending={props.pending}
-                                      onPending={props.onPending}
-                                      onLog={(o, s, note) => props.onLog(group.petId, o, s, note)}
-                                      onRevert={(o, reason) => props.onRevert(group.petId, o, reason)}
-                                      petId={group.petId}
-                                      errorText={props.actionError !== null && props.actionError.key === key ? props.actionError.text : null}
-                                    />
-                                  );
-                                })}
-                              </ul>
-                            </div>
-                          ))}
-                        </>
-                      )}
-                    </section>
-                  );
-                })
-              )}
+              {filterBlock}
+              <section aria-labelledby="hcare-block-today-title" className="grid min-w-0 gap-3 rounded-2xl border border-border-strong bg-white p-4 md:p-5">
+                <h3 id="hcare-block-today-title" className="text-lg font-semibold text-slate-900">{HCARE_BLOCK_TODAY_TITLE}</h3>
+                <p className="text-sm text-slate-800">{HCARE_BLOCK_TODAY_LINE}</p>
+                {actions}
+                {groups.length === 0 ? (
+                  <p className="text-sm text-slate-800">{HCARE_NO_ACCESS}</p>
+                ) : noRoutinesAtAll ? (
+                  <p className="text-sm text-slate-800">{HCARE_NO_ROUTINES}</p>
+                ) : (
+                  <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+                    {shown.map((group) => {
+                      const loaded = access[group.petId];
+                      const petAccess = loaded === undefined || loaded === 'failed' ? consultOnly(group.petId) : loaded;
+                      const viewOnly = loaded !== undefined && loaded !== 'failed' && !loaded.canLogCare;
+                      const info = routines[group.petId];
+                      const allDone = group.items.length > 0 && group.items.every((i) => i.state !== 'PENDING' && i.state !== 'OVERDUE');
+                      const headingId = `hcare-pet-${group.petId}`;
+                      return (
+                        <section key={group.petId} aria-labelledby={headingId} className="grid min-w-0 content-start gap-2 border-t border-border-strong pt-3 first:border-t-0 first:pt-0">
+                          <h4 id={headingId} className="break-words text-base font-semibold text-slate-900">{group.petName}</h4>
+                          {viewOnly ? <p className="text-sm text-slate-800">{LEVEL_LABEL.VIEW_ONLY}</p> : null}
+                          {group.items.length === 0 ? (
+                            <>
+                              <p className="text-sm text-slate-800">{HCARE_NONE_TODAY}</p>
+                              {info === undefined || info === 'failed' ? null : <p className="break-words text-sm text-slate-800">{info.next === null ? HCARE_NO_NEXT : nextRoutineText(info.next)}</p>}
+                            </>
+                          ) : (
+                            <>
+                              {allDone ? <p className="text-sm font-semibold text-slate-900">{HCARE_ALL_DONE}</p> : null}
+                              {groupByTime(group.items).map((slot) => (
+                                <div key={slot.time} className="grid min-w-0 gap-2">
+                                  <h5 className="text-sm font-semibold tabular-nums text-slate-900">{`${slot.time} (${TIMEZONE_INLINE})`}</h5>
+                                  <ul className="grid min-w-0 gap-2">
+                                    {slot.items.map((occ) => {
+                                      const key = `${occ.routineId}|${occ.occurrenceTime}`;
+                                      return (
+                                        <OccurrenceCard
+                                          key={key}
+                                          occ={occ}
+                                          access={petAccess}
+                                          busy={props.busy}
+                                          pending={props.pending}
+                                          onPending={props.onPending}
+                                          onLog={(o, s, note) => props.onLog(group.petId, o, s, note)}
+                                          onRevert={(o, reason) => props.onRevert(group.petId, o, reason)}
+                                          petId={group.petId}
+                                          errorText={props.actionError !== null && props.actionError.key === key ? props.actionError.text : null}
+                                        />
+                                      );
+                                    })}
+                                  </ul>
+                                </div>
+                              ))}
+                            </>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
               {groups.length > 0 ? <HistorySection groups={shown} props={props} /> : null}
             </>
           ) : null}
