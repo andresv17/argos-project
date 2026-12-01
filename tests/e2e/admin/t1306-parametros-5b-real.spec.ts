@@ -88,11 +88,11 @@ test('[EDGE-009-036][SC-009-051] con el modelo de 75_000 el tope 66 cabe y 111 n
   expect(await valueOf(QUOTA_KEY)).toBe('66');
 });
 
-test('[EDGE-009-036] volver al modelo de 45_000 con tope 66 se acepta y el tope 111 cabe (4_995_000); el 112 queda fuera del techo derivado', async () => {
+test('[EDGE-009-036] volver al modelo de 45_000 con tope 66 se acepta y el tope 111 cabe (4_995_000); 5 000 001 queda fuera del rango (T2422)', async () => {
   expect((await put(MODEL_KEY, FLASH)).status).toBe(200);
   expect((await put(QUOTA_KEY, '111')).status).toBe(200);
   expect(await valueOf(QUOTA_KEY)).toBe('111');
-  expect((await put(QUOTA_KEY, '112')).code).toBe('ERR-SCHEMA-VALIDATION-FAILED');
+  expect((await put(QUOTA_KEY, '5000001')).code).toBe('ERR-SCHEMA-VALIDATION-FAILED'); // 017 T2422: el rango es 1..5 000 000; 112 ya cabe en el rango y lo rechaza la regla de guardado (COST_CAP)
   // Con el tope en 111 el modelo caro ya no cabe: 111 x 75_000 supera 5_000_000.
   const blocked = await put(MODEL_KEY, FLASH31);
   expect([blocked.status, blocked.code]).toEqual([422, 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED']);

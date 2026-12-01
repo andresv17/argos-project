@@ -159,23 +159,24 @@ export function sceneBlockBody(code: SceneBlockCode, allowances: SceneAllowances
   switch (code) {
     case 'ERR-SCENE-SPEND-CAP-REACHED': {
       const date = platformQuota === null ? null : calendarRenewalText(platformQuota.resetsAt, 'MONTH', nowMs);
-      return date === null ? SCENE_BLOCK_FALLBACK[code] : `Por ahora ya no se pueden generar más imágenes. Podrás generar de nuevo a partir de ${date}. Tu imagen actual sigue disponible.`;
+      return date === null ? SCENE_BLOCK_FALLBACK[code] : `Por ahora ya no se pueden generar más imágenes. Podrás generar de nuevo a partir ${date.startsWith('el ') ? `del ${date.slice(3)}` : `de ${date}`}. Tu imagen actual sigue disponible.`;
     }
     case 'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': {
       const date = platformQuota === null ? null : calendarRenewalText(platformQuota.resetsAt, 'MONTH', nowMs);
       if (platformQuota === null || date === null) return SCENE_BLOCK_FALLBACK[code];
-      return `Las ${platformQuota.max} imágenes del período ya se usaron entre todos. El cupo se renueva ${date}. Tu imagen actual sigue disponible.`;
+      const used = platformQuota.max === 1 ? 'La imagen del período ya se usó' : `Las ${platformQuota.max} imágenes del período ya se usaron`;
+      return `${used} entre todos. El cupo se renueva ${date}. Tu imagen actual sigue disponible.`;
     }
     case 'ERR-SCENE-QUOTA-EXCEEDED': {
       const date = calendarRenewalText(userQuota.resetsAt, period, nowMs);
-      return date === null ? SCENE_BLOCK_FALLBACK[code] : `Usaste tus ${userQuota.max} generaciones del período. Se renuevan ${date}. Conservamos tu última imagen.`;
+      return date === null ? SCENE_BLOCK_FALLBACK[code] : `Usaste ${userQuota.max === 1 ? 'tu única generación' : `tus ${userQuota.max} generaciones`} del período. Se renuevan ${date}. Conservamos tu última imagen.`;
     }
     case 'ERR-SCENE-FAILED-LIMIT':
-      return `Tuviste ${antiAbuse.failedForScene?.max ?? 'demasiados'} intentos con error en esta escena en las últimas 24 horas. ${whenAfter(antiAbuse.failedForScene)}`;
+      return `Tuviste ${antiAbuse.failedForScene === null ? 'demasiados intentos' : plural(antiAbuse.failedForScene.max, 'intento', 'intentos')} con error en esta escena en las últimas 24 horas. ${whenAfter(antiAbuse.failedForScene)}`;
     case 'ERR-SCENE-CLOSED-LIMIT':
-      return `Tuviste ${antiAbuse.closedWithoutCallForScene?.max ?? 'demasiados'} intentos que se cerraron sin generar imagen en esta escena en las últimas 24 horas. ${whenAfter(antiAbuse.closedWithoutCallForScene)}`;
+      return `Tuviste ${antiAbuse.closedWithoutCallForScene === null ? 'demasiados intentos' : plural(antiAbuse.closedWithoutCallForScene.max, 'intento', 'intentos')} que se cerraron sin generar imagen en esta escena en las últimas 24 horas. ${whenAfter(antiAbuse.closedWithoutCallForScene)}`;
     case 'ERR-SCENE-ACTOR-LIMIT':
-      return `Iniciaste ${antiAbuse.attemptsPerDay.max} intentos en las últimas 24 horas. ${whenAfter(antiAbuse.attemptsPerDay)}`;
+      return `Iniciaste ${plural(antiAbuse.attemptsPerDay.max, 'intento', 'intentos')} en las últimas 24 horas. ${whenAfter(antiAbuse.attemptsPerDay)}`;
     case 'ERR-SCENE-COOLDOWN-ACTIVE': {
       const seconds = retryAfterSeconds ?? (antiAbuse.cooldownSecondsRemaining > 0 ? antiAbuse.cooldownSecondsRemaining : undefined);
       return seconds === undefined ? SCENE_BLOCK_FALLBACK[code] : `Acabas de pedir una imagen de esta escena. Podrás pedir otra en ${waitSpan(seconds)}.`;

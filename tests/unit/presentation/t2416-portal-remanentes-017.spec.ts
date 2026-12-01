@@ -74,6 +74,7 @@ describe('T2416 mensajes por causa (AD-17-28)', () => {
     const NOW = Date.parse('2026-11-06T18:00:00.000Z');
     expect(sceneBlockMessage('ERR-SCENE-FAILED-LIMIT', exhausted, 3_600, NOW)).toContain('Podrás intentarlo de nuevo hoy a las 3:40 p. m.');
     expect(sceneBlockMessage('ERR-SCENE-FAILED-LIMIT', base(), 5_400, NOW)).toContain('Podrás intentarlo de nuevo en 2 horas.');
+    expect(sceneBlockMessage('ERR-SCENE-SPEND-CAP-REACHED', base(), undefined, NOW)).toContain('Podrás generar de nuevo a partir del 1 de diciembre.'); // el hallazgo del E2E: «a partir de el»
     expect(sceneBlockMessage('ERR-SCENE-COOLDOWN-ACTIVE', base(), 42, NOW)).toContain('Podrás pedir otra en 42 segundos.');
     expect(sceneBlockMessage('ERR-SCENE-ACTOR-LIMIT', base(), undefined, NOW)).toContain('Iniciaste 15 intentos en las últimas 24 horas.');
     for (const code of SCENE_BLOCK_CODES) expect(sceneBlockMessage(code, base(), 60, NOW), code).not.toMatch(MONEY);
