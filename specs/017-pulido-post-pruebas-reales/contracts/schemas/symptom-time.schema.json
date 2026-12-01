@@ -2,18 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://argos.local/contracts/schemas/symptom-time.schema.json",
   "title": "SymptomTimeSchema",
-  "description": "Delta INCREMENTAL de la feature 017 (DRAFT) para la hora del sintoma [REQ-PAR17-004, EDGE-017-004, SC-017-006, AD-17-05]. Archivo NUEVO: no altera medical-records.schema.json de 004 (additionalProperties false se respeta; el 004 queda intacto). Sin DDL: occurredTime vive solo en data del registro SYMPTOM en memoria, SQLite y PostgreSQL.",
+  "description": "Delta INCREMENTAL de la feature 017 (DRAFT) para la hora del sintoma [REQ-PAR17-004, EDGE-017-004, SC-017-006, AD-17-05]. Archivo NUEVO: no altera medical-records.schema.json de 004 (additionalProperties false se respeta; el 004 queda intacto). Sin DDL: occurredTime vive solo en data del registro SYMPTOM en memoria, SQLite y PostgreSQL. Incluye los deltas de ENTRADA (AD-17-35).",
   "x-sdd-metadata": {
     "version": "0.1.0",
     "status": "DRAFT",
     "supersedes": null,
     "change_type": "MINOR",
-    "extends": "specs/004-catalogos-registros-archivos/contracts/schemas/medical-records.schema.json#/$defs/CustomParameterRecord (sin editarlo)",
-    "change_note": "0.1.0 DRAFT (Architect 2026-11-30, acta /rama T2303, Q17-02 = A): +OccurredTime (HH:mm 24 h, hora de pared del hogar America/Bogota) y +CustomParameterRecordV17 (CustomParameterRecord con occurredTime obligatoria-nullable). Lectura tolerante: ausente = null. El estado lo fija solo Neo.",
+    "extends": [
+      "specs/004-catalogos-registros-archivos/contracts/schemas/medical-records.schema.json#/$defs/CustomParameterRecord (sin editarlo)",
+      "specs/004-catalogos-registros-archivos/contracts/schemas/medical-records.schema.json#/$defs/CreateCustomParameterInput (sin editarlo)",
+      "specs/004-catalogos-registros-archivos/contracts/schemas/medical-records.schema.json#/$defs/UpdateCustomParameterInput (sin editarlo)"
+    ],
+    "change_note": "0.1.0 DRAFT (Architect 2026-11-30, acta /rama T2303, Q17-02 = A): +OccurredTime (HH:mm 24 h, hora de pared del hogar America/Bogota) y +CustomParameterRecordV17 (CustomParameterRecord con occurredTime obligatoria-nullable). Lectura tolerante: ausente = null. El estado lo fija solo Neo. +CreateCustomParameterInputV17 y +UpdateCustomParameterInputV17 (Architect 2026-12-01, Caso B H-17-D1 de /sati T2340, AD-17-35): delta de ENTRADA con occurredTime opcional-nullable; omitir = conservar (PATCH), null = borrar.",
     "traceability": [
       "REQ-PAR17-004",
       "EDGE-017-004",
-      "SC-017-006"
+      "SC-017-006",
+      "AD-17-35"
     ]
   },
   "$defs": {
@@ -171,6 +176,276 @@
         }
       ],
       "description": "Registro de parametro personalizado con hora opcional del sintoma [REQ-PAR17-004, EDGE-017-004]. Misma forma que CustomParameterRecord de 004 (3.1.0) mas occurredTime; SUSTITUYE a ese tipo en la frontera de validacion de 017 en adelante sin editar el contrato 004. occurredTime solo admite valor con category = SYMPTOM (null en las demas). Un registro previo sin la clave se lee como occurredTime null (lectura tolerante); nunca se inventa ni se deriva de recordedAt."
+    },
+    "CreateCustomParameterInputV17": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordedAt",
+        "category",
+        "title",
+        "description"
+      ],
+      "properties": {
+        "recordedAt": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoDate"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "DIET_CHANGE",
+            "ALLERGY",
+            "SURGERY",
+            "BEHAVIOR",
+            "OTHER",
+            "SYMPTOM"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/NonEmptyTrimmedString"
+            }
+          ],
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/NonEmptyTrimmedString"
+            }
+          ],
+          "maxLength": 1000
+        },
+        "notes": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/OptionalNotes"
+        },
+        "symptomType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "VOMIT",
+            "APPETITE",
+            "STOOL",
+            "ENERGY",
+            null
+          ],
+          "description": "Catálogo cerrado de síntomas; VOMIT oculto para RABBIT y SMALL_MAMMAL es solo presentación (D-17 A) [INV-SIN-001]"
+        },
+        "severity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "MILD",
+            "MODERATE",
+            "SEVERE",
+            null
+          ]
+        },
+        "occurredTime": {
+          "$ref": "#/$defs/OccurredTime"
+        }
+      },
+      "description": "ENTRADA de creacion (POST) con hora opcional del sintoma [REQ-PAR17-004, AD-17-35]. Misma forma que CreateCustomParameterInput de 004 mas occurredTime OPCIONAL-nullable: ausente = sin hora (null); solo admite valor con category = SYMPTOM (null o ausente en las demas). SUSTITUYE a ese tipo en la frontera de validacion de 017 (createCustomParameter); 004 no se edita. petId llega por la ruta; id y createdAt los asigna el servidor.",
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "const": "SYMPTOM"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "symptomType",
+              "severity"
+            ],
+            "properties": {
+              "symptomType": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "occurredTime": {
+                "$ref": "#/$defs/OccurredTime"
+              }
+            }
+          },
+          "else": {
+            "type": "object",
+            "properties": {
+              "symptomType": {
+                "type": "null"
+              },
+              "severity": {
+                "type": "null"
+              },
+              "occurredTime": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "UpdateCustomParameterInputV17": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collection"
+      ],
+      "properties": {
+        "collection": {
+          "type": "string",
+          "const": "custom-parameters",
+          "description": "Discriminante fijo de la variante; debe coincidir con el segmento {collection} de la ruta [F4-M1]"
+        },
+        "recordedAt": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoDate"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "DIET_CHANGE",
+            "ALLERGY",
+            "SURGERY",
+            "BEHAVIOR",
+            "OTHER",
+            "SYMPTOM"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/NonEmptyTrimmedString"
+            }
+          ],
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/NonEmptyTrimmedString"
+            }
+          ],
+          "maxLength": 1000
+        },
+        "notes": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/OptionalNotes"
+        },
+        "symptomType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "VOMIT",
+            "APPETITE",
+            "STOOL",
+            "ENERGY",
+            null
+          ],
+          "description": "Catálogo cerrado de síntomas; VOMIT oculto para RABBIT y SMALL_MAMMAL es solo presentación (D-17 A) [INV-SIN-001]"
+        },
+        "severity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "MILD",
+            "MODERATE",
+            "SEVERE",
+            null
+          ]
+        },
+        "occurredTime": {
+          "$ref": "#/$defs/OccurredTime"
+        }
+      },
+      "description": "ENTRADA de actualizacion parcial (PATCH) con hora opcional del sintoma [REQ-PAR17-004, AD-17-35]. Misma forma que UpdateCustomParameterInput de 004 mas occurredTime: OMITIDA = conservar la hora guardada; null explicito = borrar la hora; 'HH:mm' = reemplazar. Con category presente distinta de SYMPTOM solo admite null. Si category se omite, el caso de uso valida contra la categoria persistida del registro (valor con categoria efectiva no SYMPTOM = 422 ERR-SCHEMA-VALIDATION-FAILED, sin reflejar el valor, R7). El PATCH sigue exigiendo If-Match (revision) y el rechazo de SUPERSEDED de 004. SUSTITUYE a UpdateCustomParameterInput en la frontera de validacion de 017.",
+      "minProperties": 2,
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "const": "SYMPTOM"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "symptomType",
+              "severity"
+            ],
+            "properties": {
+              "symptomType": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "occurredTime": {
+                "$ref": "#/$defs/OccurredTime"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "enum": [
+                  "DIET_CHANGE",
+                  "ALLERGY",
+                  "SURGERY",
+                  "BEHAVIOR",
+                  "OTHER"
+                ]
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "symptomType": {
+                "type": "null"
+              },
+              "severity": {
+                "type": "null"
+              },
+              "occurredTime": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

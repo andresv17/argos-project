@@ -10,7 +10,7 @@
  * Source: contracts/schemas/pet.schema.json (v3.2.0, DRAFT)
  * Source: contracts/schemas/scene-limits.schema.json (v0.1.0, DRAFT)
  * Source: contracts/schemas/symptom-time.schema.json (v0.1.0, DRAFT)
- * @implements EDGE-009-005, EDGE-009-038, EDGE-017-004, INV-ACC2-001, INV-ACC2-002, INV-ALB-001, INV-ARC-001, INV-ARC-002, INV-ARC-003, INV-ARC-004, INV-ARCH-001, INV-ARCH-003, INV-AUD-001, INV-AUTH-001, INV-AUTH-003, INV-AUTH-006, INV-AUTH2-001, INV-AUTH2-002, INV-AVA-001, INV-BACKUP-001, INV-BUG17-006, INV-ESC6-016, INV-HOUSE-003, INV-HOUSE-004, INV-HOUSE-005, INV-HOUSE2-001, INV-LOG-001, INV-LOG-002, INV-OWN2-001, INV-PET-002, INV-PET-003, INV-PET-006, INV-PET2-001, INV-PET4-001, INV-RAZ-001, INV-REC-001, INV-REC-003, INV-REC-004, INV-REC-005, INV-REC-006, INV-REC2-002, INV-REG-003, INV-SIN-001, INV-SIN-002, INV-SORT-001, REQ-ACC-001, REQ-ACC-002, REQ-ALB-001, REQ-APR9-001, REQ-APR9-002, REQ-ARC-001, REQ-ARC-003, REQ-AUD-001, REQ-AUTH-003, REQ-AUTH-004, REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH2-003, REQ-AVA-001, REQ-BACKUP2-001, REQ-BACKUP2-002, REQ-BOR-001, REQ-BOR-005, REQ-BUG17-004, REQ-BUG17-005, REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-008, REQ-BUG17-009, REQ-BUG17-011, REQ-BUG17-012, REQ-ESC6-021, REQ-GCS-005, REQ-HOUSE-001, REQ-HOUSE-003, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE2-004, REQ-IMP-001, REQ-LOG-001, REQ-LOG-002, REQ-MDC-001, REQ-MIG-001, REQ-OWN-001, REQ-PAR17-004, REQ-PET-002, REQ-PET-004, REQ-PET2-001, REQ-PET2-002, REQ-PET2-003, REQ-PET4-001, REQ-PET4-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003, REQ-RBAC-001, REQ-REC-002, REQ-REC-005, REQ-REC-006, REQ-REC2-001, REQ-REC2-002, REQ-REC2-003, REQ-SIN-001, REQ-TIME-001, SC-012, SC-014, SC-017-006, SC-017-012, STATE-ACCT9-001, STATE-ALERT-001, STATE-AUTH-SESSION-001, STATE-BACKUP-001, STATE-HOUSE-MEMBERSHIP-001
+ * @implements AD-17-35, EDGE-009-005, EDGE-009-038, EDGE-017-004, INV-ACC2-001, INV-ACC2-002, INV-ALB-001, INV-ARC-001, INV-ARC-002, INV-ARC-003, INV-ARC-004, INV-ARCH-001, INV-ARCH-003, INV-AUD-001, INV-AUTH-001, INV-AUTH-003, INV-AUTH-006, INV-AUTH2-001, INV-AUTH2-002, INV-AVA-001, INV-BACKUP-001, INV-BUG17-006, INV-ESC6-016, INV-HOUSE-003, INV-HOUSE-004, INV-HOUSE-005, INV-HOUSE2-001, INV-LOG-001, INV-LOG-002, INV-OWN2-001, INV-PET-002, INV-PET-003, INV-PET-006, INV-PET2-001, INV-PET4-001, INV-RAZ-001, INV-REC-001, INV-REC-003, INV-REC-004, INV-REC-005, INV-REC-006, INV-REC2-002, INV-REG-003, INV-SIN-001, INV-SIN-002, INV-SORT-001, REQ-ACC-001, REQ-ACC-002, REQ-ALB-001, REQ-APR9-001, REQ-APR9-002, REQ-ARC-001, REQ-ARC-003, REQ-AUD-001, REQ-AUTH-003, REQ-AUTH-004, REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH2-003, REQ-AVA-001, REQ-BACKUP2-001, REQ-BACKUP2-002, REQ-BOR-001, REQ-BOR-005, REQ-BUG17-004, REQ-BUG17-005, REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-008, REQ-BUG17-009, REQ-BUG17-011, REQ-BUG17-012, REQ-ESC6-021, REQ-GCS-005, REQ-HOUSE-001, REQ-HOUSE-003, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE2-004, REQ-IMP-001, REQ-LOG-001, REQ-LOG-002, REQ-MDC-001, REQ-MIG-001, REQ-OWN-001, REQ-PAR17-004, REQ-PET-002, REQ-PET-004, REQ-PET2-001, REQ-PET2-002, REQ-PET2-003, REQ-PET4-001, REQ-PET4-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003, REQ-RBAC-001, REQ-REC-002, REQ-REC-005, REQ-REC-006, REQ-REC2-001, REQ-REC2-002, REQ-REC2-003, REQ-SIN-001, REQ-TIME-001, SC-012, SC-014, SC-017-006, SC-017-012, STATE-ACCT9-001, STATE-ALERT-001, STATE-AUTH-SESSION-001, STATE-BACKUP-001, STATE-HOUSE-MEMBERSHIP-001
  */
 
 /**
@@ -809,6 +809,25 @@ export type LimitUnit = "MICRO_USD" | "IMAGES" | "GENERATIONS" | "ATTEMPTS" | "S
 export type LimitScope =
   "PLATFORM_MONTH" | "PER_USER_PERIOD" | "PER_USER_SCENE_DAY" | "PER_USER_DAY" | "PER_USER_SCENE" | "PLATFORM_INSTANT";
 /**
+ * ENTRADA de creacion (POST) con hora opcional del sintoma [REQ-PAR17-004, AD-17-35]. Misma forma que CreateCustomParameterInput de 004 mas occurredTime OPCIONAL-nullable: ausente = sin hora (null); solo admite valor con category = SYMPTOM (null o ausente en las demas). SUSTITUYE a ese tipo en la frontera de validacion de 017 (createCustomParameter); 004 no se edita. petId llega por la ruta; id y createdAt los asigna el servidor.
+ *
+ * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
+ * via the `definition` "CreateCustomParameterInputV17".
+ */
+export type CreateCustomParameterInputV17 = {
+  recordedAt: IsoDate;
+  category: "DIET_CHANGE" | "ALLERGY" | "SURGERY" | "BEHAVIOR" | "OTHER" | "SYMPTOM";
+  title: NonEmptyTrimmedString;
+  description: NonEmptyTrimmedString;
+  notes?: OptionalNotes;
+  /**
+   * Catálogo cerrado de síntomas; VOMIT oculto para RABBIT y SMALL_MAMMAL es solo presentación (D-17 A) [INV-SIN-001]
+   */
+  symptomType?: "VOMIT" | "APPETITE" | "STOOL" | "ENERGY" | null;
+  severity?: "MILD" | "MODERATE" | "SEVERE" | null;
+  occurredTime?: OccurredTime;
+};
+/**
  * Registro de parametro personalizado con hora opcional del sintoma [REQ-PAR17-004, EDGE-017-004]. Misma forma que CustomParameterRecord de 004 (3.1.0) mas occurredTime; SUSTITUYE a ese tipo en la frontera de validacion de 017 en adelante sin editar el contrato 004. occurredTime solo admite valor con category = SYMPTOM (null en las demas). Un registro previo sin la clave se lee como occurredTime null (lectura tolerante); nunca se inventa ni se deriva de recordedAt.
  *
  * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
@@ -833,6 +852,29 @@ export type CustomParameterRecordV17 = {
   symptomType: "VOMIT" | "APPETITE" | "STOOL" | "ENERGY" | null;
   severity: "MILD" | "MODERATE" | "SEVERE" | null;
   occurredTime: OccurredTime;
+};
+/**
+ * ENTRADA de actualizacion parcial (PATCH) con hora opcional del sintoma [REQ-PAR17-004, AD-17-35]. Misma forma que UpdateCustomParameterInput de 004 mas occurredTime: OMITIDA = conservar la hora guardada; null explicito = borrar la hora; 'HH:mm' = reemplazar. Con category presente distinta de SYMPTOM solo admite null. Si category se omite, el caso de uso valida contra la categoria persistida del registro (valor con categoria efectiva no SYMPTOM = 422 ERR-SCHEMA-VALIDATION-FAILED, sin reflejar el valor, R7). El PATCH sigue exigiendo If-Match (revision) y el rechazo de SUPERSEDED de 004. SUSTITUYE a UpdateCustomParameterInput en la frontera de validacion de 017.
+ *
+ * This interface was referenced by `ArgosContractsIndex`'s JSON-Schema
+ * via the `definition` "UpdateCustomParameterInputV17".
+ */
+export type UpdateCustomParameterInputV17 = {
+  /**
+   * Discriminante fijo de la variante; debe coincidir con el segmento {collection} de la ruta [F4-M1]
+   */
+  collection: "custom-parameters";
+  recordedAt?: IsoDate;
+  category?: "DIET_CHANGE" | "ALLERGY" | "SURGERY" | "BEHAVIOR" | "OTHER" | "SYMPTOM";
+  title?: NonEmptyTrimmedString;
+  description?: NonEmptyTrimmedString;
+  notes?: OptionalNotes;
+  /**
+   * Catálogo cerrado de síntomas; VOMIT oculto para RABBIT y SMALL_MAMMAL es solo presentación (D-17 A) [INV-SIN-001]
+   */
+  symptomType?: "VOMIT" | "APPETITE" | "STOOL" | "ENERGY" | null;
+  severity?: "MILD" | "MODERATE" | "SEVERE" | null;
+  occurredTime?: OccurredTime;
 };
 
 /**

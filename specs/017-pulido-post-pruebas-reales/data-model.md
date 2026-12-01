@@ -9,6 +9,7 @@ Cambios de datos **mínimos y aditivos**; el resto de la feature es presentació
 | `occurredTime` | `string \| null` (`HH:mm`, 24 h) | Opcional; solo con `category = SYMPTOM` (`null` en las demás); hora de pared del hogar (`America/Bogota`); `null` en registros previos. Validado `^([01]\d\|2[0-3]):[0-5]\d$`. Contrato: `contracts/schemas/symptom-time.schema.json` |
 
 - **Sin DDL** (`AD-17-05`, acta `/rama` T2303): el campo vive solo en la columna `data` del `CustomParameterRecord` (SQLite `data TEXT`, PostgreSQL `data JSONB`); `symptomType`/`severity` ya siguen ese patrón. La «migración aditiva» es de **compatibilidad de lectura** (ausente = `null`). Memoria replica el campo. Solo si se decidiera una columna indexada (Caso B) la numeración libre sería SQLite `0048` y PostgreSQL `0044`, sin editar `0047`/`0043`.
+- **Entrada (`AD-17-35`)**: `CreateCustomParameterInputV17`/`UpdateCustomParameterInputV17` (mismo archivo) admiten `occurredTime` opcional-nullable solo con `SYMPTOM`; crear: ausente = sin hora; PATCH: omitida = conserva, `null` = borra. Sin DDL ni columna; el listado y el respaldo `3.4.0` no cambian.
 - Orden de listado: fecha descendente, luego `occurredTime` descendente (los `null` al final de su día).
 - Respaldo: sobre `3.4.0` (`contracts/schemas/backup-envelope-v34.schema.json`); `liftEnvelopeV33ToV34` deja `occurredTime: null` en registros antiguos; `1.0.0`..`3.3.0` siguen importando; un `3.4.0` en una build previa se rechaza (`ERR-BACKUP-VERSION-UNSUPPORTED`). No se expone en enlaces públicos ni resumen clínico compartido.
 
