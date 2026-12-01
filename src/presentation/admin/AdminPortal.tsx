@@ -176,7 +176,7 @@ function Shell(props: {
       <SkipLink />
       <header className="border-b border-slate-300 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:justify-between sm:px-6">
-          <p className="flex items-center gap-2 font-semibold text-primary">
+          <p className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-primary">
             {/* Guía de marca: barra superior con el logo horizontal. */}
             <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
             <span aria-hidden="true">·</span> Administración

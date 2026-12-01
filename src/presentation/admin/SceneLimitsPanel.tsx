@@ -432,7 +432,7 @@ export function LimitBlock({ block, open, unsaved, summary, onToggle, children }
           <span aria-hidden="true" className="shrink-0 text-xl leading-none text-text-primary">{open ? '▾' : '▸'}</span>
         </button>
       </h4>
-      <div id={`${base}-panel`} role="region" aria-labelledby={`${base}-title`} hidden={!open} className="grid gap-3 px-4 pb-4">
+      <div id={`${base}-panel`} role="region" aria-labelledby={`${base}-title`} hidden={!open} className={`${open ? 'grid' : 'hidden'} gap-3 px-4 pb-4`}>
         <p className="text-sm text-text-muted">{block.description}</p>
         {children}
       </div>

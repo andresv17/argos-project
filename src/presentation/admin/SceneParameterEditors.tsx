@@ -142,7 +142,7 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
       <p className="mt-1 break-words text-sm text-text-primary">Valor vigente: {param.value}{inList ? '' : ' (no seleccionable)'}</p>
       <Facts param={param} viewerId={viewerId} />
       <form
-        className="mt-3 grid gap-2"
+        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -152,7 +152,7 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
         <label htmlFor={id} className="text-sm font-semibold text-text-primary">
           {KEY_LABEL[param.key]}
         </label>
-        <select id={id} value={draft} aria-describedby={describedBy} aria-invalid={feedbackId !== null ? 'true' : undefined} onChange={(e) => setDraft(e.target.value)} className={`${SELECT_CONTROL} sm:max-w-xs`} style={SELECT_ARROW}>
+        <select id={id} value={draft} aria-describedby={describedBy} aria-invalid={feedbackId !== null ? 'true' : undefined} onChange={(e) => setDraft(e.target.value)} className={`${SELECT_CONTROL} min-w-0 max-w-full truncate sm:max-w-xs`} style={SELECT_ARROW}>
           {options.map((o) => (
             <option key={o} value={o}>
               {`${optionText(o)}${fitFor(o) === null ? '' : ` · ${fitText(fitFor(o)!)}`}`}
@@ -260,7 +260,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
       <p id="blocks-hint" className="mt-2 text-sm text-text-muted">
         {BLOCKS_HINT} {PROPAGATION_NOTICE}.
       </p>
-      <form className="mt-3 grid gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
+      <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
         {BLOCK_NAMES.map((name) => {
           const text = draft[name];
           const over = text.length > max;
@@ -268,7 +268,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
           const id = `block-${name}`;
           const describedBy = [error !== undefined ? `${id}-error` : null, `${id}-count`, name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? `${id}-ref` : null].filter((v) => v !== null).join(' ');
           return (
-            <div key={name} className="grid gap-2">
+            <div key={name} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
               <label htmlFor={id} className="text-sm font-semibold text-text-primary">
                 {BLOCK_LABEL[name]}
               </label>
@@ -291,7 +291,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
                 {text.length} de {max} caracteres
               </p>
               {name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? (
-                <p id={`${id}-ref`} className="text-sm text-text-muted">
+                <p id={`${id}-ref`} className="break-words text-sm text-text-muted">
                   {name === 'HOUSEHOLD_WITH_PHOTO' ? BLOCKS_PHOTOREF_HINT : BLOCKS_PHOTOREF_PRESERVATION_HINT}
                 </p>
               ) : null}
