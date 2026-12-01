@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { RunSceneGenerationUseCase } from '../../src/application/use-cases/scene-run-use-case.ts';
 import { GetSceneUseCase, RequestSceneGenerationUseCase, type SceneTarget } from '../../src/application/use-cases/scene-use-cases.ts';
 import type { ApplicationDeps } from '../../src/application/use-cases/use-case-support.ts';
+import { userQuotaWindow } from '../../src/domain/scene/scene-limits.ts';
 import { DomainError } from '../../src/generated/index.ts';
 import { DomainError as DomainErrorV34 } from '../../src/generated/v34/index.ts';
 import { ANDRES, HOUSEHOLD, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
 import { ControlledStorage } from '../fixtures/media-harness.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
 import { SEED_VALUES, type LimitKey } from '../fixtures/scene-limits-a2-017.ts';
 import { sceneFixture, withScene, type SceneFixtureOptions } from '../fixtures/scene-services-fixtures.ts';
 
@@ -68,7 +70,11 @@ async function publish(t: T, n: number, user: string): Promise<void> {
   await t.h.uow.runInTransaction((r) =>
     r.scenes.publishImage({ sceneId: a.sceneId, attemptId: a.id, image: { id: `c2000000-0000-4000-8000-${String(n).padStart(12, '0')}`, mime: 'image/png', sizeBytes: 9, fingerprint: String(n).repeat(64).slice(0, 64), inputsSnapshot: '{"v":1}', createdAt: NOW }, degraded: false, consumedGenerations: n, quotaWindow: '2026-11', ownerUserIds: [user], now: t.h.clock.nowIsoTimestamp() }),
   );
+  // 017 T2421/T2417 (AD-17-30): la cuota propia vive en `scene_email_quota_usage` (por correo); publicar con `publishImage` directo no pasa por T2, asi que la prueba suma la unidad del usuario como lo hace T2.
+  const period = (t.live['scene.user_quota.period'] ?? 'MONTH') as 'DAY' | 'WEEK' | 'MONTH';
+  await spendOwnQuota(t.deps, user, userQuotaWindow(period, t.h.clock.todayIsoDate(), -300).windowKey, t.h.clock.nowIsoTimestamp());
 }
+
 /** Cierra el intento n como FAILED con llamada al proveedor (cuenta para fallos y actor). */
 async function failWithCall(t: T, n: number): Promise<void> {
   const a = attempts(t)[n - 1]!;

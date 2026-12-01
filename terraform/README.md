@@ -103,6 +103,7 @@ Feature 009 (`#19`), Enmienda 009-A. Nada de esto requiere `terraform apply` en 
 **3. Pasos humanos de Neo (consola de Google / carga de versión de secreto).**
 1. En Google Cloud Console → APIs y servicios → Credenciales → cliente OAuth de ARGOS del entorno: añadir a *URI de redirección autorizadas* `https://<host-del-entorno>/api/admin/auth/google/callback` (producción y, si aplica, local `http://127.0.0.1:3100/api/admin/auth/google/callback`).
 2. Tras crear el contenedor `argos-admin-emails` vía Terraform (`infraestructura.yml`), cargar la versión con la lista real (una sola línea, separada por comas) mediante `gcloud secrets versions add argos-admin-emails --data-file=- --project=<project_id>`, sin guardar el valor en el repositorio ni en el state.
+   2b. (017, AD-17-30) Igual con el contenedor `argos-scene-quota-hmac-secret` (clave HMAC dedicada de la cuota de escenas por correo, hexadecimal de 64 o más caracteres y distinta de la de auditoría): `openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add argos-scene-quota-hmac-secret --data-file=- --project=<project_id>`. Sin versión habilitada el despliegue no resuelve la versión y Cloud Run no arranca. Guardar copia en el gestor de secretos del operador, fuera del repositorio. Nota de versión: la primera puesta en marcha reinicia la cuota de la ventana en curso (sin backfill).
 3. Confirmar la lista con Neo antes de cualquier despliegue; `terraform plan`/`apply` solo se ejecutan con aprobación de Nivel 2.
 
 **4. Secreto de la API de Gemini (`argos-gemini-api-key`, 009, D9-30 (8), T1316).**
@@ -227,6 +228,8 @@ SQL
 ```
 
 `referencias_restantes` debe ser 0. Los registros clínicos, las asignaciones, las invitaciones, los tokens de confirmación y los eventos de límite desaparecen por las claves foráneas `ON DELETE CASCADE`. Nota: el `audit_log` restaurado conserva en claro los IDs de esas cuentas y no tiene su fila `ACCOUNT_DELETE`; este runbook no lo corrige (queda para decisión, H-K-T454-2).
+
+**Cuota de escenas por correo (017, AD-17-30).** La tabla `scene_email_quota_usage` queda sin FK (sin clave foránea) por diseño: ni la cascada de hogar o cuenta ni este paso 3 la limpian. Solo guarda `email_key` (HMAC con `ARGOS_SCENE_QUOTA_HMAC_SECRET`, nunca el correo en claro). Tras restaurar un `pg_dump` puede reaparecer la fila de una cuenta borrada después del dump dentro de su ventana (riesgo aceptado: no crea cuentas) y se purga por ventana vencida en `/internal/maintenance`, sin acción manual. Sin el mismo secreto esas filas quedan inservibles (cuota en cero) sin exponer datos. La rotación de ese secreto es de Nivel 2 y solo procede por fuga: reinicia la cuota de la ventana en curso para todos y no rompe la restauración de auditoría (secreto distinto de `ARGOS_AUDIT_HMAC_SECRET`).
 
 **Paso 4. Revocar todas las sesiones restauradas** (ninguna sesión del dump debe seguir válida):
 

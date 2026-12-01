@@ -30,6 +30,7 @@ import {
 import { validateUserPublicProfile, type AuditEntry } from '../../../generated/v31/index.ts';
 import { orderPetsForSummary } from '../../../domain/summary/clinical-summary.ts';
 import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
 import { sqliteSceneConsentRepository, sqliteSceneRepository } from './sqlite-scene-repositories.ts';
 import { aboutContentRepository, adminAuditRepository, adminDelegateRepository, adminFlowRepository, adminIdentityRepository, adminParameterRepository, adminSessionRepository, registrationRepository } from './sqlite-admin-repositories.ts';
 import type {
@@ -1359,6 +1360,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     shareLinkPets: shareLinkPetRepository(db, pets),
     scenes: sqliteSceneRepository(db),
     sceneConsents: sqliteSceneConsentRepository(db),
+    sceneEmailQuota: sqliteSceneEmailQuotaRepository(db),
     authIdentities: authIdentityRepository(db),
     oauthFlows: oauthFlowRepository(db),
     adminIdentities: adminIdentityRepository(db),

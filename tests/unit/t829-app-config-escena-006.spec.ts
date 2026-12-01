@@ -6,8 +6,6 @@ import { AppConfigError, type EnvironmentSource } from '../../src/infrastructure
 /** Vista de la parte de la 006 de `AppConfig` (T830): hasta entonces `scene` no existe y estas pruebas están rojas, sin romper la compilación. */
 interface SceneConfigView {
   readonly driver: 'fake' | 'real';
-  readonly maxPets: number;
-  readonly quotaMax: number;
   readonly genTimeoutSeconds: number;
   readonly leaseSeconds: number;
   readonly queueWaitSeconds: number;
@@ -31,7 +29,7 @@ const sceneLeaseSeconds = (configModule as unknown as Record<string, (tGen: numb
  * INV-ESC6-013, INV-ESC6-018; REQ-ESC6-031, REQ-ESC6-011; SC-ESC6-034, SC-ESC6-092, SC-ESC6-087, SC-ESC6-025.
  */
 const SECRET = '1f'.repeat(32);
-const PROD_BASE = { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_AUDIT_HMAC_SECRET: SECRET, ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
+const PROD_BASE = { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_AUDIT_HMAC_SECRET: SECRET, ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
 const SCENE_REAL = {
   ARGOS_SCENE_DRIVER: 'real',
   ARGOS_SCENE_MODEL: 'gemini-2.5-flash-image',
@@ -55,11 +53,9 @@ function failing(env: EnvironmentSource, options?: LoadOptions): { variables: re
 }
 
 describe('valores por defecto de ARGOS_SCENE_* (T829, plan §1.3, REQ-ESC6-031)', () => {
-  it('[INV-ESC6-013] sin variables: driver fake, 8 mascotas, cuota 10, T_GEN 90 s, cola argos-scene y lo demás nulo', () => {
+  it('[INV-ESC6-013] sin variables: driver fake, T_GEN 90 s, cola argos-scene y lo demás nulo', () => {
     expect(test().scene).toEqual({
       driver: 'fake',
-      maxPets: 8,
-      quotaMax: 10,
       genTimeoutSeconds: 90,
       leaseSeconds: 150,
       queueWaitSeconds: 600,
@@ -69,18 +65,18 @@ describe('valores por defecto de ARGOS_SCENE_* (T829, plan §1.3, REQ-ESC6-031)'
       workerUrl: null,
       projectId: null,
       location: null,
-      globalQuotaMax: 5,
+      globalQuotaMax: 80, // 017 AD-17-29: defecto de codigo 80
       geminiModel: null, // T891: campo del driver gemini-api; la clave no es enumerable y por eso no figura aquí
     });
   });
 
   it('[INV-ESC6-013] las variables vacías toman el valor por defecto', () => {
-    expect(test({ ARGOS_SCENE_MAX_PETS: '', ARGOS_SCENE_QUOTA_MAX: '', ARGOS_SCENE_GEN_TIMEOUT_SECONDS: '', ARGOS_SCENE_DRIVER: '' }).scene).toEqual(test().scene);
+    expect(test({ ARGOS_SCENE_GEN_TIMEOUT_SECONDS: '', ARGOS_SCENE_DRIVER: '' }).scene).toEqual(test().scene);
   });
 
-  it('[INV-ARCH-006] .env.example documenta las 9 variables ARGOS_SCENE_* (las 3 sin valor, comentadas) y no la cuota global', () => {
+  it('[INV-ARCH-006] .env.example documenta las variables ARGOS_SCENE_* vigentes (017, AD-17-31: sin MAX_PETS ni QUOTA_MAX) (las 3 sin valor, comentadas) y no la cuota global', () => {
     const example = readFileSync('.env.example', 'utf8');
-    for (const name of ['ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_MAX_PETS', 'ARGOS_SCENE_QUOTA_MAX', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS', 'ARGOS_SCENE_MODEL', 'ARGOS_SCENE_QUEUE', 'ARGOS_SCENE_TASKS_SA_EMAIL', 'ARGOS_SCENE_WORKER_URL', 'ARGOS_SCENE_PROJECT_ID']) {
+    for (const name of ['ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS', 'ARGOS_SCENE_MODEL', 'ARGOS_SCENE_QUEUE', 'ARGOS_SCENE_TASKS_SA_EMAIL', 'ARGOS_SCENE_WORKER_URL', 'ARGOS_SCENE_PROJECT_ID']) {
       expect(example).toContain(name);
     }
     expect(example).toMatch(/^# ARGOS_SCENE_GLOBAL_QUOTA_MAX=$/m); // Fase 14 (T948): solo comentada, sin valor
@@ -90,12 +86,6 @@ describe('valores por defecto de ARGOS_SCENE_* (T829, plan §1.3, REQ-ESC6-031)'
 
 describe('rangos de ARGOS_SCENE_* (T829, INV-ESC6-013, SC-ESC6-034, SC-ESC6-092)', () => {
   it.each([
-    ['ARGOS_SCENE_MAX_PETS', '0'],
-    ['ARGOS_SCENE_MAX_PETS', '33'],
-    ['ARGOS_SCENE_MAX_PETS', '1.5'],
-    ['ARGOS_SCENE_MAX_PETS', '08'],
-    ['ARGOS_SCENE_QUOTA_MAX', '0'],
-    ['ARGOS_SCENE_QUOTA_MAX', '51'],
     ['ARGOS_SCENE_GEN_TIMEOUT_SECONDS', '9'],
     ['ARGOS_SCENE_GEN_TIMEOUT_SECONDS', '106'],
     ['ARGOS_SCENE_GEN_TIMEOUT_SECONDS', '-1'],
@@ -108,22 +98,14 @@ describe('rangos de ARGOS_SCENE_* (T829, INV-ESC6-013, SC-ESC6-034, SC-ESC6-092)
   });
 
   it.each([
-    ['ARGOS_SCENE_MAX_PETS', '1', 'maxPets', 1],
-    ['ARGOS_SCENE_MAX_PETS', '32', 'maxPets', 32],
-    ['ARGOS_SCENE_QUOTA_MAX', '1', 'quotaMax', 1],
-    ['ARGOS_SCENE_QUOTA_MAX', '50', 'quotaMax', 50],
     ['ARGOS_SCENE_GEN_TIMEOUT_SECONDS', '10', 'genTimeoutSeconds', 10],
     ['ARGOS_SCENE_GEN_TIMEOUT_SECONDS', '105', 'genTimeoutSeconds', 105],
   ] as const)('[INV-ESC6-013] %s=%s (límite válido) se convierte a número en scene.%s', (name, value, field, expected) => {
     expect(test({ [name]: value }).scene[field]).toBe(expected);
   });
 
-  it('[SC-ESC6-034] ARGOS_SCENE_MAX_PETS=0 hace fallar la validación y el servicio no inicia', () => {
-    expect(() => test({ ARGOS_SCENE_MAX_PETS: '0' })).toThrow(AppConfigError);
-  });
-
   it('[SC-ESC6-092] con varias variables fuera de rango se listan todas, solo por nombre y en orden estable', () => {
-    expect(failing({ NODE_ENV: 'test', ARGOS_SCENE_QUOTA_MAX: '51', ARGOS_SCENE_GEN_TIMEOUT_SECONDS: '106' }).variables).toEqual(['ARGOS_SCENE_QUOTA_MAX', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS']);
+    expect(failing({ NODE_ENV: 'test', ARGOS_SCENE_DRIVER: 'otro', ARGOS_SCENE_GEN_TIMEOUT_SECONDS: '106' }).variables).toEqual(['ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS']);
   });
 });
 
@@ -251,7 +233,7 @@ describe('ARGOS_SCENE_WORKER_URL, modelo, proyecto, cola y cuenta (T829, INV-ESC
 describe('ARGOS_SCENE_GLOBAL_QUOTA_MAX desde la Fase 14 (T948, N2-02 = A; antes no se leía en el tramo fake)', () => {
   it('[REQ-ESC6-011] un valor válido se expone como respaldo de platform_parameters (5 por defecto) y uno inválido impide arrancar nombrando solo la variable', () => {
     expect((PLAIN({ ARGOS_SCENE_GLOBAL_QUOTA_MAX: '8' }) as { scene: { globalQuotaMax: number } }).scene.globalQuotaMax).toBe(8);
-    expect((PLAIN() as { scene: { globalQuotaMax: number } }).scene.globalQuotaMax).toBe(5);
+    expect((PLAIN() as { scene: { globalQuotaMax: number } }).scene.globalQuotaMax).toBe(80);
     expect(failing({ NODE_ENV: 'test', ARGOS_SCENE_GLOBAL_QUOTA_MAX: 'abc' }).variables).toEqual(['ARGOS_SCENE_GLOBAL_QUOTA_MAX']);
   });
 });

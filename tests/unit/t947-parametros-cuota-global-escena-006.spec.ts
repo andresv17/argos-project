@@ -33,9 +33,9 @@ const NO_DB = { globalQuotaMax: null, model: null } as const;
 const NO_ENV = { globalQuotaMax: null, model: null, location: null } as const;
 
 describe('valores por defecto y precedencia (fila > entorno > defecto)', () => {
-  it('[REQ-ESC6-017] los valores por defecto del código son 5, gemini-2.5-flash-image y us-central1', () => {
-    expect([SCENE_DEFAULT_GLOBAL_QUOTA_MAX, SCENE_DEFAULT_MODEL, SCENE_DEFAULT_LOCATION]).toEqual([5, 'gemini-2.5-flash-image', 'us-central1']);
-    expect(resolveSceneProviderParameters({ db: NO_DB, env: NO_ENV })).toEqual({ globalQuotaMax: 5, model: 'gemini-2.5-flash-image', location: 'us-central1' });
+  it('[REQ-ESC6-017] los valores por defecto del código son 80 (017 AD-17-29), gemini-2.5-flash-image y us-central1', () => {
+    expect([SCENE_DEFAULT_GLOBAL_QUOTA_MAX, SCENE_DEFAULT_MODEL, SCENE_DEFAULT_LOCATION]).toEqual([80, 'gemini-2.5-flash-image', 'us-central1']);
+    expect(resolveSceneProviderParameters({ db: NO_DB, env: NO_ENV })).toEqual({ globalQuotaMax: 80, model: 'gemini-2.5-flash-image', location: 'us-central1' });
   });
 
   it('[REQ-ESC6-017] sin fila rige el respaldo de entorno', () => {
@@ -50,7 +50,7 @@ describe('valores por defecto y precedencia (fila > entorno > defecto)', () => {
     });
   });
 
-  it.each(['0', '-1', '1001', '5.5', 'cinco', '', ' 5', '5 ', '05', '1e2'])('[REQ-ESC6-031] una cuota global %j fuera de rango o ilegible rechaza el arranque y nombra solo la clave', (raw) => {
+  it.each(['0', '-1', '5000001', '5.5', 'cinco', '', ' 5', '5 ', '05', '1e2'])('[REQ-ESC6-031] una cuota global %j fuera de rango o ilegible rechaza el arranque y nombra solo la clave', (raw) => {
     expect(() => resolveSceneProviderParameters({ db: { ...NO_DB, globalQuotaMax: raw }, env: NO_ENV })).toThrow(SceneParameterError);
     try {
       resolveSceneProviderParameters({ db: { ...NO_DB, globalQuotaMax: raw }, env: NO_ENV });
@@ -142,9 +142,9 @@ describe('respaldo en variables de entorno (app-config.ts, único lector)', () =
     return ['sin error'];
   };
 
-  it('[REQ-ESC6-017] sin ARGOS_SCENE_GLOBAL_QUOTA_MAX la cuota global es 5 y sin región o modelo el valor es null (los defaults los aplica el resolvedor)', () => {
+  it('[REQ-ESC6-017] sin ARGOS_SCENE_GLOBAL_QUOTA_MAX la cuota global es 80 (017 AD-17-29) y sin región o modelo el valor es null (los defaults los aplica el resolvedor)', () => {
     const scene = loadAppConfig({ NODE_ENV: 'test' }).scene;
-    expect([scene.globalQuotaMax, scene.location, scene.model]).toEqual([5, null, null]);
+    expect([scene.globalQuotaMax, scene.location, scene.model]).toEqual([80, null, null]);
   });
 
   it('[REQ-ESC6-017] ARGOS_SCENE_GLOBAL_QUOTA_MAX, ARGOS_SCENE_MODEL y ARGOS_SCENE_LOCATION se exponen en la configuración con real', () => {

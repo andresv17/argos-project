@@ -59,7 +59,8 @@ describe('composición de la escena en desarrollo y CI (T873, REQ-ESC6-017, REQ-
     const config = loadAppConfig({ NODE_ENV: 'test' });
     const services = composeSceneServices(config, { run: async () => 'NOOP' });
     expect([services.generator instanceof FakeSceneImageGenerator, services.dispatcher instanceof InProcessSceneDispatcher, services.dispatcher instanceof CloudTasksSceneDispatcher, services.realDriver]).toEqual([true, true, false, false]);
-    expect([services.maxPets, services.quotaMax, services.genTimeoutSeconds, services.leaseSeconds, services.queueWaitSeconds]).toEqual([8, 10, 90, 150, 600]);
+    expect([services.genTimeoutSeconds, services.leaseSeconds, services.queueWaitSeconds]).toEqual([90, 150, 600]);
+    expect(['maxPets', 'quotaMax'].filter((field) => field in services)).toEqual([]); // 017 AD-17-31: el tope de mascotas y la cuota ya no vienen del entorno
   });
 
   it('[REQ-ESC6-026] el aviso de consentimiento vigente y el desfase horario de APP_TIMEZONE salen de las constantes y de la configuración, no de la petición', () => {

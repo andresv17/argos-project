@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ExportBackupUseCase } from '../../src/application/use-cases/backup-use-cases.ts';
 import { RunSceneGenerationUseCase } from '../../src/application/use-cases/scene-run-use-case.ts';
 import { RequestSceneGenerationUseCase, type SceneTarget } from '../../src/application/use-cases/scene-use-cases.ts';
 import type { ApplicationDeps } from '../../src/application/use-cases/use-case-support.ts';
@@ -7,6 +8,7 @@ import { DomainError } from '../../src/generated/index.ts';
 import { DomainError as DomainErrorV34 } from '../../src/generated/v34/index.ts';
 import type { MemoryState } from '../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
 import { ANDRES, HOUSEHOLD, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
+import { validBackupState } from '../fixtures/backup-harness.ts';
 import { ControlledStorage } from '../fixtures/media-harness.ts';
 import { keyInputOf, newKeyPort, quotaRepo, withQuotaKey } from '../fixtures/scene-email-quota-017.ts';
 import { LIMIT_KEYS, SEED_VALUES, type LimitKey } from '../fixtures/scene-limits-a2-017.ts';
@@ -111,6 +113,15 @@ describe('T2420 (1)(2) el consumo vive en la tabla por correo (REQ-BUG17-014, ED
     expect(await publishNext(t, 1)).not.toBe('PUBLISHED');
     expect(attempts(t)[0]!.outcome).toBe('FAILED');
     expect(await usedBy(t, ANDRES, ANDRES_EMAIL)).toBe(1);
+  });
+
+  it('[acta (7)] la tabla no sale en el respaldo exportable: con filas de cuota presentes el sobre no contiene la clave ni el nombre de la tabla', async () => {
+    const h = createHarness(validBackupState());
+    const deps = await withQuotaKey(h.deps);
+    const emailKey = (await newKeyPort()).derive(await keyInputOf({ userId: ANDRES, email: ANDRES_EMAIL }));
+    expect(await h.uow.runInTransaction((r) => quotaRepo(r).consume({ emailKey, windowKey: '2026-11', max: 5, now: NOW }))).toBe(true);
+    const exported = JSON.stringify(await new ExportBackupUseCase(deps).execute(ANDRES));
+    for (const forbidden of [emailKey, ANDRES_EMAIL, 'scene_email_quota', 'sceneEmailQuota', 'emailKey', 'email_key']) expect(exported.includes(forbidden), forbidden).toBe(false);
   });
 
   it('[criterio (e)] el bloqueo por cuota no incluye el correo ni la clave en su codigo, titulo, detalle ni en la consola; la auditoria tampoco', async () => {

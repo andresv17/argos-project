@@ -32,7 +32,8 @@ import type { SceneAttemptRecord, SceneRecord } from '../ports/scene-repositorie
 import { notifySceneChanged } from './activity-notifications.ts';
 import { purgeObjects, requireMedia } from './media-use-cases.ts';
 import { recordSceneAttemptAudit } from './scene-audit.ts';
-import { activeSceneModel, effectiveCapOf, monthSpendOf, readSceneLimits } from './scene-limits-runtime.ts';
+import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
+import { activeSceneModel, effectiveCapOf, isSceneGenerationUnavailable, monthSpendOf, readSceneLimits } from './scene-limits-runtime.ts';
 import { hasActiveConsent, loadLiveInputs, requireScene } from './scene-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -216,7 +217,7 @@ export class RunSceneGenerationUseCase {
       const limits = await readSceneLimits(r, svc);
       const costMicroUsd = limits.costs[costModel] ?? null;
       const cap = effectiveCapOf(limits);
-      if (costMicroUsd === null || cap === null || isSpendCapReached(await monthSpendOf(deps, r), cap, costMicroUsd)) return { kind: 'CAP' } as const;
+      if (costMicroUsd === null || cap === null || isSceneGenerationUnavailable(limits, costModel) || isSpendCapReached(await monthSpendOf(deps, r), cap, costMicroUsd)) return { kind: 'CAP' } as const;
       await r.scenes.markProviderCall(attempt.id, deps.clock.nowIsoTimestamp(), { ...providerCall, costMicroUsd });
       return { kind: 'MARKED' } as const;
     });
@@ -276,7 +277,8 @@ export class RunSceneGenerationUseCase {
       if (owners === null) return finish('CANCELLED', null);
       // 017 A2 (REQ-BUG17-008, INV-BUG17-007): la cuota de T2 es la PROPIA del usuario que genero (publicaciones exitosas suyas en la ventana y con el maximo fijados en T1, EDGE-ESC6-031);
       // lo publicado por otro usuario de la escena no cuenta. El contador por escena (`consumedGenerations`, mes) solo se conserva como arrastre de recreacion del hogar (EDGE-ESC6-033).
-      if ((await r.scenes.countSucceededAttemptsByActor(attempt.actorUserId, attempt.quotaWindow)) >= attempt.quotaMax) {
+      // 017 AD-17-30: la cuota propia es la del CORREO de quien genero (`scene_email_quota_usage`, incremento atomico hasta el maximo fijado en T1): el consumo sobrevive al hogar, a las escenas y a los intentos.
+      if (!(await r.sceneEmailQuota.consume({ emailKey: await sceneQuotaKeyOf(deps, r, attempt.actorUserId), windowKey: attempt.quotaWindow, max: attempt.quotaMax, now }))) {
         // H-KEY-F5-7: el código visible es el estable; el motivo interno (no es un ERR-*) solo va a la auditoría.
         return finish('FAILED', 'ERR-SCENE-GENERATION-FAILED', 'SCENE_QUOTA_AT_T2');
       }

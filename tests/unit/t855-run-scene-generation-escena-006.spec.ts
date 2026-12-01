@@ -403,7 +403,7 @@ describe('runSceneGeneration (T856): consentimiento, cambios y arrendamiento dur
     t.h.clock.setClock('2026-11-30', '2026-11-30T23:59:50.000Z');
     const j = await requested(t);
     t.hooked.during = async () => { t.h.clock.setClock('2026-12-01', '2026-12-01T00:00:25.000Z'); };
-    const shrunk = new RunSceneGenerationUseCase({ ...t.deps, scene: { ...t.deps.scene!, quotaMax: 1 } });
+    const shrunk = new RunSceneGenerationUseCase({ ...t.deps, scene: { ...t.deps.scene!, limits: { ...(t.deps.scene!.limits as Record<string, number | string>), 'scene.user_quota.max': 1 } } });
     expect(await shrunk.execute(j, signal())).toBe('PUBLISHED');
     expect(sceneOf(t)).toMatchObject({ consumedGenerations: 1, quotaWindow: '2026-11' });
     expect((await t.get.execute(ANDRES, HOUSE)).quota).toMatchObject({ window: '2026-12', remaining: 10 });

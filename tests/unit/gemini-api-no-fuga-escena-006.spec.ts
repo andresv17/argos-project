@@ -117,7 +117,7 @@ describe('adaptador: ningún resultado, error ni registro lleva la clave (INV-ES
 });
 
 describe('arranque y composición: la clave no se filtra (REQ-ESC6-038)', () => {
-  const ENV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: KEY, ARGOS_SCENE_GEMINI_MODEL: MODEL };
+  const ENV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: KEY, ARGOS_SCENE_GEMINI_MODEL: MODEL };
 
   it('[SC-ESC6-100] los errores de configuración (producción, modelo inválido) no contienen la clave ni su cabecera', () => {
     for (const env of [{ ...ENV, NODE_ENV: 'production', ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' }, { ...ENV, ARGOS_SCENE_GEMINI_MODEL: '../x' }, { ...ENV, GEMINI_API_KEY: `${KEY} ${KEY}` }]) {

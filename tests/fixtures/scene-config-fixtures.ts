@@ -15,6 +15,8 @@ export const PROD_SCENE = {
   ARGOS_SCENE_WORKER_URL: 'https://argos-abcdef-uc.a.run.app/internal/scene-worker',
   /** T1443 (EDGE-010-003): obligatoria con NODE_ENV=production. */
   ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet',
+  /** 017 (AD-17-30): secreto DEDICADO de la cuota por correo, obligatorio con NODE_ENV=production (distinto del de auditoria). */
+  ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32),
 } as const;
 
 /** `loadAppConfig` con la constante de activación del driver real fijada a verdadera (solo pruebas en proceso). */

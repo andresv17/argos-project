@@ -148,7 +148,7 @@ describe('T1308 [SC-009-052] guardado en /admin: selector único (D9-29), sin pa
   };
 
   it('[SC-009-056] elegir el modelo preview guarda UNA clave y deja UNA auditoria sin valor (la region se deriva, no se guarda)', async () => {
-    const t = setup();
+    const t = setup({ 'scene.global_quota_max': '5' }); // 017 AD-17-29: el defecto de codigo es 80 y 80 x 75_000 supera el tope de 5 USD; la prueba fija el cupo para aislar la eleccion del modelo
     expect((await t.put('scene.provider_model', PREVIEW)).value).toBe(PREVIEW);
     expect(await t.rowOf('scene.provider_location')).toBeNull();
     expect(t.audits().map((a) => a.objectRef)).toEqual(['scene.provider_model']);

@@ -30,6 +30,8 @@ const CASES: Array<[string, string, string | undefined]> = [
   ['secret_manager.tf', 'google_secret_manager_secret', 'gemini_api_key'],
   // Feature 012, Bloque D: 7.º secreto (ficha QR, PHONE_HMAC_KEY), con app y managed-by.
   ['secret_manager.tf', 'google_secret_manager_secret', 'phone_hmac_key'],
+  // 017 (AD-17-30): 9.º secreto (cuota de escenas por correo), solo contenedor.
+  ['secret_manager.tf', 'google_secret_manager_secret', 'scene_quota_hmac_secret'],
   ['cloud_run.tf', 'google_cloud_run_v2_service', 'argos'],
 ];
 
@@ -45,7 +47,7 @@ describe('etiquetas app y managed-by (T484)', () => {
   it('todo secreto, repositorio y servicio declarado está cubierto por los casos', () => {
     const count = (f: string, t: string): number => resource(f, t).length;
     expect(count('artifact_registry.tf', 'google_artifact_registry_repository')).toBe(1);
-    expect(count('secret_manager.tf', 'google_secret_manager_secret')).toBe(8);
+    expect(count('secret_manager.tf', 'google_secret_manager_secret')).toBe(9); // 017 AD-17-30: scene_quota_hmac_secret
     expect(count('cloud_run.tf', 'google_cloud_run_v2_service')).toBe(1);
   });
 

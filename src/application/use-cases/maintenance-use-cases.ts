@@ -19,6 +19,7 @@ import {
 import { CARE_LINK_AUDIT_RETENTION_DAYS, CARE_LINK_PURGE_BATCH, CARE_LINK_PURGE_DAYS, CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS, PROMO_VISITS_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
 import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
+import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
 import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
@@ -160,6 +161,8 @@ export async function purgeShareData(deps: Pick<ApplicationDeps, 'uow' | 'clock'
     // la siguiente pasada diaria lo reintenta
   }
 }
+
+export { purgeSceneEmailQuota };
 
 /** Retención de los intentos terminales de la escena (N2-11 ratificada por Neo): 30 días. */
 const SCENE_ATTEMPT_RETENTION_DAYS = 30;
@@ -468,6 +471,7 @@ export async function runMaintenance(
   if (deps.media !== undefined) onMediaQueue?.(queue);
   await purgeShareData(deps);
   await purgeSceneData(deps);
+  await purgeSceneEmailQuota(deps); // 017 (AD-17-30, opcion A): ventanas vencidas de la cuota por correo
   await purgeDelegateData(deps);
   await purgeOwnershipData(deps);
   await purgeCareData(deps);

@@ -31,7 +31,8 @@ import type { MediaReadUrl } from '../ports/media-storage.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { SceneAttemptMode, SceneAttemptRecord, SceneConsentScope, SceneRecord } from '../ports/scene-repositories.port.ts';
 import { requireMedia } from './media-use-cases.ts';
-import { SceneBlockedError, activeSceneModel, effectiveCapOf, monthSpendOf, readSceneLimits, type SceneLimitValues } from './scene-limits-runtime.ts';
+import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
+import { SceneBlockedError, activeSceneModel, effectiveCapOf, isSceneGenerationUnavailable, monthSpendOf, readSceneLimits, type SceneLimitValues } from './scene-limits-runtime.ts';
 import { opaqueRef, recordSceneAttemptAudit, recordSceneAudit } from './scene-audit.ts';
 import type { ApplicationDeps, SceneServices } from './use-case-support.ts';
 
@@ -177,7 +178,8 @@ async function evaluateLimits(deps: ApplicationDeps, r: RepositorySet, sceneId: 
 async function userQuotaOf(deps: ApplicationDeps, r: RepositorySet, userId: string, limits: SceneLimitValues): Promise<{ readonly windowKey: string; readonly resetsAt: string; readonly remaining: number }> {
   const svc = requireScene(deps);
   const quotaWindow = userQuotaWindow(limits.userQuotaPeriod, deps.clock.todayIsoDate(), svc.utcOffsetMinutes);
-  const used = await r.scenes.countSucceededAttemptsByActor(userId, quotaWindow.windowKey);
+  // AD-17-30: el consumo es de la tabla por CORREO (`scene_email_quota_usage`), no de los intentos del hogar: borrar y recrear el hogar no lo reinicia (EDGE-017-020).
+  const used = await r.sceneEmailQuota.used(await sceneQuotaKeyOf(deps, r, userId), quotaWindow.windowKey);
   return { windowKey: quotaWindow.windowKey, resetsAt: quotaWindow.resetsAt, remaining: Math.max(0, limits.userQuotaMax - used) };
 }
 
@@ -482,9 +484,11 @@ export class RequestSceneGenerationUseCase {
       if (await isSceneDisabled(deps)) throw new DomainErrorV34('ERR-SCENE-DISABLED');
       // 017 A2 (REQ-BUG17-012, EDGE-017-014): los 12 limites se leen POR SOLICITUD; techo o costo del modelo activo invalido = generacion no disponible, sin intento, sin tarea y sin llamada.
       const limitValues = await readSceneLimits(r, svc);
-      const activeCost = limitValues.costs[await activeSceneModel(svc)] ?? null;
+      const activeModel = await activeSceneModel(svc);
+      const activeCost = limitValues.costs[activeModel] ?? null;
       const capEffective = effectiveCapOf(limitValues);
-      if (activeCost === null || capEffective === null) throw new DomainErrorV34('ERR-SCENE-DISABLED');
+      // AD-17-28 (b): fila ausente = defecto de codigo; fila presente e invalida (cualquiera de los 12 valores, incluido el techo absoluto) = fallo cerrado.
+      if (activeCost === null || capEffective === null || isSceneGenerationUnavailable(limitValues, activeModel)) throw new DomainErrorV34('ERR-SCENE-DISABLED');
       if (svc.realDriver && !(await hasActiveConsent(r, svc, userId, 'PET_PHOTOS')) && !(await hasActiveConsent(r, svc, userId, 'HOUSEHOLD_PHOTO'))) {
         throw new DomainErrorV34('ERR-SCENE-CONSENT-REQUIRED');
       }

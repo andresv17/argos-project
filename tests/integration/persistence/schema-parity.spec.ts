@@ -86,6 +86,8 @@ const PROMO_VISITS_PATH = new URL('../../../src/infrastructure/persistence/postg
 /** T2222 (016, Bloque B, #95): la 0043 de Postgres equivale a la 0047 de SQLite (`notifications` y `notification_preferences`, REQ-NOT16-001, REQ-NOT16-002, Q16-15 = A). */
 // 017 T2413: la 0044 de Postgres (equivale a la 0048 de SQLite) anade scene_attempts.provider_cost_micro_usd; la paridad de columnas exige que Postgres la incluya.
 const SCENE_ATTEMPT_COST_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0044_scene_attempt_cost.sql', import.meta.url);
+// 017 T2421 (AD-17-30): la 0045 de Postgres equivale a la 0049 de SQLite (`scene_email_quota_usage`, cuota propia por correo; sin FK, CHECK hex de 64 minusculas, indice por ventana).
+const SCENE_EMAIL_QUOTA_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0045_scene_email_quota_usage.sql', import.meta.url);
 const NOTIFICATIONS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0043_notifications_016.sql', import.meta.url);
 const ADMIN_GOVERNANCE_SOLO_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0041_admin_governance_solo.sql', import.meta.url);
 const USER_AVATAR_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0028_user_avatar.sql', import.meta.url);
@@ -95,7 +97,7 @@ const ACCOUNT_STATUS_PATH = new URL('../../../src/infrastructure/persistence/pos
 const CANONICAL_TABLES = [
   'about_content', 'admin_audit_entries', 'admin_delegates', 'admin_identities', 'admin_oauth_flow_states', 'admin_sessions', 'audit_log', 'auth_identities', 'backup_confirmation_tokens', 'body_measurements', 'care_link_audit', 'care_link_routine_optins', 'care_links', 'care_log_entries', 'care_routines', 'co_owner_invitation_unresolved', 'custom_parameters', 'dewormings', 'dispute_evidence', 'home_scenes', 'household_invitations',
   'household_members', 'household_photos', 'households', 'ip_rate_events', 'login_attempts', 'media_deletion_queue', 'medical_visits', 'notification_preferences', 'notifications', 'oauth_flow_states', 'owner_requests', 'pet_assignments', 'pet_caregiver_access', 'pet_co_owners', 'pet_emergency_cards', 'pet_emergency_phone_consents', 'pet_media', 'pets', 'platform_parameters', 'promo_visits', 'rate_limit_events',
-  'scene_actor_limit_marks', 'scene_attempts', 'scene_consents', 'scene_image_sources', 'scene_quota_carry', 'schema_migrations', 'sessions', 'share_link_audit', 'share_link_pets', 'share_links', 'users', 'vaccinations', 'weights',
+  'scene_actor_limit_marks', 'scene_attempts', 'scene_consents', 'scene_email_quota_usage', 'scene_image_sources', 'scene_quota_carry', 'schema_migrations', 'sessions', 'share_link_audit', 'share_link_pets', 'share_links', 'users', 'vaccinations', 'weights',
 ];
 
 /** Lista canónica de índices del esquema final (T555, 004): los que añaden las migraciones 0007/0008 (SQLite) y 0003/0004 (Postgres) y los de la 002. */
@@ -104,7 +106,7 @@ const CANONICAL_INDEXES = [
   'home_scenes_household', 'home_scenes_owner', 'household_invitations_household_id', 'household_invitations_invitee_user_id', 'household_invitations_one_open', 'household_members_household_id',
   'household_members_one_open_per_user', 'household_members_one_owner', 'household_members_user_id', 'ip_rate_events_window', 'medical_visits_pet_id', 'notifications_created_at', 'notifications_inbox', 'notifications_pending', 'notifications_read_at', 'notifications_recipient_household', 'notifications_recipient_pet', 'notifications_source', 'oauth_flow_states_expires', 'oauth_flow_states_user_id', 'owner_requests_absence_anchor', 'owner_requests_chip_reserve', 'owner_requests_claim_pending', 'owner_requests_cooldown', 'owner_requests_dispute_chip_open', 'owner_requests_one_live_action', 'owner_requests_pet_status', 'pet_assignments_household_id', 'pet_caregiver_access_user', 'pet_co_owners_live', 'pet_co_owners_pet_status', 'pet_co_owners_user_status',
   'pet_emergency_phone_consents_user', 'pet_media_pet_created', 'pets_microchip_global', 'pets_owner_user_id', 'promo_visits_day', 'rate_limit_events_ip', 'rate_limit_events_subject', 'scene_attempts_actor_started', 'scene_attempts_idempotency',
-  'scene_attempts_scene_started', 'scene_consents_active', 'sessions_user_id', 'share_link_audit_actor', 'share_link_audit_failure_window',
+  'scene_attempts_scene_started', 'scene_consents_active', 'scene_email_quota_usage_window', 'sessions_user_id', 'share_link_audit_actor', 'share_link_audit_failure_window',
   'share_link_audit_occurred', 'share_link_pets_pet', 'share_links_created_by', 'share_links_expires', 'share_links_household_active', 'share_links_pet_active', 'share_links_revoked', 'users_email_verified_unique', 'users_username_lower', 'vaccinations_pet_id', 'weights_pet_id',
 ];
 
@@ -170,8 +172,10 @@ function extractChecks(item: string): { rest: string; checks: string[] } {
 /** Equivalencias de data-model.md §1 (GLOB -> regex) y normalización de espacios. */
 function canonicalCheck(expr: string): string {
   const e = squash(expr).replace(/\((length\((\w+)\) = 15 AND \2 NOT GLOB '\*\[\^0-9\]\*')\)/, (_m, _g, col: string) => `${col} ~ '^[0-9]{15}$'`);
+  // 017 T2421 (AD-17-30): la clave de la cuota por correo (HMAC hex minusculas de 64) usa GLOB en SQLite y `~` en Postgres; `email_key` no puede guardar un correo en claro.
+  const keyed = e.replace(/length\((\w+)\) = 64 AND \1 NOT GLOB '\*\[\^0-9a-f\]\*'/, (_m, col: string) => `${col} ~ '^[0-9a-f]{64}$'`);
   // T1648: el identificador opaco de persona (`person_id`, 8..64, [A-Za-z0-9_-]) usa GLOB en SQLite y `~` en Postgres.
-  return e.replace(/(\w+) NOT GLOB '\*\[\^A-Za-z0-9_-\]\*'/, (_m, col: string) => `${col} ~ '^[A-Za-z0-9_-]+$'`);
+  return keyed.replace(/(\w+) NOT GLOB '\*\[\^A-Za-z0-9_-\]\*'/, (_m, col: string) => `${col} ~ '^[A-Za-z0-9_-]+$'`);
 }
 
 function parseCreateTable(name: string, body: string): Table {
@@ -289,10 +293,10 @@ function postgresStatements(path: URL = BASELINE_PATH): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
-const postgresSchema = (extra: URL[] = []): Schema => parseSchema([...postgresStatements(), ...postgresStatements(REVISION_PATH), ...postgresStatements(USERNAME_PATH), ...postgresStatements(MICROCHIP_PATH), ...postgresStatements(RATE_SCOPE_PATH), ...postgresStatements(MEDIA_PATH), ...postgresStatements(PLATFORM_PATH), ...postgresStatements(SHARE_PATH), ...postgresStatements(HOME_PATH), ...postgresStatements(LIFE_PATH), ...postgresStatements(DECEASED_LINK_PATH), ...postgresStatements(BIOGRAPHY_PATH), ...postgresStatements(GOOGLE_SSO_PATH), ...postgresStatements(DELETE_INTENT_PATH), ...postgresStatements(ADMIN_PORTAL_PATH), ...postgresStatements(ACCOUNT_STATUS_PATH), ...postgresStatements(PROVIDER_CALL_PATH), ...postgresStatements(IMAGE_MIME_JPEG_PATH), ...postgresStatements(LIMITS_RESET_PATH), ...postgresStatements(ADULT_DECLARATION_PATH), ...postgresStatements(ABOUT_CONTENT_PATH), ...postgresStatements(ADMIN_DELEGATES_PATH), ...postgresStatements(USER_AVATAR_PATH), ...postgresStatements(CO_OWNERSHIP_PATH), ...postgresStatements(CO_OWNERSHIP_AUDIT_PATH), ...postgresStatements(CO_OWNERSHIP_RATE_PATH), ...postgresStatements(DISPUTE_EVIDENCE_PATH), ...postgresStatements(ADMIN_DISPUTE_ACTORS_PATH), ...postgresStatements(ADMIN_AUDIT_METADATA_PATH), ...postgresStatements(CARE_MODE_PATH), ...postgresStatements(EMERGENCY_CARD_PATH), ...postgresStatements(SHARE_PETS_PATH), ...postgresStatements(INVITATIONS_SENT_PATH), ...postgresStatements(CARE_LINKS_PATH), ...postgresStatements(ADMIN_GOVERNANCE_SOLO_PATH), ...postgresStatements(PROMO_VISITS_PATH), ...postgresStatements(NOTIFICATIONS_PATH), ...postgresStatements(SCENE_ATTEMPT_COST_PATH), ...extra.flatMap((path) => postgresStatements(path))]);
+const postgresSchema = (extra: URL[] = []): Schema => parseSchema([...postgresStatements(), ...postgresStatements(REVISION_PATH), ...postgresStatements(USERNAME_PATH), ...postgresStatements(MICROCHIP_PATH), ...postgresStatements(RATE_SCOPE_PATH), ...postgresStatements(MEDIA_PATH), ...postgresStatements(PLATFORM_PATH), ...postgresStatements(SHARE_PATH), ...postgresStatements(HOME_PATH), ...postgresStatements(LIFE_PATH), ...postgresStatements(DECEASED_LINK_PATH), ...postgresStatements(BIOGRAPHY_PATH), ...postgresStatements(GOOGLE_SSO_PATH), ...postgresStatements(DELETE_INTENT_PATH), ...postgresStatements(ADMIN_PORTAL_PATH), ...postgresStatements(ACCOUNT_STATUS_PATH), ...postgresStatements(PROVIDER_CALL_PATH), ...postgresStatements(IMAGE_MIME_JPEG_PATH), ...postgresStatements(LIMITS_RESET_PATH), ...postgresStatements(ADULT_DECLARATION_PATH), ...postgresStatements(ABOUT_CONTENT_PATH), ...postgresStatements(ADMIN_DELEGATES_PATH), ...postgresStatements(USER_AVATAR_PATH), ...postgresStatements(CO_OWNERSHIP_PATH), ...postgresStatements(CO_OWNERSHIP_AUDIT_PATH), ...postgresStatements(CO_OWNERSHIP_RATE_PATH), ...postgresStatements(DISPUTE_EVIDENCE_PATH), ...postgresStatements(ADMIN_DISPUTE_ACTORS_PATH), ...postgresStatements(ADMIN_AUDIT_METADATA_PATH), ...postgresStatements(CARE_MODE_PATH), ...postgresStatements(EMERGENCY_CARD_PATH), ...postgresStatements(SHARE_PETS_PATH), ...postgresStatements(INVITATIONS_SENT_PATH), ...postgresStatements(CARE_LINKS_PATH), ...postgresStatements(ADMIN_GOVERNANCE_SOLO_PATH), ...postgresStatements(PROMO_VISITS_PATH), ...postgresStatements(NOTIFICATIONS_PATH), ...postgresStatements(SCENE_ATTEMPT_COST_PATH), ...postgresStatements(SCENE_EMAIL_QUOTA_PATH), ...extra.flatMap((path) => postgresStatements(path))]);
 
-const expectedPgType = (column: string, sqliteType: string): string =>
-  column === 'data' ? 'JSONB' : column === 'dose_amount' ? 'NUMERIC' : SMALLINT_FLAGS.has(column) ? 'SMALLINT' : sqliteType;
+const expectedPgType = (column: string, sqliteType: string, table = ''): string =>
+  table === 'scene_email_quota_usage' && column === 'updated_at' ? 'TIMESTAMPTZ' : column === 'data' ? 'JSONB' : column === 'dose_amount' ? 'NUMERIC' : SMALLINT_FLAGS.has(column) ? 'SMALLINT' : sqliteType;
 
 describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003, REQ-MIG-001)', () => {
   const sqlite = sqliteSchema();
@@ -312,7 +316,7 @@ describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003
       for (const [col, def] of lite.columns) {
         const got = target!.columns.get(col)!;
         const where = `${name}.${col}`;
-        expect(got.type, `tipo de ${where}`).toBe(expectedPgType(col, def.type));
+        expect(got.type, `tipo de ${where}`).toBe(expectedPgType(col, def.type, name)); // 017 T2421: updated_at de scene_email_quota_usage es TIMESTAMPTZ en Postgres (data-model.md, dictamen 4.3)
         expect(got.notNull, `NOT NULL de ${where}`).toBe(def.notNull);
         expect(got.unique, `UNIQUE de ${where}`).toBe(def.unique);
         expect(got.references, `REFERENCES de ${where}`).toBe(def.references);
@@ -582,6 +586,8 @@ describe.skipIf(!TEST_DATABASE_URL)(
         await client.query(readFileSync(ADMIN_GOVERNANCE_SOLO_PATH, 'utf8'));
         await client.query(readFileSync(PROMO_VISITS_PATH, 'utf8'));
         await client.query(readFileSync(NOTIFICATIONS_PATH, 'utf8'));
+        await client.query(readFileSync(SCENE_ATTEMPT_COST_PATH, 'utf8')); // 017 T2413 (0044): omitida en la lista viva hasta que la PG local la ejercito
+        await client.query(readFileSync(SCENE_EMAIL_QUOTA_PATH, 'utf8')); // 017 T2421 (0045)
         const { rows } = await client.query<{ table_name: string; column_name: string; is_nullable: string }>(
           'SELECT table_name, column_name, is_nullable FROM information_schema.columns WHERE table_schema = $1',
           [schemaName],
@@ -600,7 +606,10 @@ describe.skipIf(!TEST_DATABASE_URL)(
         const versions = await client.query('SELECT version FROM schema_migrations');
         expect(versions.rows).toEqual([{ version: '0001_baseline' }]);
         const seeded = await client.query('SELECT key, value, description, updated_by_user_id FROM platform_parameters');
-        expect(seeded.rows).toEqual([{ key: 'album.max_photos_per_pet', value: '10', description: 'Máximo de fotos de álbum por mascota', updated_by_user_id: null }]);
+        expect(seeded.rows).toEqual([
+          { key: 'album.max_photos_per_pet', value: '10', description: 'Máximo de fotos de álbum por mascota', updated_by_user_id: null },
+          { key: 'scene.global_quota_max', value: '80', description: 'Cuota global mensual de imágenes de escena', updated_by_user_id: null }, // 017 AD-17-29 (0045)
+        ]);
       } finally {
         await client.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
         await client.end();

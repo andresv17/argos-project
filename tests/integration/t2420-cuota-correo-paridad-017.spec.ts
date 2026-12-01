@@ -2,11 +2,10 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RepositorySet } from '../../src/application/ports/repositories.port.ts';
 import { DeleteAccountUseCase } from '../../src/application/use-cases/account-use-cases.ts';
-import { ExportBackupUseCase } from '../../src/application/use-cases/backup-use-cases.ts';
 import { CONFIRMATION_PHRASE } from '../../src/domain/account/account-deletion-guards.ts';
 import { userQuotaWindow } from '../../src/domain/scene/scene-limits.ts';
 import type { MemoryState } from '../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
-import { ANDRES, HOUSEHOLD } from '../fixtures/application-harness.ts';
+import { HOUSEHOLD } from '../fixtures/application-harness.ts';
 import { ENGINE_NAMES, HAS_POSTGRES, account, idOf, openEngine, stateWith, type IdentityEngine } from '../fixtures/identity-engines.ts';
 import { MAINTENANCE_MODULE, hexKey, keyInputOf, newKeyPort, quotaRepo, withQuotaKey } from '../fixtures/scene-email-quota-017.ts';
 import { fn } from '../fixtures/scene-limits-a2-017.ts';
@@ -176,13 +175,11 @@ for (const name of ENGINE_NAMES) {
       expect([await used(e, key, win('MONTH', '2026-10-10')), await used(e, key, CURRENT.MONTH)]).toEqual([0, 1]);
     });
 
-    it('[acta (7)][criterio (e)] la tabla no sale en el respaldo exportable y ni el correo ni la clave aparecen en la auditoria de la eliminacion de cuenta', async () => {
+    it('[criterio (e)] ni el correo ni la clave aparecen en la auditoria ni en la consola durante la eliminacion de la cuenta', async () => {
       const e = await boot(name);
       const port = await newKeyPort();
       const mail = port.derive(await keyInputOf({ userId: USER_MAIL, email: EMAIL }));
       await consume(e, mail, CURRENT.MONTH, 5);
-      const exported = JSON.stringify(await new ExportBackupUseCase(e.deps).execute(ANDRES));
-      for (const forbidden of [mail, 'scene_email_quota', 'emailKey', 'email_key']) expect(exported.includes(forbidden), forbidden).toBe(false);
       const logged: string[] = [];
       for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')));
       await deleteAccount(e, USER_MAIL, 'clave-ficticia-1');

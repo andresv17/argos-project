@@ -29,6 +29,7 @@ import {
 import { isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
 import type { LegacyHouseholdMember } from '../../domain/households/household-policies.ts';
 import { userAvatarObjectKey } from '../../domain/media/media-keys.ts';
+import { sceneQuotaKeyInput } from '../../domain/scene/scene-quota-key.ts';
 import { assertIanaTimeZone } from '../../domain/account/profile-policy.ts';
 import { assertNotLockedOut, evaluateLoginAttempt, invalidCredentialsError, normalizeLoginIdentifier } from '../../domain/auth/auth-policies.ts';
 import { sessionStateAt } from '../../domain/auth/session-policy.ts';
@@ -288,6 +289,11 @@ export async function eraseAccountInTransaction(
   await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);
   // 016 (Q16-16 = B, EDGE-016-028, REQ-RET16-003): ANTES de `users.delete` (la FK `SET NULL` pondría `actor_user_id` en NULL pero dejaría el nombre en `params`), el nombre del actor se sustituye en los avisos ajenos; misma transacción.
   await anonymizeActorNotices(repositories, userId, null);
+  // 017 (AD-17-30, dictamen /rama 2.3): una cuenta SIN correo usa la clave `user:<userId>`, que no puede reaparecer: su fila se borra con la cuenta (opcion B). Con correo la fila `mail:` NO se toca
+  // (opcion A, anti-abuso, EDGE-017-021): permanece hasta el fin de su ventana y la purga el mantenimiento.
+  if (deps.sceneQuotaKey !== undefined && (account.email ?? '').trim() === '') {
+    await repositories.sceneEmailQuota.deleteByKey(deps.sceneQuotaKey.derive(sceneQuotaKeyInput({ userId, email: null })));
+  }
   await repositories.users.delete(userId);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {

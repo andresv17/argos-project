@@ -13,7 +13,7 @@ describe('ARGOS_AUDIT_HMAC_SECRET obligatoria fuera de pruebas (src/infrastructu
   it.each(['development', 'production', undefined])('[REQ-AUD-001][SC-014] con NODE_ENV=%s y sin la variable, AppConfigError cita solo su nombre', (nodeEnv) => {
     let caught: unknown;
     try {
-      loadAppConfig(nodeEnv === undefined ? {} : { NODE_ENV: nodeEnv, ...(nodeEnv === 'production' ? { ...PROD_MEDIA, ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test' } : {}) });
+      loadAppConfig({ ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ...(nodeEnv === undefined ? {} : { NODE_ENV: nodeEnv, ...(nodeEnv === 'production' ? { ...PROD_MEDIA, ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test' } : {}) }) });
     } catch (error) {
       caught = error;
     }
@@ -30,12 +30,12 @@ describe('ARGOS_AUDIT_HMAC_SECRET obligatoria fuera de pruebas (src/infrastructu
 
   it('[REQ-AUD-001][SC-014] con la variable presente se usa su valor, en desarrollo y en pruebas', () => {
     expect([
-      loadAppConfig({ NODE_ENV: 'development', ARGOS_AUDIT_HMAC_SECRET: VALID_SECRET }).auditHmacSecret,
-      loadAppConfig({ NODE_ENV: 'test', ARGOS_AUDIT_HMAC_SECRET: VALID_SECRET }).auditHmacSecret,
+      loadAppConfig({ NODE_ENV: 'development', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: VALID_SECRET }).auditHmacSecret,
+      loadAppConfig({ NODE_ENV: 'test', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: VALID_SECRET }).auditHmacSecret,
     ]).toEqual([VALID_SECRET, VALID_SECRET]);
   });
 
   it('[REQ-AUD-001][SC-014] un valor inválido no se copia al mensaje de error', () => {
-    expect(() => loadAppConfig({ NODE_ENV: 'development', ARGOS_AUDIT_HMAC_SECRET: 'mal-secreto' })).toThrowError(/^Configuración inválida: ARGOS_AUDIT_HMAC_SECRET\. Revisa \.env\.example\.$/);
+    expect(() => loadAppConfig({ NODE_ENV: 'development', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: 'mal-secreto' })).toThrowError(/^Configuración inválida: ARGOS_AUDIT_HMAC_SECRET\. Revisa \.env\.example\.$/);
   });
 });

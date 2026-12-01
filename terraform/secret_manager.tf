@@ -234,3 +234,27 @@ resource "google_secret_manager_secret_version" "origin_verify_secret" {
     create_before_destroy = true
   }
 }
+
+# Cuota de escenas por correo (017, AD-17-30, dictamen /rama 2026-12-01). Solo el contenedor del secreto: NO hay google_secret_manager_secret_version, asi que ni el valor ni un marcador entran al
+# repositorio ni al state. Carga inicial (Nivel 2, fuera de Terraform; hex de 64 o mas caracteres, DISTINTO del de auditoria):
+#   openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add argos-scene-quota-hmac-secret --data-file=- --project=<project_id>
+# Hasta que exista una version habilitada, Cloud Run no arranca una revision que lo referencie. Rotarlo reinicia la cuota de la ventana en curso: solo por fuga (runbook REQ-PG-016).
+resource "google_secret_manager_secret" "scene_quota_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-scene-quota-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}

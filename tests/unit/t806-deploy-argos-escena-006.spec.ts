@@ -20,7 +20,7 @@ const val = (k: string): string => {
 
 describe('deploy-argos.yml con la 006 (T806)', () => {
   it('declara las variables ARGOS_SCENE_* no secretas de plan.md 1.3 en --set-env-vars', () => {
-    for (const k of ['ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_MAX_PETS', 'ARGOS_SCENE_QUOTA_MAX', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS', 'ARGOS_SCENE_QUEUE', 'ARGOS_SCENE_TASKS_SA_EMAIL', 'ARGOS_SCENE_WORKER_URL', 'ARGOS_SCENE_PROJECT_ID']) {
+    for (const k of ['ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS', 'ARGOS_SCENE_QUEUE', 'ARGOS_SCENE_TASKS_SA_EMAIL', 'ARGOS_SCENE_WORKER_URL', 'ARGOS_SCENE_PROJECT_ID']) {
       expect(keys).toContain(k);
     }
   });
@@ -37,8 +37,7 @@ describe('deploy-argos.yml con la 006 (T806)', () => {
   });
 
   it('usa valores dentro de rango y de forma segura para la URL del worker', () => {
-    expect(val('ARGOS_SCENE_MAX_PETS')).toBe('8');
-    expect(val('ARGOS_SCENE_QUOTA_MAX')).toBe('10');
+    expect(keys.filter((k) => /^ARGOS_SCENE_(?:MAX_PETS|QUOTA_MAX)$/.test(k))).toEqual([]); // 017 AD-17-31: variables retiradas
     expect(val('ARGOS_SCENE_GEN_TIMEOUT_SECONDS')).toBe('90');
     expect(val('ARGOS_SCENE_QUEUE')).toBe('argos-scene');
     expect(val('ARGOS_SCENE_WORKER_URL')).toMatch(/^\$\{?OIDC_AUDIENCE\}?\/internal\/scene-worker$/);
@@ -57,11 +56,12 @@ describe('deploy-argos.yml con la 006 (T806)', () => {
     expect(/--set-env-vars\s+"[^"]*,ARGOS_SHARE_PETS_CREATE_ENABLED=true[,"]/.test(deployCmd)).toBe(true);
   });
 
-  it('no añade secretos de la escena: --set-secrets conserva los 3 existentes más GOOGLE_OAUTH_CLIENT_SECRET (008) y ARGOS_ADMIN_EMAILS (009, GH:#19)', () => {
+  it('no añade secretos de la escena salvo el HMAC dedicado de la cuota por correo (017, AD-17-30): --set-secrets conserva los 3 existentes más GOOGLE_OAUTH_CLIENT_SECRET (008), ARGOS_ADMIN_EMAILS (009, GH:#19) y ARGOS_SCENE_QUOTA_HMAC_SECRET', () => {
     const secrets = /--set-secrets\s+"([^"]*)"/.exec(deployCmd)?.[1] ?? '';
     expect(secrets.split(',').map((x) => x.split('=')[0]).sort()).toEqual([
       'ARGOS_ADMIN_EMAILS',
       'ARGOS_AUDIT_HMAC_SECRET',
+      'ARGOS_SCENE_QUOTA_HMAC_SECRET',
       'ARGOS_SHARE_IP_HMAC_SECRET',
       'DATABASE_URL',
       'GOOGLE_OAUTH_CLIENT_SECRET',

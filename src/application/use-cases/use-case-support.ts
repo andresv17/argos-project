@@ -42,6 +42,7 @@ import type { PlatformParameterPort } from '../ports/platform-parameter.port.ts'
 import type { RateLimiterPort } from '../ports/rate-limiter.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import type { SceneGlobalQuotaPort } from '../ports/scene-global-quota.port.ts';
+import type { SceneQuotaKeyPort } from '../ports/scene-quota-key.port.ts';
 import type { SceneImageGeneratorPort } from '../ports/scene-image-generator.port.ts';
 import type { SceneJobDispatcherPort } from '../ports/scene-job-dispatcher.port.ts';
 import type { ScenePrivacyHooksPort } from '../ports/scene-privacy-hooks.port.ts';
@@ -106,8 +107,6 @@ export interface SceneImageTools {
 }
 
 export interface SceneServices {
-  readonly maxPets: number;
-  readonly quotaMax: number;
   /** T_GEN en segundos. */
   readonly genTimeoutSeconds: number;
   /** T_LEASE = T_GEN + 60 s, desde el claim. */
@@ -140,7 +139,7 @@ export interface SceneServices {
   readonly providerRouting?: SceneProviderRouting;
   /**
    * Los 12 limites de escenas de A2 (017, T2414, AD-17-18), leidos POR SOLICITUD: un objeto (doble de pruebas) o una funcion; sin el, la generacion lee la fila de `platform_parameters`
-   * por el repositorio de la transaccion. Los campos `maxPets`, `quotaMax` y `maxClosedWithoutCallPerDay` quedan solo como compatibilidad de composicion: ya no gobiernan.
+   * por el repositorio de la transaccion. El campo `maxClosedWithoutCallPerDay` queda solo como compatibilidad de composicion: ya no gobierna (017, AD-17-31: `maxPets` y `quotaMax` se retiraron).
    */
   readonly limits?: SceneLimitsSource;
 }
@@ -230,6 +229,11 @@ export interface ApplicationDeps {
   readonly auditPseudonym: AuditPseudonymPort;
   /** Clave hexadecimal (>= 32 bytes) de `ARGOS_AUDIT_HMAC_SECRET`; la entrega la composición, nunca el dominio (INV-ARCH-006). */
   readonly auditHmacSecret: string;
+  /**
+   * Clave seudonima de la cuota por correo (feature 017, AD-17-30): HMAC con el secreto DEDICADO `ARGOS_SCENE_QUOTA_HMAC_SECRET` (nunca el de auditoria). Lo conecta la composicion; sin el la generacion de
+   * escenas falla cerrada.
+   */
+  readonly sceneQuotaKey?: SceneQuotaKeyPort;
   /** Identificadores de las filas de auditoría: generador aparte para no alterar la secuencia de ids de las entidades. */
   readonly auditIds: IdGeneratorPort;
   /** Medios (feature 004, REQ-GCS-003): almacenamiento de objetos y topes. Opcional hasta que la composición lo conecta. */

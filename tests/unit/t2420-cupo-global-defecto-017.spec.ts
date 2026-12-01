@@ -52,7 +52,7 @@ describe('T2420 (e) rango 1..5 000 000 en lo que APLICA el servidor (MEDIA-1)', 
     expect((await reader()).globalQuotaMax).toBe(Number(raw));
   });
 
-  it.each(['0', '-1', '5000001', '05', '1e2', ' 5', 'x', '5.5', ''])('[EDGE-017-014] una fila presente %j fuera de rango o ilegible = fallo cerrado (el lector lanza SceneParameterError con la clave, sin el valor)', async (raw) => {
+  it.each(['0', '-1', '5000001', '05', '1e2', ' 5', '5.5', '', 'cinco'])('[EDGE-017-014] una fila presente %j fuera de rango o ilegible = fallo cerrado (el lector lanza SceneParameterError con la clave, sin el valor)', async (raw) => {
     const error = await createSceneGlobalQuotaMaxReader(repo({ [KEY]: raw }), 80)().then(() => null, (reason: unknown) => reason as SceneParameterError);
     expect(error).toBeInstanceOf(SceneParameterError);
     expect(error!.keys).toEqual([KEY]);

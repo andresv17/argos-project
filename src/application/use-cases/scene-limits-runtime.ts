@@ -42,6 +42,11 @@ export interface SceneLimitValues {
   readonly attemptsPerUserDay: number;
   readonly cooldownSeconds: number;
   readonly maxPets: number;
+  /**
+   * Claves cuya fila esta PRESENTE pero es invalida (fuera de rango, tipo o formato). Fila ausente = defecto de codigo (no entra aqui). Los 12 valores fallan cerrado (AD-17-28, EDGE-017-014): ver
+   * `isSceneGenerationUnavailable`. Los valores de arriba conservan el defecto de la semilla solo para la lectura de pantalla.
+   */
+  readonly invalidKeys: readonly string[];
 }
 
 type RawSource = (key: string) => Promise<number | string | null | undefined>;
@@ -79,7 +84,9 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
   const costs: Record<string, number | null> = {};
   for (const entry of SCENE_LIMIT_CATALOG) if (entry.key.startsWith(COST_PREFIX)) costs[entry.key.slice(COST_PREFIX.length)] = values.get(entry.key) as number | null;
   const period = values.get('scene.user_quota.period');
+  const invalidKeys = SCENE_LIMIT_CATALOG.filter((entry) => values.get(entry.key) === null).map((entry) => entry.key);
   return {
+    invalidKeys,
     monthlyCapMicroUsd: values.get('scene.monthly_cap_micro_usd') as number | null,
     absoluteMicroUsd: values.get('scene.monthly_cap_absolute_micro_usd') as number | null,
     costs,
@@ -92,6 +99,14 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
     cooldownSeconds: orSeed('scene.limit.cooldown_seconds'),
     maxPets: orSeed('scene.limit.max_pets'),
   };
+}
+
+/**
+ * Fallo cerrado (AD-17-28 (b), EDGE-017-014, EDGE-017-018): cualquiera de los 12 valores con fila PRESENTE e invalida deja la generacion no disponible (`ERR-SCENE-DISABLED`, sin intento, descuento ni
+ * llamada). El costo de un modelo que NO es el activo no interviene (ese modelo no es seleccionable, pero no bloquea al activo).
+ */
+export function isSceneGenerationUnavailable(limits: SceneLimitValues, activeModel: string): boolean {
+  return limits.invalidKeys.some((key) => !key.startsWith(COST_PREFIX) || key === `${COST_PREFIX}${activeModel}`);
 }
 
 /** Modelo ACTIVO: el efectivo del enrutador, el de `providerCall` o, sin ninguno (driver simulado), el modelo por defecto de la plataforma. */

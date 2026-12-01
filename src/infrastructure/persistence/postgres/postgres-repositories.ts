@@ -63,6 +63,7 @@ import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCa
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
+import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
 import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from '../../../domain/households/household-policies.ts';
 import { STORED_RECORD_CHECKS, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
@@ -904,6 +905,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     shareLinkPets: shareLinkPetRepository(client, part2.pets),
     scenes: postgresSceneRepository(client),
     sceneConsents: postgresSceneConsentRepository(client),
+    sceneEmailQuota: postgresSceneEmailQuotaRepository(client),
     authIdentities: authIdentityRepository(client),
     oauthFlows: oauthFlowRepository(client),
     adminIdentities: adminIdentityRepository(client),

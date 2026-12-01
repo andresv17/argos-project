@@ -51,7 +51,7 @@ describe('quota-window (T843): restante y reinicio mensual', () => {
     expect(remainingQuota({ max: 10, consumed: published.consumed, consumedWindow: published.window, currentWindow: '2026-12' })).toBe(10);
   });
 
-  it('[EDGE-ESC6-031] un cambio de ARGOS_SCENE_QUOTA_MAX después de T1 no descarta la llamada: T2 usa attemptMax, no la configuración', () => {
+  it('[EDGE-ESC6-031] un cambio del máximo de la cuota después de T1 no descarta la llamada: T2 usa attemptMax, no la configuración', () => {
     expect(applyPublication({ consumed: 4, window: '2026-11', attemptWindow: '2026-11', attemptMax: 5 })).toEqual({ allowed: true, consumed: 5, window: '2026-11' });
     expect(applyPublication({ consumed: 5, window: '2026-11', attemptWindow: '2026-11', attemptMax: 5 })).toEqual({ allowed: false, consumed: 5, window: '2026-11' });
   });

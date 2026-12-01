@@ -244,7 +244,8 @@ describe('T1314 [SC-009-057] /admin: catalogo, vista y 422', () => {
   });
 
   it('con credenciales de ambos se guarda UNA clave con UNA auditoria sin valor; ambos proveedores admiten los mismos 2 modelos', async () => {
-    const t = setup({}, { available: ['vertex', 'gemini-api'], defaultDriver: 'vertex' });
+    // 017 AD-17-29: el defecto de codigo del cupo global es 80 (80 x 75_000 supera el tope de 5 USD); la prueba fija el cupo en 5 para aislar la seleccion de proveedor y modelo.
+    const t = setup({ 'scene.global_quota_max': '5' }, { available: ['vertex', 'gemini-api'], defaultDriver: 'vertex' });
     expect(await codeOf(t.put('scene.provider_model', RETIRED))).toBe('ERR-SCHEMA-VALIDATION-FAILED'); // retirado: ningun proveedor lo admite
     expect((await t.put('scene.provider_driver', 'gemini-api')).value).toBe('gemini-api');
     expect(t.audits().map((a) => a.objectRef)).toEqual(['scene.provider_driver']);
@@ -253,7 +254,7 @@ describe('T1314 [SC-009-057] /admin: catalogo, vista y 422', () => {
   });
 
   it('cambiar de proveedor con el modelo vigente es valido en ambos sentidos', async () => {
-    const t = setup({ 'scene.provider_driver': 'gemini-api', 'scene.provider_model': G31 }, { available: ['vertex', 'gemini-api'], defaultDriver: 'vertex' });
+    const t = setup({ 'scene.global_quota_max': '5', 'scene.provider_driver': 'gemini-api', 'scene.provider_model': G31 }, { available: ['vertex', 'gemini-api'], defaultDriver: 'vertex' });
     expect((await t.put('scene.provider_driver', 'vertex')).value).toBe('vertex');
   });
 
@@ -332,7 +333,7 @@ describe('T1314 [D9-30] composicion: proveedores con credenciales, defecto y lec
     expect([noKey.providerRouting?.available, noKey.providerRouting?.defaultDriver]).toEqual([['vertex'], 'vertex']);
     const both = composeSceneServices(loadAppConfigActivated({ ...REAL, GEMINI_API_KEY: KEY }), { run: async () => 'NOOP', globalQuota: quota });
     expect([both.providerRouting?.available, both.providerRouting?.defaultDriver]).toEqual([['vertex', 'gemini-api'], 'vertex']);
-    const local = composeSceneServices(loadAppConfig({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: KEY, ARGOS_SCENE_GEMINI_MODEL: FLASH }), { run: async () => 'NOOP' });
+    const local = composeSceneServices(loadAppConfig({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: KEY, ARGOS_SCENE_GEMINI_MODEL: FLASH }), { run: async () => 'NOOP' });
     expect([local.providerRouting?.available, local.providerRouting?.defaultDriver]).toEqual([['gemini-api'], 'gemini-api']);
     expect(composeSceneServices(loadAppConfig({ NODE_ENV: 'test' }), { run: async () => 'NOOP' }).providerRouting).toBeUndefined();
   });

@@ -10,6 +10,7 @@
  */
 
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { memorySceneEmailQuotaRepository, type SceneEmailQuotaMemoryState } from './in-memory-scene-email-quota.ts';
 import { memorySceneConsentRepository, memorySceneRepository, type SceneMemoryState } from './in-memory-scene-repositories.ts';
 import type { DeterministicFaultInjector } from '../fault-injector.ts';
 import { DomainError, type Household } from '../../../generated/index.ts';
@@ -81,7 +82,7 @@ import type { RecordModule, RecordOf } from '../../../domain/records/record-inva
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -189,6 +190,7 @@ export function emptyMemoryState(): MemoryState {
     sceneAttempts: [],
     sceneConsents: [],
     sceneQuotaCarry: [],
+    sceneEmailQuota: [],
     householdPhotos: [],
   };
 }
@@ -1319,6 +1321,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     shareLinkPets: shareLinkPetRepository(state),
     scenes: memorySceneRepository(state),
     sceneConsents: memorySceneConsentRepository(state),
+    sceneEmailQuota: memorySceneEmailQuotaRepository(state),
     authIdentities: authIdentityRepository(state),
     oauthFlows: oauthFlowRepository(state),
     adminIdentities: adminIdentityRepository(state),

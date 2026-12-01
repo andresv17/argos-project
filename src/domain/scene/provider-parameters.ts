@@ -15,7 +15,8 @@ export const SCENE_PARAM_DRIVER_KEY = 'scene.provider_driver';
 /** Prefijo de la fila contador de la ventana mensual: `scene.global_quota_used.YYYY-MM` (valor entero en texto). */
 export const SCENE_GLOBAL_QUOTA_USED_PREFIX = 'scene.global_quota_used.';
 
-export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 5;
+/** Defecto de codigo del cupo global mensual (017, AD-17-29, decision de Neo T2414 (e)): 80 imagenes, igual que la semilla de `/admin` (`SCENE_LIMITS_SEED`) y que la fila sembrada por la migracion 0049/0045. */
+export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 80;
 export const SCENE_DEFAULT_MODEL = 'gemini-2.5-flash-image';
 export const SCENE_DEFAULT_LOCATION = 'us-central1';
 /**
@@ -58,6 +59,15 @@ export const parseSceneGlobalQuotaMax = (value: string): number | null => {
   if (!QUOTA_TEXT.test(value)) return null;
   const parsed = Number(value);
   return parsed >= 1 && parsed <= SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING ? parsed : null;
+};
+
+/** Rango del cupo global que APLICA el servidor (017, AD-17-29/AD-17-26): `1..5 000 000`. La ruta de parametros de la 009 conserva su techo derivado (`parseSceneGlobalQuotaMax`). */
+export const SCENE_GLOBAL_QUOTA_RUNTIME_MAX = 5_000_000;
+const RUNTIME_QUOTA_TEXT = /^[1-9][0-9]{0,6}$/;
+export const parseSceneGlobalQuotaRuntime = (value: string): number | null => {
+  if (!RUNTIME_QUOTA_TEXT.test(value)) return null;
+  const parsed = Number(value);
+  return parsed >= 1 && parsed <= SCENE_GLOBAL_QUOTA_RUNTIME_MAX ? parsed : null;
 };
 
 export type SceneProviderDriver = 'vertex' | 'gemini-api';
@@ -134,7 +144,7 @@ export function resolveSceneProviderParameters(sources: SceneParameterSources): 
   const invalid: string[] = [];
   let globalQuotaMax = sources.env.globalQuotaMax ?? SCENE_DEFAULT_GLOBAL_QUOTA_MAX;
   if (sources.db.globalQuotaMax !== null) {
-    const parsed = parseSceneGlobalQuotaMax(sources.db.globalQuotaMax);
+    const parsed = parseSceneGlobalQuotaRuntime(sources.db.globalQuotaMax);
     if (parsed === null) invalid.push(SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY);
     else globalQuotaMax = parsed;
   }

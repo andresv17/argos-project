@@ -166,8 +166,6 @@ export function composeSceneServices(config: AppConfig, options: SceneCompositio
     generator = createSceneProviderRouter({ providers, resolve, log: logSceneGenerator });
   } else generator = new FakeSceneImageGenerator({ mode: 'ok' });
   return {
-    maxPets: scene.maxPets,
-    quotaMax: scene.quotaMax,
     genTimeoutSeconds: scene.genTimeoutSeconds,
     leaseSeconds: scene.leaseSeconds,
     queueWaitSeconds: scene.queueWaitSeconds,

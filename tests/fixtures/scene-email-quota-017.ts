@@ -61,3 +61,21 @@ export async function withQuotaKey(deps: ApplicationDeps, secret: string = QUOTA
 
 /** Clave hex de 64 caracteres con el prefijo dado (para sembrar filas sin pasar por el HMAC). */
 export const hexKey = (n: number): string => n.toString(16).padStart(64, '0');
+
+/**
+ * T2417 (017, AD-17-30): ayuda de las suites 006/009 que publican con `publishImage` DIRECTO (sin pasar por T2): con el modelo por correo la cuota propia vive en `scene_email_quota_usage`, asi que
+ * quien siembra una publicacion exitosa debe sumar tambien su unidad a la fila del correo del usuario (la misma que consume T2 en `RunSceneGenerationUseCase`).
+ */
+export async function spendOwnQuota(deps: ApplicationDeps, userId: string, windowKey: string, now: string, units = 1): Promise<void> {
+  const { sceneQuotaKeyOf } = await import('../../src/application/use-cases/scene-email-quota-support.ts');
+  await deps.uow.runInTransaction(async (r) => {
+    const emailKey = await sceneQuotaKeyOf(deps, r, userId);
+    for (let i = 0; i < units; i += 1) await r.sceneEmailQuota.consume({ emailKey, windowKey, max: Number.MAX_SAFE_INTEGER, now });
+  });
+}
+
+/** Unidades consumidas por la cuenta en la ventana (misma clave que usa la generacion). */
+export async function ownQuotaUsed(deps: ApplicationDeps, userId: string, windowKey: string): Promise<number> {
+  const { sceneQuotaKeyOf } = await import('../../src/application/use-cases/scene-email-quota-support.ts');
+  return deps.uow.runInTransaction(async (r) => r.sceneEmailQuota.used(await sceneQuotaKeyOf(deps, r, userId), windowKey));
+}

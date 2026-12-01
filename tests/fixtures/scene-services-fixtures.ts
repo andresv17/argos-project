@@ -24,6 +24,9 @@ export class SpySceneDispatcher implements SceneJobDispatcherPort {
 }
 
 export interface SceneFixtureOptions extends Partial<Omit<SceneServices, 'generator' | 'dispatcher' | 'images'>> {
+  /** Topes HEREDADOS de las suites 006/009 (017, AD-17-31: ya no son campos de `SceneServices`): el fixture los traduce a `limits` por solicitud. */
+  readonly quotaMax?: number;
+  readonly maxPets?: number;
   readonly mode?: FakeSceneMode;
   /** Sustituye herramientas de imagen (p. ej. un tope agregado de referencias de 0). */
   readonly images?: Partial<SceneServices['images']>;
@@ -38,10 +41,8 @@ export interface SceneFixture {
 export function sceneFixture(options: SceneFixtureOptions = {}): SceneFixture {
   const generator = new FakeSceneImageGenerator({ mode: options.mode ?? 'ok', capturePrompts: true });
   const dispatcher = new SpySceneDispatcher();
-  const { mode: _mode, images: imageOverrides, ...rest } = options;
+  const { mode: _mode, images: imageOverrides, quotaMax: legacyQuotaMax, maxPets: legacyMaxPets, ...rest } = options;
   const services: SceneServices = {
-    maxPets: 8,
-    quotaMax: 10,
     genTimeoutSeconds: 90,
     leaseSeconds: 150,
     queueWaitSeconds: 600,
@@ -55,7 +56,7 @@ export function sceneFixture(options: SceneFixtureOptions = {}): SceneFixture {
     // 017 A2 (T2414): los topes heredados del fixture (`quotaMax`, `maxPets`, `maxClosedWithoutCallPerDay`) ya no gobiernan; se traducen a la configuracion por solicitud `limits` para conservar la intencion de las suites 006/009.
     // Una prueba A2 que pasa `limits` propio manda sobre esta traduccion.
     ...(rest.limits === undefined
-      ? { limits: { 'scene.user_quota.max': rest.quotaMax ?? 10, 'scene.limit.max_pets': rest.maxPets ?? 8, 'scene.limit.closed_without_call_per_user_scene_day': rest.maxClosedWithoutCallPerDay ?? 20 } }
+      ? { limits: { 'scene.user_quota.max': legacyQuotaMax ?? 10, 'scene.limit.max_pets': legacyMaxPets ?? 8, 'scene.limit.closed_without_call_per_user_scene_day': rest.maxClosedWithoutCallPerDay ?? 20 } }
       : {}),
     images: {
       strip: (mime, bytes) => stripImageMetadata(mime as StrippableMime, bytes),

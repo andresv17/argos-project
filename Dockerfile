@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 ENV ARGOS_DB_DRIVER=postgres
 ENV HOST=0.0.0.0
 ENV PORT=8080
-# Los secretos (DATABASE_URL, ARGOS_AUDIT_HMAC_SECRET, ...) los inyecta Cloud Run en tiempo de ejecución; nunca en la imagen.
+# Los secretos (DATABASE_URL, ARGOS_AUDIT_HMAC_SECRET, ARGOS_SCENE_QUOTA_HMAC_SECRET, ...) los inyecta Cloud Run en tiempo de ejecución; nunca en la imagen.
 WORKDIR /app
 COPY --from=build /app/dist-server ./dist-server
 COPY --from=build /app/dist ./dist
