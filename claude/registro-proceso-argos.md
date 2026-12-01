@@ -3748,3 +3748,111 @@
 - 2026-12-01 keymaker 017: T2335 [LOCAL] medido en Chromium 320/1024/1280: 3 defectos de presentacion corregidos (69ea2c0 select 48px+INFO-1/2; 93fbe6c reflow 320 y fila de miembro), tsc 0, vitest 191 verdes, gates OK. Sin [x]/push.
 - 2026-12-01 morpheus: keymaker T2335 entregado (69ea2c0, 93fbe6c); despacho oracle.
 - 2026-12-01 oracle: reval T2335 CUMPLE (0 CRIT/ALTA/MEDIA, 1 BAJA). Acta claude/oracle-017-T2335-reval-2026-12-01.md
+- 2026-12-01 morpheus: oracle reval T2335 CUMPLE; despacho keymaker T2336.
+- 2026-12-01 keymaker 017: T2336 [TEST] e2e+axe Bloque C 7/7 verdes (3600/5600), axe 0 serious/critical; fixes 3d89c62 (nombre accesible chip) y 65f5594 (boton 48 px), e2e en commit propio. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2336 entregado; despacho oracle.
+- 2026-12-01 oracle: T2336 CUMPLE CON ESCALADA (1 MEDIA ficha 40 car. a 1024/1280, 2 BAJA). Acta claude/oracle-017-T2336-2026-12-01.md
+- 2026-12-01 morpheus: oracle T2336 CUMPLE CON ESCALADA (MEDIA ficha 40 chars); despacho corrección keymaker.
+- 2026-12-01 keymaker: M-T2336-1 corregido (9448478), ficha con nombre de 40 caracteres sin scroll horizontal a 320/1024/1280; REVIEW, sin [x]/push.
+- 2026-12-01 morpheus: keymaker 9448478 (M-T2336-1) entregado; despacho oracle reval.
+- 2026-12-01 oracle: reval M-T2336-1 (9448478) CUMPLE, 0 hallazgos. Acta claude/oracle-017-T2336-reval-2026-12-01.md
+- 2026-12-01 morpheus: Bloque C cerrado técnicamente (T2331..T2337); cedo turno a Neo por Logos.
+- 2026-12-01 morpheus: Neo aprueba A2 y Bloque C (iter 91); sync GH; arranca Bloque D.
+- 2026-12-01 sati 017: T2340 diseño Bloque D (ejes peso, hora síntoma, orden categorías, fecha/step). Caso B ALTA H-17-D1 (inputs Create/Update sin occurredTime) para architect. Acta claude/sati-017-T2340-2026-12-01.md
+- 2026-12-01 morpheus: sati T2340 entregado; despacho architect Caso B H-17-D1.
+- 2026-12-01 architect 017: Caso B H-17-D1 resuelto, AD-17-35 (delta de entrada Create/UpdateCustomParameterInputV17, occurredTime opcional-nullable; PATCH omitir=conservar, null=borrar); sin DDL; sin [x].
+- 2026-12-01 morpheus: architect 4d42d4b AD-17-35 entregado; tasks.md verificado (solo marcas de Neo); despacho keymaker T2341.
+- 2026-12-01 keymaker 017: T2341 [TEST] pruebas rojas Bloque D (calendario e2e reproducido, peso 0.1, ejes, hora del sintoma dominio/API/UI/respaldo 3.4.0, categorias): 131 rojas por causa real + 17 e2e, 36 verdes de entrada, 11 PG omitidas; tsc 0, oracles 0, traza OK. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2341 entregado (e074e7c); despacho oracle.
+- 2026-12-01 oracle: T2341 (e074e7c) CUMPLE CON ESCALADA (3 MEDIA: esperado de orden, categoria inicial a sati/architect, ajustes por diseno incompletos; 3 BAJA). Acta claude/oracle-017-T2341-tests-2026-12-01.md
+- 2026-12-01 morpheus: oracle T2341 CUMPLE CON ESCALADA; despacho keymaker fixes y sati decisión categoría.
+- 2026-12-01 sati 017: decisión T2341 MEDIA-2=B (marcador deshabilitado categoría), G3 eje X 2 a 8; ajustes por diseño reconocidos. Acta claude/sati-017-T2341-decision-2026-12-01.md
+- 2026-12-01 morpheus: sati decide categoría inicial (B) y G3 2-8 (c020628); despacho architect notas de spec.
+- 2026-12-01 keymaker 017: T2341 fixes oracle (c35d171): MEDIA-1 esperado de orden, BAJA-2 guarda, BAJA-3 evidencia 3.4.0 (claude/keymaker-017-T2341-evidencia-2026-12-01.md). REVIEW, sin [x]/push.
+- 2026-12-01 architect 017: AD-17-36 (marcador categoría en alta; eje X peso 2 a 8) en spec/tasks T2343/T2345/T2347; commit c35d171; traza CUMPLE.
+- 2026-12-01 morpheus: keymaker c35d171 entregado; C1/C4 a corregir (sati B).
+- 2026-12-01 keymaker 017: T2341 C1/C4 ajustadas a decision B de sati (marcador en alta, categoria inicial vacia); rojas por ausencia de impl; tsc 0, oracles 0, traza OK.
+- 2026-12-01 morpheus: keymaker 09820a6 entregado; despacho T2344 backend.
+- 2026-12-01 keymaker 017: T2344 [IMPL] backend hora del sintoma entregado (887e45f impl, cc8ea36 ajustes MEDIA-3); T2341 backend verde incl. PG real; sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2344 entregado (887e45f, cc8ea36); despacho oracle.
+- 2026-12-01 oracle: T2344 (887e45f, cc8ea36) CUMPLE; arnes legitimo; fallos codegen-drift y t2314 preexistentes. Acta claude/oracle-017-T2344-2026-12-01.md
+- 2026-12-01 morpheus: oracle T2344 CUMPLE; despacho keymaker UI T2342/T2343/T2345.
+- 2026-12-01 keymaker 017: T2342 (49d234e), T2343 (b811b52), T2345 (ver git log) [IMPL] entregados; vitest/e2e dirigidos verdes, gates OK. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker UI entregado (49d234e, b811b52, 20ebee1); despacho oracle.
+- 2026-12-01 oracle: T2342/T2343/T2345 CUMPLE; ALTA ajena t826 (T2416 scene-allowances Date.parse) a keymaker. Acta claude/oracle-017-T2342-T2345-2026-12-01.md
+- 2026-12-01 morpheus: oracle UI CUMPLE; ALTA t826 (Date.parse en scene-allowances) a keymaker.
+- 2026-12-01 keymaker 017: ALTA t826 (Date.parse en scene-allowances) corregida en 92a2508; t826 verde, gates OK. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker 92a2508 entregado; despacho oracle reval y T2346.
+- 2026-12-01 oracle: reval T2416/t826 (92a2508) CUMPLE. Acta claude/oracle-017-T2416-t826-reval-2026-12-01.md
+- 2026-12-01 keymaker 017: T2346 verificacion local Bloque D: gates y vitest 321/321 OK, recorrido OK; hallazgo MEDIA H1 grafica de peso no mide ancho al aparecer tras montar (claude/keymaker-017-T2346-verificacion-local-2026-12-01.md). Sin [x]/push.
+- 2026-12-01 morpheus: T2346 con MEDIA H1 (gráfica) y BAJA H2; despacho fix H1 y decisión H2.
+- 2026-12-01 sati 017: H2 T2346 = A, clampChartWidth min 240 (rango [240,720]); acta claude/sati-017-T2346-H2-decision-2026-12-01.md
+- 2026-12-01 morpheus: sati H2 decidido (240); architect texto; keymaker H2 tras H1.
+- 2026-12-01 architect 017: spec.md registra rango gráfica [240, 720] (sati T2346 H2) en AD-17-36/REQ-PAR17-003; sin citas 280 previas; traza CUMPLE.
+- 2026-12-01 morpheus: architect bc0d534 entregado (spec); H1 en curso; H2 después.
+- 2026-12-01 keymaker 017: H1 WeightChart (medir ancho al aparecer el figure) corregido con prueba t2346-medicion-tardia; gates OK. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker H1 entregado (73871f6); despacho H2.
+- 2026-12-01 keymaker 017: H2 sati (min 240) aplicado en 1e2ca59; gates OK. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker H2 entregado (1e2ca59); despacho oracle reval H1+H2.
+- 2026-12-01 morpheus: oracle H1+H2 CUMPLE; despacho T2347.
+- 2026-12-01 keymaker 017: T2347 e2e/axe Bloque D 12/12 verdes (320/1024/1280), axe 0 serious/critical; H-17-D4 manual. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2347 entregado (4c33214); despacho oracle T2348.
+- 2026-12-01 oracle T2348: CIERRE BLOQUE D CUMPLE (tsc 0; oraculos 862/0; traza 017 CUMPLE; vitest 9 archivos/174 verdes). 2 BAJA, 2 INFO; H-17-D4 y flecha select manuales de Neo. Acta claude/oracle-017-T2348-cierre-bloque-D-2026-12-01.md
+- 2026-12-01 morpheus: Bloque D CUMPLE; deuda registrada; escalo a Neo.
+- 2026-12-01 morpheus: Neo aprueba Bloque D (iter 94); sync GH; arranco Bloque E.
+- 2026-12-01 sati 017: T2350 diseño ImageLightbox + cargador múltiple del álbum; acta claude/sati-017-T2350-2026-12-01.md; sin Caso B obligatorio (H-17-E1 opcional INFO).
+- 2026-12-01 morpheus: sati T2350 entregado (74d3067); despacho keymaker T2351.
+- 2026-12-01 keymaker 017: T2351 [TEST] pruebas rojas Bloque E entregadas (93 rojas por ausencia, gates OK); H-E7 alt del album a decidir en T2352. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2351 entregado (e019217); despacho oracle y decisión H-E7.
+- 2026-12-01 sati 017: H-E7 resuelto, se mantiene alt descriptivo + aria-label «Ampliar foto N de T de {mascota}» en el boton; 0 pruebas a reescribir; acta claude/sati-017-T2350-H-E7-decision-2026-12-01.md.
+- 2026-12-01 morpheus: sati H-E7 decidido (327fa36); alt descriptivo se mantiene.
+- 2026-12-01 oracle T2351: CUMPLE CON ESCALADA (93 rojas reales, 27 verdes; H-E7 alt album a sati). Acta claude/oracle-017-T2351-tests-2026-12-01.md
+- 2026-12-01 morpheus: oracle T2351 CUMPLE CON ESCALADA (H-E7 resuelta por sati); despacho T2352 -> T2353.
+- 2026-12-01 keymaker 017: T2352 ImageLightbox (b364987) y T2353 cargador multiple (a943c63) [IMPL] entregados; H-17-E2 confirmado (blob: bloqueado por CSP, miniatura del hogar a data:); gates OK. Sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2352/T2353 entregados; despacho oracle.
+- 2026-12-01 oracle: T2352/T2353 CUMPLE CON ESCALADA (M1 copy «Vuelve a elegir» a sati); acta claude/oracle-017-T2352-T2353-2026-12-01.md
+- 2026-12-01 morpheus: oracle T2352/T2353 CUMPLE CON ESCALADA (M1 a sati); despacho sati M1 y T2354.
+- 2026-12-01 sati 017: M1 decision A (retirar «Vuelve a elegir esta foto.»; DECODE vigente, 0 pruebas a ajustar); acta claude/sati-017-T2350-M1-decision-2026-12-01.md
+- 2026-12-01 morpheus: sati M1 resuelto (A); T2354 en curso.
+- 2026-12-01 keymaker 017: T2354 verificacion local Bloque E: tsc 0, vitest 231/231 (19 archivos), recorrido 320/1024/1280 OK sin defectos (claude/keymaker-017-T2354-verificacion-local-2026-12-01.md). Sin [x]/push.
+- 2026-12-01 morpheus: keymaker T2354 verificada; despacho T2355 y sati INFO-1.
+- 2026-12-01 sati 017: INFO-1 decision A (filas «No cabe» sin «Reintentar», solo «Quitar»; 0 pruebas a cambiar); acta claude/sati-017-T2350-INFO1-decision-2026-12-01.md
+- 2026-12-01 morpheus: sati INFO-1 A (3f32095); cambio de 1 línea tras T2355.
+- 2026-12-01 keymaker 017: T2355 e2e/axe Bloque E 36/36 verdes (d1b2d1c); HALLAZGO lightbox «Archivos» (S6) no montado en produccion (ClinicalFilesPanel usa visor en linea); PetForm medios-csp-wcag falla ajeno (Dia/Mes 36x48). Sin [x]/push.
+- 2026-12-01 morpheus: T2355 d1b2d1c; hallazgos a corregir (S6 Archivos, REQ-FRM-002, INFO-1); despacho fix pack keymaker y sati U11.
+- 2026-12-01 sati 017: U11 decision = borde del CONTENIDO de la fila (0 cambios src); aserto |rightToContent|<=1; acta claude/sati-017-T2350-U11-decision-2026-12-01.md
+- 2026-12-01 keymaker 017: fix pack Bloque E f2ee0d8 (INFO-1), d471801 (S6 Archivos lightbox), DateField 48 px REQ-FRM-002; medios-csp-wcag 4/4, t2355 36/36, t2347 12/12. Sin [x]/push.
+- 2026-12-01 morpheus: fix pack bloque E entregado (f2ee0d8, d471801, f2ce6bb); despacho oracle cierre E.
+- 2026-12-01 oracle T2356: CIERRE BLOQUE E CUMPLE (tsc 0; oraculos 870/0; traza 017 CUMPLE; vitest 8/138). 2 BAJA, 2 INFO. Acta claude/oracle-017-T2356-cierre-bloque-E-2026-12-01.md
+- 2026-12-01 morpheus: Bloque E CUMPLE (oracle T2356); escalo cierre a Neo.
+- 2026-12-01 morpheus CIERRE: HEAD a2695e0 (017 Bloque E REVIEW). Handover claude/handover-morpheus-2026-12-01.md. Pendiente Neo: [x] T2350..T2356 y visto manual móvil. Logos OFF.
+- 2026-12-01 morpheus: inicio de sesión (manual, Logos OFF). Leído handover/registro/tasks. HEAD a2695e0; Bloque E en REVIEW (T2350..T2356 sin [x]); espero marcas/visto de Neo para arrancar Bloque F.
+- 2026-12-01 morpheus: Logos ON (iter 96). Directiva Neo: Bloque E aprobado [x]; commit local solo tasks.md, gh sync, arrancar Bloque F (T2360) y seguir F->G->H, gates etapa 1.
+- 2026-12-01 architect 017: T2360 R-1 (dataset estático de países) CONFIRMADA; precisiones de texto en research.md; sin contratos/tasks/[x]; traza CUMPLE.
+- 2026-12-01 architect T2360 R-1 confirmado (386e48b, solo research.md): ISO 249 códigos; sustituye PHONE_COUNTRIES; desempate prefijo compartido (+1 EE.UU., +7 Rusia) a cubrir en T2361(4). Sati T2360 en curso.
+- 2026-12-01 sati 017: T2360 copy (Modo cuidador/Compartir/Escena) + diseno CountrySelect; H-17-F1 (solo Mi cuenta tiene telefono; Caso B architect INFO); acta claude/sati-017-T2360-2026-12-01.md
+- 2026-12-01 sati T2360 entregada (699b117, acta claude/sati-017-T2360-2026-12-01.md). H-17-F1: premisa 'todos los formularios con teléfono' no se sostiene (solo AccountPhone) -> architect reformula T2361(2)/REQ-UXC17-002 antes de keymaker T2361. Decisiones Neo opcionales: Frecuentes 8, alias EE.UU./USA.
+- 2026-12-01 architect 017: H-17-F1 resuelto: REQ-UXC17-002/SC-017-008/T2361(2)/T2362/T2365 reformulados (CountrySelect unico selector; prueba de fuentes). R-1 coherente. Solo texto; traza CUMPLE; sin [x]/push.
+- 2026-12-01 architect H-17-F1 resuelto (texto spec/tasks; T2361(2), T2362, T2365 ajustados). Despacho keymaker T2361.
+- 2026-12-01 keymaker 017: T2361 pruebas rojas Bloque F (a76fbe3): 32 rojas / 4 verdes (guardas), tsc 0; 3 specs t2361-*-017 en tests/unit/presentation. Sin [x]/push.
+- 2026-12-01 keymaker T2361 pruebas rojas (a76fbe3): 36 tests, 32 rojos, 4 guardas verdes. API supuesta documentada en cabeceras. Despacho keymaker T2362 y luego T2363 (secuencia).
+- 2026-12-01 keymaker 017: T2362 CountrySelect + dataset ISO (819810a): tsc 0, oracles CUMPLE, traza CUMPLE, 101/101 (6 suites); e2e ficha-qr-015:29,50 pendiente T2365. Sin [x]/push.
+- 2026-12-01 keymaker T2362 impl (819810a): 249 ISO, dataset/search/reducer/CountrySelect, AccountPhone adoptado; t2361 dataset 11/11, country-select 18/18; t2021/t1676 verdes; descripciones 5 rojas (T2363). Pendiente e2e ficha-qr-015 (T2365). Despacho T2363.
+- 2026-12-01 keymaker 017: T2363 descripciones (Modo cuidador/Compartir/Escena) en verde; tsc 0; presentation 1865/1865. Sin [x]/push.
+- 2026-12-01 keymaker T2363 (c3e0897): descripciones 7/7; unit 1865/1865; oracles CUMPLE; traza CUMPLE. Despacho T2364 (verificación local Bloque F).
+- 2026-12-01 keymaker 017: T2364 verificacion local Bloque F (5131fdb): gates verdes, 394/394 dirigidos, 3 viewports sin scroll horizontal; INFO: 44 px en ShareLinks.tsx:404 y LegalFooter.tsx:12. Sin [x]/push.
+- 2026-12-01 keymaker T2364 (5131fdb evidencia): gates verdes (tsc 0; 394/394; oracles/traza CUMPLE); §F 320/1024/1280 OK. INFO-1/2 (44px preexistente) -> deuda-017-pulido.md, no bloquean. Despacho T2365 e2e+axe.
+- 2026-12-01 keymaker 017: T2365 e2e/axe Bloque F 19/19 (t2365 12/12, ficha-qr-015 7/7), axe 0 serious/critical; INFO clic en campo no abre lista. Sin [x]/push.
+- 2026-12-01 keymaker T2365 (5ba470b): e2e 19/19 (pulido-017 t2365 12/12, ficha-qr-015 7/7); axe 0 serious/critical. INFO: clic en campo CountrySelect no abre lista (CountrySelect.tsx:80) -> a oracle como hallazgo de diseño. Despacho oracle T2366 cierre Bloque F.
+- 2026-12-01 oracle T2366: CIERRE BLOQUE F CUMPLE (tsc 0; oraculos 874/0; traza 017 CUMPLE; vitest 6/89; e2e 19/19). 3 INFO, 0 BAJA+. Acta claude/oracle-017-T2366-cierre-bloque-F-2026-12-01.md
+- 2026-12-01 oracle T2366 CUMPLE (8a0985d), 0 CRIT/ALTA/MEDIA/BAJA, 3 INFO. Escalo cierre Bloque F a Neo por Logos (marcas T2360..T2366; decisión clic CountrySelect; deuda táctil 44px a H/T2390).
+- 2026-12-01 morpheus: Neo (iter 97) aprueba Bloque F [x] T2360..T2366; CountrySelect clic: opción b (dejar así, checklist T2396); 44px -> deuda. Sync GH y despacho Bloque G (T2370 sati).
+- 2026-12-01 sati 017: T2370 diseno Mi perfil (4 grupos, tablist vertical, ?tab=, paneles hidden); H-17-G1..G4 INFO; D-G1..G3 opcionales Neo; acta claude/sati-017-T2370-2026-12-01.md
+- 2026-12-01 sati T2370 (1daca7a): 4 grupos datos/seguridad/preferencias/legal; tablist; ?tab=; D-G1 sí Acerca, D-G2 Idioma/TZ en Datos, D-G3 lista vertical móvil (recomendados, sin bloqueo Neo). H-17-G1 -> architect (hook pantalla account, T2372). Luego keymaker T2371.
+- 2026-12-01 architect 017 Bloque G: spec AD-17-08 + T2372/T2374/T2375 con pantalla account (?tab), hash #notificaciones, H-17-G3/G4 (d309515). Traza CUMPLE; sin [x]/push.
+- 2026-12-01 architect H-17-G1..G4 resuelto (d309515: AD-17-08, T2372/T2374/T2375). Despacho keymaker T2371 (pruebas rojas G1..G8, D-G1 sí, D-G2 dejar, D-G3 lista vertical).
+- 2026-12-01 keymaker T2371: pruebas rojas Mi perfil en subsecciones (t2371-mi-perfil-subsecciones-017.spec.ts, 25 rojos/8 verdes); ajuste 016 D3; tsc 0. Sin [x]/push.
+- 2026-12-01 keymaker T2371 rojas (2601bd0): 33 casos, 25 rojos, 8 verdes; notification-preferences-016 D3 ajustada a orden de paneles. Despacho T2372 impl.
+- 2026-12-01 keymaker 017: T2372 Mi perfil en subsecciones (e394ac5): t2371 33/33, dirigidas verdes, tsc 0, oracles/traza CUMPLE; e2e a ?tab= pendientes T2374. Sin [x]/push.
+- 2026-12-01 keymaker T2372 impl (e394ac5): t2371 33/33; 556 verdes suites dirigidas; oracles/traza CUMPLE. Despacho T2373 (verif local) y luego T2374 (e2e ?tab=).
+- 2026-12-01 keymaker T2373: verificacion local Bloque G verde (tsc 0; 34 archivos 706 pass; oracles/traza CUMPLE; 320/1024/1280 sin scroll H, tabs 48 px, teclado, #notificaciones, ?tab recarga OK). Evidencia claude/evidencia-t2373/. Sin [x]/push. Despacho T2374.

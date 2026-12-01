@@ -3565,3 +3565,133 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - UI: `tipi-pets.ts` (puro), `components/TipiPetsSelector.tsx` (estados cargando/error/vacio/1/n, tope 20), selector en «Crear Tipi» (conserva lo escrito y nota «No se creó el Tipi…»), panel «Asignar mis mascotas» en la pestaña Mascotas.
 - Gancho de inyeccion alcanzable (INFO-2): disparadores BEFORE INSERT sobre pet_assignments/audit_log abortan la 2.ª fila y dan 5xx con estado intacto (t2331 API 18/18, con el control sin disparador en 201).
 - Contradiccion para /architect: PetIdList minItems 1 vs «vacio = comportamiento 004» en createHousehold; aplicado el literal (lista vacia = 422). Quedan rojas solo T2334 (copy 4 + Miembros 5 en t2331-selector; 2 en t1941). Sin [x]/push.
+
+### 2026-12-01 — 017 MEDIA-1 de T2333 + T2334 [IMPL]
+- MEDIA-1 (7a7e9f4): useHouseholdPets ya no hace setPets(null) al recargar el mismo Tipi (transicion pura petsStateOnReload en tipi-pets.ts); el panel «Asignar mis mascotas» conserva h4 enfocado y mensaje. Prueba nueva t2334-asignar-panel-recarga-017 (5; sin DOM, transicion pura + fuente).
+- T2334 (8b7cd9e): ConsultBanner con CONSULT_BANNER_COPY (A/B del acta sati §2). HouseholdCard: tres secciones h4 en orden literal (Miembros actuales (n), Invitaciones enviadas por ranura sentInvitations, Invitar a una persona); fila de miembro 1 col a 320 / 2 col desde sm (640); formulario invitar 1 col / md:2 col (768). InviteForm ya no monta las enviadas (sentVersion elevado a la pagina).
+- Desvios: select de rol conserva min-h-11 (t1196 exige min-h-11; sati pedia 48) y el ternario ADMIN de t2032 se mantuvo literal. Verdes: t2331 selector 25, orden 9, t1941 37, api 18, t2334 5; 42 archivos relacionados 528 verdes. tsc 0, oracles 0, traza OK. Sin [x]/push.
+
+### 2026-12-01 — 017 T2335 [LOCAL] verificacion local Bloque C (quickstart §C a 320/640/768/1024/1280)
+- tsc 0; vitest dirigido 12 archivos / 191 verdes (t2331 selector 25, orden 9, API 18; t1941 37; t2334 5; t1196 11; households/pet-create-household API; t2335 nueva 3). verify-oracles CUMPLE (845, 0 debiles), traza 017 CUMPLE. Sin test:gate ni suite completa.
+- App corrida de verdad (API 3600 / SPA 5600, base SQLite temporal, script en scratchpad fuera del repo; servidores propios cerrados). Hallazgos medidos: (1) a 320 la pagina medía 445 px (selector de mascotas y nombre de 40 caracteres sin espacios); (2) a >=640 las filas con ayuda de rol (Cuidador/Lector) ponian las acciones BAJO la ayuda y no a la derecha; (3) select «Rol de …» 44 px vs 48 del resto.
+- Commits 69ea2c0 (select min-h-12 + INFO-1 reindentar ul + INFO-2 orden sm:w-auto; t1196 a min-h-12) y 93fbe6c (grid-cols-1, overflow-wrap:anywhere, col/row-start y minmax(12rem,1fr); t2335-reflow-objetivos-017). Tras el arreglo: reflow OK en 5 anchos, select 48, axe color-contrast 0.
+- Fuera de alcance, no tocado: axe `label-content-name-mismatch` (serious) en el enlace de cabecera aria-label="Perfil de Ana" a >=640 (layout, preexistente); boton «Gestionar en Mis mascotas» del aviso sigue min-h-11 (44). Sin [x]/push.
+
+### 2026-12-01 — 017 T2336 [TEST] e2e + axe dirigido del Bloque C (puertos 3600/5600)
+- Nuevo tests/e2e/pulido-017/t2336-bloque-c-mascotas-tipis.spec.ts (7 pruebas, Chromium, app real): Mis mascotas sin ajenas, orden de Tipis, crear con mascotas, Miembros 320/1024/1280 (reflow, acciones, invitar, objetivos >=48, separadores 24), foco del panel Asignar (MEDIA-1), aviso A/B, axe. Resultado final 7/7 verdes; axe 0 serious/critical en 6 vistas x 3 anchos.
+- Hallazgo (a) corregido, commit 3d89c62: label-content-name-mismatch por las iniciales del avatar como texto; `initialsAsPseudo` (::before) solo en el chip; t1554 acepta data-initials (fallback visual igual); prueba t2336-nombre-accesible. Hallazgo (b) 65f5594: boton Gestionar min-h-12 (e2e medio 44 antes, 48 despues) + t2336-consulta-boton-48.
+- Gates: tsc 0; vitest dirigido 8 archivos/94 verdes; oracles 0 debiles (848); traza 017 CUMPLE; e2e encabezado-014 4/4. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 M-T2336-1 [IMPL] ficha con nombre de 40 caracteres sin desbordar
+- 9448478: PetDashboard.tsx, la seccion de cabecera (item de grid) gana min-w-0 y #pet-title [overflow-wrap:anywhere]. Pruebas nuevas t2337-ficha-nombre-largo-017 (unit, 2) y e2e t2337-ficha-nombre-largo (ficha 320/1024/1280 sw==cw; sin el arreglo medía 842 a 320).
+- Gates: tsc 0; vitest dirigido 7 archivos/82 verdes; e2e t2336 7/7 + t2337 1/1 (3600/5600); oracles 0 debiles (850); traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2341 [TEST] pruebas ROJAS Bloque D (calendario, peso 0.1, ejes, hora del sintoma, orden de categorias)
+- Nuevos (9 archivos, commit e074e7c): e2e t2341-calendario-017 (25: 17 rojas, 8 verdes), unit presentation t2341-fecha-peso-categorias (17: 7/10), t2341-grafica-peso-ejes (32: 24/8), t2341-hora-sintoma-ui (13: 10/3), unit records t2341-hora-sintoma (57: 52/5, memoria+SQLite), api t2341-hora-sintoma (21: 20/1), persistence respaldo-340 (21 = 14 rojas memoria+SQLite + 7 PG omitidas), pg-fake (5: 4/1), pg real (4 omitidas). Vitest total 131 rojas, 28 verdes de entrada, 11 omitidas (PG sin TEST_DATABASE_URL: NO verde local; corridas contra el PG local de docker en esquema desechable: 7 rojas del respaldo).
+- Causa del calendario REPRODUCIDA en Chromium: tras elegir, document.activeElement = input[type=date] oculto (aria-hidden, 0x0) en los 8 selectores; el boton se llama «Abrir calendario» (sin etiqueta) y no hay sr-only con la fecha. El cierre real del popup nativo no es observable en Playwright (H-17-D4): queda como comprobacion manual quickstart §D.
+- Gates: tsc 0; verify-oracles 0 debiles (859); traza 017 CUMPLE. Sin [x]/push/test:gate. Pendientes de T2342-T2345: t1033/view-model.spec(weightChart 600x220/32), backup-use-cases.spec (3.3.0) y t2331 se romperan por diseno.
+
+### 2026-12-01 — 017 T2341 fixes oracle (MEDIA-1, BAJA-2, BAJA-3)
+- c35d171: t2341-hora-sintoma-017.spec.ts:151 esperado ['b','a','c','d'] (INV-SORT-001: fecha, createdAt desc, id asc); t2341-grafica-peso-ejes-017.spec.ts:66 guarda x.length>0 antes de indexar (TypeError -> AssertionError). Evidencia 3.4.0 en claude/keymaker-017-T2341-evidencia-2026-12-01.md: git archive HEAD rechaza 3.4.0 con ERR-BACKUP-VERSION-UNSUPPORTED.
+- Gates: tsc 0; vitest 2 archivos dirigidos siguen rojos por ausencia de implementacion (0 TypeError); oracles 0 debiles (859); traza 017 CUMPLE. Sin [x]/push/test:gate. MEDIA-2/BAJA-1 a sati; MEDIA-3 a despachos.
+
+### 2026-12-01 — 017 T2341 C1/C4 a decision sati B
+- Commit local solo de t2341-fecha-peso-categorias-017.spec.ts (+2/-2 aprox): C1 alta espera ['Elige una categoría', ...6], edicion 6 sin marcador; C4 exige categoria inicial '' y marcador disabled+value="" en el markup sin symptomType/severity. Siguen rojas (8 rojas/9 verdes del archivo). tsc 0, oracles 0, traza CUMPLE. Sin [x]/push.
+
+### 2026-12-01 — 017 T2344 [IMPL] hora del sintoma (backend, sin DDL)
+- 887e45f: record-invariants (V17 create/update/record, lenient occurredTime null, withOccurredTime), sorter (hora desc, sin hora al final), memoria/SQLite/PG (lectura tolerante + orden), respaldo 3.4.0 (SUPPORTED_VERSIONS, liftEnvelopeV33ToV34, export con orden de claves fijo por JSONB). Sin migracion ni columna.
+- cc8ea36: ajustes MEDIA-3 + 7 archivos extra que el cambio de version/lectura tolerante exige (harness openapi-contract, t1179, t1185, backup-client, repository-contract-suite, postgres-part2, use-cases.spec). view-model.spec:103 NO tocado: pasa hoy (es de T2343).
+- Gates: tsc 0; T2341 backend 4 archivos 104 verdes + PG real 4+7 verdes (TEST_DATABASE_URL, contenedor activo); afectados 932 tests, 1 flaky de tiempo scrypt (t591, verde solo); oracles 0 debiles (859); traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2342 [IMPL] cierre unico del calendario + step 0.1 en peso
+- 49d234e: DateField (cierre unico: `closeNativePicker` suelta el foco del input oculto y lo devuelve al boton; sr-only «Fecha elegida: DD/MM/AAAA»/«Sin fecha elegida» en aria-describedby; nombre «Abrir calendario de {label}»); records.ts `decimal` step 0.1. Ajustes ajenos declarados: t1033:75, fecha-segmentos-007 (nombre por campo), t532:98.
+- t2341-fecha-peso (calendario/peso) verdes; e2e t2341-calendario 25/25 + fecha-segmentos-007 14/14 (3600/5600). Gates: tsc 0, oracles 0, traza OK.
+
+### 2026-12-01 — 017 T2343 [IMPL] ejes rotulados de la grafica de peso
+- b811b52: weightChart con margenes/alto por ancho, marcas Y 3-5 (pasos bonitos) y X 2-8 (floor(ancho/72)); WeightChart con ResizeObserver acotado [280,720], aria-label descriptivo, pie con remision a la tabla, sin title por punto. t2341-grafica-peso-ejes 25 verdes de entrada de impl. Ajuste ajeno: view-model.spec (una medicion: M318 122 / M56 122 L580 122); el caso 600x220x32 sigue verde sin cambio (margen numerico conserva semantica). pet-dashboard e2e: circulos OK; 1 fallo previo ajeno (copy plural alertas).
+
+### 2026-12-01 — 017 T2345 [IMPL] categorias, marcador y hora del sintoma
+- Orden Sintoma..Otro en records.ts; `placeholder` solo en category; initialRecordValues '' ; SelectField pinta marcador deshabilitado con valor ''. TimeField + time-segments.ts (Hora/Minuto 24 h, errores incompleto/invalido sin eco); listado «{fecha} · a las HH:MM»; validacion de cliente con CreateCustomParameterInputV17; edicion envia occurredTime:null si habia hora y ya no. Ajustes ajenos: presentation-architecture (lista blanca v41), t2341-hora H7 regex.
+- tests/unit 5965 verdes, 1 fallo previo ajeno (t826-pureza scene-allowances-use-case); prueba e2e temporal (borrada) confirmo 09:30 guardado y errores. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2416 ALTA ajena t826 (Date.parse) corregida
+- 92a2508: scene-allowances-use-case usa isoTimestampToEpochMs (nuevo, date-utils, aritmetica entera) sobre now = deps.clock.nowIsoTimestamp(); resultado identico (verificado contra Date.parse). Prueba nueva t2416-reloj-inyectado-allowances-017 (4).
+- t826 9/9 verde; 27 tests dirigidos verdes; tsc 0, oracles 0, traza OK. Sin [x]/push.
+
+### 2026-12-01 — 017 T2346 [LOCAL] verificación local Bloque D
+- tsc 0; vitest dirigido 11 archivos 321/321 verdes con PG real (55432); oracles 0 débiles; traza 017 CUMPLE. Recorrido §D en Chromium 320/1024/1280 (3600/5600): calendario, step 0.1, hora 09:30, categorías y sin scroll horizontal CUMPLEN.
+- Hallazgos: H1 MEDIA (WeightChart no mide ancho si el figure aparece tras montar: escala 0.42/0.62/0.83 hasta recargar) y H2 BAJA (mínimo 280 > contenedor 254 a 320). Producción no tocada, sin [x]/push. Evidencia: claude/keymaker-017-T2346-verificacion-local-2026-12-01.md y claude/evidencia-t2346/.
+
+### 2026-12-01 — 017 H1 (T2346) WeightChart mide ancho al aparecer el figure
+- useMeasuredWidth(present): el efecto depende de entries.length > 0, asi que mide cuando el <figure> aparece tras montar sin mediciones (0 -> 1). Prueba nueva t2346-grafica-peso-medicion-tardia-017 (2): fallaba antes (viewBox 600) y pasa despues (497 / 280 acotado).
+- Gates: tsc 0; t2341-grafica-peso-ejes 32 + nueva 2 + view-model.spec 15 verdes; oracles 0 debiles; traza 017 CUMPLE. Sin [x]/push/test:gate. H2 no tocado.
+
+### 2026-12-01 — 017 H2 (T2346) minimo de ancho de grafica 280 -> 240 (sati decision A)
+- WEIGHT_CHART_MIN_WIDTH=240 (rango [240, 720]) + comentarios; pruebas: t2346-medicion-tardia ajustada (254->254, +200->240) y rango clamp nuevo en t2341-grafica-peso-ejes. Commit 1e2ca59. Gates: tsc 0; vitest 3 archivos 50/50; oracles 0 debiles; traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2347 [TEST] e2e/axe Bloque D
+- tests/e2e/pulido-017/t2347-bloque-d-e2e-axe.spec.ts (12 pruebas = 4 por ancho 320/1024/1280): foco del calendario, flechas 0.1, grafica 0->1 sin recargar (H1) y 3 mediciones, sintoma con hora 09:30, categorias alta/edicion, sin scroll horizontal, axe wcag2a/aa/21aa/22aa 0 serious/critical. 12/12 verdes; produccion no tocada.
+- H-17-D4 (popup nativo) sigue manual. Gates: tsc 0, oracles 0 debiles, traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2351 [TEST] pruebas rojas Bloque E (lightbox y subida multiple)
+- 6 archivos t2351-* (lightbox-logica, lightbox-vista-adopcion, subida-multiple-cola, subida-multiple-lista, sin-blob-urls-publicas) + reescritas t725-t726-album-ui («Elegir fotos»/multiple/ayuda) y t1538 («Reducir» e imagen en linea fuera). Contrato en modulos puros por import dinamico: image-lightbox.ts, upload-queue.ts, ImageLightbox.tsx, UploadList.tsx (H-17-E3: foco/Escape/fondo a T2355).
+- Rojas 93 (todas por ausencia/adopcion no hecha), verdes de entrada 29 en los archivos tocados; tsc 0, oracles 0 debiles, traza 017 CUMPLE. Hallazgo H-E7: acta pide alt="" en el album pero t588:42 y t794 B4 fijan el alt; no reescritas. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2352 [IMPL] ImageLightbox unico y adopcion (b364987)
+- image-lightbox.ts (reducer, decisiones puras, copy, superficies, etiquetas) + components/ImageLightbox.tsx (dialog nativo, Cerrar 48 px primero, foco entra/vuelve, reintento automatico 1 vez, «Reintentar»); adoptado en ficha de mascota y cuenta (wrapImage), album (boton con aria-label, alt descriptivo intacto, H-E7), hogar (Ampliar), escena (SceneBlock y HomeSceneImage) y Archivos (solo imagenes). Sin tocar PetCards/AppShell/SharedSummary.
+- H-17-E2 CONFIRMADO con script Playwright/Chromium y la CSP real: img blob: bloqueado (violacion img-src); miniatura del hogar pasa a data: (blobToDataUrl). Ajustes ajenos declarados en el commit: t1170, t1260, t1512, t875, t878, t918, t936, t1538. Gates: tsc 0, oracles 0, traza 017 CUMPLE, presentation 1829+ verdes. Sin [x]/push.
+
+### 2026-12-01 — 017 T2353 [IMPL] cargador multiple del album (a943c63)
+- upload-queue.ts (cola pura: 20, concurrencia 2, 429 a 2/4/8 s, parada cuota/limite, reintentos) + UploadList.tsx + PhotoAlbum (input multiple, selectedCount, foco, recarga una vez por corrida). t2351 cola 30/30, lista 7/7, sin-blob 10/10; H-E1 cubierto en t725 (+2). Ajuste de fixtures t725 (chosenName -> selectedCount).
+- Pendiente T2355 (e2e, no ejecutados): album.spec.ts:67,97 usa 'Subir' exact (ahora «Subir 1 foto») y medios-csp-wcag.spec.ts:192-201 abre imagen de Archivos con «Ver» (ahora lightbox). Sin [x]/push.
+
+### 2026-12-01 — 017 T2354 [LOCAL] verificacion local Bloque E
+- tsc 0; vitest dirigido 19 archivos 231/231 verdes; oracles 868/0 debiles; traza 017 CUMPLE. Recorrido §E en Chromium 320/1024/1280 (3600/5600, img-src de produccion): lightbox en ficha, album, hogar y escena OK (Cerrar 48 px, contraste 17,85, sin scroll horizontal, foco/Escape/fondo OK); miniatura del hogar data: OK (H-17-E2); cargador 5 fotos (concurrencia 2, reintento) y tope 20 OK.
+- Sin defectos; INFO: SKIPPED «No cabe» ofrece Reintentar. No medido: axe, reduced-motion, L7, 429, U9, cuenta/Archivos. Evidencia claude/keymaker-017-T2354-verificacion-local-2026-12-01.md y claude/evidencia-t2354/. Sin [x]/push.
+
+### 2026-12-01 — 017 T2355 [TEST] e2e/axe lightbox y cargador (d1b2d1c)
+- tests/e2e/pulido-017/t2355-bloque-e-lightbox-cargador.spec.ts: 36/36 verdes (12 x 320/1024/1280): axe 0 serious/critical en 5 superficies y cargador, G5, L7, L11, U7-U12, 429 (2,05/4,1/8,05 s) y 409 cuota/limite. Ajustes: album.spec 67/97 («Subir 1 foto») y 98 (409 ahora texto de fila, 0 alert); medios-csp-wcag solo DEV_API por E2E_API_PORT.
+- HALLAZGO: lightbox S6 «Archivos» no montado (MediaPanel sin uso; ClinicalFilesPanel usa Viewer en linea) -> no medido; PetForm de medios-csp-wcag falla ajeno (Dia/Mes 36x48, Bloque D). Gates: tsc 0, oracles 0 debiles, traza 017 CUMPLE. Sin [x]/push.
+
+### 2026-12-01 — 017 fix pack Bloque E (INFO-1, H-T2355-1, REQ-FRM-002)
+- f2ee0d8 INFO-1: filas «No cabe» retryable:false (+2 expect en t2351-cola, 50/50 con lista y t725). d471801 H-T2355-1: ClinicalFilesPanel monta ImageLightbox (onResolveImage=api.access) para imagenes, PDF conserva visor; t2355-archivos-lightbox-cableado 3/3; medios-csp-wcag ARC-003 reabierto + medicion S6 (dialog, foco en «Cerrar», axe 320/1024/1280, Escape y foco devuelto) en 3600/5600.
+- Bloque D: DateField Dia/Mes w-12 shrink-0 y Año min-w-12 (48 px a 320); prueba excluye solo input date oculto (aria-hidden + pointer-events none) y en «unnamed» (aria-hidden + tabindex -1). medios-csp-wcag 4/4, t2355 36/36 y t2347 12/12 verdes. U11 (rightToContent <= 1) ya estaba en d1b2d1c. Sin [x]/push.
+
+### 2026-12-01 — 017 T2361 [TEST] pruebas rojas Bloque F (a76fbe3)
+- 3 archivos en tests/unit/presentation/: t2361-paises-dataset-017 (D1, D2, desempate +1/+7, F2 validacion), t2361-country-select-017 (S1 busqueda, A1 reductor y vista ARIA, F1 unico selector/inspeccion de src), t2361-descripciones-017 (C1 copy de Modo cuidador, Compartir ficha/Tipi, Escena con y sin cupo).
+- Rojo 32 / verde 4 (guardas: careLinksIntro sin cambio, reglas de copy, campo numero type=tel, rechazos ERR-QR12-PHONE-INVALID). Causas: modulos/exports inexistentes (phone-countries, country-search, country-select-state, CountrySelect, constantes *_INTRO) y PHONE_COUNTRIES=9. tsc 0. API supuesta documentada en cabeceras. Sin [x]/push.
+
+### 2026-12-01 — 017 T2362 [IMPL] CountrySelect y dataset de paises (819810a)
+- Nuevos: phone-countries.ts (249 ISO, primary en +1/+7/+44/+47/+358/+262/+590/+599/+212/+672/+61/+64/+500), country-search.ts, country-select-state.ts, components/CountrySelect.tsx. phone-e164.ts: PHONE_COUNTRIES derivado + OTHER; splitE164 desempata por primary. AccountPhone usa CountrySelect (lg:w-72).
+- t2021: lista de 9 -> asertos de etiquetas/OTHER al final; select -> combobox; +49 ahora DE (+99912345678 cubre OTHER). t2361: 2 oraculos debiles reescritos (dataset, descripciones:83). tsc 0, oracles CUMPLE, traza 017 CUMPLE; 101/101 en 6 suites; t2361-descripciones 5 rojas = T2363.
+- Pendiente T2365: e2e ficha-qr-015.spec.ts:29,50 usa selectOption/9 opciones del select antiguo (no ejecutado ni ajustado). Sin vista previa «Se guardara como» (sati 3.4, no exigida por pruebas). Sin [x]/push.
+
+### 2026-12-01 — 017 T2363 [IMPL] descripciones Bloque F
+- HCARE_INTRO (care-view), SHARE_INTRO/SHARE_INTRO_HOUSEHOLD (share-view), SCENE_INTRO/SCENE_INTRO_NO_QUOTA (scene-view) con copy literal del acta; pintados bajo el titulo en HouseholdCarePanel, ShareLinks (variante Tipi si scope HOUSEHOLD y household) y SceneBlock (sin frase de cupo si sceneQuotaLine = null). careLinksIntro intacto.
+- tsc 0; t2361-descripciones 7/7; tests/unit/presentation 153 archivos 1865/1865. Sin [x]/push.
+
+### 2026-12-01 — 017 T2364 [LOCAL] verificacion local Bloque F (5131fdb evidencia)
+- tsc 0; vitest dirigido 27 archivos 394/394 (t2361 x3, t2021, t1676 x2, cuidador/compartir/escena); oracles 873/0 debiles; traza 017 CUMPLE.
+- Chromium 320/1024/1280: sin scroll horizontal; CountrySelect 250 opciones, opcion min 48 px, combobox 48, boton 48x48; busqueda con y sin tildes OK; descripciones de Modo cuidador/Compartir/Escena visibles sin desborde.
+- Hallazgo menor (no Bloque F): «Ver vista previa del resumen» (ShareLinks.tsx:404, min-h-11) y enlaces de LegalFooter.tsx:12 (min-h-11) miden 44 px. No medido: Ficha QR con QR activo, e2e (T2365). Evidencia claude/evidencia-t2364/. Sin [x]/push.
+
+### 2026-12-01 — 017 T2365 [TEST] e2e/axe Bloque F
+- Nuevo tests/e2e/pulido-017/t2365-bloque-f-paises-descripciones.spec.ts: 12/12 (4 x 320/1024/1280): CountrySelect en Mi cuenta (>=240 opciones, Frecuentes, «perú»=«peru», +57, teclado ArrowDown/Enter/Escape/Alt+ArrowDown, foco en el campo, 48 px), telefono invalido con ERR-QR12-PHONE-INVALID (API y alerta en UI), telefono visible en Ficha QR, descripciones Modo cuidador/Compartir/Escena. axe 0 serious/critical.
+- ficha-qr-015.spec.ts: savePhone y linea 50 migrados a combobox; 7/7 verdes. Total 19/19, puertos 3391/5391. tsc 0.
+- INFO (src, no tocado): clic en el campo NO abre la lista (solo flecha, tipeo o boton «Mostrar países», country-select-state/CountrySelect.tsx onFocus solo selecciona texto). Sin [x]/push.
+
+## 2026-12-01 — T2371 [TEST] Bloque G (Mi perfil en subsecciones), pruebas rojas
+- Nuevo `tests/unit/presentation/t2371-mi-perfil-subsecciones-017.spec.ts` (33 casos: 25 rojos por causa esperada, 8 verdes de regresión/nextFocusIndex/ids). Cubre G1..G6 y parte de G7 (clases) vía render estático de AccountPage, API pura del hook (pantalla `account`) y lectura de fuente.
+- Editada `notification-preferences-016.spec.ts` (aserción D3 superada por 017: ya no fija Notificaciones antes de Google). 19/19 verdes.
+- tsc --noEmit: 0 errores. Contrato fijado para T2372: `ACCOUNT_TABS`, `TabScreen` con 'account', hash `#notificaciones` => preferencias con replace conservando hash; `?tab` válido gana. Sin [x], sin push.
+
+## 2026-12-01 — T2372 [IMPL] Mi perfil en subsecciones (Bloque G) — e394ac5
+- Hook use-url-tab-state.ts: pantalla 'account' (ACCOUNT_TABS, solo tab, defecto datos); #notificaciones sin ?tab valido => preferencias con replace conservando hash.
+- AccountPage.tsx: tablist vertical (4 grupos, roving tabindex, nextFocusIndex, onPop mueve foco), paneles montados con hidden, Legal con «Acerca de Tipi» (min-h-12 solo en el panel).
+- Ajustes de tests: t1831 (acerca-de, min-h-12) y t2371 linea 119 (not.toBeNull -> toBe('') por Weak Oracle gate).
+- Gates: t2371 33/33; 20 suites dirigidas 556 verdes; tsc 0; oracles CUMPLE; traza CUMPLE. Sin [x]/push. e2e pendientes T2374.
+
+### 2026-12-01 — 017 T2373 [LOCAL] verificacion local Bloque G (Mi perfil en subsecciones)
+- tsc 0; vitest dirigido 34 archivos 706 pass/1 skip/0 fail (t2371 33/33 + cuenta/telefono/notificaciones/avatar/lightbox/url-tab); oracles 875/0 debiles; traza 017 CUMPLE.
+- Chromium 320/1024/1280 (API 3730/SPA 5730): sin scroll horizontal; 4 tabs 48 px, 0 objetivos <48 px; lista vertical en 320, sticky desde 1024; teclado (flechas/Home/End, roving tabindex, URL); #notificaciones abre Preferencias con foco en h2; ?tab= sobrevive a recarga. 0 fallos de codigo.
+- Evidencia claude/evidencia-t2373/ (resumen.md, medidas-g.json, capturas, spec temporal .txt; spec borrada de tests/). Sin [x]/push. Siguiente T2374.
