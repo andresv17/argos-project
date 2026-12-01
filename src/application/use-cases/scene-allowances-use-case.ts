@@ -111,7 +111,8 @@ export class GetSceneAllowancesUseCase {
       return scene.id;
     }
     // Escena sin hogar: unico principal = propietario de la escena (primitiva autorizada de src/domain/access; un `ownerUserId` nulo no otorga nada).
-    if (scene.ownerUserId === null || !isPrincipalOfPet(userId, { ownerUserId: scene.ownerUserId })) throw notFound();
+    const sceneOwner = scene.ownerUserId;
+    if (sceneOwner == null || !isPrincipalOfPet(userId, { ownerUserId: sceneOwner })) throw notFound();
     return scene.id;
   }
 }
