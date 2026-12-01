@@ -67,8 +67,8 @@ describe('T2406 (2) portal: contadores propios con ventana (REQ-BUG17-011, SC-01
       expect(`${row.label} ${row.text}`, row.id).not.toMatch(MONEY);
       expect(`${row.label} ${row.text}`, row.id).not.toMatch(/2026-11|2026-W/);
     }
-    expect(result.find((r) => r.id === 'platformQuota')?.text).toMatch(/37/);
-    expect(result.find((r) => r.id === 'userQuota')?.text).toMatch(/0/);
+    expect(result.find((r) => r.id === 'platformQuota')?.text).toMatch(/\b37\b.*\b80\b/);
+    expect(result.find((r) => r.id === 'userQuota')?.text).toMatch(/\b0\b.*\b5\b/);
   });
 
   it('[REQ-BUG17-011] la fecha solo se muestra con remaining = 0: la cuota agotada la muestra, el cupo de la plataforma con 37 restantes no; los intentos del dia agotados muestran la fecha de la ventana movil', async () => {
@@ -76,7 +76,7 @@ describe('T2406 (2) portal: contadores propios con ventana (REQ-BUG17-011, SC-01
     const date = sceneRenewalDateText(RESETS) as string;
     expect(result.find((r) => r.id === 'userQuota')?.text).toContain(date);
     expect(result.find((r) => r.id === 'platformQuota')?.text).not.toContain(date);
-    expect(result.find((r) => r.id === 'attemptsPerDay')?.text).toMatch(/\d/);
+    expect(result.find((r) => r.id === 'attemptsPerDay')?.text).toMatch(/\b0\b.*\b15\b/);
     expect(result.find((r) => r.id === 'failedForScene')?.text).not.toMatch(/se libera|renueva/i);
   });
 

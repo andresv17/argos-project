@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bootGov, type Gov } from '../fixtures/admin-governance-015.ts';
+import { ANDRES } from '../fixtures/application-harness.ts';
 import { LIMIT_KEYS, LIMIT_SCOPE, SEED_VALUES, constant } from '../fixtures/scene-limits-a2-017.ts';
 
 /**
@@ -75,13 +76,14 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
     expect(auditCount(g)).toBe(audits);
   });
 
-  it('[EDGE-017-009] If-Match desfasado = 412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED; sin If-Match no se escribe', async () => {
+  it('[EDGE-017-009] If-Match desfasado = 412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED; sin If-Match = 422 ERR-SCHEMA-VALIDATION-FAILED (regla de 009) y no se escribe', async () => {
     g = await bootGov();
     const { etag } = await list(g);
     expect((await put(g, 'scene.limit.max_pets', 7, etag)).status).toBe(200);
     const stale = await put(g, 'scene.limit.max_pets', 5, etag);
     expect({ status: stale.status, code: (stale.json as { code?: string }).code }).toEqual({ status: 412, code: 'ERR-ADMIN-PARAMETER-PRECONDITION-FAILED' });
-    expect((await put(g, 'scene.limit.max_pets', 4, undefined)).status).toBeGreaterThanOrEqual(400);
+    const noMatch = await put(g, 'scene.limit.max_pets', 4, undefined);
+    expect({ status: noMatch.status, code: (noMatch.json as { code?: string }).code }).toEqual({ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' });
     expect((await list(g)).items.find((i) => i.key === 'scene.limit.max_pets')?.value).toBe(7);
   });
 
@@ -112,6 +114,23 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
     const { etag } = await list(g);
     expect((await put(g, 'scene.monthly_cap_micro_usd', 5_000_001, etag)).status).toBe(422);
     expect(await constant<number>('../../src/domain/scene/scene-limits.ts', 'SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD')).toBe(5_000_000);
+  });
+
+  it('[EDGE-017-010] con gasto acumulado de 4 000 000 bajar el techo a 3 600 000 (< gasto, pero 80 x 45 000 <= techo) se ACEPTA con 200 y la lista muestra gasto y techo nuevos; el techo menor al cupo x costo sigue siendo 422', async () => {
+    g = await bootGov();
+    const scene = 'c2000000-0000-4000-8000-0000000000c3';
+    const now = g.api.clock.nowIsoTimestamp();
+    g.api.db.prepare('INSERT INTO home_scenes (id, household_id, owner_user_id, consumed_generations, quota_window, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(scene, null, ANDRES, 1, '2026-11', now, now);
+    g.api.db
+      .prepare(
+        "INSERT INTO scene_attempts (id, scene_id, actor_user_id, action, mode, fingerprint, inputs_snapshot, result_object_id, phase, provider_call_started_at, quota_window, quota_max, outcome, started_at, finished_at, provider_cost_micro_usd) VALUES (?, ?, ?, 'UPDATE', 'FROM_SCRATCH', ?, '{}', ?, 'DONE', ?, '2026-11', 5, 'SUCCEEDED', ?, ?, 4000000)",
+      )
+      .run('c3000000-0000-4000-8000-0000000000d4', scene, ANDRES, 'f'.repeat(64), 'c4000000-0000-4000-8000-0000000000e5', now, now, now);
+    const { etag } = await list(g);
+    expect((await list(g)).body).toMatchObject({ monthSpendMicroUsd: 4_000_000 });
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_599_999, etag)).status).toBe(422);
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_600_000, etag)).status).toBe(200);
+    expect((await list(g)).body).toMatchObject({ monthlyCapMicroUsd: 3_600_000, monthSpendMicroUsd: 4_000_000 });
   });
 
   it('[REQ-BUG17-012] la auditoria de una edicion registra clave, accion, fecha y autor SIN el valor ni prompts', async () => {

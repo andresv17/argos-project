@@ -144,9 +144,17 @@ describe('T2403 gasto del mes solo de costos por intento (INV-BUG17-004, EDGE-01
     expect(await spend([call('gemini-3.1-flash-image', null), call('gemini-2.5-flash-image', null), noCall])).toBe(75_000 + 45_000);
   });
 
-  it('[EDGE-017-010] bajar el techo bajo el gasto acumulado es valido para guardar (la regla usa cupo x costo) y deja el techo alcanzado: gasto >= techo => spendCapReached', async () => {
+  it('[EDGE-017-010] bajar el techo bajo el gasto acumulado es valido para guardar (la regla usa cupo x costo) y deja el techo alcanzado: gasto + costo > techo => spendCapReached', async () => {
     const reached = (await fn<boolean>(M, 'isSpendCapReached'))(95_000 as never, 90_000 as never, 45_000 as never);
     expect(reached).toBe(true);
     expect((await fn<boolean>(M, 'isSpendCapReached'))(0 as never, 90_000 as never, 45_000 as never)).toBe(false);
+  });
+
+  it('[REQ-BUG17-004][EDGE-017-010] frontera exacta de la regla gasto + costo > techo (args: gasto, techo, costo): gasto + costo == techo se ACEPTA; gasto + costo == techo + 1 se RECHAZA', async () => {
+    const reached = await fn<boolean>(M, 'isSpendCapReached');
+    expect(reached(45_000 as never, 90_000 as never, 45_000 as never)).toBe(false);
+    expect(reached(45_001 as never, 90_000 as never, 45_000 as never)).toBe(true);
+    expect(reached(4_955_000 as never, 5_000_000 as never, 45_000 as never)).toBe(false);
+    expect(reached(4_955_001 as never, 5_000_000 as never, 45_000 as never)).toBe(true);
   });
 });

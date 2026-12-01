@@ -101,6 +101,22 @@ describe('T2404 (2) una prueba por cada mensaje por causa (SC-017-013)', () => {
     expect([attempts(t).length, t.fixture.dispatcher.jobs.length, t.fixture.generator.calls.length]).toEqual([0, 0, 0]);
   });
 
+  it('[EDGE-017-010][ERR-SCENE-SPEND-CAP-REACHED] techo bajado por debajo del gasto acumulado (45 000 ya gastado): la siguiente generacion se bloquea con ERR-SCENE-SPEND-CAP-REACHED; la frontera gasto + costo == techo (90 000) se ACEPTA y 89 999 se rechaza', async () => {
+    const t = setup({ 'scene.limit.cooldown_seconds': 0 }, { realDriver: true });
+    await t.h.uow.runInTransaction(async (r) => {
+      await r.sceneConsents.grant({ id: 'c5000000-0000-4000-8000-000000000001', userId: ANDRES, scope: 'PET_PHOTOS', providerId: 'vertex-gemini-image', noticeVersion: '1', grantedAt: NOW, revokedAt: null });
+    });
+    await t.request.execute(ANDRES, HOUSE, UPDATE, key(1));
+    await t.run.execute({ sceneId: attempts(t)[0]!.sceneId, attemptId: attempts(t)[0]!.id }, new AbortController().signal);
+    clock(t, 120);
+    set(t, 'scene.monthly_cap_micro_usd', 44_000);
+    expect((await outcome(t.request.execute(ANDRES, HOUSE, REGENERATE, key(2)))).code).toBe('ERR-SCENE-SPEND-CAP-REACHED');
+    set(t, 'scene.monthly_cap_micro_usd', 89_999);
+    expect((await outcome(t.request.execute(ANDRES, HOUSE, REGENERATE, key(3)))).code).toBe('ERR-SCENE-SPEND-CAP-REACHED');
+    set(t, 'scene.monthly_cap_micro_usd', 90_000);
+    expect((await t.request.execute(ANDRES, HOUSE, REGENERATE, key(4))).accepted).toBe(true);
+  });
+
   it('[SC-017-013][ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED] cupo global agotado: 409 ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED propio, sin descontar cuota del usuario ni crear intento', async () => {
     const t = setup({}, { globalQuota: { tryConsume: async () => false, refund: async () => undefined, isExhausted: async () => true } });
     expect((await outcome(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).code).toBe('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
