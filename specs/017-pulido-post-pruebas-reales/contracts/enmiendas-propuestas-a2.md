@@ -59,3 +59,8 @@
 - **E-006-04** (`home-scene.openapi.yaml`): en el POST de generación, los 409/429 por causa (códigos de `errors/error-catalog.json` de 017).
 - **E-009-01** (`admin.openapi.yaml`): `scene.global_quota_max` delega en la misma función de la regla; consolidar en el catálogo de 017.
 - **E-009-02** (`spec.md` 009): `EDGE-009-036` y `EDGE-009-045` anotadas «sustituida por 017/A2» (`C-1`, `C-2`).
+
+## Ajuste del Architect tras acta `/sati` T2402 (2026-11-30, `AD-17-24`, H-17-A2-01..05)
+
+- **H-17-A2-01 (resuelto en 017)**: `detailTemplate` de los 5 códigos A2 reescritos (periodo configurable, ámbito por usuario, sin USD/«presupuesto»). El texto de `ERR-SCENE-QUOTA-EXCEEDED` de 006 («este mes… el día 1») **no se toca**: queda cubierto por **`E-006-03` (DRAFT)** con el texto propuesto «Alcanzaste el máximo de imágenes de tu cuota. Conservamos la última imagen y podrás generar otra cuando se renueve.» La interfaz ignora `detail` y compone su texto (`AD-17-02`), así que la discrepancia no llega al usuario mientras `E-006-03` espera firma.
+- **H-17-A2-02 / 03 / 04 / 05**: aplicados en `scene-limits.schema.json` y `spec.md` (`REQ-BUG17-011`); no requieren enmienda de 006/009 (H-17-A2-05 es una anotación sobre la regla de 009, ya cubierta por `E-009-02`).
