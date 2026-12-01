@@ -180,8 +180,21 @@ function closedValueBody(body: unknown, extraKey?: string): Record<string, unkno
   return record;
 }
 
-const costCapError = (fits: number): DomainError =>
-  new DomainError('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED', `Con estos valores no caben todas las imágenes del cupo: caben ${fits} imágenes dentro del techo mensual. Ajusta el cupo, el costo o el techo.`);
+/**
+ * 422 de la regla de guardado (AD-17-14/AD-17-27). El `detail` es texto estatico (NFR-017-002: sin cifras interpoladas en un DomainError);
+ * el numero de imagenes que caben viaja en el campo estructurado `fits` del problema y la interfaz compone «caben N imagenes».
+ */
+class SceneCostCapError extends DomainError {
+  constructor(public readonly fits: number) {
+    super('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED', 'Con estos valores no caben todas las imágenes del cupo dentro del techo mensual. Ajusta el cupo, el costo o el techo.');
+  }
+
+  public override toProblemDetails(instance: string | null = null): ReturnType<DomainError['toProblemDetails']> & { fits: number } {
+    return { ...super.toProblemDetails(instance), fits: this.fits };
+  }
+}
+
+const costCapError = (fits: number): DomainError => new SceneCostCapError(fits);
 
 const isRuleKey = (key: string): boolean => key === CAP_KEY || key === GLOBAL_QUOTA_KEY || key.startsWith(COST_PREFIX);
 

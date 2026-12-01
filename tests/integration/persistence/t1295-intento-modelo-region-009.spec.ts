@@ -90,7 +90,10 @@ function defineContract(name: string, create: () => Promise<UnitOfWorkPort>, dis
       await uow.runInTransaction(mark(1, at(31), { model: 'gemini-2.5-flash-image', location: 'us-central1' }));
       const row = (await find(uow, 1)) as Marked;
       const added = Object.keys(row).filter((k) => /^provider/.test(k)).sort();
-      expect(added).toEqual(['providerCallStartedAt', 'providerLocation', 'providerModel']);
+      // 017 T2413 (0048 SQLite / 0044 PG): el intento puede llevar ademas el costo vigente (`providerCostMicroUsd`): la memoria expone la clave y SQLite la omite mientras es NULL. Nunca prompt ni inputs:
+      // la lista cerrada de campos `provider*` sigue siendo modelo, region y marca de llamada, mas ese unico entero nulable.
+      expect(added.filter((k) => k !== 'providerCostMicroUsd')).toEqual(['providerCallStartedAt', 'providerLocation', 'providerModel']);
+      expect((row as { providerCostMicroUsd?: number | null }).providerCostMicroUsd ?? null).toBeNull();
     });
   });
 }
