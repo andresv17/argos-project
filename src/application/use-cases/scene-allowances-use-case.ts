@@ -6,6 +6,7 @@
  *
  * @implements REQ-BUG17-010, REQ-BUG17-011, INV-BUG17-007, SC-017-018
  */
+import { isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { ATTEMPT_WINDOW_SECONDS } from '../../domain/scene/attempt-limits.ts';
 import { quotaWindowOf } from '../../domain/scene/quota-window.ts';
 import { SCENE_GLOBAL_QUOTA_USED_PREFIX } from '../../domain/scene/provider-parameters.ts';
@@ -109,7 +110,8 @@ export class GetSceneAllowancesUseCase {
       });
       return scene.id;
     }
-    if (scene.ownerUserId !== userId) throw notFound();
+    // Escena sin hogar: unico principal = propietario de la escena (primitiva autorizada de src/domain/access; un `ownerUserId` nulo no otorga nada).
+    if (scene.ownerUserId === null || !isPrincipalOfPet(userId, { ownerUserId: scene.ownerUserId })) throw notFound();
     return scene.id;
   }
 }
