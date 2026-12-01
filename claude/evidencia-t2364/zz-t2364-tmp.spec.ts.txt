@@ -1,0 +1,91 @@
+import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { test, type Page } from '@playwright/test';
+import { apiCall, apiPost, createPetViaApi, registerViaApi } from './visual/e2e-support.ts';
+
+const OUT = process.env['T2364_OUT'] ?? '/tmp/t2364.json';
+const SHOTS = process.env['T2364_SHOTS'] ?? '/tmp';
+const res: Record<string, unknown> = {};
+test.describe.configure({ timeout: 300_000 });
+const rec = async (k: string, fn: () => Promise<unknown>) => { console.log('STEP', k); try { res[k] = await fn(); } catch (e) { res[k] = `ERROR: ${String(e).slice(0, 500)}`; } };
+
+async function measure(page: Page, scopeSel: string): Promise<unknown> {
+  return page.evaluate((sel) => {
+    const root = (document.querySelector(sel) ?? document.body) as HTMLElement;
+    const vis = (e: Element) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const targets = Array.from(root.querySelectorAll('button, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, [role=option], [role=tab], summary')).filter(vis);
+    const small = targets.map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName, role: e.getAttribute('role'), text: ((e as HTMLElement).innerText || e.getAttribute('aria-label') || (e as HTMLInputElement).id || '').trim().slice(0, 40), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; }).filter((t) => t.h < 47.5 || t.w < 47.5);
+    const de = document.documentElement;
+    const over = Array.from(root.querySelectorAll('*')).filter((e) => vis(e) && e.getBoundingClientRect().right > innerWidth + 0.5).slice(0, 5).map((e) => e.tagName + '.' + String(e.className).slice(0, 40));
+    return { scrollWidth: de.scrollWidth, clientWidth: de.clientWidth, hscroll: de.scrollWidth > de.clientWidth, targets: targets.length, small, overflowEls: over };
+  }, scopeSel);
+}
+
+for (const width of [320, 1024, 1280]) {
+  test(`F ${width}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'es-CO', timezoneId: 'America/Bogota' });
+    const tag = randomUUID().slice(0, 6);
+    await registerViaApi(ctx.request, `t2364.${width}.${tag}`, 'Dueña T2364', 'ClaveE2E2026!');
+    const page = await ctx.newPage(); page.setDefaultTimeout(10_000);
+    const petId = await createPetViaApi(ctx.request, 'Argos', 'CANINE');
+    const created = await apiPost<{ household: { id: string } }>(ctx.request, '/households', { name: 'Casa T2364' });
+    await apiCall(ctx.request, 'PUT', `/pets/${petId}/assignments/${created.household.id}`);
+    const k = (s: string) => `${width}|${s}`;
+
+    await rec(k('cuenta'), async () => {
+      await page.goto('/cuenta');
+      const combo = page.getByRole('combobox', { name: /País o región/ }); await combo.waitFor();
+      await page.waitForTimeout(500);
+      const out: Record<string, unknown> = {};
+      out.closed = await measure(page, 'main');
+      await page.screenshot({ path: `${SHOTS}/cuenta-cerrado-${width}.png` });
+      await page.getByRole('button', { name: 'Mostrar países' }).click(); await page.waitForTimeout(300);
+      const lb = page.getByRole('listbox', { name: 'Países' });
+      out.listboxVisible = await lb.isVisible();
+      out.optionCount = await lb.getByRole('option').count();
+      out.listbox = await lb.evaluate((e) => { const r = e.getBoundingClientRect(); const opts = Array.from(e.querySelectorAll('[role=option]')); const hs = opts.map((o) => o.getBoundingClientRect().height).filter((h) => h > 0); return { l: r.left, r: r.right, w: r.width, vw: innerWidth, minOptH: Math.min(...hs), maxOptH: Math.max(...hs), visibleOpts: hs.length, groups: Array.from(e.querySelectorAll('[role=group]')).map((g) => g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent) }; });
+      out.toggleBtn = await page.getByRole('button', { name: 'Mostrar países' }).evaluate((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+      out.comboBox = await combo.evaluate((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+      out.open = await measure(page, 'main');
+      await page.screenshot({ path: `${SHOTS}/cuenta-abierto-${width}.png` });
+      await combo.fill('mexi'); await page.waitForTimeout(200);
+      out.search_mexi = await page.getByRole('listbox', { name: 'Países' }).getByRole('option').allInnerTexts();
+      await combo.fill('peru'); await page.waitForTimeout(200);
+      out.search_peru = await page.getByRole('listbox', { name: 'Países' }).getByRole('option').allInnerTexts();
+      await combo.fill('perú'); await page.waitForTimeout(200);
+      out.search_peru_tilde = await page.getByRole('listbox', { name: 'Países' }).getByRole('option').allInnerTexts();
+      await combo.fill('Panama'); await page.waitForTimeout(200);
+      out.search_panama = await page.getByRole('listbox', { name: 'Países' }).getByRole('option').allInnerTexts();
+      await page.screenshot({ path: `${SHOTS}/cuenta-busqueda-${width}.png` });
+      out.activeAfterSearch = null; await combo.fill(''); await combo.fill('Estados'); await page.waitForTimeout(200); out.search_estados = await page.getByRole('listbox', { name: 'Países' }).getByRole('option').allInnerTexts(); await page.keyboard.press('Escape');
+      out.after = await measure(page, 'main');
+      return out;
+    });
+    if (process.env['SKIPREST']!=='1') await rec(k('fichaqr'), async () => {
+      await page.goto('/'); await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.waitForTimeout(500);
+      const out: Record<string, unknown> = { intro: await page.getByText(/Crea un enlace para que tu veterinario/).first().innerText().catch(() => null) };
+      out.btnActivar = await page.getByRole('button', { name: 'Activar ficha QR' }).count();
+      out.m = await measure(page, 'main');
+      await page.screenshot({ path: `${SHOTS}/ficha-compartir-${width}.png` });
+      return out;
+    });
+    const SECTIONS: [string, string, RegExp][] = process.env['SKIPREST'] === '1' ? [] : [['compartir', 'Compartir', /Crea un enlace para que tu veterinario/], ['cuidador', 'Modo cuidador', /Revisa las rutinas de cuidado de hoy/], ['escena', 'Escena', /ilustración de las mascotas de este Tipi/]];
+    for (const [key, tab, rx] of SECTIONS) {
+      await rec(k(key), async () => {
+        await page.goto('/households');
+        const first = page.getByRole('link', { name: /Casa T2364/ }).or(page.getByRole('button', { name: /Casa T2364/ })).first();
+        await first.click().catch(() => undefined);
+        await page.getByRole('tab', { name: tab }).first().click();
+        await page.waitForTimeout(600);
+        const p = page.getByText(rx).first(); await p.waitFor();
+        const out: Record<string, unknown> = { text: await p.innerText(), pHeightPx: (await p.boundingBox())?.height, inViewport: await p.evaluate((e) => e.getBoundingClientRect().right <= innerWidth + 0.5) };
+        out.m = await measure(page, 'main');
+        await page.screenshot({ path: `${SHOTS}/${key}-${width}.png` });
+        return out;
+      });
+    }
+    writeFileSync(OUT.replace('.json', `-${width}.json`), JSON.stringify(res, null, 1));
+    await ctx.close();
+  });
+}

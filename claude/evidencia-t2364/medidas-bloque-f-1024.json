@@ -1,0 +1,138 @@
+{
+ "320|cuenta": "ERROR: Error: locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n\u001b[2m  - waiting for getByRole('combobox').first()\u001b[22m\n\u001b[2m    - locator resolved to <select name=\"preferredLanguage\" id=\"profile-preferredLanguage\" class=\"min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2\">…</select>\u001b[22",
+ "320|fichaqr": {
+  "intro": "Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.",
+  "btnActivar": 1,
+  "m": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 19,
+   "small": [
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "text": "Ver vista previa del resumen",
+     "w": 191.8,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ },
+ "320|compartir": {
+  "text": "Crea un enlace para que tu veterinario consulte las mascotas que elijas de este Tipi, sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.",
+  "pHeightPx": 120,
+  "inViewport": true,
+  "m": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 12,
+   "small": [
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "text": "Ver vista previa del resumen",
+     "w": 191.8,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ },
+ "320|cuidador": {
+  "text": "Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.",
+  "pHeightPx": 100,
+  "inViewport": true,
+  "m": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 10,
+   "small": [],
+   "overflowEls": []
+  }
+ },
+ "320|escena": {
+  "text": "Es una ilustración de las mascotas de este Tipi creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.",
+  "pHeightPx": 100,
+  "inViewport": true,
+  "m": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 15,
+   "small": [],
+   "overflowEls": []
+  }
+ },
+ "1024|cuenta": "ERROR: Error: locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n\u001b[2m  - waiting for getByRole('combobox').first()\u001b[22m\n\u001b[2m    - locator resolved to <select name=\"preferredLanguage\" id=\"profile-preferredLanguage\" class=\"min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2\">…</select>\u001b[22",
+ "1024|fichaqr": {
+  "intro": "Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.",
+  "btnActivar": 1,
+  "m": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 19,
+   "small": [
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "text": "Ver vista previa del resumen",
+     "w": 191.8,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ },
+ "1024|compartir": {
+  "text": "Crea un enlace para que tu veterinario consulte las mascotas que elijas de este Tipi, sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.",
+  "pHeightPx": 40,
+  "inViewport": true,
+  "m": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 12,
+   "small": [
+    {
+     "tag": "BUTTON",
+     "role": null,
+     "text": "Ver vista previa del resumen",
+     "w": 191.8,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ },
+ "1024|cuidador": {
+  "text": "Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.",
+  "pHeightPx": 40,
+  "inViewport": true,
+  "m": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 10,
+   "small": [],
+   "overflowEls": []
+  }
+ },
+ "1024|escena": {
+  "text": "Es una ilustración de las mascotas de este Tipi creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.",
+  "pHeightPx": 40,
+  "inViewport": true,
+  "m": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 15,
+   "small": [],
+   "overflowEls": []
+  }
+ }
+}
