@@ -89,12 +89,14 @@ export function TipiInvitationsNotice({ count }: { readonly count: number }): JS
   );
 }
 
-export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, inviteForm, onChangeRole, onTransferOwnership, sceneSlot }: {
+export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, inviteForm, sentInvitations = null, onChangeRole, onTransferOwnership, sceneSlot }: {
   readonly view: HouseholdView;
   readonly myUserId: string;
   readonly onMemberAction: (userId: string, action: MemberAction) => void;
   readonly onDelete: () => void;
   readonly inviteForm: JSX.Element | null;
+  /** 017 (T2334, REQ-MPT17-005): «Invitaciones enviadas» (propietario y ADMIN); su `h4` lo pone la propia lista. */
+  readonly sentInvitations?: JSX.Element | null;
   /** REQ-HOUSE2-002 CHANGE_ROLE: si falta, no se ofrece el selector. */
   readonly onChangeRole?: (userId: string, role: HouseholdRole) => void;
   /** REQ-HOUSE2-002 TRANSFER_OWNERSHIP: si falta, no se ofrece el botón. */
@@ -103,8 +105,9 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
   readonly sceneSlot?: JSX.Element;
 }): JSX.Element {
   const titleId = `household-${view.household.id}-title`;
+  const activeCount = view.members.filter((m) => m.membership.status === 'ACTIVE').length;
   return (
-    <section aria-labelledby={titleId} data-household-id={view.household.id} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section aria-labelledby={titleId} data-household-id={view.household.id} className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={titleId} className="text-lg font-semibold">
           {view.household.name}{' '}
@@ -120,16 +123,20 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
         ) : null}
       </div>
       {sceneSlot ?? null}
+      <section aria-labelledby={`${titleId}-miembros`} className="grid gap-3">
+        <h4 id={`${titleId}-miembros`} className="text-base font-semibold text-slate-900">
+          {`Miembros actuales (${activeCount})`}
+        </h4>
       <ul aria-label={`Miembros de ${view.household.name}`} className="divide-y divide-slate-200">
         {view.members.map((member) => {
           const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
           return (
-            <li key={member.membership.membershipId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="flex flex-wrap items-center gap-2">
+            <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 {badge.style === null ? (
-                  <span>{member.membership.displayName}</span>
+                  <span className="min-w-0 break-words">{member.membership.displayName}</span>
                 ) : (
-                  <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
+                  <span className="min-w-0 break-words rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
                     {member.membership.displayName}
                   </span>
                 )}
@@ -144,20 +151,20 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
               </span>
               {roleHelpText(member.membership.role) === null ? null : (
                 // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
-                <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="w-full text-sm text-text-muted">
+                <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="text-sm text-text-muted sm:col-span-2">
                   {roleHelpText(member.membership.role)}
                 </p>
               )}
-              <span className="flex flex-wrap items-center gap-2">
+              <span className="grid gap-2 sm:flex sm:flex-wrap sm:items-start sm:justify-end">
                 {onChangeRole !== undefined && canChangeRole(view, member, myUserId) ? (
-                  <label className="flex items-center gap-1 text-sm text-slate-800">
+                  <label className="flex flex-col gap-1 text-sm text-slate-800 sm:flex-row sm:items-center">
                     <span>Rol de {member.membership.displayName}</span>
                     <select
                       aria-label={`Rol de ${member.membership.displayName}`}
                       {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}
                       value={member.membership.role}
                       onChange={(e) => onChangeRole(member.membership.userId, e.target.value as HouseholdRole)}
-                      className="min-h-11 rounded-xl border border-border-strong bg-white px-2 text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
+                      className="min-h-11 w-full rounded-xl border border-border-strong bg-white px-2 sm:w-auto text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
                     >
                       {ASSIGNABLE_ROLES.map((role) => (
                         <option key={role} value={role}>
@@ -182,7 +189,16 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
           );
         })}
       </ul>
-      {inviteForm}
+      </section>
+      {sentInvitations === null ? null : <div className="border-t border-slate-200 pt-6">{sentInvitations}</div>}
+      {inviteForm === null ? null : (
+        <section aria-labelledby={`${titleId}-invitar`} className="grid gap-3 border-t border-slate-200 pt-6">
+          <h4 id={`${titleId}-invitar`} className="text-base font-semibold text-slate-900">
+            Invitar a una persona
+          </h4>
+          {inviteForm}
+        </section>
+      )}
     </section>
   );
 }
@@ -219,11 +235,10 @@ export function HouseholdSentInvitations({ householdId, refreshKey = 0 }: { read
   return <SentInvitations id={`sent-${householdId}`} source={sentSource} refreshKey={refreshKey} />;
 }
 
-function InviteForm({ householdId, onInvited }: { readonly householdId: string; readonly onInvited: () => Promise<void> }): JSX.Element {
+function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: string; readonly onInvited: () => Promise<void>; readonly onSent: () => void }): JSX.Element {
   const { api } = useSession();
   // Props memoizadas: la búsqueda del combobox (hasta 5 sugerencias en el Tipi) no se recrea en cada render.
   const search = useMemo(() => searchHouseholdInvitees(api, householdId), [api, householdId]);
-  const [sentVersion, setSentVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const form = useContractForm({
     schema: 'InviteMemberInput',
@@ -233,27 +248,26 @@ function InviteForm({ householdId, onInvited }: { readonly householdId: string; 
     send: async (body) => {
       await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: body as Schemas['InviteMemberInput'] }));
       setNotice(INVITEE_NEUTRAL_INVITE_NOTICE); // mensaje neutro tras el 202 (EDGE-015-057): no confirma que la cuenta exista
-      setSentVersion((n) => n + 1);
+      onSent();
       await onInvited();
     },
   });
   return (
-    <>
-    <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="flex flex-wrap items-end gap-3">
+    <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4 md:grid-cols-2 md:items-start">
       <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
       <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
-      <Button type="submit" disabled={form.busy}>
-        Invitar
-      </Button>
-      <div className="w-full">
+      <div className="md:col-span-2 md:justify-self-start">
+        <Button type="submit" disabled={form.busy}>
+          Invitar
+        </Button>
+      </div>
+      <div className="md:col-span-2">
         <FormError errors={form.errors} message={form.message} />
       </div>
-      <p role="status" aria-live="polite" className="w-full text-sm text-slate-800">
+      <p role="status" aria-live="polite" className="text-sm text-slate-800 md:col-span-2">
         {notice}
       </p>
     </form>
-    <HouseholdSentInvitations householdId={householdId} refreshKey={sentVersion} />
-    </>
   );
 }
 
@@ -598,6 +612,7 @@ export function HouseholdsPage(): JSX.Element {
   const [pendingTransfer, setPendingTransfer] = useState<{ householdId: string; userId: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sentVersion, setSentVersion] = useState(0); // 017 (T2334): refresca «Invitaciones enviadas» (ya fuera del formulario) tras invitar
   // 017 (T2322, REQ-TAB17-001/002): la pestaña activa vive en `?tab=` (lista cerrada, defecto `miembros` omitido); Atrás/Adelante lleva el foco a la pestaña nueva solo si cambió.
   const shownHouseholdId = useRef<string | null>(null);
   const urlTab = useUrlTabState('households', HOUSEHOLD_ALLOWANCE, (prev, next) => {
@@ -779,7 +794,8 @@ export function HouseholdsPage(): JSX.Element {
                   onDelete={() => setPendingDelete(current.household.id)}
                   onChangeRole={onChangeRole(current.household.id)}
                   onTransferOwnership={(userId) => setPendingTransfer({ householdId: current.household.id, userId })}
-                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} /> : current.myRole === 'ADMIN' ? <HouseholdSentInvitations householdId={current.household.id} /> : null}
+                  sentInvitations={current.isHouseholdOwner ? <HouseholdSentInvitations householdId={current.household.id} refreshKey={sentVersion} /> : current.myRole === 'ADMIN' ? <HouseholdSentInvitations householdId={current.household.id} /> : null}
+                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} onSent={() => setSentVersion((n) => n + 1)} /> : null}
                 />
               </HouseholdDetail>
               {petsNotice?.householdId === current.household.id ? (
