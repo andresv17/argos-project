@@ -3667,3 +3667,4 @@
 - 2026-11-30 architect 017: BAJA-1 If-Match ausente = 422 ERR-SCHEMA-VALIDATION-FAILED en scene-limits (AD-17-25); generado v41 solo comentarios; traza CUMPLE.
 - 2026-11-30 oracle 017: reval MEDIA-1/2 A2 CUMPLE (42 rojas causa real/1 verde legitima; tsc, oracles, traza OK). T2410 puede arrancar. Acta claude/oracle-017-A2-reval-MEDIA-2026-11-30.md
 - 2026-11-30 keymaker 017: T2410 dominio scene-limits.ts implementado; t2403 19/19 verde; tsc, oracles, traza OK. Sin [x]/push.
+- 2026-11-30 architect 017: AD-17-26 rangos de los 11 limites A2 fijados y contrato reconciliado (0.1.0 DRAFT); traza CUMPLE.

@@ -1179,3 +1179,124 @@ Sin commit; pendiente re-firma /merovingian.
 - openapi/schema/machine pasan a 0.3.0 DRAFT: person_id completo una sola vez (AdministratorPersonAssignment en setAdministratorPersonId), sin lectura completa; 429 antes de la reverificacion; parte del conflicto amplia, canonica, falla cerrada y revalidada al ejecutar; cancelar/SUPERSEDED sin resolved_at.
 - spec (REQ-ADM15-001/002/004, INV-ADM15-006, NFR-015-005), data-model Bloque F (indice UNIQUE lower(person_id) en 0045/0041, CHECK por columna, sin backfill, defecto 30 vs 14 declarado) y tasks (T2071/T2074/T2076, sin [x]) actualizados.
 - PENDIENTE DE NEO marcado, sin decidir: N2-A (retencion auditoria 24 m vs 1095 d), N2-B, confirmar defecto 30 (D4 sati), D1..D9 UI sati. verify-traceability --feature 015: CUMPLE; JSON/YAML parsean; compile-contracts --feature 015 recompilo v39 sin derivas inesperadas.
+
+## 2026-11-29 [architect] Visto bueno t1525/t1846 (Bloque F): 7 operaciones de gobernanza = contrato admin-governance 0.3.0 APPROVED; 30->37; solo SUPER_ONLY, sin regresion. Acta claude/architect-015-blocF-visto-bueno-t1525-t1846-2026-11-29.md
+
+## 2026-11-29 [architect] Bloque G Caso B (VR-1..VR-5, medias /rama, H-G1, Q15-14). Acta claude/architect-015-blocG-caso-b-2026-11-29.md
+- spec.md (REQ-PUB15-001..004, INV-PUB15-002, SC adenda a-h, pendiente D-G1); public-metrics.openapi 0.2.1 DRAFT y schema 0.1.1 DRAFT (solo texto); contracts/README.
+- D-G1 NO resuelto (pendiente de Neo); D-G2 resuelta por VR-1 (10). Terraform no editado: tarea en T2100. verify-traceability --feature 015: CUMPLE.
+
+## 2026-11-29 [architect] Bloque G D-G1 = SI (Neo). Acta claude/architect-015-blocG-D-G1-2026-11-29.md
+- Claves de catalogo public.stats_threshold (INTEGER 50, 10..10000) y public.promo_sources (STRING lista, 1..20, defecto instagram,facebook,whatsapp,folleto,veterinaria); getAdminVisitsBySource con filas total 0; limitador 24 h/600 POST/IP/dia en spec y contrato.
+- public-metrics openapi 0.2.2 DRAFT, schema 0.1.2 DRAFT (PATCH, forma sin cambio; x-sdd-status openapi corregido a DRAFT); data-model alineado (retencion 400, promo_visits). Oraculos 7->9 listados (t1258, t1269 unit/e2e, t1307 unit/e2e); promo/visits y promo/qr = +2 en t1525/t1846 (37->39), visto bueno.
+- verify-traceability --feature 015: CUMPLE.
+- 2026-11-29 [Architect/015 T2102 Caso B] Acta claude/architect-015-T2102-trazabilidad-2026-11-29.md: regex ERR_ID legítimo (/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g, 30/30 rc sin regresión); STATE-SES15-001 aceptado; pendiente Neo: NFR-015-006/SC-015-053 (A exclusión | B prueba) y errata EDGE-015-009 250->300 ms. Solo lectura, sin commit.
+
+## 2026-11-30 [architect] Feature 016 (Centro de Notificaciones Tipi): paquete SDD DRAFT redactado (GH #87, #95, #96)
+- Creado `specs/016-centro-notificaciones-tipi/{spec,plan,tasks,data-model,research,quickstart}.md` y `contracts/` (openapi/notifications, schemas notification y notification-preferences, errors 3 codigos, state-machines STATE-NOTIF16-001; todo 0.1.0 DRAFT). `.specify/feature.json` apunta a 016. Sin commit ni push; no se tocaron specs 001..015, src/ ni scripts.
+- 7 bloques (A #87 Solicitudes; B/C/D #95 modelo y emision; E #96 preferencias; F #87 centro en encabezado; G #96 retencion) + Fase 0 + cierre = 67 tareas, todas `[ ]` con `[GH:#N]` y `Linked PR: _pendiente_`; cada bloque IMPL tiene su `[LOCAL]` antes de compuertas; test:gate solo en T2292. Tareas [GOV] T2201 (extender verify-traceability/compile-contracts, Keymaker) y T2215..T2285 (cierres), T2293 (Linked PR).
+- Hallazgos: (1) cron de mantenimiento diario `0 6 * * *` => OVERDUE tardio (Q16-13); (2) el zip existe sin versionar como `tipi-notificacion-final.zip` (nombre distinto al del inbox) con los 2 SVG; no se modifico ni copio (Q16-03, confirma Neo); (3) no hay 404 generico reutilizable => ERR-NOT16-NOT-FOUND propio.
+- Q16-01..Q16-13 abiertas para Neo (recomendaciones en spec). 91 IDs propios cubiertos 1:1 en tasks. `verify-traceability.sh --feature 016` corre pero con patrones de 006 (no reconoce 016 hasta T2201): 47 IDs, FALLA esperado (sin codigo).
+
+## 2026-11-30 [architect] Feature 016: enmienda Caso B con los dictamenes de sati, trinity, rama, lock y mifune (DRAFT)
+- Leidas enteras las 5 actas de `.specify/memory/audits/*016*`. Editados `specs/016-centro-notificaciones-tipi/{spec,plan,tasks,data-model,quickstart,research}.md` y `contracts/{README,openapi,schemas/notification,errors,state-machines}` (0.1.1 DRAFT; preferencias sigue 0.1.0). Sin commit ni push; sin tocar specs 001..015, src/, src/generated/ ni scripts. Ninguna `[x]`.
+- Aplicado: trinity ALTA 01-03 y MEDIA 04-10 (tabla params por type, REQ-EMI16-009 best-effort, orden 403>401>429>404>422 con 120/60/30 por min, cursor sin firma, UPDATE atomico, no-store/nosniff); rama H-16-03,05,06,07; lock L16-01,03,05,06,08..15 + EDGE-016-025..038 (los 14 aceptados); sati H-16-01..13; mifune P2,P4,P5,P9,P10,P11 (66 tareas, sin huecos). Nuevos IDs: REQ-NOT16-010/011, REQ-EMI16-009/010/011, INV-NOT16-007, SC-016-026..029.
+- Abiertas para Neo (21 tareas con [BLOQ:Q16-NN]): Q16-01 (+tope absoluto rama), 03, 05 (+opcion C lock), 07 (+mifune P7/P8), 08 (recomendacion cambiada a B), 10 (A descartada), 13, y nuevas Q16-14 (mifune P1, regla de Neo), Q16-15 (mifune P3, migraciones), Q16-16 (lock L16-04, actor eliminado).
+- Tensiones registradas: rama H-16-02 (tope 60 d) vs lock L16-09 (no purgar ACTION_REQUIRED abiertos); trinity >=9 digitos vs lock >=7 (se tomo >=7); lock L16-03 (pet_id obligatorio) vs trinity H-16-09 (sin pet_id al no titular) resuelto con clase miembro/solicitud dirigida; coalescencia con count (trinity) no aplicada; lock L16-11 (200/204) vs 404 uniforme (se mantuvo 404, exito silencioso en cliente).
+- `verify-traceability.sh --feature 016` (solo lectura): 53 IDs vigentes, 10 trazados, FALLA esperado por falta de codigo; cobertura spec->tasks 1:1 verificada a mano (115 IDs, 0 faltantes).
+
+## 2026-11-30 [architect] Feature 016: Caso B FINAL con las decisiones firmadas por Neo (Q16-01..16), DRAFT
+- Aplicadas Q16-01=A (predicado unico de vigencia/purga; ACTION_REQUIRED abiertos no se purgan), 02=A, 03=A (zip no versionado: .gitignore en T2273), 04=A, 05=C (resolved_at; summary +attention), 06=A, 07=A (document.hidden, cero listeners), 08=B (sin medicamento/dosis/rutina en CARE_DOSE_* y OVERDUE), 09=A, 10=B (sin care_link_id), 11=A, 12=A, 13=B (cron */15, T2286 /link prepara, Neo aplica), 14=A (retiradas T2220 y T2280 originales; T2230/T2240 = verificacion ligera), 15=A (una migracion 0047/0043 con ambas tablas; sin 0048/0044), 16=B (actor_user_id SET NULL; actorLabel -> "Un miembro de tu Tipi").
+- Editados spec, plan, data-model, quickstart, research, tasks y contracts/** (todo 0.1.1 DRAFT uniforme; preferencias subida desde 0.1.0; x-sdd-metadata del OpenAPI 0.1.0 -> 0.1.1). tasks.md: 66 -> 64 tareas, renumeradas sin huecos (B T2220..T2226, G T2280..T2284, cierre T2285..T2290); 0 marcas de bloqueo; ninguna [x]; GH y Linked PR intactos.
+- Contradicciones/ambiguedades registradas (no resueltas en silencio): "sin actorLabel persistido" (Q16-16) leido como sustitucion al dar de baja, no ausencia de la clave; Q16-05=C obliga a un campo attention en el resumen; Q16-08=B prohibe tambien routineName en OVERDUE/DOSE. Sin commit ni push; sin tocar 001..015, src/, src/generated/ ni scripts.
+
+## 2026-11-30 — 016 Caso B mínimo (R1/R2 de /trinity y /lock en T2230)
+- R1: CARE_ROUTINE_DONE `routineName` pasa de R a opcional, solo rutinas que no son de medicación (spec tabla de params + REQ-EMI16-003; notification.schema.json 0.1.2 DRAFT, x-sdd-params-by-type + descripción); prueba negativa añadida a T2231(5). R2: "siete tipos B" -> seis (catálogo real).
+- Notas para /keymaker (no implementadas) en T2231 y T2234: constantes NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS/PURGE_BATCH/STEP_BUDGET_MS en feature-016-limits.ts; prueba EDGE-016-025 (dos mascotas, misma ancla). Sin tocar src/tests, sin [x], sin commit.
+- Gates: compile-contracts --feature 016 rc=0 (salida en scratchpad); verify-traceability --feature 016 CUMPLE. openapi y demás contratos siguen en 0.1.1.
+
+## 2026-11-30 — 016 Bloque C Caso A (MEDIA-1, BAJA-2, nacimiento)
+- MEDIA-1: T2231(11) queda solo con actor_user_id NULL por FK; sustitución de actorLabel «Un miembro de tu Tipi» movida a T2282 (Bloque G, ya la contenía; probada en T2280(7)). Spec no la asigna al Bloque C. Q16-16 intacta.
+- BAJA-2: aclarado en T2232 y REQ-EMI16-007 que DISPUTE_RESOLVED solo sale en closeDispute; spec ambigua, abierta Q16-17 con recomendación (mantener). Nacimiento resolved_at/read_at anotado en spec. Sin contratos, src/ ni [x].
+
+## 2026-11-30 — 016 Caso B (T2240 /rama): CHIP_CLAIM, tope 500, ancla de ventana
+- (a) REQ-EMI16-009: reconciliación de CHIP_CLAIM_RECEIVED solo con created_at >= now-14d (misma ventana). (b) REQ-EMI16-010: el tope no expulsa filas de barrido con created_at >= now-29d (constante derivada PROTECT = 14+15); 500 y Q16-01/13 intactos. (c) REQ-EMI16-008/data-model: ventana medida contra la fecha de la ocurrencia (due_at, vencimiento <= now+15d, created_at de reclamación).
+- Tareas: T2241 (5 y 5b) y T2243 ajustadas; T2234 [x] ya hecha: su reconciliación de chip debe acotarse en T2243. Contratos sin cambio (0.1.2/0.1.1). Sin [x], commit ni src/tests.
+- 2026-11-30 architect Caso B menor (reval rama T2240): DUE_SOON ventana = ancla en [now, now+15d] (antes [now-14,now+15]); editados spec REQ-EMI16-008, data-model Barridos, tasks T2241(5)/T2243. Invariante de purga intacta; contratos sin tocar; sin [x]. Traceability+compile verificados.
+
+## 2026-11-30 — 016 Caso B minimo (Decision 7, Oracle B punto 7): X-Argos-Renewal en summary
+- notifications.openapi.yaml 0.1.1 -> 0.1.2 DRAFT: getNotificationSummary declara X-Argos-Renewal (enum ["1"]), convencion de getMediaAccess (004 3.2.0, requireSessionPassiveRenewal): valida sesion sin escribir lastActivityAt; solo en el sondeo de 60 s, parada en 401. spec.md (fila Q16-07) documentado.
+- tasks.md: nota en T2274 (SPA + gancho servidor) y prueba roja 8b en T2272, sin renumerar ni [x]. Schema 0.1.2, error-catalog y STATE-NOTIF16-001 intactos. Pendiente Neo: excepcion en STATE-AUTH-SESSION-001 (noPollingInUi/passiveRenewalDoesNotTouch dice "solo esa operacion").
+
+## 2026-11-30 — 016 Bloque F Caso B (T2272/T2274/T2275/T2277, keymaker T2273-T2276)
+- (1) Incidente de proceso: tests/security/exploits/ui-invitation-logs ya estaba rojo desde 004a743 (Bloque E: notifications-api.ts con fetch propio, lista blanca sin actualizar; nadie corrio la prueba). Lista blanca + contención ampliadas y X-Argos-Renewal -> ['media-api.ts','notifications-api.ts'] (Decisión 7), tras dictamen /trinity APRUEBA CON CAMBIOS (aplicados); 9/9 verdes.
+- (2) Ruta canónica de ficha = /?pet=<uuid>; PetsPage debe consumirla (regla en spec REQ-NOT16-009; T2272/T2275). (3) Foco misma ruta -> h2 del ancla, con location.key (T2272 2b, T2274, T2277). Sin [x], sin commit.
+- 2026-11-30 architect Caso A: spec.md L216 NOTIFICATION_SWEEP_STEP_BUDGET_MS 20000->10000 (Neo b=A, verificado vs statement_timeout=10s, T2286); sin otras citas de 20000 en spec/data-model/tasks; sin [x], sin commit.
+- 2026-11-30 architect: Caso A spec.md L216 presupuesto de barrido 10000 ms (Neo b=A, T2286).
+
+## 2026-11-30 — 017 Pulido post-pruebas reales: paquete SDD creado (DRAFT)
+- Creado specs/017-pulido-post-pruebas-reales/{spec,plan,tasks,research,data-model,quickstart}.md y contracts/README.md desde claude/inbox-feature-017.md (8 issues). 71 tareas T2300..T2396 (Fase 0:5, A:9, B:6, C:8, D:9, E:7, F:7, G:6, H:7, Cierre:7), todas [ ]; 51 IDs propios cubiertos 1:1 spec->tasks (comprobado por grep; verify-traceability --feature 017 requiere T2301).
+- Orden: A #119 P0 -> B #121 -> C #120 -> D #126 -> E #122 -> F #125 -> G #128 -> H #123. Q17-01..06 recomendadas, firma en T2300.
+- Cron Q16-13=B: T2391 [GOV] (cambio en scheduler.tf dentro del PR 017) + T2395 [HUM] apply por Neo; T2391 no [x] hasta confirmacion. Contratos 001..016 y src/generated intactos; sin rama, sin commit, sin push.
+
+## 2026-11-30 — 017 T2302/T2303 actas /trinity y /rama aplicadas (Caso A, sin [x], sin commit)
+- spec.md: AD-17-01..06 (+INV-BUG17-002/003, INV-MPT17-001). READER = alertsSummary neutro + alert null, accion READ_ALERTS en codigo (no enum RbacAction de 004), neutralizar antes de keepsCard, helper unico. Traductor de errores unico en cliente (catalogo generado vigente); requestId SOLO en log (ProblemDetails de 001 LOCKED, no se toca). petIds todo-o-nada; L53 corregida: no existe tope de mascotas por Tipi, solo maxItems 20 de peticion.
+- occurredTime solo en data del registro SYMPTOM, sin DDL; R1 resuelto con delta symptom-time.schema.json (forma completa cerrada, 004 intacto) + sobre 3.4.0 delta (backup-envelope-v34.schema.json) + liftEnvelopeV33ToV34; hora fuera de enlaces publicos.
+- Nuevos: contracts/openapi/households-pets.openapi.yaml, contracts/schemas/{symptom-time,backup-envelope-v34}.schema.json (0.1.0 DRAFT). plan.md, data-model.md, contracts/README.md y tasks.md ajustados; T2319 [GOV] nueva (compile-contracts 017 hoy sale sin compilar). Gates: verify-traceability --feature 017 CUMPLE (54/54), tsc 0. Sin escalamiento a Neo.
+
+## 2026-11-30 — 017 correcciones D-1..D-3 del acta /mouse T2304 (MENOR)
+- tasks.md: T2302 cita `AD-17-01`, `AD-17-02`, `AD-17-03`, `AD-17-04`; T2303 cita `AD-17-05` y `AD-17-06`; T2315 cita `AD-17-02` y `AD-17-03`; T2333 añade `AD-17-04` (todo o nada, sin tope salvo maxItems 20); T2341 añade `AD-17-06` (R8). Sin tareas nuevas, sin [x], sin commit.
+- verify-traceability --feature 017: CUMPLE (54/54, pureza 0).
+
+## 2026-11-30 — Registro ratificación 1.4.0 y cancelación Q17-06
+- Orden de Neo (Logos). Editados spec.md (Resolución de Neo, 2 viñetas), data-model.md (Cuota de escenas) y plan.md (ADR-017-04).
+- change_note del contrato 006 intacto (ya atribuye a Neo). Sin push/commit/[x].
+
+## 2026-11-30 architect — Caso A: MEDIA-1/BAJA-1 oracle T2312 (AD-17-04)
+- Decisión (a): allowlist explícita de `record-use-cases.ts` (escritores WRITE/DELETE_HEALTH_EVENTS ⊂ READ_ALERTS, no sirven a READER); el barrido exige EXACTAMENTE 1 llamador (helper único) en lecturas. Sin cambio de contrato ni src/.
+- Tocado: spec.md (nota INV-BUG17-002 + AD-17-04), plan.md (ADR-017-02), tasks.md (T2312 regla (6) y título exacto; T2313 no refactoriza escritores). Sin [x].
+- INV-SEC17-A2/A4/A5 son IDs de prueba locales del test, no IDs de spec; documentado en spec como id de prueba. Trazabilidad 017 CUMPLE.
+- Pendiente keymaker (test): añadir `grep -v 'use-cases/record-use-cases.ts'` y renombrar «A LO SUMO» a «EXACTAMENTE un módulo» en t2312-seguridad-alertas-017.api.spec.ts.
+
+### 2026-11-30 — 017 T2314 decisiones abiertas (AD-17-07, Caso A)
+- Origen: mision Morpheus tras commit 8c178e6 (keymaker T2314). Sin push, commits, [x], ni toque a src/, tests, contratos ni src/generated.
+- (1) lockOwnerThenPet agotado -> ERR-REC-CONFLICT 409 (INV-REG-003/REQ-BOR-005; descartados ERR-PET-VERSION-CONFLICT 412 y ERR-OWN12-RETRYABLE 503).
+- (2) 411 chip (lengthRequired) y 400 FST_* shared (sharedFrameworkErrors): sin codigo (no hay codigo de catalogo; uno nuevo seria Caso B); allowlist por linea con marca INTENTIONAL-NO-CODE; shared sin error.message.
+- (3) 22 interpolaciones DomainError -> texto estatico (detail viaja siempre a la respuesta, tambien en 5xx); field intacto; REVIEWED (Ajv, REQ-FAL7-005, arranque BD) se mantienen.
+- Editados: specs/017-pulido-post-pruebas-reales/spec.md (bullet AD-17-07 + fila tabla AD), tasks.md (T2315). Trazabilidad 017 CUMPLE.
+
+## 2026-11-30 — Decisiones de Neo D-1..D-4 (Bloque B 017, acta sati T2320)
+- Registradas en spec.md «Resolución de Neo» (RESOLUCIÓN Bloque B) y nuevo AD-17-08 (tabla AD + bloque detallado: listas cerradas ficha/Tipis/admin, push/replace, EDGE-017-001, foco).
+- D-1=A (?pet un solo uso; limitación tras F5), D-2=migrar /admin a ?tab con lectura única del hash, D-3=ctx al Bloque C (T2330), D-4=omitir defecto.
+- Editados: spec.md, plan.md (ADR-017-01), tasks.md (T2320..T2324 anotadas). Sin src/tests/contratos, sin [x], sin commit. Trazabilidad 017 CUMPLE.
+
+## 2026-11-30 — ALTA-1 oracle T2322: ubicación de use-url-tab-state (Caso A)
+- Decisión: opción (b), copia recortada admin/admin-url-tab-state.ts; web/use-url-tab-state.ts queda canónico con comentarios sin "/admin" ni "portal de administración". (a) shared/ descartada: presentation-architecture.spec solo admite carpetas web|admin y web solo importa de sí misma (relajar aserciones prohibido).
+- Editados: spec.md (AD-17-08), plan.md (ADR-017-01), tasks.md (T2322). Sin src/tests, sin [x], sin commit. Trazabilidad 017 verificada.
+
+### 2026-11-30 — 017 bloque A2 (Caso B, directiva de Neo Nivel 2 + actualización «límites individuales por usuario»)
+- Reabierto REQ-BUG17-001; retirada ratificación 1.4.0 (AD-17-09); T2311 vuelve a `[ ]` (reversión T2411). T2318 anotado (alcance REQ-BUG17-002/003; no bloquea B).
+- Nuevos: REQ-BUG17-004..013, INV-BUG17-004..007, EDGE-017-008..016, SC-017-012..021, AD-17-09..20, tareas T2400..T2419 (A2 tras T2324, antes de C; deps de T2330 y T2390 incluyen T2419). Prefijo BUG17 para no tocar scripts.
+- Contratos 0.1.0 DRAFT: scene-limits.schema.json, scene-limits.openapi.yaml, errors/error-catalog.json (5 códigos, depende de Q17-A2-07), enmiendas-propuestas-a2.md (Q17-A2-01..08, C-1..C-9, borrador Enmienda 009-D).
+- Hallazgo clave: 250 × 45 000 µUSD = 11,25 USD > 5 USD (la semilla de Neo viola su regla); defecto 111 (Q17-A2-01). Tope de mascotas hoy sale de svc.maxPets (env al arrancar); AD-17-18 lo lee por solicitud.
+- Sin src/tests/commits/[x]. verify-traceability 017: CUMPLE (87/87).
+
+## 2026-11-30 — Reconciliación A2 con decisiones de Neo (Logos)
+- Aplicadas Q17-A2-01..08: cupo 80 (3,60 USD ≤ 5), sin Enmienda 009-D (descartada, registro), absoluto de código 5 000 000 µUSD (AD-17-17 actualizado, AD-17-21), exención de catálogo levantada solo para A2 (AD-17-22), AD-17-23 (03..06 aprobadas).
+- Ficheros: specs/017 spec.md, plan.md, data-model.md, quickstart.md, tasks.md, contracts/README.md, contracts/enmiendas-propuestas-a2.md, contracts/schemas/scene-limits.schema.json (descripción). Contratos scene-limits/catálogo siguen 0.1.0 DRAFT.
+- T2400 [x] (firma Neo por Logos); T2409 reducida a E-006-02..04/E-009-01..02 DRAFT; T2411 anotada HECHA ba8e812. verify-traceability --feature 017 CUMPLE.
+
+## 2026-11-30 · A2 afinado tras acta sati T2402 (H-17-A2-01..05) · AD-17-24
+- Decisión AD-17-24: windowType CALENDAR|ROLLING_24H (windowKey null y resetsAt = salida del intento más antiguo en móvil); platformQuota null = sin dato, fila omitida, sin clave; scope cooldown PER_USER_SCENE, max_pets PLATFORM_INSTANT (x-sdd-scope-by-key); A2-05 anotado.
+- Editados: scene-limits.schema.json, error-catalog.json (5 códigos A2), spec.md, enmiendas-propuestas-a2.md (006 queda en E-006-03 DRAFT). Gate traceability --feature 017 CUMPLE. Commit b353bec. openapi scene-limits.yaml ya venía modificado, no tocado ni incluido.
+- Caso B (Morpheus): scene-limits.openapi.yaml +components.parameters.CsrfHeader (const "1") en PUT/POST, 401/403 heredados; códigos ERR-AUTH-* ya aplicados por c5f7040 (verificado, 0 ERR-ADMIN-UNAUTH/CSRF). Quité x-sdd-scope-by-key (Ajv strict lo rechazaba): scope por clave ahora en descripción de LimitKey. compile --feature 017 OK, traceability CUMPLE. Commit 9071e54.
+2026-11-30 | architect | Oracle MEDIA-1 (regla techo gasto+costo>techo, == acepta) en REQ-BUG17-004/AD-17-13/EDGE-017-010; BAJA-3 ADR-017-14 contrato interno; traceability CUMPLE
+
+### 2026-11-30 — 017 A2 BAJA-1 (Caso B Morpheus): If-Match ausente
+- scene-limits.openapi.yaml PUT /admin/scene-limits/{key}: If-Match ausente = 422 ERR-SCHEMA-VALIDATION-FAILED (precedente 009); 412 se mantiene para desfasado. Codigo existente en catalogos 001/002/004/009 (sin inventar).
+- spec.md: AD-17-25. compile-contracts 017: solo 2 comentarios de src/generated/v41/api/openapi-types.ts (descripcion); traza CUMPLE.
+
+### 2026-11-30 — 017 A2 rangos de validacion (AD-17-26, mision Morpheus por T2410)
+- Fijados rangos de los 11 limites: cupo global 1..5 000 000; fallos/cerrados/intentos 1..1000; cooldown 0..3600 (0 = desactivado valido); max_pets 1..8 (maximo contractual). Coherente con A2 (cupo 80, techo 1..5 000 000).
+- Reconciliado: vista previa globalQuotaMax 0..1000 -> 0..5000000, capacityMicroUsd a 5e12, AllowanceWindow.max/remaining 200 -> 5000000. 0.1.0 DRAFT. spec.md AD-17-26.
+- compile-contracts 017 regenera src/generated/v41 (se commitea con el contrato); traza 017 CUMPLE.
