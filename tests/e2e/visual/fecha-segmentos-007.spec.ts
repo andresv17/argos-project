@@ -149,7 +149,7 @@ test.describe('DateField real (007, T1035)', () => {
     await expect(container).toHaveCSS('border-top-width', '1px');
     for (const name of ['Día', 'Mes', 'Año'] as const) await expect(seg(name)).toHaveCSS('border-top-width', '0px');
     await expect(container.getByText('/', { exact: true })).toHaveCount(2);
-    const button = field().getByRole('button', { name: 'Abrir calendario' });
+    const button = field().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true });
     await expect(button).toBeVisible();
     const [cbox, bbox, ybox] = [(await container.boundingBox())!, (await button.boundingBox())!, (await seg('Año').boundingBox())!];
     expect([bbox.x >= ybox.x + ybox.width - 0.5, bbox.x + bbox.width <= cbox.x + cbox.width + 0.5, bbox.width >= 44, bbox.height >= 44]).toEqual([true, true, true, true]);
@@ -164,7 +164,7 @@ test.describe('DateField real (007, T1035)', () => {
     const picker = field().locator('input[type="date"]');
     await expect(picker).toHaveAttribute('aria-hidden', 'true');
     await expect(picker).toHaveAttribute('tabindex', '-1');
-    await field().getByRole('button', { name: 'Abrir calendario' }).click(); // showPicker() o respaldo focus/click: nunca lanza
+    await field().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true }).click(); // showPicker() o respaldo focus/click: nunca lanza
     await page.keyboard.press('Escape');
     await picker.fill('2026-03-14', { force: true }); // el input nativo está oculto (0x0): sin actionability
     expect(await values()).toEqual(['14', '03', '2026']);
@@ -180,7 +180,7 @@ test.describe('DateField real (007, T1035)', () => {
       await page.setViewportSize({ width, height: 800 });
       await expect(field()).toBeVisible();
       const gbox = (await field().boundingBox())!;
-      const button = (await field().getByRole('button', { name: 'Abrir calendario' }).boundingBox())!;
+      const button = (await field().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true }).boundingBox())!;
       expect([button.x >= gbox.x - 0.5, button.x + button.width <= gbox.x + gbox.width + 0.5]).toEqual([true, true]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       if (original !== null) await page.setViewportSize(original);

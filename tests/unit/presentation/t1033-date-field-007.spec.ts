@@ -72,7 +72,7 @@ describe('T1033 DateField: estructura accesible (REQ-FEC7-001, REQ-FEC7-004)', (
     const markup = field('2026-11-19');
     const button = /<button\b[^>]*>/.exec(markup)?.[0] ?? '';
     expect(button).toContain('type="button"');
-    expect(button).toContain('aria-label="Abrir calendario"');
+    expect(button).toContain('aria-label="Abrir calendario de Fecha"');
     expect(button).toContain('h-12 w-12');
     const picker = allInputs(markup).filter((tag) => tag.includes('type="date"'));
     expect(picker).toHaveLength(1);

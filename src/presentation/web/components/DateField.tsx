@@ -44,6 +44,16 @@ export function openNativePicker(picker: HTMLInputElement | null): void {
   }
 }
 
+/** Cierre del selector nativo: suelta el foco del input oculto y lo devuelve al botón del calendario (patrón de selector de fecha: al cerrar, el foco vuelve al disparador). */
+export function closeNativePicker(picker: HTMLInputElement | null, trigger: HTMLButtonElement | null): void {
+  try {
+    picker?.blur();
+    trigger?.focus();
+  } catch {
+    // sin foco programable: el valor ya quedó conservado
+  }
+}
+
 const initialSegments = (value: string): DateSegments => parseDateText(value)?.segments ?? EMPTY_SEGMENTS;
 
 export function DateField({ id, label, name, value, onChange, errors, required = false }: DateFieldProps): JSX.Element {
@@ -52,6 +62,8 @@ export function DateField({ id, label, name, value, onChange, errors, required =
   const [segments, setSegments] = useState<DateSegments>(() => initialSegments(value));
   const refs = useRef<Record<SegmentName, HTMLInputElement | null>>({ day: null, month: null, year: null });
   const pickerRef = useRef<HTMLInputElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const chosenId = `${id}-chosen`;
   /** Último valor ISO emitido o recibido: distingue el eco de nuestro propio cambio de un cambio externo (p. ej. el formulario se reinicia tras guardar). */
   const lastIso = useRef(value);
   /** `true` si el `mousedown` en curso llevó el foco al segmento: su `mouseup` no debe colapsar la selección que hizo `onFocus` (si no, escribir sobre un segmento lleno no reemplaza nada). */
@@ -100,11 +112,17 @@ export function DateField({ id, label, name, value, onChange, errors, required =
     commit(parsed.segments, parsed.iso, 'year');
   };
 
-  /** Una fecha elegida en el calendario actualiza los tres segmentos y emite el ISO. */
+  /**
+   * Una fecha elegida en el calendario actualiza los tres segmentos, emite el ISO y CIERRA el ciclo del selector (REQ-PAR17-001, H-17-D2): se suelta el foco del input oculto
+   * (`aria-hidden`, 0x0) y vuelve al botón del calendario, el disparador. Cierre único: lo usan todos los campos de fecha (los formularios no tienen lógica propia).
+   */
   const handlePick = (event: ChangeEvent<HTMLInputElement>): void => {
     const parsed = parseDateText(event.target.value);
     if (parsed !== null) commit(parsed.segments, parsed.iso, null);
+    closeNativePicker(event.target, buttonRef.current);
   };
+  const chosen = parseDateText(value);
+  const chosenText = chosen === null || chosen.iso === '' || chosen.iso !== value ? 'Sin fecha elegida' : `Fecha elegida: ${chosen.segments.day}/${chosen.segments.month}/${chosen.segments.year}`;
 
   return (
     <fieldset id={id} className="flex min-w-0 flex-col gap-1 border-0 p-0">
@@ -153,9 +171,14 @@ export function DateField({ id, label, name, value, onChange, errors, required =
             />
           </Fragment>
         ))}
+        <span id={chosenId} className="sr-only">
+          {chosenText}
+        </span>
         <button
+          ref={buttonRef}
           type="button"
-          aria-label="Abrir calendario"
+          aria-label={`Abrir calendario de ${label}`}
+          aria-describedby={chosenId}
           onClick={() => openNativePicker(pickerRef.current)}
           className="ml-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
         >

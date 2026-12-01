@@ -31,7 +31,7 @@ export interface RecordModuleSpec {
 
 const date = (name: string, label: string, required = true): RecordFieldSpec => ({ name, label, type: 'date', required });
 const text = (name: string, label: string, required = true): RecordFieldSpec => ({ name, label, type: 'text', required });
-const decimal = (name: string, label: string): RecordFieldSpec => ({ name, label, type: 'number', required: true, step: '0.01' });
+const decimal = (name: string, label: string): RecordFieldSpec => ({ name, label, type: 'number', required: true, step: '0.1' });
 /** Medidas en centímetros enteros (REQ-MDC-001): paso 1 y teclado numérico. */
 const wholeCm = (name: string, label: string): RecordFieldSpec => ({ name, label, type: 'number', required: true, step: '1', inputMode: 'numeric' });
 
