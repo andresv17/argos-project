@@ -507,10 +507,7 @@ function GoogleLinkedStatus(): JSX.Element {
   );
 }
 
-/** Enlace del panel Legal a 48 px (H-17-G4): comparte `LEGAL_LINK_CLASS` con el pie (ambos 48 px desde DEUDA-017-INFO-T2364). */
-const LEGAL_PANEL_LINK_CLASS = LEGAL_LINK_CLASS;
-
-/** Sección «Legal» (013, #86, REQ-NAV13-002): los dos enlaces del pie más «Acerca de Tipi» (017, D-G1), visible para toda cuenta. */
+/** Sección «Legal» (013, #86, REQ-NAV13-002; enlaces a 48 px con `LEGAL_LINK_CLASS`, H-17-G4): los dos enlaces del pie más «Acerca de Tipi» (017, D-G1), visible para toda cuenta. */
 function LegalSection(): JSX.Element {
   return (
     <section aria-labelledby="legal-title" className={CARD}>
@@ -520,13 +517,13 @@ function LegalSection(): JSX.Element {
       <ul className="grid gap-1">
         {LEGAL_LINKS.map((link) => (
           <li key={link.to}>
-            <Link to={link.to} className={LEGAL_PANEL_LINK_CLASS}>
+            <Link to={link.to} className={LEGAL_LINK_CLASS}>
               {link.label}
             </Link>
           </li>
         ))}
         <li>
-          <Link to="/acerca-de" className={LEGAL_PANEL_LINK_CLASS}>
+          <Link to="/acerca-de" className={LEGAL_LINK_CLASS}>
             Acerca de Tipi
           </Link>
         </li>
