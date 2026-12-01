@@ -146,6 +146,9 @@ elif [[ "$FEATURE" == "017" ]]; then
     "schemas/scene-limits.schema.json"
     "openapi/scene-limits.openapi.yaml"
     "errors/error-catalog.json"
+    "openapi/households-pets.openapi.yaml"
+    "schemas/symptom-time.schema.json"
+    "schemas/backup-envelope-v34.schema.json"
   )
 elif [[ "$FEATURE" == "016" ]]; then
   CONTRACT_FILES=(
@@ -1174,7 +1177,7 @@ if [[ "$FEATURE" == "017" ]]; then
   SDD_INHERITED="$(IFS=:; echo "${INHERITED_DIRS[*]}")" SDD_C17="$CONTRACTS_DIR" SDD_STAGE="$STAGE_DIR" node --input-type=module - <<'JS'
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse as parseYaml } from 'yaml';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 const { SDD_INHERITED: inherited, SDD_C17: c17, SDD_STAGE: stage } = process.env;
 const die = (message) => {
@@ -1218,19 +1221,6 @@ writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ ...cat1
 // Esquemas: los de la 004 (resuelven $ref a common) más scene-limits (A2), con x-sdd-metadata validado y additionalProperties false en todo objeto.
 mkdirSync(join(stage, 'schemas'), { recursive: true });
 cpSync(join(inherited.split(':')[0], 'schemas'), join(stage, 'schemas'), { recursive: true });
-const doc = readJson(join(c17, 'schemas/scene-limits.schema.json'));
-if (!metaOk(doc['x-sdd-metadata'])) die('scene-limits.schema.json: x-sdd-metadata inválido (se exige version semver, status y traceability no vacía)');
-const open = [];
-const walk = (node, path) => {
-  if (Array.isArray(node)) node.forEach((n, i) => walk(n, `${path}/${i}`));
-  else if (node !== null && typeof node === 'object') {
-    if (node.type === 'object' && node.properties && node.additionalProperties !== false) open.push(path || '/');
-    for (const [k, v] of Object.entries(node)) walk(v, `${path}/${k}`);
-  }
-};
-walk(doc, '');
-if (open.length > 0) die(`scene-limits.schema.json: objetos con propiedades sin additionalProperties:false en ${open.join(', ')}`);
-delete doc.$ref;
 const DOC_ONLY = new Set(['x-sdd-constants', 'x-sdd-normalization', 'x-sdd-field-matrix', 'x-sdd-text-policy', 'x-sdd-params-by-type']);
 const strip = (node) => {
   if (Array.isArray(node)) node.forEach(strip);
@@ -1241,8 +1231,47 @@ const strip = (node) => {
     }
   }
 };
-strip(doc);
-writeFileSync(join(stage, 'schemas/scene-limits.schema.json'), JSON.stringify(doc, null, 2));
+// T2319: los contratos propios de 017 (A2, C y D) se validan y compilan solo por este script; los de C y D resuelven $ref hacia 004.
+const OWN_SCHEMAS = ['scene-limits.schema.json', 'symptom-time.schema.json', 'backup-envelope-v34.schema.json'];
+const stagedIds = new Set();
+const checkRefs = (node, file) => {
+  if (Array.isArray(node)) node.forEach((n) => checkRefs(n, file));
+  else if (node !== null && typeof node === 'object') {
+    if (typeof node.$ref === 'string' && node.$ref.startsWith('https://argos.local/contracts/schemas/')) {
+      const [target, pointer = ''] = node.$ref.slice('https://argos.local/contracts/schemas/'.length).split('#');
+      let tdoc;
+      if (OWN_SCHEMAS.includes(target)) tdoc = readJson(join(c17, 'schemas', target));
+      else tdoc = readJson(join(inherited.split(':')[0], 'schemas', target));
+      let cur = tdoc;
+      for (const seg of pointer.split('/').filter(Boolean)) {
+        cur = cur?.[seg.replace(/~1/g, '/').replace(/~0/g, '~')];
+      }
+      if (cur === undefined) die(`${file}: $ref no resoluble ${node.$ref}`);
+    }
+    for (const v of Object.values(node)) checkRefs(v, file);
+  }
+};
+for (const file of OWN_SCHEMAS) {
+  const doc = readJson(join(c17, 'schemas', file));
+  if (!metaOk(doc['x-sdd-metadata'])) die(`${file}: x-sdd-metadata inválido (se exige version semver, status y traceability no vacía)`);
+  const open = [];
+  const walk = (node, path) => {
+    if (Array.isArray(node)) node.forEach((n, i) => walk(n, `${path}/${i}`));
+    else if (node !== null && typeof node === 'object') {
+      if (node.type === 'object' && node.properties && node.additionalProperties !== false) open.push(path || '/');
+      // if/then/else son condiciones parciales sobre el objeto cerrado que las contiene (no definen forma propia).
+      for (const [k, v] of Object.entries(node)) if (!['if', 'then', 'else'].includes(k)) walk(v, `${path}/${k}`);
+    }
+  };
+  walk(doc, '');
+  if (open.length > 0) die(`${file}: objetos con propiedades sin additionalProperties:false en ${open.join(', ')}`);
+  if (stagedIds.has(doc.$id)) die(`${file}: $id duplicado ${doc.$id}`);
+  stagedIds.add(doc.$id);
+  checkRefs(doc, file);
+  delete doc.$ref;
+  strip(doc);
+  writeFileSync(join(stage, 'schemas', file), JSON.stringify(doc, null, 2));
+}
 
 // Máquinas: la 017 no define ninguna (directorio vacío para el generador).
 mkdirSync(join(stage, 'state-machines'), { recursive: true });
@@ -1250,17 +1279,38 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 // OpenAPI: YAML bien formado, x-sdd-metadata, y todo error 4xx/5xx referencia Problem/ProblemDetails o cita un código ERR-* del catálogo fusionado.
 mkdirSync(join(stage, 'openapi'), { recursive: true });
 const rawYaml = readFileSync(join(c17, 'openapi/scene-limits.openapi.yaml'), 'utf8');
+const rawHp = readFileSync(join(c17, 'openapi/households-pets.openapi.yaml'), 'utf8');
 let api;
+let apiHp;
 try {
   api = parseYaml(rawYaml);
 } catch (e) {
   die(`scene-limits.openapi.yaml mal formado: ${e.message}`);
 }
-if (!/x-sdd-metadata:/.test(rawYaml) || !/traceability: \[/.test(rawYaml)) die('scene-limits.openapi.yaml: sin x-sdd-metadata ni traceability');
+try {
+  apiHp = parseYaml(rawHp);
+} catch (e) {
+  die(`households-pets.openapi.yaml mal formado: ${e.message}`);
+}
+for (const [name, raw] of [['scene-limits.openapi.yaml', rawYaml], ['households-pets.openapi.yaml', rawHp]]) {
+  if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${name}: sin x-sdd-metadata ni traceability`);
+}
 if (!metaOk(api.info?.['x-sdd-metadata'])) die('scene-limits.openapi.yaml: x-sdd-metadata inválido');
+if (!metaOk(apiHp.info?.['x-sdd-metadata'])) die('households-pets.openapi.yaml: x-sdd-metadata inválido');
 const allCodes = new Set([...Object.keys(union), ...Object.keys(e17)]);
 let errorResponses = 0;
-for (const [route, item] of Object.entries(api.paths ?? {})) {
+const openObjects = [];
+const walkOpen = (node, path) => {
+  if (Array.isArray(node)) node.forEach((n, i) => walkOpen(n, `${path}/${i}`));
+  else if (node !== null && typeof node === 'object') {
+    if (node.type === 'object' && node.properties && node.additionalProperties !== false) openObjects.push(path);
+    for (const [k, v] of Object.entries(node)) walkOpen(v, `${path}/${k}`);
+  }
+};
+walkOpen(apiHp.components?.schemas ?? {}, 'households-pets/components/schemas');
+if (openObjects.length > 0) die(`households-pets.openapi.yaml: objetos sin additionalProperties:false en ${openObjects.join(', ')}`);
+checkRefs(apiHp, 'households-pets.openapi.yaml');
+for (const [route, item] of [...Object.entries(api.paths ?? {}), ...Object.entries(apiHp.paths ?? {})]) {
   for (const [method, op] of Object.entries(item)) {
     if (typeof op !== 'object' || op === null || !op.responses) continue;
     for (const [status, resp] of Object.entries(op.responses)) {
@@ -1274,7 +1324,75 @@ for (const [route, item] of Object.entries(api.paths ?? {})) {
     }
   }
 }
-writeFileSync(join(stage, 'openapi/scene-limits.openapi.yaml'), rawYaml.replaceAll('https://argos.local/contracts/schemas/', '../schemas/'));
+// Un único OpenAPI compilado (codegen lee uno solo): scene-limits (A2) + households-pets (C) fusionados sin pisar rutas, operaciones ni componentes.
+const merged = structuredClone(api);
+const opIds = new Set();
+for (const item of Object.values(merged.paths ?? {})) for (const op of Object.values(item)) if (op?.operationId) opIds.add(op.operationId);
+for (const [route, item] of Object.entries(apiHp.paths ?? {})) {
+  if (route in merged.paths) die(`households-pets.openapi.yaml: ruta duplicada con scene-limits: ${route}`);
+  for (const op of Object.values(item)) {
+    if (op?.operationId) {
+      if (opIds.has(op.operationId)) die(`households-pets.openapi.yaml: operationId duplicado: ${op.operationId}`);
+      opIds.add(op.operationId);
+    }
+  }
+  merged.paths[route] = item;
+}
+merged.components ??= {};
+for (const [section, entries] of Object.entries(apiHp.components ?? {})) {
+  merged.components[section] ??= {};
+  for (const [name, value] of Object.entries(entries)) {
+    const sameShape = (a, b) => JSON.stringify({ ...a, description: undefined }) === JSON.stringify({ ...b, description: undefined });
+    if (name in merged.components[section]) {
+      // Solo se admite compartir esquemas de seguridad y parámetros idénticos (salvo la descripción); el resto no puede colisionar.
+      if (!['securitySchemes', 'parameters'].includes(section) || !sameShape(merged.components[section][name], value)) {
+        die(`households-pets.openapi.yaml: componente ${section}.${name} en conflicto con scene-limits`);
+      }
+      continue;
+    }
+    merged.components[section][name] = value;
+  }
+}
+// $ref entre archivos hacia el OpenAPI de 004 (HouseholdView): se resuelve aquí (verificando que existe) y se incorpora el cierre transitivo de sus componentes locales.
+const XREF = /^(?:\.\.\/)+004-catalogos-registros-archivos\/contracts\/openapi\/pet-tracker-api\.openapi\.yaml#\/components\/schemas\/([A-Za-z0-9_]+)$/;
+const api004 = parseYaml(readFileSync(join(inherited.split(':')[0], 'openapi/pet-tracker-api.openapi.yaml'), 'utf8'));
+const pulled = new Set();
+const pull = (name) => {
+  if (pulled.has(name)) return;
+  const def = api004.components?.schemas?.[name];
+  if (def === undefined) die(`households-pets.openapi.yaml: $ref hacia 004 no resoluble: components/schemas/${name}`);
+  pulled.add(name);
+  merged.components.schemas ??= {};
+  if (name in merged.components.schemas && JSON.stringify(merged.components.schemas[name]) !== JSON.stringify(def)) die(`households-pets.openapi.yaml: componente schemas.${name} (004) en conflicto`);
+  merged.components.schemas[name] = structuredClone(def);
+  const visit = (node) => {
+    if (Array.isArray(node)) node.forEach(visit);
+    else if (node !== null && typeof node === 'object') {
+      if (typeof node.$ref === 'string') {
+        const local = node.$ref.match(/^#\/components\/schemas\/([A-Za-z0-9_]+)$/);
+        if (local) pull(local[1]);
+      }
+      Object.values(node).forEach(visit);
+    }
+  };
+  visit(def);
+};
+const rewriteXref = (node) => {
+  if (Array.isArray(node)) node.forEach(rewriteXref);
+  else if (node !== null && typeof node === 'object') {
+    if (typeof node.$ref === 'string') {
+      const m = node.$ref.match(XREF);
+      if (m) {
+        pull(m[1]);
+        node.$ref = `#/components/schemas/${m[1]}`;
+      }
+    }
+    Object.values(node).forEach(rewriteXref);
+  }
+};
+rewriteXref(merged.paths);
+const mergedText = stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll('https://argos.local/contracts/schemas/', '../schemas/')));
+writeFileSync(join(stage, 'openapi/scene-limits.openapi.yaml'), mergedText);
 console.log(`[SDD Contract Compiler] Catálogos fusionados 004..016: ${Object.keys(union).length} + ${Object.keys(e17).length} (017 A2) = ${Object.keys(union).length + Object.keys(e17).length} códigos; ${errorResponses} respuestas de error del OpenAPI A2 validadas`);
 JS
   echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v41 (feature 017, bloque A2)..."
