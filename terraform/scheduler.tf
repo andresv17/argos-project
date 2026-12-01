@@ -1,5 +1,5 @@
-# Job diario de mantenimiento (REQ-CLD-007, NFR-CLD-001, ADR-003-06). UN solo job: 1 de 3 gratis (cupo de
-# la cuenta de facturación). Horario 06:00 America/Bogota (plan.md §2.2). Llama por OIDC a
+# Job de mantenimiento cada 15 min (REQ-CLD-007, NFR-CLD-001, ADR-003-06; 016 Q16-13 = B). UN solo job: 1 de 3 gratis (cupo de
+# la cuenta de facturación). Cadencia */15 America/Bogota (016 REQ-EMI16-008; antes 06:00 diario). Llama por OIDC a
 # POST /internal/maintenance con la cuenta argos-scheduler (run.invoker en iam.tf). La audiencia es la URL del
 # servicio sin ruta: la misma que la app recibe en ARGOS_OIDC_AUDIENCE (REQ-SEC-007). Sin cuerpo ni cabeceras.
 
@@ -8,7 +8,7 @@ resource "google_cloud_scheduler_job" "maintenance" {
   region      = var.region
   name        = "argos-maintenance"
   description = "Mantenimiento diario de Argos (ADR-002-14)"
-  schedule    = "0 6 * * *"
+  schedule    = "*/15 * * * *"
   time_zone   = "America/Bogota"
 
   http_target {
