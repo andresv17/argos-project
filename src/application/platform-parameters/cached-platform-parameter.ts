@@ -5,7 +5,7 @@
  * @implements REQ-PRM-002, D5-07
  */
 import { SCENE_ENABLED_KEY, interpretSceneEnabled } from '../../domain/platform/admin-parameter-catalog.ts';
-import { PARAMETER_CACHE_TTL_MS, interpretParameter, type IntegerParameterKey } from '../../domain/platform/platform-parameters.ts';
+import { PARAMETER_CACHE_TTL_MS, interpretParameter, isSceneLimitIntegerKey, type IntegerParameterKey } from '../../domain/platform/platform-parameters.ts';
 import type { ClockPort } from '../ports/clock.port.ts';
 import type { ParameterWarning, PlatformParameterPort, PlatformParameterRepositoryPort } from '../ports/platform-parameter.port.ts';
 
@@ -38,7 +38,8 @@ export function createCachedPlatformParameterPort(options: CachedPlatformParamet
       const hit = cache.get(key);
       if (hit !== undefined && nowMs < hit.expiresAtMs) return hit.value;
       const { value, warning } = interpretParameter(key, await options.repository.findValue(key));
-      if (warning !== null) options.warn({ key, reason: warning });
+      // Los limites de escenas (017) sin fila rigen con su semilla: la ausencia es normal y no avisa (una fila ilegible o fuera de rango si).
+      if (warning !== null && !(warning === 'ABSENT' && isSceneLimitIntegerKey(key))) options.warn({ key, reason: warning });
       cache.set(key, { value, expiresAtMs: nowMs + ttlMs });
       return value;
     },

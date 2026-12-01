@@ -18,6 +18,7 @@ import { AuthenticateAdminUseCase, CompleteAdminGoogleLoginUseCase, EndAdminSess
 import { CancelSoloArbitrationUseCase, EnableSoloArbitrationUseCase, ExecuteSoloArbitrationUseCase, GetSoloArbitrationUseCase, SoloDisputeExistsUseCase } from '../../../application/use-cases/admin-solo-arbitration-use-cases.ts';
 import { AuthorizeGovernanceStepUpUseCase, ListAdministratorPersonsUseCase, SetAdministratorPersonIdUseCase } from '../../../application/use-cases/admin-governance-use-cases.ts';
 import { ListAdminParametersUseCase, ResetAdminSceneQuotaUseCase, UpdateAdminParameterUseCase } from '../../../application/use-cases/admin-parameter-use-cases.ts';
+import { ListSceneLimitsUseCase, PreviewSceneLimitUseCase, UpdateSceneLimitUseCase } from '../../../application/use-cases/scene-limits-use-cases.ts';
 import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendingRegistrationsUseCase } from '../../../application/use-cases/admin-registration-use-cases.ts';
 import { ChangePasswordUseCase, DeleteAccountUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
 import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } from '../../../application/use-cases/account-google-deletion-use-cases.ts';
@@ -165,6 +166,9 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminListParameters: new ListAdminParametersUseCase(deps),
     adminUpdateParameter: new UpdateAdminParameterUseCase(deps),
     adminResetSceneQuota: new ResetAdminSceneQuotaUseCase(deps),
+    adminListSceneLimits: new ListSceneLimitsUseCase(deps),
+    adminUpdateSceneLimit: new UpdateSceneLimitUseCase(deps),
+    adminPreviewSceneLimit: new PreviewSceneLimitUseCase(deps),
     getPublicAbout: new GetPublicAboutUseCase(deps),
     getPublicAboutPhoto: new GetPublicAboutPhotoUseCase(deps),
     getAdminAbout: new GetAdminAboutUseCase(deps),
