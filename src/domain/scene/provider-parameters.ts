@@ -54,21 +54,16 @@ export const isSafeSceneModel = (value: string): boolean => MODEL_PATTERN.test(v
 /** Techo del tope global DERIVADO de la tabla de costes aprobada (floor(5_000_000 / costeMin) = 111); 0 con la tabla vacia (nada es editable). */
 export const SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING: number = sceneCostCeiling(SCENE_COST_TABLE_MICRO_USD) ?? 0;
 
-const QUOTA_TEXT = /^[1-9][0-9]{0,3}$/;
-export const parseSceneGlobalQuotaMax = (value: string): number | null => {
-  if (!QUOTA_TEXT.test(value)) return null;
-  const parsed = Number(value);
-  return parsed >= 1 && parsed <= SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING ? parsed : null;
-};
-
-/** Rango del cupo global que APLICA el servidor (017, AD-17-29/AD-17-26): `1..5 000 000`. La ruta de parametros de la 009 conserva su techo derivado (`parseSceneGlobalQuotaMax`). */
+/** Rango del cupo global (017, AD-17-26/AD-17-29, T2422): `1..5 000 000` en la ruta 009, en el lector runtime y en `ARGOS_SCENE_GLOBAL_QUOTA_MAX`. El techo derivado de la tabla de costes (111) ya NO es un rango: la regla de guardado `cupo x costo <= techo` lo aplica despues. */
 export const SCENE_GLOBAL_QUOTA_RUNTIME_MAX = 5_000_000;
-const RUNTIME_QUOTA_TEXT = /^[1-9][0-9]{0,6}$/;
+const QUOTA_TEXT = /^[1-9][0-9]{0,6}$/;
 export const parseSceneGlobalQuotaRuntime = (value: string): number | null => {
-  if (!RUNTIME_QUOTA_TEXT.test(value)) return null;
+  if (!QUOTA_TEXT.test(value)) return null;
   const parsed = Number(value);
   return parsed >= 1 && parsed <= SCENE_GLOBAL_QUOTA_RUNTIME_MAX ? parsed : null;
 };
+/** Mismo rango `1..5 000 000` para la ruta de parametros de la 009 y la variable de entorno (T2422). */
+export const parseSceneGlobalQuotaMax = parseSceneGlobalQuotaRuntime;
 
 export type SceneProviderDriver = 'vertex' | 'gemini-api';
 

@@ -11,7 +11,7 @@ import { DEFAULT_PROMPT_BLOCKS, PROMPT_BLOCK_MAX_LENGTH, validatePromptBlocks } 
 import {
   SCENE_DEFAULT_GLOBAL_QUOTA_MAX,
   SCENE_DEFAULT_MODEL,
-  SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING,
+  SCENE_GLOBAL_QUOTA_RUNTIME_MAX,
   SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY,
   SCENE_PARAM_DRIVER_KEY,
   SCENE_PARAM_MODEL_KEY,
@@ -103,7 +103,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
     key: SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY,
     valueType: 'INTEGER',
     defaultValue: String(SCENE_DEFAULT_GLOBAL_QUOTA_MAX),
-    constraints: { min: 1, max: SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING },
+    constraints: { min: 1, max: SCENE_GLOBAL_QUOTA_RUNTIME_MAX },
     writable: true,
     description: 'Cuota global mensual de imágenes de escena',
     isCanonical: (raw) => parseSceneGlobalQuotaMax(raw) !== null,

@@ -114,10 +114,17 @@ describe('T1296 (i) pares no verificados y regiones fuera de lista: 422 ERR-SCHE
     expect(t.audits()).toEqual([]);
   });
 
-  it.each(['0', '112', '1000', '-1', 'abc', ' 5 ', '5.5'])('global_quota_max = %j fuera del techo derivado 111 o del formato: 422 de esquema sin escribir', async (value) => {
+  it.each(['0', '5000001', '-1', 'abc', ' 5 ', '5.5'])('global_quota_max = %j fuera del rango 1..5 000 000 o del formato: 422 de esquema sin escribir (T2422)', async (value) => {
     const t = setup();
     expect(await codeOf(t.put('scene.global_quota_max', value))).toBe('ERR-SCHEMA-VALIDATION-FAILED');
     expect(await t.rowOf('scene.global_quota_max')).toBeNull();
+  });
+
+  it.each(['112', '1000', '5000000'])('global_quota_max = %s cabe en el rango pero la regla de guardado (cupo x costo 45 000 <= 5 000 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, evaluada despues del rango (T2422)', async (value) => {
+    const t = setup();
+    expect(await codeOf(t.put('scene.global_quota_max', value))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+    expect(await t.rowOf('scene.global_quota_max')).toBeNull();
+    expect(t.audits()).toEqual([]);
   });
 });
 

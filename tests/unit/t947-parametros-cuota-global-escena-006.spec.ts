@@ -152,7 +152,11 @@ describe('respaldo en variables de entorno (app-config.ts, único lector)', () =
     expect([scene.globalQuotaMax, scene.location, scene.model]).toEqual([8, 'us-east4', 'gemini-2.5-flash-image']);
   });
 
-  it.each(['0', '1001', 'x', '5.0', '-3', '05'])('[REQ-ESC6-031] ARGOS_SCENE_GLOBAL_QUOTA_MAX=%j rechaza el arranque y nombra solo esa variable', (value) => {
+  it.each(['112', '1001', '5000000'])('[T2422][AD-17-29] ARGOS_SCENE_GLOBAL_QUOTA_MAX=%j cabe en el rango 1..5 000 000 y se aplica', (value) => {
+    expect(load({ ...REAL, ARGOS_SCENE_GLOBAL_QUOTA_MAX: value }).scene.globalQuotaMax).toBe(Number(value));
+  });
+
+  it.each(['0', '5000001', 'x', '5.0', '-3', '05'])('[REQ-ESC6-031] ARGOS_SCENE_GLOBAL_QUOTA_MAX=%j rechaza el arranque y nombra solo esa variable', (value) => {
     expect(failing({ ...REAL, ARGOS_SCENE_GLOBAL_QUOTA_MAX: value })).toEqual(['ARGOS_SCENE_GLOBAL_QUOTA_MAX']);
   });
 

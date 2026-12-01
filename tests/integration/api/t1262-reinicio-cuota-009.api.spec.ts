@@ -3,7 +3,7 @@ import { RunSceneGenerationUseCase } from '../../../src/application/use-cases/sc
 import { ADMIN_EMAIL, ADMIN_EMAIL_2, ADMIN_SUB, adminKit, adminLogin, observable, type AdminKit } from '../../fixtures/admin-fixtures.ts';
 import { ANDRES, CARLOS, HOUSEHOLD, LUCIA, MARIA, canonicalState } from '../../fixtures/application-harness.ts';
 import { ControlledStorage, DEFAULT_LIMITS } from '../../fixtures/media-harness.ts';
-import { spendOwnQuota } from '../../fixtures/scene-email-quota-017.ts';
+import { ownQuotaUsed, spendOwnQuota } from '../../fixtures/scene-email-quota-017.ts';
 import { sceneFixture, type SceneFixture } from '../../fixtures/scene-services-fixtures.ts';
 import { createApi, type Api, type ApiResponse } from './api-harness.ts';
 
@@ -259,6 +259,20 @@ describe('T1262 [EDGE-009-023] coherencia con una generacion en curso (compare-a
     expect(codeOf(await generate(1))).toBe('ERR-SCENE-QUOTA-EXCEEDED');
     expect((await reset(b)).status).toBe(200);
     expect((await generate(2)).status).toBe(202);
+  });
+});
+
+describe('T2422 [BAJA-1][AD-17-31][REQ-CFG9-006] el reinicio borra solo las filas por correo de las cuentas del administrador', () => {
+  it('LUCIA (cuenta del administrador) queda en 0 y MARIA (correo sin verificar) y CARLOS (ajenos) conservan su consumo por correo', async () => {
+    const b = await boot();
+    seedAccounts(b.a);
+    await spendOwnQuota(b.a.deps, LUCIA, WINDOW, NOW, 4);
+    await spendOwnQuota(b.a.deps, MARIA, WINDOW, NOW, 3);
+    await spendOwnQuota(b.a.deps, CARLOS, WINDOW, NOW, 2);
+    expect((await reset(b)).status).toBe(200);
+    expect(await ownQuotaUsed(b.a.deps, LUCIA, WINDOW)).toBe(0);
+    expect(await ownQuotaUsed(b.a.deps, MARIA, WINDOW)).toBe(3);
+    expect(await ownQuotaUsed(b.a.deps, CARLOS, WINDOW)).toBe(2);
   });
 });
 
