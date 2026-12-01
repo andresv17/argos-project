@@ -51,6 +51,7 @@ paths:
       parameters:
         - {name: key, in: path, required: true, schema: {$ref: "../schemas/scene-limits.schema.json#/$defs/LimitKey"}}
         - {name: If-Match, in: header, required: true, schema: {type: string, maxLength: 128}}
+        - {$ref: '#/components/parameters/CsrfHeader'}
       requestBody:
         required: true
         content:
@@ -62,6 +63,8 @@ paths:
           content:
             application/json:
               schema: {$ref: "../schemas/scene-limits.schema.json#/$defs/LimitItem"}
+        "401": {description: "ERR-AUTH-UNAUTHENTICATED heredado"}
+        "403": {description: "ERR-AUTH-CSRF-REJECTED heredado (falta X-Argos-Request) o rol sin permiso"}
         "412": {description: "ERR-ADMIN-PARAMETER-PRECONDITION-FAILED (If-Match desfasado, otra edicion concurrente)"}
         "422": {description: "ERR-SCHEMA-VALIDATION-FAILED (clave fuera del catalogo, tipo o rango) o ERR-ADMIN-SCENE-COST-CAP-EXCEEDED (regla de guardado); sin escribir"}
   /admin/scene-limits/preview:
@@ -71,6 +74,8 @@ paths:
       summary: "Vista previa de solo lectura de la regla de guardado: cuantas imagenes caben (techo / costo) [REQ-BUG17-007]"
       x-sdd-requirements: [REQ-BUG17-007]
       security: [{adminSession: []}]
+      parameters:
+        - {$ref: '#/components/parameters/CsrfHeader'}
       requestBody:
         required: true
         content:
@@ -82,6 +87,8 @@ paths:
           content:
             application/json:
               schema: {$ref: "../schemas/scene-limits.schema.json#/$defs/LimitPreviewResult"}
+        "401": {description: "ERR-AUTH-UNAUTHENTICATED heredado"}
+        "403": {description: "ERR-AUTH-CSRF-REJECTED heredado (falta X-Argos-Request) o rol sin permiso"}
         "422": {description: "ERR-SCHEMA-VALIDATION-FAILED"}
   /scene/allowances:
     get:
@@ -103,6 +110,13 @@ paths:
               schema: {$ref: "../schemas/scene-limits.schema.json#/$defs/SceneAllowances"}
         "401": {description: "ERR-AUTH-UNAUTHENTICATED heredado"}
 components:
+  parameters:
+    CsrfHeader:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Obligatoria en toda peticion que modifica estado; si falta, 403 ERR-AUTH-CSRF-REJECTED (INV-AUTH-007). Mismo patron que 009 y 016."
+      schema: {type: string, const: '1'}
   securitySchemes:
     adminSession: {type: apiKey, in: cookie, name: argos_admin_session}
     sessionCookie: {type: apiKey, in: cookie, name: argos_session}
