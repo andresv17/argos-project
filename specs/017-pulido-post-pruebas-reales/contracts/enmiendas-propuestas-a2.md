@@ -64,3 +64,47 @@
 
 - **H-17-A2-01 (resuelto en 017)**: `detailTemplate` de los 5 códigos A2 reescritos (periodo configurable, ámbito por usuario, sin USD/«presupuesto»). El texto de `ERR-SCENE-QUOTA-EXCEEDED` de 006 («este mes… el día 1») **no se toca**: queda cubierto por **`E-006-03` (DRAFT)** con el texto propuesto «Alcanzaste el máximo de imágenes de tu cuota. Conservamos la última imagen y podrás generar otra cuando se renueve.» La interfaz ignora `detail` y compone su texto (`AD-17-02`), así que la discrepancia no llega al usuario mientras `E-006-03` espera firma.
 - **H-17-A2-02 / 03 / 04 / 05**: aplicados en `scene-limits.schema.json` y `spec.md` (`REQ-BUG17-011`); no requieren enmienda de 006/009 (H-17-A2-05 es una anotación sobre la regla de 009, ya cubierta por `E-009-02`).
+
+## Q17-A2-09 — Techo absoluto configurable desde `/admin` (nota de Neo, 2026-11-30) — **PROPUESTA; ESCALADA A NEO**
+
+**TO: Neo (Andrés Vallejo — Level 2)** · Estado: `DRAFT` sin aplicar. Ningún agente firma enmiendas; el contrato `scene-limits.schema.json` y el código **no se tocan** hasta tu decisión (cambiar el catálogo regenera `src/generated`).
+
+### 1. Qué se configura (recomendación del Architect)
+Clave nueva **`scene.monthly_cap_absolute_micro_usd`** («techo absoluto operativo»), unidad `MICRO_USD`, alcance `PLATFORM_INSTANT`, defecto **5 000 000**, rango **1..5 000 000**. Alternativa descartada: solo ampliar el rango del techo editable, porque entonces no existe un tope separado y el administrador movería el techo sin ninguna barrera.
+- Se conserva en código el **tope duro** `SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD` = 5 000 000 µUSD (nombre intacto por compatibilidad con t2403/t2405; en la spec se llama «tope duro de código = tope constitucional de 5 USD»). Es la cota que la clave nueva no puede superar.
+- **Invariante**: `1 ≤ scene.monthly_cap_micro_usd ≤ scene.monthly_cap_absolute_micro_usd ≤ 5 000 000`.
+- Rango del techo editable: **dinámico** `1..valor vigente del absoluto operativo` (ya no `1..5 000 000` fijo). `LimitItem.max` del techo = absoluto vigente; `max` del absoluto = 5 000 000.
+- Escritura: subir el techo por encima del absoluto vigente o bajar el absoluto por debajo del techo vigente = `422 ERR-SCHEMA-VALIDATION-FAILED` sin escribir ni auditar (para bajar ambos: primero el techo, luego el absoluto). La validación cruzada lee **ambas filas dentro de la misma transacción** (nunca la caché de 60 s) para evitar carreras entre dos `PUT` con `If-Match` de claves distintas.
+- Lectura en generación: techo efectivo = `min(techo, absoluto operativo, tope duro)` (defensa si una fila queda incoherente por edición directa en BD); fila ausente o inválida del absoluto cae a 5 000 000 (no falla cerrado, porque el tope duro sigue acotando).
+- Catálogo pasa de **11 a 12** claves (`LimitKey` +1, `SceneLimitsList.items.maxItems` 12, `INV-BUG17-006`, `REQ-BUG17-009/012`, `SC-017-012`, `AD-17-10`). Vista previa y regla de guardado `cupo × costo ≤ techo` **no cambian** (usan el techo editable). Rechazo del absoluto por la regla: no aplica (solo acota).
+
+### 2. Conflicto con la constitución — DECISIÓN ESCALADA A NEO
+Principio VI, excepción 006 (b): «tope de **5 USD** equivalentes por mes»; (d): «cualquier **ampliación del tope** … requiere una autorización nueva (Nivel 2)»; Enmienda 009-B (e): «el tope de 5 USD **no se amplía**»; (f): `scene.global_quota_max` con techo `floor(5 000 000 / costeMin)` (la regla `cupo × costo ≤ techo` de A2 ya lo sustituyó **en el código** pero la constitución sigue sin enmendar: `E-009-01/02` están en `DRAFT`). Un absoluto **editable** sin cota superior en código permitiría que un administrador superara 5 USD sin autorización Nivel 2 y sin enmienda: contradice (b), (d) y (e). Además contradice la decisión previa `Q17-A2-02` («sin Enmienda 009-D, absoluto en código») y `AD-17-17/21`, que la nota actual de Neo revisa.
+
+Opciones:
+- **(a) RECOMENDADA — mantener 5 USD como tope constitucional**: el absoluto es configurable **solo hacia abajo** (1..5 000 000); el tope duro de código sigue fijo. No requiere enmienda; es implementable ya. Subir de 5 USD = cambio de código + autorización Nivel 2.
+- **(b) Enmienda 009-D (redactada por el Architect, firmada solo por Neo)**: eleva el tope del Principio VI a «el valor de `scene.monthly_cap_absolute_micro_usd`» con un **nuevo tope duro de código** que Neo fije (p. ej. 20 USD = 20 000 000 µUSD; el rango de esta clave y de todas las que dependen de él, `capacityMicroUsd`, `monthlyCapMicroUsd` 1e9, se reconcilia). Hay que enmendar Principio VI (b)/(d), condiciones (e)/(f) de 009-B y Anexo A (ya propuestos en la 009-D descartada, texto en la sección anterior).
+- **(c) Otra**: p. ej. absoluto configurable por encima de 5 USD **solo con confirmación explícita en `/admin`** y registro de auditoría reforzado; requeriría igualmente enmienda (b). No recomendada.
+Pregunta: ¿(a), (b) con qué tope duro, o (c)?
+
+### 3. Reglas que cambian si se acepta (a) (con (b) cambia además el tope duro y la constitución)
+| Regla | Cambio |
+|---|---|
+| `REQ-BUG17-004` | «acotado por el techo absoluto operativo (`scene.monthly_cap_absolute_micro_usd`, defecto 5 000 000, configurable en `/admin`, 1..5 000 000), a su vez acotado por el tope duro de código 5 000 000»; rango del techo `1..absoluto vigente` |
+| `REQ-BUG17-009` / `REQ-BUG17-012` / `INV-BUG17-006` / `SC-017-012` / `AD-17-10` | 11 → 12 claves |
+| `AD-17-13` | `techo_usd` = techo efectivo `min(techo, absoluto operativo, tope duro)`; la reverificación al marcar la llamada usa el efectivo |
+| `AD-17-17` / `AD-17-21` | El tope duro de código conserva 5 000 000; el absoluto es además parámetro de BD; la constitución sigue sin cambiar (con (a)) |
+| `AD-17-26` | Fila nueva `scene.monthly_cap_absolute_micro_usd` 1..5 000 000 (5 000 000); `scene.monthly_cap_micro_usd` 1..(absoluto vigente, ≤ 5 000 000), ya no fijo |
+| `EDGE-017-010` | Sin cambio de fondo (bajar el techo bajo el gasto se acepta). Añadir: bajar el **absoluto** por debajo del gasto acumulado se acepta si `absoluto ≥ techo`; la generación se bloquea si `gasto + costo > techo efectivo` |
+| Nuevos (propuestos, no se añaden a la spec hasta decidir) | `EDGE-017-017`: techo > absoluto o absoluto < techo → 422 sin escribir; `EDGE-017-018`: fila incoherente en BD → se aplica el mínimo; `EDGE-017-019`: dos `PUT` concurrentes de claves distintas no pueden dejar `techo > absoluto` |
+| Contrato `scene-limits.schema.json` | `LimitKey` +1 y descripción de rangos; `maxItems` 11→12; `LimitItem.max` del techo dinámico; `SceneLimitsList.monthlyCapMicroUsd` sin cambio; OpenAPI `scene-limits.openapi.yaml` (resumen «11»→«12»), 0.1.0 `DRAFT` |
+
+### 4. Efecto en tareas y pruebas (el Architect no las cambia; las cambia `/keymaker` tras la decisión)
+- **T2403 / `t2403-scene-limits-dominio-017.spec.ts`**: l.37 (`min/max` del techo = `[1, 5_000_000]` pasa a depender del absoluto vigente), l.43 (constante del tope duro: se mantiene), catálogo «11» → 12 y semilla con la clave nueva; añadir casos de invariante `techo ≤ absoluto ≤ tope duro`, `min()` efectivo y frontera `techo == absoluto`. Con (b): cambian todas las cifras 5_000_000 que representen el tope duro.
+- **T2405 / `t2405-admin-limites-escena-017.spec.ts`**: l.49 (`monthlyCapMicroUsd` 5_000_000 se mantiene como defecto), l.116 (constante), l.161 (preview con techo 5_000_000), conteo de 11 filas → 12; casos nuevos de `422` cruzado y de carrera (`EDGE-017-017..019`), `If-Match` de la clave nueva, auditoría sin valores.
+- **T2404** (generación): sin cambio con (a) (techo efectivo = techo con defectos); añadir un caso con absoluto < techo en BD.
+- **T2406** (`t2406-interfaz-limites-escena-017.spec.ts`): listas de 11 claves y `SEED_VALUES` → 12; la tarjeta del absoluto con aviso «no puede superar 5 USD» (/sati debe definir el texto).
+- **t1292 / t1307 (009)**: sin cambio con (a) (constante 009 `SCENE_MONTHLY_CAP_MICRO_USD` = tope duro).
+- **T2412**: leer/escribir 12 claves, validación cruzada transaccional, `max` dinámico en `listSceneLimits`, techo efectivo `min()` en la lectura por solicitud; semilla sin sobrescribir.
+- **T2413** (migración `provider_cost_micro_usd`): **sin efecto** (no es columna de parámetros; la clave nueva usa la fila existente de `platform_parameters`); solo cambia su prueba de gasto si el techo efectivo cambia el bloqueo.
+- **T2415 / T2402**: tarjeta nueva (12 tarjetas) y aviso; `/sati` redacta.
