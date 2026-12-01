@@ -195,10 +195,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       {editSlot ?? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
-            <section className="col-span-2 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
+            <section className="col-span-2 flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
               <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 gap-2">
-                <h2 id="pet-title" tabIndex={-1} className="break-words text-4xl font-bold focus:outline-none lg:text-5xl">
+                <h2 id="pet-title" tabIndex={-1} className="break-words [overflow-wrap:anywhere] text-4xl font-bold focus:outline-none lg:text-5xl">
                   {profile.name}
                 </h2>
                 <p className="text-sm text-text-muted">
