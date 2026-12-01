@@ -23,8 +23,8 @@ import { effectiveRole } from '../../domain/access/effective-role.ts';
 import { isOwnerOfPet, isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { can, petPermissionsFor, type PetAction, type RbacRole } from '../../domain/access/rbac.ts';
 import { toRoleMembership } from '../../domain/households/household-policies.ts';
-// ERR-REC-CONFLICT es de la 3.1.0 (feature 004): el catálogo 002 que usa `DomainError` no lo trae; se toma su entrada del catálogo 3.1.0 (texto, título y estado, sin texto propio).
-import { ERROR_CATALOG as ERROR_CATALOG_V31 } from '../../generated/v31/errors/error-codes.ts';
+// ERR-REC-CONFLICT es de la 3.1.0 (feature 004): el catálogo 002 que usa `DomainError` no lo trae; la clase de v31 lo construye con la entrada de su catálogo.
+import { DomainError as DomainErrorV31 } from '../../generated/v31/index.ts';
 import { evaluateDewormingAlerts, evaluateVaccinationAlerts, summarizeSanitaryAlerts } from '../../domain/alerts/sanitary-alert-evaluator.ts';
 import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import { computeWeightEvolutionSeries } from '../../domain/records/record-invariants.ts';
@@ -392,24 +392,11 @@ export async function lockPet(repositories: RepositorySet, petId: string): Promi
 }
 
 /**
- * AD-17-07: la carrera agotada de `lockOwnerThenPet` (traspaso concurrente) es previsible: 409 `ERR-REC-CONFLICT` con el texto accionable del catálogo 3.1.0, no el genérico.
- * Es un `DomainError` (la capa HTTP y los casos de uso lo tratan como tal) cuyos datos salen de la entrada del catálogo 3.1.0, porque el constructor del catálogo 002 no conoce ese código.
- * @implements ERR-REC-CONFLICT
- */
-class OwnerChangedConflict extends DomainError {
-  constructor() {
-    super('ERR-PET-VERSION-CONFLICT');
-    const entry = ERROR_CATALOG_V31['ERR-REC-CONFLICT'];
-    Object.assign(this, { code: 'ERR-REC-CONFLICT', title: entry.title, status: entry.status, detail: entry.detailTemplate, invariantRef: entry.invariantRef });
-    this.message = `[ERR-REC-CONFLICT] ${entry.detailTemplate}`;
-  }
-}
-
-/**
  * Candado de propietario y luego de mascota, en ESE orden (usuario → mascota, sin ciclos), para las transacciones que además validan la
  * cuota del propietario (REQ-BOR-005). El propietario se conoce leyendo la mascota; tras bloquearlo se vuelve a leer con el candado de la
  * mascota y, si el propietario cambió entre medias (traspaso), se repite con el nuevo (como máximo 3 intentos; después falla cerrado).
- * @implements REQ-BOR-005, INV-REG-003
+ * AD-17-07: la carrera agotada es previsible: 409 `ERR-REC-CONFLICT` (`DomainErrorV31`, texto accionable del catálogo 3.1.0), no el genérico.
+ * @implements REQ-BOR-005, INV-REG-003, ERR-REC-CONFLICT
  */
 export async function lockOwnerThenPet(repositories: RepositorySet, petId: string): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -419,7 +406,7 @@ export async function lockOwnerThenPet(repositories: RepositorySet, petId: strin
     const locked = await repositories.pets.findByIdForUpdate(petId);
     if (locked === null || isPrincipalOfPet(unlocked.ownerUserId, locked)) return;
   }
-  throw new OwnerChangedConflict();
+  throw new DomainErrorV31('ERR-REC-CONFLICT');
 }
 
 /**

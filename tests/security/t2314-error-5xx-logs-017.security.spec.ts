@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { lockOwnerThenPet } from '../../src/application/use-cases/use-case-support.ts';
 import { DomainError } from '../../src/generated/index.ts';
+import { DomainError as DomainErrorV31, ERROR_CATALOG as ERROR_CATALOG_V31 } from '../../src/generated/v31/index.ts';
 import { cloudLoggerOptions, redactSecrets } from '../../src/infrastructure/http/cloud-logging.ts';
 import { NotificationRateLimiter } from '../../src/infrastructure/http/notification-rate-limit.ts';
 import { registerProblemDetails } from '../../src/infrastructure/http/plugins/problem-details.ts';
@@ -227,10 +228,11 @@ describe('[REQ-BUG17-003] carreras previsibles que acaban en el generico', () =>
       () => null,
       (e: unknown) => e,
     );
-    expect(error, 'la carrera agotada debe fallar con un error de dominio').toBeInstanceOf(DomainError);
-    const problem = error as DomainError;
-    expect(problem.code, 'la carrera es previsible: no es el generico').not.toBe('ERR-INTERNAL-UNEXPECTED');
+    expect(error, 'la carrera agotada debe fallar con un error de dominio').toBeInstanceOf(DomainErrorV31);
+    const problem = error as DomainErrorV31;
+    expect(problem.code, 'la carrera es previsible: no es el generico').toBe('ERR-REC-CONFLICT');
     expect(problem.status).toBe(409);
+    expect(problem.detail, 'el detalle sale del catalogo 3.1.0').toBe(ERROR_CATALOG_V31['ERR-REC-CONFLICT'].detailTemplate);
   });
 
   it('control verde: los 5xx reales de composicion ausente conservan ERR-INTERNAL-UNEXPECTED', () => {
