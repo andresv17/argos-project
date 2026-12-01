@@ -26,7 +26,10 @@ async function noHScroll(page: Page): Promise<void> {
 }
 
 async function savePhone(page: Page, country: string, national: string): Promise<void> {
-  await page.getByLabel('País o región').selectOption({ label: country });
+  const field = page.getByRole('combobox', { name: 'País o región' });
+  await field.fill(country);
+  await field.press('ArrowDown');
+  await field.press('Enter');
   await page.getByLabel(/^(Número, sin el código de país|Número completo con \+)$/).fill(national);
   await page.getByRole('form', { name: 'Teléfono de contacto' }).getByRole('button', { name: 'Guardar' }).click();
 }
@@ -47,12 +50,14 @@ for (const width of VIEWPORT_WIDTHS) {
       await registerViaApi(page.request, `qr15.${width}.${info.project.name}`, 'Dueña QR', 'QrClave2026!');
       await createPetViaApi(page.request, petName, 'CANINE');
       await page.goto('/cuenta');
-      await expect(page.getByLabel('País o región').locator('option')).toHaveCount(9);
-      await savePhone(page, 'Colombia (+57)', '300 123 4567');
+      await page.getByRole('button', { name: 'Mostrar países' }).click();
+      expect(await page.getByRole('listbox', { name: 'Países' }).getByRole('option').count()).toBeGreaterThanOrEqual(240);
+      await page.getByRole('combobox', { name: 'País o región' }).press('Escape');
+      await savePhone(page, 'Colombia', '300 123 4567');
       await expect(page.getByRole('status').filter({ hasText: 'Teléfono guardado.' })).toBeVisible();
-      await savePhone(page, 'Colombia (+57)', '');
+      await savePhone(page, 'Colombia', '');
       await expect(page.getByRole('status').filter({ hasText: 'Teléfono borrado.' })).toBeVisible();
-      await savePhone(page, 'Colombia (+57)', '300 123 4567');
+      await savePhone(page, 'Colombia', '300 123 4567');
       await expect(page.getByRole('status').filter({ hasText: 'Teléfono guardado.' })).toBeVisible();
       await noHScroll(page);
       // navegar sin recargar: la ficha QR toma el teléfono de la sesión
