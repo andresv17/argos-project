@@ -77,8 +77,7 @@ async function reauthWithGoogle(page: Page, sub: string, email: string): Promise
   const callback = callbackResponse(page);
   await page.getByRole('button', { name: 'Confirmar con Google' }).click();
   expect((await callback).status()).toBe(200);
-  await expect(page).toHaveURL(/\/cuenta$/);
-  await page.getByRole('tab', { name: 'Seguridad y sesión' }).click(); // 017 Bloque G: la zona de peligro vive en el grupo Seguridad
+  await expect(page).toHaveURL(/\/cuenta\?tab=seguridad$/); // 017 Bloque G (MEDIA-1): el callback aterriza directo en Seguridad, donde vive la zona de peligro
   await expect(page.locator('[data-account-delete-google]')).toBeVisible();
 }
 
