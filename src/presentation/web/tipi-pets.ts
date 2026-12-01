@@ -35,3 +35,18 @@ export function assignedSuffix(n: number): string {
   if (n === 0) return '';
   return n === 1 ? ' Con 1 mascota asignada.' : ` Con ${n} mascotas asignadas.`;
 }
+
+/** Estado de las mascotas asignadas a un Tipi: `pets === null` solo mientras carga por primera vez. */
+export interface HouseholdPetsState<T> {
+  readonly householdId: string;
+  readonly pets: readonly T[] | null;
+  readonly failed: boolean;
+}
+
+/**
+ * Estado al INICIAR una (re)carga (MEDIA-1 de T2333): el mismo Tipi conserva su lista (sin pasar por `null`, para que el panel «Asignar mis mascotas» no se desmonte y conserve foco y mensaje de exito);
+ * otro Tipi parte de `null` (nunca se muestran mascotas de un Tipi anterior).
+ */
+export function petsStateOnReload<T>(cur: HouseholdPetsState<T>, householdId: string): HouseholdPetsState<T> {
+  return cur.householdId === householdId ? { ...cur, failed: false } : { householdId, pets: null, failed: false };
+}

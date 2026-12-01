@@ -26,7 +26,7 @@ import { eligibleSharePets, loadCoOwnedPetIds } from '../share-eligible-pets.ts'
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
 import { HouseholdAlbum } from '../components/HouseholdAlbum.tsx';
 import { TipiPetsSelector } from '../components/TipiPetsSelector.tsx';
-import { PETS_NOT_ASSIGNED_NOTE, PETS_NOT_CREATED_NOTE, PETS_REQUEST_CAP, assignedSuffix, createHouseholdBody, toggleSelected } from '../tipi-pets.ts';
+import { PETS_NOT_ASSIGNED_NOTE, PETS_NOT_CREATED_NOTE, PETS_REQUEST_CAP, assignedSuffix, createHouseholdBody, petsStateOnReload, toggleSelected, type HouseholdPetsState } from '../tipi-pets.ts';
 import { useSession } from '../session.tsx';
 import { roleHelpText } from '../role-help.ts';
 import { ownerSceneVisible } from '../scene-view.ts';
@@ -319,30 +319,28 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
   );
 }
 
-/** Mascotas asignadas al hogar (endpoint existente de 004/005); `null` mientras carga. */
+/**
+ * Mascotas asignadas al hogar (endpoint existente de 004/005); `null` mientras carga por primera vez. Una recarga (`reloadKey`) del MISMO Tipi conserva la lista previa (017, MEDIA-1 de T2333):
+ * pasar por `null` desmontaba el panel «Asignar mis mascotas» y perdia el foco y el mensaje de exito. Al cambiar de Tipi si se vuelve a `null` (no se muestran mascotas ajenas).
+ */
 function useHouseholdPets(householdId: string, reloadKey = 0): { readonly pets: readonly PetRow[] | null; readonly failed: boolean } {
   const { api } = useSession();
-  const [pets, setPets] = useState<readonly PetRow[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<HouseholdPetsState<PetRow>>({ householdId, pets: null, failed: false });
   useEffect(() => {
     let alive = true;
-    setPets(null);
-    setFailed(false);
+    setState((cur) => petsStateOnReload(cur, householdId));
     unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId }, query: {} } }))
       .then((result) => {
-        if (alive) setPets(result.pets);
+        if (alive) setState({ householdId, pets: result.pets, failed: false });
       })
       .catch(() => {
-        if (alive) {
-          setPets([]);
-          setFailed(true);
-        }
+        if (alive) setState({ householdId, pets: [], failed: true });
       });
     return () => {
       alive = false;
     };
   }, [api, householdId, reloadKey]);
-  return { pets, failed };
+  return state.householdId === householdId ? { pets: state.pets, failed: state.failed } : { pets: null, failed: false };
 }
 
 const PET_TONE_CLASS = { DANGER: 'bg-red-100 text-red-900', WARNING: 'bg-amber-100 text-amber-900', NEUTRAL: 'bg-slate-100 text-slate-800' } as const;
