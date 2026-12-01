@@ -53,3 +53,13 @@ La MEDIA es una regresión de continuidad del flujo de borrado con Google (ver M
 
 ## Pendiente humano (Neo, Nivel 2)
 Marcar [x] T2370..T2375 solo tras decidir MEDIA-1 (corrección ahora, 1 línea + revalidación corta, o diferir a pulido final). Visto manual móvil de la lista vertical (D-G3) y del orden de los paneles. `/morpheus` ejecuta `gh-project-sync.mjs sync` tras las marcas. Bloque H no se inicia sin ellas.
+
+## Revalidación corta MEDIA-1 (commit 72d1864) — 2026-12-01
+
+**Veredicto MEDIA-1: CUMPLE.**
+
+- `google-auth.routes.ts`: nueva constante `ACCOUNT_SECURITY_PATH = '/cuenta?tab=seguridad'`; solo la rama `result.kind === 'REAUTHENTICATED'` la usa (:92). `ACCOUNT_PATH`, `ACCOUNT_STATUS` (PENDING/REJECTED), vinculación (REQ-VIN8-004), login y elige-usuario quedan intactos (diff de 4 líneas, 1 sola sustitución).
+- `eliminar-cuenta-google-009.spec.ts`: se elimina el clic manual en «Seguridad y sesión» y la aserción pasa a `/\/cuenta\?tab=seguridad$/`; el test ya verifica el flujo real y no se adapta al defecto.
+- Gates: `npx tsc --noEmit` 0; `verify-oracles.sh` 876 archivos / 0 débiles CUMPLE (pureza 0); `verify-traceability.sh --feature 017` CUMPLE; vitest dirigido (9 suites google/008/009 + t2371) 145/145; e2e `eliminar-cuenta-google-009` + `google-vincular-008` 7/7 con `env -u PHONE_HMAC_KEY ARGOS_PUBLIC_BASE_URL=https://argos.example.test E2E_API_PORT=3187 E2E_WEB_PORT=5187`. `test:gate` no ejecutado (CLAUDE.md §7).
+- **BAJA-2: documentada** (acta + `claude/deuda-017-pulido.md` § DEUDA-017-INFRA-T2374). Comando exacto de corrida, dejado aquí como referencia: `env -u PHONE_HMAC_KEY ARGOS_PUBLIC_BASE_URL=https://argos.example.test E2E_API_PORT=<p> E2E_WEB_PORT=<p> npx playwright test tests/e2e/visual/eliminar-cuenta-google-009.spec.ts tests/e2e/visual/google-vincular-008.spec.ts`. Sigue abierta como deuda (corregir `startGoogleSim` antes del PR de 017); no bloquea.
+- Sin hallazgos nuevos. No se marca [x] ni se hace push; las marcas T2370..T2375 quedan para Neo/Morpheus según el acta.
