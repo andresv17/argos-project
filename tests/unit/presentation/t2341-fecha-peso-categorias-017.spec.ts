@@ -157,8 +157,8 @@ describe('T2341 orden de Categorias: Sintoma primero y Otro ultimo (REQ-PAR17-00
     expect(OPTIONS.map((o) => o.label)).toEqual(EXPECTED_LABELS);
   });
 
-  it('[REQ-PAR17-005][C1] el selector «Categoria» del formulario pinta las opciones en ese orden, tanto en el alta como en la edicion', () => {
-    expect(optionsIn(form('customParameters'))).toEqual(EXPECTED_LABELS);
+  it('[REQ-PAR17-005][C1] el selector «Categoria» del formulario pinta las opciones en ese orden, en el alta tras el marcador deshabilitado «Elige una categoria» y en la edicion sin marcador', () => {
+    expect(optionsIn(form('customParameters'))).toEqual(['Elige una categoría', ...EXPECTED_LABELS]);
     expect(optionsIn(form('customParameters', { mode: 'edit', initial: { recordedAt: '2026-11-04', category: 'ALLERGY', title: 'Polen', description: 'Estornudos' } }))).toEqual(EXPECTED_LABELS);
   });
 
@@ -166,9 +166,10 @@ describe('T2341 orden de Categorias: Sintoma primero y Otro ultimo (REQ-PAR17-00
     expect([...OPTIONS.map((o) => o.value)].sort()).toEqual(['ALLERGY', 'BEHAVIOR', 'DIET_CHANGE', 'OTHER', 'SURGERY', 'SYMPTOM']);
   });
 
-  it('[REQ-PAR17-005][C4] poner Sintoma primero NO lo preselecciona: el alta nueva no abre con los campos de sintoma (la categoria inicial no es SYMPTOM)', () => {
-    expect(initialRecordValues(spec('customParameters'))['category']).not.toBe('SYMPTOM');
+  it('[REQ-PAR17-005][C4] poner Sintoma primero NO lo preselecciona: el alta abre con categoria inicial vacia (marcador deshabilitado) y sin los campos de sintoma', () => {
+    expect(initialRecordValues(spec('customParameters'))['category']).toBe('');
     const markup = form('customParameters');
+    expect(markup).toMatch(/<option(?=[^>]*value="")(?=[^>]*disabled)[^>]*>Elige una categoría<\/option>/);
     expect(markup).not.toContain('name="symptomType"');
     expect(markup).not.toContain('name="severity"');
   });
