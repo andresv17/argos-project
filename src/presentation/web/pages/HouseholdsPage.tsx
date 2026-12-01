@@ -127,68 +127,68 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
         <h4 id={`${titleId}-miembros`} className="text-base font-semibold text-slate-900">
           {`Miembros actuales (${activeCount})`}
         </h4>
-      <ul aria-label={`Miembros de ${view.household.name}`} className="divide-y divide-slate-200">
-        {view.members.map((member) => {
-          const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
-          return (
-            <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                {badge.style === null ? (
-                  <span className="min-w-0 break-words">{member.membership.displayName}</span>
-                ) : (
-                  <span className="min-w-0 break-words rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
-                    {member.membership.displayName}
+        <ul aria-label={`Miembros de ${view.household.name}`} className="divide-y divide-slate-200">
+          {view.members.map((member) => {
+            const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
+            return (
+              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  {badge.style === null ? (
+                    <span className="min-w-0 break-words">{member.membership.displayName}</span>
+                  ) : (
+                    <span className="min-w-0 break-words rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
+                      {member.membership.displayName}
+                    </span>
+                  )}
+                  <span className="text-sm text-text-muted">@{member.membership.username}</span>
+                  <span data-member-role={member.membership.role} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
+                    {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
                   </span>
+                  <span data-membership-status={member.membership.status} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
+                    {MEMBERSHIP_LABEL[member.membership.status]}
+                  </span>
+                  {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
+                </span>
+                {roleHelpText(member.membership.role) === null ? null : (
+                  // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
+                  <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="text-sm text-text-muted sm:col-span-2">
+                    {roleHelpText(member.membership.role)}
+                  </p>
                 )}
-                <span className="text-sm text-text-muted">@{member.membership.username}</span>
-                <span data-member-role={member.membership.role} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
-                  {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
+                <span className="grid gap-2 sm:flex sm:flex-wrap sm:items-start sm:justify-end">
+                  {onChangeRole !== undefined && canChangeRole(view, member, myUserId) ? (
+                    <label className="flex flex-col gap-1 text-sm text-slate-800 sm:flex-row sm:items-center">
+                      <span>Rol de {member.membership.displayName}</span>
+                      <select
+                        aria-label={`Rol de ${member.membership.displayName}`}
+                        {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}
+                        value={member.membership.role}
+                        onChange={(e) => onChangeRole(member.membership.userId, e.target.value as HouseholdRole)}
+                        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-2 text-text-primary sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
+                      >
+                        {ASSIGNABLE_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {HOUSEHOLD_ROLE_LABEL[role]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {onTransferOwnership !== undefined && canTransferHousehold(view, member, myUserId) ? (
+                    <Button variant="secondary" onClick={() => onTransferOwnership(member.membership.userId)}>
+                      Transferir propiedad
+                    </Button>
+                  ) : null}
+                  {memberActions(view, member, myUserId).map((action) => (
+                    <Button key={action} variant={action === 'LEAVE' ? 'secondary' : 'danger'} onClick={() => onMemberAction(member.membership.userId, action)}>
+                      {MEMBER_ACTION_LABEL[action]}
+                    </Button>
+                  ))}
                 </span>
-                <span data-membership-status={member.membership.status} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
-                  {MEMBERSHIP_LABEL[member.membership.status]}
-                </span>
-                {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
-              </span>
-              {roleHelpText(member.membership.role) === null ? null : (
-                // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
-                <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="text-sm text-text-muted sm:col-span-2">
-                  {roleHelpText(member.membership.role)}
-                </p>
-              )}
-              <span className="grid gap-2 sm:flex sm:flex-wrap sm:items-start sm:justify-end">
-                {onChangeRole !== undefined && canChangeRole(view, member, myUserId) ? (
-                  <label className="flex flex-col gap-1 text-sm text-slate-800 sm:flex-row sm:items-center">
-                    <span>Rol de {member.membership.displayName}</span>
-                    <select
-                      aria-label={`Rol de ${member.membership.displayName}`}
-                      {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}
-                      value={member.membership.role}
-                      onChange={(e) => onChangeRole(member.membership.userId, e.target.value as HouseholdRole)}
-                      className="min-h-11 w-full rounded-xl border border-border-strong bg-white px-2 sm:w-auto text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
-                    >
-                      {ASSIGNABLE_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {HOUSEHOLD_ROLE_LABEL[role]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                {onTransferOwnership !== undefined && canTransferHousehold(view, member, myUserId) ? (
-                  <Button variant="secondary" onClick={() => onTransferOwnership(member.membership.userId)}>
-                    Transferir propiedad
-                  </Button>
-                ) : null}
-                {memberActions(view, member, myUserId).map((action) => (
-                  <Button key={action} variant={action === 'LEAVE' ? 'secondary' : 'danger'} onClick={() => onMemberAction(member.membership.userId, action)}>
-                    {MEMBER_ACTION_LABEL[action]}
-                  </Button>
-                ))}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
       </section>
       {sentInvitations === null ? null : <div className="border-t border-slate-200 pt-6">{sentInvitations}</div>}
       {inviteForm === null ? null : (
