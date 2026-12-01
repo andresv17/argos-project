@@ -172,12 +172,15 @@ for (const width of WIDTHS) {
       // El marcador esta deshabilitado: la entrada por teclado (type-ahead; en macOS la flecha abre el popup nativo) llega a «Síntoma» y «Otro» sin pasar por el marcador.
       await page.keyboard.press('S');
       await expect(sel.locator('option:checked')).toHaveText('Síntoma');
-      await page.waitForTimeout(1200); // el buffer de busqueda por prefijo del select se vacia (~1 s) antes de la siguiente letra
-      await page.keyboard.press('O');
-      await expect(sel.locator('option:checked')).toHaveText('Otro');
-      await page.waitForTimeout(1200);
-      await page.keyboard.press('S');
-      await expect(sel.locator('option:checked')).toHaveText('Síntoma');
+      // El buffer de busqueda por prefijo del select (~1 s) no es observable: se reintenta la tecla hasta que la seleccion cambia (aserciones con reintento, sin espera fija).
+      const typeAhead = async (key: string, label: string): Promise<void> => {
+        await expect(async () => {
+          await page.keyboard.press(key);
+          await expect(sel.locator('option:checked')).toHaveText(label, { timeout: 300 });
+        }).toPass({ intervals: [0, 1100, 1100, 1100], timeout: 8000 });
+      };
+      await typeAhead('O', 'Otro');
+      await typeAhead('S', 'Síntoma');
       // H1: Hora/Minuto solo con Sintoma.
       await sel.selectOption('OTHER');
       await expect(page.getByLabel('Hora', { exact: true })).toHaveCount(0);

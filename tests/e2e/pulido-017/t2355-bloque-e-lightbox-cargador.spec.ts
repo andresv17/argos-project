@@ -74,11 +74,12 @@ for (const width of WIDTHS) {
       const notice = await apiCall<{ noticeVersion: string; providerId: string; scopes: string[] }>(ctx.request, 'GET', '/scene-consent/notice');
       await ctx.request.post('/api/scene-consent', { headers: CSRF, data: { noticeVersion: notice.body.noticeVersion, providerId: notice.body.providerId, scopes: notice.body.scopes } });
       await ctx.request.post(`/api/households/${householdId}/scene/generate`, { headers: { ...CSRF, 'Idempotency-Key': randomUUID() }, data: { action: 'UPDATE' } });
-      for (let i = 0; i < 50; i += 1) {
-        const s = await apiCall<{ status: string; imageTag: string | null }>(ctx.request, 'GET', `/households/${householdId}/scene`);
-        if (s.body.status !== 'generating' && s.body.imageTag) break;
-        await page.waitForTimeout(200);
-      }
+      await expect
+        .poll(async () => {
+          const s = await apiCall<{ status: string; imageTag: string | null }>(ctx.request, 'GET', `/households/${householdId}/scene`);
+          return s.body.status !== 'generating' && Boolean(s.body.imageTag);
+        }, { intervals: [200], timeout: 10_000 })
+        .toBe(true);
     });
     test.afterAll(async () => {
       await ctx?.close();
