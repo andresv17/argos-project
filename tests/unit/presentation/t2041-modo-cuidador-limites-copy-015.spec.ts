@@ -181,8 +181,8 @@ describe('T2041 (4) «Próxima: …» con fecha y hora de Bogotá (REQ-CUI15-003
     const noop = (): void => undefined;
     const asyncNoop = async (): Promise<'ok'> => 'ok';
     const props = {
-      householdId: '11111111-1111-4111-8111-111111111101', petCount: 1, status: 'ready', error: null, notice: null, busy: false, pending: null, actionError: null, access: {}, filter: 'all',
-      onFilter: noop, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop,
+      householdId: '11111111-1111-4111-8111-111111111101', petCount: 1, status: 'ready', error: null, notice: null, busy: false, pending: null, actionError: null, access: {}, selected: [PET],
+      onSelectPets: noop, onSeeAll: noop, filterNotice: null, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop,
       today: { date: '2026-11-28', timezone: 'America/Bogota', pets: [{ petId: PET, petName: 'Atenea', criticalAllergies: null, items: [] }] },
       routines: { [PET]: { next: { title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 }, total: 1 } },
     } as HouseholdCareViewProps;

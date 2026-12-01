@@ -49,16 +49,27 @@ export interface TabController {
   onPopState(): TabState;
   selectTab(tab: string): void;
   selectSub(sub: string): void;
+  /** Filtro de mascotas de Tipis → Modo cuidador: `replace`, solo con `tab=cuidador` (017, T2383). */
+  selectPets(selected: readonly string[] | null, petIds: readonly string[]): void;
   reset(): void;
   setAllowance(allow: TabAllowance | null): void;
 }
 export type ParsedTabState = TabState & { readonly canonical: string | null };
+/** Filtro de mascotas de Tipis → Modo cuidador (017, T2383, `AD-17-37`): `selected = null` es «Todas»; `canonical` = query a escribir con `replace` (`''` = sin query) o `null` si la URL ya es canónica. */
+export interface PetFilterState {
+  readonly selected: readonly string[] | null;
+  readonly canonical: string | null;
+}
 
 /** Valores por defecto por pantalla (se omiten de la URL, D-4). */
 const DEFAULT_TAB: Readonly<Record<TabScreen, string>> = { pet: 'registro', households: 'miembros', admin: 'solicitudes', account: 'datos' };
 const DEFAULT_PET_SUB = 'peso';
 const MAX_VALUE_LENGTH = 32;
 const NEUTRAL_HASH = '#main-content';
+const PET_FILTER_PARAM = 'mascotas';
+const PET_FILTER_TAB = 'cuidador';
+/** Tope de valores leídos de `mascotas` (EDGE-017-001): lo demás se ignora. */
+const MAX_PET_FILTER_VALUES = 20;
 
 /** Listas cerradas por pantalla (acta sati T2320 §2). Las claves internas no se exponen en la URL. */
 export const PET_TABS = ['registro', 'compartir', 'propietarios', 'cuidador', 'album'] as const;
@@ -124,8 +135,43 @@ export function buildTabUrl(location: TabLocation, screen: TabScreen, state: { r
   const next = new URLSearchParams(location.search);
   next.delete('tab');
   next.delete('sub');
+  if (state.tab !== PET_FILTER_TAB) next.delete(PET_FILTER_PARAM);
   if (state.tab !== DEFAULT_TAB[screen]) next.append('tab', state.tab);
   if (screen === 'pet' && state.tab === 'registro' && state.sub !== null && state.sub !== DEFAULT_PET_SUB) next.append('sub', state.sub);
+  const qs = next.toString();
+  return `${location.pathname}${qs === '' ? '' : `?${qs}`}${location.hash}`;
+}
+
+/**
+ * Lee el filtro `mascotas`. Solo es válido con `tab=cuidador`; la lista es CERRADA (igualdad exacta con `petIds`, sin repetidos, hasta 20 valores). Vacío, ausente, inválido o equivalente a «todas» → `selected = null`
+ * y el parámetro se quita con `replace`. El valor nunca se refleja ni se usa como selector (EDGE-017-001); «no existe» y «no autorizado» dan el mismo resultado.
+ */
+export function parsePetFilter(search: string, petIds: readonly string[]): PetFilterState {
+  const params = new URLSearchParams(search);
+  const raws = params.getAll(PET_FILTER_PARAM);
+  if (raws.length === 0) return { selected: null, canonical: null };
+  const onTab = params.getAll('tab')[0] === PET_FILTER_TAB;
+  let selected: string[] | null = null;
+  if (onTab) {
+    const wanted = new Set(raws.flatMap((r) => r.split(',').slice(0, MAX_PET_FILTER_VALUES)));
+    const picked = petIds.filter((id) => wanted.has(id));
+    selected = picked.length === 0 || picked.length === petIds.length ? null : picked;
+  }
+  const next = new URLSearchParams(params);
+  next.delete(PET_FILTER_PARAM);
+  if (selected !== null) next.append(PET_FILTER_PARAM, selected.join(','));
+  const qs = next.toString();
+  const canonical = qs === '' ? '' : `?${qs}`;
+  const same = raws.length === 1 && selected !== null && raws[0] === selected.join(',');
+  return { selected, canonical: same ? null : canonical };
+}
+
+/** URL con `mascotas=a,b` (orden de `petIds`) o sin el parámetro si `selected` es `null` o cubre todas; conserva el resto de parámetros y el hash. */
+export function buildPetFilterUrl(location: TabLocation, selected: readonly string[] | null, petIds: readonly string[]): string {
+  const next = new URLSearchParams(location.search);
+  next.delete(PET_FILTER_PARAM);
+  const picked = selected === null ? [] : petIds.filter((id) => selected.includes(id));
+  if (picked.length > 0 && picked.length < petIds.length) next.append(PET_FILTER_PARAM, picked.join(','));
   const qs = next.toString();
   return `${location.pathname}${qs === '' ? '' : `?${qs}`}${location.hash}`;
 }
@@ -188,6 +234,12 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
       env.history.replaceState(null, '', buildTabUrl(env.location, screen, { tab: 'registro', sub }));
       state = { tab: 'registro', sub, pending: false };
       remember();
+    },
+    selectPets(selected, petIds) {
+      if (screen !== 'households' || allow === null || state.pending || state.tab !== PET_FILTER_TAB) return;
+      const url = buildPetFilterUrl(env.location, selected, petIds);
+      if (url === `${env.location.pathname}${env.location.search}${env.location.hash}`) return;
+      env.history.replaceState(null, '', url);
     },
     reset() {
       const params = new URLSearchParams(env.location.search);
@@ -273,4 +325,11 @@ export function useUrlTabState(screen: TabScreen, allowance: TabAllowance | null
     publish(ctrl.current());
   }, []);
   return { tab: state.tab, sub: state.sub, pending: state.pending, selectTab, selectSub, reset };
+}
+
+/** Escribe el filtro con `replace` (nunca `push`), solo con `tab=cuidador`. */
+export function writePetFilter(selected: readonly string[] | null, petIds: readonly string[]): void {
+  if (typeof window === 'undefined' || new URLSearchParams(window.location.search).getAll('tab')[0] !== PET_FILTER_TAB) return;
+  const url = buildPetFilterUrl(window.location, selected, petIds);
+  if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(window.history.state, '', url);
 }

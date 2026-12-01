@@ -148,6 +148,29 @@ export const HCARE_REFRESH_LABEL = 'Actualizar pendientes de cuidado';
 export const HCARE_RETRY = 'Reintentar';
 export const HCARE_FILTER_LABEL = 'Mascota';
 export const HCARE_FILTER_ALL = 'Todas';
+/* ---- Filtro multiselección de mascotas (017, Bloque H, T2383, `[GH:#123]`; acta sati T2380 §2; REQ-CUI17-002) ---- */
+export const HCARE_FILTER_LEGEND = 'Mascotas que ver';
+export const HCARE_SEE_ALL = 'Ver todas';
+export const HCARE_MIN_ONE = 'Debe haber al menos una mascota. Se muestran todas.';
+export const HCARE_ALL_SHOWN = 'Mostrando todas las mascotas.';
+
+/**
+ * Alterna una mascota del filtro. Conserva el orden de la lista cerrada `allIds`. Desmarcar la última restablece todas y devuelve el aviso de mínimo una (nunca queda un estado vacío).
+ */
+export function togglePet(allIds: readonly string[], selected: readonly string[], id: string): { readonly selected: readonly string[]; readonly notice: string | null } {
+  if (!allIds.includes(id)) return { selected, notice: null };
+  const has = selected.includes(id);
+  const next = allIds.filter((x) => (x === id ? !has : selected.includes(x)));
+  if (next.length === 0) return { selected: [...allIds], notice: HCARE_MIN_ONE };
+  return { selected: next, notice: null };
+}
+
+/** Anuncio educado del filtro: «Mostrando 2 de 4 mascotas: Luna y Max.» (con 3 o más: comas y «y» final). */
+export function petFilterStatus(names: readonly string[], total: number): string {
+  const list = names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+  return `Mostrando ${names.length} de ${total} mascotas: ${list}.`;
+}
+
 /** Horizonte de la «próxima rutina» (Q14-07). */
 export const HCARE_HORIZON_DAYS = 7;
 

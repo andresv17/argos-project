@@ -157,8 +157,8 @@ const today = (pets: CareHouseholdTodayView['pets']): CareHouseholdTodayView => 
 const view = (over: Partial<HouseholdCareViewProps> = {}): string =>
   renderToStaticMarkup(
     h(HouseholdCareView, {
-      householdId: HOUSE, petCount: 2, status: 'ready', today: today([]), error: null, notice: null, busy: false, pending: null, actionError: null, access: {}, routines: {}, filter: 'all',
-      onFilter: noop, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop, ...over,
+      householdId: HOUSE, petCount: 2, status: 'ready', today: today([]), error: null, notice: null, busy: false, pending: null, actionError: null, access: {}, routines: {}, selected: [PET_A, PET_B],
+      onSelectPets: noop, onSeeAll: noop, filterNotice: null, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop, ...over,
     } as HouseholdCareViewProps),
   );
 const TWO_PETS = today([
@@ -209,16 +209,16 @@ describe('T1931 (3) HouseholdCareView con respuestas simuladas (REQ-CUI14-001..0
       expect(markup).not.toContain('role="alert"><p');
     }
   });
-  it('filtro por mascota: solo con 2 o más mascotas, con etiqueta visible «Mascota» y opción «Todas»; filtra grupos en cliente', () => {
+  it('filtro por mascota (017, multiselección): solo con 2 o más mascotas, con grupo «Mascotas que ver» y botón «Ver todas»; filtra grupos en cliente', () => {
     const all = view({ today: TWO_PETS });
-    expect(all).toContain('<select');
-    expect(all).toContain('Mascota');
-    expect(all).toContain('>Todas<');
-    const onlyZeus = view({ today: TWO_PETS, filter: PET_B });
+    expect(all).toContain('<fieldset');
+    expect(all).toContain('Mascotas que ver');
+    expect(all).toContain('>Ver todas<');
+    const onlyZeus = view({ today: TWO_PETS, selected: [PET_B] });
     expect(onlyZeus).toContain('Zeus');
     expect(onlyZeus).not.toContain('Atenea</h4>');
     const single = view({ petCount: 1, today: today([{ petId: PET_A, petName: 'Atenea', criticalAllergies: null, items: [occ()] }]) });
-    expect(single).not.toContain('<select');
+    expect(single).not.toContain('<fieldset');
     expect(single).toContain('Actualizar');
   });
   it('mascota sin pendientes hoy: «Sin pendientes hoy.» y la próxima rutina o el aviso de 7 días; todo hecho → «Todo al día por hoy.»', () => {

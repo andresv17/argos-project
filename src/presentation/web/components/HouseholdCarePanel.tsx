@@ -10,8 +10,9 @@ import {
   CARE_LIMITS_NOTICE,
   CARE_NO_REMINDERS_NOTICE,
   HCARE_ALL_DONE,
-  HCARE_FILTER_ALL,
-  HCARE_FILTER_LABEL,
+  HCARE_ALL_SHOWN,
+  HCARE_FILTER_LEGEND,
+  HCARE_SEE_ALL,
   HCARE_LOADING,
   HCARE_NONE_TODAY,
   HCARE_NO_ACCESS,
@@ -31,8 +32,11 @@ import {
   mapLimit,
   nextCareOccurrence,
   nextRoutineText,
+  petFilterStatus,
+  togglePet,
   type NextCareOccurrence,
 } from '../care-view.ts';
+import { parsePetFilter, writePetFilter } from '../use-url-tab-state.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { LiveRegions, OccurrenceCard, messageOf, useCareActions, type ActionResult, type Pending } from './CareOccurrences.tsx';
 import { Button } from './Field.tsx';
@@ -41,7 +45,15 @@ import { Button } from './Field.tsx';
 export type RoutineInfo = { readonly next: NextCareOccurrence | null; readonly total: number } | 'failed';
 export type PetAccess = MyCareAccessView | 'failed';
 const ACCESS_CONCURRENCY = 4;
-const SELECT_CLASS = 'min-h-12 min-w-0 rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+const SEE_ALL_CLASS = 'min-h-12 min-w-12 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-disabled:opacity-60';
+
+/** Lee `?mascotas=` contra la lista cerrada y, si no es canónico, lo normaliza con `replace` (EDGE-017-001); `null` = «Todas». */
+function readPetFilter(petIds: readonly string[]): readonly string[] | null {
+  if (typeof window === 'undefined') return null;
+  const parsed = parsePetFilter(window.location.search, petIds);
+  if (parsed.canonical !== null && petIds.length > 0) window.history.replaceState(window.history.state, '', `${window.location.pathname}${parsed.canonical}${window.location.hash}`);
+  return parsed.selected;
+}
 
 /** Mientras no llega `access/me` (o si falla) la mascota solo se consulta: ningún botón de escritura. */
 const consultOnly = (petId: string): MyCareAccessView => ({ petId, caregiver: false, level: null, defaultedToViewOnly: false, careUntil: null, canViewRoutines: true, canLogCare: false, canManageRoutines: false, clinicalPermissionsUnchanged: true });
@@ -59,8 +71,12 @@ export interface HouseholdCareViewProps {
   readonly actionError: { readonly key: string; readonly text: string } | null;
   readonly access: Readonly<Record<string, PetAccess | undefined>>;
   readonly routines: Readonly<Record<string, RoutineInfo | undefined>>;
-  readonly filter: string;
-  readonly onFilter: (petId: string) => void;
+  /** Ids de las mascotas mostradas (filtro multiselección, 017); todas por defecto. */
+  readonly selected: readonly string[];
+  readonly onSelectPets: (ids: readonly string[], notice?: string | null) => void;
+  readonly onSeeAll: () => void;
+  /** Aviso del filtro, anunciado en la misma región `role="status"` del panel. */
+  readonly filterNotice: string | null;
   readonly onRefresh: () => void;
   readonly onPending: (next: Pending) => void;
   readonly onLog: (petId: string, occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string) => Promise<ActionResult>;
@@ -71,24 +87,40 @@ export interface HouseholdCareViewProps {
 export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
   const { householdId, petCount, status, today, access, routines } = props;
   const groups = today === null ? [] : [...today.pets].sort((a, b) => a.petName.localeCompare(b.petName, 'es'));
-  const shown = props.filter === 'all' ? groups : groups.filter((g) => g.petId === props.filter);
+  const allIds = groups.map((g) => g.petId);
+  const shown = groups.filter((g) => props.selected.includes(g.petId));
+  const selectedCount = shown.length;
   const noRoutinesAtAll = groups.length > 0 && groups.every((g) => g.items.length === 0 && routines[g.petId] !== undefined && routines[g.petId] !== 'failed' && (routines[g.petId] as { total: number }).total === 0);
   const actions = (
     <div className="flex min-w-0 flex-wrap items-end gap-3">
-      {groups.length >= 2 ? (
-        <div className="grid min-w-0 gap-1">
-          <label htmlFor={`hcare-filter-${householdId}`} className="text-sm font-semibold text-slate-900">{HCARE_FILTER_LABEL}</label>
-          <select id={`hcare-filter-${householdId}`} value={props.filter} onChange={(e) => props.onFilter(e.target.value)} className={SELECT_CLASS}>
-            <option value="all">{HCARE_FILTER_ALL}</option>
-            {groups.map((g) => (
-              <option key={g.petId} value={g.petId}>{g.petName}</option>
-            ))}
-          </select>
-        </div>
-      ) : null}
       <Button variant="secondary" disabled={props.busy || status === 'loading'} ariaLabel={HCARE_REFRESH_LABEL} onClick={props.onRefresh}>{HCARE_REFRESH}</Button>
     </div>
   );
+  const counterId = `hcare-filter-count-${householdId}`;
+  const filter =
+    groups.length >= 2 ? (
+      <fieldset aria-describedby={counterId} className="grid min-w-0 gap-2 rounded-2xl border border-border-strong p-3">
+        <legend className="px-1 text-sm font-semibold text-slate-900">{HCARE_FILTER_LEGEND}</legend>
+        <p id={counterId} className="text-sm text-slate-800">{`${selectedCount} de ${groups.length} mascotas`}</p>
+        <button type="button" aria-disabled={selectedCount === groups.length ? 'true' : undefined} onClick={() => (selectedCount === groups.length ? undefined : props.onSeeAll())} className={`${SEE_ALL_CLASS} w-full sm:w-auto sm:justify-self-start`}>{HCARE_SEE_ALL}</button>
+        <div className="grid min-w-0 gap-1 sm:grid-cols-2 xl:grid-cols-3">
+          {groups.map((g) => (
+            <label key={g.petId} className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-xl px-2 text-sm text-slate-900">
+              <input
+                type="checkbox"
+                checked={props.selected.includes(g.petId)}
+                onChange={() => {
+                  const out = togglePet(allIds, props.selected, g.petId);
+                  props.onSelectPets(out.selected, out.notice);
+                }}
+                className="h-6 w-6 shrink-0 accent-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+              />
+              <span className="min-w-0 break-words">{g.petName}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ) : null;
   return (
     <section aria-label={HCARE_TITLE} aria-busy={status === 'loading'} className="grid min-w-0 gap-3">
       <p className="text-sm text-slate-800">{HCARE_INTRO}</p>
@@ -98,7 +130,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
         <>
           <p className="text-sm text-slate-800">{`${TIMEZONE_LABEL}${today === null ? '' : ` · ${today.date}`}`}</p>
           <p className="text-sm text-slate-800">{`${CARE_LIMITS_NOTICE}. ${CARE_NO_REMINDERS_NOTICE}`}</p>
-          <LiveRegions error={props.error} notice={props.notice} />
+          <LiveRegions error={props.error} notice={props.filterNotice ?? props.notice} />
           {status === 'loading' ? <p className="text-sm text-slate-700">{HCARE_LOADING}</p> : null}
           {status === 'error' ? (
             <div>
@@ -107,6 +139,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
           ) : null}
           {status === 'ready' ? (
             <>
+              {filter}
               {actions}
               {groups.length === 0 ? (
                 <p className="text-sm text-slate-800">{HCARE_NO_ACCESS}</p>
@@ -178,7 +211,8 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
   const [loadError, setLoadError] = useState<string | null>(null);
   const [access, setAccess] = useState<Readonly<Record<string, PetAccess | undefined>>>({});
   const [routines, setRoutines] = useState<Readonly<Record<string, RoutineInfo | undefined>>>({});
-  const [filter, setFilter] = useState('all');
+  const [pick, setPick] = useState<readonly string[] | null>(null);
+  const [filterNotice, setFilterNotice] = useState<string | null>(null);
   const loaded = useRef(false);
   const cached = useRef({ access: new Set<string>(), routines: new Set<string>() });
   const alive = useRef(true);
@@ -260,8 +294,23 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
       if (ok && alive.current) setNotice(HCARE_REFRESHED);
     });
   };
-  // Si la mascota elegida desaparece tras «Actualizar», el filtro vuelve a «Todas».
-  const effectiveFilter = today !== null && today.pets.some((p) => p.petId === filter) ? filter : 'all';
+  // Lista cerrada del filtro: las mascotas visibles del Tipi, en el orden de los grupos. La URL (`?mascotas=`) se lee al llegar la lista y se normaliza con `replace` (EDGE-017-001).
+  const petList = useMemo(() => (today === null ? [] : [...today.pets].sort((a, b) => a.petName.localeCompare(b.petName, 'es'))), [today]);
+  const petIds = useMemo(() => petList.map((p) => p.petId), [petList]);
+  const idsKey = petIds.join('|');
+  useEffect(() => {
+    if (today !== null) setPick(readPetFilter(petIds));
+  }, [idsKey]);
+  const selected = pick === null ? petIds : petIds.filter((id) => pick.includes(id));
+  const onSelectPets = (ids: readonly string[], notice: string | null = null): void => {
+    const next = petIds.filter((id) => ids.includes(id));
+    const all = next.length === petIds.length;
+    setPick(all ? null : next);
+    writePetFilter(all ? null : next, petIds);
+    const names = petList.filter((p) => next.includes(p.petId)).map((p) => p.petName);
+    setFilterNotice(notice ?? (all ? HCARE_ALL_SHOWN : petFilterStatus(names, petIds.length)));
+  };
+  const onSeeAll = (): void => onSelectPets(petIds);
   return (
     <HouseholdCareView
       householdId={householdId}
@@ -275,8 +324,10 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
       actionError={actionError}
       access={access}
       routines={routines}
-      filter={effectiveFilter}
-      onFilter={setFilter}
+      selected={selected}
+      onSelectPets={onSelectPets}
+      onSeeAll={onSeeAll}
+      filterNotice={filterNotice}
       onRefresh={refresh}
       onPending={setPending}
       onLog={onLog}
