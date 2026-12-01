@@ -311,8 +311,8 @@ export interface WeightChartModel {
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 
-/** Ancho del viewBox acotado a [280, 720] (REQ-PAR17-003): el ancho medido del contenedor, sin escala que encoja el texto. */
-export const WEIGHT_CHART_MIN_WIDTH = 280;
+/** Ancho del viewBox acotado a [240, 720] (REQ-PAR17-003): el ancho medido del contenedor, sin escala que encoja el texto. */
+export const WEIGHT_CHART_MIN_WIDTH = 240;
 export const WEIGHT_CHART_MAX_WIDTH = 720;
 export const clampChartWidth = (measured: number): number => Math.min(WEIGHT_CHART_MAX_WIDTH, Math.max(WEIGHT_CHART_MIN_WIDTH, Math.round(measured)));
 const TICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];

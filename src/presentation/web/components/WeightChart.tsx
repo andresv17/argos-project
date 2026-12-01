@@ -1,6 +1,6 @@
 /**
  * Gráfico SVG determinista de evolución de peso y tabla con variación absoluta y porcentual (de la API). Ejes rotulados «Peso (kg)» y «Fecha» (REQ-PAR17-003): el viewBox
- * toma el ancho medido del contenedor acotado a [280, 720] (escala 1:1, texto de 12 px reales); el `<svg role="img">` es el único nodo de lectura (aria-label descriptivo y pie
+ * toma el ancho medido del contenedor acotado a [240, 720] (escala 1:1, texto de 12 px reales); el `<svg role="img">` es el único nodo de lectura (aria-label descriptivo y pie
  * que remite a la tabla «Evolución de peso»), sin `<title>` por punto.
  *
  * @implements REQ-UI-002, REQ-REC-001, REQ-PAR17-003, NFR-017-004

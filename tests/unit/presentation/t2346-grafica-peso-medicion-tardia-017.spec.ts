@@ -94,10 +94,14 @@ describe('T2346 H1: la grafica de peso mide el ancho aunque el figure aparezca t
     expect(viewBox.split(' ')[2]).toBe('497');
   });
 
-  it('[REQ-PAR17-003] el ancho medido se acota a [280, 720] tambien en el caso 0 -> 1 (contenedor de 254 px -> 280)', () => {
+  it('[REQ-PAR17-003] el ancho medido se acota a [240, 720] tambien en el caso 0 -> 1 (contenedor de 254 px -> 254; 200 px -> 240)', () => {
     harness.slots = [];
     commit([], 254);
     const withOne = commit([weight('w0', '2026-03-05', 10.4, null)], 254);
-    expect((find(withOne, 'svg')?.props.viewBox ?? '').split(' ')[2]).toBe('280');
+    expect((find(withOne, 'svg')?.props.viewBox ?? '').split(' ')[2]).toBe('254');
+    harness.slots = [];
+    commit([], 200);
+    const narrow = commit([weight('w0', '2026-03-05', 10.4, null)], 200);
+    expect((find(narrow, 'svg')?.props.viewBox ?? '').split(' ')[2]).toBe('240');
   });
 });

@@ -13,7 +13,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PetDashboard } from '../../../src/presentation/web/components/PetDashboard.tsx';
 import { WeightChart } from '../../../src/presentation/web/components/WeightChart.tsx';
-import { weightChart, type WeightEntryView } from '../../../src/presentation/web/view-model.ts';
+import { clampChartWidth, weightChart, type WeightEntryView } from '../../../src/presentation/web/view-model.ts';
 import { dashboard, weight } from './presentation-fixtures.ts';
 
 const noop = (): void => undefined;
@@ -151,5 +151,14 @@ describe('T2341 grafica de peso: alternativa textual y determinismo (REQ-PAR17-0
     expect(first.height).toBe(240);
     expect(weightChart(series(8), 320, 240)).toEqual(first);
     expect(first.points.every((p) => p.x >= 0 && p.x <= 320 && p.y >= 0 && p.y <= 240)).toBe(true);
+  });
+});
+
+describe('T2341 grafica de peso: rango del ancho [240, 720] (REQ-PAR17-003, sati T2346 H2)', () => {
+  it('[REQ-PAR17-003] clampChartWidth acota a [240, 720]: 100->240, 240->240, 254->254, 5000->720', () => {
+    expect(clampChartWidth(100)).toBe(240);
+    expect(clampChartWidth(240)).toBe(240);
+    expect(clampChartWidth(254)).toBe(254);
+    expect(clampChartWidth(5000)).toBe(720);
   });
 });
