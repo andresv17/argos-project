@@ -10,10 +10,15 @@ import { petInitials, userAvatarImagePath } from '../view-model.ts';
 
 const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 40: 'h-10 w-10 text-sm', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl' } as const;
 
-export function UserAvatar({ displayName, avatarVersion, size }: {
+export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo = false }: {
   readonly displayName: string;
   readonly avatarVersion: number | null | undefined;
   readonly size: keyof typeof SIZE_CLASS;
+  /**
+   * 017 (T2336, NFR-017-004): dentro de un enlace con `aria-label`, las iniciales como TEXTO hacen que axe (`label-content-name-mismatch`, WCAG 2.5.3) vea «A Ana» como texto visible y no lo
+   * encuentre en el nombre «Perfil de Ana». Con `true` se pintan con `::before` desde `data-initials` (mismo aspecto, sin nodo de texto); por defecto siguen siendo texto.
+   */
+  readonly initialsAsPseudo?: boolean;
 }): JSX.Element {
   // La versión cuya carga falló: una versión nueva (subida o reemplazo) vuelve a intentarse.
   const [failedVersion, setFailedVersion] = useState<number | null>(null);
@@ -24,7 +29,11 @@ export function UserAvatar({ displayName, avatarVersion, size }: {
       {imagePath !== null && failedVersion !== version ? (
         <img src={imagePath} alt="" loading="lazy" onError={() => setFailedVersion(version)} className="h-full w-full object-cover" />
       ) : (
-        <span className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white">{petInitials(displayName)}</span>
+        initialsAsPseudo ? (
+          <span data-initials={petInitials(displayName)} className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white before:content-[attr(data-initials)]" />
+        ) : (
+          <span className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white">{petInitials(displayName)}</span>
+        )
       )}
     </span>
   );

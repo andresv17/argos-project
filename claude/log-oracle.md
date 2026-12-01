@@ -1414,3 +1414,14 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 
 ## 2026-12-01 Oracle: T2332 [IMPL] (3adf226)
 - CUMPLE: ownedPetCards/orderHouseholds puros y sin mutar; MINE filtrado en carga y locatePetContext; Tipi sin filtro; sin CSS de ocultar; 0 hallazgos, 2 INFO. Gates: tsc 0; t2331 9/9; t1941 35/37 (2 rojas T2334 intencionales); oraculos 0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2332-2026-12-01.md
+
+## 2026-12-01 Oracle: T2333 [IMPL] (5e031e3)
+- CUMPLE CON ESCALADA: 1 MEDIA (panel Asignar mis mascotas se desmonta al recargar: pierde foco y mensaje de exito, sati §3.5), 2 BAJA (404 antes de 422 en PUT coherente con D-108-4; cast del cliente PUT), ESCALADA minItems 1 vs «vacio = 004» para /architect. Todo o nada, 404/403 y parsePetIds OK.
+- Gates: tsc 0; t2331 API 18/18, selector 16 verdes + 9 rojas de T2334; oraculos 0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2333-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion corta T2333 MEDIA-1 (7a7e9f4) + T2334 (8b7cd9e)
+- CUMPLE: MEDIA-1 cerrada (transicion pura, mismo Tipi conserva lista, otro Tipi vuelve a null); copy A/B literal; orden literal REQ-MPT17-005; visibilidad de invitaciones por rol sin cambio. 2 BAJA (select min-h-11 vs 48; prueba t2334 sin DOM), 3 INFO.
+- Gates: tsc 0; vitest 4 archivos/76 verdes; oraculos 844/0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2334-reval-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion corta T2335 (69ea2c0, 93fbe6c)
+- CUMPLE: solo presentacion (min-h-12, grid-cols-1, overflow-wrap:anywhere, rejilla de fila); orden h4/permisos/aria/data-* intactos; t1196 unico test tocado, justificado. 1 BAJA (t2335 solo fuente, cubrir medida en T2336), 1 INFO. Gates: tsc 0; vitest 5/53 verdes; oraculos 845/0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2335-reval-2026-12-01.md
