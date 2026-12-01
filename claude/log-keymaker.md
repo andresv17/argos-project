@@ -3465,3 +3465,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - MEDIA-2: tests/security/t2406-scene-allowances-servidor-017.security.spec.ts (5 rojas: 401, usuario nuevo remaining=max, sin USD/costos, aislamiento ANDRES/MARIA, escena ajena == inexistente 404). Rojas por ruta ausente.
 - BAJA-1: t2405 PUT sin If-Match = 422 ERR-SCHEMA-VALIDATION-FAILED (precedente 009; el contrato 017 no lo fija: architect debe anotarlo); t2406 regex exactas (\b0\b..\b5\b, \b0\b..\b15\b, \b37\b..\b80\b). BAJA-2: t2405 PUT techo 3 600 000 con gasto 4 000 000 = 200.
 - Gates: tsc 0; vitest 65 rojas/1 verde de entrada (INFO-1); oracles 0 debiles; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2410 [IMPL] dominio scene-limits (ADR-017-14)
+- Creado src/domain/scene/scene-limits.ts (puro): SCENE_LIMIT_CATALOG (11), SCENE_LIMITS_SEED, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD, evaluateSceneSaveRule, userQuotaWindow, decideGenerationBlock, sceneMonthSpend, isSpendCapReached (gasto+costo>techo).
+- t2403 19/19 VERDE. Rangos no fijados por spec (decididos, a confirmar): global_quota_max 1..5 000 000, intentos/fallos/cerrados 1..1000, cooldown 0..3600, max_pets 1..8. sceneMonthSpend recibe solo (attempts); la referencia Anexo A es interna (la prueba pasa un 2do arg ignorado).
+- Gates: tsc 0; oracles 0 debiles; traza 017 CUMPLE pureza 0. Sin [x], sin push.
