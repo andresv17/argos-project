@@ -131,12 +131,12 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
           {view.members.map((member) => {
             const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
             return (
-              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-1 sm:row-start-1">
                   {badge.style === null ? (
-                    <span className="min-w-0 break-words">{member.membership.displayName}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{member.membership.displayName}</span>
                   ) : (
-                    <span className="min-w-0 break-words rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
+                    <span className="min-w-0 [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
                       {member.membership.displayName}
                     </span>
                   )}
@@ -151,14 +151,14 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
                 </span>
                 {roleHelpText(member.membership.role) === null ? null : (
                   // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
-                  <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="text-sm text-text-muted sm:col-span-2">
+                  <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="text-sm text-text-muted sm:col-span-2 sm:row-start-2">
                     {roleHelpText(member.membership.role)}
                   </p>
                 )}
-                <span className="grid gap-2 sm:flex sm:flex-wrap sm:items-start sm:justify-end">
+                <span className="grid gap-2 sm:col-start-2 sm:row-start-1 sm:flex sm:flex-wrap sm:items-start sm:justify-end">
                   {onChangeRole !== undefined && canChangeRole(view, member, myUserId) ? (
                     <label className="flex flex-col gap-1 text-sm text-slate-800 sm:flex-row sm:items-center">
-                      <span>Rol de {member.membership.displayName}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">Rol de {member.membership.displayName}</span>
                       <select
                         aria-label={`Rol de ${member.membership.displayName}`}
                         {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}

@@ -55,12 +55,12 @@ export function TipiPetsSelector({ pets, failed, selected, onToggle, disabled = 
   }
   const full = selected.length >= PETS_REQUEST_CAP;
   return (
-    <fieldset disabled={disabled} aria-describedby={`${helpId} ${countId}`} className="grid min-w-0 gap-2 border-0 p-0">
+    <fieldset disabled={disabled} aria-describedby={`${helpId} ${countId}`} className="grid min-w-0 grid-cols-1 gap-2 border-0 p-0">
       <legend className="text-sm font-medium text-slate-800">{legend}</legend>
       <p id={helpId} className="text-sm text-text-muted">
         Solo aparecen las mascotas de las que eres titular o co-propietario. Podrás asignar más después.
       </p>
-      <ul aria-label="Mis mascotas disponibles" className="grid gap-1">
+      <ul aria-label="Mis mascotas disponibles" className="grid grid-cols-1 gap-1">
         {pets.map((pet) => {
           const id = pet.profile.id;
           const checked = selected.includes(id);
