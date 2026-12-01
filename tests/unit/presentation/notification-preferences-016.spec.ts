@@ -232,12 +232,10 @@ describe('T2251 (5) guardado optimista con rollback (REQ-PRE16-004; acta §4.2)'
 describe('T2251 (5) integración en Mi cuenta (acta D3, §2, §9.2)', () => {
   const page = read('src/presentation/web/pages/AccountPage.tsx');
 
-  it('[acta D3] AccountPage monta <NotificationPreferences /> tras Teléfono y antes de «Vincular Google»; la lógica vive en components/NotificationPreferences.tsx', () => {
+  it('[acta D3, superada por 017 T2371] AccountPage monta <NotificationPreferences /> tras Teléfono (Datos → Preferencias); ya no se fija su orden respecto de Google (Seguridad); la lógica vive en components/NotificationPreferences.tsx', () => {
     const at = page.indexOf('<NotificationPreferences');
     expect(at, 'AccountPage debe usar <NotificationPreferences').toBeGreaterThan(0);
     expect(page.indexOf('AccountPhoneSection')).toBeLessThan(at);
-    const google = page.search(/<GoogleLinkedStatus|<GoogleLinkSection/);
-    if (google >= 0) expect(at).toBeLessThan(google);
     expect(page).toMatch(/NotificationPreferences[^;]*from '\.\.\/components\/NotificationPreferences\.tsx'/);
   });
 
