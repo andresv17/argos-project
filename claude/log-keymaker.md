@@ -3550,3 +3550,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-01 — T2319 correccion ALTA-1 (tipado)
 - t2319-contratos-propios-017.spec.ts: Record<string,fn> sustituido por tipo Validators con claves explicitas (validateOccurredTime, validateBackupEnvelopeV34); aserciones, script y src/generated intactos. BAJA-1/2 no tocadas.
 - tsc: 0 errores en t2319 (TS2722 resueltos). Queda 1 error TS18048 en t2331-petids-todo-o-nada-017.api.spec.ts (untracked, de otro trabajo concurrente T2331, no mio). vitest t2319 4/4; verify-oracles falla por 2 toBeTruthy en ese mismo t2331 (no mio).
+
+### 2026-12-01 — 017 T2331 [TEST] pruebas ROJAS Bloque C (Mis mascotas, orden de Tipis, petIds todo o nada, copy de consulta, selector, Miembros)
+- Nuevos: tests/integration/api/t2331-petids-todo-o-nada-017.api.spec.ts (18; POST /households y PUT pet-assignments, disparadores SQLite para fallo a mitad, conteos de hogar/membresia/asignacion/auditoria/notificacion/invitacion), tests/unit/presentation/t2331-mis-mascotas-orden-tipis-017.spec.ts (9), t2331-selector-aviso-miembros-017.spec.ts (25). t1941 lineas 223/230 reescritas al copy A/B del acta sati.
+- Contrato para T2332/T2333/T2334: view-model `ownedPetCards`/`orderHouseholds`; `tipi-pets.ts`; `TipiPetsSelector`; `HouseholdCard.sentInvitations`; Miembros en orden literal de REQ-MPT17-005. Imports de modulos futuros por ruta en variable (tsc 0).
+- Rojas 48 de 52 por ausencia real (+2 t1941 reescritas); verdes de entrada 4 (control sin petIds, 422 por esquema, escape de nombre, instantanea de controles por rol). Gates: tsc 0; oracles 0 debiles (843); traza 017 CUMPLE. Sin [x]/push/test:gate.
