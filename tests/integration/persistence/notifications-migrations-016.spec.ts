@@ -44,13 +44,11 @@ const indexesOf = (sql: string): string[] =>
   [...sql.matchAll(/CREATE (?:UNIQUE )?INDEX (\w+) ON (\w+)\s*\(([^)]*)\)([^;]*);/gi)].map((m) => squash(`${m[1]} on ${m[2]} (${m[3]})${m[4] ?? ''}`)).sort();
 
 describe('T2220 migraciones de notificaciones (Q16-15 = A: una por motor)', () => {
-  it('[NFR-016-002] SQLite 0047 y PostgreSQL 0043 son las siguientes a 0046 y 0042; no existen 0048 ni 0044', () => {
+  it('[NFR-016-002] SQLite 0047 y PostgreSQL 0043 son las siguientes a 0046 y 0042; 0047 y 0043 son unicas', () => {
     expect(list('sqlite').filter((f) => f.startsWith('0047_'))).toEqual([sqliteFile]);
     expect(list('postgres').filter((f) => f.startsWith('0043_'))).toEqual([postgresFile]);
-    expect(list('sqlite').some((f) => f.startsWith('0048_'))).toBe(false);
-    expect(list('postgres').some((f) => f.startsWith('0044_'))).toBe(false);
-    expect(list('sqlite').at(-1)).toBe(sqliteFile);
-    expect(list('postgres').at(-1)).toBe(postgresFile);
+    expect(list('sqlite').indexOf(sqliteFile)).toBeGreaterThan(list('sqlite').findIndex((f) => f.startsWith('0046_'))); // 017 deuda cero: la 0047 sigue a la 0046 (posteriores 0048+ de 017 permitidas)
+    expect(list('postgres').indexOf(postgresFile)).toBeGreaterThan(list('postgres').findIndex((f) => f.startsWith('0042_')));
   });
 
   it('[REQ-NOT16-001][Q16-15] cada motor crea notifications Y notification_preferences en la MISMA migración', () => {
