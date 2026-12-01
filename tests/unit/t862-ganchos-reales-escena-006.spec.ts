@@ -12,6 +12,7 @@ import { purgeObjects } from '../../src/application/use-cases/media-use-cases.ts
 import { buildInputsSnapshot, serializeInputsSnapshot, computeFingerprint } from '../../src/domain/scene/inputs-snapshot.ts';
 import { ANDRES, ARGOS, HOUSEHOLD, LUCIA, MARIA, createHarness } from '../fixtures/application-harness.ts';
 import { ControlledStorage } from '../fixtures/media-harness.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
 import { sceneFixture, withScene } from '../fixtures/scene-services-fixtures.ts';
 
 /**
@@ -149,6 +150,7 @@ describe('SceneLifecycleHooks (T864): crear hogar con migración D6-09', () => {
 describe('SceneLifecycleHooks (T864): arrastre de cuota al recrear el hogar sin escena previa (BRECHA-SMITH-01)', () => {
   it('[SC-ESC6-076][EDGE-ESC6-033][REQ-ESC6-011][REQ-ESC6-032] consume 10, elimina y crea otro hogar: la escena perezosa del hogar nuevo nace con el arrastre y el restante es 0', async () => {
     const t = await setup(null, async (r) => void (await r.scenes.upsertQuotaCarry(LUCIA, '2026-11', 10)));
+    await spendOwnQuota(t.deps, LUCIA, '2026-11', NOW, 10); // 017 T2417 (AD-17-30): el consumo propio vive en la tabla por correo y sobrevive al hogar; el arrastre por escena se conserva
     const deps = withScene(t.deps, sceneFixture());
     await new CreateHouseholdUseCase(deps).execute(LUCIA, { name: 'Casa recreada' });
     const created = t.read().households.find((x) => x.ownerUserId === LUCIA && x.name === 'Casa recreada');

@@ -21,6 +21,8 @@ import type { Scheduler } from '../../src/presentation/web/access-renewer.ts';
 import { DomainError as DomainErrorV34 } from '../../src/generated/v34/index.ts';
 import type { PetBlock, ScenePayload } from '../../src/generated/v34/schemas/types.ts';
 import { ANDRES, HOUSEHOLD, canonicalState, createHarness } from '../fixtures/application-harness.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
+import { SEED_VALUES } from '../fixtures/scene-limits-a2-017.ts';
 import { sceneFixture, withScene, type SceneFixtureOptions } from '../fixtures/scene-services-fixtures.ts';
 import { sceneView } from './presentation/escena-fixtures.ts';
 
@@ -198,10 +200,16 @@ describe('T961 [REQ-ESC6-039][INV-ESC6-021][SC-ESC6-139][SC-ESC6-140] cuota glob
     expect([(snap.sceneAttempts ?? []).length, snap.scenes?.[0]?.consumedGenerations ?? 0, t.fixture.generator.calls.length, t.fixture.dispatcher.jobs.length, q.consume]).toEqual([0, 0, 0, 0, 0]);
   });
 
-  it('request: la cuota del hogar agotada (ERR-SCENE-QUOTA-EXCEEDED) precede a la global', async () => {
-    const t = setup({ globalQuota: quota(true), quotaMax: 0 });
+  // 017 T2417 (REQ-BUG17-010, AD-17-13): el orden de verificacion cambio a techo -> cupo GLOBAL -> cuota propia -> antiabuso; con ambas agotadas gana el cupo global (la cuota propia, ahora por correo,
+  // se agota en la tabla `scene_email_quota_usage`). La asercion de 006 («la cuota del hogar precede a la global») contradice el orden vigente y se invierte.
+  it('request: el cupo global agotado (ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED) precede a la cuota propia agotada (orden REQ-BUG17-010)', async () => {
+    const t = setup({ globalQuota: quota(true), limits: { ...SEED_VALUES, 'scene.user_quota.max': 1 } });
+    await spendOwnQuota(t.h.deps, ANDRES, '2026-11', '2026-11-05T12:00:00.000Z', 1);
     const error = await t.request.execute(ANDRES, HOUSE, { action: 'REGENERATE' }, key(1)).catch((e: unknown) => e);
-    expect((error as DomainErrorV34).code).toBe('ERR-SCENE-QUOTA-EXCEEDED');
+    expect((error as DomainErrorV34).code).toBe('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
+    const own = setup({ limits: { ...SEED_VALUES, 'scene.user_quota.max': 1 } });
+    await spendOwnQuota(own.h.deps, ANDRES, '2026-11', '2026-11-05T12:00:00.000Z', 1);
+    expect(((await own.request.execute(ANDRES, HOUSE, { action: 'REGENERATE' }, key(2)).catch((e: unknown) => e)) as DomainErrorV34).code).toBe('ERR-SCENE-QUOTA-EXCEEDED'); // sin cupo global agotado, la cuota propia agotada bloquea con su codigo
   });
 
   it('SqlSceneGlobalQuota.isExhausted (SQLite): solo lectura, usado >= máximo, falla a false y nunca escribe', async () => {

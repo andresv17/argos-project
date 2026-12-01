@@ -3,6 +3,7 @@ import { RunSceneGenerationUseCase } from '../../../src/application/use-cases/sc
 import { ADMIN_EMAIL, ADMIN_EMAIL_2, ADMIN_SUB, adminKit, adminLogin, observable, type AdminKit } from '../../fixtures/admin-fixtures.ts';
 import { ANDRES, CARLOS, HOUSEHOLD, LUCIA, MARIA, canonicalState } from '../../fixtures/application-harness.ts';
 import { ControlledStorage, DEFAULT_LIMITS } from '../../fixtures/media-harness.ts';
+import { spendOwnQuota } from '../../fixtures/scene-email-quota-017.ts';
 import { sceneFixture, type SceneFixture } from '../../fixtures/scene-services-fixtures.ts';
 import { createApi, type Api, type ApiResponse } from './api-harness.ts';
 
@@ -253,6 +254,7 @@ describe('T1262 [EDGE-009-023] coherencia con una generacion en curso (compare-a
     seedAccounts(b.a);
     const cookie = await b.a.login('lucia.r');
     insertScene(b.a, { user: LUCIA }, 10);
+    await spendOwnQuota(b.a.deps, LUCIA, WINDOW, NOW, 10); // 017 T2417 (AD-17-30): la cuota propia es la fila por correo; el reinicio del administrador tambien la pone a cero
     const generate = (n: number): Promise<ApiResponse> => b.a.call('POST', '/api/me/scene/generate', { cookie, body: { action: 'REGENERATE' }, headers: { 'idempotency-key': KEY(n) }, contract: false });
     expect(codeOf(await generate(1))).toBe('ERR-SCENE-QUOTA-EXCEEDED');
     expect((await reset(b)).status).toBe(200);

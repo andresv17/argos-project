@@ -297,14 +297,14 @@ describe('Idempotency-Key y 422 (T871, REQ-ESC6-012)', () => {
 });
 
 describe('429 con Retry-After (T871, REQ-ESC6-034, SC-ESC6-079)', () => {
-  it('[REQ-ESC6-034] el enfriamiento de 60 s entre intentos responde 429 ERR-RATE-LIMITED con Retry-After entero >= 1', async () => {
+  it('[REQ-ESC6-034] el enfriamiento de 60 s entre intentos responde 429 ERR-SCENE-COOLDOWN-ACTIVE (017: codigo por causa) con Retry-After entero >= 1', async () => {
     const s = await setup();
     const cookie = await api.login('andres');
     expect((await generate(s, cookie, 1)).status).toBe(202);
     expect(await s.runLastJob()).toBe('PUBLISHED');
     const blocked = await generate(s, cookie, 2, 'REGENERATE');
     const retryAfter = Number(blocked.headers['retry-after']);
-    expect([blocked.status, (blocked.json as { code: string }).code, Number.isInteger(retryAfter) && retryAfter >= 1 && retryAfter <= 60]).toEqual([429, 'ERR-RATE-LIMITED', true]);
+    expect([blocked.status, (blocked.json as { code: string }).code, Number.isInteger(retryAfter) && retryAfter >= 1 && retryAfter <= 60]).toEqual([429, 'ERR-SCENE-COOLDOWN-ACTIVE', true]);
   });
 
   it('[SC-ESC6-079] el límite de tasa por usuario de la generación es de 6 por hora y la séptima petición responde 429 con Retry-After de 3600 s; pasada la hora vuelve a aceptar', async () => {

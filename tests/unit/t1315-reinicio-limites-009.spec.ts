@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { SceneAttemptRecord } from '../../src/application/ports/scene-repositories.port.ts';
 import { RequestSceneGenerationUseCase, type SceneTarget } from '../../src/application/use-cases/scene-use-cases.ts';
 import { DomainError } from '../../src/generated/index.ts';
+import { DomainError as DomainErrorV34 } from '../../src/generated/v34/index.ts';
 import { ANDRES, HOUSEHOLD, canonicalState, createHarness } from '../fixtures/application-harness.ts';
+import { SEED_VALUES } from '../fixtures/scene-limits-a2-017.ts';
 import { sceneFixture, withScene } from '../fixtures/scene-services-fixtures.ts';
 
 /**
@@ -18,9 +20,11 @@ const key = (n: number): string => `b1000000-0000-4000-8000-${String(n).padStart
 const OTHER_SCENE = 'c1000000-0000-4000-8000-0000000015ee';
 const UPDATE = { action: 'UPDATE' } as const;
 
+/** 017 T2417 (AD-17-13, AD-17-18): los topes del antiabuso son POR USUARIO y se leen de `limits`; la prueba fija los valores que ejercita (3 fallos, 12 intentos del actor, 20 cerrados sin llamada). */
+const LIMITS = { ...SEED_VALUES, 'scene.limit.failed_per_user_scene_day': 3, 'scene.limit.attempts_per_user_day': 12, 'scene.limit.closed_without_call_per_user_scene_day': 20 };
 function setup() {
   const h = createHarness(canonicalState());
-  const request = new RequestSceneGenerationUseCase(withScene(h.deps, sceneFixture()));
+  const request = new RequestSceneGenerationUseCase(withScene(h.deps, sceneFixture({ limits: LIMITS })));
   return { h, request };
 }
 type T = ReturnType<typeof setup>;
@@ -34,7 +38,7 @@ const code = async (promise: Promise<unknown>): Promise<string> => {
     await promise;
     return 'OK';
   } catch (error) {
-    if (error instanceof DomainError) return error.code;
+    if (error instanceof DomainError || error instanceof DomainErrorV34) return error.code;
     throw error;
   }
 };
@@ -45,7 +49,7 @@ async function seedHouseholdAttempts(t: T, count: number, over: Partial<SceneAtt
   const sceneId = first?.sceneId ?? '';
   await t.h.uow.runInTransaction((r) => r.scenes.closeAttempt({ sceneId, attemptId: first?.id ?? '', outcome: 'CANCELLED', errorCode: null, degraded: false, now: at(-500) }));
   await t.h.uow.runInTransaction(async (r) => {
-    for (let n = 1; n <= count; n += 1) await r.scenes.beginGeneration({ sceneId, attempt: attempt(n, { sceneId, actorUserId: 'ajeno', ...over }), now: over.startedAt ?? at(-1000), leaseExpiresAt: at(-5000) });
+    for (let n = 1; n <= count; n += 1) await r.scenes.beginGeneration({ sceneId, attempt: attempt(n, { sceneId, actorUserId: ANDRES, ...over }), now: over.startedAt ?? at(-1000), leaseExpiresAt: at(-5000) });
   });
   return sceneId;
 }
@@ -60,7 +64,7 @@ describe('T1315 reinicio de FAILED_LIMIT (3 fallos con llamada en 24 h por escen
     const t = setup();
     const sceneId = await seedHouseholdAttempts(t, 3, { startedAt: at(-1000), providerCallStartedAt: at(-990) });
     t.h.clock.setClock('2026-11-05', at(0));
-    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-RATE-LIMITED');
+    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-SCENE-FAILED-LIMIT');
     const before = JSON.stringify(t.h.uow.snapshot().sceneAttempts);
     expect(await reset(t, at(10))).toEqual({ accountsReset: 1 });
     expect(JSON.stringify(t.h.uow.snapshot().sceneAttempts)).toBe(before); // SC-009-060: ni outcome ni provider_call_started_at cambian
@@ -71,10 +75,10 @@ describe('T1315 reinicio de FAILED_LIMIT (3 fallos con llamada en 24 h por escen
       const open = (await r.scenes.findByHouseholdId(HOUSEHOLD.id))?.currentAttemptId ?? '';
       await r.scenes.markProviderCall(open, at(21), { model: 'gemini-2.5-flash-image', location: 'us-central1' });
       await r.scenes.closeAttempt({ sceneId, attemptId: open, outcome: 'FAILED', errorCode: 'ERR-SCENE-GENERATION-FAILED', degraded: false, now: at(22) });
-      for (let n = 10; n <= 11; n += 1) await r.scenes.beginGeneration({ sceneId, attempt: attempt(n, { sceneId, actorUserId: 'ajeno', startedAt: at(30 + n), providerCallStartedAt: at(31 + n) }), now: at(30 + n), leaseExpiresAt: at(-5000) });
+      for (let n = 10; n <= 11; n += 1) await r.scenes.beginGeneration({ sceneId, attempt: attempt(n, { sceneId, actorUserId: ANDRES, startedAt: at(30 + n), providerCallStartedAt: at(31 + n) }), now: at(30 + n), leaseExpiresAt: at(-5000) });
     });
     t.h.clock.setClock('2026-11-05', at(100));
-    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(3)))).toBe('ERR-RATE-LIMITED');
+    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(3)))).toBe('ERR-SCENE-FAILED-LIMIT');
   });
 
   it('un intento que inicia EXACTAMENTE en el instante del reinicio no es posterior y no cuenta', async () => {
@@ -91,7 +95,7 @@ describe('T1315 reinicio de closedWithoutCall (valor vigente de maxClosedWithout
     const t = setup();
     await seedHouseholdAttempts(t, 20, { startedAt: at(-1000), outcome: 'CANCELLED', errorCode: null });
     t.h.clock.setClock('2026-11-05', at(0));
-    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-RATE-LIMITED');
+    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-SCENE-CLOSED-LIMIT');
     await reset(t, at(10));
     t.h.clock.setClock('2026-11-05', at(20));
     expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(2)))).toBe('OK');
@@ -106,7 +110,7 @@ describe('T1315 reinicio de ACTOR_LIMIT (12 intentos por actor, incluso en escen
       for (let n = 1; n <= 12; n += 1) await r.scenes.beginGeneration({ sceneId: OTHER_SCENE, attempt: attempt(n, { actorUserId: ANDRES, startedAt: at(-1000), providerCallStartedAt: at(-990), outcome: 'FAILED' }), now: at(-1000), leaseExpiresAt: at(-5000) });
     });
     t.h.clock.setClock('2026-11-05', at(0));
-    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-RATE-LIMITED');
+    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-SCENE-ACTOR-LIMIT');
     await reset(t, at(10));
     t.h.clock.setClock('2026-11-05', at(20));
     expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(2)))).toBe('OK');
@@ -121,7 +125,7 @@ describe('T1315 lo que el reinicio NO toca (SC-009-060)', () => {
     await t.h.uow.runInTransaction((r) => r.scenes.publishImage({ sceneId: first?.sceneId ?? '', attemptId: first?.id ?? '', image: { id: 'c4000000-0000-4000-8000-000000001515', mime: 'image/png', sizeBytes: 10, fingerprint: 'a'.repeat(64), inputsSnapshot: '{"v":1}', createdAt: at(5) }, degraded: false, consumedGenerations: 1, quotaWindow: '2026-11', ownerUserIds: [ANDRES], now: at(5) }));
     await reset(t, at(10));
     t.h.clock.setClock('2026-11-05', at(30));
-    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(2)))).toBe('ERR-RATE-LIMITED');
+    expect(await code(t.request.execute(ANDRES, HOUSE, UPDATE, key(2)))).toBe('ERR-SCENE-COOLDOWN-ACTIVE');
   });
 
   it('una escena con intento activo (generating) conserva su estado; una en failed queda reintentable (run_state nulo) y la cuota queda en 0', async () => {

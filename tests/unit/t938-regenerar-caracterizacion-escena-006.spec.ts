@@ -168,7 +168,7 @@ describe('T938 REGENERATE desde cero en cuatro estados (SC-ESC6-134)', () => {
 });
 
 describe('T938 enfriamiento, idempotencia y UPDATE directo (SC-ESC6-134, SC-ESC6-014)', () => {
-  it('[SC-ESC6-134][REQ-ESC6-034] un segundo REGENERATE dentro de los 60 s responde ERR-RATE-LIMITED con Retry-After y 0 tareas nuevas', async () => {
+  it('[SC-ESC6-134][REQ-ESC6-034] un segundo REGENERATE dentro de los 60 s responde ERR-SCENE-COOLDOWN-ACTIVE (017: codigo por causa, sustituye a ERR-RATE-LIMITED) con Retry-After y 0 tareas nuevas', async () => {
     const t = setup();
     await published(t);
     tick(t, 120);
@@ -176,7 +176,7 @@ describe('T938 enfriamiento, idempotencia y UPDATE directo (SC-ESC6-134, SC-ESC6
     await t.run.execute(lastJob(t), signal());
     const jobs = t.fixture.dispatcher.jobs.length;
     tick(t, 140);
-    expect(await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'REGENERATE' }, key(3)))).toBe('ERR-RATE-LIMITED');
+    expect(await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'REGENERATE' }, key(3)))).toBe('ERR-SCENE-COOLDOWN-ACTIVE');
     expect(await retryAfter(t.request.execute(ANDRES, HOUSE, { action: 'REGENERATE' }, key(3)))).toBe(40);
     expect(t.fixture.dispatcher.jobs).toHaveLength(jobs);
   });

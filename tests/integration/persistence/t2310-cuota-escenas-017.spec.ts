@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SceneGlobalQuotaPort } from '../../../src/application/ports/scene-global-quota.port.ts';
 import type { SceneRecord } from '../../../src/application/ports/scene-repositories.port.ts';
-import { remainingQuota } from '../../../src/domain/scene/quota-window.ts';
 import { RunSceneGenerationUseCase } from '../../../src/application/use-cases/scene-run-use-case.ts';
 import { GetSceneUseCase, RequestSceneGenerationUseCase, type SceneTarget } from '../../../src/application/use-cases/scene-use-cases.ts';
 import type { ApplicationDeps } from '../../../src/application/use-cases/use-case-support.ts';
@@ -11,6 +10,7 @@ import { SqlSceneGlobalQuota } from '../../../src/infrastructure/persistence/sce
 import { ANDRES, HOUSEHOLD } from '../../fixtures/application-harness.ts';
 import { ENGINE_NAMES, openEngine, stateWith, type EngineName, type IdentityEngine } from '../../fixtures/identity-engines.ts';
 import { ControlledStorage } from '../../fixtures/media-harness.ts';
+import { spendOwnQuota } from '../../fixtures/scene-email-quota-017.ts';
 import { sceneFixture, withScene, type SceneFixture } from '../../fixtures/scene-services-fixtures.ts';
 
 /**
@@ -133,38 +133,39 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
       expect(await t.globalUsed()).toBe(1);
     });
 
-    it('[SC-017-001] ROJO: con la cuota global agotada por OTROS usuarios, la vista NO puede decir «10 de 10» y luego el servidor rechazar por cuota (contradiccion UI/servidor)', async () => {
+    it('[SC-017-001] con la cuota global agotada por OTROS usuarios, la vista NO ofrece generar (canRegenerate falso, GLOBAL_QUOTA_EXHAUSTED) y el servidor rechaza con ESA misma causa (coherencia UI/servidor bajo A2: la cuota propia no se mezcla con la global)', async () => {
       const t = await rig(name);
       await t.spendGlobal(GLOBAL_MAX); // otros usuarios agotaron el cupo global mensual (5 por defecto)
       const view = await t.get.execute(ANDRES, HOUSE);
       const rejection = await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(2)));
-      const serverRejectsForQuota = rejection === 'ERR-SCENE-QUOTA-EXCEEDED' || rejection === 'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED';
-      // Invariante: si la vista anuncia restantes >= 1, el servidor no rechaza por cuota. Hoy: remaining = 10 y el servidor lanza ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED.
-      expect(view.quota.remaining >= 1 && serverRejectsForQuota, `vista: ${view.quota.remaining} de ${view.quota.max}, servidor: ${rejection}`).toBe(false);
+      // Invariante (017 T2417, SC-017-021): si el servidor rechaza por cuota, la vista ya lo marca como bloqueado con la MISMA causa; no existe «10 de 10 y luego rechazo» sin aviso.
+      expect({ canRegenerate: view.actions.canRegenerate, blockedReason: view.actions.blockedReason, rejection }, `vista: ${view.quota.remaining} de ${view.quota.max}`).toEqual({ canRegenerate: false, blockedReason: 'GLOBAL_QUOTA_EXHAUSTED', rejection: 'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED' });
     });
   });
 
   describe('(2) el «restantes» de la vista es el mismo calculo que valida el servidor', () => {
-    it('[SC-017-001] ROJO: con cupo global 0, quota.remaining efectivo es 0 (no el contador por hogar) y coincide con el bloqueo de la vista', async () => {
+    it('[SC-017-001] con cupo global 0, quota.remaining es el de la cuota PROPIA del usuario (10, sin min(hogar, global): SC-017-021) y el bloqueo de la vista es GLOBAL_QUOTA_EXHAUSTED', async () => {
       const t = await rig(name);
       await t.spendGlobal(GLOBAL_MAX);
       const view = await t.get.execute(ANDRES, HOUSE);
       expect(view.actions.blockedReason).toBe('GLOBAL_QUOTA_EXHAUSTED');
-      expect(view.quota.remaining).toBe(0);
+      expect(view.quota.remaining).toBe(10);
     });
 
-    it('[SC-017-001] ROJO: con cupo global parcial (2 de 5 restantes) y hogar 10 de 10, el restante efectivo es min(hogar, global) = 2', async () => {
+    it('[SC-017-001] con cupo global parcial (2 de 5 restantes) la vista conserva la cuota PROPIA (10, sin min(hogar, global): SC-017-021) y el servidor deja generar', async () => {
       const t = await rig(name);
       await t.spendGlobal(GLOBAL_MAX - 2);
       const view = await t.get.execute(ANDRES, HOUSE);
-      expect(view.quota.remaining).toBe(2);
+      expect(view.quota.remaining).toBe(10);
+      expect((await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(10))).accepted).toBe(true);
     });
 
-    it('[SC-017-001] verde: max, ventana y consumedGenerations del hogar dan el mismo restante en la vista y en la validacion del servidor (funcion unica remainingQuota)', async () => {
+    it('[SC-017-001] max, ventana y consumo propio (tabla por correo) dan el mismo restante en la vista y en la validacion del servidor', async () => {
       const t = await rig(name);
       await seedScene(t, { consumedGenerations: 4 });
+      await spendOwnQuota(t.deps, ANDRES, t.window, t.engine.clock.nowIsoTimestamp(), 4);
       const view = await t.get.execute(ANDRES, HOUSE);
-      expect(view.quota).toMatchObject({ max: 10, remaining: remainingQuota({ max: 10, consumed: 4, consumedWindow: t.window, currentWindow: t.window }), window: t.window });
+      expect(view.quota).toMatchObject({ max: 10, remaining: 10 - 4, window: t.window });
       expect(view.quota.remaining).toBe(6);
       expect((await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(3))).accepted).toBe(true);
     });
@@ -182,13 +183,12 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
       expect(view.actions.blockedReason).not.toBe('GLOBAL_QUOTA_EXHAUSTED');
     });
 
-    it('[SC-017-001] ROJO: global 5 < hogar 10: tras 5 generaciones globales de OTROS, la vista del usuario nuevo y el servidor coinciden en «0» (hoy 10 vs rechazo)', async () => {
+    it('[SC-017-001] global 5 < propia 10: tras 5 generaciones globales de OTROS, la vista del usuario nuevo y el servidor coinciden: ambos bloquean por la causa GLOBAL y la cuota propia sigue en 10 (sin min)', async () => {
       const t = await rig(name);
       await t.spendGlobal(GLOBAL_MAX);
       const view = await t.get.execute(ANDRES, HOUSE);
-      const rejected = (await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(4)))) !== 'OK';
-      expect(rejected).toBe(true);
-      expect(view.quota.remaining).toBe(0);
+      const rejected = await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(4)));
+      expect([rejected, view.actions.blockedReason, view.actions.canRegenerate, view.quota.remaining]).toEqual(['ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED', 'GLOBAL_QUOTA_EXHAUSTED', false, 10]);
     });
   });
 
@@ -221,6 +221,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
     it('[REQ-BUG17-001] verde: contador de OTRA ventana (mes anterior, 10 consumidas) no cuenta: «10 de 10» y el servidor deja generar', async () => {
       const t = await rig(name);
       await seedScene(t, { consumedGenerations: 10, quotaWindow: '2026-10' });
+      await spendOwnQuota(t.deps, ANDRES, '2026-10', t.engine.clock.nowIsoTimestamp(), 10); // 017 AD-17-30: el consumo propio es la fila por correo de ESA ventana
       const view = await t.get.execute(ANDRES, HOUSE);
       expect(view.quota.remaining).toBe(10);
       expect((await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(7))).accepted).toBe(true);
@@ -229,6 +230,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
     it('[REQ-BUG17-001] verde: ventana mal formada («YYYY-MM-DD») se trata como otra ventana, igual en vista y servidor (el codigo no es la causa)', async () => {
       const t = await rig(name);
       await seedScene(t, { consumedGenerations: 10, quotaWindow: `${t.window}-05` });
+      await spendOwnQuota(t.deps, ANDRES, `${t.window}-05`, t.engine.clock.nowIsoTimestamp(), 10); // 017: una clave de ventana de otro formato (dia) no es la ventana mensual vigente
       const view = await t.get.execute(ANDRES, HOUSE);
       const code = await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, KEY(8)));
       expect({ remaining: view.quota.remaining, code }).toEqual({ remaining: 10, code: 'OK' });
@@ -237,6 +239,7 @@ describe.each(ENGINES)('T2310 [REQ-BUG17-001][SC-017-001] cuota de escenas sobre
     it('[REQ-BUG17-001] verde: consumedGenerations >= max en la ventana vigente: vista «0 de 10» y servidor ERR-SCENE-QUOTA-EXCEEDED (coherentes; seria un dato, no un defecto de codigo)', async () => {
       const t = await rig(name);
       await seedScene(t, { consumedGenerations: 12 });
+      await spendOwnQuota(t.deps, ANDRES, t.window, t.engine.clock.nowIsoTimestamp(), 10); // 017 AD-17-30: 10 de 10 en la fila por correo de la ventana vigente
       const view = await t.get.execute(ANDRES, HOUSE);
       expect(view.quota.remaining).toBe(0);
       expect(view.actions.blockedReason).toBe('QUOTA_EXHAUSTED');
