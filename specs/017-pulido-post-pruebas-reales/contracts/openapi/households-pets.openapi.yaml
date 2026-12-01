@@ -6,9 +6,9 @@ info:
   description: >
     Documento INCREMENTAL de la feature 017 (DRAFT 0.1.0, Architect 2026-11-30, acta /trinity T2302 H-17-06/07). Archivo NUEVO: no altera ningun OpenAPI de 001..016.
     TODO O NADA (INV-MPT17-001): cada petId se valida con la accion ASSIGN_PET_TO_HOUSEHOLDS y el rol efectivo OWNER (titular o co-propietario ACTIVE, REQ-OWN12-007) DENTRO de la misma transaccion que crea el hogar o asigna; si uno falla (ajeno, no visible, duplicado, mal formado o fuera de tope) no se escribe nada (ni hogar, ni asignaciones, ni auditoria, ni notificaciones).
-    Errores uniformes por mascota, sin revelar mascotas ajenas: 404 ERR-PET-NOT-FOUND (el solicitante no la ve), 403 ERR-ACC-FORBIDDEN (la ve sin permiso o no es miembro ACTIVE del hogar destino); 422 ERR-SCHEMA-VALIDATION-FAILED para formato UUID, duplicados y tope, antes de leer repositorios. Todos son codigos heredados: la feature NO anade codigos al catalogo (exencion aprobada por Neo).
+    Errores uniformes por mascota, sin revelar mascotas ajenas: 404 ERR-PET-NOT-FOUND (el solicitante no la ve), 403 ERR-ACC-FORBIDDEN (la ve sin permiso o no es miembro ACTIVE del hogar destino); 422 ERR-SCHEMA-VALIDATION-FAILED para formato UUID, duplicados y tope, antes de leer repositorios en el POST (en el PUT rige la excepcion D-108-4 de abajo). Todos son codigos heredados: la feature NO anade codigos al catalogo (exencion aprobada por Neo).
     El tope maxItems 20 es una cota de tamano de peticion (fuente unica de esta feature), NO un limite de mascotas por Tipi: ese limite no existe en el producto.
-    Orden de comprobaciones y cabeceras como en 004: 403 CSRF (X-Argos-Request) -> 401 -> 404/403 -> 422; Cache-Control private, no-store en respuestas autenticadas.
+    Orden de comprobaciones y cabeceras como en 004: 403 CSRF (X-Argos-Request) -> 401 -> 404/403 -> 422. EXCEPCION EXPLICITA (D-108-4, 001): en el PUT pet-assignments el acceso al recurso va ANTES del esquema del cuerpo: 404 ERR-HOUSE-NOT-FOUND (lee membresias) y 403 de miembro no ACTIVE preceden al 422; la regla «422 antes de leer repositorios» aplica solo al POST createHousehold (el hogar aun no existe); Cache-Control private, no-store en respuestas autenticadas.
   x-sdd-status: DRAFT
   x-sdd-metadata:
     version: 0.1.0
@@ -32,7 +32,7 @@ paths:
       x-sdd-change: CHANGED
       x-sdd-requirements: [REQ-MPT17-003, INV-MPT17-001]
       x-sdd-rbac-action: "ASSIGN_PET_TO_HOUSEHOLDS (por cada petId, rol efectivo OWNER)"
-      description: "Misma operacion que createHousehold de 004 con el cuerpo ampliado. Sin petIds (o vacio) el comportamiento es el de 004. El creador queda ACTIVE, ADMIN y propietario del hogar (INV-HOUSE2-001) y es assignedByUserId; auditoria ASSIGN por mascota sin PII."
+      description: "Misma operacion que createHousehold de 004 con el cuerpo ampliado. Sin petIds (clave ausente) el comportamiento es el de 004; petIds: [] NO equivale a ausente y responde 422 ERR-SCHEMA-VALIDATION-FAILED (minItems 1; el cliente omite la clave si no hay mascotas marcadas). El creador queda ACTIVE, ADMIN y propietario del hogar (INV-HOUSE2-001) y es assignedByUserId; auditoria ASSIGN por mascota sin PII."
       requestBody:
         required: true
         content:

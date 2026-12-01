@@ -84,7 +84,7 @@ export interface paths {
         put?: never;
         /**
          * Crea un hogar y, opcionalmente, le asigna mascotas propias en la misma transaccion [REQ-MPT17-003, INV-MPT17-001]
-         * @description Misma operacion que createHousehold de 004 con el cuerpo ampliado. Sin petIds (o vacio) el comportamiento es el de 004. El creador queda ACTIVE, ADMIN y propietario del hogar (INV-HOUSE2-001) y es assignedByUserId; auditoria ASSIGN por mascota sin PII.
+         * @description Misma operacion que createHousehold de 004 con el cuerpo ampliado. Sin petIds (clave ausente) el comportamiento es el de 004; petIds: [] NO equivale a ausente y responde 422 ERR-SCHEMA-VALIDATION-FAILED (minItems 1; el cliente omite la clave si no hay mascotas marcadas). El creador queda ACTIVE, ADMIN y propietario del hogar (INV-HOUSE2-001) y es assignedByUserId; auditoria ASSIGN por mascota sin PII.
          */
         post: operations["createHousehold"];
         delete?: never;
