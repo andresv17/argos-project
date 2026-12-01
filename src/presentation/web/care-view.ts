@@ -171,6 +171,25 @@ export function petFilterStatus(names: readonly string[], total: number): string
   return `Mostrando ${names.length} de ${total} mascotas: ${list}.`;
 }
 
+/* ---- Historial de rutinas (017, Bloque H, T2382, `[GH:#123]`; acta sati T2380 §3.5; REQ-CUI17-001): solo lectura ---- */
+/** Retención de las tomas (espejo de presentación de `CARE_LOG_OTHER_RETENTION_DAYS` / `CARE_LOG_MEDICATION_RETENTION_DAYS`, `feature-012-limits.ts`; anclado por la prueba t2058). Solo se usa para el aviso. */
+export const CARE_LOG_OTHER_RETENTION_DAYS = 365;
+export const CARE_LOG_MEDICATION_RETENTION_DAYS = 1095;
+const retentionYears = (days: number): string => (days === 365 ? '1 año' : `${Math.round(days / 365)} años`);
+export const HCARE_HISTORY_TITLE = 'Historial de rutinas';
+export const HCARE_HISTORY_INTRO = 'Aquí ves las rutinas que ya se desactivaron o terminaron y las tomas que se registraron.';
+export const HCARE_HISTORY_RETENTION = `${BRAND_NAME} guarda las tomas ${retentionYears(CARE_LOG_OTHER_RETENTION_DAYS)}, y ${retentionYears(CARE_LOG_MEDICATION_RETENTION_DAYS)} las de medicación. Lo anterior ya no se conserva.`;
+export const HCARE_HISTORY_EMPTY = 'Todavía no hay rutinas desactivadas ni terminadas. Cuando desactives una rutina o llegue su fecha final, aparecerá aquí.';
+export const HCARE_HISTORY_NO_ENTRIES = `Sin tomas registradas en el periodo que ${BRAND_NAME} conserva.`;
+export const HCARE_HISTORY_MORE_PENDING = 'Aún no se cargaron las tomas de esta rutina. Usa «Mostrar más tomas».';
+export const HCARE_HISTORY_LOADING = 'Cargando historial…';
+export const HCARE_HISTORY_MORE_ENTRIES = 'Mostrar más tomas';
+export const HCARE_HISTORY_SHOW_ENTRIES = 'Ver tomas';
+export const HCARE_HISTORY_HIDE_ENTRIES = 'Ocultar tomas';
+export const hcareHistoryPetEmpty = (name: string): string => `${name} no tiene rutinas desactivadas ni terminadas.`;
+export const hcareHistoryPetFailed = (name: string): string => `No pudimos cargar el historial de ${name}.`;
+export const hcareHistoryMoreLoaded = (count: number): string => (count === 1 ? 'Se cargó 1 toma más.' : `Se cargaron ${count} tomas más.`);
+
 /** Horizonte de la «próxima rutina» (Q14-07). */
 export const HCARE_HORIZON_DAYS = 7;
 

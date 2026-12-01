@@ -155,9 +155,9 @@ describe('T2041 (3) copy del acceso del cuidador sin jerga (REQ-CUI15-002, SC-01
     expect(levelDescription(ACCESS)).toBe('Aún no te han dado permiso para marcar tomas, así que por ahora solo puedes ver. Tus permisos sobre pesos, vacunas, archivos y fotos no cambian.');
     expect(levelDescription({ ...ACCESS, caregiver: false })).toBeNull();
   });
-  it('sin cambios de permisos de servidor: la lista de endpoints del cliente de cuidado no crece en el Bloque D (INV-CUI15-001)', () => {
+  it('sin cambios de permisos de servidor: la lista de endpoints del cliente de cuidado no crece en el Bloque D (INV-CUI15-001); 017 T2382 añade solo la lectura `listLog` (cliente, sin endpoint nuevo)', () => {
     expect(Object.keys(createCareApi((async () => new Response('{}')) as unknown as typeof fetch)).sort()).toEqual(
-      ['createRoutine', 'deactivateRoutine', 'householdToday', 'listAccess', 'listRoutines', 'logEntry', 'myAccess', 'removeAccess', 'revertEntry', 'setAccess', 'today', 'updateRoutine'].sort(),
+      ['createRoutine', 'deactivateRoutine', 'householdToday', 'listAccess', 'listLog', 'listRoutines', 'logEntry', 'myAccess', 'removeAccess', 'revertEntry', 'setAccess', 'today', 'updateRoutine'].sort(),
     );
   });
 });
@@ -182,7 +182,7 @@ describe('T2041 (4) «Próxima: …» con fecha y hora de Bogotá (REQ-CUI15-003
     const asyncNoop = async (): Promise<'ok'> => 'ok';
     const props = {
       householdId: '11111111-1111-4111-8111-111111111101', petCount: 1, status: 'ready', error: null, notice: null, busy: false, pending: null, actionError: null, access: {}, selected: [PET],
-      onSelectPets: noop, onSeeAll: noop, filterNotice: null, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop,
+      onSelectPets: noop, onSeeAll: noop, filterNotice: null, history: { open: false, expanded: [], byPet: {} }, onToggleHistory: noop, onToggleSeries: noop, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop,
       today: { date: '2026-11-28', timezone: 'America/Bogota', pets: [{ petId: PET, petName: 'Atenea', criticalAllergies: null, items: [] }] },
       routines: { [PET]: { next: { title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 }, total: 1 } },
     } as HouseholdCareViewProps;

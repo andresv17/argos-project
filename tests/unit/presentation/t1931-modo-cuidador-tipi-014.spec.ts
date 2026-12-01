@@ -158,7 +158,7 @@ const view = (over: Partial<HouseholdCareViewProps> = {}): string =>
   renderToStaticMarkup(
     h(HouseholdCareView, {
       householdId: HOUSE, petCount: 2, status: 'ready', today: today([]), error: null, notice: null, busy: false, pending: null, actionError: null, access: {}, routines: {}, selected: [PET_A, PET_B],
-      onSelectPets: noop, onSeeAll: noop, filterNotice: null, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop, ...over,
+      onSelectPets: noop, onSeeAll: noop, filterNotice: null, history: { open: false, expanded: [], byPet: {} }, onToggleHistory: noop, onToggleSeries: noop, onRefresh: noop, onPending: noop, onLog: asyncNoop, onRevert: asyncNoop, ...over,
     } as HouseholdCareViewProps),
   );
 const TWO_PETS = today([

@@ -5,12 +5,27 @@
  * `HouseholdCareView` es presentación pura (sin efectos), probada con respuestas simuladas.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createCareApi, type CareApi, type CareHouseholdTodayView, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
+import { createCareApi, type CareApi, type CareHistoryEntryView, type CareHouseholdTodayView, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
 import {
   CARE_LIMITS_NOTICE,
   CARE_NO_REMINDERS_NOTICE,
   HCARE_ALL_DONE,
   HCARE_ALL_SHOWN,
+  HCARE_HISTORY_EMPTY,
+  HCARE_HISTORY_INTRO,
+  HCARE_HISTORY_HIDE_ENTRIES,
+  HCARE_HISTORY_LOADING,
+  HCARE_HISTORY_MORE_ENTRIES,
+  HCARE_HISTORY_MORE_PENDING,
+  HCARE_HISTORY_NO_ENTRIES,
+  HCARE_HISTORY_RETENTION,
+  HCARE_HISTORY_SHOW_ENTRIES,
+  HCARE_HISTORY_TITLE,
+  KIND_LABEL,
+  doseText,
+  hcareHistoryMoreLoaded,
+  hcareHistoryPetEmpty,
+  hcareHistoryPetFailed,
   HCARE_FILTER_LEGEND,
   HCARE_SEE_ALL,
   HCARE_LOADING,
@@ -36,6 +51,7 @@ import {
   togglePet,
   type NextCareOccurrence,
 } from '../care-view.ts';
+import { formatCivilDate, loadRoutineHistory, mergeHistoryPage, type RoutineHistoryCard, type RoutineHistoryPage } from '../care-history.ts';
 import { parsePetFilter, writePetFilter } from '../use-url-tab-state.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { LiveRegions, OccurrenceCard, messageOf, useCareActions, type ActionResult, type Pending } from './CareOccurrences.tsx';
@@ -45,7 +61,7 @@ import { Button } from './Field.tsx';
 export type RoutineInfo = { readonly next: NextCareOccurrence | null; readonly total: number } | 'failed';
 export type PetAccess = MyCareAccessView | 'failed';
 const ACCESS_CONCURRENCY = 4;
-const SEE_ALL_CLASS = 'min-h-12 min-w-12 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-disabled:opacity-60';
+const BTN_CLASS = 'min-h-12 min-w-12 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-disabled:opacity-60';
 
 /** Lee `?mascotas=` contra la lista cerrada y, si no es canónico, lo normaliza con `replace` (EDGE-017-001); `null` = «Todas». */
 function readPetFilter(petIds: readonly string[]): readonly string[] | null {
@@ -57,6 +73,15 @@ function readPetFilter(petIds: readonly string[]): readonly string[] | null {
 
 /** Mientras no llega `access/me` (o si falla) la mascota solo se consulta: ningún botón de escritura. */
 const consultOnly = (petId: string): MyCareAccessView => ({ petId, caregiver: false, level: null, defaultedToViewOnly: false, careUntil: null, canViewRoutines: true, canLogCare: false, canManageRoutines: false, clinicalPermissionsUnchanged: true });
+
+/** Historial de una mascota: cargando, listo (tarjetas + cursor de tomas) o fallido. `undefined` = aún no pedido (se muestra como cargando). */
+export type PetHistory = { readonly status: 'loading' } | { readonly status: 'failed' } | ({ readonly status: 'ready' } & RoutineHistoryPage);
+export interface HistoryState {
+  readonly open: boolean;
+  /** Series con las tomas desplegadas. */
+  readonly expanded: readonly string[];
+  readonly byPet: Readonly<Record<string, PetHistory | undefined>>;
+}
 
 export interface HouseholdCareViewProps {
   readonly householdId: string;
@@ -77,10 +102,135 @@ export interface HouseholdCareViewProps {
   readonly onSeeAll: () => void;
   /** Aviso del filtro, anunciado en la misma región `role="status"` del panel. */
   readonly filterNotice: string | null;
+  /** Historial de rutinas (solo lectura; 017, T2382). */
+  readonly history: HistoryState;
+  readonly onToggleHistory: () => void;
+  readonly onToggleSeries: (seriesId: string) => void;
+  readonly onRetryHistory?: (petId: string) => void;
+  readonly onMoreHistory?: (petId: string) => void;
   readonly onRefresh: () => void;
   readonly onPending: (next: Pending) => void;
   readonly onLog: (petId: string, occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string) => Promise<ActionResult>;
   readonly onRevert: (petId: string, occ: CareOccurrenceView, reason: string) => Promise<ActionResult>;
+}
+
+
+const DAY_ABBR = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const;
+const daysText = (days: readonly number[]): string => (days.length === 7 ? 'todos los días' : days.map((n) => DAY_ABBR[n - 1] ?? '').filter((d) => d !== '').join(', '));
+
+/** Una toma del historial: texto, sin controles de escritura (ni para `VIEW_ONLY` ni para `BASIC_LOG`). */
+function HistoryEntry({ entry }: { readonly entry: CareHistoryEntryView }): JSX.Element {
+  const dose = doseText(entry.doseAmountAtTime ?? null, entry.doseUnitAtTime ?? null);
+  const done = entry.status === 'DONE';
+  return (
+    <li className="grid min-w-0 gap-1 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-900">
+      <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="tabular-nums">{`${formatCivilDate(entry.occurrenceDate)} ${entry.occurrenceTime}`}</span>
+        <span className="font-semibold"><span aria-hidden="true">{done ? '✓ ' : '– '}</span>{done ? 'Hecha' : 'Omitida'}</span>
+        {entry.late ? <span>tarde</span> : null}
+        {dose === null ? null : <span>{dose}</span>}
+        {entry.performedByDisplayName === null || entry.performedByDisplayName === undefined ? null : <span className="break-words">{`por ${entry.performedByDisplayName}`}</span>}
+      </p>
+      {entry.note === '' || entry.note === undefined ? null : <p className="break-words text-slate-800">{entry.note}</p>}
+    </li>
+  );
+}
+
+function HistoryCard({ card, open, hasMore, onToggle }: { readonly card: RoutineHistoryCard; readonly open: boolean; readonly hasMore: boolean; readonly onToggle: () => void }): JSX.Element {
+  const bodyId = `hcare-series-${card.seriesId}`;
+  const dose = doseText(card.doseAmount ?? null, card.doseUnit ?? null);
+  const pauta = [dose, (card.timesOfDay ?? []).join(', '), daysText(card.daysOfWeek ?? [])].filter((x): x is string => x !== null && x !== '').join(' · ');
+  const count = card.entries.length;
+  return (
+    <li className="grid min-w-0 gap-2 rounded-2xl border border-border-strong bg-white p-4">
+      <h5 className="break-words text-base font-semibold text-slate-900">{card.title}</h5>
+      <p className="text-sm text-slate-800">{KIND_LABEL[card.kind] ?? ''}</p>
+      {pauta === '' ? null : <p className="break-words text-sm text-slate-800">{pauta}</p>}
+      <p className="text-sm text-slate-800">{card.endDate === null ? `Desde ${formatCivilDate(card.startDate)}` : `Del ${formatCivilDate(card.startDate)} al ${formatCivilDate(card.endDate)}`}</p>
+      <p className="text-sm font-semibold text-slate-900">{`${card.status === 'DEACTIVATED' ? 'Desactivada el' : 'Finalizó el'} ${formatCivilDate(card.statusDate)}`}</p>
+      <div>
+        <button type="button" aria-expanded={open ? 'true' : 'false'} aria-controls={bodyId} onClick={onToggle} className={`${BTN_CLASS} w-full sm:w-auto`}>
+          {open ? HCARE_HISTORY_HIDE_ENTRIES : HCARE_HISTORY_SHOW_ENTRIES}
+          {count > 0 ? ` (${count})` : ''}
+        </button>
+      </div>
+      <div id={bodyId}>
+        {!open ? null : count > 0 ? (
+          <ul className="grid min-w-0 gap-2">
+            {card.entries.map((e) => (
+              <HistoryEntry key={e.id} entry={e} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-800">{hasMore ? HCARE_HISTORY_MORE_PENDING : HCARE_HISTORY_NO_ENTRIES}</p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Sección «Historial de rutinas» (colapsada; carga perezosa en el contenedor). Solo lectura: sin acciones de escritura para ningún nivel. */
+function HistorySection({ groups, props }: { readonly groups: ReadonlyArray<{ readonly petId: string; readonly petName: string }>; readonly props: HouseholdCareViewProps }): JSX.Element {
+  const { history } = props;
+  const bodyId = 'hcare-history-body';
+  const states = groups.map((g) => ({ group: g, value: history.byPet[g.petId] }));
+  const allEmpty = states.length > 0 && states.every((x) => x.value !== undefined && x.value.status === 'ready' && x.value.cards.length === 0);
+  const loading = history.open && states.some((x) => x.value === undefined || x.value.status === 'loading');
+  return (
+    <section aria-labelledby="hcare-history-title" aria-busy={loading} className="grid min-w-0 gap-2">
+      <h3 id="hcare-history-title" className="text-lg font-semibold text-slate-900">{HCARE_HISTORY_TITLE}</h3>
+      <p className="text-sm text-slate-800">{HCARE_HISTORY_INTRO}</p>
+      <p className="text-sm text-slate-800">{HCARE_HISTORY_RETENTION}</p>
+      <div>
+        <button type="button" aria-expanded={history.open ? 'true' : 'false'} aria-controls={bodyId} onClick={props.onToggleHistory} className={`${BTN_CLASS} w-full sm:w-auto`}>
+          <span className="sr-only">{`${HCARE_HISTORY_TITLE}: `}</span>
+          {history.open ? 'Ocultar' : 'Mostrar'}
+        </button>
+      </div>
+      <div id={bodyId} className="grid min-w-0 gap-3">
+        {!history.open ? null : (
+          <>
+            {loading ? <p className="text-sm text-slate-700">{HCARE_HISTORY_LOADING}</p> : null}
+            {allEmpty ? <p className="text-sm text-slate-800">{HCARE_HISTORY_EMPTY}</p> : null}
+            {allEmpty
+              ? null
+              : states.map(({ group, value }) => {
+                  if (value === undefined || value.status === 'loading') return null;
+                  const headingId = `hcare-history-pet-${group.petId}`;
+                  return (
+                    <div key={group.petId} className="grid min-w-0 gap-2">
+                      <h4 id={headingId} className="break-words text-base font-semibold text-slate-900">{group.petName}</h4>
+                      {value.status === 'failed' ? (
+                        <>
+                          <p className="text-sm text-slate-800">{hcareHistoryPetFailed(group.petName)}</p>
+                          <div>
+                            <button type="button" onClick={() => props.onRetryHistory?.(group.petId)} className={`${BTN_CLASS} w-full sm:w-auto`}>Reintentar</button>
+                          </div>
+                        </>
+                      ) : value.cards.length === 0 ? (
+                        <p className="text-sm text-slate-800">{hcareHistoryPetEmpty(group.petName)}</p>
+                      ) : (
+                        <>
+                          <ul aria-labelledby={headingId} className="grid min-w-0 gap-3">
+                            {value.cards.map((card) => (
+                              <HistoryCard key={card.seriesId} card={card} open={history.expanded.includes(card.seriesId)} hasMore={value.nextCursor !== null} onToggle={() => props.onToggleSeries(card.seriesId)} />
+                            ))}
+                          </ul>
+                          {value.nextCursor === null ? null : (
+                            <div>
+                              <button type="button" onClick={() => props.onMoreHistory?.(group.petId)} className={`${BTN_CLASS} w-full sm:w-auto`}>{HCARE_HISTORY_MORE_ENTRIES}</button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+          </>
+        )}
+      </div>
+    </section>
+  );
 }
 
 /** Vista del panel: grupos por mascota, filtro, estados vacíos neutros (EDGE-014-004/005) y tarjetas de la ficha (`OccurrenceCard`). */
@@ -102,7 +252,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
       <fieldset aria-describedby={counterId} className="grid min-w-0 gap-2 rounded-2xl border border-border-strong p-3">
         <legend className="px-1 text-sm font-semibold text-slate-900">{HCARE_FILTER_LEGEND}</legend>
         <p id={counterId} className="text-sm text-slate-800">{`${selectedCount} de ${groups.length} mascotas`}</p>
-        <button type="button" aria-disabled={selectedCount === groups.length ? 'true' : undefined} onClick={() => (selectedCount === groups.length ? undefined : props.onSeeAll())} className={`${SEE_ALL_CLASS} w-full sm:w-auto sm:justify-self-start`}>{HCARE_SEE_ALL}</button>
+        <button type="button" aria-disabled={selectedCount === groups.length ? 'true' : undefined} onClick={() => (selectedCount === groups.length ? undefined : props.onSeeAll())} className={`${BTN_CLASS} w-full sm:w-auto sm:justify-self-start`}>{HCARE_SEE_ALL}</button>
         <div className="grid min-w-0 gap-1 sm:grid-cols-2 xl:grid-cols-3">
           {groups.map((g) => (
             <label key={g.petId} className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-xl px-2 text-sm text-slate-900">
@@ -195,6 +345,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
                   );
                 })
               )}
+              {groups.length > 0 ? <HistorySection groups={shown} props={props} /> : null}
             </>
           ) : null}
         </>
@@ -213,6 +364,10 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
   const [routines, setRoutines] = useState<Readonly<Record<string, RoutineInfo | undefined>>>({});
   const [pick, setPick] = useState<readonly string[] | null>(null);
   const [filterNotice, setFilterNotice] = useState<string | null>(null);
+  const [histOpen, setHistOpen] = useState(false);
+  const [histExpanded, setHistExpanded] = useState<readonly string[]>([]);
+  const [histByPet, setHistByPet] = useState<Readonly<Record<string, PetHistory | undefined>>>({});
+  const histRequested = useRef(new Set<string>());
   const loaded = useRef(false);
   const cached = useRef({ access: new Set<string>(), routines: new Set<string>() });
   const alive = useRef(true);
@@ -289,6 +444,8 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
   const refresh = (): void => {
     setError(null);
     setNotice(null);
+    histRequested.current = new Set<string>();
+    setHistByPet({});
     if (!loaded.current) setStatus('loading');
     void load(setError, true).then((ok) => {
       if (ok && alive.current) setNotice(HCARE_REFRESHED);
@@ -311,6 +468,52 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
     setFilterNotice(notice ?? (all ? HCARE_ALL_SHOWN : petFilterStatus(names, petIds.length)));
   };
   const onSeeAll = (): void => onSelectPets(petIds);
+
+  /** Historial perezoso (AD-17-37): solo al abrir la sección, solo de las mascotas visibles que aún no se pidieron, con concurrencia acotada. `force` ignora la caché («Actualizar», «Reintentar»). */
+  const loadHistory = useCallback(
+    async (ids: readonly string[], force: boolean): Promise<void> => {
+      if (today === null) return;
+      const need = ids.filter((id) => force || !histRequested.current.has(id));
+      for (const id of need) histRequested.current.add(id);
+      if (need.length === 0) return;
+      setHistByPet((prev) => ({ ...prev, ...Object.fromEntries(need.map((id) => [id, { status: 'loading' } as const])) }));
+      await mapLimit(need, ACCESS_CONCURRENCY, async (id) => {
+        let value: PetHistory;
+        try {
+          value = { status: 'ready', ...(await loadRoutineHistory(api, id, today.date)) };
+        } catch {
+          value = { status: 'failed' };
+          histRequested.current.delete(id);
+        }
+        if (alive.current) setHistByPet((prev) => ({ ...prev, [id]: value }));
+      });
+    },
+    [api, today],
+  );
+  const selectedKey = selected.join('|');
+  useEffect(() => {
+    if (histOpen) void loadHistory(selected, false);
+  }, [histOpen, selectedKey, loadHistory]);
+  const onToggleHistory = (): void => setHistOpen((open) => !open);
+  const onToggleSeries = (seriesId: string): void => setHistExpanded((prev) => (prev.includes(seriesId) ? prev.filter((x) => x !== seriesId) : [...prev, seriesId]));
+  const onRetryHistory = (petId: string): void => {
+    void loadHistory([petId], true);
+  };
+  const onMoreHistory = (petId: string): void => {
+    const current = histByPet[petId];
+    if (today === null || current === undefined || current.status !== 'ready' || current.nextCursor === null) return;
+    const before = current.cards.reduce((n, c) => n + c.entries.length, 0);
+    void loadRoutineHistory(api, petId, today.date, current.nextCursor)
+      .then((page) => {
+        if (!alive.current) return;
+        const merged = mergeHistoryPage(current, page);
+        setHistByPet((prev) => ({ ...prev, [petId]: { status: 'ready', ...merged } }));
+        setFilterNotice(hcareHistoryMoreLoaded(merged.cards.reduce((n, c) => n + c.entries.length, 0) - before));
+      })
+      .catch(() => {
+        if (alive.current) setFilterNotice(hcareHistoryPetFailed(petList.find((p) => p.petId === petId)?.petName ?? ''));
+      });
+  };
   return (
     <HouseholdCareView
       householdId={householdId}
@@ -328,6 +531,11 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
       onSelectPets={onSelectPets}
       onSeeAll={onSeeAll}
       filterNotice={filterNotice}
+      history={{ open: histOpen, expanded: histExpanded, byPet: histByPet }}
+      onToggleHistory={onToggleHistory}
+      onToggleSeries={onToggleSeries}
+      onRetryHistory={onRetryHistory}
+      onMoreHistory={onMoreHistory}
       onRefresh={refresh}
       onPending={setPending}
       onLog={onLog}
