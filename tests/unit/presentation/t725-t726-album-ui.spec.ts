@@ -88,12 +88,21 @@ describe('T725 estado «Álbum lleno» con conteo (REQ-ALB5-002, REQ-ALB5-003, S
 });
 
 describe('T726 subir, ver y eliminar fotos (REQ-ALB5-001, REQ-ALB5-004; SC-005-001)', () => {
-  it('[REQ-ALB5-001] el selector solo acepta JPEG, PNG y WebP (nunca PDF) y el botón «Subir» exige elegir una foto', () => {
+  // 017 (T2351, acta /sati T2350 §3.1, REQ-MED17-002): el selector pasa a multiple («Elegir fotos», ayuda del tope de 20) y «Subir» ya no tiene una unica foto elegida (`chosenName` desaparece en T2353): la
+  // intencion se conserva (solo JPEG/PNG/WebP, nunca PDF; «Subir» deshabilitado mientras no hay seleccion). La mitad «con seleccion queda habilitado» pasa a `uploadButtonLabel` (t2351-subida-multiple-cola) y a T2355.
+  it('[REQ-ALB5-001][REQ-MED17-002] el selector es multiple, solo acepta JPEG, PNG y WebP (nunca PDF), dice «Elegir fotos», lleva su ayuda y «Subir» queda deshabilitado sin seleccion', () => {
     const markup = view();
     expect(markup).toContain('accept="image/jpeg,image/png,image/webp"');
     expect(markup).not.toContain('application/pdf');
-    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Subir<\/button>/);
-    expect(view({ chosenName: 'perro.png' })).not.toMatch(/<button[^>]*disabled=""[^>]*>Subir<\/button>/);
+    expect(markup).toMatch(/<input\b(?=[^>]*type="file")(?=[^>]*\bmultiple)[^>]*>/);
+    expect(markup).toContain('Elegir fotos');
+    expect(markup).not.toContain('Elegir foto<');
+    const help = 'Hasta 20 fotos por vez. JPEG, PNG o WebP, máximo 10 MB cada una.';
+    expect(markup).toContain(help);
+    const describedBy = /<input\b[^>]*aria-describedby="([^"]+)"/.exec(markup)?.[1] ?? '';
+    expect(describedBy).not.toBe('');
+    expect(new RegExp(`id="${describedBy}"[^>]*>${help}<`).test(markup)).toBe(true);
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Subir/);
   });
 
   it('[REQ-ALB5-001] subiendo, el botón dice «Subiendo…» y queda deshabilitado', () => {
