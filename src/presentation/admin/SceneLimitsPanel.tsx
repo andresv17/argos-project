@@ -1,5 +1,5 @@
 /**
- * Seccion «Limites de escenas» de /admin (feature 017, Bloque A2, T2415; acta `/sati` T2402): los 12 limites del catalogo cerrado, cada uno en una tarjeta con valor vigente, valor por defecto,
+ * Seccion «Limites de escenas» de /admin (feature 017, Bloque A2, T2415; acta `/sati` T2402): los 11 limites del catalogo cerrado, cada uno en una tarjeta con valor vigente, valor por defecto,
  * alcance, descripcion y autor de la ultima edicion, y su propio formulario de edicion (campo, aviso de aplicacion en 1 minuto, vista previa «caben N imagenes» para las claves de la regla de
  * guardado y rechazo con el numero de imagenes que caben). `T_GEN` y `T_LEASE` no existen aqui (AD-17-19). El servidor es la autoridad (regla, rango, If-Match); la interfaz solo refleja.
  *
@@ -7,7 +7,7 @@
  *
  * @implements REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { fetchSceneLimits, previewSceneLimit, updateSceneLimit, type LimitsLoaded } from './scene-limits-api.ts';
 import {
   COST_KEYS,
@@ -23,6 +23,7 @@ import {
   LIMIT_NAME,
   LIMIT_UNIT,
   LIM_ACTIVE_MARK,
+  LIM_CAP_CONFIRM_CANCEL,
   LIM_DL_DEFAULT,
   LIM_DL_EDITED,
   LIM_DL_SCOPE,
@@ -43,6 +44,10 @@ import {
   LIM_USE_FITS,
   PERIODS,
   RULE_KEYS,
+  capConfirmBody,
+  capConfirmTitle,
+  capConfirmYes,
+  capConfirmYesLabel,
   costBelowText,
   draftToValue,
   formatLimitValue,
@@ -56,6 +61,8 @@ import {
   microToUsdField,
   periodLabel,
   previewText,
+  requiresCapConfirmation,
+  usdAmount,
   scopeText,
   summaryFits,
   summarySpend,
@@ -87,6 +94,58 @@ const initialDraft = (item: LimitItemView): string => (LIMIT_UNIT[item.key] === 
 
 type PreviewState = { readonly kind: 'idle' } | { readonly kind: 'loading' } | { readonly kind: 'ready'; readonly preview: LimitPreview } | { readonly kind: 'failed' };
 
+export interface CapConfirmationProps {
+  /** Techo propuesto en micro-USD (se muestra con `usdAmount`; nunca en pesos). */
+  readonly valueMicro: number;
+  readonly busy: boolean;
+  readonly groupRef: RefObject<HTMLDivElement>;
+  readonly onConfirm: () => void;
+  readonly onCancel: () => void;
+}
+
+/**
+ * Confirmacion en linea al superar 5,00 USD (AD-17-39, acta `/sati` T2440 §2.3): grupo (no modal) con titulo, aviso y dos botones de 48 px. SIN hooks: el foco al aparecer y su retorno al campo son del
+ * `LimitCard` (`groupRef`). Esc cancela; el doble clic mientras se guarda se ignora.
+ */
+export function CapConfirmation({ valueMicro, busy, groupRef, onConfirm, onCancel }: CapConfirmationProps): JSX.Element {
+  const v = usdAmount(valueMicro);
+  return (
+    <div
+      ref={groupRef}
+      role="group"
+      tabIndex={-1}
+      aria-labelledby="lim-cap-confirm-title"
+      className={`grid gap-2 rounded-lg border border-slate-400 bg-cream p-3 ${FOCUS_RING}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
+    >
+      <h5 id="lim-cap-confirm-title" className="break-words text-base font-semibold text-text-primary">{capConfirmTitle(v)}</h5>
+      <p className="break-words text-sm text-text-primary">{capConfirmBody(v)}</p>
+      <div className="grid gap-2 sm:flex">
+        <button
+          type="button"
+          aria-label={capConfirmYesLabel(v)}
+          aria-disabled={busy ? 'true' : undefined}
+          className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}
+          onClick={() => {
+            if (!busy) onConfirm();
+          }}
+        >
+          {busy ? LIM_SAVING : capConfirmYes(v)}
+        </button>
+        <button type="button" className={OUTLINE} onClick={onCancel}>
+          {LIM_CAP_CONFIRM_CANCEL}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export interface LimitCardProps {
   readonly item: LimitItemView;
   readonly etag: string;
@@ -110,6 +169,8 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
   const [preview, setPreview] = useState<PreviewState>({ kind: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [pendingCap, setPendingCap] = useState<number | null>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,6 +188,9 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
   useEffect(() => {
     if (error !== null) errorRef.current?.focus();
   }, [error]);
+  useEffect(() => {
+    if (pendingCap !== null) confirmRef.current?.focus();
+  }, [pendingCap]);
 
   const runPreview = useCallback(
     async (text: string): Promise<LimitPreview | null> => {
@@ -155,11 +219,12 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
     if (unit === 'PERIOD') onPeriodDraft(text);
     setError(null);
     setSaved(null);
+    setPendingCap(null);
     if (timer.current !== null) clearTimeout(timer.current);
     if (RULE_KEYS.has(key)) timer.current = setTimeout(() => void runPreview(text), PREVIEW_DELAY_MS);
   };
 
-  const submit = async (): Promise<void> => {
+  const submit = async (confirmed = false): Promise<void> => {
     if (busy) return;
     setSaved(null);
     const parsed = draftToValue(key, draft, item);
@@ -167,6 +232,13 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
       setError(parsed.error);
       return;
     }
+    if (typeof parsed.value === 'number' && requiresCapConfirmation(key, parsed.value) && !(confirmed && pendingCap === parsed.value)) {
+      // Subir el techo por encima de 5,00 USD exige confirmar; nada se envia hasta confirmar (AD-17-39).
+      setError(null);
+      setPendingCap(parsed.value);
+      return;
+    }
+    setPendingCap(null);
     setBusy(true);
     setError(null);
     const result = await updateSceneLimit(key, parsed.value, etag);
@@ -185,6 +257,10 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
     else setError(limErrSave(key));
   };
 
+  const cancelCap = (): void => {
+    setPendingCap(null);
+    fieldRef.current?.focus();
+  };
   const reference = typeof item.defaultValue === 'number' ? item.defaultValue : 0;
   const draftMicro = unit === 'MICRO_USD' ? draftToValue(key, draft, item) : null;
   const below = COST_KEYS.has(key) && draftMicro !== null && 'value' in draftMicro && Number(draftMicro.value) < reference;
@@ -306,6 +382,7 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
               {saved}
             </p>
           ) : null}
+          {pendingCap !== null ? <CapConfirmation valueMicro={pendingCap} busy={busy} groupRef={confirmRef} onConfirm={() => void submit(true)} onCancel={cancelCap} /> : null}
           <div className="grid gap-2 sm:flex">
             <button type="submit" aria-label={LIM_SAVE_LABEL(LIMIT_NAME[key], busy)} aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
               {busy ? LIM_SAVING : LIM_SAVE}

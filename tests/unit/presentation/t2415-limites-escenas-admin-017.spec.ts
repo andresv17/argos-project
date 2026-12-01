@@ -7,7 +7,7 @@ import { LIMIT_KEYS, draftToValue, formatLimitValue, limErrCap, parseUsdToMicro,
 import { LIMIT_SCOPE, SEED_VALUES } from '../../fixtures/scene-limits-a2-017.ts';
 
 /**
- * T2415 (Feature 017, Bloque A2; `/keymaker`): vista pura y tarjetas de los 12 limites en /admin (acta `/sati` T2402): formato USD por aritmetica entera, conversion y validacion de borradores, texto
+ * T2415 (Feature 017, Bloque A2; `/keymaker`): vista pura y tarjetas de los 11 limites en /admin (acta `/sati` T2402): formato USD por aritmetica entera, conversion y validacion de borradores, texto
  * «caben N imagenes» de la vista previa y del rechazo, validacion de forma del cliente y tarjetas con las cuatro etiquetas de datos.
  *
  * @implements REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
@@ -53,7 +53,7 @@ describe('T2415 borradores y rechazo de la regla de guardado (REQ-BUG17-007, SC-
 
 describe('T2415 cliente: validacion de forma', () => {
   it('[REQ-BUG17-009] una lista con una clave fuera del catalogo o un tipo incorrecto se descarta (falla cerrado)', () => {
-    expect(parseLimitsList(list)?.items).toHaveLength(12);
+    expect(parseLimitsList(list)?.items).toHaveLength(11);
     expect(parseLimitsList({ ...list, items: [{ ...item('scene.global_quota_max'), key: 'scene.t_gen' }] })).toBeNull();
     expect(parseLimitsList({ ...list, monthSpendMicroUsd: 'x' })).toBeNull();
     expect(parseLimitPreview({ accepted: true, fits: 1, globalQuotaMax: 1, capacityMicroUsd: 1, monthlyCapMicroUsd: 1 })).toEqual({ accepted: true, fits: 1, globalQuotaMax: 1, capacityMicroUsd: 1, monthlyCapMicroUsd: 1 });
@@ -62,10 +62,10 @@ describe('T2415 cliente: validacion de forma', () => {
 });
 
 describe('T2415 tarjetas', () => {
-  it('[SC-017-012] 12 tarjetas con las cuatro etiquetas, la vista previa solo en las 4 claves de la regla, el periodo como radios y sin T_GEN/T_LEASE', () => {
+  it('[SC-017-012] 11 tarjetas con las cuatro etiquetas, la vista previa solo en las 4 claves de la regla, el periodo como radios y sin T_GEN/T_LEASE', () => {
     const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
-    expect((html.match(/data-limit-key=/g) ?? []).length).toBe(12);
-    for (const label of ['Valor vigente', 'Valor por defecto', 'Alcance', 'Última edición']) expect((html.match(new RegExp(`${label}: `, 'g')) ?? []).length, label).toBe(12);
+    expect((html.match(/data-limit-key=/g) ?? []).length).toBe(11);
+    for (const label of ['Valor vigente', 'Valor por defecto', 'Alcance', 'Última edición']) expect((html.match(new RegExp(`${label}: `, 'g')) ?? []).length, label).toBe(11);
     expect((html.match(/role="status"/g) ?? []).length).toBe(4);
     expect(html).toContain('type="radio"');
     expect(html).toContain('Sin cambios: valor inicial del sistema');
@@ -79,14 +79,14 @@ describe('T2415 tarjetas', () => {
     expect(html).toContain('Solo lectura con tu rol.');
   });
 
-  it('[BAJA-1][WCAG 2.4.6] los 12 botones «Guardar» y los 12 formularios tienen un nombre accesible UNICO por limite (T2423)', () => {
+  it('[BAJA-1][WCAG 2.4.6] los 11 botones «Guardar» y los 11 formularios tienen un nombre accesible UNICO por limite (T2423)', () => {
     const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
     const buttons = [...html.matchAll(/<button type="submit"[^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
     const forms = [...html.matchAll(/<form aria-label="([^"]+)"/g)].map((m) => m[1]);
-    expect(buttons).toHaveLength(12);
-    expect(forms).toHaveLength(12);
-    expect(new Set(buttons).size).toBe(12);
-    expect(new Set(forms).size).toBe(12);
+    expect(buttons).toHaveLength(11);
+    expect(forms).toHaveLength(11);
+    expect(new Set(buttons).size).toBe(11);
+    expect(new Set(forms).size).toBe(11);
     // El texto visible («Guardar») va al inicio del nombre accesible (WCAG 2.5.3) y ningun nombre es solo «Guardar».
     for (const name of buttons) expect(name).toMatch(/^Guardar \S.+/);
     expect(buttons).toContain('Guardar Cupo global de imágenes');

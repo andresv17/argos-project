@@ -23,7 +23,7 @@ import { LIMIT_KEYS as FIXTURE_KEYS, LIMIT_SCOPE, SEED_VALUES } from '../../fixt
 const mod = view as unknown as Record<string, unknown>;
 const ABS = 'scene.monthly_cap_absolute_micro_usd';
 const CAP = 'scene.monthly_cap_micro_usd';
-const KEYS11 = FIXTURE_KEYS.filter((k) => k !== ABS);
+const KEYS11 = FIXTURE_KEYS.filter((k) => (k as string) !== ABS);
 const call = <R>(name: string, ...args: unknown[]): R => {
   const f = mod[name];
   if (typeof f !== 'function') throw new Error(`falta la funcion ${name} en scene-limits-view.ts`);
@@ -34,7 +34,7 @@ const text = (name: string): string => {
   if (typeof v !== 'string') throw new Error(`falta la constante ${name} en scene-limits-view.ts`);
   return v;
 };
-const item = (key: (typeof FIXTURE_KEYS)[number]) => ({ key, value: SEED_VALUES[key], defaultValue: SEED_VALUES[key], unit: 'IMAGES', scope: LIMIT_SCOPE[key], description: `Descripcion de ${key}`, min: 1, max: key === CAP ? Number.MAX_SAFE_INTEGER : 5_000_000, lastEditedAt: null, lastEditedBy: null, writable: true });
+const item = (key: (typeof FIXTURE_KEYS)[number]) => ({ key, value: SEED_VALUES[key], defaultValue: SEED_VALUES[key], unit: 'IMAGES', scope: LIMIT_SCOPE[key], description: `Descripcion de ${key}`, min: 1, max: key === CAP ? Number.MAX_SAFE_INTEGER : key.startsWith('scene.cost_micro_usd.') ? 1_000_000 : 5_000_000, /* costos: max real del catalogo (1 USD) */ lastEditedAt: null, lastEditedBy: null, writable: true });
 const list11 = { items: KEYS11.map(item), imagesFit: [{ model: 'gemini-2.5-flash-image', costMicroUsd: 45_000, fits: 111 }], activeModel: 'gemini-2.5-flash-image', monthSpendMicroUsd: 0, monthlyCapMicroUsd: 5_000_000 };
 const panel = (): string => renderToStaticMarkup(h(SceneLimitsPanel, { list: list11 } as never));
 const cardOf = (html: string, key: string): string => new RegExp(`<li data-limit-key="${key.replace(/\./g, '\\.')}"[\\s\\S]*?</li>`).exec(html)?.[0] ?? '';

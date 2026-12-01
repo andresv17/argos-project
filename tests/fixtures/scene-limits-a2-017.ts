@@ -25,10 +25,9 @@ export async function constant<R = unknown>(path: string, name: string): Promise
   return mod[name] as R;
 }
 
-/** Las 12 claves cerradas (11 + el techo absoluto operativo de AD-17-27) del contrato `scene-limits.schema.json` y su alcance (AD-17-24). */
+/** Las 11 claves cerradas (T2447, AD-17-40: se retira el techo absoluto operativo de AD-17-27) del contrato `scene-limits.schema.json` y su alcance (AD-17-24). */
 export const LIMIT_KEYS = [
   'scene.monthly_cap_micro_usd',
-  'scene.monthly_cap_absolute_micro_usd',
   'scene.cost_micro_usd.gemini-2.5-flash-image',
   'scene.cost_micro_usd.gemini-3.1-flash-image',
   'scene.global_quota_max',
@@ -44,7 +43,6 @@ export type LimitKey = (typeof LIMIT_KEYS)[number];
 
 export const LIMIT_SCOPE: Readonly<Record<LimitKey, string>> = {
   'scene.monthly_cap_micro_usd': 'PLATFORM_MONTH',
-  'scene.monthly_cap_absolute_micro_usd': 'PLATFORM_INSTANT',
   'scene.cost_micro_usd.gemini-2.5-flash-image': 'PLATFORM_MONTH',
   'scene.cost_micro_usd.gemini-3.1-flash-image': 'PLATFORM_MONTH',
   'scene.global_quota_max': 'PLATFORM_MONTH',
@@ -60,7 +58,6 @@ export const LIMIT_SCOPE: Readonly<Record<LimitKey, string>> = {
 /** Semilla firmada por Neo (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD, costos del Anexo A. */
 export const SEED_VALUES: Readonly<Record<LimitKey, number | string>> = {
   'scene.monthly_cap_micro_usd': 5_000_000,
-  'scene.monthly_cap_absolute_micro_usd': 5_000_000,
   'scene.cost_micro_usd.gemini-2.5-flash-image': 45_000,
   'scene.cost_micro_usd.gemini-3.1-flash-image': 75_000,
   'scene.global_quota_max': 80,

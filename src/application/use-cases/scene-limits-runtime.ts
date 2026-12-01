@@ -1,5 +1,5 @@
 /**
- * Lectura de los limites de escenas en la GENERACION (feature 017, Bloque A2, T2414; AD-17-13, AD-17-18, AD-17-27): cada solicitud lee los 12 valores del catalogo cerrado y los traduce a
+ * Lectura de los limites de escenas en la GENERACION (feature 017, Bloque A2, T2414; AD-17-13, AD-17-18, AD-17-27): cada solicitud lee los 11 valores del catalogo cerrado y los traduce a
  * valores tipados. Fuente: `SceneServices.limits` (objeto o funcion, doble de pruebas o lector de la composicion) y, sin ella, la FILA directa de `platform_parameters` por el repositorio de
  * la transaccion (sin cache de 60 s: resuelve BAJA-1 de `/oracle` T2413, EDGE-009-045). Un valor ausente o fuera de rango cae al defecto de la semilla (INV-CFG9-003) salvo el techo y el costo
  * del modelo activo, que fallan cerrado (EDGE-017-014): se devuelven como `null` y el llamador responde `ERR-SCENE-DISABLED` sin intento ni llamada. `T_GEN` y `T_LEASE` no son claves.
@@ -13,7 +13,6 @@ import { SCENE_DEFAULT_MODEL } from '../../domain/scene/provider-parameters.ts';
 import {
   SCENE_LIMIT_CATALOG,
   SCENE_LIMITS_SEED,
-  effectiveMonthlyCap,
   sceneMonthSpend,
   type SceneLimitCatalogEntry,
   type SceneUserQuotaPeriod,
@@ -27,11 +26,9 @@ const COST_PREFIX = 'scene.cost_micro_usd.';
 const CANONICAL_INTEGER = /^(0|[1-9]\d*)$/;
 const PERIODS: readonly string[] = ['DAY', 'WEEK', 'MONTH'];
 
-/** Valores de los 12 limites tal como los usa la generacion. `null` = fila presente e invalida del techo o del costo (falla cerrado). */
+/** Valores de los 11 limites tal como los usa la generacion. `null` = fila presente e invalida del techo o del costo (falla cerrado). */
 export interface SceneLimitValues {
   readonly monthlyCapMicroUsd: number | null;
-  /** Techo absoluto operativo; `null` (ausente o invalido) cae al tope duro de codigo (EDGE-017-018). */
-  readonly absoluteMicroUsd: number | null;
   /** Costo por imagen por modelo; `null` = invalido. */
   readonly costs: Readonly<Record<string, number | null>>;
   readonly globalQuotaMax: number;
@@ -69,7 +66,7 @@ async function rawSourceOf(r: RepositorySet, svc: SceneServices): Promise<RawSou
 }
 
 /**
- * Lee los 12 limites vigentes de ESTA solicitud (sin congelar nada al arrancar, AD-17-18); `r` es el repositorio de la transaccion en curso.
+ * Lee los 11 limites vigentes de ESTA solicitud (sin congelar nada al arrancar, AD-17-18); `r` es el repositorio de la transaccion en curso.
  */
 export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Promise<SceneLimitValues> {
   const source = await rawSourceOf(r, svc);
@@ -88,7 +85,6 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
   return {
     invalidKeys,
     monthlyCapMicroUsd: values.get('scene.monthly_cap_micro_usd') as number | null,
-    absoluteMicroUsd: values.get('scene.monthly_cap_absolute_micro_usd') as number | null,
     costs,
     globalQuotaMax: orSeed('scene.global_quota_max'),
     userQuotaMax: orSeed('scene.user_quota.max'),
@@ -102,7 +98,7 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
 }
 
 /**
- * Fallo cerrado (AD-17-28 (b), EDGE-017-014, EDGE-017-018): cualquiera de los 12 valores con fila PRESENTE e invalida deja la generacion no disponible (`ERR-SCENE-DISABLED`, sin intento, descuento ni
+ * Fallo cerrado (AD-17-28 (b), EDGE-017-014, EDGE-017-018): cualquiera de los 11 valores con fila PRESENTE e invalida deja la generacion no disponible (`ERR-SCENE-DISABLED`, sin intento, descuento ni
  * llamada). El costo de un modelo que NO es el activo no interviene (ese modelo no es seleccionable, pero no bloquea al activo).
  */
 export function isSceneGenerationUnavailable(limits: SceneLimitValues, activeModel: string): boolean {
@@ -126,9 +122,8 @@ export async function activeSceneModel(svc: SceneServices): Promise<string> {
   return SCENE_DEFAULT_MODEL;
 }
 
-/** Techo EFECTIVO `min(techo, absoluto, tope duro)` o `null` si el techo es invalido. */
-export const effectiveCapOf = (limits: SceneLimitValues): number | null =>
-  limits.monthlyCapMicroUsd === null ? null : effectiveMonthlyCap(limits.monthlyCapMicroUsd, limits.absoluteMicroUsd);
+/** Techo vigente (valor de la fila, AD-17-39) o `null` si el techo es invalido. */
+export const effectiveCapOf = (limits: SceneLimitValues): number | null => limits.monthlyCapMicroUsd;
 
 /** Gasto del mes (`America/Bogota`) reconstruido SOLO de los costos guardados por intento (INV-BUG17-004), con el repositorio de la transaccion en curso. */
 export async function monthSpendOf(deps: ApplicationDeps, r: RepositorySet): Promise<number> {

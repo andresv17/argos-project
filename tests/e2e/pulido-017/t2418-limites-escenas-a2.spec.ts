@@ -154,11 +154,11 @@ test('[SC-017-013] cada bloqueo muestra su propio mensaje con fecha o ventana (t
   expect(new Set(seen.values()).size).toBe(4); // un texto propio por causa
 });
 
-test('[SC-017-012][SC-017-015] /admin lista los 12 limites, edita «Generaciones por usuario» y rechaza el cupo global 250 con «caben 111 imagenes» sin escribir', async () => {
+test('[SC-017-012][SC-017-015] /admin lista los 11 limites, edita «Generaciones por usuario» y rechaza el cupo global 250 con «caben 111 imagenes» sin escribir', async () => {
   await adminPage.goto('/admin#parametros');
   const section = adminPage.getByTestId('scene-limits');
   await expect(section.getByRole('heading', { level: 3, name: 'Límites de escenas' })).toBeVisible({ timeout: 20_000 });
-  await expect(section.locator('[data-limit-key]')).toHaveCount(12);
+  await expect(section.locator('[data-limit-key]')).toHaveCount(11);
   await expect(section.getByText(/T_GEN|T_LEASE/)).toHaveCount(0);
 
   // Edicion valida: guarda, anuncia y el servidor lo conserva.
@@ -169,7 +169,7 @@ test('[SC-017-012][SC-017-015] /admin lista los 12 limites, edita «Generaciones
   expect(await limitValue('scene.user_quota.max')).toBe(7);
   await putLimit('scene.user_quota.max', SEEDED.quota); // restaurar por la API cambia el ETag de la lista: se recarga la pantalla para no editar con un ETag viejo (412 legitimo)
   await adminPage.reload();
-  await expect(section.locator('[data-limit-key]')).toHaveCount(12, { timeout: 20_000 });
+  await expect(section.locator('[data-limit-key]')).toHaveCount(11, { timeout: 20_000 });
 
   // Regla de guardado: 250 x 0,045 USD supera el techo de 5 USD; la vista previa lo dice y el guardado se rechaza sin escribir.
   const globalCard = section.locator('[data-limit-key="scene.global_quota_max"]');

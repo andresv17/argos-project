@@ -69,7 +69,7 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
     expect(summary('budget', withValues({ 'scene.global_quota_max': 1 }, { activeModel: 'gemini-3.1-flash-image' }))).toBe('Techo 5,00 USD · Cupo 1 imagen · Gemini 3.1: 0,075 USD por imagen');
   });
 
-  it('[1] los cuatro paneles se montan SIEMPRE con hidden (los borradores sobreviven al plegar) y conservan los 12 campos editables con el mismo formulario', () => {
+  it('[1] los cuatro paneles se montan SIEMPRE con hidden (los borradores sobreviven al plegar) y conservan los 11 campos editables con el mismo formulario', () => {
     const html = panel();
     const panels = [...html.matchAll(/<div[^>]*id="lim-block-([a-z]+)-panel"[^>]*>/g)].map((m) => m[0]);
     expect(panels).toHaveLength(4);
@@ -78,8 +78,8 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
       expect(p).toContain('role="region"');
       expect(p).toMatch(/aria-labelledby="lim-block-[a-z]+-title"/);
     }
-    expect((html.match(/data-limit-key=/g) ?? []).length).toBe(12);
-    expect((html.match(/<form aria-label="Editar /g) ?? []).length).toBe(12);
+    expect((html.match(/data-limit-key=/g) ?? []).length).toBe(11);
+    expect((html.match(/<form aria-label="Editar /g) ?? []).length).toBe(11);
   });
 
   it('[1] el bloque 4 contiene solo la tarjeta de max_pets', () => {
@@ -94,7 +94,7 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
   it('[1] tarjetas h5 (antes h4): ya no hay <h4 id="lim-...-name"> y los titulos de bloque son h4 sin saltos (h3 > h4 > h5)', () => {
     const html = panel();
     expect(html).not.toMatch(/<h4 id="lim-[a-z0-9-]+-name"/);
-    expect((html.match(/<h5 id="lim-[a-z0-9-]+-name"/g) ?? []).length).toBe(12);
+    expect((html.match(/<h5 id="lim-[a-z0-9-]+-name"/g) ?? []).length).toBe(11);
     expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(4);
   });
 

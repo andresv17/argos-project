@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_ORDER, LIMIT_KEYS, LIMIT_SCOPE, SCENE_LIMITS_MODULE as M, SEED_VALUES, constant, fn } from '../fixtures/scene-limits-a2-017.ts';
+import { BLOCK_ORDER, LIMIT_KEYS, LIMIT_SCOPE, SCENE_LIMITS_MODULE as M, SEED_VALUES, constant, fn, loadModule } from '../fixtures/scene-limits-a2-017.ts';
 
 /**
  * T2403 (Feature 017, Bloque A2, GH #119; PRUEBAS ROJAS hasta T2410; `/keymaker`): dominio puro `domain/scene/scene-limits` (a crear en T2410): catalogo cerrado de 11 claves con rango, defecto y alcance;
- * `T_GEN`/`T_LEASE` ausentes; techo absoluto 5 000 000 µUSD; REGLA DE GUARDADO `cupo x costo del modelo activo <= techo` con los tres valores; ventanas de la cuota propia y renovacion; orden de verificacion
+ * `T_GEN`/`T_LEASE` ausentes; techo unico sin tope de politica (T2447: cota tecnica de entero seguro); REGLA DE GUARDADO `cupo x costo del modelo activo <= techo` con los tres valores; ventanas de la cuota propia y renovacion; orden de verificacion
  * techo -> cupo global -> cuota propia -> antiabuso (un codigo por causa); gasto del mes solo de costos por intento con la referencia del Anexo A para intentos previos. Oraculo: `scene-limits.schema.json`
  * (`LimitKey`, `LimitScope`, `LimitPreviewResult`) y `error-catalog.json` (A2). Rojas por modulo ausente (`scene-limits.ts` no existe).
  *
@@ -18,8 +18,8 @@ const COSTS = { 'gemini-2.5-flash-image': 45_000, 'gemini-3.1-flash-image': 75_0
 const saveRule = async (input: SaveRuleInput): Promise<SaveRule> => (await fn<SaveRule>(M, 'evaluateSceneSaveRule'))(input as never);
 const base: SaveRuleInput = { monthlyCapMicroUsd: 5_000_000, globalQuotaMax: 80, activeModel: 'gemini-2.5-flash-image', costs: COSTS };
 
-describe('T2403 catalogo cerrado de 12 claves (INV-BUG17-006, SC-017-012)', () => {
-  it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 12 claves del contrato, sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
+describe('T2403 catalogo cerrado de 11 claves (INV-BUG17-006, SC-017-012)', () => {
+  it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 11 claves del contrato, sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
     const catalog = await constant<readonly CatalogEntry[]>(M, 'SCENE_LIMIT_CATALOG');
     expect(catalog.map((e) => e.key).sort()).toEqual([...LIMIT_KEYS].sort());
     expect(catalog.map((e) => e.key).filter((k) => /t_gen|t_lease|gen_timeout|lease/i.test(k))).toEqual([]);
@@ -29,19 +29,20 @@ describe('T2403 catalogo cerrado de 12 claves (INV-BUG17-006, SC-017-012)', () =
     }
   });
 
-  it('[REQ-BUG17-005][REQ-BUG17-008] rangos del contrato: costo por modelo 1..1 000 000, techo 1..5 000 000, cuota por usuario 1..50, periodo DAY|WEEK|MONTH', async () => {
+  it('[REQ-BUG17-005][REQ-BUG17-008] rangos del contrato: costo por modelo 1..1 000 000, techo 1..MAX_SAFE_INTEGER (T2447, sin tope de politica), cuota por usuario 1..50, periodo DAY|WEEK|MONTH', async () => {
     const catalog = await constant<readonly CatalogEntry[]>(M, 'SCENE_LIMIT_CATALOG');
     const by = (k: string) => catalog.find((e) => e.key === k);
     expect([by('scene.cost_micro_usd.gemini-2.5-flash-image')?.min, by('scene.cost_micro_usd.gemini-2.5-flash-image')?.max]).toEqual([1, 1_000_000]);
     expect([by('scene.cost_micro_usd.gemini-3.1-flash-image')?.min, by('scene.cost_micro_usd.gemini-3.1-flash-image')?.max]).toEqual([1, 1_000_000]);
-    expect([by('scene.monthly_cap_micro_usd')?.min, by('scene.monthly_cap_micro_usd')?.max]).toEqual([1, 5_000_000]);
-    expect([by('scene.monthly_cap_absolute_micro_usd')?.min, by('scene.monthly_cap_absolute_micro_usd')?.max]).toEqual([1, 5_000_000]);
+    expect([by('scene.monthly_cap_micro_usd')?.min, by('scene.monthly_cap_micro_usd')?.max]).toEqual([1, Number.MAX_SAFE_INTEGER]);
+    expect(by('scene.monthly_cap_absolute_micro_usd')).toBeUndefined();
     expect([by('scene.user_quota.max')?.min, by('scene.user_quota.max')?.max]).toEqual([1, 50]);
     expect(by('scene.user_quota.period')?.unit).toBe('PERIOD');
   });
 
-  it('[REQ-BUG17-004][AD-17-21] el techo absoluto de codigo es 5 000 000 µUSD (Q17-A2-02, sin Enmienda 009-D)', async () => {
-    expect(await constant<number>(M, 'SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD')).toBe(5_000_000);
+  it('[AD-17-39] ya no existe el techo absoluto de codigo (T2447, Enmienda 017-A): 5 000 000 µUSD es solo la semilla', async () => {
+    const mod = await loadModule<Record<string, unknown>>(M);
+    expect(mod['SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD']).toBeUndefined();
   });
 
   it('[EDGE-017-008][REQ-BUG17-006] la semilla unica SCENE_LIMITS_SEED es la de Neo (cupo 80, techo 5 USD, costos 45 000 y 75 000) y cumple la propia regla de guardado', async () => {
@@ -79,8 +80,9 @@ describe('T2403 regla de guardado con los tres valores (REQ-BUG17-007, SC-017-01
     expect((await saveRule({ ...base, costs: { ...COSTS, 'gemini-3.1-flash-image': 900_000 } })).accepted).toBe(true);
   });
 
-  it('[REQ-BUG17-004][AD-17-21] un techo propuesto sobre el absoluto de codigo se rechaza aunque cupo x costo lo cumpla', async () => {
-    expect((await saveRule({ ...base, monthlyCapMicroUsd: 5_000_001 })).accepted).toBe(false);
+  it('[AD-17-39] un techo propuesto sobre 5 000 000 se ACEPTA si cupo x costo lo cumple (sin tope de politica); 0 sigue rechazado', async () => {
+    expect((await saveRule({ ...base, monthlyCapMicroUsd: 5_000_001 })).accepted).toBe(true);
+    expect((await saveRule({ ...base, monthlyCapMicroUsd: 0 })).accepted).toBe(false);
   });
 });
 
@@ -160,19 +162,13 @@ describe('T2403 gasto del mes solo de costos por intento (INV-BUG17-004, EDGE-01
   });
 });
 
-describe('T2403 techo absoluto operativo configurable solo hacia abajo (AD-17-27, EDGE-017-017, EDGE-017-018)', () => {
-  it('[EDGE-017-018] techo efectivo = min(techo, absoluto, tope duro); absoluto ausente o invalido (null) cae a 5 000 000; nunca supera el tope duro', async () => {
-    const effective = (await fn<number>(M, 'effectiveMonthlyCap')) as unknown as (cap: number, absolute: number | null) => number;
-    expect(effective(5_000_000, 5_000_000)).toBe(5_000_000);
-    expect(effective(5_000_000, 3_000_000)).toBe(3_000_000);
-    expect(effective(2_000_000, 3_000_000)).toBe(2_000_000);
-    expect(effective(4_000_000, null)).toBe(4_000_000);
-    expect(effective(9_000_000, null)).toBe(5_000_000);
-    expect(effective(9_000_000, 7_000_000)).toBe(5_000_000);
+describe('T2403 techo unico sin absoluto operativo (AD-17-39/40, reemplaza AD-17-27 de A2)', () => {
+  it('[AD-17-40] effectiveMonthlyCap desaparece: el techo vigente es el valor de la fila', async () => {
+    const mod = await loadModule<Record<string, unknown>>(M);
+    expect(mod['effectiveMonthlyCap']).toBeUndefined();
   });
 
-  it('[EDGE-017-017] la regla de guardado rechaza un techo mayor que el absoluto vigente aunque quepa el cupo (techo 4 000 000 con absoluto 3 600 000) y acepta la frontera exacta', async () => {
-    expect((await saveRule({ ...base, monthlyCapMicroUsd: 4_000_000, absoluteMicroUsd: 3_600_000 } as never)).accepted).toBe(false);
-    expect((await saveRule({ ...base, monthlyCapMicroUsd: 3_600_000, absoluteMicroUsd: 3_600_000 } as never)).accepted).toBe(true);
+  it('[AD-17-39] la regla de guardado ignora un absoluteMicroUsd heredado: techo 4 000 000 con cupo 80 x 45 000 se acepta', async () => {
+    expect((await saveRule({ ...base, monthlyCapMicroUsd: 4_000_000, absoluteMicroUsd: 3_600_000 } as never)).accepted).toBe(true);
   });
 });

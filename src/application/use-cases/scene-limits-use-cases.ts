@@ -15,7 +15,7 @@ import { sha256Hex } from '../../domain/audit/sha256.ts';
 import { ADMIN_PARAMETER_CATALOG, effectiveParameter } from '../../domain/platform/admin-parameter-catalog.ts';
 import { quotaWindowOf } from '../../domain/scene/quota-window.ts';
 import { SCENE_PARAM_MODEL_KEY } from '../../domain/scene/provider-parameters.ts';
-import { SCENE_LIMIT_CATALOG, effectiveMonthlyCap, evaluateSceneSaveRule, sceneMonthSpend, type SceneLimitCatalogEntry } from '../../domain/scene/scene-limits.ts';
+import { SCENE_LIMIT_CATALOG, evaluateSceneSaveRule, sceneMonthSpend, type SceneLimitCatalogEntry } from '../../domain/scene/scene-limits.ts';
 import { DomainError } from '../../generated/v35/index.ts';
 import type { ParameterRowRecord } from '../ports/admin.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -26,7 +26,6 @@ const invalid = (field: string, detail: string): DomainError => new DomainError(
 
 const IF_MATCH = /^"[A-Za-z0-9_-]{8,64}"$/;
 const CAP_KEY = 'scene.monthly_cap_micro_usd';
-const ABSOLUTE_KEY = 'scene.monthly_cap_absolute_micro_usd';
 const GLOBAL_QUOTA_KEY = 'scene.global_quota_max';
 const COST_PREFIX = 'scene.cost_micro_usd.';
 const PERIOD_VALUES: readonly string[] = ['DAY', 'WEEK', 'MONTH'];
@@ -37,7 +36,6 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   [CAP_KEY]: 'Techo de gasto mensual de la plataforma en la creacion de imagenes de escena.',
   [`${COST_PREFIX}gemini-2.5-flash-image`]: 'Costo por imagen del modelo gemini-2.5-flash-image; rige solo si es el modelo activo.',
   [`${COST_PREFIX}gemini-3.1-flash-image`]: 'Costo por imagen del modelo gemini-3.1-flash-image; rige solo si es el modelo activo.',
-  [ABSOLUTE_KEY]: 'Techo absoluto operativo del techo mensual; solo se puede bajar (maximo 5 USD fijado en el sistema).',
   [GLOBAL_QUOTA_KEY]: 'Cupo global mensual de imagenes de escena de toda la plataforma.',
   'scene.user_quota.max': 'Generaciones que cada usuario puede crear por periodo.',
   'scene.user_quota.period': 'Periodo de la cuota propia de cada usuario: DAY, WEEK o MONTH.',
@@ -90,7 +88,7 @@ export function effectiveSceneLimit(entry: SceneLimitCatalogEntry, raw: string |
   return parsed >= (entry.min as number) && parsed <= (entry.max as number) ? parsed : entry.defaultValue;
 }
 
-/** ETag opaco de TODA la lista: cambia con cualquier escritura de cualquiera de las 12 filas. */
+/** ETag opaco de TODA la lista: cambia con cualquier escritura de cualquiera de las 11 filas. */
 export function sceneLimitsEtag(rows: ReadonlyMap<string, ParameterRowRecord | null>): string {
   const material = SCENE_LIMIT_CATALOG.map((entry) => {
     const row = rows.get(entry.key) ?? null;
@@ -124,11 +122,10 @@ const costsOf = (values: ReadonlyMap<string, LimitValue>): Record<string, number
 function ruleWith(values: ReadonlyMap<string, LimitValue>, activeModel: string, proposed?: { readonly key: string; readonly value: LimitValue }) {
   const merged = new Map(values);
   if (proposed !== undefined) merged.set(proposed.key, proposed.value);
-  const absoluteMicroUsd = merged.get(ABSOLUTE_KEY) as number;
-  // Techo EFECTIVO min(techo, absoluto, tope duro) (AD-17-27): la fila incoherente por edicion directa no rompe la lectura.
-  const monthlyCapMicroUsd = effectiveMonthlyCap(merged.get(CAP_KEY) as number, absoluteMicroUsd);
+  // Techo unico (AD-17-39): el valor de la fila; la fila absoluta retirada queda inerte (EDGE-017-023).
+  const monthlyCapMicroUsd = merged.get(CAP_KEY) as number;
   const globalQuotaMax = merged.get(GLOBAL_QUOTA_KEY) as number;
-  return { ...evaluateSceneSaveRule({ monthlyCapMicroUsd, absoluteMicroUsd, globalQuotaMax, activeModel, costs: costsOf(merged) }), monthlyCapMicroUsd, globalQuotaMax };
+  return { ...evaluateSceneSaveRule({ monthlyCapMicroUsd, globalQuotaMax, activeModel, costs: costsOf(merged) }), monthlyCapMicroUsd, globalQuotaMax };
 }
 
 async function monthSpendOf(repositories: RepositorySet, deps: ApplicationDeps): Promise<number> {
@@ -137,7 +134,7 @@ async function monthSpendOf(repositories: RepositorySet, deps: ApplicationDeps):
   return sceneMonthSpend(attempts.map((a) => ({ providerModel: a.providerModel, providerCallStartedAt: a.providerCallStartedAt, providerCostMicroUsd: a.providerCostMicroUsd ?? null })));
 }
 
-function itemOf(entry: SceneLimitCatalogEntry, raw: ParameterRowRecord | null, editor: string | null, absolute: number): SceneLimitItemView {
+function itemOf(entry: SceneLimitCatalogEntry, raw: ParameterRowRecord | null, editor: string | null): SceneLimitItemView {
   return {
     key: entry.key,
     value: effectiveSceneLimit(entry, raw?.value ?? null),
@@ -146,8 +143,8 @@ function itemOf(entry: SceneLimitCatalogEntry, raw: ParameterRowRecord | null, e
     scope: entry.scope,
     description: DESCRIPTIONS[entry.key] as string,
     min: entry.min,
-    // El max del techo editable es DINAMICO = absoluto vigente (AD-17-27).
-    max: entry.key === CAP_KEY ? absolute : entry.max,
+    // El max del techo es la cota tecnica del catalogo (entero seguro), no un tope de politica (AD-17-39).
+    max: entry.max,
     // Fecha y autor solo si la edicion salio de `/admin` (una fila escrita fuera de `/admin` no inventa autor).
     lastEditedAt: editor === null || raw === null ? null : raw.updatedAt,
     lastEditedBy: editor,
@@ -217,13 +214,12 @@ export class ListSceneLimitsUseCase {
       const rows = await readRows(repositories);
       const values = valuesOf(rows);
       const items: SceneLimitItemView[] = [];
-      const absolute = values.get(ABSOLUTE_KEY) as number;
       for (const entry of SCENE_LIMIT_CATALOG) {
         const row = rows.get(entry.key) ?? null;
         const editor = row === null ? null : await repositories.adminParameters.lastEditor(ADMIN_AUDIT_ACTIONS.parameterUpdate, entry.key);
-        items.push(itemOf(entry, row, editor, absolute));
+        items.push(itemOf(entry, row, editor));
       }
-      const cap = effectiveMonthlyCap(values.get(CAP_KEY) as number, absolute);
+      const cap = values.get(CAP_KEY) as number;
       const costs = costsOf(values);
       return {
         items,
@@ -251,10 +247,6 @@ export class UpdateSceneLimitUseCase {
       const rows = await readRows(repositories);
       // El detalle del 412 no incluye el valor vigente (EDGE-009-016).
       if (sceneLimitsEtag(rows) !== ifMatch) throw new DomainError('ERR-ADMIN-PARAMETER-PRECONDITION-FAILED');
-      // Invariante `1 <= techo <= absoluto <= 5 000 000` (AD-17-27, EDGE-017-017/019): se valida con las filas leidas EN ESTA transaccion, nunca con la cache.
-      const live = valuesOf(rows);
-      if (entry.key === CAP_KEY && (value as number) > (live.get(ABSOLUTE_KEY) as number)) throw invalid('value', 'El techo no puede superar el techo absoluto vigente.');
-      if (entry.key === ABSOLUTE_KEY && (value as number) < (live.get(CAP_KEY) as number)) throw invalid('value', 'El techo absoluto no puede ser menor que el techo vigente; baje primero el techo.');
       if (isRuleKey(entry.key)) {
         const verdict = ruleWith(valuesOf(rows), await activeModelOf(repositories), { key: entry.key, value });
         if (!verdict.accepted) throw costCapError(verdict.fits);
@@ -265,8 +257,7 @@ export class UpdateSceneLimitUseCase {
       // Solo el id del administrador, la clave y la marca de tiempo: nunca el valor (REQ-BUG17-012).
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action: ADMIN_AUDIT_ACTIONS.parameterUpdate, objectRef: entry.key, occurredAt: now });
       const next = new Map(rows).set(entry.key, { value: String(value), updatedAt: now });
-      const absoluteNow = entry.key === ABSOLUTE_KEY ? (value as number) : (live.get(ABSOLUTE_KEY) as number);
-      return { item: itemOf(entry, { value: String(value), updatedAt: now }, input.adminId, absoluteNow), etag: sceneLimitsEtag(next) };
+      return { item: itemOf(entry, { value: String(value), updatedAt: now }, input.adminId), etag: sceneLimitsEtag(next) };
     });
   }
 }

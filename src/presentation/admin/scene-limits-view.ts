@@ -32,7 +32,6 @@ export const LIM_READONLY = 'Solo lectura con tu rol.';
 /** Clave -> grupo, nombre y unidad (catalogo cerrado, INV-BUG17-006). El orden es el de presentacion. */
 export const LIMIT_KEYS = [
   'scene.monthly_cap_micro_usd',
-  'scene.monthly_cap_absolute_micro_usd',
   'scene.cost_micro_usd.gemini-2.5-flash-image',
   'scene.cost_micro_usd.gemini-3.1-flash-image',
   'scene.global_quota_max',
@@ -48,7 +47,6 @@ export type LimitKey = (typeof LIMIT_KEYS)[number];
 
 export const LIMIT_NAME: Readonly<Record<LimitKey, string>> = {
   'scene.monthly_cap_micro_usd': 'Techo mensual de gasto',
-  'scene.monthly_cap_absolute_micro_usd': 'Techo absoluto de gasto',
   'scene.cost_micro_usd.gemini-2.5-flash-image': 'Costo por imagen, Gemini 2.5',
   'scene.cost_micro_usd.gemini-3.1-flash-image': 'Costo por imagen, Gemini 3.1',
   'scene.global_quota_max': 'Cupo global de imágenes',
@@ -63,7 +61,6 @@ export const LIMIT_NAME: Readonly<Record<LimitKey, string>> = {
 
 export const LIMIT_UNIT: Readonly<Record<LimitKey, LimitUnit>> = {
   'scene.monthly_cap_micro_usd': 'MICRO_USD',
-  'scene.monthly_cap_absolute_micro_usd': 'MICRO_USD',
   'scene.cost_micro_usd.gemini-2.5-flash-image': 'MICRO_USD',
   'scene.cost_micro_usd.gemini-3.1-flash-image': 'MICRO_USD',
   'scene.global_quota_max': 'IMAGES',
@@ -92,7 +89,7 @@ export interface LimitBlockDef {
  * de los costos porque la regla de guardado los une (`cupo x costo <= techo`).
  */
 export const LIMIT_BLOCKS: readonly LimitBlockDef[] = [
-  { id: 'budget', title: 'Presupuesto y costos de escenas', description: 'Cuánto se puede gastar al mes en crear imágenes y cuántas imágenes se permiten en total.', keys: ['scene.monthly_cap_micro_usd', 'scene.monthly_cap_absolute_micro_usd', 'scene.global_quota_max', 'scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image'] },
+  { id: 'budget', title: 'Presupuesto y costos de escenas', description: 'Cuánto se puede gastar al mes en crear imágenes y cuántas imágenes se permiten en total.', keys: ['scene.monthly_cap_micro_usd', 'scene.global_quota_max', 'scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image'] },
   { id: 'user', title: 'Cuota por usuario', description: 'Cuántas imágenes puede crear cada persona y cada cuánto se reinicia ese número.', keys: ['scene.user_quota.max', 'scene.user_quota.period'] },
   { id: 'abuse', title: 'Protección antiabuso', description: 'Frenos para que nadie pida imágenes sin parar ni repita intentos fallidos.', keys: ['scene.limit.failed_per_user_scene_day', 'scene.limit.closed_without_call_per_user_scene_day', 'scene.limit.attempts_per_user_day', 'scene.limit.cooldown_seconds'] },
   { id: 'scene', title: 'Límites de escena y plataforma', description: 'Reglas de cada escena, como cuántas mascotas caben juntas.', keys: ['scene.limit.max_pets'] },
@@ -104,7 +101,6 @@ export const LIM_PERIOD_HINT = 'Valores permitidos: Día, Semana o Mes.';
 /** Copy visible de cada limite: es del CLIENTE (H-17-I2); el `description` del servidor ya no se pinta. */
 export const LIMIT_DESCRIPTION: Readonly<Record<LimitKey, string>> = {
   'scene.monthly_cap_micro_usd': 'Lo máximo que se puede gastar al mes en crear imágenes. Si se alcanza, nadie puede generar hasta el mes siguiente.',
-  'scene.monthly_cap_absolute_micro_usd': 'Tope de seguridad del gasto mensual: el techo mensual nunca puede superarlo.',
   'scene.global_quota_max': 'Cuántas imágenes se pueden crear al mes entre todos los usuarios. Cuando se agotan, nadie puede generar hasta el mes siguiente. Este número solo se ve aquí; los usuarios no lo ven.',
   'scene.cost_micro_usd.gemini-2.5-flash-image': 'Lo que cuesta cada imagen con Gemini 2.5. Solo cuenta cuando ese es el modelo activo.',
   'scene.cost_micro_usd.gemini-3.1-flash-image': 'Lo que cuesta cada imagen con Gemini 3.1. Solo cuenta cuando ese es el modelo activo.',
@@ -168,7 +164,7 @@ export function scopeText(scope: string, period: string | null): string {
 
 /** «5,05», «5.05» o «5» -> micro-USD entero sin coma flotante; `DECIMALS` si hay mas de 6 decimales; `null` si no es un numero valido. */
 export function parseUsdToMicro(text: string): number | 'DECIMALS' | null {
-  const m = /^(\d{1,7})(?:[.,](\d*))?$/.exec(text.trim());
+  const m = /^(\d{1,12})(?:[.,](\d*))?$/.exec(text.trim());
   if (m === null) return null;
   const frac = m[2] ?? '';
   if (frac.length > 6) return 'DECIMALS';
@@ -215,7 +211,8 @@ export function draftToValue(key: LimitKey, draft: string, item: Pick<LimitItemV
   const unit = LIMIT_UNIT[key];
   if (unit === 'PERIOD') return PERIODS.includes(draft) ? { value: draft } : { error: `No se guardó ${LIMIT_NAME[key]}. Elige día, semana o mes.` };
   const min = item.min ?? 0;
-  const max = item.max ?? 5_000_000;
+  // Sin respaldo de politica (AD-17-39): la unica cota por defecto es tecnica (entero seguro).
+  const max = item.max ?? Number.MAX_SAFE_INTEGER;
   if (unit === 'MICRO_USD') {
     const micro = parseUsdToMicro(draft);
     if (micro === 'DECIMALS') return { error: LIM_DECIMALS };
@@ -228,9 +225,30 @@ export function draftToValue(key: LimitKey, draft: string, item: Pick<LimitItemV
 }
 
 export const limHintRange = (key: LimitKey, min: number | null, max: number | null): string =>
-  LIMIT_UNIT[key] === 'PERIOD' ? LIM_PERIOD_HINT : LIMIT_UNIT[key] === 'MICRO_USD' ? `Entre ${usdAmount(min ?? 0)} y ${usdText(max ?? 5_000_000)}.` : `Entre ${min ?? 0} y ${max ?? 5_000_000}.`;
+  LIMIT_UNIT[key] === 'PERIOD'
+    ? LIM_PERIOD_HINT
+    : LIMIT_UNIT[key] === 'MICRO_USD'
+      ? max === null || max >= Number.MAX_SAFE_INTEGER
+        ? `Mínimo ${usdText(min ?? 0)}, sin máximo.`
+        : `Entre ${usdAmount(min ?? 0)} y ${usdText(max)}.`
+      : `Entre ${min ?? 0} y ${max ?? Number.MAX_SAFE_INTEGER}.`;
 export const limErrRange = (key: LimitKey, min: number, max: number): string => `No se guardó ${LIMIT_NAME[key]}. Escribe un número entero entre ${min} y ${max}.`;
-export const limErrRangeUsd = (key: LimitKey, min: number, max: number): string => `No se guardó ${LIMIT_NAME[key]}. Escribe un valor entre ${usdAmount(min)} y ${usdText(max)}.`;
+export const limErrRangeUsd = (key: LimitKey, min: number, max: number): string =>
+  max >= Number.MAX_SAFE_INTEGER
+    ? `No se guardó ${LIMIT_NAME[key]}. Escribe un valor de al menos ${usdText(min)}, con hasta ${usdText(Number.MAX_SAFE_INTEGER)}.`
+    : `No se guardó ${LIMIT_NAME[key]}. Escribe un valor entre ${usdAmount(min)} y ${usdText(max)}.`;
+
+/** Umbral de la confirmacion (AD-17-39, acta `/sati` T2440 §2.3): la semilla de 5,00 USD. NO es un tope: solo pide confirmar al superarlo. */
+export const LIM_CAP_CONFIRM_FROM_MICRO_USD = 5_000_000;
+/** La confirmacion aplica solo al techo mensual y solo si el valor SUPERA estrictamente 5,00 USD. */
+export const requiresCapConfirmation = (key: string, micro: number): boolean => key === 'scene.monthly_cap_micro_usd' && micro > LIM_CAP_CONFIRM_FROM_MICRO_USD;
+/** `v` = `usdAmount(micro)` (p. ej. «100,00»); sin equivalente en pesos. */
+export const capConfirmTitle = (v: string): string => `¿Subir el techo mensual a ${v} USD?`;
+export const capConfirmBody = (v: string): string =>
+  `Estás fijando un techo más alto que el valor inicial de 5,00 USD. La plataforma podrá gastar hasta ${v} USD al mes creando imágenes. Este valor queda registrado con tu nombre y la fecha. El límite de gasto que pusiste en la consola de Google sigue siendo la última barrera: revísalo si cambias este valor.`;
+export const capConfirmYes = (v: string): string => `Sí, subir a ${v} USD`;
+export const capConfirmYesLabel = (v: string): string => `Confirmar techo mensual de ${v} USD`;
+export const LIM_CAP_CONFIRM_CANCEL = 'Cancelar';
 export const limSaved = (key: LimitKey): string => `Guardado: ${LIMIT_NAME[key]}. ${LIM_PROPAGATION}`;
 export const limErr412 = (key: LimitKey): string => `Otro administrador cambió ${LIMIT_NAME[key]} mientras lo editabas. Mostramos el valor vigente; revisa y vuelve a guardar.`;
 export const limErrSave = (key: LimitKey): string => `No pudimos guardar ${LIMIT_NAME[key]}. Tu valor anterior sigue vigente. Inténtalo de nuevo.`;

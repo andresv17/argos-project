@@ -140,13 +140,10 @@ describe('T2420 (1)(2) el consumo vive en la tabla por correo (REQ-BUG17-014, ED
   });
 });
 
-describe('T2420 (9) fila ausente = defecto de codigo; fila presente invalida = fallo cerrado para los 12 valores (AD-17-28, AD-17-29, EDGE-017-014)', () => {
+describe('T2420 (9) fila ausente = defecto de codigo; fila presente invalida = fallo cerrado para los 11 valores (AD-17-28, AD-17-29, EDGE-017-014)', () => {
   const INVALID: ReadonlyArray<readonly [LimitKey, number | string]> = [
-    ['scene.monthly_cap_micro_usd', 5_000_001],
+    ['scene.monthly_cap_micro_usd', Number.MAX_SAFE_INTEGER + 1],
     ['scene.monthly_cap_micro_usd', 0],
-    ['scene.monthly_cap_absolute_micro_usd', 5_000_001],
-    ['scene.monthly_cap_absolute_micro_usd', 0],
-    ['scene.monthly_cap_absolute_micro_usd', 'cinco'],
     ['scene.cost_micro_usd.gemini-2.5-flash-image', 0],
     ['scene.cost_micro_usd.gemini-2.5-flash-image', 1_000_001],
     ['scene.global_quota_max', 0],
@@ -169,16 +166,17 @@ describe('T2420 (9) fila ausente = defecto de codigo; fila presente invalida = f
     expect([attempts(t).length, t.fixture.dispatcher.jobs.length, t.fixture.generator.calls.length]).toEqual([0, 0, 0]);
   });
 
-  it('[EDGE-017-014][AD-17-28] cada una de las 12 claves AUSENTE (fila inexistente) cae al defecto de codigo y la generacion se acepta', async () => {
+  it('[EDGE-017-014][AD-17-28] cada una de las 11 claves AUSENTE (fila inexistente) cae al defecto de codigo y la generacion se acepta', async () => {
     for (const limitKey of LIMIT_KEYS) {
       const t = await setup({}, true, [limitKey]);
       expect((await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, key(1))).accepted, limitKey).toBe(true);
     }
   });
 
-  it('[EDGE-017-018][acta] SOLO techo > absoluto entre dos filas validas usa el minimo: con absoluto 40 000 (valido) y techo 5 000 000 se bloquea por techo USD, no por fallo cerrado', async () => {
-    const t = await setup({ 'scene.monthly_cap_absolute_micro_usd': 40_000 });
-    expect(await outcome(t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, key(1)))).toBe('ERR-SCENE-SPEND-CAP-REACHED');
-    expect(attempts(t)).toHaveLength(0);
+  it('[EDGE-017-023][AD-17-39] la fila absoluta retirada es INERTE: con absoluto 40 000 (o basura) y techo 5 000 000 la generacion se acepta; ni techo efectivo ni fallo cerrado', async () => {
+    for (const raw of [40_000, 'cinco', 0]) {
+      const t = await setup({ 'scene.monthly_cap_absolute_micro_usd': raw } as never);
+      expect((await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, key(1))).accepted, String(raw)).toBe(true);
+    }
   });
 });
