@@ -58,6 +58,10 @@ export function parseHttpDate(value: string | null): string | null {
 /** Decimales con coma: 32.85 -> «32,85». */
 export const decimalEs = (value: number): string => String(value).replace('.', ',');
 
+/** Descripciones bajo el titulo de Compartir (T2363, REQ-UXC17-001; copy del acta sati T2360 §1). */
+export const SHARE_INTRO = (_petName: string): string => 'Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
+export const SHARE_INTRO_HOUSEHOLD = 'Crea un enlace para que tu veterinario consulte las mascotas que elijas de este Tipi, sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
+
 export const STATUS_LABEL = { ACTIVE: 'Activo', REVOKED: 'Revocado', EXPIRED: 'Vencido' } as const;
 /** Texto de una clave de una tabla de rótulos; nulo si no hay clave. Solo busca el texto: nunca decide clases, orden ni filtros (INV-SIN-002). */
 export function labelOf<K extends string>(table: Readonly<Record<K, string>>, key: K | null): string | null {

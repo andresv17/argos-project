@@ -132,6 +132,9 @@ export const parseTimes = (text: string): string[] => text.split(/[\s,;]+/).filt
 
 /* ---- Modo cuidador en el Tipi (014, Bloque C, `[GH:#93]`; copy final de /sati: neutral, sin criterio clínico) ---- */
 export const HCARE_TITLE = 'Modo cuidador';
+
+/** Descripcion bajo el titulo de Modo cuidador del Tipi (T2363, REQ-UXC17-001; copy del acta sati T2360 §1; sin «solo lectura», EDGE-012-049). */
+export const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
 export const HCARE_LOADING = 'Cargando pendientes…';
 export const HCARE_NO_PETS = 'Este Tipi aún no tiene mascotas. Agrega una desde Mascotas.';
 export const HCARE_NO_ROUTINES = 'Las mascotas de este Tipi aún no tienen rutinas de cuidado.';

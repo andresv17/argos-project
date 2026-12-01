@@ -21,7 +21,7 @@ import { Button } from './Field.tsx';
 import { PetSubsetSelector, type SubsetPet } from './PetSubsetSelector.tsx';
 import { HOUSEHOLD_LINK_NOTICE } from '../role-help.ts';
 import { createShareApi, NEUTRAL_SCOPE_LABEL, ShareApiError, type PetsShareLinkList, type PetsShareLinkView, type ShareApi, type ShareLinkList, type ShareLinkView, type ShareScopeName } from '../share-api.ts';
-import { expiryText, formatCalendarDate, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
+import { expiryText, formatCalendarDate, SHARE_INTRO, SHARE_INTRO_HOUSEHOLD, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
 
 const EXPIRY_CHOICES = [
   { days: 1, label: '1 día' },
@@ -265,6 +265,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
       <h3 id="share-links-title" className="text-base font-semibold text-slate-900">
         Compartir con mi veterinario
       </h3>
+      <p className="text-sm text-slate-800">{scope === 'HOUSEHOLD' && household !== null ? SHARE_INTRO_HOUSEHOLD : SHARE_INTRO(petName)}</p>
       {error === null ? null : (
         <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
           {error}

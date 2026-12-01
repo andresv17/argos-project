@@ -22,6 +22,7 @@ import {
   HCARE_REFRESHED,
   HCARE_REFRESH_LABEL,
   HCARE_RETRY,
+  HCARE_INTRO,
   HCARE_TITLE,
   LEVEL_LABEL,
   TIMEZONE_INLINE,
@@ -90,6 +91,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
   );
   return (
     <section aria-label={HCARE_TITLE} aria-busy={status === 'loading'} className="grid min-w-0 gap-3">
+      <p className="text-sm text-slate-800">{HCARE_INTRO}</p>
       {petCount === 0 ? (
         <p className="text-sm text-slate-800">{HCARE_NO_PETS}</p>
       ) : (

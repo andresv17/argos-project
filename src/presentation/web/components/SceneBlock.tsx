@@ -33,6 +33,8 @@ import {
   sceneRefreshingState,
   startCooldownCountdown,
   SCENE_AI_LABEL,
+  SCENE_INTRO,
+  SCENE_INTRO_NO_QUOTA,
 } from '../scene-view.ts';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
@@ -84,6 +86,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
       <Title id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
         Mi Tipi
       </Title>
+      <p className="text-sm text-slate-800">{quotaLine === null ? SCENE_INTRO_NO_QUOTA : SCENE_INTRO}</p>
       <div className={`grid min-w-0 gap-3 lg:items-start ${view === null || src === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
         {view === null || src === null ? null : (
           <figure className="m-0 grid min-w-0 max-w-full gap-1">
