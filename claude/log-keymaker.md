@@ -3546,3 +3546,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - src/generated/v41 regenerado SOLO por el script (idempotente); 001..016 intactos. Nueva t2319-contratos-propios-017.spec.ts (4/4). README sigue NO_OWN_CATALOG.
 - Gates: tsc OK, verify-oracles CUMPLE, traceability --feature 017 CUMPLE. codegen-drift (2 rojas: deriva 001 y --feature 002) PREEXISTENTES (rojas tambien en HEAD limpio). Sin [x]/push.
 - Incidente menor: un git stash de comprobacion choco con escrituras concurrentes de /sati en log-sati.md y registro; resuelto conservando ambas partes, sin perdida.
+
+## 2026-12-01 — T2319 correccion ALTA-1 (tipado)
+- t2319-contratos-propios-017.spec.ts: Record<string,fn> sustituido por tipo Validators con claves explicitas (validateOccurredTime, validateBackupEnvelopeV34); aserciones, script y src/generated intactos. BAJA-1/2 no tocadas.
+- tsc: 0 errores en t2319 (TS2722 resueltos). Queda 1 error TS18048 en t2331-petids-todo-o-nada-017.api.spec.ts (untracked, de otro trabajo concurrente T2331, no mio). vitest t2319 4/4; verify-oracles falla por 2 toBeTruthy en ese mismo t2331 (no mio).

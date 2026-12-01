@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(import.meta.dirname, '../../..');
 const V41 = join(ROOT, 'src/generated/v41');
 const require = createRequire(import.meta.url);
+type Validators = { validateOccurredTime: (d: unknown) => boolean; validateBackupEnvelopeV34: (d: unknown) => boolean };
 
 describe('T2319: compilacion de contratos propios 017 (v41)', () => {
   it('el compilador declara los tres contratos propios y los validadores v41 los exponen', () => {
@@ -16,7 +17,7 @@ describe('T2319: compilacion de contratos propios 017 (v41)', () => {
     for (const f of ['openapi/households-pets.openapi.yaml', 'schemas/symptom-time.schema.json', 'schemas/backup-envelope-v34.schema.json']) {
       expect(script).toContain(`"${f}"`);
     }
-    const v = require(join(V41, 'schemas/validators.cjs')) as Record<string, (d: unknown) => boolean>;
+    const v = require(join(V41, 'schemas/validators.cjs')) as Validators;
     expect(typeof v.validateOccurredTime).toBe('function');
     expect(typeof v.validateBackupEnvelopeV34).toBe('function');
     expect(v.validateOccurredTime('08:30')).toBe(true);
@@ -26,7 +27,7 @@ describe('T2319: compilacion de contratos propios 017 (v41)', () => {
   });
 
   it('el sobre 3.4.0 rechaza campos extra y version distinta; acepta el vacio valido', () => {
-    const v = require(join(V41, 'schemas/validators.cjs')) as Record<string, (d: unknown) => boolean>;
+    const v = require(join(V41, 'schemas/validators.cjs')) as Validators;
     const empty = { weights: [], bodyMeasurements: [], vaccinations: [], dewormings: [], medicalVisits: [], customParameters: [] };
     const ok = { schemaVersion: '3.4.0', exportedAt: '2026-12-01T10:00:00.000Z', pets: [], records: empty };
     expect(v.validateBackupEnvelopeV34(ok)).toBe(true);
