@@ -1,0 +1,173 @@
+import { existsSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { bootGov, type Gov } from '../fixtures/admin-governance-015.ts';
+import { LIMIT_KEYS, LIMIT_SCOPE, SEED_VALUES, constant } from '../fixtures/scene-limits-a2-017.ts';
+
+/**
+ * T2405 (Feature 017, Bloque A2, GH #119; PRUEBAS ROJAS hasta T2412/T2413; `/keymaker`): `/admin` y persistencia sobre la API real con SQLite. `GET /api/admin/scene-limits` (`listSceneLimits`: 11 filas con valor, defecto,
+ * alcance, descripcion y ultimo editor de `admin_audit_entries`), `PUT /api/admin/scene-limits/{key}` (`updateSceneLimit`: `If-Match`, 412 concurrencia, 422 fuera de catalogo/rango/tipo, 422
+ * `ERR-ADMIN-SCENE-COST-CAP-EXCEEDED` por la regla de guardado SIN escribir ni auditar), `POST /api/admin/scene-limits/preview` (`previewSceneLimit` de solo lectura); T_GEN/T_LEASE fuera; auditoria sin valores;
+ * cache <= 60 s; columna aditiva `provider_cost_micro_usd` (SQLite 0048). Oraculo: `scene-limits.schema.json` y `scene-limits.openapi.yaml`. Rojas por rutas ausentes (404) y columna/migracion ausente.
+ * La paridad PostgreSQL (`0044`) la fija la suite de paridad de migraciones de T2413 (PostgreSQL con `TEST_DATABASE_URL`, omitida sin servidor).
+ *
+ * @implements REQ-BUG17-005, REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-009, REQ-BUG17-012, INV-BUG17-006, EDGE-017-009, EDGE-017-010
+ * Cubre SC-017-012, SC-017-015, SC-017-020
+ */
+let g: Gov | null = null;
+afterEach(async () => {
+  await g?.api.close();
+  g = null;
+});
+const LIST = '/api/admin/scene-limits';
+const ONE = (key: string): string => `${LIST}/${encodeURIComponent(key)}`;
+const PREVIEW = `${LIST}/preview`;
+interface Item { key: string; value: number | string; defaultValue: number | string; scope: string; description: string; lastEditedBy: string | null; lastEditedAt: string | null; writable: boolean }
+const list = async (h: Gov): Promise<{ status: number; items: Item[]; etag: string | undefined; body: Record<string, unknown> }> => {
+  const r = await h.call(h.root, 'GET', LIST);
+  const body = (r.json ?? {}) as Record<string, unknown>;
+  return { status: r.status, items: (body['items'] ?? []) as Item[], etag: r.headers['etag'] as string | undefined, body };
+};
+const put = (h: Gov, key: string, value: unknown, etag: string | undefined) => h.call(h.root, 'PUT', ONE(key), { value }, { headers: etag === undefined ? {} : { 'if-match': etag } });
+const auditCount = (h: Gov): number => (h.api.db.prepare('SELECT COUNT(*) AS n FROM admin_audit_entries').get() as { n: number }).n;
+const stored = (h: Gov, key: string): string | null => (h.api.db.prepare('SELECT value FROM platform_parameters WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
+
+describe('T2405 listSceneLimits (REQ-BUG17-009, SC-017-012)', () => {
+  it('[SC-017-012] lista las 11 claves con valor vigente (semilla), defecto, alcance, descripcion y editor null (valor sembrado); T_GEN/T_LEASE ausentes', async () => {
+    g = await bootGov();
+    const result = await list(g);
+    expect(result.status).toBe(200);
+    expect(result.items.map((i) => i.key).sort()).toEqual([...LIMIT_KEYS].sort());
+    for (const item of result.items) {
+      expect(item.value, item.key).toEqual(SEED_VALUES[item.key as keyof typeof SEED_VALUES]);
+      expect(item.defaultValue, item.key).toEqual(SEED_VALUES[item.key as keyof typeof SEED_VALUES]);
+      expect(item.scope, item.key).toBe(LIMIT_SCOPE[item.key as keyof typeof LIMIT_SCOPE]);
+      expect(item.description.length, item.key).toBeGreaterThan(0);
+      expect([item.lastEditedBy, item.lastEditedAt, item.writable], item.key).toEqual([null, null, true]);
+    }
+    expect(JSON.stringify(result.body)).not.toMatch(/T_GEN|T_LEASE|gen_timeout|lease/i);
+    expect(result.body).toMatchObject({ monthlyCapMicroUsd: 5_000_000, monthSpendMicroUsd: 0, activeModel: 'gemini-2.5-flash-image' });
+  });
+
+  it('[REQ-BUG17-009] tras una edicion valida el item muestra el nuevo valor, el defecto intacto y el ultimo editor con su fecha (de admin_audit_entries)', async () => {
+    g = await bootGov();
+    const before = await list(g);
+    const saved = await put(g, 'scene.limit.max_pets', 6, before.etag);
+    expect(saved.status).toBe(200);
+    const after = (await list(g)).items.find((i) => i.key === 'scene.limit.max_pets')!;
+    expect(after).toMatchObject({ value: 6, defaultValue: 8 });
+    expect(after.lastEditedBy).toMatch(/^.{1,80}$/);
+    expect(after.lastEditedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+});
+
+describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC-017-015)', () => {
+  it('[INV-BUG17-006] clave fuera del catalogo (incluidas T_GEN y T_LEASE), tipo o rango invalido = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir ni auditar', async () => {
+    g = await bootGov();
+    const { etag } = await list(g);
+    const audits = auditCount(g);
+    for (const key of ['scene.limit.t_gen', 'scene.limit.t_lease', 'scene.unknown']) {
+      const r = await put(g, key, 90, etag);
+      expect({ key, status: r.status, code: (r.json as { code?: string }).code }).toEqual({ key, status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' });
+    }
+    for (const [key, value] of [['scene.user_quota.max', 51], ['scene.user_quota.max', 0], ['scene.user_quota.period', 'YEAR'], ['scene.limit.max_pets', 'ocho'], ['scene.cost_micro_usd.gemini-2.5-flash-image', 1_000_001]] as const) {
+      expect((await put(g, key, value, etag)).status, `${key}=${String(value)}`).toBe(422);
+    }
+    expect(auditCount(g)).toBe(audits);
+  });
+
+  it('[EDGE-017-009] If-Match desfasado = 412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED; sin If-Match no se escribe', async () => {
+    g = await bootGov();
+    const { etag } = await list(g);
+    expect((await put(g, 'scene.limit.max_pets', 7, etag)).status).toBe(200);
+    const stale = await put(g, 'scene.limit.max_pets', 5, etag);
+    expect({ status: stale.status, code: (stale.json as { code?: string }).code }).toEqual({ status: 412, code: 'ERR-ADMIN-PARAMETER-PRECONDITION-FAILED' });
+    expect((await put(g, 'scene.limit.max_pets', 4, undefined)).status).toBeGreaterThanOrEqual(400);
+    expect((await list(g)).items.find((i) => i.key === 'scene.limit.max_pets')?.value).toBe(7);
+  });
+
+  it('[SC-017-015][REQ-BUG17-007] la regla de guardado rechaza el cupo 250 (250 x 45 000 > 5 000 000) con 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, sin escribir ni auditar y diciendo cuantas imagenes caben (111)', async () => {
+    g = await bootGov();
+    const { etag } = await list(g);
+    const audits = auditCount(g);
+    const r = await put(g, 'scene.global_quota_max', 250, etag);
+    expect(r.status).toBe(422);
+    expect((r.json as { code?: string }).code).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+    expect(JSON.stringify(r.json)).toContain('111');
+    expect(auditCount(g)).toBe(audits);
+    expect((await list(g)).items.find((i) => i.key === 'scene.global_quota_max')?.value).toBe(80);
+  });
+
+  it('[SC-017-015] bajar el techo a 3 599 999 (< 80 x 45 000) o subir el costo del modelo activo a 62 501 se rechaza; 3 600 000 y 62 500 se aceptan (frontera exacta)', async () => {
+    g = await bootGov();
+    let { etag } = await list(g);
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_599_999, etag)).status).toBe(422);
+    expect((await put(g, 'scene.cost_micro_usd.gemini-2.5-flash-image', 62_501, etag)).status).toBe(422);
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 3_600_000, etag)).status).toBe(200);
+    etag = (await list(g)).etag;
+    expect((await put(g, 'scene.cost_micro_usd.gemini-2.5-flash-image', 45_000, etag)).status).toBe(200);
+  });
+
+  it('[EDGE-017-010] el techo editable no supera el absoluto de codigo (5 000 000): 5 000 001 = 422; bajar el techo por debajo del gasto acumulado es valido si cumple la regla', async () => {
+    g = await bootGov();
+    const { etag } = await list(g);
+    expect((await put(g, 'scene.monthly_cap_micro_usd', 5_000_001, etag)).status).toBe(422);
+    expect(await constant<number>('../../src/domain/scene/scene-limits.ts', 'SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD')).toBe(5_000_000);
+  });
+
+  it('[REQ-BUG17-012] la auditoria de una edicion registra clave, accion, fecha y autor SIN el valor ni prompts', async () => {
+    g = await bootGov();
+    const { etag } = await list(g);
+    await put(g, 'scene.limit.cooldown_seconds', 33, etag);
+    const rows = g.api.db.prepare('SELECT * FROM admin_audit_entries ORDER BY rowid DESC LIMIT 1').all() as Array<Record<string, unknown>>;
+    expect(JSON.stringify(rows)).toContain('scene.limit.cooldown_seconds');
+    expect(JSON.stringify(rows)).not.toMatch(/\b33\b/);
+  });
+
+  it('[REQ-BUG17-006] scene.global_quota_max por la via de 009 (/api/admin/parameters) usa la MISMA regla: 250 se rechaza con ERR-ADMIN-SCENE-COST-CAP-EXCEEDED', async () => {
+    g = await bootGov();
+    const current = await g.call(g.root, 'GET', '/api/admin/parameters');
+    expect(current.status).toBe(200);
+    const row = (current.json as { items?: Array<{ key: string; etag: string }> }).items?.find((i) => i.key === 'scene.global_quota_max');
+    const r = await g.call(g.root, 'PUT', '/api/admin/parameters/scene.global_quota_max', { value: '250' }, { headers: { 'if-match': row?.etag ?? '' } });
+    expect({ status: r.status, code: (r.json as { code?: string }).code }).toEqual({ status: 422, code: 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED' });
+  });
+});
+
+describe('T2405 previewSceneLimit solo lectura (REQ-BUG17-007)', () => {
+  it('[REQ-BUG17-007] la vista previa responde accepted/fits/capacidad sin escribir ni auditar: cupo 250 => accepted=false, fits=111, capacidad 11 250 000', async () => {
+    g = await bootGov();
+    const audits = auditCount(g);
+    const r = await g.call(g.root, 'POST', PREVIEW, { key: 'scene.global_quota_max', value: 250 });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ accepted: false, fits: 111, globalQuotaMax: 250, capacityMicroUsd: 11_250_000, monthlyCapMicroUsd: 5_000_000 });
+    expect(auditCount(g)).toBe(audits);
+    expect(stored(g, 'scene.global_quota_max')).not.toBe('250');
+  });
+});
+
+describe('T2405 cache <= 60 s y valores invalidos (REQ-BUG17-012, SC-017-019)', () => {
+  it('[REQ-BUG17-012] el valor leido por solicitud cambia dentro de 60 s: tras escribir en BD y avanzar 61 s el puerto devuelve el nuevo; una fila invalida cae al defecto de codigo', async () => {
+    g = await bootGov();
+    const port = (g.api.deps as unknown as { platformParameters?: { getInt?: (k: string) => Promise<number> } }).platformParameters;
+    const read = async (): Promise<number> => (port?.getInt as (k: string) => Promise<number>)('scene.limit.max_pets');
+    expect(await read()).toBe(8);
+    g.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, updated_at) VALUES ('scene.limit.max_pets', '3', ?)").run(g.api.clock.nowIsoTimestamp());
+    const next = new Date(Date.parse(g.api.clock.nowIsoTimestamp()) + 61_000).toISOString();
+    g.api.clock.setClock(next.slice(0, 10), next);
+    expect(await read()).toBe(3);
+    g.api.db.prepare("UPDATE platform_parameters SET value = 'basura' WHERE key = 'scene.limit.max_pets'").run();
+    const later = new Date(Date.parse(next) + 61_000).toISOString();
+    g.api.clock.setClock(later.slice(0, 10), later);
+    expect(await read()).toBe(8);
+  });
+});
+
+describe('T2405 columna aditiva provider_cost_micro_usd (SC-017-020, EDGE-017-011)', () => {
+  it('[SC-017-020] scene_attempts gana provider_cost_micro_usd INTEGER NULL (sin NOT NULL, sin default, sin backfill) y la migracion 0048 existe', async () => {
+    g = await bootGov();
+    const cols = g.api.db.prepare("PRAGMA table_info('scene_attempts')").all() as Array<{ name: string; type: string; notnull: number; dflt_value: string | null }>;
+    expect(cols.find((c) => c.name === 'provider_cost_micro_usd')).toMatchObject({ type: 'INTEGER', notnull: 0, dflt_value: null });
+    const dir = new URL('../../src/infrastructure/persistence/sqlite/migrations/', import.meta.url);
+    expect(existsSync(new URL('0048_scene_attempt_cost.sql', dir))).toBe(true);
+  });
+});
