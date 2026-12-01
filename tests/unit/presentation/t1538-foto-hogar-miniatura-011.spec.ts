@@ -173,6 +173,8 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
     expect(source).toMatch(/api\.putHouseholdPhoto\(/);
     expect(source).toMatch(/api\.deleteHouseholdPhoto\(/);
     expect(source).toMatch(/api\.householdPhotoExists\(/);
-    expect(source).toMatch(/URL\.revokeObjectURL/);
+    // 017 (T2352, H-17-E2): la miniatura es un `data:` URI (la CSP bloquea `blob:`), no hay object URL que revocar; `dropThumb` reinicia el estado.
+    expect(source).toMatch(/blobToDataUrl\(/);
+    expect(source).toMatch(/dropThumb\(\)/);
   });
 });

@@ -19,9 +19,11 @@ export interface HouseholdAlbumViewProps {
   readonly urls: Readonly<Record<string, string>>;
   readonly onMore: (petId: string) => void;
   readonly onImageError: (item: MediaItem) => void;
+  /** 017 (T2352): acceso nuevo para el `ImageLightbox` (URL firmada caducada). */
+  readonly onResolveUrl?: (item: MediaItem) => Promise<string>;
 }
 
-export function HouseholdAlbumView({ householdName, groups, urls, onMore, onImageError }: HouseholdAlbumViewProps): JSX.Element {
+export function HouseholdAlbumView({ householdName, groups, urls, onMore, onImageError, onResolveUrl }: HouseholdAlbumViewProps): JSX.Element {
   const visible = groups.filter((group) => group.status !== 'HIDDEN');
   if (visible.length === 0) return <p className="text-sm text-slate-800">Aún no hay fotos en este Tipi.</p>;
   return (
@@ -38,6 +40,7 @@ export function HouseholdAlbumView({ householdName, groups, urls, onMore, onImag
             error={group.status === 'ERROR' ? 'No pudimos cargar las fotos de esta mascota. Recarga la página para intentarlo de nuevo.' : null}
             onPage={noop}
             onImageError={onImageError}
+            {...(onResolveUrl === undefined ? {} : { onResolveUrl })}
             headingLevel={4}
             idPrefix={`album-${group.petId}`}
             onLoadMore={() => onMore(group.petId)}
@@ -115,5 +118,5 @@ export function HouseholdAlbum({ householdName, pets }: { readonly householdName
       </p>
     );
   }
-  return <HouseholdAlbumView householdName={householdName} groups={groups} urls={urls} onMore={onMore} onImageError={onImageError} />;
+  return <HouseholdAlbumView householdName={householdName} groups={groups} urls={urls} onMore={onMore} onImageError={onImageError} onResolveUrl={async (item) => (await api.access(item.petId, item.id)).url} />;
 }

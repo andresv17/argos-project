@@ -15,7 +15,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
 import { createMediaApi, MediaApiError, type AlbumLimits, type MediaItem } from '../media-api.ts';
 import { ALBUM_PAGE_SIZE, albumPageCount, mediaProblemMessage, PHOTO_ACCEPT, uploadDateText } from '../media-view.ts';
 import { loadMoreFocusTarget } from '../dialog-focus.ts';
@@ -31,6 +33,8 @@ export interface PhotoAlbumViewProps {
   readonly error: string | null;
   readonly onPage: (page: number) => void;
   readonly onImageError: (item: MediaItem) => void;
+  /** 017 (T2352): acceso nuevo para el `ImageLightbox` (URL firmada caducada); sin él el lightbox reintenta con la misma URL. */
+  readonly onResolveUrl?: (item: MediaItem) => Promise<string>;
   /** `getAlbumLimits`: sin él (aún no cargado) no hay contador ni estado «Álbum lleno». */
   readonly limits?: AlbumLimits | null;
   readonly canUpload?: boolean;
@@ -56,7 +60,7 @@ const FIELD = 'min-h-12 rounded-xl border border-border-strong bg-white px-3 py-
 const none = (): void => undefined;
 
 export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
-  const { petName, items, urls, page, total, status, error, onPage, onImageError, limits = null } = props;
+  const { petName, items, urls, page, total, status, error, onPage, onImageError, onResolveUrl, limits = null } = props;
   const { canUpload = false, canDelete = false, uploading = false, chosenName = null, confirmDeleteId = null } = props;
   const { onChoose = none, onUpload = none, onAskDelete = none, onConfirmDelete = none, onCancelDelete = none } = props;
   const { headingLevel = 1, idPrefix = 'album', onLoadMore, loadingMore = false } = props;
@@ -125,7 +129,19 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
                 {url === undefined ? (
                   <div className="aspect-square w-full bg-meadow" aria-hidden="true" />
                 ) : (
-                  <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover" />
+                  <ImageLightbox
+                    idPrefix={`${idPrefix}-lightbox-${item.id}`}
+                    title={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
+                    alt={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
+                    src={url}
+                    {...(onResolveUrl === undefined ? {} : { resolve: () => onResolveUrl(item) })}
+                    fallbackRef={headingRef}
+                    renderTrigger={({ ref, open }) => (
+                      <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName })} onClick={open} className="block min-h-12 min-w-12 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                        <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover" />
+                      </button>
+                    )}
+                  />
                 )}
                 {canDelete ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 p-2">
@@ -291,6 +307,7 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
         error={error}
         onPage={setPage}
         onImageError={onImageError}
+        onResolveUrl={async (item) => (await api.access(petId, item.id)).url}
         limits={limits}
         canUpload={canUpload}
         canDelete={canDelete}

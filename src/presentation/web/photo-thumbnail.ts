@@ -35,6 +35,19 @@ export async function makeThumbnail(file: Blob, port: ThumbnailPort): Promise<Bl
   return blob !== null && blob.type === 'image/jpeg' ? blob : null;
 }
 
+/**
+ * `data:` URI de un blob (017, T2352, H-17-E2): la CSP vigente (`img-src 'self' data:`) bloquea `blob:` en imágenes (medido en Chromium con la CSP real), así que la miniatura se pinta con `data:`
+ * (mismo patrón que la vista previa del QR). Es una miniatura ≤ 96 px: pocos KB. Rechaza si el navegador no puede leer el blob.
+ */
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('data-url')));
+    reader.onerror = () => reject(new Error('data-url'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /** Puerto real del navegador: `createImageBitmap` con orientación EXIF y un `canvas` fuera de pantalla. */
 export function browserThumbnailPort(): ThumbnailPort {
   return {

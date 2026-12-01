@@ -14,12 +14,14 @@
  *
  * @implements REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
  */
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
 import { LEGAL_LINKS, LEGAL_LINK_CLASS } from '../components/LegalFooter.tsx';
+import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
@@ -59,13 +61,29 @@ function AvatarSection(): JSX.Element {
   const { user } = useSession();
   const { avatarVersion, setAvatarVersion } = useUserAvatar();
   const api = useMemo(() => createUserAvatarApi(), []);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <section aria-labelledby="avatar-title" className={`${CARD} min-w-0 grid-cols-[minmax(0,1fr)]`}>
-      <h2 id="avatar-title" tabIndex={-1} className="text-lg font-semibold focus-visible:outline-none">
+      <h2 id="avatar-title" tabIndex={-1} ref={titleRef} className="text-lg font-semibold focus-visible:outline-none">
         Foto de perfil
       </h2>
       <div className="flex items-center gap-4">
-        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={96} />
+        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={96}
+          wrapImage={({ imagePath, image }) => (
+            <ImageLightbox
+              idPrefix="account-avatar-lightbox"
+              title={lightboxAlt('ACCOUNT_PROFILE', {})}
+              alt={lightboxAlt('ACCOUNT_PROFILE', {})}
+              src={imagePath}
+              fallbackRef={titleRef}
+              renderTrigger={({ ref, open }) => (
+                <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ACCOUNT_PROFILE', {})} onClick={open} className="inline-flex h-full w-full rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                  {image}
+                </button>
+              )}
+            />
+          )}
+        />
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
         <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Quitar foto» vuelven tus iniciales.</p>
       </div>

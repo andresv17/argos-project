@@ -33,12 +33,16 @@ describe('T1170 rótulo «Mi hogar» (REQ-UX8-003)', () => {
     const html = render(HOUSEHOLD_ID, { imageTag: IMAGE_TAG, shown: 2 });
     expect(html).toContain(`alt="${sceneAltText(2)}"`);
     expect(sceneAltText(2)).not.toContain('Mi Tipi');
-    expect(html.match(/Mi Tipi/g)).toHaveLength(1);
+    // 017 (T2352, REQ-MED17-001): el nombre accesible del disparador del lightbox («Ampliar la imagen de Mi Tipi») es un atributo, no un rótulo visible: se cuenta solo el texto visible.
+    expect(html.replace(/ aria-label="[^"]*"/g, '').match(/Mi Tipi/g)).toHaveLength(1);
   });
 
   it('[SC-008-041] el rótulo no agrega controles ni textos de estado, cuota o consentimiento (el resto de D6-19 se conserva)', () => {
     const html = render(HOUSEHOLD_ID, { imageTag: IMAGE_TAG, shown: 3 });
-    expect(html).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
+    // 017 (T2352, REQ-MED17-001, SC-017-007): el único control admitido es el disparador del `ImageLightbox` («Ampliar la imagen de Mi Tipi»); nada de gestión.
+    expect(html.match(/<button\b/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Ampliar la imagen de Mi Tipi"');
+    expect(html.replace(/<button type="button"[^>]*aria-label="Ampliar la imagen de Mi Tipi"[^>]*>/, '')).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
     expect(html).not.toMatch(/role="(status|alert)"|aria-live|generaciones|consentimiento|Regenerar/i);
   });
 });

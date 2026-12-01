@@ -34,7 +34,9 @@ import {
   startCooldownCountdown,
   SCENE_AI_LABEL,
 } from '../scene-view.ts';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
 import { SceneAllowancesPanel } from './SceneAllowancesPanel.tsx';
 
 export interface SceneBlockViewProps {
@@ -63,6 +65,7 @@ export interface SceneBlockViewProps {
 
 export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onRegenerate, onImageError, children, headingLevel = 2, waitSeconds = null, refreshing = false, allowances = null, allowancesFailed = false }: SceneBlockViewProps): JSX.Element {
   const titleId = `${idPrefix}-title`;
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const Title = `h${headingLevel}` as 'h2' | 'h4';
   const statusId = `${idPrefix}-status`;
   const aiLabelId = `${idPrefix}-ia`;
@@ -78,13 +81,26 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
   const quotaLine = view === null ? null : sceneQuotaLine(view);
   return (
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <Title id={titleId} className="text-lg font-semibold text-slate-900">
+      <Title id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
         Mi Tipi
       </Title>
       <div className={`grid min-w-0 gap-3 lg:items-start ${view === null || src === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
         {view === null || src === null ? null : (
           <figure className="m-0 grid min-w-0 max-w-full gap-1">
-            <img src={src} alt={sceneAltText(view.pets.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" {...(generating ? { 'aria-busy': true } : {})} {...(onImageError === undefined ? {} : { onError: onImageError })} className={`aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md ${generating ? 'opacity-70' : ''}`} style={{ imageRendering: 'pixelated' }} />
+            <ImageLightbox
+              idPrefix={`${idPrefix}-lightbox`}
+              title={lightboxAlt('SCENE', { shown: view.pets.shown })}
+              alt={lightboxAlt('SCENE', { shown: view.pets.shown })}
+              src={src}
+              caption={SCENE_AI_LABEL}
+              pixelated
+              fallbackRef={titleRef}
+              renderTrigger={({ ref, open }) => (
+                <button type="button" ref={ref} disabled={generating} aria-label={lightboxTriggerLabel('SCENE', {})} onClick={open} className="block min-h-12 min-w-12 max-w-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed">
+                  <img src={src} alt={sceneAltText(view.pets.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" {...(generating ? { 'aria-busy': true } : {})} {...(onImageError === undefined ? {} : { onError: onImageError })} className={`aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md ${generating ? 'opacity-70' : ''}`} style={{ imageRendering: 'pixelated' }} />
+                </button>
+              )}
+            />
             <figcaption id={aiLabelId} className="text-sm text-slate-900">{SCENE_AI_LABEL}</figcaption>
           </figure>
         )}

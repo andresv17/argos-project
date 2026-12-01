@@ -37,7 +37,7 @@ describe('T1512 etiqueta de IA (REQ-IA11-001/002)', () => {
     assertAssociated(html);
     expect(html.match(new RegExp(TEXT, 'g'))).toHaveLength(1);
     // HTML: figcaption es el primer o el último hijo de figure; aquí el último, y contiene «Mi hogar» y la etiqueta asociada por aria-describedby
-    expect(html).toMatch(new RegExp(`<img\\b[^>]*/><figcaption\\b[^>]*><span\\b[^>]*>Mi Tipi</span><span\\b[^>]*>${TEXT}</span></figcaption></figure>$`));
+    expect(html).toMatch(new RegExp(`<img\\b[^>]*/></button><figcaption\\b[^>]*><span\\b[^>]*>Mi Tipi</span><span\\b[^>]*>${TEXT}</span></figcaption></figure>$`));
     expect(html.indexOf('Mi Tipi')).toBeLessThan(html.indexOf(TEXT));
   });
   it('[SC-011-011] bloque «Escena del hogar»: etiqueta visible asociada a la imagen; sin imagen no hay etiqueta', () => {
@@ -45,7 +45,7 @@ describe('T1512 etiqueta de IA (REQ-IA11-001/002)', () => {
     expect(block().match(new RegExp(TEXT, 'g'))).toHaveLength(1);
     expect(block(sceneViewSinImagen())).not.toContain(TEXT);
     // la etiqueta es el figcaption y el último hijo de su figure
-    expect(block()).toMatch(new RegExp(`<img\\b[^>]*/><figcaption\\b[^>]*>${TEXT}</figcaption></figure>`));
+    expect(block()).toMatch(new RegExp(`<img\\b[^>]*/></button><figcaption\\b[^>]*>${TEXT}</figcaption></figure>`));
   });
   it('[SC-011-012] contraste AA: la etiqueta usa color de texto oscuro (slate-900), no atenuado, y no está oculta', () => {
     for (const html of [home(), block()]) {

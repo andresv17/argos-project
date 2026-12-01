@@ -34,30 +34,36 @@ export function AvatarExternalLink({ avatarUrl }: { readonly avatarUrl: string |
   );
 }
 
-export function PetAvatar({ name, petId, avatarVersion, colorToken, size }: {
+export function PetAvatar({ name, petId, avatarVersion, colorToken, size, wrapImage }: {
   readonly name: string;
   readonly petId: string;
   readonly avatarVersion: number | null;
   readonly colorToken: OwnerColorToken | null;
   readonly size: 64 | 96;
+  /**
+   * 017 (T2352, REQ-MED17-001, D-E1 = A): la ficha de la mascota envuelve la FOTO cargada en el botón del `ImageLightbox`. Se llama solo con foto cargada y sin fallo (sin foto, o si falla, no hay botón);
+   * con él el avatar deja de ser `aria-hidden` en bloque (un botón dentro de un contenedor oculto sería inaccesible) y solo lo son sus adornos. Las tarjetas no lo pasan: siguen decorativas.
+   */
+  readonly wrapImage?: (args: { readonly imagePath: string; readonly image: JSX.Element }) => JSX.Element;
 }): JSX.Element {
   const [failed, setFailed] = useState(false);
   const imagePath = avatarImagePath(petId, avatarVersion);
   // Aro de dueño solo en contexto de hogar (hay `colorToken`): decorativo, el texto «Dueño: …» siempre está.
   const ring = colorToken === null ? undefined : { boxShadow: `0 0 0 3px ${OWNER_COLORS[colorToken]}` };
   const initialsStyle = colorToken === null ? undefined : { backgroundColor: OWNER_COLORS[colorToken] };
+  const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />;
   return (
-    <span aria-hidden="true" className={`relative inline-flex shrink-0 ${SIZE_CLASS[size]}`}>
+    <span {...(wrapImage === undefined ? { 'aria-hidden': true as const } : {})} className={`relative inline-flex shrink-0 ${SIZE_CLASS[size]}`}>
       <span className="inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full" {...(ring === undefined ? {} : { style: ring })}>
         {imagePath !== null && !failed ? (
-          <img src={imagePath} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+          wrapImage === undefined ? image : wrapImage({ imagePath, image })
         ) : (
           <span className={`inline-flex h-full w-full items-center justify-center font-bold text-white ${colorToken === null ? 'bg-secondary' : ''}`} {...(initialsStyle === undefined ? {} : { style: initialsStyle })}>
             {petInitials(name)}
           </span>
         )}
       </span>
-      <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-primary">
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-0.5 -right-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-primary">
         <SpeciesGlyph />
       </span>
     </span>

@@ -10,7 +10,7 @@ import { petInitials, userAvatarImagePath } from '../view-model.ts';
 
 const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 40: 'h-10 w-10 text-sm', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl' } as const;
 
-export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo = false }: {
+export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo = false, wrapImage }: {
   readonly displayName: string;
   readonly avatarVersion: number | null | undefined;
   readonly size: keyof typeof SIZE_CLASS;
@@ -19,15 +19,18 @@ export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo 
    * encuentre en el nombre «Perfil de Ana». Con `true` se pintan con `::before` desde `data-initials` (mismo aspecto, sin nodo de texto); por defecto siguen siendo texto.
    */
   readonly initialsAsPseudo?: boolean;
+  /** 017 (T2352, REQ-MED17-001, D-E1 = A): «Foto de perfil» de la cuenta envuelve la foto cargada en el botón del `ImageLightbox` (solo con foto y sin fallo). El chip del encabezado no lo pasa. */
+  readonly wrapImage?: (args: { readonly imagePath: string; readonly image: JSX.Element }) => JSX.Element;
 }): JSX.Element {
   // La versión cuya carga falló: una versión nueva (subida o reemplazo) vuelve a intentarse.
   const [failedVersion, setFailedVersion] = useState<number | null>(null);
   const version = avatarVersion ?? null;
   const imagePath = userAvatarImagePath(version);
+  const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailedVersion(version)} className="h-full w-full object-cover" />;
   return (
-    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]}`}>
+    <span {...(wrapImage === undefined ? { 'aria-hidden': true as const } : {})} className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]}`}>
       {imagePath !== null && failedVersion !== version ? (
-        <img src={imagePath} alt="" loading="lazy" onError={() => setFailedVersion(version)} className="h-full w-full object-cover" />
+        wrapImage === undefined ? image : wrapImage({ imagePath, image })
       ) : (
         initialsAsPseudo ? (
           <span data-initials={petInitials(displayName)} className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white before:content-[attr(data-initials)]" />

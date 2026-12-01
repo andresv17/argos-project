@@ -22,7 +22,9 @@ describe('T918 vista de solo lectura (SC-ESC6-110)', () => {
     expect(html.match(/<img\b/g)).toHaveLength(1);
     expect(html).toContain(`alt="${sceneAltText(3)}"`);
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/scene/image?v=${IMAGE_TAG}"`);
-    expect(html).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
+    // 017 (T2352, REQ-MED17-001, SC-017-007): el único control admitido es el disparador del `ImageLightbox` («Ampliar la imagen de Mi Tipi»).
+    expect(html.match(/<button\b/g)).toHaveLength(1);
+    expect(html.replace(/<button type="button"[^>]*aria-label="Ampliar la imagen de Mi Tipi"[^>]*>/, '')).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
     // Enmienda 008 (T1171, [GH:#55], REQ-UX8-003): D6-19 «sin textos» admite únicamente el rótulo «Mi hogar»; siguen prohibidos los textos de estado, cuota y consentimiento.
     expect(html).not.toMatch(/role="(status|alert)"|aria-live|cambios pendientes|generaciones|consentimiento|Actualizar|Regenerar|Reintentar/i);
     expect(html.match(/>[^<>]+</g)).toEqual(['>Mi Tipi<', '>Imagen generada con inteligencia artificial<']); // 011 (T1514, D11-07): se suma la etiqueta de IA
@@ -43,7 +45,10 @@ describe('T918 vista de solo lectura (SC-ESC6-110)', () => {
 
   it('[SC-ESC6-110] el componente de solo lectura no importa SceneBlock, SceneConsent ni HouseholdPhoto y solo lee escenas de HOUSEHOLD', () => {
     const source = read('src/presentation/web/components/HomeSceneImage.tsx');
-    expect(source).not.toMatch(/SceneBlock|SceneConsent|HouseholdPhoto|<Button|<button|kind: 'OWNER'|me\/scene/);
+    // 017 (T2352): el único `<button` es el disparador del `ImageLightbox`; ni `<Button` de gestión ni otros controles.
+    expect(source).not.toMatch(/SceneBlock|SceneConsent|HouseholdPhoto|<Button|kind: 'OWNER'|me\/scene/);
+    expect(source.match(/<button\b/g)).toHaveLength(1);
+    expect(source).toMatch(/<ImageLightbox\b/);
   });
 });
 
@@ -214,7 +219,7 @@ describe('T925 hogar principal en «Mis mascotas» (SC-ESC6-119, SC-ESC6-120)', 
     expect(c.reads).toEqual([ID_B, ID_A, ID_B]);
     const html = renderToStaticMarkup(h(HomeSceneImageView, { householdId: principal, view: { imageTag: IMAGE_TAG, shown: 3 } }));
     expect(html).toContain(`/api/households/${ID_B}/scene/image?v=${IMAGE_TAG}`);
-    expect(html).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
+    expect(html.replace(/<button type="button"[^>]*aria-label="Ampliar la imagen de Mi Tipi"[^>]*>/, '')).not.toMatch(/<(button|a|input|select|textarea|form)\b/);
   });
 
   it('[SC-ESC6-120] elegir en el selector el mismo hogar que ya era el principal no repite la lectura: HomeSceneImage depende solo del householdId resuelto', () => {
@@ -234,6 +239,7 @@ describe('T925 hogar principal en «Mis mascotas» (SC-ESC6-119, SC-ESC6-120)', 
   it('[SC-ESC6-119] «Hogar» sigue siendo el único lugar de gestión: HomeSceneImage de «Mascotas» sin controles ni estado', () => {
     const html = renderToStaticMarkup(h(HomeSceneImageView, { householdId: ID_B, view: { imageTag: IMAGE_TAG, shown: 2 } }));
     expect(html.match(/<img\b/g)).toHaveLength(1);
-    expect(html).not.toMatch(/<(button|a|input|select|textarea|form)\b|role="(status|alert)"|aria-live/);
+    // 017 (T2352): se admite solo el disparador del `ImageLightbox`.
+    expect(html.replace(/<button type="button"[^>]*aria-label="Ampliar la imagen de Mi Tipi"[^>]*>/, '')).not.toMatch(/<(button|a|input|select|textarea|form)\b|role="(status|alert)"|aria-live/);
   });
 });

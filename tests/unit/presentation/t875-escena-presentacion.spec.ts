@@ -123,7 +123,8 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
     expect(button).not.toBe('');
     expect(isDisabled(button)).toBe(false);
     expect(button).not.toContain('border-primary');
-    expect(html.match(/<button\b/g)).toHaveLength(1);
+    // 017 (T2352): el disparador del `ImageLightbox` («Ampliar la imagen de Mi Tipi») no es una acción de generación.
+    expect(html.match(/<button\b(?![^>]*aria-label="Ampliar la imagen de Mi Tipi")/g)).toHaveLength(1);
   });
 
   it('[REQ-ESC6-019] failed muestra el mensaje estable y «Reintentar»; la cuota agotada conserva la imagen y dice cuándo se reinicia', () => {

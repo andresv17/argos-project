@@ -54,10 +54,10 @@ describe('T878 foto del hogar (REQ-ESC6-001)', () => {
     expect(textOf(html)).toMatch(/Aún no hay foto/);
   });
 
-  it('[SC-ESC6-004] con foto: al ampliar la muestra por ruta propia (sin URL firmada), con texto alternativo; permite «Reemplazar foto» y «Quitar foto» (T1539: la carga inicial no la descarga)', () => {
+  it('[SC-ESC6-004] con foto: «Ampliar» abre el lightbox (la ruta propia y el alt los fija t2352-lightbox-superficies; sin URL firmada en el marcado); permite «Reemplazar foto» y «Quitar foto» (T1539: la carga inicial no la descarga)', () => {
     const html = render({ photoState: 'PRESENT', thumbState: 'READY', thumbSrc: 'blob:x', enlarged: true });
-    expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
-    expect(html).toMatch(/alt="Foto de referencia de tu hogar"/);
+    // 017 (T2352, REQ-MED17-001): la imagen en línea desaparece; «Ampliar» abre el `ImageLightbox` (cerrado no pinta nada).
+    expect(html).toMatch(/<button[^>]*>Ampliar<\/button>/);
     expect(html).not.toMatch(/googleapis|X-Goog|Signature/i);
     expect(/<button[^>]*>Reemplazar foto<\/button>/.test(html)).toBe(true);
     expect(/<button[^>]*>Quitar foto<\/button>/.test(html)).toBe(true);
