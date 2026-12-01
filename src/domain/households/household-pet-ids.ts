@@ -11,19 +11,28 @@ import { DomainError } from '../../generated/index.ts';
 export const PET_IDS_MAX = 20;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const invalid = (reason: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `petIds ${reason}.`, 'petIds');
+/** Textos constantes por motivo: ningun `new DomainError(...)` interpola valores (NFR-017-002, H-17-05; guardia t2314). */
+const REASONS = {
+  notList: 'petIds debe ser una lista.',
+  empty: 'petIds debe tener al menos un elemento.',
+  tooMany: 'petIds no admite mas de 20 elementos.',
+  badItem: 'petIds solo admite identificadores validos.',
+  repeated: 'petIds no admite elementos repetidos.',
+} as const;
+
+const invalid = (reason: keyof typeof REASONS): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', REASONS[reason], 'petIds');
 
 /** Valida una `PetIdList` y la devuelve en el orden recibido; lanza 422 sin eco de los valores. */
 export function parsePetIds(value: unknown): readonly string[] {
-  if (!Array.isArray(value)) throw invalid('debe ser una lista');
-  if (value.length < 1) throw invalid('debe tener al menos un elemento');
-  if (value.length > PET_IDS_MAX) throw invalid(`no admite mas de ${PET_IDS_MAX} elementos`);
+  if (!Array.isArray(value)) throw invalid('notList');
+  if (value.length < 1) throw invalid('empty');
+  if (value.length > PET_IDS_MAX) throw invalid('tooMany');
   const ids: string[] = [];
   for (const item of value as unknown[]) {
-    if (typeof item !== 'string' || !UUID_V4.test(item)) throw invalid('solo admite identificadores validos');
+    if (typeof item !== 'string' || !UUID_V4.test(item)) throw invalid('badItem');
     ids.push(item);
   }
-  if (new Set(ids).size !== ids.length) throw invalid('no admite elementos repetidos');
+  if (new Set(ids).size !== ids.length) throw invalid('repeated');
   return ids;
 }
 
