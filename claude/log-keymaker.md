@@ -3695,3 +3695,32 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - tsc 0; vitest dirigido 34 archivos 706 pass/1 skip/0 fail (t2371 33/33 + cuenta/telefono/notificaciones/avatar/lightbox/url-tab); oracles 875/0 debiles; traza 017 CUMPLE.
 - Chromium 320/1024/1280 (API 3730/SPA 5730): sin scroll horizontal; 4 tabs 48 px, 0 objetivos <48 px; lista vertical en 320, sticky desde 1024; teclado (flechas/Home/End, roving tabindex, URL); #notificaciones abre Preferencias con foco en h2; ?tab= sobrevive a recarga. 0 fallos de codigo.
 - Evidencia claude/evidencia-t2373/ (resumen.md, medidas-g.json, capturas, spec temporal .txt; spec borrada de tests/). Sin [x]/push. Siguiente T2374.
+
+### 2026-12-01 — 017 T2374 [TEST] e2e/axe Bloque G (Mi perfil por subsecciones) (8a8c791)
+- Migrados a ?tab=: eliminar-cuenta-google-009 y google-vincular-008 (seguridad; URL esperada ?tab=seguridad), ficha-qr-015, t2355, t2365 (datos); wcag /cuenta con axe por grupo (4 grupos x 4 anchos); notificaciones-016 E/F sin cambio (#notificaciones y centro).
+- Nuevo pulido-017/t2374-bloque-g-mi-perfil.spec.ts 9/9 (navegacion, recarga, invalido, hash, teclado, G7 medidas, axe por grupo, 0 serious/critical). Dirigidos: 68/68 (ficha-qr 7, t2355 36, t2365 12, notif E 5, F 8), wcag 14/14, 009 3/3, 008 4/4, G 9/9. tsc 0.
+- Nota: los specs 008/009 con Google simulado fallan si PHONE_HMAC_KEY esta definido (google-sim-support.ts:96 no pasa base URL); se corrieron sin esa variable. Sin [x]/push; logs no incluidos en el commit.
+
+### 2026-12-01 — 017 fix MEDIA-1 Bloque G (72d1864)
+- google-auth.routes.ts: nueva ACCOUNT_SECURITY_PATH='/cuenta?tab=seguridad'; REAUTHENTICATED aterriza ahí (resto de flujos igual). 009: quitado clic manual en Seguridad, espera URL /cuenta?tab=seguridad.
+- Gates: tsc 0; vitest google+t2371 18 archivos 256 pass; e2e 009 3/3 + 008 4/4 (sin PHONE_HMAC_KEY, ARGOS_PUBLIC_BASE_URL=https://argos.example.test, puertos 3790/5790). Sin test:gate, [x], push. Unit tests sin cambios (ninguna aserciona la ruta).
+- BAJA-2: comando exacto e2e 008/009: env -u PHONE_HMAC_KEY ARGOS_PUBLIC_BASE_URL=https://argos.example.test npx playwright test <spec> --project=chromium
+
+### 2026-12-01 — 017 T2381 [TEST] Bloque H (historial de rutinas + filtro multiseleccion), pruebas rojas
+- Nuevos: `tests/unit/t2381-mascotas-url-parser-017.spec.ts` (parser `parsePetFilter`, `buildPetFilterUrl`, `selectPets` replace, `buildTabUrl` quita `mascotas`, EDGE-017-001 hostiles) y `tests/unit/presentation/t2381-historial-rutinas-filtro-017.spec.ts` (`buildRoutineHistory`/`loadRoutineHistory` en `care-history.ts`, `CareApi.listLog`, `togglePet`/`petFilterStatus`, fieldset/casillas 48 px, «Ver todas» aria-disabled, historial solo lectura VIEW_ONLY=BASIC_LOG, cableado).
+- 84 casos: 81 rojos por causa esperada (exports/modulo/markup inexistentes), 3 verdes de guarda. tsc 0; oraculos 0 debiles; traza CUMPLE. Sin [x]/push; solo tests en el commit.
+
+### 2026-12-01 — 017 T2383 [IMPL] filtro multiseleccion de mascotas (94876a3)
+- use-url-tab-state.ts: `parsePetFilter`, `buildPetFilterUrl`, `controller.selectPets` (replace, solo tab=cuidador, lista cerrada, tope 20, sin reflejar valor), `writePetFilter`; `buildTabUrl` quita `mascotas` fuera de cuidador. HouseholdCareView: fieldset/casillas 48 px, «Ver todas» aria-disabled, contador, `togglePet`/`petFilterStatus`, aviso de mínimo una en el único role=status. Panel lee `?mascotas=` con parsePetFilter al llegar la lista.
+- Ajuste de forma t1931/t2041 (props filter -> selected, select -> fieldset). t2381 parser 42/42. Sin [x]/push.
+
+### 2026-12-01 — 017 T2382 [IMPL] historial de rutinas en Modo cuidador
+- care-history.ts (puro; una tarjeta por serie, DEACTIVATED/ENDED, sin inventar tomas), `CareApi.listLog` (cliente), sección colapsada bajo «Pendientes de hoy», carga perezosa (listRoutines(petId,true)+listLog, mapLimit 4), «Mostrar más tomas» con merge, retención 365/1095 solo en copy (espejo anclado en t2058). Solo lectura; BASIC_LOG = VIEW_ONLY.
+- Intro sin «Solo lectura» (t1931/EDGE-012-049 lo prohíben); t2041 lista de endpoints +listLog. t2381 84/84; presentation 157 archivos 2004 pass; tsc 0; oráculos 0 débiles; traza 017 CUMPLE. Pendiente: «Mostrar más rutinas» (10 en 10) no implementado. Sin [x]/push; logs no incluidos en los commits.
+
+### 2026-12-01 — 017 T2384 [LOCAL] + T2385 [TEST] Bloque H (historial de rutinas + filtro)
+- T2384: tsc 0; vitest dirigido 14 archivos 368 pass; oraculos 878/0; traza CUMPLE. Recorrido 320/1024/1280 (puertos 3846/5846): sin scroll H, objetivos >= 48x48, ?mascotas= replace/recarga/ajeno/ultima restablece y anuncia, historial colapsado y «Desactivada» con tomas. Evidencia claude/evidencia-t2384/.
+- T2385: nuevo tests/e2e/pulido-017/t2385-bloque-h-historial-filtro.spec.ts (9 casos = 3 por ancho): 6 pasan, 3 fallan SOLO por soft-asserts de fecha. DEFECTO src: care-history.ts:50/:65 pasa `effectiveTo` (ISO con hora) a formatCivilDate -> «01T22:03:08.019Z/12/2026». No corregido (regla). Resto (axe 0 serious/critical, un role=status, Mostrar mas, Actualizar, filtro->historial, 403/Reintentar, VIEW_ONLY/BASIC_LOG) verde. Sin [x]/push.
+
+### 2026-12-01 — 017 T2385 fix IMPL fecha civil historial (3c80441)
+- care-history.ts: nuevo `toBogotaCivilDate` (instante ISO -> YYYY-MM-DD en UTC-5; fecha civil pasa igual) aplicado a statusDate (:50); endDate (:65) queda corregido por derivación. t2381 caso nuevo (ISO 22:03Z -> 2026-12-01; 02T03:30Z -> 01). Gates: tsc 0; t2381 2 suites 85/85; care- 17 archivos 349 pass; oráculos 0 débiles; traza CUMPLE. e2e T2385 chromium 9/9. Sin [x]/push.

@@ -1300,3 +1300,64 @@ Sin commit; pendiente re-firma /merovingian.
 - Fijados rangos de los 11 limites: cupo global 1..5 000 000; fallos/cerrados/intentos 1..1000; cooldown 0..3600 (0 = desactivado valido); max_pets 1..8 (maximo contractual). Coherente con A2 (cupo 80, techo 1..5 000 000).
 - Reconciliado: vista previa globalQuotaMax 0..1000 -> 0..5000000, capacityMicroUsd a 5e12, AllowanceWindow.max/remaining 200 -> 5000000. 0.1.0 DRAFT. spec.md AD-17-26.
 - compile-contracts 017 regenera src/generated/v41 (se commitea con el contrato); traza 017 CUMPLE.
+
+## 2026-11-30 — AD-17-27 VIGENTE (Q17-A2-09 = a) + roja 4 = (a)
+- Spec: AD-17-27 vigente; clave scene.monthly_cap_absolute_micro_usd (1..5000000, PLATFORM_INSTANT); invariante techo<=absoluto<=5000000 (422 en la misma transaccion); techo efectivo min(techo,absoluto,tope duro); 11->12 claves; EDGE-017-017/018/019; AD-17-26 registra roja 4 = (a).
+- Contrato 0.1.0 DRAFT (schema maxItems 12, LimitKey +1, OpenAPI 12); compile 017 OK, v41 regenerado; traza CUMPLE.
+- t2405: roja 3 (INSERT con description) y roja 4 (retirada, 009 intacto) corregidas + prueba B-2 (SUPPORT=403, sin CSRF=403); 13/13 verde, tsc 0, oracles 0.
+
+## 2026-12-01 — 017 A2 Caso B: decisiones de Neo sobre T2414 (a)-(e) (despacho Morpheus)
+- AD-17-28 (a: bloqueos sin 409 al usuario, texto por causa con fecha/ventana; b: fila ausente = defecto, presente inválida = fallo cerrado), AD-17-29 (e: cupo 80 sembrado, rango 1..5 000 000), AD-17-30 (c: cuota por correo, tabla scene_email_quota_usage, SQLite 0049/PG 0045, PENDIENTE DE DICTAMEN DE /rama), AD-17-31 (d: solo documentación; inventario /link, borrado GitHub Morpheus).
+- spec: REQ-BUG17-005/006/008/010/012, EDGE-017-014/015, nuevos REQ-BUG17-014, EDGE-017-020/021, SC-017-022. data-model: tabla, claves, migración, borrado de cuenta (propuesta A/B para /rama). plan.md alineado.
+- tasks: T2420 [TEST] y T2421 [IMPL] nuevas (pendientes de /rama); T2311 ya estaba [ ]; «11»->«12» en T2402/T2403/T2405/T2406/T2415, quickstart y spec. Contratos intactos (sin compile). Traza 017 CUMPLE.
+- Consecuencia a confirmar: absoluto presente fuera de rango pasa a fallo cerrado (antes caía a 5 000 000, EDGE-017-018).
+
+## 2026-12-01 — 017 A2: acta /rama AD-17-30 aplicada (resoluciones de Neo 1..5)
+- spec REQ-BUG17-014 (HMAC mail:/user:, secreto dedicado ARGOS_SCENE_QUOTA_HMAC_SECRET, arranque cerrado, retención A/B), EDGE-017-018 (absoluto presente fuera de rango = ERR-SCENE-DISABLED; solo techo>absoluto usa mínimo), EDGE-017-020/021, AD-17-30, SC-017-022; data-model (CHECK hex, secreto, rotación solo por fuga, nota sin FK/pg_dump REQ-PG-016); plan Nivel 2.
+- tasks: T2420 (criterios a-e del acta) y T2421 (0049/0045 sin backfill, purga mail:, borrado user: en DeleteAccountUseCase, secreto, runbook) LISTAS, sin [x]; T2311 sigue [ ]. Contratos intactos. Traza 017 CUMPLE. Commit 195c4f1.
+
+## 2026-12-01 — 017 A2 Caso B: resolución de Neo sobre MEDIA-1/BAJA-1/BAJA-2 de /oracle T2420/T2421/T2417
+- MEDIA-1 = Opción 1: rango de scene.global_quota_max y ARGOS_SCENE_GLOBAL_QUOTA_MAX = 1..5 000 000 en ruta 009, provider-parameters y app-config; AD-17-26 (roja 4 modificada) y AD-17-29 (reconciliación: rango sintáctico, máximo efectivo por cupo×costo ≤ techo, AD-17-14) actualizados; t1258/t1296 se actualizan.
+- BAJA-2: REQ-BUG17-012 aclara que solo el costo inválido del modelo ACTIVO bloquea con ERR-SCENE-DISABLED. BAJA-1: AD-17-31 documenta que el reinicio admin borra filas por correo del administrador (REQ-CFG9-006), sin prueba negativa obligatoria.
+- tasks: nueva T2422 [IMPL] keymaker (cambio de rango + t1258/t1296); T2415/T2416/T2418 dependen de T2422 y siguen [ ]; T2311 sigue [ ]. Contratos intactos (sin compile). Traza 017 CUMPLE.
+
+## 2026-12-01 — 017 A2 Caso B: resoluciones de Neo sobre MEDIA-1/MEDIA-2/BAJA-1/H-PRE de /oracle A2 (despacho Morpheus)
+- AD-17-32 (MEDIA-2 = 2 + unificación: retiro de QuotaEditor; ruta 009 evalúa evaluateSceneSaveRule con costos y techo de BD) y AD-17-33 (MEDIA-1 = b: respaldos de cuota propia sin «este mes»); AD-17-14/AD-17-29, REQ-BUG17-006/009/010/011 actualizados (BAJA-1 aria-label único por límite en REQ-BUG17-009).
+- tasks: nueva T2423 [IMPL] keymaker (5 partes: unificación+cruce techo 2 000 000/cupo 100, MEDIA-1 b, aria-label, H-PRE registro de roles, VERIF-1 t1306); T2419 depende de T2423; T2415/T2422 en REVIEW intactas; sin [x].
+- T2409: E-006-02..04 y E-009-01..02 redactadas DRAFT en contracts/enmiendas-propuestas-a2.md; firma pendiente de Neo, T2409 sigue [ ]; sin tocar LOCKED ni src/generated (sin compile). Traza 017 CUMPLE.
+
+## 2026-12-01 — 017 T2333 ESCALADA-1/BAJA-1/BAJA-2 (Caso B, despacho Morpheus)
+- Opcion (b): petIds [] = 422 (minItems 1), clave ausente = 004; se quita «o vacio» de createHousehold. Justificacion: PetIdList se comparte con el PUT (vacio sin sentido) y coincide con el codigo entregado y el control de 004. AD-17-34.
+- Cabecera del contrato: excepcion explicita D-108-4 (PUT: 404 ERR-HOUSE-NOT-FOUND/403 antes de 422); «422 antes de leer repositorios» solo POST. Nota BAJA-2 (regenerar cliente tipado 002) en spec y T2333.
+- Sin cambio de schema ni de pruebas T2331. compile-contracts --feature 017 solo cambio un comentario en src/generated/v41. Traza 017 CUMPLE. Sin [x].
+
+## 2026-12-01 architect 017 — Caso B H-17-D1 (AD-17-35)
+- Decision: delta de ENTRADA CreateCustomParameterInputV17/UpdateCustomParameterInputV17 en contracts/schemas/symptom-time.schema.json (cerrados, x-sdd-metadata 0.1.0 DRAFT); occurredTime opcional-nullable HH:mm solo con SYMPTOM. PATCH: omitir = conservar, null = borrar; categoria omitida se valida contra la persistida en el caso de uso. 004 intacto.
+- T2344 sin migracion ni columna (vive en data); orden de listado y validacion de respaldo 3.4.0 sin cambio. spec.md (AD-17-35 + REQ-PAR17-004), data-model.md y tasks.md (T2340/T2341/T2344) actualizados; compilado con compile-contracts.sh --feature 017 (src/generated/v41 por script).
+- Incidente propio: una escritura truncó tasks.md del working tree; reconstruido = HEAD + marcas [x] de Neo (T2311, T2319, T2401..T2423, T2330..T2337, iter 91). Commit solo con mis 3 ediciones; Morpheus debe verificar que no se perdió otra edición sin commitear.
+
+## 2026-12-01 architect 017 — Notas de spec por decision sati T2341 (AD-17-36)
+- REQ-PAR17-005: marcador deshabilitado «Elige una categoría» solo en el alta (valor ''), sin marcador en edición; criterio medible y fila nueva AD-17-36 (solo presentación, sin contratos).
+- Eje X de peso: 2 a 8 marcas (floor(anchoInterior/72), máx. 8, 1 si un punto) en REQ-PAR17-003 y T2343/T2347 (no existía «2 a 6» en spec/tasks); T2345 suma placeholder/initialRecordValues/select.
+- Traza 017 CUMPLE; commit 96035da solo de spec.md y tasks.md (mis 3 líneas; marcas [x] de Neo siguen sin commitear en el working tree). Sin [x].
+
+## 2026-12-01 architect 017 — Rango de ancho de la gráfica [240, 720] (sati T2346 H2)
+- spec.md: nota en fila AD-17-36 y en REQ-PAR17-003 con el rango [240, 720] y su razón (WCAG 1.4.4/1.4.10 a 320 px). No existía ninguna cita «[280, 720]» ni «280» como mínimo en spec.md/tasks.md (solo la acta sati y el código), así que tasks.md no se tocó.
+- Traza 017 CUMPLE; commit solo de spec.md (tasks.md fuera: contiene marcas [x] de Neo sin commitear). Sin [x]/push.
+
+## 2026-12-01 architect 017 — T2360 confirmación research.md R-1 (países)
+- R-1 CONFIRMADA (Q17-04 = A firmada): coherente con REQ-UXC17-002/003/004, NFR-017-003, ADR-017-07, T2361/T2362 y EDGE-017-007. Solo texto en research.md: sustituye PHONE_COUNTRIES (9 entradas) de phone-e164.ts, clave = ISO alfa-2, `OTHER` se conserva, descomposición por prefijo más largo/defecto en +1/+7, 249 ISO (≈240 orientativo). Sin cambio de contratos, spec.md ni tasks.md; sin [x].
+- Nota: casilla T2300 sigue [ ] en tasks.md (firma ya en spec.md); es marca de Neo. Traza 017 CUMPLE.
+
+## 2026-12-01 architect 017 — H-17-F1 (Caso B de sati T2360): reformulacion REQ-UXC17-002 / T2361(2)
+- Verificado en src/: solo AccountPhone.tsx tiene type="tel"; Ficha QR solo casilla; cuidador sin telefono.
+- spec.md: REQ-UXC17-002 y SC-017-008 reformulados («CountrySelect es el unico selector de indicativo; sin otro type="tel" ni select de paises en src/»). tasks.md: T2361(2) = prueba de fuentes; T2362 y T2365 ajustados en texto. Sin contratos, src/ ni tests; sin [x].
+- R-1 (research.md) sigue coherente (dataset estatico + componente unico; no menciona «todos los formularios»). Traza 017 CUMPLE.
+
+## 2026-12-01 architect 017 — Bloque G, Caso B de sati T2370 (H-17-G1..G4)
+- spec.md (AD-17-08): sustituye "Reservado" por Mi perfil: pantalla account en web/use-url-tab-state.ts, ?tab=datos|seguridad|preferencias|legal (sin sub, H-17-G2), push por grupo, normalizacion con replace, ?tab valida gana sobre #notificaciones (abre Preferencias, compat 016).
+- tasks.md: T2372 (modulo, hash, tab, LEGAL_LINK_CLASS 48 px solo en panel Legal, H-17-G4), T2374 (re-ejecutar e2e E t2355 y F t2365, H-17-G3), T2375 (oracle incluye nota). Sin contratos/src/tests/[x]. Traza 017 CUMPLE; commit d309515 solo mis hunks (marca [x] de Neo en linea 146 sin commitear).
+
+## 2026-12-01 architect 017 — Bloque H, Caso B de sati T2380 (H-17-H1..H5)
+- spec.md: AD-17-37 (sin delta de lectura ni enmienda de care.openapi.yaml; composición en cliente; listLog en care-api.ts, 1+N, perezosa, concurrencia 4; H-17-H4/H5 como notas; D-H1 No, D-H2 botón, D-H3 No); REQ-CUI17-001 y fila Bloque H ajustados; AD-17-08 gana el contrato de URL `mascotas`.
+- tasks.md: T2380 (cláusula de delta eliminada), T2382 (listRoutines(petId,true)+listLog), T2383 (extiende use-url-tab-state.ts, parser puro, EDGE-017-001). Sin contratos/src/tests/[x]. Traza 017 CUMPLE.

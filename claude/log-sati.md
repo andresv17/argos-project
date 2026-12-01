@@ -345,7 +345,91 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Dudas D1..D9 (A recomendada); condicionado a /rama T2071 y /trinity T2070 (no existen en disco).
 - Sin cambios en src/tests/contracts/specs; sin git.
 
+## 2026-11-29 — T2090 Bloque G (#111) diseno versión, métricas públicas, visitas y QR promocionales
+- Acta: .specify/memory/audits/sati-015-bloqueG-2026-11-29.md (pie `Versión 0.15.0` por define de Vite; bloque «X dueños confían en nosotros» solo si ambas cifras no son null; sección `promocion` «Visitas y QR»; QR por data: URI; 12 verificaciones «sin PII»).
+- H-G1 ALTA: `/` sin sesión redirige a /login y pierde `?src=` (capturar en el primer render, antes de Guard). H-G2 MEDIA: contrato sin endpoint/claves para umbral y lista blanca. H-G3 MEDIA: escalón del redondeo no definido. H-G4..H-G8 BAJA/INFO.
+- Validation Required (Neo): D-G1 (H-G2), D-G2 (escalón). Pendiente acta /rama T2090.
+- Sin cambios en src/tests/contracts/specs; sin [x], sin git.
+
+## 2026-11-30 — T2210 Bloque A (#87) diseño de /solicitudes (feature 016)
+- Acta: .specify/memory/audits/sati-016-bloqueA-2026-11-30.md. (a) Quinto NavLink en el flex-wrap, orden Mascotas·Solicitudes·Tipis·Respaldo·Acerca de; medido en Chromium: header 280 px a 320 (+0), 228 a 375 (+0), 120/64 a 1024/1280 (+0), 768 +56; sin scroll horizontal; agrupar/«Más» descartado.
+- (b) Fuente única: countPendingRequests (invitaciones Tipi + co-propiedad + owner-requests con canVote) alimentada por los mismos endpoints; insignia de Solicitudes solo con n>0, sr-only «N pendientes», sin aria-live; «Tipis» pierde la insignia ámbar y conserva «N Tipis». Cierra H-16-04, H-16-05, H-16-13.
+- Aviso Keymaker: data-pending-invitations pasa a data-pending-requests; reescribir t1911, components.spec, household-counter, household y wcag e2e.
+- Sin cambios en src/tests/specs; sin [x], sin git.
+
+## 2026-11-30 — T2250 Bloque E (#96) diseño de Mi cuenta → Notificaciones (feature 016)
+- Acta: .specify/memory/audits/sati-016-bloqueE-2026-11-30.md. Tres casillas nativas (Modo Cuidador, Actividad, Salud y QR) con aria-describedby; Acción requerida = texto «Siempre activa» en role=group, sin disabled; sección tras Teléfono, ancla #notificaciones con foco al h2.
+- Guardado optimista con una petición en vuelo, PUT de tres claves sin actionRequired, rollback total al último estado confirmado y un role=status único («No se pudo guardar. Tu ajuste anterior sigue activo.»); filas de 48 px a todo el ancho; contrastes calculados ≥ 4,48:1.
+- Cierra H-16-07 y H-16-12 a..e; wireframes 320/1024/1280. Sin cambios en src/tests/specs; sin [x], sin git.
+
+## 2026-11-30 — T2271 Bloque F (#87) diseño del centro de notificaciones con icono Tipi (feature 016)
+- Acta: .specify/memory/audits/sati-016-bloqueF-2026-11-30.md. Botón 48×48 blanco opaco con insignia ámbar aria-hidden y nombre en el button; panel disclosure (254 px a 320, 384 px desde 640), foco inicial en el botón, cierre solo Escape/pointerdown fuera/ítem (sin focusout); región aria-live única fuera del botón y del panel.
+- Cierra H-16-01, 02, 03, 06, 07, 08; plan de contraste sobre píxel real para T2277 (punto 3,05:1 solo sobre blanco opaco). Medido en banco: encabezado 280/228/120/64 px sin cambio, sin scroll horizontal. Hallazgos nuevos H-16-16 (BAJA, 2.5.3 en la etiqueta «Avisos»), H-16-17 y H-16-18 (INFO: chip a 320 px; el zip de la raíz se llama tipi-notificacion.zip, SHA-256 coinciden).
+- Sin cambios en src/tests/specs; sin SVG copiados; sin [x], sin git.
+
+## 2026-11-30 — T2315-copy (017) ratificación del copy provisional del error genérico
+- UNAVAILABLE_MESSAGE → «No pudimos confirmar si la acción se completó. Comprueba tu conexión, recarga la pantalla para ver el estado actual y, si hace falta, inténtalo de nuevo.» (no culpa al usuario, no promete «sin cambios parciales», no es técnico).
+- REJECTED_MESSAGE → «No pudimos completar la solicitud. Recarga la pantalla e inténtalo de nuevo.» (voz «No pudimos…» coherente con care-link/chip/promo). Avatar fallback → «No pudimos completar la acción con tu foto. Intenta de nuevo.» (conserva «Intenta» del resto de textos de avatar); actualizado AVATAR_FALLBACK en t2314.
+- Ningún texto igual al 5xx del catálogo («Ocurrió un error inesperado. No se realizaron cambios parciales.»). Sin patrón nuevo de aria-live: se usan los contenedores existentes. tsc limpio; 4 suites (70 tests) verdes. Sin [x], sin push.
+
+## 2026-11-30 — T2320 (017, Bloque B, #121) convención de URL de pestañas
+- Acta: claude/sati-017-T2320-2026-11-30.md. Q17-01=A: ?tab/?sub, push por pestaña, replace por subsección; valor por defecto omitido; lista cerrada por pantalla (ficha: 5 tab + 7 sub; Tipis: 7 tab; /admin: 7 tab).
+- Hallazgos: /admin usa #hash sin router (migrar o excepción, D-2); ?pet de 016 se borra tras consumirse, tras F5 la mascota/Tipi activo no se restaura (D-1); consulta de Tipi solo muestra Registro. Foco: sin mover en la carga/normalización; sin aria-live nuevo.
+- Sin cambios en src/tests/contratos/spec.md; sin [x], sin git.
+
+## 2026-11-30 — T2402 (017, Bloque A2, #119) diseño de límites de escenas en /admin y portal de usuario
+- Acta: claude/sati-017-T2402-2026-11-30.md. /admin: grupo «Límites de escenas» dentro de ?tab=parametros (lista cerrada de T2320 intacta); 11 tarjetas con dl (valor, defecto, alcance, última edición) en vez de tabla (reflow 320); editor inline, vista previa «caben N imágenes» con role=status, foco al bloque role=alert en rechazo 422/412; aviso no bloqueante de costo bajo el Anexo A.
+- Portal: bloque «Tus generaciones» en SceneBlock (cuota propia, cupo global solo conteo, antiabuso en details con ventana y enfriamiento); 7 mensajes por causa con fecha/ventana y respaldos sin fecha; regla de prueba sin USD/costo/gasto/presupuesto en vista de usuario. Sin aria-live nuevo.
+- Hallazgos para architect (Caso B): H-17-A2-01 detail de 006 QUOTA dice «día 1» (falso con período DAY/WEEK) y catálogo 0.1.0 dice «Esta escena» y «presupuesto»; H-17-A2-02 windowKey de calendario vs ventana móvil 24 h (semántica de resetsAt); H-17-A2-03 platformQuota null «oculta» sin clave; H-17-A2-04 scope de cooldown/max_pets.
+- Sin cambios en src/tests/specs; sin [x], sin git (acta en claude/, no se commitea).
 ## 2026-12-01 — T2330 (017, Bloque C, #120) diseño del selector de mascotas propias, aviso de consulta y «Miembros del Tipi»
 - Acta: claude/sati-017-T2330-2026-12-01.md. Selector = fieldset de casillas nativas 48 px con contador (único status), tope 20 explicado, 5 estados (cargando, 0 propias, 1, error, todas asignadas) sin controles muertos; panel «Asignar mis mascotas» en pestaña Mascotas como «editar» (no existe form editar Tipi).
 - Copy de consulta revisado (H-17-C1): variantes A (titular, con «Gestionar en Mis mascotas») y B (sin enlace); se evita «gestiónala» (género, 404 para no titular). H-17-C2 texto de RegistroPanel; D-3 recomendado NO `ctx`.
 - «Miembros»: 3 secciones h4, filas 2 columnas desde 640, invitar en grid con alineación superior; 10 criterios medibles a 320/1024/1280. Sin Caso B. Sin cambios en src/tests/specs; sin [x], sin push.
+
+## 2026-12-01 — T2340 (017, Bloque D, #126) diseño de ejes de peso, hora del síntoma, orden de Categorías y patrón de fecha/paso 0.1
+- Acta: claude/sati-017-T2340-2026-12-01.md. Gráfica con viewBox = ancho medido (escala 1:1, texto 12 px), rótulos «Peso (kg)»/«Fecha», alternativa = aria-label + tabla existente; hora = TimeField «Hora»/«Minuto» 24 h opcional solo con Síntoma (copy de vacío/incompleto/inválido/422); Categorías: Síntoma, dieta, alergia, cirugía, comportamiento, Otro.
+- Fecha: un único DateField para todos los formularios; foco al input oculto tras elegir (H-17-D2) -> devolver al botón + blur; step 0.1 seguro por noValidate. Criterios G/H/C/P/F a 320/1024/1280 para T2341/T2343/T2346/T2347.
+- Caso B ALTA H-17-D1 para /architect: Create/UpdateCustomParameterInput de 004 (additionalProperties false) no admiten occurredTime; el delta 017 cubre solo el registro de salida.
+- Sin cambios en src/tests/contratos/spec; sin [x], sin push.
+
+## 2026-12-01 — T2341 decisión post-oracle (017, Bloque D)
+- Acta: claude/sati-017-T2341-decision-2026-12-01.md. MEDIA-2 = B: marcador deshabilitado «Elige una categoría» solo en el alta (el código preseleccionaba DIET_CHANGE; mi acta T2340 lo daba por vacío, corregido). Cambian C1 (alta con marcador) y C4 (inicial '' ); T2345 agrega `placeholder` al campo category.
+- BAJA-1: G3 alineado a §2.1, eje X 2 a 8 (floor(anchoInterior/72), tope 8). Actas T2340 §2.3 y §4 corregidas.
+- MEDIA-3: lista de ajustes por diseño reconocida como referencia (calendario, step 0.1, 3.3.0 a 3.4.0). Nota a architect: spec REQ-PAR17-005 y «2 a 6» si aparece. Sin src/tests/spec/tasks; sin [x]/push.
+- 2026-12-01 H2 T2346 (BAJA): decision A, WEIGHT_CHART_MIN_WIDTH 280 -> 240, rango clampChartWidth [240,720]; 254 px da escala 1 y 12 px. Acta claude/sati-017-T2346-H2-decision-2026-12-01.md. Sin src/tests; architect ajusta «[280,720]» en spec/tasks.
+- Cierre H2: acta sati-017-T2346-H2-decision-2026-12-01.md; commit local, sin [x]/push.
+
+## 2026-12-01 — T2350 (017, Bloque E, #122) diseño de ImageLightbox y cargador múltiple del álbum
+- Acta: claude/sati-017-T2350-2026-12-01.md. Lightbox = `<dialog>` nativo `showModal()`, «Cerrar» visible 48 px, foco devuelto al disparador o al encabezado, reintento automático único (EDGE-017-006), sin `blob:`/temporizadores; 6 superficies mapeadas (avatares en tarjetas/encabezado/público excluidos por anidar controles).
+- Cargador: `multiple`, lista por archivo (estado en texto+ícono), concurrencia cliente 2, 429 = espera (2/4/8 s con Scheduler inyectado), parada por cuota sin perder lo subido, tope 20 por tanda, reintento por archivo, un solo `status`; progreso por estado, no por bytes. Copy final y criterios G/L/U para T2351/T2354/T2355.
+- Hallazgos: H-17-E1 (Caso B opcional INFO: maxConcurrentUploads), H-17-E2 (miniatura hogar con blob: vs CSP, verificar), H-17-E3 (T2351 debe probar DOM por e2e). Sin src/tests/spec; sin [x]/push.
+
+## 2026-12-01 — H-E7 (017, Bloque E) alt del album dentro del boton «Ampliar»
+- Acta: claude/sati-017-T2350-H-E7-decision-2026-12-01.md. Decision: MANTENER alt descriptivo (t588:42 y t794 B4 vigentes, 0 reescrituras); boton con aria-label «Ampliar foto N de T de {mascota}» sin fecha; hijos presentacionales evitan doble anuncio. Corrige S3 de mi acta T2350.
+- Cambio T2352: solo envolver el img (PhotoAlbum.tsx:128 sin tocar el alt). Sin src/tests/spec; sin [x]/push.
+
+## 2026-12-01 — M1 (017, Bloque E) copy «Vuelve a elegir esta foto.»
+- Decision A: retirar del diseno (§3.5/§3.6 T2350); File retenidos hasta Terminar/nueva eleccion, caso inalcanzable; se mantiene DECODE «No se subió: no se pudo leer la imagen. Prueba con otra foto.» (no reintentable, solo Quitar).
+- Pruebas: 0 aserciones a cambiar (cola-017:106 y :379 vigentes). Acta claude/sati-017-T2350-M1-decision-2026-12-01.md. Sin src/tests; sin [x]/push.
+
+## 2026-12-01 — INFO-1 (017, Bloque E) «Reintentar» en filas «No cabe»
+- Decision A: filas «No cabe: el album solo admite N fotos mas.» pasan a no retryables (solo «Quitar»); regla: reintento solo si el resultado puede cambiar sin otra decision de la persona (WCAG 3.3.3, 2.4.6). Cambio: upload-queue.ts:165 retryable true->false.
+- Pruebas: 0 aserciones cambian; opcional aditivo `retryable` false en t2351-cola-017 tras :306/:316. Acta claude/sati-017-T2350-INFO1-decision-2026-12-01.md. Sin src/tests; sin [x]/push.
+
+## 2026-12-01 — U11 (017, Bloque E) referencia del borde derecho de acciones
+- Decision: referencia = borde derecho del CONTENIDO de la fila (diferencia 0 medida); los 13 px al borde exterior (1 borde + 12 padding) son el inset simetrico del texto izquierdo. 0 cambios en src.
+- Prueba U11: asertar |rightToContent| <= 1 a 1024/1280; rightToLi informativo. Acta claude/sati-017-T2350-U11-decision-2026-12-01.md. Sin src/tests; sin [x]/push.
+
+## 2026-12-01 — T2360 (017, Bloque F, #125) copy de descripciones y diseño de CountrySelect
+- Acta: claude/sati-017-T2360-2026-12-01.md. Copy final de Modo cuidador (Tipi), Compartir (ficha y Tipi) y Escena (con variante sin cupo); la ficha de Modo cuidador ya tenía intro (sin cambio). Párrafo visible, sin plegable.
+- CountrySelect: dataset ISO (id) con `primary` para prefijos compartidos (EDGE-017-007), frecuentes = 8 vigentes con Colombia primero, búsqueda NFD sin tildes por nombre/ISO/indicativo, combobox ARIA 1.2, 48 px, 320/1024/1280, sin banderas emoji, «Otro país» como ultima opcion.
+- H-17-F1 (INFO, Caso B architect): solo Mi cuenta tiene campo de teléfono; Ficha QR y cuidador no; T2361(2) a reformular. Sin src/tests/spec; sin [x]/push.
+
+## 2026-12-01 — T2370 (017, Bloque G, #128) diseño de Mi perfil en subsecciones
+- Acta: claude/sati-017-T2370-2026-12-01.md. 4 grupos (`datos`, `seguridad`, `preferencias`, `legal`), tablist vertical única (lista apilada <1024, nav lateral sticky ≥1024), paneles montados con `hidden` (conservan token de respaldo y borradores), `?tab=` con push (hook `account`), ancla `#notificaciones` abre Preferencias, filas 48 px, 320/1024/1280.
+- Hallazgos H-17-G1..G4 (INFO). Desvío de T2320 §2.4: `tab` en vez de `sub`. Rompen: notification-preferences-016:235 y e2e de /cuenta (usar ?tab=). Decisiones opcionales Neo D-G1 (enlace Acerca de), D-G2 (idioma/zona en Datos), D-G3 (lista vs acordeón). Sin src/tests/spec; sin [x]/push.
+
+## 2026-12-01 — T2380 (017, Bloque H, #123) diseño de Historial de rutinas y filtro multiselección
+- Acta: claude/sati-017-T2380-2026-12-01.md. El repositorio SÍ permite leer inactivas (`includeInactive`, tope 100 filas/mascota sin paginar) y el log ya pagina por cursor (`routineId`/`from`/`to`); no hace falta delta de contrato. Historial compuesto en cliente: series por `seriesId`, desactivada/finalizada (derivada), tomas solo registradas, solo lectura.
+- Filtro: fieldset de casillas (48 px), botón «Ver todas», mínimo una, `?mascotas=` con `replace`, lista cerrada. H-17-H1..H5 INFO (H-17-H3: extender hook de URL, a architect; falta `listLog` en care-api). D-H1..H3 opcionales Neo. Sin src/tests/spec; sin [x]/push.
