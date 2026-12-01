@@ -1,0 +1,105 @@
+{
+  "filtro multiselecc | scroll:filtro inicial": {
+    "sw": 320,
+    "cw": 320
+  },
+  "filtro multiselecc | targets:casillas (fila)": [
+    {
+      "name": "Luna",
+      "w": 228,
+      "h": 48
+    },
+    {
+      "name": "Max",
+      "w": 228,
+      "h": 48
+    },
+    {
+      "name": "Nube",
+      "w": 228,
+      "h": 48
+    },
+    {
+      "name": "Zeta",
+      "w": 228,
+      "h": 48
+    }
+  ],
+  "filtro multiselecc | targets:«Ver todas»": [
+    {
+      "name": "Ver todas",
+      "w": 228,
+      "h": 48
+    }
+  ],
+  "filtro multiselecc | scroll:filtro 2 de 4": {
+    "sw": 320,
+    "cw": 320
+  },
+  "filtro multiselecc | scroll:filtro tras teclado": {
+    "sw": 320,
+    "cw": 320
+  },
+  "historial (desacti | targets:historial: abrir": [
+    {
+      "name": "Historial de rutinas: Mostrar",
+      "w": 254,
+      "h": 48
+    }
+  ],
+  "historial (desacti | scroll:historial colapsado": {
+    "sw": 320,
+    "cw": 320
+  },
+  "historial (desacti | targets:«Ver tomas»": [
+    {
+      "name": "Ver tomas (2)",
+      "w": 220,
+      "h": 48
+    }
+  ],
+  "historial (desacti | scroll:historial abierto": {
+    "sw": 320,
+    "cw": 320
+  },
+  "historial (desacti | targets:«Mostrar más tomas»": [
+    {
+      "name": "Mostrar más tomas",
+      "w": 254,
+      "h": 48
+    }
+  ],
+  "historial (desacti | scroll:historial tras Mostrar más": {
+    "sw": 320,
+    "cw": 320
+  },
+  "VIEW_ONLY y BASIC_ | botones-historial:BASIC_LOG": [
+    "Historial de rutinas: Ocultar",
+    "Ocultar tomas (2)",
+    "Ver tomas"
+  ],
+  "VIEW_ONLY y BASIC_ | scroll:permisos BASIC_LOG": {
+    "sw": 320,
+    "cw": 320
+  },
+  "VIEW_ONLY y BASIC_ | botones-historial:VIEW_ONLY": [
+    "Historial de rutinas: Ocultar",
+    "Ocultar tomas (2)",
+    "Ver tomas"
+  ],
+  "VIEW_ONLY y BASIC_ | scroll:permisos VIEW_ONLY": {
+    "sw": 320,
+    "cw": 320
+  },
+  "VIEW_ONLY y BASIC_ | targets:«Reintentar»": [
+    {
+      "name": "Reintentar",
+      "w": 254,
+      "h": 48
+    }
+  ],
+  "VIEW_ONLY y BASIC_ | scroll:403 aislado": {
+    "sw": 320,
+    "cw": 320
+  }
+}
