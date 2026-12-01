@@ -28,7 +28,9 @@ import {
   LIM_PREVIEW_LOADING,
   LIM_PROPAGATION,
   LIM_READONLY,
+  LIM_FORM_LABEL,
   LIM_SAVE,
+  LIM_SAVE_LABEL,
   LIM_SAVING,
   LIM_USE_FITS,
   PERIODS,
@@ -195,6 +197,7 @@ function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: {
       </dl>
       {item.writable ? (
         <form
+          aria-label={LIM_FORM_LABEL(LIMIT_NAME[key])}
           className="mt-3 grid gap-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -275,7 +278,7 @@ function LimitCard({ item, etag, viewerId, period, onChanged, onSessionLost }: {
             </p>
           ) : null}
           <div className="grid gap-2 sm:flex">
-            <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+            <button type="submit" aria-label={LIM_SAVE_LABEL(LIMIT_NAME[key], busy)} aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
               {busy ? LIM_SAVING : LIM_SAVE}
             </button>
           </div>

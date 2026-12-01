@@ -78,4 +78,17 @@ describe('T2415 tarjetas', () => {
     expect(html).not.toContain('<form');
     expect(html).toContain('Solo lectura con tu rol.');
   });
+
+  it('[BAJA-1][WCAG 2.4.6] los 12 botones «Guardar» y los 12 formularios tienen un nombre accesible UNICO por limite (T2423)', () => {
+    const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
+    const buttons = [...html.matchAll(/<button type="submit"[^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
+    const forms = [...html.matchAll(/<form aria-label="([^"]+)"/g)].map((m) => m[1]);
+    expect(buttons).toHaveLength(12);
+    expect(forms).toHaveLength(12);
+    expect(new Set(buttons).size).toBe(12);
+    expect(new Set(forms).size).toBe(12);
+    // El texto visible («Guardar») va al inicio del nombre accesible (WCAG 2.5.3) y ningun nombre es solo «Guardar».
+    for (const name of buttons) expect(name).toMatch(/^Guardar \S.+/);
+    expect(buttons).toContain('Guardar Cupo global de imágenes');
+  });
 });

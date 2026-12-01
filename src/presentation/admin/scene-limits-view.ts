@@ -20,6 +20,9 @@ export const LIM_DL_EDITED = 'Última edición';
 export const LIM_EDITED_SEED = 'Sin cambios: valor inicial del sistema';
 export const LIM_SAVE = 'Guardar';
 export const LIM_SAVING = 'Guardando…';
+/** Nombre accesible unico por limite (BAJA-1 de /oracle A2, WCAG 2.4.6 AA): el texto visible («Guardar» / «Guardando…») va primero (2.5.3) y el nombre del limite desambigua. */
+export const LIM_SAVE_LABEL = (name: string, busy: boolean): string => `${busy ? 'Guardando' : 'Guardar'} ${name}`;
+export const LIM_FORM_LABEL = (name: string): string => `Editar ${name}`;
 export const LIM_USE_FITS = (n: number): string => `Usar ${n}`;
 export const LIM_PROPAGATION = 'Puede tardar hasta 1 minuto en aplicarse.';
 export const LIM_PERIOD_LEGEND = 'Período de la cuota por usuario';
