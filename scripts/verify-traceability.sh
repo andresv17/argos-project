@@ -39,7 +39,7 @@
 # catálogo de errores propio (contracts/errors/error-catalog.json), que no se crea ni se exige; exención acotada a 013 y 014 (NO_OWN_CATALOG).
 # Feature 013 reutiliza la rama de la 006 (evidencia de código informativa hasta implementar) con OWNED_013.
 # Feature 016 (T2201): igual que la 015 con sus prefijos (ver OWNED_016); exige contracts/errors/error-catalog.json.
-# Feature 017 (T2301): igual que la 013/014 con OWNED_017; T2401 levanta NO_OWN_CATALOG solo para el bloque A2 (catálogo 0.1.0 DRAFT obligatorio, 5 códigos ERR-SCENE-*); evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre).
+# Feature 017 (T2301): igual que la 013/014 con OWNED_017; T2401 levanta NO_OWN_CATALOG solo para el bloque A2 (catálogo 0.1.0 DRAFT obligatorio, 5 códigos ERR-SCENE-*); evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre). Exclusión acotada (EXCLUDED_BY_DECISION, Neo Nivel 2, 2026-12-01): solo NFR-017-001 y SC-017-011 (procesos [GOV] sin ancla en src/), igual que 015/016.
 # Feature 011: mismo patrón que la 006/010 (prefijos NFR/SC/EDGE, rangos y segmento numérico `011` o alfanumérico `ADM11|HOG11|IA11|VET11|ALB11|PRF11`);
 # sus IDs propios son REQ|INV-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-NNN, (NFR|EDGE|SC)-011-NNN, STATE-ADM11-NNN y ERR-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-*.
 # Las decisiones `D11-NN` NO son REQ. Evidencia de código INFORMATIVA hasta implementar (SDD_STRICT_EVIDENCE=1 la vuelve bloqueante).
@@ -325,7 +325,14 @@ const EXCLUDED_BY_DECISION = new Map(
                 ['NFR-016-003', 'EXCLUIDO por decision de Neo (Nivel 2, T2288): requisito de proceso/gobernanza, sin codigo en src/.'],
                 ['SC-016-025', 'EXCLUIDO por decision de Neo (Nivel 2, T2288): criterio de proceso/gobernanza, sin codigo en src/.'],
               ]
-            : [],
+            : feature === '017'
+              ? [
+                  // T2393 (Neo, Nivel 2, Logos 2026-12-01): NFR-017-001 y SC-017-011 son requisitos de proceso/gobernanza (gates por etapa y
+                  // cierre estricto; sin artefacto de runtime en src/). Mismo precedente que 015/016. Exclusion acotada a --feature 017 y solo a estos dos IDs.
+                  ['NFR-017-001', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
+                  ['SC-017-011', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
+                ]
+              : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
