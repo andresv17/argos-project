@@ -1,0 +1,53 @@
+## /brand/*
+  /brand/tipi-icono-app.svg -> 200 image/svg+xml rect1F3D36=true
+  /brand/tipi-logo-horizontal-crema.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-logo-horizontal.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-logo-vertical-crema.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-logo-vertical.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-simbolo-crema.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-simbolo-simple-crema.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-simbolo-simple.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-simbolo.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-notif-con-novedades.svg -> 200 image/svg+xml rect1F3D36=false
+  /brand/tipi-notif-sin-novedades.svg -> 200 image/svg+xml rect1F3D36=false
+  fondo #121623 ancho 1280: imagenes cargadas=true
+  fondo #121623 ancho 320: imagenes cargadas=true
+## Recorrido web
+  captura login-1280.png overflowX=0
+  captura login-320.png overflowX=0
+  login OK -> /
+  mascotas (/) -> titulo: Mascotas
+  captura mascotas-1280.png overflowX=0
+  captura mascotas-320.png overflowX=0
+  hogares (/households) -> titulo: Tipis
+  captura hogares-1280.png overflowX=0
+  captura hogares-320.png overflowX=0
+  perfil (/cuenta) -> titulo: Perfil
+  captura perfil-1280.png overflowX=0
+  captura perfil-320.png overflowX=0
+  respaldo (/backup) -> titulo: Respaldo
+  captura respaldo-1280.png overflowX=0
+  captura respaldo-320.png overflowX=0
+  solicitudes (/solicitudes) -> titulo: Solicitudes
+  captura solicitudes-1280.png overflowX=0
+  captura solicitudes-320.png overflowX=0
+  acerca-de (/acerca-de) -> titulo: Acerca de Tipi
+  captura acerca-de-1280.png overflowX=0
+  captura acerca-de-320.png overflowX=0
+  ficha mascota url=http://127.0.0.1:5600/
+  captura ficha-mascota-1280.png overflowX=0
+  captura ficha-mascota-320.png overflowX=0
+## /admin
+  login admin (Google simulado) OK
+  Solicitudes: OK url=/admin
+  Parámetros: OK url=/admin?tab=parametros
+  Visitas y QR: OK url=/admin?tab=promocion
+  Perfiles y roles: OK url=/admin?tab=perfiles
+  Sugerencias: OK url=/admin?tab=sugerencias
+  Términos y privacidad: OK url=/admin?tab=legal
+  Acerca de: OK url=/admin?tab=acerca-de
+## Errores de consola/pagina: 4
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
