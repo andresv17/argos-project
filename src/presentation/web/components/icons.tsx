@@ -25,7 +25,16 @@ export type IconName =
   | 'verified'
   | 'edit'
   | 'chevron-down'
-  | 'notes';
+  | 'notes'
+  | 'inbox'
+  | 'trash'
+  | 'check'
+  | 'download'
+  | 'file-json'
+  | 'upload-cloud'
+  | 'info'
+  | 'chevron-left'
+  | 'plus';
 
 const PATHS: Readonly<Record<IconName, ReactNode>> = {
   'heart-pulse': (
@@ -130,6 +139,51 @@ const PATHS: Readonly<Record<IconName, ReactNode>> = {
       <path d="M8 8h8M8 12h8M8 16h5" />
     </>
   ),
+  inbox: (
+    <>
+      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <path d="M10 11v6M14 11v6" />
+    </>
+  ),
+  check: <path d="M20 6 9 17l-5-5" />,
+  download: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M12 15V3" />
+    </>
+  ),
+  'file-json': (
+    <>
+      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+      <path d="M14 2v6h6" />
+      <path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1" />
+      <path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1" />
+    </>
+  ),
+  'upload-cloud': (
+    <>
+      <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
+      <path d="M12 12v9" />
+      <path d="m16 16-4-4-4 4" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4M12 8h.01" />
+    </>
+  ),
+  'chevron-left': <path d="m15 18-6-6 6-6" />,
+  plus: <path d="M5 12h14M12 5v14" />,
 };
 
 export function Icon({ name, className = 'h-5 w-5' }: { readonly name: IconName; readonly className?: string }): JSX.Element {

@@ -24,6 +24,8 @@ interface FieldProps {
   /** Estilo de los formularios de acceso (draft 2, 019): `login` = campos grandes con icono; `register` = campos compactos. Sin valor, el campo estándar. */
   readonly auth?: 'login' | 'register';
   readonly icon?: IconName;
+  /** Draft 3 (019, T2641): `dark` = campo sobre tarjeta oscura (forest): etiqueta y texto claros, fondo `white/10`. */
+  readonly tone?: 'dark';
 }
 
 const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
@@ -34,13 +36,13 @@ const AUTH_INPUT = {
 const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
 
-export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon }: FieldProps): JSX.Element {
+export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone }: FieldProps): JSX.Element {
   if (type === 'date') return <DateField id={id} label={label} name={name} value={value} onChange={onChange} errors={errors} required={required} />;
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
+      <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
@@ -59,11 +61,11 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={error === undefined ? undefined : errorId}
         onChange={(e) => onChange(name, e.target.value)}
-        className={auth === undefined ? 'min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
       />
       </div>
       {error === undefined ? null : (
-        <p id={errorId} className="text-sm text-red-800">
+        <p id={errorId} className={tone === 'dark' ? 'text-sm text-red-200' : 'text-sm text-red-800'}>
           {error}
         </p>
       )}
@@ -240,7 +242,7 @@ export const Button = forwardRef<HTMLButtonElement, {
   readonly children: ReactNode;
   readonly type?: 'button' | 'submit';
   readonly onClick?: () => void;
-  readonly variant?: 'primary' | 'secondary' | 'danger';
+  readonly variant?: 'primary' | 'secondary' | 'danger' | 'accent';
   readonly disabled?: boolean;
   /** Nombre accesible cuando el texto visible («Editar») no dice sobre qué registro actúa. */
   readonly ariaLabel?: string;
@@ -254,6 +256,8 @@ export const Button = forwardRef<HTMLButtonElement, {
     primary: 'bg-primary text-cream shadow-lg shadow-midnight/10 hover:bg-primary-hover',
     secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-meadow',
     danger: 'bg-danger text-white shadow-lg shadow-midnight/10 hover:bg-red-800',
+    // Draft 3 (019): botón lime con texto forest, para tarjetas oscuras.
+    accent: 'bg-lime text-forest shadow-lg shadow-lime/20 hover:bg-white',
   } as const;
   return (
     <button

@@ -236,7 +236,6 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
-  const onPets = useLocation().pathname === '/';
   // E5 (015, EDGE-015-043): al llegar el aviso el foco va al contenido principal de `/` (cambio de contexto); sin temporizadores.
   useEffect(() => {
     if (accountChanged) mainRef.current?.focus();
@@ -286,8 +285,8 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
         <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} onLogout={onLogout} />
-        {/* Draft 1 (019): en Mascotas (`/`) el contenido va directo sobre el fondo crema, sin marco blanco; el resto de pantallas conserva el marco hasta su bloque. */}
-        <div className={onPets ? 'mx-auto max-w-7xl p-2 sm:p-4' : 'mx-auto max-w-7xl rounded-3xl border border-white/40 bg-white/90 p-4 shadow-glass sm:bg-white/70 sm:p-6 sm:supports-[backdrop-filter]:backdrop-blur-md'}>
+        {/* Drafts 1 y 3..8 (019): todo el portal va directo sobre el fondo crema, sin marco blanco (T2641..T2650). */}
+        <div className="mx-auto max-w-7xl p-2 sm:p-4">
           {accountChanged ? (
             <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
               <p className="min-w-0 flex-1">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</p>
