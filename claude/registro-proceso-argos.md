@@ -4104,3 +4104,4 @@
 - 2026-12-02 sati: T2627 acta de fidelidad bloque B reabierto (drafts 1/2/9/12 vs HEAD 13be616): clasificadas (a)/(b)/(c) con archivo:linea; sin src/tests/blueprint; sin [x]/commit/push.
 - 2026-12-02 keymaker: T2627 fidelidad bloque B aplicada (drafts 1/2/9/12), gates etapa 1 verdes (t1407/t1810 fallan ya en HEAD), evidencia claude/evidencia-019-bloqueB-fix2/; commit local; sin [x]/push.
 - 2026-12-02 keymaker: T2628 BLOQUEADO: t1407 exige tambien no usar text-terracota (decision de color); t1810 difiere ademas por logo imagen (D-A), no aceptado; sin cambios src/tests.
+- 2026-12-02 keymaker T2628 resoluciones Neo: aplicados 1,2; no aplicados 3 (sin svg crema),4 (requiere mover DOM),5 sin cambios; gates verdes; commit local.

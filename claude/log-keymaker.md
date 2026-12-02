@@ -3991,3 +3991,10 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - t1407: la premisa era falsa. La prueba (t1407:73-75) prohibe TAMBIEN `text-terracota` (solo permite >= text-2xl); cambiar a `text-terracota` sigue rojo en PetDashboard.tsx:324. Revertido. Requiere decision: color de icono (p. ej. text-primary/midnight) o cambio de oraculo por Neo.
 - t1810: diff vs 99b10a7 muestra DOS diferencias: (1) bloque Volver (esperado, T2617) y (2) logo: `<img tipi-logo-horizontal.svg alt="Tipi" w266 h150 h-12 w-auto>` reemplaza simbolo+texto «tipi» (D-A, b5a8fd4). Texto legal identico. Fixtures NO actualizadas por regla de la mision.
 - Gates: tsc OK; tests/unit/presentation 166/166 (2113); verify-oracles CUMPLE; traceability 019 CUMPLE. Sin commit de codigo.
+
+## 2026-12-02 T2628 resoluciones Neo (Logos 170)
+- Punto 1: PetDashboard.tsx:324 text-terracota-soft -> text-midnight; t1407 14/14.
+- Punto 2: fixtures terms/privacy-baseline.html regeneradas (Volver T2617 + logo img D-A). Diff de texto plano: unica diferencia el literal de marca «tipi» (ahora imagen alt="Tipi"); texto legal identico. t1810 14/14.
+- Punto 3 NO aplicado: no existe tipi-notif-*-crema.svg en public/brand (solo con/sin-novedades). Sin icono inventado.
+- Punto 4 NO aplicado: ContextSelector y las pildoras estan en secciones distintas (selector fuera del tabpanel, antes de PetFilter); misma fila exige mover DOM. Sin cambios.
+- Punto 5: sin cambios. Gates: tsc 0; presentation 166/166 (2113); oracles CUMPLE; traceability 019 CUMPLE. Sin prueba de navegador (puntos 3/4 no aplicados).

@@ -321,7 +321,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 selected ? 'bg-white font-bold text-midnight shadow-md' : 'font-semibold text-midnight/60 transition hover:bg-white/40'
               }`}
             >
-              {section === 'registro' && selected ? <Icon name="notes" className="mr-2 inline h-5 w-5 align-text-bottom text-terracota-soft" /> : null}
+              {section === 'registro' && selected ? <Icon name="notes" className="mr-2 inline h-5 w-5 align-text-bottom text-midnight" /> : null}
               {SECTION_LABEL[section]}
             </button>
           );
