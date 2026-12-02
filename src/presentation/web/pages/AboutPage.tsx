@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AboutMarkdownView } from '../about-markdown-view.tsx';
 import { BRAND_NAME } from '../brand.ts';
+import { BackLink } from '../components/BackNav.tsx';
 
 interface PublicAbout {
   readonly bodyMarkdown: string;
@@ -63,17 +64,15 @@ export function AboutPage(): JSX.Element {
   return (
     <div lang="es" className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-3xl rounded-3xl border border-white/40 bg-white/90 p-6 shadow-glass sm:bg-white/70 sm:supports-[backdrop-filter]:backdrop-blur-md">
+        <div className="mb-4">
+          <BackLink to="/login">Volver a Tipi</BackLink>
+        </div>
         <header className="mb-4">
           <Link to="/login" className={`inline-block ${FOCUS}`}>
             <span className="inline-flex items-center gap-2"><img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" width={48} height={48} className="h-12 w-12" /><span className="font-display text-3xl font-extrabold tracking-tight text-primary">{BRAND_NAME.toLowerCase()}</span></span>
           </Link>
         </header>
         <main id="main-content" className="break-words text-text-primary">
-          <p className="mb-4 text-sm">
-            <Link to="/login" className={`font-semibold text-primary underline ${FOCUS}`}>
-              Volver a Tipi
-            </Link>
-          </p>
           <h1 className="font-display text-3xl font-extrabold tracking-tight text-primary">Acerca de Tipi</h1>
           {state.kind === 'loading' ? (
             <p role="status" className="mt-4 text-base text-text-muted">

@@ -6,7 +6,6 @@
  * @implements REQ-APR9-001, REQ-APR9-002, NFR-009-001; SC-009-001, SC-009-002
  */
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { ACCOUNT_STATUS_TITLE, type PendingAccountStatus } from '../account-status.ts';
 import { AuthLayout } from './AuthPages.tsx';
 
@@ -21,7 +20,7 @@ export function AccountStatusPage({ status }: { readonly status: PendingAccountS
     titleRef.current?.focus();
   }, []);
   return (
-    <AuthLayout title={ACCOUNT_STATUS_TITLE[status]} titleId="account-status-title" titleRef={titleRef}>
+    <AuthLayout title={ACCOUNT_STATUS_TITLE[status]} titleId="account-status-title" titleRef={titleRef} back={{ to: '/login', label: 'Volver al acceso' }}>
       <p className="text-sm text-slate-800">{LEAD[status]}</p>
       <section aria-labelledby="account-status-privacy" className="mt-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 id="account-status-privacy" className="text-base font-semibold text-text-primary">
@@ -31,11 +30,6 @@ export function AccountStatusPage({ status }: { readonly status: PendingAccountS
           Esta solicitud se suprime sola a los 30 días.
         </p>
       </section>
-      <p className="mt-4 text-sm text-slate-800">
-        <Link to="/login" className="inline-flex min-h-12 items-center rounded font-semibold text-primary underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
-          Volver al acceso
-        </Link>
-      </p>
     </AuthLayout>
   );
 }

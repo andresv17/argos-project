@@ -17,8 +17,8 @@
  * @implements SC-005-001, REQ-ALB-001, INV-ALB-001, REQ-ARC-003, REQ-ALB5-001, REQ-ALB5-002, REQ-ALB5-003, REQ-ALB5-004, REQ-ALB5-005
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { BackLink } from './BackNav.tsx';
 import { Button } from './Field.tsx';
 import { UploadListView, type UploadListViewProps } from './UploadList.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
@@ -105,7 +105,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
       {full ? (
         <div role="status" className="rounded-2xl border border-slate-200 bg-meadow px-4 py-3 text-sm text-slate-900">
           <p className="font-semibold">Álbum lleno</p>
-          <p>{`${counter}. Elimina alguna foto o guarda las fotos médicas en Historial / Archivos.`}</p>
+          <p>{`${counter}. Elimina alguna foto o guarda las fotos médicas en Historial / archivos.`}</p>
         </div>
       ) : null}
       {canUpload && !full ? (
@@ -380,9 +380,7 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
   return (
     <div className="grid min-w-0 gap-4">
       {embedded ? null : (
-        <Link to="/" className="text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-          Volver a la ficha
-        </Link>
+        <BackLink to="/">Volver a la ficha</BackLink>
       )}
       <PhotoAlbumView
         {...(embedded ? { headingLevel: 4 as const, idPrefix: 'pet-album' } : {})}

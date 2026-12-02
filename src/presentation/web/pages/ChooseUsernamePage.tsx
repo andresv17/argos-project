@@ -7,7 +7,7 @@
  * @implements REQ-MEN10-001, EDGE-010-010, REQ-SSO8-003, REQ-SSO8-004, NFR-008-002, EDGE-008-006, ERR-AUTH-GOOGLE-FAILED, ERR-AUTH-USERNAME-TAKEN
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
 import { ApiProblem, catalogProblem } from '../api.ts';
 import { Button, CheckboxField, FormError, TextField } from '../components/Field.tsx';
@@ -36,7 +36,7 @@ interface ChooseUsernameViewProps {
 /** Presentación pura de la pantalla (render estático en las pruebas). */
 export function ChooseUsernameView({ values, errors, message, restart, busy, announcement = '', adult = false, onAdultChange = () => undefined, onChange, onSubmit, titleRef }: ChooseUsernameViewProps & { readonly titleRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
   return (
-    <AuthLayout title="Elige tu usuario" titleId="choose-username-title" {...(titleRef === undefined ? {} : { titleRef })}>
+    <AuthLayout title="Elige tu usuario" titleId="choose-username-title" back={{ to: '/login', label: 'Volver al acceso' }} {...(titleRef === undefined ? {} : { titleRef })}>
       <p className="mb-3 text-sm text-slate-800">Es el nombre con el que te encontrarán en Tipi. Podrás cambiar tu nombre visible más adelante.</p>
       <form noValidate aria-labelledby="choose-username-title" onSubmit={onSubmit} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <TextField id="choose-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" required value={values['username'] ?? ''} onChange={onChange} errors={errors} />
@@ -49,12 +49,7 @@ export function ChooseUsernameView({ values, errors, message, restart, busy, ann
           Continuar
         </Button>
       </form>
-      <p className="mt-4 text-sm text-slate-800">
-        {restart ? 'Empieza de nuevo desde la pantalla de acceso. ' : null}
-        <Link to="/login" className="font-semibold text-primary underline">
-          Volver al acceso
-        </Link>
-      </p>
+      {restart ? <p className="mt-4 text-sm text-slate-800">Empieza de nuevo desde la pantalla de acceso.</p> : <></>}
     </AuthLayout>
   );
 }

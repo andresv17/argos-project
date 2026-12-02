@@ -8,6 +8,7 @@
  * @implements REQ-ADM15-003, REQ-ADM15-004, INV-ADM15-003, INV-ADM15-004, INV-ADM15-005, INV-ADM15-006
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackButton } from './BackButton.tsx';
 import { systemClock, type Clock } from './admin-clock.ts';
 import { cancelSoloArbitration, enableSoloArbitration, executeSoloArbitration, getSoloArbitration, type GovOutcome, type PersonView, type SoloArbitrationView, type SoloOutcome } from './governance-api.ts';
 import {
@@ -272,15 +273,17 @@ export function SoloArbitrationView(props: SoloViewProps): JSX.Element {
                   }}
                   className={`rounded-lg border border-slate-300 bg-white p-3 ${FOCUS_RING}`}
                 >
+                  <div className="mb-3">
+                    <BackButton buttonRef={props.backRef} busy={busy !== null} onClick={props.onBack}>
+                      Volver
+                    </BackButton>
+                  </div>
                   <p id="solo-confirm-text" className="text-base font-semibold text-text-primary">
                     {`Vas a ejecutar: ${view.outcome === null ? '' : SOLO_OUTCOME_LABEL[view.outcome]}. Esta acción es definitiva y queda en la auditoría.`}
                   </p>
                   <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
                     <button type="button" aria-disabled={busy !== null ? 'true' : undefined} className={`${PRIMARY} ${busy !== null ? 'opacity-70' : ''}`} onClick={props.onExecute}>
                       Ejecutar decisión
-                    </button>
-                    <button type="button" ref={props.backRef} aria-disabled={busy !== null ? 'true' : undefined} className={OUTLINE} onClick={props.onBack}>
-                      Volver
                     </button>
                   </div>
                 </div>

@@ -68,7 +68,7 @@ describe('pantalla «Elige tu usuario» (T1122, REQ-SSO8-003)', () => {
   it('[REQ-SSO8-003] sin flujo activo la pantalla es la misma: no revela correo, sub ni estado del flujo y ofrece volver al acceso', () => {
     const markup = view();
     expect(markup).not.toMatch(/@|\bsub\b|Google ya|correo de Google|expir|caduc/i);
-    expect(markup).toMatch(/<a [^>]*href="\/login"[^>]*>Volver al acceso<\/a>/);
+    expect(markup).toMatch(/<a [^>]*href="\/login"[^>]*>(?:<svg.*?<\/svg>)?Volver al acceso<\/a>/);
   });
 
   it('[REQ-SSO8-003][NFR-008-002] un fallo del flujo se muestra con el mensaje neutro del catálogo, anunciado con role=alert, sin código ni estado HTTP', () => {

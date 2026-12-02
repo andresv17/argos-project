@@ -7,6 +7,7 @@
  * @implements REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { BackLink } from '../components/BackNav.tsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
 import { AppVersion } from '../components/AppVersion.tsx';
@@ -21,11 +22,16 @@ import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
 /** Marco de autenticación. Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
-export function AuthLayout({ title, titleId, titleRef, notice, noticeId, aside, children }: { readonly aside?: ReactNode; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: JSX.Element[] }): JSX.Element {
+export function AuthLayout({ title, titleId, titleRef, notice, noticeId, aside, back, children }: { readonly aside?: ReactNode; /** «Volver» (REQ-VIS19-005): primer elemento del marco, arriba a la izquierda. */ readonly back?: { readonly to: string; readonly label: string }; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: JSX.Element[] }): JSX.Element {
   // Marco L1 único de autenticación (blueprint §5.1): dos columnas desde 1024 px, apilado debajo; blur solo desde 640 px.
   return (
     <div className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-4xl rounded-3xl border border-white/40 bg-white/90 p-6 shadow-glass sm:bg-white/70 sm:supports-[backdrop-filter]:backdrop-blur-md">
+        {back === undefined ? null : (
+          <div className="mb-4">
+            <BackLink to={back.to}>{back.label}</BackLink>
+          </div>
+        )}
         <main id="main-content" className="grid gap-6 lg:grid-cols-2 lg:items-center">
           <div>
             <h1 className="font-display text-4xl font-extrabold tracking-tight text-primary">
