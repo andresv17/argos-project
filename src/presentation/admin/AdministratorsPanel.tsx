@@ -43,8 +43,8 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary-hover`;
-const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 const FIELD = `min-h-12 w-full rounded-lg border border-slate-500 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
@@ -382,7 +382,7 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
         <div role="alert" className="mt-2 grid gap-3">
           <p className="text-sm font-medium text-danger">{PERSON_LIST_FAILED}</p>
           <div>
-            <button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" onClick={() => void loadPersons()}>
+            <button type="button" className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-midnight bg-white px-5 text-sm font-semibold text-midnight hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" onClick={() => void loadPersons()}>
               Reintentar
             </button>
           </div>

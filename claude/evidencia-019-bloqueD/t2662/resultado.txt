@@ -1,0 +1,14 @@
+  siembra registro pendiente1: 201
+  siembra registro pendiente2: 201
+## Solicitudes y disputas
+  captura solicitudes-1280 overflow=0
+  captura solicitudes-320 overflow=0
+  OK    listar solicitudes pendientes -> aprobar=2 rechazar=2
+  OK    aprobar una solicitud -> antes=2 despues=1
+  OK    rechazar la otra solicitud -> pendientes=0
+  OK    Disputas dentro de Solicitudes -> encabezados disputas=1
+  captura solicitudes-resueltas-1280 overflow=0
+  captura solicitudes-resueltas-320 overflow=0
+## Errores de consola/pagina: 2
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

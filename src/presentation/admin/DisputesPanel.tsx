@@ -31,8 +31,8 @@ import { SoloArbitrationPanel, SoloBadge, SoloIndicator } from './SoloArbitratio
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 items-center justify-center rounded-full border px-5 text-sm font-semibold ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary-hover`;
-const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 
 export const KIND_LABEL: Readonly<Record<DisputeKind, string>> = {
   CHIP_APPROPRIATION: 'Apropiación de microchip',
@@ -174,8 +174,8 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
   };
 
   return (
-    <section aria-labelledby="disputes-title" className="mt-8 max-w-3xl">
-      <h2 id="disputes-title" className="text-xl font-semibold text-slate-900">
+    <section aria-labelledby="disputes-title" className="mt-8 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+      <h2 id="disputes-title" className="font-display text-2xl text-midnight">
         Disputas de microchip
       </h2>
       {message === null ? null : message.isError ? (
@@ -204,9 +204,9 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
         </div>
       ) : null}
       {items !== null && items.length === 0 && !loadError ? <p className="mt-2 text-sm">{DISPUTES_EMPTY}</p> : null}
-      <ul className="mt-3 grid gap-2">
+      <ul className="mt-6 grid gap-4">
         {(items ?? []).map((item) => (
-          <li key={item.disputeId} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm">
+          <li key={item.disputeId} className="rounded-2xl border border-slate-100 bg-slate-50 p-5 text-sm transition-all hover:border-terracota/30">
             <p className="font-semibold">
               {KIND_LABEL[item.kind]}
               {item.chipLast4 === undefined ? '' : ` · microchip terminado en ${item.chipLast4}`}
@@ -229,7 +229,7 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
         ))}
       </ul>
       {file === null ? null : (
-        <div className="mt-4 rounded-2xl border-2 border-primary bg-white p-4 text-sm">
+        <div className="mt-6 rounded-2xl border-2 border-midnight bg-white p-5 text-sm">
           <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold">
             {`Expediente · ${KIND_LABEL[file.kind]}`}
           </h3>

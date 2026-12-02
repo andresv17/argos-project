@@ -4065,3 +4065,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - AccessScreen: degradado radial + dos manchas difusas, tarjeta vidrio rounded-[32px] p-8/md:p-12, logo SVG h-16, boton Google midnight min-h-14 con icono local public/ui/google.svg (disco blanco), textos y version reales. Sin CDN/iconify.
 - No aplicada por lineamiento: «Módulo de Administración» y «Panel de Control para el equipo interno de Tipi» (copy de muestra; queda «Administración»), version «v2.4.12-PROD» (queda la real), mayusculas (Q19-04).
 - Local: claude/evidencia-019-bloqueD/t2661 (acceso 320/1280 overflow 0, login simulado y aviso de caducidad OK). Vitest presentation+admin 2429 verdes, tsc 0.
+
+## 2026-12-02 — 019 T2662 Solicitudes y Disputas (draft 12, sin [x])
+- RegistrationsPanel/DisputesPanel/SoloArbitrationPanel: paneles rounded-3xl border-hairline shadow-sm p-6/md:p-8, h2 font-display (3xl/2xl), filas rounded-2xl bg-slate-50 border-slate-100 hover terracota/30, aviso de umbral como pildora, «Cargar mas solicitudes» centrado. Botones de TODO /admin (constantes locales de cada panel): primario midnight (hover forest) y contorno midnight (sin cambio de funcion ni etiqueta).
+- No aplicada por lineamiento: tabla de disputas de muestra (SLA «Plazo normal/Vencido», terminados en ...4921), «12 cuentas pendientes» y «UMBRAL SUPERADO» en mayusculas (queda el texto real, sin uppercase), icono alert-circle iconify, pie «Servidor conectado/Privacidad/Soporte tecnico», campana de notificaciones, pestana «Disputas» (viven dentro de Solicitudes).
+- Local: claude/evidencia-019-bloqueD/t2662 (listar, aprobar, rechazar OK; overflow 0). Vitest presentation+admin 2429 verdes, tsc 0.
