@@ -8,7 +8,7 @@
  * - Sin eventos de visibilidad ni de foco de ventana (INV-AUTH2-002): solo `popstate` para Atrás/Adelante.
  * - Una pestaña no autorizada nunca se monta: el valor cae al defecto sin distinguir «no existe» de «no autorizado»; con el rol aún sin resolver el estado es «pendiente» (sin reescribir).
  *
- * @implements REQ-TAB17-001, REQ-TAB17-002, REQ-TAB17-003, EDGE-017-001, SC-017-004
+ * @implements REQ-TAB17-001, REQ-TAB17-002, REQ-TAB17-003, EDGE-017-001, SC-017-004, EDGE-017-030
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 

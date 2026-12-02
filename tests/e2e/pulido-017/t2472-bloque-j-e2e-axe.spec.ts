@@ -81,7 +81,7 @@ async function openWeight(width = 1280): Promise<void> {
   await expect(weightField()).toBeVisible();
 }
 
-test('[SC-017-028][REQ-PAR17-006] calendario propio: abre desde el boton, sin input date, elegir un dia lo cierra, el foco vuelve al boton y el valor persiste', async () => {
+test('[SC-017-029][REQ-PAR17-006] calendario propio: abre desde el boton, sin input date, elegir un dia lo cierra, el foco vuelve al boton y el valor persiste', async () => {
   await openWeight();
   await expect(weightField().locator('input[type="date"]')).toHaveCount(0);
   const button = weightField().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true });
@@ -100,7 +100,7 @@ test('[SC-017-028][REQ-PAR17-006] calendario propio: abre desde el boton, sin in
   await expect(calendarioDe(userPage)).toHaveCount(0);
 });
 
-test('[SC-017-028][EDGE-017-028] teclado: flechas y Re Pag mueven el dia con foco, Entrar elige y cierra; Escape cierra sin cambiar el valor y devuelve el foco', async () => {
+test('[SC-017-029][EDGE-017-029] teclado: flechas y Re Pag mueven el dia con foco, Entrar elige y cierra; Escape cierra sin cambiar el valor y devuelve el foco', async () => {
   await openWeight();
   await weightField().getByLabel('Día').fill('');
   const button = weightField().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true });
@@ -139,7 +139,7 @@ test('[SC-017-028][EDGE-017-028] teclado: flechas y Re Pag mueven el dia con foc
 });
 
 for (const width of VIEWPORT_WIDTHS) {
-  test(`[SC-017-028][EDGE-017-027][NFR-017-004] ${width} px: celdas del calendario ${width < 360 ? '44x48' : '48x48'}, sin scroll horizontal y axe sin serious/critical con el dialogo abierto`, async () => {
+  test(`[SC-017-029][EDGE-017-027][NFR-017-004] ${width} px: celdas del calendario ${width < 360 ? '44x48' : '48x48'}, sin scroll horizontal y axe sin serious/critical con el dialogo abierto`, async () => {
     await openWeight(width);
     const dialog = await abrirCalendario(userPage, weightField());
     const cells = await dialog.locator('button[data-iso]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }; }));
@@ -161,7 +161,7 @@ for (const width of VIEWPORT_WIDTHS) {
   });
 }
 
-test('[SC-017-029][REQ-ADM17-008..011] /admin Parametros: h2 «Parametros», tres tarjetas hermanas, acordeones plegados que se abren antes de interactuar y sin «Cambios sin guardar» en la tarjeta de plataforma', async () => {
+test('[SC-017-028][REQ-ADM17-008..011] /admin Parametros: h2 «Parametros», tres tarjetas hermanas, acordeones plegados que se abren antes de interactuar y sin «Cambios sin guardar» en la tarjeta de plataforma', async () => {
   await adminPage.setViewportSize({ width: 1280, height: 900 });
   await adminPage.goto('/admin#parametros');
   await adminPage.reload();
@@ -272,7 +272,7 @@ test('[SC-017-032][REQ-CUI17-006..008] ficha, Modo cuidador en bloques: finalida
 });
 
 for (const width of VIEWPORT_WIDTHS) {
-  test(`[SC-017-029..032][NFR-017-004] ${width} px: axe sin serious/critical y sin scroll horizontal en Parametros, Mi perfil, ficha (Compartir, Archivos, Modo cuidador) y Escena`, async () => {
+  test(`[SC-017-028][SC-017-030..032][NFR-017-004] ${width} px: axe sin serious/critical y sin scroll horizontal en Parametros, Mi perfil, ficha (Compartir, Archivos, Modo cuidador) y Escena`, async () => {
     // /admin → Parametros con todos los acordeones abiertos.
     await adminPage.setViewportSize({ width, height: 900 });
     await adminPage.goto('/admin#parametros');
@@ -320,7 +320,7 @@ for (const width of VIEWPORT_WIDTHS) {
 
 // Aislado y al final a proposito: el clic en el fondo cierra el calendario, pero hoy el foco NO vuelve al boton (el `mousedown` del fondo cierra y devuelve el foco, y la accion por defecto del
 // `mousedown` lo lleva despues a `body`): hallazgo de src/presentation/web/components/CalendarDialog.tsx (`handleBackdrop`, `onMouseDown`), fuera del alcance de T2472.
-test('[SC-017-028][EDGE-017-028] clic en el fondo: cierra sin cambiar el valor y el foco vuelve al boton', async () => {
+test('[SC-017-029][EDGE-017-029] clic en el fondo: cierra sin cambiar el valor y el foco vuelve al boton', async () => {
   await openWeight();
   await elegirFecha(userPage, weightField(), '2026-03-14');
   const button = weightField().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true });

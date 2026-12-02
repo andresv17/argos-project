@@ -4,7 +4,7 @@
  * Sin lectura nueva de servidor: `listRoutines(petId, true)` + `listLog` por mascota al abrir (`loadRoutineHistory`). Con una sola mascota (la ficha) no se pinta el `h4` del nombre; queda un texto
  * `sr-only` «{título}: {mascota}». El permiso (`canViewRoutines`, incluido `VIEW_ONLY` y `BASIC_LOG`) lo decide el servidor en cada lectura (H-17-J8).
  *
- * @implements REQ-CUI17-001, REQ-CUI17-007, REQ-CUI17-008, SC-017-032
+ * @implements REQ-CUI17-001, REQ-CUI17-007, REQ-CUI17-008, EDGE-017-031, SC-017-032
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CareApi, CareHistoryEntryView } from '../care-api.ts';

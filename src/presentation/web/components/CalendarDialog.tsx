@@ -5,7 +5,7 @@
  * (`DateField`) cierra y devuelve el foco en la misma ejecución. La lógica de fechas y de teclado es pura (`date-calendar.ts`).
  * Celdas de día: 44×48 px a 320 px y 48×48 desde 360 px (D-J1, aceptada por Neo); botones y selects de 48 px.
  *
- * @implements REQ-PAR17-006, REQ-PAR17-007, EDGE-017-027, EDGE-017-028, EDGE-017-029
+ * @implements REQ-PAR17-006, REQ-PAR17-007, EDGE-017-027, EDGE-017-028, EDGE-017-029, SC-017-029
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';

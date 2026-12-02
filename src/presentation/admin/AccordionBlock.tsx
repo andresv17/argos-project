@@ -3,7 +3,7 @@
  * el resumen (y «Cambios sin guardar») van por `aria-describedby`. El panel se monta siempre y se oculta con `hidden` para conservar borradores, vista previa y foco lógico al plegar.
  * Con `locked` (una confirmación en línea abierta dentro del bloque) el botón queda `aria-disabled` y no pliega, para no esconder una acción destructiva a medias.
  *
- * @implements REQ-ADM17-008, REQ-ADM17-009, REQ-ADM17-010; SC-017-028
+ * @implements REQ-ADM17-008, REQ-ADM17-009, REQ-ADM17-010, REQ-ADM17-011, EDGE-017-032; SC-017-028
  */
 import type { ReactNode } from 'react';
 

@@ -3,7 +3,7 @@
  * Compartir, Escena e Historial/Archivos. Siempre arriba, antes de la tarjeta de trabajo, visible sin acción (ni tooltip ni `<details>`). El primer párrafo (`body`) dice para qué sirve; el segundo
  * (`sentence`, opcional) lo que depende de quién eres; las notas de pie (`children`) son avisos operativos de la pantalla.
  *
- * @implements REQ-UXC17-005, REQ-UXC17-006, REQ-CUI17-003
+ * @implements REQ-UXC17-005, REQ-UXC17-006, REQ-CUI17-003, SC-017-030
  */
 import type { ReactNode } from 'react';
 
