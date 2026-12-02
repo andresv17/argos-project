@@ -41,7 +41,7 @@ interface Person {
   readonly request: APIRequestContext;
   readonly petId: string;
 }
-const people: Record<'photos' | 'adminAccount' | 'foreign' | 'shared', Person | undefined> = { photos: undefined, adminAccount: undefined, foreign: undefined, shared: undefined };
+const people: Record<'photos' | 'adminAccount' | 'foreign' | 'foreignReset' | 'shared', Person | undefined> = { photos: undefined, adminAccount: undefined, foreign: undefined, foreignReset: undefined, shared: undefined };
 const person = (name: keyof typeof people): Person => people[name]!;
 
 async function newPerson(browser: import('@playwright/test').Browser, username: string): Promise<Person> {
@@ -69,6 +69,7 @@ test.beforeAll(async ({ browser }) => {
   people.photos = await newPerson(browser, `t1270.fotos.${tag}`);
   people.adminAccount = await newPerson(browser, `t1270.admin.${tag}`);
   people.foreign = await newPerson(browser, `t1270.ajena.${tag}`);
+  people.foreignReset = await newPerson(browser, `t1270.ajena2.${tag}`);
   people.shared = await newPerson(browser, `t1270.hogar.${tag}`);
   linkToAdminGoogle(`t1270.admin.${tag}`);
 
@@ -310,7 +311,7 @@ test('[REQ-CFG9-003][SC-009-021] deshabilitar escenas: caja gris, imagen vigente
 test('[REQ-CFG9-006][SC-009-026] el reinicio deja a cero la cuota de la cuenta administradora y no toca cuentas ajenas ni escenas de hogares compartidos', async () => {
   test.setTimeout(240_000);
   const a = person('adminAccount');
-  const b = person('foreign');
+  const b = person('foreignReset');
   const c = person('shared');
 
   const imageA = await firstImage(a.request, '/me'); // consume 1 en la cuenta administradora
@@ -320,7 +321,7 @@ test('[REQ-CFG9-006][SC-009-026] el reinicio deja a cero la cuota de la cuenta a
   const imageC = await firstImage(c.request, base); // escena de Tipi: owner_user_id NULL
   const maxRemaining = imageA.quota.remaining + 1;
   expect(imageA.quota.remaining).toBeLessThan(maxRemaining);
-  await firstImage(b.request, '/me'); // precondición propia: la cuenta ajena consume 1 (no depende del orden de pruebas)
+  await firstImage(b.request, '/me'); // precondición propia: la cuenta ajena consume 1 (cuenta exclusiva de esta prueba: el enfriamiento por usuario de REQ-ESC6 y el tope de 6 solicitudes/hora no dependen del orden)
   const remainingB = (await ownerScene(b)).quota.remaining; // cuenta ajena con cuota consumida
   expect(remainingB).toBeLessThan(maxRemaining);
   const remainingC = imageC.quota.remaining;
