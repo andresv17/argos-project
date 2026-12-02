@@ -58,9 +58,10 @@ export function parseHttpDate(value: string | null): string | null {
 /** Decimales con coma: 32.85 -> «32,85». */
 export const decimalEs = (value: number): string => String(value).replace('.', ',');
 
-/** Descripciones bajo el titulo de Compartir (T2363, REQ-UXC17-001; copy del acta sati T2360 §1). */
-export const SHARE_INTRO = (petName: string): string => `Crea un enlace para que tu veterinario consulte la información de ${petName} sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.`;
-export const SHARE_INTRO_HOUSEHOLD = 'Crea un enlace para que tu veterinario consulte las mascotas que elijas de este Tipi, sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
+/** Descripción de Compartir (J3, REQ-UXC17-005; acta sati Bloque J §4.2): va arriba, antes de la tarjeta, en `SectionPurpose`. Sin «Argos» (t1404) y sin la frase «solo ve lo que elijas aquí» (el enlace siempre muestra la ficha base). */
+export const SHARE_PURPOSE_TITLE = 'Para qué sirve compartir con tu veterinario';
+export const SHARE_INTRO = (petName: string): string => `Compartir sirve para que tu veterinario consulte la información de ${petName} sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.`;
+export const SHARE_INTRO_HOUSEHOLD = 'Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
 
 export const STATUS_LABEL = { ACTIVE: 'Activo', REVOKED: 'Revocado', EXPIRED: 'Vencido' } as const;
 /** Texto de una clave de una tabla de rótulos; nulo si no hay clave. Solo busca el texto: nunca decide clases, orden ni filtros (INV-SIN-002). */

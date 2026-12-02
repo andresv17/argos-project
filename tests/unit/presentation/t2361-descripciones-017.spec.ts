@@ -20,10 +20,10 @@ import { HOUSEHOLD_ID, sceneView } from './escena-fixtures.ts';
  */
 const noop = (): void => undefined;
 const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
-const SHARE_PET = 'Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
-const SHARE_HOUSEHOLD = 'Crea un enlace para que tu veterinario consulte las mascotas que elijas de este Tipi, sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
-const SCENE_QUOTA = 'Es una ilustración de las mascotas de este Tipi creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
-const SCENE_NO_QUOTA = 'Es una ilustración de las mascotas de este Tipi creada con inteligencia artificial.';
+const SHARE_PET = 'Compartir sirve para que tu veterinario consulte la información de Argos sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
+const SHARE_HOUSEHOLD = 'Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
+const SCENE_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
+const SCENE_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
 const read = (path: string): string => readFileSync(path, 'utf8');
 const exported = (mod: unknown, name: string): unknown => (mod as Record<string, unknown>)[name];
 

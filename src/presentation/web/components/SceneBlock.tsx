@@ -35,11 +35,14 @@ import {
   SCENE_AI_LABEL,
   SCENE_INTRO,
   SCENE_INTRO_NO_QUOTA,
+  SCENE_PURPOSE_TITLE,
+  SCENE_THIRD_PARTY_SENTENCE,
 } from '../scene-view.ts';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { SceneAllowancesPanel } from './SceneAllowancesPanel.tsx';
+import { SectionPurpose } from './SectionPurpose.tsx';
 
 export interface SceneBlockViewProps {
   /** Prefijo de los ids: evita ids repetidos si hay varios bloques en la página (WCAG 4.1.1). */
@@ -82,11 +85,12 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
   const pendingMessage = view === null ? null : scenePendingMessage(view);
   const quotaLine = view === null ? null : sceneQuotaLine(view);
   return (
+    <div className="grid min-w-0 max-w-full gap-4">
+    <SectionPurpose idPrefix={idPrefix} title={SCENE_PURPOSE_TITLE} body={quotaLine === null ? SCENE_INTRO_NO_QUOTA : SCENE_INTRO} sentence={SCENE_THIRD_PARTY_SENTENCE} />
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <Title id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
         Mi Tipi
       </Title>
-      <p className="text-sm text-slate-800">{quotaLine === null ? SCENE_INTRO_NO_QUOTA : SCENE_INTRO}</p>
       <div className={`grid min-w-0 gap-3 lg:items-start ${view === null || src === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
         {view === null || src === null ? null : (
           <figure className="m-0 grid min-w-0 max-w-full gap-1">
@@ -173,6 +177,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
       </div>
       {children}
     </section>
+    </div>
   );
 }
 

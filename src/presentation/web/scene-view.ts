@@ -21,9 +21,11 @@ const petsWord = (n: number): string => (n === 1 ? '1 mascota' : `${n} mascotas`
 /** Etiqueta visible y accesible de toda imagen de escena generada por IA (D11-07 = A, REQ-IA11-001/002, INV-IA11-001): constante única; vive en la interfaz, nunca en los bytes de la imagen. Texto sujeto al dictamen de `/rama` (T1513). */
 export const SCENE_AI_LABEL = 'Imagen generada con inteligencia artificial';
 
-/** Descripciones de la escena (T2363, REQ-UXC17-001; acta sati T2360 §1): con cupo visible remite al cupo; sin cupo (blockedReason = ROLE) omite la frase final. */
-export const SCENE_INTRO = 'Es una ilustración de las mascotas de este Tipi creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
-export const SCENE_INTRO_NO_QUOTA = 'Es una ilustración de las mascotas de este Tipi creada con inteligencia artificial.';
+/** Descripción de la escena (J3, REQ-UXC17-005; acta sati Bloque J §4.2), arriba en `SectionPurpose`: con cupo visible remite al cupo; sin cupo (blockedReason = ROLE) omite la frase final. La frase de terceros se muestra siempre (D-J5 = mantener). */
+export const SCENE_PURPOSE_TITLE = 'Para qué sirve la escena';
+export const SCENE_INTRO = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
+export const SCENE_INTRO_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
+export const SCENE_THIRD_PARTY_SENTENCE = 'Para crearla enviamos imágenes a un servicio de inteligencia artificial de terceros; antes de la primera vez te lo explicamos.';
 
 /** Texto alternativo de la imagen: cuántas mascotas hay en la escena (WCAG 1.1.1). */
 export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena del Tipi en pixel art sin mascotas' : `Escena del Tipi en pixel art con ${petsWord(shown)}`);

@@ -54,7 +54,10 @@ describe('T732 panel «Archivos» solo de archivos clínicos (REQ-CLI5-001)', ()
 
   it('[SC-005-001] vacío muestra el texto de /sati con los formatos; con archivos lista nombre, tipo, fecha de subida y tamaño, sin miniaturas', () => {
     const empty = view({ items: [], total: 0 });
-    expect(empty).toContain('Aún no hay archivos clínicos. Guarda aquí resultados de exámenes, radiografías o fotos médicas de control. Formatos: PDF, JPEG, PNG o WebP.');
+    // J3 (REQ-UXC17-006): el estado vacío queda corto; la explicación y los formatos suben a la descripción «Para qué sirve».
+    expect(empty).toContain('Aún no hay archivos clínicos.');
+    expect(empty).not.toContain('Guarda aquí resultados');
+    expect(empty).toContain('Formatos permitidos: PDF, JPEG, PNG o WebP.');
     const markup = view();
     expect(markup).toContain('hemograma.pdf');
     expect(markup).toContain('radiografia.jpg');

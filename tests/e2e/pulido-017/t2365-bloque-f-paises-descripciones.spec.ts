@@ -15,7 +15,8 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const HCARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
 const HCARE_PURPOSE_BODY = 'El Modo cuidador sirve para cuidar juntos a una mascota.';
 const HCARE_PURPOSE_TIPI = 'Aquí ves las mascotas de este Tipi.';
-const SHARE = 'Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
+// J3 (T2463): copy nuevo del acta sati Bloque J §4.2; la descripción vive en la tarjeta «Para qué sirve compartir con tu veterinario», arriba. El nombre de la mascota se interpola (t1404: sin «Argos» fijo).
+const SHARE = 'Compartir sirve para que tu veterinario consulte la información de Argos sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
 
 async function axeSerious(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
@@ -141,7 +142,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Compartir').toEqual([]);
       await page.getByRole('tab', { name: 'Escena', exact: true }).click();
-      await expect(page.getByRole('region', { name: 'Mi Tipi' }).getByText(/ilustración de las mascotas de este Tipi creada con inteligencia artificial/)).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Para qué sirve la escena' }).getByText(/ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial/)).toBeVisible();
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Escena').toEqual([]);
     });

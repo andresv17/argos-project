@@ -58,3 +58,11 @@ export const albumPageCount = (total: number): number => Math.max(1, Math.ceil(t
 export function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1).replace('.', ',')} KB` : `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
+
+/** Descripción de Historial / Archivos (J3, REQ-UXC17-006; acta sati Bloque J §4.2): arriba en `SectionPurpose`. Sin tamaño máximo: el tope es `ARGOS_MEDIA_MAX_BYTES` configurable y no hay constante vigente en el cliente. */
+export const MEDIA_PURPOSE_TITLE = 'Para qué sirve Historial / Archivos';
+export const MEDIA_PURPOSE_BODY = (petName: string | undefined): string =>
+  `Aquí guardas los archivos clínicos de ${petName ?? 'esta mascota'}: resultados de exámenes, radiografías o fotos médicas de control. Así los tienes juntos cuando los necesites en una consulta.`;
+export const MEDIA_PURPOSE_READER = 'Con tu acceso puedes ver los archivos; no puedes subirlos ni borrarlos.';
+export const MEDIA_PURPOSE_FORMATS = 'Formatos permitidos: PDF, JPEG, PNG o WebP.';
+export const MEDIA_EMPTY = 'Aún no hay archivos clínicos.';

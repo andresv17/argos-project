@@ -469,6 +469,7 @@ export function PetsPage(): JSX.Element {
                   <ClinicalFilesPanel
                     key={`media-${dashboard.profile.id}`}
                     petId={dashboard.profile.id}
+                    petName={dashboard.profile.name}
                     canUpload={dashboard.permissions.writeHealthEvents && consult?.readOnlyRegistro !== true}
                     canDelete={dashboard.permissions.deleteHealthEvents && consult?.readOnlyRegistro !== true}
                   />
