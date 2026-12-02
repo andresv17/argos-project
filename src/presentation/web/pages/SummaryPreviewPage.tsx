@@ -30,7 +30,7 @@ export function SummaryPreviewPage({ api }: { readonly api?: ShareApi }): JSX.El
   }, [api, petId, householdId, petIds, includeMicrochip, includeClinicalFiles, includeDeceasedAt]);
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="mx-auto grid w-full min-w-0 max-w-4xl gap-3">
       <div className="print-hide">
         <BackButton onClick={() => navigate(-1)}>Volver</BackButton>
       </div>
