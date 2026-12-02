@@ -37,3 +37,8 @@ Thumbs.db
 # Feature 016 (Q16-03 = A): el zip de activos del centro de notificaciones no se versiona
 tipi-notificacion.zip
 tipi-notificacion-final.zip
+
+# Artefactos locales (Neo, 2026-12-01)
+logos.json*
+.playwright-mcp/
+Claude outputs/
