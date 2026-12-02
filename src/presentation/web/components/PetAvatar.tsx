@@ -8,7 +8,10 @@
 import { useState } from 'react';
 import { avatarImagePath, externalAvatarLink, OWNER_COLORS, petInitials, type OwnerColorToken } from '../view-model.ts';
 
-const SIZE_CLASS = { 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl' } as const;
+const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl', hero: 'h-32 w-32 text-4xl md:h-48 md:w-48 md:text-6xl' } as const;
+
+/** Forma del recorte: círculo (riel y tarjetas) o cuadro redondeado con borde blanco (hero de la ficha, draft 1 de 019). */
+const SHAPE_CLASS = { round: 'rounded-full', square: 'rounded-[2.5rem] border-4 border-white shadow-2xl' } as const;
 
 /** Huella genérica de especie (SVG en línea, `currentColor`, decorativa). */
 function SpeciesGlyph(): JSX.Element {
@@ -34,12 +37,13 @@ export function AvatarExternalLink({ avatarUrl }: { readonly avatarUrl: string |
   );
 }
 
-export function PetAvatar({ name, petId, avatarVersion, colorToken, size, wrapImage }: {
+export function PetAvatar({ name, petId, avatarVersion, colorToken, size, shape = 'round', wrapImage }: {
   readonly name: string;
   readonly petId: string;
   readonly avatarVersion: number | null;
   readonly colorToken: OwnerColorToken | null;
-  readonly size: 64 | 96;
+  readonly size: 32 | 64 | 96 | 'hero';
+  readonly shape?: 'round' | 'square';
   /**
    * 017 (T2352, REQ-MED17-001, D-E1 = A): la ficha de la mascota envuelve la FOTO cargada en el botón del `ImageLightbox`. Se llama solo con foto cargada y sin fallo (sin foto, o si falla, no hay botón);
    * con él el avatar deja de ser `aria-hidden` en bloque (un botón dentro de un contenedor oculto sería inaccesible) y solo lo son sus adornos. Las tarjetas no lo pasan: siguen decorativas.
@@ -54,7 +58,7 @@ export function PetAvatar({ name, petId, avatarVersion, colorToken, size, wrapIm
   const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />;
   return (
     <span {...(wrapImage === undefined ? { 'aria-hidden': true as const } : {})} className={`relative inline-flex shrink-0 ${SIZE_CLASS[size]}`}>
-      <span className="inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full" {...(ring === undefined ? {} : { style: ring })}>
+      <span className={`inline-flex h-full w-full items-center justify-center overflow-hidden ${SHAPE_CLASS[shape]}`} {...(ring === undefined ? {} : { style: ring })}>
         {imagePath !== null && !failed ? (
           wrapImage === undefined ? image : wrapImage({ imagePath, image })
         ) : (

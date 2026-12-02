@@ -9,7 +9,7 @@ import { useSearchParams } from 'react-router-dom';
 import { locatePetContext, parsePetParam, PET_PARAM } from '../pet-deep-link.ts';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
-import { Button, FormError } from '../components/Field.tsx';
+import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
 import { activeTabToUrl, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
@@ -368,8 +368,8 @@ export function PetsPage(): JSX.Element {
         />
         {/* Solo visualización de la imagen vigente del hogar activo; la gestión de la escena vive en «Hogar» (D6-19, SC-ESC6-110). */}
         <HomeSceneImage householdId={isMine ? principalHouseholdId(households) : contextId} />
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[156px_minmax(0,1fr)]">
-          <section aria-label="Mascotas del contexto" className="flex min-w-0 flex-col gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          <section aria-label="Mascotas del contexto" className="flex min-w-0 items-center gap-3">
             <PetCardList
               cards={cards}
               activePetId={activePetId}
@@ -381,9 +381,17 @@ export function PetsPage(): JSX.Element {
               }}
             />
             {isMine ? (
-              <div>
-                <Button onClick={() => setMode('CREATE')}>Nueva mascota</Button>
-              </div>
+              // Draft 1 (019): único «Nueva mascota» del DOM como botón circular punteado «+»; el nombre accesible sigue siendo el real.
+              <button
+                type="button"
+                onClick={() => setMode('CREATE')}
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-midnight/40 text-midnight/70 transition hover:border-midnight hover:bg-white/60 hover:text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span className="sr-only">Nueva mascota</span>
+              </button>
             ) : null}
           </section>
           <section aria-label="Ficha de la mascota" className="grid min-w-0 grid-cols-1 content-start gap-3">

@@ -1,10 +1,10 @@
 /**
  * Directorio de mascotas: filtros por texto y por los cinco valores del contrato (Todos, Perros, Gatos, Otros y Con
  * alertas sanitarias) y riel de opciones `listbox` WAI-ARIA con foco itinerante (flechas, Inicio, Fin, Enter, Espacio).
- * El riel es un contenedor `flex` con scroll (Opción A de Neo, blueprint §4.8): horizontal bajo `lg`, vertical desde `lg`.
+ * El riel es un contenedor `flex` con scroll (Opción A de Neo, blueprint §4.8). Desde 019 (draft 1, REQ-MAS19-001) es horizontal en TODOS los anchos y cada opción es una píldora.
  * Cada opción lleva los datos de la tarjeta del contrato y nunca los calcula.
  *
- * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-UI-001, REQ-UI-004, REQ-UI-007, REQ-UI2-002, REQ-UI2-003, REQ-PET2-002
+ * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-UI-001, REQ-UI-004, REQ-UI-007, REQ-UI2-002, REQ-UI2-003, REQ-PET2-002, REQ-MAS19-001
  */
 import { useRef, type KeyboardEvent } from 'react';
 import { OwnerBadge } from './OwnerBadge.tsx';
@@ -104,7 +104,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
     <ul
       role="listbox"
       aria-label="Mascotas"
-      className="flex snap-x gap-3 overflow-x-auto p-1 lg:max-h-[36rem] lg:snap-none lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden"
+      className="flex min-w-0 max-w-full snap-x items-center gap-2 overflow-x-auto rounded-full border border-white bg-white/50 p-1.5 shadow-sm"
     >
       {cards.map((card, index) => {
         const selected = card.profile.id === activePetId;
@@ -120,20 +120,23 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
             data-pet-id={card.profile.id}
             onClick={() => onSelect(card.profile.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`flex min-h-12 w-[148px] shrink-0 cursor-pointer snap-start flex-col items-center gap-1 rounded-2xl p-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:w-full ${
-              selected ? 'border-2 border-primary bg-accent-soft' : 'border-2 border-transparent bg-white hover:bg-meadow'
+            className={`flex min-h-12 shrink-0 cursor-pointer snap-start items-center gap-3 rounded-full px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+              selected ? 'bg-midnight text-white shadow-lg ring-2 ring-lime/50' : 'text-midnight/70 hover:bg-white/60'
             }`}
           >
-            <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={64} />
-            <span className="w-full truncate text-sm font-semibold text-text-primary">{card.profile.name}</span>
-            <span className="text-xs tabular-nums text-text-muted">{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)}`}</span>
-            <span className="text-xs tabular-nums text-text-muted">{formatKg(card.latestWeightKg)}</span>
+            <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
+            <span className="grid min-w-0 text-left">
+              <span className={`max-w-[10rem] truncate text-sm ${selected ? 'font-bold' : 'font-semibold'}`}>{card.profile.name}</span>
+              <span className={`text-xs tabular-nums ${selected ? 'text-white/80' : 'text-midnight/70'}`}>{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)} · ${formatKg(card.latestWeightKg)}`}</span>
+            </span>
             {deceasedBadgeText(card.profile) === null ? (
-              <span className={`rounded-[10px] px-2 text-xs font-bold ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span>
+              <span className={`whitespace-nowrap rounded-[10px] px-2 text-xs font-bold ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span>
             ) : (
               <span className="whitespace-nowrap rounded-[10px] border border-slate-500 bg-slate-100 px-2 text-xs font-bold text-slate-900">{deceasedBadgeText(card.profile)}</span>
             )}
-            <OwnerBadge owner={card.owner} readOnly={isReadOnly(card.permissions)} />
+            <span className="rounded-full bg-white px-2 py-0.5">
+              <OwnerBadge owner={card.owner} readOnly={isReadOnly(card.permissions)} />
+            </span>
           </li>
         );
       })}

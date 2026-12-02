@@ -2,7 +2,7 @@
  * Selector de contexto: "Mis mascotas" y cada hogar ACTIVE, como `tablist` WAI-ARIA con foco itinerante
  * (flechas, Inicio, Fin) y activación automática. Sin recarga de página.
  *
- * @implements REQ-UI-001, REQ-UI-004
+ * @implements REQ-UI-001, REQ-UI-004, REQ-MAS19-001
  */
 import { useRef, type KeyboardEvent } from 'react';
 import { nextFocusIndex, type ContextOption } from '../view-model.ts';
@@ -24,7 +24,7 @@ export function ContextSelector({ options, activeId, onSelect }: {
     if (option !== undefined) onSelect(option.id);
   };
   return (
-    <div role="tablist" aria-label="Contexto de mascotas" className="flex gap-1 overflow-x-auto p-1">
+    <div role="tablist" aria-label="Contexto de mascotas" className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/50 bg-white/60 p-1">
       {options.map((option, index) => {
         const selected = option.id === activeId;
         return (
@@ -41,8 +41,8 @@ export function ContextSelector({ options, activeId, onSelect }: {
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(option.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`relative min-h-12 shrink-0 whitespace-nowrap rounded-full px-4 text-sm text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-              selected ? 'bg-accent font-semibold after:absolute after:inset-x-4 after:bottom-1.5 after:h-0.5 after:bg-primary' : 'font-medium hover:bg-white'
+            className={`relative min-h-12 shrink-0 whitespace-nowrap rounded-lg px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+              selected ? 'bg-white font-bold text-midnight shadow-sm' : 'font-medium text-midnight/70 hover:text-midnight'
             }`}
           >
             {option.label}

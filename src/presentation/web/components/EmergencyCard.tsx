@@ -20,7 +20,7 @@ import {
 import { EMERGENCY_NOTICE_VERSION, EMERGENCY_TEXTS, EMERGENCY_UI, phoneOptInLabel } from '../emergency-texts.ts';
 import { autoOffNotice, downloadBlobAs, isSafeQrSvg, otherOwnerNotice, pngDownloadBlob, qrFileName, svgDataUri, svgDownloadBlob } from '../emergency-view.ts';
 
-const CARD = 'grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+const CARD = 'grid gap-3 rounded-block border border-white bg-white p-5 shadow-glass';
 
 /** Hoja imprimible A6 (REQ-QR12-005): nombre, leyenda del contrato y QR de 60 mm de lado (el mínimo del contrato es 30 mm). Solo existe en papel (`.qr-a6`, `@media print`). */
 export function EmergencyPrintSheet({ petName, qrSrc }: { readonly petName: string; readonly qrSrc: string }): JSX.Element {
