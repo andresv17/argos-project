@@ -7,7 +7,7 @@
 import { Link } from 'react-router-dom';
 import { AppVersion } from './AppVersion.tsx';
 
-/** Enlace legal compartido por el pie y la sección «Legal» de `/cuenta` (mismo estilo, mismo orden). */
+/** Enlace legal del pie (J4: la sección «Legal» de `/cuenta` se retiró; los dos enlaces viven solo aquí). */
 export const LEGAL_LINK_CLASS =
   'inline-flex min-h-12 items-center text-sm text-text-muted underline underline-offset-4 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 

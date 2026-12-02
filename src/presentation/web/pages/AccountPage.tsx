@@ -10,17 +10,16 @@
  *
  * Foto de perfil (011, #78, T1556): panel «Foto de perfil» con el recortador de avatar reutilizado; solo subida propia, sin leer fotos de fuentes externas.
  *
- * Mi perfil en subsecciones (017, Bloque G, T2372, AD-17-08): 4 grupos en tablist vertical con `?tab=` (datos|seguridad|preferencias|legal); paneles inactivos montados con `hidden`.
+ * Mi perfil en subsecciones (017, Bloque G, T2372, AD-17-08): 3 grupos en tablist vertical con `?tab=` (datos|seguridad|preferencias); paneles inactivos montados con `hidden`. J4 (T2469, REQ-PRF17-004..006): se retira «Legal y acerca de»; `?tab=legal` se normaliza a Datos con `replace` (valor fuera de la lista); Términos y Privacidad siguen en el pie (`LegalFooter`) y «Acerca de» en la barra (D-J6).
  *
  * Notificaciones (016, Bloque E, #96, T2254): sección entre «Teléfono» y «Vincular Google» (ancla `#notificaciones`); la lógica vive en `components/NotificationPreferences.tsx`.
  *
  * @implements REQ-PRF17-001, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
-import { LEGAL_LINKS, LEGAL_LINK_CLASS } from '../components/LegalFooter.tsx';
 import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
@@ -507,31 +506,6 @@ function GoogleLinkedStatus(): JSX.Element {
   );
 }
 
-/** Sección «Legal» (013, #86, REQ-NAV13-002; enlaces a 48 px con `LEGAL_LINK_CLASS`, H-17-G4): los dos enlaces del pie más «Acerca de Tipi» (017, D-G1), visible para toda cuenta. */
-function LegalSection(): JSX.Element {
-  return (
-    <section aria-labelledby="legal-title" className={CARD}>
-      <h2 id="legal-title" className="text-lg font-semibold">
-        Legal
-      </h2>
-      <ul className="grid gap-1">
-        {LEGAL_LINKS.map((link) => (
-          <li key={link.to}>
-            <Link to={link.to} className={LEGAL_LINK_CLASS}>
-              {link.label}
-            </Link>
-          </li>
-        ))}
-        <li>
-          <Link to="/acerca-de" className={LEGAL_LINK_CLASS}>
-            Acerca de Tipi
-          </Link>
-        </li>
-      </ul>
-    </section>
-  );
-}
-
 /** Ancla `#notificaciones` (016, Bloque E; acta §4.3): enfoca el `h2` de la sección y la lleva a la vista sin animación; sin listeners de foco/visibilidad (INV-AUTH2-002). */
 const NOTIFICATIONS_ANCHOR = '#notificaciones';
 function showNotificationsTitle(): void {
@@ -545,7 +519,6 @@ const ACCOUNT_GROUPS: ReadonlyArray<{ readonly value: (typeof ACCOUNT_TABS)[numb
   { value: 'datos', label: 'Datos personales y contacto' },
   { value: 'seguridad', label: 'Seguridad y sesión' },
   { value: 'preferencias', label: 'Preferencias' },
-  { value: 'legal', label: 'Legal y acerca de' },
 ];
 const ACCOUNT_ALLOWANCE: TabAllowance = { tabs: ACCOUNT_TABS, subs: [] };
 const accountTabId = (value: string): string => `account-tab-${value}`;
@@ -603,7 +576,6 @@ export function AccountPage(): JSX.Element {
       </>
     ),
     preferencias: <NotificationPreferences onSettled={onNotificationsSettled} />,
-    legal: <LegalSection />,
   };
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 lg:max-w-5xl">

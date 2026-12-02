@@ -31,8 +31,6 @@ const links = (html: string): Array<[string, string]> => [...html.matchAll(/<a [
 const LEGAL: Array<[string, string]> = [['/terminos', 'Términos de uso'], ['/privacidad', 'Política de privacidad']];
 /** Contenido del `<nav aria-label="Legal">` (within). */
 const navLegal = (html: string): string => /<nav aria-label="Legal"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
-/** Contenido de la sección con `aria-labelledby="legal-title"` (within). */
-const sectionLegal = (html: string): string => /<section aria-labelledby="legal-title"[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1] ?? '';
 
 describe('T1831 (a) AppShell: pie global LegalFooter (REQ-NAV13-001)', () => {
   const html = withSession(profile({ password: true, google: false }), h(AppShell, null, h('p', null, 'contenido')));
@@ -61,22 +59,21 @@ describe('T1831 (a) AppShell: pie global LegalFooter (REQ-NAV13-001)', () => {
   });
 });
 
-describe('T1831 (b) AccountPage: sección «Legal» (REQ-NAV13-002)', () => {
+describe('T1831 (b) AccountPage: sin sección «Legal» desde J4 (REQ-NAV13-002; 017 T2469, REQ-PRF17-004)', () => {
   for (const [name, methods] of [['con contraseña', { password: true, google: false }], ['sin contraseña (Google)', { password: false, google: true }]] as const) {
-    it(`[REQ-NAV13-002] ${name}: h2 «Legal» con los dos enlaces y «Acerca de Tipi», un solo h1 «Perfil»`, () => {
+    it(`[REQ-NAV13-002] ${name}: /cuenta ya no tiene h2 «Legal» ni enlaces legales propios (viven en el pie), un solo h1 «Perfil»`, () => {
       const html = withSession(profile(methods), h(AccountPage));
-      expect(html).toContain('<h2 id="legal-title"');
-      expect(/<h2 id="legal-title"[^>]*>Legal<\/h2>/.test(html)).toBe(true);
-      expect(links(sectionLegal(html))).toEqual([...LEGAL, ['/acerca-de', 'Acerca de Tipi']]); // 017 T2372 (D-G1): «Acerca de Tipi» en el panel Legal
+      expect(html).not.toContain('id="legal-title"');
+      expect(links(html).filter(([href]) => LEGAL.some(([to]) => to === href || href === '/acerca-de'))).toEqual([]);
       expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
       expect(html).toContain('>Perfil</h1>');
     });
   }
-  it('[REQ-NAV13-002] la sección Legal es la última tarjeta (después de la zona de peligro)', () => {
-    const html = withSession(profile({ password: true, google: false }), h(AccountPage));
-    expect(html.indexOf('id="legal-title"')).toBeGreaterThan(html.indexOf('id="danger-title"'));
-    expect(/min-h-12/.test(sectionLegal(html))).toBe(true); // 017 T2372 (H-17-G4): el pie y el panel comparten min-h-12 (DEUDA-017-INFO-T2364)
-    expect(sectionLegal(html)).toContain('focus-visible:ring-2');
+  it('[REQ-NAV13-002] el acceso legal de una cuenta autenticada es el pie de AppShell (los dos enlaces, a 48 px) y /cuenta dentro del marco lo muestra una sola vez', () => {
+    const html = withSession(profile({ password: true, google: false }), h(AppShell, null, h(AccountPage)));
+    expect(links(navLegal(html))).toEqual(LEGAL);
+    expect((html.match(/href="\/terminos"/g) ?? []).length).toBe(1);
+    expect((html.match(/href="\/privacidad"/g) ?? []).length).toBe(1);
   });
 });
 

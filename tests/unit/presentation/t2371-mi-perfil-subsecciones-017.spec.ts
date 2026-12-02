@@ -1,10 +1,12 @@
 /**
  * T2371 (Feature 017, Bloque G, GH #128; PRUEBAS ROJAS hasta T2372; `/keymaker`): Mi perfil (`/cuenta`) en subsecciones.
  * Diseno vinculante: `claude/sati-017-T2370-2026-12-01.md` (grupos §1.1, tablist §1.2, paneles montados §1.3, URL §1.4, teclado §1.5, criterios G1..G8 §4)
- * con las decisiones por defecto D-G1 (enlace «Acerca de Tipi» en Legal), D-G2 (Idioma y Zona horaria en Datos), D-G3 (lista vertical en movil, una sola semantica).
+ * con las decisiones por defecto D-G2 (Idioma y Zona horaria en Datos), D-G3 (lista vertical en movil, una sola semantica).
  * Sin jsdom: render estatico de `AccountPage` (marcado), API pura del modulo `use-url-tab-state.ts` (pantalla `account`, doble de `location`/`history`) y lectura de codigo fuente.
  * Contrato para T2372: `ACCOUNT_TABS`, `TabScreen` incluye `'account'` (solo `tab`, `sub` siempre null, autorizacion estatica), hash `#notificaciones` => `preferencias`
  * (con `replace` conservando el hash) salvo `?tab=` valido, que gana. G7/G8 (medidas y axe a 320/1024/1280) se cubren en e2e T2374 (acta §3).
+ * J4 (T2464/T2469, Bloque J; REQ-PRF17-004..006, EDGE-017-030, SC-017-031): quedan 3 grupos; «Legal y acerca de» y `LegalSection` se retiran (D-G1 reemplazada por D-J6: Términos y Privacidad en el pie, «Acerca de» en la barra);
+ * `?tab=legal` se normaliza a Datos con `replace` (valor fuera de la lista) y `?tab=legal#notificaciones` abre Preferencias conservando el hash.
  * Sin PII ni claves reales.
  *
  * @implements REQ-PRF17-001, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, SC-017-009, NFR-017-004
@@ -33,12 +35,11 @@ const WITH_PASSWORD = page(user({ password: true, google: false }));
 const GOOGLE_ONLY = page(user({ password: false, google: true }));
 const BOTH = page(user({ password: true, google: true }));
 
-const TABS = ['datos', 'seguridad', 'preferencias', 'legal'] as const;
+const TABS = ['datos', 'seguridad', 'preferencias'] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {
   datos: 'Datos personales y contacto',
   seguridad: 'Seguridad y sesión',
   preferencias: 'Preferencias',
-  legal: 'Legal y acerca de',
 };
 
 interface Tag { readonly raw: string; readonly start: number; readonly end: number }
@@ -95,12 +96,12 @@ const DEFAULT = { tab: 'datos', sub: null, pending: false };
 // (1) Subsecciones diferenciadas, sin listado unico (G1, REQ-PRF17-001)
 // ---------------------------------------------------------------------------
 describe('T2371 (1) subsecciones diferenciadas (G1, REQ-PRF17-001)', () => {
-  it('[REQ-PRF17-001] [G1] hay una tablist «Secciones del perfil» con exactamente 4 pestanas con las etiquetas de §2, en orden fijo', () => {
+  it('[REQ-PRF17-001] [G1] hay una tablist «Secciones del perfil» con exactamente 3 pestanas con las etiquetas de §2, en orden fijo', () => {
     const lists = tagsWithRole(WITH_PASSWORD, 'tablist');
     expect(lists).toHaveLength(1);
     expect(attr(lists[0]?.raw ?? '', 'aria-label')).toBe('Secciones del perfil');
     const tabs = tagsWithRole(WITH_PASSWORD, 'tab');
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(3);
     expect(tabs.map((t) => attr(t.raw, 'id'))).toEqual(TABS.map((v) => `account-tab-${v}`));
     const text = WITH_PASSWORD.slice(lists[0]?.end ?? 0);
     let from = 0;
@@ -111,12 +112,12 @@ describe('T2371 (1) subsecciones diferenciadas (G1, REQ-PRF17-001)', () => {
     }
   });
 
-  it('[G1] cuatro tabpanel; solo el de Datos (defecto) es visible; los demas llevan hidden', () => {
+  it('[G1] tres tabpanel; solo el de Datos (defecto) es visible; los demas llevan hidden', () => {
     const panels = tagsWithRole(WITH_PASSWORD, 'tabpanel');
     expect(panels.map((t) => attr(t.raw, 'id'))).toEqual(TABS.map((v) => `account-panel-${v}`));
     expect(panels.filter((t) => attr(t.raw, 'hidden') === null)).toHaveLength(1);
     expect(attr(panelTag(WITH_PASSWORD, 'datos'), 'hidden')).toBeNull();
-    for (const v of ['seguridad', 'preferencias', 'legal'] as const) expect(attr(panelTag(WITH_PASSWORD, v), 'hidden'), v).toBe('');
+    for (const v of ['seguridad', 'preferencias'] as const) expect(attr(panelTag(WITH_PASSWORD, v), 'hidden'), v).toBe('');
   });
 
   it('[G1] Datos contiene Foto, Datos de perfil (con Idioma y Zona horaria, D-G2) y Telefono; nada de las demas secciones', () => {
@@ -149,19 +150,26 @@ describe('T2371 (1) subsecciones diferenciadas (G1, REQ-PRF17-001)', () => {
     for (const id of ['phone-title', 'profile-title', 'password-title', 'legal-title']) expect(panel, id).not.toContain(`id="${id}"`);
   });
 
-  it('[G1][D-G1] Legal contiene Terminos, Privacidad y el enlace «Acerca de Tipi» a /acerca-de', () => {
-    const panel = panelOf(WITH_PASSWORD, 'legal');
-    expect(panel).toContain('id="legal-title"');
-    expect(panel).toContain('href="/terminos"');
-    expect(panel).toContain('href="/privacidad"');
-    expect(panel).toMatch(/<a[^>]*href="\/acerca-de"[^>]*>Acerca de Tipi<\/a>/);
-    expect(panelOf(WITH_PASSWORD, 'datos')).not.toContain('Acerca de Tipi');
+  it('[REQ-PRF17-004][P2] no existe el panel ni la pestana «Legal y acerca de»: ni LegalSection, ni #legal-title, ni el enlace «Acerca de Tipi» en /cuenta', () => {
+    expect(WITH_PASSWORD).not.toContain('Legal y acerca de');
+    expect(WITH_PASSWORD).not.toContain('id="legal-title"');
+    expect(WITH_PASSWORD).not.toContain('account-tab-legal');
+    expect(WITH_PASSWORD).not.toContain('account-panel-legal');
+    expect(WITH_PASSWORD).not.toContain('Acerca de Tipi');
+    expect(accountSource()).not.toMatch(/LegalSection|LEGAL_LINKS|legal-title/);
   });
 
-  it('[G1] el listado ya no es unico: las 8 secciones se reparten en 4 paneles (ninguna fuera de un tabpanel)', () => {
+  it('[REQ-PRF17-004][P4][D-J6] los accesos legales no se pierden: Terminos y Privacidad siguen en el pie (LegalFooter) y «Acerca de» en la barra principal (AppShell)', () => {
+    const footer = readFileSync('src/presentation/web/components/LegalFooter.tsx', 'utf8');
+    expect(footer).toContain("'/terminos'");
+    expect(footer).toContain("'/privacidad'");
+    expect(readFileSync('src/presentation/web/pages/AppShell.tsx', 'utf8')).toMatch(/acerca-de/);
+  });
+
+  it('[G1] el listado ya no es unico: las 7 secciones se reparten en 3 paneles (ninguna fuera de un tabpanel)', () => {
     const firstPanel = tagsWithRole(WITH_PASSWORD, 'tabpanel')[0]?.start ?? -1;
     expect(firstPanel).toBeGreaterThan(0);
-    for (const id of ['avatar-title', 'profile-title', 'phone-title', 'notificaciones-title', 'google-link-title', 'password-title', 'danger-title', 'legal-title']) {
+    for (const id of ['avatar-title', 'profile-title', 'phone-title', 'notificaciones-title', 'google-link-title', 'password-title', 'danger-title']) {
       expect(WITH_PASSWORD.indexOf(`id="${id}"`), id).toBeGreaterThan(firstPanel);
     }
   });
@@ -171,7 +179,7 @@ describe('T2371 (1) subsecciones diferenciadas (G1, REQ-PRF17-001)', () => {
 // (2) La subseccion activa vive en ?tab= (REQ-TAB17-001, G2, G3)
 // ---------------------------------------------------------------------------
 describe('T2371 (2) estado en la URL de Mi perfil (pantalla account; G2, G3, REQ-PRF17-002)', () => {
-  it('[AD-17-08] el modulo exporta ACCOUNT_TABS con los 4 valores en orden y el defecto es datos', async () => {
+  it('[AD-17-08] el modulo exporta ACCOUNT_TABS con los 3 valores en orden y el defecto es datos', async () => {
     const mod = await load();
     expect(mod.ACCOUNT_TABS).toEqual([...TABS]);
     expect(mod.parseTabState('', 'account', ALLOW)).toEqual({ ...DEFAULT, canonical: null });
@@ -179,7 +187,7 @@ describe('T2371 (2) estado en la URL de Mi perfil (pantalla account; G2, G3, REQ
 
   it('[G2] ?tab=<valor> selecciona el grupo tras recargar (restore) y es canonica; sub siempre null', async () => {
     const mod = await load();
-    for (const v of ['seguridad', 'preferencias', 'legal']) {
+    for (const v of ['seguridad', 'preferencias']) {
       const { env, calls } = makeEnv(`/cuenta?tab=${v}`);
       const c = mod.createUrlTabController({ screen: 'account', env, allowance: ALLOW });
       expect(c.current(), v).toEqual({ tab: v, sub: null, pending: false });
@@ -199,19 +207,34 @@ describe('T2371 (2) estado en la URL de Mi perfil (pantalla account; G2, G3, REQ
 
   it('[G2][EDGE-017-001] valores invalidos o repetidos caen a datos con replace, sin diferencia observable', async () => {
     const mod = await load();
-    const bad = ['zzz', 'javascript:alert(1)', '%3Cscript%3E', '//evil', '../admin', '%00', 'SEGURIDAD', 'Seguridad', 'registro', 'a'.repeat(10_000)];
+    const bad = ['legal', 'LEGAL', 'zzz', 'javascript:alert(1)', '%3Cscript%3E', '//evil', '../admin', '%00', 'SEGURIDAD', 'Seguridad', 'registro', 'a'.repeat(10_000)];
     for (const v of bad) {
       const parsed = mod.parseTabState(`?tab=${v}`, 'account', ALLOW);
       expect({ ...parsed, canonical: undefined }, v.slice(0, 20)).toEqual({ ...DEFAULT, canonical: undefined });
       expect(parsed.canonical, v.slice(0, 20)).toBe('');
     }
-    const repeated = mod.parseTabState('?tab=seguridad&tab=legal', 'account', ALLOW);
+    const repeated = mod.parseTabState('?tab=seguridad&tab=preferencias', 'account', ALLOW);
     expect(repeated.tab).toBe('seguridad');
     expect(repeated.canonical).toBe('?tab=seguridad');
     expect(mod.parseTabState('?tab=seguridad&sub=peso', 'account', ALLOW).canonical, 'sub no existe en esta pantalla').toBe('?tab=seguridad');
     const { env, calls } = makeEnv('/cuenta?tab=zzz');
     expect(mod.createUrlTabController({ screen: 'account', env, allowance: ALLOW }).restore()).toEqual(DEFAULT);
     expect(calls).toEqual([{ kind: 'replace', url: '/cuenta' }]);
+  });
+
+  it('[REQ-PRF17-005][P3][EDGE-017-030] ?tab=legal (retirado) termina en /cuenta con replace (sin entrada nueva de historial) y Datos; conserva otros parametros; con #notificaciones abre Preferencias y conserva el hash', async () => {
+    const mod = await load();
+    const plain = makeEnv('/cuenta?tab=legal');
+    expect(mod.createUrlTabController({ screen: 'account', env: plain.env, allowance: ALLOW }).restore()).toEqual(DEFAULT);
+    expect(plain.calls).toEqual([{ kind: 'replace', url: '/cuenta' }]);
+    const extra = makeEnv('/cuenta?tab=legal&x=1');
+    expect(mod.createUrlTabController({ screen: 'account', env: extra.env, allowance: ALLOW }).restore()).toEqual(DEFAULT);
+    expect(extra.calls).toEqual([{ kind: 'replace', url: '/cuenta?x=1' }]);
+    const hashed = makeEnv('/cuenta?tab=legal#notificaciones');
+    expect(mod.createUrlTabController({ screen: 'account', env: hashed.env, allowance: ALLOW }).restore().tab).toBe('preferencias');
+    expect(hashed.calls.every((c) => c.kind === 'replace')).toBe(true);
+    expect(hashed.url()).toBe('/cuenta?tab=preferencias#notificaciones');
+    for (const bad of ['?tab=LEGAL', '?tab=legal&tab=legal', '?tab=%6Cegal']) expect(mod.parseTabState(bad, 'account', ALLOW).tab, bad).toBe('datos');
   });
 
   it('[REQ-TAB17-002] cambiar de grupo es push; conserva otros parametros y el hash; mismo grupo o invalido no escribe', async () => {
@@ -234,9 +257,9 @@ describe('T2371 (2) estado en la URL de Mi perfil (pantalla account; G2, G3, REQ
 
   it('[REQ-TAB17-002] Atras/Adelante (popstate) recalcula el grupo desde la URL', async () => {
     const mod = await load();
-    const { env } = makeEnv('/cuenta?tab=legal');
+    const { env } = makeEnv('/cuenta?tab=seguridad');
     const c = mod.createUrlTabController({ screen: 'account', env, allowance: ALLOW });
-    expect(c.current().tab).toBe('legal');
+    expect(c.current().tab).toBe('seguridad');
     const moved = makeEnv('/cuenta?tab=preferencias');
     const c2 = mod.createUrlTabController({ screen: 'account', env: moved.env, allowance: ALLOW });
     expect(c2.onPopState().tab).toBe('preferencias');
@@ -254,7 +277,7 @@ describe('T2371 (2) estado en la URL de Mi perfil (pantalla account; G2, G3, REQ
 
   it('[G3] un ?tab= valido gana sobre el hash #notificaciones (y sin reescribir la URL)', async () => {
     const mod = await load();
-    for (const v of ['legal', 'seguridad', 'preferencias']) {
+    for (const v of ['seguridad', 'preferencias']) {
       const { env, calls } = makeEnv(`/cuenta?tab=${v}#notificaciones`);
       const c = mod.createUrlTabController({ screen: 'account', env, allowance: ALLOW });
       expect(c.restore().tab, v).toBe(v);
@@ -274,7 +297,7 @@ describe('T2371 (2) estado en la URL de Mi perfil (pantalla account; G2, G3, REQ
   it('[REQ-TAB17-001] buildTabUrl para account omite el defecto y conserva hash y parametros', async () => {
     const mod = await load();
     const loc = { pathname: '/cuenta', search: '?x=1', hash: '#notificaciones' };
-    expect(mod.buildTabUrl(loc, 'account', { tab: 'legal', sub: null })).toBe('/cuenta?x=1&tab=legal#notificaciones');
+    expect(mod.buildTabUrl(loc, 'account', { tab: 'seguridad', sub: null })).toBe('/cuenta?x=1&tab=seguridad#notificaciones');
     expect(mod.buildTabUrl(loc, 'account', { tab: 'datos', sub: null })).toBe('/cuenta?x=1#notificaciones');
   });
 
@@ -306,7 +329,7 @@ describe('T2371 (3) sin regresion funcional (G4, REQ-PRF17-003)', () => {
     expect(panelOf(WITH_PASSWORD, 'seguridad')).toContain('id="danger-title"');
     expect(panelOf(WITH_PASSWORD, 'seguridad')).toContain('id="deletion-password"');
     const src = accountSource();
-    expect(src, 'no se desmonta con renderizado condicional por grupo').not.toMatch(/\{\s*(?:tab|active\w*|selected\w*)\s*===\s*['"](?:datos|seguridad|preferencias|legal)['"]\s*(?:&&|\?)/);
+    expect(src, 'no se desmonta con renderizado condicional por grupo').not.toMatch(/\{\s*(?:tab|active\w*|selected\w*)\s*===\s*['"](?:datos|seguridad|preferencias)['"]\s*(?:&&|\?)/);
     expect(src).toMatch(/hidden=\{/);
   });
 
@@ -319,7 +342,8 @@ describe('T2371 (3) sin regresion funcional (G4, REQ-PRF17-003)', () => {
     expect([...WITH_PASSWORD.matchAll(/<h1[\s>]/g)]).toHaveLength(1);
     expect(WITH_PASSWORD).toMatch(/<h1[^>]*>Perfil<\/h1>/);
     const h2 = [...WITH_PASSWORD.matchAll(/<h2[^>]*>([^<]*)</g)].map((m) => (m[1] ?? '').trim());
-    for (const t of ['Foto de perfil', 'Legal']) expect(h2, t).toContain(t);
+    expect(h2).toContain('Foto de perfil');
+    expect(h2, 'J4: ya no hay h2 «Legal»').not.toContain('Legal');
     for (const label of Object.values(LABELS)) expect(h2, `la etiqueta «${label}» no duplica un h2`).not.toContain(label);
   });
 
@@ -358,13 +382,13 @@ describe('T2371 (4) accesibilidad (G5, G6, NFR-017-004)', () => {
     for (const v of TABS) expect(attr(tabTag(WITH_PASSWORD, v), 'tabindex'), v).toBe(v === 'datos' ? '0' : '-1');
   });
 
-  it('[G5] flechas ↓/→ y ↑/← circulares, Home/End, con 4 pestanas (nextFocusIndex)', () => {
-    expect(['ArrowDown', 'ArrowRight'].map((k) => nextFocusIndex(k, 3, 4))).toEqual([0, 0]);
-    expect(['ArrowUp', 'ArrowLeft'].map((k) => nextFocusIndex(k, 0, 4))).toEqual([3, 3]);
-    expect([nextFocusIndex('Home', 2, 4), nextFocusIndex('End', 1, 4), nextFocusIndex('Tab', 1, 4)]).toEqual([0, 3, null]);
+  it('[G5] flechas ↓/→ y ↑/← circulares, Home/End, con 3 pestanas (nextFocusIndex)', () => {
+    expect(['ArrowDown', 'ArrowRight'].map((k) => nextFocusIndex(k, 2, 3))).toEqual([0, 0]);
+    expect(['ArrowUp', 'ArrowLeft'].map((k) => nextFocusIndex(k, 0, 3))).toEqual([2, 2]);
+    expect([nextFocusIndex('Home', 2, 3), nextFocusIndex('End', 1, 3), nextFocusIndex('Tab', 1, 3)]).toEqual([0, 2, null]);
   });
 
-  it('[G5] el codigo usa nextFocusIndex sobre las 4 pestanas, activa al mover el foco y deja el foco en la pestana (patron APG)', () => {
+  it('[G5] el codigo usa nextFocusIndex sobre las 3 pestanas, activa al mover el foco y deja el foco en la pestana (patron APG)', () => {
     const src = accountSource();
     expect(src).toMatch(/nextFocusIndex\(/);
     expect(src).toMatch(/onKeyDown/);
@@ -381,21 +405,18 @@ describe('T2371 (4) accesibilidad (G5, G6, NFR-017-004)', () => {
     expect(src).toMatch(/prev\.tab\s*!==\s*next\.tab|next\.tab\s*!==\s*prev\.tab/);
   });
 
-  it('[G6] las 4 etiquetas son unicas, la pestana activa no depende solo del color (aria-selected + font-semibold + barra)', () => {
-    expect(new Set(Object.values(LABELS)).size).toBe(4);
+  it('[G6] las 3 etiquetas son unicas, la pestana activa no depende solo del color (aria-selected + font-semibold + barra)', () => {
+    expect(new Set(Object.values(LABELS)).size).toBe(3);
     const src = accountSource();
     expect(src).toMatch(/font-semibold/);
     expect(src).toMatch(/border-l-4/);
     expect(src).toMatch(/min-h-12/);
   });
 
-  it('[G7/H-17-G4] filas de pestana de 48 px (min-h-12) y gap de 4 px; el panel Legal y el pie comparten LEGAL_LINK_CLASS a 48 px (DEUDA-017-INFO-T2364)', () => {
+  it('[G7/H-17-G4] filas de pestana de 48 px (min-h-12) y gap de 4 px; los enlaces legales del pie usan LEGAL_LINK_CLASS a 48 px (DEUDA-017-INFO-T2364)', () => {
     const tab = tabTag(WITH_PASSWORD, 'datos');
     expect(attr(tab, 'class') ?? '').toMatch(/min-h-12/);
     expect(attr(tagsWithRole(WITH_PASSWORD, 'tablist')[0]?.raw ?? '', 'class') ?? '').toMatch(/gap-1\b/);
-    const legalLinks = [...panelOf(WITH_PASSWORD, 'legal').matchAll(/<a[^>]*>/g)].map((m) => attr(m[0], 'class') ?? '');
-    expect(legalLinks.length).toBeGreaterThanOrEqual(3);
-    for (const cls of legalLinks) expect(cls).toMatch(/min-h-12/);
     expect(readFileSync('src/presentation/web/components/LegalFooter.tsx', 'utf8')).toMatch(/LEGAL_LINK_CLASS\s*=\s*\n?\s*['"`][^'"`]*min-h-12/);
   });
 
