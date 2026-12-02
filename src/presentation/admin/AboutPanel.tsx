@@ -12,7 +12,7 @@ const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-t
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const FIELD = `w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
+const FIELD = `w-full rounded-xl border border-slate-400 bg-slate-50 px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
 
 export const LINK_RING = '[&_a]:rounded-sm [&_a:focus]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-terracota [&_a:focus-visible]:ring-offset-2';
 
@@ -129,8 +129,8 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
 
   const altHint = altWarning(saved?.photoUrl ?? null, alt);
   return (
-    <section aria-labelledby="about-heading" className="mt-6 max-w-3xl rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6">
-      <h2 id="about-heading" className="text-xl font-bold text-text-primary">
+    <section aria-labelledby="about-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+      <h2 id="about-heading" className="font-display text-2xl text-midnight">
         Acerca de
       </h2>
       <p className="mt-1 text-sm text-text-muted">Texto y foto de la página pública /acerca-de.</p>
@@ -154,7 +154,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
           ) : null}
 
           <div className="grid gap-2">
-            <h3 className="text-base font-semibold text-text-primary">Foto</h3>
+            <h3 className="font-display text-lg text-midnight">Foto</h3>
             {saved.photoUrl !== null ? (
               <img src={`${saved.photoUrl}`} alt={saved.photoAlt === '' ? 'Foto actual de Acerca de' : saved.photoAlt} className="h-auto max-h-64 w-full max-w-md rounded-xl object-cover" />
             ) : (
@@ -170,7 +170,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
               accept="image/jpeg,image/png,image/webp"
               disabled={busy}
               onChange={(event) => void onPhoto(event.target.files?.[0])}
-              className={`block w-full text-sm text-text-primary ${FOCUS_RING}`}
+              className={`block w-full text-sm text-text-primary file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-midnight file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white ${FOCUS_RING}`}
             />
             <p className="text-sm text-text-muted">Se publica sin metadatos (ubicación, cámara). Se guarda con la versión {saved.version}.</p>
           </div>
@@ -209,7 +209,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
                 aria-label="Vista previa del texto"
                 role="region"
                 data-about-preview
-                className={`grid min-h-40 min-w-0 gap-3 rounded-xl border border-slate-300 bg-cream p-4 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:min-w-0 ${LINK_RING} [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6`}
+                className={`grid min-h-40 min-w-0 gap-3 rounded-xl border border-slate-300 bg-admin-cream p-4 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:min-w-0 ${LINK_RING} [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6`}
               >
                 <AboutMarkdownView source={body} headingOffset={1} />
               </div>

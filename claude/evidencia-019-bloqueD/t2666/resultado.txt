@@ -1,0 +1,13 @@
+  siembra registro pendiente1: 201
+  siembra registro pendiente2: 201
+## Terminos y privacidad
+  OK    enlaces a Terminos y Privacidad -> terminos=1 privacidad=1
+  captura legal-1280 overflow=0
+  captura legal-320 overflow=0
+## Acerca de
+  captura acerca-1280 overflow=0
+  captura acerca-320 overflow=0
+  OK    lectura de Acerca de -> h2=Acerca de
+## Errores de consola/pagina: 2
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
