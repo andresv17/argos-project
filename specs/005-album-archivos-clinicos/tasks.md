@@ -154,7 +154,7 @@
 - [x] T794 [GOV] `/sati`: revisión de accesibilidad a 320, 1024 y 1280 px de las 5 superficies — NFR-005-003; SC-005-010, SC-005-031
 - [x] T795 [N2] `/link`: runbook (cuota de enlaces, rotación de parámetros por SQL, revocación de emergencia) y **compuerta técnica de restauración** (`PN-09`, `EDGE-005-32`: el script de restauración ejecuta `UPDATE share_links SET revoked_at = :now WHERE revoked_at IS NULL` antes de reabrir el tráfico, con prueba que falla si el paso falta) y revisión de `terraform plan` sin recursos de pago — NFR-005-004; SC-005-033
 - [x] T796 Compuertas finales: `bash scripts/verify-traceability.sh --feature 005`, `bash scripts/verify-oracles.sh --feature 005`, `npx tsc --noEmit`, `npm run test:gate`; `git diff package.json` vacío — NFR-005-004; SC-005-033
-- [ ] T797 [GOV] Firma de Neo (Nivel 2): `COMPLETED` y despliegue; los agentes no marcan `[x]` — todos los REQ
+- [x] T797 [GOV] Firma de Neo (Nivel 2): `COMPLETED` y despliegue; los agentes no marcan `[x]` — todos los REQ
 - [x] T798 [KEY] Revocar enlaces PET en transferencia de propiedad (B-1, EDGE-005-20-bis), misma transacción; prueba de A→B→A — REQ-VET-011, REQ-VET-005, STATE-SHARE-001; SC-005-052
 
 ---
