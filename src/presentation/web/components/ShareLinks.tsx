@@ -279,7 +279,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
         </p>
       )}
       {created !== null ? (
-        <div role="status" className="grid min-w-0 gap-2 rounded-xl border border-primary bg-meadow p-3">
+        <div role="status" className="grid min-w-0 gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
           <h4 id="share-created-title" ref={focusOnMount} tabIndex={-1} className="text-sm font-semibold text-slate-900">
             Enlace creado
           </h4>

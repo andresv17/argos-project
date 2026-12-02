@@ -127,7 +127,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
         </div>
       )}
       {full ? (
-        <div role="status" className="rounded-2xl border border-slate-200 bg-meadow px-4 py-3 text-sm text-slate-900">
+        <div role="status" className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">
           <p className="font-semibold">Álbum lleno</p>
           <p>{`${counter}. Elimina alguna foto o guarda las fotos médicas en Historial / archivos.`}</p>
         </div>

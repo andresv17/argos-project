@@ -40,7 +40,9 @@ export type IconName =
   | 'key'
   | 'users'
   | 'tent'
-  | 'camera';
+  | 'camera'
+  | 'map-pin'
+  | 'share';
 
 const PATHS: Readonly<Record<IconName, ReactNode>> = {
   'heart-pulse': (
@@ -224,6 +226,20 @@ const PATHS: Readonly<Record<IconName, ReactNode>> = {
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  'map-pin': (
+    <>
+      <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
     </>
   ),
   tent: (

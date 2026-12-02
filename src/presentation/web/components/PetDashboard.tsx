@@ -105,7 +105,7 @@ const STAT_CARD = 'rounded-panel border border-white bg-white p-6 shadow-glass';
 
 const HERO_BUTTON = 'inline-flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3.5 font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight';
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -118,6 +118,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly onDelete: () => void;
   /** REQ-OWN-001: abre el panel de transferencia; el botón solo existe si lo pasa la página y `transferPetOwnership` es cierto. */
   readonly onTransfer?: () => void;
+  /** A1 (019, feedback de Neo): nombre del contexto activo («Mis mascotas» o el hogar); la ficha lo muestra como «En …» junto a «Perfil activo». Sin él no se dibuja la ubicación. */
+  readonly locationLabel?: string;
   /** H-K1 (opción A): con más de un propietario ACTIVE no se ofrecen «Eliminar» ni «Transferir»; en su lugar un enlace a la pestaña «Propietarios». El servidor conserva el 409. */
   readonly multiOwner?: boolean;
   /** Modo EDIT: formulario que sustituye al hero y al bento mientras dura. */
@@ -228,6 +230,15 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                     <AvatarExternalLink avatarUrl={profile.avatarUrl} />
                   </div>
                   <div className="grid min-w-0 gap-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="rounded-full bg-lime px-3 py-0.5 text-xs font-black tracking-wide text-forest">Perfil activo</span>
+                      {locationLabel === undefined || locationLabel === '' ? null : (
+                        <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
+                          <Icon name="map-pin" className="h-4 w-4 text-lime" />
+                          En {locationLabel}
+                        </span>
+                      )}
+                    </div>
                     <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-5xl text-white focus:outline-none md:text-8xl">
                       {profile.name}
                     </h2>
@@ -250,6 +261,9 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                         Editar
                       </button>
                     ) : null}
+                    <button type="button" disabled aria-label="Compartir" title="Compartir" data-testid="pet-hero-share" className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-80">
+                      <Icon name="share" className="h-6 w-6" />
+                    </button>
                     {!multiOwner && permissions.transferPetOwnership && onTransfer !== undefined ? (
                       <button type="button" onClick={onTransfer} className={`${HERO_BUTTON} border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20`}>
                         Transferir propiedad
@@ -318,10 +332,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               onClick={() => onTabChange(tabIdOf(section))}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={`relative min-h-12 whitespace-nowrap rounded-full px-6 text-sm ${RING} ${
-                selected ? 'bg-white font-bold text-midnight shadow-md' : 'font-semibold text-midnight/60 transition hover:bg-white/40'
+                selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 transition hover:bg-white'
               }`}
             >
-              {section === 'registro' && selected ? <Icon name="notes" className="mr-2 inline h-5 w-5 align-text-bottom text-midnight" /> : null}
+              {section === 'registro' && selected ? <Icon name="notes" className="mr-2 inline h-5 w-5 align-text-bottom text-lime" /> : null}
               {SECTION_LABEL[section]}
             </button>
           );

@@ -46,7 +46,7 @@ export function StatusScreen({ kind, lostWork = false, retryReady = true, onRetr
         onClick={() => {
           if (retryReady) onRetry();
         }}
-        className={`min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover aria-disabled:opacity-60 ${FOCUS_RING}`}
+        className={`min-h-12 w-fit rounded-full bg-midnight px-5 text-sm font-semibold text-white hover:bg-forest aria-disabled:opacity-60 ${FOCUS_RING}`}
       >
         {t.PUBLIC_RETRY}
       </button>
@@ -185,7 +185,7 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
           <Icon name="calendar" className="h-6 w-6 shrink-0 text-white/80" />
         </div>
         <div className="grid gap-4 p-6">
-        <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-primary bg-meadow px-4 py-3 text-sm text-slate-900">{notice}</p>}</div>
+        <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">{notice}</p>}</div>
         <section aria-labelledby={PUBLIC_TODAY_ID} className="grid gap-3">
           <h2 id={PUBLIC_TODAY_ID} tabIndex={-1} className={`text-lg font-semibold ${FOCUS_RING}`}>{t.publicTodayHeading(nowMs)}</h2>
           {view.routines.length === 0 ? (

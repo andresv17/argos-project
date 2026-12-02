@@ -422,6 +422,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
+                locationLabel={contextLabel}
                 {...(consult === undefined
                   ? {}
                   : {
