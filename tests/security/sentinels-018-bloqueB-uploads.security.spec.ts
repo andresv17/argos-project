@@ -101,7 +101,7 @@ describe('B6 uploads (T2550): MIME por firma, nunca por cabecera ni extensión',
 });
 
 describe('B6 tamaño (T2550/T2566): tope por encima de ARGOS_MEDIA_MAX_BYTES y avatar', () => {
-  it('10 MiB + 1 byte en PHOTO responde 413 (bodyLimit)', async () => {
+  it('[REQ-SEC18-006] 10 MiB + 1 byte en PHOTO responde 413 (bodyLimit)', async () => {
     const { cookie, petId } = await setup();
     const big = concat(PNG(64), new Uint8Array(LIMITS.maxBytes));
     const r = await upload(cookie, petId, 'PHOTO', big, 'grande.png', 'image/png');
@@ -118,7 +118,7 @@ describe('B6 tamaño (T2550/T2566): tope por encima de ARGOS_MEDIA_MAX_BYTES y a
 });
 
 describe('T2566 concurrencia de subidas (EDGE-018-011)', () => {
-  it('8 subidas de 10 MiB simultáneas: como máximo ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS entran, el resto 429 o 413', async () => {
+  it('[EDGE-018-011] 8 subidas de 10 MiB simultáneas: como máximo ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS entran, el resto 429 o 413', async () => {
     const { cookie, petId } = await setup();
     const body = concat(PNG(64), new Uint8Array(LIMITS.maxBytes - 64));
     const before = process.memoryUsage().rss;

@@ -7,7 +7,7 @@
  * La fila «Invitar, expulsar y cambiar rol de miembros» (MANAGE_HOUSEHOLD_MEMBERS) es una acción sobre el hogar:
  * aquí solo fija el rol; las excepciones del propietario del hogar viven en el caso de uso (REQ-HOUSE2-002).
  *
- * @implements REQ-RBAC-001, INV-ACC2-001, INV-ACC2-002, ERR-ACC-FORBIDDEN, REQ-VET-001
+ * @implements REQ-SEC18-001, REQ-RBAC-001, INV-ACC2-001, INV-ACC2-002, ERR-ACC-FORBIDDEN, REQ-VET-001
  */
 
 import type { PetPermissions, RbacAction, RbacRole } from '../../generated/index.ts';

@@ -91,7 +91,7 @@ function stalledRequest(port: number, head: string): { readonly socket: Socket; 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('H-018-B6-04 requestTimeout efectivo (EDGE-018-011), por socket TCP real', () => {
-  it('un cuerpo con Content-Length 1000 del que solo llegan 2 bytes cierra la conexión en torno a requestTimeout (400 ms), no a los 70 s', async () => {
+  it('[EDGE-018-011] un cuerpo con Content-Length 1000 del que solo llegan 2 bytes cierra la conexión en torno a requestTimeout (400 ms), no a los 70 s', async () => {
     const { port } = await liveApp({ requestTimeoutMs: 400 });
     const stalled = stalledRequest(port, `POST /api/auth/login HTTP/1.1\r\nHost: ${HOST}\r\nContent-Type: application/json\r\nX-Argos-Request: 1\r\nContent-Length: 1000\r\n\r\n{"`);
     const { received, elapsedMs } = await stalled.closed;
@@ -133,7 +133,7 @@ describe('H-018-B6-03 cuerpos detenidos no agotan el cupo de subidas (EDGE-018-0
 });
 
 describe('EDGE-018-014 límite de fallos de login por IP efectiva (H18-B-13)', () => {
-  it('con tope 3 y ventana de 1 min: 3 fallos bloquean a la IP con 429 y Retry-After, otra IP no se ve afectada y la ventana vuelve a abrirse', () => {
+  it('[EDGE-018-014] con tope 3 y ventana de 1 min: 3 fallos bloquean a la IP con 429 y Retry-After, otra IP no se ve afectada y la ventana vuelve a abrirse', () => {
     let now = Date.parse('2026-11-05T12:00:00.000Z');
     const limiter = new LoginIpRateLimiter(() => now, { maxFailures: 3, windowMinutes: 1 });
     for (let i = 0; i < 3; i += 1) {

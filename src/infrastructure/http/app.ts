@@ -3,7 +3,7 @@
  * (`onRequest` de la ruta) → cuerpo → esquema y dominio (casos de uso). Los cuerpos se leen como bytes, en cualquier
  * tipo de contenido, y se decodifican en UTF-8 estricto; los errores salen como `application/problem+json`.
  *
- * @implements INV-ARCH-004, INV-AUTH-007, ERR-INTERNAL-UNEXPECTED
+ * @implements EDGE-018-011, INV-ARCH-004, INV-AUTH-007, ERR-INTERNAL-UNEXPECTED
  */
 
 import cookie from '@fastify/cookie';

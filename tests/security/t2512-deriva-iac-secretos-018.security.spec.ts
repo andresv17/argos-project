@@ -41,15 +41,15 @@ const runAccessorFor = (tfName: string): boolean =>
   );
 
 describe('T2512 deriva IaC <-> codigo <-> workflow (REQ-IAC18-002, SC-018-001)', () => {
-  it('app-config.ts declara secretos (la derivacion no es vacia)', () => {
+  it('[REQ-IAC18-001] app-config.ts declara secretos (la derivacion no es vacia)', () => {
     expect(appConfigSecretEnvs).toEqual(expect.arrayContaining(['DATABASE_URL', 'ARGOS_AUDIT_HMAC_SECRET', 'ARGOS_SCENE_QUOTA_HMAC_SECRET', 'ARGOS_ORIGIN_VERIFY_SECRET']));
   });
 
-  it.each(appConfigSecretEnvs)('[%s] tiene --set-secrets en deploy-argos.yml', (env) => {
+  it.each(appConfigSecretEnvs)('[REQ-IAC18-002][SC-018-001] [%s] tiene --set-secrets en deploy-argos.yml', (env) => {
     expect(setSecrets.has(env), `${env} no se inyecta por --set-secrets`).toBe(true);
   });
 
-  it.each([...setSecrets.entries()])('[%s -> %s] tiene recurso TF e IAM secretAccessor de argos-run', (env, secretName) => {
+  it.each([...setSecrets.entries()])('[REQ-IAC18-001][REQ-IAC18-002][SC-018-001] [%s -> %s] tiene recurso TF e IAM secretAccessor de argos-run', (env, secretName) => {
     const suffix = secretName.replace(/^argos-/, '');
     const tfName = tfSecrets.get(suffix);
     expect(tfName ?? '', `${env}: falta google_secret_manager_secret con secret_id ${secretName}`).toMatch(/^[a-z][a-z0-9_]*$/);

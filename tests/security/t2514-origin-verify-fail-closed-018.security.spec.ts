@@ -31,7 +31,7 @@ describe('T2514 arranque en produccion (fail-closed)', () => {
     expect(config.originVerifySecret).toBe(SECRET);
   });
 
-  it('produccion SIN ARGOS_ORIGIN_VERIFY_SECRET falla el arranque nombrando solo la variable', () => {
+  it('[EDGE-018-004][REQ-IAC18-007] produccion SIN ARGOS_ORIGIN_VERIFY_SECRET falla el arranque nombrando solo la variable', () => {
     let caught: unknown;
     try {
       loadAppConfigActivated({ ...PROD_ENV });
@@ -100,7 +100,7 @@ describe('T2514 guard: exenciones EXACTAS', () => {
     '/api/pets',
     '/',
     '/e/token',
-  ])('%s se rechaza con 403 sin cabecera', async (url) => {
+  ])('[EDGE-018-015] %s se rechaza con 403 sin cabecera', async (url) => {
     const app = await buildGuarded(SECRET);
     const res = await app.inject({ method: 'GET', url });
     expect(res.statusCode).toBe(403);

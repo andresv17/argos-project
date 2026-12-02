@@ -14,7 +14,7 @@ const HAS_POSTGRES_TEST_DB = TEST_DATABASE_URL !== undefined && TEST_DATABASE_UR
  *
  * Sin `TEST_DATABASE_URL` la variante PostgreSQL se OMITE (nunca cuenta como verde). El caso SQLite siempre corre.
  *
- * @implements REQ-SEC18-006, EDGE-018-010, EDGE-018-006
+ * @implements REQ-SEC18-006, EDGE-018-010
  */
 
 const WINDOW = '2026-12';
@@ -52,7 +52,7 @@ for (const factory of engines) {
       expect(results.filter((ok) => ok === false)).toHaveLength(CONCURRENT - MAX);
     });
 
-    it('[EDGE-018-006] tras agotar el cupo, una reserva adicional en serie se rechaza (sin sobreconteo)', async () => {
+    it('tras agotar el cupo, una reserva adicional en serie se rechaza (sin sobreconteo)', async () => {
       engine = await factory.make();
       await reserveConcurrently(engine, EMAIL_KEY);
       const extra = await engine.uowA.runInTransaction((r) => r.sceneEmailQuota.consume({ emailKey: EMAIL_KEY, windowKey: WINDOW, max: MAX, now: NOW }));

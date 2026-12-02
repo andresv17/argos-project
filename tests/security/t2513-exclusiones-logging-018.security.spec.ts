@@ -33,7 +33,7 @@ function filterMatches(filter: string, url: string): boolean {
 const excluded = (url: string): boolean => filters.some((f) => filterMatches(f, url));
 
 describe('T2513 exclusiones de Cloud Logging (REQ-IAC18-004, SC-018-003)', () => {
-  it('se extraen los filtros de logging.tf', () => {
+  it('[REQ-IAC18-004][SC-018-003] se extraen los filtros de logging.tf', () => {
     expect(filters.length).toBeGreaterThanOrEqual(8);
   });
 
@@ -43,7 +43,7 @@ describe('T2513 exclusiones de Cloud Logging (REQ-IAC18-004, SC-018-003)', () =>
     ['API de emergencia', 'https://tipi.pet/api/emergency/Zx9TOKENabc'],
     ['vista previa de mascotas con petIds', 'https://tipi.pet/api/households/h1/clinical-summary/pets?petIds=p1,p2'],
     ['vista previa en host run.app', 'https://argos-abc-uc.a.run.app/api/households/h1/clinical-summary/pets?petIds=p1'],
-  ])('EXCLUYE: %s', (_l, url) => {
+  ])('[REQ-IAC18-004][SC-018-003] EXCLUYE: %s', (_l, url) => {
     expect(excluded(url)).toBe(true);
   });
 
@@ -69,7 +69,7 @@ describe('T2513 exclusiones de Cloud Logging (REQ-IAC18-004, SC-018-003)', () =>
 
   describe('deploy-argos.yml sin secretos en claro (REQ-IAC18-003)', () => {
     const lines = deploy.split('\n').filter((l) => !/^\s*#/.test(l));
-    it('ningun valor literal con forma de secreto (hex >= 32, AIza, llave privada, postgres://user:pass@)', () => {
+    it('[REQ-IAC18-003][SC-018-002] ningun valor literal con forma de secreto (hex >= 32, AIza, llave privada, postgres://user:pass@)', () => {
       // Se excluyen las referencias `uses: accion@<sha de commit>` (pin de acciones, no secretos).
       const text = lines.filter((l) => !/^\s*-?\s*uses:/.test(l)).join('\n');
       expect(text).not.toMatch(/\b[0-9a-fA-F]{40,}\b/);
@@ -77,7 +77,7 @@ describe('T2513 exclusiones de Cloud Logging (REQ-IAC18-004, SC-018-003)', () =>
       expect(text).not.toMatch(/-----BEGIN [A-Z ]*PRIVATE KEY-----/);
       expect(text).not.toMatch(/postgres(ql)?:\/\/[^\s:@$]+:[^\s@$]+@/);
     });
-    it('toda variable cuyo nombre contiene SECRET/KEY/PASSWORD/TOKEN se asigna desde secrets./vars. (o github.token) o por version, nunca literal', () => {
+    it('[REQ-IAC18-003] toda variable cuyo nombre contiene SECRET/KEY/PASSWORD/TOKEN se asigna desde secrets./vars. (o github.token) o por version, nunca literal', () => {
       const offenders = lines.filter((l) => /^\s*[A-Z][A-Z0-9_]*(SECRET|API_KEY|PASSWORD|TOKEN)[A-Z0-9_]*:\s*\S/.test(l) && !/\$\{\{\s*(secrets|vars|github)\./.test(l));
       expect(offenders).toEqual([]);
     });

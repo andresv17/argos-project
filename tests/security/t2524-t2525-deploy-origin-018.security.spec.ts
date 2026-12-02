@@ -34,7 +34,7 @@ describe('T2525 aborto sin versión de origen y flag incondicional (EDGE-018-008
     expect(body).not.toMatch(/optional_latest_version argos-origin-verify-secret/);
   });
 
-  it('sin versión numérica habilitada el paso sale con error antes de desplegar', () => {
+  it('[EDGE-018-008] sin versión numérica habilitada el paso sale con error antes de desplegar', () => {
     const idx = body.indexOf('ORIGIN_VERIFY_VERSION="$(latest_version argos-origin-verify-secret)"');
     expect(idx).toBeGreaterThan(-1);
     const guard = body.slice(idx, idx + 600);
@@ -50,13 +50,13 @@ describe('T2525 aborto sin versión de origen y flag incondicional (EDGE-018-008
 });
 
 describe('T2524 smoke bidireccional antes de promover tráfico (EDGE-018-007, REQ-IAC18-005)', () => {
-  it('el smoke está antes del paso que mueve el 100 % del tráfico', () => {
+  it('[EDGE-018-007][REQ-IAC18-005] el smoke está antes del paso que mueve el 100 % del tráfico', () => {
     expect(smoke).not.toBe('');
     expect(promote).not.toBe('');
     expect(lines.indexOf(smoke.split('\n')[0]!)).toBeLessThan(lines.indexOf(promote.split('\n')[0]!));
   });
 
-  it('exige 403 en el acceso directo a *.run.app sin cabecera', () => {
+  it('[EDGE-018-007] exige 403 en el acceso directo a *.run.app sin cabecera', () => {
     expect(smoke).toMatch(/STATUS_DIRECT="\$\(curl[^\n]*"\$\{TAG_URL\}\/"\)"/);
     expect(smoke).toMatch(/if \[ "\$STATUS_DIRECT" != "403" \]/);
   });
@@ -71,7 +71,7 @@ describe('T2524 smoke bidireccional antes de promover tráfico (EDGE-018-007, RE
     expect(smoke).toMatch(/403\|000\|5\?\?\)/);
   });
 
-  it('el valor de la cabecera viene de GitHub Secrets y no está escrito en el repositorio', () => {
+  it('[REQ-IAC18-005] el valor de la cabecera viene de GitHub Secrets y no está escrito en el repositorio', () => {
     expect(smoke).toMatch(/ORIGIN_VERIFY_HEADER_VALUE: \$\{\{ secrets\.TF_VAR_ORIGIN_VERIFY_SECRET \}\}/);
     expect(body).not.toMatch(/ORIGIN_VERIFY_SECRET=[0-9a-zA-Z]{20,}/);
   });

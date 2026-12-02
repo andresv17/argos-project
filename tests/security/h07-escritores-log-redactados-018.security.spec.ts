@@ -58,7 +58,7 @@ function violations(): string[] {
 }
 
 describe('H-07 (018): escritores de log de src/ redactados o de cadena fija', () => {
-  it('ningun process.stderr.write / console.* de src/ escribe texto interpolado sin redactSecrets, salvo la lista explicita', () => {
+  it('[REQ-SEC18-005] ningun process.stderr.write / console.* de src/ escribe texto interpolado sin redactSecrets, salvo la lista explicita', () => {
     expect(violations()).toEqual([]);
   });
 

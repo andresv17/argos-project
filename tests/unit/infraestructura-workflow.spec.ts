@@ -40,7 +40,7 @@ describe('.github/workflows/infraestructura.yml (T446)', () => {
     expect(y).not.toMatch(/workflow_dispatch|workflow_run|pull_request_target/);
   });
 
-  it('validate corre fmt -check y validate sin credenciales, sin id-token, sin environment ni secretos', () => {
+  it('[REQ-IAC18-006][SC-018-002] validate corre fmt -check y validate sin credenciales, sin id-token, sin environment ni secretos', () => {
     const v = job('validate');
     expect(v).toMatch(/terraform fmt -check -recursive/);
     expect(v).toMatch(/terraform init -backend=false/);

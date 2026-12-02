@@ -37,7 +37,7 @@ async function production(): Promise<FastifyInstance> {
 }
 
 describe('B3 archivos expuestos (T2540): ninguna ruta sirve contenido sensible', () => {
-  it('ninguna ruta sensible devuelve contenido de secretos, código fuente, base de datos ni documentación interna', async () => {
+  it('[REQ-SEC18-002] ninguna ruta sensible devuelve contenido de secretos, código fuente, base de datos ni documentación interna', async () => {
     const server = await production();
     const leaks: string[] = [];
     for (const path of SENSITIVE_PATHS) {
@@ -50,7 +50,7 @@ describe('B3 archivos expuestos (T2540): ninguna ruta sirve contenido sensible',
 });
 
 describe('B3 errores sin trazas ni versiones (T2540)', () => {
-  it('404 de API y error de cuerpo no revelan pila, rutas de disco ni nombre de librería', async () => {
+  it('[REQ-SEC18-002] 404 de API y error de cuerpo no revelan pila, rutas de disco ni nombre de librería', async () => {
     const server = await production();
     const samples = [
       await server.inject({ method: 'GET', url: '/api/no-existe' }),

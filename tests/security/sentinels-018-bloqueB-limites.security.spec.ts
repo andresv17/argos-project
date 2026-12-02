@@ -54,7 +54,7 @@ describe('B6 fuerza bruta: bloqueo por usuario (INV-AUTH-005)', () => {
 });
 
 describe('B6 credential stuffing: límite por IP en login (EDGE-018-014 / T2567)', () => {
-  it('60 usuarios distintos con contraseña errónea desde una misma IP: debe aparecer 429 en algún punto', async () => {
+  it('[REQ-SEC18-006] 60 usuarios distintos con contraseña errónea desde una misma IP: debe aparecer 429 en algún punto', async () => {
     api = await createApi();
     const outcomes: Record<string, number> = {};
     for (let i = 0; i < 60; i++) {
@@ -110,7 +110,7 @@ describe('T2564 X-Forwarded-For con trustProxyHops = 1 en entrada directa (EDGE-
     expect(results).toContain(String(RATE_LIMIT_STATUS));
   });
 
-  it('con ARGOS_ORIGIN_VERIFY_SECRET, una entrada sin cabecera X-Origin-Verify responde 403 antes de cualquier límite', async () => {
+  it('[EDGE-018-009] con ARGOS_ORIGIN_VERIFY_SECRET, una entrada sin cabecera X-Origin-Verify responde 403 antes de cualquier límite', async () => {
     const secret = 'sentinel-018-secreto-de-prueba-0123456789abcdef';
     const app = await productionInstance({ ARGOS_ORIGIN_VERIFY_SECRET: secret });
     const results: string[] = [];

@@ -32,7 +32,7 @@ afterEach(async () => {
 });
 
 describe('T2538 [REQ-SEC18-001] (a) el rol se decide en el backend: credenciales o cabeceras ajenas no abren ninguna ruta de la matriz', () => {
-  it('sin sesion de administracion, TODA ruta de la matriz (mutaciones incluidas) responde el mismo 404 uniforme que una ruta inexistente, aunque la peticion lleve cabeceras de identidad/rol falsificadas', async () => {
+  it('[REQ-SEC18-001] sin sesion de administracion, TODA ruta de la matriz (mutaciones incluidas) responde el mismo 404 uniforme que una ruta inexistente, aunque la peticion lleve cabeceras de identidad/rol falsificadas', async () => {
     env = await bootEnv('memory');
     const reference = observable(await env.call('GET', '/api/admin/ruta-que-no-existe-t2538', {}));
     const forged = { 'x-admin-role': 'SUPER_ADMIN', 'x-role': 'SUPER_ADMIN', 'x-forwarded-user': 'admin.uno@example.test', 'x-forwarded-email': 'admin.uno@example.test', 'x-goog-authenticated-user-email': 'accounts.google.com:admin.uno@example.test', authorization: 'Bearer eyJhbGciOiJub25lIn0.eyJyb2xlIjoiU1VQRVJfQURNSU4ifQ.', 'x-http-method-override': 'GET' };
@@ -72,7 +72,7 @@ describe('T2538 [REQ-SEC18-001] (a) el rol se decide en el backend: credenciales
 });
 
 describe('T2538 [REQ-SEC18-001] (b) CSRF en toda la superficie mutante de /admin, tambien con sesion valida', () => {
-  it('cada operacion no-GET de la matriz sin `X-Argos-Request: 1` responde 403 ERR-AUTH-CSRF-REJECTED con una sesion de SUPER_ADMIN valida (antes de sesion, rol, cuerpo y efecto)', async () => {
+  it('[REQ-SEC18-007] cada operacion no-GET de la matriz sin `X-Argos-Request: 1` responde 403 ERR-AUTH-CSRF-REJECTED con una sesion de SUPER_ADMIN valida (antes de sesion, rol, cuerpo y efecto)', async () => {
     env = await bootEnv('memory');
     const root = await loginRoot(env);
     const failures: string[] = [];

@@ -3,6 +3,8 @@
  * rechaza con 403 toda petición que llegue directo a `*.run.app` sin pasar por Cloudflare (mitiga H-01 a costo $0).
  * Excluye las sondas de Cloud Run (`/healthz`, `/readyz`) y las rutas internas autenticadas por OIDC de Google
  * (`/internal/maintenance`, `/internal/scene-worker`).
+ *
+ * @implements EDGE-018-004, EDGE-018-007, EDGE-018-008, EDGE-018-012, EDGE-018-015, REQ-IAC18-007
  */
 
 import { timingSafeEqual } from 'node:crypto';

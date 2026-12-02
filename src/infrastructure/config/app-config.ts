@@ -42,7 +42,7 @@
  * - Una variable inválida produce `AppConfigError` con la lista de variables afectadas; no se arranca con valores
  *   por defecto silenciosos. Ningún valor es secreto (`.env.example`).
  *
- * @implements INV-ARCH-006, INV-ARCH-004, ERR-RATE-LIMITED, REQ-AUD-001, INV-AUD-001
+ * @implements REQ-IAC18-001, REQ-IAC18-006, REQ-IAC18-002, REQ-IAC18-003, REQ-IAC18-005, SC-018-001, SC-018-002, EDGE-018-011, INV-ARCH-006, INV-ARCH-004, ERR-RATE-LIMITED, REQ-AUD-001, INV-AUD-001
  */
 
 import { createHash } from 'node:crypto';

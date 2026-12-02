@@ -1,4 +1,4 @@
-/** @implements SC-015-026, NFR-015-005 */
+/** @implements REQ-IAC18-004, SC-018-003, REQ-SEC18-005, SC-015-026, NFR-015-005 */
 /**
  * Registro JSON para Cloud Logging (REQ-CLD-008, H-RAMA-003): `severity` y `message` en lugar de `level` y `msg`,
  * sin `pid` ni `hostname`, con la hora en ISO 8601. Los serializadores reducen la petición a método y ruta con plantilla

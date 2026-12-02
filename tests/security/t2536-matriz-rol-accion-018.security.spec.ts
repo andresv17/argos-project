@@ -43,7 +43,7 @@ const GOLDEN: Readonly<Record<string, readonly [boolean, boolean, boolean, boole
 };
 
 describe('T2536 [REQ-SEC18-001] matriz de roles sobre la mascota: tabla dorada contra `can()`', () => {
-  it('el catalogo de acciones es exactamente el de la tabla dorada (ni acciones nuevas sin documentar ni fantasmas)', () => {
+  it('[REQ-SEC18-001] el catalogo de acciones es exactamente el de la tabla dorada (ni acciones nuevas sin documentar ni fantasmas)', () => {
     expect([...ALL_PET_ACTIONS].sort()).toEqual(Object.keys(GOLDEN).sort());
   });
 
@@ -124,7 +124,7 @@ afterEach(async () => {
 });
 
 describe('T2536 [REQ-SEC18-001] barrido anonimo de toda la superficie `/api/**` montada (con medios, escena y administracion conectados)', () => {
-  it('toda ruta montada fuera de `/api/admin/**` responde 401 ERR-AUTH-UNAUTHENTICATED sin sesion, salvo la lista publica cerrada; y la lista publica no tiene fantasmas', async () => {
+  it('[REQ-SEC18-001] toda ruta montada fuera de `/api/admin/**` responde 401 ERR-AUTH-UNAUTHENTICATED sin sesion, salvo la lista publica cerrada; y la lista publica no tiene fantasmas', async () => {
     const fixture = sceneFixture({});
     api = await createApi(canonicalState(), { admin: adminKit().admin, scene: fixture.services, media: { storage: new ControlledStorage(() => new Date('2026-11-05T12:00:00.000Z')), limits: DEFAULT_LIMITS } });
     const routes = mountedRoutes(api.app.printRoutes({ commonPrefix: false }));

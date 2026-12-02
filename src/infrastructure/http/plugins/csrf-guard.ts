@@ -3,7 +3,7 @@
  * `X-Argos-Request: 1`; si no, ERR-AUTH-CSRF-REJECTED (403). Se comprueba en `onRequest`, antes que la sesión, el
  * cuerpo y el esquema, y también en las rutas públicas (registro, login, logout).
  *
- * @implements INV-AUTH-007, ERR-AUTH-CSRF-REJECTED
+ * @implements REQ-SEC18-007, INV-AUTH-007, ERR-AUTH-CSRF-REJECTED
  */
 
 import type { FastifyInstance } from 'fastify';

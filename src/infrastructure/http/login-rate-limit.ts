@@ -5,7 +5,7 @@
  * escribe nada. La IP es `request.ip`, que respeta `ARGOS_TRUST_PROXY_HOPS` (en producción, el origen exige además `ARGOS_ORIGIN_VERIFY_SECRET`, fail-closed). Los números salen de
  * `app-config.ts` (`LOGIN_IP_LIMIT`). Tope de abuso por instancia, no contador transaccional (TRI-03).
  *
- * @implements EDGE-018-014, EDGE-018-009, ERR-RATE-LIMITED, INV-ARCH-001, INV-ARCH-006
+ * @implements REQ-SEC18-006, EDGE-018-014, EDGE-018-009, ERR-RATE-LIMITED, INV-ARCH-001, INV-ARCH-006
  */
 
 import { DomainError } from '../../generated/index.ts';

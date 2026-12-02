@@ -183,7 +183,7 @@ describe('H-10 objetos Error bajo clave libre: correo en detail', () => {
 });
 
 describe('Serializador de petición sin query, IP, cookie ni Authorization (T2547, criterio 3)', () => {
-  it('una petición con ?q=, ?cursor=, ?petIds= y ?src= no emite esos valores (verde)', async () => {
+  it('[REQ-SEC18-005] una petición con ?q=, ?cursor=, ?petIds= y ?src= no emite esos valores (verde)', async () => {
     const out = await appLogOutput({
       req: { method: 'GET', url: '/api/pets?q=SENTINEL-018-Q', headers: { authorization: 'Bearer SENTINEL-018-AUTH' } },
     });

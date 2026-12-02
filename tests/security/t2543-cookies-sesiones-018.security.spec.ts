@@ -125,7 +125,7 @@ describe('T2543 [REQ-SEC18-003] caducidad (INV-AUTH2-002): 30 min de inactividad
 });
 
 describe('T2543 [REQ-SEC18-003] CSRF de la API de usuario (INV-AUTH-007)', () => {
-  it('toda mutacion de /api/auth y /api/account sin `X-Argos-Request: 1` exacto responde 403 ERR-AUTH-CSRF-REJECTED, incluso con sesion valida y antes de leer el cuerpo', async () => {
+  it('[REQ-SEC18-007] toda mutacion de /api/auth y /api/account sin `X-Argos-Request: 1` exacto responde 403 ERR-AUTH-CSRF-REJECTED, incluso con sesion valida y antes de leer el cuerpo', async () => {
     api = await createApi(canonicalState());
     const cookie = (await login(api, 'andres', PASSWORD.andres)).cookie;
     const targets: Array<[string, string]> = [['POST', '/api/auth/register'], ['POST', '/api/auth/login'], ['POST', '/api/auth/logout'], ['POST', '/api/account/password'], ['PATCH', '/api/account/profile'], ['POST', '/api/account/deletion'], ['POST', '/api/auth/google/link'], ['POST', '/api/account/deletion/reauth'], ['POST', '/api/pets']];
@@ -161,7 +161,7 @@ describe('T2543 [REQ-SEC18-003] CSRF de la API de usuario (INV-AUTH-007)', () =>
 });
 
 describe('T2543 [REQ-SEC18-003][REQ-SEC18-006] limitacion de intentos de login (INV-AUTH-005)', () => {
-  it('5 fallos sobre el mismo identificador bloquean (429) incluso con la contrasena correcta; un identificador inexistente se comporta IGUAL (sin enumeracion de usuarios)', async () => {
+  it('[REQ-SEC18-006] 5 fallos sobre el mismo identificador bloquean (429) incluso con la contrasena correcta; un identificador inexistente se comporta IGUAL (sin enumeracion de usuarios)', async () => {
     api = await createApi(canonicalState());
     const run = async (user: string, good: string) => {
       const codes: string[] = [];
