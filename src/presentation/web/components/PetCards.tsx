@@ -121,13 +121,15 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
             onClick={() => onSelect(card.profile.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
             className={`flex min-h-12 shrink-0 cursor-pointer snap-start items-center gap-3 rounded-full px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-              selected ? 'bg-midnight text-white shadow-lg ring-2 ring-lime/50' : 'text-midnight/70 hover:bg-white/60'
+              selected ? 'scale-100 bg-midnight text-white shadow-lg transition-all hover:scale-105' : 'text-midnight/60 transition-all hover:bg-white/60'
             }`}
           >
-            <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
+            <span aria-hidden="true" className={`inline-flex rounded-full ${selected ? 'ring-2 ring-lime/50' : 'grayscale'}`}>
+              <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
+            </span>
             <span className="grid min-w-0 text-left">
               <span className={`max-w-[10rem] truncate text-sm ${selected ? 'font-bold' : 'font-semibold'}`}>{card.profile.name}</span>
-              <span className={`text-xs tabular-nums ${selected ? 'text-white/80' : 'text-midnight/70'}`}>{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)} · ${formatKg(card.latestWeightKg)}`}</span>
+              <span className={`text-xs tabular-nums ${selected ? 'text-white/80' : 'text-midnight/60'}`}>{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)} · ${formatKg(card.latestWeightKg)}`}</span>
             </span>
             {deceasedBadgeText(card.profile) === null ? (
               <span className={`whitespace-nowrap rounded-[10px] px-2 text-xs font-bold ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span>

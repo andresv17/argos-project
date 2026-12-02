@@ -5,6 +5,7 @@
  */
 import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { FORM_ERROR_KEY, type FieldErrors } from '../validation.ts';
 
 interface FieldProps {
@@ -20,18 +21,31 @@ interface FieldProps {
   readonly step?: string;
   readonly inputMode?: 'numeric' | 'decimal';
   readonly placeholder?: string;
+  /** Estilo de los formularios de acceso (draft 2, 019): `login` = campos grandes con icono; `register` = campos compactos. Sin valor, el campo estándar. */
+  readonly auth?: 'login' | 'register';
+  readonly icon?: IconName;
 }
 
-export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder }: FieldProps): JSX.Element {
+const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
+const AUTH_INPUT = {
+  login: 'w-full min-h-12 rounded-2xl border border-midnight/5 bg-clay/30 py-4 pl-12 pr-5 font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white focus:ring-4 focus:ring-forest/5',
+  register: 'w-full min-h-12 rounded-xl border border-midnight/5 bg-clay/30 px-5 py-3 text-sm font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white',
+} as const;
+const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
+const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
+
+export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon }: FieldProps): JSX.Element {
   if (type === 'date') return <DateField id={id} label={label} name={name} value={value} onChange={onChange} errors={errors} required={required} />;
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-semibold text-slate-800">
+      <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
+      <div className="group relative">
+      {auth !== undefined && icon !== undefined ? <Icon name={icon} className={AUTH_ICON} /> : null}
       <input
         id={id}
         name={name}
@@ -45,8 +59,9 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={error === undefined ? undefined : errorId}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
+        className={auth === undefined ? 'min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
       />
+      </div>
       {error === undefined ? null : (
         <p id={errorId} className="text-sm text-red-800">
           {error}
@@ -106,17 +121,19 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
  *
  * @implements REQ-UI-005, REQ-UI-004
  */
-export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete }: Omit<FieldProps, 'type' | 'step' | 'inputMode' | 'placeholder'>): JSX.Element {
+export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete, auth, icon, placeholder }: Omit<FieldProps, 'type' | 'step' | 'inputMode'>): JSX.Element {
   const [visible, setVisible] = useState(false);
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-semibold text-slate-800">
+      <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
       <div className="flex flex-wrap gap-2">
+        <div className="group relative min-w-0 flex-1 basis-56">
+        {auth !== undefined && icon !== undefined ? <Icon name={icon} className={AUTH_ICON} /> : null}
         <input
           id={id}
           name={name}
@@ -124,11 +141,13 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
           value={value}
           required={required}
           {...(autoComplete === undefined ? {} : { autoComplete })}
+          {...(placeholder === undefined ? {} : { placeholder })}
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={error === undefined ? undefined : errorId}
           onChange={(e) => onChange(name, e.target.value)}
-          className="min-h-12 w-0 min-w-0 flex-1 basis-56 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
+          className={auth === undefined ? 'min-h-12 w-full min-w-0 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
         />
+        </div>
         <button
           type="button"
           aria-pressed={visible}

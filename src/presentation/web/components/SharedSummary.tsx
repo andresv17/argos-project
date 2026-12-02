@@ -229,8 +229,10 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
           Vista previa — así lo verá tu veterinario. Aún no se ha compartido nada.
         </p>
       ) : null}
-      <header className="grid min-w-0 gap-1 rounded-[2rem] bg-forest p-6 text-white shadow-xl print:rounded-none print:bg-white print:p-0 print:text-slate-900 print:shadow-none sm:p-8">
-        <p className="print-hide text-xs font-semibold tracking-widest text-white/70">{BRAND_NAME}</p>
+      <header className="relative isolate grid min-w-0 gap-1 overflow-hidden rounded-[2rem] bg-forest p-6 text-white shadow-xl print:overflow-visible print:rounded-none print:bg-white print:p-0 print:text-slate-900 print:shadow-none sm:p-8">
+        <div aria-hidden="true" className="print-hide pointer-events-none absolute -bottom-10 -right-10 -z-10 h-64 w-64 bg-[url('/brand/tipi-simbolo.svg')] bg-contain bg-no-repeat opacity-5" />
+        <span className="sr-only">{BRAND_NAME}</span>
+        <p className="print-hide pr-14 text-[10px] font-bold tracking-[0.2em] text-white/70">Compartido con veterinario</p>
         <h1 id="summary-title" className="break-after-avoid font-display text-3xl text-white print:text-xl print:font-semibold print:text-slate-900">
           {title}
         </h1>
@@ -239,11 +241,11 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
         <p className="text-sm font-semibold text-white print:text-slate-900">Este resumen no sustituye la consulta veterinaria.</p>
         <p className="text-sm text-white/80 print:text-slate-800">Datos registrados por el cuidador; no verificados por un profesional.</p>
         <p className="print-only text-sm text-slate-900">Datos al momento de esta consulta; pueden cambiar</p>
-        <div>
-          <button type="button" onClick={props.onPrint} className="print-hide mt-2 min-h-12 rounded-full bg-white px-5 text-sm font-semibold text-midnight hover:bg-lime focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-forest">
-            Imprimir / Guardar como PDF
-          </button>
-        </div>
+        <button type="button" onClick={props.onPrint} title="Imprimir / Guardar como PDF" className="print-hide absolute right-6 top-6 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-forest sm:right-8 sm:top-8">
+          {/* Glifo como fondo CSS local (el documento compartido no admite `<svg>`/`<img>` salvo la foto de la mascota, INV-VET11-001). */}
+          <span aria-hidden="true" className="h-5 w-5 bg-[url('/ui/printer.svg')] bg-contain bg-center bg-no-repeat" />
+          <span className="sr-only">Imprimir / Guardar como PDF</span>
+        </button>
         {household ? (
           <nav aria-label="Mascotas del resumen" className="print-hide min-w-0 break-words text-sm text-white [overflow-wrap:anywhere]">
             Mascotas:{' '}
@@ -257,6 +259,10 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
             ))}
           </nav>
         ) : null}
+        <div className="print-hide mt-8 flex justify-center">
+          {/* Logo crema como fondo CSS local (no `<img>`: el documento compartido solo admite la foto de la mascota, INV-VET11-001). */}
+          <div aria-hidden="true" className="h-6 w-24 bg-[url('/brand/tipi-logo-horizontal-crema.svg')] bg-contain bg-center bg-no-repeat opacity-40" />
+        </div>
       </header>
       {summary.pets.map((pet, index) => (
         <PetSection key={`pet-${index}`} pet={pet} index={index} props={props} names={names} />

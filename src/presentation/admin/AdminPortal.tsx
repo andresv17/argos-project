@@ -174,28 +174,27 @@ function Shell(props: {
   return (
     <div className="min-h-screen bg-cream">
       <SkipLink />
-      {/* 019 (T2613, V4/DIF-19-12): barra oscura midnight flotante con el logo Tipi crema transparente; «Cerrar sesión» sigue visible (DIF-19-13). */}
-      <header className="sticky top-3 z-30 mx-auto mt-3 max-w-5xl rounded-2xl bg-midnight shadow-2xl">
-        <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:justify-between sm:px-6">
-          <p className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-white">
-            <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
-            <span aria-hidden="true">·</span> Administración
-          </p>
+      {/* 019 (draft 12, D-A y D-C de Neo): una sola barra midnight flotante con el logo Tipi (imagen crema), las secciones como pestañas (activa con línea terracota) y «Cerrar sesión» siempre visible. */}
+      <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6 lg:min-h-20 lg:flex-nowrap">
+          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
+          <div className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
+            <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
+          </div>
           <button
             ref={buttonRef}
             type="button"
             aria-disabled={signingOut ? 'true' : undefined}
             onClick={onSignOut}
-            className={`inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 sm:w-auto ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
+            className={`ml-auto inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
           >
             {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
-        <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
           {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} /> : null}

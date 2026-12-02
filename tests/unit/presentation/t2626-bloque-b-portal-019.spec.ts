@@ -108,3 +108,30 @@ describe('T2626 Vistas publicas con textos reales [REQ-PUB19-001]', () => {
     expect((shared.match(/<button\b/g) ?? []).length).toBeLessThanOrEqual(2);
   });
 });
+
+describe('T2626 reapertura (Neo, Logos 164): logos como imagen, iconos locales y draft 2 completo', () => {
+  it('[D-A] ningun encabezado escribe «tipi» como texto: AppShell, LegalLayout y AboutPage usan la imagen horizontal', () => {
+    expect(src('src/presentation/web/pages/AppShell.tsx')).toMatch(/tipi-logo-horizontal-crema\.svg/);
+    expect(src('src/presentation/web/pages/AppShell.tsx')).not.toMatch(/BRAND_NAME\.toLowerCase\(\)/);
+    for (const f of ['src/presentation/web/components/LegalLayout.tsx', 'src/presentation/web/pages/AboutPage.tsx']) {
+      expect(src(f), f).toMatch(/tipi-logo-horizontal\.svg/);
+      expect(src(f), f).not.toMatch(/BRAND_NAME\.toLowerCase\(\)/);
+    }
+    expect(src('src/presentation/admin/AdminPortal.tsx')).toMatch(/tipi-logo-horizontal-crema\.svg/);
+  });
+  it('[D-C] la barra superior usa iconos SVG locales (sin iconify ni CDN) para Mascotas, Solicitudes, Tipis y Respaldo', () => {
+    const shell = src('src/presentation/web/pages/AppShell.tsx');
+    for (const icon of ['heart-pulse', 'mailbox', 'home-smile', 'shield-check']) expect(shell).toContain(`name="${icon}"`);
+    for (const f of ['src/presentation/web/components/icons.tsx', 'src/presentation/web/pages/AppShell.tsx', 'src/presentation/web/pages/AuthPages.tsx']) expect(src(f), f).not.toMatch(/iconify-icon|code\.iconify|cdn\.tailwindcss/);
+  });
+  it('[D-B] draft 2: foto local, titular, insignia y parrafo con la copia acordada; sin recursos externos', () => {
+    const html = renderToStaticMarkup(h(MemoryRouter, null, h(AuthLayout, { title: 'Entrar', tabs: 'login', children: h('p', null, 'x') })));
+    expect(html).toContain('/brand/tipi-login.jpg');
+    expect(html).toContain('Seguimiento y bienestar animal');
+    expect(html).not.toContain('Liderazgo en Salud Animal');
+    expect(html).toContain('Únete a la plataforma de seguimiento y bienestar de tus mascotas');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Donde el cuidado se encuentra con la tecnología.');
+    expect(html).toMatch(/hidden[^"]*lg:flex/); // la mitad oscura solo desde 1024 px, como el draft
+    expect(html).not.toMatch(/(?:src|href)="https?:/);
+  });
+});

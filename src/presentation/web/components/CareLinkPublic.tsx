@@ -10,6 +10,7 @@ import * as t from '../care-link-public-view.ts';
 import type { PublicCard } from '../care-link-public-view.ts';
 import type { CareLinkPublicView } from '../care-link-public-api.ts';
 import { Button } from './Field.tsx';
+import { Icon } from './icons.tsx';
 import { ModalShell } from './CareLinksPanel.tsx';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -103,7 +104,12 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
   const own = t.cardIsOwn(card, label);
   return (
     <li>
-      <article aria-labelledby={headId} className="grid min-w-0 gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-4">
+      <article aria-labelledby={headId} className={`flex min-w-0 items-start gap-4 rounded-2xl border p-4 ${card.status === 'DONE' ? 'border-green-200 bg-green-50' : 'border-slate-100 bg-slate-50'}`}>
+        {/* Draft 9: icono en círculo (píldora azul para medicación; verde con visto si ya se hizo). Decorativo: el estado siempre va en texto. */}
+        <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${card.status === 'DONE' ? 'bg-green-100 text-green-700' : medication ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}`}>
+          <Icon name={card.status === 'DONE' ? 'check-circle' : medication ? 'pill' : 'calendar'} className="h-5 w-5" />
+        </span>
+        <div className="grid min-w-0 flex-1 gap-2">
         <h3 id={publicCardId(card.key)} tabIndex={-1} className={`break-words text-base font-semibold text-slate-900 ${FOCUS_RING}`}>
           <span id={headId}>{`${card.time} · ${card.title}`}</span>
         </h3>
@@ -133,8 +139,22 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
           </div>
         ) : null}
         {error === null ? null : <div role="alert"><p className="rounded-xl border border-danger bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p></div>}
+        </div>
       </article>
     </li>
+  );
+}
+
+/** Barra de avance del draft 9: porcentaje de las tarjetas de hoy ya hechas (se calcula de las mismas tarjetas, sin datos nuevos). */
+function CompletionBar({ cards }: { readonly cards: readonly PublicCard[] }): JSX.Element {
+  const percent = Math.round((cards.filter((card) => card.status === 'DONE').length / cards.length) * 100);
+  return (
+    <div className="pt-2" data-testid="care-progress">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div className="h-full bg-midnight" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="mt-2 text-right text-[10px] font-bold text-slate-600">{`${percent}% completado`}</p>
+    </div>
   );
 }
 
@@ -153,10 +173,14 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
     <Frame>
       <main className="mx-auto w-full max-w-2xl px-4 py-4">
        <div className="overflow-hidden rounded-[32px] bg-white shadow-xl">
-        <div className="grid gap-1 bg-midnight p-6 text-white">
+        <div className="flex items-center justify-between gap-4 bg-midnight p-6 text-white">
+        <div className="grid min-w-0 gap-1">
+          <span className="text-[10px] font-bold text-white/70">Rutina para hoy</span>
           <h1 id={PUBLIC_HEADING_ID} tabIndex={-1} className={`break-words font-display text-3xl ${FOCUS_RING}`}>{t.publicTitle(view.petName)}</h1>
           <p className="break-words text-sm text-white/80">{t.publicContextLine(view.label, view.expiresAt)}</p>
           <p className="text-sm text-white/80">{t.PUBLIC_SCOPE}</p>
+        </div>
+          <Icon name="calendar" className="h-6 w-6 shrink-0 text-white/80" />
         </div>
         <div className="grid gap-4 p-6">
         <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-primary bg-meadow px-4 py-3 text-sm text-slate-900">{notice}</p>}</div>
@@ -176,6 +200,7 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
               ))}
             </ul>
           )}
+          {cards.length === 0 ? null : <CompletionBar cards={cards} />}
         </section>
         </div>
        </div>

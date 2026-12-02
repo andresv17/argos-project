@@ -9,12 +9,12 @@ import { formatCount, type PublicStats } from '../use-public-stats.ts';
 
 export function PublicStatsBlock({ stats }: { readonly stats: PublicStats }): JSX.Element {
   return (
-    <aside aria-label="Tipi en cifras" data-testid="public-stats" className="grid gap-1 border-t border-white/20 pt-4 text-base text-white/70">
+    <aside aria-label="Tipi en cifras" data-testid="public-stats" className="grid gap-1 text-sm font-medium text-white/50">
       <p>
-        <span className="font-display text-2xl font-extrabold tabular-nums text-lime">{formatCount(stats.owners)}</span> dueños confían en nosotros
+        <span className="font-semibold tabular-nums text-white/80">{formatCount(stats.owners)}</span> dueños confían en nosotros
       </p>
       <p>
-        Llevamos <span className="font-display text-2xl font-extrabold tabular-nums text-lime">{formatCount(stats.pets)}</span> mascotas registradas
+        Llevamos <span className="font-semibold tabular-nums text-white/80">{formatCount(stats.pets)}</span> mascotas registradas
       </p>
     </aside>
   );

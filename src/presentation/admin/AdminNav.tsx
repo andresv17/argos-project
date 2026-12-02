@@ -9,8 +9,8 @@ const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-l
 
 export function AdminNav(props: { readonly sections: readonly AdminSection[]; readonly active: AdminSectionId | null; readonly onNavigate: (id: AdminSectionId) => void }): JSX.Element {
   return (
-    <nav aria-label="Secciones de administración" className="mb-4 rounded-2xl bg-midnight p-2 shadow-2xl">
-      <ul className="flex flex-wrap gap-1">
+    <nav aria-label="Secciones de administración">
+      <ul className="flex flex-wrap items-center gap-1">
         {props.sections.map((section) => {
           const current = section.id === props.active;
           return (
@@ -24,8 +24,8 @@ export function AdminNav(props: { readonly sections: readonly AdminSection[]; re
                   event.preventDefault();
                   props.onNavigate(section.id);
                 }}
-                className={`inline-flex min-h-12 max-w-full items-center whitespace-normal break-words rounded-full border px-4 text-sm ${
-                  current ? 'border-transparent bg-white/10 font-semibold text-white underline decoration-lime decoration-2 underline-offset-4' : 'border-transparent font-medium text-white/70 hover:text-white hover:underline'
+                className={`relative inline-flex min-h-12 max-w-full items-center whitespace-normal break-words px-4 text-sm font-semibold transition-colors hover:text-white ${
+                  current ? 'text-white/90 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-terracota-soft' : 'text-white/60'
                 } ${FOCUS_RING}`}
               >
                 {section.label}

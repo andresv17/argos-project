@@ -182,9 +182,10 @@ describe('T1411 (e) servidor: rutas públicas con cookie de sesión caducada res
 describe('T1413 ajuste de marca: logo horizontal y fondo Crema (orden de Neo)', () => {
   it('LegalLayout lleva el logo horizontal h-12 enlazado a / con alt de marca, y legales y acceso usan el token cream (no meadow)', () => {
     const legal = read('src/presentation/web/components/LegalLayout.tsx');
-    expect(legal).toMatch(/<Link to="\/"[^>]*>\s*<span[^>]*><img src="\/brand\/tipi-simbolo\.svg"[^>]*h-12[^>]*\/><span[^>]*font-display[^>]*>\{BRAND_NAME\.toLowerCase\(\)\}/);
+    // 019 (D-A de Neo): el logo es la imagen horizontal h-12 con alt de marca (ya no símbolo + texto «tipi»).
+    expect(legal).toMatch(/<Link to="\/"[^>]*>\s*<img src="\/brand\/tipi-logo-horizontal\.svg" alt=\{BRAND_NAME\}[^>]*h-12[^>]*\/>/);
     expect(legal).toMatch(/min-h-screen bg-cream/);
     expect(legal).not.toMatch(/bg-meadow/);
-    expect(read('src/presentation/web/pages/AuthPages.tsx')).toMatch(/min-h-screen bg-cream/);
+    expect(read('src/presentation/web/pages/AuthPages.tsx')).toMatch(/min-h-screen[^"]*bg-cream/); // 019: el marco de acceso es `flex min-h-screen flex-col bg-cream`
   });
 });

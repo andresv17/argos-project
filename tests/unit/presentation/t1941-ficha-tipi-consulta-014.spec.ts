@@ -59,7 +59,7 @@ const renderDash = (d: ReturnType<typeof dash>, consult: Consult | undefined, ex
   );
 const tabsOf = (markup: string, label: string): string[] => {
   const list = new RegExp(`<div[^>]*role="tablist"[^>]*aria-label="${label}"[^>]*>(.*?)</div>`, 's').exec(markup)?.[1] ?? '';
-  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
 };
 const TITULAR: Consult = { showProfileActions: false, readOnlyRegistro: true, manageLink: true };
 const NO_TITULAR: Consult = { showProfileActions: false, readOnlyRegistro: false, manageLink: false };

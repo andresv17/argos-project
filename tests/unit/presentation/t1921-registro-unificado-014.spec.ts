@@ -26,7 +26,7 @@ const render = (activeTab: ActiveTab, extra: Record<string, unknown> = {}, role:
 /** Pestañas (texto) de un `tablist` por su `aria-label`. */
 const tabsOf = (markup: string, label: string): string[] => {
   const list = new RegExp(`<div[^>]*role="tablist"[^>]*aria-label="${label}"[^>]*>(.*?)</div>`, 's').exec(markup)?.[1] ?? '';
-  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
 };
 const SOURCE = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8') + readFileSync('src/presentation/web/components/RegistroPanel.tsx', 'utf8');
 

@@ -10,6 +10,7 @@
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './Field.tsx';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
+import { Icon } from './icons.tsx';
 import { OwnerBadge } from './OwnerBadge.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { ImageLightbox } from './ImageLightbox.tsx';
@@ -101,6 +102,8 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
 }
 
 const STAT_CARD = 'rounded-panel border border-white bg-white p-6 shadow-glass';
+
+const HERO_BUTTON = 'inline-flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3.5 font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight';
 
 export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
@@ -242,19 +245,20 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 {consulting ? null : permissions.editPetBasics || permissions.deletePet || (permissions.transferPetOwnership && onTransfer !== undefined) ? (
                   <div className="flex flex-wrap items-center gap-2 md:max-w-sm md:justify-end">
                     {permissions.editPetBasics ? (
-                      <Button variant="secondary" onClick={onEdit}>
+                      <button type="button" onClick={onEdit} className={`${HERO_BUTTON} bg-white text-midnight hover:bg-lime hover:text-forest`}>
+                        <Icon name="edit" className="h-5 w-5" />
                         Editar
-                      </Button>
+                      </button>
                     ) : null}
                     {!multiOwner && permissions.transferPetOwnership && onTransfer !== undefined ? (
-                      <Button variant="secondary" onClick={onTransfer}>
+                      <button type="button" onClick={onTransfer} className={`${HERO_BUTTON} border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20`}>
                         Transferir propiedad
-                      </Button>
+                      </button>
                     ) : null}
                     {!multiOwner && permissions.deletePet ? (
-                      <Button variant="danger" onClick={onDelete}>
+                      <button type="button" onClick={onDelete} className={`${HERO_BUTTON} bg-danger text-white hover:bg-red-800`}>
                         Eliminar
-                      </Button>
+                      </button>
                     ) : null}
                     {multiOwner && (permissions.deletePet || permissions.transferPetOwnership) ? (
                       <p className="min-w-0 rounded-2xl bg-white/90 px-3 py-2 text-sm text-slate-800" data-testid="multi-owner-notice">
@@ -293,6 +297,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {transferSlot}
         </>
       )}
+      <div className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
       {consulting ? null : (
       <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
         {sections.map((section, index) => {
@@ -313,9 +318,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               onClick={() => onTabChange(tabIdOf(section))}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={`relative min-h-12 whitespace-nowrap rounded-full px-5 text-sm ${RING} ${
-                selected ? 'bg-white font-bold text-midnight shadow-md' : 'font-semibold text-midnight/70 hover:bg-white/40'
+                selected ? 'bg-white font-bold text-midnight shadow-md' : 'font-semibold text-midnight/60 transition hover:bg-white/40'
               }`}
             >
+              {section === 'registro' && selected ? <Icon name="notes" className="mr-2 inline h-5 w-5 align-text-bottom text-terracota-soft" /> : null}
               {SECTION_LABEL[section]}
             </button>
           );
@@ -360,6 +366,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : albumSlot}
         </section>
       )}
+      </div>
     </article>
   );
 }

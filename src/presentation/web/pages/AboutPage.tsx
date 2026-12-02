@@ -69,7 +69,7 @@ export function AboutPage(): JSX.Element {
         </div>
         <header className="mb-4">
           <Link to="/login" className={`inline-block ${FOCUS}`}>
-            <span className="inline-flex items-center gap-2"><img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" width={48} height={48} className="h-12 w-12" /><span className="font-display text-3xl font-extrabold tracking-tight text-primary">{BRAND_NAME.toLowerCase()}</span></span>
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
           </Link>
         </header>
         <main id="main-content" className="break-words text-text-primary">

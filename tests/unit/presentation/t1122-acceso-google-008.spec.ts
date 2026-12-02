@@ -37,7 +37,7 @@ describe('pantalla de acceso con Google (T1122, SC-008-002)', () => {
       const markup = inSession(page);
       const link = /<a [^>]*>(?:<svg.*?<\/svg>)?Continuar con Google<\/a>/s.exec(markup)?.[0] ?? '';
       expect(link, page.name).toContain(`href="${GOOGLE_START_PATH}"`);
-      expect(link).toContain('min-h-12');
+      expect(link).toMatch(/min-h-12|h-14/); // 019 (draft 2): botón h-14 = 56 px, mayor que el área táctil mínima de 48 px
       expect(link).not.toMatch(/target=|rel="external"/);
     }
     expect(GOOGLE_START_PATH).toBe('/api/auth/google/start');

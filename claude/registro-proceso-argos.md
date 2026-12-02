@@ -4090,3 +4090,13 @@
 - 2026-12-02 keymaker: 019 Bloque A T2611,T2612,T2614..T2618 implementados (sin T2613, sin [x]); gates etapa 1 verdes; evidencia claude/evidencia-019-bloqueA/; commit local por tarea.
 - 2026-12-02 Oracle: T2619 bloque A 019 CUMPLE CON ESCALADA: 4 gates verdes (vitest 20/298), 0 CRIT/ALTA/MEDIA, 2 BAJA; decisiones Keymaker 1-4 aceptadas. Sin [x] nuevos, sin commit.
 - 2026-12-02 keymaker: 019 T2613 listo (barra midnight, ProfileMenu D19-01=a, AdminNav oscuro); gates etapa 1 verdes; evidencia claude/evidencia-019-bloqueB/; sin [x].
+- 2026-12-02 Oracle: T2613 bloque B 019 CUMPLE CON ESCALADA: 4 gates verdes (vitest 172/2269), 0 CRIT/ALTA/MEDIA, 2 BAJA, dictamen admin dos barras aceptable; sin [x], sin commit.
+- 2026-12-02 keymaker: 019 T2620 linea base local Bloque B OK (claude/evidencia-019-bloqueB-baseline/); sin [x].
+- 2026-12-02 keymaker: 019 T2621/T2622/T2623 Mascotas listo (riel, hero con foto difuminada, escena oculta); prueba local OK; sin [x].
+- 2026-12-02 keymaker: 019 T2624 AuthPages (solo Google, logo al final, cifras reubicadas) listo; prueba local OK; sin [x].
+- 2026-12-02 keymaker: 019 T2625 vistas publicas (QR, cuidador, ficha compartida) listo; prueba local con enlaces reales OK; sin [x].
+- 2026-12-02 keymaker: 019 T2626 tests + gates etapa 1 verdes (tsc 0, vitest dirigido 126 archivos, oraculos 0, traza 019 CUMPLE); Bloque B T2620..T2626 listo para /sati T2627; sin [x].
+- 2026-12-02 sati: T2627 acta de fidelidad detenida por orden de Neo; entregada lista de diferencias draft 1/2/9 vs codigo (sin recomendar aceptar); sin [x].
+- 2026-12-02 16:07 morpheus: Logos reanudado (Neo). D-A..D-D resueltas. TIPI LOGIN.jpg movida a public/brand/tipi-login.jpg. Reabro bloque B: sati (blueprint) + keymaker (login draft 2, logo SVG unificado, iconos nav, drafts 1/9).
+- 2026-12-02 sati: blueprint v3.1 (D-A..D-D): V14 reescrita en tabla IMPLEMENTAR (31 filas) vs DECISION DE NEO (19 filas); V4/V10/V11 ampliadas; entregado a Morpheus; sin [x]/commit/push.
+- 2026-12-02 keymaker: 019 Bloque B reabierto (Logos 164): logos imagen, draft 2 completo, iconos locales, barra admin draft 12, visual D1/D9; gates etapa 1 verdes; evidencia claude/evidencia-019-bloqueB-fix/; DECISIONES DE NEO en reporte.

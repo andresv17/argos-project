@@ -15,6 +15,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationCenter } from '../components/NotificationCenter.tsx';
 import { LegalFooter } from '../components/LegalFooter.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
+import { Icon } from '../components/icons.tsx';
 import { createCoOwnershipApi, type CoOwnerInvitationView, type OwnerRequestItem } from '../co-ownership-api.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { unwrap } from '../api.ts';
@@ -57,43 +58,63 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
   readonly avatarVersion?: number | null;
   readonly onLogout: () => void;
 }): JSX.Element {
-  // 019 (T2613, V4): barra flotante oscura. Activo: fondo blanco/10, texto blanco y línea lima de 2 px (no depende solo del color, WCAG 1.4.11); inactivo: blanco/70.
+  // 019 (draft 1, D-C de Neo): barra flotante oscura con efecto vidrio; activo = fondo blanco/10, texto blanco y icono lima; inactivo blanco/70. Iconos locales (sin CDN).
   const link = ({ isActive }: { isActive: boolean }): string =>
-    `relative flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
-      isActive ? 'bg-white/10 font-semibold text-white after:absolute after:inset-x-3 sm:after:inset-x-4 after:bottom-1 after:h-0.5 after:bg-lime' : 'font-medium text-white/70 underline-offset-4 hover:text-white hover:underline'
+    `relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition hover:bg-white/5 hover:text-white sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
+      isActive ? 'bg-white/10 font-semibold text-white hover:bg-white/20' : 'font-medium text-white/70'
     }`;
+  const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-5 w-5 text-lime' : 'h-5 w-5');
   return (
-    <header className="sticky top-3 z-30 mx-auto mb-4 flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl bg-midnight px-4 py-2 shadow-2xl md:rounded-full md:px-6 md:py-3">
+    <header className="sticky top-3 z-30 mx-auto mb-4 flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-md md:rounded-full md:px-6 md:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
-      <p className="flex items-center font-display text-2xl font-extrabold tracking-tight text-cream">
-        {/* Decisión de Neo (T1434, K4 de 019): símbolo Tipi crema transparente + wordmark «tipi» en minúscula, sobre la barra oscura. */}
-        <img src="/brand/tipi-simbolo-crema.svg" alt="" aria-hidden="true" width={40} height={40} className="h-10 w-10" />
-        <span className="ml-2">{BRAND_NAME.toLowerCase()}</span>
-      </p>
+      <Link to="/" className="group flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
+        {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
+        <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-7 w-auto transition-transform group-hover:scale-105" />
+      </Link>
       <nav aria-label="Principal" className="flex flex-wrap gap-1">
         <NavLink to="/" end className={link}>
-          Mascotas
+          {({ isActive }) => (
+            <>
+              <Icon name="heart-pulse" className={iconClass({ isActive })} />
+              Mascotas
+            </>
+          )}
         </NavLink>
         <NavLink to="/solicitudes" className={link}>
-          Solicitudes
-          {pendingRequests > 0 ? (
-            <span data-pending-requests={pendingRequests} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
-              <span aria-hidden="true">{pendingRequestsBadgeText(pendingRequests)}</span>
-              <span className="sr-only">{pendingRequestsSrLabel(pendingRequests)}</span>
-            </span>
-          ) : null}
+          {({ isActive }) => (
+            <>
+              <Icon name="mailbox" className={iconClass({ isActive })} />
+              Solicitudes
+              {pendingRequests > 0 ? (
+                <span data-pending-requests={pendingRequests} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
+                  <span aria-hidden="true">{pendingRequestsBadgeText(pendingRequests)}</span>
+                  <span className="sr-only">{pendingRequestsSrLabel(pendingRequests)}</span>
+                </span>
+              ) : null}
+            </>
+          )}
         </NavLink>
         <NavLink to="/households" className={link}>
-          Tipis
-          <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
-            <span aria-hidden="true">{tipisLabel(householdCount)}</span>
-            <span className="sr-only">{tipisLabel(householdCount)}</span>
-          </span>
+          {({ isActive }) => (
+            <>
+              <Icon name="home-smile" className={iconClass({ isActive })} />
+              Tipis
+              <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
+                <span aria-hidden="true">{tipisLabel(householdCount)}</span>
+                <span className="sr-only">{tipisLabel(householdCount)}</span>
+              </span>
+            </>
+          )}
         </NavLink>
         <NavLink to="/backup" className={link}>
-          Respaldo
+          {({ isActive }) => (
+            <>
+              <Icon name="shield-check" className={iconClass({ isActive })} />
+              Respaldo
+            </>
+          )}
         </NavLink>
         <NavLink to="/acerca-de" className={link}>
           Acerca de
@@ -169,12 +190,12 @@ export function ProfileMenu({ displayName, avatarVersion = null, onLogout, defau
         aria-label={`Perfil de ${displayName}`}
         onClick={() => setOpen((value) => !value)}
         className={`relative flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full pl-1 pr-3 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
-          open || onAccount ? 'bg-white/10 font-semibold' : 'hover:bg-white/10'
+          'border border-white/10 bg-white/10 hover:bg-white/20 ' + (open || onAccount ? 'font-semibold' : '')
         }`}
       >
-        <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} initialsAsPseudo />
-        <span className="min-w-0 max-w-[10rem] truncate min-[480px]:max-w-[14rem]">{displayName}</span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}>
+        <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={32} initialsAsPseudo />
+        <span className="hidden min-w-0 max-w-[14rem] truncate tracking-tight sm:inline">{displayName}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" className={`shrink-0 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}>
           <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
@@ -215,6 +236,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
+  const onPets = useLocation().pathname === '/';
   // E5 (015, EDGE-015-043): al llegar el aviso el foco va al contenido principal de `/` (cambio de contexto); sin temporizadores.
   useEffect(() => {
     if (accountChanged) mainRef.current?.focus();
@@ -264,7 +286,8 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
         <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} onLogout={onLogout} />
-        <div className="mx-auto max-w-7xl rounded-3xl border border-white/40 bg-white/90 p-4 shadow-glass sm:bg-white/70 sm:p-6 sm:supports-[backdrop-filter]:backdrop-blur-md">
+        {/* Draft 1 (019): en Mascotas (`/`) el contenido va directo sobre el fondo crema, sin marco blanco; el resto de pantallas conserva el marco hasta su bloque. */}
+        <div className={onPets ? 'mx-auto max-w-7xl p-2 sm:p-4' : 'mx-auto max-w-7xl rounded-3xl border border-white/40 bg-white/90 p-4 shadow-glass sm:bg-white/70 sm:p-6 sm:supports-[backdrop-filter]:backdrop-blur-md'}>
           {accountChanged ? (
             <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
               <p className="min-w-0 flex-1">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</p>

@@ -23,7 +23,7 @@ const render = (activeTab: string, extra: Record<string, unknown> = {}, role: 'O
 /** 014: la barra principal «Secciones de la ficha» (Registro y las secciones auxiliares); los módulos clínicos viven en la subnavegación de Registro. */
 const tabs = (markup: string): string[] => {
   const list = /<div[^>]*aria-label="Secciones de la ficha"[^>]*>(.*?)<\/div>/s.exec(markup)?.[1] ?? '';
-  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
 };
 const tabpanel = (markup: string): string => /<section[^>]*role="tabpanel".*?<\/section>/s.exec(markup)?.[0] ?? '';
 

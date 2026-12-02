@@ -33,7 +33,7 @@ export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo 
         wrapImage === undefined ? image : wrapImage({ imagePath, image })
       ) : (
         initialsAsPseudo ? (
-          <span data-initials={petInitials(displayName)} className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white before:content-[attr(data-initials)]" />
+          <span data-initials={petInitials(displayName)} className="inline-flex h-full w-full items-center justify-center bg-lime text-xs font-bold text-forest before:content-[attr(data-initials)]" />
         ) : (
           <span className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white">{petInitials(displayName)}</span>
         )

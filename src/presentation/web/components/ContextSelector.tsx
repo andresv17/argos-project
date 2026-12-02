@@ -41,8 +41,8 @@ export function ContextSelector({ options, activeId, onSelect }: {
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(option.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`relative min-h-12 shrink-0 whitespace-nowrap rounded-lg px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-              selected ? 'bg-white font-bold text-midnight shadow-sm' : 'font-medium text-midnight/70 hover:text-midnight'
+            className={`relative min-h-12 shrink-0 whitespace-nowrap rounded-lg px-4 text-sm tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+              selected ? 'bg-white font-bold text-midnight shadow-sm' : 'font-medium text-midnight/60 hover:text-midnight'
             }`}
           >
             {option.label}
