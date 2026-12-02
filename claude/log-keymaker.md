@@ -4127,3 +4127,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-02 — 019 T2683 version 0.19.0 (Q19-05) (sin [x])
 - package.json version 0.18.0 -> 0.19.0 (unico cambio); pins: t778 package.json sha256 -> 8e0d21f4... (comentario 019 anadido), version-unica-015 0.18.0 -> 0.19.0 (4 aserciones). package-lock intacto.
 - vitest dirigido (version-unica-015, t778) 12 verdes; tsc 0; verify-oracles y traza 019 (SDD_STRICT_EVIDENCE=1) ver registro.
+
+## 2026-12-02 — 019 T2690 NO ejecutado (bloqueo previo, sin [x])
+- tsc 0; verify-oracles CUMPLE (941, 0 debiles); verify-traceability --feature 019 (modo normal) CUMPLE.
+- SDD_STRICT_EVIDENCE=1 verify-traceability --feature 019: FALLA, 10/37 IDs trazados, 27 FAIL (REQ-*19-*, SC-019-001..007): sin @implements en src/ y/o sin ID en titulo it/test (solo en describe). Log: claude/evidencia-019-cierre/traza-estricta-019.log. Requiere pasada de trazabilidad (/architect, como 015 T2102 / 017) y/o excluir procesos [GOV] por decision de Neo.
+- Mas el hallazgo de contraste de T2682 (src). Ambos cambian codigo/tests: se retiene la unica corrida de test:gate hasta que se resuelvan.
