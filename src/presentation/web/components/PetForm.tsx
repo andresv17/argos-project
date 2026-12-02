@@ -118,7 +118,7 @@ export function ReviveConfirmation({ petName, onConfirm, onCancel }: {
           ref={confirmRef}
           type="button"
           onClick={onConfirm}
-          className="min-h-12 rounded-full bg-primary px-5 py-3 font-semibold text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="min-h-12 rounded-full bg-midnight px-5 py-3 font-semibold text-white transition hover:bg-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         >
           Confirmar y volver a Vivo
         </button>

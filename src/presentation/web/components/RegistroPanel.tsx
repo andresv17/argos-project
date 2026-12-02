@@ -287,7 +287,7 @@ export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord,
                   }
                 }}
               >
-                <summary className={`inline-flex min-h-12 cursor-pointer items-center rounded-full bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover ${RING}`}>{RECORD_SUMMARY[activeSpec.id]}</summary>
+                <summary className={`inline-flex min-h-12 cursor-pointer items-center rounded-full bg-midnight px-5 text-sm font-semibold text-white hover:bg-forest ${RING}`}>{RECORD_SUMMARY[activeSpec.id]}</summary>
                 <RecordForm key={`${profile.id}-${activeSpec.id}`} spec={activeSpec} species={profile.species} onSubmit={(body) => onAddRecord(activeSpec.id, body)} />
               </details>
             ) : null}

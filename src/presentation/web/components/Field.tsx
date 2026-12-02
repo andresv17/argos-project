@@ -251,9 +251,10 @@ export const Button = forwardRef<HTMLButtonElement, {
   /** Id estable para devolver el foco al disparador al cerrar un formulario inline (WCAG 2.4.3). */
   readonly id?: string;
 }>(function Button({ children, type = 'button', onClick, variant = 'primary', disabled = false, ariaLabel, describedBy, id }, ref): JSX.Element {
-  // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
+  // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/midnight 17:1, blanco/forest 11:1; antes blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
   const styles = {
-    primary: 'bg-primary text-cream shadow-lg shadow-midnight/10 hover:bg-primary-hover',
+    // B1 (019, feedback de Neo): estándar único de botón = azul midnight en reposo, verde forest al pasar el cursor (el de «Entrar» y el de seleccionar archivo).
+    primary: 'bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-forest',
     secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-meadow',
     danger: 'bg-danger text-white shadow-lg shadow-midnight/10 hover:bg-red-800',
     // Draft 3 (019): botón lime con texto forest, para tarjetas oscuras.
