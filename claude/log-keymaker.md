@@ -4123,3 +4123,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - @axe-core/playwright ya instalado (no se instalo nada). WCAG 2.1 A/AA a 320 y 1280 en 33 pantallas, foco visible (Tab x12 por pantalla) y prefers-reduced-motion.
 - Web: 25 pantallas, 0 violaciones axe (ni moderadas), foco 0 sin indicador, 0 animaciones infinitas con reduced-motion.
 - Admin: foco y reduced-motion OK; axe 1 SERIOUS color-contrast en las 7 secciones (shell compartido): avatar «SA» aria-hidden, text-white sobre bg-terracota (#C4552D), 14px, ratio 4.48:1 vs 4.5:1 requerido (a 0.02 del umbral). Acceso /admin: 0. Detalle: a11y/detalle-contraste-admin.txt. NO corregido (decision de paleta/diseno de Sati/Neo); T2690 NO lanzado para no gastar la unica corrida.
+
+## 2026-12-02 — 019 T2683 version 0.19.0 (Q19-05) (sin [x])
+- package.json version 0.18.0 -> 0.19.0 (unico cambio); pins: t778 package.json sha256 -> 8e0d21f4... (comentario 019 anadido), version-unica-015 0.18.0 -> 0.19.0 (4 aserciones). package-lock intacto.
+- vitest dirigido (version-unica-015, t778) 12 verdes; tsc 0; verify-oracles y traza 019 (SDD_STRICT_EVIDENCE=1) ver registro.
