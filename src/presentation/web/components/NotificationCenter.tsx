@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Icon, type IconName } from './icons.tsx';
 import { browserEntropy, browserRenewal, browserScheduler } from '../browser-scheduler.ts';
 import {
   NOTIFICATION_TITLE_ID,
@@ -82,6 +83,18 @@ export interface NotificationCenterViewProps {
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 const ACTION_BUTTON = `inline-flex min-h-12 items-center justify-center rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-accent-soft ${FOCUS_RING}`;
 
+/** Icono y tono del aviso según el grupo de `/solicitudes` al que apunta (mismos colores que los grupos de la página, draft 8); el resto, neutro. */
+function itemTone(target: unknown): { readonly icon: IconName; readonly tone: string } {
+  const t = (typeof target === 'object' && target !== null ? target : {}) as { kind?: unknown; ref?: unknown };
+  if (t.kind === 'SOLICITUDES') {
+    if (t.ref === 'aprobaciones') return { icon: 'key', tone: 'bg-orange-100 text-orange-900' };
+    if (t.ref === 'co-propiedad') return { icon: 'users', tone: 'bg-blue-100 text-blue-900' };
+    if (t.ref === 'tipi') return { icon: 'tent', tone: 'bg-emerald-100 text-emerald-900' };
+    if (t.ref === 'disputas') return { icon: 'alert-triangle', tone: 'bg-red-100 text-red-900' };
+  }
+  return { icon: 'info', tone: 'bg-clay text-midnight' };
+}
+
 function ItemRow({ item, nowMs, onActivate }: { readonly item: NotificationItem; readonly nowMs: number | undefined; readonly onActivate: (item: NotificationItem) => void }): JSX.Element {
   const resolution = resolveNotificationTarget(item.target);
   const unread = item.readAt === null;
@@ -91,14 +104,16 @@ function ItemRow({ item, nowMs, onActivate }: { readonly item: NotificationItem;
     onActivate(item);
   };
   return (
-    <li className="border-t border-slate-200 first:border-t-0">
+    <li className="mt-2 first:mt-0">
       <a
         id={`${ITEM_ID_PREFIX}${item.id}`}
         href={resolution.kind === 'ROUTE' ? resolution.path : '/'}
         onClick={onClick}
-        className={`flex min-h-12 w-full items-start gap-3 rounded-xl px-3 py-2 text-sm text-text-primary hover:bg-accent-soft hover:underline ${FOCUS_RING}`}
+        className={`flex min-h-12 w-full items-center gap-3 rounded-2xl border border-black/[0.03] bg-clay/50 p-3 text-sm text-text-primary hover:bg-accent-soft hover:underline ${FOCUS_RING}`}
       >
-        <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${unread ? 'bg-primary' : ''}`} />
+        <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${itemTone(item.target).tone}`}>
+          <Icon name={itemTone(item.target).icon} className="h-5 w-5" />
+        </span>
         <span className="min-w-0 flex-1 break-words">
           {unread ? <span className="sr-only">{'No leída. '}</span> : null}
           <span className={unread ? 'font-semibold' : 'font-normal'}>{notificationText(item.type, item.params as Readonly<Record<string, string | undefined>>)}</span>
@@ -106,6 +121,7 @@ function ItemRow({ item, nowMs, onActivate }: { readonly item: NotificationItem;
             {notificationTimeLabel(item.createdAt, nowMs)}
           </time>
         </span>
+        <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${unread ? 'bg-primary' : ''}`} />
       </a>
     </li>
   );
@@ -178,7 +194,7 @@ export function NotificationCenterView(props: NotificationCenterViewProps): JSX.
         <div
           id={PANEL_ID}
           {...(firstLoad ? { 'aria-busy': 'true' as const } : {})}
-          className="absolute inset-x-0 top-full z-20 max-h-[min(32rem,80vh)] overflow-y-auto overscroll-contain rounded-2xl border border-border-strong bg-white p-3 text-text-primary shadow-glass sm:inset-x-auto sm:right-0 sm:w-96 sm:p-4"
+          className="absolute inset-x-0 top-full z-20 max-h-[min(32rem,80vh)] overflow-y-auto overscroll-contain rounded-[2rem] border border-border-strong bg-white p-3 text-text-primary shadow-glass sm:inset-x-auto sm:right-0 sm:w-96 sm:p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={NOTIFICATION_TITLE_ID} tabIndex={-1} className="text-base font-bold text-primary focus:outline-none">

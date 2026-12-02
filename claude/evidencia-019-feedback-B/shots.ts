@@ -4,7 +4,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
-import { apiPost } from '../../tests/e2e/visual/e2e-support.ts';
+import { apiPost, seedActiveAccount } from '../../tests/e2e/visual/e2e-support.ts';
 import { ADMIN_EMAIL, ADMIN_SIM_WEB_URL, startAdminGoogleSim } from '../../tests/e2e/admin/admin-google-sim-support.ts';
 
 const R = 'claude/evidencia-019-feedback-B';
@@ -43,6 +43,22 @@ try {
   const user = s.ctx;
   await apiPost(user.request, '/households', { name: 'Casa Central' }, 201).catch((e) => console.log(`  (hogar: ${String(e).slice(0, 80)})`));
   const anon = await mk(SIM_WEB_URL);
+  // Cuenta invitada con una invitacion de Tipi pendiente (para /solicitudes y el panel de avisos).
+  const PASS = 'Clave-Segura-2026!';
+  await seedActiveAccount(sim.databasePath, 'invitada', 'Ines Invitada', PASS);
+  const inv = await mk(SIM_WEB_URL);
+  const ip = await inv.newPage();
+  await ip.goto('/login');
+  await ip.getByLabel('Usuario').fill('invitada');
+  await ip.getByLabel('Contraseña').fill(PASS);
+  await ip.getByRole('button', { name: 'Entrar' }).click();
+  await ip.waitForURL(/\/$/, { timeout: 15000 });
+  const hh = await user.request.post('/api/households', { headers: { 'X-Argos-Request': '1' }, data: { name: 'Los Girasoles' } });
+  const hb = (await hh.json()) as { id?: string; household?: { id?: string } };
+  const hid = hb.household?.id ?? hb.id;
+  const ir = await user.request.post(`/api/households/${hid}/invitations`, { headers: { 'X-Argos-Request': '1' }, data: { username: 'invitada', roleOnJoin: 'READER' } });
+  console.log(`invitacion=${ir.status()}`);
+  await ip.close();
   // cuenta para onboarding (/elige-usuario)
   const gctx = await mk(SIM_WEB_URL);
   sim.next = { kind: 'login', sub: 'google-sub-resp019', email: 'resp019@example.com' };
@@ -79,7 +95,9 @@ try {
     { name: 'web tipis miembros', ctx: user, go: tab('Miembros') },
     { name: 'web respaldo', ctx: user, go: gotoUrl('/backup') },
     { name: 'web perfil', ctx: user, go: gotoUrl('/cuenta') },
-    { name: 'web solicitudes', ctx: user, go: gotoUrl('/solicitudes') },
+    { name: 'web solicitudes vacio', ctx: user, go: gotoUrl('/solicitudes') },
+    { name: 'web solicitudes con invitacion', ctx: inv, go: gotoUrl('/solicitudes') },
+    { name: 'web panel avisos', ctx: inv, go: async (p) => { await p.goto('/'); await p.waitForLoadState('networkidle'); await p.locator('#notif-button').click(); await p.waitForTimeout(800); } },
   ];
 
   await run(web);
