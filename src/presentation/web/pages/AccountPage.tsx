@@ -618,7 +618,7 @@ export function AccountPage(): JSX.Element {
         }
         description="Gestiona tus datos personales, preferencias de idioma y seguridad para mantener tu experiencia en Tipi siempre protegida."
       />
-      <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 lg:max-w-5xl lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 lg:max-w-5xl lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <div role="tablist" aria-label="Secciones del perfil" aria-orientation="vertical" className="grid gap-1 rounded-[2rem] bg-midnight/5 p-1 lg:sticky lg:top-4">
           {ACCOUNT_GROUPS.map((group, index) => {
             const selected = group.value === active;
