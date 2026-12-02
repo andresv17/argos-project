@@ -351,7 +351,17 @@ const EXCLUDED_BY_DECISION = new Map(
                       'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-02, T2501): lista cerrada de 018 sin ancla en src/; verificado por otros medios.',
                     ]),
                   ]
-                : [],
+                : feature === '019'
+                  ? [
+                      // Cierre 019 (decision de Morpheus por lineamientos, no de Neo; precedente 018 a28a1a2): lista cerrada de 7 IDs de proceso/auditoria
+                      // sin ancla en src/ (gates por etapa, actas /sati, axe-core y responsividad por e2e fuera de vitest, cierre de compuertas).
+                      // Exclusion acotada a --feature 019; los IDs funcionales llevan @implements en src/ y titulo de prueba.
+                      ...['NFR-019-001', 'NFR-019-002', 'REQ-VER19-001', 'REQ-VER19-002', 'SC-019-001', 'SC-019-006', 'SC-019-007'].map((id) => [
+                        id,
+                        'EXCLUIDO por decisión de Morpheus (cierre 019): ID de proceso/auditoría sin ancla en src/; verificado por actas, e2e (responsive-a11y.ts) y compuertas de cierre.',
+                      ]),
+                    ]
+                  : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
