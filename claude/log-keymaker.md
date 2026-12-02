@@ -4098,3 +4098,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Pineadas respetadas SIN editar tests: t2461 (casco AdminCard: rounded-2xl/border-border-strong/p-4/sm:p-6), t1407 (sin text-terracota fuera de titulos >= 2xl), t1528 (texto «Cupos en uso: X de Y» en un solo elemento), t2322/t1841 (siete secciones), t2095 (promo).
 - Gates etapa 1: tsc 0; vitest tests/unit/presentation + 29 archivos que importan /admin = 177 archivos / 2442 tests verdes (tests/unit/admin no existe como carpeta); verify-oracles CUMPLE (941 archivos, 0 debiles); verify-traceability --feature 019 CUMPLE. NO test:gate.
 - Recorrido final claude/evidencia-019-bloqueD/final (mismos pasos que la linea base, 16 pasos OK, 0 regresiones; 28 capturas 320/1280 de viewport, overflow 0; 4 x 404 esperados de /api/admin/session sin sesion). Sin procesos huerfanos en 3500/5500.
+
+## 2026-12-02 — 019 fix ADM-BARRAS (a) / NAV-STICKY (a): dos barras en /admin (sin [x])
+- AdminPortal.tsx (~l.184-215): la cabecera sticky conserva logo crema, avatar y «Cerrar sesion»; las 7 secciones (AdminNav intacto, mismo orden) pasan a su propia barra midnight rounded-2xl DENTRO de main, NO sticky. main pt-12 -> pt-8, barra mb-8.
+- Gates etapa 1: tsc 0; vitest presentation + t1841 + t2321 = 170 archivos / 2256 verdes (sin tocar pruebas); verify-oracles CUMPLE (0 debiles); verify-traceability --feature 019 CUMPLE. NO test:gate.
+- Local: claude/evidencia-019-bloqueD-fix (recorrido de las 7 secciones, 320/1280 viewport; 0 FALLO, overflow 0; 4 x 404 esperados sin sesion).

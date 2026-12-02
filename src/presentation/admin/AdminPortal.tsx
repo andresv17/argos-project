@@ -181,13 +181,10 @@ function Shell(props: {
   return (
     <div className="min-h-screen bg-admin-cream">
       <SkipLink />
-      {/* 019 (draft 12, D-A y D-C de Neo): una sola barra midnight flotante con el logo Tipi (imagen crema), las secciones como pestañas (activa con línea terracota) y «Cerrar sesión» siempre visible. */}
+      {/* 019 (draft 12, D-A y D-C de Neo): ADM-BARRAS (a), de Neo: DOS barras midnight. Esta cabecera (puede ser sticky) lleva el logo Tipi (imagen crema), el avatar y «Cerrar sesión»; la barra de secciones (NAV-STICKY (a): NO sticky) va dentro de main. */}
       <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
-        <div className="flex flex-wrap items-center gap-x-12 gap-y-2 px-4 py-3 sm:px-6 lg:min-h-20 lg:flex-nowrap">
+        <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6 lg:min-h-20">
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
-          <div className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
-            <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
-          </div>
           {/* Draft 12: avatar circular terracota con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
           <span aria-hidden="true" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-terracota text-sm font-semibold text-white">
             {self === null ? 'AD' : ROLE_INITIALS[self.role]}
@@ -203,7 +200,11 @@ function Shell(props: {
           </button>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-12 sm:px-8">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
+        {/* Barra de secciones (las 7 reales, en el mismo orden): midnight, NO sticky. */}
+        <div className="mb-8 rounded-2xl bg-midnight px-2 shadow-2xl sm:px-4">
+          <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
+        </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
