@@ -4118,3 +4118,5 @@
 - 2026-12-02 keymaker: 019 bloque C fix t1617 + restilo legal draft 10 (fixtures regeneradas, texto identico); gates OK; commit local.
 - 2026-12-02 Sati T2652 acta fidelidad bloque C (drafts 3-8,10): 6 ajustes (b), 3 (c) pendientes de decision; detalle en log-sati.md
 - 2026-12-02 Keymaker: 019 T2652 ajustes acta Sati bloque C aplicados, gates etapa 1 OK, commit local, sin [x].
+- 2026-12-02 oracle: T2653 auditoria bloque C 019 CUMPLE (gates 4/4, 0 hallazgos relevantes); sin [x]/commits.
+- 2026-12-02 Keymaker: T2660 linea base local /admin 019 OK (claude/evidencia-019-bloqueD/baseline); sin [x].

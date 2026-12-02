@@ -4057,3 +4057,6 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Hogares: quitado «· » (HouseholdsPage); fila de miembro con nombre+@usuario arriba, insignias debajo; boton Invitar md:mt-7 alineado; checkbox TipiPetsSelector appearance-none/borde white/30/marca lime.
 - Perfil: avatar 128 con borde blanco + boton camara (icono local 'camera') que dispara #avatar-file; file: en pastilla; «Guardar cambios» (ningun e2e/test de Perfil lo fija). Album: contador con barra, file: pastilla, Borrar rojo siempre visible, progress forest. Resumen: iconos locales /ui/*.svg (inline svg esta vetado por t1533) y tarjetas con borde. Respaldo: pastilla px-4 a 320.
 - Gates etapa 1: tsc 0; vitest presentation 2124 verdes; oracles y traza 019 CUMPLE. Capturas en claude/evidencia-019-bloqueC-fix/.
+
+## 2026-12-02 — 019 T2660 linea base local /admin (bloque D, sin [x])
+- Script reproducible claude/evidencia-019-bloqueD/flows.ts (Google admin simulado, puertos 3500/5500 via E2E_API_PORT=3300/E2E_WEB_PORT=5300). Linea base en claude/evidencia-019-bloqueD/baseline: acceso solo Google, login, aviso de caducidad (reloj simulado), solicitudes listar/aprobar/rechazar, perfiles alta/baja, parametros editar+guardar tope de fotos y limites de escena, QR generar, sugerencias, legal, acerca: todo OK, overflow 0; 4 errores 404 esperados (/api/admin/session sin sesion).
