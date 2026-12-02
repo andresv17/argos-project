@@ -122,3 +122,14 @@ resource "google_logging_project_exclusion" "notifications_id_cursor_requests" {
 
   depends_on = [google_project_service.apis]
 }
+
+# Retención explícita del sumidero _Default (018, resolución 7, T2516; REQ-IAC18-004). El valor se fija en código para que el plan
+# no dependa de la retención por defecto del proyecto. retentionDays actual: verificar en T2595a (paso 2) antes del apply; no se aplica aquí.
+resource "google_logging_project_bucket_config" "default_bucket_retention" {
+  project        = var.project_id
+  location       = "global"
+  bucket_id      = "_Default"
+  retention_days = 30
+
+  depends_on = [google_project_service.apis]
+}

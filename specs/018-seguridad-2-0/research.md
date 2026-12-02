@@ -1,6 +1,6 @@
 # Research: Seguridad 2.0 (Feature 018)
 
-**Estado**: `DRAFT` · Fecha de verificación: 2026-12-02. Q18-04 RESUELTA por Neo (2026-12-02): herramientas instaladas por Neo; el crew las usa directamente.
+**Estado**: `DRAFT` · **Delta Fase 0 — pendiente re-firma Nivel 2** (2026-12-02) · Fecha de verificación: 2026-12-02. Q18-04 RESUELTA por Neo (2026-12-02): herramientas instaladas por Neo; el crew las usa directamente.
 
 ## Herramientas locales (`command -v` + `--version`)
 
@@ -22,7 +22,7 @@
 Complementos (siempre disponibles): `node scripts/scan-secrets.mjs repo` (solo archivos versionados; **no** recorre historial → T2533 usa gitleaks/trufflehog sobre el historial y, como complemento, `scan-secrets.mjs` por commit con `git archive`/`git show`), `terraform validate`, `semgrep --config tests/security/sast-rules`, vitest y playwright locales.
 
 ## Pruebas adicionales recomendadas ANTES de implementar
-1. Baseline de cobertura por módulo (`vitest run --coverage` + `coverage/coverage-summary.json`): ramas 92,34 %; listar los 30 archivos con más ramas sin cubrir (T2503).
+1. Baseline de cobertura por módulo (`vitest run --coverage` + `coverage/coverage-summary.json`): ramas 92,34 %; listar los 30 archivos con más ramas sin cubrir (T2580; M18-03/12, ya no en T2503).
 2. Escaneo de historial Git por secretos (T2533), con parada si hay un hallazgo real.
 3. Inventario de secretos/variables TF↔app↔workflow (T2510).
 4. `terraform fmt -check -recursive` y `validate` como línea base (T2511).
@@ -32,3 +32,10 @@ Complementos (siempre disponibles): `node scripts/scan-secrets.mjs repo` (solo a
 
 ## Inventario IaC (se rellena en T2510)
 Columnas: variable/secreto · `app-config.ts` · `terraform/secret_manager.tf` · `iam.tf` · `deploy-argos.yml` · `infraestructura.yml` · obligatorio/opcional. Nota BAJA-1: `infraestructura.yml:117` YA aborta si `TF_VAR_ORIGIN_VERIFY_SECRET` está vacío; la brecha fail-open está en `app-config.ts:103,575`, `app.ts:98-99` y `deploy-argos.yml:211-221` (T2516 no debe duplicar el pipeline de IaC). Cierre Q18-06 = B: la versión de `ARGOS_SCENE_QUOTA_HMAC_SECRET` pasa a `TF_VAR` (T2512/T2516). Semilla verificada: `PHONE_HMAC_KEY` (opcional por flag), `ARGOS_ORIGIN_VERIFY_SECRET` (opcional), `ARGOS_SCENE_QUOTA_HMAC_SECRET` (obligatorio en deploy), `DATABASE_URL`, `ARGOS_AUDIT_HMAC_SECRET`, `ARGOS_SHARE_IP_HMAC_SECRET`, `GOOGLE_OAUTH_CLIENT_SECRET`, `ARGOS_ADMIN_EMAILS`, `GEMINI_API_KEY`.
+
+## Delta Fase 0 (pendiente re-firma Nivel 2)
+- **Staging (F-03, INV-11)**: decisión de Neo = `ARGOS_ORIGIN_VERIFY_SECRET` fail-closed en `production` y `staging`; opcional en `development` y `test`. Sin excepción para staging. Prueba en T2514.
+- **Retención/IP (H-04/H-05)**: `_Default` con retención explícita de 30 días vía Terraform (`logging.tf`, T2516); `retentionDays` actual se verifica en T2595a (`gcloud logging buckets describe _Default --location=global --project=<p>`). La IP en `run.googleapis.com/requests` se acepta y documenta: Ley 1581/2012, 30 días, IAM restringido; no se duplica en logs de aplicación.
+- **R2**: la versión del secreto de cuota cargada a mano no puede leerse de vuelta por Terraform; la huella SHA-256 se compara fuera de banda antes de T2595a.
+- **Uso mínimo de herramientas (M18-11)**: historial Git `gitleaks` primero y `trufflehog` solo si hay candidatos; IaC `checkov` para Terraform y `trivy` solo Dockerfile/imagen/SCA; SCA `npm audit --omit=dev` primario y `osv-scanner` alterno; DAST una sola corrida ZAP local.
+- **Riesgos residuales declarados en T2594 (T2589)**: límites ×2 por `max_instance_count = 2`, sobreconteo por `refund` (EDGE-009-042), ausencia de secreto dual en rotación, dependencia de consola de Cloudflare.

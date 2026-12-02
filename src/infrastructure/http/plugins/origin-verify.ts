@@ -1,5 +1,5 @@
 /**
- * Verificación de origen Cloudflare (`X-Origin-Verify`): cuando `ARGOS_ORIGIN_VERIFY_SECRET` está definido,
+ * Verificación de origen Cloudflare (`X-Origin-Verify`): con `ARGOS_ORIGIN_VERIFY_SECRET` (obligatorio en production/staging; el guard lanza con secreto vacío, fail-closed),
  * rechaza con 403 toda petición que llegue directo a `*.run.app` sin pasar por Cloudflare (mitiga H-01 a costo $0).
  * Excluye las sondas de Cloud Run (`/healthz`, `/readyz`) y las rutas internas autenticadas por OIDC de Google
  * (`/internal/maintenance`, `/internal/scene-worker`).
@@ -7,6 +7,7 @@
 
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { AppConfigError } from '../../config/app-config.ts';
 
 export const ORIGIN_VERIFY_HEADER = 'x-origin-verify';
 
@@ -24,6 +25,7 @@ function constantTimeEquals(received: string, expected: Buffer): boolean {
 }
 
 export function registerOriginVerifyGuard(app: FastifyInstance, secret: string): void {
+  if (secret === '') throw new AppConfigError(['ARGOS_ORIGIN_VERIFY_SECRET']);
   const expected = Buffer.from(secret, 'utf8');
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? '';

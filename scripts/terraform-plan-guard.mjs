@@ -14,7 +14,10 @@ const PROTECTED = {
   google_cloud_run_v2_service: [MANUAL_LABEL],
   google_storage_bucket: [MANUAL_LABEL],
 };
-const SECRET_VARS = ['TF_VAR_database_url', 'TF_VAR_audit_hmac_secret'];
+// 018 (Q18-06 = B, T2516): la cuota de escenas también llega por TF_VAR; debe ser hex >= 64 y distinta de la de auditoría.
+const QUOTA_VAR = 'TF_VAR_scene_quota_hmac_secret';
+const SECRET_VARS = ['TF_VAR_database_url', 'TF_VAR_audit_hmac_secret', QUOTA_VAR];
+const QUOTA_PATTERN = /^[0-9a-fA-F]{64,}$/;
 const MAPPING = 'google_cloud_run_domain_mapping';
 
 const isSecretValid = (v) => typeof v === 'string' && v.trim().length > 0 && !/[\r\n]/.test(v);
@@ -28,6 +31,13 @@ export function evaluatePlan(plan, opts = {}) {
   for (const name of SECRET_VARS) {
     if (!isSecretValid(env[name])) {
       violations.push({ rule: 'secreto-invalido', detail: `${name} es nula, vacía o contiene salto de línea` });
+    }
+  }
+  const quota = env[QUOTA_VAR];
+  if (isSecretValid(quota)) {
+    const audit = String(env['TF_VAR_audit_hmac_secret'] ?? '');
+    if (!QUOTA_PATTERN.test(quota) || quota.toLowerCase() === audit.toLowerCase()) {
+      violations.push({ rule: 'cuota-invalida', detail: `${QUOTA_VAR} debe ser hex de 64 o más caracteres y distinta de TF_VAR_audit_hmac_secret` });
     }
   }
 

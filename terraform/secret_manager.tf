@@ -191,9 +191,9 @@ resource "google_secret_manager_secret" "phone_hmac_key" {
 }
 
 # Verificación de origen Cloudflare (bloqueo de acceso directo a *.run.app, mitigación H-01 a costo $0).
-# El valor llega por TF_VAR_origin_verify_secret (GitHub Secret) y nunca se escribe aquí. La versión es CONDICIONAL (count): con la variable
-# vacía no se crea versión y deploy-argos.yml no referencia ARGOS_ORIGIN_VERIFY_SECRET (el despliegue no falla). Una versión cargada a mano con
-# gcloud sigue siendo válida (el recurso solo agrega versiones y la deja en ABANDON al destruir).
+# El valor llega por TF_VAR_origin_verify_secret (GitHub Secret) y nunca se escribe aquí. La versión es NO condicional (018, R3, T2516):
+# la variable es obligatoria y deploy-argos.yml aborta sin versión habilitada. La dirección venía de `[0]` (count); el bloque `moved`
+# la mueve sin destruir ni recrear la versión (ABANDON conserva la versión que una revisión de Cloud Run aún referencia).
 resource "google_secret_manager_secret" "origin_verify_secret" {
   project   = var.project_id
   secret_id = "${var.project_prefix}-origin-verify-secret"
@@ -225,7 +225,6 @@ resource "google_secret_manager_secret_version" "phone_hmac_key" {
 }
 
 resource "google_secret_manager_secret_version" "origin_verify_secret" {
-  count           = var.origin_verify_secret != "" ? 1 : 0
   secret          = google_secret_manager_secret.origin_verify_secret.id
   secret_data     = var.origin_verify_secret
   deletion_policy = "ABANDON"
@@ -235,10 +234,17 @@ resource "google_secret_manager_secret_version" "origin_verify_secret" {
   }
 }
 
-# Cuota de escenas por correo (017, AD-17-30, dictamen /rama 2026-12-01). Solo el contenedor del secreto: NO hay google_secret_manager_secret_version, asi que ni el valor ni un marcador entran al
-# repositorio ni al state. Carga inicial (Nivel 2, fuera de Terraform; hex de 64 o mas caracteres, DISTINTO del de auditoria):
-#   openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add argos-scene-quota-hmac-secret --data-file=- --project=<project_id>
-# Hasta que exista una version habilitada, Cloud Run no arranca una revision que lo referencie. Rotarlo reinicia la cuota de la ventana en curso: solo por fuga (runbook REQ-PG-016).
+# R3 (018, merovingian, T2526): la versión pasó de count a instancia única. El bloque moved conserva la versión de origen
+# (state `[0]`) sin delete+create; si el state no tiene esa instancia, Terraform no hace nada.
+moved {
+  from = google_secret_manager_secret_version.origin_verify_secret[0]
+  to   = google_secret_manager_secret_version.origin_verify_secret
+}
+
+# Cuota de escenas por correo (017, AD-17-30, dictamen /rama 2026-12-01; 018, Q18-06 = B, T2516). Terraform gestiona la versión
+# desde TF_VAR_scene_quota_hmac_secret (hex de 64 o más caracteres, DISTINTO del de auditoría; validado en variables.tf y en
+# scripts/validate-secrets.mjs). No hay carga manual con gcloud. Rotarlo reinicia la cuota de la ventana en curso: solo por fuga
+# (runbook REQ-PG-016; deshabilitar versiones viejas solo como nota del runbook de quickstart.md, R5).
 resource "google_secret_manager_secret" "scene_quota_hmac_secret" {
   project   = var.project_id
   secret_id = "${var.project_prefix}-scene-quota-hmac-secret"
@@ -257,4 +263,16 @@ resource "google_secret_manager_secret" "scene_quota_hmac_secret" {
   }
 
   depends_on = [google_project_service.apis]
+}
+
+# Versión de la cuota (018, Q18-06 = B, T2516). ABANDON y create_before_destroy como el resto de versiones: Terraform nunca destruye una
+# versión que una revisión de Cloud Run conserva (rollback, REQ-CICD-009). La variable es obligatoria, así que nunca se crea con valor vacío.
+resource "google_secret_manager_secret_version" "scene_quota_hmac_secret" {
+  secret          = google_secret_manager_secret.scene_quota_hmac_secret.id
+  secret_data     = var.scene_quota_hmac_secret
+  deletion_policy = "ABANDON"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }

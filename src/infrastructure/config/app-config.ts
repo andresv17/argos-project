@@ -100,7 +100,7 @@ export interface AppConfig {
   readonly adminEmails: readonly string[];
   /** Fase 2 del despliegue de `ENM-005-E` (feature 012, Bloque E): `ARGOS_SHARE_PETS_CREATE_ENABLED`. Solo la cadena exacta `true` (sin `trim`, sensible a mayúsculas) enciende la creación del alcance `PETS`; defecto OFF; fijada al arrancar. */
   readonly sharePetsCreateEnabled: boolean;
-  /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): opcional; presente = exige cabecera `X-Origin-Verify` en rutas públicas/API. Propiedad NO enumerable. */
+  /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): obligatorio en production/staging (fail-closed, T2515), opcional en development/test; presente = exige cabecera `X-Origin-Verify` en rutas públicas/API. Propiedad NO enumerable. */
   readonly originVerifySecret: string | null;
 }
 
@@ -573,7 +573,9 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
   const invalidQuotaSecret =
     sceneQuotaHmacSecret === null ? env['NODE_ENV'] !== 'test' : !AUDIT_SECRET_PATTERN.test(sceneQuotaHmacSecret) || (auditHmacSecret !== null && sceneQuotaHmacSecret.toLowerCase() === auditHmacSecret.toLowerCase());
   const originVerifySecret = present(ORIGIN_VERIFY_SECRET_NAME) ?? null;
-  const invalidOriginVerifySecret = originVerifySecret !== null && (!ORIGIN_VERIFY_SECRET_PATTERN.test(originVerifySecret) || originVerifySecret.includes(','));
+  // T2515 (018, REQ-IAC18-007, Q18-01 = A): fail-closed; obligatorio en production y staging, opcional en development/test.
+  const originVerifyRequired = env['NODE_ENV'] === 'production' || env['NODE_ENV'] === 'staging';
+  const invalidOriginVerifySecret = originVerifySecret === null ? originVerifyRequired : (!ORIGIN_VERIFY_SECRET_PATTERN.test(originVerifySecret) || originVerifySecret.includes(','));
   if (invalid.size > 0 || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidQuotaSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
     throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidQuotaSecret ? [SCENE_QUOTA_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
   }

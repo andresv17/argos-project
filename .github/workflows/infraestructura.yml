@@ -106,6 +106,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
           GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_REDIRECT_URI: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
@@ -115,6 +116,7 @@ jobs:
           if [ -z "${TF_VAR_share_ip_hmac_secret:-}" ]; then echo "TF_VAR_share_ip_hmac_secret vacío o ausente en GitHub Secrets." >&2; exit 1; fi
           if [ -z "${TF_VAR_phone_hmac_key:-}" ]; then echo "TF_VAR_phone_hmac_key vacío o ausente en GitHub Secrets (ficha QR, Feature 012)." >&2; exit 1; fi
           if [ -z "${TF_VAR_origin_verify_secret:-}" ]; then echo "TF_VAR_ORIGIN_VERIFY_SECRET vacío o ausente en GitHub Secrets (verificación de origen Cloudflare, H-01)." >&2; exit 1; fi
+          if [ -z "${TF_VAR_scene_quota_hmac_secret:-}" ]; then echo "TF_VAR_scene_quota_hmac_secret vacío o ausente en GitHub Secrets (cuota de escenas, 017/018)." >&2; exit 1; fi
           node scripts/validate-secrets.mjs
 
       - name: Instalar Terraform
@@ -141,6 +143,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           TF_VAR_google_oauth_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_oauth_redirect_uri: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
         run: |
@@ -156,6 +159,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           TF_VAR_google_oauth_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_oauth_redirect_uri: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
         run: |
@@ -173,6 +177,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           TF_VAR_google_oauth_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_oauth_redirect_uri: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
         run: |
@@ -227,6 +232,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
           GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_REDIRECT_URI: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
@@ -260,6 +266,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           TF_VAR_google_oauth_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_oauth_redirect_uri: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
         run: |
@@ -288,6 +295,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           TF_VAR_google_oauth_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_oauth_redirect_uri: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
         run: |
@@ -302,6 +310,7 @@ jobs:
           TF_VAR_share_ip_hmac_secret: ${{ secrets.TF_VAR_share_ip_hmac_secret }}
           TF_VAR_phone_hmac_key: ${{ secrets.TF_VAR_phone_hmac_key }}
           TF_VAR_origin_verify_secret: ${{ secrets.TF_VAR_ORIGIN_VERIFY_SECRET }}
+          TF_VAR_scene_quota_hmac_secret: ${{ secrets.TF_VAR_scene_quota_hmac_secret }}
           TF_VAR_google_oauth_client_id: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           TF_VAR_google_oauth_redirect_uri: ${{ secrets.GOOGLE_OAUTH_REDIRECT_URI }}
         run: |

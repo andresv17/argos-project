@@ -35,7 +35,7 @@ const plan = (changes: unknown[], customDomain = '') => ({
   variables: { custom_domain: { value: customDomain } },
   resource_changes: changes,
 });
-const GOOD_ENV = { TF_VAR_database_url: 'postgres://u:p@h-pooler/db?sslmode=require', TF_VAR_audit_hmac_secret: 'ab'.repeat(32) }; // argos-scan:allow
+const GOOD_ENV = { TF_VAR_database_url: 'postgres://u:p@h-pooler/db?sslmode=require', TF_VAR_audit_hmac_secret: 'ab'.repeat(32), TF_VAR_scene_quota_hmac_secret: 'cd'.repeat(32) }; // argos-scan:allow
 
 describe('guardia de plan: borrados protegidos (REQ-IAC-007)', () => {
   it('bloquea delete de google_secret_manager_secret_version sin la etiqueta rotacion-secreto', async () => {
@@ -97,7 +97,7 @@ describe('guardia de plan: TF_VAR de secretos (REQ-IAC-013)', () => {
     ['con salto de línea', 'valor\n'],
     ['con retorno de carro', 'val\rtor'],
   ];
-  for (const name of ['TF_VAR_database_url', 'TF_VAR_audit_hmac_secret']) {
+  for (const name of ['TF_VAR_database_url', 'TF_VAR_audit_hmac_secret', 'TF_VAR_scene_quota_hmac_secret']) {
     for (const [label, value] of cases) {
       it(`${name} ${label} falla`, async () => {
         const { evaluatePlan } = await load();
