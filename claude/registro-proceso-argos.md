@@ -4108,3 +4108,4 @@
 - 2026-12-02 Oracle: T2628 bloque B 019 (HEAD 51492b1) CUMPLE CON ESCALADA: 4 gates verdes (vitest 166/2113, t1407/t1810 28/28), 0 CRIT/ALTA/MEDIA/BAJA, 2 INFO; sin [x], sin commit.
 - 2026-12-02 keymaker: T2640 linea base local bloque C (flows.ts + capturas 320/1280 en claude/evidencia-019-bloqueC/baseline); sin cambios en src; sin [x]/push.
 - 2026-12-02 keymaker: T2641/T2642 HouseholdsPage (draft 3) + PortalHero + AppShell sin marco + Field tone/accent; prueba local OK (claude/evidencia-019-bloqueC/t2641-42); sin [x]/push.
+- 2026-12-02 keymaker: T2643 BackupPage (draft 4); decisiones D4-1/D4-2 pendientes de Neo; prueba local OK; sin [x]/push.
