@@ -1,0 +1,19 @@
+## Cuenta
+  captura cuenta-1280.png overflowX=0
+  captura cuenta-320.png overflowX=0
+  OK    editar nombre visible -> valor=Bea Bloque Ce
+  captura cuenta-seguridad-1280.png overflowX=0
+  captura cuenta-seguridad-320.png overflowX=0
+  OK    grupo Seguridad y sesión -> ok
+  captura cuenta-preferencias-1280.png overflowX=0
+  captura cuenta-preferencias-320.png overflowX=0
+  OK    grupo Preferencias -> ok
+  captura cuenta-datos-1280.png overflowX=0
+  captura cuenta-datos-320.png overflowX=0
+  OK    grupo Datos personales -> ok
+  captura cuenta-eliminar-paso-previo-1280.png overflowX=0
+  captura cuenta-eliminar-paso-previo-320.png overflowX=0
+  OK    eliminar cuenta hasta el paso previo irreversible (sin enviar) -> boton eliminar habilitado=true (no se pulsa)
+## Errores de consola de la sesion principal: 2
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

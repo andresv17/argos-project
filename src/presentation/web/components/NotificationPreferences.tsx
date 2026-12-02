@@ -46,7 +46,7 @@ const ROWS: ReadonlyArray<{ readonly key: PreferenceKey; readonly label: string;
 const INTRO = 'Elige qué avisos informativos quieres recibir. Si apagas uno, dejas de recibir los avisos nuevos de ese tipo. Los que ya llegaron se conservan y, al volver a activarlo, no se recuperan los que pasaron mientras estuvo apagado.';
 const ACTION_EXPLANATION = 'Son los avisos que esperan una respuesta tuya, como una invitación o una aprobación. No se pueden apagar para que no se te pase ninguna.';
 
-const CARD = 'grid scroll-mt-6 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+const CARD = 'grid scroll-mt-6 gap-4 rounded-panel border border-white/80 bg-white/70 p-6 shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10';
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export type SaveOutcome =
@@ -86,7 +86,7 @@ export function NotificationPreferencesView({ preferences, loadFailed, saving, s
   const loading = preferences === null && !loadFailed;
   return (
     <section id="notificaciones" aria-labelledby="notificaciones-title" {...(loading ? { 'aria-busy': true } : {})} className={CARD}>
-      <h2 id="notificaciones-title" tabIndex={-1} className={`scroll-mt-6 text-lg font-semibold ${FOCUS_RING}`}>
+      <h2 id="notificaciones-title" tabIndex={-1} className={`scroll-mt-6 font-display text-2xl tracking-tight text-midnight ${FOCUS_RING}`}>
         Notificaciones
       </h2>
       <p className="max-w-prose text-sm text-slate-700">{INTRO}</p>

@@ -37,6 +37,9 @@ import { nextFocusIndex, type Schemas } from '../view-model.ts';
 import { ACCOUNT_TABS, useUrlTabState, type TabAllowance } from '../use-url-tab-state.ts';
 import { downloadBlob, requestBackupExport } from './BackupPage.tsx';
 import { useUserAvatar } from './AppShell.tsx';
+import { BackLink } from '../components/BackNav.tsx';
+import { Icon } from '../components/icons.tsx';
+import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
 
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
@@ -47,7 +50,21 @@ const LANGUAGES = [
 /** Frase literal de `DeleteAccountWithGoogleInput` (REQ-ACC-002 (3)); el servidor la vuelve a verificar. */
 const DELETE_PHRASE = 'ELIMINAR MI CUENTA';
 
-const CARD = 'grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-6 shadow-sm sm:p-10`;
+const H2 = 'font-display text-2xl tracking-tight text-midnight';
+const DANGER = 'grid gap-4 rounded-panel border-2 border-red-100 bg-red-50 p-6 text-red-900 shadow-sm sm:p-8';
+
+/** Cabecera de las zonas de peligro (draft 5): icono alert-triangle en caja roja + título. */
+function DangerHeading({ children }: { readonly children: JSX.Element }): JSX.Element {
+  return (
+    <div className="flex items-center gap-4">
+      <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+        <Icon name="alert-triangle" className="h-7 w-7" />
+      </span>
+      {children}
+    </div>
+  );
+}
 
 function SavedNotice({ text }: { readonly text: string | null }): JSX.Element | null {
   if (text === null) return null;
@@ -66,7 +83,7 @@ function AvatarSection(): JSX.Element {
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <section aria-labelledby="avatar-title" className={`${CARD} min-w-0 grid-cols-[minmax(0,1fr)]`}>
-      <h2 id="avatar-title" tabIndex={-1} ref={titleRef} className="text-lg font-semibold focus-visible:outline-none">
+      <h2 id="avatar-title" tabIndex={-1} ref={titleRef} className={`${H2} focus-visible:outline-none`}>
         Foto de perfil
       </h2>
       <div className="flex items-center gap-4">
@@ -115,7 +132,7 @@ function ProfileSection(): JSX.Element {
   });
   return (
     <section aria-labelledby="profile-title" className={CARD}>
-      <h2 id="profile-title" className="text-lg font-semibold">
+      <h2 id="profile-title" className={H2}>
         Datos de perfil
       </h2>
       <form noValidate aria-label="Perfil" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
@@ -153,7 +170,7 @@ function PasswordSection(): JSX.Element {
   });
   return (
     <section aria-labelledby="password-title" className={CARD}>
-      <h2 id="password-title" className="text-lg font-semibold">
+      <h2 id="password-title" className={H2}>
         Cambiar contraseña
       </h2>
       <form noValidate aria-label="Cambiar contraseña" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
@@ -200,10 +217,12 @@ function DangerZone(): JSX.Element {
     }
   };
   return (
-    <section aria-labelledby="danger-title" className="grid gap-3 rounded-2xl border-2 border-danger bg-red-50 p-4 text-red-900">
-      <h2 id="danger-title" className="text-lg font-semibold">
-        Zona de peligro: eliminar la cuenta
-      </h2>
+    <section aria-labelledby="danger-title" className={DANGER}>
+      <DangerHeading>
+        <h2 id="danger-title" className="font-display text-2xl tracking-tight text-red-900">
+          Zona de peligro: eliminar la cuenta
+        </h2>
+      </DangerHeading>
       <p className="max-w-prose text-sm">Se eliminan tu cuenta y tus datos. No se puede deshacer. Antes debes descargar un respaldo; el permiso dura 10 minutos y sirve una sola vez.</p>
       <div className="grid gap-2">
         <p className="text-sm font-semibold">Paso 1: descarga tu respaldo</p>
@@ -266,10 +285,12 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
   const { phrase, errors, message, reauthMessage, households, backupReady, backupError, busy, reauthBusy, onChange, onReauth, onDownload, onSubmit } = props;
   const showResult = message !== null || households.length > 0;
   return (
-    <section aria-labelledby="delete-google-title" data-account-delete-google className="grid gap-3 rounded-2xl border-2 border-danger bg-red-50 p-4 text-red-900">
-      <h2 id="delete-google-title" tabIndex={-1} className="text-lg font-semibold">
-        Zona de peligro: eliminar la cuenta
-      </h2>
+    <section aria-labelledby="delete-google-title" data-account-delete-google className={DANGER}>
+      <DangerHeading>
+        <h2 id="delete-google-title" tabIndex={-1} className="font-display text-2xl tracking-tight text-red-900">
+          Zona de peligro: eliminar la cuenta
+        </h2>
+      </DangerHeading>
       <p className="max-w-prose text-sm">Tu cuenta se creó con Google, por eso entras con Google y no tienes una contraseña en Tipi.</p>
       <p className="max-w-prose text-sm">Se eliminan tu cuenta y tus datos. No se puede deshacer. Antes debes descargar un respaldo; el permiso dura 10 minutos y sirve una sola vez.</p>
       <div className="grid gap-2">
@@ -436,7 +457,7 @@ interface GoogleLinkViewProps {
 export function GoogleLinkView({ values, errors, message, busy, onChange, onSubmit }: GoogleLinkViewProps): JSX.Element {
   return (
     <section aria-labelledby="google-link-title" data-google-link className={CARD}>
-      <h2 id="google-link-title" className="text-lg font-semibold">
+      <h2 id="google-link-title" className={H2}>
         Vincular Google
       </h2>
       <p className="max-w-prose text-sm">Vincula tu cuenta de Google para poder entrar también con ella. Te pedimos tu contraseña actual para confirmar que eres tú, y las demás sesiones se cierran al terminar.</p>
@@ -498,7 +519,7 @@ function GoogleLinkSection(): JSX.Element {
 function GoogleLinkedStatus(): JSX.Element {
   return (
     <section aria-labelledby="google-linked-title" data-google-link className={CARD}>
-      <h2 id="google-linked-title" className="text-lg font-semibold">
+      <h2 id="google-linked-title" className={H2}>
         Google vinculado
       </h2>
       <p className="max-w-prose text-sm">Tu cuenta está vinculada con Google: puedes entrar con ella desde la pantalla de acceso.</p>
@@ -523,7 +544,7 @@ const ACCOUNT_GROUPS: ReadonlyArray<{ readonly value: (typeof ACCOUNT_TABS)[numb
 const ACCOUNT_ALLOWANCE: TabAllowance = { tabs: ACCOUNT_TABS, subs: [] };
 const accountTabId = (value: string): string => `account-tab-${value}`;
 const accountPanelId = (value: string): string => `account-panel-${value}`;
-const TAB_BASE = 'inline-flex min-h-12 w-full items-center border-l-4 px-3 py-2 text-left text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const TAB_BASE = 'inline-flex min-h-12 w-full items-center rounded-full px-5 py-2 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const PANEL_BASE = 'min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export function AccountPage(): JSX.Element {
@@ -578,10 +599,20 @@ export function AccountPage(): JSX.Element {
     preferencias: <NotificationPreferences onSettled={onNotificationsSettled} />,
   };
   return (
-    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 lg:max-w-5xl">
-      <h1 className="text-2xl font-bold">Perfil</h1>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
-        <div role="tablist" aria-label="Secciones del perfil" aria-orientation="vertical" className="grid gap-1 lg:sticky lg:top-4">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <BackLink to="/">Volver a Mascotas</BackLink>
+      <PortalHero
+        heading={<h1 className={HERO_TITLE}>Perfil</h1>}
+        bubble={
+          <>
+            <span className={HERO_BUBBLE}>Ajustes</span>
+            <span className="text-sm text-white/70">Configuración de cuenta</span>
+          </>
+        }
+        description="Gestiona tus datos personales, preferencias de idioma y seguridad para mantener tu experiencia en Tipi siempre protegida."
+      />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+        <div role="tablist" aria-label="Secciones del perfil" aria-orientation="vertical" className="grid gap-1 rounded-[2rem] bg-midnight/5 p-1 lg:sticky lg:top-4">
           {ACCOUNT_GROUPS.map((group, index) => {
             const selected = group.value === active;
             return (
@@ -595,7 +626,7 @@ export function AccountPage(): JSX.Element {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => urlTab.selectTab(group.value)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`${TAB_BASE} ${selected ? 'border-terracota bg-white font-semibold text-primary' : 'border-transparent text-text-muted hover:bg-white'}`}
+                className={`${TAB_BASE} ${selected ? 'bg-forest font-semibold text-lime' : 'text-midnight/70 hover:bg-white'}`}
               >
                 {group.label}
               </button>
