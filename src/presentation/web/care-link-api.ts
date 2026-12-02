@@ -1,6 +1,6 @@
 /**
  * Cliente HTTP del panel «Enlaces temporales» del titular (Feature 015, Bloque E, GH #90, T2057; `care-links.openapi.yaml` 0.4.0): crear, listar, revocar y opt-in por rutina de medicación.
- * Reutiliza el transporte del Modo Cuidador (`createCareSend`: CSRF, actividad, problem+json). Las formas se declaran aquí (la presentación solo admite módulos concretos de `generated/`).
+ * Reutiliza el transporte del Modo cuidador (`createCareSend`: CSRF, actividad, problem+json). Las formas se declaran aquí (la presentación solo admite módulos concretos de `generated/`).
  * El token viene SOLO en la respuesta de crear (INV-ENL15-010): este módulo no lo guarda en ningún almacén; quien llama lo conserva en estado de componente y lo descarta al cerrar.
  *
  * @implements REQ-ENL15-001, REQ-ENL15-005, REQ-ENL15-008, INV-ENL15-010, MAG-E-01

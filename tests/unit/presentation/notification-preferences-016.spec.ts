@@ -36,7 +36,7 @@ type NotificationApiError = NotificationApiErrorType;
  */
 type Prefs = { caregiver: boolean; activity: boolean; healthQr: boolean };
 const ALL_ON: Prefs = { caregiver: true, activity: true, healthQr: true };
-const NAMES = { caregiver: 'Modo Cuidador', activity: 'Actividad de co-propietarios y Tipi', healthQr: 'Salud y QR' } as const;
+const NAMES = { caregiver: 'Modo cuidador', activity: 'Actividad de co-propietarios y Tipi', healthQr: 'Salud y QR' } as const;
 const KEYS = Object.keys(NAMES) as Array<keyof Prefs>;
 const noop = (): void => undefined;
 const read = (path: string): string => readFileSync(path, 'utf8');
@@ -159,8 +159,8 @@ describe('T2251 (5) carga, error de carga y región de estado (acta §3, §4.1)'
     const withError = view({ status: { kind: 'error', text: compMod().PREF_SAVE_ERROR } });
     expect(withError).toMatch(/role="status"[^>]*>[^<]*No se pudo guardar\. Tu ajuste anterior sigue activo\.</);
     expect((withError.match(/role="status"/g) ?? []).length).toBe(1);
-    const saved = view({ status: { kind: 'saved', text: 'Modo Cuidador: guardado.' } });
-    expect(saved).toMatch(/role="status"[^>]*>[^<]*Modo Cuidador: guardado\./);
+    const saved = view({ status: { kind: 'saved', text: 'Modo cuidador: guardado.' } });
+    expect(saved).toMatch(/role="status"[^>]*>[^<]*Modo cuidador: guardado\./);
   });
 });
 
@@ -182,7 +182,7 @@ describe('T2251 (5) guardado optimista con rollback (REQ-PRE16-004; acta §4.2)'
     expect(Object.keys(body).sort()).toEqual(['activity', 'caregiver', 'healthQr']);
     expect(body).not.toHaveProperty('actionRequired');
     expect(out).toMatchObject({ ok: true, preferences: next });
-    expect((out as { message: string }).message).toBe('Modo Cuidador: guardado.');
+    expect((out as { message: string }).message).toBe('Modo cuidador: guardado.');
   });
 
   it('[REQ-PRE16-004][SC-016-016] cada casilla se guarda con el nombre de su categoría en el mensaje de éxito', async () => {

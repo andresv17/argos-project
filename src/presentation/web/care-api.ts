@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP del Modo Cuidador (Feature 012, Bloque C, #26; T1656; `care.openapi.yaml`). `fetch` propio, como `co-ownership-api.ts`: las formas de las respuestas se declaran aquí (la capa de
+ * Cliente HTTP del Modo cuidador (Feature 012, Bloque C, #26; T1656; `care.openapi.yaml`). `fetch` propio, como `co-ownership-api.ts`: las formas de las respuestas se declaran aquí (la capa de
  * presentación solo admite módulos concretos de `generated/`). Toda petición lleva `X-Argos-Request` y notifica la actividad (INV-AUTH2-002). El texto de un error sale de su código: la interfaz NO
  * repite datos del servidor (ni la dosis de una fila sustituida) y un 404 de cuidado es siempre «no encontrada».
  *
@@ -187,7 +187,7 @@ export interface CareApi {
   removeAccess(petId: string, userId: string): Promise<void>;
 }
 
-/** Transporte común del Modo Cuidador y de los enlaces temporales: CSRF, actividad y traducción de problem+json a `CareApiError`. */
+/** Transporte común del Modo cuidador y de los enlaces temporales: CSRF, actividad y traducción de problem+json a `CareApiError`. */
 export function createCareSend(fetchImpl: typeof fetch, baseUrl: string): (path: string, method: string, body?: unknown) => Promise<Response> {
   return async function send(path: string, method: string, body?: unknown): Promise<Response> {
     let response: Response;

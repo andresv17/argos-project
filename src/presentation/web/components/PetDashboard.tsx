@@ -130,7 +130,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly shareSlot?: ReactNode;
   /** REQ-OWN12-002: panel «Propietarios» (`OwnersPanel`); la página lo pasa solo a quien es propietario de la mascota. Sin él no hay pestaña «Propietarios». */
   readonly ownersSlot?: ReactNode;
-  /** REQ-CAR12-005 / T1656: panel «Modo Cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo Cuidador». */
+  /** REQ-CAR12-005 / T1656: panel «Modo cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo cuidador». */
   readonly careSlot?: ReactNode;
   /** 014, Bloque D (`[GH:#94]`): resultado de `consultPolicy` en el contexto Tipi. Sin él la ficha es la de «Mis mascotas», sin cambios. Con él: sin barra de secciones (solo «Registro»), sin acciones de perfil y sin las ranuras retiradas. */
   readonly consult?: ConsultPolicy | undefined;
@@ -142,7 +142,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const frozenOpen = useRef<Partial<Record<RecordModule, boolean>>>({});
   const lastSub = useRef<RecordSubTab>('weights');
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  // `[GH:#12]`: «Historial / Archivos» solo existe fuera de la edición y con `mediaSlot`; lo no visible cae a Registro / Peso.
+  // `[GH:#12]`: «Historial / archivos» solo existe fuera de la edición y con `mediaSlot`; lo no visible cae a Registro / Peso.
   // La política de «Mis mascotas» (`showProfileActions: true`) deja la ficha idéntica a la de siempre; solo la del contexto Tipi activa el modo consulta.
   const consulting = consult !== undefined && !consult.showProfileActions;
   const flags: SectionFlags = {
@@ -159,7 +159,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   useEffect(() => {
     if (activeSection === 'registro') lastSub.current = activeSub;
   }, [activeSection, activeSub]);
-  // WCAG 2.4.3 / 4.1.3: «Ir a Propietarios» cambia de pestaña y mueve el foco al encabezado del panel (tabIndex=-1), que anuncia el cambio.
+  // WCAG 2.4.3 / 4.1.3: «Ir a propietarios» cambia de pestaña y mueve el foco al encabezado del panel (tabIndex=-1), que anuncia el cambio.
   const focusOwnersPending = useRef(false);
   const petTitleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

@@ -1,5 +1,5 @@
 /**
- * Panel «Archivos» de «Historial / Archivos» (T732, T733, REQ-CLI5-001, REQ-CLI5-003; SC-005-001, SC-005-007): solo archivos clínicos (`kind = FILE`: PDF, JPEG, PNG,
+ * Panel «Archivos» de «Historial / archivos» (T732, T733, REQ-CLI5-001, REQ-CLI5-003; SC-005-001, SC-005-007): solo archivos clínicos (`kind = FILE`: PDF, JPEG, PNG,
  * WebP), nunca fotos del álbum. Lista de documentos (no cuadrícula, sin miniaturas) con tipo, nombre original, fecha de subida y tamaño; sube con el botón
  * deshabilitado en vuelo, abre el visor con renovación de la URL firmada y borra con confirmación. Quien no puede subir o borrar (Lector, Cuidador sin borrado)
  * no ve esos controles; el servidor vuelve a comprobarlo. Sin selector «Tipo» ni filtro (H-4 de `/sati`). Álbum y archivos comparten la cuota de 1 GiB.

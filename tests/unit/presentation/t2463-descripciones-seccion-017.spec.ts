@@ -98,7 +98,7 @@ describe('T2463 (b)(c) Historial/Archivos (REQ-UXC17-006)', () => {
     const html = filesView();
     const purpose = purposeOf(html);
     expect(purpose).toContain(`>${MEDIA_PURPOSE_TITLE}</h3>`);
-    expect(MEDIA_PURPOSE_TITLE).toBe('Para qué sirve Historial / Archivos');
+    expect(MEDIA_PURPOSE_TITLE).toBe('Para qué sirve Historial / archivos');
     expect(purpose).toContain(MEDIA_PURPOSE_BODY('Luna'));
     expect(MEDIA_PURPOSE_BODY('Luna')).toBe('Aquí guardas los archivos clínicos de Luna: resultados de exámenes, radiografías o fotos médicas de control. Así los tienes juntos cuando los necesites en una consulta.');
     expect(purpose).toContain(MEDIA_PURPOSE_FORMATS);

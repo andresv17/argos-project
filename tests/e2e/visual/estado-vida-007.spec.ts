@@ -47,9 +47,9 @@ test.describe('estado de vida de la ficha (007, T1029)', () => {
     await expect(page.getByRole('option', { name: /Argos/ })).toContainText('Fallecido');
   });
 
-  test('[SC-007-012][REQ-FAL7-003] el historial sigue intacto: «Historial / Archivos» se abre y la ficha conserva los módulos', async () => {
-    await abrirRegistro(page, 'Historial / Archivos');
-    await expect(page.getByRole('tabpanel', { name: 'Historial / Archivos' })).toBeVisible();
+  test('[SC-007-012][REQ-FAL7-003] el historial sigue intacto: «Historial / archivos» se abre y la ficha conserva los módulos', async () => {
+    await abrirRegistro(page, 'Historial / archivos');
+    await expect(page.getByRole('tabpanel', { name: 'Historial / archivos' })).toBeVisible();
     await expect(page.getByRole('tablist', { name: 'Tipo de registro' }).getByRole('tab')).toHaveCount(7);
   });
 

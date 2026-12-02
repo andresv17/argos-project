@@ -22,8 +22,8 @@ import { ME, OTHER, dashboard, permissionsOf } from './presentation-fixtures.ts'
 const noop = (): void => undefined;
 const SLOT = (name: string) => h('p', null, `RANURA-${name}`);
 const ALL_SLOTS = { mediaSlot: SLOT('ARCHIVOS'), albumSlot: SLOT('ALBUM'), shareSlot: SLOT('SHARE'), ownersSlot: SLOT('OWNERS'), careSlot: SLOT('CARE') };
-const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos'];
-const RETIRED = ['Compartir', 'Propietarios', 'Modo cuidador', 'Modo Cuidador', 'Álbum'];
+const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / archivos'];
+const RETIRED = ['Compartir', 'Propietarios', 'Modo cuidador', 'Modo cuidador', 'Álbum'];
 const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
 const PAGE = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
 

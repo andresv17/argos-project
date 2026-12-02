@@ -1,8 +1,8 @@
 /**
  * T1566 (011, [GH:#64]): pestaña propia «Álbum» en la ficha de mascota. REQ-PET11-002; SC-011-064.
  * @implements REQ-PET11-002 SC-011-064
- * «Álbum» va al final, tras «Historial / Archivos» y «Compartir»; existe solo con `albumSlot` (la página lo pasa a quien puede leer la mascota) y fuera de la edición;
- * «Historial / Archivos» conserva solo `mediaSlot` (ClinicalFilesPanel, sin enlace ni panel del álbum). Sin jsdom: `renderToStaticMarkup` e inspección de fuentes.
+ * «Álbum» va al final, tras «Historial / archivos» y «Compartir»; existe solo con `albumSlot` (la página lo pasa a quien puede leer la mascota) y fuera de la edición;
+ * «Historial / archivos» conserva solo `mediaSlot` (ClinicalFilesPanel, sin enlace ni panel del álbum). Sin jsdom: `renderToStaticMarkup` e inspección de fuentes.
  */
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
@@ -61,7 +61,7 @@ describe('T1566 pestaña Álbum (REQ-PET11-002; SC-011-064)', () => {
     expect(/id="module-tab-album"[^>]*aria-controls="module-panel-album"/.test(markup)).toBe(true);
   });
 
-  it('[SC-011-064] «Historial / Archivos» solo trae mediaSlot, sin la ranura ni el texto del álbum', () => {
+  it('[SC-011-064] «Historial / archivos» solo trae mediaSlot, sin la ranura ni el texto del álbum', () => {
     const panel = tabpanel(render('history'));
     expect(panel).toContain('RANURA-ARCHIVOS');
     expect(panel).not.toContain('RANURA-ALBUM');

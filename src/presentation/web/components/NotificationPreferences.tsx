@@ -1,5 +1,5 @@
 /**
- * «Notificaciones» en Mi cuenta (Feature 016, Bloque E, T2254, GH #96; acta `sati-016-bloqueE-2026-11-30.md`): tres casillas nativas (Modo Cuidador, Actividad de co-propietarios y Tipi, Salud y QR) con guardado
+ * «Notificaciones» en Mi cuenta (Feature 016, Bloque E, T2254, GH #96; acta `sati-016-bloqueE-2026-11-30.md`): tres casillas nativas (Modo cuidador, Actividad de co-propietarios y Tipi, Salud y QR) con guardado
  * optimista y reversión, y «Acción requerida» como texto «Siempre activa» (grupo con `aria-describedby`, sin control ni `disabled`: `INV-NOT16-005`). La vista (`NotificationPreferencesView`) es pura; el
  * guardado (`savePreferenceChange`) es una función pura con la API inyectada; el contenedor solo orquesta. Sin `<form>` ni «Guardar», sin listeners de foco/visibilidad (`INV-AUTH2-002`), sin
  * temporizadores. El `PUT` lleva SIEMPRE las tres claves y omite `actionRequired`. Los controles no se deshabilitan al guardar (perderían el foco del teclado): la sección marca `aria-busy`.
@@ -28,7 +28,7 @@ export const PREF_LOAD_ERROR = 'No pudimos cargar tus ajustes de avisos. No camb
 const ROWS: ReadonlyArray<{ readonly key: PreferenceKey; readonly label: string; readonly description: string }> = [
   {
     key: 'caregiver',
-    label: 'Modo Cuidador',
+    label: 'Modo cuidador',
     description: 'Avisos cuando alguien registra o deshace una toma o una rutina de tus mascotas, cuando una rutina se pasa de hora y cuando se usa o está por vencer un enlace de cuidador temporal.',
   },
   {

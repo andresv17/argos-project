@@ -1,5 +1,5 @@
 /**
- * T2236 [GH:#95] (Feature 016, Bloque C): e2e dirigido de la emisión de Acción requerida y Modo Cuidador contra la API real, con dos cuentas (`ana`, autora, y `beto`) en contextos separados y un
+ * T2236 [GH:#95] (Feature 016, Bloque C): e2e dirigido de la emisión de Acción requerida y Modo cuidador contra la API real, con dos cuentas (`ana`, autora, y `beto`) en contextos separados y un
  * tercer contexto anónimo para el enlace temporal. Recorrido: `ana` invita a `beto` a un Tipi y a la co-propiedad; `beto` acepta la co-propiedad; `ana` abre una solicitud conjunta (eliminar la
  * mascota); `ana` crea un enlace temporal y el cuidador anónimo marca una rutina. `beto` lee su bandeja por `GET /api/notifications` y `GET /api/notifications/summary`.
  * Comprueba: autor excluido (SC-016-008), un aviso de Acción requerida por evento con destino a Solicitudes (SC-016-009), aviso del cuidador temporal con la etiqueta «Cuidador temporal» sin token,
@@ -51,7 +51,7 @@ async function summary(request: APIRequestContext): Promise<Summary> {
   return res.body;
 }
 
-test.describe('notificaciones 016 Bloque C: emisión de Acción requerida y Modo Cuidador (T2236)', () => {
+test.describe('notificaciones 016 Bloque C: emisión de Acción requerida y Modo cuidador (T2236)', () => {
   test.describe.configure({ mode: 'serial' });
   const tag = 'c';
   const names = { ana: `ana.n016${tag}`, beto: `beto.n016${tag}` } as const;

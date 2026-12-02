@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
- * 014 (Bloque B, T1925): abre la sección «Registro» de la ficha y, si se indica, una de sus subpestañas («Peso», «Vacunas», «Historial / Archivos», ...).
+ * 014 (Bloque B, T1925): abre la sección «Registro» de la ficha y, si se indica, una de sus subpestañas («Peso», «Vacunas», «Historial / archivos», ...).
  * Con Registro ya activo el primer clic es inocuo (restaura la última subpestaña).
  * 014 (Bloque D, T1941): en el contexto Tipi no hay barra de secciones (H-D1, CC-D3): sin la pestaña principal «Registro» se va directo a la subpestaña.
  */

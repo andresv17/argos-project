@@ -764,7 +764,7 @@ export function HouseholdsPage(): JSX.Element {
           {/* Sin hogares (N2-15 = B): la escena del propietario se gestiona aquí, con el retiro de consentimiento; se oculta sola si está vacía (SC-ESC6-109). */}
           {ownerSceneVisible(loaded, households.length) ? <HomeScene scope={{ kind: 'OWNER' }} idPrefix="escena-mine" headingLevel={2} /> : null}
           {households.length > 1 ? (
-            <nav aria-label="Mis Tipis">
+            <nav aria-label="Mis tipis">
               <ul className="flex flex-wrap gap-2">
                 {households.map((h) => (
                   <li key={h.household.id}>

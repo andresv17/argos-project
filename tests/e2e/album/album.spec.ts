@@ -67,7 +67,7 @@ test.describe('álbum en móvil emulado (T727)', () => {
     await page.getByRole('button', { name: 'Subir 1 foto', exact: true }).click();
     await expect(page.locator('#album-count')).toHaveText('10 de 10 fotos');
     await expect(page.getByText('Álbum lleno', { exact: true })).toBeVisible();
-    await expect(page.getByText('Historial / Archivos')).toBeVisible();
+    await expect(page.getByText('Historial / archivos')).toBeVisible();
     await expect(page.locator('#album-file')).toHaveCount(0);
     expect(await limits()).toEqual({ photoCount: 10, maxPhotosPerPet: 10 });
     expect(await seed('PHOTO', 'once.png')).toBe(409);

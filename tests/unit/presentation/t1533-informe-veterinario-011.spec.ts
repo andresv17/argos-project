@@ -76,7 +76,7 @@ describe('T1533 informe: una sección por mascota con encabezado semántico (REQ
 
   it('[REQ-VET11-001] el informe lleva marca y vigencia en el encabezado y listas (<ul>/<li>) para los registros, con el mismo contenido de datos que sin avatar', () => {
     const plain = render(model(['Argos', 'Luna']));
-    expect(plain).toContain(BRAND_NAME.toUpperCase());
+    expect(plain).toContain(BRAND_NAME);
     expect(plain).toContain('Enlace vigente hasta');
     expect(plain).toMatch(/<ul[^>]*>[\s\S]*<li[^>]*>/);
     const withAvatar = render(model(['Argos', 'Luna']), avatarOf);
@@ -154,7 +154,7 @@ describe('T1533 informe: reflow a 320 px sin scroll horizontal (REQ-VET11-003, S
 
   it('[REQ-VET11-003][SC-011-040] el árbol conserva el orden de lectura y de foco: marca, título, vigencia, botón, navegación del hogar y secciones; la navegación y el botón no se ocultan en pantalla', () => {
     const markup = render(model(['Argos', 'Luna']), avatarOf);
-    const order = [BRAND_NAME.toUpperCase(), '<h1', 'Enlace vigente hasta', 'Imprimir / Guardar como PDF', 'aria-label="Mascotas del resumen"', '<section'].map((needle) => markup.indexOf(needle));
+    const order = [BRAND_NAME, '<h1', 'Enlace vigente hasta', 'Imprimir / Guardar como PDF', 'aria-label="Mascotas del resumen"', '<section'].map((needle) => markup.indexOf(needle));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

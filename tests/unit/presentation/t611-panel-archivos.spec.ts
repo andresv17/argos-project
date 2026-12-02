@@ -260,7 +260,7 @@ describe('T611 integración en la ficha (REQ-ARC-002)', () => {
   it('[REQ-ARC-003] la ficha de la mascota muestra el panel de archivos en su ranura y no en modo edición', async () => {
     const { PetDashboard } = await import('../../../src/presentation/web/components/PetDashboard.tsx');
     const { dashboard } = await import('./presentation-fixtures.ts');
-    // 007 (T1039): la ranura vive en la pestaña «Historial / Archivos»; con la pestaña activa se pinta, y en modo edición no hay pestaña ni ranura.
+    // 007 (T1039): la ranura vive en la pestaña «Historial / archivos»; con la pestaña activa se pinta, y en modo edición no hay pestaña ni ranura.
     const base = { dashboard: dashboard('OWNER'), activeTab: 'history' as const, onTabChange: noop, onAddRecord: async () => undefined, onEdit: noop, onDelete: noop };
     const slot = h('p', null, 'RANURA-ARCHIVOS');
     const normal = renderToStaticMarkup(h(PetDashboard, { ...base, mediaSlot: slot }));

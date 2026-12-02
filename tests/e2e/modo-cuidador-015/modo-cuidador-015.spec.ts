@@ -1,5 +1,5 @@
 /**
- * T2045 [GH:#89] (Feature 015, Bloque D): recorrido de quickstart §D del Modo Cuidador a 320, 1024 y 1280 px contra la API y la SPA reales.
+ * T2045 [GH:#89] (Feature 015, Bloque D): recorrido de quickstart §D del Modo cuidador a 320, 1024 y 1280 px contra la API y la SPA reales.
  * Cubre: (a) contador «X de 20 rutinas activas», aviso en 18-19 y botón «Nueva rutina» deshabilitado con su texto enlazado en 20; (b) nota del historial con «registros»;
  * (c) copy sin jerga («gobierna», «nivel», RBAC, VIEW_ONLY, BASIC_LOG) para el titular (ficha) y para los cuidadores VIEW_ONLY y BASIC_LOG (Tipi); (d) «Próxima: <tipo> · hoy|mañana|<día>, a las HH:MM
  * (hora de Bogotá)» en la ficha y en el Tipi, y el estado vacío «Sin rutinas programadas en los próximos 7 días.»; (e) sin desplazamiento horizontal y objetivos táctiles >= 48 px.
@@ -49,7 +49,7 @@ async function openFicha(page: Page, width: number, petName: string): Promise<Lo
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
   await page.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-  const panel = page.getByRole('region', { name: `Modo Cuidador de ${petName}` });
+  const panel = page.getByRole('region', { name: `Modo cuidador de ${petName}` });
   await expect(panel).toBeVisible();
   return panel;
 }
@@ -57,7 +57,7 @@ async function openFicha(page: Page, width: number, petName: string): Promise<Lo
 async function openHogar(page: Page, width: number, house: string): Promise<Locator> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
-  const nav = page.getByRole('navigation', { name: 'Mis Tipis' });
+  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
   if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
   await page.getByRole('tab', { name: 'Modo cuidador' }).click();
   const panel = page.getByRole('region', { name: 'Modo cuidador' });

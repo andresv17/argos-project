@@ -1,5 +1,5 @@
 /**
- * Tarjeta de ocurrencia del Modo Cuidador y su lógica de registrar/revertir/conflicto (Feature 012, T1656; extraída en 014, Bloque C, T1933, `[GH:#93]`, SIN cambio de comportamiento) para
+ * Tarjeta de ocurrencia del Modo cuidador y su lógica de registrar/revertir/conflicto (Feature 012, T1656; extraída en 014, Bloque C, T1933, `[GH:#93]`, SIN cambio de comportamiento) para
  * que la ficha (`CarePanel`) y el Tipi (`HouseholdCarePanel`) usen la misma tarjeta. El servidor decide en cada escritura; los códigos de error se traducen a texto sin repetir datos ajenos.
  *
  * @implements REQ-CAR12-003, REQ-CAR12-004, REQ-CUI14-002, REQ-CUI14-006

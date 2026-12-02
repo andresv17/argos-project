@@ -1,7 +1,7 @@
 /**
  * Secciones de la ficha de la mascota (Feature 014, Bloque B, `[GH:#92]`): módulo puro y sin DOM que decide qué pestañas principales
  * (`Registro`, `Compartir`, `Propietarios`, `Modo cuidador`, `Álbum`) y qué subpestañas de «Registro» (los 6 módulos clínicos más
- * «Historial / Archivos») se ven, y traduce el `ActiveTab` de la página a (sección, subpestaña). `ActiveTab` y la firma de `PetDashboard` no cambian.
+ * «Historial / archivos») se ven, y traduce el `ActiveTab` de la página a (sección, subpestaña). `ActiveTab` y la firma de `PetDashboard` no cambian.
  *
  * @implements REQ-REG14-001, REQ-REG14-005, INV-REG14-001
  */
@@ -31,7 +31,7 @@ export const SECTION_LABEL: Readonly<Record<PetSection, string>> = {
   care: 'Modo cuidador',
   album: 'Álbum',
 };
-export const HISTORY_LABEL = 'Historial / Archivos';
+export const HISTORY_LABEL = 'Historial / archivos';
 
 const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album'];
 

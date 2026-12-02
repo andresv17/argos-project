@@ -230,7 +230,7 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
         </p>
       ) : null}
       <header className="grid min-w-0 gap-1">
-        <p className="print-hide text-xs font-semibold tracking-widest text-text-muted">{BRAND_NAME.toUpperCase()}</p>
+        <p className="print-hide text-xs font-semibold tracking-widest text-text-muted">{BRAND_NAME}</p>
         <h1 id="summary-title" className="text-xl font-semibold text-slate-900 break-after-avoid">
           {title}
         </h1>

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ClinicalFilesPanelView, type ClinicalFilesPanelViewProps } from '../../../src/presentation/web/components/ClinicalFilesPanel.tsx';
 
 /**
- * H-T2355-1 (Feature 017, S6 «Archivos»; REQ-MED17-001, SC-017-007): «Historial / Archivos» (ClinicalFilesPanel) monta el ImageLightbox para imagenes y conserva el visor en linea para el PDF.
+ * H-T2355-1 (Feature 017, S6 «Archivos»; REQ-MED17-001, SC-017-007): «Historial / archivos» (ClinicalFilesPanel) monta el ImageLightbox para imagenes y conserva el visor en linea para el PDF.
  * Render estatico: el boton «Ver» de la imagen lleva la etiqueta de la superficie FILES y no dispara `onView`; el PDF mantiene «Ver <nombre>»; sin `onResolveImage` todo vuelve al visor.
  *
  * @implements REQ-MED17-001, SC-017-007

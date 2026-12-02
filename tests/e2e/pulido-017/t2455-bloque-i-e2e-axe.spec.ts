@@ -228,7 +228,7 @@ test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mi
 
   await userPage.goto('/');
   await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-  const ficha = userPage.getByRole('region', { name: /^Modo Cuidador de / });
+  const ficha = userPage.getByRole('region', { name: /^Modo cuidador de / });
   await expect(ficha.getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' })).toBeVisible();
   await expect(ficha.getByText(body)).toBeVisible();
   await expect(ficha.getByText('Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.')).toBeVisible();
@@ -310,7 +310,7 @@ for (const width of VIEWPORT_WIDTHS) {
     expect(await axeSerious(userPage), `axe Modo cuidador Tipi ${width}`).toEqual([]);
     await userPage.goto('/');
     await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-    await expect(userPage.getByRole('region', { name: /^Modo Cuidador de / }).getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' })).toBeVisible();
+    await expect(userPage.getByRole('region', { name: /^Modo cuidador de / }).getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' })).toBeVisible();
     await noHScroll(userPage, `cuidador ficha ${width}`);
     expect(await axeSerious(userPage), `axe Modo cuidador ficha ${width}`).toEqual([]);
 

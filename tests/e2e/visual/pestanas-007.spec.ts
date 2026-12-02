@@ -1,13 +1,13 @@
 /**
  * T1040 (007, Bloque B, [GH:#12]) E2E de teclado y lector de pantalla de las 7 pestañas a 320, 1024 y 1280 px: orden, flechas/`Home`/`End`, enfoque itinerante, relaciones
- * ARIA tab-panel, «Historial / Archivos» sin formulario ni «Registrar», sin sección duplicada y sin desbordamiento horizontal. REQ-PES7-001..003, NFR-007-002; SC-007-005..007.
+ * ARIA tab-panel, «Historial / archivos» sin formulario ni «Registrar», sin sección duplicada y sin desbordamiento horizontal. REQ-PES7-001..003, NFR-007-002; SC-007-005..007.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from './e2e-support.ts';
 
 const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
-const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos'];
+const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / archivos'];
 
 test.describe.configure({ mode: 'serial' });
 
@@ -38,12 +38,12 @@ test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () =
   test('[SC-007-007][REQ-PES7-003] End, Home y flechas recorren cada barra con vuelta circular y enfoque itinerante', async () => {
     await tab('Peso').focus();
     await page.keyboard.press('End');
-    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab('Historial / Archivos')).toBeFocused();
+    await expect(tab('Historial / archivos')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Historial / archivos')).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
-    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Historial / archivos')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
     await expect(tab('Parámetros')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
@@ -67,15 +67,15 @@ test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () =
     await expect(tab('Registro')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('[SC-007-006][REQ-PES7-002] «Historial / Archivos» muestra solo el panel de archivos: sin «Registrar», sin formulario de alta y sin h3 duplicado', async () => {
+  test('[SC-007-006][REQ-PES7-002] «Historial / archivos» muestra solo el panel de archivos: sin «Registrar», sin formulario de alta y sin h3 duplicado', async () => {
     await tab('Registro').click();
-    await tab('Historial / Archivos').click();
-    const panel = page.getByRole('tabpanel', { name: 'Historial / Archivos' });
+    await tab('Historial / archivos').click();
+    const panel = page.getByRole('tabpanel', { name: 'Historial / archivos' });
     await expect(panel).toHaveAttribute('aria-labelledby', 'module-tab-history');
     await expect(panel.getByRole('region', { name: 'Archivos', exact: true })).toBeVisible();
     await expect(panel.getByText('Registrar', { exact: false })).toHaveCount(0);
     await expect(panel.locator('details')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Historial / Archivos' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Historial / archivos' })).toHaveCount(0);
     await expect(page.locator('[id^="module-panel-"]')).toHaveCount(1);
   });
 
@@ -87,10 +87,10 @@ test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () =
       await tab('Peso').focus();
       await page.keyboard.press('End');
       // 014: ambas barras usan `flex-wrap` (sin desplazamiento horizontal): la última pestaña queda completa dentro del viewport.
-      await expect(tab('Historial / Archivos')).toBeFocused();
+      await expect(tab('Historial / archivos')).toBeFocused();
       await expect
         .poll(() =>
-          tab('Historial / Archivos').evaluate((el) => {
+          tab('Historial / archivos').evaluate((el) => {
             const box = el.getBoundingClientRect();
             return box.left >= 0 && box.right <= window.innerWidth;
           }),

@@ -1,6 +1,6 @@
 /** @implements REQ-CUI15-001, REQ-CUI15-002, EDGE-015-013, EDGE-015-014, EDGE-015-015, REQ-CUI15-003, INV-CUI15-001, SC-015-013, SC-015-014, SC-015-015, SC-015-016 */
 /**
- * Textos y reglas de presentación del Modo Cuidador (Feature 012, Bloque C, #26; T1656; REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Presentación pura, sin leer el servidor: la
+ * Textos y reglas de presentación del Modo cuidador (Feature 012, Bloque C, #26; T1656; REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Presentación pura, sin leer el servidor: la
  * pantalla solo ofrece lo que `access/me` dice que el servidor permite, y el servidor vuelve a comprobarlo en cada escritura.
  */
 import { MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from './care-limits.ts';
