@@ -174,7 +174,7 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
   };
 
   return (
-    <section aria-labelledby="disputes-title" className="mt-8 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="disputes-title" className="mt-8 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <h2 id="disputes-title" className="font-display text-2xl text-midnight">
         Disputas de microchip
       </h2>

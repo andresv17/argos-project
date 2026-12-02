@@ -274,7 +274,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const summary = (id: PlatformBlockId): string => platformBlockSummary(id, params, others.length);
 
   return (
-    <section aria-labelledby="parameters-heading" className="mt-6 grid max-w-3xl gap-4 lg:gap-6">
+    <section aria-labelledby="parameters-heading" className="mt-6 grid max-w-3xl lg:max-w-none gap-4 lg:gap-6">
       <div className="grid gap-1">
         <h2 id="parameters-heading" className="break-words font-display text-4xl text-midnight">
           {PARAMETERS_TITLE}

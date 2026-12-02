@@ -147,7 +147,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
   };
 
   return (
-    <section aria-labelledby="registrations-heading" className="max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="registrations-heading" className="max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <h2 id="registrations-heading" ref={headingRef} tabIndex={-1} className="break-words font-display text-3xl text-midnight focus:outline-none">
         Solicitudes de registro
       </h2>

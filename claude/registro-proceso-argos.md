@@ -4128,3 +4128,5 @@
 - 2026-12-02 Keymaker: T2666 legal y acerca de en admin (draft 14) 019 aplicado y probado local; sin [x].
 - 2026-12-02 Keymaker: T2667 pruebas bloque D 019 + gates etapa 1 verdes (tsc, vitest 177/2442, oraculos, traza 019); recorrido final 0 regresiones; sin [x], sin test:gate.
 - 2026-12-02 Keymaker: fix(019) dos barras en /admin segun ADM-BARRAS (a); barra de secciones no sticky (NAV-STICKY a). Gates etapa 1 verdes. Ver log-keymaker.
+- 2026-12-02 Sati T2668 (019 bloque D): acta drafts 11..14 emitida; 0 (c); 1 (b) ancho max-w-3xl en paneles. Sin tocar src/tests.
+- 2026-12-02 Keymaker: fix(019) ancho completo lg en 5 paneles admin (acta Sati T2668). Gates etapa 1 verdes. Ver log-keymaker.

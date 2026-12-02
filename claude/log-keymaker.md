@@ -4103,3 +4103,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - AdminPortal.tsx (~l.184-215): la cabecera sticky conserva logo crema, avatar y «Cerrar sesion»; las 7 secciones (AdminNav intacto, mismo orden) pasan a su propia barra midnight rounded-2xl DENTRO de main, NO sticky. main pt-12 -> pt-8, barra mb-8.
 - Gates etapa 1: tsc 0; vitest presentation + t1841 + t2321 = 170 archivos / 2256 verdes (sin tocar pruebas); verify-oracles CUMPLE (0 debiles); verify-traceability --feature 019 CUMPLE. NO test:gate.
 - Local: claude/evidencia-019-bloqueD-fix (recorrido de las 7 secciones, 320/1280 viewport; 0 FALLO, overflow 0; 4 x 404 esperados sin sesion).
+
+## 2026-12-02 — 019 acta Sati T2668: ancho completo en paneles admin lg (sin [x])
+- max-w-3xl -> max-w-3xl lg:max-w-none en RegistrationsPanel:150, DisputesPanel:177, AdministratorsPanel:119, ParametersPanel:277, SuggestionsPlaceholder:8. LegalReferencePanel y AboutPanel intactos. Sin cambios de logica ni texto; ninguna prueba pineada chocó.
+- Gates etapa 1: tsc 0; vitest tests/unit/presentation 168 archivos / 2137 verdes; verify-oracles CUMPLE (0 debiles); verify-traceability --feature 019 CUMPLE. NO test:gate.
+- Local 3500/5500: claude/evidencia-019-bloqueD-fix2 (solicitudes, perfiles, parametros, sugerencias a 320/1280; overflow 0; 2 x 404 esperados sin sesion). Sin procesos huerfanos.

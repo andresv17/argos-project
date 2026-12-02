@@ -5,7 +5,7 @@
  */
 export function SuggestionsPlaceholder(): JSX.Element {
   return (
-    <section aria-labelledby="suggestions-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="suggestions-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <h2 id="suggestions-heading" tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
         Sugerencias
       </h2>

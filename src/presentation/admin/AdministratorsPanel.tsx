@@ -116,7 +116,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
   const limitReached = items.length >= ROW_LIMIT;
   const mismatch = isEmailMismatch(form, message);
   return (
-    <section aria-labelledby="administrators-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="administrators-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <h2 id="administrators-heading" ref={props.headingRef} tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
         Administradores
       </h2>
