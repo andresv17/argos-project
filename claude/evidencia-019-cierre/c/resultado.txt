@@ -1,0 +1,89 @@
+## Hogares
+  captura hogares-vacio-1280.png overflowX=0
+  captura hogares-vacio-320.png overflowX=0
+  OK    crear Tipi con la mascota Luna
+  captura hogares-miembros-1280.png overflowX=0
+  captura hogares-miembros-320.png overflowX=0
+  captura hogares-mascotas-1280.png overflowX=0
+  captura hogares-mascotas-320.png overflowX=0
+  captura hogares-escena-1280.png overflowX=0
+  captura hogares-escena-320.png overflowX=0
+  OK    pestanas Resumen/Mascotas/Compartir/Modo cuidador/Album/Escena -> Resumen:true Mascotas:true Compartir:true Modo cuidador:true Álbum:true Escena:true Miembros:true
+  OK    escena visible en Hogares y oculta en Mascotas -> hogares=1 mascotas=0
+  OK    invitar a @invitada
+  captura hogares-invitado-1280.png overflowX=0
+  captura hogares-invitado-320.png overflowX=0
+  OK    asignar mascotas (panel de la pestana Mascotas) -> panel visible=true
+## Solicitudes (cuenta invitada)
+  captura solicitudes-invitacion-1280.png overflowX=0
+  captura solicitudes-invitacion-320.png overflowX=0
+  OK    aceptar la invitacion de Tipi -> quedan aceptar=0
+  captura solicitudes-tras-aceptar-1280.png overflowX=0
+  captura solicitudes-tras-aceptar-320.png overflowX=0
+  OK    invitacion nueva y rechazar -> reinvitar=202 (409 si sigue miembro)
+## Respaldo
+  captura respaldo-1280.png overflowX=0
+  captura respaldo-320.png overflowX=0
+  OK    exportar respaldo (descarga) -> argos-backup-2026-12-02.json
+  OK    previsualizar importacion -> fases visibles=true texto=Mascotas
+  captura respaldo-preview-1280.png overflowX=0
+  captura respaldo-preview-320.png overflowX=0
+## Cuenta
+  captura cuenta-1280.png overflowX=0
+  captura cuenta-320.png overflowX=0
+  OK    editar nombre visible -> valor=Bea Bloque Ce
+  captura cuenta-seguridad-1280.png overflowX=0
+  captura cuenta-seguridad-320.png overflowX=0
+  OK    grupo Seguridad y sesión -> ok
+  captura cuenta-preferencias-1280.png overflowX=0
+  captura cuenta-preferencias-320.png overflowX=0
+  OK    grupo Preferencias -> ok
+  captura cuenta-datos-1280.png overflowX=0
+  captura cuenta-datos-320.png overflowX=0
+  OK    grupo Datos personales -> ok
+  captura cuenta-eliminar-paso-previo-1280.png overflowX=0
+  captura cuenta-eliminar-paso-previo-320.png overflowX=0
+  OK    eliminar cuenta hasta el paso previo irreversible (sin enviar) -> boton eliminar habilitado=true (no se pulsa)
+## Album
+  captura album-vacio-1280.png overflowX=0
+  captura album-vacio-320.png overflowX=0
+  OK    subir foto -> imgs=1
+  captura album-con-foto-1280.png overflowX=0
+  captura album-con-foto-320.png overflowX=0
+  captura album-lightbox-1280.png overflowX=0
+  captura album-lightbox-320.png overflowX=0
+  OK    ver (lightbox) y cerrar -> dialogo=1 cerrado=true
+## Resumen clinico
+  captura resumen-1280.png overflowX=0
+  captura resumen-320.png overflowX=0
+  OK    vista previa visible -> h1=Resumen clínico de Luna
+## Onboarding y estados
+  captura elige-usuario-1280.png overflowX=0
+  captura elige-usuario-320.png overflowX=0
+  OK    elegir usuario -> /solicitud-en-revision
+  captura estado-pendiente-1280.png overflowX=0
+  captura estado-pendiente-320.png overflowX=0
+  OK    estado-pendiente -> h1=
+  captura estado-rechazada-1280.png overflowX=0
+  captura estado-rechazada-320.png overflowX=0
+  OK    estado-rechazada -> h1=
+  captura sesion-sin-verificar-1280.png overflowX=0
+  captura sesion-sin-verificar-320.png overflowX=0
+  OK    sesion sin verificar -> texto=Seguimiento y bienestar animal Donde el cuidado se encuentra con la tecnología. Únete a la
+## Legales y Acerca de
+  captura terminos-1280.png overflowX=0
+  captura terminos-320.png overflowX=0
+  OK    terminos -> h1=Términos de uso de Tipi volver=1 chars=4065
+  captura privacidad-1280.png overflowX=0
+  captura privacidad-320.png overflowX=0
+  OK    privacidad -> h1=Política de privacidad de Tipi volver=1 chars=11376
+  captura acerca-de-1280.png overflowX=0
+  captura acerca-de-320.png overflowX=0
+  OK    acerca-de -> h1=Acerca de Tipi volver=1 chars=63
+## Errores de consola de la sesion principal: 6
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)

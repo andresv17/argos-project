@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "3.4.0",
+  "exportedAt": "2026-12-02T22:52:37.537Z",
+  "pets": [
+    {
+      "id": "804b1e6c-c906-4fd6-bf09-c046976bdd83",
+      "name": "Luna",
+      "species": "CANINE",
+      "speciesOther": null,
+      "breed": "Mestiza",
+      "birthDate": "2020-05-01",
+      "birthDateIsEstimate": false,
+      "sex": "MALE",
+      "neutered": null,
+      "microchipId": null,
+      "avatarUrl": null,
+      "createdAt": "2026-12-02T22:52:15.083Z",
+      "updatedAt": "2026-12-02T22:52:15.083Z",
+      "breedCode": null,
+      "lifeStatus": "ALIVE",
+      "deceasedAt": null,
+      "biography": null
+    }
+  ],
+  "records": {
+    "weights": [],
+    "bodyMeasurements": [],
+    "vaccinations": [],
+    "dewormings": [],
+    "medicalVisits": [],
+    "customParameters": []
+  }
+}

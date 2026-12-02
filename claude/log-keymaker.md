@@ -4108,3 +4108,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - max-w-3xl -> max-w-3xl lg:max-w-none en RegistrationsPanel:150, DisputesPanel:177, AdministratorsPanel:119, ParametersPanel:277, SuggestionsPlaceholder:8. LegalReferencePanel y AboutPanel intactos. Sin cambios de logica ni texto; ninguna prueba pineada chocó.
 - Gates etapa 1: tsc 0; vitest tests/unit/presentation 168 archivos / 2137 verdes; verify-oracles CUMPLE (0 debiles); verify-traceability --feature 019 CUMPLE. NO test:gate.
 - Local 3500/5500: claude/evidencia-019-bloqueD-fix2 (solicitudes, perfiles, parametros, sugerencias a 320/1280; overflow 0; 2 x 404 esperados sin sesion). Sin procesos huerfanos.
+
+## 2026-12-02 — 019 T2680 recorrido final de funcionalidad (sin [x])
+- Mismos scripts de las lineas base (T2610 baseline.ts, T2620 bloqueB-baseline, T2640 bloqueC/flows.ts, T2660 bloqueD/flows.ts) ejecutados con puertos aislados; salidas en claude/evidencia-019-cierre/{a-base,b-base,c,d}.
+- Resultado: a-base, c y d IDENTICOS a su linea base (diff vacio salvo puertos/fecha); 0 FALLO. b-base: unica diferencia /login y /register h1 «tipi» -> vacio por textContent: es el logo SVG con alt «Tipi» (decision D-A de Neo, AuthPages.tsx:38-41), mismo nombre accesible, no regresion.
+- Consola: solo 401/404 esperados sin sesion. Sin procesos huerfanos. Sin tocar src.
