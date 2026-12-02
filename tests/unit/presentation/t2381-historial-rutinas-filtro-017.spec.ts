@@ -446,7 +446,10 @@ describe('T2381 cableado en el contenedor (lectura de fuente, AD-17-37)', () => 
   });
 
   it('[1] el contenedor carga el historial de forma perezosa con loadRoutineHistory y concurrencia acotada (mapLimit)', () => {
-    expect(panel).toContain('loadRoutineHistory');
-    expect(panel).toMatch(/mapLimit/);
+    // J5 (T2470): la carga perezosa vive en el hook compartido `useRoutineHistory`, que usa el contenedor de Tipis y la ficha.
+    const shared = readFileSync('src/presentation/web/components/RoutineHistoryBlock.tsx', 'utf8');
+    expect(panel).toContain('useRoutineHistory');
+    expect(shared).toContain('loadRoutineHistory');
+    expect(shared).toMatch(/mapLimit/);
   });
 });

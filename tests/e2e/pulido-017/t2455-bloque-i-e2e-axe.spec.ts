@@ -237,6 +237,20 @@ test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mi
   await expect(access).toBeVisible();
   await expect(links).toBeVisible();
   expect((await access.boundingBox())!.y, 'Cuidadores y permisos va antes que Enlaces temporales').toBeLessThan((await links.boundingBox())!.y);
+  // J5 (T2465/T2470, REQ-CUI17-006/007): la ficha adopta los bloques de Tipis y suma «Historial de rutinas» (solo lectura): finalidad → Pendientes de hoy → Historial → gestión.
+  const today = ficha.getByRole('heading', { level: 3, name: 'Pendientes de hoy' });
+  const history = ficha.getByRole('heading', { level: 3, name: 'Historial de rutinas' });
+  const routines = ficha.getByRole('heading', { level: 3, name: 'Rutinas de cuidado' });
+  await expect(today).toBeVisible();
+  await expect(history).toBeVisible();
+  await expect(ficha.getByRole('heading', { level: 3, name: 'Hoy', exact: true })).toHaveCount(0);
+  const y = async (l: typeof today): Promise<number> => (await l.boundingBox())!.y;
+  expect(await y(today)).toBeLessThan(await y(history));
+  expect(await y(history)).toBeLessThan(await y(routines));
+  const historyRegion = ficha.getByRole('region', { name: 'Historial de rutinas' });
+  await historyRegion.getByRole('button', { name: /^Historial de rutinas: Mostrar$/ }).click();
+  await expect(historyRegion.getByRole('heading', { level: 4 })).toHaveCount(0); // una sola mascota: sin h4 con el nombre
+  await expect(historyRegion.getByRole('button', { name: /Nueva rutina|Desactivar|Editar|Registrar|Omitir|Borrar/ })).toHaveCount(0); // solo lectura
 });
 
 test('[SC-017-027][EDGE-017-025][EDGE-017-026] Escena: «Tu disponibilidad» directa con fecha, sin plataforma ni «Generaciones tuyas»; bloqueos sin cifras', async () => {

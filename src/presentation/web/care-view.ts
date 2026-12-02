@@ -142,6 +142,9 @@ export const CARE_PURPOSE_CAREGIVER = 'Lo que puedes registrar depende del acces
 export const HCARE_BLOCK_FILTER_LINE = 'Elige de qué mascotas quieres ver los pendientes y el historial.';
 export const HCARE_BLOCK_TODAY_TITLE = 'Pendientes de hoy';
 export const HCARE_BLOCK_TODAY_LINE = 'Lo que toca hoy, por mascota.';
+/** Líneas de propósito de los bloques de la ficha (J5, REQ-CUI17-006; acta sati Bloque J §6.2). */
+export const careBlockTodayLine = (petName: string): string => `Lo que toca hoy para ${petName}.`;
+export const careBlockRoutinesLine = (petName: string): string => `Crea, cambia o desactiva las rutinas de ${petName}.`;
 export const HCARE_TITLE = 'Modo cuidador';
 
 /** Descripcion bajo el titulo de Modo cuidador del Tipi (T2363, REQ-UXC17-001; copy del acta sati T2360 §1; sin «solo lectura», EDGE-012-049). */
