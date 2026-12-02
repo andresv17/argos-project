@@ -86,14 +86,14 @@ describe('T2341 selector de fecha: nombre y descripcion del boton del calendario
 describe('T2341 una sola logica de calendario para todos los formularios (REQ-PAR17-001, acta /sati §5.3.5)', () => {
   const SOURCES = sourceFiles('src/presentation/web');
 
-  it('[REQ-PAR17-001] el input type="date" solo existe en un modulo (el campo compartido): ningun formulario tiene su propio selector', () => {
-    const owners = SOURCES.filter((file) => /<input\b[^>]*?\btype=["']date["']/.test(readFileSync(file, 'utf8')));
-    expect(owners).toHaveLength(1);
+  it('[REQ-PAR17-001][J2] ningun archivo declara un input type="date" (calendario propio, AD-17-44): ningun formulario tiene su propio selector nativo', () => {
+    const owners = SOURCES.filter((file) => /<input\b[^>]*?\btype=["']date["']/.test(readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
+    expect(owners).toEqual([]);
   });
 
-  it('[REQ-PAR17-001] showPicker() se invoca desde un unico archivo (sin logica de apertura/cierre duplicada en formularios)', () => {
-    const owners = SOURCES.filter((file) => readFileSync(file, 'utf8').includes('showPicker'));
-    expect(owners.length).toBeLessThanOrEqual(1);
+  it('[REQ-PAR17-001][J2] showPicker() no se invoca en ningun archivo (sin logica de apertura nativa)', () => {
+    const owners = SOURCES.filter((file) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').includes('showPicker'));
+    expect(owners).toEqual([]);
   });
 
   it('[REQ-PAR17-001] PetForm y CarePanel (otras fechas de la app) delegan en TextField type="date" y no abren calendarios propios', () => {

@@ -12,9 +12,9 @@ const html = (el: ReactElement): string => renderToStaticMarkup(el);
 const noop = (): void => undefined;
 const asyncNoop = async (): Promise<void> => undefined;
 
-/** Controles enfocables en orden de documento: `name` de input/select/textarea; los tres segmentos del `DateField` (007: `birthDate-day|month|year`) y su selector de calendario oculto (`-picker`, tabindex -1) cuentan como un solo campo. */
+/** Controles enfocables en orden de documento: `name` de input/select/textarea; los tres segmentos del `DateField` (007: `birthDate-day|month|year`) cuentan como un solo campo; desde J2 (AD-17-44) el calendario propio no tiene `<input>` oculto y solo existe al abrirlo. */
 function focusOrder(markup: string): string[] {
-  const names = [...markup.matchAll(/<(?:input|select|textarea)\b[^>]*?\bname="([A-Za-z-]+)"/g)].map((m) => m[1]!.replace(/-(?:day|month|year|picker)$/, ''));
+  const names = [...markup.matchAll(/<(?:input|select|textarea)\b[^>]*?\bname="([A-Za-z-]+)"/g)].map((m) => m[1]!.replace(/-(?:day|month|year)$/, ''));
   return names.filter((name, i) => name !== names[i - 1]);
 }
 
@@ -24,6 +24,13 @@ describe('T530 orden de foco de PetForm (SC-CAT-006)', () => {
     const at = order.indexOf('birthDate');
     expect(at).toBeGreaterThan(-1);
     expect(order.slice(at, at + 3)).toEqual(['birthDate', 'birthDateIsEstimate', 'sex']);
+  });
+
+  it('[J2] el calendario propio no añade controles al orden de foco: cerrado no hay ningún input extra ni type="date"', () => {
+    const markup = html(h(PetForm, { profile: null, onSubmit: asyncNoop, onCancel: noop }));
+    expect(markup).not.toContain('type="date"');
+    expect(markup).not.toMatch(/name="birthDate-picker"/);
+    expect(markup).not.toContain('role="dialog"');
   });
 
   it('la edición conserva el mismo orden', () => {
