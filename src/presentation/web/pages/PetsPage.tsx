@@ -2,7 +2,7 @@
  * Pantalla principal: selector de contexto, filtro, tarjetas y ficha de la mascota activa. Todos los datos
  * llegan de la API; la página solo orquesta peticiones y estado de pantalla.
  *
- * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001
+ * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -17,7 +17,6 @@ import { PetCardList, PetFilter } from '../components/PetCards.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
 import { AvatarEditor } from '../components/AvatarCropper.tsx';
-import { HomeSceneImage } from '../components/HomeSceneImage.tsx';
 import { PetReferenceNote } from '../components/HouseholdPhoto.tsx';
 import { ClinicalFilesPanel } from '../components/ClinicalFilesPanel.tsx';
 import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
@@ -34,7 +33,6 @@ import { consultPolicy } from '../consult-policy.ts';
 import { CriticalAllergiesEditor } from '../components/EmergencyAllergies.tsx';
 import { CriticalAllergiesBlock } from '../components/CriticalAllergiesBlock.tsx';
 import { PhotoAlbum } from '../components/PhotoAlbum.tsx';
-import { principalHouseholdId } from '../scene-view.ts';
 import { ApiProblem, CSRF_PARAMS, RECORD_CONFLICT_CODE, catalogProblem, isMicrochipRegistered, isPetVersionConflict, problemMessage, unwrap } from '../api.ts';
 import { addRecord, deleteRecord, updateRecord, type RecordModule } from '../records.ts';
 import type { FormBody } from '../validation.ts';
@@ -366,8 +364,8 @@ export function PetsPage(): JSX.Element {
             setSpecies(nextSpecies);
           }}
         />
-        {/* Solo visualización de la imagen vigente del hogar activo; la gestión de la escena vive en «Hogar» (D6-19, SC-ESC6-110). */}
-        <HomeSceneImage householdId={isMine ? principalHouseholdId(households) : contextId} />
+        {/* 019 (T2623, REQ-MAS19-003, Q19-02 = 1): la imagen del hogar queda OCULTA en Mascotas (interruptor de presentación). Para reubicarla basta volver a montar aquí el componente
+            de imagen del hogar con el mismo contrato; sus módulos no se tocan y Hogares la sigue mostrando (ver ui_blueprint.md V7). */}
         <div className="grid min-w-0 grid-cols-1 gap-6">
           <section aria-label="Mascotas del contexto" className="flex min-w-0 items-center gap-3">
             <PetCardList
