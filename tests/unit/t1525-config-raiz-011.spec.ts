@@ -8,7 +8,7 @@ import { PROD_SCENE, loadAppConfigActivated } from '../fixtures/scene-config-fix
  *
  * @implements REQ-ADM11-005, EDGE-011-011, INV-ADM11-002, INV-ARCH-006
  */
-const PROD = { NODE_ENV: 'production', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', ...PROD_SCENE } as const;
+const PROD = { NODE_ENV: 'production', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', ...PROD_SCENE } as const;
 
 function failure(env: Record<string, string | undefined>): { name: string; variables: readonly string[]; message: string } | null {
   try {

@@ -61,6 +61,7 @@ describe('deploy-argos.yml con la 006 (T806)', () => {
     expect(secrets.split(',').map((x) => x.split('=')[0]).sort()).toEqual([
       'ARGOS_ADMIN_EMAILS',
       'ARGOS_AUDIT_HMAC_SECRET',
+      'ARGOS_ORIGIN_VERIFY_SECRET', // 018 T2516 (R3): verificación de origen obligatoria, versión numérica literal en --set-secrets
       'ARGOS_SCENE_QUOTA_HMAC_SECRET',
       'ARGOS_SHARE_IP_HMAC_SECRET',
       'DATABASE_URL',

@@ -1,9 +1,8 @@
 /**
  * Constantes de la Feature 012 (Multidueño, Microchip y Cuidador): un solo lugar para los números (INV-ARCH-006).
- * Módulo propio y sin I/O porque `app-config.ts` está tocado por `H-01` (plan.md, Constitution Check); cuando `H-01` se integre se re-exportan desde allí
- * (decisión de `/morpheus`). Solo se declaran las que el código usa en runtime (`P-16`): este archivo crece por bloque.
+ * Módulo propio y sin I/O porque `app-config.ts` está tocado por `H-01` (plan.md, Constitution Check); el módulo PERMANECE en `domain/platform` (Constitución II; T2517, 018: NO se mueve ni se re-exporta desde `app-config.ts`; cerrado como INFO). Solo se declaran las que el código usa en runtime (`P-16`): este archivo crece por bloque.
  *
- * @implements INV-ARCH-006, REQ-OWN12-003, REQ-OWN12-004, REQ-OWN12-009, REQ-OWN12-011, NFR-012-009
+ * @implements REQ-IAC18-009, INV-ARCH-006, REQ-OWN12-003, REQ-OWN12-004, REQ-OWN12-009, REQ-OWN12-011, NFR-012-009
  */
 
 /** Tope de propietarios por mascota, principal incluido; las invitaciones pendientes cuentan (REQ-OWN12-003, D12-01). */

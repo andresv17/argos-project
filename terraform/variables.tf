@@ -62,14 +62,27 @@ variable "phone_hmac_key" {
 }
 
 variable "origin_verify_secret" {
-  description = "Secreto de verificación de origen Cloudflare (H-01, ORIGIN_VERIFY; 32..256 caracteres, sin comas). Vacío = sin versión en Secret Manager (deploy-argos.yml no referencia ARGOS_ORIGIN_VERIFY_SECRET). Llega por TF_VAR_origin_verify_secret."
+  description = "Secreto de verificación de origen Cloudflare (H-01, ORIGIN_VERIFY; 32..256 caracteres, sin comas). Obligatorio sin default (018, R3, T2516): la versión de Secret Manager siempre existe y deploy-argos.yml aborta si no la hay. Llega por TF_VAR_origin_verify_secret."
   type        = string
   sensitive   = true
-  default     = ""
 
   validation {
-    condition     = var.origin_verify_secret == "" || (length(var.origin_verify_secret) >= 32 && length(var.origin_verify_secret) <= 256 && !can(regex(",", var.origin_verify_secret)))
-    error_message = "origin_verify_secret debe estar vacío o tener entre 32 y 256 caracteres, sin comas (H-01)."
+    condition     = length(var.origin_verify_secret) >= 32 && length(var.origin_verify_secret) <= 256 && !can(regex(",", var.origin_verify_secret))
+    error_message = "origin_verify_secret debe tener entre 32 y 256 caracteres, sin comas (H-01)."
+  }
+}
+
+# Cuota de escenas por correo (017, AD-17-30; 018, Q18-06 = B, T2516). Obligatorio sin default: Terraform gestiona la versión
+# de argos-scene-quota-hmac-secret. Hex de 64 o más caracteres y distinto del secreto de auditoría (scripts/validate-secrets.mjs).
+# Llega por TF_VAR_scene_quota_hmac_secret.
+variable "scene_quota_hmac_secret" {
+  description = "Secreto HMAC de la cuota de escenas por correo (017, AD-17-30; hex >= 64 caracteres, distinto de audit_hmac_secret). Llega por TF_VAR_scene_quota_hmac_secret."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{64,}$", var.scene_quota_hmac_secret)) && var.scene_quota_hmac_secret != var.audit_hmac_secret
+    error_message = "scene_quota_hmac_secret debe ser hexadecimal de 64 o más caracteres y distinto de audit_hmac_secret (017, AD-17-30)."
   }
 }
 

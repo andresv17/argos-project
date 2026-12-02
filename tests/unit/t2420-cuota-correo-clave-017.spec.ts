@@ -161,11 +161,15 @@ describe('T2420 secreto declarado SIN valor en la infraestructura (dictamen §6.
     expect(readFileSync('Dockerfile', 'utf8')).toContain(SECRET_NAME);
   });
 
-  it('[REQ-BUG17-014] Terraform: contenedor del secreto en Secret Manager SIN version ni valor (carga fuera de Terraform), con acceso de lectura para Cloud Run', () => {
+  it('[REQ-BUG17-014][018 T2516/Q18-06=B] Terraform: contenedor del secreto en Secret Manager y su versión desde var.scene_quota_hmac_secret (TF_VAR, sin valor literal, ABANDON), con acceso de lectura para Cloud Run', () => {
     const secrets = readFileSync('terraform/secret_manager.tf', 'utf8');
     expect(secrets).toMatch(/resource "google_secret_manager_secret" "scene_quota_hmac_secret"/);
     expect(secrets).toContain('${var.project_prefix}-scene-quota-hmac-secret');
-    expect(secrets).not.toMatch(/resource "google_secret_manager_secret_version" "scene_quota_hmac_secret"/);
+    const ver = /resource "google_secret_manager_secret_version" "scene_quota_hmac_secret" \{[\s\S]*?\n\}/.exec(secrets)?.[0] ?? '';
+    expect(ver).not.toBe('');
+    expect(ver).toMatch(/secret_data\s*=\s*var\.scene_quota_hmac_secret\b/);
+    expect(ver).not.toMatch(/secret_data\s*=\s*"/);
+    expect(ver).toMatch(/deletion_policy\s*=\s*"ABANDON"/);
     const iam = readFileSync('terraform/iam.tf', 'utf8');
     expect(iam).toMatch(/google_secret_manager_secret\.scene_quota_hmac_secret\.secret_id/);
   });

@@ -8,7 +8,7 @@ import { LegalFooter } from '../../src/presentation/web/components/LegalFooter.t
 import { AuthLayout } from '../../src/presentation/web/pages/AuthPages.tsx';
 
 /**
- * T2091 (Feature 015, Bloque G, GH #111; PRUEBAS ROJAS hasta T2092; `/keymaker`): UNA sola fuente de verdad de la versión (REQ-PUB15-001, NFR-015-003, ADR-015-12). `package.json#version` = `0.17.0` (Q15-14 = A, retroceso
+ * T2091 (Feature 015, Bloque G, GH #111; PRUEBAS ROJAS hasta T2092; `/keymaker`): UNA sola fuente de verdad de la versión (REQ-PUB15-001, NFR-015-003, ADR-015-12). `package.json#version` = `0.18.0` (Q15-14 = A, retroceso
  * de SemVer firmado), inyectada en el build por `define` de Vite (`__APP_VERSION__`), visible de forma discreta en el pie de AuthLayout, de LegalFooter (`AppShell`) y de `/admin`, y nunca en las páginas públicas de capacidad
  * (`/e/`, `/c/`, `/shared/`). `GET /api/version` (igualdad con `package.json`) está en `public-metrics-015.api.spec.ts`.
  *
@@ -20,8 +20,8 @@ const pkg = JSON.parse(readFileSync(root('package.json'), 'utf8')) as { version:
 const wrap = (el: JSX.Element): string => renderToStaticMarkup(h(MemoryRouter, null, el));
 
 describe('T2091 versión única (REQ-PUB15-001)', () => {
-  it('[REQ-PUB15-001] package.json#version es 0.17.0 (Q15-14 = A) y es SemVer MAYOR.MENOR.PARCHE', () => {
-    expect(pkg.version).toBe('0.17.0');
+  it('[REQ-PUB15-001] package.json#version es 0.18.0 (Q15-14 = A) y es SemVer MAYOR.MENOR.PARCHE', () => {
+    expect(pkg.version).toBe('0.18.0');
     expect(pkg.version).toMatch(/^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/);
   });
 
@@ -31,15 +31,15 @@ describe('T2091 versión única (REQ-PUB15-001)', () => {
     expect(config).toMatch(/package\.json/);
   });
 
-  it('[REQ-PUB15-001] el pie de AuthLayout muestra la versión de forma discreta (v0.17.0), una sola vez', () => {
+  it('[REQ-PUB15-001] el pie de AuthLayout muestra la versión de forma discreta (v0.18.0), una sola vez', () => {
     const html = wrap(h(AuthLayout, { title: 'Iniciar sesión', children: [h('p', { key: 'a' }, 'x')] }));
-    expect(html).toContain('v0.17.0');
-    expect(html.match(/v0\.17\.0/g)).toHaveLength(1);
+    expect(html).toContain('v0.18.0');
+    expect(html.match(/v0\.18\.0/g)).toHaveLength(1);
   });
 
   it('[REQ-PUB15-001] LegalFooter (pie de AppShell) muestra la versión y conserva los dos enlaces legales', () => {
     const html = wrap(h(LegalFooter));
-    expect(html).toContain('v0.17.0');
+    expect(html).toContain('v0.18.0');
     expect(html).toContain('/terminos');
     expect(html).toContain('/privacidad');
   });

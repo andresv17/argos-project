@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +13,33 @@ const tfFiles = (): string[] => readdirSync(DIR).filter((f) => f.endsWith('.tf')
 /** Quita comentarios de línea para no confundir texto explicativo con código. */
 const code = (f: string): string => read(f).replace(/^\s*(#|\/\/).*$/gm, '');
 const allCode = (): string => tfFiles().map(code).join('\n');
+/** Rutas relativas a terraform/ de los archivos de terraform/tests/ (T2526, terraform test). */
+const testFiles = (): string[] => {
+  const t = join(DIR, 'tests');
+  return existsSync(t) ? readdirSync(t).map((f) => join('tests', f)) : [];
+};
+/**
+ * Subdirectorios no permitidos en `dir`: solo `.terraform*` (caché local) y `tests` (T2526).
+ * Cualquier otro (p. ej. `modules`) se reporta.
+ */
+const subdirsNoPermitidos = (dir: string): string[] =>
+  readdirSync(dir).filter(
+    (e) => statSync(join(dir, e)).isDirectory() && e !== 'tests' && !e.startsWith('.terraform'),
+  );
+/**
+ * Entradas no permitidas en `dir/tests/`: solo archivos `*.tftest.hcl`, sin subdirectorios, y sin
+ * bloques `module` ni `locals` dentro de ellos. Devuelve rutas relativas a `dir`.
+ */
+const testsNoPermitidos = (dir: string): string[] => {
+  const t = join(dir, 'tests');
+  if (!existsSync(t)) return [];
+  return readdirSync(t)
+    .filter((e) => {
+      if (statSync(join(t, e)).isDirectory() || !/\.tftest\.hcl$/.test(e)) return true;
+      return /^\s*(module|locals)\b/m.test(readFileSync(join(t, e), 'utf8'));
+    })
+    .map((e) => join('tests', e));
+};
 
 describe('terraform/ raíz plana (T436)', () => {
   it('existen los cinco archivos raíz', () => {
@@ -25,9 +53,11 @@ describe('terraform/ raíz plana (T436)', () => {
     expect(existsSync(join(DIR, 'locals.tf'))).toBe(false);
     expect(allCode()).not.toMatch(/^\s*module\s+"/m);
     expect(allCode()).not.toMatch(/^\s*locals\s*\{/m);
-    for (const e of readdirSync(DIR)) {
-      if (statSync(join(DIR, e)).isDirectory()) expect(e.startsWith('.terraform')).toBe(true);
-    }
+    expect(subdirsNoPermitidos(DIR), 'subdirectorios no permitidos en terraform/').toEqual([]);
+  });
+
+  it('terraform/tests/ solo admite archivos *.tftest.hcl (sin .tf, sin subdirectorios, sin module/locals)', () => {
+    expect(testsNoPermitidos(DIR), 'entradas no permitidas en terraform/tests/').toEqual([]);
   });
 
   it('backend "gcs" vacío (sin valores; CI inyecta -backend-config)', () => {
@@ -81,8 +111,73 @@ describe('terraform/ raíz plana (T436)', () => {
     expect(s).toMatch(/resource\s+"google_project_service"/);
   });
 
-  it('sin google_cloud_run_domain_mapping en la raíz (T481) y sin referencias a Mirror', () => {
+  it('sin google_cloud_run_domain_mapping en la raíz (T481) y sin referencias a Mirror (raíz y terraform/tests/)', () => {
     expect(allCode()).not.toMatch(/google_cloud_run_domain_mapping/);
-    for (const f of tfFiles()) expect(read(f), f).not.toMatch(/mirror/i);
+    for (const f of [...tfFiles(), ...testFiles()]) expect(read(f), f).not.toMatch(/mirror/i);
+    for (const f of testFiles()) expect(read(f), f).not.toMatch(/google_cloud_run_domain_mapping/);
+  });
+});
+
+describe('regla de subdirectorios de terraform/ (pruebas negativas con fixtures temporales)', () => {
+  /** Crea un terraform/ mínimo válido y aplica `setup`; devuelve la ruta a borrar. */
+  const fixture = (setup: (dir: string) => void): string => {
+    const d = mkdtempSync(join(tmpdir(), 'tf-root-'));
+    mkdirSync(join(d, 'tests'), { recursive: true });
+    writeFileSync(join(d, 'tests', 'ok.tftest.hcl'), 'run "smoke" {\n  command = plan\n}\n');
+    setup(d);
+    return d;
+  };
+  const conFixture = (setup: (dir: string) => void, check: (dir: string) => void): void => {
+    const d = fixture(setup);
+    try {
+      check(d);
+    } finally {
+      rmSync(d, { recursive: true, force: true });
+    }
+  };
+
+  it('fixture limpio: ni subdirectorios ni entradas no permitidas', () => {
+    conFixture(
+      () => {},
+      (d) => {
+        expect(subdirsNoPermitidos(d)).toEqual([]);
+        expect(testsNoPermitidos(d)).toEqual([]);
+      },
+    );
+  });
+
+  it('NEGATIVA: un directorio modules/ en terraform/ hace fallar la regla', () => {
+    conFixture(
+      (d) => mkdirSync(join(d, 'modules', 'vpc'), { recursive: true }),
+      (d) => expect(subdirsNoPermitidos(d)).toEqual(['modules']),
+    );
+  });
+
+  it('NEGATIVA: cualquier otro subdirectorio (p. ej. scripts/) hace fallar la regla', () => {
+    conFixture(
+      (d) => mkdirSync(join(d, 'scripts')),
+      (d) => expect(subdirsNoPermitidos(d)).toEqual(['scripts']),
+    );
+  });
+
+  it('NEGATIVA: un archivo .tf dentro de terraform/tests/ hace fallar la regla', () => {
+    conFixture(
+      (d) => writeFileSync(join(d, 'tests', 'main.tf'), 'resource "x" "y" {}\n'),
+      (d) => expect(testsNoPermitidos(d)).toEqual(['tests/main.tf']),
+    );
+  });
+
+  it('NEGATIVA: un subdirectorio dentro de terraform/tests/ hace fallar la regla', () => {
+    conFixture(
+      (d) => mkdirSync(join(d, 'tests', 'modules')),
+      (d) => expect(testsNoPermitidos(d)).toEqual(['tests/modules']),
+    );
+  });
+
+  it('NEGATIVA: un bloque module dentro de un *.tftest.hcl hace fallar la regla', () => {
+    conFixture(
+      (d) => writeFileSync(join(d, 'tests', 'x.tftest.hcl'), 'module "m" {\n  source = "./m"\n}\n'),
+      (d) => expect(testsNoPermitidos(d)).toEqual(['tests/x.tftest.hcl']),
+    );
   });
 });

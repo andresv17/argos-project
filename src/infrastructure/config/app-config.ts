@@ -2,7 +2,7 @@
  * Configuración de la aplicación. Único lugar de `src/` que lee `process.env`
  * (INV-ARCH-006). Las variables se validan contra `APP_CONFIG_SCHEMA` (JSON Schema, Ajv) antes de convertirse.
  * - `PORT` 1–65535 (3100), `HOST` solo `127.0.0.1`, `DATABASE_PATH` no vacía (`./data/argos.sqlite`),
- *   `APP_TIMEZONE` zona IANA válida (`America/Bogota`, F6), `COOKIE_SECURE` `true` o `false` (`false`).
+ *   `APP_TIMEZONE` zona IANA válida (`America/Bogota`, F6), `COOKIE_SECURE` `true` o `false` (`false`; en production/staging es OBLIGATORIA y debe ser `true`, 018 H-S4-04).
  * - Límites de frecuencia (ADR-002-12, T216): `EXPORT_MAX_PER_WINDOW` (5), `EXPORT_WINDOW_MINUTES` (15),
  *   `INVITE_MAX_PER_WINDOW` (20) e `INVITE_WINDOW_MINUTES` (15): enteros positivos de hasta 4 dígitos, sin ceros a la izquierda.
  * - Límite de duplicados de microchip (REQ-PET4-002, ADR-004-04, T556/T557): `MICROCHIP_DUPLICATE_MAX_PER_WINDOW` (5) y
@@ -42,7 +42,7 @@
  * - Una variable inválida produce `AppConfigError` con la lista de variables afectadas; no se arranca con valores
  *   por defecto silenciosos. Ningún valor es secreto (`.env.example`).
  *
- * @implements INV-ARCH-006, INV-ARCH-004, ERR-RATE-LIMITED, REQ-AUD-001, INV-AUD-001
+ * @implements REQ-IAC18-001, REQ-IAC18-006, REQ-IAC18-002, REQ-IAC18-003, REQ-IAC18-005, SC-018-001, SC-018-002, EDGE-018-011, INV-ARCH-006, INV-ARCH-004, ERR-RATE-LIMITED, REQ-AUD-001, INV-AUD-001
  */
 
 import { createHash } from 'node:crypto';
@@ -100,7 +100,7 @@ export interface AppConfig {
   readonly adminEmails: readonly string[];
   /** Fase 2 del despliegue de `ENM-005-E` (feature 012, Bloque E): `ARGOS_SHARE_PETS_CREATE_ENABLED`. Solo la cadena exacta `true` (sin `trim`, sensible a mayúsculas) enciende la creación del alcance `PETS`; defecto OFF; fijada al arrancar. */
   readonly sharePetsCreateEnabled: boolean;
-  /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): opcional; presente = exige cabecera `X-Origin-Verify` en rutas públicas/API. Propiedad NO enumerable. */
+  /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): obligatorio en production/staging (fail-closed, T2515), opcional en development/test; presente = exige cabecera `X-Origin-Verify` en rutas públicas/API. Propiedad NO enumerable. */
   readonly originVerifySecret: string | null;
 }
 
@@ -427,6 +427,12 @@ export const ADMIN_START_LIMIT = { maxStarts: 20, windowMinutes: 15 } as const;
  * (elegir username). Solo aquí viven los números (INV-ARCH-006).
  */
 export const REGISTRATION_LIMIT = { maxNewAccounts: 5, windowMinutes: 24 * 60 } as const;
+/** 018 (B9, H-018-B6-03, EDGE-018-011): una subida de medios cuyo cuerpo no recibe ningún byte durante este tiempo se corta y libera su cupo de concurrencia (cuerpo detenido). 10 s: un cliente móvil lento sigue enviando bytes en ráfagas de segundos; 10 s sin ni un byte indica cuerpo parado y reduce a un tercio la ventana de ocupación del cupo. */
+export const MEDIA_UPLOAD_BODY_IDLE_MS = 10_000;
+/** 018 (B9, H-018-B6-04, EDGE-018-011): tiempo máximo para recibir la petición completa (cabeceras + cuerpo); un cuerpo que no termina cierra la conexión. Fastify lo deja en 0 (sin límite) si no se fija. */
+export const HTTP_REQUEST_TIMEOUT_MS = 60_000;
+/** 018 (B9, H-018-B6-04, EDGE-018-011): tope de inicios de sesión FALLIDOS por IP efectiva y ventana, consultado antes de scrypt; independiente del bloqueo por identificador (INV-AUTH-005). */
+export const LOGIN_IP_LIMIT = { maxFailures: 30, windowMinutes: 15 } as const;
 /**
  * Umbral de aviso de solicitudes `PENDING` (feature 009, T1289, EDGE-009-040, REQ-APR9-005, D9-25 aprobado por Neo): con MÁS de este número el operador recibe el aviso (el contador
  * de `/admin` lo muestra; T1247/T1250 lo conectan). Solo aquí vive el número (INV-ARCH-006).
@@ -573,9 +579,13 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
   const invalidQuotaSecret =
     sceneQuotaHmacSecret === null ? env['NODE_ENV'] !== 'test' : !AUDIT_SECRET_PATTERN.test(sceneQuotaHmacSecret) || (auditHmacSecret !== null && sceneQuotaHmacSecret.toLowerCase() === auditHmacSecret.toLowerCase());
   const originVerifySecret = present(ORIGIN_VERIFY_SECRET_NAME) ?? null;
-  const invalidOriginVerifySecret = originVerifySecret !== null && (!ORIGIN_VERIFY_SECRET_PATTERN.test(originVerifySecret) || originVerifySecret.includes(','));
-  if (invalid.size > 0 || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidQuotaSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
-    throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidQuotaSecret ? [SCENE_QUOTA_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
+  // T2515 (018, REQ-IAC18-007, Q18-01 = A): fail-closed; obligatorio en production y staging, opcional en development/test.
+  const originVerifyRequired = env['NODE_ENV'] === 'production' || env['NODE_ENV'] === 'staging';
+  const invalidOriginVerifySecret = originVerifySecret === null ? originVerifyRequired : (!ORIGIN_VERIFY_SECRET_PATTERN.test(originVerifySecret) || originVerifySecret.includes(','));
+  // 018 (B9, H-S4-04, ASVS V3.4.1): en production/staging la cookie de sesión DEBE ser Secure; ausente o distinto de 'true' no arranca (fail-closed, sin default permisivo). En development/test sigue 'false'.
+  const invalidCookieSecure = originVerifyRequired && env['COOKIE_SECURE'] !== 'true';
+  if (invalid.size > 0 || invalidCookieSecure || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidQuotaSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
+    throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidCookieSecure && !invalid.has('COOKIE_SECURE') ? ['COOKIE_SECURE'] : []), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidQuotaSecret ? [SCENE_QUOTA_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
   }
   const scene: SceneConfig = Object.defineProperty(
     {

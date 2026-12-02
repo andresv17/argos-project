@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 const APP_URL = 'TF_VAR_database_url';
 const DIRECT_URL = 'DATABASE_URL_DIRECT';
 const HMAC = 'TF_VAR_audit_hmac_secret';
+// 018 (Q18-06 = B, T2516): cuota de escenas por correo. Hex de 64 o más caracteres y distinta del secreto de auditoría.
+const QUOTA = 'TF_VAR_scene_quota_hmac_secret';
+const QUOTA_PATTERN = /^[0-9a-fA-F]{64,}$/;
 const HMAC_PATTERN = /^(?:[0-9a-fA-F]{2}){32,}$/; // >= 32 bytes hex (app-config.ts AUDIT_SECRET_PATTERN)
 const DEV_HMAC = 'de'.repeat(32); // app-config.ts DEVELOPMENT_AUDIT_HMAC_SECRET
 const FIXTURE_HMAC_SHA256 = 'eaa93b9fcd229b8446cacff0a963d1afe33fa3fd3b6f63343c3227c987f6c592'; // huella, no el valor
@@ -88,12 +91,23 @@ function checkHmac(name, value, violations) {
   if (!HMAC_PATTERN.test(value) || publicSecret) violations.push({ variable: name, rule: 'hmac' });
 }
 
+/** Cuota de escenas (018, T2516): hex >= 64 y distinta de la de auditoría (comparación sin distinguir mayúsculas). */
+function checkQuota(value, auditValue, violations) {
+  if (/\s/.test(value)) {
+    violations.push({ variable: QUOTA, rule: 'espacio-o-salto' });
+    return;
+  }
+  if (!QUOTA_PATTERN.test(value)) violations.push({ variable: QUOTA, rule: 'hex' });
+  if (auditValue !== undefined && value.toLowerCase() === auditValue.toLowerCase()) violations.push({ variable: QUOTA, rule: 'duplicado-auditoria' });
+}
+
 /** @returns {{ok: boolean, violations: Array<{variable: string, rule: string}>}} */
 export function validateSecrets(env) {
   const violations = [];
   const specs = [
     [APP_URL, true, (v) => checkDatabaseUrl(APP_URL, v, true, violations)],
     [HMAC, true, (v) => checkHmac(HMAC, v, violations)],
+    [QUOTA, true, (v) => checkQuota(v, env[HMAC], violations)],
     [DIRECT_URL, false, (v) => checkDatabaseUrl(DIRECT_URL, v, false, violations)],
     [OAUTH_CLIENT_ID, true, (v) => checkPlainValue(OAUTH_CLIENT_ID, v, violations)],
     [OAUTH_REDIRECT_URI, true, (v) => checkRedirectUri(OAUTH_REDIRECT_URI, v, violations)],
@@ -110,7 +124,7 @@ export function validateSecrets(env) {
 }
 
 function main() {
-  for (const name of [APP_URL, HMAC, DIRECT_URL, OAUTH_CLIENT_ID, OAUTH_REDIRECT_URI]) {
+  for (const name of [APP_URL, HMAC, QUOTA, DIRECT_URL, OAUTH_CLIENT_ID, OAUTH_REDIRECT_URI]) {
     const raw = process.env[name];
     if (raw !== undefined) for (const line of maskLines(raw)) console.log(`::add-mask::${line}`);
   }

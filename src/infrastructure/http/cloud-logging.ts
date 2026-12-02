@@ -1,4 +1,4 @@
-/** @implements SC-015-026, NFR-015-005 */
+/** @implements REQ-IAC18-004, SC-018-003, REQ-SEC18-005, SC-015-026, NFR-015-005 */
 /**
  * Registro JSON para Cloud Logging (REQ-CLD-008, H-RAMA-003): `severity` y `message` en lugar de `level` y `msg`,
  * sin `pid` ni `hostname`, con la hora en ISO 8601. Los serializadores reducen la petición a método y ruta con plantilla
@@ -88,7 +88,10 @@ const MICROCHIP_PATTERN = /(?<![0-9])[0-9]{15}(?![0-9])/g;
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
 /** Campos que nunca se registran, con cualquier mayúscula y a cualquier profundidad (T582). */
-const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'originalname', 'x-argos-filename', 'objectkey', 'object_key', 'microchipid', 'microchip_id', 'signedurl', 'signed_url', 'x-goog-api-key', 'token']);
+const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'originalname', 'x-argos-filename', 'objectkey', 'object_key', 'microchipid', 'microchip_id', 'signedurl', 'signed_url', 'x-goog-api-key', 'token',
+  // 018 (B9, H-08/H-09 de /rama): identidad, credenciales, red, búsqueda/paginación y datos clínicos; la clave se compara en minúsculas.
+  'email', 'password', 'passwordhash', 'authorization', 'cookie', 'ip', 'remoteaddress', 'phone', 'petids', 'cursor', 'q', 'accesstoken', 'refreshtoken', 'recoverytoken', 'medicationname', 'dosetext',
+]);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */
 export function redactSecrets(text: string, databaseUrl: string | undefined): string {

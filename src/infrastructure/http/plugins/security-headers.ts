@@ -2,7 +2,7 @@
  * Cabeceras de seguridad en todas las respuestas (HTML, estáticos, 404, /api/*, sondas). Sin @fastify/helmet (D-27).
  * CSP de medios (T564, E3-03, D-19 A, SC-ALM-012): con un host de bucket, `img-src` y `frame-src` admiten exactamente
  * `https://<bucket>.storage.googleapis.com` y nada más amplio; `object-src 'none'` se mantiene.
- * @implements REQ-CLD-009, SC-CLD-022, H-MERO-013, REQ-ARC-003
+ * @implements REQ-SEC18-002, REQ-CLD-009, SC-CLD-022, H-MERO-013, REQ-ARC-003
  */
 
 import type { FastifyInstance } from 'fastify';

@@ -11,6 +11,7 @@
  */
 
 import pg from 'pg';
+import { redactSecrets } from '../../http/cloud-logging.ts';
 
 /** Una conexión ociosa se cierra a los 10 s: no retiene cupos del pooler de Neon. */
 export const PG_IDLE_TIMEOUT_MS = 10_000;
@@ -67,7 +68,7 @@ export interface PostgresPoolDeps {
 
 const defaultCreatePool: PoolConstructor = (settings) => new pg.Pool({ ...settings });
 const defaultLog = (line: string): void => {
-  process.stderr.write(`${line}\n`);
+  process.stderr.write(`${redactSecrets(line, undefined)}\n`); // 018 (H-07): toda línea pasa por redactSecrets
 };
 
 /** Solo el código del error (p. ej. ECONNRESET, 57P01); nunca el mensaje, que puede incluir la URL. */

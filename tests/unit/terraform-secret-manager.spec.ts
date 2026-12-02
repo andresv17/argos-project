@@ -37,14 +37,16 @@ describe('terraform/secret_manager.tf (T438)', () => {
     expect(c).toMatch(/\$\{var\.project_prefix\}-audit-hmac-secret/);
   });
 
-  it('hay una versión por secreto, sin count ni for_each condicional salvo origin_verify_secret (count por variable no vacía)', () => {
+  it('hay una versión por secreto, sin count ni for_each en ningún recurso (018 T2516: la versión de origen es obligatoria, instancia única)', () => {
     const c = code();
     // Feature 012, Bloque D: la versión de phone_hmac_key viene de var.phone_hmac_key (TF_VAR), nunca de un literal.
-    expect((c.match(/resource\s+"google_secret_manager_secret_version"\s+"/g) ?? []).length).toBe(5);
+    // 018 T2516/Q18-06=B: la versión de scene_quota_hmac_secret pasa a existir (sexta versión), desde var.scene_quota_hmac_secret.
+    expect((c.match(/resource\s+"google_secret_manager_secret_version"\s+"/g) ?? []).length).toBe(6);
     expect(c).toMatch(/resource\s+"google_secret_manager_secret_version"\s+"phone_hmac_key"[\s\S]*?secret_data\s*=\s*var\.phone_hmac_key/);
-    // H-01: la versión de origin_verify_secret viene de var.origin_verify_secret (TF_VAR) y solo existe con la variable no vacía; sin valor literal.
+    // H-01 / 018 T2516 (R3): la versión de origin_verify_secret viene de var.origin_verify_secret (TF_VAR), es OBLIGATORIA (sin count: fail-closed) y sin valor literal.
     const ov = block('google_secret_manager_secret_version', 'origin_verify_secret');
-    expect(ov).toMatch(/\bcount\s*=\s*var\.origin_verify_secret\s*!=\s*""\s*\?\s*1\s*:\s*0/);
+    expect(ov).not.toBe('');
+    expect(ov).not.toMatch(/\bcount\s*=/);
     expect(ov).toMatch(/secret_data\s*=\s*var\.origin_verify_secret\b/);
     expect(ov).not.toMatch(/secret_data\s*=\s*"/);
     expect(ov).not.toMatch(/\bfor_each\s*=/);
@@ -54,8 +56,8 @@ describe('terraform/secret_manager.tf (T438)', () => {
       expect(v, name).not.toMatch(/\bcount\s*=/);
       expect(v, name).not.toMatch(/\bfor_each\s*=/);
     }
-    // El único count del archivo es el de la versión condicional de origin_verify_secret.
-    expect((c.match(/\bcount\s*=/g) ?? []).length).toBe(1);
+    // 018 T2516: ya no queda ningún count en el archivo (el bloque moved conserva la dirección que antes venía de [0]).
+    expect((c.match(/\bcount\s*=/g) ?? []).length).toBe(0);
   });
 
   it('secret_data sale solo de var.database_url y var.audit_hmac_secret', () => {

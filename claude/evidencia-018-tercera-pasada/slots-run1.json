@@ -1,0 +1,67 @@
+{
+  "mode": "slots",
+  "host": "127.0.0.1",
+  "port": 3599,
+  "startedAt": "2026-12-02T14:43:32.788Z",
+  "legitB_while_A_held": {
+    "status": 201,
+    "code": null,
+    "ms": 14
+  },
+  "legitA_while_A_held": {
+    "status": 429,
+    "code": "ERR-RATE-LIMITED",
+    "ms": 2
+  },
+  "heldRecords": [
+    {
+      "label": "A-detenida-1",
+      "startedAt": "2026-12-02T14:43:32.788Z",
+      "response": null,
+      "responseAfterMs": null,
+      "closedAfterMs": 10007,
+      "error": "ECONNRESET"
+    },
+    {
+      "label": "A-detenida-2",
+      "startedAt": "2026-12-02T14:43:32.790Z",
+      "response": null,
+      "responseAfterMs": null,
+      "closedAfterMs": 10006,
+      "error": "ECONNRESET"
+    },
+    {
+      "label": "A-detenida-3",
+      "startedAt": "2026-12-02T14:43:32.790Z",
+      "response": {
+        "status": 429,
+        "code": "ERR-RATE-LIMITED"
+      },
+      "responseAfterMs": 5,
+      "closedAfterMs": 6,
+      "error": null
+    },
+    {
+      "label": "A-detenida-4",
+      "startedAt": "2026-12-02T14:43:32.790Z",
+      "response": {
+        "status": 429,
+        "code": "ERR-RATE-LIMITED"
+      },
+      "responseAfterMs": 6,
+      "closedAfterMs": 6,
+      "error": null
+    }
+  ],
+  "legitA_after_release": {
+    "status": 201,
+    "code": null,
+    "ms": 7
+  },
+  "legitB_after_release": {
+    "status": 201,
+    "code": null,
+    "ms": 4
+  },
+  "finishedAt": "2026-12-02T14:43:42.807Z"
+}

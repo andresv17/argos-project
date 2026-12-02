@@ -5,7 +5,7 @@
  * ERR-AUTH-UNAUTHENTICATED (401) sin escribir nada. Una petición con sesión vigente renueva `lastActivityAt`
  * (INV-AUTH2-002); las rechazadas antes de este gancho (CSRF) no la renuevan.
  *
- * @implements REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-003
+ * @implements REQ-SEC18-003, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-003
  */
 
 import type { FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';

@@ -20,7 +20,11 @@ export interface ScryptParameters {
   readonly p: number;
 }
 
-export const DEFAULT_SCRYPT_PARAMETERS: ScryptParameters = { N: 16384, r: 8, p: 1 };
+/**
+ * Constitución (Stack, Autenticación): N=2^15, r=8, p=1 (018, H-S4-02; decisión de Neo, iter 132: NO 2^17). Memoria por derivación = 128*N*r = 32 MiB; `maxmem` = 256*N*r = 64 MiB es solo el tope.
+ * Hashes antiguos (N=16384) siguen verificando (el tope anti-DoS es N <= 32768) y se regeneran al iniciar sesión (`needsRehash`).
+ */
+export const DEFAULT_SCRYPT_PARAMETERS: ScryptParameters = { N: 32768, r: 8, p: 1 };
 export const SCRYPT_SALT_BYTES = 16;
 export const SCRYPT_KEY_BYTES = 64;
 /** Sal fija de la verificación dummy: su resultado se descarta, solo importa el coste. */
@@ -64,6 +68,14 @@ export class ScryptPasswordHasherAdapter implements PasswordHasherPort {
     } catch {
       return false;
     }
+  }
+
+  /** 018 (H-S4-02): `true` si el hash es parseable y su coste es inferior al vigente; se regenera tras un login correcto. */
+  public needsRehash(hash: string): boolean {
+    const match = HASH_FORMAT.exec(hash);
+    if (match === null) return false;
+    const current = this.parameters;
+    return Number(match[1]) < current.N || Number(match[2]) < current.r || Number(match[3]) < current.p;
   }
 
   private async dummyVerify(plain: string): Promise<void> {

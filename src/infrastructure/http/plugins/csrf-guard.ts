@@ -3,14 +3,15 @@
  * `X-Argos-Request: 1`; si no, ERR-AUTH-CSRF-REJECTED (403). Se comprueba en `onRequest`, antes que la sesión, el
  * cuerpo y el esquema, y también en las rutas públicas (registro, login, logout).
  *
- * @implements INV-AUTH-007, ERR-AUTH-CSRF-REJECTED
+ * @implements REQ-SEC18-007, INV-AUTH-007, ERR-AUTH-CSRF-REJECTED
  */
 
 import type { FastifyInstance } from 'fastify';
 import { DomainError } from '../../../generated/index.ts';
 
 export const CSRF_HEADER = 'x-argos-request';
-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+/** 018 (H-S2-01): lista de verbos SEGUROS; todo otro verbo (incluido QUERY u otro registrado con `route`) se trata como mutante. */
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** @implements INV-AUTH-007, ERR-AUTH-CSRF-REJECTED */
 /** Rutas internas autenticadas con Bearer OIDC, sin cookies; excluidas de CSRF (H-MERO-017): el Planificador y la cola de la escena (006, REQ-ESC6-033). */
@@ -25,7 +26,7 @@ export function registerCsrfGuard(app: FastifyInstance): void {
     const path = request.url.split('?')[0] ?? '';
     if (path === PUBLIC_SHARED_PREFIX || path.startsWith(`${PUBLIC_SHARED_PREFIX}/`)) return;
     if (PUBLIC_EMERGENCY_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return;
-    if (MUTATING_METHODS.has(request.method) && !CSRF_EXEMPT_PATHS.has(path) && request.headers[CSRF_HEADER] !== '1') {
+    if (!SAFE_METHODS.has(request.method) && !CSRF_EXEMPT_PATHS.has(path) && request.headers[CSRF_HEADER] !== '1') {
       throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'X-Argos-Request');
     }
   });

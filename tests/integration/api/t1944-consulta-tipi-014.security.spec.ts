@@ -114,11 +114,17 @@ describe('T1944 (3) el ADMIN no activa ni regenera el QR (REQ-QR12-002)', () => 
 });
 
 describe('T1944 (4) alergias críticas: el servidor decide quién lee y quién escribe (H-D4)', () => {
-  it.each(['READER', 'CAREGIVER', 'ADMIN'] as const)('%s: el dashboard entrega criticalAllergies a quien lee la ficha', async (role) => {
+  it.each(['CAREGIVER', 'ADMIN'] as const)('%s: el dashboard entrega criticalAllergies a quien lee la ficha', async (role) => {
     const { andres, maria } = await setup(role);
     expect((await call('PUT', `/api/pets/${PET}/critical-allergies`, andres, { criticalAllergies: [ALLERGY] })).status).toBe(200);
     const d = (await call('GET', `/api/pets/${PET}/dashboard`, maria)).json as Dash;
     expect(d.profile.criticalAllergies).toEqual([ALLERGY]);
+  });
+  it('READER: el dashboard NO entrega criticalAllergies (lista vacía) porque el rbac no le concede READ_ALERTS', async () => {
+    const { andres, maria } = await setup('READER');
+    expect((await call('PUT', `/api/pets/${PET}/critical-allergies`, andres, { criticalAllergies: [ALLERGY] })).status).toBe(200);
+    const d = (await call('GET', `/api/pets/${PET}/dashboard`, maria)).json as Dash;
+    expect(d.profile.criticalAllergies).toEqual([]);
   });
   it.each(['READER', 'CAREGIVER'] as const)('%s fuerza el PUT: 403 ERR-ACC-FORBIDDEN, la lista y la auditoría no cambian', async (role) => {
     const { andres, maria } = await setup(role);

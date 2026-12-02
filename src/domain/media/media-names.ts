@@ -1,7 +1,7 @@
 /**
  * Saneado del nombre original y nombre neutro de la URL firmada (REQ-ARC-004, REQ-ARC-003, D-14 A). Funciones puras.
  *
- * `sanitizeName`: NFC; elimina controles C0 y C1, DEL, separadores de ruta (`/`, `\`), controles bidi U+202A-U+202E y U+2066-U+2069 y
+ * `sanitizeName`: NFC; elimina controles C0 y C1, DEL, separadores de ruta (`/`, `\`), los caracteres de marcado y de ruta `<`, `>`, `"`, `:` (018, H-018-B3-02, defensa en profundidad), controles bidi U+202A-U+202E y U+2066-U+2069 y
  * U+FEFF; limita a 120 puntos de código sin partir pares sustitutos; si queda vacío (o solo con puntos y espacios) vale `archivo`.
  * `canonicalMediaName`: base saneada sin la última extensión `\.[A-Za-z0-9]{1,8}` del cliente + la extensión canónica del tipo detectado
  * (`a.exe` con contenido PDF se lista `a.pdf`); el total no pasa de 120 puntos de código (1..120 del contrato `MediaItem.originalName`).
@@ -15,7 +15,7 @@ import { canonicalExtension, type MediaKind, type MediaMime } from './media-sign
 export const MEDIA_NAME_MAX_CODE_POINTS = 120;
 export const DEFAULT_MEDIA_NAME = 'archivo';
 
-const FORBIDDEN_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f/\\‪-‮⁦-⁩﻿]/gu;
+const FORBIDDEN_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f/\\<>":‪-‮⁦-⁩﻿]/gu;
 const ONLY_DOTS_OR_SPACES = /^[.\s]*$/u;
 const LAST_EXTENSION = /\.[A-Za-z0-9]{1,8}$/;
 

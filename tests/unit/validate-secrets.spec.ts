@@ -12,6 +12,8 @@ const SCRIPT = join(process.cwd(), 'scripts', 'validate-secrets.mjs');
 const GOOD_DB = 'postgresql://argos_app:s3cr3t-pw@ep-cool-123-pooler.us-east-2.aws.neon.tech/argos?sslmode=require'; // argos-scan:allow
 const GOOD_DIRECT = 'postgresql://argos_migrator:d1rect-pw@ep-cool-123.us-east-2.aws.neon.tech/argos?sslmode=require'; // argos-scan:allow
 const GOOD_HMAC = 'ab'.repeat(32);
+// 018 (T2516): cuota de escenas, hex de 64 caracteres y distinta de la de auditoría.
+const GOOD_QUOTA = 'cd'.repeat(32);
 // 008 (GH:#16): valores de FORMA válida de ejemplo; no son credenciales (dominio .invalid y client id de ejemplo).
 const GOOD_CLIENT_ID = '000000000000-example.apps.googleusercontent.com';
 const GOOD_REDIRECT_URI = 'https://example.invalid/api/auth/google/callback';
@@ -32,6 +34,7 @@ const load = async (): Promise<Mod> => (await import('../../scripts/validate-sec
 const ENV = {
   TF_VAR_database_url: GOOD_DB,
   TF_VAR_audit_hmac_secret: GOOD_HMAC,
+  TF_VAR_scene_quota_hmac_secret: GOOD_QUOTA,
   DATABASE_URL_DIRECT: GOOD_DIRECT,
   GOOGLE_OAUTH_CLIENT_ID: GOOD_CLIENT_ID,
   GOOGLE_OAUTH_REDIRECT_URI: GOOD_REDIRECT_URI,
@@ -145,7 +148,7 @@ describe('ARGOS_AUDIT_HMAC_SECRET (REQ-SEC-002)', () => {
     async (secret) => {
       let appAccepts = true;
       try {
-        loadAppConfig({ NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_AUDIT_HMAC_SECRET: secret, ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', ...PROD_SCENE });
+        loadAppConfig({ NODE_ENV: 'production', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_AUDIT_HMAC_SECRET: secret, ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', ...PROD_SCENE });
       } catch (e) {
         if (!(e instanceof AppConfigError)) throw e;
         appAccepts = false;

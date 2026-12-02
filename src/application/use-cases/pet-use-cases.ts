@@ -25,7 +25,7 @@ import { DomainError, type components, type Species } from '../../generated/inde
 import { DomainError as DomainErrorV38 } from '../../generated/v38/index.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
-import { petPermissionsFor } from '../../domain/access/rbac.ts';
+import { can, petPermissionsFor } from '../../domain/access/rbac.ts';
 import { ownerTag } from '../../domain/households/household-policies.ts';
 import { collectRecordEventDates, computedAgeOf, createPetProfile, updatePetProfile } from '../../domain/pet/pet-invariants.ts';
 import { mapMicrochipViolation } from './microchip-violation.ts';
@@ -238,7 +238,8 @@ export class GetPetDashboardUseCase {
       const owner = (await publicProfilesById(repositories, [pet.ownerUserId])).get(pet.ownerUserId)!;
       const records = await repositories.records.listForPet(petId);
       const avatarVersion = (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null;
-      const criticalAllergies = await repositories.emergencyCards.findAllergies(petId); // 012 (anexo §1): aditivo, solo a quien ya lee la ficha de la mascota
+      // 012 (anexo §1) + MIN-01/H-INV-01 (018): las alergias criticas son dato sanitario; sin READ_ALERTS (solo READER) se devuelve [] (esquema APPROVED 0..5) y ni se lee.
+      const criticalAllergies = can(role, 'READ_ALERTS') ? await repositories.emergencyCards.findAllergies(petId) : [];
       const deceased = pet.lifeStatus === 'DECEASED';
       const { currentVaccinations, supersededVaccinations, currentDewormings, supersededDewormings, alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today); // AD-17-01: unico helper, neutro sin READ_ALERTS
       return {

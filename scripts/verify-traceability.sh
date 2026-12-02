@@ -103,7 +103,9 @@ const CONTRACTS = `${featureDir}/contracts`;
 const CATALOG = `${featureDir}/contracts/errors/error-catalog.json`;
 // 013 (T1801): sin catálogo de errores propio (no hay cambios de contrato); exención acotada a 013 y 014 (T1900); la 015 sí tiene catálogo propio.
 // 017 (T2401, Q17-A2-07 = A, AD-17-22): la exención se levanta SOLO para el bloque A2; el catálogo 0.1.0 DRAFT de 017 es obligatorio.
-const NO_OWN_CATALOG = feature === '013' || feature === '014';
+const NO_OWN_CATALOG = feature === '013' || feature === '014' || feature === '018';
+// 018 (D-1, Neo Nivel 2, Logos iter 124): feature sin contratos declarados; el directorio contracts/ es OPCIONAL (solo se exige si existe).
+const CONTRACTS_OPTIONAL = feature === '018';
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 // Feature 003 (T406): además de REQ/INV/STATE, reconoce los prefijos NFR-CLD y SC-CLD (y REQ-CLD/PG/IAC/CICD/SEC, ya cubiertos).
 // 001 y 002 conservan el patrón original para no cambiar sus IDs exigidos.
@@ -123,7 +125,9 @@ const FEAT15 = feature === '015';
 const FEAT16 = feature === '016';
 // Feature 017 (T2301): sin catálogo ni contratos propios (Q17-01..05 = A, catálogo exento por Neo); reutiliza la rama FEAT6 con evidencia informativa hasta el cierre.
 const FEAT17 = feature === '017';
-const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17;
+// Feature 018 (D-1): sin catálogo ni contratos propios; reutiliza la rama FEAT6 con OWNED_018 y evidencia informativa hasta el cierre.
+const FEAT18 = feature === '018';
+const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17 || FEAT18;
 const OWNED_011 =
   /^(?:(?:REQ|INV)-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)|(?:NFR|EDGE|SC)-011|STATE-ADM11)-\d{3}$|^ERR-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 // Feature 012 (T1609): mismo patrón que la 011; IDs propios REQ|INV-(OWN12|CAR12|QR12|CHP12|VET12)-NNN, (NFR|EDGE|SC)-012-NNN,
@@ -152,6 +156,8 @@ const OWNED_004 =
 const OWNED_003 = /^(?:REQ-(?:CLD|PG|IAC|CICD|SEC)|NFR-CLD|SC-CLD)-\d{3}$/;
 // Feature 017 (T2301): IDs propios REQ|INV-(BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)-NNN y (NFR|EDGE|SC)-017-NNN.
 // T2401 (Q17-A2-07 = A, AD-17-22): el catálogo A2 (errors/error-catalog.json) aporta 5 códigos propios ERR-SCENE-* por causa de bloqueo, exigidos 1:1 en tasks.md.
+// Feature 018 (D-1): IDs propios REQ-(COV18|IAC18|SEC18)-NNN y (NFR|EDGE|SC)-018-NNN; sin ERR-* (sin catálogo propio).
+const OWNED_018 = /^(?:REQ-(?:COV18|IAC18|SEC18)|(?:NFR|EDGE|SC)-018)-\d{3}$/;
 const OWNED_017 =
   /^(?:(?:REQ|INV)-(?:BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)|(?:NFR|EDGE|SC)-017)-\d{3}$|^ERR-SCENE-(?:SPEND-CAP-REACHED|COOLDOWN-ACTIVE|FAILED-LIMIT|CLOSED-LIMIT|ACTOR-LIMIT)$/;
 const NUM_ID = FEAT6
@@ -177,7 +183,7 @@ const usage = (message) => {
 };
 
 // La 003 no tiene catálogo propio de errores: reutiliza el de la 002 (contracts/README.md); su catálogo es opcional.
-for (const path of CLOUD ? [SPEC, CONSTITUTION, TASKS, CONTRACTS] : NO_OWN_CATALOG ? [SPEC, CONSTITUTION, TASKS, CONTRACTS] : [SPEC, CONSTITUTION, TASKS, CONTRACTS, CATALOG]) {
+for (const path of CONTRACTS_OPTIONAL ? [SPEC, CONSTITUTION, TASKS] : CLOUD ? [SPEC, CONSTITUTION, TASKS, CONTRACTS] : NO_OWN_CATALOG ? [SPEC, CONSTITUTION, TASKS, CONTRACTS] : [SPEC, CONSTITUTION, TASKS, CONTRACTS, CATALOG]) {
   if (!existsSync(path)) usage(`Fuente ausente: ${path}`);
 }
 
@@ -332,7 +338,16 @@ const EXCLUDED_BY_DECISION = new Map(
                   ['NFR-017-001', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
                   ['SC-017-011', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
                 ]
-              : [],
+              : feature === '018'
+                ? [
+                    // T2501 (Neo, Nivel 2, Logos 2026-12-02): lista cerrada de requisitos de proceso/gobernanza o de infraestructura/operacion
+                    // sin ancla en src/. Mismo mecanismo que 015/016/017. Exclusion acotada a --feature 018 y solo a esta lista cerrada de IDs de auditoria/proceso (18).
+                    ...['NFR-018-002', 'SC-018-007', 'REQ-IAC18-008', 'REQ-SEC18-009', 'NFR-018-003', 'EDGE-018-001', 'EDGE-018-002', 'EDGE-018-003', 'EDGE-018-005', 'EDGE-018-006', 'EDGE-018-013', 'NFR-018-001', 'NFR-018-004', 'REQ-SEC18-004', 'REQ-SEC18-008', 'SC-018-004', 'SC-018-005', 'SC-018-008'].map((id) => [
+                      id,
+                      'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-02, T2501): lista cerrada de 018 sin ancla en src/; verificado por otros medios.',
+                    ]),
+                  ]
+                : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
@@ -450,7 +465,7 @@ if (FEAT6) {
   const tasksText = readFileSync(TASKS, 'utf8');
   const inTasks = new Set([...(tasksText.match(NUM_ID) ?? []), ...rangeIds(tasksText), ...(tasksText.match(ERR_ID) ?? []), ...(FEAT11 ? (tasksText.match(ERR_ID_011) ?? []) : []), ...(FEAT12 ? (tasksText.match(ERR_ID_012) ?? []) : []), ...(FEAT15 ? (tasksText.match(ERR_ID_015) ?? []) : []), ...(FEAT16 ? (tasksText.match(ERR_ID_016) ?? []) : [])]);
   const specText = readFileSync(SPEC, 'utf8');
-  const ownedPattern = FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
+  const ownedPattern = FEAT18 ? OWNED_018 : FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
   const ownedIds = [...new Set([...(specText.match(NUM_ID) ?? []), ...rangeIds(specText), ...catalogCodes])].filter((id) => ownedPattern.test(id) && !retired.has(id));
   const orphans = ownedIds.filter((id) => !inTasks.has(id));
   for (const id of orphans) err(`  FAIL  ${id}  huérfano: no aparece en ${TASKS} (spec→tasks 1:1)`);

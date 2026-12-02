@@ -1,0 +1,15 @@
+{
+  "mode": "timeout-media",
+  "host": "127.0.0.1",
+  "port": 3599,
+  "startedAt": "2026-12-02T14:45:42.691Z",
+  "result": {
+    "label": "cuerpo-detenido-media",
+    "startedAt": "2026-12-02T14:45:42.692Z",
+    "response": null,
+    "responseAfterMs": null,
+    "closedAfterMs": 10008,
+    "error": "ECONNRESET"
+  },
+  "finishedAt": "2026-12-02T14:45:52.700Z"
+}

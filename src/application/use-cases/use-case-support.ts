@@ -5,7 +5,7 @@
  *   visible pero sin la acción, ERR-ACC-FORBIDDEN (403).
  * - Fechas e identificadores salen solo de ClockPort e IdGeneratorPort (INV-ARCH-001, INV-ARCH-002).
  *
- * @implements INV-ACC-001, INV-ACC-002, INV-PET-003, INV-ARCH-001, INV-ARCH-002, INV-ARCH-004, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, REQ-FAL7-004, REQ-FAL7-007, EDGE-007-019
+ * @implements REQ-COV18-001, REQ-COV18-002, REQ-COV18-003, SC-018-006, INV-ACC-001, INV-ACC-002, INV-PET-003, INV-ARCH-001, INV-ARCH-002, INV-ARCH-004, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, REQ-FAL7-004, REQ-FAL7-007, EDGE-007-019
  */
 
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
