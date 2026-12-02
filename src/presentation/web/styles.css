@@ -73,6 +73,50 @@ body {
   display: none;
 }
 
+/* Glifo decorativo teñido (draft 7, 019 feedback E1): la silueta del SVG local actúa de máscara sobre un color de marca; sin `<svg>`/`<img>` (INV-VET11-001). */
+.mask-icon {
+  background-color: theme('colors.terracota');
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.mi-info {
+  --icon: url('/ui/info.svg');
+}
+.mi-alert-circle {
+  --icon: url('/ui/alert-circle.svg');
+}
+.mi-cpu {
+  --icon: url('/ui/cpu.svg');
+}
+.mi-scale {
+  --icon: url('/ui/scale.svg');
+}
+.mi-ruler {
+  --icon: url('/ui/ruler.svg');
+}
+.mi-syringe {
+  --icon: url('/ui/syringe.svg');
+}
+.mi-pill {
+  --icon: url('/ui/pill.svg');
+}
+.mi-stethoscope {
+  --icon: url('/ui/stethoscope.svg');
+}
+.mi-activity {
+  --icon: url('/ui/activity.svg');
+}
+.mi-clipboard {
+  --icon: url('/ui/clipboard.svg');
+}
+.mi-file-text {
+  --icon: url('/ui/file-text.svg');
+}
+.mi-printer {
+  --icon: url('/ui/printer.svg');
+}
+
 @media print {
   /* Sin márgenes de página: el navegador no imprime encabezado ni pie con la URL (que lleva el token, H-2 de /sati); el relleno va en la hoja. */
   @page {
