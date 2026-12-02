@@ -4,7 +4,7 @@
  * 429, «Demasiados intentos». No hay sesión, menú, enlaces salientes, analítica ni peticiones periódicas: si el enlace vence con la página abierta, la vista ya cargada sigue
  * visible y un refresco recibe el 404 (EDGE-005-07). El título nunca lleva el token ni el nombre de un archivo.
  *
- * @implements REQ-SUM-004, REQ-VET-006, REQ-VET-007, EDGE-005-07, SC-005-031, SC-005-035
+ * @implements REQ-PUB19-001, REQ-SUM-004, REQ-VET-006, REQ-VET-007, EDGE-005-07, SC-005-031, SC-005-035
  */
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';

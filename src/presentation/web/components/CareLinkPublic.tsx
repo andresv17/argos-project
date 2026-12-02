@@ -3,7 +3,7 @@
  * probarla sin DOM: estados de la página, lista de tarjetas de hoy y diálogo de deshacer una toma de medicación. Todo texto del enlace (nombre de la mascota, etiqueta, títulos, instrucciones)
  * se pinta como texto de React (escapado); sin `innerHTML`, sin enlaces salientes y sin navegación. Botones de 48 px, foco visible y nombres accesibles que empiezan por el texto visible.
  *
- * @implements REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-009, INV-ENL15-010, MAG-E-03, MAG-E-09, NFR-015-001
+ * @implements REQ-PUB19-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-009, INV-ENL15-010, MAG-E-03, MAG-E-09, NFR-015-001
  */
 import type { ReactNode } from 'react';
 import * as t from '../care-link-public-view.ts';
@@ -103,7 +103,7 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
   const own = t.cardIsOwn(card, label);
   return (
     <li>
-      <article aria-labelledby={headId} className="grid min-w-0 gap-2 rounded-xl border border-border-strong bg-white p-3">
+      <article aria-labelledby={headId} className="grid min-w-0 gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-4">
         <h3 id={publicCardId(card.key)} tabIndex={-1} className={`break-words text-base font-semibold text-slate-900 ${FOCUS_RING}`}>
           <span id={headId}>{`${card.time} · ${card.title}`}</span>
         </h3>
@@ -151,10 +151,14 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
 }): JSX.Element {
   return (
     <Frame>
-      <main className="mx-auto grid w-full max-w-2xl gap-4 px-4 py-4">
-        <h1 id={PUBLIC_HEADING_ID} tabIndex={-1} className={`break-words text-2xl font-semibold ${FOCUS_RING}`}>{t.publicTitle(view.petName)}</h1>
-        <p className="break-words text-sm text-slate-800">{t.publicContextLine(view.label, view.expiresAt)}</p>
-        <p className="text-sm text-slate-800">{t.PUBLIC_SCOPE}</p>
+      <main className="mx-auto w-full max-w-2xl px-4 py-4">
+       <div className="overflow-hidden rounded-[32px] bg-white shadow-xl">
+        <div className="grid gap-1 bg-midnight p-6 text-white">
+          <h1 id={PUBLIC_HEADING_ID} tabIndex={-1} className={`break-words font-display text-3xl ${FOCUS_RING}`}>{t.publicTitle(view.petName)}</h1>
+          <p className="break-words text-sm text-white/80">{t.publicContextLine(view.label, view.expiresAt)}</p>
+          <p className="text-sm text-white/80">{t.PUBLIC_SCOPE}</p>
+        </div>
+        <div className="grid gap-4 p-6">
         <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-primary bg-meadow px-4 py-3 text-sm text-slate-900">{notice}</p>}</div>
         <section aria-labelledby={PUBLIC_TODAY_ID} className="grid gap-3">
           <h2 id={PUBLIC_TODAY_ID} tabIndex={-1} className={`text-lg font-semibold ${FOCUS_RING}`}>{t.publicTodayHeading(nowMs)}</h2>
@@ -173,6 +177,8 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
             </ul>
           )}
         </section>
+        </div>
+       </div>
       </main>
       <footer className="mx-auto grid w-full max-w-2xl gap-2 px-4 pb-8 text-sm text-slate-800">
         <p>{t.PUBLIC_FOOTER_RELOAD}</p>

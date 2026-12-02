@@ -229,28 +229,28 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
           Vista previa — así lo verá tu veterinario. Aún no se ha compartido nada.
         </p>
       ) : null}
-      <header className="grid min-w-0 gap-1">
-        <p className="print-hide text-xs font-semibold tracking-widest text-text-muted">{BRAND_NAME}</p>
-        <h1 id="summary-title" className="text-xl font-semibold text-slate-900 break-after-avoid">
+      <header className="grid min-w-0 gap-1 rounded-[2rem] bg-forest p-6 text-white shadow-xl print:rounded-none print:bg-white print:p-0 print:text-slate-900 print:shadow-none sm:p-8">
+        <p className="print-hide text-xs font-semibold tracking-widest text-white/70">{BRAND_NAME}</p>
+        <h1 id="summary-title" className="break-after-avoid font-display text-3xl text-white print:text-xl print:font-semibold print:text-slate-900">
           {title}
         </h1>
-        <p className="text-sm tabular-nums text-slate-800">{`Generado el ${formatUtcStamp(summary.generatedAt)}`}</p>
-        {view.validUntil === null ? null : <p className="text-sm tabular-nums text-slate-800">{`Enlace vigente hasta ${formatUtcStamp(view.validUntil)}`}</p>}
-        <p className="text-sm font-semibold text-slate-900">Este resumen no sustituye la consulta veterinaria.</p>
-        <p className="text-sm text-slate-800">Datos registrados por el cuidador; no verificados por un profesional.</p>
+        <p className="text-sm tabular-nums text-white/80 print:text-slate-800">{`Generado el ${formatUtcStamp(summary.generatedAt)}`}</p>
+        {view.validUntil === null ? null : <p className="text-sm tabular-nums text-white/80 print:text-slate-800">{`Enlace vigente hasta ${formatUtcStamp(view.validUntil)}`}</p>}
+        <p className="text-sm font-semibold text-white print:text-slate-900">Este resumen no sustituye la consulta veterinaria.</p>
+        <p className="text-sm text-white/80 print:text-slate-800">Datos registrados por el cuidador; no verificados por un profesional.</p>
         <p className="print-only text-sm text-slate-900">Datos al momento de esta consulta; pueden cambiar</p>
         <div>
-          <button type="button" onClick={props.onPrint} className="print-hide min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+          <button type="button" onClick={props.onPrint} className="print-hide mt-2 min-h-12 rounded-full bg-white px-5 text-sm font-semibold text-midnight hover:bg-lime focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-forest">
             Imprimir / Guardar como PDF
           </button>
         </div>
         {household ? (
-          <nav aria-label="Mascotas del resumen" className="print-hide min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">
+          <nav aria-label="Mascotas del resumen" className="print-hide min-w-0 break-words text-sm text-white [overflow-wrap:anywhere]">
             Mascotas:{' '}
             {summary.pets.map((pet, i) => (
               <span key={`nav-${i}`} className="min-w-0 break-words [overflow-wrap:anywhere]">
                 {i === 0 ? '' : ' · '}
-                <a href={`#pet-${i + 1}`} className="min-w-0 break-words [overflow-wrap:anywhere] rounded-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                <a href={`#pet-${i + 1}`} className="min-w-0 break-words [overflow-wrap:anywhere] rounded-sm font-semibold text-lime underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime">
                   {pet.profile.name}
                 </a>
               </span>

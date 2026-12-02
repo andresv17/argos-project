@@ -187,7 +187,7 @@ describe('T1535 corrección Sati: nav de mascotas sin overflow a 320 px y con fo
       expect(a).toContain('[overflow-wrap:anywhere]');
       expect(a).toContain('min-w-0');
       expect(a).toContain('focus-visible:ring-2');
-      expect(a).toContain('focus-visible:ring-terracota');
+      expect(a).toMatch(/focus-visible:ring-(terracota|lime)/); // 019 (T2625): la nav va sobre la cabecera forest; el anillo lima conserva el contraste
     }
     expect(nav.match(/<nav [^>]*>/)?.[0]).toContain('[overflow-wrap:anywhere]');
   });
