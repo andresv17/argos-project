@@ -3,6 +3,7 @@ import { expect, test, type APIRequestContext, type BrowserContext, type Page } 
 import { openSqliteDatabase } from '../../../src/infrastructure/persistence/sqlite/sqlite-database.ts';
 import { apiCall, apiPost, createPetViaApi, registerViaApi } from '../visual/e2e-support.ts';
 import { ADMIN_EMAIL, ADMIN_SIM_WEB_URL, startAdminGoogleSim, type AdminGoogleSim } from './admin-google-sim-support.ts';
+import { openParameterBlocks } from '../admin/parameters-blocks.ts';
 
 /**
  * T1270 (Feature 009, `[GH:#20]`, subfase 5a): E2E de extremo a extremo del editor de parámetros con la API REAL (el servidor de producción compuesto en `createProductionApp`, con base
@@ -88,7 +89,8 @@ test.afterAll(async () => {
 
 async function openPanel(): Promise<void> {
   await adminPage.goto('/admin#parametros');
-  await expect(adminPage.getByRole('heading', { level: 2, name: 'Parámetros de la plataforma' })).toBeVisible();
+  await openParameterBlocks(adminPage);
+  await expect(adminPage.getByRole('heading', { level: 2, name: 'Parámetros', exact: true })).toBeVisible();
   await expect(adminPage.getByLabel('Máximo de fotos por mascota')).toBeVisible();
 }
 async function saveCap(value: string): Promise<void> {

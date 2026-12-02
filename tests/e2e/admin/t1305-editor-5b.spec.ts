@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openParameterBlocks } from './parameters-blocks.ts';
 
 /**
  * T1305 (Feature 009, `[GH:#20]`, subfase 5b): editor de modelo (la región se deriva, D9-29), tope mensual de escenas y bloques del texto base en `/admin`, con sesión y API simuladas en el navegador.
@@ -56,6 +57,7 @@ async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
 }
 async function openPanel(page: Page): Promise<void> {
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   await expect(page.getByLabel('Modelo de imagen', { exact: true }).or(page.getByLabel('Máximo de fotos por mascota')).first()).toBeVisible();
   await expect(page.getByLabel('Estilo base')).toBeVisible();
 }

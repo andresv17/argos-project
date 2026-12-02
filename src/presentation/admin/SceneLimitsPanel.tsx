@@ -8,6 +8,8 @@
  * @implements REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { AccordionBlock } from './AccordionBlock.tsx';
+import { AdminCard } from './AdminCard.tsx';
 import { fetchSceneLimits, previewSceneLimit, updateSceneLimit, type LimitsLoaded } from './scene-limits-api.ts';
 import {
   COST_KEYS,
@@ -406,37 +408,13 @@ export interface LimitBlockProps {
 }
 
 /**
- * Bloque de acordeon (patron WAI-ARIA de boton de encabezado; acta `/sati` T2440 §1.2): el boton nombra el bloque, el resumen y «Cambios sin guardar» van por `aria-describedby`. El panel se monta siempre y se
- * oculta con `hidden` para conservar borradores, vista previa y foco logico al plegar.
+ * Bloque de acordeon de limites: un uso del `AccordionBlock` compartido (J1, `AD-17-43`), sin cambio de comportamiento (patron WAI-ARIA de boton de encabezado; acta `/sati` T2440 §1.2).
  */
 export function LimitBlock({ block, open, unsaved, summary, onToggle, children }: LimitBlockProps): JSX.Element {
-  const base = `lim-block-${block.id}`;
-  const described = unsaved ? `${base}-summary ${base}-unsaved` : `${base}-summary`;
   return (
-    <section className="rounded-xl border border-slate-300 bg-white">
-      <h4 className="m-0">
-        <button
-          type="button"
-          id={`${base}-btn`}
-          aria-expanded={open ? 'true' : 'false'}
-          aria-controls={`${base}-panel`}
-          aria-describedby={described}
-          onClick={onToggle}
-          className={`flex min-h-14 w-full items-start justify-between gap-3 rounded-xl p-4 text-left ${FOCUS_RING}`}
-        >
-          <span className="grid min-w-0 gap-1">
-            <span id={`${base}-title`} className="break-words text-base font-semibold text-text-primary">{block.title}</span>
-            <span id={`${base}-summary`} className="break-words text-sm font-normal text-text-primary">{summary}</span>
-            {unsaved ? <span id={`${base}-unsaved`} className="break-words text-sm font-medium text-text-primary">{LIM_UNSAVED}</span> : null}
-          </span>
-          <span aria-hidden="true" className="shrink-0 text-xl leading-none text-text-primary">{open ? '▾' : '▸'}</span>
-        </button>
-      </h4>
-      <div id={`${base}-panel`} role="region" aria-labelledby={`${base}-title`} hidden={!open} className={`${open ? 'grid' : 'hidden'} gap-3 px-4 pb-4`}>
-        <p className="text-sm text-text-muted">{block.description}</p>
-        {children}
-      </div>
-    </section>
+    <AccordionBlock idBase={`lim-block-${block.id}`} title={block.title} summary={summary} open={open} onToggle={onToggle} description={block.description} unsaved={unsaved} unsavedText={LIM_UNSAVED}>
+      {children}
+    </AccordionBlock>
   );
 }
 
@@ -461,11 +439,7 @@ export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId
     });
   }, []);
   return (
-    <section aria-labelledby="limits-heading" data-testid="scene-limits" className="grid gap-4">
-      <h3 id="limits-heading" className="break-words text-lg font-semibold text-text-primary">
-        {LIM_HEADING}
-      </h3>
-      <p className="text-sm text-text-muted">{LIM_PROPAGATION}</p>
+    <AdminCard titleId="limits-heading" title={LIM_HEADING} testId="scene-limits" purpose={LIM_PROPAGATION}>
       <div className={CARD}>
         <h4 className="text-base font-semibold text-text-primary">{LIM_GROUP_SUMMARY}</h4>
         <p className="mt-1 text-sm text-text-primary">{summarySpend(list)}</p>
@@ -499,7 +473,7 @@ export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId
           </LimitBlock>
         );
       })}
-    </section>
+    </AdminCard>
   );
 }
 

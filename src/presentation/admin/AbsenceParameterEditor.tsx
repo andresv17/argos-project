@@ -53,7 +53,7 @@ export function AbsenceParameterView(props: AbsenceViewProps): JSX.Element {
   const needsReason = absenceNeedsReason(draft, current);
   return (
     <div data-testid="param-care.absence_min_inactive_days" className="rounded-xl border border-slate-300 bg-white p-4">
-      <h3 className="break-words text-base font-semibold text-text-primary">{ABSENCE_HEADING}</h3>
+      <h5 className="break-words text-base font-semibold text-text-primary">{ABSENCE_HEADING}</h5>
       <form
         className="mt-3 grid gap-2"
         noValidate

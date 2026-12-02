@@ -9,7 +9,6 @@ import { useEffect, useRef, useState } from 'react';
 import { updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
 import {
   BLOCKS_BROKEN,
-  BLOCKS_HEADING,
   BLOCKS_HINT,
   BLOCKS_PHOTOREF_HINT,
   BLOCKS_PHOTOREF_PRESERVATION_HINT,
@@ -138,7 +137,7 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
   const describedBy = [`${id}-hint`, feedbackId].filter((v) => v !== null).join(' ');
   return (
     <div data-testid={`param-${param.key}`} className={CARD}>
-      <h3 className="break-words text-base font-semibold text-text-primary">{heading}</h3>
+      <h5 className="break-words text-base font-semibold text-text-primary">{heading}</h5>
       <p className="mt-1 break-words text-sm text-text-primary">Valor vigente: {param.value}{inList ? '' : ' (no seleccionable)'}</p>
       <Facts param={param} viewerId={viewerId} />
       <form
@@ -228,8 +227,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
 
   if (draft === null) {
     return (
-      <div data-testid={`param-${param.key}`} className={CARD}>
-        <h3 className="break-words text-base font-semibold text-text-primary">{BLOCKS_HEADING}</h3>
+      <div data-testid={`param-${param.key}`} className="min-w-0">
         <p role="alert" className="mt-1 text-sm font-medium text-danger">
           {BLOCKS_BROKEN}
         </p>
@@ -254,8 +252,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
     void save(serializeBlocks(draft));
   };
   return (
-    <div data-testid={`param-${param.key}`} className={CARD}>
-      <h3 className="break-words text-base font-semibold text-text-primary">{BLOCKS_HEADING}</h3>
+    <div data-testid={`param-${param.key}`} className="min-w-0">
       <Facts param={param} viewerId={viewerId} />
       <p id="blocks-hint" className="mt-2 text-sm text-text-muted">
         {BLOCKS_HINT} {PROPAGATION_NOTICE}.

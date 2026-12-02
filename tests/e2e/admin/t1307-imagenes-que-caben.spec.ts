@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openParameterBlocks } from './parameters-blocks.ts';
 
 /**
  * T1307 (Feature 009, 5b; contrato admin 1.5.0): «Imágenes que aún caben: N» junto a cada par seleccionable antes de guardar (EDGE-009-036) y el copy «Valor vigente: X (no seleccionable)»
@@ -33,6 +34,7 @@ async function fakeAdmin(page: Page, items: P[], fit: unknown): Promise<void> {
 test('[EDGE-009-036] cada modelo seleccionable muestra «Imágenes que aún caben: N» antes de guardar', async ({ page, browserName }) => {
   await fakeAdmin(page, catalog(), FIT);
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   const select = page.getByLabel('Modelo de imagen', { exact: true });
   await expect(select.locator('option')).toHaveText([
     'gemini-2.5-flash-image (se retira el 15 de marzo de 2027) · Imágenes que aún caben: 111',
@@ -53,6 +55,7 @@ test('[EDGE-009-036] cada modelo seleccionable muestra «Imágenes que aún cabe
 test('[EDGE-009-036] D9-29: el modelo vigente muestra las imágenes que caben; 0 se muestra como 0, no como no seleccionable', async ({ page }) => {
   await fakeAdmin(page, catalog(), [{ ...FIT[0], imagesFit: 0 }, { ...FIT[1], imagesFit: 0 }]);
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   await expect(page.getByTestId('param-scene.provider_model').getByTestId('images-fit')).toHaveText('Imágenes que aún caben: 0');
   await expect(page.getByTestId('param-scene.provider_model')).not.toContainText('no seleccionable');
 });
@@ -60,6 +63,7 @@ test('[EDGE-009-036] D9-29: el modelo vigente muestra las imágenes que caben; 0
 test('[EDGE-009-036] sin sceneImagesFit (falla cerrado) no se muestra ninguna cifra y el panel sigue funcionando', async ({ page }) => {
   await fakeAdmin(page, catalog(), []);
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   await expect(page.getByLabel('Modelo de imagen', { exact: true })).toBeVisible();
   await expect(page.getByTestId('images-fit')).toHaveCount(0);
   await expect(page.getByLabel('Modelo de imagen', { exact: true }).locator('option')).toHaveText(['gemini-2.5-flash-image (se retira el 15 de marzo de 2027)', 'gemini-3.1-flash-image']);
@@ -68,6 +72,7 @@ test('[EDGE-009-036] sin sceneImagesFit (falla cerrado) no se muestra ninguna ci
 test('[REQ-CFG9-004] un valor vigente fuera de la lista (modelo retirado) muestra «Valor vigente: X (no seleccionable)»', async ({ page }) => {
   await fakeAdmin(page, catalog('gemini-3-pro-image'), FIT);
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   await expect(page.getByTestId('param-scene.provider_model')).toContainText('Valor vigente: gemini-3-pro-image (no seleccionable)');
   await expect(page.getByTestId('param-scene.provider_location')).toHaveCount(0); // D9-29: la región ya no es una clave
 });
@@ -75,6 +80,7 @@ test('[REQ-CFG9-004] un valor vigente fuera de la lista (modelo retirado) muestr
 test('[NFR-009-001] valor vigente seleccionable: sin la marca «(no seleccionable)»', async ({ page }) => {
   await fakeAdmin(page, catalog(), FIT);
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   await expect(page.getByTestId('param-scene.provider_model')).toContainText('Valor vigente: gemini-2.5-flash-image');
   await expect(page.getByTestId('param-scene.provider_model')).not.toContainText('no seleccionable');
 });

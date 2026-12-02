@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, type Route } from '@playwright/t
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { openParameterBlocks } from '../admin/parameters-blocks.ts';
 
 /**
  * T2081 (Feature 015, Bloque F, `[GH:#91]`): e2e de la gobernanza de `/admin` a 320, 1024 y 1280 px. La sesión de administración y la API se simulan en el navegador con `page.route`
@@ -352,6 +353,7 @@ for (const width of WIDTHS) {
     test(`[REQ-ADM15-001, INV-ADM15-001] #parametros: ausencias con rango 14-180 y motivo obligatorio solo al bajar (${width})`, async ({ page }) => {
       const fake = await installAdmin(page, 'SUPER_ADMIN', true);
       await page.goto('/admin#parametros');
+      await openParameterBlocks(page);
       const editor = page.getByTestId('param-care.absence_min_inactive_days');
       await expect(editor).toBeVisible();
       await expect(editor).toContainText('14');
@@ -431,6 +433,7 @@ for (const width of WIDTHS) {
         if (role === 'OPERATOR') {
           // OPERATOR sí ve el editor de ausencias, pero no la vía solitaria.
           await page.goto('/admin#parametros');
+          await openParameterBlocks(page);
           await expect(page.getByTestId('param-care.absence_min_inactive_days')).toBeVisible();
         }
         await context.close();

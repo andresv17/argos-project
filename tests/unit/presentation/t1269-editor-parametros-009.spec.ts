@@ -173,7 +173,8 @@ describe('textos y reglas (T1269)', () => {
 describe('panel (T1269)', () => {
   it('[NFR-009-001] estado inicial renderizable: encabezado y carga, sin ids ni correo', () => {
     const html = renderToStaticMarkup(h(ParametersPanel, { viewerId: 'adm-opaque-7f3a', onSessionLost: () => undefined }));
-    expect(html).toContain('Parámetros de la plataforma');
+    expect(html).toMatch(/<h2 id="parameters-heading"[^>]*>Parámetros<\/h2>/); // J1: el h2 pasa a «Parámetros» (id conservado)
+    expect(html).toContain('Parámetros de la plataforma'); // h3 de la tarjeta
     expect(html).toContain('Cargando');
     expect(html).not.toContain('adm-opaque');
   });

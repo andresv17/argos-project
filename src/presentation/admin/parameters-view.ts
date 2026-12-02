@@ -154,3 +154,42 @@ export function sessionWarningDelayMs(expiresAtIso: string, nowMs: number): numb
   if (Number.isNaN(expires) || expires <= nowMs) return null;
   return Math.max(0, expires - SESSION_WARNING_LEAD_MS - nowMs);
 }
+
+/** Bloques en acordeón de la tarjeta «Parámetros de la plataforma» (Bloque J1, `AD-17-43`; acta `/sati` Bloque J §2.2). */
+export type PlatformBlockId = 'album' | 'scene' | 'accounts' | 'others';
+export const PLATFORM_BLOCK_TITLE: Readonly<Record<PlatformBlockId, string>> = {
+  album: 'Fotos del álbum',
+  scene: 'Escenas con inteligencia artificial',
+  accounts: 'Cuentas, estadísticas y visitas',
+  others: 'Otros parámetros',
+};
+export const PLATFORM_CARD_TITLE = 'Parámetros de la plataforma';
+export const PARAMETERS_TITLE = 'Parámetros';
+export const SUMMARY_NO_DATA = 'Sin datos.';
+
+interface SummaryParam {
+  readonly key: string;
+  readonly value: string;
+}
+
+/** Resumen visible con el bloque plegado: sale del valor vigente que la vista ya recibe (sin llamadas nuevas); sin dato, «Sin datos.». */
+export function platformBlockSummary(id: PlatformBlockId, params: readonly SummaryParam[], othersCount = 0): string {
+  const value = (key: string): string | undefined => params.find((p) => p.key === key)?.value;
+  if (id === 'album') {
+    const v = value('album.max_photos_per_pet');
+    return v === undefined ? SUMMARY_NO_DATA : `Máximo: ${v} fotos por mascota.`;
+  }
+  if (id === 'scene') {
+    const enabled = value('scene.enabled');
+    if (enabled === undefined) return SUMMARY_NO_DATA;
+    const model = value('scene.provider_model');
+    return `${enabled === 'true' ? SCENE_ENABLED_TEXT : SCENE_DISABLED_TEXT}${model === undefined ? '' : ` · Modelo ${model}`}.`;
+  }
+  if (id === 'accounts') {
+    const days = value('care.absence_min_inactive_days');
+    const min = value('public.stats_threshold');
+    const parts = [days === undefined ? null : `Disputa por ausencia: ${days} días`, min === undefined ? null : `Cifras públicas desde ${min} cuentas`].filter((v): v is string => v !== null);
+    return parts.length === 0 ? SUMMARY_NO_DATA : `${parts.join(' · ')}.`;
+  }
+  return `${othersCount} ${othersCount === 1 ? 'parámetro' : 'parámetros'} de solo consulta.`;
+}
