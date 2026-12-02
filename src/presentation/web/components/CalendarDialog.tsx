@@ -184,7 +184,7 @@ export function CalendarPanel({ label, value, todayIso, min, max, onPick, onClos
                         aria-label={dayLabel(iso)}
                         disabled={isDayDisabled(iso, min, max)}
                         onClick={() => onPick(iso)}
-                        className={`${DAY_BUTTON} ${iso === selectedIso ? 'bg-primary font-bold text-white' : 'text-text-primary hover:bg-slate-100'} ${iso === todayIso ? 'ring-2 ring-primary ring-offset-1' : ''}`}
+                        className={`${DAY_BUTTON} ${iso === selectedIso ? 'bg-primary font-bold text-cream' : 'text-text-primary hover:bg-slate-100'} ${iso === todayIso ? 'ring-2 ring-primary ring-offset-1' : ''}`}
                       >
                         {parseCivil(iso)!.day}
                       </button>
