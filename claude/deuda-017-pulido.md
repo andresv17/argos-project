@@ -44,3 +44,12 @@ Sin ronda /oracle (CLAUDE.md §7.3). No bloquea el cierre de 017.
 - RESUELTAS: PREEXIST-7-FALLOS (ce93c4c), PRE-T2314 (08aa516), CODEGEN-DRIFT (ce93c4c, exclusión v41 verificada), INFRA-T2374 (fe28a32), E2E-WAIT-FIJO (14f6a91), INFO-T2364 (f49f1df), OWNER-CHANGED-CONFLICT (5cb9a39).
 - DECIDIDA (Neo): H-MOSTRAR-MAS-RUTINAS = no implementar (BAJA-1 A).
 - MANUAL-NEO (no bloquea): COPY-SATI (ratificada), E2E-CALENDARIO-NATIVO (quickstart §D), checklist T2396.
+
+## Hallazgos de /mifune T2392 (9f14734), registrados como deuda post-cierre (no bloquean T2393)
+- DUP-ORDEN-BLOQUEO: decideGenerationBlock (scene-limits.ts:152) solo lo usan t2403/t2445; producción ordena bloqueos en scene-use-cases.ts. Eliminar en post-cierre con pruebas de dominio ajustadas.
+- DUP-PESTANAS-ADMIN: admin-url-tab-state.ts copia de use-url-tab-state (regla de portal t1235). Requiere /architect para módulo neutro.
+- DUP-CIVIL: aritmética civil duplicada en care-history.ts y care-view.ts pese a domain/shared/date-utils.ts.
+- EXPORTS-INTERNOS: alias countrySelectLabelOf y ~25 exportaciones sin uso externo.
+- PAIS-RANKING: ranking de búsqueda de país más complejo de lo que pide la spec (opcional).
+- HORA-SEGMENTOS: TimeField/time-segments frente a input type=time nativo; evaluar con el acta sati del Bloque D (T2340).
+- CITA: comentario de care-view.ts cita REQ-UI-002 para «la UI no mide tiempo»; corregir la cita.
