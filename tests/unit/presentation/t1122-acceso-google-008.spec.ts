@@ -35,7 +35,7 @@ describe('pantalla de acceso con Google (T1122, SC-008-002)', () => {
   it('[REQ-SSO8-003][NFR-008-002] el inicio de sesión y el registro ofrecen «Continuar con Google» que navega a la operación startGoogleLogin, con área táctil de 48 px', () => {
     for (const page of [LoginPage, RegisterPage]) {
       const markup = inSession(page);
-      const link = /<a [^>]*>Continuar con Google<\/a>/.exec(markup)?.[0] ?? '';
+      const link = /<a [^>]*>(?:<svg.*?<\/svg>)?Continuar con Google<\/a>/s.exec(markup)?.[0] ?? '';
       expect(link, page.name).toContain(`href="${GOOGLE_START_PATH}"`);
       expect(link).toContain('min-h-12');
       expect(link).not.toMatch(/target=|rel="external"/);

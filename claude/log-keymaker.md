@@ -3971,3 +3971,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-02 — 019 T2625 vistas publicas (sin [x])
 - EmergencyPublicPage: tarjeta rounded-[32px] midnight, alergias en filas bg-white/5, telefonos font-display (texto plano, sin tel:, sin <img>: la prueba t1676 prohibe imagenes; no se copio el simbolo del draft). CareLinkPublic: tarjeta blanca rounded-[32px] con banda midnight (h1, contexto, alcance) y tarjetas de rutina slate-50. SharedSummaryDocument: cabecera forest rounded-[2rem] (print: blanca, sin cambios de impresion), boton Imprimir blanco->lima, enlaces lima; sin controles nuevos; sin navegacion/pie de muestra (D19-03).
 - Tests ajustados: t1533 (anillo lima sobre forest). Local con enlaces reales (QR, /c/#, /shared/): textos reales, 0 imagenes externas, 0 tel:, overflow 0; 422 en /c/ = marcar fuera de ventana (mensaje real mostrado).
+
+## 2026-12-02 — 019 T2626 pruebas Bloque B + gates etapa 1 (sin [x])
+- Nuevo tests/unit/presentation/t2626-bloque-b-portal-019.spec.ts (11 verdes): escena no montada en Mascotas (fuente) y montada >=2 veces en Hogares; riel listbox horizontal; hero con foto (2 rutas locales identicas, blur-2xl) y sin foto (sin backdrop ni img); sin Apple; icono Google local; logo al final y cifras (aria-label, sin aria-live); vistas publicas.
+- Tests actualizados con justificacion: t1122 (icono dentro del enlace Google), t1404 (logo horizontal en AuthPages; titulo ahora h2), t1533 (anillo lima), t2337, t2465, t918/t925 (escena oculta).
+- Gates etapa 1: tsc 0; vitest dirigido 126 archivos/1977 verdes (1 timeout de 5 s bajo carga en t1411, pasa aislado 18/18); verify-oracles 0 debiles CUMPLE; verify-traceability --feature 019 CUMPLE. NO se corrio test:gate.
