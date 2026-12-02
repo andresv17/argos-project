@@ -116,7 +116,7 @@ export function DateField({ id, label, name, value, onChange, errors, required =
         {required ? <span aria-hidden="true"> *</span> : null}
       </legend>
       <div
-        className={`relative flex min-h-12 min-w-0 items-center rounded-xl border bg-white pl-3 pr-1 focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${error === undefined ? 'border-border-strong' : 'border-danger'}`}
+        className={`relative flex min-h-12 min-w-0 items-center rounded-2xl border bg-clay/50 pl-3 pr-1 focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${error === undefined ? 'border-border-strong' : 'border-danger'}`}
       >
         {SEGMENT_ORDER.map((segment, index) => (
           <Fragment key={segment}>

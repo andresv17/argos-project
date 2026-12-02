@@ -28,7 +28,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="text-sm font-semibold text-slate-800">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
@@ -45,7 +45,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={error === undefined ? undefined : errorId}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
       />
       {error === undefined ? null : (
         <p id={errorId} className="text-sm text-red-800">
@@ -74,7 +74,7 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-sm font-semibold text-slate-800">
         <input
           id={id}
           name={name}
@@ -112,7 +112,7 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
   const errorId = `${id}-error`;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="text-sm font-semibold text-slate-800">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
@@ -127,14 +127,14 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={error === undefined ? undefined : errorId}
           onChange={(e) => onChange(name, e.target.value)}
-          className="min-h-12 w-0 min-w-0 flex-1 basis-56 rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="min-h-12 w-0 min-w-0 flex-1 basis-56 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
         />
         <button
           type="button"
           aria-pressed={visible}
           aria-controls={id}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         >
           Mostrar contraseña
         </button>
@@ -169,7 +169,7 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
   const describedBy = [help === undefined ? null : helpId, error === undefined ? null : errorId].filter((x) => x !== null).join(' ');
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="text-sm font-semibold text-slate-800">
         {label}
       </label>
       <select
@@ -179,7 +179,7 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
         aria-invalid={error === undefined ? undefined : true}
         {...(describedBy === '' ? {} : { 'aria-describedby': describedBy })}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
       >
         {placeholder !== undefined && value === '' ? (
           <option value="" disabled>
@@ -232,9 +232,9 @@ export const Button = forwardRef<HTMLButtonElement, {
 }>(function Button({ children, type = 'button', onClick, variant = 'primary', disabled = false, ariaLabel, describedBy, id }, ref): JSX.Element {
   // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
   const styles = {
-    primary: 'bg-primary text-cream hover:bg-primary-hover',
-    secondary: 'border border-primary bg-white text-primary hover:bg-meadow',
-    danger: 'bg-danger text-white hover:bg-red-800',
+    primary: 'bg-primary text-cream shadow-lg shadow-midnight/10 hover:bg-primary-hover',
+    secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-meadow',
+    danger: 'bg-danger text-white shadow-lg shadow-midnight/10 hover:bg-red-800',
   } as const;
   return (
     <button
@@ -245,7 +245,7 @@ export const Button = forwardRef<HTMLButtonElement, {
       {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
       {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
       {...(onClick === undefined ? {} : { onClick })}
-      className={`min-h-12 rounded-full px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:opacity-60 ${styles[variant]}`}
+      className={`min-h-12 rounded-full px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${styles[variant]}`}
     >
       {children}
     </button>

@@ -32,8 +32,12 @@ describe('T1407 (a) tokens Tipi centralizados (REQ-TIP10-003, SC-010-003)', () =
     expect([hex(colors['primary']), hex(colors['cream']), hex(colors['terracota'])]).toEqual(['#1f3d36', '#efe8d8', '#c4552d']);
   });
 
-  it('[REQ-TIP10-003] los valores anteriores (primary #1d4f3a, accent #c5f35a, cream #f4f8ef) ya no existen en ningún archivo de la interfaz', () => {
-    const old = /#1d4f3a|%231d4f3a|#c5f35a|#f4f8ef|#e9fbc4/i;
+  it('[REQ-TIP10-003] los valores anteriores (primary #1d4f3a, cream #f4f8ef) ya no existen en ningún archivo de la interfaz; #c5f35a solo como token `lime` de tailwind.config.ts', () => {
+    // Justificación 019 (T2612, REQ-VIS19-002; ui_blueprint v3.0 V2): `lime #C5F35A` vuelve como token oficial de los drafts de Superdesign, pero SOLO definido en tailwind.config.ts (un solo lugar).
+    const old = /#1d4f3a|%231d4f3a|#f4f8ef|#e9fbc4/i;
+    const limeOutsideConfig = SOURCES.filter((file) => /#c5f35a|%23c5f35a/i.test(readFileSync(file, 'utf8'))).map((file) => relative(ROOT, file));
+    expect(limeOutsideConfig).toEqual([]);
+    expect(hex(colors['lime'])).toBe('#c5f35a');
     const offenders = [...SOURCES, join(ROOT, 'tailwind.config.ts')].filter((file) => old.test(readFileSync(file, 'utf8'))).map((file) => relative(ROOT, file));
     expect(offenders).toEqual([]);
   });
