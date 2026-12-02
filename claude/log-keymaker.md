@@ -3827,3 +3827,120 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Anclas @implements anadidas: AccountPage.tsx (REQ-PRF17-004/005/006, EDGE-017-030, SC-017-031; estaban fuera de la linea), use-url-tab-state.ts (EDGE-017-030), AccordionBlock.tsx (REQ-ADM17-011, EDGE-017-032), CalendarDialog.tsx (SC-017-029), SectionPurpose.tsx (SC-017-030), RoutineHistoryBlock.tsx (EDGE-017-031). Sin cambios de logica.
 - t2472: etiquetas segun spec: SC-017-028=Parametros, SC-017-029=calendario (la orden de Neo decia lo inverso; prevalece spec.md); teclado/fondo/Escape = EDGE-017-029; celdas = EDGE-017-027.
 - Gates: traza estricta 181/181 CUMPLE rc=0; tsc 0; oraculos 894/0; vitest presentacion 164/2087; verify-ci-ready 4/4 tras commit. Sin [x]/push/test:gate.
+
+## 2026-12-02 — Keymaker — D-1 verify-traceability 018
+- scripts/verify-traceability.sh: añadido soporte --feature 018 (FEAT18, OWNED_018, FEAT6) y contracts/ opcional solo en 018 (CONTRACTS_OPTIONAL, patrón 013/NO_OWN_CATALOG).
+- Gates: 018 CUMPLE RC=0 (39/39 spec→tasks); 017 sin regresión; verify-oracles ejecutado. Sin commit.
+
+## 2026-12-02 — Keymaker — T2512/T2513/T2514 pruebas ROJAS (018 Bloque A, sin fix)
+- Nuevos: tests/security/t2512-deriva-iac-secretos-018, t2513-exclusiones-logging-018, t2514-origin-verify-fail-closed-018 (.security.spec.ts). Sin tocar src/, terraform/, .github/ ni tasks.md.
+- vitest dirigido: 68 pruebas, 7 rojas, 61 verdes. T2512 rojas (4): faltan variable/version TF y TF_VAR_scene_quota_hmac_secret en infraestructura.yml, y sigue la instruccion gcloud (Q18-06 = B). T2514 rojas (3): produccion arranca sin ARGOS_ORIGIN_VERIFY_SECRET y con secreto vacio; registerOriginVerifyGuard acepta secreto vacio (cabecera vacia pasaria). T2513 verde (exclusiones y deploy ya cumplen: guardas de regresion).
+- Exenciones exactas y 403 no-store ya cumplen hoy (verdes, guardan regresion de T2515). Sin commit, sin [x].
+
+## 2026-12-02 — T2512/T2514 (018): oráculos débiles corregidos
+- Archivos: tests/security/t2512-...spec.ts (L55, L62, L68) y t2514-...spec.ts (L75). Sin tocar src/terraform/.github/tasks.md.
+- t2512: toBeDefined/not.toBeNull -> toMatch concretos sobre contenido (/^[a-z][a-z0-9_]*$/, /\btype\s*=/, /\bsecret\s*=/); t2514: toThrow(AppConfigError).
+- verify-oracles: 0 débiles, CUMPLE. Vitest T2512..T2514: 7 rojas (4 T2512 Q18-06 + 3 T2514), 61 verdes; mismas de antes. Sin commit.
+
+## 2026-12-02 — T2515 + T2517 (018, tras re-firma T2505)
+- T2515: `app-config.ts` exige ARGOS_ORIGIN_VERIFY_SECRET en production/staging (AppConfigError nombra solo la variable); `origin-verify.ts` lanza AppConfigError con secreto vacío; exenciones sin cambios. t2514 3 rojas -> verde (31/31), t2513 17/17.
+- Colateral: 19 suites existentes con base production/staging recibieron el secreto en sus fixtures (sin relajar aserciones). `.env.example` actualizado.
+- T2517: `feature-012-limits.ts` verificado en `domain/platform` (Constitución II), comentario de cabecera corregido (no se mueve; INFO). Sin movimientos de archivos. tasks.md NO tocado.
+- Gates: tsc limpio, verify-oracles CUMPLE, verify-traceability 018 CUMPLE. Sin commit.
+
+## 2026-12-02 — Keymaker — B9 remediación pre-autorizada (018 Bloque B)
+- src/: login-rate-limit.ts (nuevo) + auth.routes/app (H18-B-13), server.ts trustProxy solo con origin-verify (H-018-B6-02) y redactSecrets (H-06), media.routes idle del cuerpo (H-018-B6-03), app.ts requestTimeout+headersTimeout+checking interval verificado por socket real (H-018-B6-04), app-config COOKIE_SECURE fail-closed (H-S4-04), cloud-logging SENSITIVE_FIELDS (H-08/09), csrf QUERY, oidc exp, contraseñas comunes, static allowedPath, sanitizeName, admin approve/reject Origin, /api 404.
+- Parche parcial anterior revisado y NO aplicado en bloque (scrypt N y needsRehash descartados: decisión de Neo). CORP de ZAP no aplicado: rompe oráculos uniformes T1228/V1.
+- Nueva prueba tests/security/keymaker-018-b9-remediacion.security.spec.ts (5). 17 fixtures de config con COOKIE_SECURE=true.
+- Rojas restantes: 4 rama (terraform/logging.tf, /link), 2 scrypt (Neo), 1 t2538 b2 (caso B: 403 genérico por contrato). Gates: tsc 0, oráculos 0 débiles, traza 018 CUMPLE. Acta claude/keymaker-018-B9-2026-12-02.md. Sin commit/[x]/test:gate.
+
+## 2026-12-02 — Caso B1 (decisión A architect): step-up Origin primero
+- Editado admin-disputes.routes.ts: `foreign()` al inicio de POST step-up, antes de disputeId/strictBody/requireId; cuerpo 403 intacto.
+- Gates: tsc 0; vitest dirigido 015/013/018 (134 pass, 2 skip); verify-oracles y verify-traceability 018 ejecutados. Sin commit.
+
+## 2026-12-02 H-B1-01 (Keymaker)
+- admin-disputes.routes.ts: helper `forbidden` con `instance` CONSTANTE "/governance" (idéntico a gobernanza; t2538 exige un único cuerpo entre operaciones). Se quitó requestPath (import y uso).
+- Gates: tsc 0; vitest t2538+t2078+admin-governance-015+t1846+disput 7/7 files, 116 pass; oracles CUMPLE; traceability 018 CUMPLE. Sin commit.
+
+## 2026-12-02 — H-018-B6-03 (MEDIA) cupo de subidas por usuario (opción c)
+- `media.routes.ts` uploadLimiter: además del tope global, tope por usuario = max(1, floor(max/2)) (2 con tope 4); rechazo con `connection: close`. `MEDIA_UPLOAD_BODY_IDLE_MS` 15 s → 10 s (app-config.ts).
+- Prueba nueva `tests/security/keymaker-018-b6-03-cupo-por-usuario.security.spec.ts` (4 sockets reales de andres detenidos; maria.v sube 201; andres 429 y luego 201 tras el corte).
+- Gates: tsc 0; vitest uploads+sentinels uploads+b9+nueva 19/19 (x3); 25 suites de medios 500 PASS; verify-oracles 0 débiles; traceability 018 CUMPLE. Sin commit.
+
+## 2026-12-02 — Remediación Neo iter 132 (3 puntos, sin commit)
+- H-S4-02: scrypt N=2^15 (32768) en adapter + `needsRehash` opcional en puerto + rehash-on-login en LoginUseCase; t2542, infrastructure-adapters y credentials ajustados a `scrypt$32768`. Coste ~58 ms/hash, 32 MiB/derivación (maxmem 64 MiB). Test nuevo h-s4-02-rehash-login-018.
+- H-018-T2545-01: 3 sondas PUT assignments asertadas a 403 ERR-ACC-FORBIDDEN (estado y código exactos); el hogar inexistente también da 403 (no 404).
+- H-07: scene-composition.ts:101 y postgres-database.ts:70-71 vía redactSecrets; prueba estática h07-escritores-log-redactados-018 (2 excepciones en maintenance-use-cases).
+- Gates etapa 1 verdes (tsc, vitest dirigido, oracles 0 débiles, traceability 018 CUMPLE).
+
+### 2026-12-02 — MIN-01 / H-INV-01 (alergias a READER) [pre-autorizado por Neo vía Morpheus]
+- `pet-use-cases.ts` (GetPetDashboardUseCase): `criticalAllergies = can(role,'READ_ALERTS') ? findAllergies : null`; unico punto en src/ que lo devuelve (grep).
+- Nueva prueba `tests/security/keymaker-018-min01-alergias-reader.security.spec.ts` (4 verdes: READER null sin texto; ADMIN/CAREGIVER/OWNER lista).
+- CONFLICTO contractual (no adaptado): el esquema (anexo 012) exige array 0..5 y 2 tests existentes exigen que READER vea alergias; ~9 tests API fallan por validacion de contrato OpenAPI con null. Escalado a Morpheus.
+- Gates: tsc 0; oracles 0 debiles; traceability 018 CUMPLE.
+
+## 2026-12-02 — Bloque B, resoluciones Neo iter 133 (sin commit, sin [x])
+- MIN-01: GetPetDashboardUseCase devuelve criticalAllergies = [] a READER (pet-use-cases.ts ~l.241); test min01 y criterio de privacidad ajustados a [].
+- H-018-T2545-01: matriz de IDs ya espera 403 ERR-ACC-FORBIDDEN en las 3 sondas (sin cambio en src/).
+- B6-03: retirado perUserMax de media.routes.ts (uploadLimiter); queda inFlight < max, bodyIdleMs 10 s, connection: close al rechazar. Test b6-03 valida liberacion por inactividad.
+- RESIDUAL (EDGE-018-003): un usuario puede ocupar hasta max slots durante <= 10 s de inactividad.
+- Gates: tsc 0; vitest security + t578/t608: 2 rojas (conflicto MIN-01: t1944, account-pet-additive-fields-012); oracles 0 debiles; trazabilidad 018 CUMPLE.
+
+## 2026-12-02 — Keymaker: READER alergias -> [] (opción (a), Neo vía Logos)
+- Editados t1944-consulta-tipi-014.security.spec.ts (it.each sin READER + it READER espera [] por rbac READ_ALERTS) y account-pet-additive-fields-012.api.spec.ts (READER espera []).
+- Gates: tsc OK; vitest security+2 specs 76 files/1109 passed; t578+t608 19 passed; oracles 0 débiles; trazabilidad 018 CUMPLE. Sin commit.
+
+## 2026-12-02 — Bloque C [GH:#30] T2580/T2581/T2582 (en curso, sin commit)
+- Línea base medida (`vitest run --coverage --coverage.reportOnFailure`): ramas 92,36 % (8575/9284), líneas 98,25 %; hacen falta >= 8820 ramas (~245 más). Un test de integración (t2319) reescribe src/generated/v41 al correr la suite completa y deja .git/index.lock: restauré src/generated con `git show HEAD:` (índice bloqueado; no toqué el lock).
+- Pruebas nuevas (tests/unit/cov18-*.spec.ts): dominio-admin-auth, dominio-varios, chip-dispute-admin, image-metadata-stripper, chip-ip-y-avisos, co-propiedad, cuidado-validaciones. Cada una apunta a ramas concretas del ranking y comprueba resultados observables.
+
+## 2026-12-02 — Bloque C [GH:#30] CIERRE técnico T2580/T2581/T2582/T2585/T2586 (sin commit, sin [x])
+- Medición final: ramas 95,09 % (9125/9596), líneas 98,83 %; base 92,36 % (8575/9284). 19 suites `tests/unit/cov18-*.spec.ts` (94 pruebas), sin tocar src/ de producción, 0 `v8 ignore`.
+- T2585: solo la línea del umbral en vite.config.ts (`branches: 95`). Gates: tsc 0, oracles 0 débiles, trazabilidad 018 CUMPLE, vitest dirigido 94/94. Acta: `claude/keymaker-018-C-cobertura-2026-12-02.md`.
+- Pendiente de revisión: t2319 (contratos 017) falla en corrida completa y reescribe src/generated/v41 (restaurado con git show).
+
+## 2026-12-02 — Regeneración src/generated/v41 (causa raíz t2319)
+- `bash scripts/compile-contracts.sh --feature 017`: cambian solo 9 archivos de v41, 21 líneas, solo cabeceras `Source:` DRAFT→APPROVED.
+- t2319 4/4 pasa sin tocar el test; `tsc --noEmit` limpio. Commit local aparte (sin push).
+
+## 2026-12-02 — Cierre 018 T2590/T2591 (iter 137+)
+- package.json version 0.17.0 -> 0.18.0 (solo ese campo). Sin commit.
+- test:gate con SDD_STRICT_EVIDENCE=1 (una sola corrida): EXIT 1 en verify-traceability --feature 003 (strict global bloquea evidencia de codigo de 003, 33/120); vitest no corrio. verify-ci-ready: EXIT 1 (solo check iii: terraform/* sin commit).
+- Evidencia: claude/evidencia-018-cierre/{test-gate-2026-12-02.log,resumen.md}. Riesgo anticipado: pins de version 0.17.0 en tests/unit/version-unica-015.spec.ts y hash en t778-contrato-entrada-ia.spec.ts fallaran con 0.18.0 (precedente T2092/T2285/T2390).
+
+## 2026-12-02 — Cierre técnico 018 (encargo Morpheus, resoluciones de Neo)
+- scripts/verify-traceability.sh: EXCLUDED_BY_DECISION 018 con lista cerrada (NFR-018-002, SC-018-007, REQ-IAC18-008, REQ-SEC18-009, NFR-018-003). Pins 0.18.0 (version-unica-015, hash package.json 1d86b0b5... en t778): 12/12 verdes.
+- Commit local 3357dc0 (7 archivos, sin push). test:gate: exit 0, 798 ficheros OK, 11671 tests OK, cobertura ramas 95.09 %.
+- Traza estricta 018: FALLA (43 FAIL de 52 IDs; 9 trazados). ci-ready: LISTO. E2E: 441 passed / 56 failed / 56 did not run (34.6 m), sin correcciones.
+- Evidencia: claude/evidencia-018-cierre/{test-gate-final-2026-12-02,traza-018-estricta,ci-ready,e2e-2026-12-02}.log
+
+## 2026-12-02 — 018 anclas de traza estricta (T2501, aprobado por Neo vía Logos)
+- Traza estricta 018: 9/52 -> 39/52 (13 IDs de proceso/auditoría sin prueba que los verifique; no anclados). Pureza 0.
+- src/: @implements de una línea en 12 archivos; tests/: IDs en títulos it de 14 archivos; nueva prueba tests/unit/t2501-cobertura-y-borde-iac-018.spec.ts (6 verdes).
+- Gates etapa 1: tsc 0, vitest dirigido 15 archivos/216 verdes, verify-oracles 0 débiles, traza normal CUMPLE. Zip temporal borrado (no estaba en git).
+- COMMIT BLOQUEADO: .git/index.lock obsoleto (12:34, sin proceso git). Solo Neo puede eliminarlo. Archivos en el árbol sin commitear ni stage confirmado.
+
+## 2026-12-02 — Cierre 018: anclas estrictas + exclusiones (commit a28a1a2)
+- EXCLUDED_BY_DECISION 018 ampliado a 18 IDs de auditoría (lista cerrada de Neo); tag [EDGE-018-006] erróneo quitado de cuota-concurrencia (EDGE-018-006 es npm audit sin red).
+- Traza estricta CUMPLE rc=0, 39/39, pureza 0; tsc OK; oráculos 0 débiles; verify-ci-ready 4/4.
+- test:gate: 3 fallos por timeout 5000ms bajo carga (preexistentes, pasan aislados). Log en claude/evidencia-018-cierre/.
+
+## 2026-12-02 — 019 T2604 verify-traceability --feature 019 (sin [x])
+- scripts/verify-traceability.sh: FEAT19, OWNED_019 (REQ-(VIS19|BRA19|MAS19|ACC19|PUB19|SEC19|ADM19|VER19) + (NFR|EDGE|SC)-019), NO_OWN_CATALOG y CONTRACTS_OPTIONAL; sin exclusiones (lista cerrada de IDs de proceso aun no fijada por Neo/oracle).
+- Prueba: --feature 019 CUMPLE (31/31 IDs propios en tasks.md, evidencia informativa 6/37). Regresion 013..018: rc=0 y salida identica a antes del cambio.
+
+## 2026-12-02 — 019 T2605/T2606/T2610 (sin [x])
+- T2605: inventario en claude/keymaker-019-T2605-inventario-logo-2026-12-02.md; Dockerfile copia public/ antes de vite build (OK); 2 crema con rect.
+- T2606: rect quitado de horizontal-crema y vertical-crema; /brand/* 11x200; visual 320/1280 sobre #121623 OK. Acta: claude/keymaker-019-T2606-brand-crema-2026-12-02.md.
+- T2610: linea base local (puertos 3600/5600): login, Mascotas, Hogares, Perfil, Respaldo, /admin 7 secciones OK, overflow 0. Acta: claude/keymaker-019-T2610-linea-base-2026-12-02.md. Hallazgo: mi primer intento dejo Vite huerfano al fallar (species DOG invalido); verificado sin procesos en 3600/5600.
+
+## 2026-12-02 — 019 Bloque A T2611/T2612/T2614/T2615/T2616/T2617/T2618 (sin T2613, sin [x])
+- T2611: styles.css web/admin: @layer base (body Inter 400; h1..h6 y .font-display Tipi Display 800 !important, tracking -0.02em); tailwind fontWeight medium/bold/extrabold/black -> 600. Barrido en navegador: familias {Inter, Tipi Display}, pesos {400,600,800}, h = Tipi Display/800 en web y 7 secciones admin.
+- T2612: tailwind.config.ts: midnight #121623, forest #1F3D36, lime #C5F35A, clay #F4EFE8, terracota-soft, hairline, admin-cream/meadow; radios hero/panel/block; sombras glass .1/hero/admin; degradados hero/radial/page (constantes MIDNIGHT/FOREST). Fondo web clay con degradado; admin admin-cream. terracota #C4552D sigue en texto/controles/foco. primary (forest) NO cambia (t1407 lo fija; botones primarios siguen Bosque).
+- T2614: Field (rounded-2xl, bg-clay/50, error aria-invalid, disabled), DateField, Button (sombra, deshabilitado), AdminCard shadow-admin, PetForm boton pildora. CareBlock NO tocado (tests fijan su clase exacta; va con Bloque B).
+- T2615: Modo Cuidador->Modo cuidador, Mis Tipis->Mis tipis, Mi Tipi->Mi tipi, Ir a Propietarios->Ir a propietarios, Historial / Archivos->Historial / archivos, TIPI (SharedSummary) -> Tipi. uppercase/text-transform = 0. Se deja «Archivos» en ERR-MEDIA-ALBUM-LIMIT (espejo del catalogo LOCKED, test lo exige).
+- T2616: verificacion: 0 «Argos» visible/accesible en src/presentation, index.html, admin.html (ya limpio); sin cambios de codigo salvo el TIPI de SharedSummary.
+- T2617: nuevos BackNav.tsx (web) y admin/BackButton.tsx; «Volver» primer elemento arriba-izquierda en LegalLayout, AboutPage, AuthLayout(back: ChooseUsername, AccountStatus), SummaryPreviewPage, PhotoAlbum, ChipRegisteredDialog (2 pasos), CareLinksPanel, SoloArbitrationPanel. AboutPanel «Volver al editor» NO se movio (es toggle aria-pressed de Vista previa, no navegacion): hallazgo para decision.
+- T2618: tests/unit/presentation/t2618-base-global-019.spec.ts (12). Tests actualizados con justificacion: t1407 (lime solo en config), t1033, t1122, t1831, t1921, t725, t1810 fixtures legales (solo cambia el bloque Volver), + sed de capitalizacion en 33 tests unit/e2e.
+- Prueba local (API 3600/Vite 5600 via 3400/5400): claude/evidencia-019-bloqueA/{bloqueA.ts,resultado.txt,*.png}; overflow 0, 4 errores de consola esperados (401/404 previos a sesion), sin procesos huerfanos.
+- Gates etapa 1: tsc 0; vitest dirigido 195 archivos/2793 verdes; verify-oracles 0 debiles; verify-traceability --feature 019 CUMPLE.
