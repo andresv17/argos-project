@@ -38,7 +38,7 @@ export function ChooseUsernameView({ values, errors, message, restart, busy, ann
   return (
     <AuthLayout title="Elige tu usuario" titleId="choose-username-title" back={{ to: '/login', label: 'Volver al acceso' }} {...(titleRef === undefined ? {} : { titleRef })}>
       <p className="mb-3 text-sm text-slate-800">Es el nombre con el que te encontrarán en Tipi. Podrás cambiar tu nombre visible más adelante.</p>
-      <form noValidate aria-labelledby="choose-username-title" onSubmit={onSubmit} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <form noValidate aria-labelledby="choose-username-title" onSubmit={onSubmit} className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-glass">
         <TextField id="choose-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" required value={values['username'] ?? ''} onChange={onChange} errors={errors} />
         <CheckboxField id="choose-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => onAdultChange(checked)} errors={adultErrorsFor(errors, adult)} />
         <FormError message={message} />

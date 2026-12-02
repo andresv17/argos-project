@@ -63,7 +63,7 @@ export function AboutPage(): JSX.Element {
   const empty = about !== null && about.bodyMarkdown.trim() === '' && about.photoUrl === null;
   return (
     <div lang="es" className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-3xl rounded-3xl border border-white/40 bg-white/90 p-6 shadow-glass sm:bg-white/70 sm:supports-[backdrop-filter]:backdrop-blur-md">
+      <div className="mx-auto max-w-3xl rounded-[2.5rem] border border-white/40 bg-white/90 p-6 shadow-glass sm:bg-white/70 sm:p-8 md:p-12 sm:supports-[backdrop-filter]:backdrop-blur-md">
         <div className="mb-4">
           <BackLink to="/login">Volver a Tipi</BackLink>
         </div>
@@ -73,7 +73,10 @@ export function AboutPage(): JSX.Element {
           </Link>
         </header>
         <main id="main-content" className="break-words text-text-primary">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-primary">Acerca de Tipi</h1>
+          <div className="flex items-center gap-4">
+            <img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" className="h-12 w-12" />
+            <h1 className="font-display text-4xl tracking-tight text-primary">Acerca de Tipi</h1>
+          </div>
           {state.kind === 'loading' ? (
             <p role="status" className="mt-4 text-base text-text-muted">
               Leyendo la información…

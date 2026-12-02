@@ -21,9 +21,9 @@ export function AccountStatusPage({ status }: { readonly status: PendingAccountS
   }, []);
   return (
     <AuthLayout title={ACCOUNT_STATUS_TITLE[status]} titleId="account-status-title" titleRef={titleRef} back={{ to: '/login', label: 'Volver al acceso' }}>
-      <p className="text-sm text-slate-800">{LEAD[status]}</p>
-      <section aria-labelledby="account-status-privacy" className="mt-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 id="account-status-privacy" className="text-base font-semibold text-text-primary">
+      <p className={status === 'REJECTED' ? 'rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-800' : 'text-sm text-slate-800'}>{LEAD[status]}</p>
+      <section aria-labelledby="account-status-privacy" className="mt-4 grid gap-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-glass">
+        <h3 id="account-status-privacy" className="text-base font-semibold text-primary">
           Tus datos
         </h3>
         <p className="text-sm text-slate-800">

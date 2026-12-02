@@ -4033,3 +4033,11 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - «Volver a Mascotas», h1 font-display grande y texto guia; cuatro grupos como tarjetas rounded-[2rem] con caja de icono (key/users/tent/alert-triangle locales) + titulo real + subtitulo; filas en bloques clay/50 rounded-2xl; estado vacio en caja punteada con icono check-circle. Logica, anclas (#tipi...), foco, botones y textos reales intactos.
 - NO dibujado (DECISION D8-1/D8-2): boton flotante de ayuda (sin funcion) y avatares de mascota con dicebear (recurso externo; ademas el item real no trae foto). Subtitulos de grupo son texto descriptivo propio (no hay equivalentes en la spec): revisar.
 - Local: claude/evidencia-019-bloqueC/t2648 (invitacion de Tipi recibida y aceptada; overflow 0).
+
+## 2026-12-02 — 019 T2649 Onboarding y estados (draft 10, sin [x])
+- ChooseUsername: formulario como tarjeta rounded-3xl con shadow-glass; AccountStatus: aviso de rechazo en caja red-50 (texto real), tarjeta «Tus datos» rounded-3xl shadow-glass; SessionUnverified: boton rounded-xl. Marco AuthLayout (draft 2, bloque B) intacto; textos reales intactos.
+- NO dibujado (DECISION D10-1): cuadro «Estado: No aprobada» duplicado, cita «Un refugio digital...», «Nuestra mision», «Cookies», copyright «2024 Tipi App» (copy de muestra/sin contraparte; ya en V13 DIF-19-20).
+- No reproducible en simulador: «sesion sin verificar» (muestra el acceso); verificado por render estatico en tests.
+## 2026-12-02 — 019 T2650 Legales y Acerca de (draft 10, sin [x])
+- LegalLayout/AboutPage: tarjeta rounded-[2.5rem] con mas aire, h1 font-display text-4xl, simbolo Tipi (decorativo) junto al h1 de Acerca de, h2 legales font-display, enlaces del pie con subrayado terracota. Textos legales y de Acerca de REALES sin tocar (medido: Terminos 4065, Privacidad 11376 caracteres, Acerca de 63 = linea base).
+- Local: claude/evidencia-019-bloqueC/t2649-50 (elige-usuario, estados, 3 legales; «Volver»=1 en cada una; overflow 0).
