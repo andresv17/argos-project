@@ -338,7 +338,16 @@ const EXCLUDED_BY_DECISION = new Map(
                   ['NFR-017-001', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
                   ['SC-017-011', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
                 ]
-              : [],
+              : feature === '018'
+                ? [
+                    // T2501 (Neo, Nivel 2, Logos 2026-12-02): lista cerrada de requisitos de proceso/gobernanza o de infraestructura/operacion
+                    // sin ancla en src/. Mismo mecanismo que 015/016/017. Exclusion acotada a --feature 018 y solo a estos cinco IDs.
+                    ...['NFR-018-002', 'SC-018-007', 'REQ-IAC18-008', 'REQ-SEC18-009', 'NFR-018-003'].map((id) => [
+                      id,
+                      'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-02, T2501): lista cerrada de 018 sin ancla en src/; verificado por otros medios.',
+                    ]),
+                  ]
+                : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 

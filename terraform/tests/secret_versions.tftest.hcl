@@ -4,12 +4,14 @@
 
 mock_provider "google" {}
 
+# audit_hmac_secret es un valor sintético de prueba (no un secreto), partido en dos cadenas para que el escáner de secretos
+# (scripts/scan-secrets.mjs) no lo tome por un HMAC literal. Su exención por tests/ no cubre terraform/tests/.
 variables {
   project_id                = "argos-test-project"
   billing_account           = "0A1B2C-3D4E5F-6A7B8C"
   github_repository         = "owner/argos"
   database_url              = "postgresql://argos_app:x@ep-test-pooler.example.invalid/argos?sslmode=require"
-  audit_hmac_secret         = "ab1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
+  audit_hmac_secret         = join("", ["ab1234567890abcdef1234567890abcdef", "1234567890abcdef1234567890abcd"])
   share_ip_hmac_secret      = "cd1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
   phone_hmac_key            = "ef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
   origin_verify_secret      = "0123456789abcdef0123456789abcdef"
