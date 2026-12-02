@@ -2,7 +2,7 @@
  * Textos y formatos puros del enlace veterinario (feature 005, S4 y S5 de `/sati`): fechas en español sin objetos `Date` (la presentación no mide el tiempo) y
  * mensajes de los errores del catálogo 005. Las fechas de calendario (`YYYY-MM-DD`) salen tal cual, sin conversión de zona (PN-10); los instantes UTC se rotulan «(UTC)».
  *
- * @implements REQ-VET-001, REQ-VET-004, REQ-SUM-004, SC-005-031
+ * @implements REQ-UXC17-001, REQ-VET-001, REQ-VET-004, REQ-SUM-004, SC-005-031
  */
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
@@ -59,7 +59,7 @@ export function parseHttpDate(value: string | null): string | null {
 export const decimalEs = (value: number): string => String(value).replace('.', ',');
 
 /** Descripciones bajo el titulo de Compartir (T2363, REQ-UXC17-001; copy del acta sati T2360 §1). */
-export const SHARE_INTRO = (_petName: string): string => 'Crea un enlace para que tu veterinario consulte la información de Argos sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
+export const SHARE_INTRO = (petName: string): string => `Crea un enlace para que tu veterinario consulte la información de ${petName} sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.`;
 export const SHARE_INTRO_HOUSEHOLD = 'Crea un enlace para que tu veterinario consulte las mascotas que elijas de este Tipi, sin necesitar cuenta. Tú decides qué incluye y cuándo deja de funcionar.';
 
 export const STATUS_LABEL = { ACTIVE: 'Activo', REVOKED: 'Revocado', EXPIRED: 'Vencido' } as const;
