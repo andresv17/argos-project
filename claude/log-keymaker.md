@@ -3986,3 +3986,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Aplicado: draft 2 (bg-clay, fade-in motion-safe 0,4 s), draft 1 (shell izq/der, max-w-6xl, blur-lg, iconos 14 px, chip, gap-3, tracking-tighter, px-6), draft 9 (admin-cream, boton a la derecha, check a la derecha, baldosas Peso/Edad, bg-transparent print:bg-white, logo CSS), draft 12 (admin-cream, gap-x-12, pt-12 pb-24, avatar).
 - No aplicado: parrafos «¿No tienes cuenta?» (e2e pet-dashboard.spec.ts:42 exige el enlace «Regístrate»); decisiones de Neo (campana, selector, D1-17, aviso emergencia, Editar ficha). Avatar admin: la sesion no trae nombre, iniciales por rol (SA/OP/SO, «AD» sin perfil).
 - Prueba: t1411 linea 189 actualizada a bg-clay. Fallos previos en HEAD ajenos: t1407 (PetDashboard:324 terracota-soft) y t1810 (fixtures legales). Gates etapa 1 verdes; evidencia claude/evidencia-019-bloqueB-fix2/.
+
+## 2026-12-02 T2628 t1407/t1810 (BLOQUEADO, sin cambios en src/tests)
+- t1407: la premisa era falsa. La prueba (t1407:73-75) prohibe TAMBIEN `text-terracota` (solo permite >= text-2xl); cambiar a `text-terracota` sigue rojo en PetDashboard.tsx:324. Revertido. Requiere decision: color de icono (p. ej. text-primary/midnight) o cambio de oraculo por Neo.
+- t1810: diff vs 99b10a7 muestra DOS diferencias: (1) bloque Volver (esperado, T2617) y (2) logo: `<img tipi-logo-horizontal.svg alt="Tipi" w266 h150 h-12 w-auto>` reemplaza simbolo+texto «tipi» (D-A, b5a8fd4). Texto legal identico. Fixtures NO actualizadas por regla de la mision.
+- Gates: tsc OK; tests/unit/presentation 166/166 (2113); verify-oracles CUMPLE; traceability 019 CUMPLE. Sin commit de codigo.
