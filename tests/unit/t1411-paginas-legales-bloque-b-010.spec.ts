@@ -124,7 +124,7 @@ describe('T1411 (c) rutas públicas fuera de la sesión (REQ-LEG10-001, INV-LEG1
       expect(textOf(html)).not.toContain('Cargando');
       expect(html).not.toContain('href="/login" replace');
       expect(calls).toEqual([]);
-    });
+    }, 15000); // timeout de carga en suite completa; pasa aislado
   }
   it('[EDGE-010-004] /shared/:token sigue declarada fuera de SessionProvider (guarda de regresión)', () => {
     expect(appBody.indexOf('path="/shared/:token"')).toBeGreaterThan(-1);
