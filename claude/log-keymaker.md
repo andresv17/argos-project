@@ -4113,3 +4113,13 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Mismos scripts de las lineas base (T2610 baseline.ts, T2620 bloqueB-baseline, T2640 bloqueC/flows.ts, T2660 bloqueD/flows.ts) ejecutados con puertos aislados; salidas en claude/evidencia-019-cierre/{a-base,b-base,c,d}.
 - Resultado: a-base, c y d IDENTICOS a su linea base (diff vacio salvo puertos/fecha); 0 FALLO. b-base: unica diferencia /login y /register h1 «tipi» -> vacio por textContent: es el logo SVG con alt «Tipi» (decision D-A de Neo, AuthPages.tsx:38-41), mismo nombre accesible, no regresion.
 - Consola: solo 401/404 esperados sin sesion. Sin procesos huerfanos. Sin tocar src.
+
+## 2026-12-02 — 019 T2681 responsividad 320/768/1024/1280 (sin [x])
+- Script claude/evidencia-019-cierre/responsive-a11y.ts (MODE=web|admin, Playwright, Google simulado, puertos 3500/5500 y 3600/5600): 25 pantallas web (acceso, onboarding, estados, legales, Acerca de, 3 publicas QR/cuidador/ficha, Mascotas, alta, album, resumen, 7 pestanas de Tipis, respaldo, perfil, solicitudes) + 8 admin (acceso y 7 secciones), x4 anchos.
+- Resultado: overflowX=0 y 0 elementos fuera del viewport en 33 pantallas x 4 anchos; 0 titulos (h1-h3, incl. «Tipi»/«QR») desbordados a 320. Primera pasada dio falsos positivos por h1/h3 sr-only; detector corregido (ignora ocultos visuales) y se re-ejecuto completo. Recortes overflow-hidden sin ellipsis: solo decorativos (blobs de cabecera), informativo.
+- Evidencia: claude/evidencia-019-cierre/responsive/ (jpg por pantalla/ancho + resultado-web.txt, resultado-admin.txt).
+
+## 2026-12-02 — 019 T2682 accesibilidad axe-core (sin [x]) -> 1 hallazgo
+- @axe-core/playwright ya instalado (no se instalo nada). WCAG 2.1 A/AA a 320 y 1280 en 33 pantallas, foco visible (Tab x12 por pantalla) y prefers-reduced-motion.
+- Web: 25 pantallas, 0 violaciones axe (ni moderadas), foco 0 sin indicador, 0 animaciones infinitas con reduced-motion.
+- Admin: foco y reduced-motion OK; axe 1 SERIOUS color-contrast en las 7 secciones (shell compartido): avatar «SA» aria-hidden, text-white sobre bg-terracota (#C4552D), 14px, ratio 4.48:1 vs 4.5:1 requerido (a 0.02 del umbral). Acceso /admin: 0. Detalle: a11y/detalle-contraste-admin.txt. NO corregido (decision de paleta/diseno de Sati/Neo); T2690 NO lanzado para no gastar la unica corrida.

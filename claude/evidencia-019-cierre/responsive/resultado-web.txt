@@ -1,0 +1,102 @@
+## Responsividad 320/768/1024/1280 (web)
+  OK    web login@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web login@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web login@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web login@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web register@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web register@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web register@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web register@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web elige-usuario@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web elige-usuario@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web elige-usuario@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web elige-usuario@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado pendiente@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado pendiente@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado pendiente@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado pendiente@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado rechazada@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado rechazada@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado rechazada@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado rechazada@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web terminos@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web terminos@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web terminos@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web terminos@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web privacidad@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web privacidad@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web privacidad@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web privacidad@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web acerca-de@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web acerca-de@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web acerca-de@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web acerca-de@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico emergencia QR@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico emergencia QR@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico emergencia QR@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico emergencia QR@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico cuidador@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico cuidador@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico cuidador@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico cuidador@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico ficha compartida@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web publico ficha compartida@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web publico ficha compartida@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web publico ficha compartida@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web mascotas@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    web mascotas@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    web mascotas@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    web mascotas@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    web alta mascota@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web alta mascota@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web alta mascota@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web alta mascota@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web album@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web album@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web album@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web album@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web resumen clinico@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web resumen clinico@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web resumen clinico@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web resumen clinico@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.grid
+  OK    web tipis resumen@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis resumen@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis resumen@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis resumen@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis mascotas@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis mascotas@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis mascotas@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis mascotas@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis compartir@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis compartir@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis compartir@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis compartir@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis modo cuidador@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis modo cuidador@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis modo cuidador@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis modo cuidador@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis album@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis album@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis album@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis album@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis escena@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis escena@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis escena@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis escena@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis miembros@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis miembros@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis miembros@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis miembros@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web respaldo@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web respaldo@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web respaldo@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web respaldo@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web perfil@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web perfil@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web perfil@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web perfil@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web solicitudes@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web solicitudes@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web solicitudes@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web solicitudes@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+## Resumen: pantallas=25 con_desborde=0 con_titulo_desbordado=0 con_recortes_no_ellipsis=52
