@@ -27,7 +27,7 @@ const CSS = ['src/presentation/web/styles.css', 'src/presentation/admin/styles.c
 const extend = (config.theme?.extend ?? {}) as Record<string, Record<string, unknown>>;
 
 describe('T2618 (a) tipografía global (REQ-VIS19-001, SC-019-002)', () => {
-  it('[REQ-VIS19-001] solo Inter 400/600 y Tipi Display 800, locales, en web y admin', () => {
+  it('[SC-019-002][EDGE-019-005] [REQ-VIS19-001] solo Inter 400/600 y Tipi Display 800, locales, en web y admin', () => {
     for (const css of CSS) {
       const text = read(css);
       const families = [...text.matchAll(/font-family:\s*'([^']+)'\s*;/g)].map((m) => m[1]);
@@ -63,7 +63,7 @@ describe('T2618 (b) tokens (REQ-VIS19-002)', () => {
 });
 
 describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
-  it('[REQ-VIS19-004] ningún `uppercase`, `lowercase`, `capitalize` ni `text-transform` en la interfaz', () => {
+  it('[SC-019-002] [REQ-VIS19-004] ningún `uppercase`, `lowercase`, `capitalize` ni `text-transform` en la interfaz', () => {
     const offenders = SOURCES.filter((f) => /\b(uppercase|lowercase|capitalize|normal-case)\b|text-transform/.test(readFileSync(f, 'utf8').replace(/toLowerCase|toUpperCase|toLocaleUpperCase|toLocaleLowerCase/g, ''))).map((f) => relative(ROOT, f));
     expect(offenders).toEqual([]);
   });
@@ -74,7 +74,7 @@ describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
     expect([WEB_BRAND, ADMIN_BRAND]).toEqual(['Tipi', 'Tipi']);
   });
 
-  it('[REQ-VIS19-004] «Modo cuidador», «Mis tipis» e «Historial / archivos» en tipo frase; «Tipi» y «QR» se respetan', () => {
+  it('[EDGE-019-003] [REQ-VIS19-004] «Modo cuidador», «Mis tipis» e «Historial / archivos» en tipo frase; «Tipi» y «QR» se respetan', () => {
     const text = SOURCES.map((f) => readFileSync(f, 'utf8')).join('\n');
     expect(text).not.toMatch(/Modo Cuidador|Mis Tipis|Ir a Propietarios/);
     expect(read('src/presentation/web/pet-sections.ts')).toContain("HISTORY_LABEL = 'Historial / archivos'");
@@ -83,7 +83,7 @@ describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
 });
 
 describe('T2618 (d) marca Tipi (REQ-BRA19-001, SC-019-003)', () => {
-  it('[REQ-BRA19-001] ninguna referencia visible o accesible a «Argos» (se excluyen claves técnicas ARGOS_*, X-Argos-*, argos_* y urn:argos)', () => {
+  it('[SC-019-003] [REQ-BRA19-001] ninguna referencia visible o accesible a «Argos» (se excluyen claves técnicas ARGOS_*, X-Argos-*, argos_* y urn:argos)', () => {
     const lines = SOURCES.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((t, i) => ({ at: `${relative(ROOT, f)}:${i + 1}`, t })));
     const bad = lines.filter(({ t }) => /argos/i.test(t.replace(/ARGOS_[A-Z0-9_]+|X-Argos-[A-Za-z-]+|argos_[a-z0-9_]+|urn:argos[:\w.-]*|argos-no-entropy-outside-adapters|sast-rules/gi, '')) && !/^\s*(\/\/|\*|\/\*)/.test(t));
     expect(bad.map((l) => l.at)).toEqual([]);
@@ -117,7 +117,7 @@ describe('T2618 (f) EDGE-019-004: movimiento reducido y foco visible se conserva
     for (const css of CSS) expect(read(css), css).not.toMatch(/outline:\s*(none|0)/);
   });
 
-  it('[EDGE-019-004] Campo, botón y «Volver» muestran anillo de foco con `focus-visible:ring-2`', () => {
+  it('[REQ-VIS19-003] [EDGE-019-004] Campo, botón y «Volver» muestran anillo de foco con `focus-visible:ring-2`', () => {
     for (const f of ['components/Field.tsx', 'components/BackNav.tsx']) expect(read(`src/presentation/web/${f}`), f).toContain('focus-visible:ring-2');
     expect(read('src/presentation/admin/BackButton.tsx')).toContain('focus-visible:ring-2');
   });

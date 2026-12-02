@@ -26,19 +26,19 @@ const renderDash = (avatarVersion: number | null): string => {
 };
 
 describe('T2626 Mascotas: escena oculta y Hogares intacto [REQ-MAS19-003]', () => {
-  it('PetsPage no importa ni monta HomeSceneImage; los modulos de escena siguen existiendo', () => {
+  it('[REQ-MAS19-003][SC-019-004] PetsPage no importa ni monta HomeSceneImage; los modulos de escena siguen existiendo', () => {
     const pets = src('src/presentation/web/pages/PetsPage.tsx');
     expect(pets).not.toMatch(/HomeSceneImage/);
     for (const f of ['components/HomeScene.tsx', 'components/HomeSceneImage.tsx', 'scene-api.ts', 'scene-view.ts']) expect(src(`src/presentation/web/${f}`).length, f).toBeGreaterThan(100);
   });
-  it('HouseholdsPage conserva HomeScene montada (pestana escena y escena propia)', () => {
+  it('[REQ-MAS19-003][SC-019-004] HouseholdsPage conserva HomeScene montada (pestana escena y escena propia)', () => {
     const hh = src('src/presentation/web/pages/HouseholdsPage.tsx');
     expect(hh.match(/<HomeScene\b/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 });
 
 describe('T2626 Mascotas: riel y hero [REQ-MAS19-001][REQ-MAS19-002][EDGE-019-001]', () => {
-  it('el riel es un listbox horizontal de pildoras con opciones reales y un unico «Nueva mascota» en PetsPage', () => {
+  it('[REQ-MAS19-001] el riel es un listbox horizontal de pildoras con opciones reales y un unico «Nueva mascota» en PetsPage', () => {
     const html = renderToStaticMarkup(h(PetCardList, { cards: [card('p1', 'Luna'), card('p2', 'Toby')], activePetId: 'p1', onSelect: noop }));
     expect(html).toContain('role="listbox"');
     expect(html.match(/role="option"/g)).toHaveLength(2);
@@ -47,7 +47,7 @@ describe('T2626 Mascotas: riel y hero [REQ-MAS19-001][REQ-MAS19-002][EDGE-019-00
     expect(html).toContain('bg-midnight');
     expect(src('src/presentation/web/pages/PetsPage.tsx').match(/>Nueva mascota<\/span>/g)).toHaveLength(1);
   });
-  it('con foto: cuadro principal y la misma foto difuminada como fondo, ambas rutas locales', () => {
+  it('[REQ-MAS19-002][REQ-MAS19-001] con foto: cuadro principal y la misma foto difuminada como fondo, ambas rutas locales', () => {
     const html = renderDash(2);
     expect(html).toContain('data-testid="pet-hero"');
     expect(html).toContain('data-testid="pet-hero-backdrop"');
@@ -68,7 +68,7 @@ describe('T2626 Mascotas: riel y hero [REQ-MAS19-001][REQ-MAS19-002][EDGE-019-00
 
 describe('T2626 Acceso [REQ-ACC19-001][EDGE-019-002]', () => {
   const auth = src('src/presentation/web/pages/AuthPages.tsx');
-  it('solo Google: ninguna mencion a Apple y un unico enlace «Continuar con Google» por pantalla', () => {
+  it('[REQ-ACC19-001][SC-019-005] solo Google: ninguna mencion a Apple y un unico enlace «Continuar con Google» por pantalla', () => {
     expect(auth).not.toMatch(/apple/i);
     expect(auth.match(/^\s+Continuar con Google$/gm)).toHaveLength(1);
   });
@@ -76,7 +76,7 @@ describe('T2626 Acceso [REQ-ACC19-001][EDGE-019-002]', () => {
     expect(auth).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
     expect(auth).not.toMatch(/iconify|logos:google/);
   });
-  it('logo Tipi al final de la columna del formulario y cifras en la mitad oscura', () => {
+  it('[REQ-ACC19-001][SC-019-005] logo Tipi al final de la columna del formulario y cifras en la mitad oscura', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(AuthLayout, { title: 'Entrar', tabs: 'login', aside: h(PublicStatsBlock, { stats: { owners: 1234, pets: 2345 } }), children: [h('p', { key: 'a' }, 'cuerpo')] })));
     expect(html.indexOf('cuerpo')).toBeLessThan(html.indexOf('data-testid="auth-logo-footer"'));
     expect(html).toContain('data-testid="public-stats"');
@@ -85,14 +85,14 @@ describe('T2626 Acceso [REQ-ACC19-001][EDGE-019-002]', () => {
     expect(html).not.toContain('aria-live');
     expect(html).toContain('alt="Tipi"');
   });
-  it('el umbral +50 sigue decidido por usePublicStats y las cifras solo se piden en /login', () => {
+  it('[EDGE-019-002][REQ-ACC19-001] el umbral +50 sigue decidido por usePublicStats y las cifras solo se piden en /login', () => {
     expect(auth.match(/usePublicStats\(\)/g)).toHaveLength(1);
     expect(src('src/presentation/web/components/PublicStatsBlock.tsx')).not.toMatch(/fetch|usePublicStats|threshold/); // solo presenta; el umbral vive en el servidor
   });
 });
 
 describe('T2626 Vistas publicas con textos reales [REQ-PUB19-001]', () => {
-  it('emergencia: tarjeta oscura con textos del contrato, sin enlaces tel: ni imagenes', () => {
+  it('[REQ-PUB19-001] emergencia: tarjeta oscura con textos del contrato, sin enlaces tel: ni imagenes', () => {
     const html = renderToStaticMarkup(h(EmergencyPublicDocument, { state: { kind: 'READY', view: { petName: 'Luna', criticalAllergies: ['Penicilina'], contactPhones: [{ phone: '+573001234567' }] } as never } }));
     expect(html).toContain('bg-midnight');
     expect(html).toContain('rounded-[32px]');
@@ -100,7 +100,7 @@ describe('T2626 Vistas publicas con textos reales [REQ-PUB19-001]', () => {
     expect(html).toContain('+573001234567');
     expect(html).not.toMatch(/href="tel:|<img/);
   });
-  it('cuidador y ficha compartida usan bandas midnight y forest sin controles nuevos', () => {
+  it('[REQ-PUB19-001] cuidador y ficha compartida usan bandas midnight y forest sin controles nuevos', () => {
     expect(src('src/presentation/web/components/CareLinkPublic.tsx')).toMatch(/rounded-\[32px\]/);
     const shared = src('src/presentation/web/components/SharedSummary.tsx');
     expect(shared).toContain('bg-forest');

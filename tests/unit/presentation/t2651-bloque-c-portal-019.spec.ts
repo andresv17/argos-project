@@ -21,14 +21,14 @@ const page = (name: string): string => src(`src/presentation/web/pages/${name}.t
 const render = (el: Parameters<typeof renderToStaticMarkup>[0]): string => renderToStaticMarkup(h(MemoryRouter, null, el));
 
 describe('T2651 cabecera con degradado y burbujas [REQ-SEC19-001]', () => {
-  it('PortalHero pinta h1 (el de la pantalla), burbuja lime y descripcion', () => {
+  it('[REQ-SEC19-001] PortalHero pinta h1 (el de la pantalla), burbuja lime y descripcion', () => {
     const html = render(h(PortalHero, { heading: h('h1', { className: HERO_TITLE }, 'Tipis'), bubble: h('span', { className: HERO_BUBBLE }, 'Comunidad'), description: 'Texto' }));
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toContain('bg-hero-gradient-radial');
     expect(html).toContain('bg-lime');
     expect(html).toContain('Comunidad');
   });
-  it('Hogares «Comunidad», Respaldo «Seguridad» y Perfil «Ajustes» usan la burbuja del draft', () => {
+  it('[REQ-SEC19-001] Hogares «Comunidad», Respaldo «Seguridad» y Perfil «Ajustes» usan la burbuja del draft', () => {
     expect(page('HouseholdsPage')).toMatch(/HERO_BUBBLE\}>Comunidad</);
     expect(page('BackupPage')).toMatch(/Seguridad\n/);
     expect(page('AccountPage')).toMatch(/HERO_BUBBLE\}>Ajustes</);
@@ -65,14 +65,14 @@ describe('T2651 Hogares: escena intacta y formulario oscuro [REQ-MAS19-003]', ()
 });
 
 describe('T2651 Respaldo y estilos compartidos [REQ-SEC19-001]', () => {
-  it('Exportar conserva el boton «Descargar respaldo», la leyenda de sintomas y la lista de contenido', () => {
+  it('[REQ-SEC19-001] Exportar conserva el boton «Descargar respaldo», la leyenda de sintomas y la lista de contenido', () => {
     const html = render(h(ExportSection, { onDownload: () => undefined }));
     expect(html).toContain('>Descargar respaldo<');
     expect(html).toContain('Este registro no sustituye la consulta veterinaria');
     expect(html).toContain('Perfiles de mascotas');
     expect(html).toContain(GLASS_CARD.split(' ')[0] as string);
   });
-  it('ninguna pantalla del bloque carga recursos externos ni iconos por CDN', () => {
+  it('[EDGE-019-005] ninguna pantalla del bloque carga recursos externos ni iconos por CDN', () => {
     for (const f of ['HouseholdsPage', 'BackupPage', 'AccountPage', 'SolicitudesPage', 'AlbumPage', 'SummaryPreviewPage', 'ChooseUsernamePage', 'AccountStatusPage', 'AboutPage']) {
       expect(page(f), f).not.toMatch(/https?:\/\/|iconify|unsplash|dicebear|pravatar/i);
     }
@@ -86,11 +86,11 @@ describe('T2651 Respaldo y estilos compartidos [REQ-SEC19-001]', () => {
 });
 
 describe('T2651 textos legales y de Acerca de intactos [REQ-VER19-003]', () => {
-  it('/terminos y /privacidad renderizan exactamente la fixture vigente (los textos de Superdesign no se copian)', () => {
+  it('[REQ-VER19-003] /terminos y /privacidad renderizan exactamente la fixture vigente (los textos de Superdesign no se copian)', () => {
     expect(render(h(TermsPage))).toBe(src('tests/fixtures/legal-013/terms-baseline.html'));
     expect(render(h(PrivacyPolicyPage))).toBe(src('tests/fixtures/legal-013/privacy-baseline.html'));
   });
-  it('el texto de Acerca de viene del markdown publicado, no del draft', () => {
+  it('[REQ-VER19-003] el texto de Acerca de viene del markdown publicado, no del draft', () => {
     const about = page('AboutPage');
     expect(about).toContain('AboutMarkdownView');
     expect(about).not.toMatch(/refugio digital|Nuestra misión|Cookies/);

@@ -3,7 +3,7 @@
  * (arriba a la izquierda, bajo la barra). «Fijo» significa posición constante, no `position: fixed`. El texto y el destino los pone quien lo usa (textos reales: «Volver», «Volver a Tipi»…);
  * la flecha es decorativa (`aria-hidden`), así que el nombre accesible no cambia.
  *
- * @implements REQ-VIS19-005
+ * @implements REQ-VIS19-005, EDGE-019-004
  */
 import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router-dom';

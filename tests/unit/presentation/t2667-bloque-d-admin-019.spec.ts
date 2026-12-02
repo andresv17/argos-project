@@ -24,7 +24,7 @@ const ROOT: SelfView = { delegateId: '00000000-0000-4000-8000-000000000900', rol
 
 describe('T2667 acceso Google admin [REQ-ADM19-001]', () => {
   const portal = read('AdminPortal.tsx');
-  it('solo Google: enlace «Entrar con Google», logo SVG como imagen e icono local', () => {
+  it('[REQ-ADM19-001] solo Google: enlace «Entrar con Google», logo SVG como imagen e icono local', () => {
     expect(portal).toContain('Entrar con Google');
     expect(portal).toContain('/brand/tipi-logo-horizontal.svg');
     expect(portal).toContain('/ui/google.svg');
@@ -42,12 +42,12 @@ describe('T2667 acceso Google admin [REQ-ADM19-001]', () => {
 });
 
 describe('T2667 secciones y barra [REQ-ADM19-001]', () => {
-  it('siete secciones reales; sin pestanas de muestra de los drafts', () => {
+  it('[REQ-ADM19-001] siete secciones reales; sin pestanas de muestra de los drafts', () => {
     expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de']);
     const nav = read('AdminNav.tsx') + read('admin-sections.ts');
     for (const sample of ['Disputas</', 'Escenas</', 'Cuentas</', 'Estadísticas</']) expect(nav).not.toContain(sample);
   });
-  it('«Cerrar sesión» visible y avatar con iniciales por rol', () => {
+  it('[REQ-ADM19-001] «Cerrar sesión» visible y avatar con iniciales por rol', () => {
     const portal = read('AdminPortal.tsx');
     expect(portal).toContain("'Cerrar sesión'");
     expect(portal).toContain("SUPER_ADMIN: 'SA'");
@@ -55,7 +55,7 @@ describe('T2667 secciones y barra [REQ-ADM19-001]', () => {
 });
 
 describe('T2667 sin recursos externos ni mayusculas por codigo [REQ-VIS19-004]', () => {
-  it('ningun archivo de /admin usa CDN, iconify ni http(s) en codigo', () => {
+  it('[EDGE-019-005] ningun archivo de /admin usa CDN, iconify ni http(s) en codigo', () => {
     for (const f of files()) {
       const code = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       expect(code, f).not.toMatch(/https?:\/\/|iconify|cdn\./i);

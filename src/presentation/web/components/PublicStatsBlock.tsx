@@ -3,7 +3,7 @@
  *
  * 019 (Q19-03 = 1, REQ-ACC19-001): solo se reubica y estiliza (mitad oscura de `AuthLayout`, texto white/70 y cifras en lima); la lógica y el umbral +50 no cambian.
  *
- * @implements REQ-PUB15-002, INV-PUB15-002, REQ-ACC19-001
+ * @implements REQ-PUB15-002, INV-PUB15-002, REQ-ACC19-001, EDGE-019-002
  */
 import { formatCount, type PublicStats } from '../use-public-stats.ts';
 
