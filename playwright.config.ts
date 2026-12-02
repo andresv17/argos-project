@@ -39,6 +39,10 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // WebKit solo si se pide (E2E_WEBKIT=1) y está instalado (`npx playwright install webkit`): PE-04, no se instala sin autorización.
     ...(process.env['E2E_WEBKIT'] === '1' ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }] : []),
+    // 007 (T1035): Firefox solo si se pide (E2E_FIREFOX=1) y está instalado; emulación de Android Chrome (Pixel 7, motor Chromium) con E2E_MOBILE=1; iPhone (WebKit) con E2E_MOBILE=1 y E2E_WEBKIT=1.
+    ...(process.env['E2E_FIREFOX'] === '1' ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }] : []),
+    ...(process.env['E2E_MOBILE'] === '1' ? [{ name: 'android-chrome', use: { ...devices['Pixel 7'] } }] : []),
+    ...(process.env['E2E_MOBILE'] === '1' && process.env['E2E_WEBKIT'] === '1' ? [{ name: 'ios-safari', use: { ...devices['iPhone 14'] } }] : []),
   ],
   webServer: [
     {
