@@ -80,7 +80,7 @@ describe('ScryptPasswordHasherAdapter (src/infrastructure/adapters/scrypt-passwo
       Buffer.from(parts[5]!, 'base64').length,
       first.includes(plain),
       first === second,
-    ]).toEqual([['scrypt', '16384', '8', '1'], 16, 64, false, false]);
+    ]).toEqual([['scrypt', '32768', '8', '1'], 16, 64, false, false]);
   });
 
   it('[INV-AUTH-003] verify acepta la contraseña correcta (también en otra normalización Unicode) y rechaza cualquier otra', async () => {
@@ -108,7 +108,7 @@ describe('ScryptPasswordHasherAdapter (src/infrastructure/adapters/scrypt-passwo
   it('[INV-AUTH-006] createDummyHash produce un hash scrypt real con el mismo coste, que no verifica ninguna contraseña conocida', async () => {
     const dummy = await hasher.createDummyHash();
     expect([dummy.split('$').slice(0, 4), await hasher.verify('', dummy), await hasher.verify('Contraseña-Segura-123', dummy)]).toEqual([
-      ['scrypt', '16384', '8', '1'],
+      ['scrypt', '32768', '8', '1'],
       false,
       false,
     ]);

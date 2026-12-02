@@ -12,15 +12,39 @@ resource "google_logging_project_exclusion" "shared_token_requests" {
   depends_on = [google_project_service.apis]
 }
 
-# Búsqueda de colaboradores (008, H-RAMA-008-J-01, EDGE-008-044/NFR-008-004).
+# Búsqueda de colaboradores (008, H-RAMA-008-J-01, EDGE-008-044/NFR-008-004; 018 B5 H-03).
 # La consulta de prefijo (`q`) viaja en la URL y el registro de solicitudes de Cloud Run la guardaría
-# en claro en _Default. La exclusión descarta solo las solicitudes a /invitees?q= de Cloud Run.
+# en claro en _Default. La exclusión descarta solo las solicitudes a /invitees con `q=` de Cloud Run,
+# sea cual sea la posición de `q` entre los parámetros (independiente del orden).
 # Pendiente de aplicación por Neo (Nivel 2) tras revisar `terraform plan`.
 resource "google_logging_project_exclusion" "invitees_search_requests" {
   project     = var.project_id
   name        = "${var.project_prefix}-exclude-invitees-search-requests"
   description = "Excluye del sumidero _Default las solicitudes de búsqueda de colaboradores (el término de búsqueda no debe quedar en el registro)."
-  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl:\"/invitees?q=\""
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"/invitees[?]([^&]*&)?q=\""
+
+  depends_on = [google_project_service.apis]
+}
+
+# Búsqueda de mascotas (018 B5, H-01; REQ-SEC18-005). GET /api/pets?q= lleva el término de búsqueda en la query.
+# Se excluye solo el listado con `q=` (ancla de ruta y `[?]` obligatorio): el listado sin q y el detalle
+# /api/pets/{id} se conservan en _Default.
+resource "google_logging_project_exclusion" "pets_search_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-pets-search-requests"
+  description = "Excluye del sumidero _Default las solicitudes de búsqueda de mascotas (/api/pets?q= no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"^https?://[^/]+/api/pets[?]([^&]*&)?q=\""
+
+  depends_on = [google_project_service.apis]
+}
+
+# Cursor de solicitudes de chip (018 B5, H-02; REQ-SEC18-005). GET /api/chip-requests?cursor= lleva el cursor en la query.
+# Se excluye solo la lista con `cursor=`; la lista sin cursor se conserva en _Default.
+resource "google_logging_project_exclusion" "chip_requests_cursor_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-chip-requests-cursor-requests"
+  description = "Excluye del sumidero _Default la lista de solicitudes de chip con cursor (el cursor no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"^https?://[^/]+/api/chip-requests[?]([^&]*&)?cursor=\""
 
   depends_on = [google_project_service.apis]
 }

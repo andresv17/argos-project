@@ -225,21 +225,23 @@ describe('.github/workflows/deploy-argos.yml (T448)', () => {
     const curls = step.split('\n').filter((l) => /curl/.test(l) && l.includes('${TAG_URL}'));
     // H-01: rama condicional ORIGIN_VERIFY_ENABLED. Sondeo de estado (sin --fail) + fallback con reintentos.
     expect(curls).toHaveLength(3);
-    expect(step).toMatch(/\$\{ORIGIN_VERIFY_ENABLED:-false\}" = "true"/);
-    expect(step).toContain('"$STATUS" != "403"');
+    // 018 T2516/T2524: la verificación de origen es OBLIGATORIA (sin bandera ORIGIN_VERIFY_ENABLED) y el smoke es bidireccional.
+    expect(step).not.toContain('ORIGIN_VERIFY_ENABLED');
+    expect(step).toContain('"$STATUS_DIRECT" != "403"');
     const jobName = /^ {4}name:\s*(.+)$/m.exec(d)?.[1] ?? '';
     const stepName = /^ {6}- name:\s*(.*Smoke test.*)$/m.exec(d)?.[1] ?? '';
     expect(jobName).toContain('Smoke test');
     expect(jobName).not.toMatch(/humo/i);
     expect(stepName).not.toMatch(/humo/i);
-    for (const url of ['${TAG_URL}/readyz', '${TAG_URL}/']) {
-      const curl = curls.find((l) => new RegExp(url.replace(/[$/{}]/g, '\\$&') + '(["\\s]|$)').test(l) && /--fail/.test(l)) ?? '';
-      expect(curl, url).not.toBe('');
-      expect(curl).toContain('--fail');
-      expect(curl).toMatch(/--retry 18(\s|$)/);
-      expect(curl).toMatch(/--retry-delay 5(\s|$)/);
-      expect(curl).toContain('--retry-all-errors');
-    }
+    // La espera de propagación GFE (18 reintentos cada 5 s) vive en /readyz; las sondas de "/" corren después y la heredan.
+    const readyz = curls.find((l) => /\$\{TAG_URL\}\/readyz(["\s]|$)/.test(l) && /--fail/.test(l)) ?? '';
+    expect(readyz, '${TAG_URL}/readyz').not.toBe('');
+    expect(readyz).toContain('--fail');
+    expect(readyz).toMatch(/--retry 18(\s|$)/);
+    expect(readyz).toMatch(/--retry-delay 5(\s|$)/);
+    expect(readyz).toContain('--retry-all-errors');
+    expect(step.indexOf('/readyz"')).toBeLessThan(step.indexOf('STATUS_DIRECT='));
+    expect(step.indexOf('STATUS_DIRECT=')).toBeLessThan(step.indexOf('STATUS_HEADER='));
   });
 
   it('D-32: el smoke externo no consulta /healthz (lo intercepta GFE con 404); las probes internas siguen en /healthz', () => {

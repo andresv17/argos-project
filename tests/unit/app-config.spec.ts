@@ -98,7 +98,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
     [{ HOST: '0.0.0.0' }, ['HOST']],
     [{ HOST: '0.0.0.0', ARGOS_DB_DRIVER: 'sqlite' }, ['HOST']],
     [{ HOST: '0.0.0.0', NODE_ENV: 'development', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) }, ['HOST']],
-    [{ HOST: '0.0.0.0', NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32) }, ['HOST']],
+    [{ HOST: '0.0.0.0', NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32) }, ['HOST']],
     [{ DATABASE_PATH: '   ' }, ['DATABASE_PATH']],
     [{ APP_TIMEZONE: 'Marte/Olympus' }, ['APP_TIMEZONE']],
     [{ APP_TIMEZONE: '../etc' }, ['APP_TIMEZONE']],
@@ -131,7 +131,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
   const PROD_SECRET = '1f'.repeat(32);
   // T566 (SC-ALM-023): en production el driver de medios debe ser gcs con bucket; los fixtures de production lo aportan para aislar su variable.
   // T830 (SC-ESC6-025, SC-ESC6-092): en production también se exige el driver real de la escena; los fixtures de production lo aportan.
-  const PROD_MEDIA = { ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ...PROD_SCENE };
+  const PROD_MEDIA = { ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ...PROD_SCENE };
   const PG_URL = 'postgres://argos:clave@db.example.internal:5432/argos?sslmode=require';
   // Con postgres, schedulerEmail y oidcAudience son obligatorias (D-A1): los fixtures anteriores a T414 las aportan para seguir aislando su variable.
   const PG_CLOUD = { ARGOS_SCHEDULER_EMAIL: 'argos-scheduler@argos-prod-1234.iam.gserviceaccount.com', ARGOS_OIDC_AUDIENCE: 'https://argos-abcdef-uc.a.run.app' };
@@ -201,7 +201,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
   it('[REQ-PG-010] memory se admite en test y staging', () => {
     expect([
       field(loadAppConfig({ NODE_ENV: 'test', ARGOS_DB_DRIVER: 'memory' }), 'dbDriver'),
-      field(loadAppConfig({ NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET, ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32) }), 'dbDriver'),
+      field(loadAppConfig({ NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET, COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32) }), 'dbDriver'),
     ]).toEqual(['memory', 'memory']);
   });
 

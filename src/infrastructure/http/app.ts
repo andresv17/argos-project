@@ -21,6 +21,8 @@ import { registerAuthRoutes } from './routes/auth.routes.ts';
 import { registerGoogleAuthRoutes } from './routes/google-auth.routes.ts';
 import { GoogleRateLimiter } from './google-rate-limit.ts';
 import { AdminAccessLimiter } from './admin-rate-limit.ts';
+import { HTTP_REQUEST_TIMEOUT_MS, MEDIA_UPLOAD_BODY_IDLE_MS } from '../config/app-config.ts';
+import { LoginIpRateLimiter } from './login-rate-limit.ts';
 import { RegistrationRateLimiter } from './registration-rate-limit.ts';
 import { registerAdminAboutRoutes, registerPublicAboutRoutes } from './routes/about.routes.ts';
 import { registerVersionRoutes } from './routes/version.routes.ts';
@@ -78,14 +80,23 @@ export interface HttpAppOptions {
   readonly devMedia?: DevMediaOptions;
   /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): si está presente exige cabecera `X-Origin-Verify`. */
   readonly originVerifySecret?: string | null;
+  /** 018 (H-018-B6-04): tiempo máximo para recibir la petición completa; por defecto `HTTP_REQUEST_TIMEOUT_MS`. Solo las pruebas lo acortan. */
+  readonly requestTimeoutMs?: number;
+  /** 018 (H-018-B6-03): inactividad máxima del cuerpo de una subida de medios antes de cortarla y liberar su cupo; por defecto `MEDIA_UPLOAD_BODY_IDLE_MS`. */
+  readonly uploadBodyIdleMs?: number;
 }
 
 /** @implements INV-ARCH-004, INV-AUTH-007 */
-export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = false, trustProxy = false, checkReady, staticRoot, mediaHost, devMedia, originVerifySecret }: HttpAppOptions): Promise<FastifyInstance> {
+export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = false, trustProxy = false, checkReady, staticRoot, mediaHost, devMedia, originVerifySecret, requestTimeoutMs = HTTP_REQUEST_TIMEOUT_MS, uploadBodyIdleMs = MEDIA_UPLOAD_BODY_IDLE_MS }: HttpAppOptions): Promise<FastifyInstance> {
   // `frameworkErrors` (EDGE-005-25): la URL mal codificada bajo `/api/shared/` responde el 404 uniforme del enlace veterinario, no el 400 de Fastify.
   const sharedFailure: { current: ReturnType<typeof createSharedFailure> | null } = { current: null };
   const app = Fastify({
     logger,
+    // 018 (H-018-B6-04, EDGE-018-011): sin este valor Fastify no impone límite al tiempo de recepción (Slowloris / cuerpos detenidos).
+    requestTimeout: requestTimeoutMs,
+    // Verificado por socket real (Node 22): `requestTimeout` solo actúa si `headersTimeout` es MENOR (por defecto 60 s) y se evalúa cada `connectionsCheckingInterval` (30 s por defecto); se ajustan los dos
+    // para que un cuerpo detenido cierre cerca del plazo (408 y cierre; desfase máximo 5 s).
+    http: { headersTimeout: Math.max(100, Math.floor(requestTimeoutMs / 2)), connectionsCheckingInterval: Math.max(100, Math.min(5_000, Math.floor(requestTimeoutMs / 2))) },
     trustProxy: typeof trustProxy === 'number' ? (_address: string, hop: number) => hop < trustProxy : trustProxy,
     frameworkErrors: notificationFrameworkErrors(careLinkFrameworkErrors(emergencyFrameworkErrors(sharedFrameworkErrors(() => sharedFailure.current)))),
   });
@@ -123,7 +134,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
-  registerAuthRoutes(app, context, registrationLimiter);
+  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter);
   // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
   const publicMetrics = createPublicMetricsUseCases(deps);
@@ -154,7 +165,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerPetRoutes(app, context);
   registerRecordEditRoutes(app, context);
   // Medios (feature 004): solo si la composición conectó el almacenamiento (REQ-GCS-003); sin él las rutas no existen (404).
-  if (deps.media !== undefined) registerMediaRoutes(app, context, deps.media);
+  if (deps.media !== undefined) registerMediaRoutes(app, context, deps.media, uploadBodyIdleMs);
   // Foto de perfil de la cuenta (feature 011, #78): solo con medios conectados; su limitador (ámbito USER_AVATAR) es propio de la instancia.
   if (deps.media !== undefined) registerUserAvatarRoutes(app, context, deps.media, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   // Remanentes propios de la escena (feature 017, T2416): solo lectura, no exige la composicion de la generacion.

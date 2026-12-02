@@ -17,6 +17,7 @@ import { PROD_SCENE, loadAppConfigActivated } from '../fixtures/scene-config-fix
 const SECRET = 'ab'.repeat(32);
 const PROD_ENV = {
   NODE_ENV: 'production',
+  COOKIE_SECURE: 'true',
   ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test',
   ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32),
   ARGOS_MEDIA_DRIVER: 'gcs',

@@ -8,4 +8,6 @@
 export interface PasswordHasherPort {
   hash(plain: string): Promise<string>;
   verify(plain: string, hash: string): Promise<boolean>;
+  /** 018 (H-S4-02): `true` si el hash guardado usa un coste inferior al vigente y debe regenerarse tras una verificación correcta (opcional: los dobles de prueba no lo implementan). */
+  needsRehash?(hash: string): boolean;
 }

@@ -38,7 +38,7 @@ import type { MediaStoragePort } from '../../application/ports/media-storage.por
 import { runMaintenance, type MediaQueueResult } from '../../application/use-cases/maintenance-use-cases.ts';
 import { buildApp } from './app.ts';
 import { mediaBucketHost } from './plugins/security-headers.ts';
-import { cloudLoggerOptions } from './cloud-logging.ts';
+import { cloudLoggerOptions, redactSecrets } from './cloud-logging.ts';
 import { installShutdownHandlers } from './graceful-shutdown.ts';
 import { createGoogleOidcPort } from './google-oidc-verify.ts';
 import { createRouteOidcVerifier, type OidcVerifierOptions } from './oidc-verify.ts';
@@ -266,7 +266,9 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     logger: logger && PRODUCTION_LOGGER_OPTIONS,
     // Un solo salto de confianza detrás de Cloud Run (REQ-CLD-003); `true` permitiría falsificar X-Forwarded-For.
     // T1417 (D10-03): saltos de confianza por config (semántica `hop < N` de app.ts); en desarrollo local (host 127.0.0.1) no se confía en XFF (H-04). Nunca `true`.
-    trustProxy: config.host === '0.0.0.0' ? config.trustProxyHops : false,
+    // 018 (B9, H-018-B6-02, EDGE-018-009): `X-Forwarded-For` solo es fiable si la petición pasó por el borde (Cloudflare/Cloud Run); sin `ARGOS_ORIGIN_VERIFY_SECRET` (solo development/test: en production/staging es obligatorio, T2515)
+    // no se confía en ningún salto y `request.ip` es el socket, de modo que rotar la cabecera no resetea los límites por IP. El valor de ARGOS_TRUST_PROXY_HOPS en producción lo decide Neo y no cambia aquí.
+    trustProxy: config.host === '0.0.0.0' && config.originVerifySecret !== null ? config.trustProxyHops : false,
     checkReady: options.checkReady ?? persistence.checkReady,
     ...(serveStatic ? { staticRoot } : {}),
     // CSP con el host del bucket de medios solo con el driver gcs (T564, E3-03, SC-ALM-012).
@@ -338,7 +340,8 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   startServer().then(
     (app) => installShutdownHandlers({ target: process, closeServer: () => app.close(), exit: (code) => process.exit(code), log: app.log }),
     (error: unknown) => {
-      console.error(error instanceof Error ? error.message : error);
+      // 018 (B9, H-06 de /rama): el volcado de arranque pasa por `redactSecrets` (URL de BD, tokens, correos); un valor no-Error no se imprime.
+      console.error(error instanceof Error ? redactSecrets(error.message, undefined) : 'error de arranque no tipado');
       process.exit(1);
     },
   );

@@ -55,7 +55,8 @@ describe('campos aditivos de la 012 en las vistas de cuenta y mascota (hueco 1 d
     const res = await api.call('GET', `/api/pets/${PET}/dashboard`, { cookie: maria, ...NC });
     expect(res.status).toBe(200);
     const profile = (res.json as { profile: Record<string, unknown> }).profile;
-    expect(profile['criticalAllergies']).toEqual(['Penicilina', 'Polen']);
+    // READER no tiene READ_ALERTS en el rbac: no ve alergias (lista vacía); CAREGIVER las recibe.
+    expect(profile['criticalAllergies']).toEqual(role === 'READER' ? [] : ['Penicilina', 'Polen']);
     expect(profile).not.toHaveProperty('phone');
     expect(res.text).not.toContain(PHONE);
   });

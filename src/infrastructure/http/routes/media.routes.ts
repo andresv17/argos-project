@@ -4,6 +4,7 @@
  *   `X-Argos-Filename` (`encodeURIComponent`). `bodyLimit = ARGOS_MEDIA_MAX_BYTES + 1`: Fastify corta la lectura al superarlo (más, a lo sumo, un
  *   fragmento) y el caso de uso rechaza el byte sobrante con 413; una corriente truncada nunca llega al manejador (no hay `put`).
  * - como máximo `ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS` subidas simultáneas por instancia desde antes de leer el cuerpo; la siguiente: 429 ERR-RATE-LIMITED.
+ *   018 (H-018-B6-03): un cuerpo que deja de enviar bytes durante `bodyIdleMs` se corta (socket destruido) y su cupo se libera al cerrarse la conexión; el tiempo total de recepción lo acota `requestTimeout` (app.ts).
  * - `GET /album/limits` (feature 005, REQ-ALB5-005): `AlbumLimits`.
  * - `GET /media`, `GET /media/{mediaId}/access`, `DELETE /media/{mediaId}` (204 siempre tras el COMMIT).
  * - `Cache-Control: no-store` en `/access` y en todo error de estas rutas (la URL firmada nunca se cachea ni se registra).
@@ -11,10 +12,12 @@
  * @implements REQ-ARC-001, REQ-ARC-002, REQ-ARC-003, REQ-ALB-001, REQ-GCS-004, ERR-RATE-LIMITED, INV-ARC-004
  */
 
+import { Transform, pipeline, type Readable } from 'node:stream';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DomainError as DomainErrorV31 } from '../../../generated/v31/index.ts';
 import { AVATAR_MAX_BYTES } from '../../../domain/media/index.ts';
 import type { MediaServices } from '../../../application/use-cases/use-case-support.ts';
+import { MEDIA_UPLOAD_BODY_IDLE_MS } from '../../config/app-config.ts';
 import { rawBody } from '../request-input.ts';
 import { requireSession, requireSessionPassiveRenewal } from '../plugins/session-auth.ts';
 import type { RouteContext } from './use-cases.ts';
@@ -39,25 +42,43 @@ export function decodeFilename(header: string | string[] | undefined): string | 
   }
 }
 
-/** Contador de subidas en vuelo de la instancia; se libera cuando la respuesta termina o la conexión se cierra. */
-function uploadLimiter(max: number) {
+/**
+ * Contador de subidas en vuelo de la instancia (global); se libera cuando la respuesta termina o la conexión se cierra. 018 (H-018-B6-03): el cuerpo pasa por un `Transform` con temporizador de
+ * inactividad; si no llega ningún byte durante `bodyIdleMs` el socket se destruye (se cierra la conexión y, con ella, se libera el cupo), de modo que cuerpos detenidos no agotan el cupo.
+ */
+function uploadLimiter(max: number, bodyIdleMs: number) {
   let inFlight = 0;
-  return async (_request: FastifyRequest, reply: FastifyReply, payload: unknown): Promise<unknown> => {
-    if (inFlight >= max) throw new DomainErrorV31('ERR-RATE-LIMITED');
+  return async (request: FastifyRequest, reply: FastifyReply, payload: unknown): Promise<unknown> => {
+    if (inFlight >= max) {
+      // Rechazada sin leer el cuerpo: se cierra la conexión para no dejar un socket con cuerpo pendiente (un cuerpo detenido rechazado no debe seguir abierto).
+      reply.header('connection', 'close');
+      throw new DomainErrorV31('ERR-RATE-LIMITED');
+    }
     inFlight += 1;
     let released = false;
+    const guarded = new Transform({
+      transform(chunk, _encoding, callback) {
+        idle.refresh();
+        callback(null, chunk);
+      },
+    });
+    const idle = setTimeout(() => request.raw.socket.destroy(), bodyIdleMs);
     reply.raw.once('close', () => {
+      clearTimeout(idle);
+      guarded.destroy();
       if (!released) {
         released = true;
         inFlight -= 1;
       }
     });
-    return payload;
+    guarded.once('end', () => clearTimeout(idle));
+    pipeline(payload as Readable, guarded, () => undefined);
+    return guarded;
   };
 }
 
 /** @implements REQ-ARC-001, REQ-ARC-003, REQ-ALB-001, REQ-GCS-004 */
-export function registerMediaRoutes(app: FastifyInstance, { useCases }: RouteContext, media: MediaServices): void {
+export function registerMediaRoutes(app: FastifyInstance, { useCases }: RouteContext, media: MediaServices, bodyIdleMs: number = MEDIA_UPLOAD_BODY_IDLE_MS): void {
   const onRequest = requireSession(useCases.authenticate);
 
   app.addHook('onSend', async (request, reply, payload) => {
@@ -67,7 +88,7 @@ export function registerMediaRoutes(app: FastifyInstance, { useCases }: RouteCon
   });
 
   // Un solo contador por instancia para las subidas de archivos y de avatar.
-  const limiter = uploadLimiter(media.limits.maxConcurrentUploads);
+  const limiter = uploadLimiter(media.limits.maxConcurrentUploads, bodyIdleMs);
 
   app.post<PetParams & { Querystring: { kind?: unknown } }>(
     '/api/pets/:petId/media',

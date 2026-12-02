@@ -43,6 +43,7 @@ import { SystemClockAdapter } from '../adapters/system-clock.adapter.ts';
 import { createSceneProviderRouter, PROVIDER_NOT_CONFIGURED_LOG } from '../adapters/scene-provider-router.adapter.ts';
 import { createVertexSceneGenerator } from '../adapters/vertex-scene-image-generator.adapter.ts';
 import { SCENE_MAX_CLOSED_WITHOUT_CALL_PER_DAY, SCENE_UNMARKED_ATTEMPT_TTL_SECONDS, type AppConfig, type SceneConfig } from '../config/app-config.ts';
+import { redactSecrets } from './cloud-logging.ts';
 import { createSceneProviderSelectionReader } from '../config/scene-provider-selection.ts';
 
 /** Tope de bytes de la imagen generada que se acepta del proveedor. */
@@ -97,7 +98,7 @@ export function selectSceneDispatcher(scene: SceneConfig, options: SceneComposit
 
 /** Registro técnico del generador (solo `scene-generator INVALID_OUTPUT mimeType=<MIME cerrado>`: nunca bytes, prompt ni datos personales). */
 const logSceneGenerator = (line: string): void => {
-  process.stderr.write(`${line}\n`);
+  process.stderr.write(`${redactSecrets(line, undefined)}\n`); // 018 (H-07): toda línea pasa por redactSecrets
 };
 
 /** Generador Vertex AI de la composición `real`: proyecto de la configuración, modelo y región de los parámetros resueltos (o su respaldo de entorno). */

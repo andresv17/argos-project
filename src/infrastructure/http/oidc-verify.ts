@@ -51,7 +51,7 @@ export function createOidcVerifier(options: OidcVerifierOptions): VerifyOidc {
 
   return async (token: string): Promise<Identity> => {
     if (keySource === null) throw new Error('verificador OIDC no configurado');
-    const { payload } = await jwtVerify(token, keySource, { issuer: issuers, audience, algorithms: ['RS256'] });
+    const { payload } = await jwtVerify(token, keySource, { issuer: issuers, audience, algorithms: ['RS256'], requiredClaims: ['exp', 'iss', 'aud', 'sub'] }); // 018 (H-S4-01): un token sin caducidad no se acepta
     if (payload['email_verified'] !== true) throw new Error('email no verificado');
     const email = payload['email'];
     const sub = payload.sub;

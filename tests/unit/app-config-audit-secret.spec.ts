@@ -7,7 +7,7 @@ import { PROD_SCENE, loadAppConfigActivated as loadAppConfig } from '../fixtures
  * @implements REQ-AUD-001, SC-014, INV-ARCH-006
  */
 const VALID_SECRET = 'ab'.repeat(32);
-const PROD_MEDIA = { ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ...PROD_SCENE }; // T566 (SC-ALM-023): en production el driver de medios debe ser gcs con bucket.
+const PROD_MEDIA = { ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ...PROD_SCENE }; // T566 (SC-ALM-023): en production el driver de medios debe ser gcs con bucket.
 
 describe('ARGOS_AUDIT_HMAC_SECRET obligatoria fuera de pruebas (src/infrastructure/config/app-config.ts)', () => {
   it.each(['development', 'production', undefined])('[REQ-AUD-001][SC-014] con NODE_ENV=%s y sin la variable, AppConfigError cita solo su nombre', (nodeEnv) => {

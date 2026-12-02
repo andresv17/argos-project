@@ -20,6 +20,7 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 const NO_CACHE = 'no-cache';
 // Incluye cualquier segmento que empiece por punto (dotfiles): 404 uniforme; @fastify/static con dotfiles:'deny' lanzaría un 403 sin código FST_* que acabaría en 500.
 const SUSPICIOUS = /%2e|%2f|%5c|%00|\\|\/\/|\.\.|\/\./i;
+const ENCODED_TRAVERSAL = /%2e|%2f|%5c|%00/i;
 
 export async function registerStaticAssets(app: FastifyInstance, { root }: StaticAssetsOptions): Promise<void> {
   const hasAdminEntry = existsSync(join(root, 'admin.html'));
@@ -40,6 +41,9 @@ export async function registerStaticAssets(app: FastifyInstance, { root }: Stati
     index: ['index.html'],
     list: false,
     cacheControl: false,
+    // 018 (B9, H-018-B3-01): un traversal con codificación porcentual bajo /api/ (`..%2f`, `%2e%2e`, `%5c`, `%00`) que no coincide con ninguna ruta llegaba al comodín de @fastify/static y acababa en 500;
+    // aquí se niega y responde el 404 del manejador de no encontrados. No afecta a las rutas con su propio 404 uniforme (`/api/shared`, `/api/emergency`…), que se resuelven antes.
+    allowedPath: (pathName) => !(pathName.toLowerCase().startsWith('/api/') && ENCODED_TRAVERSAL.test(pathName)),
     wildcard: true,
     setHeaders: (res, filePath) => {
       res.header('Cache-Control', filePath.startsWith(assetsDir) ? IMMUTABLE : NO_CACHE);
@@ -57,7 +61,8 @@ export async function registerStaticAssets(app: FastifyInstance, { root }: Stati
     }
     // SEN-T1238-01: los prefijos reservados se comparan sin distinguir mayúsculas (`/API/…`, `/ASSETS/…` dan el 404 uniforme, nunca el index.html).
     const lower = path.toLowerCase();
-    const spa = isRead && !lower.startsWith('/api/') && !lower.startsWith('/assets/') && !SUSPICIOUS.test(path) && !/\.[^/]*$/.test(path);
+    // 018 (B9, H-018-B5-ZAP-01): `/api` a secas también es API (404 text/plain), no el HTML del SPA.
+    const spa = isRead && lower !== '/api' && !lower.startsWith('/api/') && !lower.startsWith('/assets/') && !SUSPICIOUS.test(path) && !/\.[^/]*$/.test(path);
     if (!spa) return reply.status(404).type('text/plain; charset=utf-8').send('Not Found');
     return reply.header('Cache-Control', NO_CACHE).sendFile('index.html');
   });

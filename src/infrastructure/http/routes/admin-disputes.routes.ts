@@ -13,7 +13,7 @@ import { DomainError } from '../../../generated/index.ts';
 import { AdminForbiddenError, DisputeNotFoundError, type ArbiterActor } from '../../../application/use-cases/chip-dispute-admin-use-cases.ts';
 import { AdminStepUpStore } from '../admin-stepup-store.ts';
 import { adminSessionOfRequest } from '../admin-session-context.ts';
-import { PROBLEM_CONTENT_TYPE, requestPath } from '../plugins/problem-details.ts';
+import { PROBLEM_CONTENT_TYPE } from '../plugins/problem-details.ts';
 import { jsonBody } from '../request-input.ts';
 import { hasForeignOrigin, uniformNotFound } from './admin.routes.ts';
 import type { RouteContext } from './use-cases.ts';
@@ -44,7 +44,8 @@ function requireId(value: unknown, field: string): string {
 /** @implements REQ-CHP12-009, INV-CHP12-006 */
 export function registerAdminDisputeRoutes(app: FastifyInstance, { useCases }: RouteContext, stepUps: AdminStepUpStore = new AdminStepUpStore()): void {
   const noStore = (reply: FastifyReply): FastifyReply => reply.header('cache-control', 'no-store');
-  const forbidden = (request: FastifyRequest, reply: FastifyReply): FastifyReply => noStore(reply).status(403).type(PROBLEM_CONTENT_TYPE).send({ type: 'about:blank', title: 'Forbidden', status: 403, instance: requestPath(request) });
+  /** 403 genérico: `instance` CONSTANTE (sin ruta ni UUID del recurso; H-B1-01). */
+  const forbidden = (_request: FastifyRequest, reply: FastifyReply): FastifyReply => noStore(reply).status(403).type(PROBLEM_CONTENT_TYPE).send({ type: 'about:blank', title: 'Forbidden', status: 403, instance: '/governance' });
 
   const actorOf = async (request: FastifyRequest): Promise<ArbiterActor | null> => {
     const session = adminSessionOfRequest(request);
@@ -109,13 +110,14 @@ export function registerAdminDisputeRoutes(app: FastifyInstance, { useCases }: R
   });
 
   app.post<Params & { Body: unknown }>('/api/admin/disputes/:disputeId/step-up', async (request, reply) => {
+    // Origen ajeno: 403 genérico antes de validar ids/cuerpo (orden CSRF -> Origin -> sesión/rol -> 422); un origen ajeno nunca obtiene un grant.
+    if (foreign(request, reply)) return reply;
     const id = disputeId(request);
     const body = strictBody(request.body, ['disputeId', 'action']);
     if (requireId(body['disputeId'], 'disputeId') !== id) throw invalid('disputeId');
     const action = body['action'];
     if (action !== 'resolve' && action !== 'confirm') throw invalid('action');
-    // Reautenticación mínima: sesión de administración vigente (la puerta única) y origen propio; un origen ajeno nunca obtiene un grant.
-    if (hasForeignOrigin(request)) return forbidden(request, reply);
+    // Reautenticación mínima: sesión de administración vigente (la puerta única).
     return guarded(
       request,
       reply,

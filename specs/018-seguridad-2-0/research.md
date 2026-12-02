@@ -39,3 +39,9 @@ Columnas: variable/secreto · `app-config.ts` · `terraform/secret_manager.tf` �
 - **R2**: la versión del secreto de cuota cargada a mano no puede leerse de vuelta por Terraform; la huella SHA-256 se compara fuera de banda antes de T2595a.
 - **Uso mínimo de herramientas (M18-11)**: historial Git `gitleaks` primero y `trufflehog` solo si hay candidatos; IaC `checkov` para Terraform y `trivy` solo Dockerfile/imagen/SCA; SCA `npm audit --omit=dev` primario y `osv-scanner` alterno; DAST una sola corrida ZAP local.
 - **Riesgos residuales declarados en T2594 (T2589)**: límites ×2 por `max_instance_count = 2`, sobreconteo por `refund` (EDGE-009-042), ausencia de secreto dual en rotación, dependencia de consola de Cloudflare.
+
+## Decisiones del Bloque B (Neo, iter 132; parte de la firma)
+- **scrypt**: N = 2^15 con rehash-on-login; no requiere enmienda constitucional (Constitución L338). Hashes antiguos N = 16384 siguen verificando y se recalculan al iniciar sesión.
+- **T436 (terraform-root)**: enmienda aprobada por Neo (opción a): se permite únicamente `terraform/tests/` con `*.tftest.hcl` (introducido en a79a6be, T2526); siguen prohibidos `modules/`, `locals.tf` y bloques `module`/`locals`.
+- **Residuales aceptados** (reporte T2594): H-018-B6-01b (riesgo de spec 001 L280 mitigado por `LoginIpRateLimiter`), CORP ZAP 90004 (evita romper T1228 y SC-005-041), dependencias dev diferidas a `DEUDA-018-DEVDEPS-SCA`, residuales `/sentinels` (a)–(d), IP en logs de Cloud Run con retención 30 d (`logging.tf:128-135`).
+- **H-018-T2545-01**: 403 `ERR-ACC-FORBIDDEN` en hogar ajeno, 404 si inexistente (REQ-HOUSE2-003/REQ-OWN12-007).

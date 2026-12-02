@@ -149,6 +149,10 @@ export class LoginUseCase {
       // ADR-008-14: una cuenta sin contraseña (centinela) nunca entra por contraseña, aunque un hasher distinto del scrypt respondiera `true`.
       if (account !== null && matches && hasPassword(account.passwordHash)) {
         await repositories.loginAttempts.replaceFailures(identifier, []);
+        // 018 (H-S4-02): rehash al iniciar sesión si el hash guardado usa un N anterior (la contraseña ya fue verificada; solo cambia el hash).
+        if (account.passwordHash !== undefined && this.deps.hasher.needsRehash?.(account.passwordHash) === true) {
+          await repositories.users.update({ ...account, passwordHash: await this.deps.hasher.hash(credentials.password) });
+        }
         // EDGE-009-005: credenciales válidas de una cuenta PENDING o REJECTED = estado en el cuerpo, sin sesión ni cookie (el fallo con credenciales inválidas sigue siendo el uniforme).
         if (!isAccountActive(account.accountStatus)) return { accountStatus: account.accountStatus! };
         return startSession(this.deps, repositories, account, now);

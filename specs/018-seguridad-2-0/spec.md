@@ -152,3 +152,12 @@ Resoluciones 1–9 de Neo (Logos iter 128) tras los gates de Fase 0 (`/trinity`,
 
 ## Marco de roles
 `/link`: Terraform/CI/Secret Manager · `/keymaker`: código y pruebas · `/trinity`: auth, tokens, SAST · `/seraph`: auth/RBAC QA · `/sentinels`: vectores de exploit en local · `/rama`: privacidad de logs/PII · `/mouse`: validación estructural única de la spec · `/oracle`: auditoría en disco · gates previos: `/trinity`, `/merovingian`, `/rama`, `/lock`, `/mifune`.
+
+## Decisiones del Bloque B (Neo, Nivel 2, Logos iter 132) — texto, sin nuevo APPROVED/LOCKED
+El delta de decisiones de Neo del iter 132 es parte de la firma. Se cierran las preguntas pendientes del Bloque B:
+- **Aceptados como residuales (reporte T2594)**: H-018-B6-01b (INV-AUTH-005 solo por identificador; riesgo de spec 001 L280 mitigado por `LoginIpRateLimiter`); CORP de ZAP (90004); dependencias dev (vitest, vite, tinypool, qs) → `DEUDA-018-DEVDEPS-SCA`; residuales de `/sentinels` (a) goteo lento retiene 2 de 4 slots, (b) cupo por proceso ×2 con 2 instancias, (c) `requestTimeout` cierra a 64,2–64,7 s con tope 65 s, (d) T2551 sin quiebre a 2 500 req/s y ruta autenticada sin medir; IP en logs de Cloud Run (H-04), retención 30 d de `_Default`.
+- **H-018-T2545-01 (REQ-HOUSE2-003/REQ-OWN12-007)**: se mantiene 403 `ERR-ACC-FORBIDDEN` en hogar ajeno; 404 si el recurso no existe.
+- **scrypt**: N = 2^15 con rehash-on-login, sin enmienda constitucional (Constitución L338); hashes N = 16384 verifican y se recalculan al login.
+- **T436 (terraform-root)**: enmienda aprobada (opción a): solo `terraform/tests/` con `*.tftest.hcl`; siguen prohibidos `modules/`, `locals.tf`, bloques `module`/`locals`.
+- **T2546/T2548**: `/rama` + `/keymaker`; alcance «Tipis» = `/api/pets/{id}` más cobertura hogar/microchip/co-propiedad ya en `t2536` e `idor`.
+- **T2595b**: verificar `vars.ARGOS_TRUST_PROXY_HOPS` (2 con Cloudflare Proxy; 1 DNS-only) y HSTS en Cloudflare para `tipi.pet`, sin alterar `security-headers.ts`.

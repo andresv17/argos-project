@@ -166,6 +166,8 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     app.post<{ Params: { registrationId: string } }>(`/api/admin/registrations/:registrationId/${action}`, async (request, reply) => {
       const session = await requireAdminSession(request, reply, true);
       if (session === null) return reply;
+      // 018 (B9, H-S1-01, REQ-ADM9-005): como el resto de las mutaciones de /admin, un Origin ajeno se rechaza antes del efecto.
+      if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
       const decision = await useCases.adminDecideRegistration.execute({ adminId: session.adminId, registrationId: request.params.registrationId, event });
       return noStore(reply).status(200).send(decision);
     });
