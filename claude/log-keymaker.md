@@ -4052,3 +4052,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - SolicitudCards.tsx (ChipRequestRows): contenedor interior `-m-px rounded-xl border border-border-strong !border-transparent`; sin cambio visual, t1617 vuelve a 4.
 - LegalLayout.tsx: tarjeta rounded-[2.5rem] sm:p-10, h1 text-4xl sm:text-5xl. Fixtures legal-013 regeneradas; diff de texto plano identico.
 - tsc, vitest presentation+t1810 (168 archivos, 2138 tests), oracles y trazabilidad 019: OK. Sin test:gate.
+
+## 2026-12-02 — 019 T2652 ajustes acta Sati bloque C (sin [x])
+- Hogares: quitado «· » (HouseholdsPage); fila de miembro con nombre+@usuario arriba, insignias debajo; boton Invitar md:mt-7 alineado; checkbox TipiPetsSelector appearance-none/borde white/30/marca lime.
+- Perfil: avatar 128 con borde blanco + boton camara (icono local 'camera') que dispara #avatar-file; file: en pastilla; «Guardar cambios» (ningun e2e/test de Perfil lo fija). Album: contador con barra, file: pastilla, Borrar rojo siempre visible, progress forest. Resumen: iconos locales /ui/*.svg (inline svg esta vetado por t1533) y tarjetas con borde. Respaldo: pastilla px-4 a 320.
+- Gates etapa 1: tsc 0; vitest presentation 2124 verdes; oracles y traza 019 CUMPLE. Capturas en claude/evidencia-019-bloqueC-fix/.

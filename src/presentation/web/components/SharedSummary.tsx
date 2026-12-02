@@ -39,8 +39,8 @@ function PetAvatar({ href, name }: { readonly href: string; readonly name: strin
 }
 
 const NONE = <p className="text-sm text-slate-700">Sin registros.</p>;
-const ROW = 'grid min-w-0 gap-1 border-b border-slate-200 py-2 text-sm text-slate-900 break-inside-avoid';
-const H3 = 'mt-3 border-b border-slate-300 pb-1 text-base font-semibold text-slate-900 break-after-avoid';
+const ROW = 'grid min-w-0 gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 break-inside-avoid print:rounded-none print:border-x-0 print:border-t-0 print:px-0 print:py-2';
+const H3 = 'mt-4 flex items-center gap-2 text-base font-semibold text-slate-900 break-after-avoid print:mt-3 print:border-b print:border-slate-300 print:pb-1';
 
 const extra = (label: string, value: string | null): JSX.Element | null =>
   value === null || value === '' ? null : (
@@ -50,7 +50,7 @@ const extra = (label: string, value: string | null): JSX.Element | null =>
   );
 
 function Rows({ children }: { readonly children: JSX.Element[] }): JSX.Element {
-  return children.length === 0 ? NONE : <ul className="grid min-w-0">{children}</ul>;
+  return children.length === 0 ? NONE : <ul className="grid min-w-0 gap-2 print:gap-0">{children}</ul>;
 }
 
 const sizeText = (bytes: number): string => (bytes < 1024 ? `${bytes} B` : bytes < 1_048_576 ? `${decimalEs(Math.round(bytes / 102.4) / 10)} KB` : `${decimalEs(Math.round(bytes / 104_857.6) / 10)} MB`);
@@ -88,7 +88,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         <dd>{disclosure.microchipIncluded && profile.microchipId !== undefined ? profile.microchipId : 'Microchip no compartido por el cuidador'}</dd>
       </dl>
 
-      <h3 className={H3}>Peso</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/scale.svg')] bg-contain bg-center bg-no-repeat" />
+        Peso
+      </h3>
       <Rows>
         {pet.weights.map((w, i) => (
           <li key={`w-${i}`} className={ROW}>
@@ -98,7 +101,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Medidas</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/ruler.svg')] bg-contain bg-center bg-no-repeat" />
+        Medidas
+      </h3>
       <Rows>
         {pet.bodyMeasurements.map((m, i) => (
           <li key={`m-${i}`} className={ROW}>
@@ -109,7 +115,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Vacunas</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/syringe.svg')] bg-contain bg-center bg-no-repeat" />
+        Vacunas
+      </h3>
       <Rows>
         {pet.vaccinations.map((v, i) => (
           <li key={`v-${i}`} className={ROW}>
@@ -122,7 +131,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Desparasitaciones</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/pill.svg')] bg-contain bg-center bg-no-repeat" />
+        Desparasitaciones
+      </h3>
       <Rows>
         {pet.dewormings.map((d, i) => (
           <li key={`d-${i}`} className={ROW}>
@@ -135,7 +147,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Consultas</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/stethoscope.svg')] bg-contain bg-center bg-no-repeat" />
+        Consultas
+      </h3>
       <Rows>
         {pet.medicalVisits.map((v, i) => (
           <li key={`c-${i}`} className={ROW}>
@@ -148,7 +163,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Síntomas</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/activity.svg')] bg-contain bg-center bg-no-repeat" />
+        Síntomas
+      </h3>
       <Rows>
         {pet.symptoms.map((s, i) => (
           <li key={`s-${i}`} className={ROW}>
@@ -161,7 +179,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Otros parámetros</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/clipboard.svg')] bg-contain bg-center bg-no-repeat" />
+        Otros parámetros
+      </h3>
       <Rows>
         {pet.otherParameters.map((p, i) => (
           <li key={`o-${i}`} className={ROW}>
@@ -172,7 +193,10 @@ function PetSection({ pet, index, props, names }: { readonly pet: ClinicalPetVie
         ))}
       </Rows>
 
-      <h3 className={H3}>Archivos clínicos</h3>
+      <h3 className={H3}>
+        <span aria-hidden="true" className="print-hide h-5 w-5 shrink-0 bg-[url('/ui/file-text.svg')] bg-contain bg-center bg-no-repeat" />
+        Archivos clínicos
+      </h3>
       <Rows>
         {pet.clinicalFiles.map((f) => {
           const name = names.get(f.id) ?? 'Archivo';

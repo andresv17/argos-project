@@ -70,7 +70,6 @@ export interface PhotoAlbumViewProps {
   readonly loadingMore?: boolean;
 }
 
-const FIELD = 'min-h-12 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const none = (): void => undefined;
 
 export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
@@ -117,10 +116,15 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
           Álbum de {petName}
         </Heading>
       )}
-      {counter === null ? null : (
-        <p id={`${idPrefix}-count`} className="text-sm font-semibold text-midnight/70">
-          {counter}
-        </p>
+      {counter === null || limits === null ? null : (
+        <div className="grid max-w-md gap-2 rounded-2xl border border-white bg-white/60 px-4 py-3 shadow-sm">
+          <p id={`${idPrefix}-count`} className="text-sm font-semibold text-midnight/70">
+            {counter}
+          </p>
+          <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-midnight/[.12]">
+            <div className="h-full rounded-full bg-forest" style={{ width: `${Math.min(100, Math.round((limits.photoCount / Math.max(limits.maxPhotosPerPet, 1)) * 100))}%` }} />
+          </div>
+        </div>
       )}
       {full ? (
         <div role="status" className="rounded-2xl border border-slate-200 bg-meadow px-4 py-3 text-sm text-slate-900">
@@ -157,7 +161,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
           <label htmlFor={`${idPrefix}-file`} className="text-sm font-semibold text-midnight">
             {UPLOAD_COPY.choose}
           </label>
-          <input id={`${idPrefix}-file`} type="file" multiple accept={PHOTO_ACCEPT} disabled={uploading} aria-describedby={`${idPrefix}-file-help`} onChange={(e) => onChoose(Array.from(e.target.files ?? []))} className={`${FIELD} w-full min-w-0 text-xs`} />
+          <input id={`${idPrefix}-file`} type="file" multiple accept={PHOTO_ACCEPT} disabled={uploading} aria-describedby={`${idPrefix}-file-help`} onChange={(e) => onChoose(Array.from(e.target.files ?? []))} className="w-full min-w-0 text-xs text-slate-800 file:mr-3 file:min-h-12 file:cursor-pointer file:rounded-full file:border-0 file:bg-midnight file:px-5 file:text-xs file:font-semibold file:text-white hover:file:bg-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" />
           <p id={`${idPrefix}-file-help`} className="text-xs text-midnight/70">
             {UPLOAD_COPY.help}
           </p>
@@ -208,9 +212,9 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
                         </Button>
                       </>
                     ) : (
-                      <Button variant="secondary" ariaLabel={`Borrar ${item.originalName}`} onClick={() => onAskDelete(item.id)}>
+                      <button type="button" aria-label={`Borrar ${item.originalName}`} onClick={() => onAskDelete(item.id)} className="min-h-12 rounded-full border border-red-700 bg-white px-5 text-sm font-semibold text-red-700 shadow-sm hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
                         Borrar
-                      </Button>
+                      </button>
                     )}
                   </div>
                 ) : null}

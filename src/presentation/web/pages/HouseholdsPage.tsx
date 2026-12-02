@@ -124,7 +124,7 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
         <h3 id={titleId} className="flex flex-wrap items-center gap-3">
           <span className="sr-only">{view.household.name} </span>
           <span className="rounded-lg bg-forest/10 px-3 py-1 text-[10px] font-semibold tracking-widest text-forest">
-            {'· '}tu rol: {HOUSEHOLD_ROLE_LABEL[view.myRole]}
+            tu rol: {HOUSEHOLD_ROLE_LABEL[view.myRole]}
             {view.isHouseholdOwner ? ' (Propietario)' : ''}
           </span>
           <span className="text-xs tracking-tight text-midnight/70">{activeCount === 1 ? '1 miembro activo' : `${activeCount} miembros activos`}</span>
@@ -151,25 +151,31 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
             const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
             return (
               <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-1 sm:row-start-1">
-                  <span aria-hidden="true" className="mr-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
+                <span className="flex min-w-0 items-start gap-3 sm:col-start-1 sm:row-start-1">
+                  <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
                     {petInitials(member.membership.displayName)}
                   </span>
-                  {badge.style === null ? (
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{member.membership.displayName}</span>
-                  ) : (
-                    <span className="min-w-0 [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
-                      {member.membership.displayName}
+                  <span className="grid min-w-0 gap-1.5">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      {badge.style === null ? (
+                        <span className="min-w-0 [overflow-wrap:anywhere] font-semibold">{member.membership.displayName}</span>
+                      ) : (
+                        <span className="min-w-0 [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
+                          {member.membership.displayName}
+                        </span>
+                      )}
+                      <span className="text-sm text-text-muted">@{member.membership.username}</span>
                     </span>
-                  )}
-                  <span className="text-sm text-text-muted">@{member.membership.username}</span>
-                  <span data-member-role={member.membership.role} className="rounded-md bg-midnight px-2 py-0.5 text-[10px] font-semibold tracking-widest text-white">
-                    {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span data-member-role={member.membership.role} className="rounded-md bg-midnight px-2 py-0.5 text-[10px] font-semibold tracking-widest text-white">
+                        {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
+                      </span>
+                      <span data-membership-status={member.membership.status} className="rounded-md border border-forest/20 bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-widest text-forest">
+                        {MEMBERSHIP_LABEL[member.membership.status]}
+                      </span>
+                      {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
+                    </span>
                   </span>
-                  <span data-membership-status={member.membership.status} className="rounded-md border border-forest/20 bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-widest text-forest">
-                    {MEMBERSHIP_LABEL[member.membership.status]}
-                  </span>
-                  {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
                 </span>
                 {roleHelpText(member.membership.role) === null ? null : (
                   // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
@@ -282,7 +288,7 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
       <div className="md:col-span-4">
         <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
       </div>
-      <div className="md:col-span-2 md:self-end">
+      <div className="md:col-span-2 md:mt-7">
         <Button type="submit" disabled={form.busy}>
           Invitar
         </Button>

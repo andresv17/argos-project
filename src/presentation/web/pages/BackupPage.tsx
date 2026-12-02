@@ -317,7 +317,7 @@ export function BackupPage(): JSX.Element {
                 type="file"
                 accept="application/json,.json"
                 onChange={(e: ChangeEvent<HTMLInputElement>) => void choose(e.target.files?.[0] ?? null)}
-                className="w-full max-w-full text-sm text-slate-800 file:mr-3 file:min-h-12 file:rounded-full file:border-0 file:bg-midnight file:px-6 file:font-semibold file:text-white hover:file:bg-forest"
+                className="w-full max-w-full text-sm text-slate-800 file:mr-2 file:min-h-12 file:rounded-full file:border-0 file:bg-midnight file:px-4 sm:file:mr-3 sm:file:px-6 file:font-semibold file:text-white hover:file:bg-forest"
               />
             </label>
             {file === null ? null : <p className="break-all text-sm text-slate-800">{`Archivo seleccionado: ${file.name}`}</p>}

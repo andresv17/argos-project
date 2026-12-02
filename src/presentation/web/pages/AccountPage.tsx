@@ -87,7 +87,9 @@ function AvatarSection(): JSX.Element {
         Foto de perfil
       </h2>
       <div className="flex items-center gap-4">
-        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={96}
+        <div className="relative shrink-0">
+        <span className="inline-flex rounded-full border-4 border-white shadow-md">
+        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={128}
           wrapImage={({ imagePath, image }) => (
             <ImageLightbox
               idPrefix="account-avatar-lightbox"
@@ -103,6 +105,11 @@ function AvatarSection(): JSX.Element {
             />
           )}
         />
+        </span>
+        <button type="button" aria-label="Elegir una foto nueva de perfil" onClick={() => document.getElementById('avatar-file')?.click()} className="absolute bottom-1 right-1 inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white bg-forest text-lime shadow-md transition-colors hover:bg-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+          <Icon name="camera" className="h-5 w-5" />
+        </button>
+        </div>
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
         <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Quitar foto» vuelven tus iniciales.</p>
       </div>
@@ -146,7 +153,7 @@ function ProfileSection(): JSX.Element {
         <FormError errors={form.errors} message={form.message} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={form.busy}>
-            Guardar
+            Guardar cambios
           </Button>
           <SavedNotice text={saved} />
         </div>

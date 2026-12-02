@@ -64,7 +64,7 @@ export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
             e.target.value = '';
             props.onChoose(file);
           }}
-          className="min-h-12 w-full min-w-0 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="w-full min-w-0 text-sm text-slate-800 file:mr-3 file:min-h-12 file:cursor-pointer file:rounded-full file:border-0 file:bg-midnight file:px-6 file:font-semibold file:text-white hover:file:bg-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         />
       </div>
       {hasImage ? (

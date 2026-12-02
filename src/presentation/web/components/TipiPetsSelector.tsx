@@ -79,7 +79,7 @@ export function TipiPetsSelector({ pets, failed, selected, onToggle, disabled = 
                   checked={checked}
                   disabled={!checked && full}
                   onChange={() => onToggle(id)}
-                  className={`h-6 w-6 shrink-0 ${dark ? 'accent-lime' : 'accent-primary'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2`}
+                  className={`h-6 w-6 shrink-0 ${dark ? 'appearance-none rounded-md border-2 border-white/30 bg-transparent checked:border-lime checked:bg-lime checked:bg-[url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M3 8.5l3.2 3.2L13 4.8%27 fill=%27none%27 stroke=%27%23123524%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")] checked:bg-center checked:bg-no-repeat' : 'accent-primary'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2`}
                 />
                 <span className="min-w-0 break-words font-semibold">{pet.profile.name}</span>
                 <span className={`min-w-0 break-words ${MUTED}`}>{SPECIES_LABEL[pet.profile.species]}</span>
