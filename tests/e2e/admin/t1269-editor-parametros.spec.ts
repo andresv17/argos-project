@@ -222,6 +222,7 @@ test('[NFR-009-001] error al cargar: alerta con «Reintentar»', async ({ page }
   await expect(page.getByRole('alert').filter({ hasText: 'No se pudieron cargar los parámetros.' })).toBeVisible();
   fake.listStatus = 200;
   await page.getByRole('button', { name: 'Reintentar' }).last().click();
+  await openParameterBlocks(page); // J1: tras recargar la lista los acordeones vuelven plegados
   await expect(page.getByLabel('Máximo de fotos por mascota')).toBeVisible();
 });
 

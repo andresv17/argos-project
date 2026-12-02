@@ -58,7 +58,7 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: join(EVIDENCE, `${name}.png`), fullPage: true });
 }
 
-const panelOf = (page: Page): Locator => page.getByRole('region', { name: 'Modo cuidador' });
+const panelOf = (page: Page): Locator => page.getByRole('region', { name: 'Modo cuidador', exact: true });
 const historyOf = (panel: Locator): Locator => panel.locator('section[aria-labelledby="hcare-history-title"]');
 const queryOf = (page: Page): URLSearchParams => new URL(page.url()).searchParams;
 const historyToggle = (panel: Locator): Locator => panel.getByRole('button', { name: /^Historial de rutinas: (Mostrar|Ocultar)$/ });

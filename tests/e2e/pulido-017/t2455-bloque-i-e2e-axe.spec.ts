@@ -216,7 +216,7 @@ test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mi
   await userPage.setViewportSize({ width: 1280, height: 900 });
   await userPage.goto('/households');
   await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-  const tipi = userPage.getByRole('region', { name: 'Modo cuidador' });
+  const tipi = userPage.getByRole('region', { name: 'Modo cuidador', exact: true });
   await expect(tipi.getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' })).toBeVisible();
   const body = 'El Modo cuidador sirve para cuidar juntos a una mascota.';
   await expect(tipi.getByText(body)).toBeVisible();
@@ -303,7 +303,7 @@ for (const width of VIEWPORT_WIDTHS) {
     await userPage.setViewportSize({ width, height: 900 });
     await userPage.goto('/households');
     await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-    const tipi = userPage.getByRole('region', { name: 'Modo cuidador' });
+    const tipi = userPage.getByRole('region', { name: 'Modo cuidador', exact: true });
     await expect(tipi.getByRole('heading', { level: 3, name: 'Mascotas que ver' })).toBeVisible();
     await noHScroll(userPage, `cuidador tipi ${width}`);
     await minSize(tipi.getByRole('group', { name: 'Mascotas que ver' }).locator('label'), `casillas (fila) ${width}`, MIN);

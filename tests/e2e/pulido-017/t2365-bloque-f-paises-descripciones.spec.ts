@@ -16,7 +16,8 @@ const HCARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
 const HCARE_PURPOSE_BODY = 'El Modo cuidador sirve para cuidar juntos a una mascota.';
 const HCARE_PURPOSE_TIPI = 'Aquí ves las mascotas de este Tipi.';
 // J3 (T2463): copy nuevo del acta sati Bloque J §4.2; la descripción vive en la tarjeta «Para qué sirve compartir con tu veterinario», arriba. El nombre de la mascota se interpola (t1404: sin «Argos» fijo).
-const SHARE = 'Compartir sirve para que tu veterinario consulte la información de Argos sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
+const SHARE_TIPI = 'Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
+const SHARE = 'Compartir sirve para que tu veterinario consulte la información de Nube sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
 
 async function axeSerious(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
@@ -138,7 +139,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Modo cuidador').toEqual([]);
       await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
-      await expect(page.getByText(/^Crea un enlace para .*Tipi|^Crea un enlace para/).first()).toBeVisible();
+      await expect(page.getByText(SHARE_TIPI, { exact: true })).toBeVisible(); // J3: descripcion de hogar arriba (SHARE_INTRO_HOUSEHOLD)
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Compartir').toEqual([]);
       await page.getByRole('tab', { name: 'Escena', exact: true }).click();

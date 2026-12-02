@@ -102,10 +102,11 @@ test.describe('panel «Archivos» en 320 px (T734)', () => {
     await viewButton.focus();
     await expect(viewButton).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(panel().getByRole('region', { name: 'Visor de radiografia.png' })).toBeVisible();
-    await panel().getByRole('button', { name: 'Cerrar visor' }).focus();
+    // 017 (Bloque E, T2355): las imagenes se ven en un `<dialog>` modal nativo (ImageLightbox) con «Cerrar» como primer control; el PDF sigue en la region «Visor de …».
+    await expect(page.getByRole('dialog', { name: 'radiografia.png' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'radiografia.png' }).getByRole('button', { name: 'Cerrar' }).focus();
     await page.keyboard.press('Enter');
-    await expect(panel().getByRole('region', { name: 'Visor de radiografia.png' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'radiografia.png' })).toHaveCount(0);
     const del = panel().getByRole('button', { name: 'Borrar radiografia.png' });
     await del.focus();
     await page.keyboard.press('Enter');

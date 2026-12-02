@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { elegirFecha } from '../helpers/calendario.ts';
 import { abrirRegistro } from '../helpers/registro.ts';
 import { createPetViaApi, registerViaApi } from '../visual/e2e-support.ts';
 
@@ -90,13 +91,8 @@ for (const width of WIDTHS) {
       await expect(date('weights-recordedAt')).toBeVisible();
       const button = date('weights-recordedAt').getByRole('button', { name: 'Abrir calendario de Fecha', exact: true });
       await expect(button).toHaveCount(1);
-      await date('weights-recordedAt').locator('input[type="date"]').evaluate((el) => {
-        const i = el as HTMLInputElement;
-        i.focus();
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(i, '2026-03-14');
-        i.dispatchEvent(new Event('input', { bubbles: true }));
-        i.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      await expect(date('weights-recordedAt').locator('input[type="date"]')).toHaveCount(0); // J2: calendario propio, sin input nativo
+      await elegirFecha(page, date('weights-recordedAt'), '2026-03-14');
       await expect(button, 'el calendario se cierra: el foco vuelve al boton').toBeFocused();
       const focus = await page.evaluate(() => ({ type: document.activeElement?.getAttribute('type') ?? null, hidden: document.activeElement?.closest('[aria-hidden="true"]') != null }));
       expect(focus).toEqual({ type: 'button', hidden: false });
