@@ -62,8 +62,8 @@ export function AboutPage(): JSX.Element {
   const about = state.kind === 'ready' ? state.about : null;
   const empty = about !== null && about.bodyMarkdown.trim() === '' && about.photoUrl === null;
   return (
-    <div lang="es" className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-3xl rounded-[2.5rem] border border-white/40 bg-white/90 p-6 shadow-glass sm:bg-white/70 sm:p-8 md:p-12 sm:supports-[backdrop-filter]:backdrop-blur-md">
+    <div lang="es" className="min-h-screen px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-3xl rounded-[2.5rem] border border-white bg-white p-6 shadow-glass sm:p-8 md:p-12">
         <div className="mb-4">
           <BackLink to="/login">Volver a Tipi</BackLink>
         </div>
