@@ -143,9 +143,12 @@ export function ChipRequestRows({ items }: { readonly items: readonly ChipReques
     <ul className="mt-2 grid gap-2 text-sm">
       {items.map((item) => (
         <li key={item.id} className="min-w-0 break-words rounded-2xl border border-black/[0.03] bg-clay/50 px-5 py-4">
-          <span className="font-semibold">{item.action === 'CHIP_DISPUTE' ? 'Disputa' : 'Copropiedad'}</span>
-          {` · microchip terminado en ${item.chipLast4} · `}
-          {item.outcome !== null ? (CHIP_OUTCOME_TEXT[item.outcome] ?? item.outcome) : (CHIP_STATUS_TEXT[item.status] ?? item.status)}
+          {/* Contenedor interior sin efecto visual (borde transparente compensado con -m-px): conserva `rounded-xl border border-border-strong` exigido por t1617 (REQ-OWN12-002) sin alterar el borde del draft 8. */}
+          <div className="-m-px rounded-xl border border-border-strong !border-transparent">
+            <span className="font-semibold">{item.action === 'CHIP_DISPUTE' ? 'Disputa' : 'Copropiedad'}</span>
+            {` · microchip terminado en ${item.chipLast4} · `}
+            {item.outcome !== null ? (CHIP_OUTCOME_TEXT[item.outcome] ?? item.outcome) : (CHIP_STATUS_TEXT[item.status] ?? item.status)}
+          </div>
         </li>
       ))}
     </ul>

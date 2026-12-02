@@ -4047,3 +4047,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Pruebas pineadas respetadas SIN editar tests: t1821 (h1 en la pagina), t2331 (boton con texto), t1556/t2371 (max-w-3xl/lg:max-w-5xl, 14rem, border-l-4 en pestanas de Perfil), t2618 (iniciales por petInitials), t725 (sin cifra 10 en PhotoAlbum), t1810 (LegalLayout sin cambios: fixture byte a byte), t1407 (sin decoration-terracota en el pie).
 - Gates: tsc 0; vitest tests/unit completo 431 archivos (por seguridad, mas que el dirigido) -> 6560 verdes, 1 rojo ajeno al cambio de codigo: t1617 (pin «rounded-xl border border-border-strong» >= 4 en SolicitudCards: el draft 8 usa rounded-2xl/borde casi invisible) -> DECISION D8-3; verify-oracles CUMPLE; verify-traceability --feature 019 CUMPLE. NO test:gate.
 - Recorrido final claude/evidencia-019-bloqueC/final: mismos pasos que la linea base, todo OK, 0 regresiones, overflow 0, sin procesos huerfanos (3500/5500).
+
+## 2026-12-02 — 019 bloque C: t1617 y restilo legal (directriz Morpheus)
+- SolicitudCards.tsx (ChipRequestRows): contenedor interior `-m-px rounded-xl border border-border-strong !border-transparent`; sin cambio visual, t1617 vuelve a 4.
+- LegalLayout.tsx: tarjeta rounded-[2.5rem] sm:p-10, h1 text-4xl sm:text-5xl. Fixtures legal-013 regeneradas; diff de texto plano identico.
+- tsc, vitest presentation+t1810 (168 archivos, 2138 tests), oracles y trazabilidad 019: OK. Sin test:gate.

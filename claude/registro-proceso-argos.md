@@ -4115,3 +4115,4 @@
 - 2026-12-02 keymaker: T2648 SolicitudesPage/SolicitudCards (draft 8); D8-1/D8-2 pendientes de Neo; prueba local OK; sin [x]/push.
 - 2026-12-02 keymaker: T2649 onboarding/estados y T2650 legales/Acerca de (draft 10); D10-1 pendiente de Neo; textos legales identicos a linea base; sin [x]/push.
 - 2026-12-02 keymaker: T2651 t2651 (11) + gates etapa 1 (tsc, oracles, trazabilidad OK; vitest unit 6560 verdes, 1 rojo t1617 = decision D8-3); recorrido final 0 regresiones; sin [x]/push.
+- 2026-12-02 keymaker: 019 bloque C fix t1617 + restilo legal draft 10 (fixtures regeneradas, texto identico); gates OK; commit local.
