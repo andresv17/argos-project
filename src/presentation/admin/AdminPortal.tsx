@@ -174,11 +174,11 @@ function Shell(props: {
   return (
     <div className="min-h-screen bg-cream">
       <SkipLink />
-      <header className="border-b border-slate-300 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:justify-between sm:px-6">
-          <p className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-primary">
-            {/* Guía de marca: barra superior con el logo horizontal. */}
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
+      {/* 019 (T2613, V4/DIF-19-12): barra oscura midnight flotante con el logo Tipi crema transparente; «Cerrar sesión» sigue visible (DIF-19-13). */}
+      <header className="sticky top-3 z-30 mx-auto mt-3 max-w-5xl rounded-2xl bg-midnight shadow-2xl">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:justify-between sm:px-6">
+          <p className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-white">
+            <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
             <span aria-hidden="true">·</span> Administración
           </p>
           <button
@@ -186,7 +186,7 @@ function Shell(props: {
             type="button"
             aria-disabled={signingOut ? 'true' : undefined}
             onClick={onSignOut}
-            className={`inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow sm:w-auto ${signingOut ? 'opacity-70' : ''} ${FOCUS_RING}`}
+            className={`inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 sm:w-auto ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
           >
             {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>

@@ -94,13 +94,15 @@ test('(c) «Atrás» tras cerrar sesión no muestra datos de la cuenta anterior 
   await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Privada');
   await page.getByRole('button', { name: 'Crear Tipi' }).click();
   await expect(page.getByRole('heading', { name: 'Casa Privada' }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  // 019 (T2613, D19-01 = a): «Cerrar sesión» vive en el menú de perfil.
+    await page.getByRole('button', { name: /^Perfil de / }).click();
+    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Iniciar sesión', level: 2 })).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Casa Privada')).toHaveCount(0);
   await expect(page.getByText('Sesion Quince')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Perfil de / })).toHaveCount(0);
   await ctx.close();
 });

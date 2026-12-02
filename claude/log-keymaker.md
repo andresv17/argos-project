@@ -3944,3 +3944,9 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - T2618: tests/unit/presentation/t2618-base-global-019.spec.ts (12). Tests actualizados con justificacion: t1407 (lime solo en config), t1033, t1122, t1831, t1921, t725, t1810 fixtures legales (solo cambia el bloque Volver), + sed de capitalizacion en 33 tests unit/e2e.
 - Prueba local (API 3600/Vite 5600 via 3400/5400): claude/evidencia-019-bloqueA/{bloqueA.ts,resultado.txt,*.png}; overflow 0, 4 errores de consola esperados (401/404 previos a sesion), sin procesos huerfanos.
 - Gates etapa 1: tsc 0; vitest dirigido 195 archivos/2793 verdes; verify-oracles 0 debiles; verify-traceability --feature 019 CUMPLE.
+
+## 2026-12-02 — 019 T2613 barra flotante oscura + menu de perfil (sin [x])
+- AppShell: ShellHeader fuera del marco, sticky top-3, bg-midnight rounded-3xl/md:full, simbolo crema + wordmark «tipi» (K4), enlaces activo bg-white/10 + linea lime, insignia Tipis lime. Nuevo ProfileMenu (D19-01=a): boton con chevron (aria-haspopup/expanded), panel Perfil(/cuenta)+Cerrar sesion, Esc/flechas/clic fuera/Tab; seam defaultOpen solo para pruebas.
+- Admin: header midnight sticky con tipi-logo-horizontal-crema.svg y «Cerrar sesion» visible (DIF-19-13); AdminNav en barra midnight (7 secciones). K4: LegalLayout/AboutPage/AuthLayout ya tenian simbolo+«tipi»; sin cambios. «Acerca de» sigue fuera del marco (preexistente).
+- Tests actualizados (estetica/estructura por D19-01): t1911, t2336, components, t1404 (variantes crema) + e2e encabezado-014, pet-dashboard, sesion-determinista-015, auth-pet-forms, rebanada6 (abrir menu antes de Cerrar sesion; e2e NO ejecutados).
+- Prueba local 3600/5600: claude/evidencia-019-bloqueB/{T2613.ts,resultado.txt,*.png}; overflow 0, enlaces/menu/campana/logout OK. Gates etapa 1 verdes.

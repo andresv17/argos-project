@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthLayout } from '../../../src/presentation/web/pages/AuthPages.tsx';
-import { ShellHeader } from '../../../src/presentation/web/pages/AppShell.tsx';
+import { ProfileMenu, ShellHeader } from '../../../src/presentation/web/pages/AppShell.tsx';
 import * as vm from '../../../src/presentation/web/view-model.ts';
 
 const noop = (): void => undefined;
@@ -58,17 +58,31 @@ describe('T1911 barra principal y chip de usuario (REQ-NAV14-003, INV-NAV14-001)
     for (const item of ['Mascotas', 'Solicitudes', 'Tipis', 'Respaldo', 'Acerca de']) expect(n).toContain(item);
   });
 
-  it('[INV-NAV14-001] el chip es un enlace a /cuenta con nombre accesible «Perfil de {displayName}», fuera de la nav, y «Cerrar sesión» sigue visible', () => {
+  // 019 (T2613, D19-01 = a): el chip pasó a ser el disparador de un menú de perfil (botón con chevron); «Perfil» (/cuenta) y «Cerrar sesión» viven en el panel.
+  const menuOpen = (path: string): string => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const out = renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] }, h(ProfileMenu, { displayName: 'Ana Rivas', onLogout: noop, defaultOpen: true })));
+    warn.mockRestore();
+    return out;
+  };
+
+  it('[INV-NAV14-001] el disparador del menú de perfil tiene nombre accesible «Perfil de {displayName}», está fuera de la nav y el panel ofrece «Perfil» (/cuenta) y «Cerrar sesión»', () => {
     const html = header('/');
-    expect(html).toMatch(/<a [^>]*aria-label="Perfil de Ana Rivas"[^>]*href="\/cuenta"|<a [^>]*href="\/cuenta"[^>]*aria-label="Perfil de Ana Rivas"/);
+    const trigger = /<button [^>]*aria-label="Perfil de Ana Rivas"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(trigger).toContain('aria-haspopup="menu"');
+    expect(trigger).toContain('aria-expanded="false"');
     expect(nav(html)).not.toContain('Perfil de');
     expect(html).toContain('>Ana Rivas<');
-    expect(html).toContain('>Cerrar sesión<');
+    expect(html).not.toContain('>Cerrar sesión<');
+    const open = menuOpen('/');
+    expect(open).toMatch(/<a [^>]*href="\/cuenta"[^>]*role="menuitem"|<a [^>]*role="menuitem"[^>]*href="\/cuenta"/);
+    expect(open).toContain('>Perfil<');
+    expect(open).toContain('>Cerrar sesión<');
   });
 
-  it('[REQ-NAV14-003] aria-current="page" en el chip solo bajo /cuenta', () => {
-    const chip = (html: string): string => /<a [^>]*aria-label="Perfil de[^>]*>/.exec(html)?.[0] ?? '';
-    expect(chip(header('/cuenta'))).toContain('aria-current="page"');
-    expect(chip(header('/'))).not.toContain('aria-current');
+  it('[REQ-NAV14-003] aria-current="page" en el ítem «Perfil» solo bajo /cuenta', () => {
+    const item = (html: string): string => /<a [^>]*href="\/cuenta"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(item(menuOpen('/cuenta'))).toContain('aria-current="page"');
+    expect(item(menuOpen('/'))).not.toContain('aria-current');
   });
 });

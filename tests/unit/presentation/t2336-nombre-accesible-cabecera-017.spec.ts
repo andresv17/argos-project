@@ -30,7 +30,8 @@ describe('T2336 nombre accesible del chip de cabecera (NFR-017-004)', () => {
 
   it('el chip de la cabecera conserva aria-label «Perfil de {nombre}», el nombre visible y NO tiene las iniciales como texto', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/'] }, h(ShellHeader, { displayName: 'Ana Rivas', pendingRequests: 0, onLogout: noop } as never)));
-    const chip = /<a [^>]*aria-label="Perfil de Ana Rivas"[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? '';
+    // 019 (T2613, D19-01 = a): el chip es ahora un botón disparador del menú de perfil; mismo nombre accesible y mismo criterio de iniciales.
+    const chip = /<button [^>]*aria-label="Perfil de Ana Rivas"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
     expect(chip).not.toBe('');
     expect(chip).toContain('data-initials="AR"');
     expect(chip.replace(/<[^>]*>/g, '')).toBe('Ana Rivas');

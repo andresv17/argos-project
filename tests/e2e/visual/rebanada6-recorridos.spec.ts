@@ -128,7 +128,7 @@ test.describe('Recorridos de la Rebanada 6 (T286)', () => {
 
     await expect(page).toHaveURL(/\/households$/);
     await expect(page.getByLabel('Nombre del nuevo Tipi')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Perfil de / })).toBeVisible();
     const me = await apiCall<{ user: { username: string } }>(context.request, 'GET', '/auth/me');
     expect([me.status, me.code, me.body.user.username]).toEqual([200, null, user.username]);
     const after = (await context.cookies()).find((c) => c.name === 'argos_session');
