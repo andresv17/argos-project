@@ -1,0 +1,51 @@
+## Acceso
+  /login: h1=tipi google=1 apple=0 stats=0
+  captura acceso-login-1280.png overflowX=0
+  captura acceso-login-320.png overflowX=0
+  /register: h1=tipi google=1 apple=0 stats=0
+  captura acceso-register-1280.png overflowX=0
+  captura acceso-register-320.png overflowX=0
+  Google simulado -> /elige-usuario
+  captura google-elige-usuario-1280.png overflowX=0
+  captura google-elige-usuario-320.png overflowX=0
+## Mascotas / ficha
+  ficha: h2=Luna escena(img)=0
+  captura mascotas-ficha-1280.png overflowX=0
+  captura mascotas-ficha-320.png overflowX=0
+  pestana Modo cuidador: panel visible=true
+  captura mascotas-care-1280.png overflowX=0
+  captura mascotas-care-320.png overflowX=0
+  pestana Compartir: panel visible=true
+  captura mascotas-share-1280.png overflowX=0
+  captura mascotas-share-320.png overflowX=0
+  pestana Álbum: panel visible=true
+  captura mascotas-album-1280.png overflowX=0
+  captura mascotas-album-320.png overflowX=0
+## Alta de mascota (UI)
+  captura alta-mascota-formulario-1280.png overflowX=0
+  captura alta-mascota-formulario-320.png overflowX=0
+  tras alta: opciones del riel=7
+## Edicion
+  captura edicion-mascota-1280.png overflowX=0
+  captura edicion-mascota-320.png overflowX=0
+## Vistas publicas (sin sesion)
+  qr-emergencia /e/<token>: h1=Ficha de emergencia de Luna
+  captura qr-emergencia-1280.png overflowX=0
+  captura qr-emergencia-320.png overflowX=0
+  cuidador /c/#<token>: h1=Cuidado de Luna
+  captura cuidador-1280.png overflowX=0
+  captura cuidador-320.png overflowX=0
+  ficha-compartida /shared/<token>: h1=Resumen clínico de Luna
+  captura ficha-compartida-1280.png overflowX=0
+  captura ficha-compartida-320.png overflowX=0
+## Errores de consola: 10
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

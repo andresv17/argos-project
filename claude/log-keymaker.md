@@ -3950,3 +3950,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Admin: header midnight sticky con tipi-logo-horizontal-crema.svg y «Cerrar sesion» visible (DIF-19-13); AdminNav en barra midnight (7 secciones). K4: LegalLayout/AboutPage/AuthLayout ya tenian simbolo+«tipi»; sin cambios. «Acerca de» sigue fuera del marco (preexistente).
 - Tests actualizados (estetica/estructura por D19-01): t1911, t2336, components, t1404 (variantes crema) + e2e encabezado-014, pet-dashboard, sesion-determinista-015, auth-pet-forms, rebanada6 (abrir menu antes de Cerrar sesion; e2e NO ejecutados).
 - Prueba local 3600/5600: claude/evidencia-019-bloqueB/{T2613.ts,resultado.txt,*.png}; overflow 0, enlaces/menu/campana/logout OK. Gates etapa 1 verdes.
+
+## 2026-12-02 — 019 T2620 linea base local Bloque B (sin [x])
+- Harness propio claude/evidencia-019-bloqueB-baseline/{lib.ts,baseline.ts}: API+Vite aislados (Google simulado de usuario, base 3400/5400 -> 3500/5500), PHONE_HMAC_KEY local, cuenta sembrada, Luna con foto real (JPEG canvas), alergia, telefono, ficha QR activa, enlace de cuidador y enlace compartido reales.
+- Capturas 320/1280 de /login, /register, Google->/elige-usuario, ficha, pestanas Modo cuidador/Compartir/Album, alta, edicion y 3 vistas publicas; overflowX=0 en todas. 10 errores de consola = 401 previos a sesion (esperados). Sin procesos huerfanos en 3500/5500.
+- Linea base: sin Apple, stats=0 (umbral), ficha con aviso oliva y avatar; evidencia previa bloqueB (T2613) intacta.
