@@ -114,8 +114,11 @@ export function CalendarPanel({ label, value, todayIso, min, max, onPick, onClos
     }
   };
 
+  /** `preventDefault` en mousedown: sin él, la acción por defecto del clic mueve el foco a `body` DESPUÉS de que el cierre devolvió el foco al botón. */
   const handleBackdrop = (event: MouseEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget) onClose();
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    onClose();
   };
 
   return (

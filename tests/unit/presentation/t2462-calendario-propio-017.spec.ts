@@ -180,7 +180,20 @@ describe('T2462 K2 K3 cierre en el mismo evento, retorno de foco, Escape y clic 
   });
 
   it('[REQ-PAR17-006][K3] el clic en el fondo cierra (solo si el objetivo es el propio fondo)', () => {
-    expect(dialogCode).toMatch(/event\.target === event\.currentTarget[\s\S]*onClose\(\)/);
+    expect(dialogCode).toMatch(/event\.target !== event\.currentTarget\) return;[\s\S]*onClose\(\)/);
+  });
+
+  it('[REQ-PAR17-006][K3][T2472] el clic en el fondo hace preventDefault en mousedown antes de cerrar: la acción por defecto no mueve el foco a body tras devolverlo al botón', () => {
+    expect(dialogCode).toMatch(/onMouseDown=\{handleBackdrop\}/);
+    expect(dialogCode).toMatch(/event\.target !== event\.currentTarget\) return;\s*event\.preventDefault\(\);\s*onClose\(\)/);
+  });
+
+  it('[REQ-FEC7-004][T2472] a 320 px el campo cabe: segmentos encogibles (min-w-0 shrink) y botón de 48 px sin desbordar (suma de anchos fijos <= 220 px)', () => {
+    const sizes = [...DATE_SOURCE.matchAll(/(day|month|year): '(w-(\d+) min-w-0 shrink)'/g)].map((m) => Number(m[3]) * 4);
+    expect(sizes).toHaveLength(3);
+    // pl-3 (12) + segmentos + 2 barras (~9 c/u) + botón 48 + pr-1 (4) <= 220
+    expect(12 + sizes.reduce((a, b) => a + b, 0) + 18 + 48 + 4).toBeLessThanOrEqual(220);
+    expect(field('')).toContain('h-12 w-12');
   });
 
   it('[REQ-PAR17-006][K5] foco atrapado: Tab recorre los controles del diálogo en círculo y el resto de la página queda inerte mientras está abierto', () => {
