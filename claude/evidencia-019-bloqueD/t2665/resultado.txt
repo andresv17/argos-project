@@ -1,0 +1,15 @@
+  siembra registro pendiente1: 201
+  siembra registro pendiente2: 201
+## Visitas QR
+  captura promo-1280 overflow=0
+  captura promo-320 overflow=0
+  OK    generar QR -> descargar=2
+  captura promo-qr-1280 overflow=0
+  captura promo-qr-320 overflow=0
+## Sugerencias
+  OK    estado de sugerencias -> texto=1
+  captura sugerencias-1280 overflow=0
+  captura sugerencias-320 overflow=0
+## Errores de consola/pagina: 2
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

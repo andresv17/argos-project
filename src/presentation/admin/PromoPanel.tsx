@@ -5,6 +5,7 @@
  *
  * @implements REQ-PUB15-004, INV-PUB15-001, NFR-015-004
  */
+import { AdminIcon } from './admin-icons.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { systemClock, type Clock } from './admin-clock.ts';
@@ -48,7 +49,7 @@ const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-t
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
+const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere] sm:p-6';
 const FIELD = `min-h-12 w-full rounded-lg border border-slate-500 bg-white px-3 text-base text-text-primary sm:max-w-xs ${FOCUS_RING}`;
 
 type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
@@ -57,7 +58,7 @@ type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
 export function VisitsList({ rows }: { readonly rows: readonly SourceTotals[] }): JSX.Element {
   return (
     <div data-testid="promo-visits">
-      <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] gap-x-4 border-b border-slate-300 px-4 pb-2 text-sm font-semibold text-text-muted lg:grid">
+      <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] gap-x-4 border-b border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-text-muted lg:grid">
         <span>Fuente</span>
         <span className="text-right">Hoy</span>
         <span className="text-right">7 días</span>
@@ -65,7 +66,7 @@ export function VisitsList({ rows }: { readonly rows: readonly SourceTotals[] })
       </div>
       <ul className="mt-2 grid gap-3 lg:mt-0 lg:gap-0">
         {rows.map((row) => (
-          <li key={row.src} data-testid={`promo-row-${row.src}`} className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere] lg:grid lg:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] lg:gap-x-4 lg:rounded-none lg:border-0 lg:border-b lg:border-slate-200">
+          <li key={row.src} data-testid={`promo-row-${row.src}`} className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere] lg:grid lg:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] lg:gap-x-4 lg:rounded-none lg:border-0 lg:border-b lg:border-slate-200 lg:hover:bg-slate-50">
             <p className="break-words text-base font-semibold text-text-primary">{sourceLabel(row.src)}</p>
             <dl className="mt-2 grid gap-1 text-sm text-text-primary lg:mt-0 lg:contents">
               {(
@@ -137,7 +138,7 @@ export function QrGeneratorView(props: QrGeneratorProps): JSX.Element {
   const { sources, result } = props;
   return (
     <div data-testid="promo-qr" className={`mt-6 ${CARD}`}>
-      <h3 className="break-words text-base font-semibold text-text-primary">Generar QR promocional</h3>
+      <h3 className="break-words font-display text-lg text-midnight">Generar QR promocional</h3>
       {sources.length === 0 ? (
         <p className="mt-2 text-sm text-text-muted">{props.canEditParameters ? QR_NO_SOURCES : QR_NO_SOURCES_SUPPORT}</p>
       ) : (
@@ -160,7 +161,8 @@ export function QrGeneratorView(props: QrGeneratorProps): JSX.Element {
             ))}
           </select>
           <div>
-            <button type="submit" aria-disabled={props.busy ? 'true' : undefined} className={`${PRIMARY} ${props.busy ? 'opacity-70' : ''}`}>
+            <button type="submit" aria-disabled={props.busy ? 'true' : undefined} className={`${PRIMARY} gap-2 ${props.busy ? 'opacity-70' : ''}`}>
+              <AdminIcon name="qr" className="h-4 w-4" />
               {props.busy ? 'Generando…' : 'Generar QR'}
             </button>
           </div>
@@ -179,10 +181,10 @@ export function QrGeneratorView(props: QrGeneratorProps): JSX.Element {
           <h4 ref={props.resultRef} tabIndex={-1} className={`break-words text-base font-semibold text-text-primary ${FOCUS_RING}`}>
             QR de {result.src}
           </h4>
-          <img src={result.dataUri} alt={`Código QR de la fuente ${result.src}`} className="h-48 w-48 rounded-lg border border-slate-300 bg-white p-4 lg:h-60 lg:w-60" style={{ imageRendering: 'pixelated' }} />
+          <img src={result.dataUri} alt={`Código QR de la fuente ${result.src}`} className="h-48 w-48 rounded-xl border border-slate-300 bg-white p-4 lg:h-60 lg:w-60" style={{ imageRendering: 'pixelated' }} />
           <div>
             <p className="text-sm font-semibold text-text-primary">{QR_URL_LABEL}</p>
-            <p data-testid="promo-qr-url" className="break-all text-sm text-text-primary">
+            <p data-testid="promo-qr-url" className="mt-1 break-all rounded-lg border border-slate-200 bg-white p-3 font-mono text-sm text-midnight">
               {result.qr.url}
             </p>
           </div>
@@ -194,7 +196,8 @@ export function QrGeneratorView(props: QrGeneratorProps): JSX.Element {
             <button type="button" className={OUTLINE} onClick={props.onDownloadPng}>
               Descargar PNG
             </button>
-            <button type="button" className={OUTLINE} onClick={props.onPrint}>
+            <button type="button" className={`${OUTLINE} gap-2`} onClick={props.onPrint}>
+              <AdminIcon name="printer" className="h-4 w-4" />
               Imprimir hoja
             </button>
           </div>
@@ -314,10 +317,18 @@ export function PromoPanel({ self, onSessionLost: onSessionLostProp, clock = sys
   };
 
   return (
-    <section aria-labelledby="promo-heading" className="mt-6 max-w-3xl rounded-2xl border border-slate-300 bg-white p-5 sm:p-6 lg:max-w-none">
-      <h2 id="promo-heading" tabIndex={-1} className="break-words text-lg font-semibold text-text-primary focus:outline-none">
-        {PROMO_HEADING}
-      </h2>
+    <section aria-labelledby="promo-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8 lg:max-w-none">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="promo-heading" tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
+          {PROMO_HEADING}
+        </h2>
+        {state === 'ready' ? (
+          <button type="button" className={`${OUTLINE} gap-2`} onClick={() => void load(true)}>
+            <AdminIcon name="refresh" className="h-4 w-4" />
+            Actualizar
+          </button>
+        ) : null}
+      </div>
       <p className="mt-1 text-sm text-text-muted">{PROMO_INTRO}</p>
 
       <div className="mt-4" aria-busy={state === 'loading' ? 'true' : undefined}>
@@ -339,11 +350,6 @@ export function PromoPanel({ self, onSessionLost: onSessionLostProp, clock = sys
           <>
             {allZero(rows) ? <p className="text-base text-text-primary">{VISITS_EMPTY}</p> : null}
             {rows.length > 0 ? <VisitsList rows={rows} /> : null}
-            <div className="mt-3">
-              <button type="button" className={OUTLINE} onClick={() => void load(true)}>
-                Actualizar
-              </button>
-            </div>
           </>
         ) : null}
         <div role="status" className="mt-2 text-sm font-medium text-text-primary">

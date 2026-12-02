@@ -4124,3 +4124,4 @@
 - 2026-12-02 Keymaker: T2662 solicitudes/disputas (draft 12) 019 aplicado y probado local; sin [x].
 - 2026-12-02 Keymaker: T2663 perfiles y roles (draft 12) 019 aplicado y probado local; sin [x].
 - 2026-12-02 Keymaker: T2664 parametros y limites (draft 13) 019 aplicado y probado local; casco AdminCard pineado por t2461; sin [x].
+- 2026-12-02 Keymaker: T2665 visitas QR y sugerencias (draft 14) 019 aplicado y probado local; sin [x].

@@ -4081,3 +4081,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - PINEADO RESPETADO (t2461): el casco de AdminCard conserva rounded-2xl, border-border-strong, p-4/sm:p-6 (el draft usa rounded-3xl p-8); no se debilito la prueba.
 - No aplicada por lineamiento: encabezado «Parametros de la Plataforma»/«Configuracion Global» y claves tecnicas (album.max_photos_per_pet, scene.enabled), insignias «Writable»/«Activo» pulsante, «Prompt Blocks» en JSON de ejemplo, cifras $50/$100, «JSON_BLOCKS · READ/WRITE», pie «Tipi Administration Panel v2.4.0», pestanas Escenas/Cuentas/Estadisticas, campana, mayusculas.
 - Local: claude/evidencia-019-bloqueD/t2664 (editar y guardar tope de fotos, limites de escena y acordeon OK; overflow 0). Vitest 2429 verdes, tsc 0.
+
+## 2026-12-02 — 019 T2665 Visitas QR y Sugerencias (draft 14, sin [x])
+- PromoPanel: panel rounded-3xl, h2 font-display, «Actualizar» sube a la cabecera con icono local (misma accion), encabezado de tabla bg-slate-50, filas con hover, generador QR en caja bg-slate-50 rounded-2xl, icono qr en «Generar QR» e impresora en «Imprimir hoja», URL de destino en caja mono. SuggestionsPlaceholder: mismo panel. Sin controles nuevos.
+- No aplicada por lineamiento: cifras y fuentes de muestra (Instagram Ads, 245,800), vista previa con api.qrserver.com (recurso externo, CSP; el QR real es local), URL tipi.app de muestra, «Panel» y «Legal» como pestanas y barra inferior movil, mayusculas.
+- Local: claude/evidencia-019-bloqueD/t2665 (generar QR con descargas, estado de sugerencias; overflow 0). Vitest 2429 verdes, tsc 0.
