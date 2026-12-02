@@ -104,7 +104,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
     <ul
       role="listbox"
       aria-label="Mascotas"
-      className="flex min-w-0 max-w-full snap-x items-center gap-2 overflow-x-auto rounded-full border border-white bg-white/50 p-1.5 shadow-sm"
+      className="flex min-w-0 max-w-full snap-x items-center gap-3 overflow-x-auto rounded-full border border-white bg-white/50 p-1.5 shadow-sm"
     >
       {cards.map((card, index) => {
         const selected = card.profile.id === activePetId;

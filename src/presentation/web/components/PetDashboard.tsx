@@ -228,7 +228,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                     <AvatarExternalLink avatarUrl={profile.avatarUrl} />
                   </div>
                   <div className="grid min-w-0 gap-2">
-                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display text-5xl text-white focus:outline-none md:text-8xl">
+                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-5xl text-white focus:outline-none md:text-8xl">
                       {profile.name}
                     </h2>
                     <p className="text-lg font-medium text-white/80 md:text-xl">
@@ -317,7 +317,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               tabIndex={selected ? 0 : -1}
               onClick={() => onTabChange(tabIdOf(section))}
               onKeyDown={(e) => onKeyDown(e, index)}
-              className={`relative min-h-12 whitespace-nowrap rounded-full px-5 text-sm ${RING} ${
+              className={`relative min-h-12 whitespace-nowrap rounded-full px-6 text-sm ${RING} ${
                 selected ? 'bg-white font-bold text-midnight shadow-md' : 'font-semibold text-midnight/60 transition hover:bg-white/40'
               }`}
             >

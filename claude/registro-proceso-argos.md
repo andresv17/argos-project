@@ -4100,3 +4100,6 @@
 - 2026-12-02 16:07 morpheus: Logos reanudado (Neo). D-A..D-D resueltas. TIPI LOGIN.jpg movida a public/brand/tipi-login.jpg. Reabro bloque B: sati (blueprint) + keymaker (login draft 2, logo SVG unificado, iconos nav, drafts 1/9).
 - 2026-12-02 sati: blueprint v3.1 (D-A..D-D): V14 reescrita en tabla IMPLEMENTAR (31 filas) vs DECISION DE NEO (19 filas); V4/V10/V11 ampliadas; entregado a Morpheus; sin [x]/commit/push.
 - 2026-12-02 keymaker: 019 Bloque B reabierto (Logos 164): logos imagen, draft 2 completo, iconos locales, barra admin draft 12, visual D1/D9; gates etapa 1 verdes; evidencia claude/evidencia-019-bloqueB-fix/; DECISIONES DE NEO en reporte.
+- 2026-12-02 16:23 morpheus: Neo resuelve 1..12 (a). Commit tipi-login.jpg + ui_blueprint.md v3.1. Sigue sati T2627 y oracle T2628.
+- 2026-12-02 sati: T2627 acta de fidelidad bloque B reabierto (drafts 1/2/9/12 vs HEAD 13be616): clasificadas (a)/(b)/(c) con archivo:linea; sin src/tests/blueprint; sin [x]/commit/push.
+- 2026-12-02 keymaker: T2627 fidelidad bloque B aplicada (drafts 1/2/9/12), gates etapa 1 verdes (t1407/t1810 fallan ya en HEAD), evidencia claude/evidencia-019-bloqueB-fix2/; commit local; sin [x]/push.

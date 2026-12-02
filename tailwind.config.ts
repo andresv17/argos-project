@@ -51,6 +51,9 @@ const config: Config = {
           8: '#4338ca',
         },
       },
+      // Draft 2 (019, T2627): entrada suave del formulario de acceso (0,4 s); `motion-reduce:animate-none` la apaga.
+      keyframes: { 'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } } },
+      animation: { 'fade-in': 'fade-in 0.4s ease-out both' },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
         display: ['"Tipi Display"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],

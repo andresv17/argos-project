@@ -11,7 +11,7 @@ import { AboutPanel } from './AboutPanel.tsx';
 import { AdministratorsPanel } from './AdministratorsPanel.tsx';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
-import { canSeeParameters, type SelfView } from './administrators-view.ts';
+import { canSeeParameters, type PlatformRole, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
 import { useAdminSection, visibleSections, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
@@ -26,6 +26,9 @@ const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
 
 type View = 'checking' | 'anonymous' | 'authenticated';
+
+/** Iniciales del avatar (draft 12): una por rol, sin transformar texto por código (REQ-VIS19-004). */
+const ROLE_INITIALS: Readonly<Record<PlatformRole, string>> = { SUPER_ADMIN: 'SA', OPERATOR: 'OP', SUPPORT: 'SO' };
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
@@ -60,7 +63,7 @@ function SkipLink(): JSX.Element {
 
 function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTMLHeadingElement> }): JSX.Element {
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-admin-cream">
       <SkipLink />
       <main id="main-content" className="mx-auto max-w-md px-4 py-8 sm:pt-16 lg:pt-24">
         <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6">
@@ -172,27 +175,31 @@ function Shell(props: {
     select(id);
   };
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-admin-cream">
       <SkipLink />
       {/* 019 (draft 12, D-A y D-C de Neo): una sola barra midnight flotante con el logo Tipi (imagen crema), las secciones como pestañas (activa con línea terracota) y «Cerrar sesión» siempre visible. */}
       <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6 lg:min-h-20 lg:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-x-12 gap-y-2 px-4 py-3 sm:px-6 lg:min-h-20 lg:flex-nowrap">
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
           <div className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
             <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
           </div>
+          {/* Draft 12: avatar circular terracota con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
+          <span aria-hidden="true" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-terracota text-sm font-semibold text-white">
+            {self === null ? 'AD' : ROLE_INITIALS[self.role]}
+          </span>
           <button
             ref={buttonRef}
             type="button"
             aria-disabled={signingOut ? 'true' : undefined}
             onClick={onSignOut}
-            className={`ml-auto inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
+            className={`inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
           >
             {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-12 sm:px-8">
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
@@ -278,7 +285,7 @@ export function AdminPortal(): JSX.Element {
       <div role="status" className="sr-only">
         {view === 'checking' ? 'Comprobando sesión…' : announcement}
       </div>
-      {view === 'checking' ? <main aria-busy="true" className="min-h-screen bg-cream" /> : null}
+      {view === 'checking' ? <main aria-busy="true" className="min-h-screen bg-admin-cream" /> : null}
       {view === 'anonymous' ? <AccessScreen headingRef={headingRef} /> : null}
       {view === 'authenticated' ? <Shell signingOut={signingOut} error={closeError} onSignOut={() => void signOut()} onSessionLost={() => void refresh()} session={session} buttonRef={buttonRef} /> : null}
     </>

@@ -27,7 +27,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
   // Draft 2 (019, REQ-ACC19-001): tarjeta de dos mitades. La mitad oscura (solo desde 1024 px, como el draft) lleva la foto local de Neo (`/brand/tipi-login.jpg`, sin recursos externos por la CSP de 018),
   // el logo Tipi (imagen), la insignia, el titular y las cifras públicas. El orden del DOM es: mitad oscura, formulario.
   return (
-    <div className="flex min-h-screen flex-col bg-cream p-4 lg:p-8">
+    <div className="flex min-h-screen flex-col bg-clay p-4 lg:p-8">
       <div className="flex flex-1 items-center justify-center">
       <main id="main-content" className="flex min-h-[800px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[3rem] border border-white/80 bg-white/50 shadow-2xl lg:flex-row">
         <div className="relative hidden overflow-hidden bg-hero-gradient-radial lg:flex lg:w-1/2">
@@ -76,7 +76,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
                 ))}
               </nav>
             )}
-            <div>
+            <div className="motion-safe:animate-fade-in">
               <div className="mb-8">
                 <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} {...(notice === undefined || noticeId === undefined ? {} : { 'aria-describedby': noticeId })} className="font-display text-3xl font-extrabold tracking-tight text-midnight focus:outline-none">
                   {title}
@@ -134,7 +134,7 @@ function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
       <p className="sr-only">{lead}</p>
       <a
         href={GOOGLE_START_PATH}
-        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-clay focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         {/* Icono de Google local (SVG en línea, decorativo): sin CDN (DIF-19-25, CSP 018). */}
         <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20" className="h-5 w-5">

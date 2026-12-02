@@ -123,7 +123,7 @@ export function EmergencyPublicPage({ fetcher }: { readonly fetcher?: typeof fet
     if (state.kind === 'NOT_FOUND' || state.kind === 'RATE_LIMITED') document.getElementById('emergency-unavailable-title')?.focus();
   }, [state]);
   return (
-    <div lang="es" className="min-h-screen bg-cream">
+    <div lang="es" className="min-h-screen bg-admin-cream">
       <EmergencyPublicDocument
         state={state}
         onRetry={() => {

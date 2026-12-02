@@ -186,6 +186,6 @@ describe('T1413 ajuste de marca: logo horizontal y fondo Crema (orden de Neo)', 
     expect(legal).toMatch(/<Link to="\/"[^>]*>\s*<img src="\/brand\/tipi-logo-horizontal\.svg" alt=\{BRAND_NAME\}[^>]*h-12[^>]*\/>/);
     expect(legal).toMatch(/min-h-screen bg-cream/);
     expect(legal).not.toMatch(/bg-meadow/);
-    expect(read('src/presentation/web/pages/AuthPages.tsx')).toMatch(/min-h-screen[^"]*bg-cream/); // 019: el marco de acceso es `flex min-h-screen flex-col bg-cream`
+    expect(read('src/presentation/web/pages/AuthPages.tsx')).toMatch(/min-h-screen[^"]*bg-clay/); // 019 (T2627, draft 2): el marco de acceso es `flex min-h-screen flex-col bg-clay` (token clay #F4EFE8)
   });
 });

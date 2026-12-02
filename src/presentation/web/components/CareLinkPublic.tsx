@@ -23,9 +23,10 @@ export const PUBLIC_TODAY_ID = 'pub-today';
 /** Marco común: sin navegación ni enlaces, `lang="es"` y gutter de 16 px (320 px sin desborde horizontal). */
 function Frame({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
-    <div lang="es" className="min-h-screen bg-cream text-slate-900">
+    <div lang="es" className="min-h-screen bg-admin-cream text-slate-900">
       <header className="mx-auto w-full max-w-2xl px-4 pt-4">
-        <p className="text-sm font-semibold tracking-wide text-slate-800">{t.PUBLIC_BRAND}</p>
+        {/* D-A de Neo (019): logo Tipi como fondo CSS local (sin `<img>`; nombre accesible «Tipi»). */}
+        <div role="img" aria-label={t.PUBLIC_BRAND} className="h-8 w-24 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
       </header>
       {children}
     </div>
@@ -107,7 +108,7 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
       <article aria-labelledby={headId} className={`flex min-w-0 items-start gap-4 rounded-2xl border p-4 ${card.status === 'DONE' ? 'border-green-200 bg-green-50' : 'border-slate-100 bg-slate-50'}`}>
         {/* Draft 9: icono en círculo (píldora azul para medicación; verde con visto si ya se hizo). Decorativo: el estado siempre va en texto. */}
         <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${card.status === 'DONE' ? 'bg-green-100 text-green-700' : medication ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}`}>
-          <Icon name={card.status === 'DONE' ? 'check-circle' : medication ? 'pill' : 'calendar'} className="h-5 w-5" />
+          <Icon name={medication ? 'pill' : 'calendar'} className="h-5 w-5" />
         </span>
         <div className="grid min-w-0 flex-1 gap-2">
         <h3 id={publicCardId(card.key)} tabIndex={-1} className={`break-words text-base font-semibold text-slate-900 ${FOCUS_RING}`}>
@@ -122,9 +123,9 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
         {card.status === 'DONE' ? <p className="text-sm text-slate-800">{t.cardDoneText(card, label)}</p> : null}
         {t.cardShowsMedOverdue(card) ? <p className="text-sm font-semibold text-slate-900">{t.PUBLIC_MED_OVERDUE}</p> : null}
         {t.cardCanMark(card) ? (
-          <div className="grid gap-2">
+          <div className="grid gap-2 sm:flex-row sm:items-center sm:justify-between sm:flex">
             {medication ? <p id={warnId} className="text-sm font-semibold text-slate-900">{t.PUBLIC_DOUBLE_DOSE}</p> : null}
-            <div className="grid sm:flex">
+            <div className="grid sm:flex sm:ml-auto">
               <Button id={`pub-mark-${domId(card.key)}`} ariaLabel={t.markLabel(card.title, card.time)} {...(medication ? { describedBy: warnId } : {})} onClick={() => { if (!busy) onMark(card); }}>
                 {t.PUBLIC_MARK}
               </Button>
@@ -140,6 +141,7 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
         ) : null}
         {error === null ? null : <div role="alert"><p className="rounded-xl border border-danger bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p></div>}
         </div>
+        {card.status === 'DONE' ? <Icon name="check-circle" className="h-6 w-6 shrink-0 self-center text-green-700" /> : null}
       </article>
     </li>
   );

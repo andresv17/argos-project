@@ -63,12 +63,13 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
     `relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition hover:bg-white/5 hover:text-white sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
       isActive ? 'bg-white/10 font-semibold text-white hover:bg-white/20' : 'font-medium text-white/70'
     }`;
-  const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-5 w-5 text-lime' : 'h-5 w-5');
+  const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-3.5 w-3.5 text-lime' : 'h-3.5 w-3.5');
   return (
-    <header className="sticky top-3 z-30 mx-auto mb-4 flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-md md:rounded-full md:px-6 md:py-3">
+    <header className="sticky top-3 z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:rounded-full md:px-6 md:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
+      <div className="flex items-center gap-8">
       <Link to="/" className="group flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
         {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
         <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-7 w-auto transition-transform group-hover:scale-105" />
@@ -120,6 +121,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           Acerca de
         </NavLink>
       </nav>
+      </div>
       <div className="flex w-full min-w-0 flex-wrap items-center gap-3 min-[480px]:w-auto">
         {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (sticky = contenedor de posición). */}
         <NotificationCenter />
@@ -189,13 +191,11 @@ export function ProfileMenu({ displayName, avatarVersion = null, onLogout, defau
         aria-controls="profile-menu"
         aria-label={`Perfil de ${displayName}`}
         onClick={() => setOpen((value) => !value)}
-        className={`relative flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full pl-1 pr-3 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
-          'border border-white/10 bg-white/10 hover:bg-white/20 ' + (open || onAccount ? 'font-semibold' : '')
-        }`}
+        className="relative flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/10 pl-1 pr-3 text-sm font-medium text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight"
       >
         <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={32} initialsAsPseudo />
-        <span className="hidden min-w-0 max-w-[14rem] truncate tracking-tight sm:inline">{displayName}</span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" className={`shrink-0 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}>
+        <span className="hidden min-w-0 max-w-[14rem] truncate font-semibold tracking-tight sm:inline">{displayName}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="12" height="12" className={`shrink-0 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}>
           <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>

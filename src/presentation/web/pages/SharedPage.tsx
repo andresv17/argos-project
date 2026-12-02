@@ -39,7 +39,7 @@ export function SharedPage({ api }: { readonly api?: ShareApi }): JSX.Element {
   }, [state]);
 
   return (
-    <div lang="es" className="min-h-screen bg-cream">
+    <div lang="es" className="min-h-screen bg-admin-cream">
       {state.kind === 'LOADING' ? (
         <p role="status" className="p-4 text-slate-800">
           Cargando…

@@ -216,6 +216,25 @@ export function summaryHeading(scope: ShareScopeName, pets: ReadonlyArray<{ read
   }
 }
 
+/** Draft 9 (019, T2627): baldosas Peso y Edad dentro de la tarjeta forest (solo con una mascota; datos ya presentes en el resumen, sin recursos nuevos). */
+function SummaryTiles({ pet }: { readonly pet: ClinicalPetView }): JSX.Element {
+  const last = pet.weights.reduce<(typeof pet.weights)[number] | null>((acc, w) => (acc === null || w.recordedAt > acc.recordedAt ? w : acc), null);
+  const tile = 'rounded-2xl border border-white/10 bg-white/5 p-4';
+  const label = 'text-[10px] font-bold text-white/70';
+  return (
+    <div className="print-hide mt-4 grid grid-cols-2 gap-4">
+      <div className={tile}>
+        <p className={label}>Peso</p>
+        <p className="font-display text-xl text-white tabular-nums">{last === null ? 'Sin registros' : `${decimalEs(last.weightKg)} kg`}</p>
+      </div>
+      <div className={tile}>
+        <p className={label}>Edad</p>
+        <p className="font-display text-xl text-white">{`${pet.profile.age.years} años`}</p>
+      </div>
+    </div>
+  );
+}
+
 export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.Element {
   const { view, mode } = props;
   const { summary } = view;
@@ -223,7 +242,7 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
   const { multi, title } = summaryHeading(summary.scope, summary.pets);
   const household = multi;
   return (
-    <article aria-labelledby="summary-title" className="mx-auto grid w-full min-w-0 max-w-3xl gap-3 bg-white p-4 text-slate-900 sm:p-6 print-sheet">
+    <article aria-labelledby="summary-title" className="mx-auto grid w-full min-w-0 max-w-3xl gap-3 bg-transparent p-4 text-slate-900 sm:p-6 print:bg-white print-sheet">
       {mode === 'PREVIEW' ? (
         <p role="note" className="print-hide rounded-xl border border-primary bg-meadow px-4 py-3 text-sm font-semibold text-slate-900">
           Vista previa — así lo verá tu veterinario. Aún no se ha compartido nada.
@@ -259,6 +278,7 @@ export function SharedSummaryDocument(props: SharedSummaryDocumentProps): JSX.El
             ))}
           </nav>
         ) : null}
+        {household || summary.pets[0] === undefined ? null : <SummaryTiles pet={summary.pets[0]} />}
         <div className="print-hide mt-8 flex justify-center">
           {/* Logo crema como fondo CSS local (no `<img>`: el documento compartido solo admite la foto de la mascota, INV-VET11-001). */}
           <div aria-hidden="true" className="h-6 w-24 bg-[url('/brand/tipi-logo-horizontal-crema.svg')] bg-contain bg-center bg-no-repeat opacity-40" />

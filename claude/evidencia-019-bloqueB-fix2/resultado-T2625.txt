@@ -1,0 +1,24 @@
+## QR de emergencia /e/<token>
+  h1="Ficha de emergencia de Luna" h2=["Alergias críticas","Teléfonos de contacto"] telLinks=0 imgs=0 externos=0
+  texto: Identificación Crítica | Ficha de emergencia de Luna | Alergias críticas | Penicilina | Teléfonos de contacto | +573001234567 | Esta información la registró el dueño de la mascota y puede no estar actualizada. No es un diagnóstico ni una indicación médica. Si 
+  captura publica-qr-emergencia-1280.png overflowX=0
+  captura publica-qr-emergencia-320.png overflowX=0
+## Cuidador /c/#<token>
+  h1="Cuidado de Luna" botones=["Marcar como hecha"]
+  captura publica-cuidador-1280.png overflowX=0
+  captura publica-cuidador-320.png overflowX=0
+  marcar hecho: aviso=
+  captura publica-cuidador-marcado-1280.png overflowX=0
+  captura publica-cuidador-marcado-320.png overflowX=0
+## Ficha compartida /shared/<token>
+  h1="Resumen clínico de Luna" botones=["Imprimir / Guardar como PDF"] header-bg=rgb(31, 61, 54) externos=0
+  captura publica-ficha-compartida-1280.png overflowX=0
+  captura publica-ficha-compartida-320.png overflowX=0
+## Enlace invalido
+  h1="Este enlace no está disponible"
+## Errores de consola: 5
+  http://127.0.0.1:5600/c/ :: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+  http://127.0.0.1:5600/shared/token-que-no-existe-0000000000000000 :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5600/shared/token-que-no-existe-0000000000000000 :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
