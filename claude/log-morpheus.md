@@ -4026,3 +4026,39 @@
 
 ## 2026-12-01 — T2393 final
 - test:gate rc=1 por flake t591 (004). Escalo a Neo.
+
+## 2026-12-01 — Cierre técnico 017
+- Neo: [x] T2390, T2392, T2393. Lista para PR (T2394).
+
+## 2026-12-01 — Bloque J
+- Neo reabre cierre; 5 puntos de pruebas manuales. Architect+sati.
+
+## 2026-12-01 — architect J
+- b341f6b. Espero sati T2460.
+
+## 2026-12-01 — sati J
+- a79360e. Architect convierte acta; D-J1/D-J2 a Neo.
+
+## 2026-12-01 — Bloque J plan
+- b4ca846. Keymaker J1, J3, J4, J5. J2 espera D-J2.
+
+## 2026-12-01 — D-J2 y D-J1 aprobados
+- Despacho J2.
+
+## 2026-12-01 — J2
+- 29a75f5. Pendiente J1/J3/J4/J5 y T2471/T2472.
+
+## 2026-12-01 — J completo en código
+- J1..J5 + J2 listos. T2471/T2472.
+
+## 2026-12-01 — T2472 defectos
+- a699ad6. Corrección src.
+
+## 2026-12-01 — defectos J corregidos
+- 7f44c24, b45a758, 6661338. Fix t1407 y oracle T2473.
+
+## 2026-12-01 — ajenos e2e
+- t1270:310 y modo-cuidador-014:73 antes de oracle T2473.
+
+## 2026-12-01 — Oracle T2473
+- Bloque J listo para auditoría.

@@ -1492,3 +1492,6 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 
 ## 2026-12-01 Oracle: T2393 cierre final 017 (HEAD 622e3ad)
 - CUMPLE CON ESCALADA: traza estricta 017 156/156 rc=0 (2 EXCLUDED); 015/016 sin cambios; tsc 0; oraculos 886/0; ci-ready 4/4; test:gate rc=1 por 1 test (t591-revalidacion:220 timing scrypt, 004, preexistente ajeno, aislado 4/4 verde). Acta claude/oracle-017-T2393-cierre-final-2026-12-01.md. Sin [x], sin push. Neo decide aceptar flake.
+
+## 2026-12-01 Oracle: T2473 cierre Bloque J (HEAD cd707af)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 894/0; traza 017 CUMPLE; vitest presentation 164/2087 + 6 archivos 292; e2e dirigidos 72/72 (sin PHONE_HMAC_KEY, puertos 3993/5993). D-J1/D-J2 cumplen; SC-017-028..032 y EDGE-027..032 cubiertos; RBAC canViewRoutines intacto; b45a758 solo clases; pruebas reescritas sin debilitar. 0 CRIT/ALTA/MEDIA, 2 BAJA (segmentos DateField 40/40/48 a 320 sin D-J1; etiquetas SC/EDGE desfasadas en t2472), 3 INFO. Acta claude/oracle-017-T2473-cierre-bloque-J-2026-12-01.md. Sin [x]/push.
