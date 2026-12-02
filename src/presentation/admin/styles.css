@@ -32,11 +32,38 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Tipografía global (REQ-VIS19-001, ui_blueprint v3.0 V3), igual que la app de usuarios: Inter 400/600 y Tipi Display 800 en titulares. */
+@layer base {
+  body {
+    font-family: theme('fontFamily.sans');
+    font-weight: 400;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-display {
+    font-family: theme('fontFamily.display');
+    font-weight: 800 !important; /* Tipi Display solo existe en 800: un `font-semibold` suelto en un titular no debe bajar el peso computado (REQ-VIS19-001). */
+    letter-spacing: -0.02em;
+  }
+
+  strong,
+  b,
+  th {
+    font-weight: 600;
+  }
+}
+
+/* Fondo plano del portal (draft 12): crema de admin, sin degradado ni decoración. */
 body {
   min-width: 320px;
   min-height: 100vh;
   color: theme('colors.text-primary');
-  background-color: theme('colors.cream');
+  background-color: theme('colors.admin-cream');
 }
 
 /* Hoja A6 del QR promocional (015, Bloque G, T2095; H-G6 de `/sati`): solo existe en papel y solo con `body.printing-promo`; el QR mide 60 mm de lado (mínimo del contrato: 30 mm), negro sobre blanco. Misma geometría que `.qr-a6` de la app de usuarios (que /admin no carga). */
