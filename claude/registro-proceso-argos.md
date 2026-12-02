@@ -4112,3 +4112,4 @@
 - 2026-12-02 keymaker: T2644/T2645 AccountPage (draft 5); prueba local OK; sin [x]/push.
 - 2026-12-02 keymaker: T2646 AlbumPage/PhotoAlbum (draft 6); D6-1 pendiente de Neo; prueba local OK; sin [x]/push.
 - 2026-12-02 keymaker: T2647 SummaryPreviewPage/SharedSummary (draft 7); D7-1 pendiente de Neo; prueba local OK; sin [x]/push.
+- 2026-12-02 keymaker: T2648 SolicitudesPage/SolicitudCards (draft 8); D8-1/D8-2 pendientes de Neo; prueba local OK; sin [x]/push.

@@ -4028,3 +4028,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Pagina centrada (max-w-4xl) con «Volver» (BackButton, posicion unica) y el documento SharedSummaryDocument (cabecera forest ya aplicada en T2625/draft 9); aviso «Vista previa — asi lo veras...» como pastilla lime/forest (equivalente a la insignia «Vista previa del propietario» del draft, texto real), secciones por mascota como tarjetas rounded-[2rem] con sombra y titulo font-display. Impresion intacta (print: sin sombra ni redondeo).
 - NO dibujado (DECISION D7-1, mismas causas que D9-6): iconos de seccion por contenido de muestra, tarjetas «Tratamientos en curso» y «Archivos clinicos recientes» con fichero/tamano (no hay esos campos en el resumen real; los modulos reales —Peso, Medidas, Vacunas...— se muestran tal cual) y avatar dicebear (recurso externo).
 - Local: claude/evidencia-019-bloqueC/t2647 (vista previa; overflow 0).
+
+## 2026-12-02 — 019 T2648 Solicitudes (draft 8, sin [x])
+- «Volver a Mascotas», h1 font-display grande y texto guia; cuatro grupos como tarjetas rounded-[2rem] con caja de icono (key/users/tent/alert-triangle locales) + titulo real + subtitulo; filas en bloques clay/50 rounded-2xl; estado vacio en caja punteada con icono check-circle. Logica, anclas (#tipi...), foco, botones y textos reales intactos.
+- NO dibujado (DECISION D8-1/D8-2): boton flotante de ayuda (sin funcion) y avatares de mascota con dicebear (recurso externo; ademas el item real no trae foto). Subtitulos de grupo son texto descriptivo propio (no hay equivalentes en la spec): revisar.
+- Local: claude/evidencia-019-bloqueC/t2648 (invitacion de Tipi recibida y aceptada; overflow 0).

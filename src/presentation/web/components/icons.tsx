@@ -36,7 +36,10 @@ export type IconName =
   | 'chevron-left'
   | 'plus'
   | 'image-plus'
-  | 'camera-off';
+  | 'camera-off'
+  | 'key'
+  | 'users'
+  | 'tent';
 
 const PATHS: Readonly<Record<IconName, ReactNode>> = {
   'heart-pulse': (
@@ -200,6 +203,26 @@ const PATHS: Readonly<Record<IconName, ReactNode>> = {
       <path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 1.73-1" />
       <path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5" />
       <path d="M14.121 15.121A3 3 0 1 1 9.88 10.88" />
+    </>
+  ),
+  key: (
+    <>
+      <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
+      <path d="m21 2-9.6 9.6" />
+      <circle cx="7.5" cy="15.5" r="5.5" />
+    </>
+  ),
+  users: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  tent: (
+    <>
+      <path d="M3.5 21 14 3M20.5 21 10 3" />
+      <path d="M15.5 21 12 15l-3.5 6M2 21h20" />
     </>
   ),
 };

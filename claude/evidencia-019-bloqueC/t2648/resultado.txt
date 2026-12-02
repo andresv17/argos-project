@@ -1,0 +1,30 @@
+## Hogares
+  captura hogares-vacio-1280.png overflowX=0
+  captura hogares-vacio-320.png overflowX=0
+  OK    crear Tipi con la mascota Luna
+  captura hogares-miembros-1280.png overflowX=0
+  captura hogares-miembros-320.png overflowX=0
+  captura hogares-mascotas-1280.png overflowX=0
+  captura hogares-mascotas-320.png overflowX=0
+  captura hogares-escena-1280.png overflowX=0
+  captura hogares-escena-320.png overflowX=0
+  OK    pestanas Resumen/Mascotas/Compartir/Modo cuidador/Album/Escena -> Resumen:true Mascotas:true Compartir:true Modo cuidador:true Álbum:true Escena:true Miembros:true
+  OK    escena visible en Hogares y oculta en Mascotas -> hogares=1 mascotas=0
+  OK    invitar a @invitada
+  captura hogares-invitado-1280.png overflowX=0
+  captura hogares-invitado-320.png overflowX=0
+  OK    asignar mascotas (panel de la pestana Mascotas) -> panel visible=true
+## Solicitudes (cuenta invitada)
+  captura solicitudes-invitacion-1280.png overflowX=0
+  captura solicitudes-invitacion-320.png overflowX=0
+  OK    aceptar la invitacion de Tipi -> quedan aceptar=0
+  captura solicitudes-tras-aceptar-1280.png overflowX=0
+  captura solicitudes-tras-aceptar-320.png overflowX=0
+  OK    invitacion nueva y rechazar -> reinvitar=202 (409 si sigue miembro)
+## Errores de consola de la sesion principal: 6
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  http://127.0.0.1:5500/households?tab=escena :: Failed to load resource: the server responded with a status of 404 (Not Found)

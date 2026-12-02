@@ -53,7 +53,7 @@ export function OwnerRequestRow({ item, busy, onApprove, onReject, onCancel }: {
   const petName = item.petName === undefined || item.petName === null || item.petName === '' ? null : item.petName;
   const about = petName === null ? 'solicitud de propiedad' : `solicitud de propiedad de ${petName}`;
   return (
-    <li className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
+    <li className="grid min-w-0 gap-3 rounded-2xl border border-black/[0.03] bg-clay/50 p-5">
       <p id={titleId} className="min-w-0 break-words text-sm text-slate-900">
         <span className="font-semibold">{ACTION_LABEL[item.action]}</span>
         {petName === null ? '' : ` · ${petName}`}
@@ -87,7 +87,7 @@ export function CoOwnerInvitationRow({ invitation, busy, onAccept, onDecline }: 
   readonly onDecline: () => void;
 }): JSX.Element {
   return (
-    <li className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
+    <li className="grid min-w-0 gap-3 rounded-2xl border border-black/[0.03] bg-clay/50 p-5">
       <p className="min-w-0 break-words text-sm text-slate-900">{`@${invitation.invitedByUsername} te invita a ser propietario de ${invitation.petName} (vence ${dateOf(invitation.expiresAt)}).`}</p>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} ariaLabel={`Aceptar la invitación para ${invitation.petName}`} onClick={onAccept}>Aceptar</Button>
@@ -118,7 +118,7 @@ export function TipiInvitationRows({ invitations, atLimit = false, busy = false,
       ) : null}
       <ul className="grid min-w-0 gap-2" aria-label="Invitaciones de Tipi recibidas">
         {invitations.map((inv) => (
-          <li key={inv.household.id} className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
+          <li key={inv.household.id} className="grid min-w-0 gap-3 rounded-2xl border border-black/[0.03] bg-clay/50 p-5">
             <p className="min-w-0 break-words text-sm text-slate-900">
               <strong>{inv.household.name}</strong> · invita {inv.invitedBy.displayName} (@{inv.invitedBy.username})
             </p>
@@ -142,7 +142,7 @@ export function ChipRequestRows({ items }: { readonly items: readonly ChipReques
   return (
     <ul className="mt-2 grid gap-2 text-sm">
       {items.map((item) => (
-        <li key={item.id} className="min-w-0 break-words rounded-xl border border-slate-300 px-3 py-2">
+        <li key={item.id} className="min-w-0 break-words rounded-2xl border border-black/[0.03] bg-clay/50 px-5 py-4">
           <span className="font-semibold">{item.action === 'CHIP_DISPUTE' ? 'Disputa' : 'Copropiedad'}</span>
           {` · microchip terminado en ${item.chipLast4} · `}
           {item.outcome !== null ? (CHIP_OUTCOME_TEXT[item.outcome] ?? item.outcome) : (CHIP_STATUS_TEXT[item.status] ?? item.status)}
