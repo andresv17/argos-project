@@ -4060,3 +4060,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ## 2026-12-02 — 019 T2660 linea base local /admin (bloque D, sin [x])
 - Script reproducible claude/evidencia-019-bloqueD/flows.ts (Google admin simulado, puertos 3500/5500 via E2E_API_PORT=3300/E2E_WEB_PORT=5300). Linea base en claude/evidencia-019-bloqueD/baseline: acceso solo Google, login, aviso de caducidad (reloj simulado), solicitudes listar/aprobar/rechazar, perfiles alta/baja, parametros editar+guardar tope de fotos y limites de escena, QR generar, sugerencias, legal, acerca: todo OK, overflow 0; 4 errores 404 esperados (/api/admin/session sin sesion).
+
+## 2026-12-02 — 019 T2661 Acceso Google admin (draft 11, sin [x])
+- AccessScreen: degradado radial + dos manchas difusas, tarjeta vidrio rounded-[32px] p-8/md:p-12, logo SVG h-16, boton Google midnight min-h-14 con icono local public/ui/google.svg (disco blanco), textos y version reales. Sin CDN/iconify.
+- No aplicada por lineamiento: «Módulo de Administración» y «Panel de Control para el equipo interno de Tipi» (copy de muestra; queda «Administración»), version «v2.4.12-PROD» (queda la real), mayusculas (Q19-04).
+- Local: claude/evidencia-019-bloqueD/t2661 (acceso 320/1280 overflow 0, login simulado y aviso de caducidad OK). Vitest presentation+admin 2429 verdes, tsc 0.

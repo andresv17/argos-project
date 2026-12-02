@@ -63,23 +63,27 @@ function SkipLink(): JSX.Element {
 
 function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTMLHeadingElement> }): JSX.Element {
   return (
-    <div className="min-h-screen bg-admin-cream">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,#FFFFFF_0%,#FCF8F3_100%)] px-4">
       <SkipLink />
-      <main id="main-content" className="mx-auto max-w-md px-4 py-8 sm:pt-16 lg:pt-24">
-        <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6">
-          <h1 ref={headingRef} tabIndex={-1} className="font-display text-3xl font-extrabold text-primary focus:outline-none">
+      {/* Draft 11: dos manchas difusas de fondo (decorativas, sin imagen ni recurso externo). */}
+      <div aria-hidden="true" className="absolute right-[-5%] top-[-10%] h-96 w-96 rounded-full bg-clay opacity-60 blur-[100px]" />
+      <div aria-hidden="true" className="absolute bottom-[-10%] left-[-5%] h-80 w-80 rounded-full bg-admin-meadow opacity-60 blur-[100px]" />
+      <main id="main-content" className="z-10 w-full max-w-[440px] py-8">
+        <section className="flex flex-col items-center rounded-[32px] border border-white/80 bg-white/70 p-8 text-center shadow-[0_8px_32px_0_rgba(18,22,35,0.05)] backdrop-blur-md md:p-12">
+          <h1 ref={headingRef} tabIndex={-1} className="mb-8 flex w-full justify-center font-display text-3xl font-extrabold text-primary focus:outline-none">
             {/* Guía de marca: pantalla de acceso con el logo completo (wordmark en curvas). */}
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-24 w-auto max-w-full" />
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-16 w-auto max-w-full" />
           </h1>
-          <p className="text-sm text-text-muted">Administración</p>
-          <p className="mt-4 text-base text-text-primary">Este acceso es solo para el equipo administrador. Entra con la cuenta de Google autorizada.</p>
+          <p className="text-sm font-semibold tracking-wide text-forest">Administración</p>
+          <p className="mt-6 text-base leading-relaxed text-text-primary">Este acceso es solo para el equipo administrador. Entra con la cuenta de Google autorizada.</p>
           <a
             href={GOOGLE_START_PATH}
-            className={`mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover ${FOCUS_RING}`}
+            className={`mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-forest hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
           >
+            <img src="/ui/google.svg" alt="" aria-hidden="true" width={24} height={24} className="h-6 w-6 rounded-full bg-white p-1" />
             Entrar con Google
           </a>
-          <p className="mt-4 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar con Google.</p>
+          <p className="mt-8 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar con Google.</p>
         </section>
       </main>
       <AdminFooter />

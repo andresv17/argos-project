@@ -4120,3 +4120,4 @@
 - 2026-12-02 Keymaker: 019 T2652 ajustes acta Sati bloque C aplicados, gates etapa 1 OK, commit local, sin [x].
 - 2026-12-02 oracle: T2653 auditoria bloque C 019 CUMPLE (gates 4/4, 0 hallazgos relevantes); sin [x]/commits.
 - 2026-12-02 Keymaker: T2660 linea base local /admin 019 OK (claude/evidencia-019-bloqueD/baseline); sin [x].
+- 2026-12-02 Keymaker: T2661 acceso admin (draft 11) 019 aplicado y probado local; sin [x].
