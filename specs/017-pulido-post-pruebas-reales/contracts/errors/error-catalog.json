@@ -3,7 +3,7 @@
   "title": "ArgosDeterministicErrorCatalogIncremental017",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": "specs/006-escena-hogar-pixel-art/contracts/errors/error-catalog.json 1.2.0 y specs/009-aprobacion-admin-correo/contracts/errors/error-catalog.json (sin editarlos)",

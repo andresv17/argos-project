@@ -1495,3 +1495,9 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 
 ## 2026-12-01 Oracle: T2473 cierre Bloque J (HEAD cd707af)
 - CUMPLE CON ESCALADA: tsc 0; oraculos 894/0; traza 017 CUMPLE; vitest presentation 164/2087 + 6 archivos 292; e2e dirigidos 72/72 (sin PHONE_HMAC_KEY, puertos 3993/5993). D-J1/D-J2 cumplen; SC-017-028..032 y EDGE-027..032 cubiertos; RBAC canViewRoutines intacto; b45a758 solo clases; pruebas reescritas sin debilitar. 0 CRIT/ALTA/MEDIA, 2 BAJA (segmentos DateField 40/40/48 a 320 sin D-J1; etiquetas SC/EDGE desfasadas en t2472), 3 INFO. Acta claude/oracle-017-T2473-cierre-bloque-J-2026-12-01.md. Sin [x]/push.
+
+## 2026-12-01 Oracle: T2473 revalidación traza estricta Bloque J (HEAD 65a0bec)
+- CUMPLE: traza estricta 017 181/181 rc=0 (2 EXCLUDED); 015 218/218 y 016 124/124 CUMPLE; tsc 0; oraculos 894/0; ci-ready 4/4; vitest presentation 164/2087. 6 anclas verdaderas (solo JSDoc); etiquetas t2472 según spec (solo títulos). 0 hallazgos relevantes, 2 INFO. Acta claude/oracle-017-T2473-traza-estricta-2026-12-01.md
+
+## 2026-12-01 Oracle: T2476 re-cierre Feature 017 (HEAD b1d6f8f)
+- CUMPLE: traza estricta 181/181 rc=0 (2 EXCLUDED); tsc 0; test:gate rc=0 (756 archivos/11331 tests, 0 fallos); oraculos 894/0; ci-ready 4/4. v0.17.0, cron */15 sin apply, T2393 [x] intacto, T2475/T2476 sin [x]. Acta claude/oracle-017-T2476-recierre-feature-2026-12-01.md. Pendientes Neo: T2475, T2394, T2395, T2396.

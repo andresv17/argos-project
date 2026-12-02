@@ -9,10 +9,10 @@ info:
     Errores uniformes por mascota, sin revelar mascotas ajenas: 404 ERR-PET-NOT-FOUND (el solicitante no la ve), 403 ERR-ACC-FORBIDDEN (la ve sin permiso o no es miembro ACTIVE del hogar destino); 422 ERR-SCHEMA-VALIDATION-FAILED para formato UUID, duplicados y tope, antes de leer repositorios en el POST (en el PUT rige la excepcion D-108-4 de abajo). Todos son codigos heredados: la feature NO anade codigos al catalogo (exencion aprobada por Neo).
     El tope maxItems 20 es una cota de tamano de peticion (fuente unica de esta feature), NO un limite de mascotas por Tipi: ese limite no existe en el producto.
     Orden de comprobaciones y cabeceras como en 004: 403 CSRF (X-Argos-Request) -> 401 -> 404/403 -> 422. EXCEPCION EXPLICITA (D-108-4, 001): en el PUT pet-assignments el acceso al recurso va ANTES del esquema del cuerpo: 404 ERR-HOUSE-NOT-FOUND (lee membresias) y 403 de miembro no ACTIVE preceden al 422; la regla «422 antes de leer repositorios» aplica solo al POST createHousehold (el hogar aun no existe); Cache-Control private, no-store en respuestas autenticadas.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-11-30): createHousehold acepta petIds opcional (CHANGED, retrocompatible: ausente = comportamiento actual) y se anade assignPetsToHousehold (lote todo-o-nada para el flujo de editar). Sin codigos nuevos. El estado lo fija solo Neo."

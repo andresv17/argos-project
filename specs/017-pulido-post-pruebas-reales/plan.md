@@ -1,6 +1,6 @@
 # Implementation Plan: Pulido Post-Pruebas Reales (Feature 017)
 
-**Estado**: `DRAFT` (firma de Neo pendiente) · **Spec**: `spec.md` · **Rama**: `017-pulido-post-pruebas-reales` (desde `origin/main`, la crea `/morpheus` localmente; sin `git push` de agentes) · **Input**: `claude/inbox-feature-017.md`
+**Estado**: `LOCKED` (firmado por Neo, Nivel 2, 2026-12-01; PR #131 mergeado a `main` y desplegado en producción) · **Spec**: `spec.md` · **Rama**: `017-pulido-post-pruebas-reales` (desde `origin/main`, la crea `/morpheus` localmente; sin `git push` de agentes) · **Input**: `claude/inbox-feature-017.md`
 **Orden de bloques**: `A (#119 P0) → A2 (#119 P0, tras T2324; el Bloque B en curso no se detiene) → B (#121) → C (#120) → D (#126) → E (#122) → F (#125) → G (#128) → H (#123) → Cierre`. B antes de G (Mi perfil reutiliza el estado en URL); C antes de H (filtro de mascotas del Tipi).
 
 ## Resumen técnico

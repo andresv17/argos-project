@@ -3972,3 +3972,13 @@
 - 2026-12-01 keymaker deuda previa J: t1270:310 (cuenta ajena exclusiva; cooldown 60 s + tope 6/h, sin defecto src) y modo-cuidador-014 (filtro de casillas, region exacta) corregidos en tests; e2e 18/18; commits locales de tests.
 - 2026-12-01 keymaker ajenos saldados (52b351b, cd707af): e2e 18/18. Despacho oracle T2473 (Bloque J, etapa 1).
 - 2026-12-01 oracle T2473 Bloque J: CUMPLE CON ESCALADA (0 CRIT/ALTA/MEDIA, 2 BAJA). Gates etapa 1 verdes, e2e 72/72. Acta claude/oracle-017-T2473-cierre-bloque-J-2026-12-01.md. Escalo a Neo BAJA-1 (segmentos DateField 40 px a 320, extender D-J1?). Sin [x]/push.
+- 2026-12-01 oracle T2473 CUMPLE CON ESCALADA (9223ded): 0 CRIT/ALTA/MEDIA; BAJA-1 segmentos DateField 40/40/48 sin medida e2e (Neo); BAJA-2 etiquetas SC/EDGE cruzadas en t2472. T2474 cierre técnico. Escalo a Neo (T2475 manual + BAJA-1 + autorización T2476).
+- 2026-12-01 morpheus: Neo (iter 118) extiende D-J1 a segmentos DateField; exige corregir etiquetas SC/EDGE de t2472 y 10 anclas @implements (EDGE-017-030/031/032, REQ-ADM17-011, REQ-PRF17-004/005/006, SC-017-029/030/031) hasta traza estricta 181/181; no correr test:gate hasta T2475. Despacho keymaker.
+- 2026-12-01 keymaker traza estricta Bloque J: 10 anclas @implements + etiquetas t2472 corregidas; 181/181 CUMPLE rc=0; tsc 0; oraculos 894/0; vitest 2087. Sin [x]/push.
+- 2026-12-01 keymaker traza estricta (65a0bec): 181/181 CUMPLE; etiquetas t2472 según spec (SC-017-028 Parámetros, SC-017-029 calendario). verify-ci-ready 4/4. Pendiente: oracle revalidación corta etapa 1, luego T2475/T2476.
+- 2026-12-01 oracle T2473 revalidación traza estricta (65a0bec): CUMPLE, 181/181 rc=0, tsc 0, oraculos 894/0, ci-ready 4/4, vitest 2087; anclas reales, etiquetas t2472 según spec. Acta claude/oracle-017-T2473-traza-estricta-2026-12-01.md. Sin [x]/push.
+- 2026-12-01 oracle reval traza (8d3fe45): CUMPLE 181/181; anclas reales; etiquetas t2472 según spec. Escalo a Neo: T2475 (manual) y autorización T2476.
+- 2026-12-01 morpheus: Neo (iter 119) aprueba Bloque J [x] T2460..T2474 y T2477; autoriza T2476 (test:gate único). Commit tasks.md y gh sync. Despacho oracle T2476 (re-cierre).
+- 2026-12-01 oracle T2476 re-cierre 017 (b1d6f8f): CUMPLE; 181/181, tsc 0, test:gate rc=0 (11331 ok/0 fallos), oraculos 894/0, ci-ready 4/4. Acta claude/oracle-017-T2476-recierre-feature-2026-12-01.md. Sin [x]/push. Pendiente Neo: T2475, T2394, T2395, T2396.
+- 2026-12-01 oracle T2476 re-cierre CUMPLE (183f735): test:gate rc=0 (756 archivos, 11331 tests); traza 181/181; tsc 0; oracles 894/0; ci-ready 4/4. Pendientes Neo: marcar T2475/T2476, PR T2394, apply T2395, checklist T2396.
+- 2026-12-01 morpheus: cierre final 017 — commit local de firmas Nivel 2 + ff main local a origin/main (798ce64); sin push.

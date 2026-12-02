@@ -1,6 +1,6 @@
 # Contratos de la Feature 017
 
-**Estado**: `DRAFT`. Contratos **incrementales** y **mínimos**: no editan los de 001..016 (`LOCKED`/`APPROVED`) ni `src/generated/`. Compilan con `bash scripts/compile-contracts.sh --feature 017` (soporte en `T2301`) solo si se crean archivos.
+**Estado**: `APPROVED` (firmado por Neo, Nivel 2, 2026-12-01). Contratos **incrementales** y **mínimos**: no editan los de 001..016 (`LOCKED`/`APPROVED`) ni `src/generated/`. Compilan con `bash scripts/compile-contracts.sh --feature 017` (soporte en `T2301`) solo si se crean archivos.
 
 | Bloque | Issue | Contrato | Estado |
 |---|---|---|---|

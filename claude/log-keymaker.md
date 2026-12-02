@@ -3822,3 +3822,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - (A) t1270:310: causa = test. La cuenta 'foreign' ya generaba en la prueba 248; la 310 volvia a generar con ella dentro del enfriamiento de 60 s (scene.limit.cooldown_seconds, scene-limits.ts:43/156). Esperar por sondeo no sirve: scene-rate-limit.ts limita a 6 solicitudes/hora por usuario (ERR-RATE-LIMITED). Solucion: cuenta ajena exclusiva 'foreignReset' para la 310; aserciones de cooldown intactas. src sin defecto.
 - (B) modo-cuidador-014: select «Mascota» -> group «Mascotas que ver» con casillas (uncheck Argos); region 'Modo cuidador' con exact:true (J3 anadio region «Para que sirve el Modo cuidador»); open() confirma el Tipi por su h2 con toPass (carrera intermitente a 1280). Permisos VIEW_ONLY/BASIC_LOG intactos.
 - e2e t1270 + modo-cuidador-014 chromium 18/18 (puertos 3700/5700, sin PHONE_HMAC_KEY). Sin test:gate/[x]/push.
+
+## 2026-12-01 Bloque J, traza estricta (orden Neo iter 118)
+- Anclas @implements anadidas: AccountPage.tsx (REQ-PRF17-004/005/006, EDGE-017-030, SC-017-031; estaban fuera de la linea), use-url-tab-state.ts (EDGE-017-030), AccordionBlock.tsx (REQ-ADM17-011, EDGE-017-032), CalendarDialog.tsx (SC-017-029), SectionPurpose.tsx (SC-017-030), RoutineHistoryBlock.tsx (EDGE-017-031). Sin cambios de logica.
+- t2472: etiquetas segun spec: SC-017-028=Parametros, SC-017-029=calendario (la orden de Neo decia lo inverso; prevalece spec.md); teclado/fondo/Escape = EDGE-017-029; celdas = EDGE-017-027.
+- Gates: traza estricta 181/181 CUMPLE rc=0; tsc 0; oraculos 894/0; vitest presentacion 164/2087; verify-ci-ready 4/4 tras commit. Sin [x]/push/test:gate.

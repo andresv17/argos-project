@@ -4062,3 +4062,26 @@
 
 ## 2026-12-01 — Oracle T2473
 - Bloque J listo para auditoría.
+
+## 2026-12-01 — T2474
+- Oracle T2473 CUMPLE CON ESCALADA. Escalo a Neo.
+
+## 2026-12-01 — traza estricta Bloque J
+- 10 anclas y etiquetas t2472. Keymaker.
+
+## 2026-12-01 — traza 181/181
+- 65a0bec. Oracle reval corta.
+
+## 2026-12-01 — traza CUMPLE
+- 8d3fe45. Escalo T2475/T2476 a Neo.
+
+## 2026-12-01 — T2476 autorizada
+- Oracle re-cierre con test:gate.
+
+## 2026-12-01 — T2476 CUMPLE
+- test:gate rc=0. Esperando Neo: T2475/T2476 [x], PR T2394.
+
+## 2026-12-01 — Cierre final Feature 017 (orden de Neo, Nivel 2)
+- Firmas de Neo en disco (spec APPROVED, plan LOCKED, contratos APPROVED, tasks 0 pendientes). PR #131 mergeado (798ce64).
+- Acción: commit local de cierre/firmas + ff de main local con origin/main; sin push.
+- Fuera de alcance del commit (cambios ajenos a 017, se dejan intactos): .claude/settings.json, CLAUDE.md, playwright.config.ts, specs/005 tasks.md, logos.*, .playwright-mcp, Claude outputs.

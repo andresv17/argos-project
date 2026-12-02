@@ -5,7 +5,7 @@
   "description": "Delta INCREMENTAL de la feature 017 (DRAFT) para la hora del sintoma [REQ-PAR17-004, EDGE-017-004, SC-017-006, AD-17-05]. Archivo NUEVO: no altera medical-records.schema.json de 004 (additionalProperties false se respeta; el 004 queda intacto). Sin DDL: occurredTime vive solo en data del registro SYMPTOM en memoria, SQLite y PostgreSQL. Incluye los deltas de ENTRADA (AD-17-35).",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": [
