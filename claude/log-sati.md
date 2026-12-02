@@ -439,3 +439,8 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Techo: copy en lenguaje simple para U, D y N, sin decidir (Q17-I-01 y Q17-I-02 son de Neo, T2441); confirmación en línea al superar 5,00 USD. Período: «Valores permitidos: Día, Semana o Mes» y alcance de Generaciones por usuario según el borrador de `period`.
 - Modo cuidador: párrafo de finalidad idéntico en Tipi y ficha + frase por rol; bloques-tarjeta sin pestañas nuevas. Escena: línea directa («Te quedan N de M generaciones hoy…»), sin fila global ni «Generaciones tuyas»; `Q17-I-04` = solo cliente.
 - Hallazgos H-17-I1..I7 (INFO salvo H-17-I3: el mensaje de cupo global agotado muestra «Las N imágenes»; a architect para T2442/T2443). Sin src/tests/spec/contratos/constitución; sin [x]/push.
+
+## 2026-12-01 — Bloque J (017, reapertura T2393) diseño de Parámetros en tarjetas, calendario propio, descripciones, Mi perfil de 3 y Modo cuidador de la ficha
+- Acta: claude/sati-017-Bloque-J-2026-12-01.md. Parámetros: 3 tarjetas h3 independientes (plataforma con acordeones, límites, texto base), `AdminCard` + `AccordionBlock`. DateField: recomiendo calendario propio (diálogo modal, grilla APG, sin deps) sobre forzar cierre/nativo/librería; excepción 44x48 px a 320 (D-J1).
+- Descripciones: `SectionPurpose` común (CarePurpose pasa a envoltorio) y copy es-CO de Compartir, Escena, Historial/Archivos. Mi perfil: 3 grupos; `?tab=legal` se normaliza solo con replace. Ficha de cuidador: `CareBlock` + Historial por mascota (`useRoutineHistory`, solo lectura).
+- Hallazgos H-17-J1..J9 (MEDIA J1..J3), decisiones D-J1..J6 para Neo. Sin src/tests/spec/tasks; sin [x]/push.
