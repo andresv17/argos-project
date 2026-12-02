@@ -48,3 +48,10 @@
 2026-11-30 Mifune (T2287 [GOV] feature 016, solo lectura de src/tests/package.json/terraform/logging.tf y actas; sin commit): hallazgos clasificados (podar ya / deuda / aceptado); podas no aplicadas.
 - Podar ya (propuesta a /keymaker): `resolveNotificationsBySource` (notification-emitter.ts:124, envoltorio sin llamadores) y vestigio `lastLimitAction 'ACCEPT'` en HouseholdsPage.tsx (H-A-01); desexportar símbolos de uso interno. Podas P3, P4, P9, P10 del plan verificadas como aplicadas.
 - Lecciones: 6 líneas añadidas a claude/entorno-y-lecciones.md (23 → 29 líneas, wc -l, 015 intacto). Deuda sin registro en disco: hallazgos BAJA de Bloques B-G (ver DETAILS de la respuesta).
+
+2026-12-01 Mifune (T2392 [GOV] feature 017, solo lectura de src/tests/specs; sin [x], sin push): revision de sobreingenieria desde 3e011b0 (inicio A2) a HEAD (170 commits, 130 ficheros src/tests alterados).
+- Hallazgo principal: `decideGenerationBlock` (src/domain/scene/scene-limits.ts:152) solo lo usan pruebas (t2403, t2445); la produccion ordena los bloqueos en scene-use-cases.ts (166/180/529), cubierta por t2404. Copia paralela, riesgo de deriva, no bloquea T2393.
+- Duplicacion: copia del estado de pestanas para admin (admin-url-tab-state.ts, 206 l) con prueba de paridad t2322; y aritmetica civil copiada (care-history.ts) de care-view.ts, pese a domain/shared/date-utils.ts.
+- Exports internos sin uso externo (~25) y alias `countrySelectLabelOf`. Entregable en claude/mifune-017-T2392-sobreingenieria-2026-12-01.md.
+- Entregable escrito: claude/mifune-017-T2392-sobreingenieria-2026-12-01.md. Veredicto: ningun hallazgo bloquea T2393 (NO). Clasificados H-1..H-11 (ELIMINAR, SIMPLIFICAR, MANTENER) y 6 deudas propuestas; sin contratos LOCKED tocados.
+- Correccion: REQ-UI-002 (specs/001 spec.md:206) no contiene la regla "sin Date" que cita care-view.ts; queda anotado en H-3. Sin ediciones de src/tests, sin [x], sin push.

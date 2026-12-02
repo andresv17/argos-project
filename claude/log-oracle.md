@@ -1480,3 +1480,15 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 
 ## 2026-12-01 Oracle: T2456 cierre Bloque I (HEAD f8e1e33)
 - CUMPLE CON ESCALADA: tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest presentation+t2445+t2442+t2455 160 archivos 2027/2027; e2e t2455 8/8 + t2418 + t1305 22/22 (sin PHONE_HMAC_KEY, puertos 3991/5991), t2365 12/12 (con clave). Plegados display:none (criterio 1 sati §6) verificado; SC-017-023..027 y EDGE-017-022..026 cubiertos; bloqueo global sin cifras. 0 CRIT/ALTA/MEDIA, 2 BAJA (equivalente en pesos para Neo; AdminPortal.tsx cabecera fuera de brief, solo clases), 4 INFO. Acta claude/oracle-017-T2456-cierre-bloque-I-2026-12-01.md
+
+## 2026-12-01 Oracle: lote DEUDA CERO 017 (HEAD c92ea39)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest 18 archivos dirigidos verdes + presentation 2072/2072; e2e 009/008 7/7 con y sin PHONE_HMAC_KEY; t2355+t2374+t2347 57/57. v41 regenerado identico (exclusion codegen-drift correcta). 0 CRIT/ALTA/MEDIA, 1 BAJA (estados en deuda-017-pulido.md), 4 INFO. Acta claude/oracle-017-deuda-cero-lote-2026-12-01.md
+
+## 2026-12-01 Oracle: corrección previa al cierre 017 (HEAD b55813a)
+- CUMPLE: verify-ci-ready 4/4 (semgrep real 0 hallazgos, sin nosemgrep); tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest 162 archivos 2111/2111 + security 7/7. authorizedScene equivalente (404 y semántica de acceso intactos), t2321 solo JSDoc, alias retirado sin cambio visual, estados deuda fieles a Neo. 0 CRIT/ALTA/MEDIA/BAJA, 3 INFO. Acta claude/oracle-017-correccion-ci-ready-2026-12-01.md
+
+## 2026-12-01 Oracle: T2393 cierre Feature 017 (HEAD 82294f7)
+- NO CUMPLE: traza estricta FALLA (86/158, 72 FAIL); tsc 0; oraculos 885/0; verify-ci-ready 4/4; test:gate rc=1 (4 tests/3 archivos de 11882: t1404 share-view.ts:62 "Argos" [src 017 T2363]; emergency-migration-012:131 pin 0047 vs 0049 [test pinneado, migraciones 017]; t1936 HouseholdCarePanel.tsx:244 selected undefined [src/test, T2383]). v0.17.0 y cron */15 OK sin apply; sin [x] nuevos. Acta claude/oracle-017-T2393-cierre-feature-2026-12-01.md
+
+## 2026-12-01 Oracle: T2393 cierre final 017 (HEAD 622e3ad)
+- CUMPLE CON ESCALADA: traza estricta 017 156/156 rc=0 (2 EXCLUDED); 015/016 sin cambios; tsc 0; oraculos 886/0; ci-ready 4/4; test:gate rc=1 por 1 test (t591-revalidacion:220 timing scrypt, 004, preexistente ajeno, aislado 4/4 verde). Acta claude/oracle-017-T2393-cierre-final-2026-12-01.md. Sin [x], sin push. Neo decide aceptar flake.

@@ -3757,3 +3757,38 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - SceneLimitsPanel:435 clase grid solo si open (hidden:display none cuando plegado; panel sigue montado, borradores intactos).
 - Desborde 200%/320: select modelo (min-w-0 max-w-full, grid minmax(0,1fr); etiqueta y valor intactos, pinneados en e2e t1307/t1305), cabecera AdminPortal (flex-wrap) y BlocksEditor (minmax + break-words).
 - Prueba nueva t2455-correccion-plegado-select-017 (3). tsc 0; presentation 2027 ok; oraculos CUMPLE; e2e t2455 8/8 + t1305 11/11. Sin [x]/push.
+
+## 2026-12-01 keymaker lote 1 DEUDA CERO (08aa516, ce93c4c)
+- B: household-pet-ids.ts sin interpolacion (textos constantes) -> t2314 37/37. A: 4 suites de migraciones sin anclaje al final de la cadena + codegen-drift ignora v41; 5 suites 39 ok/0 fallos. Sin tocar contratos ni src/generated.
+- Gates etapa 1: tsc 0; oraculos 885/0 CUMPLE; traza 017 CUMPLE pureza 0. Sin [x]/push.
+
+## 2026-12-01 keymaker lote 2 DEUDA CERO (fe28a32, 14f6a91, f49f1df)
+- INFRA-T2374: simulador pasa base publica de prueba; 009+008 7/7 con y sin PHONE_HMAC_KEY. WAIT-FIJO: t2347 toPass, t2355 expect.poll. INFO-T2364: min-h-12 en ShareLinks y LEGAL_LINK_CLASS (pie y panel); t1831/t2371 ajustadas.
+- OWNER-CHANGED-CONFLICT no tocada (instanceof del base / contrato). Gates: tsc 0; presentation 2021 ok; e2e 57/57; oraculos 885/0; traza CUMPLE. Sin [x]/push.
+
+## 2026-12-01 keymaker DEUDA-017-OWNER-CHANGED-CONFLICT
+- Edito use-case-support.ts (lanza DomainErrorV31('ERR-REC-CONFLICT'), borrada subclase e import ERROR_CATALOG_V31, sin otros usos) y t2314 security (DomainErrorV31, code toBe, 409, detalle catalogo).
+- Commit 5cb9a39. Gates etapa 1: tsc 0; vitest 8 archivos 95 pass/10 skip; oraculos 885/0; traza 017 CUMPLE. media-use-cases sin cambios (409 por V31, sin instanceof raiz). Sin [x]/push.
+
+## 2026-12-01 — Correcciones previas al cierre 017
+- Semgrep: scene-allowances-use-case.ts authorizedScene usa isPrincipalOfPet (mismo 404); semgrep 0 hallazgos. t2321 JSDoc sin ref a claude/. Alias LEGAL_PANEL_LINK_CLASS eliminado. deuda-017-pulido con estados. Gates: tsc, verify-ci-ready 4/4, oracles, trazabilidad OK. Sin test:gate, sin [x], sin push.
+
+## 2026-12-01 keymaker T2390 + T2391 (628c570, commit T2391)
+- T2390: package.json 0.16.0 -> 0.17.0 (unico cambio); contratos sin cambios (compile --feature 017, src/generated sin diff). Oraculos de version actualizados sin relajar: version-unica-015 (0.17.0), hash pinned de package.json en t778 (7887d687...).
+- T2391: terraform/scheduler.tf schedule "*/15 * * * *" + cabecera segun diff de deploy-016; terraform-scheduler.spec actualizado (antes pinneaba 0 6). fmt OK, validate OK. Sin plan/apply, sin [x] (lo marca Neo tras T2395).
+- Gates etapa 1: tsc 0, vitest dirigido ok, oraculos 885/0, traza 017 CUMPLE, verify-ci-ready 4/4. Sin push.
+
+## 2026-12-01 — T2392 lectura C4/C5 (solo lectura)
+- C4 CUMPLE: unico cambio de Dockerfile en 017 es un comentario (a551fd6); COPY/USER/puerto/ENV intactos.
+- C5 CUMPLE: occurredTime en data JSONB sin DDL (0044/0045 no tocan custom_parameters); 30/30 pruebas PG real (hora-sintoma-pg, pg-fake, respaldo-340) verdes contra Postgres local.
+- Doc: claude/keymaker-017-T2392-C4-C5-lectura-2026-12-01.md. Pendiente: dist/brand post-build (requiere build).
+
+## 2026-12-01 keymaker correcciones del NO CUMPLE de oracle T2393 (27d57c2, d26d876, cd196df, a2b688a)
+- (1) share-view.ts SHARE_INTRO: la causa era un literal «Argos» donde el acta sati T2360 §1 pide «{mascota}»; ahora interpola petName (copy aprobado intacto; t2361 sigue verde con 'Argos' como nombre). t1404 verde.
+- (2) emergency-migration-012: pin 0047 sustituido por orden ascendente + 0041 aplicada y no ultima. (3) t1936: props nuevas del contrato T2381 (selected, onSelectPets, onSeeAll, filterNotice, history); el componente no cambia.
+- (4) Traza estricta 72 FAIL -> 2: IDs insertados en la linea unica de @implements (el script solo lee la misma linea) y en titulos it/test; test nuevo t2391 (cron */15 + compuertas). Residuo: NFR-017-001 y SC-017-011 sin ancla en src/ (IDs de proceso); requiere decision de architect/Neo.
+- Gates: tsc 0, oraculos 886/0, verify-ci-ready LISTO, vitest dirigido 173 archivos/2260 pass. Sin [x], sin push.
+
+## 2026-12-01 keymaker exclusión acotada 017 (autorizada por Neo, Nivel 2, Logos)
+- scripts/verify-traceability.sh: EXCLUDED_BY_DECISION añade feature '017' con NFR-017-001 y SC-017-011 (formato 015/016) y nota en el comentario de cabecera. 001..016 sin cambios.
+- Verificado: traza estricta 017 rc=0, 156/156, 2 líneas EXCLUDED; salidas 015 y 016 (estricta y normal) idénticas a las previas (diff). verify-oracles 886/0 CUMPLE; tsc 0. Sin test:gate, sin [x], sin push.

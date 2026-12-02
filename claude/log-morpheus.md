@@ -3976,3 +3976,53 @@
 
 ## 2026-12-01 — Cierre Bloque I
 - Oracle T2456 CUMPLE CON ESCALADA (667a349). Escalo BAJA-1 y marcas a Neo.
+
+## 2026-12-01 — Bloque I aprobado, deuda cero
+- Neo: [x] Bloque I. Mandato deuda cero antes de T2390.
+
+## 2026-12-01 — deuda lote 1
+- 08aa516, ce93c4c. Despacho lote 2.
+
+## 2026-12-01 — deuda lote 2
+- 3 de 4 resueltas. Architect para OWNER-CHANGED-CONFLICT.
+
+## 2026-12-01 — architect OWNER-CHANGED
+- d115942. Despacho keymaker.
+
+## 2026-12-01 — deuda cero completa
+- 5cb9a39. Oracle del lote antes de T2390.
+
+## 2026-12-01 — deuda cero validada
+- Oracle 881f06e CUMPLE CON ESCALADA. Escalo a Neo para autorizar T2390..T2393.
+
+## 2026-12-01 — correcciones verify-ci-ready
+- a30f468..a483b56. Oracle antes de T2390.
+
+## 2026-12-01 — T2390/T2391
+- Autorizado por Neo. Despacho keymaker.
+
+## 2026-12-01 — T2390/T2391
+- 628c570, 23b2a83. Despacho T2392 (link y mifune).
+
+## 2026-12-01 — link T2392
+- 3c0ad68 APTO CON CONDICIONES. C4/C5 a keymaker lectura.
+
+## 2026-12-01 — C4/C5
+- CUMPLE ambos. Pendiente mifune y decisiones Nivel 2 (C1, C2, C3).
+
+## 2026-12-01 — mifune T2392
+- Sin bloqueo. Deuda post-cierre registrada. Despacho oracle T2393.
+
+## 2026-12-01 — T2393 NO CUMPLE
+- Test:gate rojo (4 tests) y traza estricta 72 FAIL. Corrijo sin relajar; luego pido autorización para segunda corrida.
+
+## 2026-12-01 — correcciones cierre
+- Traza 156/158. Architect: NFR-017-001 y SC-017-011.
+
+## 2026-12-01 — Escalo exclusión traza y segunda test:gate
+
+## 2026-12-01 — exclusión aplicada
+- 622e3ad. Oracle T2393 cierre con test:gate autorizado.
+
+## 2026-12-01 — T2393 final
+- test:gate rc=1 por flake t591 (004). Escalo a Neo.

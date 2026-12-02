@@ -215,3 +215,8 @@
 - GitHub (gh read-only, repo andresv17/argos-project): 12 variables de repo y 8 secretos de repo sin ninguna variable con ese nombre; entorno `produccion` existe con 0 variables y 0 secretos. Único punto de GitHub: `deploy-argos.yml:302` (valores literales en `--set-env-vars`, no `vars.*`).
 - Sin cambios en disco ni en GitHub, sin commit, sin push. Valores de secretos no consultados. logos.json NO tocado (solo aparece como mensaje histórico).
 - Inventario completo: pendiente tabla en el informe de /link devuelto a Morpheus (mismo día).
+
+## 2026-12-01 — T2392 [GOV] dictamen de despliegue 017 (solo lectura)
+- CC-LINK-017-T2392: dictamen APTO CON CONDICIONES en claude/link-017-T2392-despliegue-2026-12-01.md. public/ sin cambios en 017 y COPY antes de vite build OK; migraciones 0044/0045 aditivas (sin DDL destructivo); cron */15 con un solo job y America/Bogota; cloud_run.tf sin cambios (revisión solo la crea deploy-argos).
+- Condiciones: C1 merge dispara infraestructura.yml (apply con aprobación) y deploy-argos.yml en paralelo, sin orden; C2 versión de argos-scene-quota-hmac-secret antes del deploy (manual, Nivel 2); C3 plan esperado 5 cambios, parar si toca Cloud Run; C4 revisar línea del Dockerfile modificada.
+- HALLAZGO H-LINK-017-T2392: STEP_BUDGET del barrido ya en 10 000 ms (cierra el VERIFICAR de 016). Sin terraform plan/apply, sin push, sin [x]. Commit solo del dictamen.

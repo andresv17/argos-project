@@ -1378,3 +1378,6 @@ Sin commit; pendiente re-firma /merovingian.
 ## 2026-12-01 architect 017 — DEUDA-017-OWNER-CHANGED-CONFLICT analizada
 - Solucion: lanzar DomainErrorV31('ERR-REC-CONFLICT') en lockOwnerThenPet (precedente record-use-cases:229; problem-details ya acepta V31); borrar subclase privada. Sin cambio de catalogo/contrato; Nivel 2: no.
 - Unico ajuste de test: t2314 security toBeInstanceOf(DomainError) -> DomainErrorV31. Doc: claude/architect-017-owner-changed-conflicto-2026-12-01.md. Sin src/tests/contratos, sin [x]/push.
+
+## 2026-12-01 architect 017 — decision de traza estricta T2393
+- Recomienda A acotada: 2 IDs (NFR-017-001, SC-017-011) en EXCLUDED_BY_DECISION para feature 017 (precedente 015/016); B descartada (el script solo cuenta src/). Nivel 2: SI (requiere confirmacion de Neo). Doc claude/architect-017-traza-estricta-2026-12-01.md. Sin src/script/spec editados, sin [x]/push.
