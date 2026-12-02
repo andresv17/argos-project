@@ -33,7 +33,7 @@ const codeOf = (fn: () => unknown): string | null => {
 };
 
 describe('T2361 (1) dataset ISO 3166-1 con indicativo E.164 (D1, REQ-UXC17-002, REQ-UXC17-003)', () => {
-  it('[D1] al menos 240 entradas, id ISO alfa-2 unico, indicativo 1-4 digitos sin 0 inicial y nombre en espanol no vacio', async () => {
+  it('[REQ-UXC17-003] [D1] al menos 240 entradas, id ISO alfa-2 unico, indicativo 1-4 digitos sin 0 inicial y nombre en espanol no vacio', async () => {
     const rows = await dataset();
     expect(rows.length).toBeGreaterThanOrEqual(240);
     const ids = rows.map((r) => r.id);

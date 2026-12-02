@@ -3,7 +3,7 @@
  * AD-17-28). Sin React ni red. La fecha o la ventana la compone la interfaz con `getSceneAllowances` (el `problem+json` no se amplia); el texto sale SIEMPRE de aqui, nunca de `detail` del servidor,
  * y la persona nunca ve «409», un codigo HTTP, USD, costos ni «presupuesto». `windowKey` es interno y no se muestra. Bloque I (T2443): la cuota propia se dice con una frase directa y la fecha de renovacion siempre que sea legible; el cupo global NO se renderiza ni aparece en ningun mensaje (REQ-ESC17-001, EDGE-017-025).
  *
- * @implements REQ-BUG17-010, REQ-BUG17-011, INV-BUG17-007, SC-017-013, SC-017-018
+ * @implements EDGE-017-025, EDGE-017-026, REQ-ESC17-001, REQ-ESC17-002, REQ-ESC17-003, SC-017-027, REQ-BUG17-010, REQ-BUG17-011, INV-BUG17-007, SC-017-013, SC-017-018
  */
 import type { AllowanceWindow, SceneAllowances } from './scene-api.ts';
 

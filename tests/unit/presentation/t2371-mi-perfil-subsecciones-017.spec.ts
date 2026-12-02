@@ -95,7 +95,7 @@ const DEFAULT = { tab: 'datos', sub: null, pending: false };
 // (1) Subsecciones diferenciadas, sin listado unico (G1, REQ-PRF17-001)
 // ---------------------------------------------------------------------------
 describe('T2371 (1) subsecciones diferenciadas (G1, REQ-PRF17-001)', () => {
-  it('[G1] hay una tablist «Secciones del perfil» con exactamente 4 pestanas con las etiquetas de §2, en orden fijo', () => {
+  it('[REQ-PRF17-001] [G1] hay una tablist «Secciones del perfil» con exactamente 4 pestanas con las etiquetas de §2, en orden fijo', () => {
     const lists = tagsWithRole(WITH_PASSWORD, 'tablist');
     expect(lists).toHaveLength(1);
     expect(attr(lists[0]?.raw ?? '', 'aria-label')).toBe('Secciones del perfil');

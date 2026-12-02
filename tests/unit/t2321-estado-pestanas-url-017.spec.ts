@@ -70,7 +70,7 @@ describe('T2321 (1) escribir y leer de la URL; restaurar al montar (REQ-TAB17-00
     const mod = await load();
     expect(typeof mod.useUrlTabState).toBe('function');
   });
-  it('lee ?tab=album en la ficha', async () => {
+  it('[SC-017-004] lee ?tab=album en la ficha', async () => {
     const mod = await load();
     expect(mod.parseTabState('?tab=album', 'pet', FULL)).toMatchObject({ tab: 'album', sub: null, pending: false, canonical: null });
   });

@@ -52,7 +52,7 @@ const entry = (id: string, routineId: string, status: 'DONE' | 'SKIPPED' = 'DONE
 });
 
 describe('T2381 (1) composicion en cliente del historial: buildRoutineHistory (REQ-CUI17-001, AD-17-37)', () => {
-  it('[1] rutina desactivada entra como DEACTIVATED con fecha effectiveTo y sus tomas', async () => {
+  it('[REQ-CUI17-001] [1] rutina desactivada entra como DEACTIVATED con fecha effectiveTo y sus tomas', async () => {
     const { buildRoutineHistory } = await history();
     const cards = buildRoutineHistory([routine({ id: 'r1', seriesId: 's1', active: false, effectiveTo: '2026-03-10' })], [entry('e1', 'r1'), entry('e2', 'r1', 'SKIPPED', '2026-03-09')], TODAY);
     expect(cards).toHaveLength(1);
@@ -229,7 +229,7 @@ const openHistory = (access?: Record<string, unknown>, expanded: readonly string
   render({ access: access ?? {}, history: { open: true, expanded, byPet: { [PETS[0].petId]: { status: 'ready', cards: [baseCard], nextCursor: null } } } });
 
 describe('T2381 (3)(4) filtro multiseleccion: fieldset con casillas, accesible y reflejado en la vista (REQ-CUI17-002, NFR-017-004)', () => {
-  it('[3] constantes de copy del acta §2 y funciones puras exportadas', () => {
+  it('[REQ-CUI17-002] [3] constantes de copy del acta §2 y funciones puras exportadas', () => {
     expect(exported(careView, 'HCARE_FILTER_LEGEND')).toBe('Mascotas que ver');
     expect(exported(careView, 'HCARE_SEE_ALL')).toBe('Ver todas');
     expect(exported(careView, 'HCARE_MIN_ONE')).toBe('Debe haber al menos una mascota. Se muestran todas.');

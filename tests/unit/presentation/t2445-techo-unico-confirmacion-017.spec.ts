@@ -40,7 +40,7 @@ const panel = (): string => renderToStaticMarkup(h(SceneLimitsPanel, { list: lis
 const cardOf = (html: string, key: string): string => new RegExp(`<li data-limit-key="${key.replace(/\./g, '\\.')}"[\\s\\S]*?</li>`).exec(html)?.[0] ?? '';
 
 describe('T2445 (2) catalogo de 11 claves en la interfaz (REQ-ADM17-005)', () => {
-  it('[2] LIMIT_KEYS, LIMIT_NAME, LIMIT_UNIT y LIMIT_DESCRIPTION tienen 11 claves y ninguna es el absoluto', () => {
+  it('[REQ-ADM17-005] [2] LIMIT_KEYS, LIMIT_NAME, LIMIT_UNIT y LIMIT_DESCRIPTION tienen 11 claves y ninguna es el absoluto', () => {
     expect(mod['LIMIT_KEYS'] as readonly string[]).toHaveLength(11);
     for (const name of ['LIMIT_KEYS', 'LIMIT_NAME', 'LIMIT_UNIT', 'LIMIT_DESCRIPTION']) {
       const v = mod[name] as readonly string[] | Record<string, string>;
@@ -70,7 +70,7 @@ describe('T2445 (2) catalogo de 11 claves en la interfaz (REQ-ADM17-005)', () =>
 describe('T2445 (1)(5) techo sin maximo de politica en la interfaz (REQ-ADM17-004, EDGE-017-022)', () => {
   const capItem = { min: 1, max: Number.MAX_SAFE_INTEGER };
 
-  it('[1] draftToValue acepta 100, «100,00» y «100.5» USD como 100 000 000 y 100 500 000 µUSD, sin error de rango', () => {
+  it('[REQ-ADM17-004] [1] draftToValue acepta 100, «100,00» y «100.5» USD como 100 000 000 y 100 500 000 µUSD, sin error de rango', () => {
     expect(call('draftToValue', CAP, '100', capItem)).toEqual({ value: 100_000_000 });
     expect(call('draftToValue', CAP, '100,00', capItem)).toEqual({ value: 100_000_000 });
     expect(call('draftToValue', CAP, '100.5', capItem)).toEqual({ value: 100_500_000 });
@@ -119,7 +119,7 @@ describe('T2445 (1)(5) techo sin maximo de politica en la interfaz (REQ-ADM17-00
 });
 
 describe('T2445 (4) confirmacion al superar 5,00 USD: reglas y texto (REQ-ADM17-007, sati T2440 §2.3)', () => {
-  it('[4] el umbral es la semilla 5 000 000 y la confirmacion exige estrictamente MAS de 5,00 USD solo en el techo mensual', () => {
+  it('[REQ-ADM17-007] [4] el umbral es la semilla 5 000 000 y la confirmacion exige estrictamente MAS de 5,00 USD solo en el techo mensual', () => {
     expect(mod['LIM_CAP_CONFIRM_FROM_MICRO_USD']).toBe(5_000_000);
     expect(call('requiresCapConfirmation', CAP, 5_000_000)).toBe(false);
     expect(call('requiresCapConfirmation', CAP, 5_000_001)).toBe(true);

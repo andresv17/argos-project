@@ -8,7 +8,7 @@
  * - Vista previa (`PreviewSceneLimitUseCase`): solo lectura de la misma regla con el valor propuesto; no escribe ni audita.
  * `T_GEN` y `T_LEASE` no son parametros (AD-17-19): cualquier clave fuera del catalogo es 422 sin escribir. Sin USD fuera de `/admin`.
  *
- * @implements REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-009, REQ-BUG17-012, INV-BUG17-006, EDGE-017-009, SC-017-012, SC-017-015, ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, ERR-ADMIN-PARAMETER-PRECONDITION-FAILED, INV-ARCH-001, INV-ARCH-002
+ * @implements EDGE-017-017, EDGE-017-019, EDGE-017-023, REQ-ADM17-004, REQ-ADM17-005, REQ-ADM17-007, REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-009, REQ-BUG17-012, INV-BUG17-006, EDGE-017-009, SC-017-012, SC-017-015, ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, ERR-ADMIN-PARAMETER-PRECONDITION-FAILED, INV-ARCH-001, INV-ARCH-002
  */
 
 import { sha256Hex } from '../../domain/audit/sha256.ts';

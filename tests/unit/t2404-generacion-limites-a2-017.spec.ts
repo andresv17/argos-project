@@ -201,7 +201,7 @@ describe('T2404 (3) orden de verificacion techo -> cupo global -> cuota propia -
 });
 
 describe('T2404 (4) devolucion del cupo global cuando bloquea el techo USD (SC-017-014, EDGE-017-012, INV-BUG17-005)', () => {
-  it('[SC-017-014][EDGE-017-012] el techo se alcanza entre el T1 y la marca de la llamada: se devuelve la unidad descontada EXACTAMENTE una vez (contador antes = despues), 0 llamadas al generador, y repetir el worker no devuelve otra', async () => {
+  it('[INV-BUG17-005] [SC-017-014][EDGE-017-012] el techo se alcanza entre el T1 y la marca de la llamada: se devuelve la unidad descontada EXACTAMENTE una vez (contador antes = despues), 0 llamadas al generador, y repetir el worker no devuelve otra', async () => {
     let used = 0;
     let refunds = 0;
     const globalQuota = { tryConsume: async () => { used += 1; return true; }, refund: async () => { refunds += 1; used -= 1; }, isExhausted: async () => false };

@@ -135,7 +135,7 @@ describe('T2331 (4) copy del aviso de consulta, acta /sati T2330 §2 (REQ-MPT17-
 });
 
 describe('T2331 (5) selector de mascotas propias y su estado vacio (EDGE-017-002, sati §3)', () => {
-  it('0 mascotas propias: explicacion + enlace nativo «Ir a Mis mascotas» a «/»; CERO casillas y CERO botones muertos', async () => {
+  it('[EDGE-017-002] 0 mascotas propias: explicacion + enlace nativo «Ir a Mis mascotas» a «/»; CERO casillas y CERO botones muertos', async () => {
     const markup = await selector({ pets: [] });
     expect(markup).toContain('Mascotas para asignar (opcional)');
     expect(markup).toContain('Aún no tienes mascotas propias para asignar. Crea una en Mis mascotas y asígnala después desde este Tipi.');

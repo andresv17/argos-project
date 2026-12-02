@@ -3,7 +3,7 @@
  * la purga de `scene_email_quota_usage` del mantenimiento. El correo se lee de la cuenta, se normaliza y se descarta en memoria: nunca se persiste ni se registra, y ningun mensaje de error lo
  * contiene. Sin el puerto de claves (secreto dedicado ausente) la generacion falla cerrada con un error interno sin eco.
  *
- * @implements REQ-BUG17-008, REQ-BUG17-014, INV-BUG17-007, EDGE-017-020, EDGE-017-021
+ * @implements SC-017-022, REQ-BUG17-008, REQ-BUG17-014, INV-BUG17-007, EDGE-017-020, EDGE-017-021
  */
 
 import { userQuotaWindow } from '../../domain/scene/scene-limits.ts';

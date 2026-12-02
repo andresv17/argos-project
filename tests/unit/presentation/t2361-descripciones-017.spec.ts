@@ -41,7 +41,7 @@ const shareProps = (extra: Record<string, unknown>): ShareLinksViewProps =>
 const sceneProps = (view: ReturnType<typeof sceneView>): SceneBlockViewProps => ({ idPrefix: 'escena-h1', scope: { kind: 'HOUSEHOLD', householdId: HOUSEHOLD_ID }, view, status: 'READY', error: null, busy: false, onRegenerate: noop });
 
 describe('T2361 (6) constantes de copy con el texto final de /sati (C1, REQ-UXC17-001)', () => {
-  it('[C1] HCARE_INTRO, SHARE_INTRO(mascota), SHARE_INTRO_HOUSEHOLD, SCENE_INTRO y SCENE_INTRO_NO_QUOTA existen con el copy del acta', () => {
+  it('[REQ-UXC17-001] [C1] HCARE_INTRO, SHARE_INTRO(mascota), SHARE_INTRO_HOUSEHOLD, SCENE_INTRO y SCENE_INTRO_NO_QUOTA existen con el copy del acta', () => {
     expect(exported(careView, 'HCARE_INTRO')).toBe(HCARE_INTRO);
     expect(typeof exported(shareView, 'SHARE_INTRO')).toBe('function');
     expect((exported(shareView, 'SHARE_INTRO') as (n: string) => string)('Argos')).toBe(SHARE_PET);
@@ -65,7 +65,7 @@ describe('T2361 (6) constantes de copy con el texto final de /sati (C1, REQ-UXC1
 });
 
 describe('T2361 (6) las descripciones se pintan en las superficies (REQ-UXC17-001, SC-017-009)', () => {
-  it('[C1] Modo cuidador (Tipi): la finalidad (CARE_PURPOSE_BODY, T2443/REQ-CUI17-003, que reemplaza a HCARE_INTRO) visible con mascotas asignadas', () => {
+  it('[SC-017-009] [C1] Modo cuidador (Tipi): la finalidad (CARE_PURPOSE_BODY, T2443/REQ-CUI17-003, que reemplaza a HCARE_INTRO) visible con mascotas asignadas', () => {
     const markup = renderToStaticMarkup(h(HouseholdCareView, careProps(1)));
     expect(markup).toContain(String(exported(careView, 'CARE_PURPOSE_BODY')));
     expect(markup).not.toMatch(/<[^>]*aria-live[^>]*>[^<]*El Modo cuidador sirve/);

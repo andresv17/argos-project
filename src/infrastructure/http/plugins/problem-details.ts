@@ -7,7 +7,7 @@
  *   `ROLLED_BACK`, igual que si lo rechazara STATE-BACKUP-001.
  * - Cualquier otro error → ERR-INTERNAL-UNEXPECTED (500) con el detalle del catálogo: sin mensaje ni traza internos.
  *
- * @implements ERR-INTERNAL-UNEXPECTED, ERR-BACKUP-PAYLOAD-TOO-LARGE, INV-ARCH-004
+ * @implements SC-017-003, ERR-INTERNAL-UNEXPECTED, ERR-BACKUP-PAYLOAD-TOO-LARGE, INV-ARCH-004
  */
 
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

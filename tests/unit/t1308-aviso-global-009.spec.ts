@@ -13,7 +13,7 @@ import { NOTICE_GLOBAL_SECTIONS, NOTICE_GLOBAL_VERSION, NOTICE_SECTIONS, NOTICE_
 const svcWith = (providerCall: SceneServices['providerCall'], providerId: string = SCENE_PROVIDER_ID): SceneServices => ({ noticeVersion: SCENE_NOTICE_VERSION, providerId, providerCall }) as unknown as SceneServices;
 
 describe('T1308 [SC-009-053] versión de aviso vigente según la región efectiva', () => {
-  it('constantes de servidor y cliente coinciden y son distintas de la base', () => {
+  it('[SC-009-053] constantes de servidor y cliente coinciden y son distintas de la base', () => {
     expect(SCENE_GLOBAL_NOTICE_VERSION).toBe('3-global');
     expect(NOTICE_GLOBAL_VERSION).toBe(SCENE_GLOBAL_NOTICE_VERSION);
     expect(SCENE_GLOBAL_NOTICE_VERSION).not.toBe(SCENE_NOTICE_VERSION);

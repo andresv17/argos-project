@@ -5,7 +5,7 @@
  * del modelo activo, que fallan cerrado (EDGE-017-014): se devuelven como `null` y el llamador responde `ERR-SCENE-DISABLED` sin intento ni llamada. `T_GEN` y `T_LEASE` no son claves.
  * Tambien aloja el error de bloqueo con un codigo por causa (REQ-BUG17-010) y el gasto del mes reconstruido de los costos guardados por intento (INV-BUG17-004).
  *
- * @implements REQ-BUG17-004, REQ-BUG17-005, REQ-BUG17-008, REQ-BUG17-010, REQ-BUG17-012, INV-BUG17-004, INV-BUG17-007, EDGE-017-014, EDGE-017-016, EDGE-017-018, EDGE-009-045
+ * @implements ERR-SCENE-ACTOR-LIMIT, ERR-SCENE-CLOSED-LIMIT, ERR-SCENE-COOLDOWN-ACTIVE, ERR-SCENE-FAILED-LIMIT, ERR-SCENE-SPEND-CAP-REACHED, SC-017-019, REQ-BUG17-004, REQ-BUG17-005, REQ-BUG17-008, REQ-BUG17-010, REQ-BUG17-012, INV-BUG17-004, INV-BUG17-007, EDGE-017-014, EDGE-017-016, EDGE-017-018, EDGE-009-045
  */
 
 import { quotaWindowOf } from '../../domain/scene/quota-window.ts';

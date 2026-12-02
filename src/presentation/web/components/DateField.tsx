@@ -4,7 +4,7 @@
  * y retrocede según las reglas puras de `date-segments.ts` (REQ-FEC7-002, REQ-FEC7-003); el valor que sale al formulario sigue siendo ISO `YYYY-MM-DD` o cadena vacía
  * (REQ-FEC7-001), de modo que los esquemas y los contratos no cambian. No calcula «hoy» ni valida el calendario: valida el esquema (EDGE-007-001, EDGE-007-022).
  *
- * @implements REQ-FEC7-001, REQ-FEC7-002, REQ-FEC7-003, REQ-FEC7-004, REQ-FEC7-005
+ * @implements REQ-PAR17-001, REQ-FEC7-001, REQ-FEC7-002, REQ-FEC7-003, REQ-FEC7-004, REQ-FEC7-005
  */
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { applySegmentEdit, EMPTY_SEGMENTS, parseDateText, SEGMENT_LENGTH, SEGMENT_ORDER, type DateSegments, type SegmentName } from '../date-segments.ts';

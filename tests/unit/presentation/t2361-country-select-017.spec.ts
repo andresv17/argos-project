@@ -36,7 +36,7 @@ const FREQUENT = ['CO', 'MX', 'US', 'ES', 'AR', 'CL', 'PE', 'EC'];
 const ids = (items: readonly Item[]): string[] => items.map((i) => i.id);
 
 describe('T2361 (S1) busqueda tolerante a tildes (REQ-UXC17-004)', () => {
-  it('[S1] fold quita tildes, dieresis y enie, pasa a minusculas y recorta', async () => {
+  it('[REQ-UXC17-004] [S1] fold quita tildes, dieresis y enie, pasa a minusculas y recorta', async () => {
     const { fold } = await load<Search>('country-search.ts');
     expect(fold('Perú')).toBe('peru');
     expect(fold('  Ñandú ')).toBe('nandu');
@@ -44,7 +44,7 @@ describe('T2361 (S1) busqueda tolerante a tildes (REQ-UXC17-004)', () => {
     expect(fold('Curaçao')).toBe('curacao');
   });
 
-  it('[S1] «peru» y «Perú» -> Peru primero; «mexico», «espana»/«españa», por ISO («co», «us») y por indicativo («+57», «57», «0057», «+1»)', async () => {
+  it('[SC-017-008] [S1] «peru» y «Perú» -> Peru primero; «mexico», «espana»/«españa», por ISO («co», «us») y por indicativo («+57», «57», «0057», «+1»)', async () => {
     const { searchCountries } = await load<Search>('country-search.ts');
     expect(ids(searchCountries('peru'))[0]).toBe('PE');
     expect(ids(searchCountries('Perú'))[0]).toBe('PE');
@@ -216,7 +216,7 @@ describe('T2361 (2) CountrySelect es el unico selector de indicativo de src/ (F1
       return statSync(path).isDirectory() ? files(path) : /\.(ts|tsx)$/.test(name) ? [path] : [];
     });
 
-  it('[F1] AccountPhone usa CountrySelect: importa el componente y el render trae un combobox y ningun <select>', () => {
+  it('[REQ-UXC17-002] [F1] AccountPhone usa CountrySelect: importa el componente y el render trae un combobox y ningun <select>', () => {
     const source = readFileSync(`${WEB}/components/AccountPhone.tsx`, 'utf8');
     expect(source).toMatch(/import\s*\{[^}]*CountrySelect[^}]*\}\s*from\s*'\.\/CountrySelect\.tsx'/);
     expect(source).not.toContain('<select');

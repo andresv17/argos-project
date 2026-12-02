@@ -2,7 +2,7 @@
  * Textos y reglas puras de la seccion «Limites de escenas» de /admin (feature 017, Bloque A2, T2415; acta `/sati` T2402 §1 y §5.1). Sin React ni red: formatos de valor por unidad, alcance,
  * conversion USD <-> micro-USD por aritmetica de texto (sin `Number` de coma flotante), validacion de borradores y textos de vista previa y de error. USD y costos existen SOLO aqui (AD-17-16).
  *
- * @implements REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
+ * @implements EDGE-017-022, EDGE-017-024, REQ-ADM17-001, REQ-ADM17-002, REQ-ADM17-003, REQ-ADM17-006, SC-017-023, SC-017-024, SC-017-025, REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
  */
 export type LimitUnit = 'MICRO_USD' | 'IMAGES' | 'GENERATIONS' | 'ATTEMPTS' | 'SECONDS' | 'PETS' | 'PERIOD';
 

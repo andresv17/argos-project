@@ -54,7 +54,7 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
     expect(careMod['CARE_PURPOSE_CAREGIVER']).toBe('Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.');
   });
 
-  it('[4] Tipis: la finalidad esta visible al montar (h3 + parrafo central), no en tooltip ni <details>, y no dice «solo lectura»', () => {
+  it('[REQ-CUI17-004] [4] Tipis: la finalidad esta visible al montar (h3 + parrafo central), no en tooltip ni <details>, y no dice «solo lectura»', () => {
     const html = tipi();
     expect(h3s(html)).toContain('Para qué sirve el Modo cuidador');
     expect(html).toContain(BODY);
@@ -94,7 +94,7 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
     expect(block).toContain(String(careMod['CARE_NO_REMINDERS_NOTICE']));
   });
 
-  it('[5] sin regresion: historial colapsado, filtro, sin valores de URL nuevos (?tab, sub, mascotas) ni acordeones nuevos', () => {
+  it('[REQ-CUI17-005] [5] sin regresion: historial colapsado, filtro, sin valores de URL nuevos (?tab, sub, mascotas) ni acordeones nuevos', () => {
     const html = tipi();
     expect(html).toContain('aria-labelledby="hcare-history-title"');
     expect(html).not.toMatch(/\?tab=|[?&]sub=|mascotas=/);
@@ -144,7 +144,7 @@ const base = (over: Partial<SceneAllowances> = {}): SceneAllowances => ({
 const userText = (a: SceneAllowances): string => sceneAllowanceRows(a, NOW).find((r) => r.id === 'userQuota')?.text ?? '';
 
 describe('T2442 (5) Escena: disponibilidad directa, sin cupo global ni «Generaciones tuyas» (REQ-ESC17-001, -002, -003, EDGE-017-026, SC-017-027)', () => {
-  it('[5] ninguna combinacion de datos produce una fila de plataforma (aunque el servidor siga enviando platformQuota)', () => {
+  it('[REQ-ESC17-003] [5] ninguna combinacion de datos produce una fila de plataforma (aunque el servidor siga enviando platformQuota)', () => {
     for (const a of [base(), base({ platformQuota: cal(0, 80) }), base({ platformQuota: null }), base({ period: 'DAY' })]) {
       expect(sceneAllowanceRows(a, NOW).some((r) => r.id === 'platformQuota')).toBe(false);
       expect(sceneAllowanceRows(a, NOW).map((r) => r.text).join(' ')).not.toMatch(/\b80\b|\b42\b|plataforma/);
@@ -173,7 +173,7 @@ describe('T2442 (5) Escena: disponibilidad directa, sin cupo global ni «Generac
     expect(userText(base({ userQuota: cal(3, 5, 'no-es-fecha') }))).toBe('Te quedan 3 de 5 generaciones este mes.');
   });
 
-  it('[5] panel: titulo «Tu disponibilidad», la frase en un <p>, sin «Generaciones tuyas», sin «Tus generaciones», sin «Imágenes de la plataforma» ni «Quedan 42 de 80»', () => {
+  it('[REQ-ESC17-002] [5] panel: titulo «Tu disponibilidad», la frase en un <p>, sin «Generaciones tuyas», sin «Tus generaciones», sin «Imágenes de la plataforma» ni «Quedan 42 de 80»', () => {
     const html = renderToStaticMarkup(h(SceneAllowancesPanel, { idPrefix: 'x', allowances: base() }));
     expect(html).toMatch(/<h3[^>]*>Tu disponibilidad<\/h3>/);
     expect(html).toMatch(/<p[^>]*>Te quedan 3 de 5 generaciones este mes\. Se renueva el 1 de diciembre( de \d{4})?\.<\/p>/);

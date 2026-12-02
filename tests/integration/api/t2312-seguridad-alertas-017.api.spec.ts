@@ -82,7 +82,7 @@ const mineOf = (cards: Card[], w: World): Card | undefined => cards.find((c) => 
 const FULL = { overdueCount: 2, dueSoonCount: 2, totalActiveAlerts: 4 };
 
 describe('T2312 (1) READER del Tipi destino: 0 alertas en TODOS los endpoints (INV-BUG17-001, REQ-BUG17-002)', () => {
-  it('[CONTROL] sin sobre-filtrado: el escenario produce 4 alertas (2 vencidas, 2 proximas) para el propietario en ficha, /api/pets y Tipi', async () => {
+  it('[REQ-BUG17-002] [CONTROL] sin sobre-filtrado: el escenario produce 4 alertas (2 vencidas, 2 proximas) para el propietario en ficha, /api/pets y Tipi', async () => {
     const w = await world({ alerts: true });
     const dash = await dashboardOf(w.cookies.andres, w);
     expect([dash.alertsSummary.overdueCount, dash.alertsSummary.dueSoonCount, dash.alertsSummary.totalActiveAlerts]).toEqual([2, 2, 4]);

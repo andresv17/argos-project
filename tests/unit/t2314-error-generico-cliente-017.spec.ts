@@ -44,7 +44,7 @@ async function messageFromServer(status: number, body: unknown): Promise<string>
 const notGeneric = (text: string): boolean => text !== GENERIC && !text.includes(PROMISE) && text.trim().length > 0;
 
 describe('[INV-BUG17-003] exhaustividad: codigo servidor ⊆ traducible (traductor de api.ts)', () => {
-  it('cada codigo del catalogo vigente (v40) produce un mensaje no generico; solo ERR-INTERNAL-UNEXPECTED conserva el generico', async () => {
+  it('[INV-BUG17-003] cada codigo del catalogo vigente (v40) produce un mensaje no generico; solo ERR-INTERNAL-UNEXPECTED conserva el generico', async () => {
     const generic: string[] = [];
     for (const code of ALL_CODES) {
       const text = await messageFromServer(SERVER_CATALOG[code].status, serverBody(code));

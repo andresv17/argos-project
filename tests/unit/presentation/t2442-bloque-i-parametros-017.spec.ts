@@ -27,7 +27,7 @@ const panel = (l = list): string => renderToStaticMarkup(h(SceneLimitsPanel, { l
 const cardOf = (html: string, key: string): string => new RegExp(`<li data-limit-key="${key.replace(/\./g, '\\.')}"[\\s\\S]*?</li>`).exec(html)?.[0] ?? '';
 
 describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002, SC-017-023)', () => {
-  it('[1] LIMIT_BLOCKS: cuatro bloques con titulo y claves; el bloque 4 contiene SOLO scene.limit.max_pets (H-17-I1); el cupo va antes de los costos', () => {
+  it('[REQ-ADM17-001] [1] LIMIT_BLOCKS: cuatro bloques con titulo y claves; el bloque 4 contiene SOLO scene.limit.max_pets (H-17-I1); el cupo va antes de los costos', () => {
     const blocks = mod['LIMIT_BLOCKS'] as readonly { id: string; title: string; description: string; keys: readonly string[] }[];
     expect(blocks.map((b) => b.title)).toEqual(['Presupuesto y costos de escenas', 'Cuota por usuario', 'Protección antiabuso', 'Límites de escena y plataforma']);
     expect(blocks[3]?.keys).toEqual(['scene.limit.max_pets']);
@@ -51,7 +51,7 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
     expect(html).not.toMatch(/\?sub=|[&?]sub=|localStorage/);
   });
 
-  it('[1] resumen del encabezado con valores vigentes (visible plegado): presupuesto, cuota, antiabuso y escena', () => {
+  it('[REQ-ADM17-002] [1] resumen del encabezado con valores vigentes (visible plegado): presupuesto, cuota, antiabuso y escena', () => {
     const html = panel();
     expect(html).toContain('Techo 5,00 USD · Cupo 80 imágenes · Gemini 2.5: 0,045 USD por imagen');
     expect(html).toContain('5 generaciones por usuario, por mes');
@@ -133,7 +133,7 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
 });
 
 describe('T2442 (2) copy del cliente y pista de «Periodo» (REQ-ADM17-006, H-17-I2)', () => {
-  it('[2] LIMIT_DESCRIPTION: copy del cliente por clave, sin jerga DAY/WEEK/MONTH ni «Periodo» sin tilde', () => {
+  it('[REQ-ADM17-006] [2] LIMIT_DESCRIPTION: copy del cliente por clave, sin jerga DAY/WEEK/MONTH ni «Periodo» sin tilde', () => {
     const d = mod['LIMIT_DESCRIPTION'] as Record<string, string>;
     expect(Object.keys(d).sort()).toEqual([...LIMIT_KEYS].sort());
     expect(d['scene.user_quota.period']).toBe('Cada cuánto se reinicia el número de generaciones que puede crear cada persona. Al reiniciarse, todos vuelven a tener su cupo completo.');
@@ -163,7 +163,7 @@ describe('T2442 (2) copy del cliente y pista de «Periodo» (REQ-ADM17-006, H-17
 });
 
 describe('T2442 (3) alcance dinamico de «Generaciones por usuario» con periodDraft (EDGE-017-024, H-17-I7, SC-017-025)', () => {
-  it('[3] userQuotaScope: día, semana, mes; desconocido -> «por período»; borrador distinto del vigente añade «(período sin guardar)»', () => {
+  it('[EDGE-017-024] [3] userQuotaScope: día, semana, mes; desconocido -> «por período»; borrador distinto del vigente añade «(período sin guardar)»', () => {
     const scope = mod['userQuotaScope'] as (draft: string, saved: string) => string;
     expect(scope('MONTH', 'MONTH')).toBe('Cada usuario, por mes');
     expect(scope('DAY', 'DAY')).toBe('Cada usuario, por día');

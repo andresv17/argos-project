@@ -3,6 +3,8 @@
  * permiso de cada mascota (`access/me`, perezoso, concurrencia 4, caché por pestaña) solo decide qué botones se ofrecen: el servidor sigue siendo la autoridad en cada escritura. `listRoutines` se
  * consulta solo para mascotas sin pendientes hoy, para la «próxima rutina» (pura, `nextCareOccurrence`). Sin temporizador ni sondeo (EDGE-014-006): carga al abrir (o reingresar a) la pestaña y con «Actualizar»; sin eventos de foco ni visibilidad (INV-AUTH2-002).
  * `HouseholdCareView` es presentación pura (sin efectos), probada con respuestas simuladas.
+ *
+ * @implements REQ-CUI17-002, REQ-CUI17-005, SC-017-026
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createCareApi, type CareApi, type CareHistoryEntryView, type CareHouseholdTodayView, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';

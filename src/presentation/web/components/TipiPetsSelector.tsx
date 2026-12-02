@@ -2,7 +2,7 @@
  * Selector de mascotas propias para asignar a un Tipi (Feature 017, T2333; acta /sati T2330 §3): casillas nativas de 48 px, contador `role="status"` unico, tope de peticion 20 que deshabilita
  * las casillas sin marcar, y estados cargando / error / vacio sin controles muertos. Sin «Seleccionar todas». `pets` son las tarjetas de «Mis mascotas» YA filtradas (`ownedPetCards`) o `null` mientras cargan.
  *
- * @implements REQ-MPT17-003, EDGE-017-002, INV-MPT17-001, NFR-017-004
+ * @implements SC-017-005, REQ-MPT17-003, EDGE-017-002, INV-MPT17-001, NFR-017-004
  */
 import { Link, useInRouterContext } from 'react-router-dom';
 import { PETS_REQUEST_CAP, selectedCountText } from '../tipi-pets.ts';

@@ -77,7 +77,7 @@ describe('T2445 (1) techo de 100 USD sin cambios de codigo (REQ-ADM17-004, EDGE-
     expect(cap?.min).toBe(1);
   });
 
-  it('[1] un techo de 5 000 001, 20 000 000 y 100 000 000 se acepta; ya no hay 422 por «supera el absoluto»', async () => {
+  it('[EDGE-017-017] [1] un techo de 5 000 001, 20 000 000 y 100 000 000 se acepta; ya no hay 422 por «supera el absoluto»', async () => {
     for (const value of [5_000_001, 20_000_000, HUNDRED_USD]) {
       const t = setup();
       expect(await codeOf(t.put(CAP_KEY, value)), String(value)).toBe('OK');
@@ -143,14 +143,14 @@ describe('T2445 (3) la fila absoluta en BD se ignora (EDGE-017-023)', () => {
     expect(l.items.map((i) => i.key)).not.toContain(ABS_KEY);
   });
 
-  it('[3] con la fila absoluta = 1 000 000 en BD se puede subir el techo a 100 USD y no hay invariante techo <= absoluto', async () => {
+  it('[EDGE-017-019] [3] con la fila absoluta = 1 000 000 en BD se puede subir el techo a 100 USD y no hay invariante techo <= absoluto', async () => {
     const t = setup({ [ABS_KEY]: '1000000' });
     expect(await codeOf(t.put(CAP_KEY, HUNDRED_USD))).toBe('OK');
     expect((await t.list()).monthlyCapMicroUsd).toBe(HUNDRED_USD);
     expect((await t.rowOf(ABS_KEY))?.value).toBe('1000000'); // inerte: ni se lee ni se borra
   });
 
-  it('[3] el runtime ignora la fila absoluta: ni la expone (sin absoluteMicroUsd) ni la cuenta como invalida, aunque sea basura', async () => {
+  it('[EDGE-017-018] [3] el runtime ignora la fila absoluta: ni la expone (sin absoluteMicroUsd) ni la cuenta como invalida, aunque sea basura', async () => {
     for (const raw of [1_000_000, 'basura', -5, 999_999_999_999]) {
       const limits = await readSceneLimits({} as never, { limits: { [CAP_KEY]: 3_000_000, [ABS_KEY]: raw } } as never);
       expect(limits, String(raw)).not.toHaveProperty('absoluteMicroUsd');

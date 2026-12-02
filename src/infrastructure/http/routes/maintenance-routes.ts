@@ -5,7 +5,7 @@
  * - Identidad correcta -> `runMaintenance()` y 200 con los 5 conteos de MaintenanceResult.
  * El log registra solo conteos: nunca el token ni la identidad. Un fallo responde 500 sin causa.
  *
- * @implements REQ-CLD-007, REQ-SEC-007, INV-AUD-001, SC-CLD-009
+ * @implements REQ-OPS17-001, SC-017-010, REQ-CLD-007, REQ-SEC-007, INV-AUD-001, SC-CLD-009
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

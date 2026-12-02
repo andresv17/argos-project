@@ -36,7 +36,7 @@ describe('T2331 (1) «Mis mascotas» solo titular o co-propietario ACTIVE (REQ-M
   const sharedCaregiver = card('p-care', 'Milo', { owner: OTHER, role: 'CAREGIVER' });
   const sharedReader = card('p-read', 'Nyx', { owner: OTHER, role: 'READER' });
 
-  it('conserva la propia y la co-poseida ACTIVE (OWNER de mascota ajena) y descarta las compartidas por Tipis ajenos, cualquiera sea su rol', async () => {
+  it('[SC-017-005] conserva la propia y la co-poseida ACTIVE (OWNER de mascota ajena) y descarta las compartidas por Tipis ajenos, cualquiera sea su rol', async () => {
     const all = [sharedReader, titular, sharedAdmin, coOwner, sharedCaregiver];
     expect(idsOf((await vm()).ownedPetCards(all))).toEqual(['p-titular', 'p-co']);
   });

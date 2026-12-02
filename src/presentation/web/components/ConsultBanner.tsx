@@ -2,7 +2,7 @@
  * Franja de contexto de la ficha en modo consulta (Feature 014, Bloque D, `[GH:#94]`, acta Sati §2): insignia de texto «Consultar», explicación y, solo para titulares,
  * el botón «Gestionar en Mis mascotas». Todo es texto de React (nunca HTML).
  *
- * @implements REQ-CON14-001, REQ-CON14-004, EDGE-014-007
+ * @implements REQ-MPT17-004, REQ-CON14-001, REQ-CON14-004, EDGE-014-007
  */
 import { RING } from './RegistroPanel.tsx';
 

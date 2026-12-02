@@ -2,7 +2,7 @@
  * Selector de pais (indicativo) como combobox ARIA 1.2 (Feature 017, Bloque F, T2362; REQ-UXC17-002, REQ-UXC17-004): unico selector de indicativo de la aplicacion (H-17-F1). Foco siempre en el campo,
  * lista con «Frecuentes» y «Todos los países», busqueda tolerante a tildes, objetivos de 48 px, sin banderas emoji y sin dependencias nuevas.
  *
- * @implements REQ-UXC17-002, REQ-UXC17-004, NFR-017-004
+ * @implements SC-017-008, REQ-UXC17-002, REQ-UXC17-004, NFR-017-004
  */
 import { useEffect, useReducer, useRef } from 'react';
 import { FREQUENT_COUNTRY_IDS, countrySelectLabelOf, visibleCountries, type CountryItem } from '../country-search.ts';

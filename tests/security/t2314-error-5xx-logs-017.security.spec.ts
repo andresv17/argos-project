@@ -89,7 +89,7 @@ function expectStructured5xx(logged: Logged): void {
 }
 
 describe('[NFR-017-002, AD-17-03] logs de 5xx con code, ruta con plantilla y requestId, sin PII', () => {
-  it('DomainError(ERR-INTERNAL-UNEXPECTED) lanzado a proposito: deja una linea estructurada (hoy ninguna: H-17-04)', async () => {
+  it('[NFR-017-002] DomainError(ERR-INTERNAL-UNEXPECTED) lanzado a proposito: deja una linea estructurada (hoy ninguna: H-17-04)', async () => {
     expectStructured5xx(await hit(throwDomain, `/api/pets/aaaaaaaa-0000-0000-0000-000000000001/x?email=${EMAIL}`));
   });
 

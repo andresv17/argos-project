@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 type Validators = { validateOccurredTime: (d: unknown) => boolean; validateBackupEnvelopeV34: (d: unknown) => boolean };
 
 describe('T2319: compilacion de contratos propios 017 (v41)', () => {
-  it('el compilador declara los tres contratos propios y los validadores v41 los exponen', () => {
+  it('[SC-017-011] el compilador declara los tres contratos propios y los validadores v41 los exponen', () => {
     const script = readFileSync(join(ROOT, 'scripts/compile-contracts.sh'), 'utf8');
     for (const f of ['openapi/households-pets.openapi.yaml', 'schemas/symptom-time.schema.json', 'schemas/backup-envelope-v34.schema.json']) {
       expect(script).toContain(`"${f}"`);
