@@ -4105,3 +4105,5 @@
 - 2026-12-02 keymaker: T2627 fidelidad bloque B aplicada (drafts 1/2/9/12), gates etapa 1 verdes (t1407/t1810 fallan ya en HEAD), evidencia claude/evidencia-019-bloqueB-fix2/; commit local; sin [x]/push.
 - 2026-12-02 keymaker: T2628 BLOQUEADO: t1407 exige tambien no usar text-terracota (decision de color); t1810 difiere ademas por logo imagen (D-A), no aceptado; sin cambios src/tests.
 - 2026-12-02 keymaker T2628 resoluciones Neo: aplicados 1,2; no aplicados 3 (sin svg crema),4 (requiere mover DOM),5 sin cambios; gates verdes; commit local.
+- 2026-12-02 Oracle: T2628 bloque B 019 (HEAD 51492b1) CUMPLE CON ESCALADA: 4 gates verdes (vitest 166/2113, t1407/t1810 28/28), 0 CRIT/ALTA/MEDIA/BAJA, 2 INFO; sin [x], sin commit.
+- 2026-12-02 keymaker: T2640 linea base local bloque C (flows.ts + capturas 320/1280 en claude/evidencia-019-bloqueC/baseline); sin cambios en src; sin [x]/push.

@@ -3998,3 +3998,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Punto 3 NO aplicado: no existe tipi-notif-*-crema.svg en public/brand (solo con/sin-novedades). Sin icono inventado.
 - Punto 4 NO aplicado: ContextSelector y las pildoras estan en secciones distintas (selector fuera del tabpanel, antes de PetFilter); misma fila exige mover DOM. Sin cambios.
 - Punto 5: sin cambios. Gates: tsc 0; presentation 166/166 (2113); oracles CUMPLE; traceability 019 CUMPLE. Sin prueba de navegador (puntos 3/4 no aplicados).
+
+## 2026-12-02 — 019 T2640 linea base local Bloque C (sin [x])
+- Nuevo claude/evidencia-019-bloqueC/flows.ts (reusa el arnes de B: API+Vite aislados 3500/5500, Google simulado): grupos hogares, solicitudes, respaldo, cuenta, album, resumen, onboarding, legales; cuenta sembrada + segunda cuenta «invitada».
+- Linea base (claude/evidencia-019-bloqueC/baseline/resultado.txt, capturas 320/1280, overflowX=0 en todas): crear Tipi con mascota, 7 pestanas, escena visible en Hogares y 0 en Mascotas, invitar y aceptar invitacion, exportar+previsualizar respaldo, editar perfil, 3 grupos de cuenta, flujo de eliminacion hasta el paso previo (sin enviar), subir foto+lightbox, resumen clinico, elige-usuario, estados pendiente/rechazada, 3 legales (Volver=1).
+- No reproducible: «sesion sin verificar» (el simulador devuelve acceso). 404 de escena esperados (aun no hay escena). Sin procesos huerfanos.
