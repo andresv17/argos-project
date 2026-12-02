@@ -340,3 +340,38 @@
 - H-2 MEDIA: motivos libres (reason) sin regla de logs ni de borrado de cuenta (RD-06, RD-13).
 - Migraciones: siguientes libres SQLite 0045, PostgreSQL 0041 (últimas 0044/0040 verificadas en disco). Solo ADD COLUMN nulo, sin riesgo de datos (RD-17).
 - Acta: claude/rama-015-blocF-2026-11-29.md. Veredicto CONDICIONADO, sin ALTA. Sin git de escritura, sin tocar src/tests/contracts/logos.
+
+## 2026-11-29 · Feature 015 · T2090 (Bloque G, GH #111, HEAD 9095ec0) · dictamen de datos de métricas públicas, visitas ?src= y sin PII · solo lectura
+- CC-RAMA-T2090-01: lectura de spec REQ/INV-PUB15-001..004, public-metrics openapi 0.2.0 y schema 0.1.0, data-model Bloque G (promo_visits), decisiones Q15-12..14, terraform/logging.tf, cloud-logging.ts (serializeRequest). Acta: .specify/memory/audits/rama-015-bloqueG-2026-11-29.md.
+- CC-RAMA-T2090-02: retención propuesta por data-model (400 d) dictaminada como tope aceptado; purga diaria; rango admin ≤400 d. Umbral sobre bruto; redondeo a la baja (paso propuesto 10, VR-1).
+- H-RAMA-T2090-01 ALTA (precondición): Cloud Run _Default guarda requestUrl (incluye ?src= crudo), remoteIp y userAgent del POST visitas y de la landing; contradice INV-PUB15-001 en producción. Exclusión en terraform/logging.tf (precedente invitees L19-23). Bloqueante para activar, no para merge.
+- H-RAMA-T2090-02 MEDIA: limitador «hash efímero» sin clave revierte IPv4 por fuerza bruta; exigir HMAC con clave aleatoria de arranque.
+- H-RAMA-T2090-03 MEDIA: paso de redondeo no definido (VR-1). H-RAMA-T2090-04 MEDIA: admin permite fuente con nombre de persona y rango abierto; tope 400 d y copy de campaña.
+- H-RAMA-T2090-05..08 BAJA (dueño/fallecidas, diferencial caché, Referer, tope 20 vs OTRAS); H-RAMA-T2090-09..11 INFO.
+- Veredicto: CONDICIONADO. Validation Required VR-1..VR-6 (Neo: VR-1..VR-5; Architect: VR-6). Sin edición de src/tests/contracts/specs/tasks, sin [x], sin commit, sin push.
+
+## 2026-11-30 — Feature 016, dictamen de datos, retención y privacidad (T2203, T2220, T2240, T2280) · solo lectura
+- CC-RAMA-016-01: lectura de skill /rama, entorno-y-lecciones, spec/plan/data-model/tasks 016 (Q16-01, Q16-08, Q16-10, Q16-13, REQ-RET16-*, INV-NOT16-*). Sin edición de código, contratos ni spec.
+- H-16-01 ALTA: Q16-10 opción A (actorLabel «María» en la notificación) contradice D1 de 015: la purga del enlace (CARE_LINK_PURGE_DAYS = 30) sustituye la etiqueta por «Cuidador temporal»; la notificación la conservaría hasta 60 d desde created_at. Recomendación: Q16-10 = B.
+- H-16-02 MEDIA: la regla de retención no fija tope absoluto. Leída el día 59 vive hasta el día 89. Predicado propuesto: created_at < now-60d OR (read_at NOT NULL AND read_at < now-30d).
+- H-16-03 MEDIA: el barrido (T2234) no tiene ventana. Tras la purga, una rutina vencida sin resolver puede reemitirse (dedupe_key ya borrada). Exigir ventana o tombstone.
+- Resto: H-16-04 MEDIA (medicationName/doseText duplican dato clínico), H-16-05 BAJA (CHECK de params/dedupe_key solo en SQLite), H-16-06 BAJA (<tarjeta> sin definir, nunca token ni hash), H-16-07 BAJA (T2283 cubre solo co-propiedad y hogares), H-16-08 BAJA (cadencia Q16-13, sin objeción de privacidad).
+- Verificado: migraciones libres (SQLite 0047/0048, PG 0043/0044) en main, origin y ramas; foreign_keys = ON y secure_delete = ON en sqlite-database.ts. Veredicto: CONDICIONADO. Acta: .specify/memory/audits/rama-016-dictamen-2026-11-30.md.
+- 2026-11-30 rama T2240 (verificación ligera, sin acta): QR_SCANNED solo P y O, clave con id interno de ficha y bucket fijo; sin IP/agente; Actividad y vacuna (fecha en clave) sin datos clínicos nuevos; sin tablas ni columnas nuevas en D (0047/0043 ya cubren). Vigente para lo verificado.
+- T2240 hallazgos a Caso B (no tocados): (a) REQ-EMI16-008 ventana 14 d no cubre CHIP_CLAIM_RECEIVED reconciliado por el barrido (purga + reconciliación = reemisión); (b) REQ-EMI16-010 descarta informativas no leídas que aún están en ventana; el barrido las reemite cada 15 min (churn); (c) ancla de la ventana para ocurrencias futuras (vacuna due-soon) sin definir. Estado: Validation Required.
+- 2026-11-30 rama reval T2240 (corta, solo lectura): (a) CHIP reconciliación created_at>=now-14d cerrado; (b) tope 500 protege sweep<29d cerrado (ancla<=created en OVERDUE/CHIP, created>=anclа-15 en DUE_SOON); (c) ancla por ocurrencia cerrada; retención min 30d > 29d; purga→barrido=0. Observación MEDIA nueva: DUE_SOON acepta ancla en [now-14,now) pero evaluador exige daysRemaining>=0 (sanitary-alert-evaluator.ts L35); corregir texto en REQ-EMI16-008 sin romper invariante. Sin acta, sin edición.
+- [2026-11-30] /rama T2303 (ARCH, dictamen sin código): ver claude/rama-017-T2303-2026-11-30.md. Hallazgos: occurredTime cabe en columna data JSON (sin DDL obligatorio); numeración libre SQLite 0048 / PG 0044 solo si hay DDL; sobre de respaldo 3.3.0 requiere elevación a 3.4.0 con null; sin logs de registros hoy (mantener).
+
+## 2026-12-01 — /rama AD-17-30 (cuota por correo, T2420/T2421)
+- CC-RAMA-017-AD30-01: lectura de skill, bus, entorno, log, decisiones Neo (c), spec/data-model/tasks/plan 017 (REQ-BUG17-014, EDGE-017-020/021, SC-017-022). Sin código, contratos ni specs.
+- Dictamen 1: HMAC-SHA256 con secreto DEDICADO (no ARGOS_AUDIT_HMAC_SECRET, cuyo contrato lo reserva a auditoría), prefijo `mail:`/`user:`, CHECK hex en SQLite y PG. Hash sin secreto RECHAZADO (espacio de correos enumerable). Rotación = reinicio de cuota del periodo en curso (Nivel 2).
+- Dictamen 2: opción A para clave por correo (fila hasta fin de ventana, purga mantenimiento); B solo para `user:` (borrar con la cuenta, userId no reutilizable). B para correo anula (c) y EDGE-017-021.
+- Dictamen 3: `user:<userId>` es dato personal seudonimizado (RGPD art. 4.1, cdo. 26): mismo tratamiento. Dictamen 4: 0049/0045 aprobables como aditivas sin backfill (el backfill exigiría secreto en migración); sobre de respaldo intacto (tabla no exportable); firma Neo requerida.
+- Acta: claude/rama-017-AD30-privacidad-2026-12-01.md (commit local, sin push). Decisiones Nivel 2 pendientes: firma 0049/0045, secreto nuevo en Terraform, procedimiento de rotación, plazo en política de privacidad.
+
+## 2026-12-01 · Feature 017 · T2446 · dictamen de migración: retirada de scene.monthly_cap_absolute_micro_usd
+- CC-RAMA-T2446-01: lectura de bus, log, data-model (fila Parámetros) y contrato scene-limits 11 claves (3a529e3). Sin cambios en src/, migraciones ni contratos.
+- Verificado: platform_parameters sin CHECK ni enumeración de claves (SQLite 0011, PG 0007); ninguna migración siembra la clave; todas las lecturas filtran por clave; tabla fuera del respaldo exportable (RAMA-005-008); sin dato personal (updated_by_user_id NULL).
+- H-RAMA-T2446-01 BAJA: HEAD aún lee la clave (scene-limits-use-cases.ts, scene-limits-runtime.ts, platform-parameters.ts:23). Se resuelve en T2447.
+- H-RAMA-T2446-02 BAJA: riesgo de reversión a código previo (R2) que reaplicaría un techo absoluto oculto.
+- Dictamen: SIN MIGRACIÓN (condicionado a T2447 y a no reversiones sin revisar la fila). Acta claude/rama-017-T2446-dictamen-2026-12-01.md.

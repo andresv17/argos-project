@@ -41,6 +41,10 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'GET', path: '/api/admin/parameters', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/parameters/{key}', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/parameters/scene-quota/reset', access: OPERATIONS },
+  // 017 (T2412, scene-limits.openapi.yaml 0.1.0): limites de escenas; mismo conjunto que los parametros de 009 (SUPER_ADMIN y OPERATOR).
+  { method: 'GET', path: '/api/admin/scene-limits', access: OPERATIONS },
+  { method: 'PUT', path: '/api/admin/scene-limits/{key}', access: OPERATIONS },
+  { method: 'POST', path: '/api/admin/scene-limits/preview', access: OPERATIONS },
   { method: 'GET', path: '/api/admin/about', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/about', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/about/photo', access: OPERATIONS },

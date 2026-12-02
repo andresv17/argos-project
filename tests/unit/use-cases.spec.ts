@@ -353,8 +353,8 @@ describe('mascotas (src/application/use-cases/pet-use-cases.ts)', () => {
       { record: rev(r.weights[0]!), deltaKg: null },
     ]);
     expect(view.vaccinations.map((v) => [v.record.id, v.alert!.status, v.alert!.daysRemaining])).toEqual([[r.vaccinations[0]!.id, 'DUE_SOON', 7]]);
-    // 3.1.0 (REQ-SIN-001): la ficha lee los parámetros anteriores a la 004 con symptomType y severity nulos.
-    expect([view.bodyMeasurements, view.dewormings, view.medicalVisits, view.customParameters]).toEqual([r.bodyMeasurements.map(rev), [], [], r.customParameters.map((c) => ({ ...c, symptomType: null, severity: null, revision: 0 }))]);
+    // 3.1.0 (REQ-SIN-001) y 017 (REQ-PAR17-004): la ficha lee los parámetros anteriores a la 004 con symptomType y severity nulos y los anteriores a 017 con occurredTime nulo.
+    expect([view.bodyMeasurements, view.dewormings, view.medicalVisits, view.customParameters]).toEqual([r.bodyMeasurements.map(rev), [], [], r.customParameters.map((c) => ({ ...c, symptomType: null, severity: null, occurredTime: null, revision: 0 }))]);
     expect([view.profile, view.computedAge, view.alertsSummary.totalActiveAlerts]).toEqual([{ ...ARGOS, breedCode: null, avatarVersion: null, criticalAllergies: [], lifeStatus: 'ALIVE', deceasedAt: null, biography: null, version: 1 }, { years: 4, months: 5, totalDays: 1640 }, 1]);
   });
 });
@@ -466,7 +466,7 @@ describe('registros de los 6 módulos (src/application/use-cases/record-use-case
     const expected = [
       stored('bodyMeasurements', { notes: null }),
       stored('medicalVisits', { observations: null }),
-      stored('customParameters', { notes: null, symptomType: null, severity: null }),
+      stored('customParameters', { notes: null, symptomType: null, severity: null, occurredTime: null }),
     ];
     expect(results).toEqual(expected.map((record) => [record, record]));
   });

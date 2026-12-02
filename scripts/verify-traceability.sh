@@ -39,6 +39,7 @@
 # catálogo de errores propio (contracts/errors/error-catalog.json), que no se crea ni se exige; exención acotada a 013 y 014 (NO_OWN_CATALOG).
 # Feature 013 reutiliza la rama de la 006 (evidencia de código informativa hasta implementar) con OWNED_013.
 # Feature 016 (T2201): igual que la 015 con sus prefijos (ver OWNED_016); exige contracts/errors/error-catalog.json.
+# Feature 017 (T2301): igual que la 013/014 con OWNED_017; T2401 levanta NO_OWN_CATALOG solo para el bloque A2 (catálogo 0.1.0 DRAFT obligatorio, 5 códigos ERR-SCENE-*); evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre). Exclusión acotada (EXCLUDED_BY_DECISION, Neo Nivel 2, 2026-12-01): solo NFR-017-001 y SC-017-011 (procesos [GOV] sin ancla en src/), igual que 015/016.
 # Feature 011: mismo patrón que la 006/010 (prefijos NFR/SC/EDGE, rangos y segmento numérico `011` o alfanumérico `ADM11|HOG11|IA11|VET11|ALB11|PRF11`);
 # sus IDs propios son REQ|INV-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-NNN, (NFR|EDGE|SC)-011-NNN, STATE-ADM11-NNN y ERR-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-*.
 # Las decisiones `D11-NN` NO son REQ. Evidencia de código INFORMATIVA hasta implementar (SDD_STRICT_EVIDENCE=1 la vuelve bloqueante).
@@ -53,7 +54,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Traceability Gate] Uso: --feature NNN (tres dígitos, p. ej. 001 a 006, 009, 010, 011, 012, 013, 014, 015 o 016)" >&2
+        echo "[SDD Traceability Gate] Uso: --feature NNN (tres dígitos, p. ej. 001 a 006, 009, 010, 011, 012, 013, 014, 015, 016 o 017)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -101,6 +102,7 @@ const TASKS = `${featureDir}/tasks.md`;
 const CONTRACTS = `${featureDir}/contracts`;
 const CATALOG = `${featureDir}/contracts/errors/error-catalog.json`;
 // 013 (T1801): sin catálogo de errores propio (no hay cambios de contrato); exención acotada a 013 y 014 (T1900); la 015 sí tiene catálogo propio.
+// 017 (T2401, Q17-A2-07 = A, AD-17-22): la exención se levanta SOLO para el bloque A2; el catálogo 0.1.0 DRAFT de 017 es obligatorio.
 const NO_OWN_CATALOG = feature === '013' || feature === '014';
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 // Feature 003 (T406): además de REQ/INV/STATE, reconoce los prefijos NFR-CLD y SC-CLD (y REQ-CLD/PG/IAC/CICD/SEC, ya cubiertos).
@@ -119,7 +121,9 @@ const FEAT13 = feature === '013';
 const FEAT14 = feature === '014';
 const FEAT15 = feature === '015';
 const FEAT16 = feature === '016';
-const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16;
+// Feature 017 (T2301): sin catálogo ni contratos propios (Q17-01..05 = A, catálogo exento por Neo); reutiliza la rama FEAT6 con evidencia informativa hasta el cierre.
+const FEAT17 = feature === '017';
+const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17;
 const OWNED_011 =
   /^(?:(?:REQ|INV)-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)|(?:NFR|EDGE|SC)-011|STATE-ADM11)-\d{3}$|^ERR-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 // Feature 012 (T1609): mismo patrón que la 011; IDs propios REQ|INV-(OWN12|CAR12|QR12|CHP12|VET12)-NNN, (NFR|EDGE|SC)-012-NNN,
@@ -146,6 +150,10 @@ const OWNED_004 =
   /^(?:REQ-(?:ALB|ARC|AVA|BOR|ESP|FRM|GCS|IMP|LOG|MDC|PET4|RAZ|SIN)|INV-(?:ALB|ARC|AVA|GCS|LOG|PET4|RAZ|REG|SIN)|NFR-ALM|SC-(?:CAT|ALM))-\d{3}$/;
 // IDs propios de la 003. La constitución 3.3.0 (principio II) los cita, pero no son exigibles a la 001 ni a la 002.
 const OWNED_003 = /^(?:REQ-(?:CLD|PG|IAC|CICD|SEC)|NFR-CLD|SC-CLD)-\d{3}$/;
+// Feature 017 (T2301): IDs propios REQ|INV-(BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)-NNN y (NFR|EDGE|SC)-017-NNN.
+// T2401 (Q17-A2-07 = A, AD-17-22): el catálogo A2 (errors/error-catalog.json) aporta 5 códigos propios ERR-SCENE-* por causa de bloqueo, exigidos 1:1 en tasks.md.
+const OWNED_017 =
+  /^(?:(?:REQ|INV)-(?:BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)|(?:NFR|EDGE|SC)-017)-\d{3}$|^ERR-SCENE-(?:SPEND-CAP-REACHED|COOLDOWN-ACTIVE|FAILED-LIMIT|CLOSED-LIMIT|ACTOR-LIMIT)$/;
 const NUM_ID = FEAT6
   ? /\b(?:REQ|INV|STATE|NFR|SC|EDGE)-(?:[A-Z][A-Z0-9]*|\d{3})(?:-[A-Z][A-Z0-9]*)*-\d{3}\b/g
   : FEAT5
@@ -317,7 +325,14 @@ const EXCLUDED_BY_DECISION = new Map(
                 ['NFR-016-003', 'EXCLUIDO por decision de Neo (Nivel 2, T2288): requisito de proceso/gobernanza, sin codigo en src/.'],
                 ['SC-016-025', 'EXCLUIDO por decision de Neo (Nivel 2, T2288): criterio de proceso/gobernanza, sin codigo en src/.'],
               ]
-            : [],
+            : feature === '017'
+              ? [
+                  // T2393 (Neo, Nivel 2, Logos 2026-12-01): NFR-017-001 y SC-017-011 son requisitos de proceso/gobernanza (gates por etapa y
+                  // cierre estricto; sin artefacto de runtime en src/). Mismo precedente que 015/016. Exclusion acotada a --feature 017 y solo a estos dos IDs.
+                  ['NFR-017-001', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
+                  ['SC-017-011', 'EXCLUIDO por decisión de Neo (Nivel 2, 2026-12-01): gate de proceso [GOV] sin ancla en src/; test de cierre existente'],
+                ]
+              : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
@@ -435,7 +450,7 @@ if (FEAT6) {
   const tasksText = readFileSync(TASKS, 'utf8');
   const inTasks = new Set([...(tasksText.match(NUM_ID) ?? []), ...rangeIds(tasksText), ...(tasksText.match(ERR_ID) ?? []), ...(FEAT11 ? (tasksText.match(ERR_ID_011) ?? []) : []), ...(FEAT12 ? (tasksText.match(ERR_ID_012) ?? []) : []), ...(FEAT15 ? (tasksText.match(ERR_ID_015) ?? []) : []), ...(FEAT16 ? (tasksText.match(ERR_ID_016) ?? []) : [])]);
   const specText = readFileSync(SPEC, 'utf8');
-  const ownedPattern = FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
+  const ownedPattern = FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
   const ownedIds = [...new Set([...(specText.match(NUM_ID) ?? []), ...rangeIds(specText), ...catalogCodes])].filter((id) => ownedPattern.test(id) && !retired.has(id));
   const orphans = ownedIds.filter((id) => !inTasks.has(id));
   for (const id of orphans) err(`  FAIL  ${id}  huérfano: no aparece en ${TASKS} (spec→tasks 1:1)`);

@@ -24,7 +24,6 @@ import {
 // mayúsculas) usan el contrato 3.1.0; el resto de formularios sigue en la 002.
 import {
   validateCreateBodyMeasurementInput,
-  validateCreateCustomParameterInput,
   validateCreatePetInput,
   validateGoogleChooseUsernameInput,
   validateGoogleLinkStartInput,
@@ -33,6 +32,8 @@ import {
   validateRegisterUserInput,
   validateUpdatePetInput,
 } from '../../generated/v31/schemas/validators.mjs';
+// La alta y la edición de parámetros usan la entrada de 017 (`occurredTime` opcional-nullable, AD-17-35); 004 no se edita.
+import { validateCreateCustomParameterInputV17 } from '../../generated/v41/schemas/validators.mjs';
 
 const VALIDATORS = {
   RegisterUserInput: validateRegisterUserInput,
@@ -46,7 +47,7 @@ const VALIDATORS = {
   CreateVaccinationInput: validateCreateVaccinationInput,
   CreateDewormingInput: validateCreateDewormingInput,
   CreateMedicalVisitInput: validateCreateMedicalVisitInput,
-  CreateCustomParameterInput: validateCreateCustomParameterInput,
+  CreateCustomParameterInput: validateCreateCustomParameterInputV17,
   CreateHouseholdInput: validateCreateHouseholdInput,
   InviteMemberInput: validateInviteMemberInput,
   UpdateProfileInput: validateUpdateProfileInput,

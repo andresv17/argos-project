@@ -5,7 +5,7 @@
  * `HouseholdPhoto` es el contenedor.
  *
  * Feature 011 (T1539, D11-10 = C): la carga inicial solo muestra el indicador «Ya hay una foto del hogar guardada» y «Ver foto» (la presencia se comprueba sin
- * descargar el objeto); «Ver foto» carga bajo demanda una miniatura de máx. `THUMBNAIL_MAX_PX` generada con canvas; «Ampliar» muestra la foto completa.
+ * descargar el objeto); «Ver foto» carga bajo demanda una miniatura de máx. `THUMBNAIL_MAX_PX` generada con canvas; «Ampliar» abre la foto completa en el `ImageLightbox` único (017, T2352), por la ruta propia.
  *
  * @implements REQ-ESC6-001, REQ-ESC6-002, REQ-HOG11-003, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-002, SC-ESC6-004, SC-ESC6-019, SC-011-041, SC-011-042, SC-011-043, SC-011-044
  */
@@ -13,29 +13,34 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createSceneApi, SceneApiError } from '../scene-api.ts';
 import { PHOTO_ACCEPT } from '../media-view.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto } from '../photo-reexport.ts';
-import { browserThumbnailPort, makeThumbnail, THUMBNAIL_MAX_PX } from '../photo-thumbnail.ts';
+import { blobToDataUrl, browserThumbnailPort, makeThumbnail, THUMBNAIL_MAX_PX } from '../photo-thumbnail.ts';
 import { householdPhotoPath, sceneProblemMessage } from '../scene-view.ts';
 import { shouldFocusAfterThumbLoad, useDialogFocus } from '../dialog-focus.ts';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
 
 export interface HouseholdPhotoViewProps {
   readonly idPrefix: string;
   /** `CHECKING`: aún no se sabe si hay foto (se comprueba por la API sin descargar el objeto). */
   readonly photoState: 'CHECKING' | 'PRESENT' | 'ABSENT';
-  /** Ruta propia de la foto completa: solo se usa al ampliar. */
+  /** Ruta propia de la foto completa: solo la usa el `ImageLightbox` al ampliar. */
   readonly photoSrc: string;
   readonly thumbState: 'IDLE' | 'LOADING' | 'READY';
-  /** Miniatura (blob local) o, si el navegador no pudo generarla, la ruta propia acotada por CSS al tope. */
+  /** Miniatura (`data:` URI local) o, si el navegador no pudo generarla, la ruta propia acotada por CSS al tope. */
   readonly thumbSrc: string | null;
-  readonly enlarged: boolean;
+  /** @deprecated 017 (T2352): «Ampliar» abre el `ImageLightbox`; ya no hay imagen en línea ni estado ampliado. Se ignora (se conserva opcional para no romper pruebas de fixtures previas). */
+  readonly enlarged?: boolean;
   readonly canUpload: boolean;
   readonly chosenName: string | null;
   readonly uploading: boolean;
   readonly confirmDelete: boolean;
   readonly error: string | null;
-  readonly onPhotoError: () => void;
+  /** @deprecated 017 (T2352): la carga fallida de la foto completa la resuelve el `ImageLightbox` (reintento y mensaje). Se ignora. */
+  readonly onPhotoError?: () => void;
   readonly onShowPhoto: () => void;
-  readonly onToggleEnlarge: () => void;
+  /** @deprecated 017 (T2352): se ignora; ver `enlarged`. */
+  readonly onToggleEnlarge?: () => void;
   readonly onChoose: (file: File | null) => void;
   readonly onUpload: () => void;
   readonly onAskDelete: () => void;
@@ -47,7 +52,7 @@ export interface HouseholdPhotoViewProps {
 
 const FIELD = 'min-h-12 w-full min-w-0 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
-export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState, thumbSrc, enlarged, canUpload, chosenName, uploading, confirmDelete, error, onPhotoError, onShowPhoto, onToggleEnlarge, onChoose, onUpload, onAskDelete, onConfirmDelete, onCancelDelete, headingLevel = 3 }: HouseholdPhotoViewProps): JSX.Element {
+export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState, thumbSrc, canUpload, chosenName, uploading, confirmDelete, error, onShowPhoto, onChoose, onUpload, onAskDelete, onConfirmDelete, onCancelDelete, headingLevel = 3 }: HouseholdPhotoViewProps): JSX.Element {
   const titleId = `${idPrefix}-photo-title`;
   const fileId = `${idPrefix}-photo-file`;
   const dialogId = `${idPrefix}-photo-delete`;
@@ -77,14 +82,26 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
           {thumbState === 'READY' && thumbSrc !== null ? (
             <img src={thumbSrc} alt="Miniatura de la foto del hogar" decoding="async" style={{ maxWidth: `${THUMBNAIL_MAX_PX}px`, maxHeight: `${THUMBNAIL_MAX_PX}px` }} className="h-auto w-auto rounded-xl border border-slate-200 object-contain" />
           ) : null}
-          {enlarged ? <img src={photoSrc} alt="Foto de referencia de tu hogar" decoding="async" onError={onPhotoError} className="mx-auto h-auto max-h-64 w-full max-w-full rounded-2xl border border-slate-200 object-contain sm:max-w-md" /> : null}
           <p role="status" className="sr-only">
             {thumbState === 'READY' ? 'Miniatura cargada' : ''}
           </p>
           <div ref={thumbActionsRef} className="flex flex-wrap gap-2">
             {thumbState === 'IDLE' ? <Button variant="secondary" onClick={onShowPhoto}>Ver foto</Button> : null}
             {thumbState === 'LOADING' ? <Button variant="secondary" disabled>Cargando…</Button> : null}
-            {thumbState === 'READY' ? <Button variant="secondary" onClick={onToggleEnlarge}>{enlarged ? 'Reducir' : 'Ampliar'}</Button> : null}
+            {thumbState === 'READY' ? (
+              <ImageLightbox
+                idPrefix={`${idPrefix}-photo-lightbox`}
+                title={lightboxAlt('HOUSEHOLD', {})}
+                alt={lightboxAlt('HOUSEHOLD', {})}
+                src={photoSrc}
+                fallbackRef={fallbackRef}
+                renderTrigger={({ ref, open }) => (
+                  <Button ref={ref} variant="secondary" onClick={open}>
+                    {lightboxTriggerLabel('HOUSEHOLD', {})}
+                  </Button>
+                )}
+              />
+            ) : null}
           </div>
         </div>
       ) : photoState === 'ABSENT' ? (
@@ -135,8 +152,6 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
   const [tag, setTag] = useState<string | null>(null);
   const [thumbState, setThumbState] = useState<'IDLE' | 'LOADING' | 'READY'>('IDLE');
   const [thumbSrc, setThumbSrc] = useState<string | null>(null);
-  const [enlarged, setEnlarged] = useState(false);
-  const objectUrl = useRef<string | null>(null);
   const [chosen, setChosen] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -144,11 +159,8 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
   const fail = (e: unknown): void => setError(e instanceof PhotoReexportError ? e.message : sceneProblemMessage(e instanceof SceneApiError ? e.code : 'ERR-INTERNAL-UNEXPECTED', e instanceof SceneApiError ? e.retryAfterSeconds : undefined));
 
   const dropThumb = (): void => {
-    if (objectUrl.current !== null) URL.revokeObjectURL(objectUrl.current);
-    objectUrl.current = null;
     setThumbSrc(null);
     setThumbState('IDLE');
-    setEnlarged(false);
   };
   useEffect(() => {
     let live = true;
@@ -162,7 +174,6 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
     );
     return () => {
       live = false;
-      if (objectUrl.current !== null) URL.revokeObjectURL(objectUrl.current);
     };
   }, [api, householdId]);
   const showPhoto = async (): Promise<void> => {
@@ -174,8 +185,8 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
       if (mini === null) {
         setThumbSrc(tag === null ? `/api/households/${householdId}/photo` : householdPhotoPath(householdId, tag));
       } else {
-        objectUrl.current = URL.createObjectURL(mini);
-        setThumbSrc(objectUrl.current);
+        // 017 (T2352, H-17-E2): `data:` y no `blob:` (la CSP `img-src 'self' data:` bloquea `blob:`).
+        setThumbSrc(await blobToDataUrl(mini));
       }
       setThumbState('READY');
     } catch (e) {
@@ -225,15 +236,12 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
       photoSrc={tag === null ? `/api/households/${householdId}/photo` : householdPhotoPath(householdId, tag)}
       thumbState={thumbState}
       thumbSrc={thumbSrc}
-      enlarged={enlarged}
       canUpload={canUpload}
       chosenName={chosen === null ? null : chosen.name}
       uploading={uploading}
       confirmDelete={confirmDelete}
       error={error}
-      onPhotoError={() => setPhotoState('ABSENT')}
       onShowPhoto={() => void showPhoto()}
-      onToggleEnlarge={() => setEnlarged((v) => !v)}
       onChoose={setChosen}
       onUpload={() => void upload()}
       onAskDelete={() => setConfirmDelete(true)}

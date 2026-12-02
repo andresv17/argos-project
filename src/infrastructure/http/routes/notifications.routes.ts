@@ -15,7 +15,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, RouteShorthandOptio
 import { DomainError } from '../../../generated/v40/index.ts';
 import { jsonBody } from '../request-input.ts';
 import type { NotificationRateLimiter } from '../notification-rate-limit.ts';
-import { PROBLEM_CONTENT_TYPE, toDomainError } from '../plugins/problem-details.ts';
+import { PROBLEM_CONTENT_TYPE, logServerProblem, problemBodyOf, toDomainError } from '../plugins/problem-details.ts';
 import { RENEWAL_HEADER, sessionTokenOf } from '../plugins/session-auth.ts';
 import type { RouteContext } from './use-cases.ts';
 
@@ -68,11 +68,10 @@ export function registerNotificationRoutes(app: FastifyInstance, { useCases }: R
   /** Problema RFC 9457 con la plantilla de la ruta como `instance` (sin id ni cursor) y `Retry-After` en el 429. */
   const errorHandler = (error: unknown, request: FastifyRequest, reply: FastifyReply): FastifyReply => {
     const problem = toDomainError(error, request);
-    const knownError = typeof (error as { code?: unknown }).code === 'string' && (error as { code: string }).code.startsWith('ERR-');
-    if (problem.code === 'ERR-INTERNAL-UNEXPECTED' && !knownError) request.log.error({ err: error }, 'error no previsto');
+    logServerProblem(request, problem, problem === (error as unknown) ? undefined : error);
     const retryAfter = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
     if (problem.code === 'ERR-RATE-LIMITED' && typeof retryAfter === 'number') reply.header('retry-after', String(retryAfter));
-    return reply.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(problem.toProblemDetails(request.routeOptions.url ?? null));
+    return reply.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(problemBodyOf(problem, request.routeOptions.url ?? null));
   };
   const options: RouteShorthandOptions = { onRequest, onSend, errorHandler };
 

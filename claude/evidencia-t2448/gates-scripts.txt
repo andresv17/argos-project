@@ -1,0 +1,7 @@
+[SDD Oracle Gate] Analizando suites en tests/ contra Weak Oracles...
+[SDD Oracle Gate] Archivos analizados: 883; oráculos débiles: 0
+[SDD Oracle Gate] Resultado: CUMPLE
+[SDD Traceability Gate] IDs trazados: 86/158
+[SDD Purity Gate] Verificando entropía en src/domain/ y src/application/, y process.env fuera de src/infrastructure/config/...
+[SDD Purity Gate] Violaciones de pureza: 0
+[SDD Traceability Gate] Resultado: CUMPLE

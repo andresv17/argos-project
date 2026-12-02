@@ -9,7 +9,6 @@ import { useEffect, useRef, useState } from 'react';
 import { updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
 import {
   BLOCKS_BROKEN,
-  BLOCKS_HEADING,
   BLOCKS_HINT,
   BLOCKS_PHOTOREF_HINT,
   BLOCKS_PHOTOREF_PRESERVATION_HINT,
@@ -21,9 +20,6 @@ import {
   MODEL_DEPRECATION,
   MODEL_SAVED,
   PROPAGATION_NOTICE,
-  QUOTA_HEADING,
-  QUOTA_HINT,
-  QUOTA_SAVED,
   REGION_NOTICE,
   SAVE_COST_CAP,
   SAVE_FAILED,
@@ -41,16 +37,14 @@ import {
   formatEditedAt,
   NEVER_EDITED,
   parseBlocks,
-  rangeText,
   selectableOptions,
   serializeBlocks,
-  validateQuota,
   type BlockName,
 } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover sm:w-auto ${FOCUS_RING}`;
-const CARD = 'rounded-xl border border-slate-300 bg-white p-4';
+const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
 const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
 // WebKit ignora min-height en el select nativo: sin apariencia nativa, altura fija en px y flecha propia (NFR-009-001, >= 44 px).
 const SELECT_CONTROL = `${CONTROL} h-12 min-h-[48px] appearance-none bg-no-repeat py-2 pr-10`;
@@ -143,11 +137,11 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
   const describedBy = [`${id}-hint`, feedbackId].filter((v) => v !== null).join(' ');
   return (
     <div data-testid={`param-${param.key}`} className={CARD}>
-      <h3 className="break-words text-base font-semibold text-text-primary">{heading}</h3>
+      <h5 className="break-words text-base font-semibold text-text-primary">{heading}</h5>
       <p className="mt-1 break-words text-sm text-text-primary">Valor vigente: {param.value}{inList ? '' : ' (no seleccionable)'}</p>
       <Facts param={param} viewerId={viewerId} />
       <form
-        className="mt-3 grid gap-2"
+        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -157,7 +151,7 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
         <label htmlFor={id} className="text-sm font-semibold text-text-primary">
           {KEY_LABEL[param.key]}
         </label>
-        <select id={id} value={draft} aria-describedby={describedBy} aria-invalid={feedbackId !== null ? 'true' : undefined} onChange={(e) => setDraft(e.target.value)} className={`${SELECT_CONTROL} sm:max-w-xs`} style={SELECT_ARROW}>
+        <select id={id} value={draft} aria-describedby={describedBy} aria-invalid={feedbackId !== null ? 'true' : undefined} onChange={(e) => setDraft(e.target.value)} className={`${SELECT_CONTROL} min-w-0 max-w-full truncate sm:max-w-xs`} style={SELECT_ARROW}>
           {options.map((o) => (
             <option key={o} value={o}>
               {`${optionText(o)}${fitFor(o) === null ? '' : ` · ${fitText(fitFor(o)!)}`}`}
@@ -169,7 +163,7 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
             {fitText(fitFor(draft)!)}
           </p>
         )}
-        <div id={`${id}-hint`} className="grid gap-1 text-sm text-text-muted">
+        <div id={`${id}-hint`} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 break-words text-sm text-text-muted">
           {notes.map((n, i) => (
             <p key={i}>{n}</p>
           ))}
@@ -218,77 +212,6 @@ export function ModelEditor(props: EditorProps & { readonly driver?: string | un
   );
 }
 
-export function QuotaEditor(props: EditorProps): JSX.Element {
-  const { param, viewerId, feedback, feedbackId } = props;
-  const [draft, setDraft] = useState(param.value);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { busy, save } = useSave(props, QUOTA_SAVED, SAVE_INVALID);
-  useEffect(() => {
-    setDraft(param.value);
-    setError(null);
-  }, [param.value, param.etag]);
-  const describedBy = [error !== null ? 'quota-error' : null, 'quota-hint', feedbackId].filter((v) => v !== null).join(' ');
-  return (
-    <div data-testid={`param-${param.key}`} className={CARD}>
-      <h3 className="break-words text-base font-semibold text-text-primary">{QUOTA_HEADING}</h3>
-      <p className="mt-1 text-sm text-text-primary">
-        Valor vigente: {param.value} · Valor por defecto: {param.default}
-      </p>
-      <Facts param={param} viewerId={viewerId} />
-      <form
-        className="mt-3 grid gap-2"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy) return;
-          const problem = validateQuota(draft, param.constraints);
-          props.notify('quota', null);
-          setError(problem);
-          if (problem !== null) {
-            inputRef.current?.focus();
-            return;
-          }
-          void save(draft);
-        }}
-      >
-        <label htmlFor="scene-quota" className="text-sm font-semibold text-text-primary">
-          {KEY_LABEL[param.key]}
-        </label>
-        <input
-          id="scene-quota"
-          ref={inputRef}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={draft}
-          aria-invalid={error !== null || feedbackId !== null ? 'true' : undefined}
-          aria-describedby={describedBy}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setError(null);
-          }}
-          className={`${CONTROL} sm:max-w-xs`}
-        />
-        {error !== null ? (
-          <p role="alert" id="quota-error" className="text-sm font-medium text-danger">
-            {error}
-          </p>
-        ) : null}
-        <p id="quota-hint" className="text-sm text-text-muted">
-          {rangeText(param.constraints)}. {QUOTA_HINT} {PROPAGATION_NOTICE}.
-        </p>
-        <div>
-          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
-            {busy ? 'Guardando…' : 'Guardar tope mensual'}
-          </button>
-        </div>
-      </form>
-      {feedback}
-    </div>
-  );
-}
-
 export function BlocksEditor(props: EditorProps): JSX.Element {
   const { param, viewerId, feedback, feedbackId } = props;
   const max = param.constraints.maxBlockLength ?? 1000;
@@ -304,8 +227,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
 
   if (draft === null) {
     return (
-      <div data-testid={`param-${param.key}`} className={CARD}>
-        <h3 className="break-words text-base font-semibold text-text-primary">{BLOCKS_HEADING}</h3>
+      <div data-testid={`param-${param.key}`} className="min-w-0">
         <p role="alert" className="mt-1 text-sm font-medium text-danger">
           {BLOCKS_BROKEN}
         </p>
@@ -330,13 +252,12 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
     void save(serializeBlocks(draft));
   };
   return (
-    <div data-testid={`param-${param.key}`} className={CARD}>
-      <h3 className="break-words text-base font-semibold text-text-primary">{BLOCKS_HEADING}</h3>
+    <div data-testid={`param-${param.key}`} className="min-w-0">
       <Facts param={param} viewerId={viewerId} />
       <p id="blocks-hint" className="mt-2 text-sm text-text-muted">
         {BLOCKS_HINT} {PROPAGATION_NOTICE}.
       </p>
-      <form className="mt-3 grid gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
+      <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
         {BLOCK_NAMES.map((name) => {
           const text = draft[name];
           const over = text.length > max;
@@ -344,7 +265,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
           const id = `block-${name}`;
           const describedBy = [error !== undefined ? `${id}-error` : null, `${id}-count`, name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? `${id}-ref` : null].filter((v) => v !== null).join(' ');
           return (
-            <div key={name} className="grid gap-2">
+            <div key={name} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
               <label htmlFor={id} className="text-sm font-semibold text-text-primary">
                 {BLOCK_LABEL[name]}
               </label>
@@ -367,7 +288,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
                 {text.length} de {max} caracteres
               </p>
               {name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? (
-                <p id={`${id}-ref`} className="text-sm text-text-muted">
+                <p id={`${id}-ref`} className="break-words text-sm text-text-muted">
                   {name === 'HOUSEHOLD_WITH_PHOTO' ? BLOCKS_PHOTOREF_HINT : BLOCKS_PHOTOREF_PRESERVATION_HINT}
                 </p>
               ) : null}

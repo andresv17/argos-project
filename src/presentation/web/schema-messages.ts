@@ -59,9 +59,13 @@ const FIELD_PHRASE: Readonly<Record<string, string>> = {
 /** Frase para un error general del formulario (por ejemplo, un dato que el formulario no admite). */
 export const GENERAL_SCHEMA_MESSAGE = 'Revisa los datos: hay un dato que este formulario no admite.';
 
+/** Hora del síntoma inválida (REQ-PAR17-004, acta /sati T2340 §3.2): sin reflejar lo tecleado (R7). */
+export const OCCURRED_TIME_MESSAGE = 'Escribe una hora válida, de 00:00 a 23:59.';
+
 /** Mensaje llano para un campo con error de esquema; sin campo conocido, la frase general. */
 export function humanSchemaMessage(field?: string): string {
   if (field === undefined) return GENERAL_SCHEMA_MESSAGE;
+  if (field === 'occurredTime') return OCCURRED_TIME_MESSAGE;
   const phrase = FIELD_PHRASE[field];
   return phrase === undefined ? GENERAL_SCHEMA_MESSAGE : `Revisa ${phrase}: falta o no tiene un formato válido.`;
 }

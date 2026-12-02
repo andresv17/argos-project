@@ -3131,3 +3131,694 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - tests/e2e/admin-gobernanza-015/admin-gobernanza-015.spec.ts: 15 pruebas (5 x 320/1024/1280), API de /admin simulada con page.route y estado (grants de un solo uso ligados a accion y objetivo, maquina del arbitraje solitario, parametro de ausencia); sin sesion real (mismo metodo que t1250/t1847).
 - Cubre panel raiz (desenlace sin defecto, cuenta atras estatica, cancelar sin step-up, ejecutar con foco en Volver/Escape), grant por accion, #perfiles (Generar, valor una vez, mascara), #parametros (14-180, motivo al bajar), no raiz/OPERATOR sin llamadas de gobernanza, 403 raiz sin montar panel; 48 px y sin desborde.
 - Puertos 3461/5461; capturas fuera del repo (scratchpad shots-t2081). Gates: 15/15, tsc limpio, oracles y traceability 015 CUMPLE. Sin [x], sin push, sin test:gate.
+
+## 2026-11-29 — Actualizacion minima de pruebas legacy por catalogo 6->7 (autorizada por Neo, Bloque F, GH #91)
+- Catalogo 6->7 (care.absence_min_inactive_days al final): t1258 api (ORDER), t1269 unit (fixture + 2 aserciones + longitud), t1307 unit (longitud). co-ownership-012 T1625/H-09: el piso inyecta 14 por platformParameters (el defecto 015 es 30), borde 13/14 intacto.
+- e2e t1269 y t1307: se les anadio el 7o item al catalogo simulado (misma obsolescencia). Pero ambos fallan ademas por otra causa NO autorizada: no mockean /api/admin/me (013, H-D2) y el portal queda en «Cargando…». Con un mock de /me temporal: 20/21 verdes, 1 roja (t1269 «texto al 200 % a 320 px», causa sin diagnosticar). El mock temporal se revirtio.
+- Gates: tsc limpio; 4 suites 115/115 verdes; oracles y traceability 015 CUMPLE. Sin commit, sin [x], sin push, sin test:gate.
+
+### 2026-11-29 — 015 Bloque F: actualizacion t1525/t1846 (visto bueno architect)
+- t1525: GOVERNANCE_OPS (7, leidas de admin-governance.openapi.yaml) sumadas a MATRIX_KEYS, bucle modulo unico y known. 5/5 verdes.
+- t1846: 30->37, lista ordenada de las 7 nuevas, prefijo /api/admin/governance. 8/9 verdes.
+- BLOQUEO: prueba matriz rol x fila falla en 7 filas: SUPER_ADMIN (delegado no raiz) recibe 403 ERR-ADM11-ROLE-NOT-AUTHORIZED (no 404) en las 7 nuevas; no se relajo. Escalado a Morpheus/architect. Sin commit.
+
+### 2026-11-29 20:15 — 015 Bloque F: t1846 resuelto (ROOT_ONLY, decision architect)
+- Solo tests/integration/t1846-rutas-admin-por-rol-013.spec.ts: constante ROOT_ONLY (7 claves de gobernanza); sessions() devuelve tambien la cookie raiz.
+- En esas 7 filas sa/OPERATOR/SUPPORT deben cumplir refused(r); rama positiva con loginRoot: !refused && !unmounted. 30 filas previas intactas; cabecera actualizada.
+- Gates: tsc 0; t1846 9/9; verify-oracles CUMPLE (0 debiles); traceability 015 CUMPLE. Sin commit, sin test:gate.
+
+### 2026-11-29 — 015 Bloque F: mock /api/admin/me en e2e t1269 y t1307 (autorizado por Neo)
+- Solo tests/e2e/admin/t1269-editor-parametros.spec.ts y t1307-imagenes-que-caben.spec.ts: page.route('**/api/admin/me') con adminId 00000000-0000-4000-8000-000000000001, role SUPER_ADMIN, isRoot true (patron de t2081). Sin tocar aserciones.
+- e2e (puertos 3471/5471 y 3472/5472): 20/21 verdes; roja solo t1269 «texto al 200 % a 320 px» (scrollWidth 478 > 320).
+- Diagnostico: el desborde lo causa la CABECERA del portal (src/presentation/admin/AdminPortal.tsx:162-166, p flex con logo h-12 + «· Administracion» sin wrap; a 200 % mide 446 px en caja de 276), NO la 7.a fila: con header display:none scrollWidth = 320 con las 7 filas presentes. Deuda preexistente (010 marca), no corregida ni relajada.
+- Gates: tsc 0; oracles y traceability 015 CUMPLE. Sin commit, sin [x], sin push, sin test:gate.
+
+### 2026-11-29 — 015 Bloque G (GH #111): T2091 pruebas rojas, oraculos 7->9, T2092 version, T2093 persistencia
+- T2091 (rojas): public-metrics-015.api.spec.ts (version, stats, visits, limitador 600/24 h, HMAC efimero, no-PII), promo-catalog-015.spec.ts, version-unica-015.spec.ts, presentation/promo-visit-capture-015.spec.ts (H-G1 criterio e: captura en el primer render de App; contrato de prueba `src/presentation/web/promo-visit.ts`), promo-visits-persistence-015.spec.ts. Quedan rojas las de rutas /api/public/* y captura (T2094/T2095).
+- Oraculos 7->9 (autorizados): t1258 ORDER, t1269 unit (CATALOG, titulo nueve, longitud 9), t1307 unit (9), mocks e2e t1269/t1307 con las 2 filas; sin relajar aserciones. Consecuencias minimas: at(-1)->at(-3) en absence-min-inactive-days-015 y admin-governance-parameter-015.api; pines de migracion (0046/0042, 53 tablas) y SHA de package.json en t778.
+- T2092: package.json 1.0.0 -> 0.15.0 (lock intacto por su pin), `__APP_VERSION__` (vite define y esbuild), GET /api/version, pie con version en AuthLayout/LegalFooter/AdminPortal. T2093: migraciones SQLite 0046 y PG 0042 (promo_visits), claves public.stats_threshold/public.promo_sources en el catalogo (sin siembra), repositorios promoVisits (sqlite/pg/memoria) y purgePromoVisits (day < hoy_Bogota - 400) en el mantenimiento diario; cliente /admin acepta 9 claves (editores = T2095). Sin commit, sin [x], sin push, sin test:gate.
+
+### 2026-11-29 — 015 Bloque G (GH #111): T2094 aplicacion y HTTP de metricas publicas y visitas
+- Dominio `public-stats.ts` (umbral sobre el bruto por metrica, floor paso 10) y `promo-source.ts` (clasificacion a OTRAS, filas por fuente configurada); casos de uso `public-metrics-use-cases.ts` (lector de parametros con cache <= 60 s; cache de stats SOLO de la respuesta filtrada, 3600 s, invalidada al cambiar el umbral; rango admin <= 400 dias de diferencia; QR con el codificador de 012 y URL `base/?src=`). Puerto `promoVisits.countPublicStats` (sqlite, pg, memoria).
+- HTTP: `routes/public-metrics.routes.ts` (GET /api/public/stats, POST /api/public/visits 204 identico, GET /api/admin/promo/visits, POST /api/admin/promo/qr) + 2 filas ALL_ROLES en admin-role-registry; limitador `promo-visit-rate-limit.ts` (HMAC-SHA-256, clave efimera de `SecureTokenPort.nextConfirmationToken()` obtenida en el primer uso para no desplazar la secuencia de tokens de las pruebas; 600/24 h; 429 sin sumar). `src/app-version.d.ts` (movido desde src/presentation). Contratos compilados a v39 (compile-contracts --feature 015).
+- Oraculos: t1846 37->39 (+11 prefijos con /api/admin/promo) y t1525 +PROMO_OPS (2); sin relajar aserciones.
+- Gates etapa 1: tsc 0; public-metrics-015 22/22, t1846 9/9, t1525 5/5, presentation-architecture 4/4, persistencia/oraculos tanda A verdes; oracles y traceability 015 CUMPLE. Rojas esperadas: promo-visit-capture-015 (11, T2095). Sin commit, sin [x], sin push, sin test:gate.
+
+### 2026-11-29 — 015 Bloque G (GH #111): T2095 SPA de metricas publicas, «Visitas y QR» y editores
+- Web: `promo-visit.ts` (capturePromoVisit en el primer render de `App`, por encima de Guard, H-G1; una vez en memoria, sin storage), `use-public-stats.ts` + `PublicStatsBlock` (solo /login, `AuthLayout` +prop `aside`; oculto si cualquier cifra es null o falla). Promo-visit-capture-015: 11/11.
+- Admin: seccion `promocion` «Visitas y QR» (los 3 roles, entre Parametros y Perfiles): `promo-api/promo-view/PromoPanel` (Hoy/7/400 dias por dia Bogota, lista `ul/dl` 1 DOM, select con lista blanca de `public.promo_sources` cuando el rol lee parametros, QR por `data:` URI, SVG/PNG por `<a download href=data:>`, hoja A6 `.promo-a6` en admin/styles.css con «Escanéame para conocer Tipi»); `PromoParameterEditors` (umbral 10..10000 y fuentes) integrados en ParametersPanel. Helpers de QR replicados en admin (t1235 prohibe importar de web/).
+- Oraculos actualizados por la seccion nueva (sin relajar): t1841 (7 secciones, SUPPORT 4, etiquetas, hrefs) y t2078-gobernanza-ui (lista de ids). Nueva t2095-promo-ui-015 (13).
+- Gates etapa 1: tsc 0; 134 archivos / 1511 pruebas verdes (presentation, t184x, public-metrics-015, t1235/t1236, t1846); oracles y traceability 015 CUMPLE. Sin commit, sin [x], sin push, sin test:gate. e2e = T2097.
+
+### 2026-11-29 — 015 Bloque G (GH #111): T2096 verificacion local y T2097 e2e promo-metricas-015
+- T2096: tsc 0; vitest dirigido (promo-visit-capture 11, public-metrics-015 api 22, t2095-promo-ui, persistencia, catalogo, version) 98/98. Migracion 0046 aplicada por el webServer sobre SQLite temporal (tabla promo_visits con columnas src, day, count verificada en el e2e); datos de Neo intactos. Recorrido manual con navegador y umbral >=60 s no hecho a mano: lo cubren e2e (captura real, UI con API simulada) y public-metrics-015 [D-G1] (invalidacion de cache al editar umbral).
+- T2097: tests/e2e/admin/promo-metricas-015.spec.ts, 4 pruebas x 320/1024/1280 = 12/12 verdes (puertos 3481/5481). Captura ?src= contra backend real (1 POST, 204, sin cookie ni Referer, URL sin src, OTRAS +1, tabla sin IP/agente); /login con cifras; /admin Visitas y QR (rangos 0/6/399 dias, QR data:, descargas SVG y PNG); editores con If-Match, 412 y validacion. Sin desborde y axe 0 violaciones.
+- Nota: StrictMode de vite dev duplica efectos (2 stats, 6 lecturas de visitas); tolerado en la prueba, no es defecto de produccion. Gates: tsc 0; oracles 0 debiles; traceability 015 CUMPLE. Sin commit, sin [x], sin push, sin test:gate.
+
+- 2026-11-29 [Keymaker/015 Bloque G, M-G1] Con autorizacion expresa de Neo, tests/e2e/admin/t1269-editor-parametros.spec.ts:101 toHaveCount(1) -> toHaveCount(3) (3 textboxes: tope fotos + stats_threshold + promo_sources). Titulo no mencionaba "un campo"; sin tocar aserciones.
+- Corrida aislada (puertos 3917/5917): 15 verdes, 1 roja = [NFR-009-001] 200%/320px (DEUDA-010-ADMIN-HEADER-200PCT, no tocada). Sin commit.
+
+- 2026-11-29 21:50 [Keymaker/015 T2102 remediación, Neo autorizó] MEDIA-2: ui-invitation-logs.security.spec.ts ampliada a 14 entradas + aserciones de contenido de App.tsx, promo-visit.ts, use-public-stats.ts (sin borrar aserciones, INV-AUTH2-002 intacta). ALTA-4: nuevo tests/integration/api/t2102-invitacion-conjunta-015.api.spec.ts [EDGE-015-060] (2 it, verdes).
+- ALTA-3: `@implements` añadidos en 32 archivos de src/ (línea única al inicio) e IDs en títulos de it/test de ~35 archivos de tests/; nuevos t2102-enlaces-bordes-015.api.spec.ts (EDGE-015-020, 025, 046, INV-ENL15-004) y un it en care-link-lifecycle (EDGE-015-018). 131 IDs sin evidencia -> 9. Restan: 7 ERR-*15-* (defecto del script: ERR_ID no casa segmentos con dígitos), NFR-015-006 y SC-015-053 (sin código en src/).
+- Gates: tsc rc=0; verify-oracles rc=0 (0 débiles); vitest dirigido 36 archivos / 629 verdes (incluye runbook-escena-006); SDD_STRICT_EVIDENCE=1 traceability 015 rc=1 (9 IDs). No se tocó person-id.ts ni admin-governance-stepup-store.ts. Sin commit.
+- 2026-11-29 22:00 [Keymaker/015 T2102 ALTA-1/ALTA-2, acta architect-015-T2102-entropia]: person-id.ts sin node:crypto (generatePersonId(entropy: OneTimeTokenEntropyPort) obligatorio); admin-governance-stepup-store.ts issue(binding, now, newId) obligatorio; routes recibe newGrantId; app.ts cablea deps.tokens.nextConfirmationToken().
+- Pruebas: admin-person-id-015.spec.ts lineas 73/80/85 adaptadas ({nextEntropyBytes} y CryptoOneTimeTokenEntropyAdapter). Ajuste NO previsto en el acta: el test "usa node:crypto" (aserto `toMatch(/randomBytes|getRandomValues/)`) contradecia el diseno; ahora exige nextEntropyBytes y prohibe `from 'node:crypto'`/`randomBytes(` (mas estricto, no relajado).
+- Gates: tsc rc=0; vitest dirigido 10 archivos/133 verdes; verify-oracles rc=0; semgrep sast-rules sobre src/ 0 hallazgos (argos-no-entropy-outside-adapters limpio). Sin commit.
+
+## 2026-11-29 — T2102 remediación (puntos 1 y 4a del architect)
+- verify-traceability.sh:150 ERR_ID ahora `ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+`; comentario l.151 actualizado. 015 estricto: 9 FAIL -> 2 (NFR-015-006, SC-015-053). 001 y 014 sin cambio vs HEAD.
+- Renumerados títulos SC-015-047..052 en public-metrics-015.api.spec.ts (8), promo-visit-capture-015.spec.ts (3) y líneas Cubre (t2095, promo-catalog, capture); sin tocar aserciones. tsc, vitest dirigido (85+), oracles OK.
+
+## 2026-11-29 — T2102 DECISIÓN 1 = A (exclusión 015)
+- verify-traceability.sh: EXCLUDED_BY_DECISION acotada a feature 015 con NFR-015-006 y SC-015-053 (cita decisiones-neo-015, adenda DECISIÓN 1 = A). Además `@implements SC-008-054` añadido en src/presentation/web/invitee-search.ts:1 (la errata EDGE-015-009 de spec.md lo hizo candidato).
+- Gates: estricto 015 rc=0 218/218; tsc, oráculos rc=0; 001/014 salida idéntica a HEAD. ci-ready: (i),(ii),(iv) PASA; (iii) FALLA solo por cambios sin commit. Sin commit.
+
+## 2026-11-30 — T2201 [GOV] Feature 016: scripts reconocen la 016
+- Edité `scripts/compile-contracts.sh` (--feature 016 -> `<out>/v40`, fusiona catálogos 004..012+015+016, falla si un código se repite; v39/v40 protegidos como ajenos; DOC_ONLY añade `x-sdd-text-policy` y `x-sdd-params-by-type` solo en la rama 016) y `scripts/verify-traceability.sh` (OWNED_016, ERR_ID_016, FEAT16; mensajes de uso «… 015 o 016»).
+- Gates: tsc rc=0; vitest dirigido (verify-gates, t803, care-link-015, test-gate-workflow) 106 verdes; verify-oracles rc=0; verify-traceability --feature 016 rc=0 (125 IDs, 1:1 115/115, evidencia informativa 10/125); compile 016 --out scratchpad rc=0 (118 códigos); 013/014/015 trace rc=0, compile 015 rc=0.
+- Sin commit, sin [x], sin tocar specs ni src/generated. Tarea queda en espera de /oracle.
+
+## 2026-11-30 — 016 Bloque A (GH #87): T2211 [TEST] pruebas rojas de /solicitudes
+- Nuevo `tests/unit/presentation/t2211-solicitudes-016.spec.ts` (23 pruebas): countPendingRequests, insignia `data-pending-requests` solo con n>0 sin aria-live, quinto NavLink, cuatro grupos con anclas y h2 tabindex -1, estados vacio/carga/error, privacidad (INV-NOT16-001), `PendingRequestsNotice`/`TipiInvitationsNotice`, ruta en App.tsx, sin `api = create*Api()` por defecto.
+- Rojo confirmado: 23/23 fallan por la razon correcta (funciones/modulos aun inexistentes: `typeof ... undefined`, ENOENT de SolicitudesPage.tsx, nav sin /solicitudes, CoOwners aun contiene «Aprobar»). Sin src/ tocado todavia. Sin commit.
+
+## 2026-11-30 — 016 Bloque A: T2212/T2213 IMPL y T2214 LOCAL
+- T2212: `pages/SolicitudesPage.tsx` (SolicitudesView pura + contenedor; 4 grupos con anclas, foco a h2 por hash y tras actuar, un reenfoque tras carga, sin listeners), ruta `/solicitudes` en App.tsx, quinto NavLink en AppShell con insignia `data-pending-requests` (n>0, sin aria-live), `countPendingRequests`/`pendingByPet` en view-model.ts; `useInvitations` -> `usePendingRequests`; se elimina la ambar de Tipis.
+- T2213: `components/SolicitudCards.tsx` (OwnerRequestRow, CoOwnerInvitationRow, TipiInvitationRows, ChipRequestRows; CHIP_DISPUTE sin identidades); CoOwners.tsx: OwnershipInbox pasa a aviso «Ver solicitudes» por mascota; HouseholdsPage: InvitationList -> `TipiInvitationsNotice`; MyChipRequests usa ChipRequestRows.
+- Pruebas existentes adaptadas sin bajar cobertura: components, t1506, t1550, t1554, t1617, t1911. E2E (household*, wcag) NO tocados: requieren cambio de flujo (Aceptar ahora en /solicitudes) -> T2215.
+- T2214: tsc 0; vitest tests/unit/presentation 126 archivos/1447 verdes; 17 archivos afines 195 verdes. Recorrido manual real (API 3921, vite 5921, SQLite temporal, dos cuentas) a 320/1024/1280 OK. Sin commit.
+
+## 2026-11-30 — 016 Bloque A: T2215 TEST (e2e dirigido, puertos 3931/5931)
+- Nuevo `tests/e2e/solicitudes-016/solicitudes-016.spec.ts`: 8 pruebas x 3 anchos (320/1024/1280) con ana/beto: Tipi x2, co-propiedad, reclamacion de chip, DELETE_PET; enlaces desde `/` y `/households`, ancla `#tipi`, foco, insignia, 0 pendientes sin insignia, sin scroll horizontal. 24/24 verdes.
+- Reescritos `household-counter`, `household` y `wcag.spec.ts`: `data-pending-requests` (toHaveCount(0) en 0), aceptar/rechazar en `/solicitudes#tipi`. household-counter 2/2 verdes; household 12/13 (falla preexistente en HEAD); wcag: ramas reescritas llegan al final y solo falla axe `label-content-name-mismatch` del chip de usuario, tambien en HEAD.
+- Pendiente fuera de alcance: `biografia-008` y `roles-ayuda-008` aun hacen clic en `Aceptar` desde /households. T2216/[x] reservados a Neo.
+
+## 2026-11-30 — Fix e2e 008 por T2212-T2213 (Feature 016, Bloque A)
+- biografia-008.spec.ts y roles-ayuda-008.spec.ts: la aceptacion de la invitacion de Tipi pasa de /households a /solicitudes#tipi (boton `Aceptar la invitacion al Tipi ${HOUSE}`) y luego se navega a /households para verificar el hogar. Ninguno usaba data-pending-invitations.
+- tsc OK. Playwright (3941/5941, chromium): beforeAll de ambos pasa; roles-ayuda 1 passed; biografia test 1 y roles-ayuda test 2 fallan por otra causa (la ficha de mascota/Tipi ya no ofrece «Editar»/pestana Compartir en esa ruta desde 014), no por invitaciones. 3 serial no corrieron.
+
+- 2026-11-30 keymaker: H-A2-01 (MEDIA) corregido en solicitudes-016.spec.ts:81, toBeTruthy -> toMatch(formato UUID, CryptoUuidAdapter/randomUUID).
+- Gates: tsc rc 0; e2e solicitudes-016 chromium 24/24; verify-oracles ver registro. Sin commit, sin [x].
+- Solo se tocó esa línea; ningún otro archivo de código.
+
+## 2026-11-30 — 016 Bloque B (GH #95): T2220 [TEST] pruebas rojas
+- Creados 4 archivos de prueba: `tests/unit/notification-policy-016.spec.ts` (dominio puro), `tests/integration/notification-repository-parity-016.spec.ts` (paridad memoria/SQLite/PostgreSQL con acceso, vigencia, tope, CHECK, cascadas, pendientes Q16-05), `tests/integration/persistence/notifications-migrations-016.spec.ts` (paridad SQLite 0047 <-> PostgreSQL 0043) y `tests/integration/api/notifications-016.api.spec.ts` (rutas, 404 byte-identico, orden 403/401/429/404/422, cabeceras, limitador 120/60/30, logs).
+- Rojo confirmado: 3 archivos fallan al importar modulos inexistentes (notification-policy, feature-016-limits, notification-rate-limit) y 8/8 pruebas de migraciones fallan por ENOENT de 0047/0043 (razon correcta). PostgreSQL real se omite sin TEST_DATABASE_URL.
+- Se genero `src/generated/v40` con `bash scripts/compile-contracts.sh --feature 016` (herramienta oficial, precedente 015 T2033) porque los DomainError `ERR-NOT16-*` solo existen alli. Sin commit.
+
+## 2026-11-30 — 016 Bloque B (GH #95): T2220 [TEST] pruebas rojas
+- Creados 4 archivos de prueba: `tests/unit/notification-policy-016.spec.ts` (dominio puro), `tests/integration/notification-repository-parity-016.spec.ts` (paridad memoria/SQLite/PostgreSQL con acceso, vigencia, tope, CHECK, cascadas, pendientes Q16-05), `tests/integration/persistence/notifications-migrations-016.spec.ts` (paridad SQLite 0047 <-> PostgreSQL 0043) y `tests/integration/api/notifications-016.api.spec.ts` (rutas, 404 byte-identico, orden 403/401/429/404/422, cabeceras, limitador 120/60/30, logs).
+- Rojo confirmado: 3 archivos fallan al importar modulos inexistentes (notification-policy, feature-016-limits, notification-rate-limit) y 8/8 pruebas de migraciones fallan por ENOENT de 0047/0043 (razon correcta). PostgreSQL real se omite sin TEST_DATABASE_URL.
+- Se genero `src/generated/v40` con `bash scripts/compile-contracts.sh --feature 016` (herramienta oficial, precedente 015 T2033) porque los DomainError `ERR-NOT16-*` solo existen alli. Sin commit.
+
+## 2026-11-30 — 016 Bloque B: T2221..T2224 IMPL (dominio, migraciones, repositorios, casos de uso y rutas)
+- T2221: `domain/platform/feature-016-limits.ts`, `domain/notifications/notification-policy.ts` (catalogo, tabla de params por type = contrato sin deriva, TEXT_POLICY reutilizada via `satisfiesTextPolicy` nuevo en `emergency/text-policy.ts`, >=7 digitos, URL, target_ref, cursor estricto, vigencia unica, replica de CHECK; sin `new Date`: purity gate) y `application/ports/notification.port.ts` + `RepositorySet.notifications`.
+- T2222: migraciones `0047_notifications_016.sql` (SQLite) y `0043_notifications_016.sql` (PG) con notifications Y notification_preferences, mismos CHECK/indices; repos memoria/SQLite/PG sobre `persistence/notification-sql.ts` (SQL unico: acceso y vigencia como EXISTS en la misma sentencia; markRead = UPDATE..RETURNING). Booleanos de preferencias SMALLINT 0/1 en PG (convencion del repo). Cascadas en memoria (usuario, mascota, hogar).
+- T2223/T2224: `application/use-cases/notification-use-cases.ts`, `http/notification-rate-limit.ts` (120/60/30 por minuto, por instancia), `http/routes/notifications.routes.ts` (errorHandler por ruta con instance = plantilla, no-store en toda respuesta, 401 uniforme para cuentas no ACTIVE, frameworkErrors para ids >100 caracteres o % invalido -> mismo 404), v40 anadido a problem-details. Cableado en app.ts y use-cases.ts.
+- Pruebas existentes adaptadas solo en conteos/ultima migracion (015/012/010/006 y codegen-drift con v40). 4 archivos T2220 verdes: 84 pasan, 18 PostgreSQL omitidas (sin TEST_DATABASE_URL). Sin commit.
+
+## 2026-11-30 — 016 Bloque B: T2225 [LOCAL]
+- tsc rc=0; vitest dirigido T2220 84 verdes/18 omitidas; regresion dirigida (persistence, emergency-012, contracts, auth, care-links, invitations-sent, public-metrics) 1901 verdes; verify-oracles 0 debiles (corrido de paso al corregir `not.toThrow()`).
+- EXPLAIN SQLite (24000 filas, 60 destinatarios; con y sin ANALYZE): subconsultas de acceso por indice (pets autoindex, pet_co_owners_pet_status, pet_assignments autoindex, household_members_one_open_per_user); se reescribio el EXISTS de ACTIVITY anidado porque con ANALYZE el planner pasaba a SCAN de household_members. Lista: SEARCH por prefijo de destinatario (el planner elige notifications_recipient_household, no notifications_inbox) + TEMP B-TREE para ORDER BY created_at: el indice de bandeja del data-model no sirve el ORDER BY (read_at es su 2a columna). Pagina 0.21 ms, resumen 0.20 ms. PostgreSQL: SIN instancia (no hay psql/TEST_DATABASE_URL): pendiente, no verde.
+- compile-contracts --feature 016 con salida temporal rc=0 y sin deriva (diff -r contra src/generated/v40); src/generated solo cambia con v40 nuevo. quickstart §B por curl real (puerto 3951, SQLite temporal): 1..5 conformes (404 byte-identico md5 igual para ajena/inexistente/abc; 429 con Retry-After; 0 ids en el log del servidor).
+
+## 2026-11-30 — 016 Bloque C (GH #95): T2231 [TEST] y T2232..T2234 [IMPL]
+- Desviación del orden TDD declarada: la implementación (emisor, wiring, barrido) se escribió ANTES de las pruebas; el rojo se demostró después revirtiendo `src/` con `git apply -R` (sin módulos nuevos: 14 fallos de comportamiento en cuidado y suite de co-propiedad sin cargar; con solo los módulos del emisor: 36 rojas por la razón correcta, 12 verdes del propio emisor). Parche reaplicado y verificado (tsc 0).
+- T2231: `tests/integration/notification-emission-016.spec.ts` (11 casos por motor: una fila por destinatario, autor y no ACTIVE excluidos, atomicidad, params inválido omite sin abortar, tope 500 descarta leídas primero, 6.ª invitación 429, clase dirigida, Tipi, EDGE-016-025 con dos mascotas y la misma ancla, cancelar/vencer/eliminar, PROMOTED, matriz de disputas, ABSENCE, CHIP_CLAIM_RECEIVED con espías, reconciliación, actor_user_id NULL, acceso vigente) y `notification-emission-care-016.spec.ts` (7 casos: genérico Q16-08, routineName solo MEAL/WALK, reversión, dedupe, enlace «Cuidador temporal» sin fuga, barrido OVERDUE, EXPIRING). 48 verdes (memoria y SQLite), 24 omitidas (PostgreSQL sin TEST_DATABASE_URL).
+- T2232..T2234: `notification-emitter.ts` (emitNotifications, resolveBySource, emisión posterior a la respuesta), `ownership-notifications.ts` (8 tipos A), `care-notifications.ts` (4 tipos B), `notification-sweep.ts` (OVERDUE, EXPIRING, reconciliación de reclamaciones; una UoW por lote con `lockTimeoutMs`); resolveBySource en todas las transiciones de origen; constantes en `feature-016-limits.ts`; `CARE_ROUTINE_DONE.routineName` opcional en `notification-policy.ts`; tres métodos de fuentes del barrido en el puerto y los 3 motores; opción `lockTimeoutMs` en la UoW de PostgreSQL; `emitAfterResponse` (2 s) en `server.ts`.
+- T2235: tsc 0; vitest dirigido 164 archivos (api, emergency, contratos, seguridad) y 123 archivos (co-propiedad, chip, ausencia, cuidado, persistencia, gates) verdes tras corregir 2 oráculos débiles propios; recorrido §C con dos cuentas en puerto 3961 (SQLite temporal) conforme. Sin commit, sin [x], T2236/T2237 sin ejecutar.
+
+## 2026-11-30 — 016 Bloque C (GH #95): T2236 [TEST] e2e dirigido
+- Creado `tests/e2e/notificaciones-016/notificaciones-016-bloque-c.spec.ts` (5 pruebas, 3 contextos: ana, beto, cuidador anónimo): invitación Tipi + co-propiedad, solicitud conjunta DELETE_PET y toma por enlace temporal; beto lee `GET /api/notifications` y `/summary`. SC-016-008 (autora excluida), -009 (SOLICITUDES, ACTION_REQUIRED), -010 («Cuidador temporal», sin token/id/medicamento, reversión), -014 (resuelve solo su origen, contador 2->1->0).
+- E2E_API_PORT=3971 E2E_WEB_PORT=5971, chromium: 5/5 verdes tras corregir 4 errores propios de la prueba (enum SOLICITUDES/CAREGIVER, coOwnerId, forma de respuesta del log, regex que casaba timestamps); sin defecto de src/. tsc rc 0; verify-oracles 0 débiles. Sin commit, sin [x]; no suite completa ni test:gate.
+
+## 2026-11-30 — 016 Bloque D (GH #95): T2241 [TEST] pruebas rojas
+- Creados `tests/integration/notification-emission-activity-016.spec.ts` (6 eventos de Actividad + SCENE_CHANGED por worker de escena) y `tests/integration/notification-emission-health-qr-016.spec.ts` (DUE_SOON con ventana [now, now+15 d] por la enmienda de Morpheus, tope/PROTECT_DAYS, QR_SCANNED bucket fijo, QR_AUTO_DEACTIVATED, lotes).
+- vitest dirigido: 36 rojas / 8 verdes (guardas de regresión: purga a vencimiento+15 d, reclamación >14 d, token inválido sin escritura, tope pasado 29 d) / 21 omitidas (PostgreSQL sin TEST_DATABASE_URL). Rojo por falta de emisión y de constantes, no por errores de import. tsc rc 0. Sin src/, sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque D (GH #95): T2242 [IMPL] Actividad
+- Nuevo `activity-notifications.ts` (RECORD_CREATED, ALBUM_PHOTO_ADDED, SCENE_CHANGED, INVITE_ACCEPTED, MEMBER_LEFT hogar y mascota, OWNER_REQUEST_DECIDED) sobre `emitNotifications`, misma UoW. Cableado: `record-use-cases` (AddRecord), `media-use-cases` (PHOTO = álbum; FILE = RECORD_CREATED), `scene-run-use-case` (solo escena de hogar, en la transacción de publicación), `household-use-cases` (aceptar y salida voluntaria), `co-ownership-use-cases` (applyLeave, no en baja de cuenta), `owner-request-use-case` (REJECTED y APPROVED).
+- Interpretaciones de Morpheus aplicadas: SCENE_CHANGED = publicación del worker (autor = solicitante, destino HOUSEHOLD); INVITE_ACCEPTED = invitación a hogar. MEMBER_LEFT solo salida voluntaria (expulsión y baja de cuenta no emiten): punto para Neo.
+
+## 2026-11-30 — 016 Bloque D (GH #95): T2243 [IMPL] Salud y QR
+- Constantes `NOTIFICATION_DUE_SOON_THRESHOLD_DAYS` (15), `NOTIFICATION_SWEEP_PROTECT_DAYS` (= 14 + 15 = 29) y `QR_SCANNED_COALESCE_MINUTES` (60) en `feature-016-limits.ts`; `NOTIFICATION_SWEEP_TYPES` en `notification-policy.ts`. Tope: `evictionCandidateSql` (SQLite/PG) y repo en memoria no expulsan filas de barrido con `created_at >= record.createdAt - 29 d` (sin cambiar el puerto `insert`).
+- Barrido DUE_SOON en `notification-sweep.ts` (paso 4, UoW por lote con lock_timeout, keyset por mascota): nuevo método `sweepPetIdsWithDueRecords` en puerto + 3 motores; estado por el evaluador sanitario (DUE_SOON, sin SUPERSEDED), clave `<type>:<id>:<fecha>:15`. Sin job nuevo.
+- `qr-notifications.ts`: QR_SCANNED (coalescencia en memoria por ficha y bucket fijo, WeakMap por UoW; libera el bucket si falla) desde `lookupByTokenHash` solo con vista válida; QR_AUTO_DEACTIVATED desde `reconcileCard` y el hook de fallecimiento, con verificación de ficha OFF en la tarea. Ambas por `emitAfterResponse`, sin IP/agente/token/hash.
+
+## 2026-11-30 — 016 Bloque D (GH #95): T2244 [LOCAL]
+- tsc rc 0. Suites T2241: 42 verdes + 21 omitidas (PG) + 4 rojas residuales (2 pruebas x memoria/SQLite) por DEFECTOS DE ASERCIÓN de T2241, NO tocadas: (a) DEWORMING_DUE_SOON cuenta también la desparasitación sembrada de la 2.ª mascota de ANDRES (falta filtrar por PET); (b) EDGE-016-030 compara `new Set(keys).size` con `keys.length` sin distinguir los 2 destinatarios. Verificado en copia temporal (borrada) con ambas aserciones corregidas: todo verde.
+- Única edición a T2241: en EDGE-016-030 el INPUT de UpdateRecordUseCase omitía el discriminante `collection: 'vaccinations'` (ERR-SCHEMA). verify-oracles marca 6 `toBeDefined()` en mis dos specs T2241 (pendiente de dictar corrección).
+- Vitest dirigido (emergency, record, album, media, notification, household, owner, co-own, scene, invitation): 93 de 94 archivos verdes, 1453 pruebas; el único archivo rojo es health-qr por lo anterior. Nueva `tests/unit/notification-due-soon-threshold-016.spec.ts` (2 verdes). Quickstart §D no recorrido por HTTP (requiere dos cuentas, consentimiento QR y driver de escena): pendiente. Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque D: correcciones autorizadas por Morpheus a mis specs T2241 (cierre T2244)
+- (a) DEWORMING_DUE_SOON filtra `n.petId === PET`: la fixture canónica trae una 2.ª mascota de ANDRES con desparasitación sembrada que vence 2026-12-01; el barrido la avisa correctamente (REQ-EMI16-008) y la prueba mide la mascota PET (REQ-EMI16-005, EDGE-016-030 de datos).
+- (b) EDGE-016-030 compara `recipientUserId|dedupeKey`: REQ-EMI16-011 define la unicidad POR destinatario (`UNIQUE (recipient_user_id, dedupe_key)`), no global de la clave. Los conteos por fecha (06 y 09) quedan intactos.
+- (c) 6 `toBeDefined()` -> `petName` = 'Argos', `criticalAllergies` = ['Penicilina'], `rejects.toBeInstanceOf(Error)` x3 (error uniforme, REQ-QR12) y resultado de runMaintenance con claves. Ninguna aserción de comportamiento debilitada.
+- Resultado: tsc 0; las 2 specs T2241 sin rojas (memoria/SQLite; PG omitidas); verify-oracles 0 débiles; verify-traceability 016 CUMPLE. T2244 [LOCAL] cerrada salvo quickstart §D por HTTP (pendiente, se cubre en T2245). Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque D (GH #95): T2245 [TEST] e2e dirigido
+- Creado `tests/e2e/notificaciones-016/notificaciones-016-bloque-d.spec.ts` (2 pruebas, 3 contextos: ana, beto cotitular, anónimo): vacuna + foto de ana -> beto recibe RECORD_CREATED (PET_RECORDS) y ALBUM_PHOTO_ADDED (PET_ALBUM), autora excluida, sin dato clínico (SC-016-011); activar ficha QR, 5 escaneos + 1 token inválido -> QR_SCANNED con solo petName/occurredAt, <=2 por bucket fijo, sin IP/agente/token (SC-016-012).
+- E2E_API_PORT=3981 E2E_WEB_PORT=5981 chromium, con PHONE_HMAC_KEY y ARGOS_PUBLIC_BASE_URL por entorno del comando (sin tocar playwright.config.ts; sin ellas las rutas de la ficha no se registran): 2/2 verdes tras corregir 2 errores propios (target PET_RECORDS/PET_ALBUM; noticeVersion). Sin defecto de src/.
+- Pendiente (sin driver en e2e): SCENE_CHANGED (worker), VACCINE_DUE_SOON/OVERDUE (runMaintenance solo por OIDC o arranque; sin reloj inyectable), QR_AUTO_DEACTIVATED. Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque E (GH #96): T2251 [TEST] pruebas rojas de preferencias
+- Creados 4 archivos de prueba (sin tocar src/, specs/, contratos): tests/integration/api/notification-preferences-016.api.spec.ts, tests/integration/notification-preferences-parity-016.spec.ts, tests/integration/notification-preferences-emission-016.spec.ts y tests/unit/presentation/notification-preferences-016.spec.ts (nombres exactos del acta sati-016-bloqueE).
+- Rojo confirmado: 56 falladas, 0 verdes, 13 omitidas (PostgreSQL sin TEST_DATABASE_URL). Razón: ruta /preferences = 404, putPreferences/getPreferences inexistentes en el puerto, módulos notifications-api.ts y NotificationPreferences.tsx ausentes, AccountPage sin la sección. Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque E (GH #96): T2252 [IMPL] puerto, repositorios y rutas de preferencias
+- Puerto único: `NotificationPreferenceSet`, `getPreferences` (fila ausente = todo true, sin crear fila) y `putPreferences` (upsert, `updated_at` = nowIso) en `notification.port.ts`; memoria (`notificationPreferences` en el estado + cascada al borrar usuario), SQLite y PostgreSQL sobre `notification_preferences` (0047/0043, sin migración propia).
+- Casos de uso `GetNotificationPreferencesUseCase`/`PutNotificationPreferencesUseCase` (validación cerrada; `actionRequired=false` = ERR-PRE16-LOCKED-CATEGORY antes de escribir) y rutas GET (cubo READ) / PUT (cubo MUTATE, `jsonBody`) en `notifications.routes.ts`. Pruebas T2251 de API y paridad: 21 verdes, 5 PostgreSQL omitidas (sin TEST_DATABASE_URL).
+
+## 2026-11-30 — 016 Bloque E: T2253 [IMPL] la emisión consulta la preferencia en la UoW
+- `emitNotifications` lee `repositories.notifications.getPreferences` (una lectura por destinatario y emisión, en la misma UoW) y omite solo CAREGIVER/ACTIVITY/HEALTH_QR apagadas; ACTION_REQUIRED no consulta ni se omite. Pruebas de emisión T2251: 16 verdes, 8 PostgreSQL omitidas.
+
+## 2026-11-30 — 016 Bloque E: T2254 [IMPL] SPA + T2255 [LOCAL]
+- Nuevos `notifications-api.ts` (cliente de preferencias, `NotificationApiError`) y `components/NotificationPreferences.tsx` (vista pura, `savePreferenceChange`, contenedor con `useMemo`, cola serial, rollback); `AccountPage` monta la sección entre Teléfono y Google con ancla `#notificaciones`.
+- T2255: tsc rc 0; vitest dirigido 1731 verdes / 1 roja / 110 omitidas. La roja es un defecto de la prueba T2251 (AccountPage D3: `page.search(/Vincular Google|GoogleLink|LinkGoogle/)` encuentra el comentario de cabecera, línea 9, antes de cualquier JSX), no del código. Quickstart §E (320/1024/1280): pendiente declarado.
+
+## 2026-11-30 — 016 Bloque E (GH #96): T2255 [LOCAL] cierre
+- Corrección autorizada de UNA prueba propia de T2251 (acta D3): la búsqueda de Google pasa de `/Vincular Google|GoogleLink|LinkGoogle/` a `/<GoogleLinkedStatus|<GoogleLinkSection/`. Razón: el orden de la acta D3 es Teléfono, Notificaciones, Google y la búsqueda debe leer el JSX, no el comentario de cabecera (offset 726). Aserción de orden intacta.
+- tsc rc 0. Vitest 4 suites T2251: 56 verdes, 13 omitidas (PG sin TEST_DATABASE_URL), 0 rojas; t1831 + t1821: 18 verdes.
+- Quickstart §E a 320/1024/1280: PENDIENTE (no ejecutado; requiere recorrido interactivo con usuarios ana/beto y corte de red). Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque E (GH #96): T2256 [TEST] e2e dirigido de preferencias
+- Creado `tests/e2e/notificaciones-016/notificaciones-016-bloque-e.spec.ts` (5 pruebas, ana/beto): apagar Actividad desde Mi cuenta -> RECORD_CREATED no llega; reactivar no rellena y lo nuevo sí llega (SC-016-016/017); Acción requerida sin control ni `disabled`, «Siempre activa», PUT con false = 422 ERR-PRE16-LOCKED-CATEGORY sin persistir (SC-016-018); §E a 320/1024/1280 px sin scroll horizontal, objetivos >= 48 px, teclado (Space).
+- Previo: tsc rc 0; 4 suites T2251: 56 verdes, 13 omitidas. E2E con E2E_API_PORT=4001 E2E_WEB_PORT=6001 chromium + PHONE_HMAC_KEY/ARGOS_PUBLIC_BASE_URL por entorno: 5/5 verdes, 6 corridas seguidas estables. Un intermitente inicial era de la prueba (cerrar la página tras estado optimista abortaba el PUT); ahora espera «guardado» y verifica por API. Sin defecto de src/. Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque E: corrección autorizada de un oráculo débil de T2251
+- `notification-preferences-emission-016.spec.ts:94`: `expect(usernameOf(ANDRES)).toBeTruthy()` -> `.toBe('andres')` (username sembrado del fixture, el mismo `actorLabel` de la línea 32). Ninguna otra aserción cambiada.
+- tsc rc 0; 4 suites T2251: 56 verdes, 13 omitidas; verify-oracles 0 débiles (CUMPLE). Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque F (GH #87): T2272 [TEST] pruebas rojas del centro de notificaciones
+- Creados `tests/unit/presentation/notification-center-016.spec.ts` (90 pruebas, sin jsdom: vista SSR + decisiones puras + sondeo con planificador/reloj/fetch falsos + escaneo de fuentes) y `tests/integration/api/notifications-summary-renewal-016.api.spec.ts` (6 pruebas, 8b servidor).
+- Rojo por la razón correcta: unit 90/90 rojas por «falta el módulo/archivo» (notification-center-logic, notification-routes, notification-poller, NotificationCenter.tsx, createNotificationsApi); servidor 3/6 rojas (summary con X-Argos-Renewal: 1 hoy renueva lastActivityAt), 3 verdes como guardas de regresión. verify-oracles 0 débiles. Sin tocar src/.
+- Desfase para el Architect: el zip en la raíz es `tipi-notificacion.zip` (SHA-256 f08be0e1...56e9 OK), spec/tasks citan `tipi-notificacion-final.zip`; T2273 debe verificar por SHA-256 y T2273 `.gitignore` debe usar el nombre real. Hueco: ninguna tarea T2273-T2275 asigna el cambio de SERVIDOR de 8b (ruta summary con requireSessionPassiveRenewal). SAST (9) quedó como escaneo de fuentes en el unit, no como regla semgrep en tests/security/sast-rules/.
+
+## 2026-11-30 — 016 Bloque F (GH #87): T2273-T2276 [IMPL]/[LOCAL] centro de notificaciones
+- T2273: zip real `tipi-notificacion.zip` (SHA f08be0e1...56e9 OK) extraído en scratchpad; SVG con-novedades 657f13b2... y sin-novedades f4447dee... verificados ANTES y DESPUÉS de copiar a `public/brand/` (sin modificar). `.gitignore`: tipi-notificacion.zip y tipi-notificacion-final.zip. Dockerfile: `COPY public public` (línea 13) antes de `vite build` (línea 15) OK.
+- `compile-contracts.sh --feature 016`: solo cambia `src/generated/v40` (X-Argos-Renewal "1" en GET /summary; types 0.1.2); v31..v39 idénticos por SHA-256.
+- T2274: servidor `notifications.routes.ts` GET /summary con `request.headers['x-argos-renewal'] !== '1'` => renew (mismo mapeo 401 para cuentas no ACTIVE); cliente `createNotificationsApi`, `notification-center-logic.ts`, `notification-poller.ts`, `NotificationCenter.tsx` (+ `browserEntropy` en browser-scheduler.ts, único módulo con azar/reloj), `NotificationCenter` en `ShellHeader` (header `relative z-20`).
+- T2275: `notification-routes.ts` tabla cerrada; PET/PET_CARE/PET_RECORDS/PET_QR -> `/?pet=<id>` (PetsPage aún no consume `?pet=`).
+- T2276: 96/96 verdes (6 integración, 90 unit); tsc rc 0; 36 archivos AppShell/Account/Household + arquitectura/session-client verdes (519). Recorrido §F con puertos 3190/5190: 320/1024/1280 OK (panel 254/384/384 px, Escape, activar ítem -> /solicitudes#tipi, marcar todo C). Rojos ajenos: tests/security/exploits/ui-invitation-logs (inventario fetch y X-Argos-Renewal).
+
+## 2026-11-30 — 016 Bloque F (GH #87): Caso B del architect, T2272 (2b)/(4), T2274, T2275, T2276
+- ROJO primero: añadidas 14 pruebas al final de `tests/unit/presentation/notification-center-016.spec.ts` (sin tocar las 90 previas): (2b) isSameRouteTarget, activateNotification con replace en misma ruta, useLocation en el contenedor, `location.key` en el efecto de SolicitudesPage; (4) parsePetParam, locatePetContext (MINE, luego hogares en orden, contexto que falla), PetsPage con useSearchParams/«Ya no tienes acceso»/replace. 12 rojas por la razón correcta (módulo pet-deep-link ausente, exportaciones ausentes, deps sin location.key, texto ausente); 2 verdes de guarda.
+- VERDE: nuevo `pet-deep-link.ts` (puro); `notification-center-logic.ts` (`RouteLocation`, `isSameRouteTarget`, `activateNotification` con `current` y `navigate(path,{replace:true})` en misma ruta); `NotificationCenter.tsx` (useLocation); `SolicitudesPage.tsx` (deps `[hash, location.key]`); `PetsPage.tsx` (useSearchParams, búsqueda MINE->hogares, contextId+activePetId, foco `#pet-title` por estado, aviso neutro, retirada con replace).
+- T2276: tsc rc 0; unit/presentation completo 1579 verdes (129 archivos); T2272 104/104 (+6 integración renovación); ui-invitation-logs 9/9; verify-oracles 0 débiles. Recorrido §F con `?pet=` en navegador: PENDIENTE (no ejecutado). Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque F (GH #87): T2277 [TEST] e2e y accesibilidad dirigidos
+- Creado `tests/e2e/notificaciones-016/notificaciones-016-bloque-f.spec.ts` (8 pruebas, ana/beto): teclado/Escape/foco visible, objetivos >= 48 px (piso AA 24), contraste de insignia y punto sobre fondo efectivo (cadena bg-white/90 y sm:bg-white/70+blur compuesta, más muestreo de píxeles), axe 320/1024/1280 cerrado y abierto, zoom 200 % y espaciado 1.4.12, foco en `#tipi-title`, `#pet-title` y «Ya no tienes acceso».
+- Previo: tsc rc 0; vitest notification-center-016 104/104. E2E con E2E_API_PORT=4101 E2E_WEB_PORT=6101 chromium + PHONE_HMAC_KEY/ARGOS_PUBLIC_BASE_URL por entorno: 8/8 verdes, 4 corridas. verify-oracles 0 débiles; verify-traceability 016 CUMPLE. Sin tocar src/.
+- Hallazgo previo (014, fuera de 016): axe `label-content-name-mismatch` (serious) en el chip «Perfil de <nombre>» de AppShell a 1024/1280. Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque G (GH #96): T2280 [TEST] pruebas rojas de retención y pérdida de acceso
+- Creados `tests/integration/notification-retention-purge-016.spec.ts` (purga en memoria/SQLite/PG con la misma suite: día 0/59/60 y día 10/40 con frontera estricta, ACTION_REQUIRED abierta >60 d no se purga y la resuelta sí, lista y resumen con la misma condición, lotes con UoW propia y lock_timeout, fallo de lote no aborta, 5 conteos sin cambio y sin auditoría, lectura concurrente) y `notification-retention-access-016.spec.ts` (matriz 1..12 de REQ-RET16-003, purga→barrido = 0, sustitución de actorLabel por cuenta eliminada y por salida del hogar).
+- Rojo confirmado: 36 rojas de 46 ejecutables (memoria+SQLite), por falta de implementación (purgeExpiredNotifications ausente; filas sin borrar; actorLabel intacto). 10 verdes de entrada (matriz 3, 4, 10, 11, 12: conservación y cascadas por FK ya existentes). PostgreSQL omitido (sin TEST_DATABASE_URL), no contado como verde.
+
+## 2026-11-30 — 016 Bloque G (GH #96): T2281 [IMPL] purga de notificaciones
+- Puerto: `purgeExpired(nowIso, limit)`, `deleteWithoutAccess`, `deleteByDedupeKey`, `anonymizeActor`; SQL único en `notification-sql.ts` (`expiredPredicate`, `purgeBatchSql`, `deleteWithoutAccessSql`, `actorRowsSql`); PostgreSQL con `ctid` en `postgres-maintenance.ts` (`purgeExpiredNotificationBatch`), SQLite por `id IN (… LIMIT)`, memoria con `isNotificationAlive`.
+- `purgeExpiredNotifications` en `maintenance-use-cases.ts`: una UoW por lote (NOTIFICATION_PURGE_BATCH, lockTimeoutMs NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS), fallo de lote no lanza; invocada en `runMaintenance` ANTES del barrido; sin cambiar los 5 conteos.
+
+## 2026-11-30 — 016 Bloque G (GH #96): T2282 [IMPL] borrado transaccional por pérdida de acceso y actor eliminado
+- Nuevo `notification-retention.ts`; ganchos en la misma transacción: `applyLeave`, TRANSFER/CHANGE_PRINCIPAL, `endMembership` (salida/remoción + sustitución de actorLabel antes de emitir MEMBER_LEFT), `DeleteHousehold`, `recordRevoked` (CARE_LINK_EXPIRING del enlace revocado) y `eraseAccountInTransaction` (anonimiza antes de `users.delete`). Dominio: `paramsWithoutActorName` (si superara 512 B retira la clave: la baja nunca falla por CHECK).
+- Sin tocar specs/, contratos, playwright.config.ts, logos ni .gitignore. Sin commit, sin [x].
+
+## 2026-11-30 — 016 Bloque G (GH #96): T2283 [LOCAL]
+- tsc rc 0. Vitest T2280: 46 verdes (memoria+SQLite), 23 PG omitidas, 0 rojas. maintenance/postgres-maintenance/sqlite-maintenance/ops y suites 016 previas: 246 verdes; módulos tocados (household/ownership/co-owner/care-link/account): 537 verdes. verify-oracles 0 débiles (tras corregir 2 toBeDefined míos). ui-invitation-logs 9/9.
+- Quickstart §G: PENDIENTE (no ejecutado en navegador; la instancia SQLite local corre cada 24 h). PostgreSQL real: sin validar (sin TEST_DATABASE_URL).
+
+## 2026-11-30 — 016 Bloque G (GH #96): gancho de desasignación (BAJA-1) + T2285 [IMPL]
+- ROJO primero: `tests/integration/notification-retention-unassign-016.spec.ts` (memoria+SQLite; 2 rojas: María conservaba el ACTIVITY de la mascota desasignada). VERDE: `dropNoticesForUnassignedPet` en `notification-retention.ts` (miembros ACTIVE del hogar, espejo físico) llamado en `UnassignPetFromHouseholdUseCase`, poda de `TransferPetOwnership` (tras `pets.save`) y `withdrawDepartingOwner`.
+- T2285: `package.json` solo `version` 0.15.0 -> 0.16.0; `compile-contracts.sh --feature 016 --out scratchpad`: `v40` idéntico al de `src/generated/` (sin regenerar nada).
+- tsc rc 0; 3 suites retención 48 verdes (24 PG omitidas); verify-oracles 0 débiles; ui-invitation-logs 9/9. Sin commit, sin [x].
+
+## 2026-11-30 — 016 (GH #96): T2286 presupuesto por paso del barrido 20 000 -> 10 000 ms (decisión de Neo b = A)
+- ROJO primero: `tests/unit/notification-sweep-budget-016.spec.ts` (3 pruebas: constante <= statement_timeout 10 s; reloj inyectado que avanza 10 s por lectura agota el presupuesto entre lotes). 2 rojas con 20 000 (4 lotes vs 2). VERDE: `NOTIFICATION_SWEEP_STEP_BUDGET_MS = 10_000` en `feature-016-limits.ts`.
+- tsc rc 0; 11 suites (barrido, retención, maintenance, paridad) 176 verdes / 79 PG omitidas; verify-oracles 0 débiles; ui-invitation-logs 9/9. Spec línea 216 aún dice 20000 (para /architect). Sin commit, sin [x].
+
+### 2026-11-30 — T2287 podas de /mifune (016, GH #87/#95/#96)
+- P-1: eliminado `resolveNotificationsBySource` (notification-emitter.ts; 0 usos). P-2: HouseholdsPage sin `lastLimitAction`/`limitFocusTarget(...,0)`; ref booleano `createdByUser`, comportamiento idéntico (`limitFocusTarget` y su test se conservan).
+- P-3: des-exportados 11 símbolos (notification-sql, notification-policy, poller, notifications-api, SolicitudesPage, notification-use-cases); ninguno importado por src/tests/scripts.
+- Gates: tsc 0; vitest 016 (22 archivos) y Households/Solicitudes (28) verdes; oracles 0 débiles; trazabilidad 016 CUMPLE; ui-invitation-logs 9/9. Sin commit.
+
+### 2026-11-30 — T2288 remediación autorizada por Neo (016; ALTA-1, ALTA-2, MEDIA-1, MEDIA-2)
+- (a) version-unica-015 a 0.16.0 (incl. regex escapada); hash t778 de package.json = 0470aaa02c29b98c30c8c07c7df1187f3c2bf644cbdfd34c07392becbc2daee8; `compile-contracts.sh --feature 002/004`: solo auth-session.machine.ts (raíz y v31) cambian; v40 intacto. (c) 15 000 ms en 2 pruebas /healthz y 4 de 401 OIDC.
+- (b) @implements añadidos en 15 módulos de src/ y 11 títulos de pruebas; exclusión de NFR-016-003 y SC-016-025 solo bajo feature 016 en verify-traceability.sh. Estricta 016: 124/124 CUMPLE; 014/015 siguen CUMPLE.
+- tsc 0; vitest dirigido 358 verdes/43 omitidas; oracles 0 débiles; verify-ci-ready LISTO 4/4. Commits 7dae240, fd81974, 34ea734, b4200f6, 3838143. Sin push, sin [x].
+
+### 2026-11-30 — 017 T2301 [GOV] scripts de trazabilidad y contratos
+- verify-traceability.sh: FEAT17 (rama FEAT6, NO_OWN_CATALOG), OWNED_017 = REQ|INV-(BUG17|TAB17|MPT17|PAR17|MED17|UXC17|PRF17|CUI17|OPS17)-NNN y (NFR|EDGE|SC)-017-NNN; evidencia informativa hasta SDD_STRICT_EVIDENCE=1. 001..016 sin cambio (015/016 CUMPLE).
+- compile-contracts.sh: `--feature 017` admitida; sin contratos propios, sale 0 sin tocar src/generated.
+- Gates: tsc 0; traza 017 CUMPLE (7/58 trazados, 1:1 51/51); oracles 0 débiles. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2310 [TEST] pruebas rojas de cuota de escenas (GH #119, REQ-BUG17-001, SC-017-001)
+- Fichero nuevo `tests/integration/persistence/t2310-cuota-escenas-017.spec.ts` (memoria y SQLite reales; SqlSceneGlobalQuota real en SQLite). 24 pruebas: 8 ROJAS (4 por motor), 16 verdes (control).
+- Causa demostrada: la vista (`buildView`) muestra `quota.remaining` solo del contador del hogar (max 10, `ARGOS_SCENE_QUOTA_MAX=10`), mientras el servidor valida además la cuota GLOBAL (`scene.global_quota_max`, defecto 5; deploy-argos.yml NO fija `ARGOS_SCENE_GLOBAL_QUOTA_MAX`). Con la global agotada por otros: vista «10 de 10» y `ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED`. Descartadas por verdes: ventana, consumedGenerations incoherente, consumo al activar.
+- Pendiente de Neo: valor real de la fila `scene.global_quota_max` y contador `scene.global_quota_used.2026-11` en producción (lectura/decisión de datos; no tocados). tsc 0. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2311 [IMPL] cuota de escenas efectiva (GH #119, REQ-BUG17-001, SC-017-001)
+- Causa raiz corregida: `buildView` ignoraba la cuota GLOBAL. Nuevo calculo unico `sceneQuotaState` (scene-use-cases.ts) + `effectiveQuota` (domain/scene/quota-window.ts): `quota.remaining = min(hogar, global)`; lo usan la vista y la validacion del POST (mismo calculo; codigos de error sin cambio).
+- `SceneGlobalQuotaPort.remaining?(window): number|null` (opcional; SqlSceneGlobalQuota lo implementa, solo lectura, falla a null; sin el, cae a `isExhausted`). Bandera de vista: `quota.limitedByGlobal?: boolean` (contrato scene.schema.json 1.3.0 -> 1.4.0 MINOR aditiva, v34 regenerado). UI: «Quedan N generaciones hoy (límite compartido de la plataforma)» (singular con 1) si limitedByGlobal; si no, «R de M» de siempre.
+- Tests: 5 controles de T2310 pasan a cupo global holgado (rig(name, 50)) y uno espera 5 (min); t1208 lista `remaining`; nuevo t2311-cuota-global-texto-017.spec.ts. Gates etapa 1: tsc 0, T2310 24/24, 212 ficheros dirigidos verdes, oracles 0, traza 017 y 006 CUMPLE. Sin [x], sin push, sin tocar produccion.
+
+### 2026-11-30 — 017 T2312 [TEST] seguridad de alertas (GH #119, REQ-BUG17-002, INV-BUG17-001/002, EDGE-017-005)
+- Fichero nuevo `tests/integration/api/t2312-seguridad-alertas-017.api.spec.ts` (API real Fastify + SQLite memoria; cuentas canonicas, sin PII). 17 pruebas: 10 ROJAS, 7 verdes (controles de sin-sobre-filtrado y UI).
+- Causa demostrada: `buildPetCard`/`GetPetDashboardUseCase`/`GetHouseholdPetsUseCase` no tienen guarda de rol; el READER recibe `alertsSummary` completo (2 vencidas, 2 proximas), `globalAlertStatus` OVERDUE y `alert` por registro; `WITH_ALERTS` deja pasar su mascota (oraculo, H-17-02); no existe `READ_ALERTS` en rbac.ts; 3 modulos llaman al evaluador (pet-use-cases, use-case-support, record-use-cases). Notificaciones: la emision solo a titulares esta bien (verde); una fila VACCINE_DUE_SOON previa de quien hoy es READER NO se lista (la lectura ya revalida acceso, REQ-NOT16-010): control verde.
+- tsc 0; sin [x], sin push; no se implementa filtrado (T2313).
+
+### 2026-11-30 — 017 T2313 [IMPL] filtrado de alertas por READ_ALERTS (GH #119, AD-17-01, AD-17-04, INV-BUG17-001/002, INV-SEC17-A2)
+- `rbac.ts`: `AlertRbacAction='READ_ALERTS'` (OWNER, ADMIN, CAREGIVER) en `ALERT_MATRIX` aparte (la matriz de 15 acciones y el enum de 004 intactos; t1196 la lee del fuente). `can()` la resuelve.
+- Nuevo helper unico `sanitaryAlertViewFor` (use-case-support.ts): evalua, silencia fallecidas y neutraliza ANTES de resumen/keepsCard/orden (alert null + ceros sin READ_ALERTS). Usado por `buildPetCard` (lista y Tipi) y `GetPetDashboardUseCase`; pet-use-cases ya no llama al evaluador. record-use-cases sin tocar (allowlist).
+- Test autorizado: barrido de T2312 excluye record-use-cases.ts, titulo «EXACTAMENTE un modulo». T2312 17/17 verde; 27 ficheros dirigidos 1016 verdes; tsc 0; oracles 0; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2313 [FIX] MEDIA-1 oracle: particion vigentes/reemplazados antes de neutralizar (AD-17-01, INV-BUG17-001)
+- Causa: `GetPetDashboardUseCase` particionaba por `alert.status==='SUPERSEDED'` DESPUES de que `sanitaryAlertViewFor` ponia `alert: null` (READER); las reemplazadas caian en vigentes. Prueba RED nueva en t2312 (OWNER ok, READER: vacc/deworm con 2 vigentes y superseded* vacio) fallo por esa causa.
+- Fix: el helper unico devuelve `current*`/`superseded*` clasificados ANTES de `hide`; la ficha los usa tal cual. Resumen sigue en ceros para READER. record-use-cases.ts y RbacAction intactos.
+- Gates: tsc 0; t2312 18/18; 33 ficheros dirigidos 557 verdes; oracles 0; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2314 [TEST] pruebas rojas del error generico (GH #119, REQ-BUG17-003, INV-BUG17-003, AD-17-02, AD-17-03, NFR-017-002)
+- Ficheros nuevos: `tests/unit/t2314-error-generico-cliente-017.spec.ts` (26 pruebas: 22 rojas) y `tests/security/t2314-error-5xx-logs-017.security.spec.ts` (11 pruebas: 9 rojas). Total 31 rojas / 6 verdes (controles: 5xx real conserva generico, 4xx sin linea de error, composicion ausente).
+- Causas demostradas: (1) SPA importa catalogo 002 (41) y `toProblem` degrada 75 codigos de v40 (118) al generico (37 son 409/412); scene-view 102, media-view 71, user-avatar-api 112 degradan; (2) red/502/504/cuerpo no problem+json y 4xx sin code (411/403/404/400) muestran «sin cambios parciales»; (3) `DomainError(ERR-INTERNAL-UNEXPECTED)` no deja linea de log (problem-details y notifications.routes), el raw no incluye `code`; (4) redactSecrets sin patron de correo; (5) 22 interpolaciones de datos/ids en DomainError; (6) respuestas sin code: chip.routes 411 y shared.routes 400 (con error.message); (7) carrera lockOwnerThenPet agotada -> 500 generico. `requestId` (reqId de Fastify) YA sale en logs; falta solo en 5xx de DomainError.
+- tsc 0. Sin [x], sin push; commit local solo de los 2 ficheros de test.
+
+### 2026-11-30 — 017 T2315 [IMPL] traductor exhaustivo de errores y log 5xx sin PII (GH #119, REQ-BUG17-003, INV-BUG17-003, AD-17-02, AD-17-03, AD-17-07)
+- Cliente: nuevo `presentation/web/error-translator.ts` (traductor unico sobre `generated/v40`; textos propios CLIENT-UNAVAILABLE/CLIENT-REJECTED sin «sin cambios parciales»); `api.ts` (toProblem con estado, unwrap, problemMessage solo del catalogo), `record-actions`, `media-view`, `scene-view`, `user-avatar-api` pasan por el. Allowlist de capas: se anade `generated/v40/errors/error-codes.ts`.
+- Servidor: `logServerProblem` (code, ruta con plantilla, requestId) en problem-details y notifications; `problemBodyOf` emite el detailTemplate en todo 5xx; `redactSecrets` con correo y Error de clase redactado; 22 interpolaciones a texto estatico; `lockOwnerThenPet` -> 409 ERR-REC-CONFLICT (subclase de DomainError con datos del catalogo 3.1.0); marcas `INTENTIONAL-NO-CODE` en chip 411 y shared 400 (sin `error.message`).
+- Tests ajustados (anotados): record-invariants, api.spec, t544, t875, presentation-architecture (allowlist), allowlist por marca en t2314 security (decision 2 de Architect). tsc 0; oracles 0; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2316 [LOCAL] verificacion local (GH #119, REQ-BUG17-001/002/003)
+- `npx tsc --noEmit`: exit 0. Vitest dirigido (5 ficheros: t2310 persistence, t2312 api, t2314 unit + t2314 security, ui-invitation-logs.security): 5/5 ficheros, 88/88 verdes.
+- Recorrido quickstart §A (dos cuentas, navegador real): NO ejecutado en esta tarea; pendiente y cubierto por T2317 (Playwright, puertos aislados E2E_API_PORT/E2E_WEB_PORT). Motivo: requiere levantar API+SPA y sembrar dos cuentas con UI; no se hizo para no inventar resultados. Equivalentes automaticos: t2310 (cupo), t2312 (READER sin alertas), t2314 (error generico/logs).
+- Sin fallos, sin cambios de codigo, sin [x], sin push, sin commit.
+
+### 2026-11-30 — 017 T2317 [TEST] e2e dirigido Bloque A (GH #119, SC-017-001/002/003)
+- Fichero nuevo `tests/e2e/pulido-017/pulido-017-bloque-a.spec.ts` (3 pruebas, Chromium, puertos aislados E2E_API_PORT=4317 / E2E_WEB_PORT=4318, libres segun lsof). Dos cuentas sembradas (ana OWNER, beto READER).
+- A.1 cuota 10 de 10 -> «Crear imagen» -> 9 de 10 (UI y API). A.2 READER sin alertas en Tipis (Resumen/Mascotas), /api/pets, Tipi pets, dashboard y notificaciones; ana conserva «1 vencida». A.3 Tipi eliminado en otra sesion -> 404 y texto del catalogo ERR-HOUSE-NOT-FOUND, no generico.
+- 3/3 verdes a la primera salvo ajustes de mis aserciones (neutro = «0 vencidas · 0 próximas»). tsc 0; oracles 0 debiles; traza 017 CUMPLE. Sin fallos de producto. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2321 [TEST] pruebas rojas del estado de pestanas en la URL (GH #121, REQ-TAB17-001/002/003, EDGE-017-001)
+- Fichero nuevo `tests/unit/t2321-estado-pestanas-url-017.spec.ts` (93 pruebas, 93 rojas). Sin jsdom: doble de location/history y API pura que fija el contrato para T2322 en `src/presentation/web/use-url-tab-state.ts`: `parseTabState`, `buildTabUrl`, `petAllowance(flags)`, `createUrlTabController({screen, env, allowance})` (restore/current/onPopState/selectTab/selectSub/reset/setAllowance) y hook `useUrlTabState`.
+- Cubre: lectura/escritura/restauracion; tab=push, sub=replace; D-4 (defecto omitido, canonicalizacion); inyectados (javascript:, <, //, .., %00, mayusculas, repetidos, >32, 10000) x tab y sub; indistinguible no-existe/no-autorizado; pendiente; READER sin compartir, sin mediaSlot, edicion, consulta; coexistencia con ?pet/ctx/hash (D-1 A, D-3); /admin ?tab + hash legado una vez (D-2); sin pageshow/visibilitychange/focus; adopcion en PetsPage/HouseholdsPage/admin.
+- Causa roja: el modulo no existe (import dinamico falla) y 3 inspecciones de fuente (adopcion, AdminNav sigue con href #id). tsc 0. Sin [x], sin push; commit local solo del test.
+
+### 2026-11-30 — 017 T2322 [IMPL] estado de pestanas en la URL (GH #121, REQ-TAB17-001/002/003, EDGE-017-001, AD-17-08)
+- Nuevo `src/presentation/web/use-url-tab-state.ts` (parseTabState, buildTabUrl, petAllowance, createUrlTabController, useUrlTabState; solo popstate; listas cerradas; tab=push, sub=replace, normalizacion=replace; hash legado /admin leido una vez). Adopcion: PetsPage (mapa en pet-sections.ts), HouseholdsPage, `/admin` (admin-sections.ts reescrito sin resolveHash/hashchange; AdminNav `?tab=` con preventDefault + pushState; AdminPortal usa `select`).
+- Tests de 013 ajustados (D-2): t1841 (bloque resolveHash -> parseTabState/controlador; regex AdminNav href ?tab=; fuente hashchange -> useUrlTabState), t1842 (hook: doble de window con popstate/URL), t1846 (resolveHash -> parseTabState). t2321 sin tocar: 93/93 verde. tsc 0; unit completo 358/359 (1 roja ajena: t732 copy 'inesperado' de T2315); verify-oracles FALLA por 2 `.not.toThrow()` de t2321 (lineas 228, 238); traza 017 CUMPLE.
+- Sin [x], sin push; commit local solo de src + 3 tests de 013. Pendiente e2e: t1847 asserta hash '#solicitudes' (T2324).
+
+### 2026-11-30 — 017 fix oraculo MEDIA-1 + regresion t732 (autorizado por Morpheus)
+- t2321 l.228/238: `expect(()=>c.restore()).not.toThrow()` -> `const s = c.restore(); expect(s).toEqual(DEFAULT_PET)`. t732:93: clinicalFilesMessage(undefined) = UNAVAILABLE_MESSAGE (sin promesa de "sin cambios parciales"), anotado T2315 AD-17-02. Sin codigo de produccion.
+- Gates: tsc 0; vitest 11 suites/219 verdes (t2321 93/93, t732, t1841/42/46, Pets/Households); verify-oracles CUMPLE 0 debiles; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2322 fix ALTA-1 oraculo (opcion b architect, AD-17-08)
+- Nuevo admin/admin-url-tab-state.ts (copia recortada, precedente admin-clock.ts); admin-sections.ts importa de ./; comentarios de AdminPortal y web/use-url-tab-state.ts sin cadenas /admin; paridad nueva t2322-paridad-url-tab-admin-017 (125 verdes).
+- BAJA-1: onPop solo si cambia la pestana; excepcion (pendiente o valor valido aun no permitido) para no romper t1842 "tras #main-content" sin relajarlo. admin-sections.ts cita `use-url-tab-state` en comentario para t2321:514 (sin tocar la prueba).
+- Gates: tsc 0; vitest 8 suites/279 verdes; verify-oracles CUMPLE; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2323 [LOCAL] + T2324 [TEST] Bloque B (GH #121, REQ-TAB17-001..003, EDGE-017-001, SC-017-004)
+- T2323: tsc 0; vitest t2321 93/93 verde (no-unstable-default-api-prop vive en t1931-modo-cuidador-tipi-014, no se toca). Recorrido manual de navegador a 320/1024/1280 NO hecho por mi (sin sesion de navegador manual); cubierto automatizado por T2324 (F5, Atras/Adelante, invalido; sin matriz de anchos).
+- T2324: nuevo tests/e2e/pulido-017/pulido-017-bloque-b.spec.ts (7 pruebas: ficha, invalidos/Atras, sin permiso+D-1, Tipis, BAJA-3, /admin SUPER_ADMIN, SUPPORT). t1847 ajustado a ?tab= (hrefs, URL final exacta /admin sin query ni hash por D-4, hash legado y ?tab= no autorizados) y lista de secciones con 'Visitas y QR' (deuda de 015: 4 pruebas ya fallaban).
+- Puertos 4317/4318 libres. 13/13 verdes chromium. tsc 0; oracles 0 debiles; traza 017 CUMPLE. Sin fallos de producto. Sin [x], sin push.
+
+### 2026-11-30 — 017 REVERT T2311 (directiva Neo N2: reabre REQ-BUG17-001; A2 lo disena /architect)
+- `git revert --no-commit 5d03617` sin conflictos (auto-merge scene-view.ts). Retirados effectiveQuota/sceneQuotaState/globalQuotaRemaining, SceneGlobalQuotaPort.remaining? y SqlSceneGlobalQuota.remaining (sin otros usos), texto «limite compartido», limitedByGlobal de scene.schema.json (vuelve 1.3.0) y src/generated/v34 (compile-contracts --feature 006: sin diff extra). Borrado t2311-cuota-global-texto-017.spec.ts; t2310 y t1208 vuelven a su estado previo (t2310 NO relajado).
+- Gates: tsc 0; vitest 8 suites 286 verdes / 8 rojos esperados (todos t2310, memoria+SQLite, casos 1, 2 x2 y 3); oracles CUMPLE; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2323 recorrido manual §B 320/1024/1280 + T2325 [GOV] (directiva de Neo (a))
+- Recorrido con Playwright (chromium, puertos 4317/4318 libres) y viewport fijado por contexto: ficha, Tipis y /admin (sesion admin simulada, como T1847). F5 en cada pestana/subseccion, Atras/Adelante, ?tab/?sub invalidos, hash legado /admin#perfiles; por viewport: scroll horizontal de pagina, controles de pestanas dentro del viewport, foco con Tab, fuente minima. 72/72 verificaciones de reflow sin scroll horizontal; 0 FALLA en los tres anchos. Una FALLA espuria del script (lectura de aria-current antes de renderizar tras F5) corregida con espera y repetida limpia.
+- Evidencia sin PII: claude/evidencia-017-T2323/ (capturas, resultados-{320,1024,1280}.txt, recorrido-b-viewports.spec.ts.txt). Spec temporal retirado de tests/ (no entra al gate).
+- Gates: tsc 0; t2321 93/93; e2e bloque B + t1847 13/13; verify-oracles CUMPLE 0 debiles; traza 017 CUMPLE; gh-project-sync --dry-run sin cambios (todo ya In Progress). Sin [x], sin push, sin sync real.
+
+### 2026-11-30 — 017 T2401 [GOV] scripts A2 (Q17-A2-07 = A, AD-17-22)
+- verify-traceability.sh: 017 sale de NO_OWN_CATALOG (catalogo A2 obligatorio); OWNED_017 admite los 5 ERR-SCENE-* por causa; 92/92 tras cita de /architect en T2404.
+- compile-contracts.sh: bloque 017 (catalogos 004..016 + A2, x-sdd-metadata, additionalProperties false, OpenAPI YAML y errores por Problem o ERR-* del catalogo) -> src/generated/v41; v41 en listas de dirs ajenos. Architect (Caso B x2): citas ERR en tasks T2404 y ERR-AUTH-* en openapi.
+- BLOQUEO: codegen exige components.parameters.CsrfHeader en scene-limits.openapi.yaml (falta); compile 017 aun falla ahi. MAX_HOPS con architect agotado: escalo a Morpheus. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2401 cierre + T2403..T2406 [TEST] pruebas ROJAS bloque A2
+- T2401: `compile-contracts.sh --feature 017` idempotente (hash de src/generated/v41 identico antes y despues); v41 commiteado solo (09b1aeb). tsc 0.
+- Pruebas (sin implementar): tests/unit/t2403-scene-limits-dominio-017.spec.ts (18 rojas, modulo scene-limits.ts ausente), tests/unit/t2404-generacion-limites-a2-017.spec.ts (17 rojas de 18; la del cupo global ya agotado pasa de entrada), tests/integration/t2405-admin-limites-escena-017.spec.ts (12 rojas: rutas 404, columna/migracion 0048 ausentes, clave max_pets fuera del catalogo de 009), tests/unit/presentation/t2406-interfaz-limites-escena-017.spec.ts (10 rojas, modulos de interfaz ausentes); apoyo tests/fixtures/scene-limits-a2-017.ts (import dinamico, tsc sigue en 0).
+- Contrato asumido (a confirmar en T2410..T2416): domain/scene/scene-limits.ts (SCENE_LIMIT_CATALOG, SCENE_LIMITS_SEED, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD, evaluateSceneSaveRule, userQuotaWindow, decideGenerationBlock, sceneMonthSpend, isSpendCapReached); SceneServices.limits leido por solicitud; attempt.providerCostMicroUsd; rutas /api/admin/scene-limits[/preview]; presentation/web/scene-allowances-view.ts (sceneAllowanceRows, sceneBlockMessage), scene-api.getSceneAllowances, admin/SceneLimitsPanel.tsx y scene-limits-view.previewText.
+- Gates etapa 1: tsc 0; verify-oracles CUMPLE 0 debiles; traza 017 CUMPLE. Sin [x], sin push, sin test:gate.
+
+### 2026-11-30 — 017 A2 correcciones de pruebas rojas (acta oracle MEDIA-1/2, BAJA-1/2)
+- Regla del techo (Morpheus): rechaza si gasto + costo > techo; == techo se acepta. t2403: titulo alineado + frontera (45 000/90 000/45 000 false; 45 001 true; 4 955 000/4 955 001 sobre 5 000 000). t2404: EDGE-017-010 de generacion (techo 44 000 y 89 999 bloquean, 90 000 acepta).
+- MEDIA-2: tests/security/t2406-scene-allowances-servidor-017.security.spec.ts (5 rojas: 401, usuario nuevo remaining=max, sin USD/costos, aislamiento ANDRES/MARIA, escena ajena == inexistente 404). Rojas por ruta ausente.
+- BAJA-1: t2405 PUT sin If-Match = 422 ERR-SCHEMA-VALIDATION-FAILED (precedente 009; el contrato 017 no lo fija: architect debe anotarlo); t2406 regex exactas (\b0\b..\b5\b, \b0\b..\b15\b, \b37\b..\b80\b). BAJA-2: t2405 PUT techo 3 600 000 con gasto 4 000 000 = 200.
+- Gates: tsc 0; vitest 65 rojas/1 verde de entrada (INFO-1); oracles 0 debiles; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2410 [IMPL] dominio scene-limits (ADR-017-14)
+- Creado src/domain/scene/scene-limits.ts (puro): SCENE_LIMIT_CATALOG (11), SCENE_LIMITS_SEED, SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD, evaluateSceneSaveRule, userQuotaWindow, decideGenerationBlock, sceneMonthSpend, isSpendCapReached (gasto+costo>techo).
+- t2403 19/19 VERDE. Rangos no fijados por spec (decididos, a confirmar): global_quota_max 1..5 000 000, intentos/fallos/cerrados 1..1000, cooldown 0..3600, max_pets 1..8. sceneMonthSpend recibe solo (attempts); la referencia Anexo A es interna (la prueba pasa un 2do arg ignorado).
+- Gates: tsc 0; oracles 0 debiles; traza 017 CUMPLE pureza 0. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2412 [IMPL] limites de escenas en BD + endpoints /admin (ADR-017-09)
+- Nuevo application/use-cases/scene-limits-use-cases.ts (List/Update/Preview; ETag de toda la lista; If-Match ausente 422, desfasado 412; rangos AD-17-26; regla evaluateSceneSaveRule antes de escribir; auditoria con accion parameterUpdate, sin valor). platform-parameters.ts: 10 claves enteras de A2 en IntegerParameterKey/PARAMETER_CATALOG (getInt con cache <= 60 s; ausencia sin aviso; fila ilegible/fuera de rango = semilla). Rutas GET/PUT/POST /api/admin/scene-limits[...] + registro de roles (OPERATIONS). Semilla = fila ausente (sin migracion; nunca sobrescribe filas). T_GEN/T_LEASE fuera.
+- t1846 actualizado 39 -> 42 operaciones (registro de roles). t2405: 9/13 verdes; rojas: 2 por columna (T2413), 1 por INSERT del test sin `description` NOT NULL (defecto de la prueba), 1 por 009: 250 por /api/admin/parameters da SCHEMA (t1258/t1296 de 009 exigen 112/1000 = SCHEMA y la regla vieja): contradiccion, Caso B, 009 sin tocar.
+- Gates: tsc 0; t2403 19/19; oracles 0 debiles; traza 017 CUMPLE. Sin [x], sin push.
+
+### 2026-11-30 — 017 T2413 [IMPL] migracion aditiva provider_cost_micro_usd (Q17-A2-03 aprobada)
+- Nuevas: sqlite/migrations/0048_scene_attempt_cost.sql y postgres/migrations/0044_scene_attempt_cost.sql (ADD COLUMN INTEGER NULL, sin default ni backfill; migraciones existentes intactas). El SQL de PostgreSQL NO se ejecuto (sin TEST_DATABASE_URL): solo revisado por paridad con 0019.
+- scene-run-use-case: lee el costo VIGENTE (platformParameters.getInt `scene.cost_micro_usd.<modelo>`, NULL si falla/sin lector) y lo guarda en markProviderCall (memoria, SQLite, PG). Gasto del mes: nuevo puerto listSceneSpendCosts (listSceneSpendAttempts de 009 intacto, t1296 verde); sceneMonthSpend usa el costo guardado y la referencia del Anexo A solo con NULL. SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD intacto.
+- Test: t2405 INSERT platform_parameters con description (T2413 corrige defecto de test). Gates: tsc 0; t2405 13/13 y t2403 19/19; 009 (t1258, t1296 x3, t1298) verdes; oracles 0; traza 017 CUMPLE. Sin [x]/push.
+
+### 2026-11-30 — 017 T2412/T2413 reconciliacion AD-17-27 (12 claves, techo absoluto operativo)
+- Dominio: clave scene.monthly_cap_absolute_micro_usd (PLATFORM_INSTANT, 1..5 000 000, semilla 5 000 000), effectiveMonthlyCap = min(techo, absoluto, tope duro; absoluto invalido -> 5 000 000), evaluateSceneSaveRule con absoluteMicroUsd. SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD intacto. getInt: 11 claves enteras.
+- Casos de uso: lista/preview con techo efectivo y max dinamico del techo; PUT con validacion cruzada techo<=absoluto en la transaccion (422 sin escribir ni auditar). Fixtures y t2403/t2405 a 12 claves + EDGE-017-017/018/019.
+- Pendiente fuera de alcance: techo efectivo en getSceneAllowances/generacion (T2414/T2416, t2404/t2406 siguen rojas). Migracion PG NO siembra la clave (politica 0021: defectos en codigo; el defecto == semilla). Gates: tsc 0; t2403 21/21, t2405 16/16; 009 verde; oracles 0; traza CUMPLE.
+
+### 2026-11-30 — 017 T2414 [IMPL] generacion por usuario con las reglas de A2
+- Nuevo application/use-cases/scene-limits-runtime.ts: readSceneLimits (12 claves POR SOLICITUD: svc.limits objeto/funcion o fila directa por r.adminParameters.find, sin cache: resuelve BAJA-1 oracle T2413), activeSceneModel, effectiveCapOf, monthSpendOf, SceneBlockedError (hereda de la clase v34 y toma code/title/status/detail del catalogo v41; 429 con retryAfterSeconds; problem-details anade los 4 codigos 429 a Retry-After). Techo o costo del modelo activo invalido (fila presente) = ERR-SCENE-DISABLED; fila AUSENTE cae al defecto de la semilla (desviacion consciente de EDGE-017-014 "ausente": las filas no se siembran, politica 0021).
+- scene-use-cases: orden techo -> cupo global -> cuota propia -> antiabuso con un codigo por causa; (1)-(3) preceden al atajo "generando" de otro usuario (EDGE-017-015); cuota propia = max - SUCCEEDED del actor en la ventana (userQuotaWindow DAY/WEEK/MONTH, nuevo repo countSucceededAttemptsByActor, sin migracion); fallos/cerrados/cooldown por usuario x escena (parametro opcional actorUserId en 4 metodos de repo, memoria/SQLite/PG); tope de mascotas por solicitud en T1 y en la vista; evaluateUserAttemptLimits en dominio.
+- scene-run-use-case: reverificacion al marcar la llamada (lee limites y gasto dentro de la misma transaccion, costo vigente guardado); si bloquea o el costo es invalido: refund del cupo global una sola vez (el intento ya no es PENDING => NOOP en reentrega) y cierre FAILED sin llamada; T2 con cuota propia del actor (ya no la del contador por escena); maxPets del payload por solicitud.
+- Pruebas: tests/fixtures/scene-services-fixtures.ts traduce quotaMax/maxPets/maxClosedWithoutCallPerDay heredados a `limits` (compat 006/009; 53 -> 32 rojos legacy); nueva t2414-publicacion-cuota-propia-017.spec.ts (T2 por usuario). Sin tocar contratos ni src/generated.
+- Gates: tsc 0; t2403 21/21, t2404 19/19 (antes 18 rojas), t2405 16/16, t2414 1/1; t2406 (presentation 10 + security 5) rojas hasta T2415/T2416; oracles 0 debiles; traza 017 CUMPLE. Quedan 32 rojos en 10 suites legacy 006/009/T2310 que fijan el modelo por escena (ERR-RATE-LIMITED, 3 fallos, 12 actor, consumedGenerations por escena): reconciliar en T2417. Sin [x], sin push.
+
+## 2026-11-30 — 017 correcciones MEDIA-2 / MEDIA-3 (acta oracle T2414)
+- MEDIA-2: scene-limits-use-cases.ts: costCapError sin interpolacion; subclase SceneCostCapError (detail estatico, `fits` como campo estructurado del problem+json 422). t2314 11/11, t2405 16/16 (111 sigue en el cuerpo).
+- MEDIA-3: postgres-pool (0044, 44 archivos), schema-parity (+0044 en el esquema PG), sqlite-repositories x2 (0048 en lista y titulo), t1295 (campo providerCostMicroUsd nulable). Ninguna asercion de contenido relajada. tsc, verify-oracles, verify-traceability 017 OK.
+
+### 2026-12-01 — 017 T2420 [TEST] pruebas rojas de la cuota por correo (AD-17-30, acta /rama)
+- Nuevas: tests/unit/t2420-cuota-correo-clave-017.spec.ts (clave/prefijos mail:/user:, adaptador HMAC, arranque cerrado (b), retiro de ARGOS_SCENE_QUOTA_MAX/MAX_PETS, secreto sin valor en .env/Dockerfile/Terraform/workflow, migraciones 0049/0045 aditivas + huella de 0013/0048/0044), tests/integration/t2420-cuota-correo-paridad-017.spec.ts (memoria/SQLite/PG: used/consume atomico, CHECK hex (a), sin FK, (c) user: se borra con la cuenta, (d) mail: se conserva y se purga, runMaintenance, respaldo/auditoria/consola (e), semilla 80 sin sobrescribir), tests/unit/t2420-cuota-correo-generacion-017.spec.ts (cuota por correo en la generacion, hogar recreado, T2 atomico, 12 valores ausente=defecto/invalido=ERR-SCENE-DISABLED, absoluto fuera de rango), tests/unit/t2420-cupo-global-defecto-017.spec.ts (defecto 80 y rango 1..5 000 000 aplicado por el servidor, MEDIA-1); apoyo tests/fixtures/scene-email-quota-017.ts (import dinamico).
+- PostgreSQL 17 local del docker-compose.test.yml (127.0.0.1:55432, credenciales desechables) disponible: las paridades PG corren. Rojas 89/101 por causa real (repositorio sceneEmailQuota/modulos/migraciones ausentes, defecto 5, variables aun leidas); 12 verdes de entrada legitimas (guardas, rangos ya vigentes, huella de migraciones previas). (8) UI por causa queda en t2406 (T2415/T2416), no duplicada. Ambiguedad anotada: costo invalido del modelo NO activo (no se asevera).
+- Gates: tsc 0. Sin [x], sin push.
+
+### 2026-12-01 — 017 T2421 [IMPL] cuota por correo (AD-17-30) + retiro de ARGOS_SCENE_QUOTA_MAX/MAX_PETS (AD-17-31) + cupo global 80 (AD-17-29)
+- Dominio/puertos/adaptador: domain/scene/scene-quota-key.ts (mail:/user:, patron 64 hex), ports scene-quota-key y scene-email-quota, adapters/hmac-scene-quota-key.adapter.ts (secreto dedicado, no enumerable, rechaza entrada sin prefijo). Repos memoria/SQLite/PG (`sceneEmailQuota`: used, consume atomico, deleteByKey, purgeExpired) y migraciones 0049/0045 (CREATE TABLE sin FK, CHECK hex, indice por ventana, siembra scene.global_quota_max = 80 ON CONFLICT DO NOTHING, sin backfill, sin secreto en SQL).
+- Casos de uso: cuota propia leida/consumida en la tabla por correo (T1 userQuotaOf, T2 consume atomico), fila user: borrada en eraseAccountInTransaction (ambas vias de borrado), purgeSceneEmailQuota en runMaintenance, fallo cerrado de los 12 valores (invalidKeys -> ERR-SCENE-DISABLED, incluido el techo absoluto fuera de rango), cupo global defecto 80 y rango runtime 1..5 000 000 (parseSceneGlobalQuotaRuntime; la ruta /api/admin/parameters de 009 conserva 111).
+- Config/infra: app-config exige ARGOS_SCENE_QUOTA_HMAC_SECRET fuera de NODE_ENV=test (distinto del de auditoria, no enumerable), retira las dos variables; .env.example, Dockerfile, terraform (contenedor sin version + IAM) y workflow (--set-secrets, sin env vars retiradas), runbook REQ-PG-016 paso 3. Pruebas pinneadas reconciliadas (listas de migraciones, 56 tablas, claves de RepositorySet, secretos del workflow/terraform, defecto 80, PROD_SCENE con el secreto). 5 fallos preexistentes de migraciones previas (t1429 x2, t1613, notifications-migrations-016, promo-visits-015) NO son de esta tarea.
+- Gates: tsc 0; t2420 (4 suites) verdes en memoria/SQLite/PG (PG 17 local 55432).
+
+### 2026-12-01 — 017 T2417 [LOCAL] 38 pruebas legacy por modelo por escena reescritas al modelo nuevo (0 aserciones relajadas)
+- Las 38 rojas = t851 (5), t853 (5), t855 (2), t862 (1), t938 (1), t961 (1), t1279 (3), t1315 (4), t1262 (2), t871 (1), t874 (1), t2310 (12; memoria y SQLite). Reescritas: ERR-RATE-LIMITED -> codigo por causa (COOLDOWN/FAILED/CLOSED/ACTOR) con Retry-After; topes de fallos/intentos del usuario fijados en `limits` (3 y 12); intentos sembrados con actor ANDRES (el tope es por usuario y escena); consumo propio sembrado en la tabla por correo con `spendOwnQuota` (fixtures/scene-email-quota-017.ts); t2310 pasa de min(hogar, global) a cuota propia independiente de la global (SC-017-021) con la misma coherencia vista/servidor.
+- Unica inversion de asercion: t961 «la cuota del hogar precede a la global» -> el orden vigente (REQ-BUG17-010) es global antes que propia; se invierte y se anade el caso inverso. Decision de implementacion: el reinicio admin de cuota (REQ-CFG9-006, ResetAdminSceneQuotaUseCase) tambien borra las filas por correo de las cuentas del administrador (t1262 exige remaining == max tras el reinicio).
+- Gates: tsc 0; oracles 0 debiles; traza 017 CUMPLE; las 12 suites legacy en verde. t2406 (15 pruebas) sigue roja a proposito (T2415/T2416, fuera de alcance). Recorrido manual de quickstart §A2 no ejecutado (sin navegador): cubierto por t2404 (1) y t2420 con dos usuarios del mismo hogar.
+
+### 2026-12-01 — 017 T2422 [IMPL] rango 1..5 000 000 del cupo global en 009/provider-parameters/app-config (MEDIA-1 opcion 1)
+- provider-parameters.ts: `parseSceneGlobalQuotaMax` = `parseSceneGlobalQuotaRuntime` (1..5 000 000, sin techo derivado 111); catalogo 009 con `max: SCENE_GLOBAL_QUOTA_RUNTIME_MAX`; app-config valida `ARGOS_SCENE_GLOBAL_QUOTA_MAX` con el mismo rango. La regla cupo x costo <= techo sigue en `assertSpendRule` DESPUES del rango (422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED).
+- Pruebas: t1258 (0/5000001 esquema; 112/1000/5000000 regla de guardado), t1296, t1292, t947 (env 112/1001/5000000 aceptadas), nuevas t2422 (BAJA-2: costo invalido solo del modelo activo bloquea) y bloque BAJA-1 en t1262 (reinicio borra solo filas por correo de cuentas del admin; MARIA/CARLOS conservan).
+- Gates: tsc 0; vitest dirigido 15 archivos/433 verdes con PG 55432; oracles 0 debiles; traza 017 CUMPLE. Sin [x]/push.
+
+### 2026-12-01 — 017 T2415 [IMPL] interfaz de /admin con los 12 limites de escenas (acta /sati T2402)
+- Nuevos: presentation/admin/scene-limits-view.ts (textos, formato USD por aritmetica entera, borradores, previewText/limErrCap «caben N imagenes»), scene-limits-api.ts (GET/PUT con If-Match/POST preview, validacion de forma), SceneLimitsPanel.tsx (SceneLimitsPanel presentacional + SceneLimitsSection que carga y relee el ETag tras guardar). Integrada en ParametersPanel bajo el editor de modelo/cupo.
+- Decision de forma: cada tarjeta lleva su formulario permanente (campo, ayuda con «Puede tardar hasta 1 minuto», vista previa role=status solo en las 4 claves de la regla, rechazo role=alert con foco, «Usar N» en cupo global, aviso de costo bajo el Anexo A) en lugar de boton «Editar» que abre un editor: t2406 exige >= 11 input/select en el HTML estatico. El QuotaEditor heredado de 009 se conserva (t1269 verde); duplica la edicion de scene.global_quota_max por otra via con la misma regla del servidor.
+- Pruebas: t2406 (4) admin 2/2 verde; nueva t2415 (8). Gates: tsc 0; oracles 0; traza CUMPLE. Sin [x]/push.
+
+### 2026-12-01 — 017 T2416 [IMPL] getSceneAllowances y vista de usuario (restantes, renovacion, antiabuso con ventana, mensajes por causa)
+- Servidor: application/use-cases/scene-allowances-use-case.ts (`GetSceneAllowancesUseCase`, solo lectura: cuota propia por correo CALENDAR, cupo de la plataforma desde la fila `scene.global_quota_used.YYYY-MM` y el cupo vigente, intentos del dia y, con sceneId propio, fallos/cerrados/enfriamiento en ROLLING_24H; escena ajena = inexistente = 404 ERR-HOUSE-NOT-FOUND; sceneId no UUID = 422) y ruta `GET /api/scene/allowances` (private, no-store) registrada SIN exigir la composicion de generacion (`registerSceneAllowancesRoute`; el arnes bootGov no cablea escena y t2406 la espera).
+- Cliente: scene-api.ts (`getSceneAllowances`, tipos AllowanceWindow/SceneAllowances), web/scene-allowances-view.ts (filas, fechas con reloj inyectado porque la UI no puede leer Date, 7 mensajes por causa con respaldo sin fecha), components/SceneAllowancesPanel.tsx («Tus generaciones» con <details> abierto solo si hay agotado) y SceneBlock (lee allowances con la escena y tras cada accion; el mensaje de bloqueo se compone con ellas y se fija DESPUES de la relectura). `sceneProblemMessage` da el respaldo propio a los 5 codigos nuevos; los textos de QUOTA-EXCEEDED y GLOBAL-QUOTA fijados por t2314/t961/t1163 NO se tocaron (siguen diciendo «este mes» como respaldo; con allowances el texto compuesto no lo dice).
+- Ajuste de prueba: t2406 security sembraba la cuota de MARIA en scene_quota_carry; con AD-17-30 la cuota propia es scene_email_quota_usage, se siembra con spendOwnQuota (misma intencion). Desviaciones del acta /sati: la fila de espera solo aparece con segundos > 0 (t2406); sin «este mes»/«dia 1» en los 7 mensajes (t2406 SC-017-013).
+- Pruebas nuevas: t2416 presentacion (7), t2416 servidor escena propia (2). Gates: tsc 0; vitest dirigido 150 archivos/2006 verdes (PG 55432); oracles 0; traza CUMPLE. t1525 x2 preexistente (sin cambios mios). Sin [x]/push.
+
+### 2026-12-01 — 017 T2418 [TEST] e2e dirigido (Playwright, puertos aislados 3600/5600 + simulado 3800/5800) EJECUTADO
+- Nuevo tests/e2e/pulido-017/t2418-limites-escenas-a2.spec.ts (3 pruebas, API real + /admin y portal reales; solo Google del admin y el generador simulados): (1) usuario nuevo genera con cuota propia 5->4 y el portal muestra «Tus generaciones»; (2) cuatro bloqueos con su propio mensaje con fecha o ventana (enfriamiento, actor, cuota propia, techo) sin 409/USD/generico; (3) /admin lista 12 limites, edita «Generaciones por usuario» y rechaza el cupo global 250 con «caben 111 imagenes», alerta enfocada, aria-invalid y sin escribir. Resultado: 3 passed (13 s) en chromium.
+- El E2E encontro un defecto real de copy: «a partir de el 1 de enero» (corregido a «del», con prueba unitaria). NO cubre cupo global agotado (el driver simulado no descuenta el contador) ni fallos/cerrados sin llamada (sin intentos fallidos): los cubren unitarios.
+- t1306 e2e (009) actualizado: 112 ya cabe en el rango (T2422), se usa 5000001 para el 422 de esquema; NO se ejecuto (75 s de propagacion x varias pruebas). Sin [x]/push.
+
+### 2026-12-01 — 017 T2423 [IMPL] unificacion de la regla de guardado (AD-17-32), respaldos neutros (AD-17-33), aria-label (BAJA-1), H-PRE, VERIF-1
+- Parte 1 (5f90daa): ruta 009 para `scene.global_quota_max` evalua `evaluateSceneSaveRule` via `evaluateGlobalQuotaSave` (scene-limits-use-cases.ts: costos del modelo activo y techo efectivo de BD, error 422 COST-CAP sin cifras); modelo/proveedor conservan `assertSpendRule` (par seleccionable + gasto). `QuotaEditor` retirado de ParametersPanel y SceneParameterEditors. Prueba de cruce nueva t2423 (6): techo 2 000 000 por A2, cupo 100 por 009 rechazado sin escribir ni auditar, matriz de 7 valores igual en ambas rutas. t1296: 3 pruebas de gasto acumulado del cupo global retargeteadas al cambio de modelo (el gasto acumulado ya no rige el guardado del cupo, AD-17-14); t1305 e2e: 2 pruebas del editor retirado sustituidas por una de ausencia.
+- H-PRE: el registro de codigo ya tenia las 3 rutas (admin-role-registry.ts); lo que faltaba era la prueba meta t1525-registro-central (no leia el contrato 017): se suma `scene-limits.openapi.yaml` (3 operaciones /admin/*) como ya se hizo con 012/015. Verde.
+- Parte 2 (d0d7dcf): linea de cuota, motivo del boton y ERR-SCENE-QUOTA-EXCEEDED neutros «del periodo» (decision: texto unico, no palabra derivada, por la directiva «sin este mes»); PROBLEM_TEXT pierde la clave (cubre SCENE_BLOCK_FALLBACK); SceneBlock.fail anuncia UNA vez los bloqueos por causa (sin texto provisional). Textos ajustados en t875, t1051, t1163, t1310, t2314 (t961 sin cambios) y e2e escena-008/pulido-017-bloque-a; nueva t2423 presentacion (4). El cupo global conserva «mensual».
+- Parte 3 (9eb8570): aria-label `Guardar <nombre>` / `Guardando <nombre>` y `Editar <nombre>` por limite; prueba de 12 nombres distintos en t2415 (9).
+- VERIF-1: t1306 e2e EJECUTADO (puertos 3600/5600): 1.ª corrida roja en la prueba 1 (cupo sembrado 80 x 75 000 no cabe al cambiar a 3.1); ajustada (baja a 66 antes) y 2.ª corrida 5/5 verde. Gates: tsc 0; vitest dirigido 42 archivos/704 verdes con PG 55432; oracles 0 debiles; traza 017 CUMPLE. Sin [x]/push.
+
+## 2026-12-01 — T2319 [GOV] (017, #120/#126) compilacion de contratos propios C y D
+- scripts/compile-contracts.sh --feature 017: valida y compila a v41 households-pets.openapi.yaml (fusionado con scene-limits en un unico OpenAPI; HouseholdView de 004 resuelto e incorporado), symptom-time.schema.json y backup-envelope-v34.schema.json (x-sdd-metadata, additionalProperties:false salvo if/then/else, $ref resolubles hacia 004, sin colisiones).
+- src/generated/v41 regenerado SOLO por el script (idempotente); 001..016 intactos. Nueva t2319-contratos-propios-017.spec.ts (4/4). README sigue NO_OWN_CATALOG.
+- Gates: tsc OK, verify-oracles CUMPLE, traceability --feature 017 CUMPLE. codegen-drift (2 rojas: deriva 001 y --feature 002) PREEXISTENTES (rojas tambien en HEAD limpio). Sin [x]/push.
+- Incidente menor: un git stash de comprobacion choco con escrituras concurrentes de /sati en log-sati.md y registro; resuelto conservando ambas partes, sin perdida.
+
+## 2026-12-01 — T2319 correccion ALTA-1 (tipado)
+- t2319-contratos-propios-017.spec.ts: Record<string,fn> sustituido por tipo Validators con claves explicitas (validateOccurredTime, validateBackupEnvelopeV34); aserciones, script y src/generated intactos. BAJA-1/2 no tocadas.
+- tsc: 0 errores en t2319 (TS2722 resueltos). Queda 1 error TS18048 en t2331-petids-todo-o-nada-017.api.spec.ts (untracked, de otro trabajo concurrente T2331, no mio). vitest t2319 4/4; verify-oracles falla por 2 toBeTruthy en ese mismo t2331 (no mio).
+
+### 2026-12-01 — 017 T2331 [TEST] pruebas ROJAS Bloque C (Mis mascotas, orden de Tipis, petIds todo o nada, copy de consulta, selector, Miembros)
+- Nuevos: tests/integration/api/t2331-petids-todo-o-nada-017.api.spec.ts (18; POST /households y PUT pet-assignments, disparadores SQLite para fallo a mitad, conteos de hogar/membresia/asignacion/auditoria/notificacion/invitacion), tests/unit/presentation/t2331-mis-mascotas-orden-tipis-017.spec.ts (9), t2331-selector-aviso-miembros-017.spec.ts (25). t1941 lineas 223/230 reescritas al copy A/B del acta sati.
+- Contrato para T2332/T2333/T2334: view-model `ownedPetCards`/`orderHouseholds`; `tipi-pets.ts`; `TipiPetsSelector`; `HouseholdCard.sentInvitations`; Miembros en orden literal de REQ-MPT17-005. Imports de modulos futuros por ruta en variable (tsc 0).
+- Rojas 48 de 52 por ausencia real (+2 t1941 reescritas); verdes de entrada 4 (control sin petIds, 422 por esquema, escape de nombre, instantanea de controles por rol). Gates: tsc 0; oracles 0 debiles (843); traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2332 [IMPL] filtro «Mis mascotas» y orden de Tipis
+- view-model.ts: `ownedPetCards` (myRole==='OWNER') y `orderHouseholds` (principal via principalHouseholdId + resto localeCompare es, estable); contextOptions los usa. PetsPage aplica ownedPetCards solo en MINE (lista y locatePetContext); HouseholdsPage ordena con orderHouseholds. Sin CSS.
+- t2331-mis-mascotas-orden-tipis 9/9 verdes; presentation+t2321+t1821: 1709 verdes, 25 rojas = solo t2331-selector (23) y t1941 (2) de T2333/T2334. tsc 0, oracles 0, traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2333 [IMPL] `petIds` al crear/editar Tipi (todo o nada, INV-MPT17-001)
+- Backend: `domain/households/household-pet-ids.ts` (parsePetIds 1..20 UUID v4 sin duplicados, 422 sin eco, ANTES de leer repos), `authorizePetsToAssign` + `AssignPetsToHouseholdUseCase` (assignment-use-cases.ts), `CreateHouseholdUseCase` autoriza todas las mascotas y asigna en la MISMA UoW; `PUT /households/{id}/pet-assignments` (404 de Tipi antes del 422, idempotente). Sin tocar contratos ni src/generated (sin validadores v41 para el delta: parser a mano).
+- UI: `tipi-pets.ts` (puro), `components/TipiPetsSelector.tsx` (estados cargando/error/vacio/1/n, tope 20), selector en «Crear Tipi» (conserva lo escrito y nota «No se creó el Tipi…»), panel «Asignar mis mascotas» en la pestaña Mascotas.
+- Gancho de inyeccion alcanzable (INFO-2): disparadores BEFORE INSERT sobre pet_assignments/audit_log abortan la 2.ª fila y dan 5xx con estado intacto (t2331 API 18/18, con el control sin disparador en 201).
+- Contradiccion para /architect: PetIdList minItems 1 vs «vacio = comportamiento 004» en createHousehold; aplicado el literal (lista vacia = 422). Quedan rojas solo T2334 (copy 4 + Miembros 5 en t2331-selector; 2 en t1941). Sin [x]/push.
+
+### 2026-12-01 — 017 MEDIA-1 de T2333 + T2334 [IMPL]
+- MEDIA-1 (7a7e9f4): useHouseholdPets ya no hace setPets(null) al recargar el mismo Tipi (transicion pura petsStateOnReload en tipi-pets.ts); el panel «Asignar mis mascotas» conserva h4 enfocado y mensaje. Prueba nueva t2334-asignar-panel-recarga-017 (5; sin DOM, transicion pura + fuente).
+- T2334 (8b7cd9e): ConsultBanner con CONSULT_BANNER_COPY (A/B del acta sati §2). HouseholdCard: tres secciones h4 en orden literal (Miembros actuales (n), Invitaciones enviadas por ranura sentInvitations, Invitar a una persona); fila de miembro 1 col a 320 / 2 col desde sm (640); formulario invitar 1 col / md:2 col (768). InviteForm ya no monta las enviadas (sentVersion elevado a la pagina).
+- Desvios: select de rol conserva min-h-11 (t1196 exige min-h-11; sati pedia 48) y el ternario ADMIN de t2032 se mantuvo literal. Verdes: t2331 selector 25, orden 9, t1941 37, api 18, t2334 5; 42 archivos relacionados 528 verdes. tsc 0, oracles 0, traza OK. Sin [x]/push.
+
+### 2026-12-01 — 017 T2335 [LOCAL] verificacion local Bloque C (quickstart §C a 320/640/768/1024/1280)
+- tsc 0; vitest dirigido 12 archivos / 191 verdes (t2331 selector 25, orden 9, API 18; t1941 37; t2334 5; t1196 11; households/pet-create-household API; t2335 nueva 3). verify-oracles CUMPLE (845, 0 debiles), traza 017 CUMPLE. Sin test:gate ni suite completa.
+- App corrida de verdad (API 3600 / SPA 5600, base SQLite temporal, script en scratchpad fuera del repo; servidores propios cerrados). Hallazgos medidos: (1) a 320 la pagina medía 445 px (selector de mascotas y nombre de 40 caracteres sin espacios); (2) a >=640 las filas con ayuda de rol (Cuidador/Lector) ponian las acciones BAJO la ayuda y no a la derecha; (3) select «Rol de …» 44 px vs 48 del resto.
+- Commits 69ea2c0 (select min-h-12 + INFO-1 reindentar ul + INFO-2 orden sm:w-auto; t1196 a min-h-12) y 93fbe6c (grid-cols-1, overflow-wrap:anywhere, col/row-start y minmax(12rem,1fr); t2335-reflow-objetivos-017). Tras el arreglo: reflow OK en 5 anchos, select 48, axe color-contrast 0.
+- Fuera de alcance, no tocado: axe `label-content-name-mismatch` (serious) en el enlace de cabecera aria-label="Perfil de Ana" a >=640 (layout, preexistente); boton «Gestionar en Mis mascotas» del aviso sigue min-h-11 (44). Sin [x]/push.
+
+### 2026-12-01 — 017 T2336 [TEST] e2e + axe dirigido del Bloque C (puertos 3600/5600)
+- Nuevo tests/e2e/pulido-017/t2336-bloque-c-mascotas-tipis.spec.ts (7 pruebas, Chromium, app real): Mis mascotas sin ajenas, orden de Tipis, crear con mascotas, Miembros 320/1024/1280 (reflow, acciones, invitar, objetivos >=48, separadores 24), foco del panel Asignar (MEDIA-1), aviso A/B, axe. Resultado final 7/7 verdes; axe 0 serious/critical en 6 vistas x 3 anchos.
+- Hallazgo (a) corregido, commit 3d89c62: label-content-name-mismatch por las iniciales del avatar como texto; `initialsAsPseudo` (::before) solo en el chip; t1554 acepta data-initials (fallback visual igual); prueba t2336-nombre-accesible. Hallazgo (b) 65f5594: boton Gestionar min-h-12 (e2e medio 44 antes, 48 despues) + t2336-consulta-boton-48.
+- Gates: tsc 0; vitest dirigido 8 archivos/94 verdes; oracles 0 debiles (848); traza 017 CUMPLE; e2e encabezado-014 4/4. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 M-T2336-1 [IMPL] ficha con nombre de 40 caracteres sin desbordar
+- 9448478: PetDashboard.tsx, la seccion de cabecera (item de grid) gana min-w-0 y #pet-title [overflow-wrap:anywhere]. Pruebas nuevas t2337-ficha-nombre-largo-017 (unit, 2) y e2e t2337-ficha-nombre-largo (ficha 320/1024/1280 sw==cw; sin el arreglo medía 842 a 320).
+- Gates: tsc 0; vitest dirigido 7 archivos/82 verdes; e2e t2336 7/7 + t2337 1/1 (3600/5600); oracles 0 debiles (850); traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2341 [TEST] pruebas ROJAS Bloque D (calendario, peso 0.1, ejes, hora del sintoma, orden de categorias)
+- Nuevos (9 archivos, commit e074e7c): e2e t2341-calendario-017 (25: 17 rojas, 8 verdes), unit presentation t2341-fecha-peso-categorias (17: 7/10), t2341-grafica-peso-ejes (32: 24/8), t2341-hora-sintoma-ui (13: 10/3), unit records t2341-hora-sintoma (57: 52/5, memoria+SQLite), api t2341-hora-sintoma (21: 20/1), persistence respaldo-340 (21 = 14 rojas memoria+SQLite + 7 PG omitidas), pg-fake (5: 4/1), pg real (4 omitidas). Vitest total 131 rojas, 28 verdes de entrada, 11 omitidas (PG sin TEST_DATABASE_URL: NO verde local; corridas contra el PG local de docker en esquema desechable: 7 rojas del respaldo).
+- Causa del calendario REPRODUCIDA en Chromium: tras elegir, document.activeElement = input[type=date] oculto (aria-hidden, 0x0) en los 8 selectores; el boton se llama «Abrir calendario» (sin etiqueta) y no hay sr-only con la fecha. El cierre real del popup nativo no es observable en Playwright (H-17-D4): queda como comprobacion manual quickstart §D.
+- Gates: tsc 0; verify-oracles 0 debiles (859); traza 017 CUMPLE. Sin [x]/push/test:gate. Pendientes de T2342-T2345: t1033/view-model.spec(weightChart 600x220/32), backup-use-cases.spec (3.3.0) y t2331 se romperan por diseno.
+
+### 2026-12-01 — 017 T2341 fixes oracle (MEDIA-1, BAJA-2, BAJA-3)
+- c35d171: t2341-hora-sintoma-017.spec.ts:151 esperado ['b','a','c','d'] (INV-SORT-001: fecha, createdAt desc, id asc); t2341-grafica-peso-ejes-017.spec.ts:66 guarda x.length>0 antes de indexar (TypeError -> AssertionError). Evidencia 3.4.0 en claude/keymaker-017-T2341-evidencia-2026-12-01.md: git archive HEAD rechaza 3.4.0 con ERR-BACKUP-VERSION-UNSUPPORTED.
+- Gates: tsc 0; vitest 2 archivos dirigidos siguen rojos por ausencia de implementacion (0 TypeError); oracles 0 debiles (859); traza 017 CUMPLE. Sin [x]/push/test:gate. MEDIA-2/BAJA-1 a sati; MEDIA-3 a despachos.
+
+### 2026-12-01 — 017 T2341 C1/C4 a decision sati B
+- Commit local solo de t2341-fecha-peso-categorias-017.spec.ts (+2/-2 aprox): C1 alta espera ['Elige una categoría', ...6], edicion 6 sin marcador; C4 exige categoria inicial '' y marcador disabled+value="" en el markup sin symptomType/severity. Siguen rojas (8 rojas/9 verdes del archivo). tsc 0, oracles 0, traza CUMPLE. Sin [x]/push.
+
+### 2026-12-01 — 017 T2344 [IMPL] hora del sintoma (backend, sin DDL)
+- 887e45f: record-invariants (V17 create/update/record, lenient occurredTime null, withOccurredTime), sorter (hora desc, sin hora al final), memoria/SQLite/PG (lectura tolerante + orden), respaldo 3.4.0 (SUPPORTED_VERSIONS, liftEnvelopeV33ToV34, export con orden de claves fijo por JSONB). Sin migracion ni columna.
+- cc8ea36: ajustes MEDIA-3 + 7 archivos extra que el cambio de version/lectura tolerante exige (harness openapi-contract, t1179, t1185, backup-client, repository-contract-suite, postgres-part2, use-cases.spec). view-model.spec:103 NO tocado: pasa hoy (es de T2343).
+- Gates: tsc 0; T2341 backend 4 archivos 104 verdes + PG real 4+7 verdes (TEST_DATABASE_URL, contenedor activo); afectados 932 tests, 1 flaky de tiempo scrypt (t591, verde solo); oracles 0 debiles (859); traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2342 [IMPL] cierre unico del calendario + step 0.1 en peso
+- 49d234e: DateField (cierre unico: `closeNativePicker` suelta el foco del input oculto y lo devuelve al boton; sr-only «Fecha elegida: DD/MM/AAAA»/«Sin fecha elegida» en aria-describedby; nombre «Abrir calendario de {label}»); records.ts `decimal` step 0.1. Ajustes ajenos declarados: t1033:75, fecha-segmentos-007 (nombre por campo), t532:98.
+- t2341-fecha-peso (calendario/peso) verdes; e2e t2341-calendario 25/25 + fecha-segmentos-007 14/14 (3600/5600). Gates: tsc 0, oracles 0, traza OK.
+
+### 2026-12-01 — 017 T2343 [IMPL] ejes rotulados de la grafica de peso
+- b811b52: weightChart con margenes/alto por ancho, marcas Y 3-5 (pasos bonitos) y X 2-8 (floor(ancho/72)); WeightChart con ResizeObserver acotado [280,720], aria-label descriptivo, pie con remision a la tabla, sin title por punto. t2341-grafica-peso-ejes 25 verdes de entrada de impl. Ajuste ajeno: view-model.spec (una medicion: M318 122 / M56 122 L580 122); el caso 600x220x32 sigue verde sin cambio (margen numerico conserva semantica). pet-dashboard e2e: circulos OK; 1 fallo previo ajeno (copy plural alertas).
+
+### 2026-12-01 — 017 T2345 [IMPL] categorias, marcador y hora del sintoma
+- Orden Sintoma..Otro en records.ts; `placeholder` solo en category; initialRecordValues '' ; SelectField pinta marcador deshabilitado con valor ''. TimeField + time-segments.ts (Hora/Minuto 24 h, errores incompleto/invalido sin eco); listado «{fecha} · a las HH:MM»; validacion de cliente con CreateCustomParameterInputV17; edicion envia occurredTime:null si habia hora y ya no. Ajustes ajenos: presentation-architecture (lista blanca v41), t2341-hora H7 regex.
+- tests/unit 5965 verdes, 1 fallo previo ajeno (t826-pureza scene-allowances-use-case); prueba e2e temporal (borrada) confirmo 09:30 guardado y errores. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2416 ALTA ajena t826 (Date.parse) corregida
+- 92a2508: scene-allowances-use-case usa isoTimestampToEpochMs (nuevo, date-utils, aritmetica entera) sobre now = deps.clock.nowIsoTimestamp(); resultado identico (verificado contra Date.parse). Prueba nueva t2416-reloj-inyectado-allowances-017 (4).
+- t826 9/9 verde; 27 tests dirigidos verdes; tsc 0, oracles 0, traza OK. Sin [x]/push.
+
+### 2026-12-01 — 017 T2346 [LOCAL] verificación local Bloque D
+- tsc 0; vitest dirigido 11 archivos 321/321 verdes con PG real (55432); oracles 0 débiles; traza 017 CUMPLE. Recorrido §D en Chromium 320/1024/1280 (3600/5600): calendario, step 0.1, hora 09:30, categorías y sin scroll horizontal CUMPLEN.
+- Hallazgos: H1 MEDIA (WeightChart no mide ancho si el figure aparece tras montar: escala 0.42/0.62/0.83 hasta recargar) y H2 BAJA (mínimo 280 > contenedor 254 a 320). Producción no tocada, sin [x]/push. Evidencia: claude/keymaker-017-T2346-verificacion-local-2026-12-01.md y claude/evidencia-t2346/.
+
+### 2026-12-01 — 017 H1 (T2346) WeightChart mide ancho al aparecer el figure
+- useMeasuredWidth(present): el efecto depende de entries.length > 0, asi que mide cuando el <figure> aparece tras montar sin mediciones (0 -> 1). Prueba nueva t2346-grafica-peso-medicion-tardia-017 (2): fallaba antes (viewBox 600) y pasa despues (497 / 280 acotado).
+- Gates: tsc 0; t2341-grafica-peso-ejes 32 + nueva 2 + view-model.spec 15 verdes; oracles 0 debiles; traza 017 CUMPLE. Sin [x]/push/test:gate. H2 no tocado.
+
+### 2026-12-01 — 017 H2 (T2346) minimo de ancho de grafica 280 -> 240 (sati decision A)
+- WEIGHT_CHART_MIN_WIDTH=240 (rango [240, 720]) + comentarios; pruebas: t2346-medicion-tardia ajustada (254->254, +200->240) y rango clamp nuevo en t2341-grafica-peso-ejes. Commit 1e2ca59. Gates: tsc 0; vitest 3 archivos 50/50; oracles 0 debiles; traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2347 [TEST] e2e/axe Bloque D
+- tests/e2e/pulido-017/t2347-bloque-d-e2e-axe.spec.ts (12 pruebas = 4 por ancho 320/1024/1280): foco del calendario, flechas 0.1, grafica 0->1 sin recargar (H1) y 3 mediciones, sintoma con hora 09:30, categorias alta/edicion, sin scroll horizontal, axe wcag2a/aa/21aa/22aa 0 serious/critical. 12/12 verdes; produccion no tocada.
+- H-17-D4 (popup nativo) sigue manual. Gates: tsc 0, oracles 0 debiles, traza 017 CUMPLE. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2351 [TEST] pruebas rojas Bloque E (lightbox y subida multiple)
+- 6 archivos t2351-* (lightbox-logica, lightbox-vista-adopcion, subida-multiple-cola, subida-multiple-lista, sin-blob-urls-publicas) + reescritas t725-t726-album-ui («Elegir fotos»/multiple/ayuda) y t1538 («Reducir» e imagen en linea fuera). Contrato en modulos puros por import dinamico: image-lightbox.ts, upload-queue.ts, ImageLightbox.tsx, UploadList.tsx (H-17-E3: foco/Escape/fondo a T2355).
+- Rojas 93 (todas por ausencia/adopcion no hecha), verdes de entrada 29 en los archivos tocados; tsc 0, oracles 0 debiles, traza 017 CUMPLE. Hallazgo H-E7: acta pide alt="" en el album pero t588:42 y t794 B4 fijan el alt; no reescritas. Sin [x]/push/test:gate.
+
+### 2026-12-01 — 017 T2352 [IMPL] ImageLightbox unico y adopcion (b364987)
+- image-lightbox.ts (reducer, decisiones puras, copy, superficies, etiquetas) + components/ImageLightbox.tsx (dialog nativo, Cerrar 48 px primero, foco entra/vuelve, reintento automatico 1 vez, «Reintentar»); adoptado en ficha de mascota y cuenta (wrapImage), album (boton con aria-label, alt descriptivo intacto, H-E7), hogar (Ampliar), escena (SceneBlock y HomeSceneImage) y Archivos (solo imagenes). Sin tocar PetCards/AppShell/SharedSummary.
+- H-17-E2 CONFIRMADO con script Playwright/Chromium y la CSP real: img blob: bloqueado (violacion img-src); miniatura del hogar pasa a data: (blobToDataUrl). Ajustes ajenos declarados en el commit: t1170, t1260, t1512, t875, t878, t918, t936, t1538. Gates: tsc 0, oracles 0, traza 017 CUMPLE, presentation 1829+ verdes. Sin [x]/push.
+
+### 2026-12-01 — 017 T2353 [IMPL] cargador multiple del album (a943c63)
+- upload-queue.ts (cola pura: 20, concurrencia 2, 429 a 2/4/8 s, parada cuota/limite, reintentos) + UploadList.tsx + PhotoAlbum (input multiple, selectedCount, foco, recarga una vez por corrida). t2351 cola 30/30, lista 7/7, sin-blob 10/10; H-E1 cubierto en t725 (+2). Ajuste de fixtures t725 (chosenName -> selectedCount).
+- Pendiente T2355 (e2e, no ejecutados): album.spec.ts:67,97 usa 'Subir' exact (ahora «Subir 1 foto») y medios-csp-wcag.spec.ts:192-201 abre imagen de Archivos con «Ver» (ahora lightbox). Sin [x]/push.
+
+### 2026-12-01 — 017 T2354 [LOCAL] verificacion local Bloque E
+- tsc 0; vitest dirigido 19 archivos 231/231 verdes; oracles 868/0 debiles; traza 017 CUMPLE. Recorrido §E en Chromium 320/1024/1280 (3600/5600, img-src de produccion): lightbox en ficha, album, hogar y escena OK (Cerrar 48 px, contraste 17,85, sin scroll horizontal, foco/Escape/fondo OK); miniatura del hogar data: OK (H-17-E2); cargador 5 fotos (concurrencia 2, reintento) y tope 20 OK.
+- Sin defectos; INFO: SKIPPED «No cabe» ofrece Reintentar. No medido: axe, reduced-motion, L7, 429, U9, cuenta/Archivos. Evidencia claude/keymaker-017-T2354-verificacion-local-2026-12-01.md y claude/evidencia-t2354/. Sin [x]/push.
+
+### 2026-12-01 — 017 T2355 [TEST] e2e/axe lightbox y cargador (d1b2d1c)
+- tests/e2e/pulido-017/t2355-bloque-e-lightbox-cargador.spec.ts: 36/36 verdes (12 x 320/1024/1280): axe 0 serious/critical en 5 superficies y cargador, G5, L7, L11, U7-U12, 429 (2,05/4,1/8,05 s) y 409 cuota/limite. Ajustes: album.spec 67/97 («Subir 1 foto») y 98 (409 ahora texto de fila, 0 alert); medios-csp-wcag solo DEV_API por E2E_API_PORT.
+- HALLAZGO: lightbox S6 «Archivos» no montado (MediaPanel sin uso; ClinicalFilesPanel usa Viewer en linea) -> no medido; PetForm de medios-csp-wcag falla ajeno (Dia/Mes 36x48, Bloque D). Gates: tsc 0, oracles 0 debiles, traza 017 CUMPLE. Sin [x]/push.
+
+### 2026-12-01 — 017 fix pack Bloque E (INFO-1, H-T2355-1, REQ-FRM-002)
+- f2ee0d8 INFO-1: filas «No cabe» retryable:false (+2 expect en t2351-cola, 50/50 con lista y t725). d471801 H-T2355-1: ClinicalFilesPanel monta ImageLightbox (onResolveImage=api.access) para imagenes, PDF conserva visor; t2355-archivos-lightbox-cableado 3/3; medios-csp-wcag ARC-003 reabierto + medicion S6 (dialog, foco en «Cerrar», axe 320/1024/1280, Escape y foco devuelto) en 3600/5600.
+- Bloque D: DateField Dia/Mes w-12 shrink-0 y Año min-w-12 (48 px a 320); prueba excluye solo input date oculto (aria-hidden + pointer-events none) y en «unnamed» (aria-hidden + tabindex -1). medios-csp-wcag 4/4, t2355 36/36 y t2347 12/12 verdes. U11 (rightToContent <= 1) ya estaba en d1b2d1c. Sin [x]/push.
+
+### 2026-12-01 — 017 T2361 [TEST] pruebas rojas Bloque F (a76fbe3)
+- 3 archivos en tests/unit/presentation/: t2361-paises-dataset-017 (D1, D2, desempate +1/+7, F2 validacion), t2361-country-select-017 (S1 busqueda, A1 reductor y vista ARIA, F1 unico selector/inspeccion de src), t2361-descripciones-017 (C1 copy de Modo cuidador, Compartir ficha/Tipi, Escena con y sin cupo).
+- Rojo 32 / verde 4 (guardas: careLinksIntro sin cambio, reglas de copy, campo numero type=tel, rechazos ERR-QR12-PHONE-INVALID). Causas: modulos/exports inexistentes (phone-countries, country-search, country-select-state, CountrySelect, constantes *_INTRO) y PHONE_COUNTRIES=9. tsc 0. API supuesta documentada en cabeceras. Sin [x]/push.
+
+### 2026-12-01 — 017 T2362 [IMPL] CountrySelect y dataset de paises (819810a)
+- Nuevos: phone-countries.ts (249 ISO, primary en +1/+7/+44/+47/+358/+262/+590/+599/+212/+672/+61/+64/+500), country-search.ts, country-select-state.ts, components/CountrySelect.tsx. phone-e164.ts: PHONE_COUNTRIES derivado + OTHER; splitE164 desempata por primary. AccountPhone usa CountrySelect (lg:w-72).
+- t2021: lista de 9 -> asertos de etiquetas/OTHER al final; select -> combobox; +49 ahora DE (+99912345678 cubre OTHER). t2361: 2 oraculos debiles reescritos (dataset, descripciones:83). tsc 0, oracles CUMPLE, traza 017 CUMPLE; 101/101 en 6 suites; t2361-descripciones 5 rojas = T2363.
+- Pendiente T2365: e2e ficha-qr-015.spec.ts:29,50 usa selectOption/9 opciones del select antiguo (no ejecutado ni ajustado). Sin vista previa «Se guardara como» (sati 3.4, no exigida por pruebas). Sin [x]/push.
+
+### 2026-12-01 — 017 T2363 [IMPL] descripciones Bloque F
+- HCARE_INTRO (care-view), SHARE_INTRO/SHARE_INTRO_HOUSEHOLD (share-view), SCENE_INTRO/SCENE_INTRO_NO_QUOTA (scene-view) con copy literal del acta; pintados bajo el titulo en HouseholdCarePanel, ShareLinks (variante Tipi si scope HOUSEHOLD y household) y SceneBlock (sin frase de cupo si sceneQuotaLine = null). careLinksIntro intacto.
+- tsc 0; t2361-descripciones 7/7; tests/unit/presentation 153 archivos 1865/1865. Sin [x]/push.
+
+### 2026-12-01 — 017 T2364 [LOCAL] verificacion local Bloque F (5131fdb evidencia)
+- tsc 0; vitest dirigido 27 archivos 394/394 (t2361 x3, t2021, t1676 x2, cuidador/compartir/escena); oracles 873/0 debiles; traza 017 CUMPLE.
+- Chromium 320/1024/1280: sin scroll horizontal; CountrySelect 250 opciones, opcion min 48 px, combobox 48, boton 48x48; busqueda con y sin tildes OK; descripciones de Modo cuidador/Compartir/Escena visibles sin desborde.
+- Hallazgo menor (no Bloque F): «Ver vista previa del resumen» (ShareLinks.tsx:404, min-h-11) y enlaces de LegalFooter.tsx:12 (min-h-11) miden 44 px. No medido: Ficha QR con QR activo, e2e (T2365). Evidencia claude/evidencia-t2364/. Sin [x]/push.
+
+### 2026-12-01 — 017 T2365 [TEST] e2e/axe Bloque F
+- Nuevo tests/e2e/pulido-017/t2365-bloque-f-paises-descripciones.spec.ts: 12/12 (4 x 320/1024/1280): CountrySelect en Mi cuenta (>=240 opciones, Frecuentes, «perú»=«peru», +57, teclado ArrowDown/Enter/Escape/Alt+ArrowDown, foco en el campo, 48 px), telefono invalido con ERR-QR12-PHONE-INVALID (API y alerta en UI), telefono visible en Ficha QR, descripciones Modo cuidador/Compartir/Escena. axe 0 serious/critical.
+- ficha-qr-015.spec.ts: savePhone y linea 50 migrados a combobox; 7/7 verdes. Total 19/19, puertos 3391/5391. tsc 0.
+- INFO (src, no tocado): clic en el campo NO abre la lista (solo flecha, tipeo o boton «Mostrar países», country-select-state/CountrySelect.tsx onFocus solo selecciona texto). Sin [x]/push.
+
+## 2026-12-01 — T2371 [TEST] Bloque G (Mi perfil en subsecciones), pruebas rojas
+- Nuevo `tests/unit/presentation/t2371-mi-perfil-subsecciones-017.spec.ts` (33 casos: 25 rojos por causa esperada, 8 verdes de regresión/nextFocusIndex/ids). Cubre G1..G6 y parte de G7 (clases) vía render estático de AccountPage, API pura del hook (pantalla `account`) y lectura de fuente.
+- Editada `notification-preferences-016.spec.ts` (aserción D3 superada por 017: ya no fija Notificaciones antes de Google). 19/19 verdes.
+- tsc --noEmit: 0 errores. Contrato fijado para T2372: `ACCOUNT_TABS`, `TabScreen` con 'account', hash `#notificaciones` => preferencias con replace conservando hash; `?tab` válido gana. Sin [x], sin push.
+
+## 2026-12-01 — T2372 [IMPL] Mi perfil en subsecciones (Bloque G) — e394ac5
+- Hook use-url-tab-state.ts: pantalla 'account' (ACCOUNT_TABS, solo tab, defecto datos); #notificaciones sin ?tab valido => preferencias con replace conservando hash.
+- AccountPage.tsx: tablist vertical (4 grupos, roving tabindex, nextFocusIndex, onPop mueve foco), paneles montados con hidden, Legal con «Acerca de Tipi» (min-h-12 solo en el panel).
+- Ajustes de tests: t1831 (acerca-de, min-h-12) y t2371 linea 119 (not.toBeNull -> toBe('') por Weak Oracle gate).
+- Gates: t2371 33/33; 20 suites dirigidas 556 verdes; tsc 0; oracles CUMPLE; traza CUMPLE. Sin [x]/push. e2e pendientes T2374.
+
+### 2026-12-01 — 017 T2373 [LOCAL] verificacion local Bloque G (Mi perfil en subsecciones)
+- tsc 0; vitest dirigido 34 archivos 706 pass/1 skip/0 fail (t2371 33/33 + cuenta/telefono/notificaciones/avatar/lightbox/url-tab); oracles 875/0 debiles; traza 017 CUMPLE.
+- Chromium 320/1024/1280 (API 3730/SPA 5730): sin scroll horizontal; 4 tabs 48 px, 0 objetivos <48 px; lista vertical en 320, sticky desde 1024; teclado (flechas/Home/End, roving tabindex, URL); #notificaciones abre Preferencias con foco en h2; ?tab= sobrevive a recarga. 0 fallos de codigo.
+- Evidencia claude/evidencia-t2373/ (resumen.md, medidas-g.json, capturas, spec temporal .txt; spec borrada de tests/). Sin [x]/push. Siguiente T2374.
+
+### 2026-12-01 — 017 T2374 [TEST] e2e/axe Bloque G (Mi perfil por subsecciones) (8a8c791)
+- Migrados a ?tab=: eliminar-cuenta-google-009 y google-vincular-008 (seguridad; URL esperada ?tab=seguridad), ficha-qr-015, t2355, t2365 (datos); wcag /cuenta con axe por grupo (4 grupos x 4 anchos); notificaciones-016 E/F sin cambio (#notificaciones y centro).
+- Nuevo pulido-017/t2374-bloque-g-mi-perfil.spec.ts 9/9 (navegacion, recarga, invalido, hash, teclado, G7 medidas, axe por grupo, 0 serious/critical). Dirigidos: 68/68 (ficha-qr 7, t2355 36, t2365 12, notif E 5, F 8), wcag 14/14, 009 3/3, 008 4/4, G 9/9. tsc 0.
+- Nota: los specs 008/009 con Google simulado fallan si PHONE_HMAC_KEY esta definido (google-sim-support.ts:96 no pasa base URL); se corrieron sin esa variable. Sin [x]/push; logs no incluidos en el commit.
+
+### 2026-12-01 — 017 fix MEDIA-1 Bloque G (72d1864)
+- google-auth.routes.ts: nueva ACCOUNT_SECURITY_PATH='/cuenta?tab=seguridad'; REAUTHENTICATED aterriza ahí (resto de flujos igual). 009: quitado clic manual en Seguridad, espera URL /cuenta?tab=seguridad.
+- Gates: tsc 0; vitest google+t2371 18 archivos 256 pass; e2e 009 3/3 + 008 4/4 (sin PHONE_HMAC_KEY, ARGOS_PUBLIC_BASE_URL=https://argos.example.test, puertos 3790/5790). Sin test:gate, [x], push. Unit tests sin cambios (ninguna aserciona la ruta).
+- BAJA-2: comando exacto e2e 008/009: env -u PHONE_HMAC_KEY ARGOS_PUBLIC_BASE_URL=https://argos.example.test npx playwright test <spec> --project=chromium
+
+### 2026-12-01 — 017 T2381 [TEST] Bloque H (historial de rutinas + filtro multiseleccion), pruebas rojas
+- Nuevos: `tests/unit/t2381-mascotas-url-parser-017.spec.ts` (parser `parsePetFilter`, `buildPetFilterUrl`, `selectPets` replace, `buildTabUrl` quita `mascotas`, EDGE-017-001 hostiles) y `tests/unit/presentation/t2381-historial-rutinas-filtro-017.spec.ts` (`buildRoutineHistory`/`loadRoutineHistory` en `care-history.ts`, `CareApi.listLog`, `togglePet`/`petFilterStatus`, fieldset/casillas 48 px, «Ver todas» aria-disabled, historial solo lectura VIEW_ONLY=BASIC_LOG, cableado).
+- 84 casos: 81 rojos por causa esperada (exports/modulo/markup inexistentes), 3 verdes de guarda. tsc 0; oraculos 0 debiles; traza CUMPLE. Sin [x]/push; solo tests en el commit.
+
+### 2026-12-01 — 017 T2383 [IMPL] filtro multiseleccion de mascotas (94876a3)
+- use-url-tab-state.ts: `parsePetFilter`, `buildPetFilterUrl`, `controller.selectPets` (replace, solo tab=cuidador, lista cerrada, tope 20, sin reflejar valor), `writePetFilter`; `buildTabUrl` quita `mascotas` fuera de cuidador. HouseholdCareView: fieldset/casillas 48 px, «Ver todas» aria-disabled, contador, `togglePet`/`petFilterStatus`, aviso de mínimo una en el único role=status. Panel lee `?mascotas=` con parsePetFilter al llegar la lista.
+- Ajuste de forma t1931/t2041 (props filter -> selected, select -> fieldset). t2381 parser 42/42. Sin [x]/push.
+
+### 2026-12-01 — 017 T2382 [IMPL] historial de rutinas en Modo cuidador
+- care-history.ts (puro; una tarjeta por serie, DEACTIVATED/ENDED, sin inventar tomas), `CareApi.listLog` (cliente), sección colapsada bajo «Pendientes de hoy», carga perezosa (listRoutines(petId,true)+listLog, mapLimit 4), «Mostrar más tomas» con merge, retención 365/1095 solo en copy (espejo anclado en t2058). Solo lectura; BASIC_LOG = VIEW_ONLY.
+- Intro sin «Solo lectura» (t1931/EDGE-012-049 lo prohíben); t2041 lista de endpoints +listLog. t2381 84/84; presentation 157 archivos 2004 pass; tsc 0; oráculos 0 débiles; traza 017 CUMPLE. Pendiente: «Mostrar más rutinas» (10 en 10) no implementado. Sin [x]/push; logs no incluidos en los commits.
+
+### 2026-12-01 — 017 T2384 [LOCAL] + T2385 [TEST] Bloque H (historial de rutinas + filtro)
+- T2384: tsc 0; vitest dirigido 14 archivos 368 pass; oraculos 878/0; traza CUMPLE. Recorrido 320/1024/1280 (puertos 3846/5846): sin scroll H, objetivos >= 48x48, ?mascotas= replace/recarga/ajeno/ultima restablece y anuncia, historial colapsado y «Desactivada» con tomas. Evidencia claude/evidencia-t2384/.
+- T2385: nuevo tests/e2e/pulido-017/t2385-bloque-h-historial-filtro.spec.ts (9 casos = 3 por ancho): 6 pasan, 3 fallan SOLO por soft-asserts de fecha. DEFECTO src: care-history.ts:50/:65 pasa `effectiveTo` (ISO con hora) a formatCivilDate -> «01T22:03:08.019Z/12/2026». No corregido (regla). Resto (axe 0 serious/critical, un role=status, Mostrar mas, Actualizar, filtro->historial, 403/Reintentar, VIEW_ONLY/BASIC_LOG) verde. Sin [x]/push.
+
+### 2026-12-01 — 017 T2385 fix IMPL fecha civil historial (3c80441)
+- care-history.ts: nuevo `toBogotaCivilDate` (instante ISO -> YYYY-MM-DD en UTC-5; fecha civil pasa igual) aplicado a statusDate (:50); endDate (:65) queda corregido por derivación. t2381 caso nuevo (ISO 22:03Z -> 2026-12-01; 02T03:30Z -> 01). Gates: tsc 0; t2381 2 suites 85/85; care- 17 archivos 349 pass; oráculos 0 débiles; traza CUMPLE. e2e T2385 chromium 9/9. Sin [x]/push.
+
+### 2026-12-01 — 017 Bloque I (sin punto B) T2442 [TEST] + T2443 [IMPL] + T2444 [LOCAL]
+- T2442 (6c56ba8): 2 suites nuevas (t2442-bloque-i-parametros 19, t2442-bloque-i-cuidador-escena 20 = 39 casos; 36 rojos por causa esperada, 3 guardas). Contrato en JSDoc: LIMIT_BLOCKS/LIMIT_DESCRIPTION/blockSummary/userQuotaScope, LimitBlock/LimitCard exportados, CarePurpose, filas sin platformQuota, cuerpo global sin cifras.
+- T2443: SceneLimitsPanel en acordeon (cuatro bloques, hidden, «● Cambios sin guardar», periodDraft elevado, tarjetas h5, copy cliente); Modo cuidador (CarePurpose + bloques Mascotas que ver/Pendientes de hoy/Historial; ficha con finalidad y Cuidadores antes de Enlaces); Escena («Tu disponibilidad», frase directa, fecha siempre, sin plataforma; mensaje global sin cifras). Ajustados solo textos pinneados en t2361, t2406, t2416 (AD-17-42). Actualizar quedo en el bloque «Pendientes de hoy» (siempre presente aun con 1 mascota).
+- T2444: tsc 0; vitest presentation 157 archivos 1 fallo PREEXISTENTE (presentation-architecture REQ-UI-002: care-history.ts usa new Date desde 3c80441); oraculos 881/0 debiles; traza 017 CUMPLE. Recorrido 320/1024/1280 NO hecho (queda en T2455). e2e t2418/t2365 pinneados al texto viejo: hay que actualizarlos en T2455. Sin [x]/push; logs sin commit.
+
+### 2026-12-01 — 017 fix REQ-UI-002 en care-history.ts (sin Date)
+- toBogotaCivilDate reescrita con aritmética pura (regex de componentes + offset + dias civiles Hinnant); sin `new Date`/`Date.parse`. Bordes verificados (fin de mes, bisiesto, fin de año, offset -05:00). t2381 intacto.
+- Gates: tsc 0; presentation-architecture + t2381 + care-* 19 archivos 396 ok/33 skipped; oraculos 881/0; traza 017 CUMPLE. Sin e2e/test:gate/[x]/push.
+
+### 2026-12-01 — 017 Bloque I punto B T2445 [TEST] (796449f)
+- 2 suites nuevas: tests/unit/t2445-techo-unico-sin-tope-017.spec.ts (24: dominio, casos de uso con harness, runtime, auditoria, If-Match) y tests/unit/presentation/t2445-techo-unico-confirmacion-017.spec.ts (19: vista, panel, CapConfirmation). 43 casos: 36 rojos por causa esperada (12 claves, tope/absoluto vigentes, exports y CapConfirmation ausentes), 7 guardas verdes.
+- Contrato fijado en JSDoc para T2446/T2447: catalogo de 11 claves, max del techo = Number.MAX_SAFE_INTEGER, sin SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD/effectiveMonthlyCap/absoluteMicroUsd, SCENE_LIMIT_INTEGER_KEYS 10; vista: LIM_CAP_CONFIRM_FROM_MICRO_USD, requiresCapConfirmation, capConfirmTitle/Body/Yes/YesLabel, LIM_CAP_CONFIRM_CANCEL, limHintRange «Mínimo 0,000001 USD, sin máximo.»; CapConfirmation sin hooks (groupRef, Esc=onCancel).
+- Foco al aparecer/retorno al campo y envío solo tras confirmar: e2e T2455 (sin jsdom). tsc 0; oráculos 883/0; traza CUMPLE. Tests A2 pinneados a 12 claves (t2403, t2404, t2405, t2406, t2415, t2418, t2420, t2423, t2442-parametros, fixture scene-limits-a2-017) quedan para T2447. Sin [x]/push.
+
+### 2026-12-01 — 017 Bloque I punto B T2447 [IMPL] (opcion U)
+- Retirada `scene.monthly_cap_absolute_micro_usd` y `effectiveMonthlyCap`/`SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD`/`absoluteMicroUsd` en dominio, runtime, casos de uso, platform-parameters y vista; catalogo 11 claves (10 enteras), techo max = MAX_SAFE_INTEGER, semilla 5 000 000; fila absoluta en BD inerte (no se lee, no entra al etag ni a invalidKeys).
+- UI: `CapConfirmation` (sin hooks, Esc cancela, foco al grupo desde LimitCard, envio solo tras confirmar) al superar 5 USD; copy `Mínimo 0,000001 USD, sin máximo.`; parseUsdToMicro admite hasta 12 enteros.
+- Suites actualizadas: fixture a2, t2403, t2420-generacion, t2405 (int), t2415, t2442-parametros, t2418 (e2e, solo conteo 12->11), t2445-presentacion (fixture: max real de costos 1 000 000, antes 5 000 000 provocaba «Entre 0,000001 y 5,00 USD» en tarjetas de costo). Gates etapa 1 verdes; 7 fallos preexistentes ajenos (migraciones pinneadas, codegen-drift) iguales en HEAD. Sin [x]/push.
+
+### 2026-12-01 — 017 T2448 [LOCAL] verificacion punto B
+- tsc 0; vitest dirigido 16 archivos 259 ok/12 skip/0 fallos; oraculos 883/0; traza 017 CUMPLE 86/158 pureza 0. Grep clave absoluta: 0 vivas (solo texto en src/generated). Lecturas platform_parameters por clave. 7 preexistentes identicos (codegen-drift x2, notifications-migrations-016, promo-visits-015, t1429 x2, t1613). Evidencia claude/evidencia-t2448/. Sin [x]/push.
+
+### 2026-12-01 — 017 T2455 [TEST] e2e + axe Bloque I (puertos 3846/5846, ARGOS_PUBLIC_BASE_URL=https://argos.example.test, sin PHONE_HMAC_KEY salvo t2365)
+- Nuevo tests/e2e/pulido-017/t2455-bloque-i-e2e-axe.spec.ts (8 casos; 7 verdes, 1 rojo por DEFECTO src). Actualizados t2418 (heading «Tu disponibilidad», sin fila plataforma, abre bloques; 3/3), t2365 (finalidad en lugar de HCARE_INTRO; 12/12 con PHONE_HMAC_KEY, necesario para ficha QR), t1305 (mock /api/admin/me + catalogo de 9 claves; 10/11).
+- DEFECTO src 1 (rojo t2455 «plegado oculto»): SceneLimitsPanel.tsx:435 `hidden={!open}` + clase `grid` => display:grid anula `hidden`; el bloque plegado sigue visible y enfocable (usar `hidden:` o quitar `grid` del contenedor). NO corregido.
+- DEFECTO src 2 (preexistente, t1305 200 % a 320 px): SceneParameterEditors.tsx:155 select de modelo desborda (scrollWidth 478 > 320). NO corregido.
+- Observaciones: clic en «Guardar» del techo se pierde si la vista previa cambia la altura entre mousedown y mouseup (test usa Enter); scene-view duplica cuota propia («Generaciones restantes del período») junto a «Tu disponibilidad». Medidas/axe: claude/evidencia-t2455/medidas-i.json. Sin [x]/push.
+
+## 2026-12-01 keymaker T2455 correccion IMPL (f8e1e33)
+- SceneLimitsPanel:435 clase grid solo si open (hidden:display none cuando plegado; panel sigue montado, borradores intactos).
+- Desborde 200%/320: select modelo (min-w-0 max-w-full, grid minmax(0,1fr); etiqueta y valor intactos, pinneados en e2e t1307/t1305), cabecera AdminPortal (flex-wrap) y BlocksEditor (minmax + break-words).
+- Prueba nueva t2455-correccion-plegado-select-017 (3). tsc 0; presentation 2027 ok; oraculos CUMPLE; e2e t2455 8/8 + t1305 11/11. Sin [x]/push.
+
+## 2026-12-01 keymaker lote 1 DEUDA CERO (08aa516, ce93c4c)
+- B: household-pet-ids.ts sin interpolacion (textos constantes) -> t2314 37/37. A: 4 suites de migraciones sin anclaje al final de la cadena + codegen-drift ignora v41; 5 suites 39 ok/0 fallos. Sin tocar contratos ni src/generated.
+- Gates etapa 1: tsc 0; oraculos 885/0 CUMPLE; traza 017 CUMPLE pureza 0. Sin [x]/push.
+
+## 2026-12-01 keymaker lote 2 DEUDA CERO (fe28a32, 14f6a91, f49f1df)
+- INFRA-T2374: simulador pasa base publica de prueba; 009+008 7/7 con y sin PHONE_HMAC_KEY. WAIT-FIJO: t2347 toPass, t2355 expect.poll. INFO-T2364: min-h-12 en ShareLinks y LEGAL_LINK_CLASS (pie y panel); t1831/t2371 ajustadas.
+- OWNER-CHANGED-CONFLICT no tocada (instanceof del base / contrato). Gates: tsc 0; presentation 2021 ok; e2e 57/57; oraculos 885/0; traza CUMPLE. Sin [x]/push.
+
+## 2026-12-01 keymaker DEUDA-017-OWNER-CHANGED-CONFLICT
+- Edito use-case-support.ts (lanza DomainErrorV31('ERR-REC-CONFLICT'), borrada subclase e import ERROR_CATALOG_V31, sin otros usos) y t2314 security (DomainErrorV31, code toBe, 409, detalle catalogo).
+- Commit 5cb9a39. Gates etapa 1: tsc 0; vitest 8 archivos 95 pass/10 skip; oraculos 885/0; traza 017 CUMPLE. media-use-cases sin cambios (409 por V31, sin instanceof raiz). Sin [x]/push.
+
+## 2026-12-01 — Correcciones previas al cierre 017
+- Semgrep: scene-allowances-use-case.ts authorizedScene usa isPrincipalOfPet (mismo 404); semgrep 0 hallazgos. t2321 JSDoc sin ref a claude/. Alias LEGAL_PANEL_LINK_CLASS eliminado. deuda-017-pulido con estados. Gates: tsc, verify-ci-ready 4/4, oracles, trazabilidad OK. Sin test:gate, sin [x], sin push.
+
+## 2026-12-01 keymaker T2390 + T2391 (628c570, commit T2391)
+- T2390: package.json 0.16.0 -> 0.17.0 (unico cambio); contratos sin cambios (compile --feature 017, src/generated sin diff). Oraculos de version actualizados sin relajar: version-unica-015 (0.17.0), hash pinned de package.json en t778 (7887d687...).
+- T2391: terraform/scheduler.tf schedule "*/15 * * * *" + cabecera segun diff de deploy-016; terraform-scheduler.spec actualizado (antes pinneaba 0 6). fmt OK, validate OK. Sin plan/apply, sin [x] (lo marca Neo tras T2395).
+- Gates etapa 1: tsc 0, vitest dirigido ok, oraculos 885/0, traza 017 CUMPLE, verify-ci-ready 4/4. Sin push.
+
+## 2026-12-01 — T2392 lectura C4/C5 (solo lectura)
+- C4 CUMPLE: unico cambio de Dockerfile en 017 es un comentario (a551fd6); COPY/USER/puerto/ENV intactos.
+- C5 CUMPLE: occurredTime en data JSONB sin DDL (0044/0045 no tocan custom_parameters); 30/30 pruebas PG real (hora-sintoma-pg, pg-fake, respaldo-340) verdes contra Postgres local.
+- Doc: claude/keymaker-017-T2392-C4-C5-lectura-2026-12-01.md. Pendiente: dist/brand post-build (requiere build).
+
+## 2026-12-01 keymaker correcciones del NO CUMPLE de oracle T2393 (27d57c2, d26d876, cd196df, a2b688a)
+- (1) share-view.ts SHARE_INTRO: la causa era un literal «Argos» donde el acta sati T2360 §1 pide «{mascota}»; ahora interpola petName (copy aprobado intacto; t2361 sigue verde con 'Argos' como nombre). t1404 verde.
+- (2) emergency-migration-012: pin 0047 sustituido por orden ascendente + 0041 aplicada y no ultima. (3) t1936: props nuevas del contrato T2381 (selected, onSelectPets, onSeeAll, filterNotice, history); el componente no cambia.
+- (4) Traza estricta 72 FAIL -> 2: IDs insertados en la linea unica de @implements (el script solo lee la misma linea) y en titulos it/test; test nuevo t2391 (cron */15 + compuertas). Residuo: NFR-017-001 y SC-017-011 sin ancla en src/ (IDs de proceso); requiere decision de architect/Neo.
+- Gates: tsc 0, oraculos 886/0, verify-ci-ready LISTO, vitest dirigido 173 archivos/2260 pass. Sin [x], sin push.
+
+## 2026-12-01 keymaker exclusión acotada 017 (autorizada por Neo, Nivel 2, Logos)
+- scripts/verify-traceability.sh: EXCLUDED_BY_DECISION añade feature '017' con NFR-017-001 y SC-017-011 (formato 015/016) y nota en el comentario de cabecera. 001..016 sin cambios.
+- Verificado: traza estricta 017 rc=0, 156/156, 2 líneas EXCLUDED; salidas 015 y 016 (estricta y normal) idénticas a las previas (diff). verify-oracles 886/0 CUMPLE; tsc 0. Sin test:gate, sin [x], sin push.
+
+## 2026-12-01 keymaker J2 T2462 + T2467 (29a75f5) — calendario propio de DateField
+- T2462: t2462-date-calendar-017 (19, logica pura: lunes primero, shiftDay/Month/Year con ajuste, bisiesto, hoy Bogota, tabla de teclado, min/max) y t2462-calendario-propio-017 (25: dialogo modal, grid APG, un solo tabindex 0, aria-selected/current, celdas h-12 w-11 / min-[360px]:w-12, cierre/foco/Escape/fondo/Tab por fuente, barrido sin input date ni showPicker). t1033, t530 y t2341 reescritos a la interfaz nueva conservando cada asercion de contrato (segmentos, ISO, chosenId, nombre «Abrir calendario de {label}»).
+- T2467: date-calendar.ts, civil-days.ts (extraido de care-history), CalendarDialog.tsx (portal, inert en el resto, scroll bloqueado, un solo calendario abierto, «hoy» via browserRenewal.now), DateField.tsx (sin openNativePicker/closeNativePicker/pickerRef; foco al boton en efecto de layout al cerrar; min/max opcionales). Unico ajuste fuera de alcance: presentation-architecture permite `react-dom` (createPortal), mismo paquete ya instalado.
+- Gates: tsc 0; vitest tests/unit/presentation + registros + security 2262 ok; oraculos 0 debiles; traza 017 CUMPLE. Sin e2e (T2472), sin [x], sin push. e2e viejos (fecha-segmentos-007, t2341-calendario-017, t2347) siguen usando input[type=date]: reescribir en T2472.
+
+## 2026-12-01 keymaker Bloque J sub-bloques J1, J3, J4, J5 (5d8f21a, 4422ce0, b93ef06, f9a9cb0)
+- J1 (T2461->T2466, 5d8f21a): `AccordionBlock` y `AdminCard` nuevos; `LimitBlock` es un uso del acordeon; Parametros en tres tarjetas hermanas (plataforma con 3 acordeones + solo lectura, Limites, Texto base con un solo h3 y aviso ambar dentro), h2 «Parametros» con id parameters-heading, anclas «En esta pantalla» (D-J3), sin «Cambios sin guardar» (D-J4); bloque con confirmacion abierta queda aria-disabled. Pruebas: t2461 (12), t1269 unit y e2e (ayuda `parameters-blocks.ts` abre los acordeones). Vitest dirigido 11 archivos/335 pass.
+- J3 (T2463->T2468, 4422ce0): `SectionPurpose` generico, `CarePurpose` envoltorio (marcado identico); descripciones de Compartir (sin «Argos» ni frase absoluta), Escena (con/sin cupo + frase de terceros) y Archivos (arriba, formatos, sin tamano, frase de rol, vacio corto). Pruebas: t2463 (10), t2361, t732-t733, e2e archivos-clinicos y t2365.
+- J4 (T2464->T2469, b93ef06): ACCOUNT_TABS de 3; LegalSection fuera; `?tab=legal` -> Datos con replace (`&x=1` conserva x; con `#notificaciones` abre Preferencias y conserva el hash). Pruebas: t2371 (35), t1831, e2e t2374; t2321/t2322 solo tocan pestanas de /admin (sin cambios).
+- J5 (T2465->T2470, f9a9cb0): `CareBlock`, `RoutineHistoryBlock` y hook `useRoutineHistory` compartidos; ficha: finalidad con notas -> Pendientes de hoy -> Historial de rutinas (solo lectura, sin h4, sin llamadas nuevas) -> gestion. Pruebas: t2465 (15), t2381 y e2e t2455 ajustados.
+- Gates: tsc 0 (en J1 habia errores de t2462 ajenos, de J2 en curso, resueltos despues); vitest presentacion+t2321/t2322/t1831 167 archivos/2313 pass; verify-oracles 892/0 CUMPLE; verify-traceability 017 CUMPLE (169/181). Sin e2e, sin test:gate, sin [x], sin push. Nota: J1 y J3 se escribieron implementacion y prueba en el mismo paso (las pruebas rojas previas no se corrieron aparte).
+
+## 2026-12-01 keymaker Bloque J T2471 + T2472 (a699ad6)
+- T2471: tsc 0; vitest presentacion + t2321/t2322/t1831/t1269/t2461..t2465 = 167 archivos/2313 pass; verify-oracles 892/0; traza 017 CUMPLE. Recorrido e2e Chromium a 320/1024/1280 con puertos 3600/5600 (+200 sim) y ARGOS_PUBLIC_BASE_URL=https://argos.example.test.
+- T2472: nuevo t2472-bloque-j-e2e-axe.spec.ts (13 tests: 12 verdes, 1 rojo por src) + helper tests/e2e/helpers/calendario.ts. Reescritos sin input date: fecha-segmentos-007, t2341, t2347. Adaptados a J1..J5: t1269 (reabrir acordeones tras Reintentar), archivos-clinicos (dialog de ImageLightbox, de Bloque E), t2365 (copy J3), t2385/t2455 (region «Modo cuidador» exact). Evidencia claude/evidencia-t2472/medidas-j.json.
+- Hallazgos src (NO corregidos): (1) CalendarDialog.tsx handleBackdrop/onMouseDown: clic en fondo cierra pero el foco no vuelve al boton. (2) ParametersPanel (tarjeta CARD del album dentro de AccordionBlock dentro de AdminCard): a 320 px con texto al 200 % hay scroll horizontal (sw 408 > 320): t1269:260 y t1305:166. (3) DateField.tsx: a 320 px el boton calendario (48 px) sobrepasa el fieldset ~4,5 px (fecha-segmentos-007:184). Ajenos a J: t1270:310 (429 ERR-SCENE-COOLDOWN-ACTIVE), modo-cuidador-014:73 (select «Mascota» sustituido en H).
+- Nota: PHONE_HMAC_KEY exportado rompe los harness sim (sin ARGOS_PUBLIC_BASE_URL en su loadAppConfig): correr sim sin la clave y t2365 (QR) con ella.
+
+## 2026-12-01 keymaker Bloque J correccion de 3 defectos de T2472 (7f44c24, b45a758, 6661338)
+- (1) CalendarDialog handleBackdrop: preventDefault en mousedown antes de onClose (el foco ya no cae en body). (2) Parametros 320 px/200 %: min-w-0 max-w-full + [overflow-wrap:anywhere] en CARD de ParametersPanel/Absence/Promo/Scene/Limits, AccordionBlock y AdminCard; formularios y hint en grid-cols-[minmax(0,1fr)]. (3) DateField: segmentos w-10/w-10/w-12 min-w-0 shrink, px-0.5.
+- Pruebas: t2462-calendario-propio (+2), t2461 (+1, regex de AdminCard ajustada). tsc 0; vitest tests/unit 6410 ok / 1 fallo previo (t1407, CalendarDialog:187 bg-primary text-white, de J2, ajeno); oraculos 894/0. e2e dirigidos 38/38 (t2472 13/13, t1269:260, t1305:166, fecha-segmentos-007). Sin [x]/push.
+
+## 2026-12-01 keymaker Bloque J correccion t1407 (be42615)
+- CalendarDialog.tsx:187 text-white -> text-cream (regresion de J2). tsc 0; t1407 + tests/unit/presentation 165 archivos/2101 pass; oraculos 894/0; traza 017 CUMPLE. Sin [x]/push.
+
+## 2026-12-01 keymaker deuda previa Bloque J: t1270:310 y modo-cuidador-014:73 (tests e2e)
+- (A) t1270:310: causa = test. La cuenta 'foreign' ya generaba en la prueba 248; la 310 volvia a generar con ella dentro del enfriamiento de 60 s (scene.limit.cooldown_seconds, scene-limits.ts:43/156). Esperar por sondeo no sirve: scene-rate-limit.ts limita a 6 solicitudes/hora por usuario (ERR-RATE-LIMITED). Solucion: cuenta ajena exclusiva 'foreignReset' para la 310; aserciones de cooldown intactas. src sin defecto.
+- (B) modo-cuidador-014: select «Mascota» -> group «Mascotas que ver» con casillas (uncheck Argos); region 'Modo cuidador' con exact:true (J3 anadio region «Para que sirve el Modo cuidador»); open() confirma el Tipi por su h2 con toPass (carrera intermitente a 1280). Permisos VIEW_ONLY/BASIC_LOG intactos.
+- e2e t1270 + modo-cuidador-014 chromium 18/18 (puertos 3700/5700, sin PHONE_HMAC_KEY). Sin test:gate/[x]/push.

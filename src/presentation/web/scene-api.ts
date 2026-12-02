@@ -33,6 +33,26 @@ export interface SceneViewData {
   /** `true` si la creación de imágenes está deshabilitada (contrato 006 1.2.0, REQ-CFG9-003); ausente o `false` = habilitada. La imagen vigente sigue visible. */
   readonly disabled?: boolean;
 }
+/** Contador con ventana de `getSceneAllowances` (contrato 017 `AllowanceWindow`). `windowKey` es interno: la interfaz nunca lo muestra. */
+export interface AllowanceWindow {
+  readonly max: number;
+  readonly remaining: number;
+  readonly windowType: 'CALENDAR' | 'ROLLING_24H';
+  readonly windowKey: string | null;
+  readonly resetsAt: string | null;
+}
+/** Remanentes PROPIOS del usuario (contrato 017 `SceneAllowances`); sin USD ni costos. `platformQuota = null` = sin dato (se omite la fila). */
+export interface SceneAllowances {
+  readonly period: 'DAY' | 'WEEK' | 'MONTH';
+  readonly userQuota: AllowanceWindow;
+  readonly platformQuota: AllowanceWindow | null;
+  readonly antiAbuse: {
+    readonly attemptsPerDay: AllowanceWindow;
+    readonly failedForScene: AllowanceWindow | null;
+    readonly closedWithoutCallForScene: AllowanceWindow | null;
+    readonly cooldownSecondsRemaining: number;
+  };
+}
 export interface SceneNoticeData {
   readonly noticeVersion: string;
   readonly providerId: string;
@@ -74,6 +94,8 @@ export interface SceneApi {
   get(scope: SceneScope, options?: { readonly passive?: boolean }): Promise<SceneViewData>;
   /** `idempotencyKey` es un UUID v4 NUEVO por clic (EDGE-ESC6-016). */
   generate(scope: SceneScope, action: SceneAction, idempotencyKey: string): Promise<SceneViewData>;
+  /** `GET /api/scene/allowances` (017, T2416): remanentes propios; con `sceneId`, tambien los de esa escena. */
+  allowances(sceneId?: string): Promise<SceneAllowances>;
   notice(): Promise<SceneNoticeData>;
   grantConsent(body: GrantSceneConsentBody): Promise<void>;
   revokeConsent(): Promise<void>;
@@ -116,6 +138,9 @@ export function createSceneApi(fetchImpl: typeof fetch = (...args) => fetch(...a
     async generate(scope, action, idempotencyKey) {
       return json<SceneViewData>(await send(`${scenePath(scope)}/generate`, 'POST', { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey }, JSON.stringify({ action })));
     },
+    async allowances(sceneId) {
+      return json<SceneAllowances>(await send(`/scene/allowances${sceneId === undefined ? '' : `?sceneId=${encodeURIComponent(sceneId)}`}`, 'GET', {}, undefined, true));
+    },
     async notice() {
       return json<SceneNoticeData>(await send('/scene-consent/notice', 'GET'));
     },
@@ -154,3 +179,6 @@ export function createSceneApi(fetchImpl: typeof fetch = (...args) => fetch(...a
     },
   };
 }
+
+/** `getSceneAllowances` (017, T2416; `GET /api/scene/allowances`): remanentes propios del usuario; `sceneId` opcional agrega los contadores de esa escena. Lectura pasiva: no cuenta como actividad. */
+export const getSceneAllowances = (sceneId?: string): Promise<SceneAllowances> => createSceneApi().allowances(sceneId);

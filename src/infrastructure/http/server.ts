@@ -23,12 +23,13 @@ import { DeterministicMalwareScannerAdapter } from '../adapters/deterministic-ma
 import { CryptoOneTimeTokenEntropyAdapter } from '../adapters/crypto-one-time-token-entropy.adapter.ts';
 import { CryptoUuidAdapter } from '../adapters/crypto-uuid.adapter.ts';
 import { HmacAuditPseudonymAdapter } from '../adapters/hmac-audit-pseudonym.adapter.ts';
+import { HmacSceneQuotaKeyAdapter } from '../adapters/hmac-scene-quota-key.adapter.ts';
 import { RepositoryAuditLogAdapter } from '../adapters/repository-audit-log.adapter.ts';
 import { Sha256BackupTokenAdapter } from '../adapters/sha256-backup-token.adapter.ts';
 import { SlidingWindowRateLimiterAdapter, rateLimitsFrom } from '../adapters/sliding-window-rate-limiter.adapter.ts';
 import { ScryptPasswordHasherAdapter } from '../adapters/scrypt-password-hasher.adapter.ts';
 import { SystemClockAdapter } from '../adapters/system-clock.adapter.ts';
-import { ADMIN_GOOGLE_CALLBACK_PATH, DEVELOPMENT_AUDIT_HMAC_SECRET, loadAppConfig, type AppConfig } from '../config/app-config.ts';
+import { ADMIN_GOOGLE_CALLBACK_PATH, DEVELOPMENT_AUDIT_HMAC_SECRET, TEST_SCENE_QUOTA_HMAC_SECRET, loadAppConfig, type AppConfig } from '../config/app-config.ts';
 import { DEVELOPMENT_SHARE_IP_HMAC_SECRET, loadShareConfig } from '../config/share-config.ts';
 import { loadEmergencyServicesFromProcess } from '../config/emergency-config.ts';
 import { CryptoTokenGenerator } from '../adapters/crypto-token-generator.adapter.ts';
@@ -197,6 +198,8 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     auditLog: new RepositoryAuditLogAdapter(),
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret: config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET,
+    // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
+    sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),
     auditIds: ids,
     // 016 (T2232, REQ-EMI16-009): la emisión best-effort corre DESPUÉS de la respuesta (siguiente turno del bucle de eventos) con el plazo firmado de 2 s; vencido, se abandona y se registra sin identificadores.
     emitAfterResponse: (task) => {

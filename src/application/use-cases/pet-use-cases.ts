@@ -16,7 +16,7 @@
  *
  * REQ-BIO8-001/002 (008, #21): `UpdatePetUseCase` ya cubre la biografía (acción `EDIT_PET_BASICS`, `If-Match`, recorte y 0..280 en el dominio); la auditoría guarda solo la huella (REQ-AUD-001).
  *
- * @implements REQ-BIO8-001, REQ-BIO8-002, REQ-BIO8-003, REQ-FAL7-001, REQ-FAL7-002, REQ-FAL7-004, REQ-FAL7-007, REQ-FAL7-008, REQ-FAL7-011, ERR-PET-VERSION-CONFLICT, EDGE-007-009, EDGE-007-010, REQ-PET4-001, INV-PET4-001, REQ-PET2-001, REQ-PET2-002, REQ-PET-001, REQ-PET-002, REQ-PET-003, REQ-PET-004, REQ-PET-005, INV-ACC-001, INV-ACC-002, INV-PET-003, ERR-PET-MICROCHIP-DUPLICATE, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
+ * @implements SC-017-002, EDGE-017-005, REQ-BIO8-001, REQ-BIO8-002, REQ-BIO8-003, REQ-FAL7-001, REQ-FAL7-002, REQ-FAL7-004, REQ-FAL7-007, REQ-FAL7-008, REQ-FAL7-011, ERR-PET-VERSION-CONFLICT, EDGE-007-009, EDGE-007-010, REQ-PET4-001, INV-PET4-001, REQ-PET2-001, REQ-PET2-002, REQ-PET-001, REQ-PET-002, REQ-PET-003, REQ-PET-004, REQ-PET-005, INV-ACC-001, INV-ACC-002, INV-PET-003, ERR-PET-MICROCHIP-DUPLICATE, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
  */
 
 import { revokeCareLinksOfDeceasedPet } from './care-link-support.ts';
@@ -26,12 +26,11 @@ import { DomainError as DomainErrorV38 } from '../../generated/v38/index.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { petPermissionsFor } from '../../domain/access/rbac.ts';
-import { evaluateDewormingAlerts, evaluateVaccinationAlerts, summarizeSanitaryAlerts } from '../../domain/alerts/sanitary-alert-evaluator.ts';
 import { ownerTag } from '../../domain/households/household-policies.ts';
 import { collectRecordEventDates, computedAgeOf, createPetProfile, updatePetProfile } from '../../domain/pet/pet-invariants.ts';
 import { mapMicrochipViolation } from './microchip-violation.ts';
 import { assertMicrochipWithinLimit, withDuplicateRecording } from './microchip-rate-limit.ts';
-import { computeWeightEvolutionSeries, withSymptomFields } from '../../domain/records/record-invariants.ts';
+import { computeWeightEvolutionSeries, withOccurredTime, withSymptomFields } from '../../domain/records/record-invariants.ts';
 import { matchesPetListFilter, sortHistoricalRecords, sortPetsForListing, type PetListFilter } from '../../domain/sorting/deterministic-sorter.ts';
 import { assignOwnedPetToHousehold } from './assignment-use-cases.ts';
 import { assertPetNotFrozen } from './co-ownership-support.ts';
@@ -42,7 +41,7 @@ import { auditPetView, recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix } from './media-use-cases.ts';
 import {
   buildPetCard,
-  silenceAlertsOfDeceased,
+  sanitaryAlertViewFor,
   listVisiblePets,
   lockPet,
   publicProfilesById,
@@ -241,8 +240,7 @@ export class GetPetDashboardUseCase {
       const avatarVersion = (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null;
       const criticalAllergies = await repositories.emergencyCards.findAllergies(petId); // 012 (anexo §1): aditivo, solo a quien ya lee la ficha de la mascota
       const deceased = pet.lifeStatus === 'DECEASED';
-      const vaccinations = silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today));
-      const dewormings = silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today));
+      const { currentVaccinations, supersededVaccinations, currentDewormings, supersededDewormings, alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today); // AD-17-01: unico helper, neutro sin READ_ALERTS
       return {
         // REQ-BIO8-002: la ficha expone la biografía (null si no hay); la tarjeta del listado, el resumen veterinario y la escena no la llevan.
         profile: { ...normalizePetProfile(pet), biography: pet.biography ?? null, avatarVersion, criticalAllergies },
@@ -250,16 +248,16 @@ export class GetPetDashboardUseCase {
         myRole: role,
         permissions: petPermissionsFor(role),
         computedAge: computedAgeOf(pet, today), // REQ-FAL7-007: hasta deceasedAt si falleció
-        alertsSummary: summarizeSanitaryAlerts(vaccinations, dewormings),
+        alertsSummary,
         weights: computeWeightEvolutionSeries(records.weights),
         bodyMeasurements: sortHistoricalRecords(records.bodyMeasurements),
-        // T255 PENDIENTE: separación vigentes/reemplazados según REQ-REC2-002.
-        vaccinations: vaccinations.filter((v) => v.alert?.status !== 'SUPERSEDED'),
-        supersededVaccinations: vaccinations.filter((v) => v.alert?.status === 'SUPERSEDED'),
-        dewormings: dewormings.filter((d) => d.alert?.status !== 'SUPERSEDED'),
-        supersededDewormings: dewormings.filter((d) => d.alert?.status === 'SUPERSEDED'),
+        // REQ-REC2-002: particion vigentes/reemplazados calculada por el helper unico ANTES de neutralizar (el READER ve el mismo historial, sin alertas).
+        vaccinations: currentVaccinations,
+        supersededVaccinations,
+        dewormings: currentDewormings,
+        supersededDewormings,
         medicalVisits: sortHistoricalRecords(records.medicalVisits),
-        customParameters: sortHistoricalRecords(records.customParameters).map(withSymptomFields),
+        customParameters: sortHistoricalRecords(records.customParameters).map((c) => withOccurredTime(withSymptomFields(c))),
       };
     });
   }

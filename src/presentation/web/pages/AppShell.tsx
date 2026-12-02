@@ -109,7 +109,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (relative). */}
         <NotificationCenter />
         <NavLink to="/cuenta" aria-label={`Perfil de ${displayName}`} className={chip}>
-          <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} />
+          <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} initialsAsPseudo />
           <span className="min-w-0 max-w-[12rem] truncate min-[480px]:max-w-[16rem]">{displayName}</span>
         </NavLink>
         <span className="shrink-0">

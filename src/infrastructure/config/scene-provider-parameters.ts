@@ -16,7 +16,7 @@ import {
   SCENE_PARAM_MODEL_KEY,
   SceneParameterError,
   isSafeSceneModel,
-  parseSceneGlobalQuotaMax,
+  parseSceneGlobalQuotaRuntime,
   resolveSceneProviderParameters,
   type SceneProviderParameters,
 } from '../../domain/scene/provider-parameters.ts';
@@ -36,7 +36,7 @@ export function createSceneGlobalQuotaMaxReader(repository: PlatformParameterRep
   return async () => {
     const raw = await repository.findValue(SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY);
     if (raw === null) return fallback;
-    const parsed = parseSceneGlobalQuotaMax(raw);
+    const parsed = parseSceneGlobalQuotaRuntime(raw);
     if (parsed === null) throw new SceneParameterError([SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY]);
     return parsed;
   };
@@ -62,7 +62,7 @@ export function createSceneProviderParametersReader(options: {
     const now = options.now();
     if (cached !== null && now - cached.at < ttl && now >= cached.at) return cached.value;
     const [quotaRaw, modelRaw] = await Promise.all([options.repository.findValue(SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY), options.repository.findValue(SCENE_PARAM_MODEL_KEY)]);
-    const quotaParsed = quotaRaw === null ? null : parseSceneGlobalQuotaMax(quotaRaw);
+    const quotaParsed = quotaRaw === null ? null : parseSceneGlobalQuotaRuntime(quotaRaw);
     const envModel = options.env.model ?? SCENE_DEFAULT_MODEL;
     // D9-29 / INV-CFG9-001: la region se DERIVA del modelo; un modelo sin par con coste de fuente nunca se devuelve y cae al respaldo de entorno o al defecto del codigo, sin eco del valor.
     const dbModel = modelRaw !== null && isSafeSceneModel(modelRaw) && deriveLocation('vertex', modelRaw) !== null ? modelRaw : null;

@@ -1,0 +1,18 @@
+ ✓ tests/unit/presentation/t2445-techo-unico-confirmacion-017.spec.ts (19 tests) 24ms
+ ✓ tests/unit/presentation/t2442-bloque-i-parametros-017.spec.ts (19 tests) 44ms
+ ✓ tests/unit/t2403-scene-limits-dominio-017.spec.ts (21 tests) 431ms
+ ✓ tests/unit/t2420-cuota-correo-clave-017.spec.ts (21 tests) 183ms
+ ✓ tests/unit/presentation/t2415-limites-escenas-admin-017.spec.ts (9 tests) 15ms
+ ✓ tests/unit/presentation/t2406-interfaz-limites-escena-017.spec.ts (10 tests) 695ms
+ ✓ tests/unit/presentation/t2442-bloque-i-cuidador-escena-017.spec.ts (20 tests) 36ms
+ ✓ tests/unit/t2420-cupo-global-defecto-017.spec.ts (19 tests) 29ms
+ ✓ tests/unit/presentation/t2423-respaldos-cuota-propia-neutros-017.spec.ts (4 tests) 3ms
+ ✓ tests/unit/t2423-unificacion-regla-guardado-017.spec.ts (6 tests) 74ms
+ ✓ tests/unit/t2445-techo-unico-sin-tope-017.spec.ts (24 tests) 76ms
+ ✓ tests/unit/t2404-generacion-limites-a2-017.spec.ts (19 tests) 69ms
+ ✓ tests/unit/t2420-cuota-correo-generacion-017.spec.ts (24 tests) 100ms
+ ✓ tests/security/t2406-scene-allowances-servidor-017.security.spec.ts (5 tests) 450ms
+ ✓ tests/integration/t2405-admin-limites-escena-017.spec.ts (16 tests) 1067ms
+ ✓ tests/integration/t2420-cuota-correo-paridad-017.spec.ts (35 tests | 12 skipped) 533ms
+ Test Files  16 passed (16)
+      Tests  259 passed | 12 skipped (271)

@@ -50,11 +50,13 @@ import {
   requireOwner,
   transferHouseholdOwnership,
 } from '../../domain/households/household-policies.ts';
+import { splitCreateHouseholdInput } from '../../domain/households/household-pet-ids.ts';
 import { INVITEE_SEARCH_MAX_RESULTS, selectInvitees } from '../../domain/households/invitee-search.ts';
 import { ipLimitKey } from '../../domain/sharing/ip-limit-key.ts';
 import { matchesPetListFilter } from '../../domain/sorting/deterministic-sorter.ts';
 import type { InviteeSearchLimiterPort } from '../ports/invitee-search-limiter.port.ts';
 import type { InvitationRecord, RepositorySet } from '../ports/repositories.port.ts';
+import { assignOwnedPetToHousehold, authorizePetsToAssign } from './assignment-use-cases.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { notifyHouseholdMemberLeft, notifyInviteAccepted } from './activity-notifications.ts';
 import { anonymizeActorNotices, dropNoticesWithoutAccess } from './notification-retention.ts';
@@ -174,7 +176,9 @@ async function requireHouseholdCapacity(deps: ApplicationDeps, repositories: Rep
 export class CreateHouseholdUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(userId: string, input: unknown): Promise<HouseholdView> {
+  async execute(userId: string, body: unknown): Promise<HouseholdView> {
+    // 017 (T2333, INV-MPT17-001): `petIds` se valida (422) ANTES de leer repositorios; el resto es el `CreateHouseholdInput` de 004.
+    const { rest: input, petIds } = splitCreateHouseholdInput(body);
     return this.deps.uow.runInTransaction(async (repositories) => {
       await requireHouseholdCapacity(this.deps, repositories, userId);
       const { household, ownerMembership } = createHousehold({
@@ -184,11 +188,14 @@ export class CreateHouseholdUseCase {
         input,
         nowIsoTimestamp: this.deps.clock.nowIsoTimestamp(),
       });
+      // TODO O NADA: cada mascota se autoriza (ASSIGN_PET_TO_HOUSEHOLDS, 404/403 uniformes) ANTES de escribir; todo ocurre en esta misma UoW, asi que un fallo posterior revierte hogar, membresia, asignaciones y auditoria.
+      const pets = petIds === undefined ? [] : await authorizePetsToAssign(repositories, userId, petIds);
       await repositories.households.insert(household);
       await repositories.households.saveMembership(ownerMembership);
       // 006 (T864, REQ-ESC6-032, D6-09): con el hogar ya insertado, la escena del propietario sin hogar migra a este hogar (sin llamar a la IA ni consumir cuota).
       await this.deps.sceneHooks?.onHouseholdCreated(repositories, { householdId: household.id, ownerUserId: userId, now: this.deps.clock.nowIsoTimestamp() });
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD', entityId: household.id, previous: null, next: household });
+      for (const pet of pets) await assignOwnedPetToHousehold(this.deps, repositories, userId, pet, household.id);
       return viewOf(repositories, household, [ownerMembership], userId);
     });
   }

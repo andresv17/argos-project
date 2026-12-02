@@ -114,7 +114,7 @@ export function memorySceneRepository(state: SceneMemoryState): SceneRepository 
       return closed === undefined ? null : copy(closed);
     },
     async markProviderCall(attemptId, now, call) {
-      replaceAttempt(attemptId, { providerCallStartedAt: now, providerModel: call.model, providerLocation: call.location });
+      replaceAttempt(attemptId, { providerCallStartedAt: now, providerModel: call.model, providerLocation: call.location, providerCostMicroUsd: call.costMicroUsd ?? null });
     },
     async closeAttempt({ sceneId, attemptId, outcome, errorCode, degraded, now }) {
       const attempt = attempts().find((a) => a.id === attemptId && a.sceneId === sceneId);
@@ -134,11 +134,11 @@ export function memorySceneRepository(state: SceneMemoryState): SceneRepository 
       state.sceneImageSources = [...sources().filter((x) => x.sceneId !== sceneId), ...[...new Set(ownerUserIds)].map((ownerUserId) => ({ sceneId, ownerUserId }))];
       return previous;
     },
-    async lastAttemptStartedAt(sceneId) {
-      return attempts().filter((a) => a.sceneId === sceneId).reduce<string | null>((max, a) => (max === null || a.startedAt > max ? a.startedAt : max), null);
+    async lastAttemptStartedAt(sceneId, actorUserId) {
+      return attempts().filter((a) => a.sceneId === sceneId && (actorUserId === undefined || a.actorUserId === actorUserId)).reduce<string | null>((max, a) => (max === null || a.startedAt > max ? a.startedAt : max), null);
     },
-    async lastAttemptOutcome(sceneId) {
-      const last = attempts().filter((a) => a.sceneId === sceneId).reduce<SceneAttemptRecord | null>((best, a) => (best === null || a.startedAt >= best.startedAt ? a : best), null);
+    async lastAttemptOutcome(sceneId, actorUserId) {
+      const last = attempts().filter((a) => a.sceneId === sceneId && (actorUserId === undefined || a.actorUserId === actorUserId)).reduce<SceneAttemptRecord | null>((best, a) => (best === null || a.startedAt >= best.startedAt ? a : best), null);
       return last?.outcome ?? null;
     },
     async findLimitResetMarks(sceneId, actorUserId) {
@@ -150,16 +150,19 @@ export function memorySceneRepository(state: SceneMemoryState): SceneRepository 
     async countAttemptsByScene(sceneId, since) {
       return attempts().filter((a) => a.sceneId === sceneId && a.startedAt >= since).length;
     },
-    async countFailedAttemptsByScene(sceneId, since) {
-      const failed = attempts().filter((a) => a.sceneId === sceneId && a.outcome === 'FAILED' && a.providerCallStartedAt !== null && a.startedAt >= since);
+    async countFailedAttemptsByScene(sceneId, since, actorUserId) {
+      const failed = attempts().filter((a) => a.sceneId === sceneId && (actorUserId === undefined || a.actorUserId === actorUserId) && a.outcome === 'FAILED' && a.providerCallStartedAt !== null && a.startedAt >= since);
       const oldest = failed.reduce<string | null>((min, a) => (min === null || a.startedAt < min ? a.startedAt : min), null);
       return { count: failed.length, oldestAt: oldest };
     },
     async countAttemptsByActor(actorUserId, since) {
       return attempts().filter((a) => a.actorUserId === actorUserId && a.startedAt >= since && (a.providerCallStartedAt !== null || a.outcome === null)).length;
     },
-    async countClosedWithoutCallByScene(sceneId, since) {
-      const closedNoCall = attempts().filter((a) => a.sceneId === sceneId && a.outcome !== null && a.providerCallStartedAt === null && a.startedAt >= since);
+    async countSucceededAttemptsByActor(actorUserId, quotaWindow) {
+      return attempts().filter((a) => a.actorUserId === actorUserId && a.outcome === 'SUCCEEDED' && a.quotaWindow === quotaWindow).length;
+    },
+    async countClosedWithoutCallByScene(sceneId, since, actorUserId) {
+      const closedNoCall = attempts().filter((a) => a.sceneId === sceneId && (actorUserId === undefined || a.actorUserId === actorUserId) && a.outcome !== null && a.providerCallStartedAt === null && a.startedAt >= since);
       const oldest = closedNoCall.reduce<string | null>((min, a) => (min === null || a.startedAt < min ? a.startedAt : min), null);
       return { count: closedNoCall.length, oldestAt: oldest };
     },

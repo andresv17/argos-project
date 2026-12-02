@@ -186,7 +186,8 @@ describe('registros clínicos (T423, REQ-PG-002, INV-PET-005)', () => {
     expect(client.calls.map((c) => c.sql)).toEqual(
       MODULES.map(({ module, table }) => `SELECT id, pet_id, data, revision${module === 'weights' ? ', weight_grams' : ''} FROM ${table} WHERE pet_id = $1`),
     );
-    for (const { module } of MODULES) expect(lists[module]).toEqual([{ ...sample(module), revision: 0 }]);
+    // 017 (REQ-PAR17-004, lectura tolerante): un parámetro sin `symptomType`/`severity`/`occurredTime` se lee con null.
+    for (const { module } of MODULES) expect(lists[module]).toEqual([{ ...(module === 'customParameters' ? { symptomType: null, severity: null, occurredTime: null } : {}), ...sample(module), revision: 0 }]);
     expectParametrized(client.calls);
   });
 

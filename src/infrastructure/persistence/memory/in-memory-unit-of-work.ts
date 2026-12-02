@@ -10,6 +10,7 @@
  */
 
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { memorySceneEmailQuotaRepository, type SceneEmailQuotaMemoryState } from './in-memory-scene-email-quota.ts';
 import { memorySceneConsentRepository, memorySceneRepository, type SceneMemoryState } from './in-memory-scene-repositories.ts';
 import type { DeterministicFaultInjector } from '../fault-injector.ts';
 import { DomainError, type Household } from '../../../generated/index.ts';
@@ -78,10 +79,11 @@ import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAc
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
 import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
+import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -189,6 +191,7 @@ export function emptyMemoryState(): MemoryState {
     sceneAttempts: [],
     sceneConsents: [],
     sceneQuotaCarry: [],
+    sceneEmailQuota: [],
     householdPhotos: [],
   };
 }
@@ -473,10 +476,10 @@ function petRepository(state: MemoryState): PetRepositoryPort {
         throw Object.assign(new Error('UNIQUE constraint failed: pets.microchip_id'), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
       }
       // Como el CHECK cruzado de 0014/0010 (REQ-FAL7-002): DECEASED <=> fecha de fallecimiento.
-      if ((pet.lifeStatus === 'DECEASED') !== (pet.deceasedAt != null)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para pets (${pet.id}); no se guarda.`);
+      if ((pet.lifeStatus === 'DECEASED') !== (pet.deceasedAt != null)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
       // Como la columna y el CHECK de 0016/0012 (REQ-BIO8-001, REQ-BIO8-004): biografía de 0 a 280 caracteres, sin caracteres de control; nula o ausente = sin la clave.
       const { biography = null, ...profile } = pet;
-      if (biography !== null && ([...biography].length > 280 || /[\u0000-\u001F\u007F]/u.test(biography))) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para pets (${pet.id}); no se guarda.`);
+      if (biography !== null && ([...biography].length > 280 || /[\u0000-\u001F\u007F]/u.test(biography))) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
       // Como las columnas de 0014/0010 (REQ-FAL7-001, REQ-FAL7-011): estado y fecha completos; sin `version` explícita, guardar sobre una fila existente la incrementa.
       const previous = state.pets.find((p) => p.id === pet.id);
       const version = pet.version ?? (previous === undefined ? 1 : (previous.version ?? 1) + 1);
@@ -627,6 +630,8 @@ function recordRepository(state: MemoryState): MedicalRecordRepositoryPort {
         // `revision` siempre se devuelve (D-16 A): las filas anteriores a la 004 valen 0.
         (result[module] as unknown[]) = copy((state.records[module] as Array<{ petId: string; revision?: number }>).filter((r) => r.petId === petId)).map((r) => ({ ...r, revision: r.revision ?? 0 }));
       }
+      // 017 (REQ-PAR17-004, paridad con SQLite y PostgreSQL): los parámetros previos sin `symptomType`/`severity`/`occurredTime` se leen con null (lectura tolerante) y el listado va por fecha DESC, hora DESC (sin hora al final), createdAt DESC, id ASC.
+      result.customParameters = (result.customParameters as unknown as Array<{ symptomType?: string | null; severity?: string | null; occurredTime?: string | null }>).map((r) => ({ ...r, symptomType: r.symptomType ?? null, severity: r.severity ?? null, occurredTime: r.occurredTime ?? null })).sort(compareHistoricalRecords as never) as unknown as typeof result.customParameters;
       return result;
     },
     async findPetIdOfRecord(recordId) {
@@ -1277,6 +1282,9 @@ function adminParameterRepository(state: MemoryState): AdminParameterRepositoryP
     async listSceneSpendAttempts(window) {
       return (state.sceneAttempts ?? []).filter((a) => a.quotaWindow === window).map((a) => ({ providerModel: a.providerModel ?? null, providerLocation: a.providerLocation ?? null, providerCallStartedAt: a.providerCallStartedAt }));
     },
+    async listSceneSpendCosts(window) {
+      return (state.sceneAttempts ?? []).filter((a) => a.quotaWindow === window).map((a) => ({ providerModel: a.providerModel ?? null, providerCallStartedAt: a.providerCallStartedAt, providerCostMicroUsd: a.providerCostMicroUsd ?? null }));
+    },
   };
 }
 
@@ -1316,6 +1324,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     shareLinkPets: shareLinkPetRepository(state),
     scenes: memorySceneRepository(state),
     sceneConsents: memorySceneConsentRepository(state),
+    sceneEmailQuota: memorySceneEmailQuotaRepository(state),
     authIdentities: authIdentityRepository(state),
     oauthFlows: oauthFlowRepository(state),
     adminIdentities: adminIdentityRepository(state),

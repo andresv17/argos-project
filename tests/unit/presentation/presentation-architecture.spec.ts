@@ -26,8 +26,9 @@ describe('arquitectura de la presentación', () => {
       target.startsWith('presentation/web/') ||
       // Feature 013 (Q13-01 = B, decidido por Neo): la presentación puede importar SOLO los metadatos legales puros del dominio (única fuente de la versión legal).
       target === 'domain/legal/legal-documents.ts' ||
-      ['generated/api/client.ts', 'generated/api/openapi-types.ts', 'generated/errors/error-codes.ts', 'generated/errors/field-errors.ts', 'generated/schemas/validators.cjs', 'generated/schemas/validators.mjs', 'generated/v31/schemas/validators.mjs', 'generated/catalogs/index.ts', 'generated/machines/sanitary-alert.machine.ts'].includes(target) ||
-      ['paquete:react', 'paquete:react-dom/client', 'paquete:react-router-dom'].includes(target);
+      ['generated/api/client.ts', 'generated/api/openapi-types.ts', 'generated/errors/error-codes.ts', 'generated/errors/field-errors.ts', 'generated/v40/errors/error-codes.ts', 'generated/schemas/validators.cjs', 'generated/schemas/validators.mjs', 'generated/v31/schemas/validators.mjs', 'generated/v41/schemas/validators.mjs', 'generated/catalogs/index.ts', 'generated/machines/sanitary-alert.machine.ts'].includes(target) ||
+      ['paquete:react', 'paquete:react-dom', 'paquete:react-dom/client', 'paquete:react-router-dom'].includes(target);
+    // J2 (T2467, AD-17-44): `react-dom` (solo `createPortal` del calendario propio de `DateField`) es la misma dependencia ya instalada que `react-dom/client`; no se añade ningún paquete.
     const offending = sources.flatMap((f) => importsOf(f).filter((t) => !allowed(t)).map((t) => `${f} -> ${t}`));
     expect([sources.length > 10, offending]).toEqual([true, []]);
   });

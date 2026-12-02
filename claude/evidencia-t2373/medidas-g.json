@@ -1,0 +1,2006 @@
+{
+ "320|init": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": ""
+ },
+ "320|sticky": {
+  "top": 161,
+  "scrollY": 200,
+  "docH": 2143
+ },
+ "320|click-seguridad": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 17,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-seguridad"
+  ],
+  "visiblePanels": [
+   "account-panel-seguridad"
+  ],
+  "url": "/cuenta?tab=seguridad",
+  "active": "account-tab-seguridad"
+ },
+ "320|click-preferencias": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 4,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-preferencias"
+  ],
+  "visiblePanels": [
+   "account-panel-preferencias"
+  ],
+  "url": "/cuenta?tab=preferencias",
+  "active": "account-tab-preferencias"
+ },
+ "320|click-legal": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal",
+  "active": "account-tab-legal"
+ },
+ "320|click-datos": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": "account-tab-datos"
+ },
+ "320|reload-seguridad": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 17,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-seguridad"
+  ],
+  "visiblePanels": [
+   "account-panel-seguridad"
+  ],
+  "url": "/cuenta?tab=seguridad",
+  "active": ""
+ },
+ "320|reload-legal": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal",
+  "active": ""
+ },
+ "320|tab-invalido": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": ""
+ },
+ "320|hash-notificaciones": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 4,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": -213,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": -161,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": -109,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": -57,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-preferencias"
+  ],
+  "visiblePanels": [
+   "account-panel-preferencias"
+  ],
+  "url": "/cuenta?tab=preferencias#notificaciones",
+  "active": "notificaciones-title",
+  "title": {
+   "el": "Notificaciones",
+   "vis": true,
+   "focused": "notificaciones-title"
+  },
+  "afterReload": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 4,
+   "small": [],
+   "overflowEls": [],
+   "tabs": [
+    {
+     "id": "account-tab-datos",
+     "x": 33,
+     "y": -213,
+     "w": 254,
+     "h": 48
+    },
+    {
+     "id": "account-tab-seguridad",
+     "x": 33,
+     "y": -161,
+     "w": 254,
+     "h": 48
+    },
+    {
+     "id": "account-tab-preferencias",
+     "x": 33,
+     "y": -109,
+     "w": 254,
+     "h": 48
+    },
+    {
+     "id": "account-tab-legal",
+     "x": 33,
+     "y": -57,
+     "w": 254,
+     "h": 48
+    }
+   ],
+   "tablistPos": "static",
+   "tablistTop": "auto",
+   "orient": "vertical",
+   "selected": [
+    "account-tab-preferencias"
+   ],
+   "visiblePanels": [
+    "account-panel-preferencias"
+   ],
+   "url": "/cuenta?tab=preferencias#notificaciones",
+   "active": "notificaciones-title"
+  }
+ },
+ "320|hash-con-tab": {
+  "scrollWidth": 320,
+  "clientWidth": 320,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 33,
+    "y": 361,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 33,
+    "y": 413,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 33,
+    "y": 465,
+    "w": 254,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 33,
+    "y": 517,
+    "w": 254,
+    "h": 48
+   }
+  ],
+  "tablistPos": "static",
+  "tablistTop": "auto",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal#notificaciones",
+  "active": ""
+ },
+ "320|teclado": {
+  "ArrowDown": {
+   "focus": "account-tab-seguridad",
+   "sel": [
+    "account-tab-seguridad"
+   ],
+   "url": "?tab=seguridad",
+   "tabindex": [
+    "-1",
+    "0",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowDown2": {
+   "focus": "account-tab-preferencias",
+   "sel": [
+    "account-tab-preferencias"
+   ],
+   "url": "?tab=preferencias",
+   "tabindex": [
+    "-1",
+    "-1",
+    "0",
+    "-1"
+   ]
+  },
+  "End": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "ArrowDownWrap": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "Home": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowUpWrap": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "ArrowRight": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowLeft": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "TabFromTab": {
+   "focus": "account-tab-legal",
+   "role": "tab"
+  },
+  "back": ""
+ },
+ "320|cuenta-intacta": {
+  "forms": [
+   "Perfil",
+   "Teléfono de contacto"
+  ],
+  "phoneCombo": true,
+  "avatar": true
+ },
+ "1024|init": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": ""
+ },
+ "1024|sticky": {
+  "top": 17,
+  "scrollY": 200,
+  "docH": 1309
+ },
+ "1024|click-seguridad": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 17,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-seguridad"
+  ],
+  "visiblePanels": [
+   "account-panel-seguridad"
+  ],
+  "url": "/cuenta?tab=seguridad",
+  "active": "account-tab-seguridad"
+ },
+ "1024|click-preferencias": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 4,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-preferencias"
+  ],
+  "visiblePanels": [
+   "account-panel-preferencias"
+  ],
+  "url": "/cuenta?tab=preferencias",
+  "active": "account-tab-preferencias"
+ },
+ "1024|click-legal": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal",
+  "active": "account-tab-legal"
+ },
+ "1024|click-datos": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": "account-tab-datos"
+ },
+ "1024|reload-seguridad": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 17,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-seguridad"
+  ],
+  "visiblePanels": [
+   "account-panel-seguridad"
+  ],
+  "url": "/cuenta?tab=seguridad",
+  "active": ""
+ },
+ "1024|reload-legal": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal",
+  "active": ""
+ },
+ "1024|tab-invalido": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": ""
+ },
+ "1024|hash-notificaciones": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 4,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 24,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 76,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 128,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 180,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-preferencias"
+  ],
+  "visiblePanels": [
+   "account-panel-preferencias"
+  ],
+  "url": "/cuenta?tab=preferencias#notificaciones",
+  "active": "notificaciones-title",
+  "title": {
+   "el": "Notificaciones",
+   "vis": true,
+   "focused": "notificaciones-title"
+  },
+  "afterReload": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 4,
+   "small": [],
+   "overflowEls": [],
+   "tabs": [
+    {
+     "id": "account-tab-datos",
+     "x": 49,
+     "y": 24,
+     "w": 224,
+     "h": 48
+    },
+    {
+     "id": "account-tab-seguridad",
+     "x": 49,
+     "y": 76,
+     "w": 224,
+     "h": 48
+    },
+    {
+     "id": "account-tab-preferencias",
+     "x": 49,
+     "y": 128,
+     "w": 224,
+     "h": 48
+    },
+    {
+     "id": "account-tab-legal",
+     "x": 49,
+     "y": 180,
+     "w": 224,
+     "h": 48
+    }
+   ],
+   "tablistPos": "sticky",
+   "tablistTop": "16px",
+   "orient": "vertical",
+   "selected": [
+    "account-tab-preferencias"
+   ],
+   "visiblePanels": [
+    "account-panel-preferencias"
+   ],
+   "url": "/cuenta?tab=preferencias#notificaciones",
+   "active": "notificaciones-title"
+  }
+ },
+ "1024|hash-con-tab": {
+  "scrollWidth": 1024,
+  "clientWidth": 1024,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 49,
+    "y": 217,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 49,
+    "y": 269,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 49,
+    "y": 321,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 49,
+    "y": 373,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal#notificaciones",
+  "active": ""
+ },
+ "1024|teclado": {
+  "ArrowDown": {
+   "focus": "account-tab-seguridad",
+   "sel": [
+    "account-tab-seguridad"
+   ],
+   "url": "?tab=seguridad",
+   "tabindex": [
+    "-1",
+    "0",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowDown2": {
+   "focus": "account-tab-preferencias",
+   "sel": [
+    "account-tab-preferencias"
+   ],
+   "url": "?tab=preferencias",
+   "tabindex": [
+    "-1",
+    "-1",
+    "0",
+    "-1"
+   ]
+  },
+  "End": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "ArrowDownWrap": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "Home": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowUpWrap": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "ArrowRight": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowLeft": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "TabFromTab": {
+   "focus": "account-tab-legal",
+   "role": "tab"
+  },
+  "back": ""
+ },
+ "1024|cuenta-intacta": {
+  "forms": [
+   "Perfil",
+   "Teléfono de contacto"
+  ],
+  "phoneCombo": true,
+  "avatar": true
+ },
+ "1280|init": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": ""
+ },
+ "1280|sticky": {
+  "top": 16,
+  "scrollY": 200,
+  "docH": 1253
+ },
+ "1280|click-seguridad": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 17,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-seguridad"
+  ],
+  "visiblePanels": [
+   "account-panel-seguridad"
+  ],
+  "url": "/cuenta?tab=seguridad",
+  "active": "account-tab-seguridad"
+ },
+ "1280|click-preferencias": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 4,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-preferencias"
+  ],
+  "visiblePanels": [
+   "account-panel-preferencias"
+  ],
+  "url": "/cuenta?tab=preferencias",
+  "active": "account-tab-preferencias"
+ },
+ "1280|click-legal": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal",
+  "active": "account-tab-legal"
+ },
+ "1280|click-datos": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": "account-tab-datos"
+ },
+ "1280|reload-seguridad": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 17,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-seguridad"
+  ],
+  "visiblePanels": [
+   "account-panel-seguridad"
+  ],
+  "url": "/cuenta?tab=seguridad",
+  "active": ""
+ },
+ "1280|reload-legal": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal",
+  "active": ""
+ },
+ "1280|tab-invalido": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 14,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-datos"
+  ],
+  "visiblePanels": [
+   "account-panel-datos"
+  ],
+  "url": "/cuenta",
+  "active": ""
+ },
+ "1280|hash-notificaciones": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 4,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 24,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 76,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 128,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 180,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-preferencias"
+  ],
+  "visiblePanels": [
+   "account-panel-preferencias"
+  ],
+  "url": "/cuenta?tab=preferencias#notificaciones",
+  "active": "notificaciones-title",
+  "title": {
+   "el": "Notificaciones",
+   "vis": true,
+   "focused": "notificaciones-title"
+  },
+  "afterReload": {
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "hscroll": false,
+   "targets": 4,
+   "small": [],
+   "overflowEls": [],
+   "tabs": [
+    {
+     "id": "account-tab-datos",
+     "x": 128,
+     "y": 24,
+     "w": 224,
+     "h": 48
+    },
+    {
+     "id": "account-tab-seguridad",
+     "x": 128,
+     "y": 76,
+     "w": 224,
+     "h": 48
+    },
+    {
+     "id": "account-tab-preferencias",
+     "x": 128,
+     "y": 128,
+     "w": 224,
+     "h": 48
+    },
+    {
+     "id": "account-tab-legal",
+     "x": 128,
+     "y": 180,
+     "w": 224,
+     "h": 48
+    }
+   ],
+   "tablistPos": "sticky",
+   "tablistTop": "16px",
+   "orient": "vertical",
+   "selected": [
+    "account-tab-preferencias"
+   ],
+   "visiblePanels": [
+    "account-panel-preferencias"
+   ],
+   "url": "/cuenta?tab=preferencias#notificaciones",
+   "active": "notificaciones-title"
+  }
+ },
+ "1280|hash-con-tab": {
+  "scrollWidth": 1280,
+  "clientWidth": 1280,
+  "hscroll": false,
+  "targets": 7,
+  "small": [],
+  "overflowEls": [],
+  "tabs": [
+   {
+    "id": "account-tab-datos",
+    "x": 128,
+    "y": 161,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-seguridad",
+    "x": 128,
+    "y": 213,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-preferencias",
+    "x": 128,
+    "y": 265,
+    "w": 224,
+    "h": 48
+   },
+   {
+    "id": "account-tab-legal",
+    "x": 128,
+    "y": 317,
+    "w": 224,
+    "h": 48
+   }
+  ],
+  "tablistPos": "sticky",
+  "tablistTop": "16px",
+  "orient": "vertical",
+  "selected": [
+   "account-tab-legal"
+  ],
+  "visiblePanels": [
+   "account-panel-legal"
+  ],
+  "url": "/cuenta?tab=legal#notificaciones",
+  "active": ""
+ },
+ "1280|teclado": {
+  "ArrowDown": {
+   "focus": "account-tab-seguridad",
+   "sel": [
+    "account-tab-seguridad"
+   ],
+   "url": "?tab=seguridad",
+   "tabindex": [
+    "-1",
+    "0",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowDown2": {
+   "focus": "account-tab-preferencias",
+   "sel": [
+    "account-tab-preferencias"
+   ],
+   "url": "?tab=preferencias",
+   "tabindex": [
+    "-1",
+    "-1",
+    "0",
+    "-1"
+   ]
+  },
+  "End": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "ArrowDownWrap": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "Home": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowUpWrap": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "ArrowRight": {
+   "focus": "account-tab-datos",
+   "sel": [
+    "account-tab-datos"
+   ],
+   "url": "",
+   "tabindex": [
+    "0",
+    "-1",
+    "-1",
+    "-1"
+   ]
+  },
+  "ArrowLeft": {
+   "focus": "account-tab-legal",
+   "sel": [
+    "account-tab-legal"
+   ],
+   "url": "?tab=legal",
+   "tabindex": [
+    "-1",
+    "-1",
+    "-1",
+    "0"
+   ]
+  },
+  "TabFromTab": {
+   "focus": "account-tab-legal",
+   "role": "tab"
+  },
+  "back": ""
+ },
+ "1280|cuenta-intacta": {
+  "forms": [
+   "Perfil",
+   "Teléfono de contacto"
+  ],
+  "phoneCombo": true,
+  "avatar": true
+ }
+}

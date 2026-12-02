@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/scene-limits.schema.json",
+  "title": "SceneLimitsSchema",
+  "description": "Limites de escenas administrables y remanentes del usuario (feature 017, bloque A2). T_GEN y T_LEASE NO figuran: se quedan en codigo (AD-17-19). Sin cifras de USD ni costos en la vista de usuario.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.0 DRAFT (Architect 2026-11-30, bloque A2, directiva de Neo Nivel 2; actualizacion: limites INDIVIDUALES por usuario): catalogo cerrado de 12 limites de escenas editables desde /admin, lista/edicion/vista previa de la regla de guardado, y remanentes del usuario en el portal. Archivo NUEVO: no edita 006, 009 ni 001..016. El estado lo fija solo Neo. Ajuste H-17-A2-02/03/04 (Architect 2026-11-30, AD-17-24): windowType CALENDAR|ROLLING_24H en AllowanceWindow, scope fijado por clave, platformQuota null = sin dato. Ajuste AD-17-26 (Architect 2026-11-30): rangos por clave fijados en la descripcion de LimitKey; globalQuotaMax de la vista previa 0..5000000 (antes 0..1000, incoherente con cupo 1..5000000), capacityMicroUsd hasta 5e12 y AllowanceWindow.max/remaining hasta 5000000 (cupo global); sin cambio de version. Ajuste AD-17-27 VIGENTE (Architect 2026-11-30, decision de Neo Q17-A2-09 = a): +clave scene.monthly_cap_absolute_micro_usd (catalogo 11 -> 12, maxItems 12), techo absoluto operativo configurable solo hacia abajo (1..5000000), invariante 1 <= techo <= absoluto <= 5000000 con validacion cruzada en la misma transaccion (422 ERR-SCHEMA-VALIDATION-FAILED sin escribir ni auditar), techo efectivo min(techo, absoluto, tope duro), max dinamico del techo = absoluto vigente; sin cambio de version (sigue 0.1.0 DRAFT). Ajuste AD-17-39/AD-17-40 (Architect 2026-12-01, T2446, Bloque I punto B, opcion U aprobada por Neo, Q17-I-01 = U, Enmienda 017-A, constitucion 3.12.0): catalogo 12 -> 11 claves (se RETIRA scene.monthly_cap_absolute_micro_usd; maxItems 11; la invariante techo <= absoluto de AD-17-27 y el max dinamico del techo desaparecen; fila absoluta en BD inerte); scene.monthly_cap_micro_usd 1..9007199254740991 (cota tecnica de entero seguro, sin maximo de politica; semilla 5000000 solo como valor inicial); se amplian a la cota tecnica los maximos numericos derivados (LimitValue, min/max de LimitItem, monthSpendMicroUsd, monthlyCapMicroUsd, ImagesFit.fits, fits de la vista previa); sustituye lo vigente de AD-17-26/AD-17-27 sobre el tope de 5 USD y el absoluto; sin cambio de version (sigue 0.1.0 DRAFT).",
+    "traceability": [
+      "REQ-BUG17-004",
+      "REQ-BUG17-005",
+      "REQ-BUG17-006",
+      "REQ-BUG17-007",
+      "REQ-BUG17-008",
+      "REQ-BUG17-009",
+      "REQ-BUG17-011",
+      "REQ-BUG17-012",
+      "INV-BUG17-006",
+      "SC-017-012"
+    ]
+  },
+  "$defs": {
+    "LimitKey": {
+      "type": "string",
+      "enum": [
+        "scene.monthly_cap_micro_usd",
+        "scene.cost_micro_usd.gemini-2.5-flash-image",
+        "scene.cost_micro_usd.gemini-3.1-flash-image",
+        "scene.global_quota_max",
+        "scene.user_quota.max",
+        "scene.user_quota.period",
+        "scene.limit.failed_per_user_scene_day",
+        "scene.limit.closed_without_call_per_user_scene_day",
+        "scene.limit.attempts_per_user_day",
+        "scene.limit.cooldown_seconds",
+        "scene.limit.max_pets"
+      ],
+      "description": "Catalogo cerrado de 11 claves (INV-BUG17-006): no se crean claves desde la interfaz. Alcance por clave (AD-17-24): scene.monthly_cap_micro_usd=PLATFORM_MONTH; scene.cost_micro_usd.gemini-2.5-flash-image=PLATFORM_MONTH; scene.cost_micro_usd.gemini-3.1-flash-image=PLATFORM_MONTH; scene.global_quota_max=PLATFORM_MONTH; scene.user_quota.max=PER_USER_PERIOD; scene.user_quota.period=PER_USER_PERIOD; scene.limit.failed_per_user_scene_day=PER_USER_SCENE_DAY; scene.limit.closed_without_call_per_user_scene_day=PER_USER_SCENE_DAY; scene.limit.attempts_per_user_day=PER_USER_DAY; scene.limit.cooldown_seconds=PER_USER_SCENE; scene.limit.max_pets=PLATFORM_INSTANT. Rangos validos por clave (min..max, enteros): scene.monthly_cap_micro_usd 1..9007199254740991 (techo mensual UNICO de gasto; cota tecnica de entero seguro, sin maximo de politica; la semilla/defecto 5000000 = 5 USD es solo valor inicial, no maximo; unidad MICRO_USD; AD-17-39, AD-17-40, Enmienda 017-A). La clave scene.monthly_cap_absolute_micro_usd (AD-17-27) se RETIRA: ya no es clave valida (PUT/preview = 422 ERR-SCHEMA-VALIDATION-FAILED), no aparece en la lista, y su fila en BD, si existe, queda inerte (no se lee, no se aplica, no se borra). Techo efectivo en generacion = valor vigente de la fila del techo. scene.cost_micro_usd.<modelo> 1..1000000; scene.global_quota_max 1..5000000 (inicial 80); scene.user_quota.max 1..50 (inicial 5); scene.user_quota.period DAY|WEEK|MONTH (inicial MONTH); scene.limit.failed_per_user_scene_day 1..1000 (inicial 10); scene.limit.closed_without_call_per_user_scene_day 1..1000 (inicial 20); scene.limit.attempts_per_user_day 1..1000 (inicial 15); scene.limit.cooldown_seconds 0..3600 (inicial 60; 0 = enfriamiento desactivado, valido); scene.limit.max_pets 1..8 (inicial 8; 8 es el maximo contractual). Fuera de rango = 422 ERR-SCHEMA-VALIDATION-FAILED; la regla cupo x costo <= techo se evalua despues (AD-17-14). Superar 5 USD exige confirmacion explicita en la interfaz (cliente; el servidor no la exige)."
+    },
+    "LimitScope": {
+      "type": "string",
+      "enum": [
+        "PLATFORM_MONTH",
+        "PER_USER_PERIOD",
+        "PER_USER_SCENE_DAY",
+        "PER_USER_DAY",
+        "PER_USER_SCENE",
+        "PLATFORM_INSTANT"
+      ],
+      "description": "Alcance de cada clave segun la descripcion de LimitKey (AD-17-24, H-17-A2-04). PLATFORM_INSTANT = valor global sin ventana, se lee por solicitud (max_pets). PER_USER_SCENE = contador por usuario y escena sin ventana de calendario (cooldown_seconds)."
+    },
+    "LimitUnit": {
+      "type": "string",
+      "enum": [
+        "MICRO_USD",
+        "IMAGES",
+        "GENERATIONS",
+        "ATTEMPTS",
+        "SECONDS",
+        "PETS",
+        "PERIOD"
+      ]
+    },
+    "LimitValue": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "enum": [
+            "DAY",
+            "WEEK",
+            "MONTH"
+          ]
+        }
+      ]
+    },
+    "LimitItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "value",
+        "defaultValue",
+        "unit",
+        "scope",
+        "description",
+        "min",
+        "max",
+        "lastEditedAt",
+        "lastEditedBy",
+        "writable"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/LimitKey"
+        },
+        "value": {
+          "$ref": "#/$defs/LimitValue"
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/LimitValue"
+        },
+        "unit": {
+          "$ref": "#/$defs/LimitUnit"
+        },
+        "scope": {
+          "$ref": "#/$defs/LimitScope"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Texto de /sati; sin datos personales."
+        },
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Maximo vigente de la clave. Para scene.monthly_cap_micro_usd es la cota tecnica de entero seguro (9007199254740991, Number.MAX_SAFE_INTEGER), NO un maximo de politica (AD-17-39/AD-17-40; Enmienda 017-A, constitucion 3.12.0); el tope duro de 5 USD se retira y 5000000 es solo la semilla. Para las demas claves, el maximo de su rango."
+        },
+        "lastEditedAt": {
+          "oneOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastEditedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "Etiqueta opaca de la identidad de administracion tomada de admin_audit_entries (MER-09); null si el valor es el sembrado."
+        },
+        "writable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ImagesFit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "costMicroUsd",
+        "fits"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]{1,64}$"
+        },
+        "costMicroUsd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "fits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "floor(techo / costo) de ese modelo"
+        }
+      }
+    },
+    "SceneLimitsList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items",
+        "imagesFit",
+        "activeModel",
+        "monthSpendMicroUsd",
+        "monthlyCapMicroUsd"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 11,
+          "items": {
+            "$ref": "#/$defs/LimitItem"
+          }
+        },
+        "imagesFit": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/ImagesFit"
+          }
+        },
+        "activeModel": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]{1,64}$"
+        },
+        "monthSpendMicroUsd": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "monthlyCapMicroUsd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "LimitUpdateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/LimitValue"
+        }
+      }
+    },
+    "LimitPreviewRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "value"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/LimitKey"
+        },
+        "value": {
+          "$ref": "#/$defs/LimitValue"
+        }
+      }
+    },
+    "LimitPreviewResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "fits",
+        "globalQuotaMax",
+        "capacityMicroUsd",
+        "monthlyCapMicroUsd"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean",
+          "description": "false si cupo global x costo del modelo activo supera el techo (AD-17-14)."
+        },
+        "fits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "floor(techo / costo del modelo activo) con los valores propuestos"
+        },
+        "globalQuotaMax": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "capacityMicroUsd": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000000000,
+          "description": "cupo global x costo del modelo activo con los valores propuestos"
+        },
+        "monthlyCapMicroUsd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "AllowanceWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "remaining",
+        "windowType",
+        "windowKey",
+        "resetsAt"
+      ],
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "windowKey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-(?:\\d{2}(?:-\\d{2})?|W\\d{2})$",
+          "description": "Identificador del periodo de calendario (YYYY-MM, YYYY-MM-DD, YYYY-Www). null si windowType=ROLLING_24H. Interno: la interfaz nunca lo muestra."
+        },
+        "resetsAt": {
+          "oneOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "CALENDAR: inicio del siguiente periodo (siempre presente). ROLLING_24H: instante en que sale de la ventana el intento contado mas antiguo (se libera 1 unidad); null si no hay intentos contados. La interfaz solo muestra la fecha cuando remaining = 0."
+        },
+        "windowType": {
+          "$ref": "#/$defs/WindowType"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "windowType": {
+                "const": "CALENDAR"
+              }
+            },
+            "required": [
+              "windowType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "windowKey": {
+                "type": "string"
+              },
+              "resetsAt": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "windowKey": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "description": "Contador con ventana. El tipo de ventana lo fija windowType (H-17-A2-02, AD-17-24)."
+    },
+    "UserAntiAbuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attemptsPerDay",
+        "failedForScene",
+        "closedWithoutCallForScene",
+        "cooldownSecondsRemaining"
+      ],
+      "properties": {
+        "attemptsPerDay": {
+          "$ref": "#/$defs/AllowanceWindow"
+        },
+        "failedForScene": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AllowanceWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "closedWithoutCallForScene": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AllowanceWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cooldownSecondsRemaining": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      }
+    },
+    "SceneAllowances": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "userQuota",
+        "platformQuota",
+        "antiAbuse",
+        "period"
+      ],
+      "properties": {
+        "period": {
+          "type": "string",
+          "enum": [
+            "DAY",
+            "WEEK",
+            "MONTH"
+          ]
+        },
+        "userQuota": {
+          "$ref": "#/$defs/AllowanceWindow"
+        },
+        "platformQuota": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AllowanceWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Conteo de imagenes del cupo global (decision de Neo, AD-17-16). null = sin dato (p. ej. cupo global no legible): la interfaz OMITE la fila (H-17-A2-03, AD-17-24). Ninguna de las 11 claves controla su visibilidad; no se anade clave. NUNCA cifras de USD ni costos."
+        },
+        "antiAbuse": {
+          "$ref": "#/$defs/UserAntiAbuse"
+        }
+      }
+    },
+    "WindowType": {
+      "type": "string",
+      "enum": [
+        "CALENDAR",
+        "ROLLING_24H"
+      ],
+      "description": "CALENDAR: periodo de calendario America/Bogota (cuota propia DAY|WEEK|MONTH y cupo global MONTH). ROLLING_24H: ventana movil de 24 h (fallos, cerrados sin llamada e intentos iniciados). AD-17-24."
+    }
+  }
+}

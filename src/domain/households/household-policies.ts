@@ -596,7 +596,7 @@ export function changeMemberRole(
     throw new DomainError('ERR-ACC-FORBIDDEN', undefined, 'householdId');
   }
   if (!ASSIGNABLE_ROLES.includes(role)) {
-    throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `role: ${String(role)} no es un rol asignable.`, 'role');
+    throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'role no es un rol asignable.', 'role');
   }
   const target = rowsOf(memberships, householdId, targetUserId).find((m) => m.status === 'ACTIVE');
   if (target === undefined) {

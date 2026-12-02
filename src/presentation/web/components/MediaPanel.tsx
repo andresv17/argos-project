@@ -9,7 +9,9 @@
  * @implements REQ-ARC-001, REQ-ARC-002, REQ-ARC-003, INV-ARC-004, REQ-GCS-004
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lightboxTriggerLabel, opensInLightbox } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
 import { createMediaApi, MediaApiError, type MediaItem, type MediaKind } from '../media-api.ts';
 import { createAccessRenewer, type Scheduler } from '../access-renewer.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
@@ -45,6 +47,8 @@ export interface MediaPanelViewProps {
   readonly onConfirmDelete: (item: MediaItem) => void;
   readonly onCancelDelete: () => void;
   readonly onPage: (page: number) => void;
+  /** 017 (T2352, H-17-E6): acceso nuevo a una imagen de «Archivos» para el `ImageLightbox`; sin él las imágenes usan el visor en línea. El PDF conserva siempre su visor. */
+  readonly onResolveImage?: (item: MediaItem) => Promise<string>;
 }
 
 const KIND_LABEL: Readonly<Record<MediaKind, string>> = { FILE: 'Archivo', PHOTO: 'Foto' };
@@ -159,9 +163,24 @@ export function MediaPanelView(props: MediaPanelViewProps): JSX.Element {
                 </span>
               ) : (
                 <span className="flex flex-wrap gap-2">
-                  <Button variant="secondary" ariaLabel={`Ver ${item.originalName}`} onClick={() => props.onView(item)}>
-                    Ver
-                  </Button>
+                  {props.onResolveImage !== undefined && opensInLightbox('FILES', item.mime) ? (
+                    <ImageLightbox
+                      idPrefix={`media-lightbox-${item.id}`}
+                      title={item.originalName}
+                      alt={item.originalName}
+                      src={null}
+                      resolve={() => props.onResolveImage!(item)}
+                      renderTrigger={({ ref, open }) => (
+                        <Button ref={ref} variant="secondary" ariaLabel={lightboxTriggerLabel('FILES', { originalName: item.originalName })} onClick={open}>
+                          Ver
+                        </Button>
+                      )}
+                    />
+                  ) : (
+                    <Button variant="secondary" ariaLabel={`Ver ${item.originalName}`} onClick={() => props.onView(item)}>
+                      Ver
+                    </Button>
+                  )}
                   {canDelete ? (
                     <Button variant="secondary" ariaLabel={`Borrar ${item.originalName}`} onClick={() => props.onAskDelete(item.id)}>
                       Borrar
@@ -305,6 +324,7 @@ export function MediaPanel({ petId, canUpload, canDelete, renewal = browserRenew
       onChoose={setChosen}
       onUpload={() => void upload()}
       onView={view}
+      onResolveImage={async (item) => (await api.access(petId, item.id)).url}
       onCloseViewer={closeViewer}
       onAskDelete={setConfirmDeleteId}
       onConfirmDelete={(item) => void remove(item)}

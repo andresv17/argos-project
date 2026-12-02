@@ -60,9 +60,13 @@ async function open(page: Page, width: number, house: string): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
   const nav = page.getByRole('navigation', { name: 'Mis Tipis' });
-  if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
-  await page.getByRole('tab', { name: 'Modo cuidador' }).click();
-  await expect(page.getByRole('region', { name: 'Modo cuidador' })).toBeVisible();
+  // El Tipi elegido se confirma por su encabezado y se reintenta el clic: la lista puede terminar de cargar despues del primero y volver al Tipi inicial.
+  await expect(async () => {
+    if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
+    await expect(page.getByRole('heading', { name: house, level: 2, exact: true })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
+  await page.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Modo cuidador', exact: true })).toBeVisible();
 }
 async function noHScroll(page: Page): Promise<void> {
   const r = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
@@ -73,17 +77,20 @@ for (const width of VIEWPORT_WIDTHS) {
   test(`[NFR-014-002] ${width} px: titular ve filtro, botones, proxima rutina y «Actualizar» anuncia; sin scroll horizontal`, async () => {
     const page = pages[0]!;
     await open(page, width, HOUSE);
-    const panel = page.getByRole('region', { name: 'Modo cuidador' });
+    const panel = page.getByRole('region', { name: 'Modo cuidador', exact: true });
     await expect(panel.getByRole('heading', { name: 'Argos', level: 4 })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Bruma', level: 4 })).toBeVisible();
-    await expect(panel.getByLabel('Mascota', { exact: true })).toBeVisible();
+    const filter = panel.getByRole('group', { name: 'Mascotas que ver' }); // fieldset de casillas (Bloque H)
+    await expect(filter).toBeVisible();
+    await expect(filter.getByRole('checkbox', { name: 'Argos' })).toBeChecked();
+    await expect(filter.getByRole('checkbox', { name: 'Bruma' })).toBeChecked();
     await expect(panel.getByRole('button', { name: /^Marcar como hecho: Amoxicilina/ })).toBeVisible();
     await expect(panel.getByText(/^Próxima: .+ a las \d{2}:\d{2} \(hora de Bogotá\)$/)).toBeVisible();
     await expect(panel.getByText('Sin pendientes hoy.')).toBeVisible();
     await noHScroll(page);
     await panel.getByRole('button', { name: 'Actualizar pendientes de cuidado' }).click();
     await expect(page.getByText('Pendientes actualizados.')).toBeVisible();
-    await panel.getByLabel('Mascota', { exact: true }).selectOption({ label: 'Bruma' });
+    await filter.getByRole('checkbox', { name: 'Argos' }).uncheck();
     await expect(panel.getByRole('heading', { name: 'Argos', level: 4 })).toHaveCount(0);
     await noHScroll(page);
   });
@@ -91,7 +98,7 @@ for (const width of VIEWPORT_WIDTHS) {
   test(`[REQ-CUI14-003] ${width} px: cuidador VIEW_ONLY solo consulta (sin botones de registro)`, async () => {
     const page = pages[2]!;
     await open(page, width, HOUSE);
-    const panel = page.getByRole('region', { name: 'Modo cuidador' });
+    const panel = page.getByRole('region', { name: 'Modo cuidador', exact: true });
     await expect(panel.getByRole('heading', { name: 'Argos', level: 4 })).toBeVisible();
     await expect(panel.getByText('Solo ver el cuidado')).toBeVisible();
     await expect(panel.getByRole('button', { name: /Marcar como hecho|Omitir|Deshacer/ })).toHaveCount(0);
@@ -101,7 +108,7 @@ for (const width of VIEWPORT_WIDTHS) {
   test(`[REQ-CUI14-003] ${width} px: cuidador BASIC_LOG registra, revierte y teclado llega al boton`, async () => {
     const page = pages[1]!;
     await open(page, width, HOUSE);
-    const panel = page.getByRole('region', { name: 'Modo cuidador' });
+    const panel = page.getByRole('region', { name: 'Modo cuidador', exact: true });
     const done = panel.getByRole('button', { name: /^Marcar como hecho: Amoxicilina/ });
     await done.focus();
     await expect(done).toBeFocused();
@@ -118,18 +125,18 @@ for (const width of VIEWPORT_WIDTHS) {
   test(`[EDGE-014-004] ${width} px: READER no titular ve el estado vacio neutro; Tipi sin mascotas; Tipi con una mascota sin filtro`, async () => {
     const reader = pages[3]!;
     await open(reader, width, HOUSE);
-    const panel = reader.getByRole('region', { name: 'Modo cuidador' });
+    const panel = reader.getByRole('region', { name: 'Modo cuidador', exact: true });
     await expect(panel.getByText(/No hay pendientes de cuidado para ti/)).toBeVisible();
     await expect(panel.getByRole('button', { name: /Marcar como hecho|Omitir|Deshacer/ })).toHaveCount(0);
     await noHScroll(reader);
     const owner = pages[0]!;
     await open(owner, width, EMPTY_HOUSE);
-    await expect(owner.getByRole('region', { name: 'Modo cuidador' }).getByText(/aún no tiene mascotas/)).toBeVisible();
+    await expect(owner.getByRole('region', { name: 'Modo cuidador', exact: true }).getByText(/aún no tiene mascotas/)).toBeVisible();
     await noHScroll(owner);
     await open(owner, width, ONE_HOUSE);
-    const one = owner.getByRole('region', { name: 'Modo cuidador' });
+    const one = owner.getByRole('region', { name: 'Modo cuidador', exact: true });
     await expect(one.getByRole('heading', { name: 'Solita', level: 4 })).toBeVisible();
-    await expect(one.getByLabel('Mascota', { exact: true })).toHaveCount(0);
+    await expect(one.getByRole('group', { name: 'Mascotas que ver' })).toHaveCount(0);
     await noHScroll(owner);
     await expect(one.getByText('Todo al día por hoy.')).toHaveCount(0);
   });

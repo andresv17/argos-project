@@ -60,3 +60,38 @@ export function resolveActive(tab: ActiveTab, flags: SectionFlags): { readonly s
   if (section !== 'registro') return visibleSections(flags).includes(section) ? { section, sub: 'weights' } : { section: 'registro', sub: 'weights' };
   return { section, sub: visibleSubTabs(flags).some((s) => s.id === tab) ? (tab as RecordSubTab) : 'weights' };
 }
+
+/** Valor de `?tab=` ↔ sección interna (017, T2322, AD-17-08): mapa cerrado; las claves internas no se exponen en la URL. */
+const URL_TAB_TO_SECTION: Readonly<Record<string, PetSection>> = { registro: 'registro', compartir: 'share', propietarios: 'owners', cuidador: 'care', album: 'album' };
+/** Valor de `?sub=` ↔ módulo de Registro (o `history`). */
+const URL_SUB_TO_MODULE: Readonly<Record<string, RecordSubTab>> = {
+  peso: 'weights',
+  medidas: 'measurements',
+  vacunas: 'vaccinations',
+  desparasitacion: 'dewormings',
+  consultas: 'visits',
+  parametros: 'customParameters',
+  historial: 'history',
+};
+
+/** `ActiveTab` que `PetDashboard` espera a partir del estado de la URL (ya validado contra la lista cerrada). */
+export function urlToActiveTab(tab: string, sub: string | null): ActiveTab {
+  const section = URL_TAB_TO_SECTION[tab] ?? 'registro';
+  if (section !== 'registro') return section;
+  return URL_SUB_TO_MODULE[sub ?? 'peso'] ?? 'weights';
+}
+
+/** Inversa: el valor de URL de una pestaña (`sub` solo en Registro). */
+export function activeTabToUrl(tab: ActiveTab): { readonly tab: string; readonly sub: string | null } {
+  const section = toSection(tab);
+  const urlTab = Object.keys(URL_TAB_TO_SECTION).find((k) => URL_TAB_TO_SECTION[k] === section) ?? 'registro';
+  if (section !== 'registro') return { tab: urlTab, sub: null };
+  return { tab: 'registro', sub: Object.keys(URL_SUB_TO_MODULE).find((k) => URL_SUB_TO_MODULE[k] === tab) ?? 'peso' };
+}
+
+/** Id del botón de pestaña (`PetDashboard`/`RegistroPanel`) que recibe el foco tras Atrás/Adelante. */
+export function tabButtonId(tab: string, sub: string | null): string {
+  const section = URL_TAB_TO_SECTION[tab] ?? 'registro';
+  if (section !== 'registro') return `module-tab-${section}`;
+  return sub === null || sub === 'peso' ? 'module-tab-weights' : `module-tab-${URL_SUB_TO_MODULE[sub] ?? 'weights'}`;
+}

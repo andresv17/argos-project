@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import Database from 'better-sqlite3';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { openParameterBlocks } from './parameters-blocks.ts';
 
 /**
  * T2097 (Feature 015, Bloque G, `[GH:#111]`): e2e de métricas públicas, captura de visitas y «Visitas y QR» a 320, 1024 y 1280 px (SC-015-046..052).
@@ -278,6 +279,7 @@ for (const width of WIDTHS) {
     test(`[SC-015-047, REQ-PUB15-004] #parametros: umbral y lista blanca con If-Match, validación sin PUT y 412 con recarga (${width})`, async ({ page }) => {
       const fake = await installAdmin(page);
       await page.goto('/admin#parametros');
+      await openParameterBlocks(page);
       const threshold = page.getByTestId('param-public.stats_threshold');
       await expect(threshold).toBeVisible();
       await threshold.scrollIntoViewIfNeeded();

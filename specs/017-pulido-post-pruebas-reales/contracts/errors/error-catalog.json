@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental017",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "specs/006-escena-hogar-pixel-art/contracts/errors/error-catalog.json 1.2.0 y specs/009-aprobacion-admin-correo/contracts/errors/error-catalog.json (sin editarlos)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-11-30, bloque A2): +5 codigos por causa de bloqueo de generacion. REQUIERE que Neo levante la exencion del catalogo propio para el bloque A2 (Q17-A2-07, opcion A) y la enmienda de 006 (REQ-ESC6-034, SC-ESC6-072/078). Si Neo elige la opcion B (cabecera X-Argos-Limit-Kind) este archivo se retira. Reutiliza sin redefinir: ERR-SCENE-QUOTA-EXCEEDED, ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED, ERR-SCENE-DISABLED, ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, ERR-ADMIN-PARAMETER-PRECONDITION-FAILED, ERR-SCHEMA-VALIDATION-FAILED. El estado lo fija solo Neo. Ajuste H-17-A2-01 (Architect 2026-11-30, AD-17-24): detailTemplate de los 5 codigos alineados con periodo configurable y ambito por usuario, sin 'presupuesto', USD ni costos; la interfaz compone fecha/ventana con getSceneAllowances.",
+    "traceability": [
+      "REQ-BUG17-010",
+      "INV-BUG17-004",
+      "SC-017-013"
+    ]
+  },
+  "version": "0.1.0",
+  "status": "DRAFT",
+  "errors": {
+    "ERR-SCENE-SPEND-CAP-REACHED": {
+      "type": "urn:argos:error:ERR-SCENE-SPEND-CAP-REACHED",
+      "status": 409,
+      "title": "Límite mensual de la plataforma alcanzado",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Se alcanzó el límite mensual de imágenes de la plataforma. Podrás generar de nuevo cuando se renueve. Tu imagen actual sigue disponible.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Bloqueo 1 del orden (techo USD, global de la plataforma). 0 llamadas; si se había descontado una unidad del cupo global se devuelve (INV-BUG17-004/005). Texto sin cifras ni palabras de dinero; la fecha de renovacion la compone la interfaz."
+    },
+    "ERR-SCENE-COOLDOWN-ACTIVE": {
+      "type": "urn:argos:error:ERR-SCENE-COOLDOWN-ACTIVE",
+      "status": 429,
+      "title": "Espera antes de volver a intentarlo",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Acabas de pedir una imagen de esta escena. Espera unos segundos antes de volver a intentarlo.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Enfriamiento por usuario y escena; Retry-After en segundos. Sustituye ERR-RATE-LIMITED solo en el POST de generacion (Q17-A2-07)."
+    },
+    "ERR-SCENE-FAILED-LIMIT": {
+      "type": "urn:argos:error:ERR-SCENE-FAILED-LIMIT",
+      "status": 429,
+      "title": "Demasiados intentos con error en esta escena",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Alcanzaste el máximo de intentos con error en esta escena en las últimas 24 horas. Podrás intentarlo de nuevo cuando se libere un intento de esa ventana.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Fallos por usuario y escena en ventana movil de 24 h (ROLLING_24H); Retry-After."
+    },
+    "ERR-SCENE-CLOSED-LIMIT": {
+      "type": "urn:argos:error:ERR-SCENE-CLOSED-LIMIT",
+      "status": 429,
+      "title": "Demasiados intentos cerrados sin imagen en esta escena",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Alcanzaste el máximo de intentos cerrados sin imagen en esta escena en las últimas 24 horas. Podrás intentarlo de nuevo cuando se libere un intento de esa ventana.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Intentos cerrados sin llamada por usuario y escena en ventana movil de 24 h (ROLLING_24H); Retry-After."
+    },
+    "ERR-SCENE-ACTOR-LIMIT": {
+      "type": "urn:argos:error:ERR-SCENE-ACTOR-LIMIT",
+      "status": 429,
+      "title": "Límite diario de intentos alcanzado",
+      "invariantRef": "INV-BUG17-004",
+      "detailTemplate": "Alcanzaste tu límite de intentos en las últimas 24 horas. Podrás intentarlo de nuevo cuando se libere un intento de esa ventana.",
+      "requirementRef": "REQ-BUG17-010",
+      "note": "Intentos iniciados por usuario en ventana movil de 24 h (ROLLING_24H); Retry-After."
+    }
+  }
+}

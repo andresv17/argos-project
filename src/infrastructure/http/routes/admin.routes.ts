@@ -186,6 +186,27 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     return noStore(reply).header('etag', view.etag).status(200).send(view);
   });
 
+  // Limites de escenas (017, T2412, scene-limits.openapi.yaml 0.1.0). Orden: X-Argos-Request (403, hook global) -> sesion y rol (puerta unica) -> origen -> esquema (422; If-Match ausente = 422, AD-17-25) -> 412 -> regla (422).
+  app.get('/api/admin/scene-limits', async (request, reply) => {
+    if ((await requireAdminSession(request, reply, false)) === null) return reply;
+    const { etag, ...list } = await useCases.adminListSceneLimits.execute();
+    return noStore(reply).header('cache-control', 'private, no-store').header('etag', etag).status(200).send(list);
+  });
+
+  app.put<{ Params: { key: string }; Body: unknown }>('/api/admin/scene-limits/:key', async (request, reply) => {
+    const session = await requireAdminSession(request, reply, true);
+    if (session === null) return reply;
+    if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    const { item, etag } = await useCases.adminUpdateSceneLimit.execute({ adminId: session.adminId, key: request.params.key, ifMatch: request.headers['if-match'], body: jsonBody(request.body) });
+    return noStore(reply).header('etag', etag).status(200).send(item);
+  });
+
+  app.post<{ Body: unknown }>('/api/admin/scene-limits/preview', async (request, reply) => {
+    if ((await requireAdminSession(request, reply, false)) === null) return reply;
+    if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    return noStore(reply).status(200).send(await useCases.adminPreviewSceneLimit.execute({ body: jsonBody(request.body) }));
+  });
+
   // Reinicio de cuota de las cuentas del administrador (T1268, REQ-CFG9-006): operacion sin clave ni etag. Orden: X-Argos-Request (403, hook global) -> sesion (404) -> cuerpo vacio (422) -> reinicio (409 si pierde la carrera).
   app.post<{ Body: unknown }>('/api/admin/parameters/scene-quota/reset', async (request, reply) => {
     const session = await requireAdminSession(request, reply, true);

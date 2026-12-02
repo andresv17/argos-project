@@ -5,7 +5,7 @@
  *
  * @implements REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, REQ-RBAC-001
  */
-import { ApiProblem, catalogProblem, problemMessage } from './api.ts';
+import { ApiProblem, problemMessage, unavailableProblem } from './api.ts';
 import { RECORD_MODULES, RECORD_WRITE_PERMISSION, type RecordModule } from './records.ts';
 import type { PetPermissions } from './view-model.ts';
 
@@ -22,8 +22,8 @@ export const RECORD_DELETE_PERMISSION: Readonly<Record<RecordModule, keyof PetPe
 export const canEditRecord = (module: RecordModule, permissions: PetPermissions): boolean => permissions[RECORD_WRITE_PERMISSION[module]];
 export const canDeleteRecord = (module: RecordModule, permissions: PetPermissions): boolean => permissions[RECORD_DELETE_PERMISSION[module]];
 
-/** Campos del síntoma que el formulario de edición conserva: solo se copian, nunca deciden nada (INV-SIN-002). */
-const SYMPTOM_FIELDS = ['symptomType', 'severity'] as const;
+/** Campos del síntoma (y la hora opcional, REQ-PAR17-004) que el formulario de edición conserva: solo se copian, nunca deciden nada (INV-SIN-002). */
+const SYMPTOM_FIELDS = ['symptomType', 'severity', 'occurredTime'] as const;
 
 type Fields = Readonly<Record<string, unknown>>;
 const text = (value: unknown): string => String(value ?? '');
@@ -57,7 +57,7 @@ export function recordInitialValues(module: RecordModule, record: Fields): Recor
   return values;
 }
 
-/** Texto para el usuario de un error de edición o borrado: el del catálogo (409 de SUPERSEDED, 403, ...) o el error inesperado. */
+/** Texto para el usuario de un error de edición o borrado: el del catálogo vigente (409 de SUPERSEDED, 403, ...); un fallo que no es de la API (red) usa el texto propio de interfaz, que no promete «sin cambios parciales». */
 export function recordActionMessage(error: unknown): string {
-  return problemMessage(error instanceof ApiProblem ? error.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED'));
+  return problemMessage(error instanceof ApiProblem ? error.problem : unavailableProblem());
 }

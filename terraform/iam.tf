@@ -129,6 +129,14 @@ resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_admin
   member    = "serviceAccount:${google_service_account.deployer.email}"
 }
 
+# argos-deployer: metadatos de versiones del secreto de la cuota de escenas por correo (017, AD-17-30), a nivel de secreto. Sin secretAccessor.
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_scene_quota_hmac" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.scene_quota_hmac_secret.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 # argos-deployer: metadatos de versiones del secreto de Gemini (009, D9-30 (8), T1316), a nivel de secreto. Sin secretAccessor.
 resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_gemini_api_key" {
   project   = var.project_id
@@ -225,6 +233,14 @@ resource "google_secret_manager_secret_iam_member" "run_google_oauth_client_secr
 resource "google_secret_manager_secret_iam_member" "run_admin_emails" {
   project   = var.project_id
   secret_id = google_secret_manager_secret.admin_emails.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+# argos-run: lectura del secreto de la cuota de escenas por correo (017, AD-17-30), solo a nivel de secreto. Sin roles de proyecto.
+resource "google_secret_manager_secret_iam_member" "run_scene_quota_hmac" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.scene_quota_hmac_secret.secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.run.email}"
 }

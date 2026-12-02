@@ -7,6 +7,7 @@ import { FakeSceneImageGenerator } from '../../src/infrastructure/adapters/fake-
 import { readImageDimensions, stripImageMetadata, validateGeneratedImage, type StrippableMime } from '../../src/infrastructure/adapters/image-metadata-stripper.ts';
 import { HOUSEHOLD, LUCIA, MARIA, canonicalState } from '../fixtures/application-harness.ts';
 import { ControlledStorage, DEFAULT_LIMITS } from '../fixtures/media-harness.ts';
+import { SEED_VALUES } from '../fixtures/scene-limits-a2-017.ts';
 import { sceneFixture, type SceneFixture, type SceneFixtureOptions } from '../fixtures/scene-services-fixtures.ts';
 import { createApi, type Api, type ApiResponse, type CallOptions } from '../integration/api/api-harness.ts';
 import { NEW_PET } from '../integration/api/api-fixtures.ts';
@@ -352,7 +353,7 @@ describe('fuzz del normalizador de imágenes (T874, REQ-ESC6-027, EDGE-ESC6-023,
 
 describe('DoS económico de intentos iniciados (T874, REQ-ESC6-034, SC-ESC6-078)', () => {
   it('[SC-ESC6-078] con un generador que siempre falla, cada intento cuesta una llamada: al tercer FAILED en 24 h el cuarto intento es 429 con Retry-After y NO llama al generador', async () => {
-    const c = await setup({ mode: 'fail' });
+    const c = await setup({ mode: 'fail', limits: { ...SEED_VALUES, 'scene.limit.failed_per_user_scene_day': 3 } }); // 017 AD-17-13: tope de fallos POR USUARIO y escena, de `limits`
     const cookie = await api.login('andres');
     const base = `/api/households/${H1}/scene`;
     for (let n = 1; n <= 3; n += 1) {
@@ -362,7 +363,7 @@ describe('DoS económico de intentos iniciados (T874, REQ-ESC6-034, SC-ESC6-078)
     }
     api.clock.setClock('2026-11-05', new Date(Date.parse(NOW_ISO) + 4 * 61_000).toISOString());
     const fourth = await gen(c, cookie, 4, base);
-    expect([fourth.status, (fourth.json as { code: string }).code, Number(fourth.headers['retry-after']) > 60]).toEqual([429, 'ERR-RATE-LIMITED', true]);
+    expect([fourth.status, (fourth.json as { code: string }).code, Number(fourth.headers['retry-after']) > 60]).toEqual([429, 'ERR-SCENE-FAILED-LIMIT', true]);
     expect([c.fixture.generator.calls.length, c.fixture.dispatcher.jobs.length]).toEqual([3, 3]);
   });
 

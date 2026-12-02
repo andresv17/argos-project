@@ -9,6 +9,7 @@ import { FakeSceneImageGenerator } from '../../src/infrastructure/adapters/fake-
 import { ANDRES, ANDRES_PETS, ARGOS, HOUSEHOLD, LUNA, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
 import { ControlledStorage } from '../fixtures/media-harness.ts';
 import { withTextChunk } from '../fixtures/png-text-chunk.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
 import { sceneFixture, withScene, type SceneFixtureOptions } from '../fixtures/scene-services-fixtures.ts';
 
 /**
@@ -403,7 +404,7 @@ describe('runSceneGeneration (T856): consentimiento, cambios y arrendamiento dur
     t.h.clock.setClock('2026-11-30', '2026-11-30T23:59:50.000Z');
     const j = await requested(t);
     t.hooked.during = async () => { t.h.clock.setClock('2026-12-01', '2026-12-01T00:00:25.000Z'); };
-    const shrunk = new RunSceneGenerationUseCase({ ...t.deps, scene: { ...t.deps.scene!, quotaMax: 1 } });
+    const shrunk = new RunSceneGenerationUseCase({ ...t.deps, scene: { ...t.deps.scene!, limits: { ...(t.deps.scene!.limits as Record<string, number | string>), 'scene.user_quota.max': 1 } } });
     expect(await shrunk.execute(j, signal())).toBe('PUBLISHED');
     expect(sceneOf(t)).toMatchObject({ consumedGenerations: 1, quotaWindow: '2026-11' });
     expect((await t.get.execute(ANDRES, HOUSE)).quota).toMatchObject({ window: '2026-12', remaining: 10 });
@@ -419,7 +420,7 @@ describe('runSceneGeneration (T856): consentimiento, cambios y arrendamiento dur
     });
     t.h.clock.setClock('2026-11-05', at(120));
     const j = await requested(t, 2);
-    t.hooked.during = async () => { await t.h.uow.runInTransaction(async (r) => { await r.scenes.raiseConsumed(j.sceneId, '2026-11', 10); }); };
+    t.hooked.during = async () => { await t.h.uow.runInTransaction(async (r) => { await r.scenes.raiseConsumed(j.sceneId, '2026-11', 10); }); await spendOwnQuota(t.deps, ANDRES, '2026-11', NOW, 10); }; // 017 T2417 (AD-17-30): la cuota propia de T2 es la de la tabla por correo; el contador por escena se conserva como arrastre
     expect(await t.run.execute(j, signal())).toBe('FAILED');
     expect(snap(t).sceneAttempts?.[1]).toMatchObject({ phase: 'DONE', outcome: 'FAILED', errorCode: 'ERR-SCENE-GENERATION-FAILED' });
     expect(sceneOf(t)).toMatchObject({ consumedGenerations: 10, image: { id: previous }, runState: 'failed' });
@@ -433,7 +434,7 @@ describe('runSceneGeneration (T856): consentimiento, cambios y arrendamiento dur
   it('[INV-ESC6-004] si la cuota del intento se agotó mientras corría, T2 no publica ni descuenta de más y la imagen anterior queda intacta', async () => {
     const t = setup();
     const j = await requested(t);
-    t.hooked.during = async () => { await t.h.uow.runInTransaction(async (r) => { await r.scenes.raiseConsumed(j.sceneId, '2026-11', 10); }); };
+    t.hooked.during = async () => { await t.h.uow.runInTransaction(async (r) => { await r.scenes.raiseConsumed(j.sceneId, '2026-11', 10); }); await spendOwnQuota(t.deps, ANDRES, '2026-11', NOW, 10); }; // 017 T2417 (AD-17-30): la cuota propia de T2 es la de la tabla por correo; el contador por escena se conserva como arrastre
     expect(await t.run.execute(j, signal())).toBe('FAILED');
     expect(sceneOf(t)).toMatchObject({ consumedGenerations: 10, image: null });
     expect(await t.storage.keys('scenes/')).toEqual([]);

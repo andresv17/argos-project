@@ -35,7 +35,7 @@ describe('T1525 arranque con la lista raíz (F-03, EDGE-011-011)', () => {
   });
 
   it.each([['test', {}], ['development', {}], ['test', { ARGOS_ADMIN_EMAILS: '' }]] as const)('[REQ-ADM11-005][EDGE-011-011] con NODE_ENV=%s la lista raíz vacía se permite (dev y pruebas)', (nodeEnv, extra) => {
-    expect(loadAppConfigActivated({ NODE_ENV: nodeEnv, ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ...extra }).adminEmails).toEqual([]);
+    expect(loadAppConfigActivated({ NODE_ENV: nodeEnv, ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ...extra }).adminEmails).toEqual([]);
   });
 
   it('[REQ-ADM11-005][INV-ARCH-006] el mensaje de rechazo no repite ningún correo de la lista (el error nombra la variable, no el valor)', () => {

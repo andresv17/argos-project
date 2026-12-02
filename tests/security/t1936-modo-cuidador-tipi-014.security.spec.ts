@@ -179,7 +179,7 @@ const panel = (items: CareOccurrenceView[], access: HouseholdCareViewProps['acce
   renderToStaticMarkup(
     h(HouseholdCareView, {
       householdId: H1, petCount: 1, status: 'ready', today: { date: '2026-11-28', timezone: 'America/Bogota', pets: [{ petId: PET, petName: 'Atenea', criticalAllergies: null, items }] } satisfies CareHouseholdTodayView, error: null, notice: null, busy: false,
-      pending: null, actionError: null, access, routines: {}, filter: 'all', onFilter: noop, onRefresh: noop, onPending: noop, onLog: async () => 'ok', onRevert: async () => 'ok',
+      pending: null, actionError: null, access, routines: {}, selected: [PET], onSelectPets: noop, onSeeAll: noop, filterNotice: null, history: { open: false, expanded: [], byPet: {} }, onToggleHistory: noop, onToggleSeries: noop, onRefresh: noop, onPending: noop, onLog: async () => 'ok', onRevert: async () => 'ok',
     } as unknown as HouseholdCareViewProps),
   );
 

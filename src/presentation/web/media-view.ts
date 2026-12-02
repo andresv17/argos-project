@@ -3,14 +3,13 @@
  *
  * @implements REQ-ARC-001, REQ-ARC-003, REQ-ALB-001, INV-ARC-004, REQ-ALB5-002, REQ-ALB5-005, REQ-CLI5-001, SC-005-007, SC-005-008
  */
-import { ERROR_CATALOG, type ErrorCode } from '../../generated/errors/error-codes.ts';
+import { isCatalogCode, translateCode } from './error-translator.ts';
 
 /** `accept` del selector de fotos (REQ-ARC-001, SC-ALM-032) y del de archivos (fotos y PDF). */
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 export const FILE_ACCEPT = `${PHOTO_ACCEPT},application/pdf`;
 /** Texto del 415 con la lista de tipos permitidos. */
 export const ALLOWED_TYPES_MESSAGE = 'Tipo de archivo no permitido. Tipos permitidos: JPEG, PNG, WebP y PDF (las fotos, solo JPEG, PNG o WebP).';
-const GENERIC_MESSAGE = ERROR_CATALOG['ERR-INTERNAL-UNEXPECTED'].detailTemplate;
 /** Textos de los códigos `ERR-MEDIA-*` del catálogo 3.1.0 (la SPA importa el catálogo 3.0.0, que no los trae; `t611-contrato-medios.spec.ts` los compara). */
 export const MEDIA_MESSAGES: Readonly<Record<string, string>> = {
   'ERR-MEDIA-NOT-FOUND': 'El archivo no existe.',
@@ -26,12 +25,11 @@ export const MEDIA_MESSAGES: Readonly<Record<string, string>> = {
 export const ALBUM_MESSAGES: Readonly<Record<string, string>> = {
   'ERR-MEDIA-ALBUM-LIMIT': 'El álbum de esta mascota está completo. Elimina alguna foto o guarda las fotos médicas en Historial / Archivos.',
 };
-const isCode = (code: string): code is ErrorCode => Object.prototype.hasOwnProperty.call(ERROR_CATALOG, code);
 
-/** Texto para la persona: el del catálogo 3.1.0; el 415 lista los tipos permitidos. Un código desconocido usa el mensaje genérico. */
+/** Texto para la persona: el propio de medios (el 415 lista los tipos permitidos) o el del traductor único (catálogo vigente, AD-17-02); sin código del catálogo, el texto propio de interfaz. */
 export function mediaProblemMessage(code: string | undefined): string {
-  if (code === undefined) return GENERIC_MESSAGE;
-  return MEDIA_MESSAGES[code] ?? ALBUM_MESSAGES[code] ?? (isCode(code) ? ERROR_CATALOG[code].detailTemplate : GENERIC_MESSAGE);
+  if (code === undefined) return translateCode(code);
+  return MEDIA_MESSAGES[code] ?? ALBUM_MESSAGES[code] ?? translateCode(isCatalogCode(code) ? code : undefined);
 }
 
 /**
@@ -60,3 +58,11 @@ export const albumPageCount = (total: number): number => Math.max(1, Math.ceil(t
 export function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1).replace('.', ',')} KB` : `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
+
+/** Descripción de Historial / Archivos (J3, REQ-UXC17-006; acta sati Bloque J §4.2): arriba en `SectionPurpose`. Sin tamaño máximo: el tope es `ARGOS_MEDIA_MAX_BYTES` configurable y no hay constante vigente en el cliente. */
+export const MEDIA_PURPOSE_TITLE = 'Para qué sirve Historial / Archivos';
+export const MEDIA_PURPOSE_BODY = (petName: string | undefined): string =>
+  `Aquí guardas los archivos clínicos de ${petName ?? 'esta mascota'}: resultados de exámenes, radiografías o fotos médicas de control. Así los tienes juntos cuando los necesites en una consulta.`;
+export const MEDIA_PURPOSE_READER = 'Con tu acceso puedes ver los archivos; no puedes subirlos ni borrarlos.';
+export const MEDIA_PURPOSE_FORMATS = 'Formatos permitidos: PDF, JPEG, PNG o WebP.';
+export const MEDIA_EMPTY = 'Aún no hay archivos clínicos.';

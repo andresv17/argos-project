@@ -181,3 +181,23 @@ Veredicto CUMPLE CON RESERVAS (R-1 ventana 15 min vs 24 h del anexo, R-2 endurec
 
 ## 2026-11-29 Trinity 015 Bloque E: excepcion lista blanca fetch
 - Dictamen APROBADO con aserciones (acta claude/trinity-015-blocE-lista-blanca-fetch-2026-11-29.md). Sin cambios en src/ ni tests.
+
+## 2026-11-30 Trinity 016 Fase 0 / Bloques B-D: dictamen de seguridad del paquete SDD
+- Lectura de spec, plan, tasks, data-model, openapi, schemas y error-catalog de 016; contraste con 012 (REQ-QR12-007, REQ-CHP12-005, REQ-QR12-009).
+- CUMPLE CON RESERVAS: 0 BLOQUEANTE, 3 ALTA (H-16-01 params por type, H-16-02 revalidacion de acceso, H-16-03 QR/chip fuera de tx), 7 MEDIA, 5 BAJA/INFO.
+- Acta: .specify/memory/audits/trinity-016-dictamen-2026-11-30.md. Sin cambios en specs ni src/, sin commit.
+
+## 2026-11-30 Trinity 016 T2230 (Bloque C): verificacion ligera de vigencia del dictamen T2202
+- Spec y contratos 016 sin cambios desde 7016cb6; H-16-01/03/09 siguen cerradas (tabla params por type, REQ-EMI16-009, matriz tipo x rol, REQ-EMI16-001 excluye autor y no ACTIVE, ADR-016-02 misma UoW). Sin acta nueva.
+- VIGENTE con 1 reserva MEDIA a Caso B (/architect): CARE_ROUTINE_DONE exige R (routineName) en la tabla de params, pero REQ-EMI16-003, Q16-08 y T2231(5) lo prohiben; ademas REQ-EMI16-003 dice "siete tipos B" y el catalogo lista seis (editorial).
+- Solo lectura; sin cambios en specs/src, sin commit ni [x].
+
+## 2026-11-30 Trinity 016 T2240 (Bloque D): verificacion ligera de vigencia del dictamen T2202
+- Spec/schema sin cambio relevante a D desde Bloque C (solo 0.1.2: CARE_ROUTINE_DONE R opcional, reserva de T2230 cerrada); H-16-01/03/09 siguen cerradas para QR_SCANNED, QR_AUTO_DEACTIVATED y Actividad (REQ-EMI16-004/005/009/011, INV-NOT16-006, EDGE-016-008)
+- VIGENTE, 0 hallazgos nuevos ni cambio de contrato; nota no bloqueante: Q16-17 (DISPUTE_RESOLVED) sigue ABIERTA, fuera del alcance D. Pendiente para T2241-T2243: pruebas de cero escrituras por intento invalido y sin token/hash en dedupe_key/params
+- Solo lectura; sin cambios en specs/src, sin commit ni [x].
+
+## 2026-11-30 Trinity 017 T2302 [ARCH]: dictamen de seguridad (alertas READER, traductor de errores sin PII, petIds de Tipi)
+- Lectura de src/ (rbac, pet/household use cases, notification-sweep, problem-details, cloud-logging, api.ts de la SPA, assignment-use-cases). 0 BLOQUEANTE, 3 ALTA (H-17-01 alertas sin guarda RBAC en /api/pets, /dashboard y /households/:id/pets; H-17-02 oraculo WITH_ALERTS; H-17-03 SPA solo conoce catalogo 002: 77 codigos degradan a genérico), 4 MEDIA, 2 BAJA.
+- Hallazgo clave de spec: el "limite de mascotas por Tipi (household-limit.ts)" no existe (es el tope de 5 hogares por persona).
+- Acta: claude/trinity-017-T2302-2026-11-30.md. Solo lectura; sin commit ni [x].

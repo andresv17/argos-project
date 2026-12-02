@@ -1,0 +1,122 @@
+{
+  "celdas:320": {
+    "minW": 44,
+    "minH": 48
+  },
+  "scroll:calendario 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "celdas:1024": {
+    "minW": 48,
+    "minH": 48
+  },
+  "scroll:calendario 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "celdas:1280": {
+    "minW": 48,
+    "minH": 48
+  },
+  "scroll:calendario 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:parametros 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:perfil datos 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:perfil seguridad 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:perfil preferencias 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:compartir 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:archivos 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:cuidador ficha 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:escena 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:parametros 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:perfil datos 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:perfil seguridad 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:perfil preferencias 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:compartir 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:archivos 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:cuidador ficha 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:escena 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:parametros 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:perfil datos 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:perfil seguridad 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:perfil preferencias 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:compartir 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:archivos 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:cuidador ficha 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:escena 1280": {
+    "sw": 1280,
+    "cw": 1280
+  }
+}

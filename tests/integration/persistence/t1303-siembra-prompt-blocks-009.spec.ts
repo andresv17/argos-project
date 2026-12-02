@@ -103,13 +103,13 @@ describe('T1303 [REQ-CFG9-005][SC-009-024] migracion SQLite 0022 sobre una base 
     expect(rows(db).find((r) => r.key === KEY)).toEqual({ key: KEY, value: 'manual', description: 'manual', updatedAt: '2026-11-22T00:00:00.000Z', by: null });
   });
 
-  it('no se aplica dos veces y una base nueva con TODAS las migraciones queda con las tres filas sembradas', () => {
+  it('no se aplica dos veces y una base nueva con TODAS las migraciones queda con las filas sembradas (las tres de 009 y el cupo global 80 de 017)', () => {
     const { db, migrationsDir } = deployedDatabase();
     upgrade(db, migrationsDir);
     expect(runMigrations(db, migrationsDir)).toEqual([]);
     const fresh = openSqliteDatabase(':memory:');
     opened.push(fresh);
-    expect(rows(fresh).map((r) => [r.key, r.value])).toEqual([['album.max_photos_per_pet', '10'], ['scene.enabled', 'true'], [KEY, SEED]]);
+    expect(rows(fresh).map((r) => [r.key, r.value])).toEqual([['album.max_photos_per_pet', '10'], ['scene.enabled', 'true'], ['scene.global_quota_max', '80'], [KEY, SEED]]); // 017 AD-17-29: la 0049 siembra el cupo global en 80
   });
 });
 
@@ -189,7 +189,7 @@ describe.skipIf(!TEST_DATABASE_URL)('T1303 Postgres real (0018_scene_prompt_bloc
   it('paridad viva: sobre el esquema completo ambos motores terminan con las mismas filas sembradas', async () => {
     await withSchema('9999', async (client) => {
       const { rows } = await client.query('SELECT key, value FROM platform_parameters ORDER BY key');
-      expect(rows).toEqual([{ key: 'album.max_photos_per_pet', value: '10' }, { key: 'scene.enabled', value: 'true' }, { key: KEY, value: SEED }]);
+      expect(rows).toEqual([{ key: 'album.max_photos_per_pet', value: '10' }, { key: 'scene.enabled', value: 'true' }, { key: 'scene.global_quota_max', value: '80' }, { key: KEY, value: SEED }]); // 017 AD-17-29 (0045)
     });
   });
 });

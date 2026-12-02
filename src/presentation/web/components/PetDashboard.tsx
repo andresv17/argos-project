@@ -10,6 +10,8 @@
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './Field.tsx';
 import { OwnerBadge } from './OwnerBadge.tsx';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { ImageLightbox } from './ImageLightbox.tsx';
 import { AvatarExternalLink, PetAvatar } from './PetAvatar.tsx';
 import { RecordActions } from './RecordActions.tsx';
 import { RING, RegistroPanel, type ActionsFor } from './RegistroPanel.tsx';
@@ -159,6 +161,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   }, [activeSection, activeSub]);
   // WCAG 2.4.3 / 4.1.3: «Ir a Propietarios» cambia de pestaña y mueve el foco al encabezado del panel (tabIndex=-1), que anuncia el cambio.
   const focusOwnersPending = useRef(false);
+  const petTitleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!focusOwnersPending.current || activeSection !== 'owners') return;
     focusOwnersPending.current = false;
@@ -195,10 +198,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       {editSlot ?? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
-            <section className="col-span-2 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
+            <section className="col-span-2 flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
               <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 gap-2">
-                <h2 id="pet-title" tabIndex={-1} className="break-words text-4xl font-bold focus:outline-none lg:text-5xl">
+                <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] text-4xl font-bold focus:outline-none lg:text-5xl">
                   {profile.name}
                 </h2>
                 <p className="text-sm text-text-muted">
@@ -241,7 +244,22 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 ) : null}
               </div>
               <div className="shrink-0">
-                <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size={96} />
+                <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size={96}
+                  wrapImage={({ imagePath, image }) => (
+                    <ImageLightbox
+                      idPrefix="pet-avatar-lightbox"
+                      title={lightboxAlt('PET_PROFILE', { name: profile.name })}
+                      alt={lightboxAlt('PET_PROFILE', { name: profile.name })}
+                      src={imagePath}
+                      fallbackRef={petTitleRef}
+                      renderTrigger={({ ref, open }) => (
+                        <button type="button" ref={ref} aria-label={lightboxTriggerLabel('PET_PROFILE', { name: profile.name })} onClick={open} className="inline-flex h-full w-full rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                          {image}
+                        </button>
+                      )}
+                    />
+                  )}
+                />
                 <AvatarExternalLink avatarUrl={profile.avatarUrl} />
               </div>
               </div>

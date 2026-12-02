@@ -79,7 +79,13 @@ for (const file of readdirSync('specs/002-plataforma-v21/contracts/schemas')) {
     ajv.addSchema(JSON.parse(readFileSync(IDENTITY_004, 'utf8')));
   } else if (file === 'backup-envelope.schema.json') {
     // T605 (H-O-T617-2): `mediaToDeleteCount` ya lo devuelve la vista previa; se retira su exención y el arnés lo exige como `required`.
-    ajv.addSchema(JSON.parse(readFileSync(BACKUP_004, 'utf8')));
+    // 017 (T2344, REQ-PAR17-004; ajuste por diseño MEDIA-3): `sourceSchemaVersion` de ImportBackupResult e ImportPreviewResult admite también 3.4.0 (el sobre 3.4.0 de 017; el contrato 004 no se edita, solo el arnés).
+    const backup004 = JSON.parse(readFileSync(BACKUP_004, 'utf8')) as { $defs: Record<string, { properties?: { sourceSchemaVersion?: { enum: string[] } } }> };
+    for (const name of ['ImportBackupResult', 'ImportPreviewResult']) {
+      const versions = backup004.$defs[name]?.properties?.sourceSchemaVersion?.enum;
+      if (versions !== undefined && !versions.includes('3.4.0')) versions.push('3.4.0');
+    }
+    ajv.addSchema(backup004);
   } else if (file === 'pet.schema.json') {
     // T584 (H-O-004A-1): `avatarVersion` ya existe en el servidor (columna `avatar_version`); se RETIRÓ su exención y el arnés la exige como `required`
     // en toda respuesta de mascota (el esquema completo de la 004, sin filtrar).
@@ -87,6 +93,12 @@ for (const file of readdirSync('specs/002-plataforma-v21/contracts/schemas')) {
   } else ajv.addSchema(JSON.parse(readFileSync(join('specs/002-plataforma-v21/contracts/schemas', file), 'utf8')));
 }
 ajv.addSchema(JSON.parse(readFileSync(MEDIA_004, 'utf8')));
+// 017 (T2344, REQ-PAR17-004; ajuste por diseño MEDIA-3): la exportación emite el sobre 3.4.0 (backup-envelope-v34.schema.json de 017, que referencia por $id los tipos 3.3.0/3.1.0 de 004 y OccurredTime de
+// symptom-time.schema.json). Sustitución legítima, no debilitamiento: la respuesta de POST /backup/export se valida con el esquema COMPLETO de 3.4.0 (occurredTime obligatoria-nullable, sin propiedades extra).
+const C017 = 'specs/017-pulido-post-pruebas-reales/contracts/schemas';
+ajv.addSchema(JSON.parse(readFileSync(join(C017, 'symptom-time.schema.json'), 'utf8')));
+ajv.addSchema(JSON.parse(readFileSync(join(C017, 'backup-envelope-v34.schema.json'), 'utf8')));
+exportOk.$ref = '../schemas/backup-envelope-v34.schema.json#/$defs/BackupEnvelopeV34';
 ajv.addSchema({ ...openapi, $id: OPENAPI_ID });
 
 const pointer = (...parts: string[]) => parts.map((p) => p.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
@@ -106,6 +118,7 @@ export interface ContractCheck {
 }
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
  * Anexo aditivo de la 012 (`emergency-additive-annex.md` §1, APPROVED): `phone` (E.164 o `null`) en el perfil propio de cuenta (002) y `criticalAllergies` (0 a 5 textos de 1 a 60) en el perfil de la
@@ -123,7 +136,16 @@ function withoutAnnexFields(node: unknown, errors: string[]): unknown {
   const out: Json = {};
   const isSelfProfile = 'preferredLanguage' in source && 'timezone' in source && 'username' in source;
   const isPetProfile = 'avatarVersion' in source && 'species' in source && 'ownerUserId' in source;
+  // Los registros del respaldo no llevan `revision`: su `occurredTime` la valida el esquema 3.4.0 completo y no se retira.
+  const isCustomParameter = 'symptomType' in source && 'severity' in source && 'category' in source && 'recordedAt' in source && 'title' in source && 'revision' in source;
+  if (isCustomParameter && !('occurredTime' in source)) errors.push('017 AD-17-05: occurredTime es obligatoria-nullable en todo parámetro de salida');
   for (const [key, value] of Object.entries(source)) {
+    if (key === 'occurredTime' && isCustomParameter) {
+      // 017 (T2344, REQ-PAR17-004; ajuste por diseño MEDIA-3): CustomParameterRecordV17 = el registro de 004 más `occurredTime` (HH:mm de 24 h; null fuera de SYMPTOM). Se valida su forma y se retira antes del esquema base cerrado de 004.
+      const valid = value === null || (typeof value === 'string' && HH_MM.test(value) && source['category'] === 'SYMPTOM');
+      if (!valid) errors.push('017 AD-17-05: occurredTime debe ser HH:mm (solo con SYMPTOM) o null');
+      continue;
+    }
     if (key === 'phone' && isSelfProfile) {
       if (value !== null && !(typeof value === 'string' && E164.test(value))) errors.push('anexo 012: phone debe ser E.164 o null');
       continue;

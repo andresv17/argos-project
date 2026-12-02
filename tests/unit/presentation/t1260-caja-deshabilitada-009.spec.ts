@@ -35,7 +35,8 @@ describe('T1260 caja «Función deshabilitada» (REQ-CFG9-003, EDGE-009-019)', (
   it('no queda ningun boton de generar ni regenerar habilitado', () => {
     const html = render(disabledView());
     const buttons = html.match(/<button\b[^>]*>/g) ?? [];
-    for (const button of buttons) expect(button, 'todo boton debe estar deshabilitado').toMatch(/\sdisabled(?:=|\s|>)/);
+    // 017 (T2352, REQ-MED17-001): el disparador del `ImageLightbox` («Ampliar la imagen de Mi Tipi») no genera ni regenera: abre la imagen vigente.
+    for (const button of buttons.filter((b) => !b.includes('aria-label="Ampliar la imagen de Mi Tipi"'))) expect(button, 'todo boton debe estar deshabilitado').toMatch(/\sdisabled(?:=|\s|>)/);
     expect(html).not.toMatch(/<button\b(?![^>]*\sdisabled(?:=|\s|>))[^>]*>[^<]*(?:Regenerar|Generar|Actualizar|Crear)/);
   });
 

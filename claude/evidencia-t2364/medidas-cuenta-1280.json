@@ -1,0 +1,332 @@
+{
+ "320|cuenta": {
+  "closed": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 25,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  },
+  "listboxVisible": true,
+  "optionCount": 250,
+  "listbox": {
+   "l": 50,
+   "r": 270,
+   "w": 220,
+   "vw": 320,
+   "minOptH": 48,
+   "maxOptH": 64,
+   "visibleOpts": 250,
+   "groups": [
+    "Frecuentes",
+    "Todos los países"
+   ]
+  },
+  "toggleBtn": {
+   "w": 48,
+   "h": 48
+  },
+  "comboBox": {
+   "w": 220,
+   "h": 48
+  },
+  "open": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 275,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  },
+  "search_mexi": [
+   "México (+52)"
+  ],
+  "search_peru": [
+   "Perú (+51)"
+  ],
+  "search_peru_tilde": [
+   "Perú (+51)"
+  ],
+  "search_panama": [
+   "Panamá (+507)"
+  ],
+  "activeAfterSearch": null,
+  "search_estados": [
+   "Estados Unidos (+1)"
+  ],
+  "after": {
+   "scrollWidth": 320,
+   "clientWidth": 320,
+   "hscroll": false,
+   "targets": 25,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ },
+ "1024|cuenta": {
+  "closed": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 25,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  },
+  "listboxVisible": true,
+  "optionCount": 250,
+  "listbox": {
+   "l": 145,
+   "r": 433,
+   "w": 288,
+   "vw": 1024,
+   "minOptH": 48,
+   "maxOptH": 64,
+   "visibleOpts": 250,
+   "groups": [
+    "Frecuentes",
+    "Todos los países"
+   ]
+  },
+  "toggleBtn": {
+   "w": 48,
+   "h": 48
+  },
+  "comboBox": {
+   "w": 288,
+   "h": 48
+  },
+  "open": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 275,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  },
+  "search_mexi": [
+   "México (+52)"
+  ],
+  "search_peru": [
+   "Perú (+51)"
+  ],
+  "search_peru_tilde": [
+   "Perú (+51)"
+  ],
+  "search_panama": [
+   "Panamá (+507)"
+  ],
+  "activeAfterSearch": null,
+  "search_estados": [
+   "Estados Unidos (+1)"
+  ],
+  "after": {
+   "scrollWidth": 1024,
+   "clientWidth": 1024,
+   "hscroll": false,
+   "targets": 25,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ },
+ "1280|cuenta": {
+  "closed": {
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "hscroll": false,
+   "targets": 25,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  },
+  "listboxVisible": true,
+  "optionCount": 250,
+  "listbox": {
+   "l": 273,
+   "r": 561,
+   "w": 288,
+   "vw": 1280,
+   "minOptH": 48,
+   "maxOptH": 64,
+   "visibleOpts": 250,
+   "groups": [
+    "Frecuentes",
+    "Todos los países"
+   ]
+  },
+  "toggleBtn": {
+   "w": 48,
+   "h": 48
+  },
+  "comboBox": {
+   "w": 288,
+   "h": 48
+  },
+  "open": {
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "hscroll": false,
+   "targets": 275,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  },
+  "search_mexi": [
+   "México (+52)"
+  ],
+  "search_peru": [
+   "Perú (+51)"
+  ],
+  "search_peru_tilde": [
+   "Perú (+51)"
+  ],
+  "search_panama": [
+   "Panamá (+507)"
+  ],
+  "activeAfterSearch": null,
+  "search_estados": [
+   "Estados Unidos (+1)"
+  ],
+  "after": {
+   "scrollWidth": 1280,
+   "clientWidth": 1280,
+   "hscroll": false,
+   "targets": 25,
+   "small": [
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Términos de uso",
+     "w": 110,
+     "h": 44
+    },
+    {
+     "tag": "A",
+     "role": null,
+     "text": "Política de privacidad",
+     "w": 142,
+     "h": 44
+    }
+   ],
+   "overflowEls": []
+  }
+ }
+}

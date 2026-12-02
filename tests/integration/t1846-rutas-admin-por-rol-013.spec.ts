@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ADMIN_ROUTE_REGISTRY, PUBLIC_PRE_SESSION, adminRouteAccess } from '../../src/infrastructure/http/admin-role-registry.ts';
-import { ADMIN_SECTIONS, resolveHash, visibleSections, type AdminSectionId } from '../../src/presentation/admin/admin-sections.ts';
+import { ADMIN_SECTIONS, visibleSections, type AdminSectionId } from '../../src/presentation/admin/admin-sections.ts';
+import { parseTabState } from '../../src/presentation/web/use-url-tab-state.ts';
 import { OPERATOR, SUPER_ADMIN, SUPPORT, type PlatformRole } from '../../src/domain/admin/platform-role.ts';
 import type { SelfView } from '../../src/presentation/admin/administrators-view.ts';
 import { bootEnv, loginRoot, observable, onboard, problemCode, type Env, type Resp } from '../fixtures/admin-delegates-011.ts';
@@ -110,10 +111,12 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 39 operaciones (37 previas + 2 de promoción 015; ninguna ruta de sección, sugerencias ni legal)', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 42 operaciones (37 previas + 2 de promoción 015 + 3 de limites de escenas 017; ninguna ruta de sección, sugerencias ni legal)', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(39);
-    expect(new Set(keys).size).toBe(39);
+    expect(keys).toHaveLength(42);
+    expect(new Set(keys).size).toBe(42);
+    // 017 (T2412): tres operaciones de limites de escenas (OPERATIONS, como los parametros de 009).
+    expect(keys.filter((k) => k.includes('/api/admin/scene-limits')).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
     expect(keys.filter((k) => k.includes('/api/admin/promo/')).sort()).toEqual(['GET /api/admin/promo/visits', 'POST /api/admin/promo/qr']);
     const governance = keys.filter((k) => /\/api\/admin\/(administrators\/persons|administrators\/\{adminId\}\/person-id|governance\/|disputes\/\{disputeId\}\/solo-arbitration)/.test(k)).sort();
@@ -128,7 +131,7 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     ]);
     for (const forbidden of ['sections', 'suggestions', 'sugerencias', 'legal', 'terms', 'privacy']) expect(keys.filter((k) => k.includes(forbidden))).toEqual([]);
     const prefixes = new Set(keys.map((k) => (k.split(' ')[1] as string).split('/').slice(0, 4).join('/')));
-    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/promo', '/api/admin/registrations', '/api/admin/session']);
+    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/promo', '/api/admin/registrations', '/api/admin/scene-limits', '/api/admin/session']);
   });
 
   it('[EDGE-013-003] sesión vencida: la misma cookie vencida es indistinguible de no tener sesión (404 uniforme) en toda ruta autenticada y rol', async () => {
@@ -173,8 +176,9 @@ describe('T1846 UI: hash forzado no genera petición a una ruta prohibida (REQ-A
     for (const role of ROLES) {
       const visible = visibleSections(self(role));
       for (const hash of HASHES) {
-        const { id } = resolveHash(hash, visible, true, null);
-        if (id === null) continue;
+        const { tab, pending } = parseTabState(hash === '' ? '' : `?tab=${hash.slice(1)}`, 'admin', { tabs: visible.map((x) => x.id), subs: [] });
+        if (pending) continue;
+        const id = tab as AdminSectionId;
         for (const [method, path] of SECTION_ROUTES(id, role)) {
           const access = adminRouteAccess(method, path);
           if (access === undefined || access.pre_session || !access.allows(NOMINAL[role])) offenders.push(`${role} ${hash || '(vacío)'} -> #${id} -> ${method} ${path}`);
@@ -186,7 +190,7 @@ describe('T1846 UI: hash forzado no genera petición a una ruta prohibida (REQ-A
 
   it('[REQ-ADM13-003] casos exigidos: #perfiles con OPERATOR y SUPPORT, #parametros y #acerca-de con SUPPORT caen a «Solicitudes» y se reescriben', () => {
     for (const [role, hash] of [['OPERATOR', '#perfiles'], ['SUPPORT', '#perfiles'], ['SUPPORT', '#parametros'], ['SUPPORT', '#acerca-de']] as const) {
-      expect(resolveHash(hash, visibleSections(self(role)), true, null), `${role} ${hash}`).toEqual({ id: 'solicitudes', rewrite: '#solicitudes', pending: false });
+      expect(parseTabState(`?tab=${hash.slice(1)}`, 'admin', { tabs: visibleSections(self(role)).map((x) => x.id), subs: [] }), `${role} ${hash}`).toEqual({ tab: 'solicitudes', sub: null, pending: false, canonical: '' });
     }
   });
 

@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { FormError, SelectField, TextField } from './Field.tsx';
 import { FormActions, cancelForm } from './FormActions.tsx';
 import { SymptomLegend } from './SymptomLegend.tsx';
+import { TimeField } from './TimeField.tsx';
 import { initialRecordValues, type RecordModuleSpec } from '../records.ts';
 import {
   NO_VOMIT_NOTICE,
@@ -37,10 +38,11 @@ function symptomDefaults(species: Species, given: Readonly<Record<string, string
   };
 }
 
-/** Al salir de la categoría «Síntoma», tipo e intensidad se vacían para que no viajen en el cuerpo. */
+/** Al salir de la categoría «Síntoma», tipo, intensidad y hora se vacían para que no viajen en el cuerpo (el contrato exige hora `null` fuera de SYMPTOM). */
 const NO_SYMPTOM_FIELDS: Readonly<Record<string, string>> = {
   symptomType: '',
   severity: '',
+  occurredTime: '',
 };
 
 export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initial: given = {}, mode = 'create' }: {
@@ -71,7 +73,9 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
     resetOnSuccess: true,
     send: async (body) => {
       setSaved(false);
-      await onSubmit(body);
+      // PATCH: omitir la hora = conservarla (AD-17-35). Si el registro tenía hora y ahora no hay (vaciada, o la categoría dejó de ser Síntoma) se envía `null` explícito para borrarla.
+      const clearsTime = isParameters && mode === 'edit' && (given['occurredTime'] ?? '') !== '' && body['occurredTime'] === undefined;
+      await onSubmit(clearsTime ? ({ ...body, occurredTime: null } as unknown as FormBody) : body);
       setSaved(true);
     },
   });
@@ -107,6 +111,7 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
             options={field.options ?? []}
             onChange={change}
             errors={form.errors}
+            {...(field.placeholder === undefined ? {} : { placeholder: field.placeholder })}
           />
         ) : (
           <TextField
@@ -157,6 +162,7 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
                 </>
               }
             />
+            <TimeField id={`${base}-occurredTime`} name="occurredTime" value={form.values['occurredTime'] ?? ''} onChange={change} errors={form.errors} />
           </div>
         ) : null,
       ])}

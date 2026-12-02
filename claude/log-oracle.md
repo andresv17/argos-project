@@ -1289,3 +1289,209 @@ CUMPLE CON RESERVAS, 0/0/0/4 BAJA (+2 INFO). Gates: tsc 0, vitest 8 arch/93 verd
 - CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/0 MEDIA. Gates etapa 1: tsc 0; vitest 13 archivos/248 verdes (5 PG omitidas); oraculos 778/0 debiles; traceability 015 CUMPLE. e2e admin-gobernanza-015 15/15 (3461/5461, sesion simulada con page.route).
 - 11 pruebas legacy rojas en 6 archivos (t1258, t1269, t1307, t1525-registro, t1846, co-ownership-012 T1625), no editadas, pendientes de Neo. 04f5d09 desplazo aserciones de ultima migracion (t1429, t1613 y otras 5), sin debilitar.
 - Decisiones N2-A, N2-B, defecto 30/piso 14, 0.3.0 APPROVED y D1..D9 verificadas. Acta claude/oracle-015-blocF-cierre-2026-11-29.md. Sin test:gate, sin push, sin [x].
+
+## 2026-11-29 — Oracle 015 Bloque G cierre etapa 1 (T2098, HEAD e5dfb45 + cambios sin commit)
+- CUMPLE CON RESERVAS: 0 CRIT/0 ALTA/1 MEDIA (M-G1 e2e t1269:101 textbox 1->3 por editores nuevos, requiere autorizacion de Neo)/4 BAJA (SUPPORT QR fuentes retiradas, stats sin limitador, copy Escaneame, 200% heredado de F)/5 INFO.
+- Gates: tsc 0; vitest 45 archivos/838 verdes; oraculos 0 debiles; traceability 015 CUMPLE; e2e promo-metricas 12/12 (3491/5491); e2e legacy t1269/t1307 19 verdes/2 rojas. Oraculos 7->9 sin relajar. Sin test:gate. Acta claude/oracle-015-blocG-cierre-2026-11-29.md.
+
+## 2026-11-30 — T2201 016 (oracle)
+Veredicto CUMPLE; gates etapa 1 rc=0; src/generated sin diff; INFO x2. Acta en .specify/memory/audits/oracle-016-T2201-2026-11-30.md.
+
+## 2026-11-30 — Oracle: cierre Bloque A 016 (T2210..T2215)
+- Veredicto NO CUMPLE por H-A2-01 (MEDIA): verify-oracles falla en solicitudes-016.spec.ts:81 (toBeTruthy).
+- tsc 0, vitest 95/95, traceability CUMPLE, e2e dirigido 26/26 (3951/5951).
+- wcag:77, household:321, biografia-008:88, roles-ayuda-008:100: idénticos en worktree HEAD 7016cb6 (3952/5952) -> preexistentes. Worktree eliminado.
+- Acta: .specify/memory/audits/oracle-016-bloqueA-cierre-2026-11-30.md
+
+## 2026-11-30 — Oracle 016 Bloque B (T2220..T2225): CUMPLE
+- tsc 0, vitest dirigido 1692 verdes/352 omitidos, oracles 0 debiles, trazabilidad 016 CUMPLE, compile v40 sin deriva. PG pendiente CI. Hallazgos: 2 BAJA, 4 INFO. Acta: .specify/memory/audits/oracle-016-bloqueB-2026-11-30.md. Sin commit ni [x].
+
+## 2026-11-30 — 016 Bloque C (GH #95) T2231..T2235: auditoría forense
+- Veredicto CUMPLE. Compuertas: tsc 0; vitest dirigido 101 verdes / 42 skip PG; suites existentes 952 verdes / 181 skip; oracles 0 débiles; traceability 016 CUMPLE; compile-contracts rc=0.
+- MEDIA-1: T2231(11) vs T2282 (sustitución de actorLabel) sin decisión. BAJA-1 N+1 del barrido; BAJA-2 DISPUTE_RESOLVED no se emite en vencimiento/moot. Rojo TDD reproducido en copia de HEAD (34 rojas con solo módulos). Acta: .specify/memory/audits/oracle-016-bloqueC-2026-11-30.md
+
+## 2026-11-30 — Oracle: auditoría Bloque E 016 (GH #96)
+- Veredicto CUMPLE; acta en .specify/memory/audits/oracle-016-bloqueE-2026-11-30.md. Hallazgos BAJA: sin prueba unitaria de la cola del contenedor; quickstart §E manual pendiente. PG no verificado.
+
+## 2026-11-30 — Oracle: auditoría Bloque F 016 (GH #87)
+- Veredicto CUMPLE; acta en .specify/memory/audits/oracle-016-bloqueF-2026-11-30.md. Gates etapa 1 verdes (tsc, 119 + 498 vitest, oráculos 0 débiles, trazabilidad, compile-contracts rc 0). Hallazgos BAJA: SAST como escaneo en unit (no semgrep), setSearchParams tras await en PetsPage, exclusión del chip 014 en axe.
+
+## 2026-11-30 oracle — cierre T2288 016 (HEAD 2f945e0)
+Corridas: estricta rc1 (46 FAIL, 80/126), tsc 0, test:gate rc1 (7 fallos/10778; 614 omitidas), oráculos 0 débiles, ci-ready rc1 (iii auth-session.machine.ts), compile 016 rc0, ui-invitation 9/9. Veredicto NO CUMPLE (ALTA 2, MEDIA 2, INFO 2). Acta: claude/oracle-016-cierre-2f945e0-2026-11-30.md
+
+## 2026-11-30 Revalidacion corta cierre 016 (T2288)
+Veredicto CUMPLE; 0 CRIT/ALTA/MEDIA/BAJA, 4 INFO. Gates: traz 016 estricta 124/124, 014/015 OK, tsc 0, vitest dirigido 111/111, oraculos 0, ci-ready 4/4, security 9/9. Muestreo @implements sin errores. Remediacion no toca specs/contratos/terraform. Acta: claude/oracle-016-cierre-revalidacion-2026-11-30.md
+
+## 2026-11-30 Oracle: T2301 feature 017 (f1ef881)
+Veredicto CUMPLE; 1 BAJA (compile 017 sale antes de validar --contracts), 2 INFO. Gates: tsc 0, traz 017/016/015 (+014/013) CUMPLE, oraculos 0, compile 017 rc0. Acta: claude/oracle-017-T2301-2026-11-30.md
+
+## 2026-11-30 Oracle: T2310 feature 017 (a6dc006)
+Veredicto CUMPLE; 0 CRIT/ALTA/MEDIA, 1 BAJA (rojo min(hogar,global) exige ampliar puerto), 2 INFO. Commit toca solo el spec. 8 rojas por causa real (vista sin cuota global: 10 vs 0/2), 16 verdes válidos. Gates: tsc 0, vitest 8F/16P esperado, oraculos 0 débiles. Q17-06 no resuelta (solo expuesta). Acta: claude/oracle-017-T2310-2026-11-30.md
+
+## 2026-11-30 — Oracle: T2311 feature 017 (5d03617)
+- Veredicto CUMPLE (0 CRIT/ALTA; 1 MEDIA gobernanza: contrato 006 1.4.0 sin fuente firmada; 1 BAJA, 3 INFO). Gates etapa 1 OK. Acta: claude/oracle-017-T2311-2026-11-30.md
+
+## 2026-11-30 Oracle: T2312 feature 017 (50c2ace)
+Veredicto CUMPLE; 0 CRIT/ALTA, 1 MEDIA (barrido «un unico helper» cuenta record-use-cases.ts, escritores, que AD-17-01/T2313 no mencionan; T2313 no podria quedar verde sin allowlist o refactor; decide architect/Morpheus), 1 BAJA, 2 INFO. Commit toca solo el spec. 10 rojas por causa real, 7 controles validos. Gates: tsc 0, vitest 10F/7P esperado, oraculos 0 debiles, traz 017 CUMPLE. Acta: claude/oracle-017-T2312-2026-11-30.md
+
+## 2026-11-30 Oracle: T2313 feature 017 (4a9c6c0)
+Veredicto CUMPLE; 0 CRIT/ALTA, 1 MEDIA (partición superseded tras ocultar alert: READER ve reemplazadas como vigentes; no es fuga de alertas), 1 BAJA, 2 INFO. Commit toca solo rbac/use-case-support/pet-use-cases/t2312 (allowlist AD-17-04). Gates: tsc 0, t2312 17/17, oráculos 0, traz 017 CUMPLE, matrices 112/112. Acta: claude/oracle-017-T2313-2026-11-30.md
+
+## 2026-11-30 Oracle: T2313 reval MEDIA-1 (eb26b0d)
+- CUMPLE; MEDIA-1 cerrada. Rojo en 4a9c6c0 por causa real (reemplazadas como vigentes), verde 18/18 en eb26b0d, sin aserciones relajadas. 1 BAJA (commit arrastra cambios ajenos de log-keymaker/registro), 2 INFO. Gates etapa 1 OK. Acta: claude/oracle-017-T2313-reval-2026-11-30.md
+
+## 2026-11-30 Oracle: T2314 feature 017 (8c178e6)
+Veredicto CUMPLE; 0 CRIT/ALTA/MEDIA, 2 BAJA (politica SAFE/REVIEWED/INTENTIONAL por ratificar; it.each con return silencioso), 3 INFO. Commit solo 2 tests (sin logs). 31 rojas por causa real / 6 verdes validos. Gates: tsc 0, oraculos 0, traz 017 CUMPLE. Acta: claude/oracle-017-T2314-2026-11-30.md
+
+## 2026-11-30 Oracle: T2315 feature 017 (1e532e8)
+Veredicto CUMPLE; 0 CRIT/ALTA/MEDIA, 2 BAJA (OwnerChangedConflict con Object.assign sobre readonly; ventana INTENTIONAL de 2 lineas), 3 INFO (bundle v40, copy provisional a /sati, ramas redundantes). Commit de 26 ficheros sin logs ajenos; arbol integro, sin stash nuevo. Gates: tsc 0, vitest dirigido 48/48, oraculos 0, traz 017 CUMPLE. Acta: claude/oracle-017-T2315-2026-11-30.md
+
+## 2026-11-30 Oracle: Bloque A feature 017, etapa 1 (T2316 + T2317, 91ea547)
+Veredicto CUMPLE; 0 CRIT/ALTA/MEDIA/BAJA, 4 INFO. Commit toca solo el spec e2e. Gates: tsc 0, oraculos 0 debiles, traz 017 CUMPLE, e2e 3/3 verde (4317/4318, SQLite temporal). Aserciones exactas (10->9, summary neutro toEqual, texto ERR-HOUSE-NOT-FOUND exacto). Limites declarados: cuota global y notificaciones no forzables en e2e; 409/412 y PII logs en t2314. Acta: claude/oracle-017-bloqueA-2026-11-30.md
+
+## 2026-11-30 Oracle: T2321 feature 017 (0c87370)
+Veredicto NO CUMPLE: 1 MEDIA (2 `.not.toThrow()` en líneas 228/238 rompen verify-oracles: 2 oráculos débiles), 1 BAJA, 3 INFO. Commit toca solo el spec; 93/93 rojos por causa real (módulo ausente + adopción pendiente); tsc 0, traz 017 CUMPLE. Acta claude/oracle-017-T2321-2026-11-30.md
+
+## 2026-11-30 Oracle: T2322 feature 017 (167a522)
+Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10/A16/A17+A14 y t1236 por `admin-sections.ts` importando `../web/use-url-tab-state.ts` y por `/admin` en comentarios del módulo en `web/`), 3 BAJA, 4 INFO. Gates: tsc 0, t2321 93/93, t1841/1842/1846 verdes, presentation 1588 verdes, oráculos 0 débiles, traz 017 CUMPLE. Contrato AD-17-08, EDGE-017-001, D-1..D-4 y autorización pendiente verificados OK. Acta: claude/oracle-017-T2322-2026-11-30.md
+
+## 2026-11-30 /oracle T2322 reval ALTA-1 (f5694a4)
+- CUMPLE: aislamiento 009 restaurado, paridad t2322 real (125), gates etapa 1 verdes (279 tests). Solo 2 BAJA. Acta claude/oracle-017-T2322-reval-2026-11-30.md
+
+## 2026-11-30 Oracle: T2323 parcial + T2324 feature 017 (79cfa35)
+- CUMPLE; 0 CRIT/ALTA/MEDIA, 2 BAJA (ramas condicionales `continue`/`if album` pueden pasar en vacio; pageerror solo en 1 test), 4 INFO. Commit solo 2 ficheros. Ajuste t1847 NO debilita (igualdad exacta `/admin||`, href exacto, FORBIDDEN intacto y ampliado a 6; 'Visitas y QR' es arreglo de 015). D-1 sin aserciones contradictorias. Gates: tsc 0, t2321 93/93, oraculos 0, traz 017 CUMPLE, e2e 13/13 (4317/4318). T2323 manual 320/1024/1280 = pendiente documentado, no bloqueo tecnico; decision a Neo/Morpheus. Acta: claude/oracle-017-T2324-2026-11-30.md
+
+## 2026-11-30 Oracle: cierre Bloque B 017 (T2323 + T2324 + T2325, 8cbe44a)
+- CUMPLE; 0 CRIT/ALTA/MEDIA, 2 BAJA heredadas, 3 INFO. 8cbe44a = solo evidencia + log-keymaker, sin PII. Recorrido §B 320/1024/1280 0 FALLA, criterio quickstart §B cumplido. Gates: tsc 0, t2321 93/93, oraculos 0, traza 017 CUMPLE, e2e 13/13 (4317/4318). A2 sin codigo (git diff src vs ba8e812 vacio). Acta: claude/oracle-017-bloqueB-cierre-2026-11-30.md
+
+## 2026-11-30 Oracle: T2401 + rojas A2 T2403..T2406 (c5f7040, 09b1aeb, 4dd2f1f)
+- CUMPLE; 0 CRIT/ALTA, 2 MEDIA (semantica techo `>=` vs `gasto+costo>techo` sin fijar en spec/t2403; falta rojo de getSceneAllowances servidor/escena ajena), 4 BAJA, 4 INFO. 57 rojas por causa real (modulos/rutas/columna ausentes, comportamiento por escena), 1 verde de entrada legitima (GLOBAL-QUOTA-EXHAUSTED). Gates: tsc 0, oraculos 0 debiles, traz 017/016 CUMPLE, compile 017 idempotente. Acta claude/oracle-017-A2-tests-rojos-2026-11-30.md
+
+## 2026-11-30 Oracle: revalidacion corta MEDIA-1/MEDIA-2 A2 (839def9, c4ba15c)
+- MEDIA-1 CUMPLE (spec/ADR-017-14 fijan gasto+costo>techo, fronteras ==/+1 en t2403/t2404, EDGE-017-010 API en t2405); MEDIA-2 CUMPLE (t2406 servidor 5 pruebas, 200 previo exigido antes de 404 escena ajena, claves exactas, sin USD, aislamiento).
+- Gates: tsc 0; vitest 42 rojas/1 verde legitima (causa real); oracles 826/0 debiles; traza 017 CUMPLE. INFO: texto EDGE-017-010 en spec desactualizado. T2410 puede arrancar.
+- Acta: claude/oracle-017-A2-reval-MEDIA-2026-11-30.md
+
+## 2026-11-30 Oracle: T2410 scene-limits dominio (4efddec)
+- CUMPLE; 0 CRIT/ALTA/MEDIA, 3 BAJA (registro compartido con lineas ajenas; oraculo NULL no discrimina vigente vs Anexo A; referencia derivada de la semilla), 3 INFO. Rangos coinciden con contrato AD-17-26 (spec no los enumera). Gates: tsc 0, t2403 19/19, oraculos 0 debiles, traza 017 CUMPLE. Acta claude/oracle-017-T2410-2026-11-30.md
+
+## 2026-11-30 Oracle: T2412 feature 017 (b5f5668)
+- CUMPLE con escalada a Neo: 0 CRIT/ALTA, 1 MEDIA de decision N2 (roja 4: via 009 limita global_quota_max a 1..111 y devuelve SCHEMA antes de la regla; choca con t1258:265-275 y t1296), 2 BAJA de prueba (roja 3 INSERT sin description; sin prueba directa SUPPORT/CSRF), 3 INFO. Contrato, seguridad, auditoria sin valor y cache OK.
+- Gates: tsc 0; t2403 19/19; t1846 9/9 (39->42 consecuencia deny-by-default, sin relajar); 009 t1258/t1296/t1292 132 verdes; t2405 9/13 (4 rojas con causa: T2413 x2, defecto prueba, conflicto 009); oracles 0 debiles; traza 017 CUMPLE. Sin stash/commits.
+- Acta: claude/oracle-017-T2412-2026-11-30.md
+
+## 2026-11-30 Oracle: T2413 + AD-17-27 (9b38595, 9750bce)
+- CUMPLE; 0 CRIT/ALTA/MEDIA, 3 BAJA (cache 60 s en costo vigente; PG sin ejecutar; sin prueba post-absoluto), 3 INFO. Migraciones aditivas 0048/0044 sin DEFAULT/backfill; PG no ejecutada (sin TEST_DATABASE_URL), paridad estatica OK. Validacion cruzada en transaccion, serializada por advisory lock/BEGIN IMMEDIATE. Tests: solo adiciones y textos 11->12.
+- Gates: tsc 0; vitest 8 archivos 178 verdes/2 skipped; oraculos 0 debiles; traza 017 CUMPLE. Stash: sin evidencia nueva en disco. Acta claude/oracle-017-T2413-2026-11-30.md. T2414 puede arrancar.
+
+## 2026-11-30 Oracle: T2414 feature 017 (e490225)
+- CUMPLE con escalada a Neo: 0 CRIT/ALTA, 3 MEDIA (global_quota_max efectivo 5 vs 80 mostrado, y fila >111 bloquea; t2314 roja por `${fits}` de T2412; 5 rojas de esquema por T2413), 5 BAJA, 4 INFO. Orden, un codigo por causa, devolucion unica del cupo, reverificacion con lectura directa (BAJA-1 T2413 resuelta) e INV-BUG17-007 verificados en disco.
+- Desviaciones: (a) conforme/BAJA; (b) MEDIA decision (spec vs politica 0021); (c) regresion real de EDGE-ESC6-033 por ON DELETE CASCADE, MEDIA decision; (d) BAJA; (e) puerto si lee la fila pero defecto 5; (f) INFO no debilita. Legacy medido: 38 rojas en 12 archivos (keymaker dijo 32/10), todas por modelo anterior.
+- Gates: tsc 0; 57/57 verdes; oraculos 0; traza 017 CUMPLE. Sin stash/commits. Acta claude/oracle-017-T2414-2026-11-30.md
+
+## 2026-12-01 Oracle: T2420 + T2421 + T2417 feature 017 (92ec20d, a551fd6, b88fbbd)
+- CUMPLE con escalada: 0 CRIT/ALTA, 1 MEDIA de decisión (rango cupo global: ruta /api/admin/parameters y env 1..111 vs runtime 1..5 000 000; Caso B /architect), 4 BAJA (reinicio admin sin prueba negativa, costo no activo ambiguo, borrado user: omite en silencio, menciones residuales en specs), 3 INFO.
+- Gates: tsc 0; oráculos 0 débiles; traza 017 CUMPLE; vitest dirigido 16 archivos/336 verdes con PG real; 13 rojas preexistentes confirmadas (mismas pruebas). t961/t947 sin debilitar. Acta claude/oracle-017-T2420-T2421-T2417-2026-12-01.md
+
+## 2026-12-01 Oracle: A2 T2422 + T2415 + T2416 + T2418 feature 017 (2b7c780, 6437b83, 0f3ae2c, bdb36e4)
+- CUMPLE con escalada: 0 CRIT/ALTA, 2 MEDIA de decisión (respaldos «este mes» de cuota propia con período configurable; dos caminos de escritura de scene.global_quota_max con reglas distintas: 009 fija vs A2 editable, QuotaEditor aún montado), 4 BAJA, 3 INFO. T2422 conforme (3 capas, orden rango->regla, BAJA-1/2 con pruebas, sin relajar aserciones). Formulario permanente = desviación de presentación sati, no de spec. e2e real, cubre 4 de 7 causas.
+- Gates: tsc 0; oráculos 837/0 débiles; traza 017 CUMPLE; vitest 20 archivos/404 verdes (+9 archivos/139 con PG 55432). t1525-h7 2 rojas preexistentes (rutas scene-limits de T2412). t1306 e2e NO corrido: verificación pendiente. Acta claude/oracle-017-A2-cierre-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion corta T2423 (5f90daa, d0d7dcf, 9eb8570, f3206d5)
+- CUMPLE: MEDIA-1 y MEDIA-2 de A2 cerradas; 0 CRIT/ALTA/MEDIA/BAJA nuevas, 4 INFO. Ruta 009 usa evaluateSceneSaveRule (assertSpendRule solo modelo/proveedor), prueba de cruce real, sin tercer camino de escritura. Pruebas movidas de t1296/t1305/t1306 conservan intencion (AD-17-14/32), sin relajar.
+- Gates: tsc 0; oraculos 839/0 debiles; traza 017 CUMPLE; vitest 31 archivos/538 verdes con PG 55432; t1525 5/5. Acta claude/oracle-017-T2423-revalidacion-2026-12-01.md
+
+## 2026-12-01 Oracle: T2319 feature 017 (972a63a)
+- NO CUMPLE por 1 ALTA mecanica: tsc rc=2, 7 TS2722 en t2319-contratos-propios-017.spec.ts:22-34 (Record + noUncheckedIndexedAccess). 2 BAJA (idempotencia parcial en la prueba; toContain en OpenAPI), 2 INFO (exencion if/then/else legitima; rewriteXref solo en paths). Script, fusion (6 operaciones, HouseholdView+HouseholdMemberView), v41 idempotente, 001..016 y api intactos, stash 2 sin nuevos, log-sati/bus sin perdidas: OK.
+- Gates: tsc ROJO; oraculos 840/0; traza 017 CUMPLE; t2319 4/4; codegen-drift 2 rojas preexistentes. Acta claude/oracle-017-T2319-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion T2319 (4aa0217)
+- CUMPLE: ALTA-1 cerrada, tsc 0 errores en t2319, vitest 4/4, traza 017 CUMPLE. Delta solo spec + log-keymaker.
+- Ajeno T2331 en curso: 1 TS18048 (api.spec:95), 3 debiles (api.spec:85,208; unit presentation spec:62). Acta claude/oracle-017-T2319-revalidacion-2026-12-01.md
+
+## 2026-12-01 Oracle: T2331 [TEST] (10b249f)
+- CUMPLE: 48 rojas nuevas por causa real + 2 t1941 intencionales (50 rojas), 4 verdes de entrada legitimas; tsc 0, oraculos 0 debiles, traza CUMPLE; 0 oraculos debiles. Acta claude/oracle-017-T2331-tests-2026-12-01.md
+
+## 2026-12-01 Oracle: T2332 [IMPL] (3adf226)
+- CUMPLE: ownedPetCards/orderHouseholds puros y sin mutar; MINE filtrado en carga y locatePetContext; Tipi sin filtro; sin CSS de ocultar; 0 hallazgos, 2 INFO. Gates: tsc 0; t2331 9/9; t1941 35/37 (2 rojas T2334 intencionales); oraculos 0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2332-2026-12-01.md
+
+## 2026-12-01 Oracle: T2333 [IMPL] (5e031e3)
+- CUMPLE CON ESCALADA: 1 MEDIA (panel Asignar mis mascotas se desmonta al recargar: pierde foco y mensaje de exito, sati §3.5), 2 BAJA (404 antes de 422 en PUT coherente con D-108-4; cast del cliente PUT), ESCALADA minItems 1 vs «vacio = 004» para /architect. Todo o nada, 404/403 y parsePetIds OK.
+- Gates: tsc 0; t2331 API 18/18, selector 16 verdes + 9 rojas de T2334; oraculos 0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2333-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion corta T2333 MEDIA-1 (7a7e9f4) + T2334 (8b7cd9e)
+- CUMPLE: MEDIA-1 cerrada (transicion pura, mismo Tipi conserva lista, otro Tipi vuelve a null); copy A/B literal; orden literal REQ-MPT17-005; visibilidad de invitaciones por rol sin cambio. 2 BAJA (select min-h-11 vs 48; prueba t2334 sin DOM), 3 INFO.
+- Gates: tsc 0; vitest 4 archivos/76 verdes; oraculos 844/0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2334-reval-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion corta T2335 (69ea2c0, 93fbe6c)
+- CUMPLE: solo presentacion (min-h-12, grid-cols-1, overflow-wrap:anywhere, rejilla de fila); orden h4/permisos/aria/data-* intactos; t1196 unico test tocado, justificado. 1 BAJA (t2335 solo fuente, cubrir medida en T2336), 1 INFO. Gates: tsc 0; vitest 5/53 verdes; oraculos 845/0 debiles; traza 017 CUMPLE. Acta claude/oracle-017-T2335-reval-2026-12-01.md
+
+## 2026-12-01 Oracle: T2336 (ca2cf0b, 3d89c62, 65f5594)
+- CUMPLE CON ESCALADA: t1554 = cambio de forma (no relajacion); e2e sin skip, estado real, axe 6 vistas x3; 1 MEDIA (ficha 40 car. desborda 1024/1280, NFR-017-004 aplica), 2 BAJA. Gates: tsc 0; vitest 7/86; oraculos 848/0; traza 017 CUMPLE. Acta claude/oracle-017-T2336-2026-12-01.md
+
+## 2026-12-01 Oracle: revalidacion corta M-T2336-1 (9448478)
+- CUMPLE: min-w-0 + overflow-wrap:anywhere solo presentacion; unit 2 pruebas y e2e 320/1024/1280 con aserciones reales; t2331/t1941/t1554/t2336 intactos. Gates: tsc 0; vitest 3/7; oraculos 850/0; traza 017 CUMPLE. Acta claude/oracle-017-T2336-reval-2026-12-01.md
+
+## 2026-12-01 Oracle: T2341 [TEST] pruebas rojas Bloque D (e074e7c)
+- CUMPLE CON ESCALADA: 131 rojas por causa real, anti-falso-verde OK, 0 debiles, PG omitido no presentado como verde; 3 MEDIA (esperado de orden contradice INV-SORT-001 en t2341-hora-sintoma:151; categoria inicial sin decidir, sati partio de premisa falsa: initialRecordValues preselecciona options[0]; ajustes por diseno incompletos: fecha-segmentos-007, t532:98, backups 3.3.0), 3 BAJA (marcas X 2-8 vs G3 2-6, TypeError startsWith, evidencia git archive).
+- Gates: tsc 0; vitest 8 archivos 131 rojas/28 verdes/11 omitidas; oraculos 859/0; traza 017 CUMPLE. Acta claude/oracle-017-T2341-tests-2026-12-01.md
+
+## 2026-12-01 Oracle: T2344 [IMPL] hora del sintoma (887e45f, cc8ea36)
+- CUMPLE: V17 en frontera, PATCH omitir/null/HH:mm, orden INV-SORT-001, paridad 3 motores sin DDL, respaldo 3.4.0; arnes openapi-contract = legitimo (esquema V34 completo, HH:mm estricto). codegen-drift(2) y t2314 preexistentes (worktree 887e45f^). tsc 0; vitest 10/246; oraculos 859/0; traza OK. Acta claude/oracle-017-T2344-2026-12-01.md
+
+## 2026-12-01 Oracle: T2342/T2343/T2345 UI Bloque D (49d234e, b811b52, 20ebee1)
+- CUMPLE: DateField unico+foco+step 0.1 solo peso; ejes 2-8 marcas sin title; hora del sintoma/orden/marcador; marcador que desaparece = BAJA (sati admitio ambas); ajustes ajenos = forma. Ajeno: t826 INV-ESC6-001 ALTA de T2416 (Date.parse en scene-allowances-use-case.ts:93), e2e pet-dashboard:123 preexistente 011. Gates: tsc 0; vitest 7/8 (122 verdes, 1 roja ajena); oraculos 859/0; traza 017 CUMPLE. Acta claude/oracle-017-T2342-T2345-2026-12-01.md
+
+## 2026-12-01 Oracle: reval ALTA t826 T2416 (92a2508)
+- CUMPLE: isoTimestampToEpochMs entero, ceil/tope intactos, t826 sin tocar, test nuevo con aserciones reales. tsc 0; vitest 5/27 verdes; oraculos 860/0; traza 017 CUMPLE. Acta claude/oracle-017-T2416-t826-reval-2026-12-01.md
+
+## 2026-12-01 Oracle: reval corta T2346 H1/H2 (73871f6, 1e2ca59)
+- CUMPLE: deps [present], arnes valida contrato (falla antes: viewBox 600), minimo 240 con casos 254/200 y clamp 100/240/254/5000 reales. tsc 0; vitest 3/50; oraculos 861/0; traza 017 CUMPLE. Acta claude/oracle-017-T2346-H1-H2-reval-2026-12-01.md
+
+## 2026-12-01 Oracle: T2348 cierre Bloque D (HEAD 4c33214)
+- CUMPLE: T2340..T2347 con evidencia; MEDIA-1/2/3, t826, H1/H2 cerrados; e2e t2347 sin skip/only, 12 pruebas reales; sin [x] de agentes en Bloque D. 2 BAJA (deuda codegen-drift/t2314 no esta en deuda-017-pulido.md; waitForTimeout 1200), 2 INFO. Manual Neo: H-17-D4, flecha del select. Gates: tsc 0; vitest 9/174 verdes; oraculos 862/0; traza 017 CUMPLE. Acta claude/oracle-017-T2348-cierre-bloque-D-2026-12-01.md
+
+## 2026-12-01 Oracle: T2351 pruebas rojas Bloque E (e019217)
+- CUMPLE CON ESCALADA: 93 rojas por modulos ausentes/contenido real, 27 verdes (esperadas 29) guardas legitimas; tsc 0, oraculos 867/0, traza 017 CUMPLE. H-E7 (alt="" album vs t588/t794) ESCALADA a sati; 5 BAJA, 2 INFO. Acta claude/oracle-017-T2351-tests-2026-12-01.md
+
+## 2026-12-01 Oracle: T2352 lightbox + T2353 cargador multiple (b364987, a943c63)
+- CUMPLE CON ESCALADA: lightbox/adopcion/H-17-E2 (data:, CSP intacta)/cola/lista OK; ajustes ajenos = cambio de forma (0 relajaciones); M1 «Vuelve a elegir esta foto.» sin estado -> sati; 6 BAJA, 3 INFO. Gates: tsc 0; vitest 18/256; oraculos 868/0; traza 017 CUMPLE. Acta claude/oracle-017-T2352-T2353-2026-12-01.md
+
+## 2026-12-01 Oracle: T2356 cierre Bloque E (HEAD f2ce6bb)
+- CUMPLE: tsc 0; vitest 8/138; oraculos 870/0; traza 017 CUMPLE. f2ce6bb no debilita pruebas, d471801 cumple SC-017-007 (PDF intacto), INFO-1 sin cambio de copy, U11 ±1 px. 2 BAJA, 2 INFO. Acta claude/oracle-017-T2356-cierre-bloque-E-2026-12-01.md
+
+## 2026-12-01 Oracle: T2366 cierre Bloque F (HEAD 5ba470b)
+- CUMPLE: tsc 0; oraculos 874/0; traza 017 CUMPLE; vitest 6/89; e2e 19/19 (requiere PHONE_HMAC_KEY/ARGOS_PUBLIC_BASE_URL). REQ-UXC17-001..004, EDGE-017-007, SC-017-008/009 cubiertos; H-17-F1 coherente. 0 CRIT/ALTA/MEDIA/BAJA, 3 INFO (clic no abre lista = descubribilidad, no incumple; 44 px preexistentes en deuda-017; comando e2e sin env). Acta claude/oracle-017-T2366-cierre-bloque-F-2026-12-01.md
+
+## 2026-12-01 Oracle: T2375 cierre Bloque G (HEAD 8a8c791)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 876/0; traza 017 CUMPLE; vitest 483/483 barrido; e2e 91/91 (t2374, t2355, t2365, ficha, wcag, notif E/F) y 009/008 sin env 7/7. G1..G8, H-17-G3, D-G1..G3 OK. 1 MEDIA (reauth Google del borrado aterriza en Datos, no Seguridad: google-auth.routes.ts:90; test 009 lo disimula con clic manual), 2 BAJA (c3f8ff7 mezclo logs; alcance deuda simulador), 3 INFO. Acta claude/oracle-017-T2375-cierre-bloque-G-2026-12-01.md
+
+## 2026-12-01 oracle revalidación corta MEDIA-1 (72d1864)
+- Veredicto CUMPLE. tsc 0; oráculos 876/0; traza 017 CUMPLE; vitest 145/145; e2e 009+008 7/7 (env sin PHONE_HMAC_KEY, puertos 3187/5187). BAJA-2 documentada. Addendum en acta T2375. Sin [x], sin push.
+
+## 2026-12-01 Oracle: T2386 cierre Bloque H (HEAD 3c80441)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 879/0; traza 017 CUMPLE; vitest t2381 85/85 + care-/t1931/t2041/t2058 274/274; e2e t2385 9/9 (sin PHONE_HMAC_KEY, puertos 3971/5971). EDGE-017-001, VIEW_ONLY/BASIC_LOG sin escritura, sin tomas inventadas, toBogotaCivilDate (UTC-5, fechas sin T intactas) OK. 2 BAJA (D-H1 «Mostrar más rutinas» desvío de T2382 sin decisión de Neo; logs sin commit), 3 INFO. Acta claude/oracle-017-T2386-cierre-bloque-H-2026-12-01.md
+
+## 2026-12-01 Oracle: T2442..T2444 Bloque I sin punto B (HEAD 07628b1)
+- CUMPLE: tsc 0; oraculos 881/0; traza 017 CUMPLE; vitest presentation+t2442 157 archivos 1981/1981. EDGE-017-025, acordeon, Modo cuidador (finalidad unica), Escena (sin plataforma, Q17-I-04 contrato intacto), toBogotaCivilDate sin Date OK. Punto B sin implementar (T2445..T2448 pendientes). 0 CRIT/ALTA/MEDIA, 1 BAJA, 4 INFO. Acta claude/oracle-017-T2444-bloque-I-local-2026-12-01.md
+
+## 2026-12-01 Oracle: T2445..T2448 punto B Bloque I (HEAD 89bc9cb)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 883/0; traza 017 CUMPLE; vitest dirigido 16 archivos 259 ok/12 skip/0 fallos. Techo 100 USD, 11 claves, 0 refs vivas a la clave absoluta, fila BD inerte (SIN MIGRACION), auditoria/If-Match/regla cupo x costo intactas, confirmacion >5 USD (Esc cancela, Enter no confirma, foco al grupo). 7 fallos preexistentes ajenos (migraciones pinneadas + drift v41). Fixture t2445 sin relajar. 0 CRIT/ALTA/MEDIA; BAJA-1 (equivalente en pesos, H-17-I6) a Neo; BAJA-2 deuda; 3 INFO. Acta claude/oracle-017-T2448-punto-B-2026-12-01.md
+
+## 2026-12-01 Oracle: T2456 cierre Bloque I (HEAD f8e1e33)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest presentation+t2445+t2442+t2455 160 archivos 2027/2027; e2e t2455 8/8 + t2418 + t1305 22/22 (sin PHONE_HMAC_KEY, puertos 3991/5991), t2365 12/12 (con clave). Plegados display:none (criterio 1 sati §6) verificado; SC-017-023..027 y EDGE-017-022..026 cubiertos; bloqueo global sin cifras. 0 CRIT/ALTA/MEDIA, 2 BAJA (equivalente en pesos para Neo; AdminPortal.tsx cabecera fuera de brief, solo clases), 4 INFO. Acta claude/oracle-017-T2456-cierre-bloque-I-2026-12-01.md
+
+## 2026-12-01 Oracle: lote DEUDA CERO 017 (HEAD c92ea39)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest 18 archivos dirigidos verdes + presentation 2072/2072; e2e 009/008 7/7 con y sin PHONE_HMAC_KEY; t2355+t2374+t2347 57/57. v41 regenerado identico (exclusion codegen-drift correcta). 0 CRIT/ALTA/MEDIA, 1 BAJA (estados en deuda-017-pulido.md), 4 INFO. Acta claude/oracle-017-deuda-cero-lote-2026-12-01.md
+
+## 2026-12-01 Oracle: corrección previa al cierre 017 (HEAD b55813a)
+- CUMPLE: verify-ci-ready 4/4 (semgrep real 0 hallazgos, sin nosemgrep); tsc 0; oraculos 885/0; traza 017 CUMPLE; vitest 162 archivos 2111/2111 + security 7/7. authorizedScene equivalente (404 y semántica de acceso intactos), t2321 solo JSDoc, alias retirado sin cambio visual, estados deuda fieles a Neo. 0 CRIT/ALTA/MEDIA/BAJA, 3 INFO. Acta claude/oracle-017-correccion-ci-ready-2026-12-01.md
+
+## 2026-12-01 Oracle: T2393 cierre Feature 017 (HEAD 82294f7)
+- NO CUMPLE: traza estricta FALLA (86/158, 72 FAIL); tsc 0; oraculos 885/0; verify-ci-ready 4/4; test:gate rc=1 (4 tests/3 archivos de 11882: t1404 share-view.ts:62 "Argos" [src 017 T2363]; emergency-migration-012:131 pin 0047 vs 0049 [test pinneado, migraciones 017]; t1936 HouseholdCarePanel.tsx:244 selected undefined [src/test, T2383]). v0.17.0 y cron */15 OK sin apply; sin [x] nuevos. Acta claude/oracle-017-T2393-cierre-feature-2026-12-01.md
+
+## 2026-12-01 Oracle: T2393 cierre final 017 (HEAD 622e3ad)
+- CUMPLE CON ESCALADA: traza estricta 017 156/156 rc=0 (2 EXCLUDED); 015/016 sin cambios; tsc 0; oraculos 886/0; ci-ready 4/4; test:gate rc=1 por 1 test (t591-revalidacion:220 timing scrypt, 004, preexistente ajeno, aislado 4/4 verde). Acta claude/oracle-017-T2393-cierre-final-2026-12-01.md. Sin [x], sin push. Neo decide aceptar flake.
+
+## 2026-12-01 Oracle: T2473 cierre Bloque J (HEAD cd707af)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 894/0; traza 017 CUMPLE; vitest presentation 164/2087 + 6 archivos 292; e2e dirigidos 72/72 (sin PHONE_HMAC_KEY, puertos 3993/5993). D-J1/D-J2 cumplen; SC-017-028..032 y EDGE-027..032 cubiertos; RBAC canViewRoutines intacto; b45a758 solo clases; pruebas reescritas sin debilitar. 0 CRIT/ALTA/MEDIA, 2 BAJA (segmentos DateField 40/40/48 a 320 sin D-J1; etiquetas SC/EDGE desfasadas en t2472), 3 INFO. Acta claude/oracle-017-T2473-cierre-bloque-J-2026-12-01.md. Sin [x]/push.

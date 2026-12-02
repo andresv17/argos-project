@@ -12,7 +12,7 @@
  * REQ-FAL7-005 (007): una mascota fallecida rechaza altas y ediciones cuya fecha de evento RESULTANTE sea posterior a `deceasedAt`; las notas de un registro que ya
  * era posterior se editan sin cambiar la fecha (EDGE-007-005, EDGE-007-013). Los registros anteriores se consultan, editan y borran como siempre.
  *
- * @implements REQ-FAL7-005, EDGE-007-005, EDGE-007-013, REQ-REC2-003, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006, INV-PET-003, INV-ACC-002, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
+ * @implements SC-017-006, REQ-FAL7-005, EDGE-007-005, EDGE-007-013, REQ-REC2-003, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006, INV-PET-003, INV-ACC-002, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
  */
 
 import type { BodyMeasurementRecord, MedicalVisitRecord } from '../../generated/index.ts';
@@ -29,8 +29,10 @@ import {
   computeWeightEvolutionSeries,
   revisionOf,
   moduleOfCollection,
+  withOccurredTime,
   withSymptomFields,
   validateRecordInput,
+  type CustomParameterWithOccurredTime,
   type CustomParameterWithSymptom,
   type RecordModule,
   type RecordOf,
@@ -74,7 +76,7 @@ const NULLABLE_DEFAULTS: Readonly<Record<RecordModule, Readonly<Record<string, s
   vaccinations: { category: 'VACCINE', nextBoosterAt: null, batchOrClinic: null, veterinarianName: null, veterinarianLicense: null, notes: null },
   dewormings: { category: 'DEWORMING', nextSuggestedDoseAt: null, batchOrClinic: null, veterinarianName: null, veterinarianLicense: null, notes: null },
   medicalVisits: { observations: null },
-  customParameters: { notes: null, symptomType: null, severity: null },
+  customParameters: { notes: null, symptomType: null, severity: null, occurredTime: null },
 };
 
 /**
@@ -173,13 +175,13 @@ export class AddMedicalVisitUseCase extends AddRecordUseCase<'medicalVisits', Me
  * nunca interpreta `title` ni `description` (REQ-SIN-003).
  * @implements REQ-REC-006, REQ-SIN-001, REQ-SIN-002, REQ-SIN-003, INV-SIN-001
  */
-export class AddCustomParameterUseCase extends AddRecordUseCase<'customParameters', CustomParameterWithSymptom> {
+export class AddCustomParameterUseCase extends AddRecordUseCase<'customParameters', CustomParameterWithSymptom & CustomParameterWithOccurredTime> {
   constructor(deps: ApplicationDeps) {
     super(deps, 'customParameters');
   }
 
-  protected present(record: RecordOf<'customParameters'>): CustomParameterWithSymptom {
-    return withSymptomFields(record);
+  protected present(record: RecordOf<'customParameters'>): CustomParameterWithSymptom & CustomParameterWithOccurredTime {
+    return withOccurredTime(withSymptomFields(record));
   }
 }
 

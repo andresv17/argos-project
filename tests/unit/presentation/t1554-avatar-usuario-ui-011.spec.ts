@@ -56,7 +56,7 @@ describe('T1554 encabezado y /cuenta (REQ-PRF11-001, SC-011-057)', () => {
     expect(header({ avatarVersion: 4 })).toContain('/api/account/avatar?v=4');
     const plain = header({ avatarVersion: null });
     expect(plain).not.toContain('/api/account/avatar');
-    expect(plain).toContain('>AR<');
+    expect(plain).toMatch(/>AR<|data-initials="AR"/); // 017 (T2336): en el chip de cabecera las iniciales van en ::before desde data-initials (WCAG 2.5.3); el fallback visual es el mismo
     expect(header({})).not.toContain('/api/account/avatar');
   });
 

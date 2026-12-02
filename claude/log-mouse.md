@@ -161,3 +161,24 @@
 - Cobertura: 4/4 issues con User Story; 0 historias huérfanas; 0 IDs de tasks.md ausentes de spec.md; 52/52 IDs de spec con al menos una tarea; 100% tareas con [GH:#N], campo Linked PR y etiqueta de fase; [LOCAL] precede a [GOV] en A-D; [TEST] precede a [IMPL] en A-D.
 - Defectos: (1) tasks.md:30 y :88 encabezados «Fase 0» y «Cierre de feature» sin [GH:#N] (regla tasks.md:21); (2) tasks.md:65 EDGE-014-003 solo citado por rango «003..006» (precedente 012 D-2).
 - verify-traceability --feature 014: rc=2 por error-catalog ausente (esperado hasta T1900). Veredicto BLOCKED, correccion menor por /architect.
+
+## 2026-11-29 — Feature 015 gate estructural único (acta: claude/mouse-015-2026-11-29.md)
+- CC-M015-01: Gate único de 015 ejecutado sobre el paquete DRAFT (spec, plan, tasks, research, data-model, quickstart, contracts). Sin escritura en specs/.
+- H-M015-01 (ALTA): REQ-ENL15-008 (spec.md:115) sin tarea ni referencia en tasks/plan.
+- H-M015-02 (MEDIA): NFR-015-004 (spec.md:155) sin referencia por ID.
+- H-M015-03/04 (MEDIA doc): tasks.md:16 y :17 rangos de E y F no coinciden con las tareas reales (T2062, T2082).
+- H-M015-05 (BAJA): plan.md sin [GH:#N] en encabezados de bloque. Expected: verify-traceability sin rama 015 (T2001).
+- Veredicto: BLOCKED (Requires Architect adjustment).
+
+### 2026-11-30 — Gate estructural 016 (T2206)
+- CC-M016-01: gate único de 016 sobre el paquete DRAFT (spec, plan, tasks, data-model, contracts). Sin escritura en specs/.
+- Trazabilidad: 113 IDs en tasks, 0 huérfanos, 0 faltantes; 5/5 historias con tarea.
+- Tags: 66 tareas con GH, Linked PR y Dep; encabezados de bloque OK; 21 BLOQ sin [x] ni listas.
+- Veredicto: PASS (estructural). Informativos: prefs schema 0.1.0 vs 0.1.1; verify-traceability 10/53 esperado sin código.
+- Acta: .specify/memory/audits/mouse-016-estructural-2026-11-30.md
+
+### 2026-11-30 — Gate estructural 017 (T2304, única vez)
+- CC-M017-01: gate único de 017 sobre el paquete DRAFT (spec, plan, tasks, data-model, research, quickstart, contracts). Sin escritura en specs/ ni contratos, sin [x], sin commit.
+- Traza: verify-traceability --feature 017 CUMPLE (54/54 1:1, pureza 0). Historias US-A..H con tareas, 0 huérfanas; 72 tareas con GH y Linked PR; 0 [x]; 0 APPROVED/LOCKED.
+- H-M017-01 (MENOR): AD-17-04 y AD-17-06 solo por rango en tasks.md:44-45; AD-17-03 solo como «02/03» en tasks.md:57.
+- Veredicto: BLOCKED (corrección menor por /architect). Acta claude/mouse-017-T2304-2026-11-30.md.

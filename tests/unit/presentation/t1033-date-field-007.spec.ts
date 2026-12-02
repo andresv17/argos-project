@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DateField, openNativePicker } from '../../../src/presentation/web/components/DateField.tsx';
+import { DateField } from '../../../src/presentation/web/components/DateField.tsx';
 import { TextField } from '../../../src/presentation/web/components/Field.tsx';
 import { RecordForm } from '../../../src/presentation/web/components/RecordForm.tsx';
 import { parseDateText } from '../../../src/presentation/web/date-segments.ts';
@@ -19,8 +19,8 @@ const DATE_SOURCE = readFileSync('src/presentation/web/components/DateField.tsx'
 const field = (value: string, errors: Record<string, string> = {}, required = true): string =>
   renderToStaticMarkup(h(DateField, { id: 'weights-recordedAt', label: 'Fecha', name: 'recordedAt', value, onChange: noop, errors, required }));
 const allInputs = (markup: string): string[] => markup.match(/<input\b[^>]*>/g) ?? [];
-/** Solo los tres segmentos de texto (el `<input type="date">` oculto del calendario se prueba aparte). */
-const inputs = (markup: string): string[] => allInputs(markup).filter((tag) => !tag.includes('type="date"'));
+/** Los tres segmentos de texto: desde J2 (AD-17-44) son los únicos `<input>` del campo (no hay `<input type="date">` oculto). */
+const inputs = (markup: string): string[] => allInputs(markup);
 
 describe('T1033 DateField: estructura accesible (REQ-FEC7-001, REQ-FEC7-004)', () => {
   it('[SC-007-004] es un fieldset con la leyenda visible del campo y conserva el id del campo en el fieldset', () => {
@@ -68,18 +68,16 @@ describe('T1033 DateField: estructura accesible (REQ-FEC7-001, REQ-FEC7-004)', (
     for (const tag of inputs(markup)) expect(tag).not.toMatch(/\sborder-border|rounded-xl/);
   });
 
-  it('[REQ-FEC7-004] botón «Abrir calendario» (type=button, 48 px) conectado a un input type="date" oculto, fuera del orden de tabulación y del árbol de accesibilidad', () => {
+  it('[REQ-FEC7-004] botón «Abrir calendario» (type=button, 48 px) que abre el calendario propio (J2): sin input type="date" oculto ni selector nativo', () => {
     const markup = field('2026-11-19');
     const button = /<button\b[^>]*>/.exec(markup)?.[0] ?? '';
     expect(button).toContain('type="button"');
-    expect(button).toContain('aria-label="Abrir calendario"');
+    expect(button).toContain('aria-label="Abrir calendario de Fecha"');
     expect(button).toContain('h-12 w-12');
-    const picker = allInputs(markup).filter((tag) => tag.includes('type="date"'));
-    expect(picker).toHaveLength(1);
-    expect(picker[0]).toContain('tabindex="-1"');
-    expect(picker[0]).toContain('aria-hidden="true"');
-    expect(picker[0]).toContain('value="2026-11-19"');
-    expect(allInputs(field('')).find((tag) => tag.includes('type="date"'))).toContain('value=""');
+    expect(button).toContain('aria-haspopup="dialog"');
+    expect(allInputs(markup).filter((tag) => tag.includes('type="date"'))).toHaveLength(0);
+    expect(allInputs(markup)).toHaveLength(3);
+    expect(markup).not.toContain('-picker');
   });
 
   it('[REQ-FEC7-004] el campo obligatorio marca el asterisco decorativo; el opcional no', () => {
@@ -137,70 +135,31 @@ describe('T1033 DateField: foco y portapapeles (REQ-FEC7-002, REQ-FEC7-003, EDGE
   });
 });
 
-/** Doble mínimo de un `<input type="date">`: registra qué ruta se tomó al abrir el calendario. */
-const fakePicker = (overrides: Partial<{ showPicker: () => void; focus: () => void; click: () => void }>): { picker: HTMLInputElement; calls: string[] } => {
-  const calls: string[] = [];
-  const base = { showPicker: () => calls.push('showPicker'), focus: () => calls.push('focus'), click: () => calls.push('click'), ...overrides };
-  return { picker: base as unknown as HTMLInputElement, calls };
-};
-
-/** Ejecuta `fn` y dice si terminó sin lanzar (oráculo explícito, sin `.not.toThrow()`). */
-const outcome = (fn: () => void): string => {
-  try {
-    fn();
-    return 'sin error';
-  } catch (e) {
-    return `lanzó ${String(e)}`;
-  }
-};
-
-describe('T1033 DateField: selector de calendario con respaldo seguro (REQ-FEC7-004)', () => {
-  it('con showPicker disponible lo usa y no recurre al respaldo', () => {
-    const { picker, calls } = fakePicker({});
-    openNativePicker(picker);
-    expect(calls).toEqual(['showPicker']);
-  });
-
-  it('si showPicker lanza, usa focus y click de respaldo sin propagar el error', () => {
-    const { picker, calls } = fakePicker({ showPicker: () => { throw new Error('NotAllowedError'); } });
-    expect(outcome(() => openNativePicker(picker))).toBe('sin error');
-    expect(calls).toEqual(['focus', 'click']);
-  });
-
-  it('si showPicker no existe, usa focus y click de respaldo', () => {
-    const { picker, calls } = fakePicker({});
-    (picker as unknown as { showPicker?: unknown }).showPicker = undefined;
-    openNativePicker(picker);
-    expect(calls).toEqual(['focus', 'click']);
-  });
-
-  it('si el respaldo también lanza, no rompe; sin elemento no hace nada', () => {
-    const { picker } = fakePicker({ showPicker: () => { throw new Error('x'); }, focus: () => { throw new Error('y'); } });
-    expect(outcome(() => openNativePicker(picker))).toBe('sin error');
-    expect(outcome(() => openNativePicker(null))).toBe('sin error');
-  });
-
+describe('T1033 DateField: calendario propio (REQ-FEC7-004, AD-17-44)', () => {
   it('elegir una fecha en el calendario reparte los tres segmentos y emite el ISO (handlePick usa parseDateText y commit)', () => {
-    expect(DATE_SOURCE).toMatch(/handlePick[\s\S]*parseDateText\(event\.target\.value\)[\s\S]*commit\(parsed\.segments, parsed\.iso, null\)/);
+    expect(DATE_SOURCE).toMatch(/handlePick[\s\S]*parseDateText\(iso\)[\s\S]*commit\(parsed\.segments, parsed\.iso, null\)/);
     expect(parseDateText('2026-11-19')).toEqual({ segments: { day: '19', month: '11', year: '2026' }, iso: '2026-11-19' });
+  });
+
+  it('el calendario se abre con el botón y no usa showPicker ni respaldos focus/click sobre un input oculto', () => {
+    expect(DATE_SOURCE).toMatch(/onClick=\{\(\) => setOpen\(true\)\}/);
+    expect(DATE_SOURCE.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/showPicker|openNativePicker|closeNativePicker/);
   });
 });
 
 describe('T1033 integración con Field.tsx, RecordForm y PetForm (REQ-FEC7-001, REQ-FEC7-005)', () => {
-  it('[REQ-FEC7-005] TextField con type="date" delega en DateField (fieldset) y solo conserva el <input type="date"> oculto del calendario', () => {
+  it('[REQ-FEC7-005] TextField con type="date" delega en DateField (fieldset) y ya no pinta ningún <input type="date">', () => {
     const markup = renderToStaticMarkup(h(TextField, { id: 'x-birthDate', label: 'Fecha de nacimiento', name: 'birthDate', type: 'date', required: true, value: '2020-05-01', onChange: noop, errors: {} }));
     expect(markup).toContain('<fieldset id="x-birthDate"');
-    expect(allInputs(markup).filter((tag) => tag.includes('type="date"')).every((tag) => tag.includes('aria-hidden="true"') && tag.includes('tabindex="-1"'))).toBe(true);
-    expect(markup.match(/type="date"/g)).toHaveLength(1);
+    expect(markup).not.toContain('type="date"');
     expect(FIELD_SOURCE).toContain("from './DateField.tsx'");
   });
 
-  it('[REQ-FEC7-001] los módulos con fechas de RecordForm usan segmentos: Peso muestra el fieldset «Fecha» y ningún type="date"', () => {
+  it('[REQ-FEC7-001] los módulos con fechas de RecordForm usan segmentos: Peso muestra el fieldset «Fecha» y ningún type="date" (ni oculto)', () => {
     const weights = RECORD_MODULES.find((m) => m.id === 'weights')!;
     const markup = renderToStaticMarkup(h(RecordForm, { spec: weights, onSubmit: async () => undefined }));
     expect(markup).toContain('<fieldset id="weights-recordedAt"');
-    expect(allInputs(markup).filter((tag) => tag.includes('type="date"')).every((tag) => tag.includes('aria-hidden="true"') && tag.includes('tabindex="-1"'))).toBe(true);
-    expect(markup.match(/type="date"/g)).toHaveLength(1);
+    expect(markup).not.toContain('type="date"');
     expect(markup.match(/aria-label="Día"/g)).toHaveLength(1);
   });
 

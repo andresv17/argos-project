@@ -134,14 +134,16 @@ describe('T1538 «Ver foto» carga una miniatura de máx. 96 px bajo demanda', (
 });
 
 describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
-  it('[SC-011-043] con la miniatura lista aparece «Ampliar»; ampliada muestra la foto completa por la ruta propia (sin URL firmada) y ofrece «Reducir»', () => {
+  // 017 (T2351, acta /sati T2350 S4, REQ-MED17-001): «Ampliar» abre el `ImageLightbox` unico por la ruta propia; la imagen en linea y «Reducir» desaparecen (el cierre es «Cerrar» del dialogo).
+  // Misma intencion: ampliar sigue ofreciendose con la miniatura lista y nunca expone una URL firmada.
+  it('[SC-011-043][REQ-MED17-001] con la miniatura lista aparece «Ampliar» (abre el lightbox por la ruta propia, sin URL firmada); ya no hay imagen ampliada en linea ni «Reducir»', () => {
     const ready = render({ thumbState: 'READY', thumbSrc: 'blob:x' });
     expect(button(ready, 'Ampliar')).not.toBe('');
     const big = render({ thumbState: 'READY', thumbSrc: 'blob:x', enlarged: true });
-    expect(big).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
-    expect(big).toMatch(/alt="Foto de referencia de tu hogar"/);
+    expect(big).not.toContain(`src="/api/households/${HOUSEHOLD_ID}/photo?v=`);
+    expect(big).not.toContain('Reducir');
     expect(big).not.toMatch(/googleapis|X-Goog|Signature/i);
-    expect(button(big, 'Reducir')).not.toBe('');
+    expect(button(big, 'Ampliar')).not.toBe('');
   });
 
   it('[SC-011-043] «Reemplazar foto» y «Quitar foto» siguen disponibles aun sin ver la foto; quitar mantiene su confirmación', () => {
@@ -171,6 +173,8 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
     expect(source).toMatch(/api\.putHouseholdPhoto\(/);
     expect(source).toMatch(/api\.deleteHouseholdPhoto\(/);
     expect(source).toMatch(/api\.householdPhotoExists\(/);
-    expect(source).toMatch(/URL\.revokeObjectURL/);
+    // 017 (T2352, H-17-E2): la miniatura es un `data:` URI (la CSP bloquea `blob:`), no hay object URL que revocar; `dropThumb` reinicia el estado.
+    expect(source).toMatch(/blobToDataUrl\(/);
+    expect(source).toMatch(/dropThumb\(\)/);
   });
 });

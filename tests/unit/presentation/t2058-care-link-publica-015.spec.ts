@@ -10,11 +10,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CareLinkPublicError, createCareLinkPublicApi, type CareLinkPublicView } from '../../../src/presentation/web/care-link-public-api.ts';
 import * as v from '../../../src/presentation/web/care-link-public-view.ts';
 import { captureLinkToken, forgetLinkToken, MAX_TOKEN_CHARS } from '../../../src/presentation/web/care-link-token.ts';
-import { CARE_UNDO_MINUTES, bogotaDaysAhead } from '../../../src/presentation/web/care-view.ts';
+import { CARE_LOG_MEDICATION_RETENTION_DAYS as MIRROR_MED_DAYS, CARE_LOG_OTHER_RETENTION_DAYS as MIRROR_OTHER_DAYS, CARE_UNDO_MINUTES, bogotaDaysAhead } from '../../../src/presentation/web/care-view.ts';
 import { MAX_ROUTINES_PER_PET as MIRROR_ROUTINES, MAX_ROUTINE_ROWS_PER_PET as MIRROR_ROWS } from '../../../src/presentation/web/care-limits.ts';
 import { PublicReady, StatusScreen, UndoMedicationDialog } from '../../../src/presentation/web/components/CareLinkPublic.tsx';
 import { CareLinkPage } from '../../../src/presentation/web/pages/CareLinkPage.tsx';
-import { CARE_LOG_UNDO_MINUTES, MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from '../../../src/domain/platform/feature-012-limits.ts';
+import { CARE_LOG_MEDICATION_RETENTION_DAYS, CARE_LOG_OTHER_RETENTION_DAYS, CARE_LOG_UNDO_MINUTES, MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from '../../../src/domain/platform/feature-012-limits.ts';
 
 const TOKEN = 'Zq3-_kT9Lw0aB5nVx7YcD2eFhJ4mP6rS8uWgXiA1oQy';
 const R_MED = '55555555-5555-4555-8555-000000000001';
@@ -298,6 +298,9 @@ describe('T2058 arquitectura: presentation-architecture sin importar dominio (pr
   it('care-view.ts toma los topes del espejo de presentación y el espejo coincide con el dominio', () => {
     expect(read('src/presentation/web/care-view.ts')).not.toMatch(/domain\//);
     expect([MIRROR_ROUTINES, MIRROR_ROWS]).toEqual([MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET]);
+  });
+  it('el aviso de retención del historial (017, T2382) usa un espejo anclado a las retenciones del dominio (365 / 1095 días)', () => {
+    expect([MIRROR_OTHER_DAYS, MIRROR_MED_DAYS]).toEqual([CARE_LOG_OTHER_RETENTION_DAYS, CARE_LOG_MEDICATION_RETENTION_DAYS]);
   });
   it('la ruta /c/ está fuera de la sesión: no pasa por SessionProvider', () => {
     const app = read('src/presentation/web/App.tsx');

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * T442 (REQ-CLD-007, REQ-SEC-007, NFR-CLD-001): scheduler.tf. Pruebas estáticas por lectura
- * (Terraform no se ejecuta aquí). Horario `0 6 * * *` America/Bogota: plan.md §2.2.
+ * (Terraform no se ejecuta aquí). Cadencia cada 15 min (cron de 15 minutos) America/Bogota (017 T2391, Q16-13 = B; antes `0 6 * * *`, plan.md §2.2).
  */
 const FILE = join(process.cwd(), 'terraform', 'scheduler.tf');
 const code = (): string => readFileSync(FILE, 'utf8').replace(/^\s*(#|\/\/).*$/gm, '');
@@ -30,8 +30,8 @@ describe('terraform/scheduler.tf (T442)', () => {
     expect(job()).toMatch(/project\s*=\s*var\.project_id\b/);
   });
 
-  it('schedule diario "0 6 * * *" en America/Bogota (plan.md §2.2)', () => {
-    expect(job()).toMatch(/schedule\s*=\s*"0 6 \* \* \*"/);
+  it('schedule cada 15 min "*/15 * * * *" en America/Bogota (017 T2391, Q16-13 = B)', () => {
+    expect(job()).toMatch(/schedule\s*=\s*"\*\/15 \* \* \* \*"/);
     expect(job()).toMatch(/time_zone\s*=\s*"America\/Bogota"/);
   });
 

@@ -3,7 +3,7 @@
  * invitaciones (con contador de pendientes), retirar miembros o cancelar invitaciones, abandonar y eliminar.
  * Las acciones visibles dependen de `myRole` de la API; la API aplica INV-HOUSE-002.
  *
- * @implements REQ-UI-006, REQ-UI-007, REQ-UI-004, REQ-UI2-005, REQ-HOUSE2-001, REQ-HOUSE2-002, ERR-HOUSE-OWNER-CANNOT-LEAVE, REQ-HOG11-001, REQ-HOG11-002, REQ-HOG11-005, REQ-HOG11-004, INV-HOG11-001, SC-011-053, SC-011-054, SC-011-055, SC-011-056, EDGE-011-008, EDGE-011-016, REQ-TIP13-003, REQ-TIP13-005
+ * @implements REQ-MPT17-005, REQ-UI-006, REQ-UI-007, REQ-UI-004, REQ-UI2-005, REQ-HOUSE2-001, REQ-HOUSE2-002, ERR-HOUSE-OWNER-CANNOT-LEAVE, REQ-HOG11-001, REQ-HOG11-002, REQ-HOG11-005, REQ-HOG11-004, INV-HOG11-001, SC-011-053, SC-011-054, SC-011-055, SC-011-056, EDGE-011-008, EDGE-011-016, REQ-TIP13-003, REQ-TIP13-005
  *
  * Feature 011 (#64, D11-05 = A): página única con la lista de hogares y el detalle del hogar elegido con pestañas internas Resumen, Miembros, Mascotas, Compartir, Álbum
  * y Escena. Reutiliza los componentes y endpoints existentes (sin ruta nueva, D11-06 = A). 012 (T1702, D12-19): «Compartir» ofrece «Todas» o «Solo algunas» (subconjunto).
@@ -25,12 +25,15 @@ import { createShareApi } from '../share-api.ts';
 import { eligibleSharePets, loadCoOwnedPetIds } from '../share-eligible-pets.ts';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
 import { HouseholdAlbum } from '../components/HouseholdAlbum.tsx';
+import { TipiPetsSelector } from '../components/TipiPetsSelector.tsx';
+import { PETS_NOT_ASSIGNED_NOTE, PETS_NOT_CREATED_NOTE, PETS_REQUEST_CAP, assignedSuffix, createHouseholdBody, petsStateOnReload, toggleSelected, type HouseholdPetsState } from '../tipi-pets.ts';
 import { useSession } from '../session.tsx';
 import { roleHelpText } from '../role-help.ts';
 import { ownerSceneVisible } from '../scene-view.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FieldErrors } from '../validation.ts';
 import { usePendingRequests } from './AppShell.tsx';
+import { useUrlTabState } from '../use-url-tab-state.ts';
 import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached } from '../household-limit.ts';
 import {
   alertsLine,
@@ -52,6 +55,8 @@ import {
   petAgeWeightLine,
   petIdentityLine,
   petsBySpeciesText,
+  orderHouseholds,
+  ownedPetCards,
   type PetCardView,
   type HouseholdView,
   type HouseholdRole,
@@ -84,12 +89,14 @@ export function TipiInvitationsNotice({ count }: { readonly count: number }): JS
   );
 }
 
-export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, inviteForm, onChangeRole, onTransferOwnership, sceneSlot }: {
+export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, inviteForm, sentInvitations = null, onChangeRole, onTransferOwnership, sceneSlot }: {
   readonly view: HouseholdView;
   readonly myUserId: string;
   readonly onMemberAction: (userId: string, action: MemberAction) => void;
   readonly onDelete: () => void;
   readonly inviteForm: JSX.Element | null;
+  /** 017 (T2334, REQ-MPT17-005): «Invitaciones enviadas» (propietario y ADMIN); su `h4` lo pone la propia lista. */
+  readonly sentInvitations?: JSX.Element | null;
   /** REQ-HOUSE2-002 CHANGE_ROLE: si falta, no se ofrece el selector. */
   readonly onChangeRole?: (userId: string, role: HouseholdRole) => void;
   /** REQ-HOUSE2-002 TRANSFER_OWNERSHIP: si falta, no se ofrece el botón. */
@@ -98,8 +105,9 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
   readonly sceneSlot?: JSX.Element;
 }): JSX.Element {
   const titleId = `household-${view.household.id}-title`;
+  const activeCount = view.members.filter((m) => m.membership.status === 'ACTIVE').length;
   return (
-    <section aria-labelledby={titleId} data-household-id={view.household.id} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section aria-labelledby={titleId} data-household-id={view.household.id} className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={titleId} className="text-lg font-semibold">
           {view.household.name}{' '}
@@ -115,69 +123,82 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
         ) : null}
       </div>
       {sceneSlot ?? null}
-      <ul aria-label={`Miembros de ${view.household.name}`} className="divide-y divide-slate-200">
-        {view.members.map((member) => {
-          const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
-          return (
-            <li key={member.membership.membershipId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="flex flex-wrap items-center gap-2">
-                {badge.style === null ? (
-                  <span>{member.membership.displayName}</span>
-                ) : (
-                  <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
-                    {member.membership.displayName}
+      <section aria-labelledby={`${titleId}-miembros`} className="grid gap-3">
+        <h4 id={`${titleId}-miembros`} className="text-base font-semibold text-slate-900">
+          {`Miembros actuales (${activeCount})`}
+        </h4>
+        <ul aria-label={`Miembros de ${view.household.name}`} className="divide-y divide-slate-200">
+          {view.members.map((member) => {
+            const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
+            return (
+              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-1 sm:row-start-1">
+                  {badge.style === null ? (
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{member.membership.displayName}</span>
+                  ) : (
+                    <span className="min-w-0 [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
+                      {member.membership.displayName}
+                    </span>
+                  )}
+                  <span className="text-sm text-text-muted">@{member.membership.username}</span>
+                  <span data-member-role={member.membership.role} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
+                    {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
                   </span>
+                  <span data-membership-status={member.membership.status} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
+                    {MEMBERSHIP_LABEL[member.membership.status]}
+                  </span>
+                  {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
+                </span>
+                {roleHelpText(member.membership.role) === null ? null : (
+                  // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
+                  <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="text-sm text-text-muted sm:col-span-2 sm:row-start-2">
+                    {roleHelpText(member.membership.role)}
+                  </p>
                 )}
-                <span className="text-sm text-text-muted">@{member.membership.username}</span>
-                <span data-member-role={member.membership.role} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
-                  {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
+                <span className="grid gap-2 sm:col-start-2 sm:row-start-1 sm:flex sm:flex-wrap sm:items-start sm:justify-end">
+                  {onChangeRole !== undefined && canChangeRole(view, member, myUserId) ? (
+                    <label className="flex flex-col gap-1 text-sm text-slate-800 sm:flex-row sm:items-center">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">Rol de {member.membership.displayName}</span>
+                      <select
+                        aria-label={`Rol de ${member.membership.displayName}`}
+                        {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}
+                        value={member.membership.role}
+                        onChange={(e) => onChangeRole(member.membership.userId, e.target.value as HouseholdRole)}
+                        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-2 text-text-primary sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
+                      >
+                        {ASSIGNABLE_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {HOUSEHOLD_ROLE_LABEL[role]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {onTransferOwnership !== undefined && canTransferHousehold(view, member, myUserId) ? (
+                    <Button variant="secondary" onClick={() => onTransferOwnership(member.membership.userId)}>
+                      Transferir propiedad
+                    </Button>
+                  ) : null}
+                  {memberActions(view, member, myUserId).map((action) => (
+                    <Button key={action} variant={action === 'LEAVE' ? 'secondary' : 'danger'} onClick={() => onMemberAction(member.membership.userId, action)}>
+                      {MEMBER_ACTION_LABEL[action]}
+                    </Button>
+                  ))}
                 </span>
-                <span data-membership-status={member.membership.status} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
-                  {MEMBERSHIP_LABEL[member.membership.status]}
-                </span>
-                {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
-              </span>
-              {roleHelpText(member.membership.role) === null ? null : (
-                // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
-                <p id={`member-${member.membership.membershipId}-role-help`} data-role-help={member.membership.role} className="w-full text-sm text-text-muted">
-                  {roleHelpText(member.membership.role)}
-                </p>
-              )}
-              <span className="flex flex-wrap items-center gap-2">
-                {onChangeRole !== undefined && canChangeRole(view, member, myUserId) ? (
-                  <label className="flex items-center gap-1 text-sm text-slate-800">
-                    <span>Rol de {member.membership.displayName}</span>
-                    <select
-                      aria-label={`Rol de ${member.membership.displayName}`}
-                      {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}
-                      value={member.membership.role}
-                      onChange={(e) => onChangeRole(member.membership.userId, e.target.value as HouseholdRole)}
-                      className="min-h-11 rounded-xl border border-border-strong bg-white px-2 text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
-                    >
-                      {ASSIGNABLE_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {HOUSEHOLD_ROLE_LABEL[role]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                {onTransferOwnership !== undefined && canTransferHousehold(view, member, myUserId) ? (
-                  <Button variant="secondary" onClick={() => onTransferOwnership(member.membership.userId)}>
-                    Transferir propiedad
-                  </Button>
-                ) : null}
-                {memberActions(view, member, myUserId).map((action) => (
-                  <Button key={action} variant={action === 'LEAVE' ? 'secondary' : 'danger'} onClick={() => onMemberAction(member.membership.userId, action)}>
-                    {MEMBER_ACTION_LABEL[action]}
-                  </Button>
-                ))}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {inviteForm}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {sentInvitations === null ? null : <div className="border-t border-slate-200 pt-6">{sentInvitations}</div>}
+      {inviteForm === null ? null : (
+        <section aria-labelledby={`${titleId}-invitar`} className="grid gap-3 border-t border-slate-200 pt-6">
+          <h4 id={`${titleId}-invitar`} className="text-base font-semibold text-slate-900">
+            Invitar a una persona
+          </h4>
+          {inviteForm}
+        </section>
+      )}
     </section>
   );
 }
@@ -214,11 +235,10 @@ export function HouseholdSentInvitations({ householdId, refreshKey = 0 }: { read
   return <SentInvitations id={`sent-${householdId}`} source={sentSource} refreshKey={refreshKey} />;
 }
 
-function InviteForm({ householdId, onInvited }: { readonly householdId: string; readonly onInvited: () => Promise<void> }): JSX.Element {
+function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: string; readonly onInvited: () => Promise<void>; readonly onSent: () => void }): JSX.Element {
   const { api } = useSession();
   // Props memoizadas: la búsqueda del combobox (hasta 5 sugerencias en el Tipi) no se recrea en cada render.
   const search = useMemo(() => searchHouseholdInvitees(api, householdId), [api, householdId]);
-  const [sentVersion, setSentVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const form = useContractForm({
     schema: 'InviteMemberInput',
@@ -228,27 +248,26 @@ function InviteForm({ householdId, onInvited }: { readonly householdId: string; 
     send: async (body) => {
       await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: body as Schemas['InviteMemberInput'] }));
       setNotice(INVITEE_NEUTRAL_INVITE_NOTICE); // mensaje neutro tras el 202 (EDGE-015-057): no confirma que la cuenta exista
-      setSentVersion((n) => n + 1);
+      onSent();
       await onInvited();
     },
   });
   return (
-    <>
-    <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="flex flex-wrap items-end gap-3">
+    <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4 md:grid-cols-2 md:items-start">
       <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
       <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
-      <Button type="submit" disabled={form.busy}>
-        Invitar
-      </Button>
-      <div className="w-full">
+      <div className="md:col-span-2 md:justify-self-start">
+        <Button type="submit" disabled={form.busy}>
+          Invitar
+        </Button>
+      </div>
+      <div className="md:col-span-2">
         <FormError errors={form.errors} message={form.message} />
       </div>
-      <p role="status" aria-live="polite" className="w-full text-sm text-slate-800">
+      <p role="status" aria-live="polite" className="text-sm text-slate-800 md:col-span-2">
         {notice}
       </p>
     </form>
-    <HouseholdSentInvitations householdId={householdId} refreshKey={sentVersion} />
-    </>
   );
 }
 
@@ -267,6 +286,8 @@ export const HOUSEHOLD_TABS = [
 export type HouseholdTabKey = (typeof HOUSEHOLD_TABS)[number]['key'];
 /** Pestaña inicial: «Miembros» conserva lo que la pantalla de hogares ya mostraba primero (REQ-HOG11-002); el orden de las pestañas sigue la spec. */
 const DEFAULT_TAB: HouseholdTabKey = 'miembros';
+/** Lista cerrada de `?tab=` de Tipis (acta sati T2320 §2.2): sin `sub` y sin filtro por rol en cliente (el servidor autoriza el contenido). */
+const HOUSEHOLD_ALLOWANCE = { tabs: HOUSEHOLD_TABS.map((t) => t.key), subs: [] as readonly string[] };
 
 const tabId = (householdId: string, key: string): string => `household-${householdId}-tab-${key}`;
 const panelId = (householdId: string): string => `household-${householdId}-panel`;
@@ -312,34 +333,130 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
   );
 }
 
-/** Mascotas asignadas al hogar (endpoint existente de 004/005); `null` mientras carga. */
-function useHouseholdPets(householdId: string): { readonly pets: readonly PetRow[] | null; readonly failed: boolean } {
+/**
+ * Mascotas asignadas al hogar (endpoint existente de 004/005); `null` mientras carga por primera vez. Una recarga (`reloadKey`) del MISMO Tipi conserva la lista previa (017, MEDIA-1 de T2333):
+ * pasar por `null` desmontaba el panel «Asignar mis mascotas» y perdia el foco y el mensaje de exito. Al cambiar de Tipi si se vuelve a `null` (no se muestran mascotas ajenas).
+ */
+function useHouseholdPets(householdId: string, reloadKey = 0): { readonly pets: readonly PetRow[] | null; readonly failed: boolean } {
   const { api } = useSession();
-  const [pets, setPets] = useState<readonly PetRow[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<HouseholdPetsState<PetRow>>({ householdId, pets: null, failed: false });
   useEffect(() => {
     let alive = true;
-    setPets(null);
-    setFailed(false);
+    setState((cur) => petsStateOnReload(cur, householdId));
     unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId }, query: {} } }))
       .then((result) => {
-        if (alive) setPets(result.pets);
+        if (alive) setState({ householdId, pets: result.pets, failed: false });
       })
       .catch(() => {
-        if (alive) {
-          setPets([]);
-          setFailed(true);
-        }
+        if (alive) setState({ householdId, pets: [], failed: true });
       });
     return () => {
       alive = false;
     };
-  }, [api, householdId]);
-  return { pets, failed };
+  }, [api, householdId, reloadKey]);
+  return state.householdId === householdId ? { pets: state.pets, failed: state.failed } : { pets: null, failed: false };
 }
 
 const PET_TONE_CLASS = { DANGER: 'bg-red-100 text-red-900', WARNING: 'bg-amber-100 text-amber-900', NEUTRAL: 'bg-slate-100 text-slate-800' } as const;
 const PANEL = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+
+/** «Mis mascotas» propias para los selectores de 017: se leen una vez; `null` mientras cargan y `failed` si la lectura falla (no bloquea nada). */
+function useOwnedPets(): { readonly pets: readonly PetCardView[] | null; readonly failed: boolean } {
+  const { api } = useSession();
+  const [pets, setPets] = useState<readonly PetCardView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    unwrap(api.GET('/pets', { params: { query: {} } }))
+      .then((cards) => {
+        if (alive) setPets(ownedPetCards(cards));
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [api]);
+  return { pets, failed };
+}
+
+/** `PUT /households/{id}/pet-assignments` (017, `assignPetsToHousehold`): el cliente tipado de 002 aun no conoce esta ruta, asi que la ruta y el cuerpo se declaran aqui. */
+function putPetAssignments(api: ReturnType<typeof useSession>['api'], householdId: string, petIds: readonly string[]): Promise<unknown> {
+  const put = api.PUT as unknown as (path: string, init: unknown) => Promise<Parameters<typeof unwrap>[0] extends Promise<infer R> ? R : never>;
+  return unwrap(put('/households/{householdId}/pet-assignments', { params: { ...CSRF_PARAMS, path: { householdId } }, body: { petIds: [...petIds] } }) as never);
+}
+
+/**
+ * Panel «Asignar mis mascotas» de la pestaña Mascotas (017, T2333; acta /sati §3.5): solo AÑADE mis mascotas aun no asignadas al Tipi, todo o nada. Tras el exito la lista se recarga y el foco queda
+ * en el encabezado del panel; el fallo conserva lo marcado y dice que no se asigno ninguna.
+ * @implements REQ-MPT17-003, INV-MPT17-001, EDGE-017-002
+ */
+export function AssignMyPetsPanel({ householdId, owned, ownedFailed, assignedIds, onAssigned }: {
+  readonly householdId: string;
+  readonly owned: readonly PetCardView[] | null;
+  readonly ownedFailed: boolean;
+  readonly assignedIds: ReadonlySet<string>;
+  readonly onAssigned: () => void;
+}): JSX.Element | null {
+  const { api } = useSession();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState('');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const candidates = owned === null ? null : owned.filter((p) => !assignedIds.has(p.profile.id));
+  if (owned !== null && owned.length > 0 && candidates !== null && candidates.length === 0 && done === '') {
+    return <p className="text-sm text-slate-800">Todas tus mascotas ya están en este Tipi.</p>;
+  }
+  const submit = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    setDone('');
+    try {
+      await putPetAssignments(api, householdId, selected);
+      setDone(selected.length === 1 ? '1 mascota asignada a este Tipi.' : `${selected.length} mascotas asignadas a este Tipi.`);
+      setSelected([]);
+      onAssigned();
+      headingRef.current?.focus();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-labelledby={`assign-${householdId}-title`} className="grid gap-3 border-t border-slate-200 pt-4">
+      <h4 id={`assign-${householdId}-title`} ref={headingRef} tabIndex={-1} className="text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+        Asignar mis mascotas
+      </h4>
+      <TipiPetsSelector
+        pets={candidates}
+        failed={ownedFailed}
+        selected={selected}
+        onToggle={(id) => setSelected((cur) => toggleSelected(cur, id, PETS_REQUEST_CAP))}
+        legend="Asignar mis mascotas a este Tipi"
+        idPrefix={`assign-${householdId}`}
+      />
+      {candidates === null || candidates.length === 0 ? null : (
+        <div>
+          <Button disabled={busy || selected.length === 0} describedBy={`assign-${householdId}-count`} onClick={() => void submit()}>
+            Asignar al Tipi
+          </Button>
+        </div>
+      )}
+      {error === null ? null : (
+        <>
+          <FormError message={error} />
+          <p className="text-sm text-slate-800">{PETS_NOT_ASSIGNED_NOTE}</p>
+        </>
+      )}
+      <p role="status" className="text-sm text-emerald-900">
+        {done}
+      </p>
+    </section>
+  );
+}
 
 function HouseholdDetail(props: {
   readonly view: HouseholdView;
@@ -348,7 +465,9 @@ function HouseholdDetail(props: {
   readonly myUserId: string;
   readonly children: JSX.Element | null;
 }): JSX.Element {
-  const { pets, failed } = useHouseholdPets(props.view.household.id);
+  const [petsReload, setPetsReload] = useState(0);
+  const { pets, failed } = useHouseholdPets(props.view.household.id, petsReload);
+  const owned = useOwnedPets();
   const [coOwnedPetIds, setCoOwnedPetIds] = useState<ReadonlySet<string>>(new Set());
   // MEDIA-1 (annex §4, §5.3): las mascotas que co-poseo como ACTIVE también son elegibles en el subconjunto, igual que en el servidor.
   useEffect(() => {
@@ -362,11 +481,15 @@ function HouseholdDetail(props: {
       alive = false;
     };
   }, [pets, props.myUserId]);
-  return <HouseholdDetailView {...props} pets={pets} failed={failed} coOwnedPetIds={coOwnedPetIds} />;
+  const assignPanel =
+    props.tab === 'mascotas' && pets !== null && !failed ? (
+      <AssignMyPetsPanel householdId={props.view.household.id} owned={owned.pets} ownedFailed={owned.failed} assignedIds={new Set(pets.map((p) => p.profile.id))} onAssigned={() => setPetsReload((n) => n + 1)} />
+    ) : null;
+  return <HouseholdDetailView {...props} pets={pets} failed={failed} coOwnedPetIds={coOwnedPetIds} assignPanel={assignPanel} />;
 }
 
 /** Vista pura del detalle (exportada para pruebas de presentación; sin cambios en la lógica de permisos). */
-export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, coOwnedPetIds, children }: {
+export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, coOwnedPetIds, assignPanel = null, children }: {
   readonly view: HouseholdView;
   readonly tab: HouseholdTabKey;
   readonly onTab: (key: HouseholdTabKey) => void;
@@ -375,6 +498,8 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
   readonly failed: boolean;
   /** Mascotas del hogar que el usuario co-posee como co-propietario ACTIVE (MEDIA-1): se suman a las suyas como principal en el selector del subconjunto. */
   readonly coOwnedPetIds?: ReadonlySet<string>;
+  /** 017 (T2333): panel «Asignar mis mascotas» de la pestaña Mascotas; lo entrega el contenedor (la vista pura no lee mascotas propias). */
+  readonly assignPanel?: JSX.Element | null;
   readonly children: JSX.Element | null;
 }): JSX.Element {
   const id = view.household.id;
@@ -454,6 +579,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
             )}
           </div>
         ) : null}
+        {tab === 'mascotas' && pets !== null && !failed && assignPanel !== null ? <div className={PANEL}>{assignPanel}</div> : null}
         {tab === 'compartir' ? (
           canShare && pets !== null && mine.length > 0 ? (
             <ShareLinksPanel hideScopeChoice petId="" petName={view.household.name} household={{ id, petCount: mine.length }} householdPets={mine.map((p) => ({ id: p.profile.id, name: p.profile.name }))} canCreateLinks />
@@ -486,17 +612,28 @@ export function HouseholdsPage(): JSX.Element {
   const [pendingTransfer, setPendingTransfer] = useState<{ householdId: string; userId: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<HouseholdTabKey>(DEFAULT_TAB);
+  const [sentVersion, setSentVersion] = useState(0); // 017 (T2334): refresca «Invitaciones enviadas» (ya fuera del formulario) tras invitar
+  // 017 (T2322, REQ-TAB17-001/002): la pestaña activa vive en `?tab=` (lista cerrada, defecto `miembros` omitido); Atrás/Adelante lleva el foco a la pestaña nueva solo si cambió.
+  const shownHouseholdId = useRef<string | null>(null);
+  const urlTab = useUrlTabState('households', HOUSEHOLD_ALLOWANCE, (prev, next) => {
+    if (prev.tab === next.tab || shownHouseholdId.current === null) return;
+    document.getElementById(tabId(shownHouseholdId.current, next.tab))?.focus();
+  });
+  const tab = (HOUSEHOLD_TABS.some((t) => t.key === urlTab.tab) ? urlTab.tab : DEFAULT_TAB) as HouseholdTabKey;
 
   // S-2 (2.4.3): al alcanzar el tope por una acción propia el botón activado queda deshabilitado; el foco pasa al aviso (o al encabezado) en vez de caer en `body`.
   const createdByUser = useRef(false);
   const wasLimitReached = useRef(false);
   const createNoticeRef = useRef<HTMLParagraphElement>(null);
+  // 017 (T2333): mascotas propias marcadas en «Crear Tipi»; se conservan si el servidor rechaza (todo o nada) y se vacian solo al crear.
+  const owned = useOwnedPets();
+  const [selectedPetIds, setSelectedPetIds] = useState<string[]>([]);
+  const [createFailedWithPets, setCreateFailedWithPets] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     try {
       const [h, i] = await Promise.all([unwrap(api.GET('/households')), unwrap(api.GET('/invitations'))]);
-      setHouseholds(h);
+      setHouseholds(orderHouseholds(h));
       setLoaded(true);
       setInvitations(i);
       invitationsState.refresh();
@@ -534,9 +671,18 @@ export function HouseholdsPage(): JSX.Element {
     initial: { name: '' },
     resetOnSuccess: true,
     send: async (body) => {
-      const created = await unwrap(api.POST('/households', { params: CSRF_PARAMS, body: body as Schemas['CreateHouseholdInput'] }));
+      const sent = selectedPetIds.length;
+      setCreateFailedWithPets(false);
+      let created;
+      try {
+        created = await unwrap(api.POST('/households', { params: CSRF_PARAMS, body: createHouseholdBody(String(body['name'] ?? ''), selectedPetIds) as Schemas['CreateHouseholdInput'] }));
+      } catch (e) {
+        if (sent > 0) setCreateFailedWithPets(true);
+        throw e;
+      }
+      setSelectedPetIds([]);
       await load();
-      setNotice(`Tipi «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.`);
+      setNotice(`Tipi «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
 
@@ -568,6 +714,7 @@ export function HouseholdsPage(): JSX.Element {
   };
 
   const current = households.find((h) => h.household.id === selectedId) ?? households[0];
+  shownHouseholdId.current = current?.household.id ?? null;
   return (
     <div className="grid min-w-0 gap-4">
       <h1 className="text-2xl font-bold">Tipis</h1>
@@ -591,6 +738,13 @@ export function HouseholdsPage(): JSX.Element {
             className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
           >
             <TextField id="household-name" label="Nombre del nuevo Tipi" name="name" required value={createForm.values.name ?? ''} onChange={createForm.onChange} errors={createForm.errors} />
+            <TipiPetsSelector
+              pets={owned.pets}
+              failed={owned.failed}
+              selected={selectedPetIds}
+              onToggle={(id) => setSelectedPetIds((cur) => toggleSelected(cur, id, PETS_REQUEST_CAP))}
+              disabled={householdLimitReached(households.length)}
+            />
             {householdLimitReached(households.length) ? (
               <p id="household-limit-notice" ref={createNoticeRef} tabIndex={-1} role="status" className="text-sm font-semibold text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
                 {HOUSEHOLD_LIMIT_NOTICE}
@@ -602,6 +756,7 @@ export function HouseholdsPage(): JSX.Element {
               </Button>
             </div>
             <FormError errors={createForm.errors} message={createForm.message} />
+            {createFailedWithPets ? <p className="text-sm text-slate-800">{PETS_NOT_CREATED_NOTE}</p> : null}
           </form>
         </div>
         <div className="grid min-w-0 content-start gap-4 lg:col-span-2">
@@ -618,7 +773,7 @@ export function HouseholdsPage(): JSX.Element {
                       aria-current={h.household.id === current?.household.id ? 'true' : undefined}
                       onClick={() => {
                         setSelectedId(h.household.id);
-                        setTab(DEFAULT_TAB);
+                        urlTab.reset();
                       }}
                       className={`min-h-12 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota ${h.household.id === current?.household.id ? 'border-primary bg-accent font-semibold text-primary' : 'border-border-strong bg-white text-text-primary'}`}
                     >
@@ -631,7 +786,7 @@ export function HouseholdsPage(): JSX.Element {
           ) : null}
           {current === undefined ? null : (
             <div key={current.household.id} className="grid gap-2">
-              <HouseholdDetail view={current} tab={tab} onTab={setTab} myUserId={user?.id ?? ''}>
+              <HouseholdDetail view={current} tab={tab} onTab={urlTab.selectTab as (key: HouseholdTabKey) => void} myUserId={user?.id ?? ''}>
                 <HouseholdCard
                   view={current}
                   myUserId={user?.id ?? ''}
@@ -639,7 +794,8 @@ export function HouseholdsPage(): JSX.Element {
                   onDelete={() => setPendingDelete(current.household.id)}
                   onChangeRole={onChangeRole(current.household.id)}
                   onTransferOwnership={(userId) => setPendingTransfer({ householdId: current.household.id, userId })}
-                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} /> : current.myRole === 'ADMIN' ? <HouseholdSentInvitations householdId={current.household.id} /> : null}
+                  sentInvitations={current.isHouseholdOwner ? <HouseholdSentInvitations householdId={current.household.id} refreshKey={sentVersion} /> : current.myRole === 'ADMIN' ? <HouseholdSentInvitations householdId={current.household.id} /> : null}
+                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} onSent={() => setSentVersion((n) => n + 1)} /> : null}
                 />
               </HouseholdDetail>
               {petsNotice?.householdId === current.household.id ? (

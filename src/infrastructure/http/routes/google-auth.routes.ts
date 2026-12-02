@@ -30,6 +30,8 @@ export const OAUTH_COOKIE_PATH = '/api/auth/google';
 export const CHOOSE_USERNAME_PATH = '/elige-usuario';
 /** Ruta de la SPA a la que vuelve la reautenticación de borrado (009, REQ-DEL9-001): el perfil, donde la persona confirma la eliminación. T1220 (/sati) construye la pantalla. */
 export const ACCOUNT_PATH = '/cuenta';
+/** 017 Bloque G (REQ-PRF17-003): la reautenticacion de borrado aterriza en el grupo Seguridad, donde vive DeleteGoogleSection. */
+export const ACCOUNT_SECURITY_PATH = '/cuenta?tab=seguridad';
 /** Rutas de la SPA de las pantallas de estado de la solicitud (009, REQ-APR9-002; las construye T1249): el *callback* navega aquí cuando la cuenta del `sub` no está `ACTIVE`. */
 export const PENDING_PATH = '/solicitud-en-revision';
 export const REJECTED_PATH = '/solicitud-no-aprobada';
@@ -87,7 +89,7 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
       }
       clearOAuthCookie(reply, cookieSecure);
       // REQ-DEL9-001: la reautenticación de borrado tampoco emite `argos_session`: solo registra la prueba y devuelve a la persona al perfil con su sesión de origen.
-      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(landingPage(ACCOUNT_PATH));
+      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(landingPage(ACCOUNT_SECURITY_PATH));
       // 009 (REQ-APR9-002, EDGE-009-005): una cuenta PENDING o REJECTED no recibe `argos_session`; la página lleva a la pantalla de estado (T1249 construye las pantallas).
       if (result.kind === 'ACCOUNT_STATUS') return reply.status(200).send(landingPage(result.accountStatus === 'REJECTED' ? REJECTED_PATH : PENDING_PATH));
       // REQ-VIN8-004: la vinculación NO emite `argos_session`: la cookie `Strict` de la sesión de origen sigue vigente al navegar a `/` (H-A21-2b).

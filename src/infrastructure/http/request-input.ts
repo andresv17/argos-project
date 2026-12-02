@@ -38,7 +38,7 @@ export function rawBody(body: unknown): Uint8Array {
 export function petListQuery(query: unknown): PetListQuery {
   const { q, species, filter, ...rest } = (query ?? {}) as Record<string, unknown>;
   const unknown = Object.keys(rest)[0];
-  if (unknown !== undefined) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `Parámetro de consulta no permitido: ${unknown}.`, unknown);
+  if (unknown !== undefined) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'Parámetro de consulta no permitido.', unknown);
   if (q !== undefined && (typeof q !== 'string' || [...q].length > PET_QUERY_MAX_LENGTH)) {
     throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `q debe ser un texto de hasta ${PET_QUERY_MAX_LENGTH} caracteres.`, 'q');
   }

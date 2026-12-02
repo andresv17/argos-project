@@ -27,3 +27,4 @@
 - Hallazgo ALTO H-01: `IU` está en schema 0.1.2, `DOSE_UNITS` (care-routine.ts:14), UI (care-view.ts:19, CarePanel.tsx:407) y tests (care-domain-012.spec.ts:85), pero spec REQ-CAR12-001 (spec.md:100) dice «no se sustituye por IU en el Escalón 1». Requiere decisión de Neo.
 - Verificados OK: umbrales CANINE_FELINE y OTHER_SPECIES vacío; mapeo especie; retención 1095/365/30/365 (maintenance-use-cases.ts:347-351); R-1 effective_to = updated_at (care-routine-use-cases.ts:90,117); disclaimer y «no la impide» solo MEDICATION (CarePanel.tsx:103).
 - Acta: .specify/memory/audits/maggie-012-T1658-2026-11-27.md
+- 2026-11-29 15:44 Dictamen T2050 Bloque E (#90): APTO CON CONDICIONES; acta claude/maggie-015-blocE-2026-11-29.md

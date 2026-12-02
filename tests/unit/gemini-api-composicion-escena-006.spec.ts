@@ -22,7 +22,7 @@ import { sceneFixture, withScene } from '../fixtures/scene-services-fixtures.ts'
  * generador recibe 0 llamadas; la revocación en vuelo cancela (EDGE-ESC6-025). Clave SINTÉTICA, `fetch` simulado, 0 red. REQ-ESC6-037; INV-ESC6-014, INV-ESC6-020; SC-ESC6-098.
  */
 const KEY = 'AIzaSyTEST-SENTINEL-0000000000000000000'; // argos-scan:allow clave sintetica de prueba
-const ENV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: KEY, ARGOS_SCENE_GEMINI_MODEL: 'gemini-2.5-flash-image' };
+const ENV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: KEY, ARGOS_SCENE_GEMINI_MODEL: 'gemini-2.5-flash-image' };
 const noNetwork = vi.fn(async () => {
   throw new Error('la composición no debe llamar a la red');
 }) as unknown as typeof fetch;
@@ -85,7 +85,7 @@ describe('composición gemini-api (T894, SC-ESC6-098)', () => {
   });
 
   it('[SC-ESC6-098] con fake la composición no cambia: realDriver false, proveedor y versión de Vertex, generador simulado', () => {
-    const services = compose({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: ENV.ARGOS_AUDIT_HMAC_SECRET, GEMINI_API_KEY: KEY });
+    const services = compose({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: ENV.ARGOS_AUDIT_HMAC_SECRET, GEMINI_API_KEY: KEY });
     expect(services.generator).toBeInstanceOf(FakeSceneImageGenerator);
     expect([services.realDriver, services.providerId, services.noticeVersion]).toEqual([false, SCENE_PROVIDER_ID, SCENE_NOTICE_VERSION]);
   });

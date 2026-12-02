@@ -262,6 +262,7 @@ export function adminParameterRepository(db: SqliteDatabase): AdminParameterRepo
   const markActor = db.prepare('INSERT INTO scene_actor_limit_marks (user_id, limits_reset_at) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET limits_reset_at = excluded.limits_reset_at');
   const clearFailedScene = db.prepare("UPDATE home_scenes SET run_state = NULL, current_attempt_id = NULL, lease_expires_at = NULL WHERE id = ? AND run_state = 'failed'");
   const spendOf = db.prepare<[string], { provider_model: string | null; provider_location: string | null; provider_call_started_at: string | null }>('SELECT provider_model, provider_location, provider_call_started_at FROM scene_attempts WHERE quota_window = ?');
+  const spendCostsOf = db.prepare<[string], { provider_model: string | null; provider_call_started_at: string | null; provider_cost_micro_usd: number | null }>('SELECT provider_model, provider_call_started_at, provider_cost_micro_usd FROM scene_attempts WHERE quota_window = ?');
   return {
     async find(key): Promise<ParameterRowRecord | null> {
       const row = find.get(key);
@@ -276,6 +277,9 @@ export function adminParameterRepository(db: SqliteDatabase): AdminParameterRepo
     },
     async listSceneSpendAttempts(window) {
       return spendOf.all(window).map((r) => ({ providerModel: r.provider_model, providerLocation: r.provider_location, providerCallStartedAt: r.provider_call_started_at }));
+    },
+    async listSceneSpendCosts(window) {
+      return spendCostsOf.all(window).map((r) => ({ providerModel: r.provider_model, providerCallStartedAt: r.provider_call_started_at, providerCostMicroUsd: r.provider_cost_micro_usd }));
     },
     async listAdminAccountUserIds(subjects, emails) {
       return accounts.all(JSON.stringify(subjects), JSON.stringify(emails.map((e) => e.toLowerCase()))).map((r) => r.id);

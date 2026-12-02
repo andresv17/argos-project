@@ -70,6 +70,9 @@ test('[REQ-CFG9-008][SC-009-022] las claves de 5b son escribibles: el modelo cam
   for (const key of [MODEL_KEY, QUOTA_KEY, BLOCKS_KEY]) expect((await items()).find((i) => i.key === key)!.writable, key).toBe(true);
   expect((await items()).find((i) => i.key === LOCATION_KEY)).toBeUndefined();
   expect(await valueOf(MODEL_KEY)).toBe(FLASH);
+  // 017 (AD-17-29/AD-17-32): el cupo sembrado es 80 y con el modelo de 75_000 no cabe (80 x 75_000 > 5_000_000): la regla de guardado, igual en 009 y en A2, rechaza el cambio de modelo hasta bajar el cupo.
+  expect([(await put(MODEL_KEY, FLASH31)).code, await valueOf(MODEL_KEY)]).toEqual(['ERR-ADMIN-SCENE-COST-CAP-EXCEEDED', FLASH]);
+  expect((await put(QUOTA_KEY, '66')).status).toBe(200);
   expect((await put(MODEL_KEY, FLASH31)).status).toBe(200);
   expect(await valueOf(MODEL_KEY)).toBe(FLASH31);
   expect((await put(MODEL_KEY, FLASH)).status).toBe(200);
@@ -88,11 +91,11 @@ test('[EDGE-009-036][SC-009-051] con el modelo de 75_000 el tope 66 cabe y 111 n
   expect(await valueOf(QUOTA_KEY)).toBe('66');
 });
 
-test('[EDGE-009-036] volver al modelo de 45_000 con tope 66 se acepta y el tope 111 cabe (4_995_000); el 112 queda fuera del techo derivado', async () => {
+test('[EDGE-009-036] volver al modelo de 45_000 con tope 66 se acepta y el tope 111 cabe (4_995_000); 5 000 001 queda fuera del rango (T2422)', async () => {
   expect((await put(MODEL_KEY, FLASH)).status).toBe(200);
   expect((await put(QUOTA_KEY, '111')).status).toBe(200);
   expect(await valueOf(QUOTA_KEY)).toBe('111');
-  expect((await put(QUOTA_KEY, '112')).code).toBe('ERR-SCHEMA-VALIDATION-FAILED');
+  expect((await put(QUOTA_KEY, '5000001')).code).toBe('ERR-SCHEMA-VALIDATION-FAILED'); // 017 T2422: el rango es 1..5 000 000; 112 ya cabe en el rango y lo rechaza la regla de guardado (COST_CAP)
   // Con el tope en 111 el modelo caro ya no cabe: 111 x 75_000 supera 5_000_000.
   const blocked = await put(MODEL_KEY, FLASH31);
   expect([blocked.status, blocked.code]).toEqual([422, 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED']);

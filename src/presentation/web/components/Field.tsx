@@ -1,7 +1,7 @@
 /**
  * Campos de formulario accesibles: etiqueta asociada, error en `aria-describedby` y `aria-invalid`.
  *
- * @implements REQ-UI-004, REQ-UI-005
+ * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005
  */
 import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
@@ -158,9 +158,11 @@ interface SelectProps {
   readonly errors: FieldErrors;
   /** Ayuda fija bajo el selector, asociada con `aria-describedby`. */
   readonly help?: ReactNode;
+  /** Marcador deshabilitado de un select de alta (REQ-PAR17-005): se pinta como primera opción mientras el valor sea ''. */
+  readonly placeholder?: string;
 }
 
-export function SelectField({ id, label, name, value, options, onChange, errors, help }: SelectProps): JSX.Element {
+export function SelectField({ id, label, name, value, options, onChange, errors, help, placeholder }: SelectProps): JSX.Element {
   const error = errors[name];
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
@@ -179,6 +181,11 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
         onChange={(e) => onChange(name, e.target.value)}
         className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
+        {placeholder !== undefined && value === '' ? (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        ) : null}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

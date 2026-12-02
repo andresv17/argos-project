@@ -2,7 +2,7 @@
  * Textos y formatos puros del enlace veterinario (feature 005, S4 y S5 de `/sati`): fechas en español sin objetos `Date` (la presentación no mide el tiempo) y
  * mensajes de los errores del catálogo 005. Las fechas de calendario (`YYYY-MM-DD`) salen tal cual, sin conversión de zona (PN-10); los instantes UTC se rotulan «(UTC)».
  *
- * @implements REQ-VET-001, REQ-VET-004, REQ-SUM-004, SC-005-031
+ * @implements REQ-UXC17-001, REQ-VET-001, REQ-VET-004, REQ-SUM-004, SC-005-031
  */
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
@@ -57,6 +57,11 @@ export function parseHttpDate(value: string | null): string | null {
 
 /** Decimales con coma: 32.85 -> «32,85». */
 export const decimalEs = (value: number): string => String(value).replace('.', ',');
+
+/** Descripción de Compartir (J3, REQ-UXC17-005; acta sati Bloque J §4.2): va arriba, antes de la tarjeta, en `SectionPurpose`. Sin «Argos» (t1404) y sin la frase «solo ve lo que elijas aquí» (el enlace siempre muestra la ficha base). */
+export const SHARE_PURPOSE_TITLE = 'Para qué sirve compartir con tu veterinario';
+export const SHARE_INTRO = (petName: string): string => `Compartir sirve para que tu veterinario consulte la información de ${petName} sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.`;
+export const SHARE_INTRO_HOUSEHOLD = 'Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
 
 export const STATUS_LABEL = { ACTIVE: 'Activo', REVOKED: 'Revocado', EXPIRED: 'Vencido' } as const;
 /** Texto de una clave de una tabla de rótulos; nulo si no hay clave. Solo busca el texto: nunca decide clases, orden ni filtros (INV-SIN-002). */

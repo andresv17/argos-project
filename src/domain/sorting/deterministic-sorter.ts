@@ -18,6 +18,8 @@ const PET_NAME_OPTIONS: Intl.CollatorOptions = { sensitivity: 'base' };
 export interface SortableHistoricalRecord {
   readonly id: string;
   readonly createdAt: string;
+  /** Hora opcional del síntoma `HH:mm` (017, REQ-PAR17-004); ausente o `null` = sin hora. Solo la traen los parámetros. */
+  readonly occurredTime?: string | null;
 }
 
 export type EventDated =
@@ -78,13 +80,21 @@ export function getRecordEventDate(record: EventDated): string {
 
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Hora del día DESC y los registros sin hora (ausente o null) al final de su día (017, REQ-PAR17-004); sin hora en ambos = empate. */
+const compareOccurredTime = (a: string | null | undefined, b: string | null | undefined): number => {
+  if (a == null) return b == null ? 0 : 1;
+  if (b == null) return -1;
+  return compareText(b, a);
+};
+
 /**
- * Comparador de INV-SORT-001: fecha de evento DESC, createdAt DESC, id ASC.
- * @implements INV-SORT-001
+ * Comparador de INV-SORT-001: fecha de evento DESC, hora del síntoma DESC con los sin hora al final de su día (017), createdAt DESC, id ASC.
+ * @implements INV-SORT-001, REQ-PAR17-004
  */
 export function compareHistoricalRecords<T extends SortableHistoricalRecord & EventDated>(a: T, b: T): number {
   return (
     compareText(getRecordEventDate(b), getRecordEventDate(a)) ||
+    compareOccurredTime(a.occurredTime, b.occurredTime) ||
     compareText(b.createdAt, a.createdAt) ||
     compareText(a.id, b.id)
   );

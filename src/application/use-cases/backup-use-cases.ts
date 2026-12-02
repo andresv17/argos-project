@@ -32,6 +32,8 @@ import {
   type components,
   type ErrorCode,
 } from '../../generated/index.ts';
+// Sobre 3.4.0 (feature 017, REQ-PAR17-004): los tipos y validadores propios de 017 salen del contrato compilado de la feature (004 no se edita).
+import { validateBackupEnvelopeV34, type BackupEnvelopeV34 } from '../../generated/v41/index.ts';
 import { isMicrochipGlobalViolation } from './microchip-violation.ts';
 import { MICROCHIP_IMPORT_MAX_PETS } from '../../domain/platform/feature-012-limits.ts';
 import { recordChipAttempt } from './chip-ip-rate-limit.ts';
@@ -45,13 +47,12 @@ import {
   validateBackupEnvelopeV32,
   validateBackupEnvelopeV33,
   type BackupEnvelopeV32,
-  type BackupEnvelopeV33,
   type components as ComponentsV31,
   type RollbackFinalState,
   type StateBackup001Event,
   type StateBackup001State,
 } from '../../generated/v31/index.ts';
-import { liftEnvelopeV31ToV32, liftEnvelopeV3ToV31, migrateEnvelopeV2ToV3, migrateLegacyEnvelope } from '../../domain/backup/backup-migration.ts';
+import { liftEnvelopeV31ToV32, liftEnvelopeV33ToV34, liftEnvelopeV3ToV31, migrateEnvelopeV2ToV3, migrateLegacyEnvelope } from '../../domain/backup/backup-migration.ts';
 import { assertBreedConsistency } from '../../domain/pet/breed-catalog.ts';
 import { computeFileDigest, fileDigestMatches } from '../../domain/backup/file-digest.ts';
 import { findHardeningViolation } from '../../domain/backup/import-hardening.ts';
@@ -64,8 +65,10 @@ import { auditPetView, recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix } from './media-use-cases.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 
-export type ImportBackupResult = ComponentsV31['schemas']['ImportBackupResult'];
-type SourceSchemaVersion = ImportBackupResult['sourceSchemaVersion'];
+type ImportBackupResultV31 = ComponentsV31['schemas']['ImportBackupResult'];
+/** Versiones de origen del contrato 3.1.0 más `3.4.0` (017, REQ-PAR17-004). */
+type SourceSchemaVersion = ImportBackupResultV31['sourceSchemaVersion'] | '3.4.0';
+export type ImportBackupResult = Omit<ImportBackupResultV31, 'sourceSchemaVersion'> & { readonly sourceSchemaVersion: SourceSchemaVersion };
 /** La vista previa conserva la forma 002 con la versión de origen ampliada a 3.1.0 y, desde T604, `mediaToDeleteCount` (D-15 A). */
 export type ImportPreviewResult = Omit<components['schemas']['ImportPreviewResult'], 'sourceSchemaVersion'> & {
   readonly sourceSchemaVersion: SourceSchemaVersion;
@@ -75,7 +78,7 @@ export type ImportPreviewResult = Omit<components['schemas']['ImportPreviewResul
 type BackupDeps = ApplicationDeps;
 
 const MODULES = Object.keys(RECORD_MODULES) as RecordModule[];
-const SUPPORTED_VERSIONS: readonly unknown[] = ['1.0.0', '2.0.0', '3.0.0', '3.1.0', '3.2.0', '3.3.0'] satisfies readonly SourceSchemaVersion[];
+const SUPPORTED_VERSIONS: readonly unknown[] = ['1.0.0', '2.0.0', '3.0.0', '3.1.0', '3.2.0', '3.3.0', '3.4.0'] satisfies readonly SourceSchemaVersion[];
 
 /** Límite de CHECKING_PAYLOAD_SIZE, leído de la guarda de la máquina (`bytesRead <= 10485760`). */
 export const MAX_IMPORT_BYTES = Number(/bytesRead <= (\d+)/.exec(STATE_BACKUP_001.states.CHECKING_PAYLOAD_SIZE.guard)![1]);
@@ -180,7 +183,7 @@ const recordsOf = (envelope: Pick<BackupEnvelopeV32, 'records'>) =>
 
 /** Resultado de la exportación: el archivo y las cabeceras de la respuesta (el token nunca va dentro del archivo). */
 export interface ExportBackupResult {
-  readonly envelope: BackupEnvelopeV33;
+  readonly envelope: BackupEnvelopeV34;
   readonly json: string;
   readonly fileName: string;
   /** Cabeceras de respuesta: `x-argos-confirmation-token` (43 caracteres base64url; en base solo queda su SHA-256). */
@@ -212,15 +215,28 @@ export class ExportBackupUseCase {
       // 3.1.0 (T617): mascotas con `breedCode` (nulo si la mascota es anterior a la 004) y parámetros con `symptomType` y `severity`
       // (nulos fuera de SYMPTOM). Ni `avatarVersion`, ni `revision`, ni medios, ni `mediaToDeleteCount` (D-07; este último es de la vista previa) [REQ-BOR-005].
       exportedRecords['customParameters'] = (exportedRecords['customParameters'] as Array<Record<string, unknown>>).map((c) => {
-        const { revision: _revision, ...rest } = c;
-        return { ...rest, symptomType: rest['symptomType'] ?? null, severity: rest['severity'] ?? null };
+        // 3.4.0 (017, REQ-PAR17-004): `occurredTime` obligatoria-nullable (null fuera de SYMPTOM y en los registros previos a 017) y orden de clave FIJO: PostgreSQL (JSONB) no conserva el orden
+        // de inserción, y la exportación debe salir byte a byte igual en los tres motores.
+        return {
+          id: c['id'],
+          petId: c['petId'],
+          recordedAt: c['recordedAt'],
+          category: c['category'],
+          title: c['title'],
+          description: c['description'],
+          notes: c['notes'],
+          createdAt: c['createdAt'],
+          symptomType: c['symptomType'] ?? null,
+          severity: c['severity'] ?? null,
+          occurredTime: c['occurredTime'] ?? null,
+        };
       });
       for (const module of MODULES) {
         if (module === 'customParameters') continue;
         exportedRecords[module] = (exportedRecords[module] as Array<Record<string, unknown>>).map(({ revision: _revision, ...rest }) => rest);
       }
       const envelope = {
-        schemaVersion: '3.3.0',
+        schemaVersion: '3.4.0',
         exportedAt: now,
         pets: sortPetsForListing(owned).map(({ ownerUserId: _ownerUserId, breedCode, ...pet }) => {
           const { avatarVersion: _avatarVersion, version: _version, lifeStatus, deceasedAt, biography, ...stored } = pet as typeof pet & { avatarVersion?: unknown };
@@ -230,13 +246,13 @@ export class ExportBackupUseCase {
         records: exportedRecords,
       };
       // Un sobre inválido se descubre antes de emitir el token: el rechazo deshace también el consumo de cupo.
-      if (!validateBackupEnvelopeV33(envelope)) {
-        throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Los datos guardados del usuario no forman un respaldo 3.3.0 válido.');
+      if (!validateBackupEnvelopeV34(envelope)) {
+        throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Los datos guardados del usuario no forman un respaldo 3.4.0 válido.');
       }
       const token = await this.deps.backupTokens.issue(repositories, userId, now);
       return { pets: envelope.pets, records: envelope.records, issued: token, exportedAt: now };
     });
-    const envelope = { schemaVersion: '3.3.0', exportedAt, pets, records } as unknown as BackupEnvelopeV33;
+    const envelope = { schemaVersion: '3.4.0', exportedAt, pets, records } as unknown as BackupEnvelopeV34;
     return {
       envelope,
       json: JSON.stringify(envelope, null, 2),
@@ -299,27 +315,34 @@ class BackupImportPipeline {
     if (!Object.hasOwn(parsed, 'schemaVersion')) throw run.fail('SCHEMA_INVALID', 'Falta schemaVersion.', 'schemaVersion');
     const version = parsed['schemaVersion'];
     if (!SUPPORTED_VERSIONS.includes(version)) {
-      throw run.fail('VERSION_MISMATCH', `schemaVersion ${JSON.stringify(version)} no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0 ni 3.3.0.`, 'schemaVersion');
+      throw run.fail('VERSION_MISMATCH', `schemaVersion ${JSON.stringify(version)} no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0 ni 3.4.0.`, 'schemaVersion');
+    }
+    // 017 (REQ-PAR17-004): todo sobre se eleva a 3.4.0 tras el de su versión; los anteriores a 3.4.0 dejan `occurredTime` en null (liftEnvelopeV33ToV34).
+    const toCurrent = (envelope: BackupEnvelopeV32): BackupEnvelopeV32 => liftEnvelopeV33ToV34(envelope) as unknown as BackupEnvelopeV32;
+    if (version === '3.4.0') {
+      if (!validateBackupEnvelopeV34(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV34);
+      run.fire('SCHEMA_V3_VALID');
+      return { envelope: toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32), sourceSchemaVersion: '3.4.0' };
     }
     if (version === '3.3.0') {
       if (!validateBackupEnvelopeV33(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV33);
       run.fire('SCHEMA_V3_VALID');
-      return { envelope: liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32, sourceSchemaVersion: '3.3.0' };
+      return { envelope: toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32), sourceSchemaVersion: '3.3.0' };
     }
     if (version === '3.2.0') {
       if (!validateBackupEnvelopeV32(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV32);
       run.fire('SCHEMA_V3_VALID');
-      return { envelope: liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32, sourceSchemaVersion: '3.2.0' };
+      return { envelope: toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32), sourceSchemaVersion: '3.2.0' };
     }
     if (version === '3.1.0') {
       if (!validateBackupEnvelopeV31(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV31);
       run.fire('SCHEMA_V3_VALID');
-      return { envelope: liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32, sourceSchemaVersion: '3.1.0' };
+      return { envelope: toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32), sourceSchemaVersion: '3.1.0' };
     }
     if (version === '3.0.0') {
       if (!validateBackupEnvelopeV3(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV3);
       run.fire('SCHEMA_V3_VALID');
-      return { envelope: liftEnvelopeV31ToV32(liftEnvelopeV3ToV31(parsed)) as unknown as BackupEnvelopeV32, sourceSchemaVersion: '3.0.0' };
+      return { envelope: toCurrent(liftEnvelopeV31ToV32(liftEnvelopeV3ToV31(parsed)) as unknown as BackupEnvelopeV32), sourceSchemaVersion: '3.0.0' };
     }
     let legacyV2: BackupEnvelopeV2Legacy;
     if (version === '2.0.0') {
@@ -334,7 +357,7 @@ class BackupImportPipeline {
     const candidate = migrateEnvelopeV2ToV3(legacyV2);
     if (!validateBackupEnvelopeV3(candidate)) throw schemaFailure(run, 'MIGRATION_SCHEMA_INVALID', validateBackupEnvelopeV3);
     run.fire('MIGRATION_SUCCESS');
-    return { envelope: liftEnvelopeV31ToV32(liftEnvelopeV3ToV31(candidate)) as unknown as BackupEnvelopeV32, sourceSchemaVersion: version as SourceSchemaVersion };
+    return { envelope: toCurrent(liftEnvelopeV31ToV32(liftEnvelopeV3ToV31(candidate)) as unknown as BackupEnvelopeV32), sourceSchemaVersion: version as SourceSchemaVersion };
   }
 
   /** CHECKING_DOMAIN_INVARIANTS sin almacenamiento: IDs duplicados (en todo el sobre) y huérfanos; INV-PET-*; INV-REC-*. */

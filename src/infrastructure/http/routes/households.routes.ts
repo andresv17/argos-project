@@ -78,6 +78,11 @@ export function registerHouseholdRoutes(app: FastifyInstance, { useCases }: Rout
     return reply.status(204).send();
   });
 
+  // 017 (T2333, REQ-MPT17-003, INV-MPT17-001): asignacion en lote, todo o nada (contrato 017 `assignPetsToHousehold`).
+  app.put<HouseholdParams>('/api/households/:householdId/pet-assignments', { onRequest }, async (request) =>
+    useCases.assignPetsToHousehold.execute(request.userId, request.params.householdId, jsonBody(request.body)),
+  );
+
   app.get<HouseholdParams>('/api/households/:householdId/pets', { onRequest }, async (request) => {
     const { householdId } = request.params;
     let query: PetListQuery;

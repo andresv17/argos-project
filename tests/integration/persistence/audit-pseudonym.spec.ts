@@ -26,21 +26,21 @@ describe('ARGOS_AUDIT_HMAC_SECRET en la configuración (src/infrastructure/confi
 
   it('[REQ-AUD-001][SC-014] en producción, un secreto vacío, corto (< 32 bytes) o no hexadecimal tampoco arranca, sin copiar el valor al mensaje de error', () => {
     const invalid = ['', 'mal-secreto', 'ab'.repeat(31), `${'zz'.repeat(32)}`];
-    expect(invalid.map((v) => errorOf({ NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA, ARGOS_AUDIT_HMAC_SECRET: v }))).toEqual(
+    expect(invalid.map((v) => errorOf({ NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA, ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: v }))).toEqual(
       invalid.map(() => ({ variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false })),
     );
   });
 
   it('[REQ-AUD-001][SC-014] en producción, un secreto de 32 bytes en hexadecimal (64 caracteres) arranca', () => {
-    expect(errorOf({ NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA, ARGOS_AUDIT_HMAC_SECRET: randomBytes(32).toString('hex') })).toBe('sin error');
+    expect(errorOf({ NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA, ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: randomBytes(32).toString('hex') })).toBe('sin error');
   });
 
   it('[REQ-AUD-001][INV-ARCH-006] solo con NODE_ENV=test se admite arrancar sin secreto (valor fijo de prueba explícito); en development y sin NODE_ENV falta la variable y no arranca (D-1); un secreto presente e inválido se rechaza también en pruebas', () => {
-    expect([errorOf({ NODE_ENV: 'test' }), errorOf({ NODE_ENV: 'development' }), errorOf({})]).toEqual([
+    expect([errorOf({ NODE_ENV: 'test' }), errorOf({ NODE_ENV: 'development', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32) }), errorOf({ ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32) })]).toEqual([
       'sin error',
       { variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false },
       { variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false },
     ]);
-    expect(errorOf({ NODE_ENV: 'test', ARGOS_AUDIT_HMAC_SECRET: 'mal-secreto' })).toEqual({ variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false });
+    expect(errorOf({ NODE_ENV: 'test', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: 'mal-secreto' })).toEqual({ variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false });
   });
 });

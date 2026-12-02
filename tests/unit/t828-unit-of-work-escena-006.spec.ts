@@ -37,7 +37,7 @@ describe('UnitOfWork con repositorios de escena nulos (T828, INV-ESC6-012, SC-ES
   it('[INV-ESC6-012] memoria: runReadOnly también entrega los repositorios de escena', async () => {
     const uow = new InMemoryUnitOfWork(canonicalState());
     const keys = await uow.runReadOnly((r) => Promise.resolve(Object.keys(r).filter((k) => k.startsWith('scene')).sort()));
-    expect(keys).toEqual(['sceneConsents', 'scenes']);
+    expect(keys).toEqual(['sceneConsents', 'sceneEmailQuota', 'scenes']); // 017 T2421: + sceneEmailQuota
   });
 
   it('[INV-ESC6-012] SQLite: runInTransaction entrega scenes y sceneConsents nulos', async () => {
@@ -62,6 +62,6 @@ describe('UnitOfWork con repositorios de escena nulos (T828, INV-ESC6-012, SC-ES
     const keys = await uow.runInTransaction((r) => Promise.resolve(Object.keys(r)));
     expect(keys.indexOf('pets')).toBeLessThan(keys.indexOf('scenes'));
     expect(keys.indexOf('households')).toBeLessThan(keys.indexOf('scenes'));
-    expect(keys.filter((k) => k.startsWith('scene')).sort()).toEqual(['sceneConsents', 'scenes']);
+    expect(keys.filter((k) => k.startsWith('scene')).sort()).toEqual(['sceneConsents', 'sceneEmailQuota', 'scenes']); // 017 T2421: + sceneEmailQuota
   });
 });

@@ -1,7 +1,7 @@
 /**
- * Navegación por secciones del portal /admin (Feature 013, Bloque D). Anclas nativas a `#<sección>` (sin router); la activa lleva `aria-current="page"`.
+ * Navegación por secciones del portal /admin (Feature 013, Bloque D). Enlaces `?tab=<sección>` con `preventDefault` + `pushState` (017, T2322; sin recarga, y navegan por URL si no hay JS); la activa lleva `aria-current="page"`.
  *
- * @implements REQ-ADM13-001, REQ-ADM13-003, NFR-013-002
+ * @implements REQ-ADM13-001, REQ-ADM13-003, NFR-013-002, REQ-TAB17-001
  */
 import type { AdminSection, AdminSectionId } from './admin-sections.ts';
 
@@ -16,9 +16,14 @@ export function AdminNav(props: { readonly sections: readonly AdminSection[]; re
           return (
             <li key={section.id} className="max-w-full">
               <a
-                href={`#${section.id}`}
+                href={`?tab=${section.id}`}
                 aria-current={current ? 'page' : undefined}
-                onClick={() => props.onNavigate(section.id)}
+                onClick={(event) => {
+                  // Clic con modificador o botón distinto del principal: navegación nativa (nueva pestaña/ventana).
+                  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  props.onNavigate(section.id);
+                }}
                 className={`inline-flex min-h-12 max-w-full items-center whitespace-normal break-words rounded-full border px-4 text-sm ${
                   current ? 'border-primary bg-accent font-semibold text-primary underline decoration-2 underline-offset-4' : 'border-slate-300 bg-white font-medium text-text-primary hover:underline'
                 } ${FOCUS_RING}`}

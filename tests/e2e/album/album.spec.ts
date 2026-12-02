@@ -64,7 +64,7 @@ test.describe('álbum en móvil emulado (T727)', () => {
     const png = (await makeImage(clientPage, 'image/png', 64, 64))!;
     await clientPage.close();
     await page.setInputFiles('#album-file', { name: 'decima.png', mimeType: 'image/png', buffer: png });
-    await page.getByRole('button', { name: 'Subir', exact: true }).click();
+    await page.getByRole('button', { name: 'Subir 1 foto', exact: true }).click();
     await expect(page.locator('#album-count')).toHaveText('10 de 10 fotos');
     await expect(page.getByText('Álbum lleno', { exact: true })).toBeVisible();
     await expect(page.getByText('Historial / Archivos')).toBeVisible();
@@ -94,8 +94,10 @@ test.describe('álbum en móvil emulado (T727)', () => {
     await expect(page.locator('#album-count')).toHaveText('9 de 10 fotos');
     expect(await seed('PHOTO', 'otra-sesion.png')).toBe(201); // otra sesión llena el álbum
     await page.setInputFiles('#album-file', { name: 'tarde.png', mimeType: 'image/png', buffer: png });
-    await page.getByRole('button', { name: 'Subir', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('El álbum de esta mascota está completo');
+    await page.getByRole('button', { name: 'Subir 1 foto', exact: true }).click();
+    // 017 (T2355): el 409 ya no sale como `role="alert"` global sino como texto de la fila de la lista de subida (U10: 0 `alert` por fila); misma intención: el mensaje del límite se muestra.
+    await expect(page.getByRole('list', { name: 'Fotos por subir' })).toContainText('No se subió: el álbum llegó a su límite de fotos.');
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.locator('#album-count')).toHaveText('10 de 10 fotos');
     await expect(page.getByText('Álbum lleno', { exact: true })).toBeVisible();
     expect((await limits()).photoCount).toBe(10);

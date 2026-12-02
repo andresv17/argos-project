@@ -22,7 +22,7 @@ import { loadAppConfigActivated } from '../fixtures/scene-config-fixtures.ts';
  */
 const root = process.cwd();
 const read = (p: string): string => readFileSync(join(root, p), 'utf8');
-const PROD_BASE = { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
+const PROD_BASE = { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
 const REAL = {
   ARGOS_SCENE_DRIVER: 'real',
   ARGOS_SCENE_MODEL: 'gemini-2.5-flash-image',
@@ -42,7 +42,7 @@ const failing = (env: EnvironmentSource, activated: boolean | null = true): read
   }
   return ['sin error'];
 };
-const DEV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) };
+const DEV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) };
 const grantingQuota = (): SceneGlobalQuotaPort => ({ tryConsume: async () => true, refund: async () => undefined, isExhausted: async () => false });
 
 describe('selección en app-config.ts (REQ-ESC6-031)', () => {
@@ -212,7 +212,7 @@ describe('workflow de despliegue (deploy-argos.yml, REQ-ESC6-031, NFR-ESC6-001)'
     // Feature 012, Bloque D: la clave de la ficha QR (PHONE_HMAC_KEY) también es opcional por versión; va después de la de Gemini.
     // H-01: ARGOS_ORIGIN_VERIFY_SECRET (opcional por versión numérica) va después de la de la ficha QR.
     expect(secrets.endsWith('${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${ORIGIN_VERIFY_SECRET_FLAG}')).toBe(true);
-    expect(secrets.replace('${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${ORIGIN_VERIFY_SECRET_FLAG}', '').split(',').map((s) => s.split('=')[0])).toEqual(['DATABASE_URL', 'ARGOS_AUDIT_HMAC_SECRET', 'ARGOS_SHARE_IP_HMAC_SECRET', 'GOOGLE_OAUTH_CLIENT_SECRET', 'ARGOS_ADMIN_EMAILS']);
+    expect(secrets.replace('${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${ORIGIN_VERIFY_SECRET_FLAG}', '').split(',').map((s) => s.split('=')[0])).toEqual(['DATABASE_URL', 'ARGOS_AUDIT_HMAC_SECRET', 'ARGOS_SHARE_IP_HMAC_SECRET', 'GOOGLE_OAUTH_CLIENT_SECRET', 'ARGOS_ADMIN_EMAILS', 'ARGOS_SCENE_QUOTA_HMAC_SECRET']); // 017 AD-17-30: secreto dedicado de la cuota por correo
   });
 
   it('[REQ-ESC6-031] sigue sin variables de otros drivers: ni gemini-api ni fake en el despliegue', () => {

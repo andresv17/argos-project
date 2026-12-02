@@ -63,17 +63,19 @@ import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCa
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
+import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
 import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from '../../../domain/households/household-policies.ts';
 import { STORED_RECORD_CHECKS, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
+import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
 
 type Check<T> = (value: unknown) => value is T;
 type Row = Record<string, unknown>;
 
 /** Serializa un objeto validado; si no cumple el contrato, no se escribe. */
-function encode<T>(table: string, key: string, value: T, check: Check<T>): string {
-  if (!check(value)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para ${table} (${key}); no se guarda.`);
+function encode<T>(_table: string, _key: string, value: T, check: Check<T>): string {
+  if (!check(value)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
   return JSON.stringify(value);
 }
 
@@ -139,7 +141,7 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
   };
   const split = (user: UserAccount) => {
     const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
-    if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Usuario sin hash de contraseña (${user.id}); no se guarda.`);
+    if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
   return {
@@ -193,7 +195,7 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
         'UPDATE users SET password_hash = $1, data = $2::jsonb, email = $3, preferred_language = $4, timezone = $5 WHERE id = $6 AND username = $7',
         [passwordHash, data, email, preferredLanguage, timezone, user.id, user.username],
       );
-      if (result.rowCount !== 1) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `El usuario ${user.id} no existe; no se actualiza.`);
+      if (result.rowCount !== 1) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'El usuario no existe; no se actualiza.');
     },
     async delete(userId) {
       await client.query('DELETE FROM users WHERE id = $1', [userId]);
@@ -605,6 +607,8 @@ function recordRepository(client: PoolClientLike): MedicalRecordRepositoryPort {
           ),
         );
       }
+      // 017 (REQ-PAR17-004): fecha DESC, hora DESC (sin hora al final), createdAt DESC, id ASC; paridad con memoria y SQLite.
+      result['customParameters'] = (result['customParameters'] as Array<unknown>).sort(compareHistoricalRecords as never);
       return result as unknown as PetRecordCollections;
     },
     async findPetIdOfRecord(recordId) {
@@ -904,6 +908,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     shareLinkPets: shareLinkPetRepository(client, part2.pets),
     scenes: postgresSceneRepository(client),
     sceneConsents: postgresSceneConsentRepository(client),
+    sceneEmailQuota: postgresSceneEmailQuotaRepository(client),
     authIdentities: authIdentityRepository(client),
     oauthFlows: oauthFlowRepository(client),
     adminIdentities: adminIdentityRepository(client),

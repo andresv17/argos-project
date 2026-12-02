@@ -4,6 +4,7 @@
  * móvil con `E2E_FIREFOX=1`, `E2E_WEBKIT=1`, `E2E_MOBILE=1`). REQ-FEC7-001..004, EDGE-007-001, EDGE-007-002, EDGE-007-018; SC-007-001..004.
  */
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { abrirCalendario, calendarioDe, elegirFecha } from '../helpers/calendario.ts';
 import { createPetViaApi, registerViaApi, typeDate } from './e2e-support.ts';
 
 test.describe.configure({ mode: 'serial' });
@@ -149,7 +150,7 @@ test.describe('DateField real (007, T1035)', () => {
     await expect(container).toHaveCSS('border-top-width', '1px');
     for (const name of ['Día', 'Mes', 'Año'] as const) await expect(seg(name)).toHaveCSS('border-top-width', '0px');
     await expect(container.getByText('/', { exact: true })).toHaveCount(2);
-    const button = field().getByRole('button', { name: 'Abrir calendario' });
+    const button = field().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true });
     await expect(button).toBeVisible();
     const [cbox, bbox, ybox] = [(await container.boundingBox())!, (await button.boundingBox())!, (await seg('Año').boundingBox())!];
     expect([bbox.x >= ybox.x + ybox.width - 0.5, bbox.x + bbox.width <= cbox.x + cbox.width + 0.5, bbox.width >= 44, bbox.height >= 44]).toEqual([true, true, true, true]);
@@ -158,15 +159,14 @@ test.describe('DateField real (007, T1035)', () => {
     await expect(container).toHaveCSS('box-shadow', /rgb/);
   });
 
-  test('[REQ-FEC7-004] el selector de calendario: «Abrir calendario» no rompe la página y elegir una fecha reparte los tres segmentos y la emite al guardar', async () => {
+  test('[REQ-FEC7-004] el calendario propio: «Abrir calendario» no rompe la página, no hay input nativo de fecha y elegir un día reparte los tres segmentos, cierra y se emite al guardar', async () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const picker = field().locator('input[type="date"]');
-    await expect(picker).toHaveAttribute('aria-hidden', 'true');
-    await expect(picker).toHaveAttribute('tabindex', '-1');
-    await field().getByRole('button', { name: 'Abrir calendario' }).click(); // showPicker() o respaldo focus/click: nunca lanza
+    await expect(field().locator('input[type="date"]')).toHaveCount(0); // J2: sin <input type="date"> oculto
+    await abrirCalendario(page, field());
     await page.keyboard.press('Escape');
-    await picker.fill('2026-03-14', { force: true }); // el input nativo está oculto (0x0): sin actionability
+    await expect(calendarioDe(page)).toHaveCount(0);
+    await elegirFecha(page, field(), '2026-03-14');
     expect(await values()).toEqual(['14', '03', '2026']);
     await page.locator('#weights-weightKg').fill('13.2');
     await page.getByRole('button', { name: 'Guardar' }).click();
@@ -180,7 +180,7 @@ test.describe('DateField real (007, T1035)', () => {
       await page.setViewportSize({ width, height: 800 });
       await expect(field()).toBeVisible();
       const gbox = (await field().boundingBox())!;
-      const button = (await field().getByRole('button', { name: 'Abrir calendario' }).boundingBox())!;
+      const button = (await field().getByRole('button', { name: 'Abrir calendario de Fecha', exact: true }).boundingBox())!;
       expect([button.x >= gbox.x - 0.5, button.x + button.width <= gbox.x + gbox.width + 0.5]).toEqual([true, true]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       if (original !== null) await page.setViewportSize(original);

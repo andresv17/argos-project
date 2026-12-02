@@ -161,6 +161,13 @@ export interface SceneSpendAttemptRecord {
   readonly providerCallStartedAt: string | null;
 }
 
+/** Intento con el costo vigente guardado por T2413 (`null` en intentos previos a la migracion 0048/0044); lectura del gasto del mes de A2 (REQ-BUG17-005). */
+export interface SceneSpendCostRecord {
+  readonly providerModel: string | null;
+  readonly providerCallStartedAt: string | null;
+  readonly providerCostMicroUsd: number | null;
+}
+
 export interface AdminParameterRepositoryPort {
   /** Fila actual o `null` si no existe (sin interpretar). */
   find(key: string): Promise<ParameterRowRecord | null>;
@@ -186,6 +193,8 @@ export interface AdminParameterRepositoryPort {
   listAdminAccountUserIds(subjects: readonly string[], emails: readonly string[]): Promise<readonly string[]>;
   /** Intentos de la ventana mensual `quota_window` (YYYY-MM de America/Bogota, fijada al crear el intento) para la regla de coste de `EDGE-009-036`. El filtro es por ventana, no por UTC. */
   listSceneSpendAttempts(window: string): Promise<readonly SceneSpendAttemptRecord[]>;
+  /** Gasto del mes de A2 (T2413): modelo, marca de llamada y costo guardado por intento de la ventana. */
+  listSceneSpendCosts(window: string): Promise<readonly SceneSpendCostRecord[]>;
 }
 
 /**

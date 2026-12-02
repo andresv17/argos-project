@@ -50,12 +50,15 @@ import {
   validateVaccinationRecord as validateVaccinationRecordV31,
   validateWeightRecord as validateWeightRecordV31,
   validateCreateBodyMeasurementInput as validateCreateBodyMeasurementInputV31,
-  validateCreateCustomParameterInput as validateCreateCustomParameterInputV31,
-  validateCustomParameterRecord as validateCustomParameterRecordV31,
   validateUpdateBodyMeasurementInput as validateUpdateBodyMeasurementInputV31,
-  validateUpdateCustomParameterInput as validateUpdateCustomParameterInputV31,
   type CreateCustomParameterInput as CreateCustomParameterInputV31,
 } from '../../generated/v31/index.ts';
+// Contrato 017 (REQ-PAR17-004, AD-17-35): la hora del síntoma `occurredTime`; sustituye a las formas 3.1.0 del parámetro en la frontera de 017 (004 no se edita).
+import {
+  validateCreateCustomParameterInputV17,
+  validateCustomParameterRecordV17,
+  validateUpdateCustomParameterInputV17,
+} from '../../generated/v41/index.ts';
 import { validateEventDateWindow } from '../shared/date-utils.ts';
 import { sortHistoricalRecords } from '../sorting/deterministic-sorter.ts';
 import { assertWeightWithinSpeciesLimits, weightKgToGrams } from './weight-limits.ts';
@@ -82,7 +85,7 @@ export interface RecordInputs {
   vaccinations: CreateVaccinationInput;
   dewormings: CreateDewormingInput;
   medicalVisits: CreateMedicalVisitInput;
-  customParameters: CreateCustomParameterInputV31;
+  customParameters: CreateCustomParameterInputV31 & { readonly occurredTime?: string | null };
 }
 
 interface ValidatorWithErrors {
@@ -115,6 +118,18 @@ export type SymptomType = NonNullable<CreateCustomParameterInputV31['symptomType
 export type SymptomSeverity = NonNullable<CreateCustomParameterInputV31['severity']>;
 /** Parámetro adicional con los campos de síntoma de la 004; son nulos fuera de la categoría SYMPTOM (REQ-SIN-001). */
 export type CustomParameterWithSymptom = CustomParameterRecord & { readonly symptomType: SymptomType | null; readonly severity: SymptomSeverity | null };
+
+/** Parámetro con la hora opcional del síntoma de 017 (`HH:mm`, hora de pared del hogar; `null` = solo fecha). */
+export type CustomParameterWithOccurredTime = { readonly occurredTime: string | null };
+
+/**
+ * Los parámetros guardados antes de 017 no tienen `occurredTime`: se leen con `null`, sin inventar la hora a partir de `recordedAt` ni de `createdAt` (lectura tolerante, EDGE-017-004).
+ * @implements REQ-PAR17-004, EDGE-017-004
+ */
+export function withOccurredTime<T extends object>(record: T): T & CustomParameterWithOccurredTime {
+  const stored = (record as { occurredTime?: string | null }).occurredTime;
+  return { ...record, occurredTime: stored ?? null };
+}
 
 /** Los parámetros guardados antes de la 004 no tienen symptomType ni severity: se leen con ambos nulos (REQ-SIN-001). @implements REQ-SIN-001 */
 export function withSymptomFields(record: CustomParameterRecord): CustomParameterWithSymptom {
@@ -149,7 +164,8 @@ const validateStoredBodyMeasurement = lenientRecordValidator(validateBodyMeasure
 const validateStoredVaccination = lenientRecordValidator(validateVaccinationRecordV31 as ValidatorWithErrors);
 const validateStoredDeworming = lenientRecordValidator(validateDewormingRecordV31 as ValidatorWithErrors);
 const validateStoredMedicalVisit = lenientRecordValidator(validateMedicalVisitRecordV31 as ValidatorWithErrors);
-const validateStoredCustomParameter = lenientRecordValidator(validateCustomParameterRecordV31 as ValidatorWithErrors, { symptomType: null, severity: null });
+// 017: CustomParameterRecordV17 (con occurredTime obligatoria-nullable) sustituye a la forma 3.1.0; un registro previo sin la clave se lee con null (lectura tolerante).
+const validateStoredCustomParameter = lenientRecordValidator(validateCustomParameterRecordV17 as ValidatorWithErrors, { symptomType: null, severity: null, occurredTime: null });
 
 /** Comprobaciones de almacenamiento de los 6 módulos (SQLite y PostgreSQL): esquema 3.1.0 con `revision`. @implements REQ-BOR-005 */
 export const STORED_RECORD_CHECKS: { readonly [M in RecordModule]: (value: unknown) => value is RecordOf<M> } = {
@@ -223,7 +239,7 @@ export const RECORD_MODULES: Readonly<Record<RecordModule, RecordModuleRules>> =
   },
   customParameters: {
     record: ref('CustomParameterRecord', validateStoredCustomParameter),
-    input: ref('CreateCustomParameterInput', validateCreateCustomParameterInputV31),
+    input: ref('CreateCustomParameterInput', validateCreateCustomParameterInputV17),
     eventDateField: 'recordedAt',
     weightField: null,
     decimalFields: [],
@@ -290,7 +306,7 @@ function assertDomainRules(
     const { field, error } = rules.nextDate;
     const nextDate = value[field] as string;
     if (nextDate <= eventDate) {
-      throw new DomainError(error, `${field} (${nextDate}) debe ser estrictamente posterior a ${rules.eventDateField} (${eventDate}).`, field);
+      throw new DomainError(error, `${field} debe ser estrictamente posterior a ${rules.eventDateField}.`, field);
     }
   }
 }
@@ -335,7 +351,7 @@ const UPDATE_SCHEMAS: Readonly<Record<EditableRecordModule, { readonly collectio
   vaccinations: { collection: 'vaccinations', schema: ref('UpdateVaccinationInput', validateUpdateVaccinationInput) },
   dewormings: { collection: 'dewormings', schema: ref('UpdateDewormingInput', validateUpdateDewormingInput) },
   medicalVisits: { collection: 'visits', schema: ref('UpdateMedicalVisitInput', validateUpdateMedicalVisitInput) },
-  customParameters: { collection: 'custom-parameters', schema: ref('UpdateCustomParameterInput', validateUpdateCustomParameterInputV31) },
+  customParameters: { collection: 'custom-parameters', schema: ref('UpdateCustomParameterInput', validateUpdateCustomParameterInputV17) },
 };
 
 /** Módulo de la colección de la ruta `/records/{collection}` (RecordCollection del contrato); undefined si no existe. */

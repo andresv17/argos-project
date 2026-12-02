@@ -39,6 +39,18 @@ export interface CareLogEntryView {
   readonly note: string;
   readonly revertedAt: string | null;
 }
+/** Toma del registro de cuidado (`GET /pets/{id}/care/log`, 017 T2382): la forma del historial, con su rutina y ocurrencia. */
+export interface CareHistoryEntryView extends CareLogEntryView {
+  readonly routineId: string;
+  readonly occurrenceDate: string;
+  readonly occurrenceTime: string;
+  readonly doseAmountAtTime?: number | null;
+  readonly doseUnitAtTime?: DoseUnit | null;
+}
+export interface CareLogPageView {
+  readonly items: readonly CareHistoryEntryView[];
+  readonly nextCursor: string | null;
+}
 export interface CareOccurrenceView {
   readonly routineId: string;
   readonly kind: CareKind;
@@ -163,6 +175,8 @@ export interface CareApi {
   today(petId: string): Promise<CareTodayView>;
   householdToday(householdId: string): Promise<CareHouseholdTodayView>;
   listRoutines(petId: string, includeInactive?: boolean): Promise<CareRoutineView[]>;
+  /** Tomas registradas de la mascota, más recientes primero, paginadas por cursor (solo lectura; historial de 017). */
+  listLog(petId: string, opts?: { readonly cursor?: string | null; readonly limit?: number }): Promise<CareLogPageView>;
   createRoutine(petId: string, input: RoutineInput): Promise<CareRoutineView>;
   updateRoutine(petId: string, routineId: string, input: RoutineInput): Promise<RoutineWriteResult>;
   deactivateRoutine(petId: string, routineId: string, expectedVersion: number): Promise<CareRoutineView>;
@@ -223,6 +237,14 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     },
     async listRoutines(petId, includeInactive = false) {
       return (await json<{ items: CareRoutineView[] }>(await send(`${care(petId)}/routines${includeInactive ? '?includeInactive=true' : ''}`, 'GET'))).items;
+    },
+    async listLog(petId, opts = {}) {
+      const params = new URLSearchParams();
+      if (opts.limit !== undefined) params.set('limit', String(opts.limit));
+      if (opts.cursor !== undefined && opts.cursor !== null) params.set('cursor', opts.cursor);
+      const qs = params.toString();
+      const page = await json<{ items?: CareHistoryEntryView[]; nextCursor?: string | null }>(await send(`${care(petId)}/log${qs === '' ? '' : `?${qs}`}`, 'GET'));
+      return { items: page.items ?? [], nextCursor: page.nextCursor ?? null };
     },
     async createRoutine(petId, input) {
       return json<CareRoutineView>(await send(`${care(petId)}/routines`, 'POST', input));

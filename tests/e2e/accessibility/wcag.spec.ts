@@ -203,10 +203,16 @@ test.describe('axe-core a 320, 768, 1024 y 1280 px (Rebanada 6, T285)', () => {
     expect(overflow).toEqual([]);
   });
 
-  test('[REQ-UI2-004][REQ-UI2-008][SC-005] /cuenta existe, muestra la zona de peligro y no tiene violaciones critical ni serious a los cuatro anchos', async () => {
+  test('[REQ-UI2-004][REQ-UI2-008][SC-005][NFR-017-004] /cuenta existe, muestra la zona de peligro (Seguridad) y no tiene violaciones critical ni serious a los cuatro anchos, una pasada de axe por grupo (017 Bloque G)', async () => {
     await owner.goto('/cuenta');
     await expect(owner).toHaveURL(/\/cuenta$/);
-    await expect(owner.getByRole('heading', { name: 'Zona de peligro' })).toBeVisible();
-    expect(await accessibilityFindingsAt(owner, 'cuenta-v21', VIEWPORT_WIDTHS_V21)).toEqual([]);
+    const findings: string[] = [];
+    for (const group of ['datos', 'seguridad', 'preferencias', 'legal']) {
+      await owner.goto(`/cuenta?tab=${group}`);
+      await expect(owner.getByRole('tab', { selected: true })).toBeVisible();
+      if (group === 'seguridad') await expect(owner.getByRole('heading', { name: 'Zona de peligro' })).toBeVisible();
+      findings.push(...(await accessibilityFindingsAt(owner, `cuenta-${group}-v21`, VIEWPORT_WIDTHS_V21)));
+    }
+    expect(findings).toEqual([]);
   });
 });

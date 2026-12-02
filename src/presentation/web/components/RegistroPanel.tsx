@@ -178,7 +178,16 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="rounded-full bg-pastel-mint px-2 text-xs font-semibold text-emerald-900">{CATEGORY_LABEL[c.category] ?? c.category}</span>
                   <strong>{c.title}</strong>
-                  <span className="tabular-nums text-text-muted">{c.recordedAt}</span>
+                  <span className="tabular-nums text-text-muted">
+                    {c.recordedAt}
+                    {c.category === 'SYMPTOM' && typeof c.occurredTime === 'string' && c.occurredTime !== '' ? (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        <span className="sr-only">a las </span>
+                        {c.occurredTime}
+                      </>
+                    ) : null}
+                  </span>
                 </p>
                 <SymptomSummary record={c} />
                 <p className="text-sm text-text-muted">{c.description}</p>

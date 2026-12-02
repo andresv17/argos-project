@@ -9,8 +9,8 @@ import { PROD_SCENE } from '../fixtures/scene-config-fixtures.ts';
  */
 const SENTINEL_KEY = 'AIzaSyTEST-SENTINEL-0000000000000000000'; // argos-scan:allow clave sintetica de prueba
 const MODEL = 'gemini-2.5-flash-image';
-const PROD_BASE = { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
-const DEV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: SENTINEL_KEY, ARGOS_SCENE_GEMINI_MODEL: MODEL } as const;
+const PROD_BASE = { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
+const DEV = { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_SCENE_DRIVER: 'gemini-api', GEMINI_API_KEY: SENTINEL_KEY, ARGOS_SCENE_GEMINI_MODEL: MODEL } as const;
 
 function failing(env: EnvironmentSource): { readonly variables: readonly string[]; readonly message: string } {
   try {
@@ -83,11 +83,11 @@ describe('configuración del driver gemini-api (T890, REQ-ESC6-037, SC-ESC6-097)
   });
 
   it('[REQ-ESC6-037] con fake o real la clave y el modelo gemini se ignoran: ni se validan ni llegan a la configuración', () => {
-    const fake = loadAppConfig({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: DEV.ARGOS_AUDIT_HMAC_SECRET, ARGOS_SCENE_DRIVER: 'fake', GEMINI_API_KEY: 'corta', ARGOS_SCENE_GEMINI_MODEL: '../x' });
+    const fake = loadAppConfig({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: DEV.ARGOS_AUDIT_HMAC_SECRET, ARGOS_SCENE_DRIVER: 'fake', GEMINI_API_KEY: 'corta', ARGOS_SCENE_GEMINI_MODEL: '../x' });
     expect(fake.scene.driver).toBe('fake');
     expect(fake.scene.geminiApiKey).toBeNull();
     expect(fake.scene.geminiModel).toBeNull();
-    const defaulted = loadAppConfig({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_AUDIT_HMAC_SECRET: DEV.ARGOS_AUDIT_HMAC_SECRET, GEMINI_API_KEY: SENTINEL_KEY });
+    const defaulted = loadAppConfig({ NODE_ENV: 'development', ARGOS_DB_DRIVER: 'sqlite', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: DEV.ARGOS_AUDIT_HMAC_SECRET, GEMINI_API_KEY: SENTINEL_KEY });
     expect(defaulted.scene.driver).toBe('fake');
     expect(defaulted.scene.geminiApiKey).toBeNull();
     const real = loadAppConfig({ NODE_ENV: 'test', ...PROD_SCENE, GEMINI_API_KEY: SENTINEL_KEY, ARGOS_SCENE_GEMINI_MODEL: MODEL }, { sceneRealDriverActivated: true });

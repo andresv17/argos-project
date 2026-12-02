@@ -131,7 +131,24 @@ export function groupByTime(items: readonly CareOccurrenceView[]): ReadonlyArray
 export const parseTimes = (text: string): string[] => text.split(/[\s,;]+/).filter((t) => t !== '').map((t) => (/^\d:\d{2}$/.test(t) ? `0${t}` : t));
 
 /* ---- Modo cuidador en el Tipi (014, Bloque C, `[GH:#93]`; copy final de /sati: neutral, sin criterio clínico) ---- */
+/* ---- Finalidad del Modo cuidador (017, Bloque I, T2443; acta `/sati` T2440 §4.1): parrafo central IDENTICO en Tipis y ficha; frase final segun el rol ---- */
+export const CARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
+export const CARE_PURPOSE_BODY =
+  'El Modo cuidador sirve para cuidar juntos a una mascota. Aquí ves qué hay que hacer hoy (medicinas, comidas, paseos y otras tareas), marcas lo que ya se hizo y revisas lo que pasó antes. Así, cuando varias personas cuidan a la misma mascota, todas saben qué falta y qué ya está hecho.';
+export const CARE_PURPOSE_TIPI =
+  'Aquí ves las mascotas de este Tipi. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.';
+export const CARE_PURPOSE_OWNER = 'Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.';
+export const CARE_PURPOSE_CAREGIVER = 'Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.';
+export const HCARE_BLOCK_FILTER_LINE = 'Elige de qué mascotas quieres ver los pendientes y el historial.';
+export const HCARE_BLOCK_TODAY_TITLE = 'Pendientes de hoy';
+export const HCARE_BLOCK_TODAY_LINE = 'Lo que toca hoy, por mascota.';
+/** Líneas de propósito de los bloques de la ficha (J5, REQ-CUI17-006; acta sati Bloque J §6.2). */
+export const careBlockTodayLine = (petName: string): string => `Lo que toca hoy para ${petName}.`;
+export const careBlockRoutinesLine = (petName: string): string => `Crea, cambia o desactiva las rutinas de ${petName}.`;
 export const HCARE_TITLE = 'Modo cuidador';
+
+/** Descripcion bajo el titulo de Modo cuidador del Tipi (T2363, REQ-UXC17-001; copy del acta sati T2360 §1; sin «solo lectura», EDGE-012-049). */
+export const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
 export const HCARE_LOADING = 'Cargando pendientes…';
 export const HCARE_NO_PETS = 'Este Tipi aún no tiene mascotas. Agrega una desde Mascotas.';
 export const HCARE_NO_ROUTINES = 'Las mascotas de este Tipi aún no tienen rutinas de cuidado.';
@@ -145,6 +162,48 @@ export const HCARE_REFRESH_LABEL = 'Actualizar pendientes de cuidado';
 export const HCARE_RETRY = 'Reintentar';
 export const HCARE_FILTER_LABEL = 'Mascota';
 export const HCARE_FILTER_ALL = 'Todas';
+/* ---- Filtro multiselección de mascotas (017, Bloque H, T2383, `[GH:#123]`; acta sati T2380 §2; REQ-CUI17-002) ---- */
+export const HCARE_FILTER_LEGEND = 'Mascotas que ver';
+export const HCARE_SEE_ALL = 'Ver todas';
+export const HCARE_MIN_ONE = 'Debe haber al menos una mascota. Se muestran todas.';
+export const HCARE_ALL_SHOWN = 'Mostrando todas las mascotas.';
+
+/**
+ * Alterna una mascota del filtro. Conserva el orden de la lista cerrada `allIds`. Desmarcar la última restablece todas y devuelve el aviso de mínimo una (nunca queda un estado vacío).
+ */
+export function togglePet(allIds: readonly string[], selected: readonly string[], id: string): { readonly selected: readonly string[]; readonly notice: string | null } {
+  if (!allIds.includes(id)) return { selected, notice: null };
+  const has = selected.includes(id);
+  const next = allIds.filter((x) => (x === id ? !has : selected.includes(x)));
+  if (next.length === 0) return { selected: [...allIds], notice: HCARE_MIN_ONE };
+  return { selected: next, notice: null };
+}
+
+/** Anuncio educado del filtro: «Mostrando 2 de 4 mascotas: Luna y Max.» (con 3 o más: comas y «y» final). */
+export function petFilterStatus(names: readonly string[], total: number): string {
+  const list = names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+  return `Mostrando ${names.length} de ${total} mascotas: ${list}.`;
+}
+
+/* ---- Historial de rutinas (017, Bloque H, T2382, `[GH:#123]`; acta sati T2380 §3.5; REQ-CUI17-001): solo lectura ---- */
+/** Retención de las tomas (espejo de presentación de `CARE_LOG_OTHER_RETENTION_DAYS` / `CARE_LOG_MEDICATION_RETENTION_DAYS`, `feature-012-limits.ts`; anclado por la prueba t2058). Solo se usa para el aviso. */
+export const CARE_LOG_OTHER_RETENTION_DAYS = 365;
+export const CARE_LOG_MEDICATION_RETENTION_DAYS = 1095;
+const retentionYears = (days: number): string => (days === 365 ? '1 año' : `${Math.round(days / 365)} años`);
+export const HCARE_HISTORY_TITLE = 'Historial de rutinas';
+export const HCARE_HISTORY_INTRO = 'Aquí ves las rutinas que ya se desactivaron o terminaron y las tomas que se registraron.';
+export const HCARE_HISTORY_RETENTION = `${BRAND_NAME} guarda las tomas ${retentionYears(CARE_LOG_OTHER_RETENTION_DAYS)}, y ${retentionYears(CARE_LOG_MEDICATION_RETENTION_DAYS)} las de medicación. Lo anterior ya no se conserva.`;
+export const HCARE_HISTORY_EMPTY = 'Todavía no hay rutinas desactivadas ni terminadas. Cuando desactives una rutina o llegue su fecha final, aparecerá aquí.';
+export const HCARE_HISTORY_NO_ENTRIES = `Sin tomas registradas en el periodo que ${BRAND_NAME} conserva.`;
+export const HCARE_HISTORY_MORE_PENDING = 'Aún no se cargaron las tomas de esta rutina. Usa «Mostrar más tomas».';
+export const HCARE_HISTORY_LOADING = 'Cargando historial…';
+export const HCARE_HISTORY_MORE_ENTRIES = 'Mostrar más tomas';
+export const HCARE_HISTORY_SHOW_ENTRIES = 'Ver tomas';
+export const HCARE_HISTORY_HIDE_ENTRIES = 'Ocultar tomas';
+export const hcareHistoryPetEmpty = (name: string): string => `${name} no tiene rutinas desactivadas ni terminadas.`;
+export const hcareHistoryPetFailed = (name: string): string => `No pudimos cargar el historial de ${name}.`;
+export const hcareHistoryMoreLoaded = (count: number): string => (count === 1 ? 'Se cargó 1 toma más.' : `Se cargaron ${count} tomas más.`);
+
 /** Horizonte de la «próxima rutina» (Q14-07). */
 export const HCARE_HORIZON_DAYS = 7;
 

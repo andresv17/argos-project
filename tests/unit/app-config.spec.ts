@@ -53,8 +53,6 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
         mediaMaxConcurrentUploads: 4,
         scene: {
           driver: 'fake',
-          maxPets: 8,
-          quotaMax: 10,
           genTimeoutSeconds: 90,
           leaseSeconds: 150,
           queueWaitSeconds: 600,
@@ -64,7 +62,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
           workerUrl: null,
           projectId: null,
           location: null, // T948: respaldo de platform_parameters (Fase 14)
-          globalQuotaMax: 5, // T948: cuota global mensual de respaldo (N2-02)
+          globalQuotaMax: 80, // T948/017 AD-17-29: cuota global mensual de respaldo; defecto de codigo 80
           geminiModel: null, // T891: la clave (geminiApiKey) no es enumerable y no figura aquí
         },
       },
@@ -99,8 +97,8 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
     [{ PORT: '03000' }, ['PORT']],
     [{ HOST: '0.0.0.0' }, ['HOST']],
     [{ HOST: '0.0.0.0', ARGOS_DB_DRIVER: 'sqlite' }, ['HOST']],
-    [{ HOST: '0.0.0.0', NODE_ENV: 'development', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) }, ['HOST']],
-    [{ HOST: '0.0.0.0', NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) }, ['HOST']],
+    [{ HOST: '0.0.0.0', NODE_ENV: 'development', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) }, ['HOST']],
+    [{ HOST: '0.0.0.0', NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32) }, ['HOST']],
     [{ DATABASE_PATH: '   ' }, ['DATABASE_PATH']],
     [{ APP_TIMEZONE: 'Marte/Olympus' }, ['APP_TIMEZONE']],
     [{ APP_TIMEZONE: '../etc' }, ['APP_TIMEZONE']],
@@ -194,7 +192,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
     ['mysql', { ARGOS_DB_DRIVER: 'mysql' }],
     ['cadena vacía', { ARGOS_DB_DRIVER: '' }],
     ['mayúsculas', { ARGOS_DB_DRIVER: 'POSTGRES', DATABASE_URL: PG_URL }],
-    ['memory en development', { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'memory', ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET }],
+    ['memory en development', { NODE_ENV: 'development', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET }],
     ['memory en production', { NODE_ENV: 'production', ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_DB_DRIVER: 'memory', ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET, ...PROD_MEDIA }],
   ])('[REQ-PG-010] ARGOS_DB_DRIVER inválido se rechaza nombrando solo la variable: %s', (_caso, env) => {
     expect(configError(env)).toEqual(['ARGOS_DB_DRIVER']);
@@ -203,7 +201,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
   it('[REQ-PG-010] memory se admite en test y staging', () => {
     expect([
       field(loadAppConfig({ NODE_ENV: 'test', ARGOS_DB_DRIVER: 'memory' }), 'dbDriver'),
-      field(loadAppConfig({ NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET }), 'dbDriver'),
+      field(loadAppConfig({ NODE_ENV: 'staging', ARGOS_DB_DRIVER: 'memory', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: PROD_SECRET }), 'dbDriver'),
     ]).toEqual(['memory', 'memory']);
   });
 

@@ -9,9 +9,12 @@
  * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001, REQ-ADM15-001; SC-009-017..021, SC-009-026
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccordionBlock } from './AccordionBlock.tsx';
+import { ADMIN_CARDS_GRID, AdminCard } from './AdminCard.tsx';
 import { AbsenceParameterEditor } from './AbsenceParameterEditor.tsx';
+import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
-import { BlocksEditor, DriverEditor, ModelEditor, QuotaEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
+import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { fetchParameterCatalog, resetSceneQuota, updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
 import {
   ALBUM_HEADING,
@@ -19,6 +22,9 @@ import {
   KEY_LABEL,
   LOAD_FAILED,
   NEVER_EDITED,
+  PARAMETERS_TITLE,
+  PLATFORM_BLOCK_TITLE,
+  PLATFORM_CARD_TITLE,
   PHOTO_LOWER_HINT,
   PHOTO_SAVED,
   PROPAGATION_NOTICE,
@@ -35,10 +41,13 @@ import {
   SCENE_ENABLED_TEXT,
   SCENE_TOGGLE_HINT_OFF,
   SCENE_TOGGLE_HINT_ON,
+  BLOCKS_HEADING,
   authorLabel,
   formatEditedAt,
+  platformBlockSummary,
   rangeText,
   validatePhotoCap,
+  type PlatformBlockId,
 } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -47,7 +56,7 @@ const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary
 const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
-const CARD = 'rounded-xl border border-slate-300 bg-white p-4';
+const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type Confirming = 'toggle' | 'reset' | null;
@@ -60,7 +69,7 @@ const EDITORS_5B: readonly ParameterKey[] = ['scene.provider_model', 'scene.prov
 
 function Facts({ param, viewerId }: { readonly param: ParameterView; readonly viewerId: string | null }): JSX.Element {
   return (
-    <dl className="mt-2 grid gap-1 text-sm text-text-muted">
+    <dl className="mt-2 grid min-w-0 gap-1 break-words text-sm text-text-muted">
       <div>
         <dt className="inline">Rango: </dt>
         <dd className="inline">{rangeText(param.constraints)}</dd>
@@ -99,6 +108,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ readonly kind: 'ok' | 'error'; readonly scope: Scope; readonly text: string } | null>(null);
+  const [openIds, setOpenIds] = useState<Readonly<Partial<Record<PlatformBlockId, boolean>>>>({});
   const confirmRef = useRef<HTMLDivElement>(null);
   const albumInputRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -247,183 +257,227 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   });
   const model = editable('scene.provider_model');
   const driver = editable('scene.provider_driver');
-  const quota = editable('scene.global_quota_max');
   const blocks = editable('scene.prompt.blocks');
 
+  // Un bloque con un error de guardado propio del panel se abre solo (acta /sati J §2.2); el que tiene una confirmación en línea abierta no se pliega.
+  const errorBlock: PlatformBlockId | null = message?.kind !== 'error' ? null : message.scope === 'album' ? 'album' : message.scope === 'blocks' ? null : 'scene';
+  const isOpen = (id: PlatformBlockId): boolean => openIds[id] === true || errorBlock === id;
+  const toggle = (id: PlatformBlockId) => (): void => setOpenIds((prev) => ({ ...prev, [id]: prev[id] !== true }));
+  const jump = (id: string) => (event: React.MouseEvent): void => {
+    event.preventDefault();
+    const target = document.getElementById(id);
+    target?.focus();
+    target?.scrollIntoView?.({ block: 'start' });
+  };
+  const showAnchors = state === 'ready';
+  const anchorClass = `inline-flex min-h-12 items-center rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-meadow ${FOCUS_RING}`;
+  const summary = (id: PlatformBlockId): string => platformBlockSummary(id, params, others.length);
+
   return (
-    <section aria-labelledby="parameters-heading" className="mt-6 max-w-3xl rounded-2xl border border-slate-300 bg-white p-5 sm:p-6" onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <h2 id="parameters-heading" className="break-words text-lg font-semibold text-text-primary">
-        Parámetros de la plataforma
-      </h2>
-      <p className="mt-1 text-sm text-text-muted">{PROPAGATION_NOTICE}.</p>
+    <section aria-labelledby="parameters-heading" className="mt-6 grid max-w-3xl gap-4 lg:gap-6">
+      <div className="grid gap-1">
+        <h2 id="parameters-heading" className="break-words text-xl font-semibold text-text-primary">
+          {PARAMETERS_TITLE}
+        </h2>
+        <p className="text-sm text-text-muted">{PROPAGATION_NOTICE}.</p>
+      </div>
+      {showAnchors ? (
+        <nav aria-label="En esta pantalla" className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-text-muted">En esta pantalla:</span>
+          <a href="#platform-heading" className={anchorClass} onClick={jump('platform-heading')}>
+            {PLATFORM_CARD_TITLE}
+          </a>
+          <a href="#limits-heading" className={anchorClass} onClick={jump('limits-heading')}>
+            Límites de escenas
+          </a>
+          {blocks !== undefined ? (
+            <a href="#blocks-heading" className={anchorClass} onClick={jump('blocks-heading')}>
+              {BLOCKS_HEADING}
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
 
       <div role="status" className="sr-only">
         {message?.kind === 'ok' ? message.text : ''}
       </div>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3" aria-busy={state === 'loading' ? 'true' : undefined}>
-        {state === 'loading' ? <p className="text-base text-text-primary">Cargando parámetros…</p> : null}
-        {state === 'error' ? (
-          <div role="alert" className="grid gap-3">
-            <p className="text-sm font-medium text-danger">{LOAD_FAILED}</p>
-            <button type="button" className={OUTLINE} onClick={() => void load(true)}>
-              Reintentar
-            </button>
-          </div>
-        ) : null}
-
-        {state === 'ready' && album !== undefined ? (
-          <div data-testid={`param-${ALBUM}`} className={CARD}>
-            <h3 className="break-words text-base font-semibold text-text-primary">{ALBUM_HEADING}</h3>
-            <p className="mt-1 text-sm text-text-primary">
-              Valor vigente: {album.value} · Valor por defecto: {album.default}
-            </p>
-            <Facts param={album} viewerId={viewerId} />
-            <form className="mt-3 grid gap-2" onSubmit={(e) => void saveAlbum(e)} noValidate>
-              <label htmlFor="album-cap" className="text-sm font-semibold text-text-primary">
-                {KEY_LABEL[ALBUM]}
-              </label>
-              <input
-                id="album-cap"
-                ref={albumInputRef}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                value={draft}
-                aria-invalid={fieldError !== null ? 'true' : undefined}
-                aria-describedby={fieldError !== null ? 'album-error album-hint' : 'album-hint'}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setFieldError(null);
-                }}
-                className={`min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary sm:max-w-xs ${FOCUS_RING}`}
-              />
-              {fieldError !== null ? (
-                <p role="alert" id="album-error" className="text-sm font-medium text-danger">
-                  {fieldError}
-                </p>
-              ) : null}
-              <p id="album-hint" className="text-sm text-text-muted">
-                {rangeText(album.constraints)}. {PHOTO_LOWER_HINT}
-              </p>
-              <div>
-                <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
-                  {busy ? 'Guardando…' : 'Guardar tope de fotos'}
+      <div className={ADMIN_CARDS_GRID} aria-busy={state === 'loading' ? 'true' : undefined}>
+        <AdminCard titleId="platform-heading" title={PLATFORM_CARD_TITLE} testId="platform-parameters" onKeyDown={(e) => e.key === 'Escape' && close()}>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+            {state === 'loading' ? <p className="text-base text-text-primary">Cargando parámetros…</p> : null}
+            {state === 'error' ? (
+              <div role="alert" className="grid gap-3">
+                <p className="text-sm font-medium text-danger">{LOAD_FAILED}</p>
+                <button type="button" className={OUTLINE} onClick={() => void load(true)}>
+                  Reintentar
                 </button>
               </div>
-            </form>
-            {inline('album')}
-          </div>
-        ) : null}
+            ) : null}
 
-        {state === 'ready' && scene !== undefined ? (
-          <div data-testid={`param-${ENABLED}`} className={CARD}>
-            <h3 className="break-words text-base font-semibold text-text-primary">{KEY_LABEL[ENABLED]}</h3>
-            <p className="mt-1 text-base font-semibold text-text-primary">{enabled ? SCENE_ENABLED_TEXT : SCENE_DISABLED_TEXT}</p>
-            <p className="mt-1 text-sm text-text-primary">Valor por defecto: {scene.default === 'true' ? SCENE_ENABLED_TEXT : SCENE_DISABLED_TEXT}</p>
-            <Facts param={scene} viewerId={viewerId} />
-            {confirming !== 'toggle' ? (
-              <div className="mt-3">
-                <button
-                  ref={toggleRef}
-                  type="button"
-                  disabled={confirming !== null}
-                  className={`${enabled ? DANGER_OUTLINE : PRIMARY} disabled:cursor-not-allowed disabled:opacity-60`}
-                  onClick={() => setConfirming('toggle')}
-                >
-                  {enabled ? 'Deshabilitar escenas' : 'Habilitar escenas'}
-                </button>
-              </div>
-            ) : (
-              <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby="confirm-toggle" className="mt-3 rounded-lg border border-slate-300 bg-cream p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-                <p id="confirm-toggle" className="break-words text-base font-semibold text-text-primary">
-                  {enabled ? '¿Deshabilitar la generación de escenas?' : '¿Habilitar la generación de escenas?'}
-                </p>
-                <p className="mt-1 text-sm text-text-primary">
-                  {enabled ? SCENE_TOGGLE_HINT_OFF : SCENE_TOGGLE_HINT_ON} {PROPAGATION_NOTICE}.
-                </p>
-                <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
-                  <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${enabled ? DANGER : PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={() => void toggleScene()}>
-                    {busy ? 'Guardando…' : enabled ? 'Confirmar deshabilitar' : 'Confirmar habilitar'}
-                  </button>
-                  <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={close}>
-                    Cancelar
-                  </button>
+            {state === 'ready' ? (
+              <AccordionBlock idBase="par-block-album" title={PLATFORM_BLOCK_TITLE.album} summary={summary('album')} open={isOpen('album')} onToggle={toggle('album')}>
+                {album !== undefined ? (
+                  <div data-testid={`param-${ALBUM}`} className={CARD}>
+                    <h5 className="break-words text-base font-semibold text-text-primary">{ALBUM_HEADING}</h5>
+                    <p className="mt-1 break-words text-sm text-text-primary">
+                      Valor vigente: {album.value} · Valor por defecto: {album.default}
+                    </p>
+                    <Facts param={album} viewerId={viewerId} />
+                    <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" onSubmit={(e) => void saveAlbum(e)} noValidate>
+                      <label htmlFor="album-cap" className="text-sm font-semibold text-text-primary">
+                        {KEY_LABEL[ALBUM]}
+                      </label>
+                      <input
+                        id="album-cap"
+                        ref={albumInputRef}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={draft}
+                        aria-invalid={fieldError !== null ? 'true' : undefined}
+                        aria-describedby={fieldError !== null ? 'album-error album-hint' : 'album-hint'}
+                        onChange={(e) => {
+                          setDraft(e.target.value);
+                          setFieldError(null);
+                        }}
+                        className={`min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary sm:max-w-xs ${FOCUS_RING}`}
+                      />
+                      {fieldError !== null ? (
+                        <p role="alert" id="album-error" className="text-sm font-medium text-danger">
+                          {fieldError}
+                        </p>
+                      ) : null}
+                      <p id="album-hint" className="text-sm text-text-muted">
+                        {rangeText(album.constraints)}. {PHOTO_LOWER_HINT}
+                      </p>
+                      <div>
+                        <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+                          {busy ? 'Guardando…' : 'Guardar tope de fotos'}
+                        </button>
+                      </div>
+                    </form>
+                    {inline('album')}
+                  </div>
+                ) : null}
+              </AccordionBlock>
+            ) : null}
+
+            {state === 'ready' ? (
+              <AccordionBlock idBase="par-block-scene" title={PLATFORM_BLOCK_TITLE.scene} summary={summary('scene')} open={isOpen('scene')} onToggle={toggle('scene')} locked={confirming !== null}>
+                {scene !== undefined ? (
+                  <div data-testid={`param-${ENABLED}`} className={CARD}>
+                    <h5 className="break-words text-base font-semibold text-text-primary">{KEY_LABEL[ENABLED]}</h5>
+                    <p className="mt-1 text-base font-semibold text-text-primary">{enabled ? SCENE_ENABLED_TEXT : SCENE_DISABLED_TEXT}</p>
+                    <p className="mt-1 text-sm text-text-primary">Valor por defecto: {scene.default === 'true' ? SCENE_ENABLED_TEXT : SCENE_DISABLED_TEXT}</p>
+                    <Facts param={scene} viewerId={viewerId} />
+                    {confirming !== 'toggle' ? (
+                      <div className="mt-3">
+                        <button
+                          ref={toggleRef}
+                          type="button"
+                          disabled={confirming !== null}
+                          className={`${enabled ? DANGER_OUTLINE : PRIMARY} disabled:cursor-not-allowed disabled:opacity-60`}
+                          onClick={() => setConfirming('toggle')}
+                        >
+                          {enabled ? 'Deshabilitar escenas' : 'Habilitar escenas'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby="confirm-toggle" className="mt-3 rounded-lg border border-slate-300 bg-cream p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                        <p id="confirm-toggle" className="break-words text-base font-semibold text-text-primary">
+                          {enabled ? '¿Deshabilitar la generación de escenas?' : '¿Habilitar la generación de escenas?'}
+                        </p>
+                        <p className="mt-1 text-sm text-text-primary">
+                          {enabled ? SCENE_TOGGLE_HINT_OFF : SCENE_TOGGLE_HINT_ON} {PROPAGATION_NOTICE}.
+                        </p>
+                        <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+                          <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${enabled ? DANGER : PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={() => void toggleScene()}>
+                            {busy ? 'Guardando…' : enabled ? 'Confirmar deshabilitar' : 'Confirmar habilitar'}
+                          </button>
+                          <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={close}>
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {inline('toggle')}
+                  </div>
+                ) : null}
+
+                <div data-testid="scene-quota-reset" className={CARD}>
+                  <h5 className="break-words text-base font-semibold text-text-primary">Cuota de escenas</h5>
+                  <p className="mt-1 text-sm text-text-muted">{RESET_HINT}</p>
+                  {confirming !== 'reset' ? (
+                    <div className="mt-3">
+                      <button ref={resetRef} type="button" disabled={confirming !== null} className={`${OUTLINE} disabled:cursor-not-allowed disabled:opacity-60`} onClick={() => setConfirming('reset')}>
+                        Reiniciar cuota de escenas
+                      </button>
+                    </div>
+                  ) : (
+                    <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby="confirm-reset" className="mt-3 rounded-lg border border-slate-300 bg-cream p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                      <p id="confirm-reset" className="break-words text-base font-semibold text-text-primary">
+                        ¿Reiniciar la cuota de escenas?
+                      </p>
+                      <p className="mt-1 text-sm text-text-primary">El contador de tus cuentas de administración vuelve a cero. No se puede deshacer.</p>
+                      <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+                        <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${DANGER} ${busy ? 'opacity-70' : ''}`} onClick={() => void resetQuota()}>
+                          {busy ? 'Reiniciando…' : 'Confirmar reinicio'}
+                        </button>
+                        <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={close}>
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {inline('reset')}
                 </div>
-              </div>
-            )}
-            {inline('toggle')}
-          </div>
-        ) : null}
 
-        {state === 'ready' ? (
-          <div data-testid="scene-quota-reset" className={CARD}>
-            <h3 className="break-words text-base font-semibold text-text-primary">Cuota de escenas</h3>
-            <p className="mt-1 text-sm text-text-muted">{RESET_HINT}</p>
-            {confirming !== 'reset' ? (
-              <div className="mt-3">
-                <button ref={resetRef} type="button" disabled={confirming !== null} className={`${OUTLINE} disabled:cursor-not-allowed disabled:opacity-60`} onClick={() => setConfirming('reset')}>
-                  Reiniciar cuota de escenas
-                </button>
-              </div>
-            ) : (
-              <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby="confirm-reset" className="mt-3 rounded-lg border border-slate-300 bg-cream p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-                <p id="confirm-reset" className="break-words text-base font-semibold text-text-primary">
-                  ¿Reiniciar la cuota de escenas?
-                </p>
-                <p className="mt-1 text-sm text-text-primary">El contador de tus cuentas de administración vuelve a cero. No se puede deshacer.</p>
-                <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
-                  <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${DANGER} ${busy ? 'opacity-70' : ''}`} onClick={() => void resetQuota()}>
-                    {busy ? 'Reiniciando…' : 'Confirmar reinicio'}
-                  </button>
-                  <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={close}>
-                    Cancelar
-                  </button>
+                {driver !== undefined ? <DriverEditor {...editorProps(driver, 'driver')} /> : null}
+                {model !== undefined ? <ModelEditor {...editorProps(model, 'model')} imagesFit={imagesFit} driver={params.find((x) => x.key === 'scene.provider_driver')?.value} /> : null}
+              </AccordionBlock>
+            ) : null}
+
+            {state === 'ready' ? (
+              <AccordionBlock idBase="par-block-accounts" title={PLATFORM_BLOCK_TITLE.accounts} summary={summary('accounts')} open={isOpen('accounts')} onToggle={toggle('accounts')}>
+                {absence !== undefined ? <AbsenceParameterEditor param={absence} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
+                {threshold !== undefined ? <StatsThresholdEditor param={threshold} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
+                {sources !== undefined ? <PromoSourcesEditor param={sources} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
+              </AccordionBlock>
+            ) : null}
+
+            {state === 'ready' && others.length > 0 ? (
+              <AccordionBlock idBase="par-block-others" title={PLATFORM_BLOCK_TITLE.others} summary={summary('others')} open={isOpen('others')} onToggle={toggle('others')} description={READ_ONLY_NOTE}>
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                  {others.map((param) => (
+                    <div key={param.key} data-testid={`param-${param.key}`} className="rounded-lg border border-slate-200 p-3">
+                      <h5 className="break-words text-sm font-semibold text-text-primary">{KEY_LABEL[param.key]}</h5>
+                      {param.valueType === 'JSON_BLOCKS' ? (
+                        <p className="mt-1 text-sm text-text-muted">{BLOCKS_INTERNAL_NOTE}</p>
+                      ) : (
+                        <>
+                          <p className="mt-1 break-words text-sm text-text-primary">
+                            Valor vigente: {param.value} · Valor por defecto: {param.default}
+                          </p>
+                          <Facts param={param} viewerId={viewerId} />
+                        </>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
-            )}
-            {inline('reset')}
+              </AccordionBlock>
+            ) : null}
           </div>
-        ) : null}
+        </AdminCard>
 
-        {state === 'ready' && absence !== undefined ? <AbsenceParameterEditor param={absence} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
+        {state === 'ready' ? <SceneLimitsSection viewerId={viewerId} onSessionLost={onSessionLost} /> : null}
 
-        {state === 'ready' && threshold !== undefined ? <StatsThresholdEditor param={threshold} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
-        {state === 'ready' && sources !== undefined ? <PromoSourcesEditor param={sources} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
-
-        {state === 'ready' && driver !== undefined ? <DriverEditor {...editorProps(driver, 'driver')} /> : null}
-        {state === 'ready' && model !== undefined ? <ModelEditor {...editorProps(model, 'model')} imagesFit={imagesFit} driver={params.find((x) => x.key === 'scene.provider_driver')?.value} /> : null}
-        {state === 'ready' && quota !== undefined ? <QuotaEditor {...editorProps(quota, 'quota')} /> : null}
         {state === 'ready' && blocks !== undefined ? (
-          <div className="grid gap-2">
+          <AdminCard titleId="blocks-heading" title={BLOCKS_HEADING} testId="blocks-card">
             <p data-testid="blocks-personal-data-warning" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm font-medium text-text-primary">
               No escribas datos de personas ni de mascotas en este texto
             </p>
             <BlocksEditor {...editorProps(blocks, 'blocks')} />
-          </div>
-        ) : null}
-
-        {state === 'ready' && others.length > 0 ? (
-          <div className={CARD}>
-            <h3 className="text-base font-semibold text-text-primary">Otros parámetros</h3>
-            <p className="mt-1 text-sm text-text-muted">{READ_ONLY_NOTE}</p>
-            <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3">
-              {others.map((param) => (
-                <div key={param.key} data-testid={`param-${param.key}`} className="rounded-lg border border-slate-200 p-3">
-                  <h4 className="break-words text-sm font-semibold text-text-primary">{KEY_LABEL[param.key]}</h4>
-                  {param.valueType === 'JSON_BLOCKS' ? (
-                    <p className="mt-1 text-sm text-text-muted">{BLOCKS_INTERNAL_NOTE}</p>
-                  ) : (
-                    <>
-                      <p className="mt-1 break-words text-sm text-text-primary">
-                        Valor vigente: {param.value} · Valor por defecto: {param.default}
-                      </p>
-                      <Facts param={param} viewerId={viewerId} />
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          </AdminCard>
         ) : null}
       </div>
     </section>

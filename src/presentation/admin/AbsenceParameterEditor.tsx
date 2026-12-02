@@ -52,10 +52,10 @@ export function AbsenceParameterView(props: AbsenceViewProps): JSX.Element {
   const { current, min, max, draft, reason, busy, fieldError, reasonError, message } = props;
   const needsReason = absenceNeedsReason(draft, current);
   return (
-    <div data-testid="param-care.absence_min_inactive_days" className="rounded-xl border border-slate-300 bg-white p-4">
-      <h3 className="break-words text-base font-semibold text-text-primary">{ABSENCE_HEADING}</h3>
+    <div data-testid="param-care.absence_min_inactive_days" className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
+      <h5 className="break-words text-base font-semibold text-text-primary">{ABSENCE_HEADING}</h5>
       <form
-        className="mt-3 grid gap-2"
+        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();

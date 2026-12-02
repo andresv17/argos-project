@@ -262,13 +262,22 @@ describe('T1258 [REQ-CFG9-001] [P5-06 = B] sin claves nuevas y claves de 5b con 
     expect(r.text).not.toMatch(/\d{5,}/); // sin cifras de coste ni gasto
   });
 
+  it.each(['112', '1000', '5000000'])('[T2422][AD-17-29] scene.global_quota_max = %s cabe en el rango 1..5 000 000 pero la regla de guardado (cupo x costo <= techo, costo 45 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async (value) => {
+    const b = await boot();
+    const before = row(b.a, 'scene.global_quota_max');
+    const r = await put(b, 'scene.global_quota_max', value, (await viewOf(b, 'scene.global_quota_max')).etag);
+    expect([r.status, codeOf(r)]).toEqual([422, 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED']);
+    expect(row(b.a, 'scene.global_quota_max')).toEqual(before);
+    expect(auditRows(b.a)).toEqual([]);
+  });
+
   it.each([
     ['scene.provider_model', 'gemini-3-pro-image'],
     ['scene.provider_model', 'gemini-3.1-flash-image-preview'], // retirado (404 en Vertex global)
-    ['scene.global_quota_max', '112'],
-    ['scene.global_quota_max', '1000'],
+    ['scene.global_quota_max', '0'],
+    ['scene.global_quota_max', '5000001'],
     ['scene.prompt.blocks', '{}'],
-  ])('[REQ-CFG9-008] %s = %j (modelo sin celda verificada, tope fuera del techo 111 o bloques invalidos): 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir', async (key, value) => {
+  ])('[REQ-CFG9-008] %s = %j (modelo sin celda verificada, tope fuera del rango 1..5 000 000 o bloques invalidos): 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir', async (key, value) => {
     const b = await boot();
     const before = row(b.a, key);
     const r = await put(b, key, value, (await viewOf(b, key)).etag);

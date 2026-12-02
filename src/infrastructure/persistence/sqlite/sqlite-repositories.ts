@@ -30,6 +30,7 @@ import {
 import { validateUserPublicProfile, type AuditEntry } from '../../../generated/v31/index.ts';
 import { orderPetsForSummary } from '../../../domain/summary/clinical-summary.ts';
 import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
 import { sqliteSceneConsentRepository, sqliteSceneRepository } from './sqlite-scene-repositories.ts';
 import { aboutContentRepository, adminAuditRepository, adminDelegateRepository, adminFlowRepository, adminIdentityRepository, adminParameterRepository, adminSessionRepository, registrationRepository } from './sqlite-admin-repositories.ts';
 import type {
@@ -67,6 +68,7 @@ import type {
   OAuthFlowStateRepositoryPort,
 } from '../../../application/ports/auth-identity.port.ts';
 import type { PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
+import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 import { STORED_RECORD_CHECKS, revisionOf, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
 import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
 import { isCanonicalUtcTimestamp } from '../../../domain/sorting/deterministic-sorter.ts';
@@ -119,13 +121,13 @@ export function accountStatusOf(value: unknown, userId: string): AccountStatus {
  * Dato persistido inválido o corrupto (F4).
  * @implements ERR-INTERNAL-UNEXPECTED
  */
-export function corruptData(table: string, key: string): DomainError {
-  return new DomainError('ERR-INTERNAL-UNEXPECTED', `Dato persistido inválido o corrupto en ${table} (${key}).`);
+export function corruptData(_table: string, _key: string): DomainError {
+  return new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
 }
 
 /** Serializa un objeto validado; si no cumple el contrato, no se escribe. */
-function encode<T>(table: string, key: string, value: T, check: Check<T>): string {
-  if (!check(value)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para ${table} (${key}); no se guarda.`);
+function encode<T>(_table: string, _key: string, value: T, check: Check<T>): string {
+  if (!check(value)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
   return JSON.stringify(value);
 }
 
@@ -145,12 +147,22 @@ function decode<T>(table: string, key: string, raw: unknown, check: Check<T>, co
  * Serializa un registro validado: `data` NO lleva `revision` (la columna es la autoridad, D-16 A); el registro se valida con ella (0 si falta).
  * @implements REQ-BOR-005
  */
-export function encodeRecord<T extends { readonly id: string }>(table: string, record: T, check: Check<T>): { readonly data: string; readonly revision: number } {
+export function encodeRecord<T extends { readonly id: string }>(_table: string, record: T, check: Check<T>): { readonly data: string; readonly revision: number } {
   const revision = revisionOf(record);
   const complete = { ...record, revision };
-  if (!check(complete)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Objeto inválido para ${table} (${record.id}); no se guarda.`);
+  if (!check(complete)) throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Dato persistido inválido; la transacción se descarta.');
   const { revision: _revision, ...stored } = complete;
   return { data: JSON.stringify(stored), revision };
+}
+
+/**
+ * Lectura tolerante de un parámetro adicional (REQ-SIN-001, REQ-PAR17-004, EDGE-017-004): los guardados antes de 004 no traen `symptomType` ni `severity` y los anteriores a 017 no traen `occurredTime`;
+ * se leen con null (sin inventar la hora a partir de `recordedAt` ni de `createdAt`). La hora vive solo en `data`: sin columna ni DDL (AD-17-05).
+ */
+function tolerantParameterFields(value: Record<string, unknown>): Record<string, null> {
+  const missing: Record<string, null> = {};
+  for (const field of ['symptomType', 'severity', 'occurredTime']) if (!(field in value)) missing[field] = null;
+  return missing;
 }
 
 /** Une la columna `revision` al objeto guardado para validarlo y devolverlo completo (D-16 A). */
@@ -164,7 +176,7 @@ export function withRevision(table: string, key: string, raw: unknown, revision:
     }
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 0) throw corruptData(table, key);
-  return { ...(value as Record<string, unknown>), revision };
+  return { ...(value as Record<string, unknown>), ...(table === 'custom_parameters' ? tolerantParameterFields(value as Record<string, unknown>) : {}), revision };
 }
 
 /** Parámetro de lista para `IN (SELECT value FROM json_each(?))`. */
@@ -307,7 +319,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   };
   const split = (user: UserAccount) => {
     const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
-    if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', `Usuario sin hash de contraseña (${user.id}); no se guarda.`);
+    if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
   return {
@@ -350,7 +362,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     async update(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
       if (update.run(passwordHash, data, email, preferredLanguage, timezone, user.id, user.username).changes !== 1) {
-        throw new DomainError('ERR-INTERNAL-UNEXPECTED', `El usuario ${user.id} no existe; no se actualiza.`);
+        throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'El usuario no existe; no se actualiza.');
       }
     },
     async delete(userId) {
@@ -940,6 +952,8 @@ function recordRepository(db: SqliteDatabase): MedicalRecordRepositoryPort {
             ),
           );
       }
+      // 017 (REQ-PAR17-004): fecha DESC, hora DESC (sin hora al final), createdAt DESC, id ASC; paridad con memoria y PostgreSQL.
+      result['customParameters'] = (result['customParameters'] as Array<unknown>).sort(compareHistoricalRecords as never);
       return result as unknown as PetRecordCollections;
     },
     async findPetIdOfRecord(recordId) {
@@ -1359,6 +1373,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     shareLinkPets: shareLinkPetRepository(db, pets),
     scenes: sqliteSceneRepository(db),
     sceneConsents: sqliteSceneConsentRepository(db),
+    sceneEmailQuota: sqliteSceneEmailQuotaRepository(db),
     authIdentities: authIdentityRepository(db),
     oauthFlows: oauthFlowRepository(db),
     adminIdentities: adminIdentityRepository(db),

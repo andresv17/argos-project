@@ -31,16 +31,16 @@ describe('T1163 fecha de renovación (EDGE-008-019)', () => {
 });
 
 describe('T1163 scenePendingMessage (REQ-UX8-001)', () => {
-  it('[REQ-UX8-001][SC-008-032] con pending >= 1 dice «este mes», el conteo y la fecha de renovación; sin «de por vida» ni «diario»', () => {
+  it('[REQ-UX8-001][SC-008-032] con pending >= 1 dice «del período», el conteo y la fecha de renovación; sin «de por vida» ni «diario»', () => {
     const message = scenePendingMessage(sceneView({ pending: 2, quota: quota(7, '2026-12-01T05:00:00.000Z') }));
-    expect(message?.remaining).toBe('Generaciones restantes este mes: 7 de 10. Se renuevan el 1 de diciembre.');
+    expect(message?.remaining).toBe('Generaciones restantes del período: 7 de 10. Se renuevan el 1 de diciembre.');
     expect(message?.remaining).not.toMatch(/de por vida|diari/i);
   });
 
   it('[SC-008-033] cuota agotada (0): conserva el texto con la fecha de renovación y no invita a regenerar', () => {
     const view = sceneView({ pending: 3, quota: quota(0, '2026-12-01T05:00:00.000Z'), actions: { canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: false, blockedReason: 'QUOTA_EXHAUSTED', retryAfterSeconds: null } });
     const message = scenePendingMessage(view);
-    expect(message?.remaining).toBe('Generaciones restantes este mes: 0 de 10. Se renuevan el 1 de diciembre.');
+    expect(message?.remaining).toBe('Generaciones restantes del período: 0 de 10. Se renuevan el 1 de diciembre.');
     expect(message?.changes).toBe('Hubo cambios en tu Tipi o en tus mascotas.');
   });
 
@@ -49,7 +49,7 @@ describe('T1163 scenePendingMessage (REQ-UX8-001)', () => {
   });
 
   it('[EDGE-008-019] sin fecha legible queda solo la regla mensual, sin frase de renovación', () => {
-    expect(scenePendingMessage(sceneView({ pending: 1, quota: quota(4, 'x') }))?.remaining).toBe('Generaciones restantes este mes: 4 de 10.');
+    expect(scenePendingMessage(sceneView({ pending: 1, quota: quota(4, 'x') }))?.remaining).toBe('Generaciones restantes del período: 4 de 10.');
   });
 
   it('[SC-008-034] el aria-label sigue con el conteo de cambios, no con la cuota', () => {
@@ -60,13 +60,13 @@ describe('T1163 scenePendingMessage (REQ-UX8-001)', () => {
 describe('T1163 SceneBlockView (SC-008-034)', () => {
   it('[SC-008-034] el bloque pinta la línea de cuota con la fecha y conserva el aria-label numérico', () => {
     const html = render(sceneView({ pending: 2, quota: quota(7, '2026-12-01T05:00:00.000Z') }));
-    expect(html).toContain('<p class="text-sm text-slate-900">Generaciones restantes este mes: 7 de 10. Se renuevan el 1 de diciembre.</p>');
+    expect(html).toContain('<p class="text-sm text-slate-900">Generaciones restantes del período: 7 de 10. Se renuevan el 1 de diciembre.</p>');
     expect(html).toContain('aria-label="2 cambios pendientes"');
   });
 
   it('[SC-008-033][SC-009-055] con pending = 0 el bloque ya no oculta la cuota (D9-28): quien puede generar la ve; sin aviso de cambios', () => {
     const html = render(sceneView({ pending: 0 }));
-    expect(html).toContain('Generaciones restantes este mes: 7 de 10. Se renuevan el 1 de diciembre.');
+    expect(html).toContain('Generaciones restantes del período: 7 de 10. Se renuevan el 1 de diciembre.');
     expect(html).not.toContain('aria-label="0 cambios');
   });
 });
@@ -78,12 +78,12 @@ describe('T1163 motivo del botón con cuota agotada (H-OR-F-2)', () => {
   it('[EDGE-008-019] con fecha legible dice cuándo se reinician (1 dic 2026, texto fijado por SC-ESC6-132)', () => {
     const state = sceneGenerateState(exhausted('2026-12-01T05:00:00.000Z'));
     expect(state.disabled).toBe(true);
-    expect(state.reason).toBe('Se agotaron las generaciones de este mes. Se reinician el 1 dic 2026; la imagen actual se conserva.');
+    expect(state.reason).toBe('Se agotaron las generaciones del período. Se reinician el 1 dic 2026; la imagen actual se conserva.');
   });
 
   it('[EDGE-008-019] con fecha ilegible sale sin fecha ni frase de renovación', () => {
     const state = sceneGenerateState(exhausted('no-es-una-fecha'));
     expect(state.disabled).toBe(true);
-    expect(state.reason).toBe('Se agotaron las generaciones de este mes; la imagen actual se conserva.');
+    expect(state.reason).toBe('Se agotaron las generaciones del período; la imagen actual se conserva.');
   });
 });

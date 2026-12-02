@@ -5,6 +5,8 @@
  *
  * @implements REQ-QR15-002, EDGE-015-005, EDGE-015-006
  */
+import { PHONE_COUNTRY_DATASET } from './phone-countries.ts';
+
 export interface PhoneCountry {
   readonly id: string;
   readonly label: string;
@@ -15,20 +17,17 @@ export interface PhoneCountry {
 export const OTHER_COUNTRY_ID = 'OTHER';
 export const DEFAULT_COUNTRY_ID = 'CO';
 
+/** Derivado del dataset estatico (T2362, R-1): todos los paises ISO 3166-1 con indicativo y «Otro país» al final. */
 export const PHONE_COUNTRIES: readonly PhoneCountry[] = [
-  { id: 'CO', label: 'Colombia (+57)', dial: '57' },
-  { id: 'MX', label: 'México (+52)', dial: '52' },
-  { id: 'US', label: 'Estados Unidos o Canadá (+1)', dial: '1' },
-  { id: 'ES', label: 'España (+34)', dial: '34' },
-  { id: 'AR', label: 'Argentina (+54)', dial: '54' },
-  { id: 'CL', label: 'Chile (+56)', dial: '56' },
-  { id: 'PE', label: 'Perú (+51)', dial: '51' },
-  { id: 'EC', label: 'Ecuador (+593)', dial: '593' },
+  ...Array.from(PHONE_COUNTRY_DATASET, (c): PhoneCountry => ({ id: c.id, label: `${c.name} (+${c.dial})`, dial: c.dial })),
   { id: OTHER_COUNTRY_ID, label: 'Otro país', dial: null },
 ];
 
 export type ComposeFailure = 'repeated-prefix' | 'not-digits' | 'missing-plus';
 export type ComposeResult = { readonly ok: true; readonly e164: string | null } | { readonly ok: false; readonly reason: ComposeFailure };
+
+const PRIMARY_IDS: ReadonlySet<string> = new Set(PHONE_COUNTRY_DATASET.filter((c) => c.primary === true).map((c) => c.id));
+const isPrimary = (id: string): boolean => PRIMARY_IDS.has(id);
 
 const stripSeparators = (input: string): string => input.replace(/[\s\-.()]/g, '');
 
@@ -50,7 +49,7 @@ export function splitE164(e164: string | null | undefined): { readonly countryId
   if (e164 === null || e164 === undefined || e164.trim() === '') return { countryId: DEFAULT_COUNTRY_ID, national: '' };
   const known = PHONE_COUNTRIES.filter((c): c is PhoneCountry & { readonly dial: string } => c.dial !== null)
     .filter((c) => e164.startsWith(`+${c.dial}`))
-    .sort((a, b) => b.dial.length - a.dial.length)[0];
+    .sort((a, b) => b.dial.length - a.dial.length || Number(isPrimary(b.id)) - Number(isPrimary(a.id)))[0];
   if (known === undefined) return { countryId: OTHER_COUNTRY_ID, national: e164 };
   return { countryId: known.id, national: e164.slice(known.dial.length + 1) };
 }

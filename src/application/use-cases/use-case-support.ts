@@ -23,6 +23,8 @@ import { effectiveRole } from '../../domain/access/effective-role.ts';
 import { isOwnerOfPet, isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { can, petPermissionsFor, type PetAction, type RbacRole } from '../../domain/access/rbac.ts';
 import { toRoleMembership } from '../../domain/households/household-policies.ts';
+// ERR-REC-CONFLICT es de la 3.1.0 (feature 004): el catálogo 002 que usa `DomainError` no lo trae; la clase de v31 lo construye con la entrada de su catálogo.
+import { DomainError as DomainErrorV31 } from '../../generated/v31/index.ts';
 import { evaluateDewormingAlerts, evaluateVaccinationAlerts, summarizeSanitaryAlerts } from '../../domain/alerts/sanitary-alert-evaluator.ts';
 import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import { computeWeightEvolutionSeries } from '../../domain/records/record-invariants.ts';
@@ -40,6 +42,7 @@ import type { PlatformParameterPort } from '../ports/platform-parameter.port.ts'
 import type { RateLimiterPort } from '../ports/rate-limiter.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import type { SceneGlobalQuotaPort } from '../ports/scene-global-quota.port.ts';
+import type { SceneQuotaKeyPort } from '../ports/scene-quota-key.port.ts';
 import type { SceneImageGeneratorPort } from '../ports/scene-image-generator.port.ts';
 import type { SceneJobDispatcherPort } from '../ports/scene-job-dispatcher.port.ts';
 import type { ScenePrivacyHooksPort } from '../ports/scene-privacy-hooks.port.ts';
@@ -104,8 +107,6 @@ export interface SceneImageTools {
 }
 
 export interface SceneServices {
-  readonly maxPets: number;
-  readonly quotaMax: number;
   /** T_GEN en segundos. */
   readonly genTimeoutSeconds: number;
   /** T_LEASE = T_GEN + 60 s, desde el claim. */
@@ -136,7 +137,14 @@ export interface SceneServices {
    * `providerId`/`noticeVersion` (driver simulado). `resolve` nunca lanza hacia el llamador como exito: un fallo de lectura es `configured: false` (falla cerrado).
    */
   readonly providerRouting?: SceneProviderRouting;
+  /**
+   * Los 12 limites de escenas de A2 (017, T2414, AD-17-18), leidos POR SOLICITUD: un objeto (doble de pruebas) o una funcion; sin el, la generacion lee la fila de `platform_parameters`
+   * por el repositorio de la transaccion. El campo `maxClosedWithoutCallPerDay` queda solo como compatibilidad de composicion: ya no gobierna (017, AD-17-31: `maxPets` y `quotaMax` se retiraron).
+   */
+  readonly limits?: SceneLimitsSource;
 }
+
+export type SceneLimitsSource = Readonly<Record<string, number | string>> | (() => Promise<Readonly<Record<string, number | string>>>);
 
 export interface SceneProviderRouting {
   readonly available: readonly SceneProviderDriver[];
@@ -221,6 +229,11 @@ export interface ApplicationDeps {
   readonly auditPseudonym: AuditPseudonymPort;
   /** Clave hexadecimal (>= 32 bytes) de `ARGOS_AUDIT_HMAC_SECRET`; la entrega la composición, nunca el dominio (INV-ARCH-006). */
   readonly auditHmacSecret: string;
+  /**
+   * Clave seudonima de la cuota por correo (feature 017, AD-17-30): HMAC con el secreto DEDICADO `ARGOS_SCENE_QUOTA_HMAC_SECRET` (nunca el de auditoria). Lo conecta la composicion; sin el la generacion de
+   * escenas falla cerrada.
+   */
+  readonly sceneQuotaKey?: SceneQuotaKeyPort;
   /** Identificadores de las filas de auditoría: generador aparte para no alterar la secuencia de ids de las entidades. */
   readonly auditIds: IdGeneratorPort;
   /** Medios (feature 004, REQ-GCS-003): almacenamiento de objetos y topes. Opcional hasta que la composición lo conecta. */
@@ -382,7 +395,8 @@ export async function lockPet(repositories: RepositorySet, petId: string): Promi
  * Candado de propietario y luego de mascota, en ESE orden (usuario → mascota, sin ciclos), para las transacciones que además validan la
  * cuota del propietario (REQ-BOR-005). El propietario se conoce leyendo la mascota; tras bloquearlo se vuelve a leer con el candado de la
  * mascota y, si el propietario cambió entre medias (traspaso), se repite con el nuevo (como máximo 3 intentos; después falla cerrado).
- * @implements REQ-BOR-005, INV-REG-003
+ * AD-17-07: la carrera agotada es previsible: 409 `ERR-REC-CONFLICT` (`DomainErrorV31`, texto accionable del catálogo 3.1.0), no el genérico.
+ * @implements REQ-BOR-005, INV-REG-003, ERR-REC-CONFLICT
  */
 export async function lockOwnerThenPet(repositories: RepositorySet, petId: string): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -392,7 +406,7 @@ export async function lockOwnerThenPet(repositories: RepositorySet, petId: strin
     const locked = await repositories.pets.findByIdForUpdate(petId);
     if (locked === null || isPrincipalOfPet(unlocked.ownerUserId, locked)) return;
   }
-  throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'El propietario de la mascota cambió durante el bloqueo; reintenta.');
+  throw new DomainErrorV31('ERR-REC-CONFLICT');
 }
 
 /**
@@ -446,14 +460,37 @@ const withoutBiography = (pet: PetProfile): PetProfile => {
   return rest;
 };
 
+/**
+ * UNICO punto que evalua alertas sanitarias para una respuesta HTTP (AD-17-01, INV-BUG17-001/002, INV-SEC17-A2). Neutraliza ANTES de resumen, orden y conteos:
+ * sin `READ_ALERTS` (solo `READER`) cada entrada lleva `alert: null` (tambien las reemplazadas) y el resumen es de ceros; el esquema no cambia.
+ * El rol es el efectivo por mascota evaluado en la peticion.
+ * @implements REQ-BUG17-002, INV-BUG17-001, INV-BUG17-002, AD-17-01, REQ-FAL7-004
+ */
+export function sanitaryAlertViewFor(role: RbacRole, deceased: boolean, records: Pick<PetRecordCollections, 'vaccinations' | 'dewormings'>, today: string) {
+  const visible = can(role, 'READ_ALERTS');
+  const hide = <E extends { readonly alert: { readonly status: string } | null }>(entries: readonly E[]): E[] => (visible ? [...entries] : entries.map((e) => ({ ...e, alert: null })));
+  const evaluatedVaccinations = silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today));
+  const evaluatedDewormings = silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today));
+  // La particion vigentes/reemplazados se decide ANTES de ocultar: un READER ve el mismo historial que el OWNER, solo sin alertas (MEDIA-1 oracle T2313).
+  const isSuperseded = (e: { readonly alert: { readonly status: string } | null }): boolean => e.alert?.status === 'SUPERSEDED';
+  const vaccinations = hide(evaluatedVaccinations);
+  const dewormings = hide(evaluatedDewormings);
+  return {
+    vaccinations,
+    dewormings,
+    currentVaccinations: hide(evaluatedVaccinations.filter((e) => !isSuperseded(e))),
+    supersededVaccinations: hide(evaluatedVaccinations.filter(isSuperseded)),
+    currentDewormings: hide(evaluatedDewormings.filter((e) => !isSuperseded(e))),
+    supersededDewormings: hide(evaluatedDewormings.filter(isSuperseded)),
+    alertsSummary: summarizeSanitaryAlerts(vaccinations, dewormings),
+  };
+}
+
 export function buildPetCard(pet: PetProfile, owner: OwnerTag, role: RbacRole, records: PetRecordCollections, today: string, avatarVersion: number | null = null): PetCardView {
   const weights = computeWeightEvolutionSeries(records.weights);
   const deceased = pet.lifeStatus === 'DECEASED';
   // REQ-FAL7-004: sin alertas ni conteo en `alertsSummary`/`globalAlertStatus` (valor neutro `null`: el cliente rotula «Sin alertas: mascota fallecida», EDGE-007-019).
-  const alertsSummary = summarizeSanitaryAlerts(
-    silenceAlertsOfDeceased(deceased, evaluateVaccinationAlerts(records.vaccinations, today)),
-    silenceAlertsOfDeceased(deceased, evaluateDewormingAlerts(records.dewormings, today)),
-  );
+  const { alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today);
   return {
     profile: { ...normalizePetProfile(withoutBiography(pet)), avatarVersion }, // REQ-BIO8-002: la biografía solo viaja en la ficha
     owner,

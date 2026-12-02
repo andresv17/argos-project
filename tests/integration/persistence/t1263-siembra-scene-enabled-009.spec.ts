@@ -93,7 +93,7 @@ describe('T1263 [NFR-009-002] migracion SQLite 0021 sobre una base desplegada', 
     expect(runMigrations(db, migrationsDir)).toEqual([]);
     const fresh = openSqliteDatabase(':memory:');
     opened.push(fresh);
-    expect(rows(fresh).map((r) => [r.key, r.value]).filter(([k]) => k !== 'scene.prompt.blocks')).toEqual([['album.max_photos_per_pet', '10'], ['scene.enabled', 'true']]);
+    expect(rows(fresh).map((r) => [r.key, r.value]).filter(([k]) => k !== 'scene.prompt.blocks' && k !== 'scene.global_quota_max')).toEqual([['album.max_photos_per_pet', '10'], ['scene.enabled', 'true']]);
   });
 
   it('las migraciones desplegadas 0011 y 0007 NO se editaron: siguen sembrando solo el tope de fotos', () => {
@@ -188,7 +188,7 @@ describe.skipIf(!TEST_DATABASE_URL)('T1263 Postgres real (0017_scene_enabled_see
   it('paridad viva: sobre el esquema completo ambos motores terminan con las mismas filas sembradas', async () => {
     await withSchema('9999', async (client) => {
       const { rows } = await client.query('SELECT key, value FROM platform_parameters ORDER BY key');
-      expect(rows.filter((r) => r.key !== 'scene.prompt.blocks')).toEqual([{ key: 'album.max_photos_per_pet', value: '10' }, { key: 'scene.enabled', value: 'true' }]);
+      expect(rows.filter((r) => r.key !== 'scene.prompt.blocks' && r.key !== 'scene.global_quota_max')).toEqual([{ key: 'album.max_photos_per_pet', value: '10' }, { key: 'scene.enabled', value: 'true' }]); // 017 AD-17-29: la 0045 siembra el cupo global en 80
     });
   });
 });

@@ -4,6 +4,8 @@ import { sha256Hex } from '../../src/domain/audit/sha256.ts';
 import { DomainError } from '../../src/generated/index.ts';
 import { DomainError as DomainErrorV34 } from '../../src/generated/v34/index.ts';
 import { ANDRES, HOUSEHOLD, LUCIA, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
+import { SEED_VALUES } from '../fixtures/scene-limits-a2-017.ts';
 import { sceneFixture, withScene, type SceneFixtureOptions } from '../fixtures/scene-services-fixtures.ts';
 
 /**
@@ -145,6 +147,7 @@ describe('requestSceneGeneration (T854): rol, consentimiento y cuota', () => {
 
   it('[REQ-ESC6-011][SC-ESC6-057][ERR-SCENE-QUOTA-EXCEEDED] con la cuota de la ventana agotada: 409, la imagen vigente se conserva y no hay intento; en otra ventana la cuota se reinicia', async () => {
     const t = setup();
+    await spendOwnQuota(t.deps, ANDRES, '2026-11', NOW, 10); // 017 T2417 (AD-17-30): la cuota propia es la de la tabla por correo; 10 de 10 en noviembre
     await t.h.uow.runInTransaction(async (r) => {
       await r.scenes.insert({ id: 'c1000000-0000-4000-8000-000000000001', householdId: HOUSEHOLD.id, ownerUserId: null, runState: null, currentAttemptId: null, leaseExpiresAt: null, image: null, imageDegraded: false, consumedGenerations: 10, quotaWindow: '2026-11', createdAt: NOW, updatedAt: NOW });
     });
@@ -226,13 +229,14 @@ describe('requestSceneGeneration (T854): contadores y enfriamiento (REQ-ESC6-034
     await t.h.uow.runInTransaction((r) => r.scenes.markProviderCall(attempt?.id ?? '', t.h.clock.nowIsoTimestamp(), { model: 'm', location: 'l' }));
     await t.h.uow.runInTransaction((r) => r.scenes.closeAttempt({ sceneId: attempt?.sceneId ?? '', attemptId: attempt?.id ?? '', outcome: 'FAILED', errorCode: 'ERR-SCENE-GENERATION-FAILED', degraded: false, now: t.h.clock.nowIsoTimestamp() }));
   }
-  const retryAfter = async (promise: Promise<unknown>): Promise<number> => {
+  // 017 T2417 (REQ-BUG17-010): cada causa de antiabuso tiene su PROPIO codigo (sustituye a ERR-RATE-LIMITED); `Retry-After` se conserva.
+  const retryAfter = async (promise: Promise<unknown>, expectedCode: string): Promise<number> => {
     const error = await failure(promise);
-    expect((error as DomainError).code).toBe('ERR-RATE-LIMITED');
+    expect((error as DomainError).code).toBe(expectedCode);
     return (error as unknown as { retryAfterSeconds: number }).retryAfterSeconds;
   };
 
-  it('[SC-ESC6-078][SC-ESC6-142] enfriamiento tras SUCCEEDED: un nuevo intento a menos de 60 s del anterior da 429 ERR-RATE-LIMITED con Retry-After y 0 tareas nuevas', async () => {
+  it('[SC-ESC6-078][SC-ESC6-142] enfriamiento tras SUCCEEDED: un nuevo intento a menos de 60 s del anterior da 429 ERR-SCENE-COOLDOWN-ACTIVE con Retry-After y 0 tareas nuevas (017: codigo por causa)', async () => {
     const t = setup();
     await t.request.execute(ANDRES, HOUSE, UPDATE, key(1));
     const first = attemptsOf(t)[0]!;
@@ -240,21 +244,21 @@ describe('requestSceneGeneration (T854): contadores y enfriamiento (REQ-ESC6-034
       r.scenes.publishImage({ sceneId: first.sceneId, attemptId: first.id, image: { id: 'c2000000-0000-4000-8000-000000000001', mime: 'image/png', sizeBytes: 9, fingerprint: 'e'.repeat(64), inputsSnapshot: '{"v":1}', createdAt: NOW }, degraded: false, consumedGenerations: 1, quotaWindow: '2026-11', ownerUserIds: [], now: NOW }),
     );
     t.h.clock.setClock('2026-11-05', at(20));
-    expect(await retryAfter(t.request.execute(ANDRES, HOUSE, REGENERATE, key(2)))).toBe(40);
+    expect(await retryAfter(t.request.execute(ANDRES, HOUSE, REGENERATE, key(2)), 'ERR-SCENE-COOLDOWN-ACTIVE')).toBe(40);
     expect([attemptsOf(t).length, t.fixture.dispatcher.jobs.length]).toEqual([1, 1]);
     t.h.clock.setClock('2026-11-05', at(60));
     expect((await t.request.execute(ANDRES, HOUSE, REGENERATE, key(2))).accepted).toBe(true);
   });
 
   it('[SC-ESC6-079][H-KEY-F5-3] el tercer FAILED en 24 h bloquea con Retry-After = fallo más antiguo + 24 h − ahora; los intentos exitosos no cuentan', async () => {
-    const t = setup();
+    const t = setup({ limits: { ...SEED_VALUES, 'scene.limit.failed_per_user_scene_day': 3 } }); // 017 AD-13: tope de fallos POR USUARIO y escena, de `limits`
     for (let n = 1; n <= 3; n += 1) {
       t.h.clock.setClock('2026-11-05', at(n * 100));
       await t.request.execute(ANDRES, HOUSE, UPDATE, key(n));
       await fail(t, n);
     }
     t.h.clock.setClock('2026-11-05', at(1000));
-    expect(await retryAfter(t.request.execute(ANDRES, HOUSE, UPDATE, key(4)))).toBe(86_400 - 900);
+    expect(await retryAfter(t.request.execute(ANDRES, HOUSE, UPDATE, key(4)), 'ERR-SCENE-FAILED-LIMIT')).toBe(86_400 - 900);
     expect(attemptsOf(t)).toHaveLength(3);
     t.h.clock.setClock('2026-11-06', at(86_400 + 101));
     expect((await t.request.execute(ANDRES, HOUSE, UPDATE, key(5))).accepted).toBe(true);
@@ -274,7 +278,7 @@ describe('requestSceneGeneration (T854): contadores y enfriamiento (REQ-ESC6-034
   });
 
   it('[SC-ESC6-079][EDGE-ESC6-029] 100 pulsaciones consecutivas tras un fallo producen como máximo 3 intentos y una sola tarea por intento', async () => {
-    const t = setup();
+    const t = setup({ limits: { ...SEED_VALUES, 'scene.limit.failed_per_user_scene_day': 3 } }); // 017 AD-17-13: tope de fallos POR USUARIO y escena, de `limits`
     let accepted = 0;
     for (let n = 1; n <= 100; n += 1) {
       t.h.clock.setClock('2026-11-05', at(n * 61));
@@ -284,14 +288,14 @@ describe('requestSceneGeneration (T854): contadores y enfriamiento (REQ-ESC6-034
           await fail(t, accepted);
         }
       } catch (error) {
-        if (!(error instanceof DomainError) || error.code !== 'ERR-RATE-LIMITED') throw error;
+        if (!(error instanceof Error) || (error as { code?: string }).code !== 'ERR-SCENE-FAILED-LIMIT') throw error; // 017: codigo propio del tope de fallos
       }
     }
     expect([accepted, attemptsOf(t).length, t.fixture.dispatcher.jobs.length]).toEqual([3, 3, 3]);
   });
 
   it('[REQ-ESC6-034] el tope de 12 intentos por actor en 24 h cuenta todas las escenas que dispara', async () => {
-    const t = setup();
+    const t = setup({ limits: { ...SEED_VALUES, 'scene.limit.attempts_per_user_day': 12 } }); // 017 AD-17-13: tope de intentos del usuario, de `limits`
     await t.h.uow.runInTransaction(async (r) => {
       await r.scenes.insert({ id: 'c1000000-0000-4000-8000-000000000001', householdId: HOUSEHOLD.id, ownerUserId: null, runState: null, currentAttemptId: null, leaseExpiresAt: null, image: null, imageDegraded: false, consumedGenerations: 0, quotaWindow: '2026-11', createdAt: NOW, updatedAt: NOW });
       await r.scenes.insert({ id: 'c1000000-0000-4000-8000-000000000002', householdId: null, ownerUserId: ANDRES, runState: null, currentAttemptId: null, leaseExpiresAt: null, image: null, imageDegraded: false, consumedGenerations: 0, quotaWindow: '2026-11', createdAt: NOW, updatedAt: NOW });
@@ -304,7 +308,7 @@ describe('requestSceneGeneration (T854): contadores y enfriamiento (REQ-ESC6-034
         });
       }
     });
-    expect(await retryAfter(t.request.execute(ANDRES, HOUSE, REGENERATE, key(1)))).toBe(43_800);
+    expect(await retryAfter(t.request.execute(ANDRES, HOUSE, REGENERATE, key(1)), 'ERR-SCENE-ACTOR-LIMIT')).toBe(43_800);
     expect(attemptsOf(t).filter((a) => a.sceneId === 'c1000000-0000-4000-8000-000000000001')).toEqual([]);
   });
 });

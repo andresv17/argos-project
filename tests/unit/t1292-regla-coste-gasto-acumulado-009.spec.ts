@@ -75,14 +75,13 @@ describe('T1292 [EDGE-009-036] tabla aprobada del Anexo A y techo derivado', () 
     expect(m.sceneCostCeiling({ x: { [LOC]: 5_000_000 } })).toBe(1);
   });
 
-  it('SCENE_GLOBAL_QUOTA_MAX_CEILING = 1000 se elimina; parseSceneGlobalQuotaMax y el catalogo usan el techo derivado (111 cabe, 112 no)', () => {
+  it('SCENE_GLOBAL_QUOTA_MAX_CEILING = 1000 se elimina; parseSceneGlobalQuotaMax y el catalogo usan el rango 1..5 000 000 (T2422, AD-17-29): 111/112/1000/5 000 000 caben; 0 y 5 000 001 no', () => {
     expect('SCENE_GLOBAL_QUOTA_MAX_CEILING' in providerParameters, 'la constante 1000 debe retirarse (T1296)').toBe(false);
-    expect(providerParameters.parseSceneGlobalQuotaMax('111')).toBe(111);
-    expect(providerParameters.parseSceneGlobalQuotaMax('112')).toBeNull();
-    expect(providerParameters.parseSceneGlobalQuotaMax('1000')).toBeNull();
+    for (const ok of ['1', '111', '112', '1000', '5000000']) expect(providerParameters.parseSceneGlobalQuotaMax(ok), ok).toBe(Number(ok));
+    for (const bad of ['0', '5000001', '-1', 'abc', '05', '5.5']) expect(providerParameters.parseSceneGlobalQuotaMax(bad), bad).toBeNull();
     const c = ADMIN_PARAMETER_CATALOG['scene.global_quota_max'].constraints;
     expect(c.min).toBe(1);
-    expect(c.max).toBe(111);
+    expect(c.max).toBe(5_000_000);
   });
 });
 

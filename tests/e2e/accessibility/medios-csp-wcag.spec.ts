@@ -28,7 +28,7 @@ let context: BrowserContext;
 /** Bucket de medios de producción simulado: la CSP real lo admite en `img-src` y `frame-src` (REQ-GCS-004) y el visor recibe URLs de ese host. */
 const MEDIA_HOST = 'argos-media-t592.storage.googleapis.com';
 const PRODUCTION_CSP = buildContentSecurityPolicy(MEDIA_HOST);
-const DEV_API = 'http://127.0.0.1:3100';
+const DEV_API = `http://127.0.0.1:${process.env['E2E_API_PORT'] ?? '3100'}`; // 017 (T2355): respeta los puertos aislados
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 /** Registra violaciones de CSP del documento y sirve la SPA compilada con la cabecera de producción. */
@@ -76,6 +76,8 @@ async function smallTargets(page: Page, selector: string): Promise<string[]> {
   return page.locator(selector).evaluateAll((els) =>
     els
       .filter((el) => (el as HTMLElement).offsetParent !== null)
+      // Un control fuera del arbol de accesibilidad Y sin eventos de puntero (p. ej. el <input type=date> oculto de DateField: aria-hidden, tabindex -1, pointer-events none) no es un objetivo tactil.
+      .filter((el) => !(el.closest('[aria-hidden="true"]') !== null && getComputedStyle(el).pointerEvents === 'none'))
       .map((el) => ({ name: el.getAttribute('aria-label') ?? el.textContent?.trim() ?? el.tagName, box: el.getBoundingClientRect() }))
       .filter(({ box }) => box.height < 44 || box.width < 44)
       .map(({ name, box }) => `${name} ${Math.round(box.width)}x${Math.round(box.height)}`),
@@ -134,6 +136,8 @@ test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, 
     const unnamed = await page.locator('form input, form select, form textarea').evaluateAll((els) =>
       els.filter((el) => {
         const e = el as HTMLInputElement;
+        // Fuera del arbol de accesibilidad y sin foco por teclado (aria-hidden + tabindex -1: el <input type=date> oculto de DateField): no necesita nombre.
+        if (e.closest('[aria-hidden="true"]') !== null && e.tabIndex === -1) return false;
         return !(e.labels && e.labels.length > 0) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby');
       }).map((el) => el.id || el.getAttribute('name') || el.tagName),
     );
@@ -197,26 +201,25 @@ test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, 
     await expect(page.getByRole('button', { name: 'Ver informe.pdf' })).toBeVisible();
 
     const findings: string[] = [];
-    // Imagen.
+    // Imagen (017, H-T2355-1, S6): «Ver» abre el lightbox unico (dialog nativo), no el visor en linea.
     await page.getByRole('button', { name: 'Ver foto-visor.png' }).click();
-    const viewer = page.getByRole('region', { name: 'Visor de foto-visor.png' });
-    const image = viewer.getByRole('img', { name: 'foto-visor.png' });
+    const lightbox = page.locator('dialog[open]');
+    await expect(lightbox).toHaveCount(1);
+    await expect(page.getByRole('region', { name: 'Visor de foto-visor.png' })).toHaveCount(0);
+    const image = lightbox.getByRole('img', { name: 'foto-visor.png' });
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     expect(new URL((await image.getAttribute('src'))!).host).toBe(MEDIA_HOST);
+    // S6 (medicion minima): foco en «Cerrar», axe sin serious/critical a 320/1024/1280 y Escape cierra devolviendo el foco.
+    const closeLightbox = lightbox.getByRole('button', { name: 'Cerrar' });
+    await expect(closeLightbox).toBeFocused();
     for (const width of VIEWPORT_WIDTHS) {
-      findings.push(...(await wcagAt(page, 'visor-imagen', width)));
-      expect(await smallTargets(page, 'section[aria-label^="Visor de"] button')).toEqual([]);
+      findings.push(...(await wcagAt(page, 'lightbox-archivos', width)));
+      expect(await smallTargets(page, 'dialog[open] button')).toEqual([]);
     }
-    // Enlace «Abrir o descargar» seguro (WCAG 3.2.5/seguridad): se abre aparte sin pasar el opener.
-    const link = viewer.getByRole('link', { name: 'Abrir o descargar' });
-    await expect(link).toHaveAttribute('rel', /noopener/);
-    // Teclado: el botón de cierre se alcanza y se activa con Enter.
-    const close = viewer.getByRole('button', { name: 'Cerrar visor' });
-    await close.focus();
-    await expect(close).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(viewer).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Ver foto-visor.png' })).toBeFocused();
     // PDF: bajo `sm` el iframe se oculta y queda el enlace; en escritorio el marco lleva título.
     await page.getByRole('button', { name: 'Ver informe.pdf' }).click();
     const pdfViewer = page.getByRole('region', { name: 'Visor de informe.pdf' });

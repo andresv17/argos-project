@@ -64,3 +64,19 @@
 - Cerrados: N-01 (texto, §3.2+§6+§5.1 fila 3), N-03 (snapshot §4.1, cota ≤300 s), N-04 (creador), N-05 (CUMPLE), N-06. D-1 y D-2 bien escritas salvo destinatario del aviso.
 - Veredicto: CUMPLE CON RESERVAS; 0 ALTA; 3 MEDIA (M-01 N-02 sin EDGE ni destinatario del aviso de D-1; M-02a revocacion PETS sin contrato formal y autoridad ambigua; M-02b remanente N-04 en vista previa); 3 BAJA (B-01 nota TTL inexacta, dominio impone 300; B-02 "normalizados" y bloqueo por existencia; B-03 retirada sin 403 CSRF); 1 INFO.
 - Acta: .specify/memory/audits/lock-012-T1691-r3-2026-11-28.md. Sin ediciones de contratos/codigo; sin [x]; sin commit ni push; logos.json intacto.
+
+## 2026-11-29 08:53 — Lock 015 T2004 (dictamen EDGE, solo lectura)
+- Revisados spec.md (EDGE-015-001..004, 009..012, 017..036), contracts/state-machines (care-link, admin-solo-arbitration), care-links.openapi.yaml, decisiones-neo-015 (Q15-10 = B), tasks.md (T2011..T2073).
+- Hallazgos: 18 EDGE nuevos (EDGE-015-042..059): sesión 042-044; enlace 045-049 (045 contradice EDGE-017 vs contrato idempotente); admin 050-054 (050 Sybil ALTA); invitaciones 055-059 (055 enumeración ALTA ~10 h).
+- Contratos: STATE-SES15 ausente (ENT-04); SUPERSEDED_BY_DUAL sin salida (ENT-05); Q15-10 marcada ABIERTA en contrato (ENT-06).
+- Acta: claude/lock-015-2026-11-29.md. Sin ediciones de specs/contracts/src/tests; sin [x]; sin commit ni push; logos.json intacto.
+
+## 2026-11-30 — Dictamen 016 (T2204 y T2230, parte /lock), modo lectura
+- Acta: `.specify/memory/audits/lock-016-dictamen-2026-11-30.md`. Hallazgos: 5 ALTA, 9 MEDIA, 2 BAJA (L16-01..17). Verificados mitigados: EDGE-010 (candado PG), atomicidad, keyset.
+- ALTA principal: `resolveByTarget` por ancla colapsa solicitudes distintas (L16-01); pendiente derivado de `read_at` (L16-02); avisos huérfanos sin `pet_id` (L16-03); `actorLabel` de terceros tras borrar cuenta (L16-04); clave de ocurrencia indefinida que re-notifica tras purga (L16-05).
+- Propuestas EDGE-016-025..038 para `/architect` (Caso B). Sin ediciones de src/tests/contratos/specs. Sin commit ni push. Tareas sin `[x]`.
+
+## 2026-11-30 — T2230 verificación ligera de vigencia (016 Bloque C, parte /lock, solo lectura)
+- CC-L-T2230: dictamen T2204 (`lock-016-dictamen-2026-11-30.md`) VIGENTE en lo estructural: `resolveBySource` por `source_id` (sin ancla, EDGE-025), `actor_user_id` SET NULL, coherencia petName⇔pet_id en dominio, política de texto y tope de 7 dígitos (EDGE-034), `CHIP_CLAIM`/disputas sin `actorLabel` (EDGE-015/016). UoW PG con `pg_advisory_xact_lock` global y SQLite `BEGIN IMMEDIATE` (EDGE-021/038, carreras). Emisor aún no existe: la cobertura de carreras queda condicionada a T2232/T2233.
+- H-L-T2230 (MEDIA, Caso B): `CARE_ROUTINE_DONE` conserva `routineName` obligatorio (spec tabla de params línea 128, dominio `notification-policy.ts:88`), pero REQ-EMI16-003 dice «sin nombre de rutina» (Q16-08 = B). El JSON schema limita R a rutinas no medicación sin regla de emisor en la prosa. Posible fuga de medicación si el emisor clasifica mal.
+- Pendientes verificables (no bloquean): constantes `NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS`, `NOTIFICATION_PURGE_BATCH`, `NOTIFICATION_SWEEP_STEP_BUDGET_MS` aún no declaradas (EDGE-032, T2234/T2281); substitución «Un miembro de tu Tipi» (EDGE-028) no implementada. Sin ediciones, sin [x], sin commit.

@@ -11,15 +11,23 @@
  * evitan encabezados h1 e ids repetidos, y `onLoadMore` sustituye el paginador por la carga progresiva «Ver más fotos» (con `page = 1` la numeración del texto alternativo
  * cuenta desde la primera foto cargada).
  *
+ * Feature 017 (T2353, REQ-MED17-002, EDGE-017-003): el cargador es múltiple (hasta 20 fotos por tanda, 2 en vuelo, resultado por foto, parada por cuota o límite y reintentos; ver `upload-queue.ts`
+ * y `UploadList.tsx`). La selección llega como `selectedCount` y la lista de subida como `uploadList`; `chosenName` desaparece.
+ *
  * @implements SC-005-001, REQ-ALB-001, INV-ALB-001, REQ-ARC-003, REQ-ALB5-001, REQ-ALB5-002, REQ-ALB5-003, REQ-ALB5-004, REQ-ALB5-005
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
+import { UploadListView, type UploadListViewProps } from './UploadList.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
 import { createMediaApi, MediaApiError, type AlbumLimits, type MediaItem } from '../media-api.ts';
 import { ALBUM_PAGE_SIZE, albumPageCount, mediaProblemMessage, PHOTO_ACCEPT, uploadDateText } from '../media-view.ts';
 import { loadMoreFocusTarget } from '../dialog-focus.ts';
+import { browserScheduler } from '../browser-scheduler.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto } from '../photo-reexport.ts';
+import { createUploadQueue, UPLOAD_BATCH_MAX, UPLOAD_COPY, uploadButtonLabel, type UploadEntry, type UploadQueue } from '../upload-queue.ts';
 
 export interface PhotoAlbumViewProps {
   readonly petName: string;
@@ -31,14 +39,22 @@ export interface PhotoAlbumViewProps {
   readonly error: string | null;
   readonly onPage: (page: number) => void;
   readonly onImageError: (item: MediaItem) => void;
+  /** 017 (T2352): acceso nuevo para el `ImageLightbox` (URL firmada caducada); sin él el lightbox reintenta con la misma URL. */
+  readonly onResolveUrl?: (item: MediaItem) => Promise<string>;
   /** `getAlbumLimits`: sin él (aún no cargado) no hay contador ni estado «Álbum lleno». */
   readonly limits?: AlbumLimits | null;
   readonly canUpload?: boolean;
   readonly canDelete?: boolean;
+  /** Hay una tanda de subida en curso: el selector y «Subir» quedan deshabilitados. */
   readonly uploading?: boolean;
-  readonly chosenName?: string | null;
+  /** Fotos elegidas en el selector (la selección vive en la cola); «Subir» se habilita con 1 o más. */
+  readonly selectedCount?: number;
+  /** Lista de subida (una fila por foto); sin tanda, `null`. Sigue visible aunque el álbum se llene a mitad de la tanda. */
+  readonly uploadList?: Omit<UploadListViewProps, 'idPrefix' | 'headingLevel' | 'headingRef'> | null;
+  /** Referencia del encabezado «Subida de fotos» (foco al pulsar «Subir»). */
+  readonly uploadHeadingRef?: React.Ref<HTMLHeadingElement>;
   readonly confirmDeleteId?: string | null;
-  readonly onChoose?: (file: File | null) => void;
+  readonly onChoose?: (files: readonly File[]) => void;
   readonly onUpload?: () => void;
   readonly onAskDelete?: (id: string) => void;
   readonly onConfirmDelete?: (item: MediaItem) => void;
@@ -56,8 +72,8 @@ const FIELD = 'min-h-12 rounded-xl border border-border-strong bg-white px-3 py-
 const none = (): void => undefined;
 
 export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
-  const { petName, items, urls, page, total, status, error, onPage, onImageError, limits = null } = props;
-  const { canUpload = false, canDelete = false, uploading = false, chosenName = null, confirmDeleteId = null } = props;
+  const { petName, items, urls, page, total, status, error, onPage, onImageError, onResolveUrl, limits = null } = props;
+  const { canUpload = false, canDelete = false, uploading = false, selectedCount = 0, uploadList = null, uploadHeadingRef, confirmDeleteId = null } = props;
   const { onChoose = none, onUpload = none, onAskDelete = none, onConfirmDelete = none, onCancelDelete = none } = props;
   const { headingLevel = 1, idPrefix = 'album', onLoadMore, loadingMore = false } = props;
   const Heading: 'h1' | 'h4' = headingLevel === 1 ? 'h1' : 'h4';
@@ -96,15 +112,19 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={`${idPrefix}-file`} className="text-sm font-medium text-slate-800">
-              Elegir foto
+              {UPLOAD_COPY.choose}
             </label>
-            <input id={`${idPrefix}-file`} type="file" accept={PHOTO_ACCEPT} disabled={uploading} onChange={(e) => onChoose(e.target.files?.[0] ?? null)} className={`${FIELD} w-full min-w-0`} />
+            <input id={`${idPrefix}-file`} type="file" multiple accept={PHOTO_ACCEPT} disabled={uploading} aria-describedby={`${idPrefix}-file-help`} onChange={(e) => onChoose(Array.from(e.target.files ?? []))} className={`${FIELD} w-full min-w-0`} />
+            <p id={`${idPrefix}-file-help`} className="text-sm text-slate-800">
+              {UPLOAD_COPY.help}
+            </p>
           </div>
-          <Button disabled={uploading || chosenName === null} onClick={onUpload}>
-            {uploading ? 'Subiendo…' : 'Subir'}
+          <Button disabled={uploading || selectedCount === 0} onClick={onUpload}>
+            {uploading ? UPLOAD_COPY.uploading : uploadButtonLabel(selectedCount)}
           </Button>
         </div>
       ) : null}
+      {uploadList === null ? null : <UploadListView idPrefix={idPrefix} headingLevel={headingLevel === 1 ? 2 : 5} {...(uploadHeadingRef === undefined ? {} : { headingRef: uploadHeadingRef })} {...uploadList} />}
       {status === 'LOADING' ? (
         <p role="status" className="text-sm text-slate-800">
           Cargando fotos…
@@ -125,7 +145,19 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
                 {url === undefined ? (
                   <div className="aspect-square w-full bg-meadow" aria-hidden="true" />
                 ) : (
-                  <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover" />
+                  <ImageLightbox
+                    idPrefix={`${idPrefix}-lightbox-${item.id}`}
+                    title={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
+                    alt={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
+                    src={url}
+                    {...(onResolveUrl === undefined ? {} : { resolve: () => onResolveUrl(item) })}
+                    fallbackRef={headingRef}
+                    renderTrigger={({ ref, open }) => (
+                      <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName })} onClick={open} className="block min-h-12 min-w-12 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                        <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover" />
+                      </button>
+                    )}
+                  />
                 )}
                 {canDelete ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 p-2">
@@ -193,8 +225,13 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
   const [status, setStatus] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING');
   const [error, setError] = useState<string | null>(null);
   const [limits, setLimits] = useState<AlbumLimits | null>(null);
-  const [chosen, setChosen] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  // 017 (T2353): la tanda de subida es una cola (`upload-queue.ts`); `files` guarda los `File` elegidos por id y `repaint` vuelve a pintar ante cada cambio de la cola.
+  const queue = useRef<UploadQueue | null>(null);
+  const files = useRef<Map<string, File>>(new Map());
+  const batch = useRef(0);
+  const [, repaint] = useReducer((n: number) => n + 1, 0);
+  const [focusRow, setFocusRow] = useState<{ readonly id: string } | null>(null);
+  const uploadHeading = useRef<HTMLHeadingElement>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const retried = useRef<Set<string>>(new Set());
 
@@ -234,23 +271,90 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
     void loadLimits();
   }, [loadLimits]);
 
-  const upload = async (): Promise<void> => {
-    if (chosen === null || uploading) return;
-    setUploading(true);
+  // El cierre de cada corrida recarga la página y el contador UNA vez (nunca por foto); siempre con las últimas funciones.
+  const finishRun = useRef<() => Promise<void>>(async () => undefined);
+  finishRun.current = async () => {
+    setPage(1);
+    await Promise.all([load(), loadLimits()]);
+  };
+  useEffect(() => () => queue.current?.dispose(), []);
+  useEffect(() => {
+    if (focusRow === null) return;
+    (document.getElementById(`${embedded ? 'pet-album' : 'album'}-up-row-${focusRow.id}`) ?? document.getElementById(`${embedded ? 'pet-album' : 'album'}-file`))?.focus();
+  }, [focusRow, embedded]);
+
+  const choose = (picked: readonly File[]): void => {
+    if (queue.current?.isRunning() === true) return;
+    queue.current?.dispose();
+    batch.current += 1;
+    files.current = new Map();
+    const entries: UploadEntry[] = picked.slice(0, UPLOAD_BATCH_MAX).map((file, index) => {
+      const id = `b${batch.current}-${index}`;
+      files.current.set(id, file);
+      return { id, name: file.name, sizeBytes: file.size, mime: file.type };
+    });
+    // Se pasan todos los elegidos para que el resumen informe de las que no entraron (tope de la tanda).
+    const extra: UploadEntry[] = picked.slice(UPLOAD_BATCH_MAX).map((file, index) => ({ id: `b${batch.current}-x${index}`, name: file.name, sizeBytes: file.size, mime: file.type }));
+    queue.current =
+      entries.length === 0
+        ? null
+        : createUploadQueue({
+            entries: [...entries, ...extra],
+            remaining: limits === null ? null : Math.max(0, limits.maxPhotosPerPet - limits.photoCount),
+            send: async (entry, report) => {
+              const file = files.current.get(entry.id);
+              if (file === undefined) throw new PhotoReexportError('DECODE');
+              const payload = await reexportPhoto(file, browserPhotoPort());
+              report('UPLOADING');
+              await api.upload(petId, 'PHOTO', payload.blob, payload.name);
+            },
+            scheduler: browserScheduler,
+            onFinish: () => finishRun.current(),
+            onChange: repaint,
+          });
     setError(null);
-    try {
-      const payload = await reexportPhoto(chosen, browserPhotoPort());
-      await api.upload(petId, 'PHOTO', payload.blob, payload.name);
-      setChosen(null);
-      setPage(1);
-      await Promise.all([load(), loadLimits()]);
-    } catch (e) {
-      setError(e instanceof PhotoReexportError ? e.message : mediaProblemMessage(e instanceof MediaApiError ? e.code : undefined));
-      setStatus('READY');
-      await loadLimits(); // tras un 409 se reconcilia el contador con el servidor (REQ-ALB5-005)
-    } finally {
-      setUploading(false);
-    }
+    repaint();
+  };
+
+  const startUpload = (): void => {
+    const current = queue.current;
+    if (current === null || current.isRunning() || current.isFinished()) return;
+    uploadHeading.current?.focus();
+    void current.start();
+  };
+
+  const finishBatch = (): void => {
+    queue.current?.dispose();
+    queue.current = null;
+    files.current = new Map();
+    setFocusRow({ id: '' });
+    repaint();
+  };
+
+  const uploadList = (): NonNullable<PhotoAlbumViewProps['uploadList']> | null => {
+    const current = queue.current;
+    if (current === null) return null;
+    return {
+      rows: current.rows(),
+      summary: current.summary(),
+      progress: current.progress(),
+      canRetryAll: current.canRetryAll(),
+      finished: current.isFinished(),
+      canRemoveQueued: !current.isRunning() && !current.isFinished(),
+      onRetry: (id) => {
+        setFocusRow({ id });
+        void current.retry(id);
+      },
+      onRetryFailed: () => void current.retryFailed(),
+      onRemove: (id) => {
+        const rows = current.rows();
+        const at = rows.findIndex((r) => r.id === id);
+        const next = rows[at + 1] ?? rows[at - 1];
+        current.remove(id);
+        setFocusRow({ id: next?.id ?? '' });
+      },
+      onFinish: finishBatch,
+    };
   };
 
   const remove = async (item: MediaItem): Promise<void> => {
@@ -291,14 +395,17 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
         error={error}
         onPage={setPage}
         onImageError={onImageError}
+        onResolveUrl={async (item) => (await api.access(petId, item.id)).url}
         limits={limits}
         canUpload={canUpload}
         canDelete={canDelete}
-        uploading={uploading}
-        chosenName={chosen === null ? null : chosen.name}
+        uploading={queue.current?.isRunning() === true}
+        selectedCount={queue.current === null || queue.current.isFinished() ? 0 : queue.current.progress().total}
+        uploadList={uploadList()}
+        uploadHeadingRef={uploadHeading}
         confirmDeleteId={confirmDeleteId}
-        onChoose={setChosen}
-        onUpload={() => void upload()}
+        onChoose={choose}
+        onUpload={startUpload}
         onAskDelete={setConfirmDeleteId}
         onConfirmDelete={(item) => void remove(item)}
         onCancelDelete={() => setConfirmDeleteId(null)}

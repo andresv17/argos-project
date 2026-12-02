@@ -15,7 +15,8 @@ export const SCENE_PARAM_DRIVER_KEY = 'scene.provider_driver';
 /** Prefijo de la fila contador de la ventana mensual: `scene.global_quota_used.YYYY-MM` (valor entero en texto). */
 export const SCENE_GLOBAL_QUOTA_USED_PREFIX = 'scene.global_quota_used.';
 
-export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 5;
+/** Defecto de codigo del cupo global mensual (017, AD-17-29, decision de Neo T2414 (e)): 80 imagenes, igual que la semilla de `/admin` (`SCENE_LIMITS_SEED`) y que la fila sembrada por la migracion 0049/0045. */
+export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 80;
 export const SCENE_DEFAULT_MODEL = 'gemini-2.5-flash-image';
 export const SCENE_DEFAULT_LOCATION = 'us-central1';
 /**
@@ -53,12 +54,16 @@ export const isSafeSceneModel = (value: string): boolean => MODEL_PATTERN.test(v
 /** Techo del tope global DERIVADO de la tabla de costes aprobada (floor(5_000_000 / costeMin) = 111); 0 con la tabla vacia (nada es editable). */
 export const SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING: number = sceneCostCeiling(SCENE_COST_TABLE_MICRO_USD) ?? 0;
 
-const QUOTA_TEXT = /^[1-9][0-9]{0,3}$/;
-export const parseSceneGlobalQuotaMax = (value: string): number | null => {
+/** Rango del cupo global (017, AD-17-26/AD-17-29, T2422): `1..5 000 000` en la ruta 009, en el lector runtime y en `ARGOS_SCENE_GLOBAL_QUOTA_MAX`. El techo derivado de la tabla de costes (111) ya NO es un rango: la regla de guardado `cupo x costo <= techo` lo aplica despues. */
+export const SCENE_GLOBAL_QUOTA_RUNTIME_MAX = 5_000_000;
+const QUOTA_TEXT = /^[1-9][0-9]{0,6}$/;
+export const parseSceneGlobalQuotaRuntime = (value: string): number | null => {
   if (!QUOTA_TEXT.test(value)) return null;
   const parsed = Number(value);
-  return parsed >= 1 && parsed <= SCENE_GLOBAL_QUOTA_MAX_DERIVED_CEILING ? parsed : null;
+  return parsed >= 1 && parsed <= SCENE_GLOBAL_QUOTA_RUNTIME_MAX ? parsed : null;
 };
+/** Mismo rango `1..5 000 000` para la ruta de parametros de la 009 y la variable de entorno (T2422). */
+export const parseSceneGlobalQuotaMax = parseSceneGlobalQuotaRuntime;
 
 export type SceneProviderDriver = 'vertex' | 'gemini-api';
 
@@ -134,7 +139,7 @@ export function resolveSceneProviderParameters(sources: SceneParameterSources): 
   const invalid: string[] = [];
   let globalQuotaMax = sources.env.globalQuotaMax ?? SCENE_DEFAULT_GLOBAL_QUOTA_MAX;
   if (sources.db.globalQuotaMax !== null) {
-    const parsed = parseSceneGlobalQuotaMax(sources.db.globalQuotaMax);
+    const parsed = parseSceneGlobalQuotaRuntime(sources.db.globalQuotaMax);
     if (parsed === null) invalid.push(SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY);
     else globalQuotaMax = parsed;
   }

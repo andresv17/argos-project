@@ -39,6 +39,8 @@ import { DomainError as DomainError015 } from '../../generated/v39/index.ts';
 import { ABSENCE_MIN_INACTIVE_DAYS_KEY } from '../../domain/platform/platform-parameters.ts';
 import type { ParameterRowRecord } from '../ports/admin.port.ts';
 import { ADMIN_AUDIT_ACTIONS } from './admin-use-cases.ts';
+import { evaluateGlobalQuotaSave } from './scene-limits-use-cases.ts';
+import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 
@@ -143,7 +145,13 @@ export class UpdateAdminParameterUseCase {
       // D9-29: un solo selector; la region se deriva del modelo y no se guarda. Una clave, una auditoria.
       if (COST_KEYS.has(spec.key)) {
         await this.assertDriverModel(repositories, spec.key, value);
-        await this.assertSpendRule(repositories, spec.key, value);
+        // AD-17-32: el cupo global pasa por la MISMA regla de guardado que A2 (`evaluateSceneSaveRule`, costos y techo de BD); modelo y proveedor conservan la regla de par seleccionable.
+        if (spec.key === SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY) {
+          const verdict = await evaluateGlobalQuotaSave(repositories, Number(value));
+          if (!verdict.accepted) throw new DomainError('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+        } else {
+          await this.assertSpendRule(repositories, spec.key, value);
+        }
       }
       // T2074 (RD-07): bajar el umbral de ausencia exige motivo (1..500); subirlo o dejarlo igual, no. Se compara con el valor EFECTIVO vigente (fila ausente = defecto 30).
       const previous = Number(effectiveParameter(spec, current?.value ?? null).value);
@@ -227,6 +235,9 @@ export class ResetAdminSceneQuotaUseCase {
       const userIds = await repositories.adminParameters.listAdminAccountUserIds(subjects, emails);
       const result = await repositories.adminParameters.resetAdminAccountsSceneQuota(subjects, emails, now);
       if (result === null) throw new DomainError('ERR-ADMIN-QUOTA-RESET-CONFLICT');
+      // 017 (AD-17-30): la cuota propia vive ahora en `scene_email_quota_usage` (por correo); reiniciar «el contador de las cuentas del administrador» (REQ-CFG9-006) incluye sus filas de esa tabla
+      // (clave `mail:` o `user:` de cada cuenta, todas las ventanas). Solo las claves de esas cuentas; el correo se calcula en memoria y se descarta.
+      if (this.deps.sceneQuotaKey !== undefined) for (const userId of userIds) await repositories.sceneEmailQuota.deleteByKey(await sceneQuotaKeyOf(this.deps, repositories, userId));
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action: ADMIN_AUDIT_ACTIONS.sceneQuotaReset, objectRef: null, occurredAt: now });
       // `userIds` es interno (reinicio del limite en RAM, D9-31): la ruta lo retira de la respuesta HTTP.
       return { accountsReset: result.accountsReset, resetAt: now, userIds };

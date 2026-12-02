@@ -1,14 +1,16 @@
 /**
  * Campo de fecha por segmentos (feature 007, `[GH:#11]`, ADR-007-01): UN único campo con borde con los segmentos `Día`, `Mes` y `Año` (sin borde, separados por «/») dentro de un
- * `fieldset` con leyenda visible, y un botón de calendario conectado a un `<input type="date">` oculto (`showPicker()` con respaldo seguro). El foco avanza
+ * `fieldset` con leyenda visible, y un botón «Abrir calendario de {label}» que abre el calendario propio (`CalendarDialog`, J2/AD-17-44: diálogo modal que se cierra por construcción al elegir
+ * una fecha y devuelve el foco al botón; reemplaza al `<input type="date">` nativo y a `showPicker()`, cuyo popup no tenía API de cierre). El foco avanza
  * y retrocede según las reglas puras de `date-segments.ts` (REQ-FEC7-002, REQ-FEC7-003); el valor que sale al formulario sigue siendo ISO `YYYY-MM-DD` o cadena vacía
  * (REQ-FEC7-001), de modo que los esquemas y los contratos no cambian. No calcula «hoy» ni valida el calendario: valida el esquema (EDGE-007-001, EDGE-007-022).
  *
- * @implements REQ-FEC7-001, REQ-FEC7-002, REQ-FEC7-003, REQ-FEC7-004, REQ-FEC7-005
+ * @implements REQ-PAR17-001, REQ-PAR17-006, REQ-PAR17-007, REQ-FEC7-001, REQ-FEC7-002, REQ-FEC7-003, REQ-FEC7-004, REQ-FEC7-005
  */
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { applySegmentEdit, EMPTY_SEGMENTS, parseDateText, SEGMENT_LENGTH, SEGMENT_ORDER, type DateSegments, type SegmentName } from '../date-segments.ts';
 import type { FieldErrors } from '../validation.ts';
+import { CalendarDialog, useIsomorphicLayoutEffect } from './CalendarDialog.tsx';
 
 interface DateFieldProps {
   readonly id: string;
@@ -19,39 +21,26 @@ interface DateFieldProps {
   readonly onChange: (name: string, value: string) => void;
   readonly errors: FieldErrors;
   readonly required?: boolean;
+  /** Cotas ISO inclusivas opcionales del calendario (EDGE-017-027); no validan lo que se escribe en los segmentos. */
+  readonly min?: string;
+  readonly max?: string;
 }
 
 const SEGMENT_LABEL: Readonly<Record<SegmentName, string>> = { day: 'Día', month: 'Mes', year: 'Año' };
 const SEGMENT_PLACEHOLDER: Readonly<Record<SegmentName, string>> = { day: 'DD', month: 'MM', year: 'AAAA' };
-const SEGMENT_WIDTH: Readonly<Record<SegmentName, string>> = { day: 'w-9', month: 'w-9', year: 'w-14' };
-
-/** Abre el calendario nativo: `showPicker()` si existe; si falta o lanza (p. ej. sin gesto del usuario), `focus()` y `click()` de respaldo, sin romper el campo. */
-export function openNativePicker(picker: HTMLInputElement | null): void {
-  if (picker === null) return;
-  try {
-    if (typeof picker.showPicker === 'function') {
-      picker.showPicker();
-      return;
-    }
-  } catch {
-    // se sigue con el respaldo
-  }
-  try {
-    picker.focus();
-    picker.click();
-  } catch {
-    // sin selector nativo disponible: el campo sigue siendo utilizable por teclado
-  }
-}
+const SEGMENT_WIDTH: Readonly<Record<SegmentName, string>> = { day: 'w-10 min-w-0 shrink', month: 'w-10 min-w-0 shrink', year: 'w-12 min-w-0 shrink' };
 
 const initialSegments = (value: string): DateSegments => parseDateText(value)?.segments ?? EMPTY_SEGMENTS;
 
-export function DateField({ id, label, name, value, onChange, errors, required = false }: DateFieldProps): JSX.Element {
+export function DateField({ id, label, name, value, onChange, errors, required = false, min, max }: DateFieldProps): JSX.Element {
   const error = errors[name];
   const errorId = `${id}-error`;
   const [segments, setSegments] = useState<DateSegments>(() => initialSegments(value));
   const refs = useRef<Record<SegmentName, HTMLInputElement | null>>({ day: null, month: null, year: null });
-  const pickerRef = useRef<HTMLInputElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const wasOpen = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const chosenId = `${id}-chosen`;
   /** Último valor ISO emitido o recibido: distingue el eco de nuestro propio cambio de un cambio externo (p. ej. el formulario se reinicia tras guardar). */
   const lastIso = useRef(value);
   /** `true` si el `mousedown` en curso llevó el foco al segmento: su `mouseup` no debe colapsar la selección que hizo `onFocus` (si no, escribir sobre un segmento lleno no reemplaza nada). */
@@ -100,11 +89,25 @@ export function DateField({ id, label, name, value, onChange, errors, required =
     commit(parsed.segments, parsed.iso, 'year');
   };
 
-  /** Una fecha elegida en el calendario actualiza los tres segmentos y emite el ISO. */
-  const handlePick = (event: ChangeEvent<HTMLInputElement>): void => {
-    const parsed = parseDateText(event.target.value);
+  /** Devuelve el foco al botón del calendario en cuanto el diálogo se desmonta (mismo commit que el cierre: ya no hay página inerte). Patrón APG: al cerrar, el foco vuelve al disparador. */
+  useIsomorphicLayoutEffect(() => {
+    if (wasOpen.current && !open) buttonRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
+  const close = (): void => setOpen(false);
+
+  /**
+   * Una fecha elegida en el calendario actualiza los tres segmentos, emite el ISO y CIERRA el diálogo en el mismo evento (REQ-PAR17-006, H-17-D2); el foco vuelve al botón (efecto anterior).
+   * Cierre único: lo usan todos los campos de fecha (los formularios no tienen lógica propia).
+   */
+  const handlePick = (iso: string): void => {
+    const parsed = parseDateText(iso);
     if (parsed !== null) commit(parsed.segments, parsed.iso, null);
+    close();
   };
+  const chosen = parseDateText(value);
+  const chosenText = chosen === null || chosen.iso === '' || chosen.iso !== value ? 'Sin fecha elegida' : `Fecha elegida: ${chosen.segments.day}/${chosen.segments.month}/${chosen.segments.year}`;
 
   return (
     <fieldset id={id} className="flex min-w-0 flex-col gap-1 border-0 p-0">
@@ -149,14 +152,21 @@ export function DateField({ id, label, name, value, onChange, errors, required =
               onChange={(e) => handleChange(e, segment)}
               onKeyDown={(e) => handleKeyDown(e, segment)}
               onPaste={handlePaste}
-              className={`min-h-12 min-w-0 ${SEGMENT_WIDTH[segment]} border-0 bg-transparent px-1 py-3 text-center tabular-nums text-text-primary placeholder:text-slate-500 focus-visible:outline-none`}
+              className={`min-h-12 ${SEGMENT_WIDTH[segment]} border-0 bg-transparent px-0.5 py-3 text-center tabular-nums text-text-primary placeholder:text-slate-500 focus-visible:outline-none`}
             />
           </Fragment>
         ))}
+        <span id={chosenId} className="sr-only">
+          {chosenText}
+        </span>
         <button
+          ref={buttonRef}
           type="button"
-          aria-label="Abrir calendario"
-          onClick={() => openNativePicker(pickerRef.current)}
+          aria-label={`Abrir calendario de ${label}`}
+          aria-describedby={chosenId}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
           className="ml-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -164,16 +174,7 @@ export function DateField({ id, label, name, value, onChange, errors, required =
             <path d="M3 10h18M8 3v4M16 3v4" />
           </svg>
         </button>
-        <input
-          ref={pickerRef}
-          type="date"
-          name={`${name}-picker`}
-          tabIndex={-1}
-          aria-hidden="true"
-          value={parseDateText(value)?.iso === value ? value : ''}
-          onChange={handlePick}
-          className="pointer-events-none absolute bottom-0 right-0 h-0 w-0 opacity-0"
-        />
+        {open ? <CalendarDialog label={label} value={value} onPick={handlePick} onClose={close} {...(min === undefined ? {} : { min })} {...(max === undefined ? {} : { max })} /> : null}
       </div>
       {error === undefined ? null : (
         <p id={errorId} className="text-sm text-red-800">

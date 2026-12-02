@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import type { BackupEnvelopeV3, Household, PetProfile, UserPublicProfile } from '../../src/generated/index.ts';
 import { Sha256BackupTokenAdapter } from '../../src/infrastructure/adapters/sha256-backup-token.adapter.ts';
 import { HmacAuditPseudonymAdapter } from '../../src/infrastructure/adapters/hmac-audit-pseudonym.adapter.ts';
+import { HmacSceneQuotaKeyAdapter } from '../../src/infrastructure/adapters/hmac-scene-quota-key.adapter.ts';
 import { RepositoryAuditLogAdapter } from '../../src/infrastructure/adapters/repository-audit-log.adapter.ts';
 import { SlidingWindowRateLimiterAdapter, type RateLimits } from '../../src/infrastructure/adapters/sliding-window-rate-limiter.adapter.ts';
 import type { ClockPort } from '../../src/application/ports/clock.port.ts';
@@ -99,6 +100,8 @@ export function createDeps(uow: UnitOfWorkPort, clock: ClockPort, hasher: Passwo
     auditLog: new RepositoryAuditLogAdapter(),
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret: AUDIT_SECRET_HEX,
+    // 017 (AD-17-30): secreto de PRUEBA de la cuota por correo, distinto del de auditoria.
+    sceneQuotaKey: new HmacSceneQuotaKeyAdapter('c3'.repeat(32)),
     auditIds: new DeterministicIdAdapter(AUDIT_ROW_IDS),
     maxHouseholdsPerUser: MAX_HOUSEHOLDS_PER_USER,
   };

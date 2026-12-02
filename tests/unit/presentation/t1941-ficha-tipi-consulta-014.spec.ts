@@ -220,14 +220,14 @@ describe('T1941 (5) mascota propia en el contexto Tipi (EDGE-014-007, CC-D1, CC-
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: 'Argos', contextLabel: 'Casa Norte', manageLink: true, onManage: noop }));
     expect(markup).toContain('aria-label="Vista de consulta"');
     expect(markup).toContain('Consultar');
-    expect(markup).toContain('Estás viendo a Argos desde Casa Norte. Para editar su perfil o registrar datos, gestiónala en Mis mascotas.');
+    expect(markup).toContain('Estás en modo consulta de tus Tipis. Ves a Argos desde Casa Norte. Para editar su perfil o registrar datos, usa «Gestionar en Mis mascotas».'); // 017 T2331 (REQ-MPT17-004, acta sati T2330 §2)
     expect(markup).toMatch(/<button[^>]*type="button"[^>]*>\s*Gestionar en Mis mascotas\s*<\/button>/);
     expect(markup).not.toContain('solo lectura');
   });
   it('ConsultBanner variante B (ADMIN, CAREGIVER, MEMBER, READER): sin enlace muerto a Mis mascotas', async () => {
     const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: 'Argos', contextLabel: 'Casa Norte', manageLink: false, onManage: noop }));
-    expect(markup).toContain('Estás viendo a Argos desde Casa Norte.');
+    expect(markup).toContain('Estás en modo consulta de tus Tipis. Ves a Argos desde Casa Norte. Desde aquí solo puedes consultar su ficha.'); // 017 T2331 (variante B)
     expect(markup).not.toContain('Gestionar en Mis mascotas');
     expect(markup).not.toContain('<button');
   });

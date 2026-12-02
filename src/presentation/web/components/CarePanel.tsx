@@ -26,6 +26,9 @@ import {
   HCARE_NO_NEXT,
   TIMEZONE_INLINE,
   CARE_NO_REMINDERS_NOTICE,
+  HCARE_BLOCK_TODAY_TITLE,
+  careBlockRoutinesLine,
+  careBlockTodayLine,
   DOSE_DISCLAIMER,
   KIND_LABEL,
   LEVEL_LABEL,
@@ -48,6 +51,9 @@ import { browserRenewal } from '../browser-scheduler.ts';
 import { useSession } from '../session.tsx';
 import type { FieldErrors } from '../validation.ts';
 import { Button, CheckboxField, TextField } from './Field.tsx';
+import { CarePurpose } from './CarePurpose.tsx';
+import { CARE_BLOCKS_GAP, CareBlock } from './CareBlock.tsx';
+import { RoutineHistoryBlock, useRoutineHistory } from './RoutineHistoryBlock.tsx';
 import { CareLinksSection, focusOptIn, useCareLinkOptIns } from './CareLinksPanel.tsx';
 
 /** Campos del editor de rutinas que el servidor puede señalar (`field` del 422): el error llega al campo y el foco lo sigue. */
@@ -88,7 +94,7 @@ export function RoutineLimits({ routines, id }: { readonly routines: readonly Ca
 }
 
 /** «Hoy»: pendientes del día en hora de Bogotá. */
-function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareApi; readonly petId: string; readonly access: MyCareAccessView; readonly refreshKey: number }): JSX.Element {
+function TodaySection({ api, petId, petName, access, refreshKey, onDate }: { readonly api: CareApi; readonly petId: string; readonly petName: string; readonly access: MyCareAccessView; readonly refreshKey: number; /** Fecha civil de hoy (Bogotá) al cargarla: alimenta la nota de hora de la finalidad y el historial. */ readonly onDate: (date: string) => void }): JSX.Element {
   const [today, setToday] = useState<CareTodayView | null>(null);
   const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
   const load = useCallback(async (onError: (message: string) => void): Promise<void> => {
@@ -108,13 +114,14 @@ function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareAp
   useEffect(() => {
     void load(setError);
   }, [load, setError, refreshKey]);
+  const todayDate = today === null ? null : today.date;
+  useEffect(() => {
+    if (todayDate !== null) onDate(todayDate);
+  }, [todayDate, onDate]);
 
   const description = levelDescription(access);
   return (
-    <section aria-labelledby={`care-today-${petId}`} className="grid min-w-0 gap-3">
-      <h3 id={`care-today-${petId}`} className="text-base font-semibold text-slate-900">Hoy</h3>
-      <p className="text-sm text-slate-800">{`${TIMEZONE_LABEL}${today === null ? '' : ` · ${today.date}`}`}</p>
-      <p className="text-sm text-slate-800">{`${CARE_LIMITS_NOTICE}. ${CARE_NO_REMINDERS_NOTICE}`}</p>
+    <CareBlock titleId={`care-today-${petId}`} title={HCARE_BLOCK_TODAY_TITLE} line={careBlockTodayLine(petName)}>
       {description === null ? null : <p className="text-sm text-slate-800">{description}</p>}
       <LiveRegions error={error} notice={notice} />
       {today === null ? (
@@ -138,7 +145,7 @@ function TodaySection({ api, petId, access, refreshKey }: { readonly api: CareAp
           ))}
         </div>
       )}
-    </section>
+    </CareBlock>
   );
 }
 
@@ -169,7 +176,7 @@ const formOf = (r: CareRoutineView): RoutineForm => ({
 });
 
 /** Editor de rutinas (solo titulares): crear, editar (la dosis, la unidad o el horario crean versión nueva) y desactivar. */
-function RoutinesSection({ api, petId, onChanged, optIns }: { readonly api: CareApi; readonly petId: string; readonly onChanged: () => void; readonly optIns: readonly CareLinkOptInView[] | null }): JSX.Element {
+function RoutinesSection({ api, petId, petName, onChanged, optIns }: { readonly api: CareApi; readonly petId: string; readonly petName: string; readonly onChanged: () => void; readonly optIns: readonly CareLinkOptInView[] | null }): JSX.Element {
   const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
   const [form, setForm] = useState<RoutineForm | null>(null);
   const [editing, setEditing] = useState<CareRoutineView | null>(null);
@@ -301,8 +308,7 @@ function RoutinesSection({ api, petId, onChanged, optIns }: { readonly api: Care
   const quota = routineQuota(routines ?? []);
   const visible = (routines ?? []).filter((r) => r.active && r.effectiveTo === null);
   return (
-    <section aria-labelledby={`care-routines-${petId}`} className="grid min-w-0 gap-3">
-      <h3 id={`care-routines-${petId}`} ref={headingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">Rutinas de cuidado</h3>
+    <CareBlock titleId={`care-routines-${petId}`} title="Rutinas de cuidado" line={careBlockRoutinesLine(petName)} headingRef={headingRef}>
       <LiveRegions error={form === null ? error : null} notice={notice} />
       {routines === null ? null : <RoutineLimits routines={routines} id={`care-limits-${petId}`} />}
       {routines === null ? (
@@ -401,7 +407,7 @@ function RoutinesSection({ api, petId, onChanged, optIns }: { readonly api: Care
           <div role="alert">{error === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}</div>
         </form>
       )}
-    </section>
+    </CareBlock>
   );
 }
 
@@ -485,8 +491,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
 
   const existing = rows?.find((r) => r.userId === target);
   return (
-    <section aria-labelledby={`care-access-${petId}`} className="grid min-w-0 gap-3">
-      <h3 id={`care-access-${petId}`} className="text-base font-semibold text-slate-900">{CARE_ACCESS_TITLE}</h3>
+    <CareBlock titleId={`care-access-${petId}`} title={CARE_ACCESS_TITLE}>
       <ul className="grid min-w-0 gap-1 text-sm text-slate-800">
         {CARE_LEVEL_LINES.map((line) => <li key={line}>{line}</li>)}
       </ul>
@@ -546,7 +551,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
         </div>
         <div role="alert">{formError === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{formError}</p>}</div>
       </form>
-    </section>
+    </CareBlock>
   );
 }
 
@@ -575,9 +580,20 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
 
   const isTitular = access?.canManageRoutines === true;
   const { optIns, reload: reloadOptIns } = useCareLinkOptIns(linkApi, petId, isTitular, refreshKey);
+  // J5 (T2470): fecha civil de hoy (la entrega TodaySection) para la nota de hora de la finalidad y para el historial; el aviso de «Más tomas» va a una región de estado propia.
+  const [todayDate, setTodayDate] = useState<string | null>(null);
+  const [historyNotice, setHistoryNotice] = useState<string | null>(null);
+  const routineHistory = useRoutineHistory(api, [petId], todayDate, setHistoryNotice, () => petName);
+  const resetHistory = routineHistory.reset;
+  const firstKey = useRef(true);
+  useEffect(() => {
+    // Un cambio de rutinas (crear, editar, desactivar) vuelve a leer el historial si está abierto.
+    if (firstKey.current) firstKey.current = false;
+    else resetHistory();
+  }, [refreshKey, resetHistory]);
 
   return (
-    <section aria-labelledby={`care-title-${petId}`} className="grid min-w-0 gap-5">
+    <section aria-labelledby={`care-title-${petId}`} className={`grid min-w-0 ${CARE_BLOCKS_GAP}`}>
       <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo Cuidador de ${petName}`}</h2>
       {error === null ? null : <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}
       {access === null ? (
@@ -586,12 +602,19 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
         <p className="text-sm text-slate-800">No tienes acceso al Modo Cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
       ) : (
         <>
-          <TodaySection api={api} petId={petId} access={access} refreshKey={refreshKey} />
+          <CarePurpose audience={access.canManageRoutines ? 'OWNER' : 'CAREGIVER'} idPrefix={`care-${petId}`}>
+            <p>{`${TIMEZONE_LABEL}${todayDate === null ? '' : ` · ${todayDate}`}`}</p>
+            <p>{`${CARE_LIMITS_NOTICE}.`}</p>
+            <p>{CARE_NO_REMINDERS_NOTICE}</p>
+          </CarePurpose>
+          <TodaySection api={api} petId={petId} petName={petName} access={access} refreshKey={refreshKey} onDate={setTodayDate} />
+          <RoutineHistoryBlock idPrefix={`care-history-${petId}`} groups={[{ petId, petName }]} history={routineHistory.history} onToggleHistory={routineHistory.onToggleHistory} onToggleSeries={routineHistory.onToggleSeries} onRetryHistory={routineHistory.onRetryHistory} onMoreHistory={routineHistory.onMoreHistory} />
+          <LiveRegions error={null} notice={historyNotice} />
           {access.canManageRoutines ? (
             <>
-              <RoutinesSection api={api} petId={petId} onChanged={() => setRefreshKey((k) => k + 1)} optIns={optIns} />
-              <CareLinksSection api={linkApi} careApi={api} petId={petId} petName={petName} optIns={optIns} onOptInsChanged={reloadOptIns} refreshKey={refreshKey} />
+              <RoutinesSection api={api} petId={petId} petName={petName} onChanged={() => setRefreshKey((k) => k + 1)} optIns={optIns} />
               <AccessSection api={api} petId={petId} />
+              <CareLinksSection api={linkApi} careApi={api} petId={petId} petName={petName} optIns={optIns} onOptInsChanged={reloadOptIns} refreshKey={refreshKey} />
             </>
           ) : null}
         </>

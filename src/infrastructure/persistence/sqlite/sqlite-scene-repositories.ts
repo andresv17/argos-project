@@ -46,6 +46,15 @@ export function sqliteSceneRepository(db: SqliteDatabase): SceneRepository {
   const countFailed = db.prepare<[string, string], { n: number; oldest: string | null }>(
     "SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = ? AND outcome = 'FAILED' AND provider_call_started_at IS NOT NULL AND started_at >= ?",
   );
+  const countFailedBy = db.prepare<[string, string, string], { n: number; oldest: string | null }>(
+    "SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = ? AND actor_user_id = ? AND outcome = 'FAILED' AND provider_call_started_at IS NOT NULL AND started_at >= ?",
+  );
+  const countClosedNoCallBy = db.prepare<[string, string, string], { n: number; oldest: string | null }>(
+    'SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = ? AND actor_user_id = ? AND outcome IS NOT NULL AND provider_call_started_at IS NULL AND started_at >= ?',
+  );
+  const lastOutcomeBy = db.prepare<[string, string], { o: string | null }>('SELECT outcome AS o FROM scene_attempts WHERE scene_id = ? AND actor_user_id = ? ORDER BY started_at DESC, id DESC LIMIT 1');
+  const lastStartedBy = db.prepare<[string, string], { m: string | null }>('SELECT max(started_at) AS m FROM scene_attempts WHERE scene_id = ? AND actor_user_id = ?');
+  const countSucceededBy = db.prepare<[string, string], { n: number }>("SELECT count(*) AS n FROM scene_attempts WHERE actor_user_id = ? AND outcome = 'SUCCEEDED' AND quota_window = ?");
   const countClosedNoCall = db.prepare<[string, string], { n: number; oldest: string | null }>(
     'SELECT count(*) AS n, min(started_at) AS oldest FROM scene_attempts WHERE scene_id = ? AND outcome IS NOT NULL AND provider_call_started_at IS NULL AND started_at >= ?',
   );
@@ -90,7 +99,7 @@ export function sqliteSceneRepository(db: SqliteDatabase): SceneRepository {
   );
   const expireAttempt = db.prepare("UPDATE scene_attempts SET phase = 'DONE', outcome = 'FAILED', error_code = 'ERR-SCENE-LEASE-EXPIRED', finished_at = ? WHERE id = ? AND outcome IS NULL");
   const failScene = db.prepare("UPDATE home_scenes SET run_state = 'failed', lease_expires_at = NULL, updated_at = ? WHERE id = ?");
-  const markCall = db.prepare('UPDATE scene_attempts SET provider_call_started_at = ?, provider_model = ?, provider_location = ? WHERE id = ?');
+  const markCall = db.prepare('UPDATE scene_attempts SET provider_call_started_at = ?, provider_model = ?, provider_location = ?, provider_cost_micro_usd = ? WHERE id = ?');
   const closeOne = db.prepare("UPDATE scene_attempts SET phase = 'DONE', outcome = ?, error_code = ?, degraded = ?, finished_at = ? WHERE id = ? AND scene_id = ? AND outcome IS NULL");
   const isCurrent = db.prepare<[string, string], { n: number }>('SELECT count(*) AS n FROM home_scenes WHERE id = ? AND current_attempt_id = ?');
   const publish = db.prepare(
@@ -154,7 +163,7 @@ export function sqliteSceneRepository(db: SqliteDatabase): SceneRepository {
       return closed === undefined ? null : toAttemptRecord(closed);
     },
     async markProviderCall(attemptId, now, call) {
-      markCall.run(now, call.model, call.location, attemptId);
+      markCall.run(now, call.model, call.location, call.costMicroUsd ?? null, attemptId);
     },
     async closeAttempt({ sceneId, attemptId, outcome, errorCode, degraded, now }) {
       if (closeOne.run(outcome, errorCode, degraded ? 1 : 0, now, attemptId, sceneId).changes !== 1) return false;
@@ -169,10 +178,12 @@ export function sqliteSceneRepository(db: SqliteDatabase): SceneRepository {
       for (const owner of new Set(ownerUserIds)) addSource.run(sceneId, owner);
       return previous;
     },
-    async lastAttemptStartedAt(sceneId) {
+    async lastAttemptStartedAt(sceneId, actorUserId) {
+      if (actorUserId !== undefined) return lastStartedBy.get(sceneId, actorUserId)?.m ?? null;
       return lastStarted.get(sceneId)?.m ?? null;
     },
-    async lastAttemptOutcome(sceneId) {
+    async lastAttemptOutcome(sceneId, actorUserId) {
+      if (actorUserId !== undefined) return (lastOutcomeBy.get(sceneId, actorUserId)?.o ?? null) as 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null;
       return (lastOutcome.get(sceneId)?.o ?? null) as 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | null;
     },
     async findLimitResetMarks(sceneId, actorUserId) {
@@ -184,15 +195,18 @@ export function sqliteSceneRepository(db: SqliteDatabase): SceneRepository {
     async countAttemptsByScene(sceneId, since) {
       return countScene.get(sceneId, since)?.n ?? 0;
     },
-    async countFailedAttemptsByScene(sceneId, since) {
-      const row = countFailed.get(sceneId, since);
+    async countFailedAttemptsByScene(sceneId, since, actorUserId) {
+      const row = actorUserId === undefined ? countFailed.get(sceneId, since) : countFailedBy.get(sceneId, actorUserId, since);
       return { count: row?.n ?? 0, oldestAt: (row?.n ?? 0) === 0 ? null : (row?.oldest ?? null) };
     },
     async countAttemptsByActor(actorUserId, since) {
       return countActor.get(actorUserId, since)?.n ?? 0;
     },
-    async countClosedWithoutCallByScene(sceneId, since) {
-      const row = countClosedNoCall.get(sceneId, since);
+    async countSucceededAttemptsByActor(actorUserId, quotaWindow) {
+      return countSucceededBy.get(actorUserId, quotaWindow)?.n ?? 0;
+    },
+    async countClosedWithoutCallByScene(sceneId, since, actorUserId) {
+      const row = actorUserId === undefined ? countClosedNoCall.get(sceneId, since) : countClosedNoCallBy.get(sceneId, actorUserId, since);
       return { count: row?.n ?? 0, oldestAt: (row?.n ?? 0) === 0 ? null : (row?.oldest ?? null) };
     },
     async cancelStaleUnmarkedAttempts(sceneId, actorUserId, startedBefore, now) {

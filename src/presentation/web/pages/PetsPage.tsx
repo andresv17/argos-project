@@ -11,6 +11,8 @@ import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
 import { Button, FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
+import { activeTabToUrl, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
+import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
 import { PetCardList, PetFilter } from '../components/PetCards.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
@@ -47,6 +49,7 @@ import {
   avatarVersionOf,
   type HouseholdView,
   type Schemas,
+  ownedPetCards,
 } from '../view-model.ts';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
@@ -67,7 +70,6 @@ export function PetsPage(): JSX.Element {
   const [coOwnedPetIds, setCoOwnedPetIds] = useState<ReadonlySet<string>>(new Set());
   const [activePetId, setActivePetId] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<PetDashboardView | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('weights');
   const [mode, setMode] = useState<Mode>('VIEW');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function PetsPage(): JSX.Element {
       if (species !== '') query.filter = species;
       const next: PetCardView[] =
         context.kind === 'MINE'
-          ? await unwrap(api.GET('/pets', { params: { query } }))
+          ? ownedPetCards(await unwrap(api.GET('/pets', { params: { query } })))
           : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query } }))).pets;
       if (ticket !== cardsRequest.current) return;
       setCards(next);
@@ -174,6 +176,7 @@ export function PetsPage(): JSX.Element {
   }, [contextId, dashboard]);
   const manageInMine = (petId: string, petName: string): void => {
     focusPetTitle.current = petId;
+    urlTab.reset();
     setContextId(MINE_CONTEXT_ID);
     setMode('VIEW');
     setError(null);
@@ -198,10 +201,11 @@ export function PetsPage(): JSX.Element {
       setSearchParams(next, { replace: true });
     };
     void locatePetContext(petParam, options, async (context) =>
-      context.kind === 'MINE' ? unwrap(api.GET('/pets', { params: { query: {} } })) : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query: {} } }))).pets,
+      context.kind === 'MINE' ? ownedPetCards(await unwrap(api.GET('/pets', { params: { query: {} } }))) : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query: {} } }))).pets,
     ).then((foundContextId) => {
       dropParam();
       if (foundContextId === null) {
+        urlTab.reset(); // acta sati §5: una ficha ajena descarta también tab/sub
         setNotice('Ya no tienes acceso a esa mascota.');
         return;
       }
@@ -220,6 +224,7 @@ export function PetsPage(): JSX.Element {
   }, [dashboard, deepLinkFocus]);
 
   const onSelectContext = (id: string): void => {
+    if (id !== contextId) urlTab.reset();
     setContextId(id);
     setMode('VIEW');
     setError(null);
@@ -243,6 +248,7 @@ export function PetsPage(): JSX.Element {
     setMode('VIEW');
     setContextId(MINE_CONTEXT_ID);
     setActivePetId(pet.id);
+    urlTab.reset();
     await loadCards();
   };
 
@@ -276,6 +282,7 @@ export function PetsPage(): JSX.Element {
       await unwrap(api.DELETE('/pets/{petId}', { params: { ...CSRF_PARAMS, path: { petId: activePetId } } }));
       setMode('VIEW');
       setActivePetId(null);
+      urlTab.reset();
         await loadCards();
     } catch (e) {
       setError(messageOf(e));
@@ -318,6 +325,31 @@ export function PetsPage(): JSX.Element {
   // 014, Bloque D: en el contexto de un hogar («Tipi») la ficha es de consulta; en «Mis mascotas» no cambia nada.
   const consult = !isMine && dashboard !== null && user !== null ? consultPolicy(dashboard, { context: 'HOUSEHOLD', viewerUserId: user.id }) : undefined;
   const contextLabel = options.find((o) => o.id === contextId)?.label ?? '';
+  // 017 (T2322, REQ-TAB17-001..003, AD-17-08): pestaña y subsección de la ficha en `?tab=`/`?sub=`. Hasta que el panel de ESTA mascota está cargado (se conocen los flags del rol) el estado es «pendiente»;
+  // la edición del perfil no entra en la lista (solo oculta pestañas; la URL no se reescribe al editar). `?pet` sigue de un solo uso (D-1 = A).
+  const owned = consult === undefined;
+  const petAllow =
+    dashboard !== null && dashboard.profile.id === activePetId
+      ? petAllowance({
+          showHistory: true,
+          showAlbum: owned,
+          showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
+          showOwners: owned && user !== null && dashboard.myRole === 'OWNER',
+          showCare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER'),
+          editing: false,
+        })
+      : null;
+  const urlTab = useUrlTabState('pet', petAllow, (prev, next) => {
+    // Atrás/Adelante: el foco pasa a la pestaña recién activa solo si cambió (WCAG 2.4.3); sin anuncio nuevo.
+    if (prev.tab === next.tab && prev.sub === next.sub) return;
+    document.getElementById(next.tab === 'registro' && prev.tab !== 'registro' ? 'section-tab-registro' : tabButtonId(next.tab, next.sub))?.focus();
+  });
+  const activeTab: ActiveTab = urlToActiveTab(urlTab.tab, urlTab.sub);
+  const onTabChange = (next: ActiveTab): void => {
+    const target = activeTabToUrl(next);
+    if (target.tab !== urlTab.tab) urlTab.selectTab(target.tab);
+    if (target.sub !== null) urlTab.selectSub(target.sub);
+  };
   const householdChoices = options.flatMap((o) => (o.context.kind === 'HOUSEHOLD' ? [{ id: o.context.householdId, name: o.label }] : []));
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
@@ -343,6 +375,7 @@ export function PetsPage(): JSX.Element {
               activePetId={activePetId}
               {...(emptyHint === undefined ? {} : { emptyHint })}
               onSelect={(id) => {
+                if (id !== activePetId) urlTab.reset();
                 setActivePetId(id);
                 setMode('VIEW');
               }}
@@ -398,7 +431,7 @@ export function PetsPage(): JSX.Element {
                     })}
                 dashboard={dashboard}
                 activeTab={activeTab}
-                onTabChange={setActiveTab}
+                onTabChange={onTabChange}
                 onAddRecord={onAddRecord}
                 onEditRecord={onEditRecord}
                 onDeleteRecord={onDeleteRecord}
@@ -436,6 +469,7 @@ export function PetsPage(): JSX.Element {
                   <ClinicalFilesPanel
                     key={`media-${dashboard.profile.id}`}
                     petId={dashboard.profile.id}
+                    petName={dashboard.profile.name}
                     canUpload={dashboard.permissions.writeHealthEvents && consult?.readOnlyRegistro !== true}
                     canDelete={dashboard.permissions.deleteHealthEvents && consult?.readOnlyRegistro !== true}
                   />

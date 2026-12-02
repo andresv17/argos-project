@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openParameterBlocks } from './parameters-blocks.ts';
 
 /**
  * T1305 (Feature 009, `[GH:#20]`, subfase 5b): editor de modelo (la región se deriva, D9-29), tope mensual de escenas y bloques del texto base en `/admin`, con sesión y API simuladas en el navegador.
@@ -24,12 +25,18 @@ const catalog = (): P[] => [
   p({ key: 'scene.provider_model', valueType: 'STRING', value: 'gemini-2.5-flash-image', default: 'gemini-2.5-flash-image', constraints: { allowed: ['gemini-2.5-flash-image', 'gemini-3.1-flash-image', 'gemini-3-pro-image'] }, etag: '"etag-model-000001"' }),
   p({ key: 'scene.provider_driver', valueType: 'STRING', value: 'vertex', default: 'vertex', constraints: { allowed: ['vertex'] } }),
   p({ key: 'scene.prompt.blocks', valueType: 'JSON_BLOCKS', value: JSON.stringify(BLOCKS), default: JSON.stringify(BLOCKS), constraints: { maxBlockLength: 1000 }, etag: '"etag-blocks-000001"' }),
+  // 015 (T2074): el catalogo de la plataforma es de 9 claves y la vista rechaza una lista distinta; T2455 completa las tres que faltaban.
+  p({ key: 'care.absence_min_inactive_days', value: '30', default: '30', constraints: { min: 14, max: 180 }, etag: '"etag-absence-0001"' }),
+  p({ key: 'public.stats_threshold', value: '50', default: '50', constraints: { min: 10, max: 10000 }, etag: '"etag-stats-000001"' }),
+  p({ key: 'public.promo_sources', valueType: 'STRING', value: 'instagram,facebook,whatsapp,folleto,veterinaria', default: 'instagram,facebook,whatsapp,folleto,veterinaria', etag: '"etag-promo-000001"' }),
 ];
 interface Fake { params: P[]; puts: Array<{ key: string; ifMatch: string | undefined; body: string | null }>; putStatus: number; putCode: string }
 async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
   const fake: Fake = { params: catalog(), puts: [], putStatus: 200, putCode: 'ERR-SCHEMA-VALIDATION-FAILED', ...init };
   const json = (body: unknown, status = 200) => ({ status, contentType: status === 200 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body) });
   await page.route('**/api/admin/session', (r) => r.fulfill(json({ authenticated: true, adminId: 'adm-opaque', expiresAt: '2030-01-01T00:30:00Z', idleExpiresAt: '2030-01-01T00:10:00Z' })));
+  // 013: el portal consulta el rol antes de pintar las pestanas (sin esta respuesta queda en «Cargando…»); T2455 lo restituye para esta suite simulada.
+  await page.route('**/api/admin/me', (r) => r.fulfill(json({ adminId: '00000000-0000-4000-8000-000000000001', role: 'SUPER_ADMIN', isRoot: true })));
   await page.route('**/api/admin/pending-count', (r) => r.fulfill(json({ pending: 0, warning: false })));
   await page.route('**/api/admin/registrations**', (r) => r.fulfill(json({ items: [], nextCursor: null })));
   await page.route('**/api/admin/parameters**', async (route) => {
@@ -50,6 +57,7 @@ async function fakeAdmin(page: Page, init: Partial<Fake> = {}): Promise<Fake> {
 }
 async function openPanel(page: Page): Promise<void> {
   await page.goto('/admin#parametros');
+  await openParameterBlocks(page);
   await expect(page.getByLabel('Modelo de imagen', { exact: true }).or(page.getByLabel('Máximo de fotos por mascota')).first()).toBeVisible();
   await expect(page.getByLabel('Estilo base')).toBeVisible();
 }
@@ -88,21 +96,13 @@ test('[REQ-CFG9-002] 422 por tope de coste: mensaje sin cifras, asociado al camp
   expect(fake.puts).toHaveLength(1);
 });
 
-test('[REQ-CFG9-004] tope mensual: máximo derivado leído del servidor (111), mensaje al excederlo y guardado válido', async ({ page }) => {
+test('[REQ-CFG9-004][AD-17-32] el editor heredado del tope mensual se retiró de /admin: el cupo global se edita solo desde «Límites de escenas» (T2423)', async ({ page }) => {
   const fake = await fakeAdmin(page);
   await openPanel(page);
-  const input = page.getByLabel('Tope mensual de escenas de la plataforma');
-  await expect(page.getByTestId('param-scene.global_quota_max')).toContainText('De 1 a 111');
-  await input.fill('112');
-  await page.getByRole('button', { name: 'Guardar tope mensual' }).click();
-  await expect(page.getByRole('alert')).toContainText('El tope no puede superar 111 imágenes al mes.');
-  await expect(input).toHaveAttribute('aria-invalid', 'true');
-  await expect(input).toBeFocused();
+  await expect(page.getByTestId('param-scene.global_quota_max')).toHaveCount(0);
+  await expect(page.getByLabel('Tope mensual de escenas de la plataforma')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Guardar tope mensual' })).toHaveCount(0);
   expect(fake.puts).toEqual([]);
-  await input.fill('111');
-  await page.getByRole('button', { name: 'Guardar tope mensual' }).click();
-  await expect(page.getByTestId('param-scene.global_quota_max')).toContainText('Valor vigente: 111');
-  expect(fake.puts).toEqual([{ key: 'scene.global_quota_max', ifMatch: '"etag-quota-000001"', body: '{"value":"111"}' }]);
 });
 
 test('[REQ-CFG9-005] bloques: seis textareas con contador de 1000 y aviso de {photoRef}; guardar envía el JSON de los seis bloques', async ({ page }) => {
@@ -144,17 +144,6 @@ test('[REQ-CFG9-005] 422 de esquema en los bloques muestra el mensaje y no cambi
   await page.getByLabel('Cierre de estilo').fill('Otro cierre.');
   await page.getByRole('button', { name: 'Guardar texto base' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'El servidor no aceptó el texto base' })).toHaveCount(1);
-});
-
-test('[EDGE-009-016] 412 recarga el valor vigente del tope mensual', async ({ page }) => {
-  const fake = await fakeAdmin(page, { putStatus: 412, putCode: 'ERR-ADMIN-PARAMETER-PRECONDITION-FAILED' });
-  await openPanel(page);
-  const i = fake.params.findIndex((x) => x.key === 'scene.global_quota_max');
-  fake.params[i] = { ...fake.params[i]!, value: '70', etag: '"etag-quota-000009"' };
-  await page.getByLabel('Tope mensual de escenas de la plataforma').fill('60');
-  await page.getByRole('button', { name: 'Guardar tope mensual' }).click();
-  await expect(page.getByRole('alert')).toContainText('Otra persona cambió este valor');
-  await expect(page.getByLabel('Tope mensual de escenas de la plataforma')).toHaveValue('70');
 });
 
 for (const width of WIDTHS) {

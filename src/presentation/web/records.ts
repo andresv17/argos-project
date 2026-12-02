@@ -2,7 +2,7 @@
  * Los 6 módulos de registros de la ficha: pestaña, formulario de alta (campos y esquema del contrato) y llamada
  * tipada al cliente generado.
  *
- * @implements REQ-REG7-001, REQ-REG7-002, REQ-BOR-001, REQ-BOR-003, REQ-UI-002, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006
+ * @implements REQ-PAR17-002, REQ-REG7-001, REQ-REG7-002, REQ-BOR-001, REQ-BOR-003, REQ-UI-002, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006
  */
 import { CSRF_PARAMS, unwrap, type ApiClient } from './api.ts';
 import type { InputSchema } from './validation.ts';
@@ -18,6 +18,8 @@ export interface RecordFieldSpec {
   readonly step?: string;
   readonly inputMode?: 'numeric' | 'decimal';
   readonly options?: ReadonlyArray<{ readonly value: string; readonly label: string }>;
+  /** Marcador deshabilitado de un select de ALTA (REQ-PAR17-005): sin valor inicial; el select lo pinta mientras el valor sea ''. En edición no hay marcador (el valor ya existe). */
+  readonly placeholder?: string;
 }
 
 export interface RecordModuleSpec {
@@ -31,7 +33,7 @@ export interface RecordModuleSpec {
 
 const date = (name: string, label: string, required = true): RecordFieldSpec => ({ name, label, type: 'date', required });
 const text = (name: string, label: string, required = true): RecordFieldSpec => ({ name, label, type: 'text', required });
-const decimal = (name: string, label: string): RecordFieldSpec => ({ name, label, type: 'number', required: true, step: '0.01' });
+const decimal = (name: string, label: string): RecordFieldSpec => ({ name, label, type: 'number', required: true, step: '0.1' });
 /** Medidas en centímetros enteros (REQ-MDC-001): paso 1 y teclado numérico. */
 const wholeCm = (name: string, label: string): RecordFieldSpec => ({ name, label, type: 'number', required: true, step: '1', inputMode: 'numeric' });
 
@@ -124,13 +126,15 @@ export const RECORD_MODULES: readonly RecordModuleSpec[] = [
         label: 'Categoría',
         type: 'select',
         required: true,
+        placeholder: 'Elige una categoría',
+        // Orden de presentación (REQ-PAR17-005): Síntoma primero, Otro último; los datos y el enum del contrato no cambian.
         options: [
+          { value: 'SYMPTOM', label: 'Síntoma' },
           { value: 'DIET_CHANGE', label: 'Cambio de dieta' },
           { value: 'ALLERGY', label: 'Alergia' },
           { value: 'SURGERY', label: 'Cirugía' },
           { value: 'BEHAVIOR', label: 'Comportamiento' },
           { value: 'OTHER', label: 'Otro' },
-          { value: 'SYMPTOM', label: 'Síntoma' },
         ],
       },
       text('title', 'Título'),
@@ -173,9 +177,9 @@ export const showsFormOpenByDefault = (_module: RecordModule, records: readonly 
 export const showsBareForm = (module: RecordModule, records: readonly unknown[], canWrite: boolean): boolean =>
   OPTION_B_MODULES.includes(module) && showsFormOpenByDefault(module, records, canWrite);
 
-/** Valores iniciales del formulario: vacío, o la primera opción en los selectores. */
+/** Valores iniciales del formulario: vacío, o la primera opción en los selectores (salvo el que declara marcador: arranca vacío, REQ-PAR17-005). */
 export function initialRecordValues(spec: RecordModuleSpec): Record<string, string> {
-  return Object.fromEntries(spec.fields.map((f) => [f.name, f.options?.[0]?.value ?? '']));
+  return Object.fromEntries(spec.fields.map((f) => [f.name, f.placeholder !== undefined ? '' : f.options?.[0]?.value ?? '']));
 }
 
 /** Alta de un registro con el cliente generado. `body` ya validado contra `spec.schema`. */

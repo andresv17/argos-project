@@ -95,7 +95,7 @@ describe('T532 formulario (SC-CAT-007)', () => {
       expect(input).toContain('step="1"');
       expect(input).toContain('inputMode="numeric"');
     }
-    expect(RECORD_MODULES.find((m) => m.id === 'weights')!.fields.find((f) => f.name === 'weightKg')!.step).toBe('0.01');
+    expect(RECORD_MODULES.find((m) => m.id === 'weights')!.fields.find((f) => f.name === 'weightKg')!.step).toBe('0.1');
   });
 
   it('la validación del cliente rechaza 32.5 con el mensaje del catálogo y acepta 32', () => {

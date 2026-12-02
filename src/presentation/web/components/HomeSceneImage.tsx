@@ -8,6 +8,8 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createSceneApi } from '../scene-api.ts';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { ImageLightbox } from './ImageLightbox.tsx';
 import { createLatestOnly, loadHomeSceneImage, SCENE_AI_LABEL, sceneAltText, sceneImagePath, type HomeSceneImageData } from '../scene-view.ts';
 
 /** Presentacional: `null` si no hay hogar, vista o etiqueta de imagen. */
@@ -18,7 +20,19 @@ export function HomeSceneImageView({ householdId, view }: { readonly householdId
   if (view === null || src === null || broken) return null;
   return (
     <figure className="m-0 min-w-0 max-w-full">
-      <img src={src} alt={sceneAltText(view.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" onError={() => setBroken(true)} className="aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md" style={{ imageRendering: 'pixelated' }} />
+      <ImageLightbox
+        idPrefix="home-scene-lightbox"
+        title={lightboxAlt('SCENE', { shown: view.shown })}
+        alt={lightboxAlt('SCENE', { shown: view.shown })}
+        src={src}
+        caption={SCENE_AI_LABEL}
+        pixelated
+        renderTrigger={({ ref, open }) => (
+          <button type="button" ref={ref} aria-label={lightboxTriggerLabel('SCENE', {})} onClick={open} className="block min-h-12 min-w-12 max-w-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+            <img src={src} alt={sceneAltText(view.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" onError={() => setBroken(true)} className="aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md" style={{ imageRendering: 'pixelated' }} />
+          </button>
+        )}
+      />
       <figcaption className="mt-2 text-sm text-slate-900">
         <span className="block font-semibold">Mi Tipi</span>
         <span id={aiLabelId} className="mt-1 block text-slate-900">{SCENE_AI_LABEL}</span>

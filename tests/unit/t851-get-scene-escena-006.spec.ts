@@ -8,6 +8,8 @@ import { validateSceneView } from '../../src/generated/v34/schemas/validators.mj
 import { serializeInputsSnapshot } from '../../src/domain/scene/inputs-snapshot.ts';
 import { ANDRES, ARGOS, CARLOS, HOUSEHOLD, LUCIA, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
 import { ControlledStorage } from '../fixtures/media-harness.ts';
+import { spendOwnQuota } from '../fixtures/scene-email-quota-017.ts';
+import { SEED_VALUES } from '../fixtures/scene-limits-a2-017.ts';
 import { sceneFixture, withScene, type SceneFixtureOptions } from '../fixtures/scene-services-fixtures.ts';
 
 /**
@@ -103,6 +105,7 @@ describe('getScene (T852): estado derivado, acciones y cuota', () => {
       const snapshot = stale ? '{"v":1,"household":null,"pets":[]}' : serializeInputsSnapshot(live.snapshot);
       await r.scenes.publishImage({ sceneId: SCENE, attemptId: ATTEMPT, image: imageOf(stale ? 'a'.repeat(64) : live.fingerprint, { inputsSnapshot: snapshot }), degraded: false, consumedGenerations: 1, quotaWindow: '2026-11', ownerUserIds: [ANDRES], now: NOW });
     });
+    await spendOwnQuota(t.deps, ANDRES, '2026-11', NOW); // 017 T2417 (AD-17-30): la cuota propia vive en la tabla por correo; sembrar con publishImage directo suma la unidad del usuario como T2
   }
 
   it('[SC-ESC6-014] ready con la imagen al día: sin cambios pendientes, canUpdate = false por NO_CHANGES, canRegenerate = true y la etiqueta de caché es el id de la imagen', async () => {
@@ -130,13 +133,17 @@ describe('getScene (T852): estado derivado, acciones y cuota', () => {
   });
 
   it('[REQ-ESC6-011][SC-ESC6-057] cuota agotada en la ventana vigente: remaining 0 y QUOTA_EXHAUSTED; la de otra ventana cuenta 0 y se reinicia', async () => {
+    // 017 T2417 (AD-17-30): la cuota propia es la de la tabla por correo (ventana del periodo configurado); 10 unidades en noviembre la agotan, 10 en octubre no cuentan.
     const t = setup();
     await t.h.uow.runInTransaction(async (r) => { await r.scenes.insert(sceneRow({ consumedGenerations: 10 })); });
+    await spendOwnQuota(t.deps, ANDRES, '2026-11', NOW, 10);
     const exhausted = await t.get.execute(ANDRES, HOUSE);
     expect(exhausted.quota.remaining).toBe(0);
     expect(exhausted.actions).toMatchObject({ canUpdate: false, canRegenerate: false, blockedReason: 'QUOTA_EXHAUSTED' });
-    await t.h.uow.runInTransaction(async (r) => { await r.scenes.deleteScene(SCENE); await r.scenes.insert(sceneRow({ consumedGenerations: 10, quotaWindow: '2026-10' })); });
-    const reset = await t.get.execute(ANDRES, HOUSE);
+    const other = setup();
+    await other.h.uow.runInTransaction(async (r) => { await r.scenes.insert(sceneRow({ consumedGenerations: 10, quotaWindow: '2026-10' })); });
+    await spendOwnQuota(other.deps, ANDRES, '2026-10', NOW, 10);
+    const reset = await other.get.execute(ANDRES, HOUSE);
     expect(reset.quota).toMatchObject({ remaining: 10, window: '2026-11' });
     expect(reset.actions.canUpdate).toBe(true);
   });
@@ -152,7 +159,7 @@ describe('getScene (T852): estado derivado, acciones y cuota', () => {
   });
 
   it('[REQ-ESC6-034][EDGE-ESC6-029] tres intentos FAILED en 24 h deshabilitan el botón con COOLDOWN', async () => {
-    const t = setup();
+    const t = setup({ limits: { ...SEED_VALUES, 'scene.limit.failed_per_user_scene_day': 3 } }); // 017 AD-17-13: el tope de fallos es por usuario y viene de `limits`
     const fingerprint = await liveFingerprint(t);
     await t.h.uow.runInTransaction(async (r) => {
       await r.scenes.insert(sceneRow());
@@ -290,12 +297,12 @@ describe('getSceneImage (T852): entrega con la etiqueta v solo de caché', () =>
 
 describe('getScene (T914): canRegenerate alineado con limits.allowed y retryAfterSeconds (REQ-ESC6-007, REQ-ESC6-034; INV-ESC6-004)', () => {
   /** Un intento FAILED iniciado hace `ago` segundos con la huella viva (la escena queda `failed`). */
-  async function failedAttempt(t: ReturnType<typeof setup>, ago: number, n = 1, outcome: 'FAILED' | 'SUCCEEDED' = 'FAILED'): Promise<void> {
+  async function failedAttempt(t: ReturnType<typeof setup>, ago: number, n = 1, outcome: 'FAILED' | 'SUCCEEDED' = 'FAILED', actorUserId: string = ANDRES): Promise<void> {
     const fingerprint = await liveFingerprint(t);
     const startedAt = at(-ago);
     await t.h.uow.runInTransaction(async (r) => {
       if (n === 1) await r.scenes.insert(sceneRow());
-      await r.scenes.beginGeneration({ sceneId: SCENE, attempt: attemptRow({ id: `c4000000-0000-4000-8000-00000000000${n}`, resultObjectId: `c3000000-0000-4000-8000-00000000000${n}`, phase: 'DONE', outcome, errorCode: outcome === 'FAILED' ? 'ERR-SCENE-GENERATION-FAILED' : null, providerCallStartedAt: startedAt, fingerprint, startedAt, finishedAt: startedAt }), now: startedAt, leaseExpiresAt: at(-ago + 1) });
+      await r.scenes.beginGeneration({ sceneId: SCENE, attempt: attemptRow({ actorUserId, id: `c4000000-0000-4000-8000-00000000000${n}`, resultObjectId: `c3000000-0000-4000-8000-00000000000${n}`, phase: 'DONE', outcome, errorCode: outcome === 'FAILED' ? 'ERR-SCENE-GENERATION-FAILED' : null, providerCallStartedAt: startedAt, fingerprint, startedAt, finishedAt: startedAt }), now: startedAt, leaseExpiresAt: at(-ago + 1) });
     });
   }
 
@@ -330,7 +337,7 @@ describe('getScene (T914): canRegenerate alineado con limits.allowed y retryAfte
   });
 
   it('[SC-ESC6-112][SC-ESC6-113] tres FAILED en 24 h: canRegenerate falso y retryAfterSeconds = fallo más antiguo + 24 h − ahora, dentro de 1..86400', async () => {
-    const t = setup();
+    const t = setup({ limits: { ...SEED_VALUES, 'scene.limit.failed_per_user_scene_day': 3 } }); // 017 AD-17-13: el tope de fallos es por usuario y viene de `limits`
     for (let n = 3; n >= 1; n -= 1) await failedAttempt(t, 3600 * n, 4 - n);
     const view = await t.get.execute(ANDRES, HOUSE);
     expect(view.actions).toMatchObject({ canRegenerate: false, blockedReason: 'COOLDOWN', retryAfterSeconds: 86_400 - 3 * 3600 });
@@ -338,7 +345,7 @@ describe('getScene (T914): canRegenerate alineado con limits.allowed y retryAfte
 
   it('[SC-ESC6-113] con blockedReason ROLE el retryAfterSeconds real se informa igualmente (el valor por defecto no es bloqueante)', async () => {
     const t = setup();
-    await failedAttempt(t, 20, 1, 'SUCCEEDED');
+    await failedAttempt(t, 20, 1, 'SUCCEEDED', MARIA); // 017 AD-17-13: el enfriamiento es POR USUARIO; el real que se informa es el de quien mira (MARIA)
     const view = await t.get.execute(MARIA, HOUSE);
     expect(view.actions).toEqual({ canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: false, blockedReason: 'ROLE', retryAfterSeconds: 40 });
   });

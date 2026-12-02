@@ -10,16 +10,19 @@
  *
  * Foto de perfil (011, #78, T1556): panel «Foto de perfil» con el recortador de avatar reutilizado; solo subida propia, sin leer fotos de fuentes externas.
  *
+ * Mi perfil en subsecciones (017, Bloque G, T2372, AD-17-08): 3 grupos en tablist vertical con `?tab=` (datos|seguridad|preferencias); paneles inactivos montados con `hidden`. J4 (T2469, REQ-PRF17-004..006): se retira «Legal y acerca de»; `?tab=legal` se normaliza a Datos con `replace` (valor fuera de la lista); Términos y Privacidad siguen en el pie (`LegalFooter`) y «Acerca de» en la barra (D-J6).
+ *
  * Notificaciones (016, Bloque E, #96, T2254): sección entre «Teléfono» y «Vincular Google» (ancla `#notificaciones`); la lógica vive en `components/NotificationPreferences.tsx`.
  *
- * @implements REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
+ * @implements REQ-PRF17-001, REQ-PRF17-004, REQ-PRF17-005, REQ-PRF17-006, EDGE-017-030, SC-017-031, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
  */
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
-import { LEGAL_LINKS, LEGAL_LINK_CLASS } from '../components/LegalFooter.tsx';
+import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
@@ -30,7 +33,8 @@ import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../googl
 import { useSession } from '../session.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
-import type { Schemas } from '../view-model.ts';
+import { nextFocusIndex, type Schemas } from '../view-model.ts';
+import { ACCOUNT_TABS, useUrlTabState, type TabAllowance } from '../use-url-tab-state.ts';
 import { downloadBlob, requestBackupExport } from './BackupPage.tsx';
 import { useUserAvatar } from './AppShell.tsx';
 
@@ -59,13 +63,29 @@ function AvatarSection(): JSX.Element {
   const { user } = useSession();
   const { avatarVersion, setAvatarVersion } = useUserAvatar();
   const api = useMemo(() => createUserAvatarApi(), []);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <section aria-labelledby="avatar-title" className={`${CARD} min-w-0 grid-cols-[minmax(0,1fr)]`}>
-      <h2 id="avatar-title" tabIndex={-1} className="text-lg font-semibold focus-visible:outline-none">
+      <h2 id="avatar-title" tabIndex={-1} ref={titleRef} className="text-lg font-semibold focus-visible:outline-none">
         Foto de perfil
       </h2>
       <div className="flex items-center gap-4">
-        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={96} />
+        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={96}
+          wrapImage={({ imagePath, image }) => (
+            <ImageLightbox
+              idPrefix="account-avatar-lightbox"
+              title={lightboxAlt('ACCOUNT_PROFILE', {})}
+              alt={lightboxAlt('ACCOUNT_PROFILE', {})}
+              src={imagePath}
+              fallbackRef={titleRef}
+              renderTrigger={({ ref, open }) => (
+                <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ACCOUNT_PROFILE', {})} onClick={open} className="inline-flex h-full w-full rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                  {image}
+                </button>
+              )}
+            />
+          )}
+        />
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
         <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Quitar foto» vuelven tus iniciales.</p>
       </div>
@@ -486,26 +506,6 @@ function GoogleLinkedStatus(): JSX.Element {
   );
 }
 
-/** Sección «Legal» (013, #86, REQ-NAV13-002): los mismos dos enlaces del pie, visible para toda cuenta. */
-function LegalSection(): JSX.Element {
-  return (
-    <section aria-labelledby="legal-title" className={CARD}>
-      <h2 id="legal-title" className="text-lg font-semibold">
-        Legal
-      </h2>
-      <ul className="grid gap-1">
-        {LEGAL_LINKS.map((link) => (
-          <li key={link.to}>
-            <Link to={link.to} className={LEGAL_LINK_CLASS}>
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** Ancla `#notificaciones` (016, Bloque E; acta §4.3): enfoca el `h2` de la sección y la lleva a la vista sin animación; sin listeners de foco/visibilidad (INV-AUTH2-002). */
 const NOTIFICATIONS_ANCHOR = '#notificaciones';
 function showNotificationsTitle(): void {
@@ -514,38 +514,102 @@ function showNotificationsTitle(): void {
   title?.scrollIntoView({ block: 'start' });
 }
 
+/** Grupos de Mi perfil (017, T2372, AD-17-08): orden y etiquetas fijos; el valor viaja en `?tab=`. */
+const ACCOUNT_GROUPS: ReadonlyArray<{ readonly value: (typeof ACCOUNT_TABS)[number]; readonly label: string }> = [
+  { value: 'datos', label: 'Datos personales y contacto' },
+  { value: 'seguridad', label: 'Seguridad y sesión' },
+  { value: 'preferencias', label: 'Preferencias' },
+];
+const ACCOUNT_ALLOWANCE: TabAllowance = { tabs: ACCOUNT_TABS, subs: [] };
+const accountTabId = (value: string): string => `account-tab-${value}`;
+const accountPanelId = (value: string): string => `account-panel-${value}`;
+const TAB_BASE = 'inline-flex min-h-12 w-full items-center border-l-4 px-3 py-2 text-left text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const PANEL_BASE = 'min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+
 export function AccountPage(): JSX.Element {
   const { user, refresh } = useSession();
   const { hash } = useLocation();
+  const urlTab = useUrlTabState('account', ACCOUNT_ALLOWANCE, (prev, next) => {
+    if (prev.tab !== next.tab) document.getElementById(accountTabId(next.tab))?.focus();
+  });
+  const active = urlTab.tab;
   useEffect(() => {
-    if (hash === NOTIFICATIONS_ANCHOR) showNotificationsTitle();
-  }, [hash]);
+    if (hash === NOTIFICATIONS_ANCHOR && active === 'preferencias') showNotificationsTitle();
+  }, [hash, active]);
   /** Reenfoque único al terminar de cargar la sección (otras secciones empujan el contenido): solo si el foco sigue en el `h2` o en `body`. */
   const onNotificationsSettled = useCallback((): void => {
     if (hash !== NOTIFICATIONS_ANCHOR) return;
-    const active = document.activeElement;
-    if (active === null || active === document.body || active.id === 'notificaciones-title') showNotificationsTitle();
+    const current = document.activeElement;
+    if (current === null || current === document.body || current.id === 'notificaciones-title') showNotificationsTitle();
   }, [hash]);
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    const to = nextFocusIndex(event.key, index, ACCOUNT_GROUPS.length);
+    if (to === null) return;
+    event.preventDefault();
+    const target = ACCOUNT_GROUPS[to];
+    if (target === undefined) return;
+    urlTab.selectTab(target.value);
+    document.getElementById(accountTabId(target.value))?.focus();
+  };
   // Una respuesta sin `authMethods` (opcional en el contrato) se trata como cuenta con contraseña.
   const hasPassword = user?.authMethods?.password !== false;
   const hasGoogle = user?.authMethods?.google === true;
+  const panels: Record<(typeof ACCOUNT_TABS)[number], JSX.Element> = {
+    datos: (
+      <>
+        <AvatarSection />
+        <ProfileSection />
+        <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} refresh={refresh} />
+      </>
+    ),
+    seguridad: (
+      <>
+        {hasGoogle ? <GoogleLinkedStatus /> : hasPassword ? <GoogleLinkSection /> : null}
+        {hasPassword ? (
+          <>
+            <PasswordSection />
+            <DangerZone />
+          </>
+        ) : (
+          <DeleteGoogleSection />
+        )}
+      </>
+    ),
+    preferencias: <NotificationPreferences onSettled={onNotificationsSettled} />,
+  };
   return (
-    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 lg:max-w-5xl">
       <h1 className="text-2xl font-bold">Perfil</h1>
-      <AvatarSection />
-      <ProfileSection />
-      <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} refresh={refresh} />
-      <NotificationPreferences onSettled={onNotificationsSettled} />
-      {hasGoogle ? <GoogleLinkedStatus /> : hasPassword ? <GoogleLinkSection /> : null}
-      {hasPassword ? (
-        <>
-          <PasswordSection />
-          <DangerZone />
-        </>
-      ) : (
-        <DeleteGoogleSection />
-      )}
-      <LegalSection />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+        <div role="tablist" aria-label="Secciones del perfil" aria-orientation="vertical" className="grid gap-1 lg:sticky lg:top-4">
+          {ACCOUNT_GROUPS.map((group, index) => {
+            const selected = group.value === active;
+            return (
+              <button
+                key={group.value}
+                type="button"
+                role="tab"
+                id={accountTabId(group.value)}
+                aria-selected={selected}
+                aria-controls={accountPanelId(group.value)}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => urlTab.selectTab(group.value)}
+                onKeyDown={(event) => onTabKeyDown(event, index)}
+                className={`${TAB_BASE} ${selected ? 'border-terracota bg-white font-semibold text-primary' : 'border-transparent text-text-muted hover:bg-white'}`}
+              >
+                {group.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="min-w-0">
+          {ACCOUNT_GROUPS.map((group) => (
+            <div key={group.value} role="tabpanel" id={accountPanelId(group.value)} aria-labelledby={accountTabId(group.value)} tabIndex={0} hidden={group.value !== active} className={PANEL_BASE}>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4">{panels[group.value]}</div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

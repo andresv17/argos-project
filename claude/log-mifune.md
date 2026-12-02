@@ -36,3 +36,22 @@
 - Aplicados: K-01 (DELETE duplicada fuera), K-02 (REVALIDATION fuera, AUDIT_EVENTS sin rule), K-04 (sin where ni puerto), K-06 (sin maxItems 200). K-03 parcial (stub sin propiedades, pero description de ~900 caracteres duplica annex 10.3). K-05 y K-07 NO aplicados.
 - Complejidad 0.2.1: §8.5 inventario con numeros de linea (no es norma, caduca) y §8.2.2 bandera con redundancias; la bandera en si se conserva (E-5). Recortes R3-01..R3-06 (MEDIA 1, BAJA 5). Ninguno toca REQ-VET12-001..008 ni INV-VET12-001..004.
 - Acta .specify/memory/audits/mifune-012-T1691-r3-2026-11-28.md. Sin ediciones de contratos, sin [x], sin commit ni push.
+
+2026-11-29 Mifune (T2101 [GOV] feature 015, solo lectura de src/tests/contratos): revision de sobreingenieria y deuda abierta. Informe claude/mifune-015-T2101-2026-11-29.md.
+- Poda: S1 duplicado isSafeQrSvg/svgDataUri/svgToPngDataUrl en admin/promo-view.ts y web/emergency-view.ts (SIMPLIFICAR, prioridad alta); S2 svgBlob sin usos (ELIMINAR); S5 countPublicStats en el puerto de visitas (SIMPLIFICAR, diferir); S6 limitadores de ventana deslizante repetidos (SIMPLIFICAR, diferir a fase B con S-3).
+- Deuda: consolidada. Bloqueante real: consulta de duplicados PG 0041 sin evidencia de ejecucion. Decision Neo abierta: S-3 (max_instance_count 1 o fase B). B-G3 resuelta por Neo (Escanéame).
+- entorno-y-lecciones.md reescrito: 22 lineas (wc -l). Sin commit, sin push, sin ediciones de src/tests/contratos.
+
+2026-11-30 Mifune (T2205 [ARCH] feature 016, solo lectura de plan.md, data-model.md, tasks.md y contratos; sin commit): dictamen anti-sobreingenieria en .specify/memory/audits/mifune-016-plan-2026-11-30.md.
+- Podas R: P1 retirar dictamenes repetidos T2220/T2280 y reducir T2230/T2240; P2 fundir T2226 en T2221; P3 una migracion por motor (0048/0044 se funden, T2293 cierra los tres Issues en un PR); P4 un solo puerto de repositorio; P5 CHECK de type fuera de SQL.
+- Decision Neo (D): P7 Q16-07 sin sondeo de 60 s. Opcionales O: P6 indices, P8 resumen fundido, P9/P10 fusion de archivos. Cero dependencias npm nuevas (@axe-core/playwright ya en devDependencies).
+2026-11-30 Mifune (T2287 [GOV] feature 016, solo lectura de src/tests/package.json/terraform/logging.tf y actas; sin commit): hallazgos clasificados (podar ya / deuda / aceptado); podas no aplicadas.
+- Podar ya (propuesta a /keymaker): `resolveNotificationsBySource` (notification-emitter.ts:124, envoltorio sin llamadores) y vestigio `lastLimitAction 'ACCEPT'` en HouseholdsPage.tsx (H-A-01); desexportar símbolos de uso interno. Podas P3, P4, P9, P10 del plan verificadas como aplicadas.
+- Lecciones: 6 líneas añadidas a claude/entorno-y-lecciones.md (23 → 29 líneas, wc -l, 015 intacto). Deuda sin registro en disco: hallazgos BAJA de Bloques B-G (ver DETAILS de la respuesta).
+
+2026-12-01 Mifune (T2392 [GOV] feature 017, solo lectura de src/tests/specs; sin [x], sin push): revision de sobreingenieria desde 3e011b0 (inicio A2) a HEAD (170 commits, 130 ficheros src/tests alterados).
+- Hallazgo principal: `decideGenerationBlock` (src/domain/scene/scene-limits.ts:152) solo lo usan pruebas (t2403, t2445); la produccion ordena los bloqueos en scene-use-cases.ts (166/180/529), cubierta por t2404. Copia paralela, riesgo de deriva, no bloquea T2393.
+- Duplicacion: copia del estado de pestanas para admin (admin-url-tab-state.ts, 206 l) con prueba de paridad t2322; y aritmetica civil copiada (care-history.ts) de care-view.ts, pese a domain/shared/date-utils.ts.
+- Exports internos sin uso externo (~25) y alias `countrySelectLabelOf`. Entregable en claude/mifune-017-T2392-sobreingenieria-2026-12-01.md.
+- Entregable escrito: claude/mifune-017-T2392-sobreingenieria-2026-12-01.md. Veredicto: ningun hallazgo bloquea T2393 (NO). Clasificados H-1..H-11 (ELIMINAR, SIMPLIFICAR, MANTENER) y 6 deudas propuestas; sin contratos LOCKED tocados.
+- Correccion: REQ-UI-002 (specs/001 spec.md:206) no contiene la regla "sin Date" que cita care-view.ts; queda anotado en H-3. Sin ediciones de src/tests, sin [x], sin push.

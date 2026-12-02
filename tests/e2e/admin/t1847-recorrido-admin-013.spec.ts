@@ -10,8 +10,8 @@ import { dirname } from 'node:path';
 const EVIDENCE = process.env['T1847_EVIDENCE'] ?? '/tmp/t1847-red-hash-forzado.txt';
 const SESSION = { authenticated: true, adminId: 'adm-opaque-7f3a', expiresAt: '2030-01-01T00:30:00Z', idleExpiresAt: '2030-01-01T00:10:00Z' };
 const ABOUT = { bodyMarkdown: 'Texto', photoUrl: null, photoAlt: '', updatedAt: null, version: 1, etag: '"1"' };
-const ALL = ['Solicitudes', 'Parámetros', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de'];
-const SUPPORT_ONLY = ['Solicitudes', 'Sugerencias', 'Términos y privacidad'];
+const ALL = ['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de'];
+const SUPPORT_ONLY = ['Solicitudes', 'Visitas y QR', 'Sugerencias', 'Términos y privacidad'];
 
 async function fakeAdmin(page: Page, role: 'SUPER_ADMIN' | 'SUPPORT'): Promise<string[]> {
   const urls: string[] = [];
@@ -45,7 +45,8 @@ test('[REQ-ADM13-002] SUPER_ADMIN: 6 secciones, hash, aria-current, una montada,
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('H2');
   await expect(nav(page).getByRole('link', { name: 'Solicitudes' })).toHaveAttribute('aria-current', 'page');
   const hrefs = await nav(page).getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(hrefs.every((h) => h !== null && h.startsWith('#'))).toBe(true);
+  // 017 (T2322, D-2): los enlaces son `?tab=<id>` (antes `#<id>`).
+  expect(hrefs.every((h) => h !== null && /^\?tab=[a-z-]+$/.test(h))).toBe(true);
   console.log('HREFS', JSON.stringify(hrefs));
 
   const sections = [
@@ -62,7 +63,7 @@ test('[REQ-ADM13-002] SUPER_ADMIN: 6 secciones, hash, aria-current, una montada,
     expect(await nav(page).locator('[aria-current="page"]').count()).toBe(1);
     expect(await page.locator('[id^="admin-section-"]').count(), `solo una sección montada (${label})`).toBe(1);
     await expect.poll(() => page.evaluate(() => document.activeElement?.tagName), `foco en h2 (${label})`).toBe('H2');
-    console.log('SECCION', label, page.url().split('#')[1], 'peticiones nuevas:', urls.slice(before).join(' ; ') || '(ninguna)');
+    console.log('SECCION', label, new URL(page.url()).search, 'peticiones nuevas:', urls.slice(before).join(' ; ') || '(ninguna)');
     if (label === 'Sugerencias') {
       await page.waitForTimeout(500);
       expect(urls.slice(before), 'Sugerencias sin red').toEqual([]);
@@ -98,13 +99,16 @@ test('[EDGE-013-002] SUPPORT con hash forzado cae a Solicitudes y no pide rutas 
   const lines: string[] = [];
   const violations: string[] = [];
   const FORBIDDEN = ['/api/admin/administrators', '/api/admin/parameters', '/api/admin/about'];
-  for (const hash of ['#perfiles', '#parametros', '#acerca-de']) {
+  // Hash legado (D-2) y `?tab=` directo: ambos valores no autorizados para SUPPORT caen al defecto.
+  for (const hash of ['#perfiles', '#parametros', '#acerca-de', '?tab=perfiles', '?tab=parametros', '?tab=acerca-de']) {
     const context = await browser.newContext({ baseURL: process.env['E2E_BASE_URL_T1847'] ?? `http://127.0.0.1:${process.env['E2E_WEB_PORT'] ?? '5173'}`, locale: 'es-CO' });
     const page = await context.newPage();
     const urls = await fakeAdmin(page, 'SUPPORT');
     await page.goto(`/admin${hash}`);
     await expect(page.getByRole('heading', { level: 2, name: 'Solicitudes de registro' })).toBeVisible();
-    await expect.poll(() => new URL(page.url()).hash).toBe('#solicitudes');
+    // 017 (D-4): el valor por defecto se omite de la URL; el valor no autorizado se descarta con `replace` y no queda ni `?tab=` ni hash.
+    await expect.poll(() => { const u = new URL(page.url()); return `${u.pathname}|${u.search}|${u.hash}`; }).toBe('/admin||');
+    await expect(nav(page).getByRole('link', { name: 'Solicitudes' })).toHaveAttribute('href', '?tab=solicitudes');
     await expect(nav(page).getByRole('link', { name: 'Solicitudes' })).toHaveAttribute('aria-current', 'page');
     await page.waitForTimeout(800);
     lines.push(`# /admin${hash} -> URL final ${page.url()}`, ...urls.map((u) => `  ${u}`));

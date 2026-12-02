@@ -6,9 +6,10 @@
  * @implements REQ-ESC6-039, INV-ESC6-021, REQ-UX8-001, REQ-UX8-002, EDGE-008-020, EDGE-008-021, REQ-ESC7-001, REQ-ESC7-002, REQ-ESC6-005, REQ-ESC6-019, REQ-ESC6-021, REQ-ESC6-034, NFR-ESC6-003, NFR-ESC6-004, INV-ESC6-016, INV-ESC6-019
  */
 import type { Scheduler } from './access-renewer.ts';
-import { ERROR_CATALOG } from '../../generated/errors/error-codes.ts';
+import { translateCode } from './error-translator.ts';
 import { mediaProblemMessage, uploadDateText } from './media-view.ts';
 import type { SceneErrorCode, SceneScope, SceneViewData } from './scene-api.ts';
+import { SCENE_BLOCK_FALLBACK, isSceneBlockCode } from './scene-allowances-view.ts';
 import type { HouseholdView } from './view-model.ts';
 
 /** Intervalo del sondeo mientras `generating` (constante del cliente, no variable del servidor, H-MIF-006-06). */
@@ -20,13 +21,19 @@ const petsWord = (n: number): string => (n === 1 ? '1 mascota' : `${n} mascotas`
 /** Etiqueta visible y accesible de toda imagen de escena generada por IA (D11-07 = A, REQ-IA11-001/002, INV-IA11-001): constante única; vive en la interfaz, nunca en los bytes de la imagen. Texto sujeto al dictamen de `/rama` (T1513). */
 export const SCENE_AI_LABEL = 'Imagen generada con inteligencia artificial';
 
+/** Descripción de la escena (J3, REQ-UXC17-005; acta sati Bloque J §4.2), arriba en `SectionPurpose`: con cupo visible remite al cupo; sin cupo (blockedReason = ROLE) omite la frase final. La frase de terceros se muestra siempre (D-J5 = mantener). */
+export const SCENE_PURPOSE_TITLE = 'Para qué sirve la escena';
+export const SCENE_INTRO = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
+export const SCENE_INTRO_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
+export const SCENE_THIRD_PARTY_SENTENCE = 'Para crearla enviamos imágenes a un servicio de inteligencia artificial de terceros; antes de la primera vez te lo explicamos.';
+
 /** Texto alternativo de la imagen: cuántas mascotas hay en la escena (WCAG 1.1.1). */
 export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena del Tipi en pixel art sin mascotas' : `Escena del Tipi en pixel art con ${petsWord(shown)}`);
 
-/** Línea de cuota mensual por hogar «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). Texto PROVISIONAL de la spec 008, pendiente de confirmación de Neo (D8-09). Sin cifras de cuota global ni de costo. */
+/** Línea de cuota propia «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). 017 (AD-17-33): texto NEUTRO por período (DAY/WEEK/MONTH son configurables), sin «este mes» fijo. Sin cifras de cuota global ni de costo. */
 const sceneQuotaText = (quota: SceneViewData['quota']): string => {
   const date = sceneRenewalDateText(quota.resetsAt);
-  const count = `Generaciones restantes este mes: ${quota.remaining} de ${quota.max}.`;
+  const count = `Generaciones restantes del período: ${quota.remaining} de ${quota.max}.`;
   return date === null ? count : `${count} Se renuevan el ${date}.`;
 };
 
@@ -274,8 +281,8 @@ export const SCENE_GLOBAL_QUOTA_TEXT = 'Se agotó el cupo mensual de imágenes d
 /** Motivo con la cuota agotada (H-OR-F-2): conserva la fecha «1 dic 2026» que fijan t875/t936 (SC-ESC6-132); sin instante legible (misma regla que `sceneRenewalDateText`) sale sin fecha. */
 const sceneQuotaExhaustedText = (resetsAt: string): string =>
   sceneRenewalDateText(resetsAt) === null
-    ? 'Se agotaron las generaciones de este mes; la imagen actual se conserva.'
-    : `Se agotaron las generaciones de este mes. Se reinician el ${uploadDateText(resetsAt)}; la imagen actual se conserva.`;
+    ? 'Se agotaron las generaciones del período; la imagen actual se conserva.'
+    : `Se agotaron las generaciones del período. Se reinician el ${uploadDateText(resetsAt)}; la imagen actual se conserva.`;
 
 /**
  * Estado del botón único de generación (D6-21, REQ-ESC6-019, REQ-ESC6-005, REQ-ESC6-007; SC-ESC6-131, SC-ESC6-132). Etiqueta: «Reintentar» con `failed`, «Regenerar imagen del
@@ -311,10 +318,9 @@ export function sceneGenerateState(view: SceneViewData): { readonly label: strin
   return { label, disabled: false, reason: null };
 }
 
-const GENERIC_MESSAGE = ERROR_CATALOG['ERR-INTERNAL-UNEXPECTED'].detailTemplate;
 const PROBLEM_TEXT: Readonly<Record<string, string>> = {
   'ERR-SCENE-CONSENT-REQUIRED': 'Antes de crear la imagen debes leer el aviso y dar tu consentimiento.',
-  'ERR-SCENE-QUOTA-EXCEEDED': 'Se agotaron las generaciones de este mes. La imagen actual se conserva.',
+  // 017 (AD-17-33): ERR-SCENE-QUOTA-EXCEEDED ya no tiene texto propio aqui; lo cubre el respaldo neutro por periodo de `SCENE_BLOCK_FALLBACK` (sin «este mes» fijo).
   'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': SCENE_GLOBAL_QUOTA_TEXT,
   'ERR-SCENE-DISABLED': 'La creación de imágenes no está disponible por ahora. Tu imagen actual sigue disponible.',
   'ERR-SCENE-NOTICE-OUTDATED': 'El aviso cambió. Léelo de nuevo y consiente otra vez.',
@@ -328,7 +334,9 @@ export function sceneProblemMessage(code: string, retryAfterSeconds?: number): s
   if (code === 'ERR-RATE-LIMITED') return retryAfterSeconds === undefined ? 'Espera un momento antes de volver a intentarlo.' : sceneWaitText(retryAfterSeconds);
   const own = PROBLEM_TEXT[code];
   if (own !== undefined) return own;
-  return code.startsWith('ERR-MEDIA-') ? mediaProblemMessage(code) : GENERIC_MESSAGE;
+  // 017 (AD-17-28): los bloqueos por causa nunca muestran «409», un codigo HTTP ni el texto generico; sin `getSceneAllowances` rige el respaldo del codigo (la fecha o ventana la compone `sceneBlockMessage`).
+  if (isSceneBlockCode(code)) return SCENE_BLOCK_FALLBACK[code];
+  return code.startsWith('ERR-MEDIA-') ? mediaProblemMessage(code) : translateCode(code);
 }
 
 /** Ruta propia de la imagen vigente del ámbito (302 firmada por el servidor); `null` sin imagen. */

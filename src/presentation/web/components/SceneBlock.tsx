@@ -12,7 +12,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { browserRenewal, browserScheduler } from '../browser-scheduler.ts';
-import { createSceneApi, SceneApiError, type SceneAction, type SceneScope, type SceneViewData } from '../scene-api.ts';
+import { isSceneBlockCode, sceneBlockMessage } from '../scene-allowances-view.ts';
+import { createSceneApi, SceneApiError, type SceneAction, type SceneAllowances, type SceneScope, type SceneViewData } from '../scene-api.ts';
 import {
   createScenePoller,
   isOwnerSceneEmpty,
@@ -32,8 +33,16 @@ import {
   sceneRefreshingState,
   startCooldownCountdown,
   SCENE_AI_LABEL,
+  SCENE_INTRO,
+  SCENE_INTRO_NO_QUOTA,
+  SCENE_PURPOSE_TITLE,
+  SCENE_THIRD_PARTY_SENTENCE,
 } from '../scene-view.ts';
+import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
+import { ImageLightbox } from './ImageLightbox.tsx';
+import { SceneAllowancesPanel } from './SceneAllowancesPanel.tsx';
+import { SectionPurpose } from './SectionPurpose.tsx';
 
 export interface SceneBlockViewProps {
   /** Prefijo de los ids: evita ids repetidos si hay varios bloques en la página (WCAG 4.1.1). */
@@ -54,10 +63,14 @@ export interface SceneBlockViewProps {
   readonly waitSeconds?: number | null;
   /** `true` mientras se relee la escena al vencer la espera: el botón muestra «Actualizando…» y no se lee el `retryAfterSeconds` antiguo (defecto de contador, 2026-11-24). */
   readonly refreshing?: boolean;
+  /** Remanentes propios (017, `getSceneAllowances`); `null` sin dato. `allowancesFailed` muestra el texto estatico de fallo (§2.3). */
+  readonly allowances?: SceneAllowances | null;
+  readonly allowancesFailed?: boolean;
 }
 
-export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onRegenerate, onImageError, children, headingLevel = 2, waitSeconds = null, refreshing = false }: SceneBlockViewProps): JSX.Element {
+export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onRegenerate, onImageError, children, headingLevel = 2, waitSeconds = null, refreshing = false, allowances = null, allowancesFailed = false }: SceneBlockViewProps): JSX.Element {
   const titleId = `${idPrefix}-title`;
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const Title = `h${headingLevel}` as 'h2' | 'h4';
   const statusId = `${idPrefix}-status`;
   const aiLabelId = `${idPrefix}-ia`;
@@ -72,14 +85,29 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
   const pendingMessage = view === null ? null : scenePendingMessage(view);
   const quotaLine = view === null ? null : sceneQuotaLine(view);
   return (
+    <div className="grid min-w-0 max-w-full gap-4">
+    <SectionPurpose idPrefix={idPrefix} title={SCENE_PURPOSE_TITLE} body={quotaLine === null ? SCENE_INTRO_NO_QUOTA : SCENE_INTRO} sentence={SCENE_THIRD_PARTY_SENTENCE} />
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <Title id={titleId} className="text-lg font-semibold text-slate-900">
+      <Title id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
         Mi Tipi
       </Title>
       <div className={`grid min-w-0 gap-3 lg:items-start ${view === null || src === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
         {view === null || src === null ? null : (
           <figure className="m-0 grid min-w-0 max-w-full gap-1">
-            <img src={src} alt={sceneAltText(view.pets.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" {...(generating ? { 'aria-busy': true } : {})} {...(onImageError === undefined ? {} : { onError: onImageError })} className={`aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md ${generating ? 'opacity-70' : ''}`} style={{ imageRendering: 'pixelated' }} />
+            <ImageLightbox
+              idPrefix={`${idPrefix}-lightbox`}
+              title={lightboxAlt('SCENE', { shown: view.pets.shown })}
+              alt={lightboxAlt('SCENE', { shown: view.pets.shown })}
+              src={src}
+              caption={SCENE_AI_LABEL}
+              pixelated
+              fallbackRef={titleRef}
+              renderTrigger={({ ref, open }) => (
+                <button type="button" ref={ref} disabled={generating} aria-label={lightboxTriggerLabel('SCENE', {})} onClick={open} className="block min-h-12 min-w-12 max-w-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed">
+                  <img src={src} alt={sceneAltText(view.pets.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" {...(generating ? { 'aria-busy': true } : {})} {...(onImageError === undefined ? {} : { onError: onImageError })} className={`aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md ${generating ? 'opacity-70' : ''}`} style={{ imageRendering: 'pixelated' }} />
+                </button>
+              )}
+            />
             <figcaption id={aiLabelId} className="text-sm text-slate-900">{SCENE_AI_LABEL}</figcaption>
           </figure>
         )}
@@ -120,6 +148,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
               )}
               {pendingMessage === null && quotaLine !== null ? <p className="text-sm text-slate-900">{quotaLine}</p> : null}
               {petsShown === null ? null : <p className="text-sm text-slate-900">{petsShown}</p>}
+              {view.actions.blockedReason === 'ROLE' ? null : <SceneAllowancesPanel idPrefix={idPrefix} allowances={allowances} failed={allowancesFailed} headingLevel={headingLevel === 2 ? 3 : 5} />}
               <div className="flex min-w-0 max-w-full flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
                 <div className="grid min-w-0 max-w-full gap-1">
                   <Button disabled={busy || generate?.disabled === true || view.disabled === true} {...(view.disabled === true ? { describedBy: generate?.reason == null ? disabledId : `${disabledId} ${reasonId}` } : generate?.reason == null ? {} : { describedBy: reasonId })} onClick={onRegenerate}>
@@ -148,6 +177,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
       </div>
       {children}
     </section>
+    </div>
   );
 }
 
@@ -162,13 +192,47 @@ export function SceneBlock({ scope, idPrefix, headingLevel, reloadToken, childre
   const [status, setStatus] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [allowances, setAllowances] = useState<SceneAllowances | null>(null);
+  const [allowancesFailed, setAllowancesFailed] = useState(false);
   const scopeKey = scope.kind === 'HOUSEHOLD' ? scope.householdId : 'OWNER';
   const stable = useMemo<SceneScope>(() => (scopeKey === 'OWNER' ? { kind: 'OWNER' } : { kind: 'HOUSEHOLD', householdId: scopeKey }), [scopeKey]);
   const pollerRef = useRef<ReturnType<typeof createScenePoller> | null>(null);
 
-  const fail = useCallback((e: unknown): void => {
-    setError(e instanceof SceneApiError ? sceneProblemMessage(e.code, e.retryAfterSeconds) : sceneProblemMessage('ERR-INTERNAL-UNEXPECTED'));
-  }, []);
+  // Remanentes propios (017, T2416): se leen con la escena y de nuevo tras cada accion (la lectura pasiva no cuenta como actividad); un fallo deja el texto estatico y no bloquea la escena.
+  const readAllowances = useCallback(
+    async (sceneId: string | undefined): Promise<SceneAllowances | null> => {
+      try {
+        const next = await api.allowances(sceneId);
+        setAllowances(next);
+        setAllowancesFailed(false);
+        return next;
+      } catch {
+        setAllowancesFailed(true);
+        return null;
+      }
+    },
+    [api],
+  );
+
+  const sceneRef = useRef<string | undefined>(undefined);
+  const fail = useCallback(
+    (e: unknown): void => {
+      if (!(e instanceof SceneApiError)) {
+        setError(sceneProblemMessage('ERR-INTERNAL-UNEXPECTED'));
+        return;
+      }
+      // Bloqueo por causa (AD-17-28): el texto propio con la fecha o ventana de `getSceneAllowances`; sin ellos queda el respaldo del codigo. Nunca el `detail` del servidor.
+      // AD-17-33: se anuncia UNA sola vez (sin texto provisional que luego se reemplace); si la lectura falla, `sceneBlockMessage` devuelve el respaldo del codigo.
+      if (isSceneBlockCode(e.code)) {
+        const code = e.code;
+        setError(null);
+        void readAllowances(sceneRef.current).then((next) => setError(sceneBlockMessage(code, next, e.retryAfterSeconds, browserRenewal.now())));
+        return;
+      }
+      setError(sceneProblemMessage(e.code, e.retryAfterSeconds));
+    },
+    [readAllowances],
+  );
 
   useEffect(() => {
     const poller = createScenePoller({
@@ -217,6 +281,14 @@ export function SceneBlock({ scope, idPrefix, headingLevel, reloadToken, childre
     return startCooldownCountdown({ seconds: wait.seconds, scheduler: browserScheduler, now: browserRenewal.now, onTick: setRemaining, onExpire: () => { setRemaining(null); setRefreshing(true); void reload().finally(() => setRefreshing(false)); } });
   }, [wait, reload]);
 
+  const sceneIdOfView = view?.sceneId;
+  sceneRef.current = sceneIdOfView;
+  const updatedAtOfView = view?.updatedAt;
+  useEffect(() => {
+    if (sceneIdOfView === undefined) return;
+    void readAllowances(sceneIdOfView);
+  }, [sceneIdOfView, updatedAtOfView, readAllowances]);
+
   const lastToken = useRef(reloadToken);
   useEffect(() => {
     if (lastToken.current === reloadToken) return;
@@ -233,9 +305,10 @@ export function SceneBlock({ scope, idPrefix, headingLevel, reloadToken, childre
       setView(next);
       if (next.status === 'generating') pollerRef.current?.start();
     } catch (e) {
-      fail(e);
-      if (e instanceof SceneApiError && e.code === 'ERR-RATE-LIMITED' && e.retryAfterSeconds !== undefined) setWait({ seconds: e.retryAfterSeconds });
+      if (e instanceof SceneApiError && (e.code === 'ERR-RATE-LIMITED' || isSceneBlockCode(e.code)) && e.retryAfterSeconds !== undefined) setWait({ seconds: e.retryAfterSeconds });
+      // La relectura limpia el error de una lectura correcta: el mensaje del bloqueo se fija DESPUES para que no se pierda (017, AD-17-28).
       await reload();
+      fail(e);
     } finally {
       setBusy(false);
     }
@@ -244,7 +317,7 @@ export function SceneBlock({ scope, idPrefix, headingLevel, reloadToken, childre
   // `OWNER` sin mascotas, imagen ni consentimiento: no se pinta nada (ni mientras carga); el contenedor sigue montado para releer al cambiar la lista (SC-ESC6-109).
   if (stable.kind === 'OWNER' && (view === null ? status === 'LOADING' : isOwnerSceneEmpty(stable, view))) return <></>;
   return (
-    <SceneBlockView idPrefix={idPrefix} scope={stable} view={view} status={status} error={error} busy={busy} onRegenerate={() => void run('REGENERATE')} onImageError={() => void reload()} waitSeconds={remaining} refreshing={refreshing} {...(headingLevel === undefined ? {} : { headingLevel })}>
+    <SceneBlockView idPrefix={idPrefix} scope={stable} view={view} status={status} error={error} busy={busy} onRegenerate={() => void run('REGENERATE')} onImageError={() => void reload()} waitSeconds={remaining} refreshing={refreshing} allowances={allowances} allowancesFailed={allowancesFailed} {...(headingLevel === undefined ? {} : { headingLevel })}>
       {children?.(view, reload)}
     </SceneBlockView>
   );

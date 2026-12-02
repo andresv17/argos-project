@@ -29,14 +29,14 @@
  *   `ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS` 30–900 (300), `ARGOS_MEDIA_MAX_BYTES` 1–10485760 (10 MiB), `ARGOS_MEDIA_MAX_BYTES_PER_OWNER`
  *   entero positivo (1 GiB) y `ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS` 1–8 (4). Con `NODE_ENV=production` el driver debe ser `gcs` y
  *   el bucket obligatorio; el error nombra solo la variable.
- * - Escena del hogar (feature 006, T830, INV-ESC6-013, INV-ESC6-018; SC-ESC6-025/034/087/092): las 9 variables `ARGOS_SCENE_*` solo se leen aquí.
+ * - Escena del hogar (feature 006, T830, INV-ESC6-013, INV-ESC6-018; SC-ESC6-025/034/087/092): las variables `ARGOS_SCENE_*` solo se leen aquí (017, AD-17-31: las dos variables del tope de mascotas y de la cuota por mes se RETIRARON; ambos valores viven solo en `platform_parameters`).
  *   `ARGOS_SCENE_DRIVER` `fake` (defecto), `gemini-api` (T891, REQ-ESC6-037, INV-ESC6-020: solo con `NODE_ENV` distinto de `production`, exige `GEMINI_API_KEY` de 20..256
- *   caracteres sin espacios ni saltos de línea y `ARGOS_SCENE_GEMINI_MODEL`; con `fake` o `real` ambas se ignoran; la clave nunca entra en un mensaje de error ni es enumerable) o `real`; `ARGOS_SCENE_MAX_PETS` 1–32 (8), `ARGOS_SCENE_QUOTA_MAX` 1–50 (10), `ARGOS_SCENE_GEN_TIMEOUT_SECONDS` 10–105 (90 = T_GEN),
+ *   caracteres sin espacios ni saltos de línea y `ARGOS_SCENE_GEMINI_MODEL`; con `fake` o `real` ambas se ignoran; la clave nunca entra en un mensaje de error ni es enumerable) o `real`; `ARGOS_SCENE_GEN_TIMEOUT_SECONDS` 10–105 (90 = T_GEN),
  *   `ARGOS_SCENE_QUEUE` (`argos-scene`, identificador), y sin valor por defecto `ARGOS_SCENE_MODEL`, `ARGOS_SCENE_PROJECT_ID`, `ARGOS_SCENE_TASKS_SA_EMAIL` y
  *   `ARGOS_SCENE_WORKER_URL` (https, host `*.run.app`, ruta exacta `/internal/scene-worker`, sin consulta, fragmento, puerto ni credenciales). Con
  *   `NODE_ENV=production` se rechaza `fake`; `real` exige la constante de activación del código (`SCENE_REAL_DRIVER_ACTIVATED`, true desde T885), el modelo y el
  *   proyecto, y en producción además la cuenta de Cloud Tasks y la URL del worker. `T_LEASE = T_GEN + 60` y `T_QUEUE = 600` son constantes de código. Fase 14 (T948/T952,
- *   D6-22): `ARGOS_SCENE_LOCATION` (lista cerrada de regiones; obligatoria con `real`) y `ARGOS_SCENE_GLOBAL_QUOTA_MAX` (1..techo derivado de la tabla de costes aprobada, 5 por defecto; cuota GLOBAL mensual, N2-02) son el
+ *   D6-22): `ARGOS_SCENE_LOCATION` (lista cerrada de regiones; obligatoria con `real`) y `ARGOS_SCENE_GLOBAL_QUOTA_MAX` (1..5 000 000, 80 por defecto; cuota GLOBAL mensual, N2-02) son el
  *   RESPALDO de las filas de `platform_parameters`, que prevalecen (`scene-provider-parameters.ts`). Con `real` el driver es Vertex AI por el metadata server (sin clave de API).
  *   El error nombra solo la variable, nunca el valor.
  * - Una variable inválida produce `AppConfigError` con la lista de variables afectadas; no se arranca con valores
@@ -115,8 +115,8 @@ export interface GoogleOAuthConfig {
 /** Configuración de la escena (feature 006, plan §1.3). */
 export interface SceneConfig {
   readonly driver: 'fake' | 'gemini-api' | 'real';
-  readonly maxPets: number;
-  readonly quotaMax: number;
+  /** Secreto HMAC DEDICADO de la cuota por correo (017, AD-17-30); `null` solo con `NODE_ENV=test`. No enumerable: nunca se serializa ni se registra. */
+  readonly quotaHmacSecret: string | null;
   /** T_GEN en segundos (10–105). */
   readonly genTimeoutSeconds: number;
   /** T_LEASE = T_GEN + 60 s, contado desde el claim del worker. */
@@ -132,7 +132,7 @@ export interface SceneConfig {
   readonly projectId: string | null;
   /** Región de Vertex AI (`ARGOS_SCENE_LOCATION`, lista cerrada); `null` si no se definió. Respaldo de `platform_parameters` (T948). */
   readonly location: string | null;
-  /** Cuota GLOBAL mensual de respaldo (`ARGOS_SCENE_GLOBAL_QUOTA_MAX`, 1..techo derivado de la tabla de costes (111); 5 por defecto): la fila de `platform_parameters` prevalece (N2-02 = A, T948). */
+  /** Cuota GLOBAL mensual de respaldo (`ARGOS_SCENE_GLOBAL_QUOTA_MAX`, 1..5 000 000; 80 por defecto): la fila de `platform_parameters` prevalece (N2-02 = A, T948). */
   readonly globalQuotaMax: number;
   /** Modelo del driver `gemini-api` (`ARGOS_SCENE_GEMINI_MODEL`); `null` con `fake` o `real`. */
   readonly geminiModel: string | null;
@@ -202,8 +202,6 @@ interface RawAppConfig {
   ARGOS_MEDIA_MAX_BYTES_PER_OWNER: string;
   ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS: string;
   ARGOS_SCENE_DRIVER: 'fake' | 'gemini-api' | 'real';
-  ARGOS_SCENE_MAX_PETS: string;
-  ARGOS_SCENE_QUOTA_MAX: string;
   ARGOS_SCENE_GEN_TIMEOUT_SECONDS: string;
   ARGOS_SCENE_QUEUE: string;
 }
@@ -230,8 +228,6 @@ export const APP_CONFIG_DEFAULTS: Readonly<RawAppConfig> = {
   ARGOS_MEDIA_MAX_BYTES_PER_OWNER: '1073741824',
   ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS: '4',
   ARGOS_SCENE_DRIVER: 'fake',
-  ARGOS_SCENE_MAX_PETS: '8',
-  ARGOS_SCENE_QUOTA_MAX: '10',
   ARGOS_SCENE_GEN_TIMEOUT_SECONDS: '90',
   ARGOS_SCENE_QUEUE: 'argos-scene',
 };
@@ -268,12 +264,10 @@ export const APP_CONFIG_SCHEMA: JSONSchemaType<RawAppConfig> = {
     ARGOS_MEDIA_MAX_BYTES_PER_OWNER: { type: 'string', pattern: '^[1-9][0-9]{0,12}$' },
     ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS: { type: 'string', pattern: '^[1-8]$' },
     ARGOS_SCENE_DRIVER: { type: 'string', enum: ['fake', 'gemini-api', 'real'] },
-    ARGOS_SCENE_MAX_PETS: { type: 'string', pattern: '^(?:[1-9]|[12][0-9]|3[0-2])$' },
-    ARGOS_SCENE_QUOTA_MAX: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
     ARGOS_SCENE_GEN_TIMEOUT_SECONDS: { type: 'string', pattern: '^(?:[1-9][0-9]|10[0-5])$' },
     ARGOS_SCENE_QUEUE: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_-]{0,99}$' },
   },
-  required: ['PORT', 'HOST', 'DATABASE_PATH', 'APP_TIMEZONE', 'COOKIE_SECURE', 'EXPORT_MAX_PER_WINDOW', 'EXPORT_WINDOW_MINUTES', 'INVITE_MAX_PER_WINDOW', 'INVITE_WINDOW_MINUTES', 'MICROCHIP_DUPLICATE_MAX_PER_WINDOW', 'MICROCHIP_DUPLICATE_WINDOW_MINUTES', 'ARGOS_AUDIT_RETENTION_DAYS', 'ARGOS_DB_DRIVER', 'ARGOS_PG_POOL_MAX', 'ARGOS_TRUST_PROXY_HOPS', 'ARGOS_MEDIA_DRIVER', 'ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS', 'ARGOS_MEDIA_MAX_BYTES', 'ARGOS_MEDIA_MAX_BYTES_PER_OWNER', 'ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS', 'ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_MAX_PETS', 'ARGOS_SCENE_QUOTA_MAX', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS', 'ARGOS_SCENE_QUEUE'],
+  required: ['PORT', 'HOST', 'DATABASE_PATH', 'APP_TIMEZONE', 'COOKIE_SECURE', 'EXPORT_MAX_PER_WINDOW', 'EXPORT_WINDOW_MINUTES', 'INVITE_MAX_PER_WINDOW', 'INVITE_WINDOW_MINUTES', 'MICROCHIP_DUPLICATE_MAX_PER_WINDOW', 'MICROCHIP_DUPLICATE_WINDOW_MINUTES', 'ARGOS_AUDIT_RETENTION_DAYS', 'ARGOS_DB_DRIVER', 'ARGOS_PG_POOL_MAX', 'ARGOS_TRUST_PROXY_HOPS', 'ARGOS_MEDIA_DRIVER', 'ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS', 'ARGOS_MEDIA_MAX_BYTES', 'ARGOS_MEDIA_MAX_BYTES_PER_OWNER', 'ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS', 'ARGOS_SCENE_DRIVER', 'ARGOS_SCENE_GEN_TIMEOUT_SECONDS', 'ARGOS_SCENE_QUEUE'],
   additionalProperties: false,
 };
 
@@ -379,6 +373,11 @@ export function isValidGoogleRedirectUri(value: string): boolean {
 const AUDIT_SECRET_NAME = 'ARGOS_AUDIT_HMAC_SECRET';
 /** >= 32 bytes en hexadecimal: 64 o más caracteres hexadecimales, en número par. */
 const AUDIT_SECRET_PATTERN = /^(?:[0-9a-fA-F]{2}){32,}$/;
+/**
+ * Secreto DEDICADO de la cuota por correo (017, AD-17-30, dictamen `/rama` 2026-12-01): HMAC de la clave `mail:` / `user:`. Mismas reglas de formato que el de auditoria (>= 32 bytes en hex), pero
+ * DISTINTO de este (nunca se reutiliza `ARGOS_AUDIT_HMAC_SECRET`). Obligatorio fuera de `NODE_ENV=test` (arranque cerrado, sin fallback a un hash sin clave).
+ */
+const SCENE_QUOTA_SECRET_NAME = 'ARGOS_SCENE_QUOTA_HMAC_SECRET';
 const ORIGIN_VERIFY_SECRET_NAME = 'ARGOS_ORIGIN_VERIFY_SECRET';
 /** Secreto compartido con Cloudflare: 32..256 caracteres ASCII visibles sin espacios ni comas. */
 const ORIGIN_VERIFY_SECRET_PATTERN = /^[\x21-\x7e]{32,256}$/;
@@ -466,6 +465,12 @@ export class AppConfigError extends Error {
  * Solo se usa cuando `ARGOS_AUDIT_HMAC_SECRET` falta con `NODE_ENV=test`; en cualquier otro entorno la configuración exige la variable.
  */
 export const DEVELOPMENT_AUDIT_HMAC_SECRET = 'de'.repeat(32);
+
+/**
+ * Clave fija SOLO de pruebas del secreto dedicado de la cuota por correo (017, AD-17-30): se usa unicamente cuando `ARGOS_SCENE_QUOTA_HMAC_SECRET` falta con `NODE_ENV=test` (la configuracion rechaza su
+ * ausencia en cualquier otro entorno: sin fallback silencioso a un hash sin clave).
+ */
+export const TEST_SCENE_QUOTA_HMAC_SECRET = 'c7'.repeat(32);
 
 /**
  * Denylist de secretos públicos (REQ-AUD-001, INV-AUD-001, SC-014): fuera de `NODE_ENV=test` se rechazan el secreto de los
@@ -563,16 +568,18 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
   const rawSecret = env[AUDIT_SECRET_NAME];
   const auditHmacSecret = rawSecret === undefined || rawSecret === '' ? null : rawSecret;
   const invalidSecret = auditHmacSecret === null ? env['NODE_ENV'] !== 'test' : !AUDIT_SECRET_PATTERN.test(auditHmacSecret) || (env['NODE_ENV'] !== 'test' && isKnownPublicAuditSecret(auditHmacSecret));
+  const rawQuotaSecret = env[SCENE_QUOTA_SECRET_NAME];
+  const sceneQuotaHmacSecret = rawQuotaSecret === undefined || rawQuotaSecret === '' ? null : rawQuotaSecret;
+  const invalidQuotaSecret =
+    sceneQuotaHmacSecret === null ? env['NODE_ENV'] !== 'test' : !AUDIT_SECRET_PATTERN.test(sceneQuotaHmacSecret) || (auditHmacSecret !== null && sceneQuotaHmacSecret.toLowerCase() === auditHmacSecret.toLowerCase());
   const originVerifySecret = present(ORIGIN_VERIFY_SECRET_NAME) ?? null;
   const invalidOriginVerifySecret = originVerifySecret !== null && (!ORIGIN_VERIFY_SECRET_PATTERN.test(originVerifySecret) || originVerifySecret.includes(','));
-  if (invalid.size > 0 || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
-    throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
+  if (invalid.size > 0 || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidQuotaSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
+    throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidQuotaSecret ? [SCENE_QUOTA_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
   }
   const scene: SceneConfig = Object.defineProperty(
     {
       driver: raw.ARGOS_SCENE_DRIVER,
-      maxPets: Number(raw.ARGOS_SCENE_MAX_PETS),
-      quotaMax: Number(raw.ARGOS_SCENE_QUOTA_MAX),
       genTimeoutSeconds: Number(raw.ARGOS_SCENE_GEN_TIMEOUT_SECONDS),
       leaseSeconds: sceneLeaseSeconds(Number(raw.ARGOS_SCENE_GEN_TIMEOUT_SECONDS)),
       queueWaitSeconds: SCENE_QUEUE_WAIT_SECONDS,
@@ -588,6 +595,8 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
     'geminiApiKey',
     { value: geminiActive || geminiRouted ? geminiKey! : null, enumerable: false, writable: false, configurable: false },
   ) as SceneConfig;
+  // 017 (AD-17-30): el secreto de la cuota por correo no es enumerable ni serializable (nunca en logs ni en `JSON.stringify`).
+  Object.defineProperty(scene, 'quotaHmacSecret', { value: sceneQuotaHmacSecret, enumerable: false, writable: false, configurable: false });
   const result = {
     port: Number(raw.PORT),
     host: raw.HOST as AppConfig['host'],

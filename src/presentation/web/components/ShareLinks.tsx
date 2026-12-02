@@ -18,10 +18,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from './Field.tsx';
+import { SectionPurpose } from './SectionPurpose.tsx';
 import { PetSubsetSelector, type SubsetPet } from './PetSubsetSelector.tsx';
 import { HOUSEHOLD_LINK_NOTICE } from '../role-help.ts';
 import { createShareApi, NEUTRAL_SCOPE_LABEL, ShareApiError, type PetsShareLinkList, type PetsShareLinkView, type ShareApi, type ShareLinkList, type ShareLinkView, type ShareScopeName } from '../share-api.ts';
-import { expiryText, formatCalendarDate, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
+import { expiryText, formatCalendarDate, SHARE_INTRO, SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
 
 const EXPIRY_CHOICES = [
   { days: 1, label: '1 día' },
@@ -261,6 +262,8 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
   const subset = household !== null && householdPets !== undefined && scope === 'HOUSEHOLD';
   const noneSelected = subset && props.allPets !== true && (props.selectedPetIds ?? []).length === 0;
   return (
+    <div className="grid min-w-0 gap-4">
+    <SectionPurpose idPrefix="share" title={SHARE_PURPOSE_TITLE} body={scope === 'HOUSEHOLD' && household !== null ? SHARE_INTRO_HOUSEHOLD : SHARE_INTRO(petName)} />
     <section aria-labelledby="share-links-title" className={CARD}>
       <h3 id="share-links-title" className="text-base font-semibold text-slate-900">
         Compartir con mi veterinario
@@ -399,7 +402,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
               Elige al menos una mascota para crear el enlace.
             </p>
           ) : null}
-          <button type="button" onClick={props.onPreview} className="w-fit min-h-11 text-left text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+          <button type="button" onClick={props.onPreview} className="w-fit min-h-12 text-left text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
             Ver vista previa del resumen
           </button>
         </form>
@@ -426,6 +429,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
         </>
       )}
     </section>
+    </div>
   );
 }
 

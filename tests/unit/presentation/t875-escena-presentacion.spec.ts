@@ -7,6 +7,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { UNAVAILABLE_MESSAGE } from '../../../src/presentation/web/error-translator.ts';
 import { SceneBlock, SceneBlockView, type SceneBlockViewProps } from '../../../src/presentation/web/components/SceneBlock.tsx';
 import {
   ARGOS_SCENE_POLL_SECONDS,
@@ -50,7 +51,7 @@ describe('T875 textos y reglas puras (REQ-ESC6-005, REQ-ESC6-019)', () => {
   });
 
   it('[SC-ESC6-029][REQ-ESC6-005] aviso neutral de cambios pendientes (T1053, 007) y «Se muestran N de M mascotas» solo si M > N', () => {
-    expect(scenePendingMessage(sceneView({ pending: 2, quota: { max: 10, remaining: 7, window: '2026-11', resetsAt: '2026-12-01T05:00:00.000Z' } }))?.remaining).toBe('Generaciones restantes este mes: 7 de 10. Se renuevan el 1 de diciembre.');
+    expect(scenePendingMessage(sceneView({ pending: 2, quota: { max: 10, remaining: 7, window: '2026-11', resetsAt: '2026-12-01T05:00:00.000Z' } }))?.remaining).toBe('Generaciones restantes del período: 7 de 10. Se renuevan el 1 de diciembre.');
     expect(scenePetsShownText({ shown: 8, total: 11, maxPets: 8 })).toBe('Se muestran 8 de 11 mascotas');
     expect(scenePetsShownText({ shown: 3, total: 3, maxPets: 8 })).toBeNull();
   });
@@ -76,7 +77,8 @@ describe('T875 textos y reglas puras (REQ-ESC6-005, REQ-ESC6-019)', () => {
       expect(text).not.toMatch(/prompt|Luna|gemini|googleapis|stack/i);
     }
     expect(sceneProblemMessage('ERR-RATE-LIMITED', 42)).toContain('42');
-    expect(sceneProblemMessage('ERR-NO-EXISTE')).toBe(sceneProblemMessage('ERR-INTERNAL-UNEXPECTED'));
+    // T2315 (AD-17-02): un codigo fuera del catalogo usa el texto propio de interfaz; el generico queda solo para el 5xx real del catalogo.
+    expect(sceneProblemMessage('ERR-NO-EXISTE')).toBe(UNAVAILABLE_MESSAGE);
   });
 
   it('[INV-ESC6-019][REQ-ESC6-019] la imagen se pide a la ruta del ámbito con v = imageTag (etiqueta de caché): ruta propia, nunca una URL firmada', () => {
@@ -92,7 +94,7 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/scene/image?v=${IMAGE_TAG}"`);
     expect(html).toContain('alt="Escena del Tipi en pixel art con 3 mascotas"');
     expect(html).toContain('Hubo cambios en tu Tipi o en tus mascotas. Puedes volver a generarlo para ver los cambios.');
-    expect(html).toContain('Generaciones restantes este mes: 7 de 10. Se renuevan el 1 de diciembre.');
+    expect(html).toContain('Generaciones restantes del período: 7 de 10. Se renuevan el 1 de diciembre.');
     expect(html).toMatch(/aria-live="polite"/);
     expect(html).toMatch(/role="status"/);
     expect(html).not.toMatch(/googleapis|X-Goog|Signature|https?:\/\//i);
@@ -121,7 +123,8 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
     expect(button).not.toBe('');
     expect(isDisabled(button)).toBe(false);
     expect(button).not.toContain('border-primary');
-    expect(html.match(/<button\b/g)).toHaveLength(1);
+    // 017 (T2352): el disparador del `ImageLightbox` («Ampliar la imagen de Mi Tipi») no es una acción de generación.
+    expect(html.match(/<button\b(?![^>]*aria-label="Ampliar la imagen de Mi Tipi")/g)).toHaveLength(1);
   });
 
   it('[REQ-ESC6-019] failed muestra el mensaje estable y «Reintentar»; la cuota agotada conserva la imagen y dice cuándo se reinicia', () => {

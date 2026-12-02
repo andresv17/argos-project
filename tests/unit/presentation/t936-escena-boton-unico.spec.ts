@@ -212,8 +212,9 @@ describe('T936 accesibilidad y responsivo (SC-ESC6-133)', () => {
     const html = render(sceneView({ actions: actions('ROLE', false) }));
     const button = buttons(html)[0]!;
     expect(button).not.toMatch(/role="|aria-live/);
-    expect(html).not.toMatch(/tabindex/i);
-    expect(buttons(html)).toHaveLength(1);
+    // 017 (T2352): el encabezado «Mi Tipi» recibe `tabIndex={-1}` como destino del foco al cerrar el lightbox; los controles siguen sin tabindex.
+    expect(html.replace(/<h[2-4]\b[^>]*>/g, '')).not.toMatch(/tabindex/i);
+    expect(buttons(html).filter((b) => !b.includes('aria-label="Ampliar la imagen de Mi Tipi"'))).toHaveLength(1);
   });
 
   it('[SC-ESC6-133] el contenedor de acciones apila a 320 px y pasa a fila con salto desde sm (1024 y 1280 px); el grupo conserva min-w-0 y max-w-full', () => {

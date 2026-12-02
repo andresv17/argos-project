@@ -1,0 +1,4 @@
+# T2373 verificacion local Bloque G (017) - keymaker 2026-12-01 (HEAD e394ac5)
+Gates: tsc 0; vitest dirigido 34 archivos 706 pass/1 skip/0 fail; oracles 875/0 debiles CUMPLE; traza 017 CUMPLE.
+Chromium (API 3730 / SPA 5730, SQLite temporal, PHONE_HMAC_KEY y ARGOS_PUBLIC_BASE_URL definidos) a 320/1024/1280: sin scroll horizontal en ningun paso; 4 tabs de 48 px, 0 objetivos <48 px en main; lista vertical en 320 (apilada sobre el contenido), lateral sticky desde 1024 (columna 14rem); ?tab= se conserva al recargar (seguridad, legal); ?tab invalido -> datos; #notificaciones abre Preferencias, foco en h2 Notificaciones, hash conservado tras recarga; ?tab=legal gana sobre el hash; teclado ArrowUp/Down/Left/Right/Home/End con roving tabindex y URL actualizada; cuenta/telefono/avatar presentes en Datos.
+Spec temporal copiada como zz-t2373-tmp.spec.ts.txt (borrada de tests/). medidas-g.json + capturas g-*.png.
