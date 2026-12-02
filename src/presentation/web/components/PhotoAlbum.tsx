@@ -100,7 +100,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
         <PortalHero
           tone="midnight"
           bubble={
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wider text-white backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/[.1] bg-white/[.1] px-4 py-1.5 text-xs font-semibold tracking-wider text-white backdrop-blur-md">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" />
               Álbum de fotos
             </span>
@@ -150,7 +150,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
       {items.length === 0 && !(canUpload && !full) ? null : (
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
       {canUpload && !full ? (
-        <li className="grid min-w-0 content-center justify-items-center gap-2 rounded-3xl border-2 border-dashed border-midnight/10 bg-white/50 p-5 text-center transition-colors hover:border-forest sm:aspect-square">
+        <li className="grid min-w-0 content-center justify-items-center gap-2 rounded-3xl border-2 border-dashed border-midnight/[.1] bg-white/50 p-5 text-center transition-colors hover:border-forest sm:aspect-square">
           <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-midnight/5 text-midnight/70">
             <Icon name="image-plus" className="h-7 w-7" />
           </span>

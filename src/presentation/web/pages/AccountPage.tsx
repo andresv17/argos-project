@@ -544,7 +544,7 @@ const ACCOUNT_GROUPS: ReadonlyArray<{ readonly value: (typeof ACCOUNT_TABS)[numb
 const ACCOUNT_ALLOWANCE: TabAllowance = { tabs: ACCOUNT_TABS, subs: [] };
 const accountTabId = (value: string): string => `account-tab-${value}`;
 const accountPanelId = (value: string): string => `account-panel-${value}`;
-const TAB_BASE = 'inline-flex min-h-12 w-full items-center rounded-full px-5 py-2 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const TAB_BASE = 'inline-flex min-h-12 w-full items-center rounded-2xl border-l-4 px-4 py-2 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const PANEL_BASE = 'min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export function AccountPage(): JSX.Element {
@@ -611,7 +611,7 @@ export function AccountPage(): JSX.Element {
         }
         description="Gestiona tus datos personales, preferencias de idioma y seguridad para mantener tu experiencia en Tipi siempre protegida."
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+      <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 lg:max-w-5xl lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <div role="tablist" aria-label="Secciones del perfil" aria-orientation="vertical" className="grid gap-1 rounded-[2rem] bg-midnight/5 p-1 lg:sticky lg:top-4">
           {ACCOUNT_GROUPS.map((group, index) => {
             const selected = group.value === active;
@@ -626,7 +626,7 @@ export function AccountPage(): JSX.Element {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => urlTab.selectTab(group.value)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`${TAB_BASE} ${selected ? 'bg-forest font-semibold text-lime' : 'text-midnight/70 hover:bg-white'}`}
+                className={`${TAB_BASE} ${selected ? 'border-lime bg-forest font-semibold text-lime' : 'border-transparent text-midnight/70 hover:bg-white'}`}
               >
                 {group.label}
               </button>

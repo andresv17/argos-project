@@ -56,6 +56,7 @@ import {
   nextFocusIndex,
   ownerBadge,
   petAgeWeightLine,
+  petInitials,
   petIdentityLine,
   petsBySpeciesText,
   orderHouseholds,
@@ -68,12 +69,6 @@ import {
 } from '../view-model.ts';
 
 type InvitationView = Schemas['InvitationView'];
-
-/** Iniciales decorativas del avatar de miembro (sin imágenes externas). */
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter((w) => w !== '');
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '')).toUpperCase();
-}
 
 const ASSIGNABLE_ROLES: readonly HouseholdRole[] = ['ADMIN', 'CAREGIVER', 'READER'];
 
@@ -158,7 +153,7 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
               <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-1 sm:row-start-1">
                   <span aria-hidden="true" className="mr-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
-                    {initialsOf(member.membership.displayName)}
+                    {petInitials(member.membership.displayName)}
                   </span>
                   {badge.style === null ? (
                     <span className="min-w-0 [overflow-wrap:anywhere]">{member.membership.displayName}</span>

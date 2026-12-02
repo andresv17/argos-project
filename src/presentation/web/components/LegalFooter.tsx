@@ -9,7 +9,7 @@ import { AppVersion } from './AppVersion.tsx';
 
 /** Enlace legal del pie (J4: la sección «Legal» de `/cuenta` se retiró; los dos enlaces viven solo aquí). */
 export const LEGAL_LINK_CLASS =
-  'inline-flex min-h-12 items-center text-sm text-text-muted underline decoration-terracota underline-offset-4 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+  'inline-flex min-h-12 items-center text-sm text-text-muted underline underline-offset-4 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export const LEGAL_LINKS: ReadonlyArray<{ readonly to: string; readonly label: string }> = [
   { to: '/terminos', label: 'Términos de uso' },
