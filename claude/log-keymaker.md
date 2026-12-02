@@ -4139,3 +4139,10 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - 2c: traza estricta 019 EXIT 0 (30/30), normal 0, 013..018 = 0; tsc 0; vitest t26* 51/51.
 - Punto 4: npm run test:gate lanzado una sola vez; log en claude/evidencia-019-cierre/test-gate.log.
 - test:gate EXIT=1: unico fallo tests/unit/t1411-paginas-legales-bloque-b-010.spec.ts [EDGE-010-004] timeout 5000ms (11727 pass, 1 fail, 639 skipped); aislado pasa 18/18. No relanzado.
+
+## 2026-12-02 — 019 feedback de Neo A1..A6, B1, C1..C3, D1 (sin [x], sin push)
+- A1/A2 hero: «Perfil activo» + «En {contexto}» (icono map-pin) y boton «Compartir» deshabilitado (PetDashboard, prop locationLabel desde PetsPage; icons map-pin/share). A4: pestanas de la ficha con el estilo de Tipis (forest/lime). A5: SectionPurpose y avisos (CoOwners, ShareLinks, PhotoAlbum, CareOccurrences, CareLinkPublic) de meadow/cream a border-forest/20 bg-lime/30 text-forest (estilo del aviso «Vista previa» del draft 7).
+- A3: sin cambio: HeroBackdrop ya tenia los valores exactos del draft 1 (opacity-30, blur-2xl, scale-110 + velo midnight/40).
+- A6: causa = contenedor mx-auto sin w-full en un padre grid (ancho segun contenido); AccountPage anade w-full.
+- B1: Button primary = bg-midnight text-white hover:bg-forest; igual en PetForm, RegistroPanel, CareLinkPublic, SessionUnverifiedPage. C1 placeholder «usuario»; C2 placeholder «Tu nombre» y autoComplete off (el «Andrés V.» era placeholder/autofill); C3 Registrarme midnight->forest. D1 AboutPage sin bg-cream, tarjeta bg-white.
+- Pruebas: t2463 y t1556 ajustadas al minimo (clases). tsc 0; vitest tests/unit/presentation 169 archivos. t1533 rojo ajeno (SharedSummary, otro agente). Capturas: claude/evidencia-019-feedback-A/{previo,final}.
