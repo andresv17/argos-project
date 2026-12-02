@@ -1,0 +1,121 @@
+import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { test, type Page } from '@playwright/test';
+import { abrirRegistro } from '../helpers/registro.ts';
+import { createPetViaApi, registerViaApi } from '../visual/e2e-support.ts';
+
+const OUT = process.env['T2346_OUT'] ?? '/tmp/t2346.json';
+const res: Record<string, unknown> = {};
+const PW = 'ClaveE2E2026!';
+test.describe.configure({ timeout: 180_000 });
+
+async function hscroll(page: Page): Promise<{ sw: number; cw: number }> {
+  return page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+}
+const rec = async (k: string, fn: () => Promise<unknown>) => { console.log('STEP', k); try { res[k] = await fn(); } catch (e) { res[k] = `ERROR: ${String(e).slice(0, 300)}`; } };
+
+for (const width of (process.env['T2346_W'] ?? '320,1024,1280').split(',').map(Number)) {
+  test(`D ${width}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'es-CO', timezoneId: 'America/Bogota' });
+    const tag = randomUUID().slice(0, 6);
+    await registerViaApi(ctx.request, `t2346.${width}.${tag}`, 'Dueña T2346', PW);
+    await createPetViaApi(ctx.request, 'Argos', 'CANINE');
+    const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+    await page.goto('/');
+    await page.getByRole('heading', { name: 'Argos', level: 2 }).waitFor();
+    const k = (s: string) => `${width}|${s}`;
+    // PESO
+    await abrirRegistro(page, 'Peso');
+    const field = page.locator('#weights-recordedAt');
+    await field.waitFor();
+    await rec(k('boton-nombre'), async () => field.getByRole('button', { name: 'Abrir calendario de Fecha', exact: true }).count());
+    await rec(k('calendario-cierra-foco-boton'), async () => {
+      await field.locator('input[type="date"]').evaluate((el) => {
+        const i = el as HTMLInputElement; i.focus();
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(i, '2026-03-14');
+        i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      return page.evaluate(() => { const a = document.activeElement as HTMLElement; return { tag: a.tagName, aria: a.getAttribute('aria-label') ?? a.textContent, type: a.getAttribute('type') }; });
+    });
+    await rec(k('sr-only-fecha'), async () => {
+      const id = await field.getByRole('button', { name: /^Abrir calendario/ }).getAttribute('aria-describedby');
+      return page.locator(`[id="${id}"]`).textContent();
+    });
+    const kg = page.locator('input[name="weightKg"]');
+    await rec(k('peso-step'), async () => ({ step: await kg.getAttribute('step'), type: await kg.getAttribute('type'), h: (await kg.boundingBox())?.height }));
+    await rec(k('peso-flechas'), async () => {
+      await kg.fill('10'); await kg.focus();
+      await page.keyboard.press('ArrowUp'); const up = await kg.inputValue();
+      await page.keyboard.press('ArrowDown'); const down = await kg.inputValue();
+      return { up, down };
+    });
+    const form = page.locator('form').filter({ has: kg });
+    const submit = async (): Promise<void> => { await form.locator('button[type="submit"]').click(); await page.waitForTimeout(600); };
+    // 3 pesos
+    const dates: Array<[string, string, string]> = [['10', '01', '2026'], ['10', '02', '2026'], ['10', '03', '2026']];
+    let n = 10;
+    for (const [d, m, y] of dates) {
+      if (!(await field.isVisible())) await page.locator('summary', { hasText: 'Registrar peso' }).first().click();
+      await field.getByLabel('Día').fill(d); await field.getByLabel('Mes').fill(m); await field.getByLabel('Año').fill(y);
+      await kg.fill(String(n)); n += 0.5; await submit();
+    }
+    await page.waitForTimeout(1200);
+    await rec(k('grafica'), async () => {
+      const svg = page.locator('figure svg').first();
+      await svg.waitFor({ timeout: 5000 });
+      return page.evaluate(() => {
+        const s = document.querySelector('figure svg') as SVGSVGElement;
+        const texts = Array.from(s.querySelectorAll('text')).map((t) => ({ t: t.textContent, fs: parseFloat(getComputedStyle(t).fontSize) }));
+        const vb = s.viewBox.baseVal; const rw = s.getBoundingClientRect().width;
+        const fig = s.closest('figure')!; const cap = fig.querySelector('figcaption');
+        const r = Array.from(s.querySelectorAll('text')).map((t) => t.getBoundingClientRect());
+        let overlap = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i]!, b = r[j]!; if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) overlap++; }
+        return { role: s.getAttribute('role'), aria: s.getAttribute('aria-label'), describedby: s.getAttribute('aria-describedby'), caption: cap?.textContent, hasPesoKg: texts.some((x) => x.t === 'Peso (kg)'), hasFecha: texts.some((x) => x.t === 'Fecha'), minFont: Math.min(...texts.map((x) => x.fs)), nTexts: texts.length, vbW: vb.width, renderedW: rw, figW: fig.clientWidth, figRect: fig.getBoundingClientRect().width, vbH: vb.height, renderedH: s.getBoundingClientRect().height, scale: rw / vb.width, overlaps: overlap, titles: s.querySelectorAll('title').length, svgInContainer: s.getBoundingClientRect().right <= fig.getBoundingClientRect().right + 0.5, table: !!document.querySelector('table caption') };
+      });
+    });
+    await rec(k('grafica-tras-recarga'), async () => {
+      await page.reload(); await page.getByRole('heading', { name: 'Argos', level: 2 }).waitFor(); await abrirRegistro(page, 'Peso'); await page.waitForTimeout(1200);
+      return page.evaluate(() => { const s = document.querySelector('figure svg') as SVGSVGElement; const vb = s.viewBox.baseVal; const rw = s.getBoundingClientRect().width; const t = Array.from(s.querySelectorAll('text')); const r = t.map((x) => x.getBoundingClientRect()); let o = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i]!, b = r[j]!; if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) o++; } const xt = t.filter((x) => /^\d\d\/\d\d/.test(x.textContent ?? '')).length; return { vbW: vb.width, renderedW: rw, scale: rw / vb.width, effFontPx: 12 * rw / vb.width, overlaps: o, xTicks: xt, texts: t.map((x) => x.textContent) }; });
+    });
+    await rec(k('hscroll-peso'), () => hscroll(page));
+    await page.screenshot({ path: `claude/_t2346-peso-${width}.png`, fullPage: true });
+    // PARAMETROS
+    await abrirRegistro(page, 'Parámetros');
+    const sel = page.locator('select[name="category"]');
+    await rec(k('abrir-form-param'), async () => { const s = page.locator('summary', { hasText: 'Registrar parámetro' }).first(); if (!(await sel.isVisible())) await s.click(); return (await sel.isVisible()) ? 'ok' : 'cerrado'; });
+    await rec(k('categorias'), async () => ({ opts: await sel.locator('option').evaluateAll((o) => o.map((x) => ({ t: x.textContent, v: (x as HTMLOptionElement).value, dis: (x as HTMLOptionElement).disabled }))), value: await sel.inputValue() }));
+    await rec(k('hora-visible-sin-categoria'), async () => page.getByRole('group', { name: /Hora/ }).count());
+    await rec(k('hora-visible-otro'), async () => { await sel.selectOption('OTHER'); return page.getByLabel('Minuto', { exact: true }).count(); });
+    await sel.selectOption('SYMPTOM');
+    await rec(k('hora-visible-sintoma'), async () => ({ hora: await page.getByLabel('Hora', { exact: true }).count(), minuto: await page.getByLabel('Minuto', { exact: true }).count(), h: (await page.getByLabel('Hora', { exact: true }).first().boundingBox())?.height }));
+    await rec(k('pegar-0930'), async () => {
+      const hh = page.getByLabel('Hora', { exact: true }).first(); const mm = page.getByLabel('Minuto', { exact: true }).first();
+      await hh.focus();
+      await hh.evaluate((el) => { const dt = new DataTransfer(); dt.setData('text/plain', '09:30'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+      await page.waitForTimeout(200);
+      return { hh: await hh.inputValue(), mm: await mm.inputValue() };
+    });
+    await rec(k('hscroll-param-form'), () => hscroll(page));
+    await rec(k('guardar-sintoma'), async () => {
+      const pf = page.locator('form').filter({ has: sel });
+      const pd = pf.locator('#customParameters-recordedAt');
+      await pd.getByLabel('Día').fill('05'); await pd.getByLabel('Mes').fill('03'); await pd.getByLabel('Año').fill('2026');
+      await pf.locator('input[name="title"]').fill('Tos'); await pf.locator('[name="description"]').fill('Tos seca');
+      // si el pegado no relleno, fija a mano
+      const hh = page.getByLabel('Hora', { exact: true }).first(); const mm = page.getByLabel('Minuto', { exact: true }).first();
+      if ((await hh.inputValue()) !== '09') { res[k('pegar-fallback-manual')] = true; await hh.fill('09'); await mm.fill('30'); }
+      const sev = pf.locator('select[name="severity"], select[name="symptomType"]'); const nsel = await pf.locator('select').count();
+      for (let i = 0; i < nsel; i++) { const s2 = pf.locator('select').nth(i); if ((await s2.getAttribute('name')) === 'category') continue; const opts = await s2.locator('option:not([disabled])').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)); if (opts.length && !(await s2.inputValue())) await s2.selectOption(opts[0]!); }
+      void sev;
+      await pf.locator('button[type="submit"]').click(); await page.waitForTimeout(900);
+      const err = await pf.locator('[role="alert"]').allTextContents();
+      const items = await page.locator('li').filter({ hasText: 'Tos' }).allTextContents();
+      return { err, items };
+    });
+    await rec(k('hscroll-param-lista'), () => hscroll(page));
+    await rec(k('categorias-edicion-sin-marcador'), async () => 'no medido');
+    await page.screenshot({ path: `claude/_t2346-param-${width}.png`, fullPage: true });
+    await ctx.close();
+    });
+  test.afterEach(() => { writeFileSync(OUT, JSON.stringify(res, null, 1)); });
+}

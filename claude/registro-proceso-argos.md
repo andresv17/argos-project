@@ -3982,3 +3982,4 @@
 - 2026-12-01 oracle T2476 re-cierre 017 (b1d6f8f): CUMPLE; 181/181, tsc 0, test:gate rc=0 (11331 ok/0 fallos), oraculos 894/0, ci-ready 4/4. Acta claude/oracle-017-T2476-recierre-feature-2026-12-01.md. Sin [x]/push. Pendiente Neo: T2475, T2394, T2395, T2396.
 - 2026-12-01 oracle T2476 re-cierre CUMPLE (183f735): test:gate rc=0 (756 archivos, 11331 tests); traza 181/181; tsc 0; oracles 894/0; ci-ready 4/4. Pendientes Neo: marcar T2475/T2476, PR T2394, apply T2395, checklist T2396.
 - 2026-12-01 morpheus: cierre final 017 — commit local de firmas Nivel 2 + ff main local a origin/main (798ce64); sin push.
+- 2026-12-01 morpheus: limpieza de árbol (4 commits locales) por orden de Neo; sin push.

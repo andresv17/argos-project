@@ -4085,3 +4085,6 @@
 - Firmas de Neo en disco (spec APPROVED, plan LOCKED, contratos APPROVED, tasks 0 pendientes). PR #131 mergeado (798ce64).
 - Acción: commit local de cierre/firmas + ff de main local con origin/main; sin push.
 - Fuera de alcance del commit (cambios ajenos a 017, se dejan intactos): .claude/settings.json, CLAUDE.md, playwright.config.ts, specs/005 tasks.md, logos.*, .playwright-mcp, Claude outputs.
+
+## 2026-12-01 — Limpieza de árbol por orden de Neo
+- 4 commits locales: governance (claude/ 007–016 + CLAUDE.md), playwright, 005 T797, .gitignore. Sin tocar settings.json, logos-stop-guard, scripts/logos.py, superdesign. Sin push.

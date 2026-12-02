@@ -1,0 +1,1697 @@
+{
+ "320|avatar-put": 200,
+ "320|seed0": 201,
+ "320|seed1": 201,
+ "320|seed2": 201,
+ "320|ficha": {
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto de perfil de Argos",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 206.7,
+    "t": 12,
+    "r": 308,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 16,
+    "t": 302,
+    "r": 304,
+    "b": 518,
+    "w": 288,
+    "h": 216
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto de perfil de Argos",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 320,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto de perfil de Argos",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar foto de perfil de Argos",
+   "tag": "BUTTON",
+   "scrollY": 662,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 662,
+  "hscrollClosed": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "csp": []
+ },
+ "320|album": {
+  "count": "3 de 10 fotos",
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 206.7,
+    "t": 12,
+    "r": 308,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 16,
+    "t": 302,
+    "r": 304,
+    "b": 518,
+    "w": 288,
+    "h": 216
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 320,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar foto 1 de 3 de Argos",
+   "tag": "BUTTON",
+   "scrollY": 0,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 0,
+  "hscrollClosed": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "csp": []
+ },
+ "320|hogar": {
+  "thumb": {
+   "srcPrefix": "data:image/jpeg;base64",
+   "natural": [
+    96,
+    72
+   ],
+   "complete": true,
+   "rect": 96
+  },
+  "cspMiniatura": [],
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto de referencia de tu hogar",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 206.7,
+    "t": 12,
+    "r": 308,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 16,
+    "t": 302,
+    "r": 304,
+    "b": 518,
+    "w": 288,
+    "h": 216
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto de referencia de tu hogar",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 320,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto de referencia de tu hogar",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar",
+   "tag": "BUTTON",
+   "scrollY": 2031,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 2031,
+  "hscrollClosed": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "csp": [],
+  "hscrollPage": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  }
+ },
+ "320|escena": {
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Escena del Tipi en pixel art con 1 mascota",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 206.7,
+    "t": 12,
+    "r": 308,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 20,
+    "t": 256,
+    "r": 300,
+    "b": 536,
+    "w": 279.9,
+    "h": 279.9
+   },
+   "imgNatural": [
+    1,
+    1
+   ],
+   "imgAlt": "Escena del Tipi en pixel art con 1 mascota",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 320,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Escena del Tipi en pixel art con 1 mascota",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar la imagen de Mi Tipi",
+   "tag": "BUTTON",
+   "scrollY": 585,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 585,
+  "hscrollClosed": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "csp": []
+ },
+ "320|cargador-5": {
+  "preBtn": "Subir 4 fotos",
+  "maxInflight": 2,
+  "putOrder": [
+   "f1.png",
+   "f2.png",
+   "f3.png",
+   "f4.png",
+   "f3.png"
+  ],
+  "sampleFirst": [
+   "f1.png0,3 KB\n\nPreparando…\n\nf2.png0,3 KB\n\nPreparando…\n\nf3.png0,3 KB\n\nEn espera\n\nf4.png0,3 KB\n\nEn espera\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nSubiendo…\n\nf4.png0,3 KB\n\nSubiendo…\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nNo se subió: no pudimos completar la subida. Inténtalo de nuevo.\n\nReintentar\nQuitar\n\nf4.png0,3 KB\n\nSubida\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nNo se subió: no pudimos completar la subida. Inténtalo de nuevo.\n\nReintentar\nQuitar\n\nf4.png0,3 KB\n\nSubida\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar"
+  ],
+  "afterRun": {
+   "rows": [
+    {
+     "text": "f1.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 750
+     }
+    },
+    {
+     "text": "f2.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 820
+     }
+    },
+    {
+     "text": "f3.png0,3 KB | No se subió: no pudimos completar la subida. Inténtalo de nuevo. | Reintentar | Quitar",
+     "buttons": [
+      {
+       "label": "Reintentar f3.png",
+       "w": 93,
+       "h": 48
+      },
+      {
+       "label": "Quitar f3.png",
+       "w": 93,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 890
+     }
+    },
+    {
+     "text": "f4.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 1056
+     }
+    },
+    {
+     "text": "mala.gif0,0 KB | No se subió: formato no admitido. Usa JPEG, PNG o WebP. | Quitar",
+     "buttons": [
+      {
+       "label": "Quitar mala.gif",
+       "w": 93,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 1126
+     }
+    }
+   ],
+   "statuses": 2,
+   "alerts": 0,
+   "summary": "Terminó: 3 subidas y 2 sin subir. Revisa el detalle de cada foto.",
+   "progress": [
+    4,
+    4
+   ],
+   "count": "3 de 10 fotos",
+   "ulRight": 270,
+   "active": "H2:Subida de fotos"
+  },
+  "hsRun": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "retryVisible": 1,
+  "focusAfterRetry": "album-up-row-b1-2",
+  "afterRetry": {
+   "rows": [
+    {
+     "text": "f1.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 135
+     }
+    },
+    {
+     "text": "f2.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 205
+     }
+    },
+    {
+     "text": "f3.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 275
+     }
+    },
+    {
+     "text": "f4.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 345
+     }
+    },
+    {
+     "text": "mala.gif0,0 KB | No se subió: formato no admitido. Usa JPEG, PNG o WebP. | Quitar",
+     "buttons": [
+      {
+       "label": "Quitar mala.gif",
+       "w": 93,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 50,
+      "r": 270,
+      "t": 415
+     }
+    }
+   ],
+   "statuses": 2,
+   "alerts": 0,
+   "summary": "Terminó: 4 subidas y 1 sin subir. Revisa el detalle de cada foto.",
+   "progress": [
+    4,
+    4
+   ],
+   "count": "4 de 10 fotos",
+   "ulRight": 270,
+   "active": "LI:f3.png0,3 KBSubida"
+  },
+  "afterFinish": {
+   "active": "album-file",
+   "count": "4 de 10 fotos"
+  },
+  "persistedAfterReload": "4 de 10 fotos",
+  "apiLimits": {
+   "photoCount": 4,
+   "maxPhotosPerPet": 10
+  }
+ },
+ "320|cargador-25": {
+  "rowsBefore": 20,
+  "summaryBefore": "Elegiste 25 fotos; se agregaron las primeras 20. Sube las demás después.",
+  "btn": "Subir 10 fotos",
+  "hsPre": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "hsEnd": {
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  "end": {
+   "rows": 20,
+   "tally": {
+    "Subida": 10,
+    "No cabe: el álbum solo admite 10 fotos más.  Reintentar Quit": 10
+   },
+   "summary": "Terminó: 10 subidas y 10 sin subir. Revisa el detalle de cada foto.",
+   "count": "10 de 10 fotos",
+   "statuses": 3,
+   "alerts": 0
+  },
+  "geo": {
+   "ulRight": 270,
+   "lis": [
+    {
+     "liR": 270,
+     "infoT": 709,
+     "actT": null,
+     "actR": null
+    },
+    {
+     "liR": 270,
+     "infoT": 839,
+     "actT": null,
+     "actR": null
+    },
+    {
+     "liR": 270,
+     "infoT": 909,
+     "actT": null,
+     "actR": null
+    }
+   ]
+  },
+  "maxInflight": 2,
+  "putsSent": 10
+ },
+ "1024|avatar-put": 200,
+ "1024|seed0": 201,
+ "1024|seed1": 201,
+ "1024|seed2": 201,
+ "1024|ficha": {
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto de perfil de Argos",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 910.7,
+    "t": 12,
+    "r": 1012,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 272,
+    "t": 230,
+    "r": 752,
+    "b": 590,
+    "w": 480,
+    "h": 360
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto de perfil de Argos",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1024,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto de perfil de Argos",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar foto de perfil de Argos",
+   "tag": "BUTTON",
+   "scrollY": 0,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 0,
+  "hscrollClosed": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "csp": []
+ },
+ "1024|album": {
+  "count": "3 de 10 fotos",
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 910.7,
+    "t": 12,
+    "r": 1012,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 272,
+    "t": 230,
+    "r": 752,
+    "b": 590,
+    "w": 480,
+    "h": 360
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1024,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar foto 1 de 3 de Argos",
+   "tag": "BUTTON",
+   "scrollY": 0,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 0,
+  "hscrollClosed": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "csp": []
+ },
+ "1024|hogar": {
+  "thumb": {
+   "srcPrefix": "data:image/jpeg;base64",
+   "natural": [
+    96,
+    72
+   ],
+   "complete": true,
+   "rect": 96
+  },
+  "cspMiniatura": [],
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto de referencia de tu hogar",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 910.7,
+    "t": 12,
+    "r": 1012,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 272,
+    "t": 230,
+    "r": 752,
+    "b": 590,
+    "w": 480,
+    "h": 360
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto de referencia de tu hogar",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1024,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto de referencia de tu hogar",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar",
+   "tag": "BUTTON",
+   "scrollY": 1234,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 1234,
+  "hscrollClosed": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "csp": [],
+  "hscrollPage": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  }
+ },
+ "1024|escena": {
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Escena del Tipi en pixel art con 1 mascota",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 910.7,
+    "t": 12,
+    "r": 1012,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 372,
+    "t": 256,
+    "r": 652,
+    "b": 536,
+    "w": 279.9,
+    "h": 279.9
+   },
+   "imgNatural": [
+    1,
+    1
+   ],
+   "imgAlt": "Escena del Tipi en pixel art con 1 mascota",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1024,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Escena del Tipi en pixel art con 1 mascota",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar la imagen de Mi Tipi",
+   "tag": "BUTTON",
+   "scrollY": 82,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 82,
+  "hscrollClosed": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "csp": []
+ },
+ "1024|cargador-5": {
+  "preBtn": "Subir 4 fotos",
+  "maxInflight": 2,
+  "putOrder": [
+   "f1.png",
+   "f2.png",
+   "f3.png",
+   "f4.png",
+   "f3.png"
+  ],
+  "sampleFirst": [
+   "f1.png0,3 KB\n\nPreparando…\n\nf2.png0,3 KB\n\nPreparando…\n\nf3.png0,3 KB\n\nEn espera\n\nf4.png0,3 KB\n\nEn espera\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nSubiendo…\n\nf4.png0,3 KB\n\nSubiendo…\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nNo se subió: no pudimos completar la subida. Inténtalo de nuevo.\n\nReintentar\nQuitar\n\nf4.png0,3 KB\n\nSubida\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nNo se subió: no pudimos completar la subida. Inténtalo de nuevo.\n\nReintentar\nQuitar\n\nf4.png0,3 KB\n\nSubida\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar"
+  ],
+  "afterRun": {
+   "rows": [
+    {
+     "text": "f1.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 506
+     }
+    },
+    {
+     "text": "f2.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 576
+     }
+    },
+    {
+     "text": "f3.png0,3 KB | No se subió: no pudimos completar la subida. Inténtalo de nuevo. | Reintentar | Quitar",
+     "buttons": [
+      {
+       "label": "Reintentar f3.png",
+       "w": 111.7,
+       "h": 48
+      },
+      {
+       "label": "Quitar f3.png",
+       "w": 83.7,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 646
+     }
+    },
+    {
+     "text": "f4.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 720
+     }
+    },
+    {
+     "text": "mala.gif0,0 KB | No se subió: formato no admitido. Usa JPEG, PNG o WebP. | Quitar",
+     "buttons": [
+      {
+       "label": "Quitar mala.gif",
+       "w": 83.7,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 790
+     }
+    }
+   ],
+   "statuses": 2,
+   "alerts": 0,
+   "summary": "Terminó: 3 subidas y 2 sin subir. Revisa el detalle de cada foto.",
+   "progress": [
+    4,
+    4
+   ],
+   "count": "3 de 10 fotos",
+   "ulRight": 958,
+   "active": "H2:Subida de fotos"
+  },
+  "hsRun": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "retryVisible": 1,
+  "focusAfterRetry": "album-up-row-b1-2",
+  "afterRetry": {
+   "rows": [
+    {
+     "text": "f1.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 506
+     }
+    },
+    {
+     "text": "f2.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 576
+     }
+    },
+    {
+     "text": "f3.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 646
+     }
+    },
+    {
+     "text": "f4.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 716
+     }
+    },
+    {
+     "text": "mala.gif0,0 KB | No se subió: formato no admitido. Usa JPEG, PNG o WebP. | Quitar",
+     "buttons": [
+      {
+       "label": "Quitar mala.gif",
+       "w": 83.7,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 66,
+      "r": 958,
+      "t": 786
+     }
+    }
+   ],
+   "statuses": 2,
+   "alerts": 0,
+   "summary": "Terminó: 4 subidas y 1 sin subir. Revisa el detalle de cada foto.",
+   "progress": [
+    4,
+    4
+   ],
+   "count": "4 de 10 fotos",
+   "ulRight": 958,
+   "active": "LI:f3.png0,3 KBSubida"
+  },
+  "afterFinish": {
+   "active": "album-file",
+   "count": "4 de 10 fotos"
+  },
+  "persistedAfterReload": "4 de 10 fotos",
+  "apiLimits": {
+   "photoCount": 4,
+   "maxPhotosPerPet": 10
+  }
+ },
+ "1024|cargador-25": {
+  "rowsBefore": 20,
+  "summaryBefore": "Elegiste 25 fotos; se agregaron las primeras 20. Sube las demás después.",
+  "btn": "Subir 10 fotos",
+  "hsPre": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "hsEnd": {
+   "sw": 1024,
+   "cw": 1024,
+   "ok": true
+  },
+  "end": {
+   "rows": 20,
+   "tally": {
+    "Subida": 10,
+    "No cabe: el álbum solo admite 10 fotos más.  Reintentar Quit": 10
+   },
+   "summary": "Terminó: 10 subidas y 10 sin subir. Revisa el detalle de cada foto.",
+   "count": "10 de 10 fotos",
+   "statuses": 3,
+   "alerts": 0
+  },
+  "geo": {
+   "ulRight": 958,
+   "lis": [
+    {
+     "liR": 958,
+     "infoT": 485,
+     "actT": null,
+     "actR": null
+    },
+    {
+     "liR": 958,
+     "infoT": 555,
+     "actT": null,
+     "actR": null
+    },
+    {
+     "liR": 958,
+     "infoT": 625,
+     "actT": null,
+     "actR": null
+    }
+   ]
+  },
+  "maxInflight": 2,
+  "putsSent": 10
+ },
+ "1280|avatar-put": 200,
+ "1280|seed0": 201,
+ "1280|seed1": 201,
+ "1280|seed2": 201,
+ "1280|ficha": {
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto de perfil de Argos",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 1166.7,
+    "t": 12,
+    "r": 1268,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 400,
+    "t": 230,
+    "r": 880,
+    "b": 590,
+    "w": 480,
+    "h": 360
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto de perfil de Argos",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1280,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto de perfil de Argos",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar foto de perfil de Argos",
+   "tag": "BUTTON",
+   "scrollY": 0,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 0,
+  "hscrollClosed": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "csp": []
+ },
+ "1280|album": {
+  "count": "3 de 10 fotos",
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 1166.7,
+    "t": 12,
+    "r": 1268,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 400,
+    "t": 230,
+    "r": 880,
+    "b": 590,
+    "w": 480,
+    "h": 360
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1280,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto 1 de 3 de Argos, subida el 1 dic 2026",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar foto 1 de 3 de Argos",
+   "tag": "BUTTON",
+   "scrollY": 0,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 0,
+  "hscrollClosed": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "csp": []
+ },
+ "1280|hogar": {
+  "thumb": {
+   "srcPrefix": "data:image/jpeg;base64",
+   "natural": [
+    96,
+    72
+   ],
+   "complete": true,
+   "rect": 96
+  },
+  "cspMiniatura": [],
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Foto de referencia de tu hogar",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 1166.7,
+    "t": 12,
+    "r": 1268,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 400,
+    "t": 230,
+    "r": 880,
+    "b": 590,
+    "w": 480,
+    "h": 360
+   },
+   "imgNatural": [
+    480,
+    360
+   ],
+   "imgAlt": "Foto de referencia de tu hogar",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1280,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Foto de referencia de tu hogar",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar",
+   "tag": "BUTTON",
+   "scrollY": 589,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 589,
+  "hscrollClosed": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "csp": [],
+  "hscrollPage": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  }
+ },
+ "1280|escena": {
+  "open": {
+   "dialogCount": 1,
+   "labelledOk": true,
+   "labelText": "Escena del Tipi en pixel art con 1 mascota",
+   "activeIsCerrar": true,
+   "activeText": "Cerrar",
+   "cerrar": {
+    "l": 1166.7,
+    "t": 12,
+    "r": 1268,
+    "b": 60,
+    "w": 101.3,
+    "h": 48
+   },
+   "img": {
+    "l": 500,
+    "t": 256,
+    "r": 780,
+    "b": 536,
+    "w": 279.9,
+    "h": 279.9
+   },
+   "imgNatural": [
+    1,
+    1
+   ],
+   "imgAlt": "Escena del Tipi en pixel art con 1 mascota",
+   "imgInViewport": true,
+   "cerrarInViewport": true,
+   "cerrarOverlapsImg": false,
+   "contrast": {
+    "fg": "rgb(15, 23, 42)",
+    "bgEff": [
+     255,
+     255,
+     255
+    ],
+    "backdrop": "rgba(0, 0, 0, 0.8)",
+    "ratio": 17.85,
+    "fontPx": "14px"
+   },
+   "vw": 1280,
+   "vh": 800,
+   "bodyOverflow": "hidden|visible",
+   "caption": "Escena del Tipi en pixel art con 1 mascota",
+   "imagesInDialog": 1
+  },
+  "hscrollOpen": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "tabTrapInside": true,
+  "tabSeq": [
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar",
+   "BODY",
+   "dialog:Cerrar"
+  ],
+  "stillOpenAfterImgClick": true,
+  "afterEsc": {
+   "open": 0,
+   "active": "Ampliar la imagen de Mi Tipi",
+   "tag": "BUTTON",
+   "scrollY": 0,
+   "overflow": "visible"
+  },
+  "focusReturnedToTrigger": true,
+  "backdropClickClosed": true,
+  "scrollBefore": 0,
+  "hscrollClosed": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "csp": []
+ },
+ "1280|cargador-5": {
+  "preBtn": "Subir 4 fotos",
+  "maxInflight": 2,
+  "putOrder": [
+   "f1.png",
+   "f2.png",
+   "f3.png",
+   "f4.png",
+   "f3.png"
+  ],
+  "sampleFirst": [
+   "f1.png0,3 KB\n\nPreparando…\n\nf2.png0,3 KB\n\nPreparando…\n\nf3.png0,3 KB\n\nEn espera\n\nf4.png0,3 KB\n\nEn espera\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nPreparando…\n\nf4.png0,3 KB\n\nPreparando…\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nNo se subió: no pudimos completar la subida. Inténtalo de nuevo.\n\nReintentar\nQuitar\n\nf4.png0,3 KB\n\nSubida\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar",
+   "f1.png0,3 KB\n\nSubida\n\nf2.png0,3 KB\n\nSubida\n\nf3.png0,3 KB\n\nNo se subió: no pudimos completar la subida. Inténtalo de nuevo.\n\nReintentar\nQuitar\n\nf4.png0,3 KB\n\nSubida\n\nmala.gif0,0 KB\n\nNo se subió: formato no admitido. Usa JPEG, PNG o WebP.\n\nQuitar"
+  ],
+  "afterRun": {
+   "rows": [
+    {
+     "text": "f1.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 450
+     }
+    },
+    {
+     "text": "f2.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 520
+     }
+    },
+    {
+     "text": "f3.png0,3 KB | No se subió: no pudimos completar la subida. Inténtalo de nuevo. | Reintentar | Quitar",
+     "buttons": [
+      {
+       "label": "Reintentar f3.png",
+       "w": 111.7,
+       "h": 48
+      },
+      {
+       "label": "Quitar f3.png",
+       "w": 83.7,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 590
+     }
+    },
+    {
+     "text": "f4.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 664
+     }
+    },
+    {
+     "text": "mala.gif0,0 KB | No se subió: formato no admitido. Usa JPEG, PNG o WebP. | Quitar",
+     "buttons": [
+      {
+       "label": "Quitar mala.gif",
+       "w": 83.7,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 734
+     }
+    }
+   ],
+   "statuses": 2,
+   "alerts": 0,
+   "summary": "Terminó: 3 subidas y 2 sin subir. Revisa el detalle de cada foto.",
+   "progress": [
+    4,
+    4
+   ],
+   "count": "3 de 10 fotos",
+   "ulRight": 1214,
+   "active": "H2:Subida de fotos"
+  },
+  "hsRun": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "retryVisible": 1,
+  "focusAfterRetry": "album-up-row-b1-2",
+  "afterRetry": {
+   "rows": [
+    {
+     "text": "f1.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 450
+     }
+    },
+    {
+     "text": "f2.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 520
+     }
+    },
+    {
+     "text": "f3.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 590
+     }
+    },
+    {
+     "text": "f4.png0,3 KB | Subida",
+     "buttons": [],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 660
+     }
+    },
+    {
+     "text": "mala.gif0,0 KB | No se subió: formato no admitido. Usa JPEG, PNG o WebP. | Quitar",
+     "buttons": [
+      {
+       "label": "Quitar mala.gif",
+       "w": 83.7,
+       "h": 48
+      }
+     ],
+     "rect": {
+      "l": 66,
+      "r": 1214,
+      "t": 730
+     }
+    }
+   ],
+   "statuses": 2,
+   "alerts": 0,
+   "summary": "Terminó: 4 subidas y 1 sin subir. Revisa el detalle de cada foto.",
+   "progress": [
+    4,
+    4
+   ],
+   "count": "4 de 10 fotos",
+   "ulRight": 1214,
+   "active": "LI:f3.png0,3 KBSubida"
+  },
+  "afterFinish": {
+   "active": "album-file",
+   "count": "4 de 10 fotos"
+  },
+  "persistedAfterReload": "4 de 10 fotos",
+  "apiLimits": {
+   "photoCount": 4,
+   "maxPhotosPerPet": 10
+  }
+ },
+ "1280|cargador-25": {
+  "rowsBefore": 20,
+  "summaryBefore": "Elegiste 25 fotos; se agregaron las primeras 20. Sube las demás después.",
+  "btn": "Subir 10 fotos",
+  "hsPre": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "hsEnd": {
+   "sw": 1280,
+   "cw": 1280,
+   "ok": true
+  },
+  "end": {
+   "rows": 20,
+   "tally": {
+    "Subida": 10,
+    "No cabe: el álbum solo admite 10 fotos más.  Reintentar Quit": 10
+   },
+   "summary": "Terminó: 10 subidas y 10 sin subir. Revisa el detalle de cada foto.",
+   "count": "10 de 10 fotos",
+   "statuses": 3,
+   "alerts": 0
+  },
+  "geo": {
+   "ulRight": 1214,
+   "lis": [
+    {
+     "liR": 1214,
+     "infoT": 429,
+     "actT": null,
+     "actR": null
+    },
+    {
+     "liR": 1214,
+     "infoT": 499,
+     "actT": null,
+     "actR": null
+    },
+    {
+     "liR": 1214,
+     "infoT": 569,
+     "actT": null,
+     "actR": null
+    }
+   ]
+  },
+  "maxInflight": 2,
+  "putsSent": 10
+ }
+}

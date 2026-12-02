@@ -1,0 +1,230 @@
+import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { test, type Page, type BrowserContext } from '@playwright/test';
+import { apiCall, apiPost, createPetViaApi, registerViaApi } from '../visual/e2e-support.ts';
+import { makeImage, openClientPage } from '../media/media-support.ts';
+
+const OUT = process.env['T2354_OUT'] ?? '/tmp/t2354.json';
+const SHOTS = process.env['T2354_SHOTS'] ?? '/tmp';
+const PW = 'ClaveE2E2026!';
+const CSRF = { 'X-Argos-Request': '1' } as const;
+const res: Record<string, unknown> = {};
+test.describe.configure({ timeout: 300_000 });
+const rec = async (k: string, fn: () => Promise<unknown>) => { console.log('STEP', k); try { res[k] = await fn(); } catch (e) { res[k] = `ERROR: ${String(e).slice(0, 400)}`; } };
+const hscroll = (page: Page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, ok: document.documentElement.scrollWidth <= document.documentElement.clientWidth }));
+
+async function csp(ctx: BrowserContext): Promise<void> {
+  await ctx.addInitScript(() => { (window as unknown as { __csp: string[] }).__csp = []; document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective} ${e.blockedURI.slice(0, 40)}`)); });
+  // img-src de la CSP de produccion (CONTENT_SECURITY_POLICY): se aplica al documento; el resto de directivas no se emulan porque Vite dev usa scripts en linea.
+  await ctx.route('**/*', async (route) => {
+    const req = route.request();
+    if (req.resourceType() !== 'document') return route.continue();
+    const r = await route.fetch();
+    await route.fulfill({ response: r, headers: { ...r.headers(), 'content-security-policy': "img-src 'self' data:" } });
+  });
+}
+
+async function probe(page: Page, trigger: ReturnType<Page['locator']>, label: string, w: number): Promise<unknown> {
+  await trigger.scrollIntoViewIfNeeded();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const dlg = page.locator('dialog[open]');
+  await dlg.waitFor({ timeout: 6000 });
+  await page.locator('dialog[open] img').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+  await page.waitForTimeout(700);
+  const open = await page.evaluate(() => {
+    const d = document.querySelector('dialog[open]') as HTMLDialogElement;
+    const cerrar = Array.from(d.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Cerrar') as HTMLElement | undefined;
+    const img = d.querySelector('img') as HTMLImageElement | null;
+    const rr = (el: Element | null) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: +r.left.toFixed(1), t: +r.top.toFixed(1), r: +r.right.toFixed(1), b: +r.bottom.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; };
+    const lab = d.getAttribute('aria-labelledby'); const labEl = lab ? document.getElementById(lab) : null;
+    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return [0, 0, 0, 0]; const p = m[1]!.split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0]!, p[1]!, p[2]!, p[3] ?? 1]; };
+    const lum = (c: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
+    let contrast: unknown = null;
+    if (cerrar) {
+      const cs = getComputedStyle(cerrar); const fg = parse(cs.color);
+      const chain: number[][] = []; let el: Element | null = cerrar; while (el) { chain.push(parse(getComputedStyle(el).backgroundColor)); el = el.parentElement; }
+      const bd = parse(getComputedStyle(d, '::backdrop').backgroundColor);
+      // pila de fondo: pagina blanca, backdrop, luego ancestros del dialog hacia el boton
+      let bg = [255, 255, 255]; const blend = (top: number[]) => { const a = top[3]!; bg = [top[0]! * a + bg[0]! * (1 - a), top[1]! * a + bg[1]! * (1 - a), top[2]! * a + bg[2]! * (1 - a)]; };
+      blend(bd); for (const c of chain.slice(0, chain.indexOf(chain.find((_, i) => i >= 0)!) + chain.length).reverse()) blend(c);
+      const lf = lum(fg), lb = lum(bg); contrast = { fg: cs.color, bgEff: bg.map(Math.round), backdrop: getComputedStyle(d, '::backdrop').backgroundColor, ratio: +((Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05)).toFixed(2), fontPx: cs.fontSize };
+    }
+    return {
+      dialogCount: document.querySelectorAll('dialog[open]').length, labelledOk: !!labEl && !!labEl.textContent?.trim(), labelText: labEl?.textContent?.trim(),
+      activeIsCerrar: document.activeElement === cerrar, activeText: (document.activeElement as HTMLElement)?.textContent?.trim().slice(0, 30),
+      cerrar: rr(cerrar ?? null), img: rr(img), imgNatural: img ? [img.naturalWidth, img.naturalHeight] : null, imgAlt: img?.alt,
+      imgInViewport: img ? img.getBoundingClientRect().right <= innerWidth + 0.5 && img.getBoundingClientRect().bottom <= innerHeight + 0.5 && img.getBoundingClientRect().left >= -0.5 && img.getBoundingClientRect().top >= -0.5 : null,
+      cerrarInViewport: cerrar ? cerrar.getBoundingClientRect().right <= innerWidth + 0.5 && cerrar.getBoundingClientRect().bottom <= innerHeight + 0.5 && cerrar.getBoundingClientRect().left >= -0.5 && cerrar.getBoundingClientRect().top >= -0.5 : null,
+      cerrarOverlapsImg: cerrar && img ? (() => { const a = cerrar.getBoundingClientRect(), b = img.getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })() : null,
+      contrast, vw: innerWidth, vh: innerHeight, bodyOverflow: getComputedStyle(document.documentElement).overflow + '|' + getComputedStyle(document.body).overflow,
+      caption: d.querySelector('figcaption')?.textContent?.trim() ?? null, imagesInDialog: d.querySelectorAll('img').length,
+    };
+  });
+  const hs = await hscroll(page);
+  const tab = await page.evaluate(async () => { return null; });
+  void tab;
+  // foco atrapado: 6 Tab y comprobar que sigue dentro del dialog
+  let inside = true; const tabSeq: string[] = []; for (let i = 0; i < 6; i += 1) { await page.keyboard.press('Tab'); const st = await page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.closest('dialog') ? 'dialog:' + (a.textContent ?? '').trim().slice(0, 12) : a.tagName === 'BODY' ? 'BODY' : 'OUTSIDE:' + a.tagName; }); tabSeq.push(st); if (st.startsWith('OUTSIDE')) inside = false; }
+  await page.screenshot({ path: `${SHOTS}/lightbox-${label}-${w}.png` });
+  // clic en la imagen no cierra
+  await page.locator('dialog[open] img').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => undefined);
+  const stillOpenAfterImgClick = (await page.locator('dialog[open]').count()) === 1;
+  // Escape cierra y foco vuelve
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  const afterEsc = await page.evaluate(() => ({ open: document.querySelectorAll('dialog[open]').length, active: (document.activeElement as HTMLElement)?.getAttribute('aria-label') ?? (document.activeElement as HTMLElement)?.textContent?.trim().slice(0, 40), tag: document.activeElement?.tagName, scrollY: window.scrollY, overflow: getComputedStyle(document.documentElement).overflow }));
+  const focusReturned = await trigger.evaluate((el) => el === document.activeElement).catch(() => null);
+  // clic en fondo cierra
+  await trigger.focus(); await page.keyboard.press('Enter'); await page.locator('dialog[open]').waitFor(); await page.waitForTimeout(300);
+  await page.mouse.click(2, 2); await page.waitForTimeout(250);
+  const afterBackdrop = await page.locator('dialog[open]').count();
+  const hsClosed = await hscroll(page);
+  return { open, hscrollOpen: hs, tabTrapInside: inside, tabSeq, stillOpenAfterImgClick, afterEsc, focusReturnedToTrigger: focusReturned, backdropClickClosed: afterBackdrop === 0, scrollBefore, hscrollClosed: hsClosed, csp: await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []) };
+}
+
+const widths = (process.env['T2354_W'] ?? '320,1024,1280').split(',').map(Number);
+
+for (const width of widths) {
+  test(`E ${width}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 }, locale: 'es-CO', timezoneId: 'America/Bogota' });
+    await csp(ctx);
+    const tag = randomUUID().slice(0, 6);
+    await registerViaApi(ctx.request, `t2354.${width}.${tag}`, 'Dueña T2354', PW);
+    const page = await ctx.newPage(); page.setDefaultTimeout(10_000);
+    await openClientPage(page);
+    const png = (await makeImage(page, 'image/png', 480, 360))!;
+    const small = (await makeImage(page, 'image/png', 64, 64))!;
+    const k = (s: string) => `${width}|${s}`;
+
+    const petId = await createPetViaApi(ctx.request, 'Argos', 'CANINE');
+    const av = await ctx.request.put(`/api/pets/${petId}/avatar`, { headers: { ...CSRF, 'Content-Type': 'image/png' }, data: png });
+    res[k('avatar-put')] = av.status();
+    for (let i = 0; i < 3; i += 1) { const r = await ctx.request.post(`/api/pets/${petId}/media?kind=PHOTO`, { headers: { ...CSRF, 'Content-Type': 'application/octet-stream', 'X-Argos-Filename': encodeURIComponent(`seed${i}.png`) }, data: png }); res[k(`seed${i}`)] = r.status(); }
+    const created = await apiPost<{ household: { id: string } }>(ctx.request, '/households', { name: 'Casa T2354' });
+    const hid = created.household.id;
+    await apiCall(ctx.request, 'PUT', `/pets/${petId}/assignments/${hid}`);
+    // escena
+    const notice = await apiCall<{ noticeVersion: string; providerId: string; scopes: string[] }>(ctx.request, 'GET', '/scene-consent/notice');
+    await ctx.request.post('/api/scene-consent', { headers: CSRF, data: { noticeVersion: notice.body.noticeVersion, providerId: notice.body.providerId, scopes: notice.body.scopes } });
+    await ctx.request.post(`/api/households/${hid}/scene/generate`, { headers: { ...CSRF, 'Idempotency-Key': randomUUID() }, data: { action: 'UPDATE' } });
+    for (let i = 0; i < 50; i += 1) { const s = await apiCall<{ status: string; imageTag: string | null }>(ctx.request, 'GET', `/households/${hid}/scene`); if (s.body.status !== 'generating' && s.body.imageTag) break; await page.waitForTimeout(200); }
+
+    // ---- FICHA
+    await rec(k('ficha'), async () => {
+      await page.goto('/'); await page.getByRole('heading', { name: 'Argos', level: 2 }).waitFor();
+      return probe(page, page.getByRole('button', { name: /^Ampliar foto de perfil de Argos/ }), 'ficha', width);
+    });
+    // ---- ALBUM
+    await rec(k('album'), async () => {
+      await page.goto(`/mascotas/${petId}/album`); await page.getByRole('heading', { name: /Álbum de Argos/ }).waitFor();
+      await page.locator('#album-count').waitFor();
+      return { count: await page.locator('#album-count').textContent(), ...(await probe(page, page.getByRole('button', { name: /^Ampliar foto 1 de/ }), 'album', width) as object) };
+    });
+    // ---- HOGAR: subir foto por la UI y ver miniatura
+    await rec(k('hogar'), async () => {
+      await page.goto('/households'); await page.getByRole('tab', { name: 'Escena' }).click().catch(() => undefined);
+      const section = page.getByRole('region', { name: 'Foto del Hogar' });
+      await section.waitFor();
+      await section.locator('input[type="file"]').setInputFiles({ name: 'hogar.png', mimeType: 'image/png', buffer: png });
+      await section.getByRole('button', { name: /Subir foto|Reemplazar foto/ }).click();
+      await section.getByRole('button', { name: 'Ver foto' }).waitFor({ timeout: 12_000 });
+      await section.getByRole('button', { name: 'Ver foto' }).click();
+      const thumb = section.locator('img[alt="Miniatura de la foto del hogar"]'); await thumb.waitFor({ timeout: 12_000 });
+      await page.waitForTimeout(500);
+      const t = await thumb.evaluate((i: HTMLImageElement) => ({ srcPrefix: i.src.slice(0, 22), natural: [i.naturalWidth, i.naturalHeight], complete: i.complete, rect: i.getBoundingClientRect().width }));
+      await page.screenshot({ path: `${SHOTS}/hogar-miniatura-${width}.png` });
+      const cspBefore = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+      const pr = await probe(page, section.getByRole('button', { name: 'Ampliar', exact: true }), 'hogar', width);
+      return { thumb: t, cspMiniatura: cspBefore, ...(pr as object), hscrollPage: await hscroll(page) };
+    });
+    // ---- ESCENA
+    await rec(k('escena'), async () => {
+      await page.goto('/households'); await page.getByRole('tab', { name: 'Escena' }).click().catch(() => undefined);
+      const btn = page.getByRole('button', { name: 'Ampliar la imagen de Mi Tipi' }).first(); await btn.waitFor();
+      return probe(page, btn, 'escena', width);
+    });
+    writeFileSync(OUT, JSON.stringify(res, null, 1));
+
+    // ---- CARGADOR: 5 fotos, 1 invalida, reintento, concurrencia
+    await rec(k('cargador-5'), async () => {
+      const p2 = await createPetViaApi(ctx.request, 'Luna', 'FELINE');
+      let inflight = 0, maxInflight = 0, failOnce = true; const puts: string[] = [];
+      await ctx.route('**/api/pets/*/media?kind=PHOTO*', async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        const name = decodeURIComponent(route.request().headers()['x-argos-filename'] ?? '');
+        inflight += 1; maxInflight = Math.max(maxInflight, inflight); puts.push(name);
+        await new Promise((r) => setTimeout(r, 700));
+        try {
+          if (name === 'f3.png' && failOnce) { failOnce = false; await route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500 }) }); }
+          else await route.continue();
+        } finally { inflight -= 1; }
+      });
+      await page.goto(`/mascotas/${p2}/album`); await page.locator('#album-count').waitFor();
+      await page.locator('#album-file').setInputFiles([
+        { name: 'f1.png', mimeType: 'image/png', buffer: small }, { name: 'f2.png', mimeType: 'image/png', buffer: small }, { name: 'f3.png', mimeType: 'image/png', buffer: small },
+        { name: 'f4.png', mimeType: 'image/png', buffer: small }, { name: 'mala.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a....') },
+      ]);
+      const subir = page.getByRole('button', { name: /^Subir \d+ fotos?$/ });
+      const preBtn = await subir.textContent();
+      await subir.click();
+      const sample: string[] = [];
+      for (let i = 0; i < 12; i += 1) { sample.push(await page.locator('ul[aria-label="Fotos por subir"]').innerText().catch(() => '')); await page.waitForTimeout(250); }
+      await page.getByRole('status').filter({ hasText: /Termin|subid/ }).first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+      await page.waitForTimeout(1500);
+      const snap = async () => page.evaluate(() => {
+        const ul = document.querySelector('ul[aria-label="Fotos por subir"]');
+        const rows = ul ? Array.from(ul.querySelectorAll('li')).map((li) => ({ text: (li as HTMLElement).innerText.replace(/\n+/g, ' | '), buttons: Array.from(li.querySelectorAll('button')).map((b) => { const r = b.getBoundingClientRect(); return { label: b.getAttribute('aria-label'), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; }), rect: (() => { const r = li.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top }; })() })) : [];
+        const sec = ul?.closest('section'); const prog = sec?.querySelector('progress') as HTMLProgressElement | null;
+        return { rows, statuses: document.querySelectorAll('[role="status"]').length, alerts: document.querySelectorAll('[role="alert"]').length, summary: sec?.querySelector('[role="status"]')?.textContent, progress: prog ? [prog.value, prog.max] : null, count: document.querySelector('#album-count')?.textContent, ulRight: ul?.getBoundingClientRect().right, active: (document.activeElement as HTMLElement)?.tagName + ':' + ((document.activeElement as HTMLElement)?.getAttribute('aria-label') ?? (document.activeElement as HTMLElement)?.textContent?.slice(0, 30)) };
+      });
+      const afterRun = await snap();
+      await page.screenshot({ path: `${SHOTS}/cargador-5-${width}.png`, fullPage: true });
+      const hsRun = await hscroll(page);
+      // reintento por archivo
+      const retryBtn = page.getByRole('button', { name: 'Reintentar f3.png' });
+      const retryVisible = await retryBtn.count();
+      let afterRetry: unknown = null, focusAfterRetry: unknown = null;
+      if (retryVisible) { await retryBtn.focus(); await retryBtn.click(); await page.waitForTimeout(2500); focusAfterRetry = await page.evaluate(() => (document.activeElement as HTMLElement)?.id || (document.activeElement as HTMLElement)?.tagName); afterRetry = await snap(); }
+      const terminar = page.getByRole('button', { name: 'Terminar' });
+      let afterFinish: unknown = null;
+      if (await terminar.count()) { await terminar.click(); await page.waitForTimeout(500); afterFinish = await page.evaluate(() => ({ active: (document.activeElement as HTMLElement)?.id || document.activeElement?.tagName, count: document.querySelector('#album-count')?.textContent })); }
+      await page.reload(); await page.locator('#album-count').waitFor(); await page.waitForTimeout(500);
+      const persisted = await page.locator('#album-count').textContent();
+      const apiLimits = (await apiCall<{ photoCount: number }>(ctx.request, 'GET', `/pets/${p2}/album/limits`)).body;
+      await ctx.unroute('**/api/pets/*/media?kind=PHOTO*');
+      return { preBtn, maxInflight, putOrder: puts, sampleFirst: sample.filter((_s, i) => i % 3 === 0).slice(0, 4), afterRun, hsRun, retryVisible, focusAfterRetry, afterRetry, afterFinish, persistedAfterReload: persisted, apiLimits };
+    });
+    writeFileSync(OUT, JSON.stringify(res, null, 1));
+
+    // ---- TOPE 20 (25 elegidas) y nombre largo
+    await rec(k('cargador-25'), async () => {
+      const p3 = await createPetViaApi(ctx.request, 'Max', 'CANINE');
+      let inflight = 0, maxInflight = 0; let puts = 0;
+      await ctx.route('**/api/pets/*/media?kind=PHOTO*', async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        inflight += 1; maxInflight = Math.max(maxInflight, inflight); puts += 1;
+        await new Promise((r) => setTimeout(r, 250));
+        try { await route.continue(); } finally { inflight -= 1; }
+      });
+      await page.goto(`/mascotas/${p3}/album`); await page.locator('#album-count').waitFor();
+      const files = Array.from({ length: 25 }, (_, i) => ({ name: i === 0 ? `${'nombre-muy-largo-'.repeat(4)}01.png` : `p${String(i + 1).padStart(2, '0')}.png`, mimeType: 'image/png', buffer: small }));
+      await page.locator('#album-file').setInputFiles(files);
+      const rowsBefore = await page.locator('ul[aria-label="Fotos por subir"] li').count();
+      const summaryBefore = await page.locator('section:has(ul[aria-label="Fotos por subir"]) [role="status"]').first().textContent().catch(() => null);
+      const btn = await page.getByRole('button', { name: /^Subir \d+ fotos?$/ }).textContent().catch(() => null);
+      const hsPre = await hscroll(page);
+      await page.screenshot({ path: `${SHOTS}/cargador-25-pre-${width}.png`, fullPage: true });
+      await page.getByRole('button', { name: /^Subir \d+ fotos?$/ }).click();
+      await page.getByRole('button', { name: 'Terminar' }).waitFor({ timeout: 60_000 }).catch(() => undefined);
+      const end = await page.evaluate(() => { const ul = document.querySelector('ul[aria-label="Fotos por subir"]'); const rows = ul ? Array.from(ul.querySelectorAll('li')) : []; const tally: Record<string, number> = {}; for (const li of rows) { const t = (li as HTMLElement).innerText.split('\n').slice(1).join(' ').trim().slice(0, 60); tally[t] = (tally[t] ?? 0) + 1; } return { rows: rows.length, tally, summary: ul?.closest('section')?.querySelector('[role="status"]')?.textContent, count: document.querySelector('#album-count')?.textContent, statuses: document.querySelectorAll('[role="status"]').length, alerts: document.querySelectorAll('[role="alert"]').length }; });
+      const hsEnd = await hscroll(page);
+      const geo = await page.evaluate(() => { const lis = Array.from(document.querySelectorAll('ul[aria-label="Fotos por subir"] li')).slice(0, 3).map((li) => { const info = li.querySelector('div') as HTMLElement; const act = li.querySelector('div:nth-of-type(2)') as HTMLElement | null; const r = li.getBoundingClientRect(); return { liR: +r.right.toFixed(1), infoT: +info.getBoundingClientRect().top.toFixed(1), actT: act ? +act.getBoundingClientRect().top.toFixed(1) : null, actR: act ? +act.getBoundingClientRect().right.toFixed(1) : null }; }); const ul = document.querySelector('ul[aria-label="Fotos por subir"]')!.getBoundingClientRect().right; return { ulRight: +ul.toFixed(1), lis }; });
+      await page.screenshot({ path: `${SHOTS}/cargador-25-fin-${width}.png`, fullPage: true });
+      await ctx.unroute('**/api/pets/*/media?kind=PHOTO*');
+      return { rowsBefore, summaryBefore, btn, hsPre, hsEnd, end, geo, maxInflight, putsSent: puts };
+    });
+    writeFileSync(OUT, JSON.stringify(res, null, 1));
+    await ctx.close();
+  });
+}

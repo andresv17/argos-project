@@ -1,0 +1,379 @@
+{
+ "320|boton-nombre": 1,
+ "320|calendario-cierra-foco-boton": {
+  "tag": "BUTTON",
+  "aria": "Abrir calendario de Fecha",
+  "type": "button"
+ },
+ "320|sr-only-fecha": "Fecha elegida: 14/03/2026",
+ "320|peso-step": {
+  "step": "0.1",
+  "type": "number",
+  "h": 50
+ },
+ "320|peso-flechas": {
+  "up": "10.1",
+  "down": "10"
+ },
+ "320|grafica": {
+  "role": "img",
+  "aria": "Evolución de peso en kilogramos según la fecha, eje vertical «Peso (kg)», eje horizontal «Fecha». 3 mediciones, de 10/01/2026 (10.00 kg) a 10/03/2026 (11.00 kg). Mínimo 10.00 kg, máximo 11.00 kg.",
+  "describedby": ":r5:",
+  "caption": "Mínimo 10.00 kg · Máximo 11.00 kg. Los valores exactos están en la tabla «Evolución de peso».",
+  "hasPesoKg": true,
+  "hasFecha": true,
+  "minFont": 12,
+  "nTexts": 8,
+  "vbW": 600,
+  "renderedW": 254,
+  "figW": 254,
+  "figRect": 254,
+  "vbH": 280,
+  "renderedH": 119.59375,
+  "scale": 0.42333333333333334,
+  "overlaps": 0,
+  "titles": 0,
+  "svgInContainer": true,
+  "table": true
+ },
+ "320|grafica-tras-recarga": {
+  "vbW": 280,
+  "renderedW": 254,
+  "scale": 0.9071428571428571,
+  "effFontPx": 10.885714285714286,
+  "overlaps": 0,
+  "xTicks": 2,
+  "texts": [
+   "10,0",
+   "10,5",
+   "11,0",
+   "10/01/26",
+   "10/03/26",
+   "Peso (kg)",
+   "Fecha"
+  ]
+ },
+ "320|hscroll-peso": {
+  "sw": 320,
+  "cw": 320
+ },
+ "320|abrir-form-param": "ok",
+ "320|categorias": {
+  "opts": [
+   {
+    "t": "Elige una categoría",
+    "v": "",
+    "dis": true
+   },
+   {
+    "t": "Síntoma",
+    "v": "SYMPTOM",
+    "dis": false
+   },
+   {
+    "t": "Cambio de dieta",
+    "v": "DIET_CHANGE",
+    "dis": false
+   },
+   {
+    "t": "Alergia",
+    "v": "ALLERGY",
+    "dis": false
+   },
+   {
+    "t": "Cirugía",
+    "v": "SURGERY",
+    "dis": false
+   },
+   {
+    "t": "Comportamiento",
+    "v": "BEHAVIOR",
+    "dis": false
+   },
+   {
+    "t": "Otro",
+    "v": "OTHER",
+    "dis": false
+   }
+  ],
+  "value": ""
+ },
+ "320|hora-visible-sin-categoria": 0,
+ "320|hora-visible-otro": 0,
+ "320|hora-visible-sintoma": {
+  "hora": 1,
+  "minuto": 1,
+  "h": 48
+ },
+ "320|pegar-0930": {
+  "hh": "09",
+  "mm": "30"
+ },
+ "320|hscroll-param-form": {
+  "sw": 320,
+  "cw": 320
+ },
+ "320|guardar-sintoma": {
+  "err": [],
+  "items": [
+   "SíntomaTos2026-03-05 · a las 09:30Vómito · Intensidad: LeveTos secaEditarEliminar"
+  ]
+ },
+ "320|hscroll-param-lista": {
+  "sw": 320,
+  "cw": 320
+ },
+ "320|categorias-edicion-sin-marcador": "no medido",
+ "1024|boton-nombre": 1,
+ "1024|calendario-cierra-foco-boton": {
+  "tag": "BUTTON",
+  "aria": "Abrir calendario de Fecha",
+  "type": "button"
+ },
+ "1024|sr-only-fecha": "Fecha elegida: 14/03/2026",
+ "1024|peso-step": {
+  "step": "0.1",
+  "type": "number",
+  "h": 50
+ },
+ "1024|peso-flechas": {
+  "up": "10.1",
+  "down": "10"
+ },
+ "1024|grafica": {
+  "role": "img",
+  "aria": "Evolución de peso en kilogramos según la fecha, eje vertical «Peso (kg)», eje horizontal «Fecha». 3 mediciones, de 10/01/2026 (10.00 kg) a 10/03/2026 (11.00 kg). Mínimo 10.00 kg, máximo 11.00 kg.",
+  "describedby": ":r5:",
+  "caption": "Mínimo 10.00 kg · Máximo 11.00 kg. Los valores exactos están en la tabla «Evolución de peso».",
+  "hasPesoKg": true,
+  "hasFecha": true,
+  "minFont": 12,
+  "nTexts": 8,
+  "vbW": 600,
+  "renderedW": 369,
+  "figW": 369,
+  "figRect": 369,
+  "vbH": 280,
+  "renderedH": 173.265625,
+  "scale": 0.615,
+  "overlaps": 0,
+  "titles": 0,
+  "svgInContainer": true,
+  "table": true
+ },
+ "1024|grafica-tras-recarga": {
+  "vbW": 369,
+  "renderedW": 369,
+  "scale": 1,
+  "effFontPx": 12,
+  "overlaps": 0,
+  "xTicks": 3,
+  "texts": [
+   "10,0",
+   "10,5",
+   "11,0",
+   "10/01/26",
+   "10/02/26",
+   "10/03/26",
+   "Peso (kg)",
+   "Fecha"
+  ]
+ },
+ "1024|hscroll-peso": {
+  "sw": 1024,
+  "cw": 1024
+ },
+ "1024|abrir-form-param": "ok",
+ "1024|categorias": {
+  "opts": [
+   {
+    "t": "Elige una categoría",
+    "v": "",
+    "dis": true
+   },
+   {
+    "t": "Síntoma",
+    "v": "SYMPTOM",
+    "dis": false
+   },
+   {
+    "t": "Cambio de dieta",
+    "v": "DIET_CHANGE",
+    "dis": false
+   },
+   {
+    "t": "Alergia",
+    "v": "ALLERGY",
+    "dis": false
+   },
+   {
+    "t": "Cirugía",
+    "v": "SURGERY",
+    "dis": false
+   },
+   {
+    "t": "Comportamiento",
+    "v": "BEHAVIOR",
+    "dis": false
+   },
+   {
+    "t": "Otro",
+    "v": "OTHER",
+    "dis": false
+   }
+  ],
+  "value": ""
+ },
+ "1024|hora-visible-sin-categoria": 0,
+ "1024|hora-visible-otro": 0,
+ "1024|hora-visible-sintoma": {
+  "hora": 1,
+  "minuto": 1,
+  "h": 48
+ },
+ "1024|pegar-0930": {
+  "hh": "09",
+  "mm": "30"
+ },
+ "1024|hscroll-param-form": {
+  "sw": 1024,
+  "cw": 1024
+ },
+ "1024|guardar-sintoma": {
+  "err": [],
+  "items": [
+   "SíntomaTos2026-03-05 · a las 09:30Vómito · Intensidad: LeveTos secaEditarEliminar"
+  ]
+ },
+ "1024|hscroll-param-lista": {
+  "sw": 1024,
+  "cw": 1024
+ },
+ "1024|categorias-edicion-sin-marcador": "no medido",
+ "1280|boton-nombre": 1,
+ "1280|calendario-cierra-foco-boton": {
+  "tag": "BUTTON",
+  "aria": "Abrir calendario de Fecha",
+  "type": "button"
+ },
+ "1280|sr-only-fecha": "Fecha elegida: 14/03/2026",
+ "1280|peso-step": {
+  "step": "0.1",
+  "type": "number",
+  "h": 50
+ },
+ "1280|peso-flechas": {
+  "up": "10.1",
+  "down": "10"
+ },
+ "1280|grafica": {
+  "role": "img",
+  "aria": "Evolución de peso en kilogramos según la fecha, eje vertical «Peso (kg)», eje horizontal «Fecha». 3 mediciones, de 10/01/2026 (10.00 kg) a 10/03/2026 (11.00 kg). Mínimo 10.00 kg, máximo 11.00 kg.",
+  "describedby": ":r5:",
+  "caption": "Mínimo 10.00 kg · Máximo 11.00 kg. Los valores exactos están en la tabla «Evolución de peso».",
+  "hasPesoKg": true,
+  "hasFecha": true,
+  "minFont": 12,
+  "nTexts": 8,
+  "vbW": 600,
+  "renderedW": 497,
+  "figW": 497,
+  "figRect": 497,
+  "vbH": 280,
+  "renderedH": 233,
+  "scale": 0.8283333333333334,
+  "overlaps": 0,
+  "titles": 0,
+  "svgInContainer": true,
+  "table": true
+ },
+ "1280|grafica-tras-recarga": {
+  "vbW": 497,
+  "renderedW": 497,
+  "scale": 1,
+  "effFontPx": 12,
+  "overlaps": 0,
+  "xTicks": 3,
+  "texts": [
+   "10,0",
+   "10,5",
+   "11,0",
+   "10/01/26",
+   "10/02/26",
+   "10/03/26",
+   "Peso (kg)",
+   "Fecha"
+  ]
+ },
+ "1280|hscroll-peso": {
+  "sw": 1280,
+  "cw": 1280
+ },
+ "1280|abrir-form-param": "ok",
+ "1280|categorias": {
+  "opts": [
+   {
+    "t": "Elige una categoría",
+    "v": "",
+    "dis": true
+   },
+   {
+    "t": "Síntoma",
+    "v": "SYMPTOM",
+    "dis": false
+   },
+   {
+    "t": "Cambio de dieta",
+    "v": "DIET_CHANGE",
+    "dis": false
+   },
+   {
+    "t": "Alergia",
+    "v": "ALLERGY",
+    "dis": false
+   },
+   {
+    "t": "Cirugía",
+    "v": "SURGERY",
+    "dis": false
+   },
+   {
+    "t": "Comportamiento",
+    "v": "BEHAVIOR",
+    "dis": false
+   },
+   {
+    "t": "Otro",
+    "v": "OTHER",
+    "dis": false
+   }
+  ],
+  "value": ""
+ },
+ "1280|hora-visible-sin-categoria": 0,
+ "1280|hora-visible-otro": 0,
+ "1280|hora-visible-sintoma": {
+  "hora": 1,
+  "minuto": 1,
+  "h": 48
+ },
+ "1280|pegar-0930": {
+  "hh": "09",
+  "mm": "30"
+ },
+ "1280|hscroll-param-form": {
+  "sw": 1280,
+  "cw": 1280
+ },
+ "1280|guardar-sintoma": {
+  "err": [],
+  "items": [
+   "SíntomaTos2026-03-05 · a las 09:30Vómito · Intensidad: LeveTos secaEditarEliminar"
+  ]
+ },
+ "1280|hscroll-param-lista": {
+  "sw": 1280,
+  "cw": 1280
+ },
+ "1280|categorias-edicion-sin-marcador": "no medido"
+}

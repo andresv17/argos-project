@@ -50,8 +50,8 @@ La ventana de conversación es efímera; **el disco es la única fuente de verda
 ---
 
 ## 5. FinOps de Modelos — Regla Automática de 3 Niveles (`haiku` N1 → `sonnet` N2 → `opus` N3)
-- **Nivel 1 (`haiku` — Orquestadores y consulta rápida):** Roles de coordinación, triage y lectura (`/morpheus`, `/neb`, `/link`, `/hardline`, etc.) corren en `haiku`.
-- **Nivel 2 (`sonnet` — Despacho automático de ejecución):** `/architect`, `/keymaker`, `/oracle`, `/sati`, `/trinity`, `/seraph` y `/zion` ya declaran `model: sonnet` en su `SKILL.md`. Cuando `/morpheus` los despacha como subagentes vía herramienta `Agent` (`subagent_type: "general-purpose"`), Claude Code los ejecuta automáticamente en `sonnet` **sin** pedirle a Neo cambiar `/model` manualmente.
+- **Nivel 1 (`haiku` — Consulta rápida y cierre):** Roles de consulta ligera y cierre (`/neb`, `/link`, `/hardline`, etc.) corren en `haiku`.
+- **Nivel 2 (`sonnet` — Orquestación y ejecución):** `/morpheus` (orquestador principal), `/architect`, `/keymaker`, `/oracle`, `/sati`, `/trinity`, `/seraph` y `/zion` declaran `model: sonnet` en su `SKILL.md`. Cuando `/morpheus` los despacha como subagentes vía herramienta `Agent`, Claude Code los ejecuta automáticamente en `sonnet` **sin** pedirle a Neo cambiar `/model` manualmente.
 - **Nivel 3 (`opus` — Cirugía crítica y ataque adversarial):** `/smith` declara `model: opus` y se despacha automáticamente en `opus` para caos/resiliencia o problemas transaccionales/criptográficos de máxima complejidad.
 - **Nota de Portabilidad (`model:` en `SKILL.md`):** El campo `model:` en el frontmatter YAML de las skills es una extensión propietaria de Claude Code. En otros entornos (como Google Antigravity o herramientas de OpenAI) esta propiedad no tiene soporte nativo y se ignora silenciosamente, ejecutando la skill con el modelo activo del entorno.
 
@@ -63,5 +63,20 @@ La ventana de conversación es efímera; **el disco es la única fuente de verda
 - **Feature 001 (Spec, Plan, Tasks):** `specs/001-pet-health-tracker/{spec,plan,tasks,research,data-model,quickstart}.md`
 - **Checklists de Compuerta:** `specs/001-pet-health-tracker/checklists/{requirements,code-review,oracle-validation}.md` y `.specify/memory/audits/spec-review.md`
 - **Contratos Formales:** `specs/001-pet-health-tracker/contracts/{schemas,openapi,state-machines,errors}/` (compilados con `bash scripts/compile-contracts.sh` hacia `src/generated/`)
-- **Compuertas Automáticas:** `bash scripts/verify-traceability.sh`, `bash scripts/verify-oracles.sh`, `npx tsc --noEmit`, `npm run test:gate`
+- **Compuertas Automáticas:** `bash scripts/verify-traceability.sh`, `bash scripts/verify-oracles.sh`, `npx tsc --noEmit`, `npm run test:gate` (esta última solo en el cierre, ver §7)
 - **Bus de Memoria Viva y Hooks:** `claude/registro-proceso-argos.md`, `claude/entorno-y-lecciones.md`, `claude/log-<personaje>.md`, `claude/handover-<personaje>-YYYY-MM-DD.md`, `.claude/settings.json`
+- **Sincronización GitHub Projects (`ARGOS — Roadmap` #5):**
+  - Al iniciar una feature desde GitHub Projects: `node scripts/gh-project-sync.mjs pull --fase "Feature NNN"` genera `claude/inbox-feature-NNN.md` (0 tokens).
+  - `/architect` debe conservar las etiquetas `[GH:#N]` en los encabezados de User Story/bloque o en tareas de `tasks.md`.
+  - Al iniciar o cerrar bloques (`[x]`) en `tasks.md`, `/morpheus` ejecuta `node scripts/gh-project-sync.mjs sync --tasks specs/<NNN-...>/tasks.md` para mover ítems a `In Progress` / `Done` y dejar comentario breve en el Issue.
+
+## 7. Compuertas por Etapa (regla de Neo, Nivel 2, vigente desde Feature 014 y permanente desde Feature 015)
+1. **Bloques intermedios (A, B, C, etc.):** se valida solo con `npx tsc --noEmit`, `vitest` dirigido a las suites del bloque o módulo tocado, `bash scripts/verify-oracles.sh` y `bash scripts/verify-traceability.sh --feature NNN`. No se corre la suite completa en cada bloque.
+2. **`npm run test:gate` completo:** una sola vez, al cierre final de la feature (tarea `[GOV]` de cierre, p. ej. T1950 en 014), y en la corrida de CI al abrir el PR. No se repite por ajustes cosméticos ni de texto.
+3. **Auditoría:** no se repiten rondas de `/oracle` por hallazgos BAJA o INFO. Una revalidación corta solo cuando haya un fallo CRIT/ALTA o MEDIA que cambie código o contrato.
+4. **Aplicación por rol:**
+   - `/morpheus`: decide la etapa del gate y no pide `test:gate` intermedio.
+   - `/keymaker`: ejecuta solo los gates de la etapa; no lanza la suite completa al cerrar un bloque.
+   - `/architect`: no define gates de suite completa en `tasks.md` salvo la tarea de cierre.
+   - `/oracle`: en tareas intermedias valida con los cuatro gates de la etapa 1; en el cierre ejecuta la etapa 2 una sola vez.
+   - `/mouse`: no aplica. Su única compuerta es la estructural de spec (una vez por feature) y no ejecuta tests.

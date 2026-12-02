@@ -1,0 +1,521 @@
+{
+  "medidas:encabezados de bloque 320": [
+    {
+      "name": "Presupuesto y costos de escenasTecho 5,0",
+      "w": 244,
+      "h": 144
+    },
+    {
+      "name": "Cuota por usuario5 generaciones por usua",
+      "w": 244,
+      "h": 100
+    },
+    {
+      "name": "Protección antiabuso15 intentos al día ·",
+      "w": 244,
+      "h": 120
+    },
+    {
+      "name": "Límites de escena y plataformaHasta 8 ma",
+      "w": 244,
+      "h": 124
+    }
+  ],
+  "scroll:parametros 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "medidas:campos y Guardar 320": [
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Techo mensual de gasto",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Cupo global de imágenes",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Costo por imagen, Gemini 2.5",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Costo por imagen, Gemini 3.1",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Generaciones por usuario",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Período de la cuota por usuario",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos con error por usuario y",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos cerrados sin imagen por",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos iniciados por usuario",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Espera entre intentos",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 178,
+      "h": 48
+    },
+    {
+      "name": "Guardar Mascotas por escena",
+      "w": 178,
+      "h": 48
+    }
+  ],
+  "medidas:confirmacion 320": [
+    {
+      "name": "Confirmar techo mensual de 100,00 USD",
+      "w": 152,
+      "h": 48
+    },
+    {
+      "name": "Cancelar",
+      "w": 152,
+      "h": 48
+    }
+  ],
+  "scroll:confirmacion 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:cuidador tipi 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "medidas:casillas (fila) 320": [
+    {
+      "name": "Luna",
+      "w": 220,
+      "h": 48
+    },
+    {
+      "name": "Max",
+      "w": 220,
+      "h": 48
+    }
+  ],
+  "scroll:cuidador ficha 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "scroll:escena 320": {
+    "sw": 320,
+    "cw": 320
+  },
+  "medidas:encabezados de bloque 1024": [
+    {
+      "name": "Presupuesto y costos de escenasTecho 5,0",
+      "w": 716,
+      "h": 80
+    },
+    {
+      "name": "Cuota por usuario5 generaciones por usua",
+      "w": 716,
+      "h": 80
+    },
+    {
+      "name": "Protección antiabuso15 intentos al día ·",
+      "w": 716,
+      "h": 80
+    },
+    {
+      "name": "Límites de escena y plataformaHasta 8 ma",
+      "w": 716,
+      "h": 80
+    }
+  ],
+  "scroll:parametros 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "medidas:campos y Guardar 1024": [
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Techo mensual de gasto",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Cupo global de imágenes",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Costo por imagen, Gemini 2.5",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Costo por imagen, Gemini 3.1",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Generaciones por usuario",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "Guardar Período de la cuota por usuario",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos con error por usuario y",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos cerrados sin imagen por",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos iniciados por usuario",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Espera entre intentos",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Mascotas por escena",
+      "w": 96.7,
+      "h": 48
+    }
+  ],
+  "medidas:confirmacion 1024": [
+    {
+      "name": "Confirmar techo mensual de 100,00 USD",
+      "w": 165.4,
+      "h": 48
+    },
+    {
+      "name": "Cancelar",
+      "w": 102.6,
+      "h": 48
+    }
+  ],
+  "scroll:confirmacion 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:cuidador tipi 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "medidas:casillas (fila) 1024": [
+    {
+      "name": "Luna",
+      "w": 283,
+      "h": 48
+    },
+    {
+      "name": "Max",
+      "w": 283,
+      "h": 48
+    }
+  ],
+  "scroll:cuidador ficha 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "scroll:escena 1024": {
+    "sw": 1024,
+    "cw": 1024
+  },
+  "medidas:encabezados de bloque 1280": [
+    {
+      "name": "Presupuesto y costos de escenasTecho 5,0",
+      "w": 716,
+      "h": 80
+    },
+    {
+      "name": "Cuota por usuario5 generaciones por usua",
+      "w": 716,
+      "h": 80
+    },
+    {
+      "name": "Protección antiabuso15 intentos al día ·",
+      "w": 716,
+      "h": 80
+    },
+    {
+      "name": "Límites de escena y plataformaHasta 8 ma",
+      "w": 716,
+      "h": 80
+    }
+  ],
+  "scroll:parametros 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "medidas:campos y Guardar 1280": [
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Techo mensual de gasto",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Cupo global de imágenes",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Costo por imagen, Gemini 2.5",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Costo por imagen, Gemini 3.1",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Generaciones por usuario",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "Guardar Período de la cuota por usuario",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos con error por usuario y",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos cerrados sin imagen por",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Intentos iniciados por usuario",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Espera entre intentos",
+      "w": 96.7,
+      "h": 48
+    },
+    {
+      "name": "",
+      "w": 302,
+      "h": 48
+    },
+    {
+      "name": "Guardar Mascotas por escena",
+      "w": 96.7,
+      "h": 48
+    }
+  ],
+  "medidas:confirmacion 1280": [
+    {
+      "name": "Confirmar techo mensual de 100,00 USD",
+      "w": 165.4,
+      "h": 48
+    },
+    {
+      "name": "Cancelar",
+      "w": 102.6,
+      "h": 48
+    }
+  ],
+  "scroll:confirmacion 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:cuidador tipi 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "medidas:casillas (fila) 1280": [
+    {
+      "name": "Luna",
+      "w": 244.2,
+      "h": 48
+    },
+    {
+      "name": "Max",
+      "w": 244.2,
+      "h": 48
+    }
+  ],
+  "scroll:cuidador ficha 1280": {
+    "sw": 1280,
+    "cw": 1280
+  },
+  "scroll:escena 1280": {
+    "sw": 1280,
+    "cw": 1280
+  }
+}
