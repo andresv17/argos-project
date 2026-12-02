@@ -51,12 +51,12 @@ import {
 } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
+const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
-const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
+const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere]';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type Confirming = 'toggle' | 'reset' | null;
@@ -270,13 +270,13 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
     target?.scrollIntoView?.({ block: 'start' });
   };
   const showAnchors = state === 'ready';
-  const anchorClass = `inline-flex min-h-12 items-center rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-meadow ${FOCUS_RING}`;
+  const anchorClass = `inline-flex min-h-12 items-center rounded-full border border-hairline bg-white px-4 text-sm font-semibold text-midnight transition-all hover:border-terracota ${FOCUS_RING}`;
   const summary = (id: PlatformBlockId): string => platformBlockSummary(id, params, others.length);
 
   return (
     <section aria-labelledby="parameters-heading" className="mt-6 grid max-w-3xl gap-4 lg:gap-6">
       <div className="grid gap-1">
-        <h2 id="parameters-heading" className="break-words text-xl font-semibold text-text-primary">
+        <h2 id="parameters-heading" className="break-words font-display text-4xl text-midnight">
           {PARAMETERS_TITLE}
         </h2>
         <p className="text-sm text-text-muted">{PROPAGATION_NOTICE}.</p>
@@ -302,7 +302,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
         {message?.kind === 'ok' ? message.text : ''}
       </div>
       <div className={ADMIN_CARDS_GRID} aria-busy={state === 'loading' ? 'true' : undefined}>
-        <AdminCard titleId="platform-heading" title={PLATFORM_CARD_TITLE} testId="platform-parameters" onKeyDown={(e) => e.key === 'Escape' && close()}>
+        <AdminCard titleId="platform-heading" icon="settings" title={PLATFORM_CARD_TITLE} testId="platform-parameters" onKeyDown={(e) => e.key === 'Escape' && close()}>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
             {state === 'loading' ? <p className="text-base text-text-primary">Cargando parámetros…</p> : null}
             {state === 'error' ? (
@@ -340,7 +340,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
                           setDraft(e.target.value);
                           setFieldError(null);
                         }}
-                        className={`min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary sm:max-w-xs ${FOCUS_RING}`}
+                        className={`min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary sm:max-w-xs ${FOCUS_RING}`}
                       />
                       {fieldError !== null ? (
                         <p role="alert" id="album-error" className="text-sm font-medium text-danger">
@@ -472,8 +472,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
         {state === 'ready' ? <SceneLimitsSection viewerId={viewerId} onSessionLost={onSessionLost} /> : null}
 
         {state === 'ready' && blocks !== undefined ? (
-          <AdminCard titleId="blocks-heading" title={BLOCKS_HEADING} testId="blocks-card">
-            <p data-testid="blocks-personal-data-warning" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm font-medium text-text-primary">
+          <AdminCard titleId="blocks-heading" icon="terminal" title={BLOCKS_HEADING} testId="blocks-card">
+            <p data-testid="blocks-personal-data-warning" className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm font-medium text-text-primary">
               No escribas datos de personas ni de mascotas en este texto
             </p>
             <BlocksEditor {...editorProps(blocks, 'blocks')} />

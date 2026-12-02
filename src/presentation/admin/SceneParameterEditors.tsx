@@ -43,9 +43,9 @@ import {
 } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
-const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
-const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
+const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere]';
+const CONTROL = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
 // WebKit ignora min-height en el select nativo: sin apariencia nativa, altura fija en px y flecha propia (NFR-009-001, >= 44 px).
 const SELECT_CONTROL = `${CONTROL} h-12 min-h-[48px] appearance-none bg-no-repeat py-2 pr-10`;
 const SELECT_ARROW = {
@@ -282,7 +282,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
                   setDraft({ ...draft, [name]: e.target.value });
                   setErrors({ ...errors, [name]: undefined });
                 }}
-                className={`${CONTROL} min-h-32 py-2 leading-relaxed`}
+                className={`${CONTROL} min-h-32 rounded-2xl border-white/10 bg-midnight py-3 font-mono text-sm leading-relaxed text-emerald-300`}
               />
               <p id={`${id}-count`} className={`text-sm ${over ? 'font-medium text-danger' : 'text-text-muted'}`}>
                 {text.length} de {max} caracteres

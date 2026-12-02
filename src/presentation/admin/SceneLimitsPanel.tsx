@@ -76,10 +76,10 @@ import {
 import { authorLabel, formatEditedAt } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
-const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-midnight bg-white px-5 text-sm font-semibold text-midnight hover:bg-admin-meadow sm:w-auto ${FOCUS_RING}`;
-const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
-const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
+const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
+const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-white px-5 text-sm font-semibold text-midnight hover:bg-admin-meadow sm:w-auto ${FOCUS_RING}`;
+const CONTROL = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere]';
 const PREVIEW_DELAY_MS = 500;
 
 export interface SceneLimitsPanelProps {
@@ -439,7 +439,7 @@ export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId
     });
   }, []);
   return (
-    <AdminCard titleId="limits-heading" title={LIM_HEADING} testId="scene-limits" purpose={LIM_PROPAGATION}>
+    <AdminCard titleId="limits-heading" icon="gauge" title={LIM_HEADING} testId="scene-limits" purpose={LIM_PROPAGATION}>
       <div className={CARD}>
         <h4 className="text-base font-semibold text-text-primary">{LIM_GROUP_SUMMARY}</h4>
         <p className="mt-1 text-sm text-text-primary">{summarySpend(list)}</p>

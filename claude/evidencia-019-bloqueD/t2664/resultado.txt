@@ -1,0 +1,13 @@
+  siembra registro pendiente1: 201
+  siembra registro pendiente2: 201
+## Parametros y limites
+  captura parametros-1280 overflow=0
+  captura parametros-320 overflow=0
+  OK    editar y guardar un parametro (tope de fotos)
+  OK    limites de escena visibles -> h3=3 acordeones=7
+  OK    abrir un acordeon de escenas
+  captura parametros-guardado-1280 overflow=0
+  captura parametros-guardado-320 overflow=0
+## Errores de consola/pagina: 2
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
