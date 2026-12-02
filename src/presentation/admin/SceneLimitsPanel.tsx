@@ -79,7 +79,7 @@ const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-t
 const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover sm:w-auto ${FOCUS_RING}`;
 const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow sm:w-auto ${FOCUS_RING}`;
 const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
-const CARD = 'rounded-xl border border-slate-300 bg-white p-4';
+const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
 const PREVIEW_DELAY_MS = 500;
 
 export interface SceneLimitsPanelProps {
@@ -305,7 +305,7 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
       {item.writable ? (
         <form
           aria-label={LIM_FORM_LABEL(LIMIT_NAME[key])}
-          className="mt-3 grid gap-2"
+          className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();

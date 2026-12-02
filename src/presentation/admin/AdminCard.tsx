@@ -21,7 +21,7 @@ export interface AdminCardProps {
 
 export function AdminCard({ titleId, title, testId, purpose, onKeyDown, children }: AdminCardProps): JSX.Element {
   return (
-    <section aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown} className="grid min-w-0 gap-4 rounded-2xl border border-border-strong bg-white p-4 sm:p-6">
+    <section aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown} className="grid min-w-0 gap-4 rounded-2xl border border-border-strong bg-white p-4 [overflow-wrap:anywhere] sm:p-6">
       <div className="grid gap-1">
         <h3 id={titleId} tabIndex={-1} className="break-words text-lg font-semibold text-text-primary focus:outline-none">
           {title}

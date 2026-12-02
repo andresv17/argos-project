@@ -28,7 +28,7 @@ export interface AccordionBlockProps {
 export function AccordionBlock({ idBase, title, summary, open, onToggle, description, unsaved = false, unsavedText = '', locked = false, children }: AccordionBlockProps): JSX.Element {
   const described = unsaved ? `${idBase}-summary ${idBase}-unsaved` : `${idBase}-summary`;
   return (
-    <section className="rounded-xl border border-slate-300 bg-white">
+    <section className="min-w-0 rounded-xl border border-slate-300 bg-white [overflow-wrap:anywhere]">
       <h4 className="m-0">
         <button
           type="button"

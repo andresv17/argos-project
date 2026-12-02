@@ -5,6 +5,7 @@
  *
  * @implements REQ-ADM17-008, REQ-ADM17-009, REQ-ADM17-010, REQ-ADM17-011; SC-017-028
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -32,7 +33,7 @@ describe('T2461 (a) tres tarjetas hermanas con h3 propio y h2 «Parámetros» (R
 
   it('[REQ-ADM17-008] AdminCard: section con aria-labelledby al h3, borde y fondo propios, h3 enfocable por ancla (tabIndex -1)', () => {
     const html = renderToStaticMarkup(h(AdminCard, { titleId: 't1', title: 'Mi tarjeta', testId: 'tarjeta', purpose: 'Propósito' }, h('p', null, 'Hijo')));
-    expect(html).toMatch(/^<section aria-labelledby="t1" data-testid="tarjeta" class="[^"]*rounded-2xl[^"]*border border-border-strong[^"]*bg-white[^"]*p-4 sm:p-6"/);
+    expect(html).toMatch(/^<section aria-labelledby="t1" data-testid="tarjeta" class="[^"]*rounded-2xl[^"]*border border-border-strong[^"]*bg-white[^"]*p-4[^"]*sm:p-6"/);
     expect(html).toMatch(/<h3 id="t1" tabindex="-1"/);
     expect(html).toContain('Propósito');
     expect(ADMIN_CARDS_GRID).toContain('gap-4 lg:gap-6');
@@ -125,5 +126,16 @@ describe('T2461 (e) cero regresión de límites y editores (REQ-ADM17-010)', () 
     const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
     expect((html.match(/<form aria-label="Editar /g) ?? []).length).toBe(11);
     expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(4);
+  });
+});
+
+describe('T2472 la tarjeta del álbum no desborda a 320 px con texto al 200 %', () => {
+  const source = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
+  it('[REQ-PAR17-006][T2472] CARD es encogible (min-w-0 max-w-full), el formulario es una columna minmax(0,1fr) y el texto largo parte (break-words)', () => {
+    expect(source).toMatch(/const CARD = 'min-w-0 max-w-full /);
+    expect(source).toMatch(/<form className="mt-3 grid min-w-0 grid-cols-\[minmax\(0,1fr\)\] gap-2"/);
+    expect(source).toContain('[overflow-wrap:anywhere]');
+    expect(readFileSync('src/presentation/admin/AccordionBlock.tsx', 'utf8')).toContain('[overflow-wrap:anywhere]');
+    expect(source).toMatch(/<dl className="mt-2 grid min-w-0 gap-1 break-words /);
   });
 });

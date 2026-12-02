@@ -54,10 +54,10 @@ interface FieldViewProps {
 export function PromoFieldView(props: FieldViewProps): JSX.Element {
   const { idPrefix, fieldError, message } = props;
   return (
-    <div data-testid={props.testId} className="rounded-xl border border-slate-300 bg-white p-4">
+    <div data-testid={props.testId} className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
       <h5 className="break-words text-base font-semibold text-text-primary">{props.heading}</h5>
       <form
-        className="mt-3 grid gap-2"
+        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();

@@ -56,7 +56,7 @@ const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary
 const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
-const CARD = 'rounded-xl border border-slate-300 bg-white p-4';
+const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type Confirming = 'toggle' | 'reset' | null;
@@ -69,7 +69,7 @@ const EDITORS_5B: readonly ParameterKey[] = ['scene.provider_model', 'scene.prov
 
 function Facts({ param, viewerId }: { readonly param: ParameterView; readonly viewerId: string | null }): JSX.Element {
   return (
-    <dl className="mt-2 grid gap-1 text-sm text-text-muted">
+    <dl className="mt-2 grid min-w-0 gap-1 break-words text-sm text-text-muted">
       <div>
         <dt className="inline">Rango: </dt>
         <dd className="inline">{rangeText(param.constraints)}</dd>
@@ -319,11 +319,11 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
                 {album !== undefined ? (
                   <div data-testid={`param-${ALBUM}`} className={CARD}>
                     <h5 className="break-words text-base font-semibold text-text-primary">{ALBUM_HEADING}</h5>
-                    <p className="mt-1 text-sm text-text-primary">
+                    <p className="mt-1 break-words text-sm text-text-primary">
                       Valor vigente: {album.value} · Valor por defecto: {album.default}
                     </p>
                     <Facts param={album} viewerId={viewerId} />
-                    <form className="mt-3 grid gap-2" onSubmit={(e) => void saveAlbum(e)} noValidate>
+                    <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" onSubmit={(e) => void saveAlbum(e)} noValidate>
                       <label htmlFor="album-cap" className="text-sm font-semibold text-text-primary">
                         {KEY_LABEL[ALBUM]}
                       </label>

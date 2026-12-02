@@ -44,7 +44,7 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover sm:w-auto ${FOCUS_RING}`;
-const CARD = 'rounded-xl border border-slate-300 bg-white p-4';
+const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
 const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
 // WebKit ignora min-height en el select nativo: sin apariencia nativa, altura fija en px y flecha propia (NFR-009-001, >= 44 px).
 const SELECT_CONTROL = `${CONTROL} h-12 min-h-[48px] appearance-none bg-no-repeat py-2 pr-10`;
@@ -163,7 +163,7 @@ function SelectEditor(props: EditorProps & { readonly heading: string; readonly 
             {fitText(fitFor(draft)!)}
           </p>
         )}
-        <div id={`${id}-hint`} className="grid gap-1 text-sm text-text-muted">
+        <div id={`${id}-hint`} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 break-words text-sm text-text-muted">
           {notes.map((n, i) => (
             <p key={i}>{n}</p>
           ))}
