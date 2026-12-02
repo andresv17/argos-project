@@ -4110,3 +4110,4 @@
 - 2026-12-02 keymaker: T2641/T2642 HouseholdsPage (draft 3) + PortalHero + AppShell sin marco + Field tone/accent; prueba local OK (claude/evidencia-019-bloqueC/t2641-42); sin [x]/push.
 - 2026-12-02 keymaker: T2643 BackupPage (draft 4); decisiones D4-1/D4-2 pendientes de Neo; prueba local OK; sin [x]/push.
 - 2026-12-02 keymaker: T2644/T2645 AccountPage (draft 5); prueba local OK; sin [x]/push.
+- 2026-12-02 keymaker: T2646 AlbumPage/PhotoAlbum (draft 6); D6-1 pendiente de Neo; prueba local OK; sin [x]/push.

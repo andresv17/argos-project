@@ -1,0 +1,12 @@
+## Album
+  captura album-vacio-1280.png overflowX=0
+  captura album-vacio-320.png overflowX=0
+  OK    subir foto -> imgs=1
+  captura album-con-foto-1280.png overflowX=0
+  captura album-con-foto-320.png overflowX=0
+  captura album-lightbox-1280.png overflowX=0
+  captura album-lightbox-320.png overflowX=0
+  OK    ver (lightbox) y cerrar -> dialogo=1 cerrado=true
+## Errores de consola de la sesion principal: 2
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

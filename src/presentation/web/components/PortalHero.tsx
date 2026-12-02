@@ -17,7 +17,9 @@ export const HERO_BUBBLE = 'rounded-full bg-lime px-3 py-1 text-[10px] font-semi
 export const HERO_TITLE = 'font-display text-4xl tracking-tight text-white sm:text-5xl md:text-6xl';
 
 /** Cabecera de pantalla con degradado: burbuja opcional, `h1`, descripción opcional y contenido extra (p. ej. acciones). */
-export function PortalHero({ heading, bubble, children, description, align = 'center' }: {
+export function PortalHero({ heading, bubble, children, description, align = 'center', tone = 'gradient' }: {
+  /** `midnight` = fondo liso (draft 6, álbum); por defecto el degradado radial. */
+  readonly tone?: 'gradient' | 'midnight';
   /** El `h1` de la pantalla (cada pantalla escribe su título con `HERO_TITLE`). */
   readonly heading: ReactNode;
   readonly bubble?: ReactNode;
@@ -26,7 +28,7 @@ export function PortalHero({ heading, bubble, children, description, align = 'ce
   readonly align?: 'center' | 'start';
 }): JSX.Element {
   return (
-    <section className={`relative mb-8 flex min-h-[220px] flex-col ${align === 'center' ? 'justify-center' : 'justify-start'} overflow-hidden rounded-hero bg-hero-gradient-radial p-6 shadow-2xl shadow-midnight/30 sm:p-10 md:p-14`}>
+    <section className={`relative mb-8 flex min-h-[220px] flex-col ${align === 'center' ? 'justify-center' : 'justify-start'} overflow-hidden rounded-hero ${tone === 'midnight' ? 'bg-midnight' : 'bg-hero-gradient-radial'} p-6 shadow-2xl shadow-midnight/30 sm:p-10 md:p-14`}>
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-lime/5 blur-3xl" />
       <div className="relative z-10 grid min-w-0 gap-3">
         {bubble === undefined ? null : <div className="flex flex-wrap items-center gap-3">{bubble}</div>}
