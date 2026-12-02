@@ -185,8 +185,8 @@ function Shell(props: {
       <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
         <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6 lg:min-h-20">
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
-          {/* Draft 12: avatar circular terracota con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
-          <span aria-hidden="true" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-terracota text-sm font-semibold text-white">
+          {/* Draft 12: avatar circular forest con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
+          <span aria-hidden="true" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white">
             {self === null ? 'AD' : ROLE_INITIALS[self.role]}
           </span>
           <button
