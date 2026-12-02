@@ -236,6 +236,7 @@ jobs:
             echo "OAUTH_SECRET_VERSION=${OAUTH_SECRET_VERSION}"
             echo "ADMIN_EMAILS_VERSION=${ADMIN_EMAILS_VERSION}"
             echo "SCENE_QUOTA_HMAC_VERSION=${SCENE_QUOTA_HMAC_VERSION}"
+            echo "ORIGIN_VERIFY_VERSION=${ORIGIN_VERIFY_VERSION}"
           } >> "$GITHUB_ENV"
 
       - name: Registrar la revisión que hoy sirve el tráfico (para retroceso)
