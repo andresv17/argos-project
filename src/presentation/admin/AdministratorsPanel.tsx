@@ -47,7 +47,8 @@ const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hove
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
-const FIELD = `min-h-12 w-full rounded-lg border border-slate-500 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const ROLE_INITIALS: Readonly<Record<PlatformRole, string>> = { SUPER_ADMIN: 'SA', OPERATOR: 'OP', SUPPORT: 'SO' };
+const FIELD = `min-h-12 w-full rounded-xl border border-slate-500 bg-slate-50 px-3 text-base text-text-primary ${FOCUS_RING}`;
 
 export interface InviteForm {
   readonly email: string;
@@ -115,21 +116,27 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
   const limitReached = items.length >= ROW_LIMIT;
   const mismatch = isEmailMismatch(form, message);
   return (
-    <section aria-labelledby="administrators-heading" className="mt-6 max-w-3xl rounded-2xl border border-slate-300 bg-white p-5 sm:p-6">
-      <h2 id="administrators-heading" ref={props.headingRef} tabIndex={-1} className="break-words text-lg font-semibold text-text-primary focus:outline-none">
+    <section aria-labelledby="administrators-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+      <h2 id="administrators-heading" ref={props.headingRef} tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
         Administradores
       </h2>
       <p className="mt-2 text-base text-text-primary">
         {self.isRoot ? 'Eres el administrador raíz: puedes conceder y retirar el rol de super-administrador.' : 'Puedes gestionar a operadores y a personal de soporte.'}
       </p>
-      <p data-testid="active-count" className="mt-1 text-sm text-text-muted">
-        Cupos en uso: {activeCount} de {activeLimit}
-      </p>
+      {/* Draft 12: caja de cupos con barra de uso (valores reales de la API). */}
+      <div className="mt-5 rounded-2xl bg-admin-cream p-4">
+        <p data-testid="active-count" className="text-sm font-semibold text-midnight">
+          Cupos en uso: {activeCount} de {activeLimit}
+        </p>
+        <div aria-hidden="true" className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-terracota" style={{ width: `${activeLimit > 0 ? Math.min(100, Math.round((activeCount / activeLimit) * 100)) : 0}%` }} />
+        </div>
+      </div>
       {props.ownPersonBlock ?? null}
 
       <form
         aria-labelledby="invite-heading"
-        className="mt-5 grid gap-4 rounded-xl border border-slate-300 bg-cream p-4"
+        className="mt-6 grid gap-4 rounded-2xl border border-hairline bg-admin-cream p-5"
         onSubmit={(event) => {
           event.preventDefault();
           props.onInvite();
@@ -209,16 +216,21 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
               const rowRoles = roles.includes(row.role) ? roles : [row.role, ...roles];
               const needsRole = actions.includes('SAVE_ROLE') || actions.includes('REACTIVATE');
               return (
-                <li key={row.delegateId} data-testid="admin-row" className="rounded-xl border border-slate-300 bg-white p-4">
-                  <p className="break-words text-base font-semibold text-text-primary">{row.email}</p>
+                <li key={row.delegateId} data-testid="admin-row" className="rounded-2xl border border-slate-100 bg-white p-4 transition-colors hover:border-slate-200 hover:bg-slate-50">
+                  <div className="flex items-start gap-3">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-admin-meadow text-xs font-semibold text-midnight">{ROLE_INITIALS[row.role]}</span>
+                  <div className="min-w-0 flex-1">
+                  <p className="break-words text-base font-semibold text-midnight">{row.email}</p>
                   <p className="mt-1 text-sm text-text-muted">
                     <span data-testid="row-status">{STATUS_LABEL[row.status]}</span> · {ROLE_LABEL[row.role]}
                     {row.delegateId === self.delegateId ? ' · Tú' : ''}
                   </p>
                   {statusDetail(row, nowMs) !== '' ? <p className="mt-1 text-sm text-text-muted">{statusDetail(row, nowMs)}</p> : null}
+                  </div>
+                  </div>
                   {row.delegateId === self.delegateId ? null : (props.personBlock?.(row.delegateId, row.email) ?? null)}
                   {active !== null ? (
-                    <div ref={props.confirmRef} role="group" tabIndex={-1} aria-labelledby={`adm-confirm-${row.delegateId}`} className={`mt-3 rounded-lg border border-slate-300 bg-cream p-3 ${FOCUS_RING}`}>
+                    <div ref={props.confirmRef} role="group" tabIndex={-1} aria-labelledby={`adm-confirm-${row.delegateId}`} className={`mt-3 rounded-2xl border border-slate-300 bg-admin-cream p-4 ${FOCUS_RING}`}>
                       <p id={`adm-confirm-${row.delegateId}`} className="text-base font-semibold text-text-primary">
                         {CONFIRM_QUESTION[active.action]}
                       </p>
