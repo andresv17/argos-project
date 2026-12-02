@@ -4132,3 +4132,10 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - tsc 0; verify-oracles CUMPLE (941, 0 debiles); verify-traceability --feature 019 (modo normal) CUMPLE.
 - SDD_STRICT_EVIDENCE=1 verify-traceability --feature 019: FALLA, 10/37 IDs trazados, 27 FAIL (REQ-*19-*, SC-019-001..007): sin @implements en src/ y/o sin ID en titulo it/test (solo en describe). Log: claude/evidencia-019-cierre/traza-estricta-019.log. Requiere pasada de trazabilidad (/architect, como 015 T2102 / 017) y/o excluir procesos [GOV] por decision de Neo.
 - Mas el hallazgo de contraste de T2682 (src). Ambos cambian codigo/tests: se retiene la unica corrida de test:gate hasta que se resuelvan.
+
+## 2026-12-02 Keymaker (cierre 019, mision de Morpheus)
+- Punto 1: AdminPortal.tsx:189 avatar bg-terracota -> bg-forest (text-white). responsive-a11y.ts MODE=admin: axe serias/criticas=0 en las 8 pantallas. Commit "fix(019): avatar SA ...".
+- Puntos 2a/2b: anclas @implements en src (brand.ts, PublicStatsBlock, AdminPortal, HomeScene, AuthPages, BackNav, AppShell, LegalLayout), IDs en titulos it() de t2618/t2626/t2651/t2667 y nueva prueba t2691-logos-crema-019 (REQ-BRA19-002). EXCLUDED_BY_DECISION 019 (decision de Morpheus): NFR-019-001, NFR-019-002, REQ-VER19-001, REQ-VER19-002, SC-019-001, SC-019-006, SC-019-007.
+- 2c: traza estricta 019 EXIT 0 (30/30), normal 0, 013..018 = 0; tsc 0; vitest t26* 51/51.
+- Punto 4: npm run test:gate lanzado una sola vez; log en claude/evidencia-019-cierre/test-gate.log.
+- test:gate EXIT=1: unico fallo tests/unit/t1411-paginas-legales-bloque-b-010.spec.ts [EDGE-010-004] timeout 5000ms (11727 pass, 1 fail, 639 skipped); aislado pasa 18/18. No relanzado.

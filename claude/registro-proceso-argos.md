@@ -4135,3 +4135,6 @@
 - 2026-12-02 Keymaker: T2681 responsividad 019 OK (33 pantallas x4 anchos, 0 desbordes). T2682 axe: web 0; admin 1 serious color-contrast avatar SA 4.48:1 (shell). Ver log-keymaker; sin [x].
 - 2026-12-02 Keymaker: T2683 version 0.19.0 + pins t778/version-unica-015; vitest dirigido verde; sin [x].
 - 2026-12-02 Keymaker: T2690 NO lanzado: traza estricta 019 FALLA (10/37) y axe admin 1 serious (contraste avatar SA). Bloqueado, a Morpheus; sin [x].
+- 2026-12-02 Keymaker: 019 avatar SA a bg-forest; axe admin 0 serias/criticas (commit fix).
+- 2026-12-02 Keymaker: 019 anclas de traza + 7 exclusiones de proceso (decision de Morpheus); traza estricta EXIT 0; commits test/chore. test:gate en curso (log en evidencia-019-cierre).
+- 2026-12-02 Keymaker: test:gate 019 EXIT=1 (1 fallo: t1411 EDGE-010-004 timeout 5000ms bajo carga; pasa aislado 18/18); no relanzado; sin cobertura emitida por el gate (fallo previo). tsc 0, oracles 942/0 CUMPLE, traza estricta CUMPLE.
