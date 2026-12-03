@@ -22,6 +22,8 @@ export type CustomParameterView = Omit<Schemas['CustomParameterRecord'], 'catego
   readonly severity?: 'MILD' | 'MODERATE' | 'SEVERE' | null;
   /** Hora del síntoma `HH:mm` (REQ-PAR17-004); `null` o ausente en registros previos y en las demás categorías. */
   readonly occurredTime?: string | null;
+  /** 020 (T2793/T2801): zona IANA en que se anotó la hora; ausente o `null` = hora de pared sin zona (registros previos). */
+  readonly occurredTimeZone?: string | null;
 };
 export type OwnerColorToken = Schemas['OwnerColorToken'];
 export type AlertStateMetadata = Schemas['AlertStateMetadata'];

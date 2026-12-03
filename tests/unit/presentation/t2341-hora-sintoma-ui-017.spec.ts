@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PetDashboard } from '../../../src/presentation/web/components/PetDashboard.tsx';
 import { RecordForm } from '../../../src/presentation/web/components/RecordForm.tsx';
+import { browserTimeZone, timeFieldHelp } from '../../../src/presentation/web/time-zone.ts';
 import { recordInitialValues } from '../../../src/presentation/web/record-actions.ts';
 import { RECORD_MODULES } from '../../../src/presentation/web/records.ts';
 import { formValues, validateInput } from '../../../src/presentation/web/validation.ts';
@@ -20,7 +21,8 @@ import { dashboard } from './presentation-fixtures.ts';
 
 const noop = (): void => undefined;
 const PARAMETERS = RECORD_MODULES.find((m) => m.id === 'customParameters')!;
-const HELP = 'Hora local del hogar (Bogotá), en formato de 24 horas. Por ejemplo, 09:30.';
+// 020 (T2793): la ayuda ya no fija Bogotá; usa la zona del navegador (con respaldo America/Bogota).
+const HELP = timeFieldHelp(browserTimeZone());
 const clean = (value: string): string => value.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '');
 const form = (initial: Record<string, string>, extra: Record<string, unknown> = {}): string =>
   renderToStaticMarkup(h(RecordForm, { spec: PARAMETERS, onSubmit: async () => undefined, species: 'CANINE', initial, ...extra } as never));

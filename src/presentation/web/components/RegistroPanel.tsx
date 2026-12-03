@@ -9,6 +9,7 @@ import { AlertBadge } from './AlertBadge.tsx';
 import { RecordForm } from './RecordForm.tsx';
 import { SymptomLegend } from './SymptomLegend.tsx';
 import { WeightChart, WeightTable } from './WeightChart.tsx';
+import { browserTimeZone, convertWallTime } from '../time-zone.ts';
 import { symptomSummary, type SymptomSeverity, type SymptomType } from '../symptoms.ts';
 import type { FormBody } from '../validation.ts';
 import { OPTION_B_MODULES, RECORD_MODULES, RECORD_SUMMARY, RECORD_WRITE_PERMISSION, showsBareForm, showsFormOpenByDefault, type RecordModule } from '../records.ts';
@@ -184,7 +185,7 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
                       <>
                         <span aria-hidden="true"> · </span>
                         <span className="sr-only">a las </span>
-                        {c.occurredTime}
+                        {symptomClock(c)}
                       </>
                     ) : null}
                   </span>
@@ -203,6 +204,15 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
 }
 
 /** Subnavegación y subpanel de «Registro». El bloque de formulario y `ModuleContent` es el de `PetDashboard` antes de 014, movido sin cambios. */
+/** 020 (T2793): la hora del síntoma se muestra en la zona del navegador; solo se convierte si el registro trae su zona (los previos conservan la hora de pared tal cual). */
+function symptomClock(c: CustomParameterView): string {
+  const time = c.occurredTime ?? '';
+  const zone = c.occurredTimeZone ?? null;
+  if (zone === null) return time;
+  const shown = convertWallTime(c.recordedAt, time, zone, browserTimeZone().zone);
+  return shown.date === c.recordedAt ? shown.time : `${shown.time} (${shown.date})`;
+}
+
 export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord, recordActions, mediaSlot, frozenOpen, rerender, readOnly = false }: {
   readonly dashboard: PetDashboardView;
   readonly sub: RecordSubTab;
