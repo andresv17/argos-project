@@ -4287,3 +4287,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ## 2026-12-03 — T2750 línea base bloque B
 - claude/evidencia-020-B/capturas.ts (harness 3800/5800): /e/:token con foto y sin foto (hoy 0 <img>), ficha con badge fijo «Perfil activo», pestaña Compartir con QR a 320/640/1024; desborde 0. Pestaña QR y aviso literal aún no existen (esperado).
+
+## 2026-12-03 — T2751 pestaña QR
+- PetSection 'qr' tras Álbum (SECTION_LABEL «QR», URL_TAB_TO_SECTION qr, PET_TABS/petAllowance con showQr opcional; PetDashboard qrSlot; PetsPage monta EmergencyCardPanel solo en qrSlot, para OWNER). Componente nuevo PetQrNotices.tsx con el aviso de privacidad de la foto pública (Q20-07=2) encima del panel. ?tab=compartir sigue válido (EDGE-020-010).
+- CriticalAllergiesEditor se queda en Compartir (la tarea solo mueve el QR). Presentación completa verde (188 archivos, 2476 tests); gates verdes.

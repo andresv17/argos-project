@@ -104,7 +104,7 @@ const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glas
 
 const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, qrSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -135,6 +135,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly shareSlot?: ReactNode;
   /** REQ-OWN12-002: panel «Propietarios» (`OwnersPanel`); la página lo pasa solo a quien es propietario de la mascota. Sin él no hay pestaña «Propietarios». */
   readonly ownersSlot?: ReactNode;
+  /** 020 (T2751, REQ-QRF20-001): panel de la ficha QR de emergencia; pestaña «QR» tras «Álbum». Sin él no hay pestaña. */
+  readonly qrSlot?: ReactNode;
   /** REQ-CAR12-005 / T1656: panel «Modo cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo cuidador». */
   readonly careSlot?: ReactNode;
   /** 014, Bloque D (`[GH:#94]`): resultado de `consultPolicy` en el contexto Tipi. Sin él la ficha es la de «Mis mascotas», sin cambios. Con él: sin barra de secciones (solo «Registro»), sin acciones de perfil y sin las ranuras retiradas. */
@@ -154,6 +156,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     showHistory: mediaSlot !== undefined,
     showAlbum: !consulting && albumSlot !== undefined,
     showShare: !consulting && shareSlot !== undefined,
+    showQr: !consulting && qrSlot !== undefined,
     showOwners: !consulting && ownersSlot !== undefined,
     showCare: !consulting && careSlot !== undefined,
     editing: editSlot !== undefined,
@@ -376,7 +379,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
         </section>
       ) : (
         <section id={`module-panel-${activeSection}`} role="tabpanel" aria-labelledby={`module-tab-${activeSection}`} tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
-          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : albumSlot}
+          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : albumSlot}
         </section>
       )}
       </div>

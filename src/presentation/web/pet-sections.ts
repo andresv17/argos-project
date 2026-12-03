@@ -10,9 +10,9 @@ import { RECORD_MODULES, type RecordModule } from './records.ts';
 /** Subpestaña de «Registro»: un módulo clínico o el historial de archivos (`RECORD_MODULES` no cambia). */
 export type RecordSubTab = RecordModule | 'history';
 /** Pestaña principal de la ficha. Ningún módulo clínico es una pestaña principal (INV-REG14-001). */
-export type PetSection = 'registro' | 'share' | 'owners' | 'care' | 'album';
+export type PetSection = 'registro' | 'share' | 'owners' | 'care' | 'album' | 'qr';
 /** Valor que la página guarda (`useState<ActiveTab>('weights')`): subpestaña de registro o sección auxiliar. */
-export type ActiveTab = RecordSubTab | 'album' | 'share' | 'owners' | 'care';
+export type ActiveTab = RecordSubTab | 'album' | 'share' | 'owners' | 'care' | 'qr';
 
 /** Qué ranuras existen; `editing` es la edición del perfil, que oculta todo salvo «Registro» y sus 6 módulos clínicos. */
 export interface SectionFlags {
@@ -20,6 +20,8 @@ export interface SectionFlags {
   readonly showOwners: boolean;
   readonly showCare: boolean;
   readonly showAlbum: boolean;
+  /** 020 (T2751, REQ-QRF20-001): pestaña «QR» tras «Álbum»; ausente = sin pestaña (los tests y vistas anteriores no cambian). */
+  readonly showQr?: boolean | undefined;
   readonly showHistory: boolean;
   readonly editing: boolean;
 }
@@ -30,10 +32,11 @@ export const SECTION_LABEL: Readonly<Record<PetSection, string>> = {
   owners: 'Propietarios',
   care: 'Modo cuidador',
   album: 'Álbum',
+  qr: 'QR',
 };
 export const HISTORY_LABEL = 'Historial / archivos';
 
-const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album'];
+const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album', 'qr'];
 
 export function toSection(tab: ActiveTab): PetSection {
   return AUX_SECTIONS.includes(tab as PetSection) ? (tab as PetSection) : 'registro';
@@ -46,6 +49,7 @@ export function visibleSections(flags: SectionFlags): readonly PetSection[] {
     owners: !flags.editing && flags.showOwners,
     care: !flags.editing && flags.showCare,
     album: !flags.editing && flags.showAlbum,
+    qr: !flags.editing && flags.showQr === true,
   };
   return (['registro', ...AUX_SECTIONS] as const).filter((s) => shown[s]);
 }
@@ -62,7 +66,7 @@ export function resolveActive(tab: ActiveTab, flags: SectionFlags): { readonly s
 }
 
 /** Valor de `?tab=` ↔ sección interna (017, T2322, AD-17-08): mapa cerrado; las claves internas no se exponen en la URL. */
-const URL_TAB_TO_SECTION: Readonly<Record<string, PetSection>> = { registro: 'registro', compartir: 'share', propietarios: 'owners', cuidador: 'care', album: 'album' };
+const URL_TAB_TO_SECTION: Readonly<Record<string, PetSection>> = { registro: 'registro', compartir: 'share', propietarios: 'owners', cuidador: 'care', album: 'album', qr: 'qr' };
 /** Valor de `?sub=` ↔ módulo de Registro (o `history`). */
 const URL_SUB_TO_MODULE: Readonly<Record<string, RecordSubTab>> = {
   peso: 'weights',
