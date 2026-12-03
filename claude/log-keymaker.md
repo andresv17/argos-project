@@ -4404,3 +4404,17 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 
 ## 2026-12-03 — e2e: clic previo en «Mis Tipis»
 - Añadido clic en la pestaña «Mis Tipis» antes de la pestaña del Tipi en household.spec (L91, L343), biografia-008 (L45), ficha-tipi-consulta-014 (L46), household-counter (L30), rebanada6-recorridos (L59). Mismo patrón que roles-ayuda-008. e2e no ejecutados. tsc verde.
+
+## 2026-12-03 Keymaker — T2801 + saneo que conserva la orientación (T2901..T2906)
+- T2801 (commit 5400e78): script compile-contracts.sh --feature 020 ahora compila symptom-time-zone y backup-envelope-v35 a v42 (validateBackupEnvelopeV35). `occurredTimeZone` cableada con un envoltorio de validación en record-invariants (alta, edición y lectura de registros; IANA contra Intl, 422 sin eco, solo SYMPTOM); respaldo exporta 3.5.0 (clave siempre presente, null = sin zona) e importa 3.5.0 (null no se guarda como clave: ida y vuelta idéntica) y 3.4.0 y anteriores; SYMPTOM_TIME_ZONE_ACTIVE=true. Arnés OpenAPI de pruebas apunta al sobre 3.5.0 (misma sustitución legítima de 017). Un commit previo del otro keymaker (28dc5b7) arrastró parte de mis cambios de src (sin pérdida).
+- T2901 (7604118): sanitize-keeping-orientation.ts (APP1 de 36 bytes / eXIf de 26 bytes creado desde cero; WebP sin orientación; ilegible/animado = ok:false; verificación interna de punto fijo y píxeles). sanitizeUserAvatar lo adopta.
+- T2902 (1962d5c): PutAvatar guarda solo bytes saneados, 415 si no. Arnés de medios: JPEG()/PNG()/WEBP() ahora son contenedores válidos mínimos (mismo tamaño pedido, mínimo 27/57/26 bytes).
+- T2903 (569431b): GetSharedPetAvatar y foto QR usan el saneador nuevo (orientación conservada; pruebas con original con GPS).
+- T2904 (84a6a90): hogar y álbum PHOTO guardan saneado; PDF/FILE intactos; test de seguridad media-004 ajustado (polígloto como PHOTO = 415; como FILE conserva el comportamiento).
+- T2905/T2906 (este commit): SanitizeStoredMediaUseCase (mascota y perfil: objeto nuevo + versión+1 + cola DELETE; hogar y álbum: misma clave y tamaño actualizado; idempotente por punto fijo, dryRun, UNREADABLE sin borrar, carrera = CHANGED) y scripts/sanitize-stored-images.ts (dry-run por defecto, --apply exige --confirm-irreversible, lotes de 50, --after, --scope, contadores sin valores). NO se ejecutó contra datos reales (T2908 es de /link con Neo).
+- Gates: tsc, verify-oracles, verify-traceability 020 verdes; vitest dirigido verde (media 20 archivos, backup/contratos/persistencia, presentación). Sin test:gate, sin [x], sin push.
+
+## 2026-12-03 — H-02 rewriteInPlace + nota cache enmienda 004
+- rewriteInPlace (hogar/album): si la transaccion falla tras el put se restaura el original y se relanza el error (reintentable); size_bytes y objeto coinciden. Prueba t2905 roja->verde (fallo simulado, ambos motores).
+- enmienda-004-AVA-SANEO.md §4: residual de cache de URL firmadas aceptado por Neo 2026-12-03; estado sin cambios.
+- Gates: tsc, vitest media (188 ok), verify-oracles, verify-traceability 020: OK. Sin migracion ejecutada.

@@ -4229,3 +4229,53 @@
 - 2026-12-03 Oracle T2760: bloque B 020 CUMPLE (4 gates etapa 1 OK; higiene: 27 PNG evidencia-020-B versionados).
 - 2026-12-03 morpheus: oracle T2760 bloque B CUMPLE (gates 4/4 verdes; BAJA higiene: 27 PNG en claude/evidencia-020-B). Pendientes: architect (saneo al guardar + migración) y keymaker (alergias a QR).
 - 2026-12-03 keymaker: alergias críticas movidas de Compartir a QR (t2758b); gates verdes
+- 2026-12-03 [architect] 020: DRAFT claude/architect-020-saneo-guardado-migracion.md (saneo al guardar salvo orientacion + migracion; T2900..T2909; enmienda 004 pendiente de Neo).
+- 2026-12-03 morpheus: keymaker c6f3c0e alergias a QR; efecto: ADMIN pierde edición de alergias (pregunta a Neo). Espero architect para batch.
+- 2026-12-03 morpheus: Neo decide todo. Lanzo: keymaker (admin alergias + borrar PNG chat + bloque C + bloque D + límite IP 10), sati (prototipo Tipis), architect (enmienda 004 y tareas T2900..T2908). 
+- 2026-12-03 /architect: ENM-004-AVA-SANEO DRAFT + bloque G (T2900..T2908) en tasks 020; traza 020 CUMPLE; firma de Neo pendiente.
+- 2026-12-03 morpheus: architect entrega enmienda ENM-004-AVA-SANEO (DRAFT, aceptada por Neo en chat) y tareas bloque G (T2900..T2908, GH #134/#135). Pendiente: firma formal de Neo (T2900) antes de T2901. Keymaker en curso con admin, PNG, C, D, límite IP. Sati en curso con Tipis.
+- 2026-12-03 Keymaker: ADMIN conserva editor de alergias en QR (qrTabPolicy, t2758c); gates verdes.
+- 2026-12-03 Keymaker: borrados 352 PNG de evidencia-020 (168 versionados + 184 sin versionar), nada en tests/scripts los lee; commit 839a273.
+- 2026-12-03 sati: prototipo pestaña Tipis en Mascotas listo (claude/prototipos-020-tipis-tab/, acta claude/sati-020-tipis-tab-acta.md); 4 dudas para Neo; sin src/[x]/commit.
+- 2026-12-03 morpheus: sati entrega prototipo pestaña Tipis (claude/prototipos-020-tipis-tab/, acta claude/sati-020-tipis-tab-acta.md). Dudas para Neo: 1) Tipis junto a Mis mascotas; 2) texto breve en vez del héroe; 3) Tipis individuales siguen como pestañas; 4) 0 Tipis.
+- 2026-12-03 Keymaker: T2770 línea base bloque C (mediciones DOM, sin PNG) en claude/evidencia-020-C/base.
+- 2026-12-03 Keymaker: T2771+T2772 lightbox zoom/arrastre/atajos/descarga/navegacion; presentación verde.
+- 2026-12-03 Keymaker: T2773 acta foto de perfil (no reproducible); T2774 regresión t2774; T2775 «Eliminar foto» con confirmación en Mi cuenta.
+- 2026-12-03 Keymaker: T2776 DELETE /admin/about/photo + UI; oráculo t1525 actualizado; verde.
+- 2026-12-03 Keymaker: T2777 figcaption en Acerca de y rótulo del campo; verde.
+- 2026-12-03 Keymaker: T2778+T2779+T2780 álbum (tanda min(10,cupo), mensaje lleno, sin nombre de archivo); verde.
+- 2026-12-03 Keymaker: T2781 pruebas dirigidas bloque C verdes (212 archivos/2424 tests) + prueba local.
+- 2026-12-03 Keymaker: T2790 línea base bloque D (mediciones DOM, sin PNG).
+- 2026-12-03 Keymaker: T2791 InfoTip y T2792 tooltips Solicitudes (textos por confirmar); verde.
+- 2026-12-03 Keymaker: T2793 zona horaria del navegador (cliente) hecha; verde.
+- 2026-12-03 Keymaker: T2794 TimeZoneSelect IANA buscable; verde.
+- 2026-12-03 Keymaker: T2795 GET /account/country-hint + cliente; verde.
+- 2026-12-03 Keymaker: T2796 selector de indicativo sin frecuentes/Otro país y con país detectado; verde.
+- 2026-12-03 Keymaker: T2801 PARCIAL (validador de dominio); cableado/respaldo 3.5.0 esperan firma de Neo de T2708.
+- 2026-12-03 Keymaker: T2797 pruebas dirigidas bloque D verdes + prueba local (T2801 parcial).
+- 2026-12-03 sati: prototipo v2 «Mis Tipis» junto a «Mis mascotas» (claude/prototipos-020-tipis-tab-v2/, acta v2 en claude/sati-020-tipis-tab-acta.md); cabecera «Gestionar Tipis»; 0 Tipis oculta el botón; desborde 0.
+- 2026-12-03 Keymaker: límite /e/: 30 aciertos/min = 10 visitas con foto (sin cambio de valor por contrato); constantes y pruebas; verde.
+- 2026-12-03 morpheus: keymaker completa C (T2770..T2781) y D (T2790..T2797) con 30 commits; admin alergias 7223f4c; PNG borrados 839a273; límite IP 6a73bd7 (10 visitas/min, contrato APPROVED fija 30 hits). T2801 parcial (requiere firma T2708). Lanzo auditorías C+D: trinity, rama, sati; luego oracle.
+- 2026-12-03 trinity: auditoría 020 C (T2782) y D (T2798) CUMPLE, 0 hallazgos MEDIA+; ver log-trinity.
+- 2026-12-03 morpheus: trinity T2782 y T2798 CUMPLE (0 hallazgos; INFO: limitador COUNTRY_HINT en memoria; CF-IPCountry requiere X-Origin-Verify en prod). Pendientes: rama, sati, luego oracle C y D.
+- 2026-12-03 Rama: auditoría T2782 (about-photo delete OK, tests 5 verdes) y T2798 (country-hint OK, tests 7 verdes; occurredTimeZone validado pero no cableado, pendiente T2708). Sin [x]. Ver claude/log-rama.md.
+- 2026-12-03 morpheus: rama C/D CUMPLE CON ESCALADA: T2801 no cableada (SYMPTOM_TIME_ZONE_ACTIVE=false, espera firma T2708); saneo EXIF/migración S1/S4/S5 no implementados (fotos originales con GPS siguen en almacenamiento). Esperando sati y luego oracle C y D.
+- 2026-12-03 sati: T2783/T2799 actas C y D (CUMPLE CON ESCALADA): C-1 lightbox con zoom tapa la barra (MEDIA), D-1 desborde 10 px a 320 en Solicitudes por InfoTip (ALTA), D-2 Zona horaria de Mi cuenta libre; evidencia en claude/evidencia-020-{C,D}/resultado.txt; GROUP_TIP pendiente de Neo.
+- 2026-12-03 morpheus: keymaker corrige D-1 (7c2cb29), C-1 (81988e8), C-2+D-2 (e494dc1), D-3 (eaacc57). Pendiente: sati revalida C-1 con zoom, D-1, D-2; luego oracle C y D. GROUP_TIP esperando confirmación de Neo.
+- 2026-12-03 morpheus: Neo feedback F1..F6 (tooltip, selector zona, Mi cuenta, Próximamente, textos aprobados, cabecera y Mis Tipis). Lanzo keymaker.
+- 2026-12-03 morpheus: Neo firma T2708 (contrato 3.5.0 APPROVED) y T2900 (enmienda ENM-004 APPROVED, fecha 2026-12-03). Commit de firmas. Lanzo keymaker: T2801 completo y T2901..T2905 (saneo y migración, sin ejecutar migración en producción).
+- 2026-12-03 keymaker: F1..F6 feedback Neo (020) en commits locales; ver log-keymaker.
+- 2026-12-03 morpheus: keymaker F1..F6 completos (eefda1a..28dc5b7). Pendientes: hover en tooltips (InfoTip y Próximamente), espaciado de cabecera para que Acerca de quede en la línea, e2e roles-ayuda-008 (clic en pestaña Tipi). Lanzo keymaker.
+- 2026-12-03 keymaker: correcciones A/B/C tras F1..F6 (6ccd4e8, 161ff0a, commit C); ver log-keymaker
+- 2026-12-03 morpheus: keymaker A/B/C feedback (6ccd4e8 hover, 161ff0a cabecera 1 línea, 85583a7 e2e). Pendientes: (1) Mis Tipis debe mostrar mascotas por Tipi con selector, no redirigir; (2) flecha de zona horaria abre al primer clic; (3) tsc saneo (avatar-use-cases.ts:37 y t2901:116) de otro keymaker; (4) e2e que usan pestaña suelta por Tipi. Oracle C/D se lanza después de (1) y (2).
+- 2026-12-03 keymaker: e2e con clic previo en «Mis Tipis» (6 puntos, 5 archivos); tsc verde; e2e sin ejecutar
+- 2026-12-03 oracle: C (T2784) y D (T2800) CUMPLE etapa 1 (tsc, vitest presentation 2345, oracles, trazab 020/019); 2 hallazgos BAJA e2e. Detalle en log-oracle.md
+- 2026-12-03 morpheus: oracle C (T2784) y D (T2800) CUMPLE (gates 4/4, 2345 presentación). BAJA: wcag.spec.ts:132 sin clic previo. Pendiente de Neo: prueba en navegador de Mis Tipis y flecha; firma [x] de C y D en lote.
+- 2026-12-03 Keymaker: T2801 [commit 5400e78] + T2901..T2906 saneo conservando orientacion (commits 7604118, 1962d5c, 569431b, 84a6a90 + T2905/T2906); gates tsc/oracles/traceability verdes; sin ejecutar migracion real.
+- 2026-12-03 morpheus: keymaker completa T2801 (5400e78) y saneo T2901..T2906 (7604118..2855ff9). Script de migración probado sólo con fixtures; no ejecutado contra datos reales. Lanzo oracle (T2801, T2901..T2906) y trinity+rama (T2907).
+- 2026-12-03 trinity 020 T2907 (parte trinity): saneador/migracion/zona horaria revisados, CUMPLE, 0 CRIT/ALTA/MEDIA (log-trinity.md)
+- 2026-12-03 morpheus: trinity T2907 CUMPLE (0 CRIT/ALTA/MEDIA; INFO: size_bytes desfasado si falla BD tras put en hogar/álbum; INFO: APP14 Adobe conservado). Espero oracle (T2801, T2901..T2906) y rama (T2907).
+- 2026-12-03 rama: T2907 parte rama (solo lectura): minimización y migración CUMPLE; H-RAMA-T2907-01 MEDIA (hogar/álbum sin versión ni invalidación de caché); ilegibles con GPS = riesgo residual para decisión de Neo. CUMPLE CON ESCALADA. Detalle en log-rama.md.
+- 2026-12-03 Oracle: T2801+T2901..T2906 etapa 1 CUMPLE (tsc 0, 531 dirigidos OK, oraculos 0 debiles, traza 020/019 CUMPLE); sin migracion real.
+- 2026-12-03 morpheus: rama T2907 CUMPLE CON ESCALADA: H-01 MEDIA caché hogar/álbum sin versión; H-02 BAJA try/catch rewriteInPlace; H-03 BAJA rótulo UNREADABLE PDF; riesgo medio ilegibles con GPS (decisión Neo); occurredTimeZone es dato de localización aproximada, clasificación pendiente (decisión Neo). Espero oracle.
+- 2026-12-03 Keymaker: H-02 rewriteInPlace compensa fallo de transaccion (commit local) + nota cache en enmienda 004.
