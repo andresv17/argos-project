@@ -105,13 +105,13 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
   const loading = state.kind === 'loading';
   return (
     <section id={id} aria-labelledby={`${id}-title`} {...(loading ? { 'aria-busy': true } : {})} className="grid min-w-0 scroll-mt-6 content-start gap-6 rounded-[2rem] border border-black/5 bg-white p-6 sm:p-8">
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-4">
         <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${GROUP_ICON[id].tone}`}>
           <Icon name={GROUP_ICON[id].icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+            <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 scroll-mt-6 break-words font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
               {GROUP_TITLE[id]}
             </h2>
             <InfoTip id={`solicitudes-tip-${id}`} label={GROUP_TITLE[id]}>
