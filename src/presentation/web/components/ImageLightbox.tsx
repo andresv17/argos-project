@@ -162,7 +162,7 @@ export function ImageLightboxView({ idPrefix, state, title, alt, src, caption, p
           </svg>
           {LIGHTBOX_COPY.close}
         </button>
-        <figure className="m-0 grid min-w-0 max-w-full justify-items-center gap-2">
+        <figure className="m-0 grid min-w-0 overflow-hidden max-w-full justify-items-center gap-2">
           {status === 'ERROR' || src === null ? null : (
             <img
               key={state.attempt}
@@ -232,7 +232,7 @@ export function ImageLightboxView({ idPrefix, state, title, alt, src, caption, p
           )}
         </figure>
         {status === 'READY' && src !== null ? (
-          <div role="toolbar" aria-label={LIGHTBOX_COPY.toolbar} className="flex max-w-full flex-wrap items-center justify-center gap-2">
+          <div role="toolbar" aria-label={LIGHTBOX_COPY.toolbar} className="relative z-10 flex max-w-full flex-wrap items-center justify-center gap-2">
             {onPrev === undefined ? null : (
               <button type="button" onClick={onPrev} className={TOOL_BUTTON}>
                 {LIGHTBOX_COPY.prev}
