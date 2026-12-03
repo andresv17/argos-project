@@ -70,15 +70,15 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
-      <div className="flex items-center gap-8">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2 md:mr-8">
         <Link to="/" className="group flex shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
           {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-9 w-auto min-w-[4rem] shrink-0 transition-transform group-hover:scale-105" />
         </Link>
         <BetaBadge tone="dark" />
       </div>
-      <nav aria-label="Principal" className="flex flex-wrap gap-1">
+      {/* 020 (T2734): en móvil el clúster (campana + perfil) queda en la primera fila a la derecha y la navegación pasa a su propia fila (order); desde md: una sola fila como antes. */}
+      <nav aria-label="Principal" className="order-3 flex w-full flex-wrap gap-1 md:order-none md:w-auto md:flex-1">
         <NavLink to="/" end className={link}>
           {({ isActive }) => (
             <>
@@ -125,8 +125,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           Acerca de
         </NavLink>
       </nav>
-      </div>
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 min-[480px]:w-auto">
+      <div className="order-2 ml-auto flex shrink-0 items-center gap-3 md:order-none">
         {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (sticky = contenedor de posición). */}
         <NotificationCenter />
         <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
