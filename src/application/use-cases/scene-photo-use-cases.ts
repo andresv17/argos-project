@@ -10,6 +10,7 @@
  * @implements REQ-ESC6-001, REQ-ESC6-018, REQ-ESC6-020, REQ-ESC6-027, REQ-ESC6-029, INV-ESC6-007, INV-ESC6-009, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-004, SC-ESC6-019, SC-ESC6-028, SC-ESC6-052, SC-ESC6-064
  */
 
+import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
 import { detectMediaType, isAllowedForKind } from '../../domain/media/index.ts';
 import { householdPhotoObjectKey } from '../../domain/media/media-keys.ts';
 import { canManageHouseholdPhoto } from '../../domain/scene/scene-policy.ts';
@@ -49,12 +50,18 @@ export class PutHouseholdPhotoUseCase {
     const { deps } = this;
     const media = requireMedia(deps);
     const svc = requireScene(deps);
-    const size = bytes.length;
+    let size = bytes.length;
+    let stored = bytes;
     const prepared = await deps.uow.runInTransaction(async (r) => {
       await requireManager(r, userId, householdId);
       if (size > media.limits.maxBytes) throw new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
       const detection = detectMediaType(bytes);
       if (!detection.ok || !isAllowedForKind(detection.mime, 'PHOTO') || !svc.images.withinLimits(detection.mime, bytes)) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
+      // 020 (T2904, ENM-004-AVA-SANEO, NFR-020-003): se guarda SOLO la salida saneada (sin metadatos salvo la orientación); si no se puede sanear, 415 y el original no se guarda.
+      const sanitized = sanitizeKeepingOrientation(detection.mime as 'image/jpeg' | 'image/png' | 'image/webp', bytes);
+      if (!sanitized.ok || sanitized.bytes.length > media.limits.maxBytes) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
+      stored = sanitized.bytes;
+      size = stored.length;
       await assertQuota(r, householdId, size, media.limits.maxBytesPerOwner);
       const objectId = deps.ids.nextId();
       const key = householdPhotoObjectKey(householdId, objectId);
@@ -62,7 +69,7 @@ export class PutHouseholdPhotoUseCase {
       return { objectId, key, mime: detection.mime };
     });
     try {
-      await media.storage.put(prepared.key, bytes, prepared.mime);
+      await media.storage.put(prepared.key, stored, prepared.mime);
     } catch (error) {
       throw mapStorageError(error);
     }

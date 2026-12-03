@@ -25,6 +25,7 @@ import {
   neutralFilename,
   type MediaKind,
 } from '../../domain/media/index.ts';
+import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
 import { ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG } from '../../domain/platform/platform-parameters.ts';
 import { DomainError as DomainErrorV31, type MediaAccess, type MediaItem, type MediaPage } from '../../generated/v31/index.ts';
 import { MediaStorageUnavailableError } from '../ports/media-storage.port.ts';
@@ -158,17 +159,25 @@ export class UploadMediaUseCase {
       if (size > media.limits.maxBytes) throw new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
       const detection = detectMediaType(input.bytes);
       if (!detection.ok || !isAllowedForKind(detection.mime, kind)) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
+      // 020 (T2904, ENM-004-AVA-SANEO, NFR-020-003): una FOTO se guarda saneada (solo la orientación sobrevive); si no se puede sanear, 415. PDF y archivos clínicos quedan intactos.
+      let stored = input.bytes;
+      if (kind === 'PHOTO') {
+        const sanitized = sanitizeKeepingOrientation(detection.mime as 'image/jpeg' | 'image/png' | 'image/webp', input.bytes);
+        if (!sanitized.ok || sanitized.bytes.length > media.limits.maxBytes) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
+        stored = sanitized.bytes;
+      }
+      const storedSize = stored.length;
       if (albumMax !== null) assertAlbumHasRoom(await r.media.countByPetAndKind(petId, 'PHOTO'), albumMax); // rechazo barato, sin objeto (REQ-ALB5-002)
-      if ((await r.media.countBytesOfOwner(pet.ownerUserId)) + size > media.limits.maxBytesPerOwner) throw new DomainErrorV31('ERR-MEDIA-QUOTA-EXCEEDED');
+      if ((await r.media.countBytesOfOwner(pet.ownerUserId)) + storedSize > media.limits.maxBytesPerOwner) throw new DomainErrorV31('ERR-MEDIA-QUOTA-EXCEEDED');
       const id = deps.ids.nextId();
       const key = mediaObjectKey(petId, kind, id);
       await r.mediaQueue.enqueue(key, 'INTENT', deps.clock.nowIsoTimestamp());
-      return { id, key, kind, mime: detection.mime };
+      return { id, key, kind, mime: detection.mime, stored, storedSize };
     });
 
     // 2. El objeto sube fuera de toda transacción. Un fallo deja la fila INTENT (el objeto puede existir en remoto).
     try {
-      await media.storage.put(prepared.key, input.bytes, prepared.mime);
+      await media.storage.put(prepared.key, prepared.stored, prepared.mime);
     } catch (error) {
       throw mapStorageError(error);
     }
@@ -179,13 +188,13 @@ export class UploadMediaUseCase {
         await lockOwnerThenPet(r, petId);
         const { pet } = await requirePetAction(r, userId, petId, 'WRITE_MEDIA');
         if (albumMax !== null) assertAlbumHasRoom(await r.media.countByPetAndKind(petId, 'PHOTO'), albumMax); // autoritativo: tras el candado de la mascota (INV-005-003)
-        if ((await r.media.countBytesOfOwner(pet.ownerUserId)) + size > media.limits.maxBytesPerOwner) throw new DomainErrorV31('ERR-MEDIA-QUOTA-EXCEEDED');
+        if ((await r.media.countBytesOfOwner(pet.ownerUserId)) + prepared.storedSize > media.limits.maxBytesPerOwner) throw new DomainErrorV31('ERR-MEDIA-QUOTA-EXCEEDED');
         const record: PetMediaRecord = {
           id: prepared.id,
           petId,
           kind: prepared.kind,
           mime: prepared.mime,
-          sizeBytes: size,
+          sizeBytes: prepared.storedSize,
           originalName: canonicalMediaName(input.filename ?? '', prepared.mime),
           createdAt: deps.clock.nowIsoTimestamp(),
         };
