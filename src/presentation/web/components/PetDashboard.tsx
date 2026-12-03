@@ -266,9 +266,14 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                         Editar
                       </button>
                     ) : null}
-                    <button type="button" disabled aria-label="Compartir" title="Compartir" data-testid="pet-hero-share" className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-80 md:h-9 md:w-9">
-                      <Icon name="share" className="h-5 w-5" />
-                    </button>
+                    <span className="group relative inline-flex">
+                      <button type="button" aria-disabled="true" aria-label="Compartir" aria-describedby="pet-hero-share-tip" data-testid="pet-hero-share" className="inline-flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white opacity-80 backdrop-blur-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime md:h-9 md:w-9">
+                        <Icon name="share" className="h-5 w-5" />
+                      </button>
+                      <span id="pet-hero-share-tip" role="tooltip" className="pointer-events-none invisible absolute right-0 top-full z-40 mt-2 whitespace-nowrap rounded-lg bg-midnight px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:visible group-focus-within:visible">
+                        Próximamente
+                      </span>
+                    </span>
                     {!multiOwner && permissions.transferPetOwnership && onTransfer !== undefined ? (
                       <button type="button" onClick={onTransfer} className={`${HERO_BUTTON} border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20`}>
                         Transferir propiedad
