@@ -37,4 +37,15 @@ describe.each(['memoria', 'SQLite'] as const)('T2812 edición de registros antig
     const newer = await add.execute(ANDRES, ARGOS.id, D('2026-03-10', '2026-04-10'));
     expect(await codeOf(new UpdateRecordUseCase(deps).execute(ANDRES, ARGOS.id, 'dewormings', newer.record.id, { collection: 'dewormings', appliedAt: '2025-12-01', nextSuggestedDoseAt: '2026-01-01' }, 0))).toBe('ERR-REC-SUPERSEDED-IMMUTABLE');
   });
+
+  it('[REQ-BOR-002] editar un histórico a una fecha posterior a la vigente no cambia la vigencia (409); sin cambiar la vigencia se edita', async () => {
+    const { deps } = await engineOf();
+    const add = new AddDewormingUseCase(deps);
+    const old = await add.execute(ANDRES, ARGOS.id, D('2026-01-10', '2026-02-10'));
+    await add.execute(ANDRES, ARGOS.id, D('2026-03-10', '2026-04-10'));
+    const update = new UpdateRecordUseCase(deps);
+    expect(await codeOf(update.execute(ANDRES, ARGOS.id, 'dewormings', old.record.id, { collection: 'dewormings', appliedAt: '2026-05-01', nextSuggestedDoseAt: '2026-06-01' }, 0))).toBe('ERR-REC-SUPERSEDED-IMMUTABLE');
+    const ok = (await update.execute(ANDRES, ARGOS.id, 'dewormings', old.record.id, { collection: 'dewormings', appliedAt: '2026-02-01', nextSuggestedDoseAt: '2026-03-01' }, 0)) as { appliedAt: string };
+    expect(ok.appliedAt).toBe('2026-02-01');
+  });
 });

@@ -236,6 +236,12 @@ export class UpdateRecordUseCase {
       // INV-REG-002: p. ej. una fecha anterior a otra de la misma clave.
       if (supersededStatus(module, existing, recordId, today) !== 'SUPERSEDED') {
         assertRecordNotSuperseded(supersededStatus(module, withReplaced(existing, module, updated), recordId, today));
+      } else {
+        // REQ-BOR-002 / INV-REG-002 (H-RAMA-T2821-02): editar un histórico no cambia cuál es el vigente; volver a vigente solo borrando el posterior.
+        const after = withReplaced(existing, module, updated);
+        for (const r of existing[module] as ReadonlyArray<{ id: string }>) {
+          if (supersededStatus(module, existing, r.id, today) !== supersededStatus(module, after, r.id, today)) assertRecordNotSuperseded('SUPERSEDED');
+        }
       }
       // REQ-BOR-003: sin cambios efectivos del estado canónico (sin contar la revisión) no se escribe, no se audita y no se incrementa `revision`.
       if (stateHash(current) === stateHash(applied)) return current;

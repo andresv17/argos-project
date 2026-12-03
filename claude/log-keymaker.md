@@ -4425,3 +4425,5 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - T2813 rotulo «Salud» (+ aserciones unit y e2e). T2814 scroll estable (tab-scroll.ts + useBrowserLayoutEffect). T2815 invitar por correo (invite-by-email.ts; contrato usa `role`, no `roleOnJoin`, en InviteMemberByEmail). T2816 UI (invite-target.ts). T2817 Cambiar contrasena. T2818 Modo cuidador (LiveRegions sr-only sin mensaje). T2819 Cuidadores. Texto Compartir «Tipi».
 - T2820: tsc, vitest dirigido (249 archivos / 3204 pruebas), verify-oracles, verify-traceability 020 verdes. Sin test:gate, sin e2e, sin [x], sin push.
 - Hallazgo para /trinity (T2821): en co-propiedad con un solo propietario y correo con cuenta elegible, la lista «Invitaciones enviadas» muestra el username real al invitador (oraculo correo->username); sin marca en la fila no se puede enmascarar sin migracion.
+
+- H-RAMA-T2821-02: UpdateRecordUseCase rechaza (409 ERR-REC-SUPERSEDED-IMMUTABLE) la edicion de un SUPERSEDED que cambie el estado de cualquier registro del modulo (vigencia intacta, REQ-BOR-002). Prueba t2812 roja->verde (memoria y SQLite). Gates tsc/vitest dirigido/oracles/trazabilidad 020 verdes.
