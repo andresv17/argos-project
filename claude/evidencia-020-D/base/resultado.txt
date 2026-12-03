@@ -1,0 +1,7 @@
+SOL|320|texto="Volver a Mascotas\nSolicitudes\n\nNo tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.\n\nVer mis mascotas\nAprobaciones y solicitudes de propiedad\n\nSolicitude"|botones de ayuda=0
+TEL|320|valor="Colombia (+57)"|opciones=250|primeras=["Colombia (+57)","México (+52)","Estados Unidos (+1)","España (+34)","Argentina (+54)","Chile (+56)","Perú (+51)","Ecuador (+593)","Afganistán (+93)","Albania (+355)"]|otro pais=true|encabezado Frecuentes=1
+SOL|1024|texto="Volver a Mascotas\nSolicitudes\n\nNo tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.\n\nVer mis mascotas\nAprobaciones y solicitudes de propiedad\n\nSolicitude"|botones de ayuda=0
+TEL|1024|valor="Colombia (+57)"|opciones=250|primeras=["Colombia (+57)","México (+52)","Estados Unidos (+1)","España (+34)","Argentina (+54)","Chile (+56)","Perú (+51)","Ecuador (+593)","Afganistán (+93)","Albania (+355)"]|otro pais=true|encabezado Frecuentes=1
+TZ|zona del navegador=America/Bogota|soportadas=418
+HINT|GET /api/account/country-hint = 404
+## Errores de consola/pagina: 3
