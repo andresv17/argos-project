@@ -35,6 +35,7 @@ import {
   SCENE_AI_LABEL,
   SCENE_INTRO,
   SCENE_INTRO_NO_QUOTA,
+  SCENE_PETS_SUGGESTION,
   SCENE_PURPOSE_TITLE,
   SCENE_THIRD_PARTY_SENTENCE,
 } from '../scene-view.ts';
@@ -86,7 +87,9 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
   const quotaLine = view === null ? null : sceneQuotaLine(view);
   return (
     <div className="grid min-w-0 max-w-full gap-4">
-    <SectionPurpose idPrefix={idPrefix} title={SCENE_PURPOSE_TITLE} body={quotaLine === null ? SCENE_INTRO_NO_QUOTA : SCENE_INTRO} sentence={SCENE_THIRD_PARTY_SENTENCE} />
+    <SectionPurpose idPrefix={idPrefix} title={SCENE_PURPOSE_TITLE} body={quotaLine === null ? SCENE_INTRO_NO_QUOTA : SCENE_INTRO} sentence={SCENE_THIRD_PARTY_SENTENCE}>
+      <p>{SCENE_PETS_SUGGESTION}</p>
+    </SectionPurpose>
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <Title id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
         Mi Tipi
