@@ -4440,3 +4440,8 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - CoOwners.tsx: 2 focus() ahora con { preventScroll: true } (líneas ~109, ~118). Prueba roja→verde en t2814; t1617 (2 aserciones de fuente) actualizadas.
 - Sonda sonda-scroll.ts (puertos 4601/6601): scrollY 400 antes y después; focus con preventScroll true (2 llamadas por StrictMode, ya inocuas).
 - Gates: tsc, vitest dirigido, oracles, trazabilidad 020 OK. Sin test:gate.
+
+## 2026-12-03 — Reabierto T2814: scroll profundo se pierde al cambiar de pestaña
+- Repro navegador (sonda5.ts, harness 4602/6602, scroll 0 px sobre el final): antes del fix 18/18 transiciones fallaban (dif 749-2025 px a 320/640/1024). Causa: min-height previo solo guardaba el alto medido en el montaje y Chrome recortaba/ancoraba el scroll (scroll anchoring); ademas la barra cambia de alto con el icono de Registro.
+- Fix (regla de Neo): al cambiar de pestaña, panelRef.minHeight = solo la diferencia para cubrir scrollY(previo, por oyente)+innerHeight; si no hace falta, sin altura; scrollTo solo si aun se movio (en layout effect, sin destello); overflow-anchor:none en el panel. Despues: 0 fallas en MODE=barra y MODE=fondo, 3 anchos, 6 transiciones; min-height ausente cuando hay contenido debajo.
+- Gates: tsc, vitest presentacion 2360, oracles, trazabilidad 020 OK. Sin test:gate.

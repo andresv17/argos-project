@@ -183,18 +183,33 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     focusOwnersPending.current = false;
     document.getElementById('owners-title')?.focus();
   }, [activeSection]);
-  // T2814 (REQ-CLI20-003, AD-20-18): cambiar de pestaña no acorta la página. Solo el panel (nunca la barra de pestañas ni la tarjeta, que son filas de una
-  // rejilla y se estirarían) reserva la altura natural previa como `min-height`; sin restaurar el scroll a mano (evita destellos).
+  // T2814 (REQ-CLI20-003, AD-20-18): mientras haya contenido debajo, cambiar de pestaña no mueve la página. Solo el panel (nunca la barra de pestañas ni la
+  // tarjeta, que son filas de una rejilla y se estirarían) reserva como `min-height` EXACTAMENTE la diferencia que falta para que la página siga cubriendo
+  // `scrollY + alto de ventana`; si la página nueva ya alcanza, no se añade altura. El scroll previo se lee de un oyente (el navegador recorta el scroll al
+  // reducirse la página) y, si aun así se movió, se repone dentro del mismo efecto de layout (antes de pintar: sin destello).
   const panelRef = useRef<HTMLDivElement>(null);
-  const panelHeight = useRef(0);
+  const lastScrollY = useRef(0);
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    const onScroll = (): void => {
+      lastScrollY.current = window.scrollY;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const lastTab = useRef(activeTab);
   useBrowserLayoutEffect(() => {
     const panel = panelRef.current;
     if (panel === null) return;
     panel.style.minHeight = '';
-    const natural = panel.offsetHeight;
-    const plan = planTabScroll({ previousScrollY: 0, currentScrollY: 0, previousHeight: panelHeight.current, naturalHeight: natural });
-    if (plan.minHeight !== null) panel.style.minHeight = `${plan.minHeight}px`;
-    panelHeight.current = Math.max(natural, plan.minHeight ?? 0);
+    const changed = lastTab.current !== activeTab;
+    lastTab.current = activeTab;
+    if (!changed) return;
+    const doc = document.documentElement;
+    const wanted = lastScrollY.current + window.innerHeight;
+    const plan = planTabScroll({ previousScrollY: lastScrollY.current, currentScrollY: window.scrollY, previousHeight: wanted, naturalHeight: doc.scrollHeight });
+    if (plan.minHeight !== null) panel.style.minHeight = `${panel.offsetHeight + (wanted - doc.scrollHeight)}px`;
+    if (Math.abs(window.scrollY - lastScrollY.current) > 0.5) window.scrollTo(0, lastScrollY.current);
   }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);
 
@@ -364,7 +379,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       </div>
       )}
       {consulting ? allergiesSlot : null}
-      <div ref={panelRef} className="grid min-w-0">
+      <div ref={panelRef} className="grid min-w-0" style={{ overflowAnchor: 'none' }}>
       {consulting ? (
         <section aria-labelledby="registro-title" className="grid min-w-0 gap-3">
           <h3 id="registro-title" className="text-lg font-semibold">
