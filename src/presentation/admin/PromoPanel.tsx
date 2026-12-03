@@ -1,6 +1,6 @@
 /**
  * Sección «Visitas y QR» de /admin (015, Bloque G, T2095, REQ-PUB15-004; diseño de `/sati`: `.specify/memory/audits/sati-015-bloqueG-2026-11-29.md` §3-§4). La ven los tres roles.
- * Visitas por fuente (Hoy, 7 días y 400 días, sin umbral: VR-4) en una sola estructura `<ul>`/`<dl>` (tarjetas a 320 px, rejilla desde 1024 px) y generador de QR con selector alimentado por la lista blanca vigente
+ * Visitas por fuente (Hoy, 7 días y 400 días, sin umbral: VR-4) en una sola estructura `<ul>`/`<dl>` (bloques verticales en todos los anchos, draft 14) y generador de QR con selector alimentado por la lista blanca vigente
  * (incluidas las fuentes con 0 visitas). Vista previa, descarga SVG y PNG por `data:` URI (nunca `blob:`) e impresión A6 con CSS propio; el QR solo contiene `?src=`.
  *
  * @implements REQ-PUB15-004, INV-PUB15-001, NFR-015-004
@@ -54,38 +54,30 @@ const FIELD = `min-h-12 w-full rounded-lg border border-slate-500 bg-white px-3 
 
 type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
 
-/** Tabla de visitas: una estructura (`ul` de `dl`); tarjeta por fuente a 320 px y rejilla de 4 columnas desde 1024 px con fila de encabezados. */
+/** Visitas por fuente (draft 14): una sola lista `ul` de bloques verticales en todos los anchos; nombre en negrita y debajo Hoy, 7 días y 400 días apiladas (etiqueta a la izquierda, cifra a la derecha), divisor fino entre bloques. */
 export function VisitsList({ rows }: { readonly rows: readonly SourceTotals[] }): JSX.Element {
   return (
-    <div data-testid="promo-visits" className="lg:overflow-hidden lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white">
-      <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] gap-x-4 border-b border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-text-muted lg:grid">
-        <span>Fuente</span>
-        <span className="text-right">Hoy</span>
-        <span className="text-right">7 días</span>
-        <span className="text-right">400 días</span>
-      </div>
-      <ul className="mt-2 grid gap-3 lg:mt-0 lg:gap-0">
-        {rows.map((row) => (
-          <li key={row.src} data-testid={`promo-row-${row.src}`} className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere] lg:grid lg:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] lg:gap-x-4 lg:rounded-none lg:border-0 lg:border-b lg:border-slate-200 lg:hover:bg-slate-50">
-            <p className="break-words text-base font-semibold text-text-primary">{sourceLabel(row.src)}</p>
-            <dl className="mt-2 grid gap-1 text-sm text-text-primary lg:mt-0 lg:contents">
-              {(
-                [
-                  ['Hoy', row.today],
-                  ['7 días', row.week],
-                  ['400 días', row.retention],
-                ] as const
-              ).map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-3 lg:block lg:text-right">
-                  <dt className="text-text-muted lg:sr-only">{label}</dt>
-                  <dd className="tabular-nums">{formatVisits(value)}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul data-testid="promo-visits" className="mt-2 divide-y divide-slate-200">
+      {rows.map((row) => (
+        <li key={row.src} data-testid={`promo-row-${row.src}`} className="min-w-0 max-w-full py-4 first:pt-0 last:pb-0 [overflow-wrap:anywhere]">
+          <p className="break-words text-base font-bold text-text-primary">{sourceLabel(row.src)}</p>
+          <dl className="mt-2 divide-y divide-slate-100 text-sm text-text-primary">
+            {(
+              [
+                ['Hoy', row.today],
+                ['7 días', row.week],
+                ['400 días', row.retention],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-2">
+                <dt className="text-text-muted">{label}</dt>
+                <dd className="tabular-nums font-medium">{formatVisits(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -4170,3 +4170,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-02 — Editar en midnight (feedback Neo)
 - Botones «Editar» de registros (RecordActions.tsx:77) y rutinas (CarePanel.tsx:334): variant secondary -> primary. Cancelar intacto; hero de PetDashboard ya era midnight.
 - tsc OK; vitest dirigido (t544, t2465, t2381, t740-743, components) 98/98 sin cambios de aserciones.
+
+## 2026-12-02 — Visitas y QR en bloques verticales (draft 14, feedback Neo D)
+- PromoPanel.tsx VisitsList: tabla/rejilla lg de 4 columnas -> ul de bloques (nombre en negrita + dl con Hoy/7 días/400 días apiladas, cifra a la derecha, divide-y). Tarjeta, cabecera con Actualizar y QR sin cambios. Testids intactos.
+- tsc OK; vitest t2095, t2667, t2078, t1841 76/76 sin tocar pruebas (no fijaban columnas). Capturas: claude/evidencia-019-feedback-D/ (320 y 1280, overflowX=0).

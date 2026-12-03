@@ -4143,3 +4143,4 @@
 - 2026-12-02 [keymaker] 019 feedback B2: parametros admin segun draft 13 (ValueTiles + filas de limites con campo/boton a la derecha). tsc 0, vitest dirigido 135 verdes. Capturas en claude/evidencia-019-feedback-B2/. Sin [x], sin push.
 - 2026-12-02 Keymaker: feedback C puntos 1-4 aplicados (f70660d, e545a5d, 5bdea41, f317993); tsc 0, vitest presentation verde; capturas en claude/evidencia-019-feedback-C; sin [x]/push.
 - 2026-12-02 keymaker: Editar de registros y rutinas a variant primary (RecordActions, CarePanel); tsc+vitest dirigido OK; commit local, sin [x].
+- 2026-12-02 keymaker: 019 feedback D Visitas y QR en bloques verticales (PromoPanel VisitsList); tsc OK, vitest dirigido 76/76; capturas claude/evidencia-019-feedback-D/
