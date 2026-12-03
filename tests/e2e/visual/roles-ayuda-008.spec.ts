@@ -19,9 +19,9 @@ const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agr�
 
 async function openLuna(page: Page, petId: string): Promise<void> {
   await page.goto('/');
-  // 020 (F6): los Tipis ya no son pestañas sueltas; se entra por «Mis Tipis» (tarjeta del Tipi) y la ficha de Luna dentro del Tipi se abre por el enlace profundo `?pet=` (REQ-NOT16-009).
+  // 020 (F6): los Tipis ya no son pestañas sueltas; se entra por «Mis Tipis» (selector de Tipi con la vista normal) y la ficha de Luna dentro del Tipi se abre por el enlace profundo `?pet=` (REQ-NOT16-009).
   await page.getByRole('tab', { name: 'Mis Tipis' }).click();
-  await expect(page.locator('[data-tipi-card]').filter({ hasText: HOUSE })).toBeVisible();
+  await expect(page.getByRole('tab', { name: HOUSE, exact: true })).toBeVisible();
   await page.goto(`/?pet=${petId}`);
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
 }

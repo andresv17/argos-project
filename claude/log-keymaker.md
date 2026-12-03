@@ -4323,3 +4323,81 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-03 — Alergias críticas a la pestaña QR (decisión Neo, Q-B4)
 - PetsPage: CriticalAllergiesEditor sale de shareSlot y entra en qrSlot (tras EmergencyCardPanel). Aviso de Compartir y aviso de foto QR intactos. Nota: Compartir admite OWNER/ADMIN y QR solo OWNER, así que un ADMIN ya no edita alergias.
 - t2758b (3) rojo (2 fallos) -> verde. Ajustada t1941 (solo el lugar: qrSlot). Presentación 191 archivos / 2239 tests; tsc, oráculos, trazabilidad 020 verdes. Sin test:gate.
+
+## 2026-12-03 — Admin conserva alergias (decisión final Neo)
+- pet-sections.qrTabPolicy(role): OWNER {tab, ficha QR, alergias}; ADMIN {tab, alergias}; resto nada. PetsPage la usa para showQr y para el contenido de qrSlot. t2758c (6) rojo->verde; t2751 ajustada (showQr). Presentación 192 archivos/2245 tests; tsc, oráculos, trazabilidad 020 verdes.
+
+## 2026-12-03 — PNG de chat
+- 352 PNG borrados de claude/evidencia-020-{base,A,B,E}; git rm --cached de 168. grep en tests/scripts/src/package.json: ninguna lectura (solo capturas*.ts los escriben). Mantenidos INDICE.md, resultado.txt, capturas*.ts, diag-*.md.
+
+## 2026-12-03 — T2770 línea base bloque C
+- claude/evidencia-020-C/capturas.ts (sin PNG, mediciones DOM): lightbox mascota y cuenta idénticos (288 px a 320; 600 px a 640/1024, natural 600), único control «Cerrar». Con 0 fotos el álbum no muestra tarjetas. Consola: 2 errores (ver resultado.txt).
+
+## 2026-12-03 — T2771 + T2772 lightbox (zoom, arrastre, atajos, descarga, navegación)
+- image-lightbox.ts: lógica pura (zoomTo/zoomStep/toggleZoom/panBy/pinchScale/wheelDirection/lightboxKeyAction/neighborIndex/lightboxDownloadName; 1×..4×, paso 0,5×, 2× en doble toque). ImageLightbox.tsx: Pointer Events propios + touch-action none, rueda, pinch, doble clic/toque, barra (Anterior/Siguiente solo con vecino, − ×, +, Descargar). Descarga en lightbox-download.ts (Blob + <a download>); revocación diferida SIN temporizadores (REQ-UI-002 los prohíbe: se revoca en la descarga siguiente o pagehide). PhotoAlbum registra openers y navega sin setTimeout (estado pendiente + efecto).
+- Las guardas 017 (ImageLightbox.tsx sin fetch/blob/timers) siguen verdes por la separación en módulo propio. t2771 (9), t2772 (6). Presentación 194/2261 verdes. Un solo commit para T2771+T2772 (código entrelazado).
+
+## 2026-12-03 — T2773/T2774/T2775
+- T2773: acta claude/diag-020-T2773-foto-perfil.md: NO reproducible (lightbox cuenta y mascota idénticos 288/600 px; mismo recortador 512). T2774: solo regresión (t2774, 3).
+- T2775: «Mi cuenta» con «Eliminar foto» + alertdialog de confirmación (avatar-remove.ts; AvatarEditorCore.confirmRemove; mascota conserva «Quitar foto», t586 verde). DELETE /account/avatar ya existía. t2775 (3) rojo->verde.
+
+## 2026-12-03 — T2776 eliminar la foto de «Acerca de»
+- DeleteAboutPhotoUseCase (If-Match 422/412; una transacción: anula referencia, version+1, mediaQueue DELETE, ABOUT_PHOTO_DELETE; purga tras commit; sin foto: idempotente, version+1 según el contrato, sin cola ni auditoría), DELETE /api/admin/about/photo (mismo adminGate), registro de roles (OPERATIONS), cliente deleteAboutPhoto y botón con alertdialog en AboutPanel. Descarga del lightbox usa fetchImageBlob de media-api.ts (el test INV-AUTH2-002 limita fetch a una lista blanca).
+- Oráculo de conteo: t1525 suma las operaciones /admin/ del contrato about-photo-delete (como 015/017). t2776 api (5) y ui (7). Nota: la prueba nació verde porque escribí el código antes (sin fase roja separada).
+
+## 2026-12-03 — T2777 pie de la foto de Acerca de
+- AboutContent: figure + figcaption con photoAlt (sin foto o pie vacío, nada); alt intacto. AboutPanel: campo rotulado «Texto debajo de la foto (también es el texto alternativo)» con aviso de alt vacío. t2777 (3).
+
+## 2026-12-03 — T2778 / T2779 / T2780 Álbum
+- T2778: album-batch.ts planAlbumBatch (min(10, cupo de getAlbumLimits); aviso accesible role=status con lo descartado; lo sobrante no se encola; quitado el `extra`). T2779: albumFullText «N de M fotos. Elimina alguna foto.» (t725 ajustada; el mensaje del 409 queda con el catálogo 005, contrato no se toca). T2780: la tarjeta muestra solo fecha (aria-label «Borrar nombre» y la confirmación «¿Borrar «nombre»?» se conservan, ver reporte).
+- t2778 (6), t2779 (3), t2780 (3). Un commit para las tres (mismo archivo PhotoAlbum.tsx).
+
+## 2026-12-03 — T2781 pruebas del bloque C
+- Dirigido: tests/unit/presentation completo (la presentación compartida cambió: lightbox, álbum, AvatarCropper) + api t2776/t1428/t1430 + seguridad t1525/ui-invitation-logs/t2536/t2538: 212 archivos, 2424 tests verdes. tsc, oráculos, trazabilidad 020 verdes. Prueba local Playwright en claude/evidencia-020-C/final/resultado.txt (sin PNG). Sin test:gate.
+
+## 2026-12-03 — T2790 línea base bloque D
+- claude/evidencia-020-D/capturas.ts (sin PNG): Solicitudes sin ayudas; indicativo con frecuentes y «Otro país» (250 opciones); country-hint 404; zona navegador America/Bogota (418 IANA).
+
+## 2026-12-03 — T2791 InfoTip, T2792 tooltips en Solicitudes
+- InfoTip.tsx + info-tip.ts (puro: ids, cierre por Esc/clic fuera, placeInfoTip a 288 px dentro de 320; panel fixed role=note; sin timers ni focus). t2791 (6). T2792: un InfoTip por cada uno de los 4 grupos (aprobaciones, co-propiedad, tipi, disputas); los textos NO estaban fijados en T2704: los redacté yo (GROUP_TIP, a confirmar por Neo/sati). t2792 (3); t2211 ajustada (botón de ayuda no es acción).
+
+## 2026-12-03 — T2793 zona horaria del navegador (solo cliente)
+- time-zone.ts (browserTimeZone con respaldo America/Bogota marcado, convertWallTime/wallTimeToInstant/instantToWallTime/timeZoneLabel, sin new Date por REQ-UI-002), TimeField con ayuda en la zona del navegador (ya no Bogotá fijo), RegistroPanel convierte solo si el registro trae occurredTimeZone. SYMPTOM_TIME_ZONE_ACTIVE=false hasta T2801. t2793 (8). Ajustadas t2341 (ayuda) y t2618 (línea de view-model 181->183).
+
+## 2026-12-03 — T2794 TimeZoneSelect
+- time-zone-search.ts (frecuentes primero, Intl.supportedValuesOf con respaldo estático, búsqueda tolerante) + TimeZoneSelect.tsx (combobox ARIA, marca «zona por defecto» si el navegador no informó zona) cableado en RecordForm de síntomas (única zona editable de la app hoy). La zona guardada no entra en los valores del formulario (esquema cerrado). t2794 (7).
+
+## 2026-12-03 — T2795 country-hint
+- Servidor: country-hint.ts (parse puro ^[A-Z]{2}$, descarta XX/T1), routes/country-hint.routes.ts (CSRF por contrato antes de sesión, sesión, limitador COUNTRY_HINT 30/h por usuario en SceneRateLimiter, no-store, sin IP ni logs del país). Cliente: country-hint-api.ts (fetch único, null ante fallo, respaldo por idioma). Oráculo ui-invitation-logs: lista blanca de fetch +country-hint-api.ts. t2795 api (7) y cliente (5). tests/integration/api + tests/security completos: 167 archivos verdes.
+
+## 2026-12-03 — T2796 selector de indicativo
+- country-search.ts sin FREQUENT_COUNTRY_IDS ni OTHER_COUNTRY_ITEM (alfabético ISO/E.164 completo; país detectado primero; en búsqueda gana los empates); country-select-state con detectedId; CountrySelect con grupo «Tu país»; use-detected-country.ts (una petición por carga, respaldo navigator.languages). phone-e164 conserva OTHER_COUNTRY_ID solo como respaldo interno de números guardados fuera del catálogo (no seleccionable). t2361 (017) ajustada; t2796 (6).
+
+## 2026-12-03 — T2801 PARCIAL (depende de la firma de Neo)
+- Verificado: backup-envelope-v35.schema.json está DRAFT (T2708 sin firmar) y symptom-time-zone.schema.json solo define OccurredTimeZone (no hay esquemas de entrada Create/Update ni registro con la zona; los validadores generados v41 son cerrados). Cablear el campo a los casos de uso, al respaldo 3.5.0 y compilar el contrato exige esa firma y un contrato de entrada. NO toqué el contrato ni src/generated ni marqué nada.
+- Hecho (no depende de la firma): src/domain/records/occurred-time-zone.ts (checkOccurredTimeZone contra Intl, sin eco; effectiveOccurredTimeZone = America/Bogota) con tests/unit/t2801 (4). Cliente: SYMPTOM_TIME_ZONE_ACTIVE=false (no envía la zona hasta que el servidor la acepte). Efecto hoy: la zona elegida solo afecta la ayuda del campo; la hora sigue guardándose como hora de pared sin zona.
+
+## 2026-12-03 — T2797 pruebas del bloque D
+- Dirigido: presentación completa (207 archivos, 2324 tests; compartida: InfoTip, CountrySelect, TimeField, RecordForm) + t2801 dominio + api t2795/t2776 + seguridad ui-invitation-logs/t1525: verdes. tsc, oráculos, trazabilidad 020 verdes. Prueba local en claude/evidencia-020-D/final/resultado.txt (sin PNG). T2801 queda PARCIAL. Sin test:gate.
+
+## 2026-12-03 — Punto 5: límite por IP de /e/ (10 visitas por minuto con foto)
+- Hallazgo: NO hace falta cambiar el valor. El contador ya cuenta cada acierto (shell /e/, ficha y foto, mismo limitador) con tope 30/min fijado por emergency-card.schema.json (x-sdd-constants, APPROVED): una visita completa son 3 aciertos = 10 visitas/min (antes 2 aciertos = 15). Cambiar 30 contradiría el contrato firmado.
+- Hecho: constantes QR_SCAN_HITS_PER_VISIT=3 y QR_SCAN_MAX_VISITS_PER_IP_PER_MINUTE=10 (producto = 30) en feature-012-limits.ts; limits-012 (rojo->verde) y public-route-012 (10 visitas completas pasan, la 11.ª da 429 uniforme; otra IP libre). Ninguna prueba de 012 esperaba otro valor; no se tocaron emergency-routes-012 ni otros límites.
+
+## 2026-12-03 Keymaker — acta /sati
+D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi cuenta, contrato intacto), D-3 (ciudad primero). Prueba t2800. Gates tsc/oracles/traceability OK. 4 commits locales, sin [x].
+
+### 2026-12-03 — Keymaker: feedback de Neo tras C y D (F1..F6), commits locales
+- F1 eefda1a InfoTip 24 px (toque 48 por ::before) y fila sin wrap; F2 60cdb75 TimeZoneSelect con chevron, abre al pulsar/foco, query null vs '' (no revierte al borrar); F3 7969fe0 tarjeta de perfil `relative z-20`; F4 a8e2929 tooltip «Próximamente» (aria-disabled + aria-describedby); F5 dfe73f8 GROUP_TIP de sati; F6 cabecera «Gestionar Tipis» + botón «Mis Tipis» (TipiCards, petsTabOptions, `/households?tipi=`).
+- Gates: tsc limpio; vitest tests/unit/presentation 2340 verdes; verify-oracles y traceability 020 CUMPLE. Sin test:gate, sin [x], sin push.
+- Pendiente: e2e tests/e2e/visual/roles-ayuda-008.spec.ts:22 hacía clic en la pestaña de un Tipi (ya no existe).
+
+## 2026-12-03 — Correcciones de Neo tras F1..F6 (A, B, C)
+- A (6ccd4e8): `infoTipHoverOpens(pointerType)` en info-tip.ts; InfoTip y nuevo ShareSoonTip.tsx abren con pointerenter/leave solo ratón, clic/toque/teclado, Esc y clic fuera. Roja->verde en t2801 (F7).
+- B (161ff0a): barra lg compacta (lg:px-2, text-[13px], gap-1, nav nowrap, mr-1, header lg:px-3). Medido 1024 y 1280: 1 fila, header 74 px (claude/evidencia-020-E/medidas-cabecera.txt). md 768/1023: 1 fila, 118 px.
+- C: roles-ayuda-008 openLuna usa «Mis Tipis» + tarjeta + `?pet=`; tsc sin errores propios (quedan 2 de media/saneo ajenos). Otros e2e (household.spec:91, wcag:132, biografia-008:45, ficha-tipi-consulta-014:46) siguen usando la pestaña suelta.
+
+## 2026-12-03 — Correcciones de Neo tras probar (020, HEAD 85583a7)
+- (2) Flecha de zona horaria: `onClick` enfocaba el campo (onFocus abre) y luego alternaba con `v => !v` → cerraba al primer clic. Rojo en navegador (`claude/evidencia-020-D/tz-chevron.ts`: 1er clic aria-expanded=false) → verde (true/false/true). Commit b9f7139.
+- (1) «Mis Tipis»: ya no redirige; muestra la vista normal de mascotas con segundo `ContextSelector` ("Tus Tipis", propios primero). Se elimina TipiCards y el «Abrir». Rojo/verde en t2801 (petsTabOptions/tipiSelectorOptions). Commit 6fb4afc. roles-ayuda-008 ajustado a la pestaña del Tipi.
+- Gates: tsc limpio, vitest presentation 2345 OK, oráculos y trazabilidad 020 CUMPLE.
