@@ -4153,3 +4153,9 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - G1 (39c4636): PublicHeader (logo) en emergencia, cuidador y ficha; ficha publica con destacados (ultimo diagnostico, Peso, Edad) y boton imprimir circular; titulo emergencia text-2xl en 320.
 - H1-H3 (7ed720c): registros (fila + pastilla de umbral), disputas (columnas tipo/fase/plazo/accion), bloque «Texto base» en tarjeta midnight, acordeon con chevron, visitas con contenedor, QR 2 columnas, legal ancho completo.
 - Pruebas: tsc 0; vitest dirigido 285 verdes (12 archivos); verify-oracles CUMPLE. Capturas en claude/evidencia-019-feedback-B/. Nota: prettier sin config reformateo SharedSummary y SolicitudCards (diff ruidoso).
+
+## 2026-12-02 — 019 feedback B2: parametros admin segun draft 13 (sin [x], sin push)
+- ParametersPanel: componente ValueTiles (tarjetas «Valor vigente» / «Valor por defecto» en dos columnas desde sm, una en 320 para no partir palabras) en el album y en «Otros parametros»; titulo del album en negrita. Form y Facts intactos (pinned por t2461 T2472).
+- SceneLimitsPanel: cada limite es una fila dentro de una tarjeta con divisores (descripcion y tarjetas vigente/defecto a la izquierda; campo + boton «Guardar» a la derecha desde lg; hint, vista previa, errores y confirmacion de techo bajo el campo). Textos y logica de guardado sin cambio.
+- Omitido por falta de dato real: etiqueta «Writable», version de muestra, «JSON_BLOCKS · READ/WRITE», textura de rejilla, icono info, punto «Activo» pulsante, badge de rango en la tarjeta del album.
+- Pruebas: ninguna aserción cambiada (los textos `Valor vigente: </dt><dd class="inline">` de t2445 se conservaron). tsc 0; vitest dirigido 9 archivos, 135 verdes. Capturas: claude/evidencia-019-feedback-B2/admin-parametros-{320,1280}.png (spec temporal con rutas simuladas, eliminada).

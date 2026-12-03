@@ -67,6 +67,22 @@ const ABSENCE: ParameterKey = 'care.absence_min_inactive_days';
 const PROMO_EDITORS: readonly ParameterKey[] = ['public.stats_threshold', 'public.promo_sources'];
 const EDITORS_5B: readonly ParameterKey[] = ['scene.provider_model', 'scene.provider_driver', 'scene.global_quota_max', 'scene.prompt.blocks'];
 
+/** Tarjetas «Valor vigente» y «Por defecto» en dos columnas (draft 13); mismos textos y datos que antes. */
+function ValueTiles({ value, fallback }: { readonly value: string; readonly fallback: string }): JSX.Element {
+  return (
+    <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+      <p className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-text-muted">
+        Valor vigente:
+        <span className="mt-1 block break-words text-2xl font-bold text-text-primary">{value}</span>
+      </p>
+      <p className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-text-muted">
+        Valor por defecto:
+        <span className="mt-1 block break-words text-2xl font-semibold text-text-muted">{fallback}</span>
+      </p>
+    </div>
+  );
+}
+
 function Facts({ param, viewerId }: { readonly param: ParameterView; readonly viewerId: string | null }): JSX.Element {
   return (
     <dl className="mt-2 grid min-w-0 gap-1 break-words text-sm text-text-muted">
@@ -318,10 +334,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
               <AccordionBlock idBase="par-block-album" title={PLATFORM_BLOCK_TITLE.album} summary={summary('album')} open={isOpen('album')} onToggle={toggle('album')}>
                 {album !== undefined ? (
                   <div data-testid={`param-${ALBUM}`} className={CARD}>
-                    <h5 className="break-words text-base font-semibold text-text-primary">{ALBUM_HEADING}</h5>
-                    <p className="mt-1 break-words text-sm text-text-primary">
-                      Valor vigente: {album.value} · Valor por defecto: {album.default}
-                    </p>
+                    <h5 className="break-words text-lg font-bold text-text-primary">{ALBUM_HEADING}</h5>
+                    <ValueTiles value={album.value} fallback={album.default} />
                     <Facts param={album} viewerId={viewerId} />
                     <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" onSubmit={(e) => void saveAlbum(e)} noValidate>
                       <label htmlFor="album-cap" className="text-sm font-semibold text-text-primary">
@@ -455,9 +469,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
                         <p className="mt-1 text-sm text-text-muted">{BLOCKS_INTERNAL_NOTE}</p>
                       ) : (
                         <>
-                          <p className="mt-1 break-words text-sm text-text-primary">
-                            Valor vigente: {param.value} · Valor por defecto: {param.default}
-                          </p>
+                          <ValueTiles value={param.value} fallback={param.default} />
                           <Facts param={param} viewerId={viewerId} />
                         </>
                       )}
