@@ -115,7 +115,7 @@ export const RECORD_MODULES: readonly RecordModuleSpec[] = [
   },
   {
     id: 'customParameters',
-    tabLabel: 'Parámetros',
+    tabLabel: 'Salud',
     formTitle: 'Registrar parámetro',
     schema: 'CreateCustomParameterInput',
     numeric: [],

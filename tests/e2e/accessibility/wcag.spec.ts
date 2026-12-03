@@ -79,7 +79,7 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await owner.getByRole('option', { name: /Argos/ }).click();
     await expect(owner.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();
     const findings: string[] = [];
-    for (const tab of ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros']) {
+    for (const tab of ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Salud']) {
       await abrirRegistro(owner, tab);
       await expect(owner.getByRole('tab', { name: tab, exact: true })).toHaveAttribute('aria-selected', 'true');
       if (tab === 'Vacunas') {

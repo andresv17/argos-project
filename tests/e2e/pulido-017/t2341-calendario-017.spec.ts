@@ -33,7 +33,7 @@ const FIELDS: ReadonlyArray<{ readonly tab: string; readonly summary: string | n
   { tab: 'Desparasitación', summary: null, id: 'dewormings-appliedAt', label: 'Fecha de aplicación' },
   { tab: 'Desparasitación', summary: null, id: 'dewormings-nextSuggestedDoseAt', label: 'Próxima dosis' },
   { tab: 'Consultas', summary: 'Registrar consulta', id: 'visits-visitDate', label: 'Fecha de la consulta' },
-  { tab: 'Parámetros', summary: 'Registrar parámetro', id: 'customParameters-recordedAt', label: 'Fecha' },
+  { tab: 'Salud', summary: 'Registrar parámetro', id: 'customParameters-recordedAt', label: 'Fecha' },
 ];
 
 // Modo por defecto: un fallo no salta las demas pruebas (cada una abre su propio formulario); con el rojo de hoy se miden las 25.

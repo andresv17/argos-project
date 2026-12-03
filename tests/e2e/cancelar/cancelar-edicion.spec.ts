@@ -26,7 +26,7 @@ const CASES: readonly Case[] = [
   { tab: 'Vacunas', collection: 'vaccinations', dashboardKey: 'vaccinations', body: { vaccineName: 'Rabia', appliedAt: DAY, notes: 'nota guardada' }, field: 'notes' },
   { tab: 'Desparasitación', collection: 'dewormings', dashboardKey: 'dewormings', body: { productBrand: 'Drontal', dewormingType: 'INTERNAL', appliedAt: DAY, nextSuggestedDoseAt: isoDateFromToday(80), notes: 'nota guardada' }, field: 'notes' },
   { tab: 'Consultas', collection: 'visits', dashboardKey: 'medicalVisits', body: { visitDate: DAY, reason: 'Control', diagnosis: 'Sano', treatment: 'Ninguno', clinicOrVet: 'VetCentral', observations: 'nota guardada' }, field: 'observations' },
-  { tab: 'Parámetros', collection: 'custom-parameters', dashboardKey: 'customParameters', body: { recordedAt: DAY, category: 'ALLERGY', title: 'Polen', description: 'Estornudos', notes: 'nota guardada' }, field: 'notes' },
+  { tab: 'Salud', collection: 'custom-parameters', dashboardKey: 'customParameters', body: { recordedAt: DAY, category: 'ALLERGY', title: 'Polen', description: 'Estornudos', notes: 'nota guardada' }, field: 'notes' },
 ];
 const MODULE_ID: Readonly<Record<string, string>> = { weights: 'weights', measurements: 'measurements', vaccinations: 'vaccinations', dewormings: 'dewormings', visits: 'visits', 'custom-parameters': 'customParameters' };
 

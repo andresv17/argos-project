@@ -7,7 +7,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from './e2e-support.ts';
 
 const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
-const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / archivos'];
+const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Salud', 'Historial / archivos'];
 
 test.describe.configure({ mode: 'serial' });
 
@@ -45,7 +45,7 @@ test.describe('pestañas de la ficha (007, T1040; 014 Registro unificado)', () =
     await page.keyboard.press('ArrowLeft');
     await expect(tab('Historial / archivos')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowLeft');
-    await expect(tab('Parámetros')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Salud')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
     expect(await page.getByRole('tablist', { name: 'Tipo de registro' }).getByRole('tab').evaluateAll((els) => els.map((el) => el.getAttribute('tabindex')))).toEqual(['0', '-1', '-1', '-1', '-1', '-1', '-1']);

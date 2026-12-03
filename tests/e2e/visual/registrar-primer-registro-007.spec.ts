@@ -74,7 +74,7 @@ test.describe('primer registro sin «Registrar» (007, T1049)', () => {
   }
 
   test('[REQ-REG7-001] Consultas y Parámetros sin registros conservan el <details> abierto con su «Registrar …»', async () => {
-    for (const [tab, summary] of [['Consultas', 'Registrar consulta'], ['Parámetros', 'Registrar parámetro']] as const) {
+    for (const [tab, summary] of [['Consultas', 'Registrar consulta'], ['Salud', 'Registrar parámetro']] as const) {
       await abrirRegistro(page, tab);
       const panel = page.locator('[id^="module-panel-"]');
       await expect(panel.locator('summary', { hasText: summary })).toBeVisible();
