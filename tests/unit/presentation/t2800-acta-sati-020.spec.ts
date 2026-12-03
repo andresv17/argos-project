@@ -6,9 +6,9 @@ import { searchTimeZones } from '../../../src/presentation/web/time-zone-search.
 const src = (p: string): string => readFileSync(`src/presentation/web/${p}`, 'utf8');
 
 describe('acta sati 020', () => {
-  it('D-1: la cabecera de grupo de Solicitudes no desborda a 320 px (h2 con min-w-0 y fila que envuelve)', () => {
+  it('D-1: la cabecera de grupo de Solicitudes no desborda a 320 px (h2 con min-w-0 y fila sin salto, F1)', () => {
     const s = src('pages/SolicitudesPage.tsx');
-    expect(s).toMatch(/<div className="flex flex-wrap items-center gap-1">\s*<h2 [^>]*min-w-0/);
+    expect(s).toMatch(/<div className="flex items-center gap-2">\s*<h2 [^>]*min-w-0/);
   });
   it('C-1: la imagen ampliada no tapa la barra de controles', () => {
     const s = src('components/ImageLightbox.tsx');
