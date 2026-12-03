@@ -5,7 +5,7 @@
   "description": "Delta INCREMENTAL de la feature 020 (DRAFT): sobre de respaldo 3.5.0 como archivo NUEVO; no edita backup-envelope-v34.schema.json de 017 ni el de 004. Importa 3.4.0 por lectura tolerante y reutiliza por $ref los tipos 3.3.0/3.1.0 de 004.",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": "specs/017-pulido-post-pruebas-reales/contracts/schemas/backup-envelope-v34.schema.json (BackupEnvelopeV34, sin editarlo)",
