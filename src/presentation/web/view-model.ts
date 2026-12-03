@@ -430,6 +430,28 @@ export function contextOptions(households: readonly HouseholdView[]): ContextOpt
   ];
 }
 
+/** Id de la pestaña-botón «botón de Tipis» del selector de Mascotas (020, F6): no es un contexto de mascotas, abre las tarjetas de Tipis. */
+export const TIPIS_TAB_ID = 'tipis';
+export const TIPIS_TAB_LABEL = 'Mis Tipis';
+
+/**
+ * Pestañas visibles del selector de Mascotas (020, F6): «Mis mascotas» y, solo si hay al menos un Tipi, UN botón «botón de Tipis». Los Tipis no son pestañas sueltas; únicamente el Tipi activo por un
+ * enlace profundo (`?pet=`) se muestra para que la ficha abierta tenga su pestaña (`aria-labelledby`).
+ */
+export function petsTabOptions(households: readonly HouseholdView[], activeContextId: string): ContextOption[] {
+  const all = contextOptions(households);
+  const mine = all.filter((o) => o.id === MINE_CONTEXT_ID);
+  const active = all.filter((o) => o.id !== MINE_CONTEXT_ID && o.id === activeContextId);
+  const tipis: ContextOption[] = households.length > 0 ? [{ id: TIPIS_TAB_ID, label: TIPIS_TAB_LABEL, context: { kind: 'MINE' } }] : [];
+  return [...mine, ...active, ...tipis];
+}
+
+/** Orden de las tarjetas «botón de Tipis» (020, F6): primero los propios (propietario del Tipi), luego aquellos a los que me uní; cada grupo por nombre `es`. */
+export function tipiCardOrder(households: readonly HouseholdView[]): HouseholdView[] {
+  const byName = (a: HouseholdView, b: HouseholdView): number => a.household.name.localeCompare(b.household.name, 'es');
+  return [...households.filter((h) => h.isHouseholdOwner).sort(byName), ...households.filter((h) => !h.isHouseholdOwner).sort(byName)];
+}
+
 /** Índice siguiente según el patrón WAI-ARIA APG: flechas con ciclo, Inicio y Fin. `null` si la tecla no navega. */
 export function nextFocusIndex(key: string, current: number, count: number): number | null {
   if (count === 0) return null;

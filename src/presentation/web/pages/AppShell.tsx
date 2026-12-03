@@ -107,7 +107,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           {({ isActive }) => (
             <>
               <Icon name="home-smile" className={iconClass({ isActive })} />
-              Tipis
+              Gestionar Tipis
               <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
                 <span aria-hidden="true">{tipisLabel(householdCount)}</span>
                 <span className="sr-only">{tipisLabel(householdCount)}</span>

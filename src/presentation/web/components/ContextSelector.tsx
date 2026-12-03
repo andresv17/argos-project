@@ -10,7 +10,7 @@ import { nextFocusIndex, type ContextOption } from '../view-model.ts';
 export const PET_PANEL_ID = 'pet-panel';
 
 export function ContextSelector({ options, activeId, onSelect }: {
-  readonly options: readonly ContextOption[];
+  readonly options: readonly Pick<ContextOption, 'id' | 'label'>[];
   readonly activeId: string;
   readonly onSelect: (id: string) => void;
 }): JSX.Element {

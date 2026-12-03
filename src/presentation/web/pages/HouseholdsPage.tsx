@@ -9,7 +9,7 @@
  * y Escena. Reutiliza los componentes y endpoints existentes (sin ruta nueva, D11-06 = A). 012 (T1702, D12-19): «Compartir» ofrece «Todas» o «Solo algunas» (subconjunto).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, FormError, SelectField, TextField } from '../components/Field.tsx';
 import { InviteeCombobox } from '../components/InviteeCombobox.tsx';
 import { SentInvitations, sentHouseholdInvitationsSource } from '../components/SentInvitations.tsx';
@@ -655,7 +655,8 @@ export function HouseholdsPage(): JSX.Element {
   const [petsNotice, setPetsNotice] = useState<{ householdId: string; label: string; proceed: () => void } | null>(null);
   const [pendingTransfer, setPendingTransfer] = useState<{ householdId: string; userId: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('tipi'));
   const [sentVersion, setSentVersion] = useState(0); // 017 (T2334): refresca «Invitaciones enviadas» (ya fuera del formulario) tras invitar
   // 017 (T2322, REQ-TAB17-001/002): la pestaña activa vive en `?tab=` (lista cerrada, defecto `miembros` omitido); Atrás/Adelante lleva el foco a la pestaña nueva solo si cambió.
   const shownHouseholdId = useRef<string | null>(null);
@@ -757,6 +758,7 @@ export function HouseholdsPage(): JSX.Element {
     });
   };
 
+  // 020 (F6): «Abrir» en las tarjetas de «botón de Tipis» llega con `?tipi=<id>` (valor inicial de `selectedId`, sobrevive a cambios de `?tab=`); un id desconocido cae en el primero.
   const current = households.find((h) => h.household.id === selectedId) ?? households[0];
   shownHouseholdId.current = current?.household.id ?? null;
   return (
