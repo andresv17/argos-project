@@ -4212,3 +4212,4 @@
 - 2026-12-03 Keymaker: T2750 línea base bloque B en claude/evidencia-020-B/base (ficha, Compartir, /e/:token con y sin foto).
 - 2026-12-03 Keymaker: T2751 pestana QR tras Album (?tab=qr, EmergencyCard fuera de Compartir, aviso foto publica); t2751 verde; gates verdes.
 - 2026-12-03 Keymaker: T2752 aviso literal en Compartir hecha; t2752 verde; gates verdes.
+- 2026-12-03 Keymaker: T2753 badge dinamico del hero (heroStatusBadge, tabla de verdad) hecha; t2753 verde; gates verdes.

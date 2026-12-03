@@ -231,6 +231,17 @@ export const DECEASED_LINKS_NOTICE = 'Los enlaces veterinarios activos de esta m
 
 export const isDeceased = (profile: Pick<PetProfile, 'lifeStatus'>): boolean => profile.lifeStatus === 'DECEASED';
 
+export type HeroStatusBadge = 'En memoria' | 'Emergencia activa' | 'Perfil activo';
+
+/**
+ * Insignia dinámica del hero (020, T2753, REQ-QRF20-004, AD-20-07). Prioridad: `En memoria` (fallecida; no tiene QR activo) > `Emergencia activa` (QR de emergencia encendido) > `Perfil activo`.
+ * Un `lifeStatus` ausente o desconocido se lee como `ALIVE` (fichas anteriores a la 007).
+ */
+export function heroStatusBadge(input: { readonly lifeStatus?: string | null | undefined; readonly emergencyCardOn?: boolean | null | undefined }): HeroStatusBadge {
+  if (input.lifeStatus === 'DECEASED') return 'En memoria';
+  return input.emergencyCardOn === true ? 'Emergencia activa' : 'Perfil activo';
+}
+
 /** `YYYY-MM-DD` → `DD/MM/AAAA` sin pasar por `Date` (sin zonas horarias ni cálculo de calendario). */
 export function formatIsoDateEs(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);

@@ -28,6 +28,7 @@ import { ChipRegisteredDialog, MyChipRequests } from '../components/ChipRegister
 import { activeOwnerCount, hasMultipleActiveOwners } from '../co-ownership-gating.ts';
 import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
+import { createEmergencyApi } from '../emergency-api.ts';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
 import { QrPublicPhotoNotice, ShareMultiPetNotice } from '../components/PetQrNotices.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
@@ -131,6 +132,25 @@ export function PetsPage(): JSX.Element {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+  // 020 (T2753, REQ-QRF20-004): el titular conoce si el QR de emergencia está encendido para la insignia del hero; el resto de roles (y el contexto Tipi) lee «Perfil activo». Un fallo no rompe la ficha.
+  const emergencyClient = useMemo(() => createEmergencyApi(), []);
+  const [emergencyOn, setEmergencyOn] = useState<{ readonly petId: string; readonly on: boolean } | null>(null);
+  const emergencyPetId = dashboard !== null && dashboard.myRole === 'OWNER' && contextId === MINE_CONTEXT_ID ? dashboard.profile.id : null;
+  const loadEmergencyStatus = useCallback(async (): Promise<void> => {
+    if (emergencyPetId === null) {
+      setEmergencyOn(null);
+      return;
+    }
+    try {
+      const status = await emergencyClient.getStatus(emergencyPetId);
+      setEmergencyOn({ petId: emergencyPetId, on: status.status === 'ON' });
+    } catch {
+      setEmergencyOn(null);
+    }
+  }, [emergencyClient, emergencyPetId]);
+  useEffect(() => {
+    void loadEmergencyStatus();
+  }, [loadEmergencyStatus]);
   // MEDIA-1 (annex §4, §5.3): en el contexto de un hogar, las mascotas que co-poseo como ACTIVE también entran en el selector del subconjunto.
   useEffect(() => {
     if (user === null || contextId === MINE_CONTEXT_ID) {
@@ -465,6 +485,7 @@ export function PetsPage(): JSX.Element {
                       ),
                     })}
                 dashboard={dashboard}
+                emergencyCardOn={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.on}
                 activeTab={activeTab}
                 onTabChange={onTabChange}
                 onAddRecord={onAddRecord}
@@ -538,7 +559,7 @@ export function PetsPage(): JSX.Element {
                       qrSlot: (
                         <>
                           <QrPublicPhotoNotice />
-                          <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />
+                          <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />
                         </>
                       ),
                     }

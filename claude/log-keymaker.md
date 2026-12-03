@@ -4294,3 +4294,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ## 2026-12-03 — T2752 aviso de Compartir
 - ShareMultiPetNotice (literal exacto de REQ-QRF20-003) al inicio del shareSlot de PetsPage, antes de ShareLinksPanel; no toca Tipis (HouseholdsPage). t2752 (3). Gates verdes.
+
+## 2026-12-03 — T2753 badge dinámico del hero
+- heroStatusBadge({lifeStatus, emergencyCardOn}) en view-model.ts (En memoria > Emergencia activa > Perfil activo; ausentes = viva sin QR). PetDashboard gana emergencyCardOn y dibuja data-testid=pet-hero-status (En memoria con estilo neutro). PetsPage consulta GET /pets/{id}/emergency-card solo para OWNER en «Mis mascotas» y se refresca con onChanged del panel QR; fallo = Perfil activo.
+- t2753 (7). Gates verdes (presentación 188 archivos).

@@ -22,7 +22,7 @@ import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
 import { resolveActive, SECTION_LABEL, visibleSections, type ActiveTab, type PetSection, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
-import { avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+import { avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, heroStatusBadge, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
 
 export type { ActiveTab } from '../pet-sections.ts';
 
@@ -104,7 +104,7 @@ const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glas
 
 const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, qrSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -135,6 +135,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly shareSlot?: ReactNode;
   /** REQ-OWN12-002: panel «Propietarios» (`OwnersPanel`); la página lo pasa solo a quien es propietario de la mascota. Sin él no hay pestaña «Propietarios». */
   readonly ownersSlot?: ReactNode;
+  /** 020 (T2753, REQ-QRF20-004): el QR de emergencia está encendido (solo lo conoce el titular; `undefined`/`false` = «Perfil activo»). */
+  readonly emergencyCardOn?: boolean | undefined;
   /** 020 (T2751, REQ-QRF20-001): panel de la ficha QR de emergencia; pestaña «QR» tras «Álbum». Sin él no hay pestaña. */
   readonly qrSlot?: ReactNode;
   /** REQ-CAR12-005 / T1656: panel «Modo cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo cuidador». */
@@ -145,6 +147,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly allergiesSlot?: ReactNode;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
+  const statusBadge = heroStatusBadge({ lifeStatus: profile.lifeStatus, emergencyCardOn });
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const frozenOpen = useRef<Partial<Record<RecordModule, boolean>>>({});
   const lastSub = useRef<RecordSubTab>('weights');
@@ -233,7 +236,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   </div>
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="rounded-full bg-lime px-3 py-0.5 text-xs font-black tracking-wide text-forest">Perfil activo</span>
+                      <span data-testid="pet-hero-status" className={`rounded-full px-3 py-0.5 text-xs font-black tracking-wide ${statusBadge === 'En memoria' ? 'bg-white/20 text-white' : 'bg-lime text-forest'}`}>{statusBadge}</span>
                       {locationLabel === undefined || locationLabel === '' ? null : (
                         <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
                           <Icon name="map-pin" className="h-4 w-4 text-lime" />
