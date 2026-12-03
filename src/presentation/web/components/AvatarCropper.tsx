@@ -9,6 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Button } from './Field.tsx';
+import { attachDialogFocus, handleDialogKey } from '../alert-dialog-focus.ts';
+import { REMOVE_AVATAR_COPY } from '../avatar-remove.ts';
 import { applyCropKey, AvatarExportError, cropSquare, dragCrop, exportAvatar, initialCrop, type AvatarCanvasPort, type CropState, type ImageSize } from '../avatar-crop.ts';
 import { createMediaApi, MediaApiError } from '../media-api.ts';
 import { userAvatarProblemMessage, UserAvatarApiError, type UserAvatarApi } from '../user-avatar-api.ts';
@@ -31,6 +33,12 @@ export interface AvatarCropperViewProps {
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly onRemove: () => void;
+  /** 020 (T2775): rótulo del control de retirada («Eliminar foto» en «Mi cuenta»; por defecto «Quitar foto»). */
+  readonly removeLabel?: string;
+  /** 020 (T2775): con `true` se muestra la confirmación (alertdialog) en lugar del control. */
+  readonly confirmingRemove?: boolean;
+  readonly onConfirmRemove?: () => void;
+  readonly onCancelRemove?: () => void;
   readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
   readonly onPointerMove: (event: PointerEvent<HTMLElement>) => void;
   readonly onPointerUp: (event: PointerEvent<HTMLElement>) => void;
@@ -104,13 +112,45 @@ export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
           </div>
         </>
       ) : null}
-      {hasAvatar ? (
+      {hasAvatar && props.confirmingRemove === true && props.onConfirmRemove !== undefined && props.onCancelRemove !== undefined ? (
+        <RemoveConfirm busy={busy} onConfirm={props.onConfirmRemove} onCancel={props.onCancelRemove} />
+      ) : hasAvatar ? (
         <div>
           <Button variant="secondary" disabled={busy} onClick={props.onRemove}>
-            Quitar foto
+            {props.removeLabel ?? 'Quitar foto'}
           </Button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** 020 (T2775): confirmación previa de «Eliminar foto»; el foco entra al diálogo, `Esc` cancela y el foco vuelve al control que lo abrió. */
+function RemoveConfirm({ busy, onConfirm, onCancel }: { readonly busy: boolean; readonly onConfirm: () => void; readonly onCancel: () => void }): JSX.Element {
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => attachDialogFocus(container.current, document.activeElement as HTMLElement | null), []);
+  return (
+    <div
+      ref={container}
+      tabIndex={-1}
+      role="alertdialog"
+      aria-labelledby="avatar-remove-question"
+      onKeyDown={(event) => {
+        if (handleDialogKey(event.key, onCancel)) event.stopPropagation();
+      }}
+      className="grid gap-2 rounded-2xl border-2 border-danger bg-red-50 p-4 outline-none"
+    >
+      <p id="avatar-remove-question" className="text-sm font-semibold text-red-900">
+        {REMOVE_AVATAR_COPY.question}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="danger" disabled={busy} onClick={onConfirm}>
+          {REMOVE_AVATAR_COPY.confirm}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
     </div>
   );
 }
@@ -136,10 +176,13 @@ export interface AvatarEditorCoreProps {
   readonly onChanged: () => Promise<void>;
   /** Texto para la persona de un error de la subida o la retirada. */
   readonly messageOf: (error: unknown) => string;
+  /** 020 (T2775): pide confirmación antes de retirar y rotula el control «Eliminar foto» (solo «Mi cuenta»). */
+  readonly confirmRemove?: boolean;
 }
 
 /** Contenedor: sesión de recorte (imagen decodificada, zoom y centro), exportación 512×512 y subida o retirada, inyectadas por quien lo usa. */
-export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, onChanged, messageOf }: AvatarEditorCoreProps): JSX.Element {
+export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, onChanged, messageOf, confirmRemove = false }: AvatarEditorCoreProps): JSX.Element {
+  const [confirming, setConfirming] = useState(false);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [crop, setCrop] = useState<CropState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -213,13 +256,14 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
   };
 
   const remove = async (): Promise<void> => {
+    setConfirming(false);
     setBusy(true);
     setError(null);
     setStatus('Guardando…');
     try {
       await removeAvatar();
       await onChanged();
-      setStatus('Foto quitada');
+      setStatus(confirmRemove ? REMOVE_AVATAR_COPY.done : 'Foto quitada');
       setRestoreFocus(true);
     } catch (e) {
       setStatus('');
@@ -252,7 +296,8 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
       }}
       onConfirm={() => void confirm()}
       onCancel={cancel}
-      onRemove={() => void remove()}
+      onRemove={() => (confirmRemove ? setConfirming(true) : void remove())}
+      {...(confirmRemove ? { removeLabel: REMOVE_AVATAR_COPY.button, confirmingRemove: confirming, onConfirmRemove: () => void remove(), onCancelRemove: () => setConfirming(false) } : {})}
       onPointerDown={(event) => {
         drag.current = { x: event.clientX, y: event.clientY };
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -312,6 +357,7 @@ export function UserAvatarEditor({ api, avatarVersion, onChanged }: { readonly a
         await onChanged(versionRef.current);
       }}
       messageOf={(e) => userAvatarProblemMessage(e instanceof UserAvatarApiError ? e.code : undefined)}
+      confirmRemove
     />
   );
 }
