@@ -22,7 +22,7 @@ const DOCS = [
 
 export function LegalReferencePanel(): JSX.Element {
   return (
-    <section aria-labelledby="legal-reference-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="legal-reference-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8 lg:max-w-none">
       <h2 id="legal-reference-heading" tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
         Términos y privacidad
       </h2>
@@ -30,7 +30,7 @@ export function LegalReferencePanel(): JSX.Element {
       {DOCS.map((doc) => {
         const meta = LEGAL_DOCUMENTS[doc.key];
         return (
-          <div key={doc.key} className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/50 p-5">
+          <div key={doc.key} className="mt-5 min-w-0 rounded-2xl border border-slate-100 bg-slate-50/50 p-5">
             <h3 className="break-words font-display text-lg text-midnight">{doc.title}</h3>
             <dl className="mt-3 grid gap-1 text-sm text-text-primary">
               <div className="flex flex-wrap justify-between gap-x-3">

@@ -148,23 +148,28 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
 
   return (
     <section aria-labelledby="registrations-heading" className="max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
-      <h2 id="registrations-heading" ref={headingRef} tabIndex={-1} className="break-words font-display text-3xl text-midnight focus:outline-none">
-        Solicitudes de registro
-      </h2>
-      {countError ? (
-        <p className="mt-1 text-base font-semibold text-text-muted">No se pudo cargar el contador de pendientes.</p>
-      ) : count === null ? (
-        <p className="mt-1 text-base font-semibold text-text-muted">Cargando contador…</p>
-      ) : (
-        <p data-testid="pending-count" className="mt-1 text-base font-semibold text-text-muted">
-          {pendingCountText(count.pending)}
-        </p>
-      )}
-      {count?.warning ? (
-        <p data-testid="pending-warning" className="mt-3 inline-flex items-center rounded-full border border-red-100 bg-red-50 px-3 py-1 text-xs font-semibold text-danger">
-          {WARNING_TEXT}
-        </p>
-      ) : null}
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div className="min-w-0">
+          <h2 id="registrations-heading" ref={headingRef} tabIndex={-1} className="break-words font-display text-3xl text-midnight focus:outline-none">
+            Solicitudes de registro
+          </h2>
+          {countError ? (
+            <p className="mt-1 text-base font-semibold text-text-muted">No se pudo cargar el contador de pendientes.</p>
+          ) : count === null ? (
+            <p className="mt-1 text-base font-semibold text-text-muted">Cargando contador…</p>
+          ) : (
+            <p data-testid="pending-count" className="mt-1 text-base font-semibold text-text-muted">
+              {pendingCountText(count.pending)}
+            </p>
+          )}
+        </div>
+        {count?.warning ? (
+          <p data-testid="pending-warning" className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-xs font-semibold text-danger">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-danger" />
+            {WARNING_TEXT}
+          </p>
+        ) : null}
+      </div>
 
       <div role="status" className="sr-only">
         {message?.kind === 'ok' ? message.text : ''}
@@ -192,12 +197,15 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
               const active = confirming !== null && confirming.id === item.registrationId ? confirming : null;
               return (
                 <li key={item.registrationId} className="rounded-2xl border border-slate-100 bg-slate-50 p-5 transition-all hover:border-terracota/30">
+                  <div className={active === null ? 'flex flex-col justify-between gap-4 sm:flex-row sm:items-center' : ''}>
+                  <div className="min-w-0">
                   <p className="break-words text-lg font-semibold text-midnight">{item.username}</p>
                   <p className="mt-1 text-sm text-text-muted">
                     Método: {METHOD_LABEL[item.method]} · Solicitada el <time dateTime={item.requestedAt}>{formatRequestedAt(item.requestedAt)}</time>
                   </p>
+                  </div>
                   {active === null ? (
-                    <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+                    <div className="grid shrink-0 gap-2 sm:flex sm:flex-wrap">
                       {(['approve', 'reject'] as const).map((action) => (
                         <button
                           key={action}
@@ -232,6 +240,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
                       </div>
                     </div>
                   )}
+                  </div>
                 </li>
               );
             })}

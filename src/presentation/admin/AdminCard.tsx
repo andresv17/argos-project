@@ -19,12 +19,14 @@ export interface AdminCardProps {
   /** Icono decorativo en caja terracota suave (draft 13). */
   readonly icon?: AdminIconName | undefined;
   readonly onKeyDown?: KeyboardEventHandler<HTMLElement> | undefined;
+  /** `dark`: tarjeta midnight con texto claro (bloque «Texto base», draft 13). */
+  readonly tone?: 'dark' | undefined;
   readonly children?: ReactNode;
 }
 
-export function AdminCard({ titleId, title, testId, purpose, icon, onKeyDown, children }: AdminCardProps): JSX.Element {
+export function AdminCard({ titleId, title, testId, purpose, icon, onKeyDown, tone, children }: AdminCardProps): JSX.Element {
   return (
-    <section aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown} className="grid min-w-0 gap-4 rounded-2xl border border-border-strong bg-white p-4 shadow-admin [overflow-wrap:anywhere] sm:p-6">
+    <section aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown} className={`grid min-w-0 gap-4 rounded-2xl border border-border-strong ${tone === 'dark' ? 'bg-midnight text-white' : 'bg-white'} p-4 shadow-admin [overflow-wrap:anywhere] sm:p-6`}>
       <div className="flex items-start gap-3">
         {icon !== undefined ? (
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracota/10">
@@ -32,10 +34,10 @@ export function AdminCard({ titleId, title, testId, purpose, icon, onKeyDown, ch
           </span>
         ) : null}
         <div className="grid min-w-0 gap-1">
-          <h3 id={titleId} tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
+          <h3 id={titleId} tabIndex={-1} className={`break-words font-display text-2xl focus:outline-none ${tone === 'dark' ? 'text-white' : 'text-midnight'}`}>
             {title}
           </h3>
-          {purpose !== undefined ? <p className="text-sm text-text-muted">{purpose}</p> : null}
+          {purpose !== undefined ? <p className={`text-sm ${tone === 'dark' ? 'text-white/70' : 'text-text-muted'}`}>{purpose}</p> : null}
         </div>
       </div>
       {children}

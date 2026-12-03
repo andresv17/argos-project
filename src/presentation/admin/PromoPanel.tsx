@@ -57,7 +57,7 @@ type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
 /** Tabla de visitas: una estructura (`ul` de `dl`); tarjeta por fuente a 320 px y rejilla de 4 columnas desde 1024 px con fila de encabezados. */
 export function VisitsList({ rows }: { readonly rows: readonly SourceTotals[] }): JSX.Element {
   return (
-    <div data-testid="promo-visits">
+    <div data-testid="promo-visits" className="lg:overflow-hidden lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white">
       <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] gap-x-4 border-b border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-text-muted lg:grid">
         <span>Fuente</span>
         <span className="text-right">Hoy</span>
@@ -177,11 +177,11 @@ export function QrGeneratorView(props: QrGeneratorProps): JSX.Element {
         </p>
       ) : null}
       {result !== null ? (
-        <div data-testid="promo-qr-result" className="mt-4 grid gap-3 border-t border-slate-200 pt-4">
+        <div data-testid="promo-qr-result" className="mt-4 grid gap-3 border-t border-slate-200 pt-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8">
           <h4 ref={props.resultRef} tabIndex={-1} className={`break-words text-base font-semibold text-text-primary ${FOCUS_RING}`}>
             QR de {result.src}
           </h4>
-          <img src={result.dataUri} alt={`Código QR de la fuente ${result.src}`} className="h-48 w-48 rounded-xl border border-slate-300 bg-white p-4 lg:h-60 lg:w-60" style={{ imageRendering: 'pixelated' }} />
+          <img src={result.dataUri} alt={`Código QR de la fuente ${result.src}`} className="h-48 w-48 rounded-xl border border-slate-300 bg-white p-4 lg:order-last lg:row-span-4 lg:row-start-1 lg:col-start-2 lg:h-60 lg:w-60" style={{ imageRendering: 'pixelated' }} />
           <div>
             <p className="text-sm font-semibold text-text-primary">{QR_URL_LABEL}</p>
             <p data-testid="promo-qr-url" className="mt-1 break-all rounded-lg border border-slate-200 bg-white p-3 font-mono text-sm text-midnight">

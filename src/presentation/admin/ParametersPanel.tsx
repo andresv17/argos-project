@@ -472,7 +472,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
         {state === 'ready' ? <SceneLimitsSection viewerId={viewerId} onSessionLost={onSessionLost} /> : null}
 
         {state === 'ready' && blocks !== undefined ? (
-          <AdminCard titleId="blocks-heading" icon="terminal" title={BLOCKS_HEADING} testId="blocks-card">
+          <AdminCard titleId="blocks-heading" icon="terminal" title={BLOCKS_HEADING} testId="blocks-card" tone="dark">
             <p data-testid="blocks-personal-data-warning" className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm font-medium text-text-primary">
               No escribas datos de personas ni de mascotas en este texto
             </p>
