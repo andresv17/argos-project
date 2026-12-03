@@ -80,18 +80,19 @@ export function orderedTimeZones(browserZone: string, all: readonly string[] = s
   return [...head, ...rest].map((id) => ({ id, label: timeZoneLabel(id), frequent: head.includes(id) }));
 }
 
-/** Zonas que coinciden con la consulta; vacía = todas en el orden de pantalla. Relevancia: prefijo del nombre > prefijo de palabra > contiene. */
+/** Zonas que coinciden con la consulta; vacía = todas en el orden de pantalla. Relevancia: prefijo de la ciudad (tras «/») > prefijo del nombre > prefijo de palabra > contiene. */
 export function searchTimeZones(query: string, browserZone: string, all: readonly string[] = supportedTimeZones()): readonly TimeZoneItem[] {
   const q = foldZone(query);
   const ordered = orderedTimeZones(browserZone, all);
   if (q === '') return ordered;
-  const scored: Array<{ item: TimeZoneItem; score: number; index: number }> = [];
+  const scored: Array<{ item: TimeZoneItem; score: number; index: number; extra: number }> = [];
   ordered.forEach((item, index) => {
     const name = foldZone(item.id);
-    const score = name.startsWith(q) ? 0 : name.split(' ').some((word) => word.startsWith(q)) ? 1 : name.includes(q) ? 2 : -1;
-    if (score >= 0) scored.push({ item, score, index });
+    const city = foldZone(item.id.slice(item.id.lastIndexOf('/') + 1));
+    const score = city.startsWith(q) ? 0 : name.startsWith(q) ? 1 : name.split(' ').some((word) => word.startsWith(q)) ? 2 : name.includes(q) ? 3 : -1;
+    if (score >= 0) scored.push({ item, score, index, extra: score === 0 ? city.length : 0 });
   });
-  return scored.sort((a, b) => a.score - b.score || a.index - b.index).map((s) => s.item);
+  return scored.sort((a, b) => a.score - b.score || a.extra - b.extra || a.index - b.index).map((s) => s.item);
 }
 
 /** Texto del selector cuando la zona elegida es el respaldo por falta de zona del navegador (EDGE-020-004). */
