@@ -4315,3 +4315,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ## 2026-12-03 — T2757 pruebas del bloque B
 - Dirigido T2751..T2756 + suite de seguridad de la ruta pública (012 unit/api, logging 018, sentinels) : 24 archivos, 439 tests verdes; tsc, oráculos y trazabilidad verdes. Barrido Playwright final en claude/evidencia-020-B/final: foto pública carga (naturalWidth 600), 0 <img> sin foto, pestaña QR/aviso/badge ok, desborde 0. Ajuste: foto pública 64 px en móvil (96 px desde sm) para no apretar el título a 320. Sin test:gate.
+
+## 2026-12-03 — Bug 1 (T2712b) aviso de «Mis mascotas» al cambiar de contexto
+- PetsPage.onSelectContext limpia setNotice(null) cuando el contexto cambia (vista de un Tipi). t2712b (1) rojo->verde; t2712 (3) sigue verde. tsc, oráculos, trazabilidad 020 verdes. Sin test:gate.
+- Bug 3: sin cambio de código. Diagnóstico: la línea del Tipi ajeno solo se pinta si canSeeAlerts(myRole) (role !== 'READER'); myRole viene de effectiveRole. Si B la ve, B es ADMIN/CAREGIVER (READ_ALERTS = OWNER, ADMIN, CAREGIVER) y es correcto. Pregunta pendiente a Neo.

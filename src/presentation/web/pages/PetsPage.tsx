@@ -264,7 +264,10 @@ export function PetsPage(): JSX.Element {
   }, [dashboard, deepLinkFocus]);
 
   const onSelectContext = (id: string): void => {
-    if (id !== contextId) urlTab.reset();
+    if (id !== contextId) {
+      urlTab.reset();
+      setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
+    }
     setContextId(id);
     setMode('VIEW');
     setError(null);
