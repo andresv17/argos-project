@@ -194,7 +194,7 @@ export function NotificationCenterView(props: NotificationCenterViewProps): JSX.
         <div
           id={PANEL_ID}
           {...(firstLoad ? { 'aria-busy': 'true' as const } : {})}
-          className="absolute inset-x-0 top-full z-20 max-h-[min(32rem,80vh)] overflow-y-auto overscroll-contain rounded-[2rem] border border-border-strong bg-white p-3 text-text-primary shadow-glass sm:inset-x-auto sm:right-0 sm:w-96 sm:p-4"
+          className="absolute inset-x-0 top-full z-20 max-h-[min(32rem,80vh)] overflow-y-auto overscroll-contain rounded-[2rem] border border-border-strong bg-white p-3 text-text-primary shadow-glass sm:inset-x-auto sm:right-0 sm:w-96 sm:max-w-[calc(100vw-2rem)] sm:p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={NOTIFICATION_TITLE_ID} tabIndex={-1} className="text-base font-bold text-primary focus:outline-none">
@@ -252,7 +252,7 @@ export function NotificationCenterView(props: NotificationCenterViewProps): JSX.
         </div>
       ) : null}
       {neutral ? (
-        <div className="absolute inset-x-0 top-full z-20 rounded-2xl border border-border-strong bg-white p-4 text-text-primary shadow-glass sm:inset-x-auto sm:right-0 sm:w-96">
+        <div className="absolute inset-x-0 top-full z-20 rounded-2xl border border-border-strong bg-white p-4 text-text-primary shadow-glass sm:inset-x-auto sm:right-0 sm:w-96 sm:max-w-[calc(100vw-2rem)]">
           <p className="text-sm font-semibold text-primary">Ya no tienes acceso</p>
           <p className="mt-1 text-sm text-text-muted">Ese aviso apunta a algo que ya no puedes abrir.</p>
           <button type="button" onClick={props.onDismissNeutral} className={`mt-3 ${ACTION_BUTTON}`}>

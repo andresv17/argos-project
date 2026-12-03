@@ -203,7 +203,7 @@ export function ProfileMenu({ displayName, avatarVersion = null, onLogout, defau
         </svg>
       </button>
       {open ? (
-        <div id="profile-menu" role="menu" aria-label="Menú de perfil" className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-hairline bg-white p-2 shadow-glass">
+        <div id="profile-menu" role="menu" aria-label="Menú de perfil" className="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-hairline bg-white p-2 shadow-glass">
           <Link to="/cuenta" role="menuitem" tabIndex={-1} aria-current={onAccount ? 'page' : undefined} onClick={() => setOpen(false)} className={`${itemClass} ${onAccount ? 'font-semibold' : ''}`}>
             Perfil
           </Link>
