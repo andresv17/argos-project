@@ -1,0 +1,3 @@
+# Línea base bloque F (T2810) — 2026-12-03
+Sin e2e ni capturas (instrucción de Neo/Morpheus: no ejecutar e2e). Línea base por lectura de código y gate: `npx tsc --noEmit` verde en HEAD 423a29b.
+Hallazgos de partida: (1) edición de SUPERSEDED rechazada en `UpdateRecordUseCase` (guarda doble) y sin botones en el acordeón «Registros anteriores»; (2) pestaña `tabLabel: 'Parámetros'` en records.ts; (3) cambio de pestaña de la ficha sin guardar scroll; (4) invitar solo por `username`; (5) AccountPage «Cambiar contraseña» con etiquetas de altura variable; (6) care-view `TIMEZONE_LABEL` visible; (7) CarePanel/care-view títulos de cuidadores.
