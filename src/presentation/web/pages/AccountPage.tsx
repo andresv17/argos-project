@@ -55,6 +55,9 @@ const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-card shadow-sm sm:p-10`;
 const H2 = 'font-display text-2xl tracking-tight text-midnight';
 const DANGER = 'grid gap-4 rounded-panel border-2 border-red-100 bg-red-50 p-card text-red-900 shadow-sm sm:p-8';
 
+/** T2817 (REQ-CLI20-005): el texto auxiliar de la contraseña nueva va FUERA de la etiqueta para que las dos cajas queden alineadas a la misma altura. */
+export const PASSWORD_RULES_HELP = 'La contraseña nueva debe tener de 10 a 128 caracteres, con mayúscula, número y símbolo.';
+
 /** Cabecera de las zonas de peligro (draft 5): icono alert-triangle en caja roja + título. */
 function DangerHeading({ children }: { readonly children: JSX.Element }): JSX.Element {
   return (
@@ -182,11 +185,11 @@ function PasswordSection(): JSX.Element {
         Cambiar contraseña
       </h2>
       <form noValidate aria-label="Cambiar contraseña" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div data-testid="password-fields" className="grid items-start gap-3 sm:grid-cols-2">
           <PasswordField id="password-currentPassword" label="Contraseña actual" name="currentPassword" autoComplete="current-password" required value={form.values.currentPassword ?? ''} onChange={form.onChange} errors={form.errors} />
-          <PasswordField id="password-newPassword" label="Contraseña nueva (10 a 128, con mayúscula, número y símbolo)" name="newPassword" autoComplete="new-password" required value={form.values.newPassword ?? ''} onChange={form.onChange} errors={form.errors} />
+          <PasswordField id="password-newPassword" label="Contraseña nueva" name="newPassword" autoComplete="new-password" required value={form.values.newPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         </div>
-        <p className="text-sm text-text-muted">Las demás sesiones se cierran; esta se conserva.</p>
+        <p className="text-sm text-text-muted">{PASSWORD_RULES_HELP} Las demás sesiones se cierran; esta se conserva.</p>
         <FormError errors={form.errors} message={form.message} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={form.busy}>
