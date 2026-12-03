@@ -7,7 +7,7 @@
  *
  * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001, REQ-MAS19-001, REQ-MAS19-002, EDGE-019-001
  */
-import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BUTTON_SIZE, Button } from './Field.tsx';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
 import { Icon } from './icons.tsx';
@@ -18,12 +18,16 @@ import { ImageLightbox } from './ImageLightbox.tsx';
 import { AvatarExternalLink, PetAvatar } from './PetAvatar.tsx';
 import { RecordActions } from './RecordActions.tsx';
 import { RING, RegistroPanel, type ActionsFor } from './RegistroPanel.tsx';
+import { planTabScroll } from '../tab-scroll.ts';
 import type { ConsultPolicy } from '../consult-policy.ts';
 import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-gating.ts';
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
 import { resolveActive, SECTION_LABEL, visibleSections, type ActiveTab, type PetSection, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
 import { avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, heroStatusBadge, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+
+/** `useLayoutEffect` solo en el navegador (el render a HTML de las pruebas no lo admite sin aviso). */
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type { ActiveTab } from '../pet-sections.ts';
 
@@ -179,6 +183,26 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     focusOwnersPending.current = false;
     document.getElementById('owners-title')?.focus();
   }, [activeSection]);
+  // T2814 (REQ-CLI20-003, AD-20-18): cambiar de pestaña no salta el scroll. El `scrollY` se recuerda con un listener pasivo (el recorte del navegador
+  // llega antes de su evento) y la altura natural previa del contenedor se conserva como `min-height` mientras dura el cambio.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const scrollMemo = useRef({ y: 0, height: 0 });
+  useEffect(() => {
+    scrollMemo.current.y = window.scrollY;
+    const onScroll = (): void => { scrollMemo.current.y = window.scrollY; };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useBrowserLayoutEffect(() => {
+    const card = cardRef.current;
+    if (card === null) return;
+    card.style.minHeight = '';
+    const natural = card.offsetHeight;
+    const plan = planTabScroll({ previousScrollY: scrollMemo.current.y, currentScrollY: window.scrollY, previousHeight: scrollMemo.current.height, naturalHeight: natural });
+    if (plan.minHeight !== null) card.style.minHeight = `${plan.minHeight}px`;
+    if (plan.restoreScrollY !== null) window.scrollTo(0, plan.restoreScrollY);
+    scrollMemo.current.height = natural;
+  }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -315,7 +339,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {transferSlot}
         </>
       )}
-      <div className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
+      <div ref={cardRef} className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
       {consulting ? null : (
       <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
         {sections.map((section, index) => {
