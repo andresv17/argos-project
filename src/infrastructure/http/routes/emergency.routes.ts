@@ -1,7 +1,7 @@
 /**
  * Rutas de la ficha QR de emergencia (Feature 012, Bloque D, #32; T1675; `contracts/openapi/emergency.openapi.yaml` 0.3.0 y `emergency-additive-annex.md` §5).
  *
- * SUPERFICIE PÚBLICA (`registerEmergencyPublicRoutes`): `GET /api/emergency/{token}` (vista mínima) y `GET /e/{token}` (shell estático de la SPA, 200 idéntico para cualquier valor). Anónima, sin cookie, sin CSRF, sin CORS.
+ * SUPERFICIE PÚBLICA (`registerEmergencyPublicRoutes`): `GET /api/emergency/{token}` (vista mínima con `photoUrl`), `GET /api/emergency/{token}/photo` (020, T2755: foto principal saneada; único subsegmento admitido) y `GET /e/{token}` (shell estático de la SPA, 200 idéntico para cualquier valor). Anónima, sin cookie, sin CSRF, sin CORS.
  * Un mecanismo único por prefijo (`setNotFoundHandler`, `setErrorHandler` y `frameworkErrors`) responde SIEMPRE el mismo 404 `ERR-PET-NOT-FOUND` con `instance = "/emergency"` constante y las cabeceras públicas:
  * HEAD (la ruta se registra con `exposeHeadRoute: false`), OPTIONS, otros métodos, subrutas, barra final, parámetro largo y URL mal codificada. TODA petición del prefijo (válida o no) cuenta para
  * `QR_SCAN_MAX_PER_IP_PER_MINUTE` ANTES de consultar la ficha; el 429 lleva `Retry-After` y `X-Content-Type-Options: nosniff`. Prohibido devolver el token, la URL o la plantilla de ruta en cuerpo, cabeceras o registros.
@@ -9,7 +9,7 @@
  *
  * SUPERFICIE PRIVADA (`registerEmergencyPrivateRoutes`): cookie `argos_session`, `X-Argos-Request` en toda escritura (el guarda CSRF global responde 403 antes) y tope por usuario dentro del caso de uso.
  *
- * @implements REQ-QR12-003, REQ-QR12-004, REQ-QR12-005, REQ-QR12-006, REQ-QR12-007, REQ-QR12-008, INV-QR12-002, SC-012-051, SC-012-084, SC-012-087, SC-012-109, SC-012-125, SC-012-126
+ * @implements REQ-QRF20-002, INV-020-003, REQ-QR12-003, REQ-QR12-004, REQ-QR12-005, REQ-QR12-006, REQ-QR12-007, REQ-QR12-008, INV-QR12-002, SC-012-051, SC-012-084, SC-012-087, SC-012-109, SC-012-125, SC-012-126
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -18,6 +18,7 @@ import {
   ActivateEmergencyCardUseCase,
   DeactivateEmergencyCardUseCase,
   GetEmergencyCardPublicUseCase,
+  type EmergencyPublicPhoto,
   GetEmergencyCardStatusUseCase,
   RegenerateEmergencyCardUseCase,
   SetEmergencyPhoneConsentUseCase,
@@ -38,6 +39,9 @@ import type { RouteContext } from './use-cases.ts';
 
 export const EMERGENCY_API_PREFIX = '/api/emergency';
 export const EMERGENCY_PAGE_PREFIX = '/e';
+/** 020 (T2755): único segmento adicional admitido tras el token; la foto de la ficha. */
+const PHOTO_SEGMENT = 'photo';
+const PHOTO_CSP = "default-src 'none'";
 
 /** La ruta pertenece a la superficie pública de la ficha (`/api/emergency…` o el shell `/e…`). */
 export const isEmergencyPublicPath = (url: string): boolean => {
@@ -66,8 +70,13 @@ function sendPublicProblem(reply: FastifyReply, error: DomainError, retryAfterSe
 const failures = new WeakMap<object, (request: FastifyRequest, reply: FastifyReply) => FastifyReply>();
 
 export interface EmergencyPublicRoutesOptions {
-  /** Resuelve por el SHA-256 del token: la vista o `null` (cualquier otra falla, 404 uniforme). */
-  readonly lookupByTokenHash: (tokenHash: string) => Promise<EmergencyCardPublicView | null>;
+  /**
+   * Resuelve por el SHA-256 del token: la vista o `null` (cualquier otra falla, 404 uniforme). 020 (T2755): `hasPhoto = true` marca que la mascota tiene foto principal; la ruta lo convierte en `photoUrl`
+   * (`/api/emergency/{token}/photo`) y el indicador nunca viaja en la respuesta. Ausente o `false` = `photoUrl: null`.
+   */
+  readonly lookupByTokenHash: (tokenHash: string) => Promise<(EmergencyCardPublicView & { readonly hasPhoto?: boolean }) | null>;
+  /** 020 (T2755): foto principal YA saneada o `null` (404 uniforme). Ausente = la ruta `/photo` responde el 404 uniforme. */
+  readonly lookupPhotoByTokenHash?: (tokenHash: string) => Promise<EmergencyPublicPhoto | null>;
   /** Clave HMAC (≥ 32 caracteres) que reduce la IP efectiva a la clave opaca del contador. */
   readonly ipSecret: string;
   readonly clock: { now(): Date };
@@ -124,13 +133,33 @@ export async function registerEmergencyPublicRoutes(app: FastifyInstance, option
     return segment === '' || segment.includes('/') ? null : segment;
   };
 
+  /**
+   * Destino de `/api/emergency/…` (020, T2755): `{token}` (ficha) o `{token}/photo` (foto). SOLO se admite el segmento literal `photo` como segundo segmento; cualquier otra subruta, barra final
+   * (`{token}/`, `{token}/photo/`), segmento vacío o tercer segmento es `null` = 404 uniforme (SC-012-125/126). El token nunca se devuelve ni se registra.
+   */
+  const apiTarget = (request: FastifyRequest<{ Params: { '*': string } }>): { readonly token: string; readonly photo: boolean } | null => {
+    const parts = request.params['*'].split('/');
+    if (parts.length === 1 && parts[0] !== '') return { token: parts[0]!, photo: false };
+    if (parts.length === 2 && parts[0] !== '' && parts[1] === PHOTO_SEGMENT) return { token: parts[0]!, photo: true };
+    return null;
+  };
+
   await scope(EMERGENCY_API_PREFIX, async (request, reply) => {
-    const token = singleSegment(request);
+    const target = apiTarget(request);
     // El hash se calcula SIEMPRE (también para valores mal formados) y solo él viaja hacia el caso de uso.
-    const hash = hashEmergencyToken(token ?? '');
-    const view = token === null ? null : await options.lookupByTokenHash(hash);
-    if (view === null) return notFound(reply);
-    return reply.type('application/json; charset=utf-8').send(view);
+    const hash = hashEmergencyToken(target?.token ?? '');
+    if (target !== null && target.photo) {
+      const photo = options.lookupPhotoByTokenHash === undefined ? null : await options.lookupPhotoByTokenHash(hash);
+      if (photo === null) return notFound(reply);
+      // Cabeceras de INV-020-003: sin nombre de archivo, sin SVG, CSP cerrada, sin indexar (las demás las pone `applyPublicHeaders`).
+      reply.header('Content-Security-Policy', PHOTO_CSP);
+      reply.header('Content-Disposition', 'inline');
+      return reply.type(photo.mime).send(Buffer.from(photo.bytes));
+    }
+    const found = target === null ? null : await options.lookupByTokenHash(hash);
+    if (found === null || target === null) return notFound(reply);
+    const { hasPhoto, ...view } = found;
+    return reply.type('application/json; charset=utf-8').send({ ...view, photoUrl: hasPhoto === true ? `${EMERGENCY_API_PREFIX}/${target.token}/${PHOTO_SEGMENT}` : null });
   });
 
   await scope(EMERGENCY_PAGE_PREFIX, async (request, reply) => {
@@ -250,7 +279,11 @@ export async function registerEmergencyRoutes(app: FastifyInstance, context: Rou
   const lookup = new GetEmergencyCardPublicUseCase(deps);
   const shellHtml = await readShell(options.staticRoot);
   await registerEmergencyPublicRoutes(app, {
-    lookupByTokenHash: (hash) => lookup.lookupByTokenHash(hash),
+    lookupByTokenHash: async (hash) => {
+      const found = await lookup.lookupWithPhotoFlag(hash);
+      return found === null ? null : { ...found.view, hasPhoto: found.hasPhoto };
+    },
+    lookupPhotoByTokenHash: (hash) => lookup.lookupPhotoByTokenHash(hash),
     ipSecret: deps.sharing?.ipHmacSecret ?? deps.auditHmacSecret,
     clock: { now: () => new Date(Date.parse(deps.clock.nowIsoTimestamp())) },
     ...(shellHtml === undefined ? {} : { shellHtml }),

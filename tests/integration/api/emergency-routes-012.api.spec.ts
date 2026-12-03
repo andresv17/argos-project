@@ -128,7 +128,9 @@ describe('superficie pública /api/emergency y /e', () => {
     const { token } = await activated();
     const ok = await api.call('GET', `/api/emergency/${token}`, { cookie: null, csrf: false, ...NC });
     expect(ok.status).toBe(200);
-    expect(Object.keys(ok.json as object).sort()).toEqual(['contactPhones', 'criticalAllergies', 'petName']);
+    // 020 (T2755, REQ-QRF20-002): `photoUrl` (null sin foto) es la única propiedad nueva; sin campos del dueño.
+    expect(Object.keys(ok.json as object).sort()).toEqual(['contactPhones', 'criticalAllergies', 'petName', 'photoUrl']);
+    expect((ok.json as { photoUrl: unknown }).photoUrl).toBeNull();
     expect(ok.setCookie).toBeNull();
     expect(ok.headers['cache-control']).toBe('no-store');
     const reference = await api.call('GET', '/api/emergency/nada', { cookie: null, csrf: false, ...NC });

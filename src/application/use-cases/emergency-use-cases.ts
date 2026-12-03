@@ -14,6 +14,8 @@ import { phoneHmac, sameHex } from '../../domain/emergency/phone-hmac.ts';
 import { normalizeCriticalAllergies, sanitizePublicPetName } from '../../domain/emergency/text-policy.ts';
 import { generateEmergencyToken, hashEmergencyToken } from '../../domain/emergency/token.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
+import { stripImageMetadata } from '../../domain/images/image-metadata-stripper.ts';
+import { avatarObjectKey, detectMediaType } from '../../domain/media/index.ts';
 import { EMERGENCY_HISTORY_RETENTION_DAYS, QR_RATE_EVENTS_RETENTION_HOURS } from '../../domain/platform/feature-012-limits.ts';
 import {
   DomainError,
@@ -32,6 +34,7 @@ import {
 import type { EmergencyCardRecord } from '../ports/emergency.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { requireOwner } from './co-ownership-support.ts';
+import { requireMedia } from './media-use-cases.ts';
 import {
   ALLERGIES_AUDIT_TYPE,
   EMERGENCY_AUDIT_TYPES,
@@ -252,6 +255,18 @@ export class UpdateAccountPhoneUseCase {
 /** Resultado interno de la lectura pública: la vista mínima o `null` (404 uniforme). */
 export type PublicLookup = EmergencyCardPublicView | null;
 
+/** Foto pública (020, T2755): bytes YA saneados y el tipo por firma (JPEG, PNG o WebP; nunca SVG). */
+export interface EmergencyPublicPhoto {
+  readonly mime: 'image/jpeg' | 'image/png' | 'image/webp';
+  readonly bytes: Uint8Array;
+}
+
+/** Vista pública con el indicador interno `hasPhoto` (la ruta lo convierte en `photoUrl`; nunca viaja al cliente). */
+export interface EmergencyPublicLookupV20 {
+  readonly view: EmergencyCardPublicView;
+  readonly hasPhoto: boolean;
+}
+
 /** @implements REQ-QR12-004, REQ-QR12-007, REQ-QR12-009, INV-QR12-002, INV-QR12-004, INV-QR12-006, SC-012-050, SC-012-051, SC-012-084, SC-012-110 */
 export class GetEmergencyCardPublicUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -268,12 +283,20 @@ export class GetEmergencyCardPublicUseCase {
    * (una vez por intervalo, solo tras token válido; su fallo no rompe la respuesta). Los teléfonos en espera o con HMAC distinto de la clave vigente no salen.
    */
   async lookupByTokenHash(tokenHash: string): Promise<PublicLookup> {
+    return (await this.lookupWithPhotoFlag(tokenHash))?.view ?? null;
+  }
+
+  /**
+   * 020 (T2755, REQ-QRF20-002): igual que `lookupByTokenHash` más `hasPhoto` (la mascota tiene foto principal), decidido en la MISMA transacción y con la misma guarda; no lee el objeto.
+   * Sin foto o sin almacenamiento configurado: `hasPhoto = false` (nunca rompe la ficha).
+   */
+  async lookupWithPhotoFlag(tokenHash: string): Promise<EmergencyPublicLookupV20 | null> {
     const { deps } = this;
     const config = emergencyOf(deps);
     const now = deps.clock.nowIsoTimestamp();
     let refreshPetId: string | null = null;
     let scannedPetId: string | null = null;
-    const view = await deps.uow.runInTransaction(async (repositories): Promise<PublicLookup> => {
+    const found = await deps.uow.runInTransaction(async (repositories): Promise<EmergencyPublicLookupV20 | null> => {
       const card = await repositories.emergencyCards.findByTokenHash(tokenHash);
       if (card === null || card.status !== 'ON' || card.tokenHash === null || !sameHex(card.tokenHash, tokenHash)) return null;
       const state = await loadCardState(repositories, config, card.petId);
@@ -282,11 +305,13 @@ export class GetEmergencyCardPublicUseCase {
       if (petName === null) return null;
       if (shouldRefreshLastScanned(card.lastScannedAt, now)) refreshPetId = card.petId;
       scannedPetId = card.petId;
-      return { petName, criticalAllergies: state.allergies as EmergencyCardPublicView['criticalAllergies'], contactPhones: state.phones.map((phone) => ({ phone })) as EmergencyCardPublicView['contactPhones'] };
+      const avatar = deps.media === undefined ? null : await repositories.pets.findAvatar(card.petId);
+      const view: EmergencyCardPublicView = { petName, criticalAllergies: state.allergies as EmergencyCardPublicView['criticalAllergies'], contactPhones: state.phones.map((phone) => ({ phone })) as EmergencyCardPublicView['contactPhones'] };
+      return { view, hasPhoto: avatar !== null && avatar.objectId !== null };
     });
     // 016 REQ-EMI16-009: solo ficha válida y activa; best-effort posterior a la respuesta, con coalescencia en memoria (cero escrituras por intento inválido); sin dato del escáner.
-    if (view !== null && scannedPetId !== null) scheduleQrScanned(deps, scannedPetId, now);
-    if (view !== null && refreshPetId !== null) {
+    if (found !== null && scannedPetId !== null) scheduleQrScanned(deps, scannedPetId, now);
+    if (found !== null && refreshPetId !== null) {
       const petId: string = refreshPetId;
       // Fuera de la transacción de lectura: en PostgreSQL un error de sentencia aborta la transacción y degradaría el COMMIT de la respuesta pública.
       try {
@@ -295,7 +320,35 @@ export class GetEmergencyCardPublicUseCase {
         // Su fallo no rompe la lectura pública (contrato): la marca solo informa a los titulares.
       }
     }
-    return view;
+    return found;
+  }
+
+  /**
+   * 020 (T2755, REQ-QRF20-002, INV-020-003, EDGE-020-002): foto PRINCIPAL de la mascota de una ficha activa. Misma guarda que la ficha (token vigente, ficha `ON`, mascota viva, guarda cumplida, nombre publicable)
+   * y mismo `null` uniforme ante cualquier otra causa (sin foto, objeto ausente, tipo no permitido o saneado fallido: falla cerrada, jamás se sirve el original). NO escribe nada ni lanza (también `last_scanned_at` queda
+   * para la ficha). El tipo sale de la FIRMA de los bytes y toda lectura pasa por `stripImageMetadata` (sin decodificar píxeles): se sirven el mime y los bytes del resultado. Nunca el álbum ni datos del dueño.
+   */
+  async lookupPhotoByTokenHash(tokenHash: string): Promise<EmergencyPublicPhoto | null> {
+    const { deps } = this;
+    try {
+      const config = emergencyOf(deps);
+      const key = await deps.uow.runInTransaction(async (repositories): Promise<string | null> => {
+        const card = await repositories.emergencyCards.findByTokenHash(tokenHash);
+        if (card === null || card.status !== 'ON' || card.tokenHash === null || !sameHex(card.tokenHash, tokenHash)) return null;
+        const state = await loadCardState(repositories, config, card.petId);
+        if (state === null || state.deceased || !state.guardSatisfied || sanitizePublicPetName(state.pet.name) === null) return null;
+        const avatar = await repositories.pets.findAvatar(card.petId);
+        return avatar === null || avatar.objectId === null ? null : avatarObjectKey(card.petId, avatar.objectId);
+      });
+      if (key === null) return null;
+      const object = await requireMedia(deps).storage.get(key);
+      const detected = object === null ? null : detectMediaType(object.bytes);
+      if (object === null || detected === null || !detected.ok || (detected.mime !== 'image/jpeg' && detected.mime !== 'image/png' && detected.mime !== 'image/webp')) return null;
+      const stripped = stripImageMetadata(detected.mime, object.bytes);
+      return stripped.ok ? { mime: stripped.mime, bytes: stripped.bytes } : null;
+    } catch {
+      return null;
+    }
   }
 }
 

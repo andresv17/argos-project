@@ -51,10 +51,10 @@ const publicHeaders = (headers: Record<string, unknown>) => {
 const noAccessControl = (headers: Record<string, unknown>) => expect(Object.keys(headers).filter((h) => h.toLowerCase().startsWith('access-control-'))).toEqual([]);
 
 describe('T1674 ruta pública: vista mínima y 404 uniforme', () => {
-  it('[SC-012-051] token válido: 200 con solo {petName, criticalAllergies, contactPhones} y cabeceras públicas, sin cookies', async () => {
+  it('[SC-012-051] token válido: 200 con solo {petName, criticalAllergies, contactPhones, photoUrl: null} (020, T2755: sin foto) y cabeceras públicas, sin cookies', async () => {
     const res = await (await boot()).inject({ method: 'GET', url: `/api/emergency/${TOKEN}` });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual(VIEW);
+    expect(res.json()).toEqual({ ...VIEW, photoUrl: null });
     publicHeaders(res.headers);
     expect(res.headers['set-cookie']).toBeUndefined();
   });
