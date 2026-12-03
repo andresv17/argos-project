@@ -41,6 +41,7 @@ import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached } from '../household-limi
 import {
   alertsLine,
   alertTone,
+  canSeeAlerts,
   canChangeRole,
   canDeleteHousehold,
   canTransferHousehold,
@@ -304,7 +305,7 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
 }
 
 /** REQ-HOG11-008: el servidor ya entrega la tarjeta completa en `GET /households/{id}/pets`; la fila declara los campos que usa. */
-type PetRow = Pick<PetCardView, 'profile' | 'computedAge' | 'latestWeightKg' | 'alertsSummary'>;
+type PetRow = Pick<PetCardView, 'profile' | 'computedAge' | 'latestWeightKg' | 'alertsSummary' | 'myRole'>;
 
 export const HOUSEHOLD_TABS = [
   { key: 'resumen', label: 'Resumen' },
@@ -585,7 +586,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
                 <>
                   <p>{pets.length === 1 ? '1 mascota asignada' : `${pets.length} mascotas asignadas`}{pets.length > 0 ? ` · ${mine.length} ${mine.length === 1 ? 'tuya' : 'tuyas'}` : ''}</p>
                   {pets.length > 0 ? <p>{petsBySpeciesText(pets)}</p> : null}
-                  {pets.length > 0 ? <p>{householdAlertsText(pets)}</p> : null}
+                  {pets.length > 0 && householdAlertsText(pets) !== null ? <p>{householdAlertsText(pets)}</p> : null}
                 </>
               )}
             </section>
@@ -612,7 +613,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
                       <span className="break-words tabular-nums text-text-muted">{petAgeWeightLine(pet)}</span>
                     </span>
                     {deceasedBadgeText(pet.profile) === null ? (
-                      <span className={`rounded-[10px] px-2 text-xs font-bold ${PET_TONE_CLASS[alertTone(pet.alertsSummary)]}`}>{alertsLine(pet.alertsSummary)}</span>
+                      canSeeAlerts(pet.myRole) ? <span className={`rounded-[10px] px-2 text-xs font-bold ${PET_TONE_CLASS[alertTone(pet.alertsSummary)]}`}>{alertsLine(pet.alertsSummary)}</span> : null // T2721: sin READ_ALERTS no hay línea de alertas
                     ) : (
                       <span className="whitespace-nowrap rounded-[10px] border border-slate-500 bg-slate-100 px-2 text-xs font-bold text-slate-900">{deceasedBadgeText(pet.profile)}</span>
                     )}

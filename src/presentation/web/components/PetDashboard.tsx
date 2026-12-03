@@ -22,7 +22,7 @@ import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
 import { resolveActive, SECTION_LABEL, visibleSections, type ActiveTab, type PetSection, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
-import { avatarImagePath, avatarVersionOf, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+import { avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
 
 export type { ActiveTab } from '../pet-sections.ts';
 
@@ -296,7 +296,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 </p>
               )}
             </section>
-            <AlertsCard dashboard={dashboard} />
+            {canSeeAlerts(dashboard.myRole) ? <AlertsCard dashboard={dashboard} /> : null /* T2721 (INV-020-002): sin READ_ALERTS se oculta el bloque */}
             <section aria-label="Edad" className={`${STAT_CARD} col-span-1 lg:col-span-3`}>
               <p className="text-sm text-text-muted">Edad</p>
               <p className="text-2xl font-bold tabular-nums">{livedText(profile, dashboard.computedAge) ?? formatAge(dashboard.computedAge)}</p>

@@ -16,7 +16,8 @@ const render = (role: 'OWNER' | 'READER'): string =>
 
 describe('T2719 «Estado de vacunación» sin «Dueño» repetido [REQ-UXM20-008]', () => {
   it('[REQ-UXM20-008] la tarjeta de vacunación no contiene «Dueño»', () => {
-    for (const role of ['OWNER', 'READER'] as const) {
+    for (const role of ['OWNER'] as const) {
+      // T2721: el READER no ve la tarjeta (sin READ_ALERTS); la prueba aplica a quien la ve.
       const html = render(role);
       const start = html.indexOf('Estado de vacunación');
       expect(start).toBeGreaterThan(-1);

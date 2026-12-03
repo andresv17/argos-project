@@ -46,6 +46,7 @@ import {
   type PetDashboardView,
   type PetFilterValue,
   avatarVersionOf,
+  canSeeAlerts,
   type HouseholdView,
   type Schemas,
   ownedPetCards,
@@ -448,7 +449,7 @@ export function PetsPage(): JSX.Element {
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
                 locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id ? petTipis.names : ''}
-                {...(consult === undefined
+                {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
                       allergiesSlot: (

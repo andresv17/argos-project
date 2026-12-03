@@ -12,7 +12,7 @@ import { WeightChart, WeightTable } from './WeightChart.tsx';
 import { symptomSummary, type SymptomSeverity, type SymptomType } from '../symptoms.ts';
 import type { FormBody } from '../validation.ts';
 import { OPTION_B_MODULES, RECORD_MODULES, RECORD_SUMMARY, RECORD_WRITE_PERMISSION, showsBareForm, showsFormOpenByDefault, type RecordModule } from '../records.ts';
-import { nextFocusIndex, type CustomParameterView, type PetDashboardView } from '../view-model.ts';
+import { canSeeAlerts, nextFocusIndex, type CustomParameterView, type PetDashboardView } from '../view-model.ts';
 import { visibleSubTabs, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
 
 const CATEGORY_LABEL = Object.fromEntries(
@@ -46,7 +46,7 @@ export type ActionsFor = (module: RecordModule, record: object) => ReactNode;
 type Vaccination = PetDashboardView['vaccinations'][number];
 type Deworming = PetDashboardView['dewormings'][number];
 
-function VaccinationItems({ items, actions }: { readonly items: readonly Vaccination[]; readonly actions?: ActionsFor }): JSX.Element {
+function VaccinationItems({ items, actions, showAlerts = true }: { readonly items: readonly Vaccination[]; readonly actions?: ActionsFor; /** T2721: sin READ_ALERTS no hay semáforo (ni «Sin próxima fecha»). */ readonly showAlerts?: boolean }): JSX.Element {
   return (
     <ItemList>
       {items.map(({ record, alert }) => (
@@ -54,7 +54,7 @@ function VaccinationItems({ items, actions }: { readonly items: readonly Vaccina
           <span className="text-sm tabular-nums">
             <strong>{record.vaccineName}</strong> · aplicada {record.appliedAt}{record.nextBoosterAt === null ? '' : ` · refuerzo ${record.nextBoosterAt}`}
           </span>
-          <AlertBadge alert={alert} />
+          {showAlerts ? <AlertBadge alert={alert} /> : null}
           {actions?.('vaccinations', record)}
         </li>
       ))}
@@ -62,7 +62,7 @@ function VaccinationItems({ items, actions }: { readonly items: readonly Vaccina
   );
 }
 
-function DewormingItems({ items, actions }: { readonly items: readonly Deworming[]; readonly actions?: ActionsFor }): JSX.Element {
+function DewormingItems({ items, actions, showAlerts = true }: { readonly items: readonly Deworming[]; readonly actions?: ActionsFor; readonly showAlerts?: boolean }): JSX.Element {
   return (
     <ItemList>
       {items.map(({ record, alert }) => (
@@ -70,7 +70,7 @@ function DewormingItems({ items, actions }: { readonly items: readonly Deworming
           <span className="text-sm tabular-nums">
             <strong>{record.productBrand}</strong> ({DEWORMING_LABEL[record.dewormingType]}) · aplicada {record.appliedAt} · próxima {record.nextSuggestedDoseAt}
           </span>
-          <AlertBadge alert={alert} />
+          {showAlerts ? <AlertBadge alert={alert} /> : null}
           {actions?.('dewormings', record)}
         </li>
       ))}
@@ -133,18 +133,18 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
     case 'vaccinations':
       return (
         <>
-          {dashboard.vaccinations.length === 0 ? <Empty canWrite={canWrite} /> : <VaccinationItems items={dashboard.vaccinations} {...(actions === undefined ? {} : { actions })} />}
+          {dashboard.vaccinations.length === 0 ? <Empty canWrite={canWrite} /> : <VaccinationItems items={dashboard.vaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} {...(actions === undefined ? {} : { actions })} />}
           <Superseded count={dashboard.supersededVaccinations.length}>
-            <VaccinationItems items={dashboard.supersededVaccinations} />
+            <VaccinationItems items={dashboard.supersededVaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} />
           </Superseded>
         </>
       );
     case 'dewormings':
       return (
         <>
-          {dashboard.dewormings.length === 0 ? <Empty canWrite={canWrite} /> : <DewormingItems items={dashboard.dewormings} {...(actions === undefined ? {} : { actions })} />}
+          {dashboard.dewormings.length === 0 ? <Empty canWrite={canWrite} /> : <DewormingItems items={dashboard.dewormings} showAlerts={canSeeAlerts(dashboard.myRole)} {...(actions === undefined ? {} : { actions })} />}
           <Superseded count={dashboard.supersededDewormings.length}>
-            <DewormingItems items={dashboard.supersededDewormings} />
+            <DewormingItems items={dashboard.supersededDewormings} showAlerts={canSeeAlerts(dashboard.myRole)} />
           </Superseded>
         </>
       );

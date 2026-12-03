@@ -12,6 +12,7 @@ import { PetAvatar } from './PetAvatar.tsx';
 import {
   alertsLine,
   alertTone,
+  canSeeAlerts,
   formatAge,
   formatKg,
   isReadOnly,
@@ -132,7 +133,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
               <span className={`text-xs tabular-nums ${selected ? 'text-white/80' : 'text-midnight/60'}`}>{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)} · ${formatKg(card.latestWeightKg)}`}</span>
             </span>
             {deceasedBadgeText(card.profile) === null ? (
-              <span className={`whitespace-nowrap rounded-[10px] px-2 text-xs font-bold ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span>
+              canSeeAlerts(card.myRole) ? <span className={`whitespace-nowrap rounded-[10px] px-2 text-xs font-bold ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span> : null // T2721: sin READ_ALERTS no hay línea de alertas
             ) : (
               <span className="whitespace-nowrap rounded-[10px] border border-slate-500 bg-slate-100 px-2 text-xs font-bold text-slate-900">{deceasedBadgeText(card.profile)}</span>
             )}
