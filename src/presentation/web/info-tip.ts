@@ -49,3 +49,8 @@ export function placeInfoTip(trigger: Rect, viewport: { readonly width: number; 
   const above = trigger.top - INFO_TIP_GAP - panelHeight;
   return { left, width, top: fitsBelow || above < INFO_TIP_MARGIN ? below : above };
 }
+
+/** El hover abre el tooltip solo con ratón (`pointerType === 'mouse'`); en toque o lápiz no, para que no quede abierto en móvil. */
+export function infoTipHoverOpens(pointerType: string): boolean {
+  return pointerType === 'mouse';
+}

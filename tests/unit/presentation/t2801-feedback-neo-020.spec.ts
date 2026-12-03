@@ -12,20 +12,16 @@ import { household } from './presentation-fixtures.ts';
 const src = (p: string): string => readFileSync(`src/presentation/web/${p}`, 'utf8');
 
 describe('F4: botón Compartir del hero con tooltip «Próximamente»', () => {
-  const s = src('components/PetDashboard.tsx');
-  const block = s.slice(s.indexOf('data-testid="pet-hero-share"') - 400, s.indexOf('data-testid="pet-hero-share"') + 1400);
-  it('el botón es enfocable (aria-disabled, no disabled), sin acción y descrito por el tooltip', () => {
-    expect(block).toContain('aria-disabled="true"');
-    expect(block).not.toMatch(/\sdisabled\s/);
-    expect(block).toContain('aria-describedby="pet-hero-share-tip"');
-    expect(block).not.toMatch(/data-testid="pet-hero-share"[^>]*onClick/);
+  const s = src('components/ShareSoonTip.tsx');
+  it('el botón es enfocable (aria-disabled, no disabled), sin acción propia y descrito por el tooltip', () => {
+    expect(s).toContain('aria-disabled="true"');
+    expect(s).not.toMatch(/\sdisabled\s/);
+    expect(s).toContain("'aria-describedby': 'pet-hero-share-tip'");
   });
-  it('el tooltip dice «Próximamente», role=tooltip, visible al pasar el cursor y al recibir foco', () => {
-    expect(block).toContain('id="pet-hero-share-tip"');
-    expect(block).toContain('role="tooltip"');
-    expect(block).toContain('Próximamente');
-    expect(block).toContain('group-hover:visible');
-    expect(block).toContain('group-focus-within:visible');
+  it('el tooltip dice «Próximamente» con role=tooltip', () => {
+    expect(s).toContain('id="pet-hero-share-tip"');
+    expect(s).toContain('role="tooltip"');
+    expect(s).toContain('Próximamente');
   });
 });
 
@@ -74,5 +70,34 @@ describe('F6: «Gestionar Tipis» en la cabecera y botón «Mis Tipis» en Masco
     expect(p).toContain('petsTabOptions(');
     expect(p).toContain('<TipiCards');
     expect(p).not.toMatch(/<ContextSelector options=\{options\}/);
+  });
+});
+
+describe('F7: tooltips con hover solo para ratón', () => {
+  it('infoTipHoverOpens: solo pointerType mouse', async () => {
+    const { infoTipHoverOpens } = await import('../../../src/presentation/web/info-tip.ts');
+    expect([infoTipHoverOpens('mouse'), infoTipHoverOpens('touch'), infoTipHoverOpens('pen'), infoTipHoverOpens('')]).toEqual([true, false, false, false]);
+  });
+  it('InfoTip y el tooltip de Compartir enlazan pointerenter/leave con esa regla, Esc y clic fuera', () => {
+    for (const f of ['components/InfoTip.tsx', 'components/ShareSoonTip.tsx']) {
+      const s = src(f);
+      expect(s, f).toContain('onPointerEnter');
+      expect(s, f).toContain('onPointerLeave');
+      expect(s, f).toContain('infoTipHoverOpens');
+      expect(s, f).toContain('infoTipKeyCloses');
+      expect(s, f).toContain('infoTipOutsideCloses');
+    }
+    const d = src('components/PetDashboard.tsx');
+    expect(d).toContain('<ShareSoonTip');
+    expect(d).not.toContain('group-hover:visible');
+  });
+  it('el tooltip de Compartir renderiza cerrado con aria-expanded=false y abierto no por defecto', async () => {
+    const { createElement: h } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { ShareSoonTip } = await import('../../../src/presentation/web/components/ShareSoonTip.tsx');
+    const html = renderToStaticMarkup(h(ShareSoonTip));
+    expect(html).toContain('data-testid="pet-hero-share"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('role="tooltip"');
   });
 });

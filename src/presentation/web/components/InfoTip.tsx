@@ -5,7 +5,7 @@
  * @implements REQ-LOC20-001
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { infoTipIds, infoTipKeyCloses, infoTipOutsideCloses, placeInfoTip, type InfoTipPlacement } from '../info-tip.ts';
+import { infoTipHoverOpens, infoTipIds, infoTipKeyCloses, infoTipOutsideCloses, placeInfoTip, type InfoTipPlacement } from '../info-tip.ts';
 
 export function InfoTip({ id, label, children }: { readonly id: string; readonly label: string; readonly children: ReactNode }): JSX.Element {
   const ids = infoTipIds(id);
@@ -53,6 +53,12 @@ export function InfoTip({ id, label, children }: { readonly id: string; readonly
         aria-label={`Ayuda: ${label}`}
         aria-expanded={open}
         {...(open ? { 'aria-describedby': ids.panel } : {})}
+        onPointerEnter={(event) => {
+          if (infoTipHoverOpens(event.pointerType)) setOpen(true);
+        }}
+        onPointerLeave={(event) => {
+          if (infoTipHoverOpens(event.pointerType)) setOpen(false);
+        }}
         onClick={() => {
           setPlacement(null);
           setOpen((value) => !value);
