@@ -4456,3 +4456,8 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - CoOwners.tsx: 4 tarjetas (Propietarios con filas-mosaico y «Pasar el principal» solo del principal con co-propietarios; «Invitar a otro propietario»; Invitaciones enviadas variant=card; Acciones con aprobación estándar) + «Salir de esta mascota» suelto. Conserva refs/tabIndex, aria-label, regiones live.
 - PetDashboard: padding-bottom de compensación recalculado con ResizeObserver y retirado al subir (0 con scroll arriba). Hero: «Ir a propietarios» como botón estilo Editar + aviso como texto de ayuda. PetsPage: «Sin Tipi asignado».
 - Sondas claude/evidencia-020-F/sonda5.ts, sonda8.ts (2 propietarios simulados): desborde 0 a 320/640/1024, padding 0 con scroll arriba.
+
+## 2026-12-03 — Cierre 020 (T2850..T2854) — Keymaker
+- T2850-52: claude/evidencia-020-cierre/{cierre.ts,resultado.txt,INDICE.md}; 130 mediciones (26 pantallas x 5 anchos): axe 0 serias/criticas, overflow 0 salvo /solicitudes@320 = 2px (base 0). Commit 47d0757.
+- T2853: package.json 1.1.0 + pins version-unica-015 y t778 (hash b3af01c3...). Commit 57d9545.
+- T2854: test:gate EXIT=1 (2 tests: t1846 cuenta 43 operaciones admin vs 42; t873 timeout 5000ms). No relanzado. tsc 0; oracles ver gates.log; traceability 020 STRICT falla (31/86 IDs con @implements), sin STRICT pasa. Log: test-gate.log, gates.log.

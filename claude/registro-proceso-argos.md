@@ -4304,3 +4304,5 @@
 - 2026-12-03 Sati: Propietarios v2 (3 tarjetas, correcciones de Neo): prototipo index.html + un-solo-propietario.html, capturas y acta actualizadas.
 - 2026-12-03 Sati: Propietarios v2.1: bloque «Acciones…» a tarjeta estándar; capturas y acta actualizadas.
 - 2026-12-03 keymaker: 020 Propietarios en tarjetas + compensación + hero (commit local, Validation Required)
+- 2026-12-03 Oracle: revalidación corta bloque F (0771862) CUMPLE; gates etapa 1 verdes; sin hallazgos.
+2026-12-03 keymaker cierre 020: T2850-53 listos (47d0757, 57d9545); T2854 test:gate EXIT=1 (2 fallos), strict traceability falla
