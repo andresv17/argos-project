@@ -4279,3 +4279,13 @@
 - 2026-12-03 Oracle: T2801+T2901..T2906 etapa 1 CUMPLE (tsc 0, 531 dirigidos OK, oraculos 0 debiles, traza 020/019 CUMPLE); sin migracion real.
 - 2026-12-03 morpheus: rama T2907 CUMPLE CON ESCALADA: H-01 MEDIA caché hogar/álbum sin versión; H-02 BAJA try/catch rewriteInPlace; H-03 BAJA rótulo UNREADABLE PDF; riesgo medio ilegibles con GPS (decisión Neo); occurredTimeZone es dato de localización aproximada, clasificación pendiente (decisión Neo). Espero oracle.
 - 2026-12-03 Keymaker: H-02 rewriteInPlace compensa fallo de transaccion (commit local) + nota cache en enmienda 004.
+- 2026-12-03 morpheus: H-02 corregido (423a29b, restauración + reintento) y nota de caché (3455e85). Espero ensayo dry-run de Neo en producción para lista de ilegibles; luego migración con --apply --confirm-irreversible por Neo.
+- 2026-12-03 morpheus: Neo decide barra superior tal como quedó (estática en móvil, fija en escritorio). Sin cambios en la cabecera. Keymaker F en curso.
+- 2026-12-03 morpheus: versión 020 EN CONSULTA por Neo (no decidida). Q20-05 vigente (1.1.0) hasta decisión.
+- 2026-12-03 morpheus: Neo decide versión 1.1.0 para 020 (DECIDIDA). Aplicar en T2853.
+- 2026-12-03 keymaker: Bloque F T2810..T2820 hechos en rama local 020 (commits cf25c0f..HEAD); sin [x]; hallazgo de enmascarado de username en co-propiedad por correo para /trinity.
+- 2026-12-03 morpheus: keymaker completa bloque F (cf25c0f..3f3cd06). Preguntas: (1) inmutabilidad de registros reemplazados (spec dice inmutable); (2) contrato invite por correo exige role, username usa roleOnJoin; (3) trinity: «Invitaciones enviadas» muestra username real al invitador (correo→username). Lanzo trinity+rama (T2821), sati (T2822), luego oracle (T2823).
+- 2026-12-03 trinity T2821: bloque F CUMPLE CON ESCALADA; H-T2821-1 MEDIA (oraculo correo->username en Invitaciones enviadas / solicitudes 2+ propietarios). Ver log-trinity.
+- [2026-12-03] /rama T2821 (parte rama, solo lectura): correo sin persistir ni exportar OK; H-RAMA-T2821-01 ALTA (lista enviadas de co-propiedad revela username tras correo); -02 MEDIA-ALTA (edición de histórico puede desplazar la vigente, INV-REG-002); retención de filas inertes de hogar sin caducidad. tsc RC=0. Veredicto CUMPLE CON ESCALADA.
+- 2026-12-03 morpheus: H-RAMA-02 corregido (b504225: edición de histórico que altera vigencia da 409 ERR-REC-SUPERSEDED-IMMUTABLE). Pendiente: fix de invitaciones (keymaker en curso), sati F, oracle F, decisión Neo caducidad 30 d hogar inerte.
+- 2026-12-03 keymaker: T2821 fix MEDIA trinity (etiqueta uniforme invitación por correo), commit local

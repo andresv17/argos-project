@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { DomainError } from '../../src/generated/index.ts';
 import { InviteMemberUseCase } from '../../src/application/use-cases/household-use-cases.ts';
 import { InviteCoOwnerUseCase } from '../../src/application/use-cases/co-ownership-use-cases.ts';
+import { ListSentCoOwnerInvitationsUseCase } from '../../src/application/use-cases/invitations-sent-use-cases.ts';
+import { ListMyOwnerRequestsUseCase } from '../../src/application/use-cases/owner-request-use-cases.ts';
 import { ANDRES, ARGOS, CARLOS, HOUSEHOLD, LUCIA, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
 
 const H = HOUSEHOLD.id;
@@ -84,5 +86,38 @@ describe('T2815 invitar a co-propietario por correo (REQ-CLI20-004, INV-020-005)
   it('[INV-020-005] cuenta que existe, que no existe y titular ya existente dan la misma respuesta (sin ERR-OWN12-ALREADY-OWNER)', async () => {
     const results = await Promise.all([invite(SECRET), invite('nadie@correo.test'), invite('carlos@correo.test')]);
     expect(results.map((r) => r.out)).toEqual(Array(3).fill({ status: 'RECEIVED' }));
+  });
+});
+
+/** T2821 (trinity MEDIA): por correo, elegible e inelegible se ven IGUAL para el invitador (nunca el username real de la cuenta). */
+describe('T2821 invitación por correo: vista idéntica elegible/inelegible (sin oráculo correo→username)', () => {
+  const LABEL = /^por correo [0-9a-f]{8}$/;
+  it('[INV-020-005] «Invitaciones enviadas» (1 propietario): la fila real INVITED muestra la etiqueta, no el username', async () => {
+    const views: Array<{ username: string | null; status: string }[]> = [];
+    for (const email of [SECRET, 'nadie@correo.test']) {
+      const harness = createHarness(stateWithEmails());
+      await new InviteCoOwnerUseCase(harness.deps).execute(ANDRES, ARGOS.id, { email });
+      views.push(await new ListSentCoOwnerInvitationsUseCase(harness.deps).execute(ANDRES, ARGOS.id));
+    }
+    for (const v of views) {
+      expect(v).toHaveLength(1);
+      expect(v[0]!.status).toBe('INVITED');
+      expect(v[0]!.username).toMatch(LABEL);
+    }
+    expect(JSON.stringify(views)).not.toContain('lucia');
+  });
+  it('[INV-020-005] solicitudes con 2 o más propietarios: elegible e inelegible muestran la misma etiqueta de destino', async () => {
+    const targets: Array<string | null | undefined> = [];
+    for (const email of [SECRET, 'nadie@correo.test']) {
+      const harness = createHarness(stateWithEmails());
+      await harness.uow.runInTransaction(async (r) => {
+        await r.coOwners.insert({ id: 'co-t2821', petId: ARGOS.id, userId: CARLOS, userPseudonym: null, status: 'ACTIVE', invitedByUserId: null, invitedAt: '2026-01-01T00:00:00.000Z', expiresAt: '2026-01-01T00:00:00.000Z', joinedAt: '2026-01-01T00:00:00.000Z', leftAt: null, promotionKind: null, promotionNoticeAckAt: null, version: 1 });
+      });
+      await new InviteCoOwnerUseCase(harness.deps).execute(ANDRES, ARGOS.id, { email });
+      const list = await new ListMyOwnerRequestsUseCase(harness.deps).execute(ANDRES);
+      targets.push((list[0] as { targetUsername?: string | null }).targetUsername);
+    }
+    expect(targets[0]).toMatch(LABEL);
+    expect(targets[1]).toMatch(LABEL);
   });
 });

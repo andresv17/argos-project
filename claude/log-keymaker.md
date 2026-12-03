@@ -4427,3 +4427,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - Hallazgo para /trinity (T2821): en co-propiedad con un solo propietario y correo con cuenta elegible, la lista «Invitaciones enviadas» muestra el username real al invitador (oraculo correo->username); sin marca en la fila no se puede enmascarar sin migracion.
 
 - H-RAMA-T2821-02: UpdateRecordUseCase rechaza (409 ERR-REC-SUPERSEDED-IMMUTABLE) la edicion de un SUPERSEDED que cambie el estado de cualquier registro del modulo (vigencia intacta, REQ-BOR-002). Prueba t2812 roja->verde (memoria y SQLite). Gates tsc/vitest dirigido/oracles/trazabilidad 020 verdes.
+
+## 2026-12-03 — T2821 hallazgo MEDIA trinity (oráculo correo→username)
+- Invitación por correo: fila real INVITED marcada con userPseudonym=etiqueta `por correo xxxxxxxx` (co-ownership-use-cases y camino de aprobación en owner-request-use-cases); lista de enviadas la muestra mientras INVITED; solicitudes 2+ propietarios sellan la etiqueta en elegible/inelegible y toView la muestra.
+- userPseudonym: único otro uso = pseudonymizeUser (borrado de cuenta; userId pasa a null, fila INVITED sin cuenta ya mostraba placeholder). Sin migración. Prueba roja→verde en t2815. Gates: tsc, vitest dirigido, oracles, trazabilidad 020 OK.

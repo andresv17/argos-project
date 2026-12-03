@@ -121,7 +121,7 @@ export class InviteCoOwnerUseCase {
           requesterUserId: actorUserId,
           requesterPseudonym: null,
           targetUserId: eligible ? target!.id : null,
-          targetUsernameSealed: email === null ? username : null, // por correo NO se sella nada (INV-020-005; trinity R-09 aplica solo al username)
+          targetUsernameSealed: username, // por correo se sella SOLO la etiqueta genérica `por correo xxxxxxxx` (igual para elegible e inelegible; nunca el correo ni el username real: INV-020-005, T2821)
           targetResponse: null,
           triggerRequestIds: null,
           status: 'PENDING' as const,
@@ -159,7 +159,7 @@ export class InviteCoOwnerUseCase {
           id: deps.ids.nextId(),
           petId,
           userId: target!.id,
-          userPseudonym: null,
+          userPseudonym: email === null ? null : username, // T2821: marca de invitación por correo; la lista de enviadas muestra la etiqueta mientras siga INVITED
           status: 'INVITED',
           invitedByUserId: actorUserId,
           invitedAt: now,

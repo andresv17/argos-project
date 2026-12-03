@@ -31,6 +31,7 @@ import type { RepositorySet } from '../ports/repositories.port.ts';
 import { effectiveCoOwnerStatus, recordOwnershipAudit, requireOwner, runOwnershipTransaction } from './co-ownership-support.ts';
 import { InviteeSearchRateLimitedError } from './invitee-search-errors.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
+import { EMAIL_INVITE_LABEL } from './invite-by-email.ts';
 
 const notFound = (): DomainErrorV38 => new DomainErrorV38('ERR-PET-NOT-FOUND', undefined, 'petId');
 
@@ -129,7 +130,7 @@ export class ListSentCoOwnerInvitationsUseCase {
         const key = status === 'INVITED' ? null : (status === 'EXPIRED' ? row.expiresAt : (row.leftAt ?? row.expiresAt));
         if (key !== null && !inWindow(key, now)) continue;
         const mine = row.invitedByUserId === actorUserId;
-        const typed = row.userId === null ? DELETED_INVITEE_PLACEHOLDER : (accounts.get(row.userId) ?? DELETED_INVITEE_PLACEHOLDER);
+        const typed = status === 'INVITED' && row.userPseudonym !== null && row.userPseudonym.startsWith(EMAIL_INVITE_LABEL) ? row.userPseudonym : row.userId === null ? DELETED_INVITEE_PLACEHOLDER : (accounts.get(row.userId) ?? DELETED_INVITEE_PLACEHOLDER);
         out.push({ id: row.id, username: mine ? typed.toLowerCase() : null, ownerNotice: mine ? null : 'SENT_BY_OTHER_OWNER', status, sentAt: row.invitedAt, expiresAt: row.expiresAt, canCancel: status === 'INVITED' });
       }
       for (const row of unresolved) {
