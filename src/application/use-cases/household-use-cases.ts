@@ -32,6 +32,8 @@ import {
 } from '../../generated/index.ts';
 // 3.1.0 (feature 004): el username de la invitación admite mayúsculas (REQ-LOG-002); el top-level generado sigue en 3.0.0.
 import { validateInviteMemberInput, validateInviteeSearchPrefix, type InviteeSearchResult } from '../../generated/v31/index.ts';
+import { validateInviteMemberByEmail, type InviteMemberByEmail } from '../../generated/v42/index.ts';
+import { emailInviteLabel, isEmailInvite, withNormalizedEmail } from './invite-by-email.ts';
 import {
   applyMembershipEvent,
   changeMemberRole,
@@ -215,6 +217,7 @@ export class InviteMemberUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   async execute(userId: string, householdId: string, input: unknown): Promise<InviteAccepted> {
+    if (isEmailInvite(input)) return this.executeByEmail(userId, householdId, input);
     return this.deps.uow.runInTransaction(async (repositories) => {
       const memberships = await repositories.households.listMemberships(householdId);
       requireManager(memberships, householdId, userId);
@@ -232,6 +235,30 @@ export class InviteMemberUseCase {
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: null, next: invitation });
         await notifyHouseholdInvited(this.deps, repositories, invitation, now); // 016 REQ-EMI16-002: aviso genérico al invitado (clase dirigida)
       }
+      return { received: true };
+    });
+  }
+
+  /**
+   * Invitación por correo (T2815, REQ-CLI20-004, INV-020-005): mismo orden y mismo `202` que por username. El correo se resuelve solo con `findVerifiedByEmail`;
+   * sin titular verificado, ya miembro o con invitación abierta, la fila deja una invitación inerte con etiqueta genérica (mismas lecturas y escrituras). El correo no se guarda.
+   */
+  private async executeByEmail(userId: string, householdId: string, input: unknown): Promise<InviteAccepted> {
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      const memberships = await repositories.households.listMemberships(householdId);
+      requireManager(memberships, householdId, userId);
+      const { email, role: roleOnJoin } = assertMatchesSchema<InviteMemberByEmail>('InviteMemberByEmail', validateInviteMemberByEmail, withNormalizedEmail(input));
+      const now = this.deps.clock.nowIsoTimestamp();
+      if (!(await this.deps.rateLimiter.tryConsume(repositories, 'INVITE', userId, now))) throw new DomainError('ERR-RATE-LIMITED');
+      const invitee = await repositories.users.findVerifiedByEmail(email);
+      const eligible = invitee !== null && (invitee.accountStatus ?? 'ACTIVE') === 'ACTIVE' && inviteMember({ memberships, householdId, actorUserId: userId, invitee, membershipId: this.deps.ids.nextId(), nowIsoTimestamp: now, roleOnJoin }) !== null;
+      const open = (await repositories.invitations.listByHousehold(householdId)).filter((i) => i.status === 'INVITED');
+      const real = eligible && !open.some((i) => i.inviteeUserId === invitee.id);
+      const id = this.deps.ids.nextId();
+      const invitation: InvitationRecord = { invitationId: id, householdId, inviteeUsername: emailInviteLabel(id), inviteeUserId: real ? invitee.id : null, roleOnJoin, invitedByUserId: userId, status: 'INVITED', createdAt: now, respondedAt: null };
+      await repositories.invitations.save(invitation);
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: null, next: invitation });
+      if (real) await notifyHouseholdInvited(this.deps, repositories, invitation, now);
       return { received: true };
     });
   }
