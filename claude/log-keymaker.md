@@ -4183,3 +4183,8 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-02 — Remediación MEDIA oracle T2691
 - verify-traceability.sh (bloque 019): justificación de REQ-VER19-001/002 y SC-019-006 reescrita como «excepción acotada» (responsive-a11y.ts manual, evidencia en evidencia-019-cierre/ y evidencia-019-oracle-axe/). Lista de 7 IDs intacta.
 - Traza 019 normal EXIT=0, estricta EXIT=0, tsc EXIT=0. Sin test:gate, sin [x], sin push.
+
+## 2026-12-02 — Cierre 019: versión 1.0.0 (resolución de Neo)
+- package.json version 0.19.0 -> 1.0.0 (package-lock.json ya estaba en 1.0.0 en raíz y paquete; intacto, sha cb1c8444... coincide con pin).
+- Pins: version-unica-015.spec.ts a 1.0.0; t778 sha256 package.json 8e0d21f4... -> d239eba5b5285391a0e1c03efd88f8cd6f8d1568ace687bf57bb5c56544c063c.
+- tsc, vitest dirigido 12/12, verify-oracles, traza 019 estricta OK. Creada claude/deuda-019-e2e-axe-tracing.md. Sin [x], sin push.

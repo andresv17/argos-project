@@ -26,7 +26,7 @@ const PINNED_SHA256 = {
   // 017 T2390 (Neo): único cambio de package.json en 017, version 0.16.0 -> 0.17.0 (hash anterior 0470aaa0...); dependencias y lock intactos.
   // 018 cierre (Neo): único cambio de package.json en 018, version 0.17.0 -> 0.18.0 (hash anterior 7887d687...); dependencias y lock intactos.
   // 019 cierre (Q19-05, T2683): único cambio de package.json en 019, version 0.18.0 -> 0.19.0 (hash anterior 1d86b0b5...); dependencias y lock intactos.
-  'package.json': '8e0d21f4705894f469b19d0fbb065b07730d23de3621a8f0ae06a83fc0f5eac6',
+  'package.json': 'd239eba5b5285391a0e1c03efd88f8cd6f8d1568ace687bf57bb5c56544c063c',
   'package-lock.json': 'cb1c84443f10107c56e0486b3084aba191a0d95fcbe490a95779c1232038ef25',
 } as const;
 const SCHEMA_FILE = join(ROOT, 'specs/005-album-archivos-clinicos/contracts/schemas/clinical-summary.schema.json');
