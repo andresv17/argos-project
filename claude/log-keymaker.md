@@ -4465,3 +4465,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 ## 2026-12-03 — Desbloqueo de cierre 020 (respuestas 1..5 de Neo) — Keymaker
 - 1) t1846 pin 43 + claude/enmienda-013-admin-about-photo.md (dc889a0). 2) t873 timeout 15000 (34df7e9). 4) /solicitudes@320: causa = cabecera de grupo "Reclamaciones y disputas" (flex sin min-w-0), fix min-w-0 + break-words en SolicitudesPage.tsx; sonda sw=cw=320.
 - 3) Trazabilidad: exclusion cerrada de 12 IDs en verify-traceability.sh (020); 42 IDs funcionales anotados con @implements (cabecera de su archivo real) y [ID] en titulos it(). STRICT 020: 74/74 CUMPLE; oracles CUMPLE; 019 CUMPLE.
+
+## 2026-12-03 — T2900 cobertura de ramas 020 (94,89 -> >=95 %) — Keymaker
+- Nuevo tests/unit/t2900-cobertura-020.spec.ts (9 tests, solo pruebas; src/ intacto). Ramas cubiertas en owner-request (toView huerfanos, marca por correo en ejecucion), invitations-sent (clave de ventana DECLINED sin leftAt, EXPIRED, descarte fuera de ventana), record (not found, If-Match), co-ownership (alreadyOwner por ACTIVE/INVITED, coOwnerView huerfano, aceptar vencida).
+- tsc 0; oracles CUMPLE 0 debiles; traza STRICT 020 74/74 CUMPLE. Sin test:gate. Estimacion: ~16 ramas nuevas frente a 11 necesarias.

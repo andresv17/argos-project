@@ -4306,3 +4306,5 @@
 - 2026-12-03 keymaker: 020 Propietarios en tarjetas + compensación + hero (commit local, Validation Required)
 - 2026-12-03 Oracle: revalidación corta bloque F (0771862) CUMPLE; gates etapa 1 verdes; sin hallazgos.
 2026-12-03 keymaker cierre 020: T2850-53 listos (47d0757, 57d9545); T2854 test:gate EXIT=1 (2 fallos), strict traceability falla
+- 2026-12-03 morpheus: segunda corrida única de npm run test:gate tras ajustes 1..4 y trazabilidad estricta (b0166f4). Log: claude/evidencia-020-cierre/test-gate-2.log.
+- 2026-12-03 keymaker: T2900 pruebas de cobertura de ramas 020 (t2900-cobertura-020.spec.ts), ~16 ramas; gates tsc/oracles/traza OK; commit local
