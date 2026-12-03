@@ -4166,3 +4166,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - P3 (5bdea41): AboutPage con titulo fuera del cuadro (draft 10), variant public (PublicHeader + BackLink) / portal. Nueva AboutRoute (publica, sin Guard): SessionProvider + AUTHENTICATED -> AppShell, si no version publica. t2626 D-A ajustado de selector (logo ahora en PublicHeader). Nota: ahora /acerca-de hace GET /auth/me en cliente (401 anonimo en consola, sin redireccion).
 - P4 (f317993): PromoPanel resultado del QR apilado en vertical (sin lg:grid-cols ni columna lateral). Orden ya era visitas -> generador.
 - tsc 0; vitest tests/unit/presentation 170 archivos verdes + t1831. Capturas: claude/evidencia-019-feedback-C/ (capturas.ts).
+
+## 2026-12-02 — Editar en midnight (feedback Neo)
+- Botones «Editar» de registros (RecordActions.tsx:77) y rutinas (CarePanel.tsx:334): variant secondary -> primary. Cancelar intacto; hero de PetDashboard ya era midnight.
+- tsc OK; vitest dirigido (t544, t2465, t2381, t740-743, components) 98/98 sin cambios de aserciones.

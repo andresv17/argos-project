@@ -331,7 +331,7 @@ function RoutinesSection({ api, petId, petName, onChanged, optIns }: { readonly 
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" disabled={busy} ariaLabel={`Editar la rutina ${r.title}`} onClick={() => { setError(null); setNotice(null); setEditing(r); setForm(formOf(r)); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>
+                <Button variant="primary" disabled={busy} ariaLabel={`Editar la rutina ${r.title}`} onClick={() => { setError(null); setNotice(null); setEditing(r); setForm(formOf(r)); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>
                   Editar
                 </Button>
                 <Button id={`care-off-btn-${r.id}`} variant="secondary" disabled={busy} ariaLabel={`Desactivar la rutina ${r.title}`} onClick={() => { setOffError(null); setConfirmOff(r); }}>
