@@ -111,10 +111,10 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 42 operaciones (37 previas + 2 de promoción 015 + 3 de limites de escenas 017; ninguna ruta de sección, sugerencias ni legal)', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 43 operaciones (37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md; ninguna ruta de sección, sugerencias ni legal)', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(42);
-    expect(new Set(keys).size).toBe(42);
+    expect(keys).toHaveLength(43);
+    expect(new Set(keys).size).toBe(43);
     // 017 (T2412): tres operaciones de limites de escenas (OPERATIONS, como los parametros de 009).
     expect(keys.filter((k) => k.includes('/api/admin/scene-limits')).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
