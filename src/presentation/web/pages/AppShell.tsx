@@ -63,16 +63,16 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
 }): JSX.Element {
   // 019 (draft 1, D-C de Neo): barra flotante oscura con efecto vidrio; activo = fondo blanco/10, texto blanco y icono lima; inactivo blanco/70. Iconos locales (sin CDN).
   const link = ({ isActive }: { isActive: boolean }): string =>
-    `relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition hover:bg-white/5 hover:text-white sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
+    `relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm lg:gap-1 transition hover:bg-white/5 hover:text-white lg:px-2 lg:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
       isActive ? 'bg-white/10 font-semibold text-white hover:bg-white/20' : 'font-medium text-white/70'
     }`;
   const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-3.5 w-3.5 text-lime' : 'h-3.5 w-3.5');
   return (
-    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 lg:gap-x-4 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg lg:sticky lg:top-3 lg:rounded-full lg:px-6 lg:py-3">
+    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 lg:gap-x-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg lg:sticky lg:top-3 lg:rounded-full lg:px-3 lg:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
-      <div className="flex min-w-0 items-center gap-2 lg:mr-8">
+      <div className="flex min-w-0 items-center gap-2 lg:mr-1">
         <Link to="/" className="group flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
           {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-9 w-auto min-w-[4rem] shrink-0 transition-transform group-hover:scale-105" />
@@ -80,7 +80,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         <BetaBadge tone="dark" />
       </div>
       {/* 020 (T2734): en móvil el clúster (campana + perfil) queda en la primera fila a la derecha y la navegación pasa a su propia fila (order); desde lg: una sola fila como antes. */}
-      <nav aria-label="Principal" className="order-3 flex w-full flex-wrap gap-1 lg:order-none lg:w-auto lg:flex-1">
+      <nav aria-label="Principal" className="order-3 flex w-full flex-wrap gap-1 lg:order-none lg:w-auto lg:flex-1 lg:flex-nowrap lg:gap-0">
         <NavLink to="/" end className={link}>
           {({ isActive }) => (
             <>
@@ -127,7 +127,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           Acerca de
         </NavLink>
       </nav>
-      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-none lg:gap-3">
+      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-none lg:gap-2">
         {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header>, que es contenedor de posición por `relative` en móvil y por `lg:sticky` desde lg (020, AD-20-16: sin `sticky` en móvil). */}
         <NotificationCenter />
         <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
