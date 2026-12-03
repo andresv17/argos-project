@@ -184,7 +184,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     document.getElementById('owners-title')?.focus();
   }, [activeSection]);
   // T2814 (REQ-CLI20-003, AD-20-18): mientras haya contenido debajo, cambiar de pestaña no mueve la página. Solo el panel (nunca la barra de pestañas ni la
-  // tarjeta, que son filas de una rejilla y se estirarían) reserva como `min-height` EXACTAMENTE la diferencia que falta para que la página siga cubriendo
+  // tarjeta, que son filas de una rejilla y se estirarían) reserva como `padding-bottom` EXACTAMENTE la diferencia que falta para que la página siga cubriendo
   // `scrollY + alto de ventana`; si la página nueva ya alcanza, no se añade altura. El scroll previo se lee de un oyente (el navegador recorta el scroll al
   // reducirse la página) y, si aun así se movió, se repone dentro del mismo efecto de layout (antes de pintar: sin destello).
   const panelRef = useRef<HTMLDivElement>(null);
@@ -201,14 +201,14 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   useBrowserLayoutEffect(() => {
     const panel = panelRef.current;
     if (panel === null) return;
-    panel.style.minHeight = '';
+    panel.style.paddingBottom = '';
     const changed = lastTab.current !== activeTab;
     lastTab.current = activeTab;
     if (!changed) return;
     const doc = document.documentElement;
     const wanted = lastScrollY.current + window.innerHeight;
     const plan = planTabScroll({ previousScrollY: lastScrollY.current, currentScrollY: window.scrollY, previousHeight: wanted, naturalHeight: doc.scrollHeight });
-    if (plan.minHeight !== null) panel.style.minHeight = `${panel.offsetHeight + (wanted - doc.scrollHeight)}px`;
+    if (plan.minHeight !== null) panel.style.paddingBottom = `${wanted - doc.scrollHeight}px`; // espaciador AL FINAL del panel (no min-height: en una rejilla estiraria las filas y abriria huecos entre título y contenido)
     if (Math.abs(window.scrollY - lastScrollY.current) > 0.5) window.scrollTo(0, lastScrollY.current);
   }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);

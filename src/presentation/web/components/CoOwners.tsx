@@ -33,10 +33,10 @@ const messageOf = (error: unknown): string => ownershipProblemMessage(error inst
 function LiveRegions({ error, notice }: { readonly error: string | null; readonly notice: string | null }): JSX.Element {
   return (
     <>
-      <div role="alert">
+      <div role="alert" className="empty:sr-only">
         {error === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}
       </div>
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" className="empty:sr-only">
         {notice === null ? null : <p className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">{notice}</p>}
       </div>
     </>

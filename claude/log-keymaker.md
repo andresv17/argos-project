@@ -4445,3 +4445,9 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - Repro navegador (sonda5.ts, harness 4602/6602, scroll 0 px sobre el final): antes del fix 18/18 transiciones fallaban (dif 749-2025 px a 320/640/1024). Causa: min-height previo solo guardaba el alto medido en el montaje y Chrome recortaba/ancoraba el scroll (scroll anchoring); ademas la barra cambia de alto con el icono de Registro.
 - Fix (regla de Neo): al cambiar de pestaña, panelRef.minHeight = solo la diferencia para cubrir scrollY(previo, por oyente)+innerHeight; si no hace falta, sin altura; scrollTo solo si aun se movio (en layout effect, sin destello); overflow-anchor:none en el panel. Despues: 0 fallas en MODE=barra y MODE=fondo, 3 anchos, 6 transiciones; min-height ausente cuando hay contenido debajo.
 - Gates: tsc, vitest presentacion 2360, oracles, trazabilidad 020 OK. Sin test:gate.
+
+## 2026-12-03 — T2814 hueco título→primera tarjeta en Propietarios
+- Causa hueco base (48 px): las 2 regiones live vacías (role=alert/status) eran filas de la rejilla gap-4 → +32 px. Fix: `empty:sr-only` (siguen montadas, WCAG 4.1.3). Ahora 16 px (gap-4 estándar).
+- Causa hueco al cambiar (hasta 433 px): `min-height` en el panel (rejilla) estiraba las filas auto, abriendo huecos intermedios. Fix: espaciador como `padding-bottom` del panel (al final, tras «Invitaciones enviadas»); misma diferencia exacta.
+- Cajas de propietario: 46 px = texto 17 + p-3 + borde; sin sobrante (antes se estiraban por min-height). Seed solo 1 propietario; 2-3 usan el mismo li sin min-height.
+- sonda7.ts (4603/6603): gap 48/433/400/231 → 16 en todos los casos; sonda5 fondo y barra: 0 fallas. Gates tsc, vitest presentación, oracles, trazabilidad 020 OK. Sin test:gate.

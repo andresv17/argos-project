@@ -79,8 +79,8 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
 
   it('[REQ-OWN12-002] el panel monta las regiones role=alert y role=status desde el primer render', () => {
     const panel = renderToStaticMarkup(h(OwnersPanel, { petId: PET, petName: 'Argos', currentUserId: 'u1' }));
-    expect(panel).toContain('<div role="alert"></div>');
-    expect(panel).toContain('<div role="status" aria-live="polite"></div>');
+    expect(panel).toContain('<div role="alert" class="empty:sr-only"></div>');
+    expect(panel).toContain('<div role="status" aria-live="polite" class="empty:sr-only"></div>');
   });
 
   it('[REQ-OWN12-002] input, tarjetas y bandeja usan border-border-strong; no queda border-border sin sufijo en el componente', () => {

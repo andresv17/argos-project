@@ -20,13 +20,15 @@ describe('T2814 scroll estable al cambiar de pestaña', () => {
   it('[AD-20-18] la barra de pestañas no cambia de tamaño: la altura mínima va solo en el panel, nunca en la tarjeta de la rejilla, y la reserva es solo la diferencia que falta para cubrir scrollY + alto de ventana (no la altura de la pestaña más alta)', () => {
     const src = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
     expect(src).not.toContain('cardRef');
-    expect(src).not.toContain('document.documentElement.style'); // solo `panelRef.style.minHeight`, jamás la tarjeta ni la barra
+    expect(src).not.toContain('document.documentElement.style'); // solo `panelRef.style.paddingBottom`, jamás la tarjeta ni la barra
     const tablistAt = src.indexOf('role="tablist" aria-label="Secciones de la ficha"');
     const panelAt = src.indexOf('ref={panelRef}');
     const panelsEnd = src.indexOf('</article>', panelAt);
     expect(src).toContain('lastScrollY.current + window.innerHeight');
     expect(src).toContain('wanted - doc.scrollHeight');
     expect(src).not.toContain('panelHeight');
+    expect(src).toContain('panel.style.paddingBottom');
+    expect(src).not.toContain('panel.style.minHeight');
     expect(src).toContain("overflowAnchor: 'none'");
     expect(tablistAt).toBeGreaterThan(-1);
     expect(panelAt).toBeGreaterThan(tablistAt); // el panel envuelve solo lo que va después de la barra
@@ -48,5 +50,13 @@ describe('T2822 Propietarios: el foco del título no desplaza la página', () =>
     expect(src).toContain('confirmRef.current : headingRef.current)?.focus({ preventScroll: true })');
     expect(src).toContain('confirmDeleteRef.current : headingRef.current)?.focus({ preventScroll: true })');
     expect(src).not.toMatch(/headingRef\.current\)\?\.focus\(\)/);
+  });
+});
+
+describe('T2814 hueco título→primera tarjeta', () => {
+  it('[REQ-CLI20-003] las regiones live vacías de Propietarios no ocupan fila (empty:sr-only), sin hueco extra bajo el título', () => {
+    const src = readFileSync('src/presentation/web/components/CoOwners.tsx', 'utf8');
+    expect(src).toContain('<div role="alert" className="empty:sr-only">');
+    expect(src).toContain('<div role="status" aria-live="polite" className="empty:sr-only">');
   });
 });

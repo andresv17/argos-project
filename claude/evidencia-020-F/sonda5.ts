@@ -17,15 +17,15 @@ try {
     for (const [from, to] of trans) {
       await click(from); await page.waitForTimeout(900);
       const a = await deep(); await page.waitForTimeout(300);
-      const a2 = await page.evaluate(() => scrollY); if (process.env.DBG) console.log('  antes', await page.evaluate(() => { const pn = document.querySelector('[role=tablist]')!.parentElement!.querySelector(':scope > div.grid.min-w-0') as HTMLElement | null; return `pn=${pn?.offsetHeight}/min=${pn?.style.minHeight}/doc=${document.documentElement.scrollHeight}`; }));
+      const a2 = await page.evaluate(() => scrollY); if (process.env.DBG) console.log('  antes', await page.evaluate(() => { const pn = document.querySelector('[role=tablist]')!.parentElement!.querySelector(':scope > div.grid.min-w-0') as HTMLElement | null; return `pn=${pn?.offsetHeight}/pad=${pn?.style.paddingBottom}/doc=${document.documentElement.scrollHeight}`; }));
       await page.evaluate(() => { (window as any).__s = []; const t = performance.now(); const f = () => { (window as any).__s.push(Math.round(scrollY)); if (performance.now() - t < 1500) requestAnimationFrame(f); }; f(); });
       await click(to); await page.waitForTimeout(1700);
       const b = await page.evaluate(() => scrollY);
       const sm = await page.evaluate(() => (window as any).__s as number[]);
-      const dbg = await page.evaluate(() => { const pn = document.querySelector('[role=tablist]')!.parentElement!.querySelector(':scope > div.grid.min-w-0') as HTMLElement | null; return `pn=${pn?.offsetHeight}/min=${pn?.style.minHeight}/doc=${document.documentElement.scrollHeight}`; }); if (process.env.DBG) console.log('  ', dbg);
+      const dbg = await page.evaluate(() => { const pn = document.querySelector('[role=tablist]')!.parentElement!.querySelector(':scope > div.grid.min-w-0') as HTMLElement | null; return `pn=${pn?.offsetHeight}/pad=${pn?.style.paddingBottom}/doc=${document.documentElement.scrollHeight}`; }); if (process.env.DBG) console.log('  ', dbg);
       const dif = Math.abs(b - a2); const flick = Math.max(...sm.map((v) => Math.abs(v - a2)));
       if (dif > 2 || flick > 2) fails++;
-      console.log(`P9|${w}|${from}->${to}|antes=${a2}|despues=${b}|dif=${dif}|maxDesvioRAF=${flick}|minPanel=${await page.evaluate(() => (document.querySelector('[style*="overflow-anchor"]') as HTMLElement).style.minHeight || '-')}${dif > 2 || flick > 2 ? '|FALLA' : ''}`);
+      console.log(`P9|${w}|${from}->${to}|antes=${a2}|despues=${b}|dif=${dif}|maxDesvioRAF=${flick}|minPanel=${await page.evaluate(() => (document.querySelector('[style*="overflow-anchor"]') as HTMLElement).style.paddingBottom || '-')}${dif > 2 || flick > 2 ? '|FALLA' : ''}`);
     }
   }
   console.log(`P9|fallas=${fails}`);
