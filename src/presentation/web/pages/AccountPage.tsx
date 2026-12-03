@@ -139,7 +139,7 @@ function ProfileSection(): JSX.Element {
     },
   });
   return (
-    <section aria-labelledby="profile-title" className={CARD}>
+    <section aria-labelledby="profile-title" className={`${CARD} relative z-20`}>
       <h2 id="profile-title" className={H2}>
         Datos de perfil
       </h2>
