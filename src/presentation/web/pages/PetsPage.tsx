@@ -160,6 +160,25 @@ export function PetsPage(): JSX.Element {
     };
   }, [dashboard]);
 
+  // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin hogar o si la consulta falla, no se muestra la etiqueta.
+  const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string } | null>(null);
+  const dashboardPetId = dashboard?.profile.id ?? null;
+  useEffect(() => {
+    if (dashboardPetId === null || !householdsLoaded) return;
+    let alive = true;
+    unwrap(api.GET('/pets/{petId}/assignments', { params: { path: { petId: dashboardPetId } } }))
+      .then((assignments) => {
+        const assigned = new Set(assignments.map((a) => a.householdId));
+        if (alive) setPetTipis({ petId: dashboardPetId, names: households.filter((h) => assigned.has(h.household.id)).map((h) => h.household.name).join(', ') });
+      })
+      .catch(() => {
+        if (alive) setPetTipis({ petId: dashboardPetId, names: '' });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [api, dashboardPetId, households, householdsLoaded]);
+
   const refreshAll = async (): Promise<void> => {
     await loadCards();
     await loadDashboard();
@@ -422,7 +441,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={contextLabel}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id ? petTipis.names : ''}
                 {...(consult === undefined
                   ? {}
                   : {
