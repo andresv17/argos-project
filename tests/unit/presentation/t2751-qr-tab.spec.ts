@@ -71,6 +71,6 @@ describe('T2751 pestana QR [REQ-QRF20-001]', () => {
     expect(src.slice(shareIndex, qrIndex)).not.toContain('<EmergencyCardPanel');
     expect(src.slice(qrIndex)).toContain('<QrPublicPhotoNotice />');
     expect(src.slice(qrIndex, qrIndex + 900)).toContain('<EmergencyCardPanel');
-    expect(src).toContain("showQr: owned && dashboard.myRole === 'OWNER'");
+    expect(src).toContain('showQr: owned && qrTabPolicy(dashboard.myRole).showTab'); // 020: la pestaña también la ve el ADMIN (editor de alergias)
   });
 });

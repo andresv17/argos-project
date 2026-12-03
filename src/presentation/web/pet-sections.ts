@@ -99,3 +99,10 @@ export function tabButtonId(tab: string, sub: string | null): string {
   if (section !== 'registro') return `module-tab-${section}`;
   return sub === null || sub === 'peso' ? 'module-tab-weights' : `module-tab-${URL_SUB_TO_MODULE[sub] ?? 'weights'}`;
 }
+
+/** 020 (decisión de Neo, alergias): la ficha QR es del OWNER; el editor de alergias críticas también del ADMIN de hogar (la pestaña se muestra a ambos). */
+export function qrTabPolicy(role: string | undefined): { readonly showTab: boolean; readonly showCard: boolean; readonly showAllergies: boolean } {
+  const owner = role === 'OWNER';
+  const admin = role === 'ADMIN';
+  return { showTab: owner || admin, showCard: owner, showAllergies: owner || admin };
+}

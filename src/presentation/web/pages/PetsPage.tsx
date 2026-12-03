@@ -11,7 +11,7 @@ import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
 import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
-import { activeTabToUrl, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
+import { activeTabToUrl, qrTabPolicy, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
 import { PetCardList, PetFilter } from '../components/PetCards.tsx';
 import { PetsRailAddButton, nextModeOnAddToggle } from '../components/PetsRailAddButton.tsx';
@@ -377,7 +377,7 @@ export function PetsPage(): JSX.Element {
           showHistory: true,
           showAlbum: owned,
           showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
-          showQr: owned && dashboard.myRole === 'OWNER',
+          showQr: owned && qrTabPolicy(dashboard.myRole).showTab,
           showOwners: owned && user !== null && dashboard.myRole === 'OWNER',
           showCare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER'),
           editing: false,
@@ -555,14 +555,14 @@ export function PetsPage(): JSX.Element {
                       ),
                     }
                   : {})}
-                {...(consult === undefined && dashboard.myRole === 'OWNER'
+                {...(consult === undefined && qrTabPolicy(dashboard.myRole).showTab
                   ? {
                       qrSlot: (
                         <>
-                          <QrPublicPhotoNotice />
-                          <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />
-                          {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR». */}
-                          <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />
+                          {qrTabPolicy(dashboard.myRole).showCard && <QrPublicPhotoNotice />}
+                          {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />}
+                          {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR» (OWNER y ADMIN). */}
+                          {qrTabPolicy(dashboard.myRole).showAllergies && <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />}
                         </>
                       ),
                     }
