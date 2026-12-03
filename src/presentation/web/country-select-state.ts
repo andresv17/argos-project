@@ -10,24 +10,28 @@ export interface CountrySelectState {
   readonly query: string;
   readonly activeIndex: number;
   readonly selectedId: string;
+  /** 020 (T2796): país detectado de origen, que la lista coloca primero; `null` sin detección. */
+  readonly detectedId?: string | null;
 }
-export type CountrySelectAction = { type: 'OPEN' } | { type: 'CLOSE' } | { type: 'TYPE'; query: string } | { type: 'PICK'; id: string } | { type: 'KEY'; key: string };
+export type CountrySelectAction = { type: 'DETECTED'; id: string | null } | { type: 'OPEN' } | { type: 'CLOSE' } | { type: 'TYPE'; query: string } | { type: 'PICK'; id: string } | { type: 'KEY'; key: string };
 
 export const COUNTRY_SELECT_EMPTY = 'Sin coincidencias. Prueba con otro nombre o el código, por ejemplo 57.';
 
-export function initialCountrySelectState(selectedId: string): CountrySelectState {
-  return { open: false, query: '', activeIndex: 0, selectedId };
+export function initialCountrySelectState(selectedId: string, detectedId: string | null = null): CountrySelectState {
+  return { open: false, query: '', activeIndex: 0, selectedId, detectedId };
 }
 
 const opened = (state: CountrySelectState): CountrySelectState => {
   if (state.open) return state;
-  const index = visibleCountries(state.query).findIndex((c) => c.id === state.selectedId);
+  const index = visibleCountries(state.query, state.detectedId ?? null).findIndex((c) => c.id === state.selectedId);
   return { ...state, open: true, activeIndex: Math.max(0, index) };
 };
 const closed = (state: CountrySelectState): CountrySelectState => (state.open || state.query !== '' ? { ...state, open: false, query: '' } : state);
 
 export function countrySelectReducer(state: CountrySelectState, action: CountrySelectAction): CountrySelectState {
   switch (action.type) {
+    case 'DETECTED':
+      return { ...state, detectedId: action.id };
     case 'OPEN':
       return opened(state);
     case 'CLOSE':
@@ -35,9 +39,9 @@ export function countrySelectReducer(state: CountrySelectState, action: CountryS
     case 'TYPE':
       return { ...state, open: true, query: action.query, activeIndex: 0 };
     case 'PICK':
-      return { open: false, query: '', activeIndex: 0, selectedId: action.id };
+      return { ...state, open: false, query: '', activeIndex: 0, selectedId: action.id };
     case 'KEY': {
-      const last = visibleCountries(state.query).length - 1;
+      const last = visibleCountries(state.query, state.detectedId ?? null).length - 1;
       switch (action.key) {
         case 'ArrowDown':
           return state.open ? { ...state, activeIndex: Math.min(last, state.activeIndex + 1) } : opened(state);
@@ -48,8 +52,8 @@ export function countrySelectReducer(state: CountrySelectState, action: CountryS
         case 'End':
           return state.open ? { ...state, activeIndex: Math.max(0, last) } : state;
         case 'Enter': {
-          const item = state.open ? visibleCountries(state.query)[state.activeIndex] : undefined;
-          return item === undefined ? state : { open: false, query: '', activeIndex: 0, selectedId: item.id };
+          const item = state.open ? visibleCountries(state.query, state.detectedId ?? null)[state.activeIndex] : undefined;
+          return item === undefined ? state : { ...state, open: false, query: '', activeIndex: 0, selectedId: item.id };
         }
         case 'Escape':
         case 'Tab':
@@ -64,6 +68,6 @@ export function countrySelectReducer(state: CountrySelectState, action: CountryS
 /** Texto para la region `status` (4.1.3): vacio con la lista cerrada. */
 export function countrySelectAnnouncement(state: CountrySelectState): string {
   if (!state.open) return '';
-  const n = visibleCountries(state.query).length;
+  const n = visibleCountries(state.query, state.detectedId ?? null).length;
   return n === 0 ? COUNTRY_SELECT_EMPTY : `${n} países disponibles`;
 }

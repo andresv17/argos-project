@@ -23,8 +23,14 @@ export async function fetchCountryHint(fetchImpl: typeof fetch = (...args) => fe
 
 /** País de una etiqueta de idioma del navegador: «es-CO» -> CO, «pt-BR» -> BR; «es» o formas raras -> `null`. */
 export function countryFromLanguage(language: string | undefined): string | null {
-  const region = /^[A-Za-z]{2,3}[-_]([A-Za-z]{2})(?:[-_]|$)/.exec(language ?? '')?.[1]?.toUpperCase();
-  return region !== undefined && COUNTRY_CODE.test(region) ? region : null;
+  if (language === undefined || !/^[A-Za-z]{2,3}[-_][A-Za-z]{2}(?:[-_]|$)/.test(language)) return null;
+  try {
+    // `Intl.Locale` entrega la región canónica en mayúsculas («pt-br» -> BR) sin convertir texto por código.
+    const region = new Intl.Locale(language.replace('_', '-')).region;
+    return region !== undefined && COUNTRY_CODE.test(region) ? region : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Respaldo por el locale (EDGE-020-005): la primera región que aparezca en `navigator.languages`/`navigator.language`. */
