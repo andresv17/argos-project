@@ -22,6 +22,7 @@ describe('T2733 logo legible en movil [REQ-RSP20-001]', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, {}, h(ShellHeader, { displayName: 'Ana', pendingRequests: 0, onLogout: noop })));
     const [logo] = logos(html);
     expect(logo).toMatch(/class="[^"]*\bh-9\b[^"]*\bmin-w-\[4rem\][^"]*\bshrink-0\b/);
+    expect(html).toContain('group flex min-h-11 shrink-0 items-center');
     expect(html).toMatch(/<a[^>]*class="[^"]*\bshrink-0\b[^"]*"[^>]*href="\/"|<a[^>]*href="\/"[^>]*class="[^"]*\bshrink-0\b/);
   });
   it('[REQ-RSP20-001] acceso: logo del pie y de la mitad oscura con ancho minimo y shrink-0', () => {

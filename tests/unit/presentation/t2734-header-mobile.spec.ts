@@ -20,6 +20,7 @@ describe('T2734 cabecera movil [REQ-RSP20-002]', () => {
     expect(cluster).toContain('ml-auto');
     expect(cluster).toContain('order-2');
     expect(cluster).toContain('shrink-0');
+    expect(cluster).toContain('gap-2');
     expect(cluster).not.toMatch(/\bw-full\b|flex-wrap/);
   });
   it('[REQ-RSP20-002] la navegacion ocupa su propia fila en movil y se alinea en una fila desde md', () => {

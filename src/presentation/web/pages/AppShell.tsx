@@ -68,12 +68,12 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
     }`;
   const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-3.5 w-3.5 text-lime' : 'h-3.5 w-3.5');
   return (
-    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:sticky md:top-3 md:rounded-full md:px-6 md:py-3">
+    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 md:gap-x-4 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:sticky md:top-3 md:rounded-full md:px-6 md:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
       <div className="flex min-w-0 items-center gap-2 md:mr-8">
-        <Link to="/" className="group flex shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
+        <Link to="/" className="group flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
           {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-9 w-auto min-w-[4rem] shrink-0 transition-transform group-hover:scale-105" />
         </Link>
@@ -127,7 +127,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           Acerca de
         </NavLink>
       </nav>
-      <div className="order-2 ml-auto flex shrink-0 items-center gap-3 md:order-none">
+      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-none md:gap-3">
         {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header>, que es contenedor de posición por `relative` en móvil y por `md:sticky` desde md (020, AD-20-16: sin `sticky` en móvil). */}
         <NotificationCenter />
         <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
