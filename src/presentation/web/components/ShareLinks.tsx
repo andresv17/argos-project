@@ -13,7 +13,7 @@
  * (REQ-PET11-001). La revocación de un `PETS` avisa antes de que afecta a TODAS sus mascotas (D-1 = (a)) y ofrece «Retirar mi mascota» como acción primaria; `EDGE-012-077` (sin canal de aviso a los
  * afectados por acciones de terceros) queda documentado, sin canal nuevo.
  *
- * @implements REQ-VET-001, REQ-VET-004, REQ-VET-005, SC-005-015, SC-005-019, SC-005-040, SC-005-046, SC-005-051, EDGE-005-22, REQ-HOG11-005, REQ-HOG11-006, EDGE-011-014, REQ-VET12-001, REQ-VET12-002, REQ-VET12-007, D12-19, EDGE-012-077
+ * @implements REQ-VET-001, REQ-VET-004, REQ-VET-005, SC-005-015, SC-005-019, SC-005-040, SC-005-046, SC-005-051, EDGE-005-22, REQ-HOG11-005, REQ-HOG11-006, EDGE-011-014, REQ-VET12-001, REQ-VET12-002, REQ-VET12-007, D12-19, EDGE-012-077, REQ-QRF20-005
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

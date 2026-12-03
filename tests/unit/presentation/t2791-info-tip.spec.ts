@@ -7,7 +7,7 @@ import { InfoTip } from '../../../src/presentation/web/components/InfoTip.tsx';
 import { infoTipIds, infoTipKeyCloses, infoTipOutsideCloses, placeInfoTip } from '../../../src/presentation/web/info-tip.ts';
 
 describe('t2791 InfoTip', () => {
-  it('cerrado: botón con nombre accesible, aria-expanded=false, sin panel ni aria-describedby', () => {
+  it('[REQ-LOC20-001] cerrado: botón con nombre accesible, aria-expanded=false, sin panel ni aria-describedby', () => {
     const html = renderToStaticMarkup(h(InfoTip, { id: 'tip-a', label: 'disputas', children: 'Texto' }));
     expect(html).toContain('<button');
     expect(html).toContain('aria-label="Ayuda: disputas"');

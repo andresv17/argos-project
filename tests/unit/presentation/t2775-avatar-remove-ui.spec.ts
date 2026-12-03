@@ -12,7 +12,7 @@ const base: AvatarCropperViewProps = { hasAvatar: true, hasImage: false, busy: f
 const view = (o: Partial<AvatarCropperViewProps> = {}): string => renderToStaticMarkup(h(AvatarCropperView, { ...base, ...o }));
 
 describe('t2775 eliminar foto de la cuenta', () => {
-  it('con foto y modo de confirmación el control se llama «Eliminar foto»', () => {
+  it('[REQ-MED20-003] con foto y modo de confirmación el control se llama «Eliminar foto»', () => {
     expect(view({ removeLabel: REMOVE_AVATAR_COPY.button })).toContain('>Eliminar foto</button>');
     expect(view()).toContain('>Quitar foto</button>'); // la mascota conserva su rótulo (t586)
     expect(view({ hasAvatar: false, removeLabel: REMOVE_AVATAR_COPY.button })).not.toContain('Eliminar foto');

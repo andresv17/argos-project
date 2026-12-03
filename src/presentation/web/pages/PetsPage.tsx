@@ -2,7 +2,7 @@
  * Pantalla principal: selector de contexto, filtro, tarjetas y ficha de la mascota activa. Todos los datos
  * llegan de la API; la página solo orquesta peticiones y estado de pantalla.
  *
- * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003
+ * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003, REQ-UXM20-002
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';

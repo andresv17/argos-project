@@ -5,7 +5,7 @@ import { countryFromLanguage, countryFromLanguages, detectedCountry, fetchCountr
 const ok = (body: unknown, status = 200): typeof fetch => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
 describe('t2795 cliente country-hint', () => {
-  it('200 con país válido', async () => {
+  it('[REQ-LOC20-004] 200 con país válido', async () => {
     expect(await fetchCountryHint(ok({ country: 'CO' }))).toBe('CO');
   });
   it('null, forma inesperada, estados no 200 y red caída -> null', async () => {

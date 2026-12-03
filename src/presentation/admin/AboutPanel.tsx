@@ -2,7 +2,7 @@
  * «Acerca de» en /admin (feature 010, T1431; REQ-ACE10-002, EDGE-010-006, EDGE-010-011, D10-07). Sube o reemplaza la foto (`If-Match` con el etag que se muestra), edita el texto Markdown
  * (tope de 20 000 caracteres en el campo, con contador) con vista previa sanitizada, y ante un 412 muestra el estado de conflicto con un botón de recarga. Sin enlaces a la app de usuarios.
  *
- * @implements REQ-ACE10-002, EDGE-010-006, EDGE-010-011, D10-07
+ * @implements REQ-ACE10-002, EDGE-010-006, EDGE-010-011, D10-07, REQ-MED20-005
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutMarkdownView } from './about-markdown-view.tsx';

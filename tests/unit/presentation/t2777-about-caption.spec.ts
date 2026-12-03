@@ -9,7 +9,7 @@ import { ALT_FIELD_LABEL, altWarning } from '../../../src/presentation/admin/Abo
 const render = (photoUrl: string | null, photoAlt: string): string => renderToStaticMarkup(h(AboutContent, { about: { bodyMarkdown: 'Hola', photoUrl, photoAlt } }));
 
 describe('t2777 pie de la foto en Acerca de', () => {
-  it('con foto y texto: figcaption visible bajo la foto, escapado, y el alt sigue igual', () => {
+  it('[REQ-MED20-005] con foto y texto: figcaption visible bajo la foto, escapado, y el alt sigue igual', () => {
     const html = render('/api/about/photo?v=2', 'Equipo "Tipi" <b>');
     expect(html).toMatch(/<figure[^>]*><img[^>]*alt="Equipo &quot;Tipi&quot; &lt;b&gt;"[^>]*\/><figcaption[^>]*>Equipo &quot;Tipi&quot; &lt;b&gt;<\/figcaption><\/figure>/);
   });

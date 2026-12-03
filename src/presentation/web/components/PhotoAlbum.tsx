@@ -14,7 +14,7 @@
  * Feature 017 (T2353, REQ-MED17-002, EDGE-017-003): el cargador es múltiple (hasta 20 fotos por tanda, 2 en vuelo, resultado por foto, parada por cuota o límite y reintentos; ver `upload-queue.ts`
  * y `UploadList.tsx`). La selección llega como `selectedCount` y la lista de subida como `uploadList`; `chosenName` desaparece.
  *
- * @implements SC-005-001, REQ-ALB-001, INV-ALB-001, REQ-ARC-003, REQ-ALB5-001, REQ-ALB5-002, REQ-ALB5-003, REQ-ALB5-004, REQ-ALB5-005
+ * @implements SC-005-001, REQ-ALB-001, INV-ALB-001, REQ-ARC-003, REQ-ALB5-001, REQ-ALB5-002, REQ-ALB5-003, REQ-ALB5-004, REQ-ALB5-005, REQ-MED20-008
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { lightboxAlt, lightboxTriggerLabel, neighborIndex } from '../image-lightbox.ts';

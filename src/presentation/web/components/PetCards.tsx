@@ -4,7 +4,7 @@
  * El riel es un contenedor `flex` con scroll (Opción A de Neo, blueprint §4.8). Desde 019 (draft 1, REQ-MAS19-001) es horizontal en TODOS los anchos y cada opción es una píldora.
  * Cada opción lleva los datos de la tarjeta del contrato y nunca los calcula.
  *
- * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-UI-001, REQ-UI-004, REQ-UI-007, REQ-UI2-002, REQ-UI2-003, REQ-PET2-002, REQ-MAS19-001
+ * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-UI-001, REQ-UI-004, REQ-UI-007, REQ-UI2-002, REQ-UI2-003, REQ-PET2-002, REQ-MAS19-001, REQ-RSP20-004
  */
 import { useRef, type KeyboardEvent } from 'react';
 import { OwnerBadge } from './OwnerBadge.tsx';

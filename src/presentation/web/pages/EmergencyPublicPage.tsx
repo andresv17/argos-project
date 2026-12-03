@@ -3,7 +3,7 @@
  * Pide `GET /api/emergency/{token}` y muestra nombre, alergias críticas y teléfonos, como TEXTO plano (020, T2756: además la foto principal de la mascota si `photoUrl` no es `null`; sin `<img>` en cualquier otro caso) (sin HTML ni enlazado automático; los teléfonos se muestran sin enlace `tel:`). Cualquier fallo
  * es la misma pantalla «no disponible» (404 uniforme); el 429, «Demasiados intentos». Sin menú, analítica, recursos de terceros ni metaetiquetas `og:`/`twitter:`; el título nunca lleva el token.
  *
- * @implements REQ-PUB19-001, REQ-QR12-004, REQ-QR12-009, INV-QR12-002, SC-012-042
+ * @implements REQ-PUB19-001, REQ-QR12-004, REQ-QR12-009, INV-QR12-002, SC-012-042, EDGE-020-001
  */
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';

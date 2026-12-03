@@ -9,7 +9,7 @@ const props = { petName: 'Luna', items: [item], urls: { [item.id]: '/api/x/1' },
 
 describe('t2780 tarjetas del álbum sin nombre de archivo', () => {
   const html = renderToStaticMarkup(h(PhotoAlbumView, props));
-  it('el texto visible de la tarjeta no incluye el nombre; sí la fecha', () => {
+  it('[REQ-MED20-008] el texto visible de la tarjeta no incluye el nombre; sí la fecha', () => {
     const visible = html.replace(/ aria-label="[^"]*"/g, '').replace(/ alt="[^"]*"/g, '');
     expect(visible).not.toContain('IMG_secreto-0042');
     expect(html).toMatch(/<p class="text-sm font-semibold text-white">\d{1,2} \w+\.? 2026|<p class="text-sm font-semibold text-white">[^<]*2026/);

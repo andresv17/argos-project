@@ -1,7 +1,7 @@
 /**
  * Campos de formulario accesibles: etiqueta asociada, error en `aria-describedby` y `aria-invalid`.
  *
- * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005
+ * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005, REQ-RSP20-006
  */
 import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';

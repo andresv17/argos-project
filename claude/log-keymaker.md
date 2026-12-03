@@ -4461,3 +4461,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - T2850-52: claude/evidencia-020-cierre/{cierre.ts,resultado.txt,INDICE.md}; 130 mediciones (26 pantallas x 5 anchos): axe 0 serias/criticas, overflow 0 salvo /solicitudes@320 = 2px (base 0). Commit 47d0757.
 - T2853: package.json 1.1.0 + pins version-unica-015 y t778 (hash b3af01c3...). Commit 57d9545.
 - T2854: test:gate EXIT=1 (2 tests: t1846 cuenta 43 operaciones admin vs 42; t873 timeout 5000ms). No relanzado. tsc 0; oracles ver gates.log; traceability 020 STRICT falla (31/86 IDs con @implements), sin STRICT pasa. Log: test-gate.log, gates.log.
+
+## 2026-12-03 — Desbloqueo de cierre 020 (respuestas 1..5 de Neo) — Keymaker
+- 1) t1846 pin 43 + claude/enmienda-013-admin-about-photo.md (dc889a0). 2) t873 timeout 15000 (34df7e9). 4) /solicitudes@320: causa = cabecera de grupo "Reclamaciones y disputas" (flex sin min-w-0), fix min-w-0 + break-words en SolicitudesPage.tsx; sonda sw=cw=320.
+- 3) Trazabilidad: exclusion cerrada de 12 IDs en verify-traceability.sh (020); 42 IDs funcionales anotados con @implements (cabecera de su archivo real) y [ID] en titulos it(). STRICT 020: 74/74 CUMPLE; oracles CUMPLE; 019 CUMPLE.

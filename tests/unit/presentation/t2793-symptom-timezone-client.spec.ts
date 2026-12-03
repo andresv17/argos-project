@@ -10,7 +10,7 @@ describe('t2793 zona horaria del navegador', () => {
     expect(browserTimeZone(() => 'Asia/Tokyo')).toEqual({ zone: 'Asia/Tokyo', isFallback: false });
     expect(browserTimeZone(() => 'Europe/Madrid')).toEqual({ zone: 'Europe/Madrid', isFallback: false });
   });
-  it('EDGE-020-004: vacía, inválida, ausente o que lanza -> America/Bogota marcada como respaldo', () => {
+  it('[REQ-LOC20-002] EDGE-020-004: vacía, inválida, ausente o que lanza -> America/Bogota marcada como respaldo', () => {
     for (const read of [() => '', () => undefined, () => 'No/Existe', () => '   ', () => { throw new Error('sin Intl'); }]) {
       expect(browserTimeZone(read)).toEqual({ zone: FALLBACK_TIME_ZONE, isFallback: true });
     }

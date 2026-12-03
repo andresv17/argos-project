@@ -21,7 +21,7 @@ describe('t2796 orden del selector de indicativo', () => {
       expect(source, file).not.toMatch(/FREQUENT_COUNTRY_IDS|OTHER_COUNTRY_ITEM/);
     }
   });
-  it('catálogo completo: cada país del dataset aparece una sola vez y en orden alfabético', () => {
+  it('[REQ-LOC20-003] catálogo completo: cada país del dataset aparece una sola vez y en orden alfabético', () => {
     const all = search.visibleCountries('');
     expect(all.length).toBe(PHONE_COUNTRY_DATASET.length);
     expect(new Set(all.map((c) => c.id)).size).toBe(all.length);

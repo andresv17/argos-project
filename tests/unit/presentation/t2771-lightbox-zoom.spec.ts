@@ -5,7 +5,7 @@ import { canDrag, clampScale, lightboxKeyAction, panBy, pinchScale, toggleZoom, 
 const B = { width: 400, height: 300 };
 
 describe('t2771 zoom del lightbox', () => {
-  it('la escala se limita a 1×..4× y los no finitos vuelven a 1×', () => {
+  it('[REQ-MED20-001] la escala se limita a 1×..4× y los no finitos vuelven a 1×', () => {
     expect([clampScale(0.2), clampScale(2.5), clampScale(9), clampScale(Number.NaN)]).toEqual([1, 2.5, 4, 1]);
   });
   it('+ / - avanzan de 0,5× y se detienen en 1× y 4×', () => {

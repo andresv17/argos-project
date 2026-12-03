@@ -12,7 +12,7 @@
  * REQ-FAL7-005 (007): una mascota fallecida rechaza altas y ediciones cuya fecha de evento RESULTANTE sea posterior a `deceasedAt`; las notas de un registro que ya
  * era posterior se editan sin cambiar la fecha (EDGE-007-005, EDGE-007-013). Los registros anteriores se consultan, editan y borran como siempre.
  *
- * @implements SC-017-006, REQ-FAL7-005, EDGE-007-005, EDGE-007-013, REQ-REC2-003, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006, INV-PET-003, INV-ACC-002, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
+ * @implements SC-017-006, REQ-FAL7-005, EDGE-007-005, EDGE-007-013, REQ-REC2-003, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006, INV-PET-003, INV-ACC-002, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002, REQ-CLI20-001
  */
 
 import type { BodyMeasurementRecord, MedicalVisitRecord } from '../../generated/index.ts';

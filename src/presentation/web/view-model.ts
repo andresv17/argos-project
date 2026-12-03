@@ -3,7 +3,7 @@
  * Traduce las vistas del contrato a textos, clases y geometría. No calcula reglas de negocio:
  * alertas, edades, deltas, permisos (`canEdit`) y colores de dueño (`colorToken`) llegan calculados por la API.
  *
- * @implements REQ-MPT17-001, REQ-MPT17-002, REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-006, REQ-UI-007, STATE-ALERT-001, INV-ARCH-004
+ * @implements REQ-MPT17-001, REQ-MPT17-002, REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-006, REQ-UI-007, STATE-ALERT-001, INV-ARCH-004, REQ-UXM20-009
  */
 import type { components, paths } from '../../generated/api/openapi-types.ts';
 import { principalHouseholdId } from './scene-view.ts';

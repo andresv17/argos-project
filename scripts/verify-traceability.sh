@@ -40,7 +40,7 @@
 # Feature 013 reutiliza la rama de la 006 (evidencia de código informativa hasta implementar) con OWNED_013.
 # Feature 016 (T2201): igual que la 015 con sus prefijos (ver OWNED_016); exige contracts/errors/error-catalog.json.
 # Feature 017 (T2301): igual que la 013/014 con OWNED_017; T2401 levanta NO_OWN_CATALOG solo para el bloque A2 (catálogo 0.1.0 DRAFT obligatorio, 5 códigos ERR-SCENE-*); evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre). Exclusión acotada (EXCLUDED_BY_DECISION, Neo Nivel 2, 2026-12-01): solo NFR-017-001 y SC-017-011 (procesos [GOV] sin ancla en src/), igual que 015/016.
-# Feature 020 (T2705): igual que la 017 con OWNED_020 (REQ-(UXM20|RSP20|QRF20|MED20|LOC20|CLI20|VER20)-NNN, (NFR|EDGE|SC|INV)-020-NNN) y catálogo propio de 1 código (ERR-SCENE-NO-PETS, T2709); el catálogo de 020 es una lista (`errors[].code`), los demás son mapas: se aceptan ambas formas. Evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre). Sin exclusiones por decisión.
+# Feature 020 (T2705): igual que la 017 con OWNED_020 (REQ-(UXM20|RSP20|QRF20|MED20|LOC20|CLI20|VER20)-NNN, (NFR|EDGE|SC|INV)-020-NNN) y catálogo propio de 1 código (ERR-SCENE-NO-PETS, T2709); el catálogo de 020 es una lista (`errors[].code`), los demás son mapas: se aceptan ambas formas. Evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre). Exclusión cerrada de 12 IDs de proceso por decisión de Neo (2026-12-03).
 # Feature 011: mismo patrón que la 006/010 (prefijos NFR/SC/EDGE, rangos y segmento numérico `011` o alfanumérico `ADM11|HOG11|IA11|VET11|ALB11|PRF11`);
 # sus IDs propios son REQ|INV-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-NNN, (NFR|EDGE|SC)-011-NNN, STATE-ADM11-NNN y ERR-(ADM11|HOG11|IA11|VET11|ALB11|PRF11)-*.
 # Las decisiones `D11-NN` NO son REQ. Evidencia de código INFORMATIVA hasta implementar (SDD_STRICT_EVIDENCE=1 la vuelve bloqueante).
@@ -373,7 +373,16 @@ const EXCLUDED_BY_DECISION = new Map(
                           : 'EXCLUIDO por decisión de Morpheus (cierre 019): ID de proceso/auditoría sin ancla en src/; verificado por actas, e2e (responsive-a11y.ts) y compuertas de cierre.',
                       ]),
                     ]
-                  : [],
+                  : feature === '020'
+                    ? [
+                        // Cierre 020 (decision de Neo, Nivel 2, 2026-12-03, respuesta 3): lista cerrada de 12 IDs de proceso/medicion sin ancla en src/ (gates por etapa,
+                        // version, mediciones de responsividad/axe por script manual, actas). Todos los IDs funcionales llevan @implements en src/ y titulo de prueba.
+                        ...['NFR-020-001', 'NFR-020-002', 'REQ-VER20-001', 'REQ-VER20-002', 'REQ-VER20-003', 'SC-020-001', 'SC-020-002', 'SC-020-003', 'SC-020-004', 'SC-020-005', 'SC-020-006', 'SC-020-007'].map((id) => [
+                          id,
+                          'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-03): ID de proceso/medicion sin ancla en src/; verificado por mediciones (claude/evidencia-020-cierre/), actas y compuertas de cierre.',
+                        ]),
+                      ]
+                    : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 

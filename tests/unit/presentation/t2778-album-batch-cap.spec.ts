@@ -17,7 +17,7 @@ describe('t2778 tanda del Álbum', () => {
     expect([plan.accept, plan.discarded]).toEqual([3, 3]);
     expect(plan.notice).toBe('Elegiste 6 fotos; se agregaron las primeras 3 (es lo que cabe en el álbum). Las otras 3 no se subieron.');
   });
-  it('0 fotos y selección de 14: se aceptan 10 y se descartan 4 (tope de la tanda)', () => {
+  it('[REQ-MED20-006] 0 fotos y selección de 14: se aceptan 10 y se descartan 4 (tope de la tanda)', () => {
     const plan = planAlbumBatch(14, limits(0, 24));
     expect([plan.accept, plan.discarded]).toEqual([10, 4]);
     expect(plan.notice).toBe('Elegiste 14 fotos; se agregaron las primeras 10 (el máximo por tanda es 10). Las otras 4 no se subieron.');

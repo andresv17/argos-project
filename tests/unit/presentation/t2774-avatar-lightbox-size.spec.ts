@@ -11,7 +11,7 @@ const lightboxBlock = (source: string): string => {
 };
 
 describe('t2774 foto de perfil de la cuenta en el visor', () => {
-  it('ambas superficies usan el mismo ImageLightbox con su ruta propia y sin tamaño propio', () => {
+  it('[REQ-MED20-002] ambas superficies usan el mismo ImageLightbox con su ruta propia y sin tamaño propio', () => {
     for (const block of [lightboxBlock(read('pages/AccountPage.tsx')), lightboxBlock(read('components/PetDashboard.tsx'))]) {
       expect(block).toContain('src={imagePath}');
       expect(block).not.toMatch(/pixelated|width|height|className="[^"]*(w-|h-)\d/);

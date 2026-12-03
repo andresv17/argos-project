@@ -3,7 +3,7 @@
  * (`Registro`, `Compartir`, `Propietarios`, `Modo cuidador`, `Álbum`) y qué subpestañas de «Registro» (los 6 módulos clínicos más
  * «Historial / archivos») se ven, y traduce el `ActiveTab` de la página a (sección, subpestaña). `ActiveTab` y la firma de `PetDashboard` no cambian.
  *
- * @implements REQ-REG14-001, REQ-REG14-005, INV-REG14-001
+ * @implements REQ-REG14-001, REQ-REG14-005, INV-REG14-001, EDGE-020-010
  */
 import { RECORD_MODULES, type RecordModule } from './records.ts';
 

@@ -39,7 +39,7 @@ describe('[REQ-UXM20-009] servidor: solo READER recibe el resumen neutro y alert
 });
 
 describe('[REQ-UXM20-009][INV-020-002] cliente: canSeeAlerts espeja READ_ALERTS', () => {
-  it('OWNER, ADMIN y CAREGIVER ven alertas; READER no', () => {
+  it('[INV-020-002][REQ-UXM20-009] OWNER, ADMIN y CAREGIVER ven alertas; READER no', () => {
     expect(ROLES.map((r) => [r, canSeeAlerts(r)])).toEqual([['OWNER', true], ['ADMIN', true], ['CAREGIVER', true], ['READER', false]]);
   });
 });

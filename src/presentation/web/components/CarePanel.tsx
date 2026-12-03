@@ -1,4 +1,4 @@
-/** @implements INV-CUI15-002 */
+/** @implements INV-CUI15-002, REQ-CLI20-007 */
 /**
  * Pestaña «Modo cuidador» de la ficha (Feature 012, Bloque C, #26; T1656; REQ-CAR12-001, REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008). Tres bloques: (1) «Hoy» para todo el que puede ver
  * el cuidado: pendientes del día en hora de Bogotá, instrucciones, registrar y revertir, conflicto visible, advertencia de doble toma y aviso de límites; (2) «Rutinas» y (3) «Niveles de cuidadores»

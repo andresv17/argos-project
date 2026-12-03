@@ -1,3 +1,4 @@
+/** @implements EDGE-020-007, REQ-MED20-006 */
 /**
  * 020 (T2778, REQ-MED20-006, EDGE-020-007, AD-20-11): plan de la tanda de subida del Álbum. Acepta como máximo `min(10, cupo)` fotos, donde el cupo sale de `getAlbumLimits`
  * (`maxPhotosPerPet - photoCount`; el tope no se cablea); lo sobrante se descarta con un aviso y no se encola. Sin límites cargados solo rige el tope de la tanda.

@@ -2,7 +2,7 @@
  * Textos y reglas de presentación del panel «Enlaces temporales» del titular (Feature 015, Bloque E, GH #90, T2057; acta /sati 3370ae2 §2, §3, §4 con las decisiones D1A..D6A de Neo). Presentación
  * pura: lo que decide la elegibilidad, el tope y la vigencia es el servidor; aquí solo se redacta. Los copys marcados «sobrio» no los fija el acta ni la spec: se eligió el texto más corto y neutro.
  *
- * @implements REQ-ENL15-001, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-008, MAG-E-01, MAG-E-05, MAG-E-06, MAG-E-07, INV-ENL15-010, NFR-015-004
+ * @implements REQ-ENL15-001, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-008, MAG-E-01, MAG-E-05, MAG-E-06, MAG-E-07, INV-ENL15-010, NFR-015-004, REQ-CLI20-008
  */
 import { bogotaMoment, TIMEZONE_INLINE, doseText } from './care-view.ts';
 import type { CareRoutineView, CareKind, OccurrenceState } from './care-api.ts';

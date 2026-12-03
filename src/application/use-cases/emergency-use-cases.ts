@@ -3,7 +3,7 @@
  * CSRF y sesión (capa HTTP) → tope por usuario (429, también cuenta lo que luego da 404) → AUTORIZACIÓN (404 uniforme) → esquema (422) → reglas de la operación → mutación → RECONCILIACIÓN al final.
  * El token se devuelve UNA sola vez (activar/regenerar) y solo se guarda su SHA-256; ninguna lectura posterior lo devuelve. La ruta pública jamás escribe salvo `last_scanned_at` con granularidad de 60 minutos.
  *
- * @implements REQ-QR12-001, REQ-QR12-002, REQ-QR12-003, REQ-QR12-004, REQ-QR12-005, REQ-QR12-006, REQ-QR12-007, REQ-QR12-010, INV-QR12-001, INV-QR12-002, INV-QR12-003, INV-QR12-004, INV-QR12-006, INV-QR12-008,
+ * @implements REQ-QR12-001, REQ-QR12-002, REQ-QR12-003, REQ-QR12-004, REQ-QR12-005, REQ-QR12-006, REQ-QR12-007, REQ-QR12-010, INV-QR12-001, INV-QR12-002, INV-QR12-003, INV-QR12-004, INV-QR12-006, INV-QR12-008,, EDGE-020-002
  * SC-012-041..052, SC-012-083..087, SC-012-106, SC-012-110, SC-012-121..125, SC-012-127
  */
 import { encodeQr, qrToSvg } from '../../domain/emergency/qr-encoder.ts';

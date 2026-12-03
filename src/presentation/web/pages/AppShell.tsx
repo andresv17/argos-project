@@ -10,7 +10,7 @@
  *
  * Barra superior (020, T2739, AD-20-16, REQ-RSP20-007, Q20-03 = 1): `relative` (se mueve con la página) en móvil y `lg:sticky lg:top-3` desde 1024 px (T2741: a 768 la barra es compacta y estática); la insignia Beta (T2715) sigue junto al logo en la primera fila.
  *
- * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
+ * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003, EDGE-020-011, REQ-RSP20-001, REQ-RSP20-002, REQ-RSP20-003
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';

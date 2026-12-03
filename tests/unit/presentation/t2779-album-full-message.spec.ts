@@ -9,7 +9,7 @@ const base = { petName: 'Luna', items: [], urls: {}, page: 1, total: 10, status:
 const view = (photoCount: number, maxPhotosPerPet: number): string => renderToStaticMarkup(h(PhotoAlbumView, { ...base, limits: { photoCount, maxPhotosPerPet } as never }));
 
 describe('t2779 álbum lleno', () => {
-  it('texto exacto con el tope recibido', () => {
+  it('[REQ-MED20-007] texto exacto con el tope recibido', () => {
     expect(albumFullText(10, 10)).toBe('10 de 10 fotos. Elimina alguna foto.');
     expect(albumFullText(24, 24)).toBe('24 de 24 fotos. Elimina alguna foto.');
   });

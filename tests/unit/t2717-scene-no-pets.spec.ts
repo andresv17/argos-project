@@ -44,7 +44,7 @@ const snap = (t: ReturnType<typeof setup>) => t.h.uow.snapshot();
 const untouched = (t: ReturnType<typeof setup>): unknown[] => [(snap(t).sceneAttempts ?? []).length, t.fixture.dispatcher.jobs.length, t.fixture.generator.calls.length, snap(t).mediaQueue.length];
 
 describe('[REQ-UXM20-006][INV-020-001] POST generar sin mascotas', () => {
-  it('[SC-020-003] hogar sin mascotas: ERR-SCENE-NO-PETS (clase v42), 0 intentos, 0 tareas, 0 llamadas al generador y 0 en cola de medios', async () => {
+  it('[INV-020-001] [SC-020-003] hogar sin mascotas: ERR-SCENE-NO-PETS (clase v42), 0 intentos, 0 tareas, 0 llamadas al generador y 0 en cola de medios', async () => {
     const t = setup({}, noPets);
     expect(await codeOf(t.request.execute(ANDRES, HOUSE, UPDATE, key(1)))).toBe('ERR-SCENE-NO-PETS');
     expect(await codeOf(t.request.execute(ANDRES, HOUSE, { action: 'REGENERATE' }, key(2)))).toBe('ERR-SCENE-NO-PETS');

@@ -8,7 +8,7 @@ import { FREQUENT_TIME_ZONES, zoneInputText, foldZone, orderedTimeZones, searchT
 import { isKnownTimeZone } from '../../../src/presentation/web/time-zone.ts';
 
 describe('t2794 lista de zonas', () => {
-  it('sin consulta: la zona del navegador, luego las frecuentes y después el resto alfabético, sin repetir', () => {
+  it('[REQ-LOC20-005] sin consulta: la zona del navegador, luego las frecuentes y después el resto alfabético, sin repetir', () => {
     const list = orderedTimeZones('Asia/Tokyo', ['Zulu/Test'.replace('Zulu/Test', 'Africa/Cairo'), 'Asia/Tokyo', 'America/Bogota', 'Europe/Paris', 'Africa/Abidjan']);
     const ids = list.map((i) => i.id);
     expect(ids.slice(0, 3)).toEqual(['Asia/Tokyo', 'America/Bogota', 'America/Mexico_City']);

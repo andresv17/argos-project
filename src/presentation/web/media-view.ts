@@ -1,7 +1,7 @@
 /**
  * Lógica de presentación de los medios, sin React: tipos aceptados, textos de error, renovación proactiva de la URL firmada y paginación del álbum.
  *
- * @implements REQ-ARC-001, REQ-ARC-003, REQ-ALB-001, INV-ARC-004, REQ-ALB5-002, REQ-ALB5-005, REQ-CLI5-001, SC-005-007, SC-005-008
+ * @implements REQ-ARC-001, REQ-ARC-003, REQ-ALB-001, INV-ARC-004, REQ-ALB5-002, REQ-ALB5-005, REQ-CLI5-001, SC-005-007, SC-005-008, REQ-MED20-007
  */
 import { isCatalogCode, translateCode } from './error-translator.ts';
 

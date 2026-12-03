@@ -62,7 +62,7 @@ describe('T2815 invitar por correo al Tipi (REQ-CLI20-004, INV-020-005)', () => 
     for (const row of [...realRows, ...inertRows]) expect(JSON.stringify(row)).not.toMatch(/@|correo\.test|lucia/i);
   });
 
-  it('[NFR-020-003] correo inválido o cuerpo mixto: 422 sin reflejar el valor', async () => {
+  it('[EDGE-020-006] [NFR-020-003] correo inválido o cuerpo mixto: 422 sin reflejar el valor', async () => {
     for (const bad of ['sin-arroba', 'a@b', 'x'.repeat(260) + '@c.co']) {
       const r = await run(bad);
       expect((r.outcome as { code: string }).code).toBe('ERR-SCHEMA-VALIDATION-FAILED');

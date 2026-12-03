@@ -3,7 +3,7 @@
  * reintento, decisiones de cierre y devolución del foco, tipo de error, copy, mapa de superficies y nombres de los disparadores. Sin DOM, sin temporizadores y sin red: el componente
  * `components/ImageLightbox.tsx` solo aplica estas decisiones. No usa `blob:` ni URLs públicas nuevas.
  *
- * @implements REQ-MED17-001, EDGE-017-006, SC-017-007
+ * @implements REQ-MED17-001, EDGE-017-006, SC-017-007, EDGE-020-003, REQ-MED20-001
  */
 import { sceneAltText } from './scene-view.ts';
 
