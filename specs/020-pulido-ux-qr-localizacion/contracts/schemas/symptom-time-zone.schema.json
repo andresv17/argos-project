@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/symptom-time-zone.schema.json",
+  "title": "SymptomTimeZoneSchema",
+  "description": "Delta INCREMENTAL de la feature 020 (DRAFT, aplica si Q20-01 = A) [REQ-LOC20-002, EDGE-020-004]. Archivo NUEVO: no edita symptom-time.schema.json de 017. Sin DDL: occurredTimeZone vive en data del registro SYMPTOM como occurredTime. Si Neo elige Q20-01 = B este archivo se reemplaza por occurredAtUtc.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": ["specs/017-pulido-post-pruebas-reales/contracts/schemas/symptom-time.schema.json (sin editarlo)"],
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-03): +OccurredTimeZone (IANA, nullable; ausente = America/Bogota por lectura tolerante). El instante UTC se deriva de recordedAt + occurredTime + occurredTimeZone y no se almacena. Los campos de entrada (Create/Update) lo aceptan opcional-nullable (omitir = conservar, null = borrar la zona). El servidor valida la zona con la base IANA del runtime, no con un enum cableado (AD-20-13). El estado lo fija solo Neo.",
+    "traceability": ["REQ-LOC20-002", "EDGE-020-004"]
+  },
+  "$defs": {
+    "OccurredTimeZone": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z]+(?:[_+\\-][A-Za-z0-9]+)*(?:/[A-Za-z0-9_+\\-]+){0,2}$",
+      "maxLength": 64,
+      "description": "Identificador IANA de la zona en que se anoto la hora (p. ej. America/Mexico_City). null = zona de pared del hogar America/Bogota. Una zona desconocida es 422 ERR-SCHEMA-VALIDATION-FAILED sin reflejar el valor."
+    }
+  }
+}

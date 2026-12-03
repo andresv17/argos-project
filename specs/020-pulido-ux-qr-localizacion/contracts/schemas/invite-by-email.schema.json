@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/invite-by-email.schema.json",
+  "title": "InviteByEmailSchema",
+  "description": "Delta INCREMENTAL de la feature 020 (DRAFT) [REQ-CLI20-004, INV-020-005, EDGE-020-006, Q20-04 = 1]. Archivo NUEVO: no edita identity.schema.json de 004 ni los esquemas de 012. Cuerpos cerrados que aceptan username O email, nunca ambos.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": [
+      "specs/004-catalogos-registros-archivos/contracts/schemas/identity.schema.json#/$defs/InviteMemberInput (sin editarlo)",
+      "specs/012-multiduenio-microchip-cuidador/contracts/openapi/co-ownership.openapi.yaml#inviteCoOwner (sin editarlo)"
+    ],
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-03): +InviteeEmail y las variantes InviteMemberInputV20 / InviteCoOwnerInputV20 (oneOf username | email). Respuesta: el 202 neutro vigente, identico exista o no la cuenta (INV-020-005). El correo no se devuelve, no se registra ni se sella; se resuelve solo con findVerifiedByEmail. No se envia correo. El estado lo fija solo Neo.",
+    "traceability": ["REQ-CLI20-004", "INV-020-005", "EDGE-020-006"]
+  },
+  "$defs": {
+    "InviteeEmail": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 254,
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "description": "Correo completo del invitado. Se normaliza en servidor (trim, minusculas, NFC). Invalido = 422 ERR-SCHEMA-VALIDATION-FAILED sin reflejar el valor."
+    },
+    "InviteMemberByEmail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["email", "role"],
+      "properties": {
+        "email": { "$ref": "#/$defs/InviteeEmail" },
+        "role": { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/HouseholdRole" }
+      }
+    },
+    "InviteMemberInputV20": {
+      "description": "username (004, INV-HOUSE-003) o email, mutuamente excluyentes.",
+      "oneOf": [
+        { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/InviteMemberInput" },
+        { "$ref": "#/$defs/InviteMemberByEmail" }
+      ]
+    },
+    "InviteCoOwnerByEmail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["email"],
+      "properties": { "email": { "$ref": "#/$defs/InviteeEmail" } }
+    }
+  }
+}

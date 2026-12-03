@@ -1,0 +1,18 @@
+# Research: Feature 020 (hallazgos en disco, 2026-12-03)
+
+Verificado por `/architect` en el repositorio antes de redactar; cada ítem indica qué cambia en el diseño.
+
+- **R-1 Eliminar foto de perfil**: `user-avatar-api.ts` ya expone `remove()` (`DELETE /account/avatar`, 204 idempotente, 011) y `AvatarCropper.tsx` lo llama (L308). Falta un control **visible y directo** «Eliminar foto» en `Mi cuenta` (REQ-MED20-003). No hay endpoint nuevo.
+- **R-2 «Acerca de»**: `AboutPage.tsx` valida `photoUrl`/`photoAlt` y pinta `<img alt={photoAlt}>` sin pie visible; `/admin` rotula `photoAlt` como «Texto alternativo de la foto». El «texto debajo de la foto» del inbox es ese campo (`Q20-02`). Solo existen `PUT /admin/about` y `PUT /admin/about/photo` (010): falta `DELETE` (REQ-MED20-004) y entrar en la tabla de rutas `admin.openapi.yaml` (011, L44).
+- **R-3 Catálogo telefónico**: `phone-countries.ts` (017) ya trae ISO 3166-1 completo (249) con indicativo E.164; `country-search.ts` mantiene `FREQUENT_COUNTRY_IDS = ['CO','MX','US','ES','AR','CL','PE','EC']` y `OTHER_COUNTRY_ITEM` («Otro país»). REQ-LOC20-003 retira ambos y ordena por país detectado.
+- **R-4 Cloudflare**: el borde ya usa `ARGOS_ORIGIN_VERIFY_SECRET` / `X-Origin-Verify` (018). No hay lectura de `CF-IPCountry` en el código ni en `terraform/`. El país solo llega si la zona activa «Add visitor location headers» (`Q20-06`).
+- **R-5 Zona horaria del síntoma**: contrato 017 `symptom-time.schema.json` define `OccurredTime` (HH:mm, «hora de pared del hogar America/Bogota», sin conversión a UTC) y sobre de respaldo `3.4.0`. El inbox pide UTC → conflicto declarado en `Q20-01`. Otras vistas con Bogotá fijo en usuario: `notification-center-logic.ts` (L143-144) y «Hora de Bogotá» en Modo cuidador; `scene-view.ts`/`scene-allowances-view.ts` son de **plataforma** (cuotas) y no cambian.
+- **R-6 Invitaciones**: `inviteMember` (`POST /households/{id}/invitations`, 004) ya responde `202` uniforme «exista o no el usuario» (`INV-HOUSE-003`) y existe `EDGE-015-057` (aviso neutro). Buscar «mostrando coincidencia» por correo rompería esa neutralidad (`Q20-04`). `InviteeCombobox` busca `username` con prefijo mínimo de 3 y debounce 300 ms (`invitee-search.ts`); `inviteCoOwner` (012) igual.
+- **R-7 Edición de registros**: `RecordActions.tsx` edita por módulo con `canEditRecord`; `record-invariants.ts` tiene `applyRecordUpdate` para todos los módulos. La causa del bug de desparasitaciones antiguas no es evidente (T2811 diagnostica: formulario, permiso o invariante de fechas).
+- **R-8 Pestañas de ficha**: `pet-sections.ts` define `PetSection = 'registro'|'share'|'owners'|'care'|'album'` y `URL_TAB_TO_SECTION` (017 T2322). Añadir `qr` es aditivo.
+- **R-9 Etiqueta «Parámetros»**: `records.ts:118 tabLabel: 'Parámetros'`; «Parámetros personalizados» en `BackupPage.tsx` y `RecordForm.tsx` son textos distintos y no se renombran salvo el rótulo de pestaña.
+- **R-10 «Perfil activo»**: fijo en `PetDashboard.tsx:234`; `lifeStatus` existe en el dominio (`ALIVE`/`DECEASED`, `REQ-FAL7-002`).
+- **R-11 Cabecera**: `AppShell.tsx:68` usa `sticky top-3`; el panel de notificaciones se ancla al `<header>` «sticky = contenedor de posición» (016 T2274).
+- **R-12 Álbum**: `PhotoAlbum.tsx:131-132` contiene el mensaje a recortar; `PhotoAlbum.tsx:164` `<input multiple>` sin tope; `UPLOAD_BATCH_MAX` ya existe en `AlbumPage`/`PhotoAlbum` (L337).
+- **R-13 Escena**: no existe `ERR-SCENE-NO-PETS` ni `NO_PETS` en catálogos 006/009/017; es código nuevo. Los códigos de bloqueo se anticipan en `SceneView.blockedReason`.
+- **R-14 Versión**: `package.json` = `1.0.0` (019). Convención `0.<feature>.0` terminó en 019 (`Q20-05`).

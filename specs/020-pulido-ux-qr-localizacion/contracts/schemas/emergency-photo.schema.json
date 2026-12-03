@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/emergency-photo.schema.json",
+  "title": "EmergencyPhotoSchema",
+  "description": "Delta INCREMENTAL de la feature 020 (DRAFT) [REQ-QRF20-002, INV-020-003, EDGE-020-001]. Archivo NUEVO: no altera emergency-card.schema.json de 012 (objeto cerrado): redefine la forma completa de la vista publica con photoUrl.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": [
+      "specs/012-multiduenio-microchip-cuidador/contracts/schemas/emergency-card.schema.json#/$defs/EmergencyCardPublicView (sin editarlo)"
+    ],
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-03): EmergencyCardPublicViewV20 = EmergencyCardPublicView (012 0.3.0) + photoUrl (string | null). Sin campos del duenio ni de otras mascotas (INV-020-003). El estado lo fija solo Neo. Enmienda de la regla 'sin foto' de REQ-QR12-004/SC-012-043 (012): decision de negocio de Neo en el inbox [GH:#134]; firma en T2704.",
+    "traceability": [
+      "REQ-QRF20-002",
+      "INV-020-003",
+      "EDGE-020-001",
+      "EDGE-020-002"
+    ]
+  },
+  "$defs": {
+    "EmergencyPhotoUrl": {
+      "description": "Ruta relativa de la foto publica de la mascota; nunca contiene identificadores internos. null = sin foto.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^/api/emergency/[A-Za-z0-9_-]{43}/photo$",
+      "maxLength": 200
+    },
+    "EmergencyCardPublicViewV20": {
+      "description": "Objeto cerrado: las 3 propiedades de la vista publica de 012 (referenciadas, sin copiar) mas photoUrl. ENMIENDA a REQ-QR12-004/SC-012-043 de 012 (la vista publica 'sin foto'): requiere aprobacion de Neo (Nivel 2) en T2704. No se anade ningun otro campo.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "petName",
+        "criticalAllergies",
+        "contactPhones",
+        "photoUrl"
+      ],
+      "properties": {
+        "petName": {
+          "$ref": "https://argos.local/contracts/schemas/emergency-card.schema.json#/$defs/EmergencyCardPublicView/properties/petName"
+        },
+        "criticalAllergies": {
+          "$ref": "https://argos.local/contracts/schemas/emergency-card.schema.json#/$defs/EmergencyCardPublicView/properties/criticalAllergies"
+        },
+        "contactPhones": {
+          "$ref": "https://argos.local/contracts/schemas/emergency-card.schema.json#/$defs/EmergencyCardPublicView/properties/contactPhones"
+        },
+        "photoUrl": {
+          "$ref": "#/$defs/EmergencyPhotoUrl"
+        }
+      }
+    }
+  }
+}
