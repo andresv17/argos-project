@@ -1,6 +1,6 @@
 /**
  * T2721 (020, Bloque A): sin `READ_ALERTS` (solo `READER`) un visitante de un Tipi ajeno no ve alerta, contador ni «Sin alertas» en ninguna vista de la matriz de T2720
- * (`claude/diag-020-T2720-alertas-tipi.md`). Servidor: el resumen neutro y `alert: null` por rol (017, sin cambios); cliente: se oculta cada bloque. Roles: READER, CAREGIVER, ADMIN, OWNER.
+ * (diagnóstico T2720 del bloque A). Servidor: el resumen neutro y `alert: null` por rol (017, sin cambios); cliente: se oculta cada bloque. Roles: READER, CAREGIVER, ADMIN, OWNER.
  *
  * @implements REQ-UXM20-009, INV-020-002
  */
