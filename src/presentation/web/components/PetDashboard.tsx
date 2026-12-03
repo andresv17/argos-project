@@ -207,7 +207,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
             <section aria-label="Perfil de la mascota" data-testid="pet-hero" className="relative isolate col-span-2 flex min-h-[20rem] min-w-0 flex-col justify-end overflow-hidden rounded-hero bg-hero-gradient p-card shadow-hero md:min-h-[28rem] md:p-12 lg:col-span-12">
               {heroPhotoPath === null ? null : <HeroBackdrop src={heroPhotoPath} />}
               <div aria-hidden="true" className="absolute inset-0 -z-10 bg-midnight/40" />
-              <div className="flex min-w-0 flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
+              <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
                 <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
                   <div className="shrink-0">
                     <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size="hero" shape="square"

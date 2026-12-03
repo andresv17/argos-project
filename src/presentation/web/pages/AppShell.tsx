@@ -8,7 +8,7 @@
  *
  * Centro de notificaciones (016, Bloque F, T2274, GH #87): `components/NotificationCenter.tsx` va como primer elemento del clúster derecho del encabezado.
  *
- * Barra superior (020, T2739, AD-20-16, REQ-RSP20-007, Q20-03 = 1): `relative` (se mueve con la página) en móvil y `md:sticky md:top-3` desde 768 px; la insignia Beta (T2715) sigue junto al logo en la primera fila.
+ * Barra superior (020, T2739, AD-20-16, REQ-RSP20-007, Q20-03 = 1): `relative` (se mueve con la página) en móvil y `lg:sticky lg:top-3` desde 1024 px (T2741: a 768 la barra es compacta y estática); la insignia Beta (T2715) sigue junto al logo en la primera fila.
  *
  * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
@@ -68,19 +68,19 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
     }`;
   const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-3.5 w-3.5 text-lime' : 'h-3.5 w-3.5');
   return (
-    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 md:gap-x-4 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:sticky md:top-3 md:rounded-full md:px-6 md:py-3">
+    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 lg:gap-x-4 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg lg:sticky lg:top-3 lg:rounded-full lg:px-6 lg:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
-      <div className="flex min-w-0 items-center gap-2 md:mr-8">
+      <div className="flex min-w-0 items-center gap-2 lg:mr-8">
         <Link to="/" className="group flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
           {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-9 w-auto min-w-[4rem] shrink-0 transition-transform group-hover:scale-105" />
         </Link>
         <BetaBadge tone="dark" />
       </div>
-      {/* 020 (T2734): en móvil el clúster (campana + perfil) queda en la primera fila a la derecha y la navegación pasa a su propia fila (order); desde md: una sola fila como antes. */}
-      <nav aria-label="Principal" className="order-3 flex w-full flex-wrap gap-1 md:order-none md:w-auto md:flex-1">
+      {/* 020 (T2734): en móvil el clúster (campana + perfil) queda en la primera fila a la derecha y la navegación pasa a su propia fila (order); desde lg: una sola fila como antes. */}
+      <nav aria-label="Principal" className="order-3 flex w-full flex-wrap gap-1 lg:order-none lg:w-auto lg:flex-1">
         <NavLink to="/" end className={link}>
           {({ isActive }) => (
             <>
@@ -127,8 +127,8 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           Acerca de
         </NavLink>
       </nav>
-      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-none md:gap-3">
-        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header>, que es contenedor de posición por `relative` en móvil y por `md:sticky` desde md (020, AD-20-16: sin `sticky` en móvil). */}
+      <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-none lg:gap-3">
+        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header>, que es contenedor de posición por `relative` en móvil y por `lg:sticky` desde lg (020, AD-20-16: sin `sticky` en móvil). */}
         <NotificationCenter />
         <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
         <ProfileMenu displayName={displayName} avatarVersion={avatarVersion} onLogout={onLogout} />

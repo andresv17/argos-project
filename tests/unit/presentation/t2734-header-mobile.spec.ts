@@ -27,7 +27,7 @@ describe('T2734 cabecera movil [REQ-RSP20-002]', () => {
     const nav = classOf('nav', 'aria-label="Principal"');
     expect(nav).toContain('order-3');
     expect(nav).toContain('w-full');
-    expect(nav).toContain('md:order-none');
+    expect(nav).toContain('lg:order-none');
   });
   it('[REQ-RSP20-002] el nombre se resume (solo avatar) bajo sm sin perder el area tactil de 44 px', () => {
     const btn = classOf('button', 'aria-haspopup="menu"');
