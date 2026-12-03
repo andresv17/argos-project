@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ShellHeader } from '../../../src/presentation/web/pages/AppShell.tsx';
-import { TipiCards } from '../../../src/presentation/web/components/TipiCards.tsx';
-import { MINE_CONTEXT_ID, petsTabOptions, TIPIS_TAB_ID, tipiCardOrder, type HouseholdView } from '../../../src/presentation/web/view-model.ts';
+import { ContextSelector } from '../../../src/presentation/web/components/ContextSelector.tsx';
+import { MINE_CONTEXT_ID, petsTabOptions, TIPIS_TAB_ID, tipiSelectorOptions, type HouseholdView } from '../../../src/presentation/web/view-model.ts';
 import { household } from './presentation-fixtures.ts';
 
 const src = (p: string): string => readFileSync(`src/presentation/web/${p}`, 'utf8');
@@ -49,26 +49,30 @@ describe('F6: «Gestionar Tipis» en la cabecera y botón «Mis Tipis» en Masco
     expect(html).not.toMatch(/<\/svg>Tipis</);
   });
   it('sin Tipis solo hay «Mis mascotas»; con Tipis se añade UN botón «Mis Tipis» y ningún Tipi suelto', () => {
-    expect(petsTabOptions([], MINE_CONTEXT_ID).map((o) => o.label)).toEqual(['Mis mascotas']);
-    expect(petsTabOptions([own, joinedA], MINE_CONTEXT_ID).map((o) => o.label)).toEqual(['Mis mascotas', 'Mis Tipis']);
-    expect(petsTabOptions([own, joinedA], MINE_CONTEXT_ID).map((o) => o.id)).toEqual([MINE_CONTEXT_ID, TIPIS_TAB_ID]);
+    expect(petsTabOptions([]).map((o) => o.label)).toEqual(['Mis mascotas']);
+    expect(petsTabOptions([own, joinedA]).map((o) => o.label)).toEqual(['Mis mascotas', 'Mis Tipis']);
+    expect(petsTabOptions([own, joinedA]).map((o) => o.id)).toEqual([MINE_CONTEXT_ID, TIPIS_TAB_ID]);
   });
-  it('tarjetas: propios primero y luego unidos, cada grupo por nombre', () => {
-    expect(tipiCardOrder([joinedB, own, joinedA]).map((v) => v.household.name)).toEqual(['Zeta', 'Alfa', 'Beta']);
+  it('Tipis del selector: propios primero y luego unidos, cada grupo por nombre; con dos Tipis el segundo es elegible', () => {
+    const opts = tipiSelectorOptions([joinedB, own, joinedA]);
+    expect(opts.map((o) => o.label)).toEqual(['Zeta', 'Alfa', 'Beta']);
+    expect(opts.map((o) => o.id)).toEqual(['h-own', 'h-a', 'h-b']);
   });
-  it('cada tarjeta trae «Abrir» (con nombre accesible) hacia el detalle actual /households?tipi=<id>', () => {
-    const html = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/'] }, h(TipiCards, { households: [own, joinedA] })));
-    expect(html).toContain('href="/households?tipi=h-own"');
-    expect(html).toContain('href="/households?tipi=h-a"');
-    expect(html.match(/>Abrir</g)?.length).toBe(2);
-    expect(html).toContain('sr-only');
-    expect(html).toContain('Zeta');
+  it('el selector de Tipis reutiliza ContextSelector (tablist con un botón por Tipi, el activo seleccionado) y no hay enlace «Abrir» a Gestionar', () => {
+    const html = renderToStaticMarkup(h(ContextSelector, { label: 'Tus Tipis', options: tipiSelectorOptions([own, joinedA]), activeId: 'h-a', onSelect: () => undefined }));
+    expect(html).toContain('aria-label="Tus Tipis"');
+    expect(html).toMatch(/id="context-tab-h-own"[^>]*aria-selected="false"/);
+    expect(html).toMatch(/id="context-tab-h-a"[^>]*aria-selected="true"/);
+    expect(html).not.toContain('Abrir');
+    expect(html).not.toContain('/households');
   });
-  it('/households acepta ?tipi= para abrir ese Tipi y PetsPage cablea el botón sin pestañas por Tipi', () => {
+  it('/households acepta ?tipi= para abrir ese Tipi y PetsPage cablea «Mis Tipis» con selector de Tipi en el formato normal (sin redirigir)', () => {
     expect(src('pages/HouseholdsPage.tsx')).toMatch(/searchParams\.get\('tipi'\)/);
     const p = src('pages/PetsPage.tsx');
     expect(p).toContain('petsTabOptions(');
-    expect(p).toContain('<TipiCards');
+    expect(p).toContain('tipiSelectorOptions(');
+    expect(p).not.toContain('TipiCards');
+    expect(p).not.toMatch(/<Link|navigate\(|\?tipi=/);
     expect(p).not.toMatch(/<ContextSelector options=\{options\}/);
   });
 });

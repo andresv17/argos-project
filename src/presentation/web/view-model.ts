@@ -435,21 +435,19 @@ export const TIPIS_TAB_ID = 'tipis';
 export const TIPIS_TAB_LABEL = 'Mis Tipis';
 
 /**
- * Pestañas visibles del selector de Mascotas (020, F6): «Mis mascotas» y, solo si hay al menos un Tipi, UN botón «botón de Tipis». Los Tipis no son pestañas sueltas; únicamente el Tipi activo por un
- * enlace profundo (`?pet=`) se muestra para que la ficha abierta tenga su pestaña (`aria-labelledby`).
+ * Pestañas visibles del selector de Mascotas (020, F6): «Mis mascotas» y, solo si hay al menos un Tipi, UN botón «botón de Tipis». Ese botón muestra la vista de mascotas de siempre con un selector
+ * de Tipi (`tipiSelectorOptions`); los Tipis no son pestañas sueltas de este primer nivel.
  */
-export function petsTabOptions(households: readonly HouseholdView[], activeContextId: string): ContextOption[] {
-  const all = contextOptions(households);
-  const mine = all.filter((o) => o.id === MINE_CONTEXT_ID);
-  const active = all.filter((o) => o.id !== MINE_CONTEXT_ID && o.id === activeContextId);
+export function petsTabOptions(households: readonly HouseholdView[]): ContextOption[] {
+  const mine = contextOptions([]);
   const tipis: ContextOption[] = households.length > 0 ? [{ id: TIPIS_TAB_ID, label: TIPIS_TAB_LABEL, context: { kind: 'MINE' } }] : [];
-  return [...mine, ...active, ...tipis];
+  return [...mine, ...tipis];
 }
 
-/** Orden de las tarjetas «botón de Tipis» (020, F6): primero los propios (propietario del Tipi), luego aquellos a los que me uní; cada grupo por nombre `es`. */
-export function tipiCardOrder(households: readonly HouseholdView[]): HouseholdView[] {
+/** Selector de Tipi dentro de el botón de Tipis (020, F6): primero los propios (propietario del Tipi), luego aquellos a los que me uní; cada grupo por nombre `es`. */
+export function tipiSelectorOptions(households: readonly HouseholdView[]): Array<Pick<ContextOption, 'id' | 'label'>> {
   const byName = (a: HouseholdView, b: HouseholdView): number => a.household.name.localeCompare(b.household.name, 'es');
-  return [...households.filter((h) => h.isHouseholdOwner).sort(byName), ...households.filter((h) => !h.isHouseholdOwner).sort(byName)];
+  return [...households.filter((h) => h.isHouseholdOwner).sort(byName), ...households.filter((h) => !h.isHouseholdOwner).sort(byName)].map((h) => ({ id: h.household.id, label: h.household.name }));
 }
 
 /** Índice siguiente según el patrón WAI-ARIA APG: flechas con ciclo, Inicio y Fin. `null` si la tecla no navega. */

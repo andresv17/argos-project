@@ -9,7 +9,6 @@ import { useSearchParams } from 'react-router-dom';
 import { locatePetContext, parsePetParam, PET_PARAM } from '../pet-deep-link.ts';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
-import { TipiCards } from '../components/TipiCards.tsx';
 import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
 import { activeTabToUrl, qrTabPolicy, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
@@ -44,6 +43,7 @@ import { useSession } from '../session.tsx';
 import {
   contextOptions,
   petsTabOptions,
+  tipiSelectorOptions,
   TIPIS_TAB_ID,
   MINE_CONTEXT_ID,
   type ContextOption,
@@ -68,8 +68,6 @@ export function PetsPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const [options, setOptions] = useState<ContextOption[]>(contextOptions([]));
   const [contextId, setContextId] = useState(MINE_CONTEXT_ID);
-  // 020 (F6): «botón de Tipis» es un botón junto a «Mis mascotas» que muestra las tarjetas de Tipis; no es un contexto de mascotas.
-  const [showTipis, setShowTipis] = useState(false);
   const [q, setQ] = useState('');
   const [species, setSpecies] = useState<PetFilterValue | ''>('');
   const searchText = useDebouncedValue(q);
@@ -268,13 +266,15 @@ export function PetsPage(): JSX.Element {
     document.getElementById('pet-title')?.focus();
   }, [dashboard, deepLinkFocus]);
 
-  const onSelectContext = (id: string): void => {
+  const onSelectContext = (rawId: string): void => {
+    let id = rawId;
     if (id === TIPIS_TAB_ID) {
-      setShowTipis(true);
-      setMode('VIEW');
-      return;
+      // 020 (F6): el botón de Tipis muestra la vista de mascotas de siempre con un selector de Tipi; si ya estás en un Tipi no cambia, y si no, entra al primero (propios primero).
+      if (contextId !== MINE_CONTEXT_ID) return;
+      const first = tipiSelectorOptions(households)[0];
+      if (first === undefined) return;
+      id = first.id;
     }
-    setShowTipis(false);
     if (id !== contextId) {
       urlTab.reset();
       setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
@@ -422,12 +422,9 @@ export function PetsPage(): JSX.Element {
       <h1 className="sr-only">Mascotas</h1>
       <OwnershipInbox />
       <MyChipRequests api={chipApi} />
-      <ContextSelector options={petsTabOptions(households, contextId)} activeId={showTipis ? TIPIS_TAB_ID : contextId} onSelect={onSelectContext} />
-      <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${showTipis ? TIPIS_TAB_ID : contextId}`} className="grid min-w-0 grid-cols-1 gap-4">
-        {showTipis ? (
-          <TipiCards households={households} />
-        ) : (
-          <>
+      <ContextSelector options={petsTabOptions(households)} activeId={isMine ? MINE_CONTEXT_ID : TIPIS_TAB_ID} onSelect={onSelectContext} />
+      {!isMine && <ContextSelector label="Tus Tipis" options={tipiSelectorOptions(households)} activeId={contextId} onSelect={onSelectContext} />}
+      <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${isMine ? MINE_CONTEXT_ID : contextId}`} className="grid min-w-0 grid-cols-1 gap-4">
         <PetFilter
           q={q}
           species={species}
@@ -614,8 +611,6 @@ export function PetsPage(): JSX.Element {
             )}
           </section>
         </div>
-          </>
-        )}
       </div>
     </div>
   );
