@@ -11,7 +11,7 @@ info:
     Sin codigos nuevos: reutiliza ERR-PET-NOT-FOUND y ERR-RATE-LIMITED.
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-03): +getEmergencyPhoto (NEW) y getEmergencyCard (CHANGED, respuesta EmergencyCardPublicViewV20 con photoUrl). El estado lo fija solo Neo."

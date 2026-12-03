@@ -5,7 +5,7 @@
   "description": "Delta INCREMENTAL de la feature 020 (DRAFT) [REQ-CLI20-004, INV-020-005, EDGE-020-006, Q20-04 = 1]. Archivo NUEVO: no edita identity.schema.json de 004 ni los esquemas de 012. Cuerpos cerrados que aceptan username O email, nunca ambos.",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": [

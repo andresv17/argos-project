@@ -5,7 +5,7 @@
   "description": "Delta INCREMENTAL de la feature 020 (DRAFT) [REQ-QRF20-002, INV-020-003, EDGE-020-001]. Archivo NUEVO: no altera emergency-card.schema.json de 012 (objeto cerrado): redefine la forma completa de la vista publica con photoUrl.",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": [

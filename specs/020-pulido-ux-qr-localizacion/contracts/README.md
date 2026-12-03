@@ -1,6 +1,6 @@
 # Contratos de la Feature 020
 
-**Estado**: `DRAFT` (el estado lo fija solo Neo). Contratos **incrementales** y **mínimos** `0.1.0`: archivos nuevos, no editan los de 001..019 (`LOCKED`/`APPROVED`) ni `src/generated/`. Compilan con `bash scripts/compile-contracts.sh --feature 020` cuando `T2705` añada el soporte; hasta entonces son contratos de diseño verificados por JSON/YAML bien formado.
+**Estado**: `APPROVED` (firmado por Neo Nivel 2 en T2704). Contratos **incrementales** y **mínimos** `0.1.0`: archivos nuevos, no editan los de 001..019 (`LOCKED`/`APPROVED`) ni `src/generated/`. Compilan con `bash scripts/compile-contracts.sh --feature 020` cuando `T2705` añada el soporte; hasta entonces son contratos de diseño verificados por JSON/YAML bien formado.
 
 | Bloque | Issue | Contrato | Extiende (sin editar) |
 |---|---|---|---|

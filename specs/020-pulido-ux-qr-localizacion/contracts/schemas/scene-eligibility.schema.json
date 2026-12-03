@@ -5,7 +5,7 @@
   "description": "Delta INCREMENTAL de la feature 020 (DRAFT) [REQ-UXM20-005, REQ-UXM20-006, INV-020-001]. Archivo NUEVO: no altera scene.schema.json de 006. Redefine solo el enum SceneBlockedReasonV20 (006 + NO_PETS) para que SceneView lo declare sin editar 006; la forma completa de SceneView se reutiliza de 006.",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": [

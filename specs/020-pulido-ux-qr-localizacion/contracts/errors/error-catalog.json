@@ -3,7 +3,7 @@
   "title": "ArgosDeterministicErrorCatalogIncremental020",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": "specs/006-escena-hogar-pixel-art/contracts/errors/error-catalog.json 1.2.0 y specs/017-pulido-post-pruebas-reales/contracts/errors/error-catalog.json (sin editarlos); se compila en una version generada posterior a v41 (T2709) y la clase DomainError que lo lanza se fija ahi (scene-use-cases.ts importa hoy generated/v34)",
