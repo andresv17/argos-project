@@ -4,12 +4,12 @@
  *
  * @implements REQ-LOC20-005, EDGE-020-004
  */
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { browserTimeZone } from '../time-zone.ts';
-import { searchTimeZones, timeZoneOptionText } from '../time-zone-search.ts';
+import { searchTimeZones, timeZoneOptionText, zoneInputText } from '../time-zone-search.ts';
 import { timeZoneLabel } from '../time-zone.ts';
 
-const FIELD = 'min-h-12 w-full rounded-2xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const FIELD = 'min-h-12 w-full rounded-2xl pr-12 border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const MAX_VISIBLE = 60;
 
 export function TimeZoneSelect({ id, label, value, onChange }: {
@@ -22,13 +22,14 @@ export function TimeZoneSelect({ id, label, value, onChange }: {
   const base = id ?? `tz-${generated}`;
   const listId = `${base}-listbox`;
   const browser = useMemo(() => browserTimeZone(), []);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const items = useMemo(() => (open ? searchTimeZones(query, browser.zone).slice(0, MAX_VISIBLE) : []), [open, query, browser.zone]);
+  const items = useMemo(() => (open ? searchTimeZones(query ?? '', browser.zone).slice(0, MAX_VISIBLE) : []), [open, query, browser.zone]);
   const pick = (zone: string): void => {
     onChange(zone);
-    setQuery('');
+    setQuery(null);
     setOpen(false);
   };
   const fallbackMarked = browser.isFallback;
@@ -37,14 +38,16 @@ export function TimeZoneSelect({ id, label, value, onChange }: {
       <label htmlFor={base} className="text-sm font-medium text-slate-800">
         {label}
       </label>
+      <div className="relative">
       <input
+        ref={input}
         id={base}
         type="text"
         role="combobox"
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
-        value={query !== '' ? query : `${timeZoneLabel(value)}${fallbackMarked && value === browser.zone ? ' · zona por defecto' : ''}`}
+        value={zoneInputText(query, `${timeZoneLabel(value)}${fallbackMarked && value === browser.zone ? ' · zona por defecto' : ''}`)}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
@@ -54,10 +57,14 @@ export function TimeZoneSelect({ id, label, value, onChange }: {
           setOpen(true);
           setActive(0);
         }}
-        onFocus={(e) => e.target.select()}
+        onFocus={(e) => {
+          e.target.select();
+          setOpen(true);
+        }}
+        onClick={() => setOpen(true)}
         onBlur={() => {
           setOpen(false);
-          setQuery('');
+          setQuery(null);
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
@@ -74,11 +81,28 @@ export function TimeZoneSelect({ id, label, value, onChange }: {
             e.preventDefault();
             e.stopPropagation();
             setOpen(false);
-            setQuery('');
+            setQuery(null);
           }
         }}
         className={FIELD}
       />
+      <button
+        type="button"
+        tabIndex={-1}
+        data-tz-chevron
+        aria-label={open ? 'Ocultar zonas' : 'Mostrar zonas'}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          input.current?.focus();
+          setOpen((v) => !v);
+        }}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-700"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={open ? 'rotate-180 transition' : 'transition'}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      </div>
       {open ? (
         <ul id={listId} role="listbox" aria-label={label} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-2xl border border-slate-300 bg-white shadow-lg">
           {items.length === 0 ? (

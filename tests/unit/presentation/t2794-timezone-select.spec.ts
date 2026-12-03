@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { TimeZoneSelect } from '../../../src/presentation/web/components/TimeZoneSelect.tsx';
-import { FREQUENT_TIME_ZONES, foldZone, orderedTimeZones, searchTimeZones, STATIC_TIME_ZONES, supportedTimeZones, timeZoneOptionText } from '../../../src/presentation/web/time-zone-search.ts';
+import { FREQUENT_TIME_ZONES, zoneInputText, foldZone, orderedTimeZones, searchTimeZones, STATIC_TIME_ZONES, supportedTimeZones, timeZoneOptionText } from '../../../src/presentation/web/time-zone-search.ts';
 import { isKnownTimeZone } from '../../../src/presentation/web/time-zone.ts';
 
 describe('t2794 lista de zonas', () => {
@@ -59,5 +59,27 @@ describe('t2794 componente y cableado', () => {
     const form = readFileSync('src/presentation/web/components/RecordForm.tsx', 'utf8');
     expect(form).toContain('<TimeZoneSelect');
     expect(form).toMatch(/isSymptom \? \(/);
+  });
+});
+
+describe('F2/F3 (Neo): selector desplegable con chevron', () => {
+  it('el texto del campo es el escrito aunque quede vacío; solo sin edición muestra la zona elegida', () => {
+    expect(zoneInputText(null, 'Asia/Tokyo (UTC+9)')).toBe('Asia/Tokyo (UTC+9)');
+    expect(zoneInputText('lon', 'Asia/Tokyo (UTC+9)')).toBe('lon');
+    expect(zoneInputText('', 'Asia/Tokyo (UTC+9)')).toBe('');
+  });
+  it('trae un chevron al final (botón fuera del orden de tabulación) y abre al pulsar o enfocar el campo', () => {
+    const html = renderToStaticMarkup(h(TimeZoneSelect, { id: 'tz', label: 'Zona horaria', value: 'Asia/Tokyo', onChange: () => undefined }));
+    expect(html).toContain('data-tz-chevron');
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('pr-12');
+    const src = readFileSync('src/presentation/web/components/TimeZoneSelect.tsx', 'utf8');
+    expect(src).toMatch(/onClick=\{\(\) => setOpen\(true\)\}/);
+    expect(src).toMatch(/onFocus=\{\(e\) => \{\s*e\.target\.select\(\);\s*setOpen\(true\);/);
+    expect(src).toContain('zoneInputText(query');
+  });
+  it('Mi cuenta: la tarjeta de perfil crea su propio contexto de apilamiento por encima de la siguiente (lista no queda oculta)', () => {
+    const acc = readFileSync('src/presentation/web/pages/AccountPage.tsx', 'utf8');
+    expect(acc).toMatch(/aria-labelledby="profile-title" className=\{`\$\{CARD\} relative z-20`\}/);
   });
 });

@@ -99,3 +99,8 @@ export function searchTimeZones(query: string, browserZone: string, all: readonl
 export const FALLBACK_MARK = 'zona por defecto';
 
 export const timeZoneOptionText = (item: TimeZoneItem, fallbackMarked: boolean): string => (fallbackMarked && item.id === FALLBACK_TIME_ZONE ? `${item.label} · ${FALLBACK_MARK}` : item.label);
+
+/** Texto del campo del selector de zona: lo que la persona escribe (aunque quede vacío al borrar) o, sin edición, la zona ya elegida. */
+export function zoneInputText(editing: string | null, shown: string): string {
+  return editing ?? shown;
+}
