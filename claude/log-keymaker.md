@@ -4418,3 +4418,10 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - rewriteInPlace (hogar/album): si la transaccion falla tras el put se restaura el original y se relanza el error (reintentable); size_bytes y objeto coinciden. Prueba t2905 roja->verde (fallo simulado, ambos motores).
 - enmienda-004-AVA-SANEO.md §4: residual de cache de URL firmadas aceptado por Neo 2026-12-03; estado sin cambios.
 - Gates: tsc, vitest media (188 ok), verify-oracles, verify-traceability 020: OK. Sin migracion ejecutada.
+
+## 2026-12-03 Keymaker — Bloque F (T2810..T2820) + texto «Tipi»
+- T2810 (cf25c0f) base sin e2e. T2811 (7911a2c) diag: causa = guarda doble SUPERSEDED en UpdateRecordUseCase + acordeon «Registros anteriores» sin acciones (vacunas y desparasitaciones; los otros 4 modulos nunca son SUPERSEDED).
+- T2812: edicion de SUPERSEDED permitida; INV-REG-002 y borrado 409 intactos; Editar sin Eliminar en el acordeon; pruebas t537/t539/t600/pets-records/t544 ajustadas + t2812 nueva.
+- T2813 rotulo «Salud» (+ aserciones unit y e2e). T2814 scroll estable (tab-scroll.ts + useBrowserLayoutEffect). T2815 invitar por correo (invite-by-email.ts; contrato usa `role`, no `roleOnJoin`, en InviteMemberByEmail). T2816 UI (invite-target.ts). T2817 Cambiar contrasena. T2818 Modo cuidador (LiveRegions sr-only sin mensaje). T2819 Cuidadores. Texto Compartir «Tipi».
+- T2820: tsc, vitest dirigido (249 archivos / 3204 pruebas), verify-oracles, verify-traceability 020 verdes. Sin test:gate, sin e2e, sin [x], sin push.
+- Hallazgo para /trinity (T2821): en co-propiedad con un solo propietario y correo con cuenta elegible, la lista «Invitaciones enviadas» muestra el username real al invitador (oraculo correo->username); sin marca en la fila no se puede enmascarar sin migracion.
