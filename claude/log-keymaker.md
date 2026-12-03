@@ -4284,3 +4284,6 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - Incidente: Vite huérfano pid 1553 (10:08, harness 5500) servía Tailwind viejo; no pude matarlo (denegado por permisos); capturas finales con harness 3800/5800. Base se tomó antes de los cambios, no afectada.
 - 2026-12-03 Keymaker T2741: M1/M2 (sati) a 768 px: hero a una columna hasta lg (PetDashboard lg:flex-row) y cabecera compacta/estatica hasta lg (AppShell lg:sticky, nav en fila propia). Captura 768: titular 1 linea, cabecera ~118 px, overflowX=0.
   Tests t2734/t2739 ajustados a lg:. Gates tsc/vitest presentation/oraculos/trazabilidad ejecutados; sin [x], sin push.
+
+## 2026-12-03 — T2750 línea base bloque B
+- claude/evidencia-020-B/capturas.ts (harness 3800/5800): /e/:token con foto y sin foto (hoy 0 <img>), ficha con badge fijo «Perfil activo», pestaña Compartir con QR a 320/640/1024; desborde 0. Pestaña QR y aviso literal aún no existen (esperado).

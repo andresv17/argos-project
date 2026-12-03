@@ -4207,3 +4207,6 @@
 - 2026-12-03 Neb: descripción de Tipi para beta cerrada entregada (solo lectura; detalle en claude/log-neb.md).
 - 2026-12-03 Neb: visión ampliada de Tipi (red/espacio, fundaciones, veterinarios, cuidadores) entregada; solo lectura.
 - 2026-12-03 Keymaker: fix(020) 768 px ficha y cabecera (M1, M2 sati, T2741), commit local, pendiente validacion.
+- 2026-12-03 oracle: T2742 bloque E 020 CUMPLE CON ESCALADA (higiene PNG sati versionados en a94ac07)
+- 2026-12-03 morpheus: bloque E CUMPLE (oracle T2742; escalada solo higiene: PNG de claude/evidencia-020-E/sati/ versionados en a94ac07). Pasa a bloque B (#134). Decisión de higiene pendiente para Neo en reporte de cierre.
+- 2026-12-03 Keymaker: T2750 línea base bloque B en claude/evidencia-020-B/base (ficha, Compartir, /e/:token con y sin foto).
