@@ -1,0 +1,56 @@
+CAP|login-320.png|320|Acceso /login|overflowX=0|sin-menu
+CAP|login-360.png|360|Acceso /login|overflowX=0|sin-menu
+CAP|login-390.png|390|Acceso /login|overflowX=0|sin-menu
+CAP|login-640.png|640|Acceso /login|overflowX=0|sin-menu
+CAP|privacidad-320.png|320|Legal /privacidad|overflowX=0|sin-menu
+CAP|privacidad-360.png|360|Legal /privacidad|overflowX=0|sin-menu
+CAP|privacidad-390.png|390|Legal /privacidad|overflowX=0|sin-menu
+CAP|privacidad-640.png|640|Legal /privacidad|overflowX=0|sin-menu
+CAP|mascotas-inicio-320.png|320|Mis mascotas: cabecera + riel con 5 mascotas|overflowX=0|sin-menu
+CAP|mascotas-inicio-360.png|360|Mis mascotas: cabecera + riel con 5 mascotas|overflowX=0|sin-menu
+CAP|mascotas-inicio-390.png|390|Mis mascotas: cabecera + riel con 5 mascotas|overflowX=0|sin-menu
+CAP|mascotas-inicio-640.png|640|Mis mascotas: cabecera + riel con 5 mascotas|overflowX=0|sin-menu
+CAP|mascotas-scroll-320.png|320|Mis mascotas tras scroll 400 px (barra superior)|overflowX=0|sin-menu
+CAP|mascotas-scroll-360.png|360|Mis mascotas tras scroll 400 px (barra superior)|overflowX=0|sin-menu
+CAP|mascotas-scroll-390.png|390|Mis mascotas tras scroll 400 px (barra superior)|overflowX=0|sin-menu
+CAP|mascotas-scroll-640.png|640|Mis mascotas tras scroll 400 px (barra superior)|overflowX=0|sin-menu
+CAP|panel-notificaciones-320.png|320|Panel de notificaciones abierto|overflowX=0|sin-menu
+CAP|panel-notificaciones-360.png|360|Panel de notificaciones abierto|overflowX=0|sin-menu
+CAP|panel-notificaciones-390.png|390|Panel de notificaciones abierto|overflowX=0|sin-menu
+CAP|panel-notificaciones-640.png|640|Panel de notificaciones abierto|overflowX=0|sin-menu
+CAP|menu-perfil-320.png|320|Menu de perfil abierto|overflowX=0|menu l=-61 r=163 vw=320 dentro=false
+CAP|menu-perfil-360.png|360|Menu de perfil abierto|overflowX=0|menu l=-61 r=163 vw=360 dentro=false
+CAP|menu-perfil-390.png|390|Menu de perfil abierto|overflowX=0|menu l=-61 r=163 vw=390 dentro=false
+CAP|menu-perfil-640.png|640|Menu de perfil abierto|overflowX=0|menu l=61 r=285 vw=640 dentro=true
+CAP|tipis-320.png|320|Ruta /households|overflowX=0|sin-menu
+CAP|tipis-360.png|360|Ruta /households|overflowX=0|sin-menu
+CAP|tipis-390.png|390|Ruta /households|overflowX=0|sin-menu
+CAP|tipis-640.png|640|Ruta /households|overflowX=0|sin-menu
+CAP|solicitudes-320.png|320|Ruta /solicitudes|overflowX=0|sin-menu
+CAP|solicitudes-360.png|360|Ruta /solicitudes|overflowX=0|sin-menu
+CAP|solicitudes-390.png|390|Ruta /solicitudes|overflowX=0|sin-menu
+CAP|solicitudes-640.png|640|Ruta /solicitudes|overflowX=0|sin-menu
+CAP|respaldo-320.png|320|Ruta /backup|overflowX=0|sin-menu
+CAP|respaldo-360.png|360|Ruta /backup|overflowX=0|sin-menu
+CAP|respaldo-390.png|390|Ruta /backup|overflowX=0|sin-menu
+CAP|respaldo-640.png|640|Ruta /backup|overflowX=0|sin-menu
+CAP|cuenta-320.png|320|Ruta /cuenta|overflowX=0|sin-menu
+CAP|cuenta-360.png|360|Ruta /cuenta|overflowX=0|sin-menu
+CAP|cuenta-390.png|390|Ruta /cuenta|overflowX=0|sin-menu
+CAP|cuenta-640.png|640|Ruta /cuenta|overflowX=0|sin-menu
+CAP|ficha-compartir-320.png|320|Ficha > Compartir|overflowX=0|sin-menu
+CAP|ficha-compartir-360.png|360|Ficha > Compartir|overflowX=0|sin-menu
+CAP|ficha-compartir-390.png|390|Ficha > Compartir|overflowX=0|sin-menu
+CAP|ficha-compartir-640.png|640|Ficha > Compartir|overflowX=0|sin-menu
+CAP|ficha-album-320.png|320|Ficha > Álbum|overflowX=0|sin-menu
+CAP|ficha-album-360.png|360|Ficha > Álbum|overflowX=0|sin-menu
+CAP|ficha-album-390.png|390|Ficha > Álbum|overflowX=0|sin-menu
+CAP|ficha-album-640.png|640|Ficha > Álbum|overflowX=0|sin-menu
+PASO|botones de la ficha a 640: ["Editar:123x54 fs=16px",":56x56 fs=16px","Transferir propiedad:208x54 fs=16px","Eliminar:110x52 fs=16px"]
+CAP|ficha-resumen-320.png|320|Ficha de mascota con los cuatro botones|overflowX=0|sin-menu
+CAP|ficha-resumen-360.png|360|Ficha de mascota con los cuatro botones|overflowX=0|sin-menu
+CAP|ficha-resumen-390.png|390|Ficha de mascota con los cuatro botones|overflowX=0|sin-menu
+CAP|ficha-resumen-640.png|640|Ficha de mascota con los cuatro botones|overflowX=0|sin-menu
+## Errores de consola/pagina: 2
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
