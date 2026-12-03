@@ -1,0 +1,26 @@
+PASO|activar ficha sin foto: 201
+CAP|publica-con-foto-320.png|320|Ficha publica /e/:token de mascota con foto de perfil|overflowX=0
+CAP|publica-con-foto-640.png|640|Ficha publica /e/:token de mascota con foto de perfil|overflowX=0
+CAP|publica-con-foto-1024.png|1024|Ficha publica /e/:token de mascota con foto de perfil|overflowX=0
+PASO|publica-con-foto: <img> en la pagina = 1; carga real (naturalWidth) = 600
+CAP|publica-sin-foto-320.png|320|Ficha publica /e/:token de mascota sin foto|overflowX=0
+CAP|publica-sin-foto-640.png|640|Ficha publica /e/:token de mascota sin foto|overflowX=0
+CAP|publica-sin-foto-1024.png|1024|Ficha publica /e/:token de mascota sin foto|overflowX=0
+PASO|publica-sin-foto: <img> en la pagina = 0
+PASO|pestanas: ["Mis mascotas","Registro","Compartir","Propietarios","Modo cuidador","Álbum","QR","Peso","Medidas","Vacunas","Desparasitación","Consultas","Parámetros","Historial / archivos"]
+PASO|badge del hero: ["Emergencia activa","Emergencia activa"]
+CAP|ficha-resumen-320.png|320|Ficha de mascota (badge del hero)|overflowX=0
+CAP|ficha-resumen-640.png|640|Ficha de mascota (badge del hero)|overflowX=0
+CAP|ficha-resumen-1024.png|1024|Ficha de mascota (badge del hero)|overflowX=0
+PASO|vista previa del resumen: 0 control(es); texto=[]
+CAP|ficha-compartir-320.png|320|Pestana Compartir|overflowX=0
+CAP|ficha-compartir-640.png|640|Pestana Compartir|overflowX=0
+CAP|ficha-compartir-1024.png|1024|Pestana Compartir|overflowX=0
+PASO|aviso literal de Compartir: 1
+CAP|ficha-qr-320.png|320|Pestana QR|overflowX=0
+CAP|ficha-qr-640.png|640|Pestana QR|overflowX=0
+CAP|ficha-qr-1024.png|1024|Pestana QR|overflowX=0
+PASO|aviso de privacidad de la pestana QR: 1; panel QR en Compartir: 1
+## Errores de consola/pagina: 2
+ERR|http://127.0.0.1:5800/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5800/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

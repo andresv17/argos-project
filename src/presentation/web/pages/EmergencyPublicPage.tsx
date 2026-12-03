@@ -24,7 +24,7 @@ function PublicPetPhoto({ src, petName, fallback }: { readonly src: string; read
   const [failed, setFailed] = useState(false);
   if (failed) return fallback;
   return (
-    <div data-testid="emergency-public-photo" className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white/10 sm:h-24 sm:w-24">
+    <div data-testid="emergency-public-photo" className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white/10 sm:h-24 sm:w-24">
       <img src={src} alt={`Foto de ${petName}`} width={96} height={96} referrerPolicy="no-referrer" decoding="async" draggable={false} onError={() => setFailed(true)} className="h-full w-full object-cover" />
     </div>
   );

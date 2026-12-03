@@ -4312,3 +4312,6 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ## 2026-12-03 — T2756 EmergencyPublicPage con foto
 - PublicPetPhoto en la ficha pública: solo si photoUrl cumple la forma cerrada /api/emergency/{43}/photo (safeEmergencyPhotoUrl); img con alt «Foto de {nombre público}», referrerPolicy no-referrer, onError vuelve al símbolo Tipi; sin foto no hay marco ni texto. t2756 (6). Gates verdes (200 archivos presentación+012).
+
+## 2026-12-03 — T2757 pruebas del bloque B
+- Dirigido T2751..T2756 + suite de seguridad de la ruta pública (012 unit/api, logging 018, sentinels) : 24 archivos, 439 tests verdes; tsc, oráculos y trazabilidad verdes. Barrido Playwright final en claude/evidencia-020-B/final: foto pública carga (naturalWidth 600), 0 <img> sin foto, pestaña QR/aviso/badge ok, desborde 0. Ajuste: foto pública 64 px en móvil (96 px desde sm) para no apretar el título a 320. Sin test:gate.

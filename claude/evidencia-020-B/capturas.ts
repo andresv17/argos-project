@@ -39,7 +39,7 @@ try {
   const aerrs: string[] = []; ap.on('console', (m) => { if (m.type() === 'error') aerrs.push(m.text().slice(0, 160)); });
   await ap.goto(s.emergencyUrl); await ap.waitForLoadState('networkidle'); await ap.waitForTimeout(500);
   await shot(ap, 'publica-con-foto', 'Ficha publica /e/:token de mascota con foto de perfil');
-  log(`PASO|publica-con-foto: <img> en la pagina = ${await ap.locator('img').count()}`);
+  log(`PASO|publica-con-foto: <img> en la pagina = ${await ap.locator('img').count()}; carga real (naturalWidth) = ${await ap.locator('img').first().evaluate((i) => (i as HTMLImageElement).naturalWidth).catch(() => -1)}`);
   await ap.goto(bareUrl); await ap.waitForLoadState('networkidle'); await ap.waitForTimeout(500);
   await shot(ap, 'publica-sin-foto', 'Ficha publica /e/:token de mascota sin foto');
   log(`PASO|publica-sin-foto: <img> en la pagina = ${await ap.locator('img').count()}`);
@@ -55,11 +55,11 @@ try {
   log(`PASO|vista previa del resumen: ${await prev.count()} control(es); texto=${JSON.stringify(await prev.allTextContents())}`);
   for (const t of ['Compartir', 'QR']) {
     const tab = page.getByRole('tab', { name: t, exact: true });
-    if ((await tab.count()) > 0) { await tab.click(); await page.waitForTimeout(500); await shot(page, `ficha-${t.toLowerCase()}`, `Pestana ${t}`); }
+    if ((await tab.count()) > 0) { await tab.click(); await page.waitForTimeout(500); await shot(page, `ficha-${t.toLowerCase()}`, `Pestana ${t}`);
+      if (t === 'Compartir') log(`PASO|aviso literal de Compartir: ${await page.getByText('Si quieres compartir la información de varias de tus mascotas, puedes hacerlo desde tu tipi.').count()}`);
+      if (t === 'QR') log(`PASO|aviso de privacidad de la pestana QR: ${await page.getByText(/muestra la foto principal de tu mascota/).count()}; panel QR en Compartir: ${await page.getByRole('tab', { name: 'Compartir', exact: true }).count()}`); }
     else log(`PASO|pestana ${t}: no existe`);
   }
-  const notice = await page.getByText('Si quieres compartir la información de varias de tus mascotas, puedes hacerlo desde tu tipi.').count();
-  log(`PASO|aviso literal de Compartir: ${notice}`);
   log(`## Errores de consola/pagina: ${s.errs.length + aerrs.length}`);
   for (const e of [...s.errs, ...aerrs].slice(0, 20)) log(`ERR|${e.slice(0, 220)}`);
 } finally {
