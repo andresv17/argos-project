@@ -326,7 +326,7 @@ function RoutinesSection({ api, petId, petName, onChanged, optIns }: { readonly 
                 {`${KIND_LABEL[r.kind]}: ${r.title}`}
                 {doseText(r.doseAmount, r.doseUnit) === null ? '' : ` · ${doseText(r.doseAmount, r.doseUnit)}`}
               </p>
-              <p className="text-sm tabular-nums text-slate-800">{`${r.timesOfDay.join(', ')} (${TIMEZONE_INLINE}) · ${r.daysOfWeek.length === 7 ? 'todos los días' : r.daysOfWeek.map((d) => WEEKDAYS[d - 1]?.label.slice(0, 3)).join(', ')}`}</p>
+              <p className="text-sm tabular-nums text-slate-800">{`${r.timesOfDay.join(', ')} · ${r.daysOfWeek.length === 7 ? 'todos los días' : r.daysOfWeek.map((d) => WEEKDAYS[d - 1]?.label.slice(0, 3)).join(', ')}`}</p>
               {r.kind !== 'MEDICATION' || optIns === null ? null : (
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-slate-900">{optInBadge(optIns.find((o) => o.routineId === r.id)?.enabled === true)}</p>
@@ -390,7 +390,7 @@ function RoutinesSection({ api, petId, petName, onChanged, optIns }: { readonly 
               ) : null}
             </fieldset>
           ) : null}
-          <TextField id="care-times" label="Horas (hora de Bogotá, separadas por coma: 08:00, 20:00)" name="timesOfDay" value={form.times} onChange={(_n, v) => set('times', v)} errors={errors} required />
+          <TextField id="care-times" label="Horas (separadas por coma, ej. 08:00, 20:00)" name="timesOfDay" value={form.times} onChange={(_n, v) => set('times', v)} errors={errors} required />
           <fieldset className="grid min-w-0 gap-1">
             <legend className="text-sm font-medium text-slate-800">Días</legend>
             <div className="flex flex-wrap gap-x-4">

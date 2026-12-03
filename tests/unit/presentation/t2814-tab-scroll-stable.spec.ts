@@ -29,3 +29,11 @@ describe('T2814 scroll estable al cambiar de pestaña', () => {
     expect(src.slice(panelAt, panelsEnd)).not.toContain('role="tablist" aria-label="Secciones de la ficha"');
   });
 });
+
+describe('T2822 rutinas: el campo «Horas» no fija la hora de Bogotá', () => {
+  it('[REQ-CAR12-002] etiqueta «Horas (separadas por coma, ej. 08:00, 20:00)» sin Bogotá', () => {
+    const src = readFileSync('src/presentation/web/components/CarePanel.tsx', 'utf8');
+    expect(src).toContain('label="Horas (separadas por coma, ej. 08:00, 20:00)"');
+    expect(src).not.toContain('Horas (hora de Bogotá');
+  });
+});
