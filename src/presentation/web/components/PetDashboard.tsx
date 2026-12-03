@@ -183,25 +183,18 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     focusOwnersPending.current = false;
     document.getElementById('owners-title')?.focus();
   }, [activeSection]);
-  // T2814 (REQ-CLI20-003, AD-20-18): cambiar de pestaña no salta el scroll. El `scrollY` se recuerda con un listener pasivo (el recorte del navegador
-  // llega antes de su evento) y la altura natural previa del contenedor se conserva como `min-height` mientras dura el cambio.
-  const cardRef = useRef<HTMLDivElement>(null);
-  const scrollMemo = useRef({ y: 0, height: 0 });
-  useEffect(() => {
-    scrollMemo.current.y = window.scrollY;
-    const onScroll = (): void => { scrollMemo.current.y = window.scrollY; };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  // T2814 (REQ-CLI20-003, AD-20-18): cambiar de pestaña no acorta la página. Solo el panel (nunca la barra de pestañas ni la tarjeta, que son filas de una
+  // rejilla y se estirarían) reserva la altura natural previa como `min-height`; sin restaurar el scroll a mano (evita destellos).
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelHeight = useRef(0);
   useBrowserLayoutEffect(() => {
-    const card = cardRef.current;
-    if (card === null) return;
-    card.style.minHeight = '';
-    const natural = card.offsetHeight;
-    const plan = planTabScroll({ previousScrollY: scrollMemo.current.y, currentScrollY: window.scrollY, previousHeight: scrollMemo.current.height, naturalHeight: natural });
-    if (plan.minHeight !== null) card.style.minHeight = `${plan.minHeight}px`;
-    if (plan.restoreScrollY !== null) window.scrollTo(0, plan.restoreScrollY);
-    scrollMemo.current.height = natural;
+    const panel = panelRef.current;
+    if (panel === null) return;
+    panel.style.minHeight = '';
+    const natural = panel.offsetHeight;
+    const plan = planTabScroll({ previousScrollY: 0, currentScrollY: 0, previousHeight: panelHeight.current, naturalHeight: natural });
+    if (plan.minHeight !== null) panel.style.minHeight = `${plan.minHeight}px`;
+    panelHeight.current = Math.max(natural, plan.minHeight ?? 0);
   }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);
 
@@ -339,7 +332,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {transferSlot}
         </>
       )}
-      <div ref={cardRef} className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
+      <div className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
       {consulting ? null : (
       <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
         {sections.map((section, index) => {
@@ -371,6 +364,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       </div>
       )}
       {consulting ? allergiesSlot : null}
+      <div ref={panelRef} className="grid min-w-0">
       {consulting ? (
         <section aria-labelledby="registro-title" className="grid min-w-0 gap-3">
           <h3 id="registro-title" className="text-lg font-semibold">
@@ -408,6 +402,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : albumSlot}
         </section>
       )}
+      </div>
       </div>
     </article>
   );

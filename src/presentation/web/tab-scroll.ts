@@ -1,6 +1,7 @@
 /**
  * Estabilidad del scroll al cambiar de pestaña de la ficha (T2814, REQ-CLI20-003, AD-20-18): el panel nuevo puede ser más corto y el
- * navegador recorta el scroll (la página «salta» arriba). Se conserva el `scrollY` previo y se garantiza una altura mínima igual a la anterior.
+ * navegador recorta el scroll (la página «salta» arriba). Solo el panel reserva la altura previa (`minHeight`); la barra de pestañas no cambia de tamaño.
+ * `restoreScrollY` queda como dato puro, pero el montaje ya no mueve el scroll a mano (causaba destellos).
  * Lógica pura; el montaje (listeners y efectos) vive en `PetDashboard`.
  *
  * @implements REQ-CLI20-003, AD-20-18

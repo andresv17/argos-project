@@ -15,6 +15,17 @@ describe('T2814 scroll estable al cambiar de pestaña', () => {
     const src = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
     expect(src).toContain('planTabScroll');
     expect(src).toMatch(/useBrowserLayoutEffect\([\s\S]*?\[activeTab\]\)/);
-    expect(src).toContain('ref={cardRef}');
+    expect(src).toContain('ref={panelRef}');
+  });
+  it('[AD-20-18] la barra de pestañas no cambia de tamaño: la altura mínima va solo en el panel, nunca en la tarjeta de la rejilla, y no se fuerza el scroll', () => {
+    const src = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
+    expect(src).not.toContain('cardRef');
+    expect(src).not.toContain('window.scrollTo');
+    const tablistAt = src.indexOf('role="tablist" aria-label="Secciones de la ficha"');
+    const panelAt = src.indexOf('ref={panelRef}');
+    const panelsEnd = src.indexOf('</article>', panelAt);
+    expect(tablistAt).toBeGreaterThan(-1);
+    expect(panelAt).toBeGreaterThan(tablistAt); // el panel envuelve solo lo que va después de la barra
+    expect(src.slice(panelAt, panelsEnd)).not.toContain('role="tablist" aria-label="Secciones de la ficha"');
   });
 });
