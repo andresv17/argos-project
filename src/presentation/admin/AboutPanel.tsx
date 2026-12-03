@@ -14,6 +14,9 @@ const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hove
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const FIELD = `w-full rounded-xl border border-slate-400 bg-slate-50 px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
 
+/** 020 (T2777, REQ-MED20-005): el mismo texto es el pie visible y el texto alternativo de la foto. */
+export const ALT_FIELD_LABEL = 'Texto debajo de la foto (también es el texto alternativo)';
+
 export const LINK_RING = '[&_a]:rounded-sm [&_a:focus]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-terracota [&_a:focus-visible]:ring-offset-2';
 
 /**
@@ -234,7 +237,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
 
           <div className="grid gap-2">
             <label htmlFor="about-alt" className="text-sm font-medium text-text-primary">
-              Texto alternativo de la foto
+              {ALT_FIELD_LABEL}
             </label>
             <input
               id="about-alt"
