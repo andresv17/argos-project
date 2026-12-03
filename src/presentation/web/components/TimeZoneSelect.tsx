@@ -93,8 +93,10 @@ export function TimeZoneSelect({ id, label, value, onChange }: {
         aria-label={open ? 'Ocultar zonas' : 'Mostrar zonas'}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
+          // El foco del campo ya abre la lista (onFocus); si luego se alternara con el estado previo, el primer clic la cerraría.
+          const next = !open;
           input.current?.focus();
-          setOpen((v) => !v);
+          setOpen(next);
         }}
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-700"
       >

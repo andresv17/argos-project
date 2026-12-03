@@ -83,3 +83,12 @@ describe('F2/F3 (Neo): selector desplegable con chevron', () => {
     expect(acc).toMatch(/aria-labelledby="profile-title" className=\{`\$\{CARD\} relative z-20`\}/);
   });
 });
+
+describe('t2794 flecha: abre al primer clic', () => {
+  it('la flecha calcula el estado ANTES de enfocar el campo (onFocus ya abre) y no alterna con el estado previo', () => {
+    const src = readFileSync('src/presentation/web/components/TimeZoneSelect.tsx', 'utf8');
+    const click = src.slice(src.indexOf('data-tz-chevron'), src.indexOf('</button>'));
+    expect(click).toMatch(/const next = !open;\s*input\.current\?\.focus\(\);\s*setOpen\(next\);/);
+    expect(click).not.toContain('setOpen((v) => !v)');
+  });
+});
