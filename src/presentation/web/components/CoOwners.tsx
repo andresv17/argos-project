@@ -106,7 +106,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
       leaveMounted.current = true;
       return;
     }
-    (confirmLeave ? confirmRef.current : headingRef.current)?.focus();
+    (confirmLeave ? confirmRef.current : headingRef.current)?.focus({ preventScroll: true });
   }, [confirmLeave]);
   // S-08: igual para la confirmación de «Pedir eliminar la mascota»: foco al grupo al abrir y al encabezado al cerrar.
   useEffect(() => {
@@ -115,7 +115,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
       return;
     }
     if (confirmDelete) deleteMounted.current = true;
-    (confirmDelete ? confirmDeleteRef.current : headingRef.current)?.focus();
+    (confirmDelete ? confirmDeleteRef.current : headingRef.current)?.focus({ preventScroll: true });
   }, [confirmDelete]);
   // WCAG 2.4.3: el disparador «Pedir eliminar la mascota» se remonta al cerrar la confirmación; el foco vuelve a él (no al encabezado). Corre tras el efecto anterior, con el botón ya montado.
   useEffect(() => {

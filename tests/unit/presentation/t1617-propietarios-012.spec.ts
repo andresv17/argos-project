@@ -113,7 +113,7 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
   });
 
   it('[REQ-OWN12-006] al pulsar Salir el foco va al grupo de confirmación y al cancelarla vuelve al encabezado', () => {
-    expect(src).toContain('(confirmLeave ? confirmRef.current : headingRef.current)?.focus()');
+    expect(src).toContain('(confirmLeave ? confirmRef.current : headingRef.current)?.focus({ preventScroll: true })');
     expect(src).toMatch(/ref=\{confirmRef\} tabIndex=\{-1\} role="group" aria-label="Confirmar la salida"/);
   });
 
@@ -192,7 +192,7 @@ describe('S-07 «Salir de esta mascota» y S-08 confirmación de «Pedir elimina
     expect(src).toContain('id="owners-delete-desc"');
     expect(src).toMatch(/describedBy="owners-delete-desc"[\s\S]*?createRequest\(petId, \{ action: 'DELETE_PET' \}\)[\s\S]*?Confirmar\s*<\/Button>\s*<Button variant="secondary" onClick=\{\(\) => setConfirmDelete\(false\)\}>\s*Cancelar/);
     // Foco al grupo al abrir y al encabezado al cerrar (WCAG 2.4.3); Esc cancela.
-    expect(src).toContain('(confirmDelete ? confirmDeleteRef.current : headingRef.current)?.focus()');
+    expect(src).toContain('(confirmDelete ? confirmDeleteRef.current : headingRef.current)?.focus({ preventScroll: true })');
     expect(src).toContain("event.key === 'Escape'");
   });
 

@@ -4431,3 +4431,12 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 ## 2026-12-03 — T2821 hallazgo MEDIA trinity (oráculo correo→username)
 - Invitación por correo: fila real INVITED marcada con userPseudonym=etiqueta `por correo xxxxxxxx` (co-ownership-use-cases y camino de aprobación en owner-request-use-cases); lista de enviadas la muestra mientras INVITED; solicitudes 2+ propietarios sellan la etiqueta en elegible/inelegible y toView la muestra.
 - userPseudonym: único otro uso = pseudonymizeUser (borrado de cuenta; userId pasa a null, fila INVITED sin cuenta ya mostraba placeholder). Sin migración. Prueba roja→verde en t2815. Gates: tsc, vitest dirigido, oracles, trazabilidad 020 OK.
+
+## 2026-12-03 — Regresiones bloque F (T2814 scroll, rutinas Bogotá)
+- T2814: causa = `min-height` en la tarjeta-rejilla estiraba la fila de la barra de pestañas + `scrollTo` manual causaba destello. Ahora `min-height` solo en el panel (`panelRef`), sin scrollTo. Commit 82f3e14.
+- Rutinas: etiqueta «Horas (separadas por coma, ej. 08:00, 20:00)» y se quita «(hora de Bogotá)» de la tarjeta de rutina. Commit siguiente. Gates: tsc, vitest presentación 2359 verdes, oracles y trazabilidad 020 CUMPLE.
+
+## 2026-12-03 — T2822 corrección salto de scroll en «Propietarios»
+- CoOwners.tsx: 2 focus() ahora con { preventScroll: true } (líneas ~109, ~118). Prueba roja→verde en t2814; t1617 (2 aserciones de fuente) actualizadas.
+- Sonda sonda-scroll.ts (puertos 4601/6601): scrollY 400 antes y después; focus con preventScroll true (2 llamadas por StrictMode, ya inocuas).
+- Gates: tsc, vitest dirigido, oracles, trazabilidad 020 OK. Sin test:gate.

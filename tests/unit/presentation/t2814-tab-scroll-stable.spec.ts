@@ -37,3 +37,12 @@ describe('T2822 rutinas: el campo «Horas» no fija la hora de Bogotá', () => {
     expect(src).not.toContain('Horas (hora de Bogotá');
   });
 });
+
+describe('T2822 Propietarios: el foco del título no desplaza la página', () => {
+  it('[REQ-CLI20-003] los focus() sobre el título/confirmaciones de CoOwners usan preventScroll: true', () => {
+    const src = readFileSync('src/presentation/web/components/CoOwners.tsx', 'utf8');
+    expect(src).toContain('confirmRef.current : headingRef.current)?.focus({ preventScroll: true })');
+    expect(src).toContain('confirmDeleteRef.current : headingRef.current)?.focus({ preventScroll: true })');
+    expect(src).not.toMatch(/headingRef\.current\)\?\.focus\(\)/);
+  });
+});
