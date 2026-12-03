@@ -55,7 +55,7 @@ describe('T544 acciones solo en registros vigentes (REQ-BOR-002)', () => {
     expect(labels).toEqual({
       weights: ['Editar peso del 2026-10-01', 'Eliminar peso del 2026-10-01'],
       measurements: ['Editar medidas del 2026-10-02', 'Eliminar medidas del 2026-10-02'],
-      vaccinations: ['Editar vacuna Rabia del 2026-10-01', 'Eliminar vacuna Rabia del 2026-10-01'],
+      vaccinations: ['Editar vacuna Rabia del 2026-10-01', 'Eliminar vacuna Rabia del 2026-10-01', 'Editar vacuna Rabia del 2025-10-01'],
       dewormings: [],
       visits: ['Editar consulta del 2026-10-03', 'Eliminar consulta del 2026-10-03'],
       customParameters: ['Editar parámetro Polen del 2026-10-04', 'Eliminar parámetro Polen del 2026-10-04'],
