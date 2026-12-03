@@ -74,10 +74,10 @@ const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
  * (viven solo aquí).
  */
 export const GROUP_TIP: Readonly<Record<SolicitudGroupId, string>> = {
-  aprobaciones: 'Cambios de propietario de una mascota que alguien pidió o te pidieron aprobar. Nada cambia hasta que la persona que debe responder lo aprueba; si la rechaza o la cancelas, la mascota queda como estaba.',
-  'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, compartes con esa persona el cuidado y las decisiones de la mascota; si rechazas, no cambia nada.',
-  tipi: 'Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones de otras personas para unirte al suyo; al aceptar, ves las mascotas que te asignen según tu rol.',
-  disputas: 'Casos abiertos cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí sigues el estado de cada caso y, si te toca, respondes.',
+  aprobaciones: 'Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.',
+  'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.',
+  tipi: 'Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.',
+  disputas: 'Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.',
 };
 
 const LINK_CLASS = 'inline-flex min-h-12 items-center text-sm font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';

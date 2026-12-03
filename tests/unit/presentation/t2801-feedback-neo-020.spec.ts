@@ -21,3 +21,13 @@ describe('F4: botón Compartir del hero con tooltip «Próximamente»', () => {
     expect(block).toContain('group-focus-within:visible');
   });
 });
+
+describe('F5: textos de ayuda de Solicitudes (versiones de sati)', () => {
+  it('las cuatro versiones propuestas por sati', async () => {
+    const { GROUP_TIP } = await import('../../../src/presentation/web/pages/SolicitudesPage.tsx');
+    expect(GROUP_TIP.aprobaciones).toBe('Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.');
+    expect(GROUP_TIP['co-propiedad']).toBe('Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.');
+    expect(GROUP_TIP.tipi).toBe('Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.');
+    expect(GROUP_TIP.disputas).toBe('Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.');
+  });
+});
