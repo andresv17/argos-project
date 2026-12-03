@@ -32,6 +32,27 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Escala móvil (020, T2737, REQ-RSP20-005, Q20-03): tokens de radio, relleno de tarjeta y titular de la ficha; un poco menores en < 768 px. NO se reduce el `font-size` raíz: el cuerpo se queda en >= 14 px (text-sm) y los controles en >= 44 px de área táctil. */
+:root {
+  --radius-hero: 3rem;
+  --radius-panel: 2.5rem;
+  --radius-block: 2rem;
+  --space-card: 1.5rem;
+  --space-card-lg: 3rem;
+  --text-pet-title: 6rem;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --radius-hero: 2rem;
+    --radius-panel: 1.75rem;
+    --radius-block: 1.5rem;
+    --space-card: 1.25rem;
+    --space-card-lg: 1.25rem;
+    --text-pet-title: 2.5rem;
+  }
+}
+
 /* Tipografía global (REQ-VIS19-001, ui_blueprint v3.0 V3): cuerpo Inter 400, énfasis Inter 600, titulares Tipi Display 800 con tracking negativo. Sin otras familias ni red externa. */
 @layer base {
   body {

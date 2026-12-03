@@ -74,7 +74,7 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   const summary = dashboard.alertsSummary;
   const deceased = isDeceased(dashboard.profile); // M2 (REQ-FAL7-004): la tarjeta sigue visible pero sin recuento.
   return (
-    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-6 text-cream shadow-hero lg:col-span-5 lg:row-span-2">
+    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-card text-cream shadow-hero lg:col-span-5 lg:row-span-2">
       <h3 id="alerts-title" className="text-lg font-semibold">
         Estado de vacunación
       </h3>
@@ -100,7 +100,7 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   );
 }
 
-const STAT_CARD = 'rounded-panel border border-white bg-white p-6 shadow-glass';
+const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glass';
 
 const HERO_BUTTON = 'inline-flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3.5 font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight';
 
@@ -204,7 +204,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       {editSlot ?? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
-            <section aria-label="Perfil de la mascota" data-testid="pet-hero" className="relative isolate col-span-2 flex min-h-[20rem] min-w-0 flex-col justify-end overflow-hidden rounded-hero bg-hero-gradient p-6 shadow-hero md:min-h-[28rem] md:p-12 lg:col-span-12">
+            <section aria-label="Perfil de la mascota" data-testid="pet-hero" className="relative isolate col-span-2 flex min-h-[20rem] min-w-0 flex-col justify-end overflow-hidden rounded-hero bg-hero-gradient p-card shadow-hero md:min-h-[28rem] md:p-12 lg:col-span-12">
               {heroPhotoPath === null ? null : <HeroBackdrop src={heroPhotoPath} />}
               <div aria-hidden="true" className="absolute inset-0 -z-10 bg-midnight/40" />
               <div className="flex min-w-0 flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
@@ -238,7 +238,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                         </span>
                       )}
                     </div>
-                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-5xl text-white focus:outline-none md:text-8xl">
+                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-pet-title text-white focus:outline-none">
                       {profile.name}
                     </h2>
                     <p className="text-lg font-medium text-white/80 md:text-xl">

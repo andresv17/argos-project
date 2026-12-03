@@ -85,7 +85,7 @@ export function transferHouseholdText(view: HouseholdView, targetUserId: string)
 export function TipiInvitationsNotice({ count }: { readonly count: number }): JSX.Element | null {
   if (count === 0) return null;
   return (
-    <div className={`${GLASS_CARD} relative min-w-0 overflow-hidden rounded-panel p-6 sm:p-8`}>
+    <div className={`${GLASS_CARD} relative min-w-0 overflow-hidden rounded-panel p-card sm:p-8`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <h2 className={SECTION_LABEL}>Invitaciones de Tipi</h2>
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-800">
@@ -780,7 +780,7 @@ export function HouseholdsPage(): JSX.Element {
               createdByUser.current = true;
               void createForm.onSubmit(e);
             }}
-            className="relative grid min-w-0 gap-5 overflow-hidden rounded-panel bg-forest p-6 text-white shadow-2xl shadow-forest/20 sm:p-8"
+            className="relative grid min-w-0 gap-5 overflow-hidden rounded-panel bg-forest p-card text-white shadow-2xl shadow-forest/20 sm:p-8"
           >
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 -right-12 h-32 w-32 bg-lime opacity-10 blur-3xl" />
             <div className="relative z-10 flex items-center gap-3">

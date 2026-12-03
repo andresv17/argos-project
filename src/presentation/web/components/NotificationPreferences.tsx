@@ -46,7 +46,7 @@ const ROWS: ReadonlyArray<{ readonly key: PreferenceKey; readonly label: string;
 const INTRO = 'Elige qué avisos informativos quieres recibir. Si apagas uno, dejas de recibir los avisos nuevos de ese tipo. Los que ya llegaron se conservan y, al volver a activarlo, no se recuperan los que pasaron mientras estuvo apagado.';
 const ACTION_EXPLANATION = 'Son los avisos que esperan una respuesta tuya, como una invitación o una aprobación. No se pueden apagar para que no se te pase ninguna.';
 
-const CARD = 'grid scroll-mt-6 gap-4 rounded-panel border border-white/80 bg-white/70 p-6 shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10';
+const CARD = 'grid scroll-mt-6 gap-4 rounded-panel border border-white/80 bg-white/70 p-card shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10';
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export type SaveOutcome =

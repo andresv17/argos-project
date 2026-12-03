@@ -35,7 +35,7 @@ export function AccountPhoneSectionView({ value, country, busy, error, fieldErro
   const other = country === OTHER_COUNTRY_ID;
   const describedBy = fieldError === null ? 'phone-help phone-national-help' : 'phone-help phone-national-help phone-field-error';
   return (
-    <section aria-labelledby="phone-title" className="grid gap-4 rounded-panel border border-white/80 bg-white/70 p-6 shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10">
+    <section aria-labelledby="phone-title" className="grid gap-4 rounded-panel border border-white/80 bg-white/70 p-card shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10">
       <h2 id="phone-title" className="font-display text-2xl tracking-tight text-midnight">
         {EMERGENCY_UI.accountPhoneTitle}
       </h2>

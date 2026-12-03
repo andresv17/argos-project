@@ -50,9 +50,9 @@ const LANGUAGES = [
 /** Frase literal de `DeleteAccountWithGoogleInput` (REQ-ACC-002 (3)); el servidor la vuelve a verificar. */
 const DELETE_PHRASE = 'ELIMINAR MI CUENTA';
 
-const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-6 shadow-sm sm:p-10`;
+const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-card shadow-sm sm:p-10`;
 const H2 = 'font-display text-2xl tracking-tight text-midnight';
-const DANGER = 'grid gap-4 rounded-panel border-2 border-red-100 bg-red-50 p-6 text-red-900 shadow-sm sm:p-8';
+const DANGER = 'grid gap-4 rounded-panel border-2 border-red-100 bg-red-50 p-card text-red-900 shadow-sm sm:p-8';
 
 /** Cabecera de las zonas de peligro (draft 5): icono alert-triangle en caja roja + título. */
 function DangerHeading({ children }: { readonly children: JSX.Element }): JSX.Element {

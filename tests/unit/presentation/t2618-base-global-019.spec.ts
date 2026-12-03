@@ -51,7 +51,12 @@ describe('T2618 (b) tokens (REQ-VIS19-002)', () => {
   it('[REQ-VIS19-002] midnight #121623, forest #1F3D36, terracota #C4552D para texto y controles, y radios, sombras y degradados de los drafts', () => {
     const colors = extend['colors'] as Record<string, unknown>;
     expect([colors['midnight'], colors['forest'], colors['terracota'], colors['clay']]).toEqual(['#121623', '#1F3D36', '#C4552D', '#F4EFE8']);
-    expect(extend['borderRadius']).toEqual({ hero: '3rem', panel: '2.5rem', block: '2rem' });
+    // 020 (T2737, R20-01): los radios salen de variables CSS; en escritorio conservan los valores de 019 (:root de styles.css).
+    expect(extend['borderRadius']).toEqual({ hero: 'var(--radius-hero)', panel: 'var(--radius-panel)', block: 'var(--radius-block)' });
+    const rootCss = /:root\s*\{([^}]*)\}/.exec(readFileSync('src/presentation/web/styles.css', 'utf8'))?.[1] ?? '';
+    expect(rootCss).toContain('--radius-hero: 3rem');
+    expect(rootCss).toContain('--radius-panel: 2.5rem');
+    expect(rootCss).toContain('--radius-block: 2rem');
     expect(Object.keys(extend['boxShadow'] ?? {}).sort()).toEqual(['admin', 'glass', 'hero']);
     expect(Object.keys(extend['backgroundImage'] ?? {}).sort()).toEqual(['hero-gradient', 'hero-gradient-radial', 'page-gradient']);
   });

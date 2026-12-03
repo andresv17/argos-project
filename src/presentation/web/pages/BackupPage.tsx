@@ -168,7 +168,7 @@ export function PreviewSummary({ preview }: { readonly preview: ImportPreviewRes
 /** Sección de exportación; lleva la leyenda fija de los síntomas porque el respaldo incluye esos registros (REQ-SIN-003). */
 export function ExportSection({ onDownload }: { readonly onDownload: () => void }): JSX.Element {
   return (
-    <section aria-labelledby="export-title" className={`${GLASS_CARD} grid content-between gap-6 rounded-panel p-6 shadow-sm sm:p-10`}>
+    <section aria-labelledby="export-title" className={`${GLASS_CARD} grid content-between gap-6 rounded-panel p-card shadow-sm sm:p-10`}>
       <div className="grid gap-4">
         <div className="flex items-start justify-between gap-3">
           <span className={SECTION_LABEL}>Exportación</span>
