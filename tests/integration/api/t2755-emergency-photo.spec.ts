@@ -5,6 +5,8 @@ import { validateEmergencyCardPublicViewV20 } from '../../../src/generated/v42/i
 import { cloudLoggerOptions } from '../../../src/infrastructure/http/cloud-logging.ts';
 import { ARGOS, canonicalState } from '../../fixtures/application-harness.ts';
 import { WEBKIT_CANVAS_JPEG } from '../../fixtures/avatar-navegadores-reales-011.ts';
+import { SECRETS as EXIF_SECRETS, contains as containsText, jpegWithExif } from '../../fixtures/orientation-images-020.ts';
+import { readOrientation } from '../../../src/domain/images/sanitize-keeping-orientation.ts';
 import { SequentialEntropy } from '../../fixtures/emergency-012.ts';
 import { ControlledStorage, DEFAULT_LIMITS } from '../../fixtures/media-harness.ts';
 import { createApi, type Api } from './api-harness.ts';
@@ -105,6 +107,16 @@ describe('T2755 vista publica: photoUrl [REQ-QRF20-002, EDGE-020-001]', () => {
 });
 
 describe('T2755 GET /api/emergency/{token}/photo [INV-020-003]', () => {
+  it('[INV-020-003][T2903] una foto legada (original con GPS, serie y orientación 6) se sirve SIN metadatos pero CON la orientación 6', async () => {
+    const original = jpegWithExif({ orientation: 6 });
+    for (const secret of EXIF_SECRETS) expect(containsText(original, secret), secret).toBe(true);
+    const { token } = await activated({ avatar: original });
+    const res = await get(`/api/emergency/${token}/photo`);
+    expect(res.statusCode).toBe(200);
+    const out = new Uint8Array(res.rawPayload);
+    for (const secret of EXIF_SECRETS) expect(containsText(out, secret), secret).toBe(false);
+    expect(readOrientation('image/jpeg', out)).toBe(6);
+  });
   it('[INV-020-003][NFR-020-004] 200 con la foto principal SIN EXIF/GPS, tipo por firma y cabeceras cerradas', async () => {
     const original = jpegWithGps();
     expect(contains(original, 'GPSLatitude')).toBe(true);

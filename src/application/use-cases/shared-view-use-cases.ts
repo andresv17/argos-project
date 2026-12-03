@@ -21,7 +21,7 @@ import { effectiveRole } from '../../domain/access/effective-role.ts';
 import { isOwnerOfPet, isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { avatarObjectKey, detectMediaType, MEDIA_PAGE_SIZE, mediaObjectKey, neutralFilename, type MediaMime } from '../../domain/media/index.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
-import { stripImageMetadata } from '../../domain/images/image-metadata-stripper.ts';
+import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
 import { normalizeClientIp } from '../../domain/sharing/client-ip.ts';
 import { fileLabel } from '../../domain/sharing/file-label.ts';
 import { assertNever, deriveStatus, failureWindowStart, signedUrlTtlSeconds, type ShareLinkRecord, type ShareScope } from '../../domain/sharing/share-link.ts';
@@ -254,7 +254,7 @@ export interface SharedAvatarImage {
  * Avatar de una mascota del alcance del token (ENM-005-3.5.0, D11-09 = A, T1535). Misma resolución, mismo contador y mismo 404 uniforme que `GetSharedSummaryUseCase`.
  * - TR-4: el estado del avatar se lee con el id de la mascota YA resuelta del alcance (o `NIL`), jamás con el texto de la ruta; `storage.get` solo con token válido,
  *   mascota en alcance y avatar presente.
- * - TR-1: toda lectura pasa por `stripImageMetadata`; se sirven el mime y los bytes del resultado, nunca el `contentType` almacenado. Objeto ausente, saneado fallido
+ * - TR-1: toda lectura pasa por `sanitizeKeepingOrientation` (020/T2903: conserva SOLO la orientación; antes `stripImageMetadata`); se sirven el mime y los bytes del resultado, nunca el `contentType` almacenado. Objeto ausente, saneado fallido
  *   (ilegible, animado) o cualquier fallo del almacenamiento: el MISMO 404 (no hay 500 que distinga «tiene avatar»).
  * @implements REQ-VET11-002, REQ-VET-006, REQ-VET-007, REQ-VET-008, INV-005-002, INV-005-007, ENM-005-3.5.0
  */
@@ -278,7 +278,7 @@ export class GetSharedPetAvatarUseCase {
       // El tipo sale de la FIRMA de los bytes, no del `contentType` almacenado (TR-1); un tipo fuera de JPEG/PNG/WebP es «ausente».
       const detected = object === null ? null : detectMediaType(object.bytes);
       if (object !== null && detected !== null && detected.ok && (detected.mime === 'image/jpeg' || detected.mime === 'image/png' || detected.mime === 'image/webp')) {
-        const stripped = stripImageMetadata(detected.mime, object.bytes);
+        const stripped = sanitizeKeepingOrientation(detected.mime, object.bytes); // 020 (T2903): conserva solo la orientación
         if (stripped.ok) image = { mime: stripped.mime, bytes: stripped.bytes };
       }
     } catch {

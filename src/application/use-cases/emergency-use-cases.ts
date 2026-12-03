@@ -14,7 +14,7 @@ import { phoneHmac, sameHex } from '../../domain/emergency/phone-hmac.ts';
 import { normalizeCriticalAllergies, sanitizePublicPetName } from '../../domain/emergency/text-policy.ts';
 import { generateEmergencyToken, hashEmergencyToken } from '../../domain/emergency/token.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
-import { stripImageMetadata } from '../../domain/images/image-metadata-stripper.ts';
+import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
 import { avatarObjectKey, detectMediaType } from '../../domain/media/index.ts';
 import { EMERGENCY_HISTORY_RETENTION_DAYS, QR_RATE_EVENTS_RETENTION_HOURS } from '../../domain/platform/feature-012-limits.ts';
 import {
@@ -326,7 +326,7 @@ export class GetEmergencyCardPublicUseCase {
   /**
    * 020 (T2755, REQ-QRF20-002, INV-020-003, EDGE-020-002): foto PRINCIPAL de la mascota de una ficha activa. Misma guarda que la ficha (token vigente, ficha `ON`, mascota viva, guarda cumplida, nombre publicable)
    * y mismo `null` uniforme ante cualquier otra causa (sin foto, objeto ausente, tipo no permitido o saneado fallido: falla cerrada, jamás se sirve el original). NO escribe nada ni lanza (también `last_scanned_at` queda
-   * para la ficha). El tipo sale de la FIRMA de los bytes y toda lectura pasa por `stripImageMetadata` (sin decodificar píxeles): se sirven el mime y los bytes del resultado. Nunca el álbum ni datos del dueño.
+   * para la ficha). El tipo sale de la FIRMA de los bytes y toda lectura pasa por `sanitizeKeepingOrientation` (T2903; conserva SOLO la orientación, sin decodificar píxeles): se sirven el mime y los bytes del resultado. Nunca el álbum ni datos del dueño.
    */
   async lookupPhotoByTokenHash(tokenHash: string): Promise<EmergencyPublicPhoto | null> {
     const { deps } = this;
@@ -344,7 +344,7 @@ export class GetEmergencyCardPublicUseCase {
       const object = await requireMedia(deps).storage.get(key);
       const detected = object === null ? null : detectMediaType(object.bytes);
       if (object === null || detected === null || !detected.ok || (detected.mime !== 'image/jpeg' && detected.mime !== 'image/png' && detected.mime !== 'image/webp')) return null;
-      const stripped = stripImageMetadata(detected.mime, object.bytes);
+      const stripped = sanitizeKeepingOrientation(detected.mime, object.bytes); // 020 (T2903): conserva solo la orientación
       return stripped.ok ? { mime: stripped.mime, bytes: stripped.bytes } : null;
     } catch {
       return null;
