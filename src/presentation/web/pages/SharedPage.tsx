@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { PublicHeader } from '../components/PublicHeader.tsx';
 import { SharedSummaryDocument, SharedUnavailable } from '../components/SharedSummary.tsx';
 import { createShareApi, ShareApiError, sharedAvatarPath, type ShareApi, type SharedSummaryViewModel } from '../share-api.ts';
 
@@ -40,6 +41,7 @@ export function SharedPage({ api }: { readonly api?: ShareApi }): JSX.Element {
 
   return (
     <div lang="es" className="min-h-screen bg-admin-cream">
+      <PublicHeader />
       {state.kind === 'LOADING' ? (
         <p role="status" className="p-4 text-slate-800">
           Cargando…

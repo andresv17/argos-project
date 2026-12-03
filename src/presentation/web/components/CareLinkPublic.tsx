@@ -11,6 +11,7 @@ import type { PublicCard } from '../care-link-public-view.ts';
 import type { CareLinkPublicView } from '../care-link-public-api.ts';
 import { Button } from './Field.tsx';
 import { Icon } from './icons.tsx';
+import { PublicHeader } from './PublicHeader.tsx';
 import { ModalShell } from './CareLinksPanel.tsx';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -24,10 +25,7 @@ export const PUBLIC_TODAY_ID = 'pub-today';
 function Frame({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
     <div lang="es" className="min-h-screen bg-admin-cream text-slate-900">
-      <header className="mx-auto w-full max-w-2xl px-4 pt-4">
-        {/* D-A de Neo (019): logo Tipi como fondo CSS local (sin `<img>`; nombre accesible «Tipi»). */}
-        <div role="img" aria-label={t.PUBLIC_BRAND} className="h-8 w-24 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
-      </header>
+      <PublicHeader width="max-w-2xl" />
       {children}
     </div>
   );

@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Icon } from '../components/icons.tsx';
+import { PublicHeader } from '../components/PublicHeader.tsx';
 import { EmergencyApiError, fetchEmergencyPublic, type EmergencyPublicView } from '../emergency-api.ts';
 import { EMERGENCY_TEXTS, EMERGENCY_UI, publicHeading } from '../emergency-texts.ts';
 
@@ -30,7 +31,7 @@ export function EmergencyPublicDocument({ state, onRetry }: { readonly state: Em
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
               <span className="text-[10px] font-bold tracking-[0.2em] text-white/70">Identificación Crítica</span>
-              <h1 className="min-w-0 break-words font-display text-3xl [overflow-wrap:anywhere]">{publicHeading(petName)}</h1>
+              <h1 className="min-w-0 break-words font-display text-2xl [overflow-wrap:anywhere] sm:text-3xl">{publicHeading(petName)}</h1>
             </div>
             {/* Draft 9: símbolo Tipi crema (fondo CSS local decorativo; la página pública no lleva `<img>`, prueba T1676) en cuadro de 64 px. */}
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10">
@@ -124,6 +125,7 @@ export function EmergencyPublicPage({ fetcher }: { readonly fetcher?: typeof fet
   }, [state]);
   return (
     <div lang="es" className="min-h-screen bg-admin-cream">
+      <PublicHeader width="max-w-xl" />
       <EmergencyPublicDocument
         state={state}
         onRetry={() => {
