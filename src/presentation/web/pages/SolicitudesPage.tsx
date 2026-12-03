@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/Field.tsx';
 import { BackLink } from '../components/BackNav.tsx';
+import { InfoTip } from '../components/InfoTip.tsx';
 import { Icon, type IconName } from '../components/icons.tsx';
 import { ChipRequestRows, CoOwnerInvitationRow, OwnerRequestRow, TipiInvitationRows } from '../components/SolicitudCards.tsx';
 import { createChipApi, type ChipApi, type ChipRequestView } from '../chip-api.ts';
@@ -68,6 +69,17 @@ const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
   disputas: 'No tienes reclamaciones ni disputas de microchip.',
 };
 
+/**
+ * 020 (T2792, REQ-LOC20-001): explicación breve de cada tipo de solicitud (un `InfoTip` por grupo). Textos redactados por `/keymaker` a partir del inbox y de los textos de cada tarjeta; Neo/`/sati` pueden ajustarlos
+ * (viven solo aquí).
+ */
+export const GROUP_TIP: Readonly<Record<SolicitudGroupId, string>> = {
+  aprobaciones: 'Cambios de propietario de una mascota que alguien pidió o te pidieron aprobar. Nada cambia hasta que la persona que debe responder lo aprueba; si la rechaza o la cancelas, la mascota queda como estaba.',
+  'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, compartes con esa persona el cuidado y las decisiones de la mascota; si rechazas, no cambia nada.',
+  tipi: 'Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones de otras personas para unirte al suyo; al aceptar, ves las mascotas que te asignen según tu rol.',
+  disputas: 'Casos abiertos cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí sigues el estado de cada caso y, si te toca, respondes.',
+};
+
 const LINK_CLASS = 'inline-flex min-h-12 items-center text-sm font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 function EmptyLink({ id }: { readonly id: SolicitudGroupId }): JSX.Element | null {
@@ -98,9 +110,14 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
           <Icon name={GROUP_ICON[id].icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <h2 id={`${id}-title`} tabIndex={-1} className="scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-            {GROUP_TITLE[id]}
-          </h2>
+          <div className="flex items-center gap-1">
+            <h2 id={`${id}-title`} tabIndex={-1} className="scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+              {GROUP_TITLE[id]}
+            </h2>
+            <InfoTip id={`solicitudes-tip-${id}`} label={GROUP_TITLE[id]}>
+              {GROUP_TIP[id]}
+            </InfoTip>
+          </div>
           <p className="text-sm text-midnight/70">{GROUP_SUBTITLE[id]}</p>
         </div>
       </div>
