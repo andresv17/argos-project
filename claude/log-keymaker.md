@@ -4401,3 +4401,6 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - (2) Flecha de zona horaria: `onClick` enfocaba el campo (onFocus abre) y luego alternaba con `v => !v` → cerraba al primer clic. Rojo en navegador (`claude/evidencia-020-D/tz-chevron.ts`: 1er clic aria-expanded=false) → verde (true/false/true). Commit b9f7139.
 - (1) «Mis Tipis»: ya no redirige; muestra la vista normal de mascotas con segundo `ContextSelector` ("Tus Tipis", propios primero). Se elimina TipiCards y el «Abrir». Rojo/verde en t2801 (petsTabOptions/tipiSelectorOptions). Commit 6fb4afc. roles-ayuda-008 ajustado a la pestaña del Tipi.
 - Gates: tsc limpio, vitest presentation 2345 OK, oráculos y trazabilidad 020 CUMPLE.
+
+## 2026-12-03 — e2e: clic previo en «Mis Tipis»
+- Añadido clic en la pestaña «Mis Tipis» antes de la pestaña del Tipi en household.spec (L91, L343), biografia-008 (L45), ficha-tipi-consulta-014 (L46), household-counter (L30), rebanada6-recorridos (L59). Mismo patrón que roles-ayuda-008. e2e no ejecutados. tsc verde.

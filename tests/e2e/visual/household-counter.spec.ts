@@ -27,6 +27,7 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
     expect(await page.evaluate(() => (window as unknown as { __sinRecarga?: boolean }).__sinRecarga)).toBe(true);
 
     await page.getByRole('link', { name: /Mascotas/ }).click();
+    await page.getByRole('tab', { name: 'Mis Tipis' }).click();
     await expect(page.getByRole('tab', { name: 'Casa Contador' })).toBeVisible();
     await context.close();
   });

@@ -42,6 +42,7 @@ async function waitForImage(request: APIRequestContext, householdId: string): Pr
 /** Abre la ficha de Luna dentro del hogar, como lo haría la persona en su navegador. */
 async function openLuna(page: Page): Promise<void> {
   await page.goto('/');
+  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
   await page.getByRole('tab', { name: HOUSE }).click();
   await page.getByRole('option', { name: /Luna/ }).click();
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
