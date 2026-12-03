@@ -14,6 +14,7 @@ import { Button, FormError, SelectField, TextField } from '../components/Field.t
 import { InviteeCombobox } from '../components/InviteeCombobox.tsx';
 import { SentInvitations, sentHouseholdInvitationsSource } from '../components/SentInvitations.tsx';
 import { INVITEE_NEUTRAL_INVITE_NOTICE } from '../invitee-search.ts';
+import { INVITE_EMAIL_INVALID_MESSAGE, householdInviteBody, isEmailTarget, isValidInviteEmail } from '../invite-target.ts';
 import { searchHouseholdInvitees } from '../invitee-search-adapters.ts';
 import { HomeScene } from '../components/HomeScene.tsx';
 import { BackLink } from '../components/BackNav.tsx';
@@ -271,11 +272,13 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
   const [notice, setNotice] = useState('');
   const form = useContractForm({
     schema: 'InviteMemberInput',
+    // T2816 (REQ-CLI20-004): un destino con «@» es un correo; se valida su forma aquí y el cuerpo se arma como `{ email, role }`.
+    validateOverride: (body) => (isEmailTarget(String(body['username'] ?? '')) ? (isValidInviteEmail(String(body['username']).trim()) ? {} : { username: INVITE_EMAIL_INVALID_MESSAGE }) : null),
     // [FIX B-1] roleOnJoin es obligatorio en InviteMemberInput; sin él la API responde 422 (ui_blueprint §3.4). Valor inicial READER.
     initial: { username: '', roleOnJoin: 'READER' },
     resetOnSuccess: true,
     send: async (body) => {
-      await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: body as Schemas['InviteMemberInput'] }));
+      await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: householdInviteBody(String(body['username'] ?? '').trim(), String(body['roleOnJoin'] ?? 'READER')) as unknown as Schemas['InviteMemberInput'] }));
       setNotice(INVITEE_NEUTRAL_INVITE_NOTICE); // mensaje neutro tras el 202 (EDGE-015-057): no confirma que la cuenta exista
       onSent();
       await onInvited();
@@ -284,7 +287,7 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
   return (
     <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4 md:grid-cols-12 md:items-start">
       <div className="md:col-span-6">
-        <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
+        <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario o correo" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
       </div>
       <div className="md:col-span-4">
         <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />

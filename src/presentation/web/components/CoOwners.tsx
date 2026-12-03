@@ -24,6 +24,7 @@ import { Button } from './Field.tsx';
 import { InviteeCombobox } from './InviteeCombobox.tsx';
 import { SentInvitations, sentPetInvitationsSource } from './SentInvitations.tsx';
 import { PetsRevocationConfirm } from './PetsRevocationConfirm.tsx';
+import { INVITE_EMAIL_INVALID_MESSAGE, isEmailTarget, isValidInviteEmail } from '../invite-target.ts';
 import { pendingByPet, type PendingRequestAnchor } from '../view-model.ts';
 
 const messageOf = (error: unknown): string => ownershipProblemMessage(error instanceof CoOwnershipApiError ? error.code : 'ERR-INTERNAL-UNEXPECTED');
@@ -183,6 +184,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
               event.preventDefault();
               const typed = username.trim();
               if (typed === '') return;
+              if (isEmailTarget(typed) && !isValidInviteEmail(typed)) { setNotice(null); setError(INVITE_EMAIL_INVALID_MESSAGE); return; }
               void run(async () => {
                 await api.invite(petId, typed);
                 setUsername('');
@@ -192,7 +194,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
               });
             }}
           >
-            <InviteeCombobox id="owners-invite" search={search} label="Invitar a otro propietario por su nombre de usuario" name="username" value={username} onChange={(_name, next) => setUsername(next)} errors={{}} describedBy="owners-invite-help" />
+            <InviteeCombobox id="owners-invite" search={search} label="Invitar a otro propietario por su usuario o correo" name="username" value={username} onChange={(_name, next) => setUsername(next)} errors={{}} describedBy="owners-invite-help" />
             <p id="owners-invite-help" className="text-sm text-slate-700">{`Una mascota admite hasta 3 propietarios, contando las invitaciones pendientes (hoy: ${slotsUsed}). Con más de un propietario, las acciones críticas necesitan la aprobación de todos.`}</p>
             <div>
               <Button type="submit" describedBy="owners-invite-help" disabled={busy || username.trim() === '' || slotsUsed >= 3}>

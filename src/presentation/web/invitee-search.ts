@@ -43,7 +43,8 @@ export type InviteeAction =
 export const INITIAL_INVITEE_STATE: InviteeState = { query: '', status: 'idle', items: [], activeIndex: -1, open: false, latest: 0 };
 
 /** Con menos de 3 caracteres (recortados) no se consulta nada. */
-export const canSearchInvitees = (query: string): boolean => query.trim().length >= INVITEE_MIN_CHARS;
+/** Un correo (con `@`) nunca genera sugerencias (REQ-CLI20-004, INV-020-005). */
+export const canSearchInvitees = (query: string): boolean => query.trim().length >= INVITEE_MIN_CHARS && !query.includes('@');
 
 export function inviteeReducer(state: InviteeState, action: InviteeAction): InviteeState {
   switch (action.type) {

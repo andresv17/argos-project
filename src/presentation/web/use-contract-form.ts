@@ -35,9 +35,11 @@ export function useContractForm(options: {
   readonly resetOnSuccess?: boolean;
   /** Errores de controles que no pertenecen al esquema del contrato (p. ej. la casilla 18+ de 010); vacío = sin error. */
   readonly extraErrors?: () => FieldErrors;
+  /** Validación propia en lugar del esquema: devuelve los errores o `null` para usar el esquema (p. ej. invitar por correo, T2816). */
+  readonly validateOverride?: (body: FormBody) => FieldErrors | null;
   readonly send: (body: FormBody) => Promise<void>;
 }): ContractForm {
-  const { schema, initial, numeric = [], booleans = [], resetOnSuccess = false, extraErrors, send } = options;
+  const { schema, initial, numeric = [], booleans = [], resetOnSuccess = false, extraErrors, validateOverride, send } = options;
   const [values, setValues] = useState<Readonly<Record<string, string>>>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function useContractForm(options: {
   const onSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     const body = formValues(values, numeric, booleans);
-    const clientErrors = { ...validateInput(schema, body), ...(extraErrors?.() ?? {}) };
+    const clientErrors = { ...(validateOverride?.(body) ?? validateInput(schema, body)), ...(extraErrors?.() ?? {}) };
     setErrors(clientErrors);
     setMessage(null);
     if (Object.keys(clientErrors).length > 0) return;
