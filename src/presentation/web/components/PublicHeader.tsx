@@ -5,12 +5,14 @@
  * @implements REQ-PUB19-001
  */
 import { BRAND_NAME } from '../brand.ts';
+import { BetaBadge } from './BetaBadge.tsx';
 
 export function PublicHeader({ width = 'max-w-4xl' }: { readonly width?: 'max-w-xl' | 'max-w-2xl' | 'max-w-4xl' }): JSX.Element {
   return (
     <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 px-6 py-4 backdrop-blur-md print:hidden">
-      <div className={`mx-auto flex w-full ${width} items-center`}>
+      <div className={`mx-auto flex w-full ${width} items-center gap-2`}>
         <div role="img" aria-label={BRAND_NAME} className="h-10 w-28 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
+        <BetaBadge />
       </div>
     </header>
   );
