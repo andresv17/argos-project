@@ -113,7 +113,9 @@ describe('T2626 reapertura (Neo, Logos 164): logos como imagen, iconos locales y
   it('[D-A] ningun encabezado escribe «tipi» como texto: AppShell, LegalLayout y AboutPage usan la imagen horizontal', () => {
     expect(src('src/presentation/web/pages/AppShell.tsx')).toMatch(/tipi-logo-horizontal-crema\.svg/);
     expect(src('src/presentation/web/pages/AppShell.tsx')).not.toMatch(/BRAND_NAME\.toLowerCase\(\)/);
-    for (const f of ['src/presentation/web/components/LegalLayout.tsx', 'src/presentation/web/pages/AboutPage.tsx']) {
+    // 019 (feedback de Neo): AboutPage pública usa PublicHeader (logo horizontal como fondo local) y con sesión va dentro de AppShell.
+    expect(src('src/presentation/web/pages/AboutPage.tsx')).toMatch(/PublicHeader/);
+    for (const f of ['src/presentation/web/components/LegalLayout.tsx', 'src/presentation/web/components/PublicHeader.tsx']) {
       expect(src(f), f).toMatch(/tipi-logo-horizontal\.svg/);
       expect(src(f), f).not.toMatch(/BRAND_NAME\.toLowerCase\(\)/);
     }

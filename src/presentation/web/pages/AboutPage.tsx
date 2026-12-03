@@ -1,14 +1,13 @@
 /**
- * Página pública «Acerca de» (`/acerca-de`, feature 010, T1431; REQ-ACE10-001, D10-07, EDGE-010-004). Va FUERA de la sesión: no consulta el estado de la sesión, no envía credenciales y no redirige
- * a login con una cookie caducada. La lectura de `GET /api/about` es un efecto del cliente. Foto responsiva con `alt` accesible, estado vacío y Markdown renderizado sin inyectar HTML.
+ * Página pública «Acerca de» (`/acerca-de`, feature 010, T1431; REQ-ACE10-001, D10-07, EDGE-010-004). Esta página no consulta la sesión ni envía credenciales y no redirige
+ * a login con una cookie caducada; la elección de marco con sesión la hace `AboutRoute` (019). La lectura de `GET /api/about` es un efecto del cliente. Foto responsiva con `alt` accesible, estado vacío y Markdown renderizado sin inyectar HTML.
  *
  * @implements REQ-ACE10-001, REQ-ACE10-002, EDGE-010-004, D10-07, SC-010-027
  */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AboutMarkdownView } from '../about-markdown-view.tsx';
-import { BRAND_NAME } from '../brand.ts';
 import { BackLink } from '../components/BackNav.tsx';
+import { PublicHeader } from '../components/PublicHeader.tsx';
 
 interface PublicAbout {
   readonly bodyMarkdown: string;
@@ -18,7 +17,6 @@ interface PublicAbout {
 type State = { readonly kind: 'loading' } | { readonly kind: 'error' } | { readonly kind: 'ready'; readonly about: PublicAbout };
 
 const PHOTO_URL = /^\/api\/about\/photo(\?v=[0-9]+)?$/;
-const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 export function parsePublicAbout(body: unknown): PublicAbout | null {
   if (typeof body !== 'object' || body === null) return null;
@@ -31,7 +29,7 @@ export function parsePublicAbout(body: unknown): PublicAbout | null {
 /** Contenido publicado (foto con `alt` tal cual, vacío = decorativa, H-ARCH-ACE-ALT, + texto). Exportado para probar el marcado sin efectos. */
 export function AboutContent({ about }: { readonly about: PublicAbout }): JSX.Element {
   return (
-      <div className="mt-4 grid gap-4 [&>*]:min-w-0">
+      <div className="grid gap-4 [&>*]:min-w-0">
         {about.photoUrl !== null ? (
           <img src={about.photoUrl} alt={about.photoAlt} className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
         ) : null}
@@ -42,7 +40,11 @@ export function AboutContent({ about }: { readonly about: PublicAbout }): JSX.El
   );
 }
 
-export function AboutPage(): JSX.Element {
+/**
+ * `variant="public"` (por defecto): página sin sesión, con `PublicHeader` y enlace de regreso. `variant="portal"` (019, feedback de Neo): la monta `AboutRoute` dentro de `AppShell` (que ya trae
+ * encabezado, navegación y `<main id="main-content">`), así que solo dibuja título y cuadro. En ambas el título va FUERA del cuadro blanco (draft 10) y el cuadro contiene el texto.
+ */
+export function AboutPage({ variant = 'public' }: { readonly variant?: 'public' | 'portal' } = {}): JSX.Element {
   const [state, setState] = useState<State>({ kind: 'loading' });
   useEffect(() => {
     let active = true;
@@ -61,37 +63,37 @@ export function AboutPage(): JSX.Element {
 
   const about = state.kind === 'ready' ? state.about : null;
   const empty = about !== null && about.bodyMarkdown.trim() === '' && about.photoUrl === null;
+  const portal = variant === 'portal';
+  const Body = portal ? 'div' : 'main';
   return (
-    <div lang="es" className="min-h-screen px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-3xl rounded-[2.5rem] border border-white bg-white p-6 shadow-glass sm:p-8 md:p-12">
-        <div className="mb-4">
-          <BackLink to="/login">Volver a Tipi</BackLink>
-        </div>
-        <header className="mb-4">
-          <Link to="/login" className={`inline-block ${FOCUS}`}>
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
-          </Link>
-        </header>
-        <main id="main-content" className="break-words text-text-primary">
+    <div lang="es" className={portal ? 'mx-auto w-full max-w-3xl' : 'min-h-screen'}>
+      {portal ? null : <PublicHeader width="max-w-4xl" />}
+      <div className={portal ? '' : 'mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10'}>
+        {portal ? null : (
+          <div className="mb-4">
+            <BackLink to="/login">Volver a Tipi</BackLink>
+          </div>
+        )}
+        <Body {...(portal ? {} : { id: 'main-content' })} className="grid gap-6 break-words text-text-primary">
           <div className="flex items-center gap-4">
             <img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" className="h-12 w-12" />
             <h1 className="font-display text-4xl tracking-tight text-primary">Acerca de Tipi</h1>
           </div>
-          {state.kind === 'loading' ? (
-            <p role="status" className="mt-4 text-base text-text-muted">
-              Leyendo la información…
-            </p>
-          ) : null}
-          {state.kind === 'error' ? (
-            <p role="alert" className="mt-4 text-base text-danger">
-              No se pudo cargar esta página. Inténtalo de nuevo más tarde.
-            </p>
-          ) : null}
-          {empty ? <p className="mt-4 text-base text-text-muted">Aún no hay información publicada. Vuelve pronto.</p> : null}
-          {about !== null && !empty ? (
-            <AboutContent about={about} />
-          ) : null}
-        </main>
+          <div className="rounded-[2.5rem] border border-white bg-white p-6 shadow-glass sm:p-8 md:p-12">
+            {state.kind === 'loading' ? (
+              <p role="status" className="text-base text-text-muted">
+                Leyendo la información…
+              </p>
+            ) : null}
+            {state.kind === 'error' ? (
+              <p role="alert" className="text-base text-danger">
+                No se pudo cargar esta página. Inténtalo de nuevo más tarde.
+              </p>
+            ) : null}
+            {empty ? <p className="text-base text-text-muted">Aún no hay información publicada. Vuelve pronto.</p> : null}
+            {about !== null && !empty ? <AboutContent about={about} /> : null}
+          </div>
+        </Body>
       </div>
     </div>
   );
