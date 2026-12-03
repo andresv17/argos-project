@@ -4298,3 +4298,6 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-03 — T2753 badge dinámico del hero
 - heroStatusBadge({lifeStatus, emergencyCardOn}) en view-model.ts (En memoria > Emergencia activa > Perfil activo; ausentes = viva sin QR). PetDashboard gana emergencyCardOn y dibuja data-testid=pet-hero-status (En memoria con estilo neutro). PetsPage consulta GET /pets/{id}/emergency-card solo para OWNER en «Mis mascotas» y se refresca con onChanged del panel QR; fallo = Perfil activo.
 - t2753 (7). Gates verdes (presentación 188 archivos).
+
+## 2026-12-03 — T2754 CTA de vista previa
+- ShareLinks.tsx: «Ver vista previa del resumen» pasa de enlace subrayado a Button variant accent (lime/forest); texto y destino (preview -> /mascotas/:id/resumen o /households/:id/resumen) sin cambios. t2754 (3). Gates verdes.

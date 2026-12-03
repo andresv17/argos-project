@@ -402,9 +402,12 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
               Elige al menos una mascota para crear el enlace.
             </p>
           ) : null}
-          <button type="button" onClick={props.onPreview} className="w-fit min-h-12 text-left text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-            Ver vista previa del resumen
-          </button>
+          {/* 020 (T2754, REQ-QRF20-005): jerarquía destacada (botón de acento) sin cambiar el destino: sigue abriendo la vista previa. */}
+          <div data-testid="summary-preview-cta" className="w-fit">
+            <Button variant="accent" onClick={props.onPreview}>
+              Ver vista previa del resumen
+            </Button>
+          </div>
         </form>
       )}
       <h4 className="text-sm font-semibold text-slate-900">Enlaces compartidos</h4>
