@@ -4174,3 +4174,12 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-02 — Visitas y QR en bloques verticales (draft 14, feedback Neo D)
 - PromoPanel.tsx VisitsList: tabla/rejilla lg de 4 columnas -> ul de bloques (nombre en negrita + dl con Hoy/7 días/400 días apiladas, cifra a la derecha, divide-y). Tarjeta, cabecera con Actualizar y QR sin cambios. Testids intactos.
 - tsc OK; vitest t2095, t2667, t2078, t1841 76/76 sin tocar pruebas (no fijaban columnas). Capturas: claude/evidencia-019-feedback-D/ (320 y 1280, overflowX=0).
+
+## 2026-12-02 19:37 — T2690 (019 cierre) gate final
+- Árbol limpio en src/tests/specs/scripts/public. Sin procesos de prueba huérfanos.
+- test:gate EXIT=0: 804 archivos pasan, 5 skipped; 11728 pruebas pasan, 639 skipped, 0 fallos. Cobertura Stmts 98.83 / Br 95.09 / Fn 99.42 / Lines 98.83.
+- tsc, verify-oracles, traza 019 estricta y normal: EXIT=0. Log: claude/evidencia-019-cierre/test-gate-final.log
+
+## 2026-12-02 — Remediación MEDIA oracle T2691
+- verify-traceability.sh (bloque 019): justificación de REQ-VER19-001/002 y SC-019-006 reescrita como «excepción acotada» (responsive-a11y.ts manual, evidencia en evidencia-019-cierre/ y evidencia-019-oracle-axe/). Lista de 7 IDs intacta.
+- Traza 019 normal EXIT=0, estricta EXIT=0, tsc EXIT=0. Sin test:gate, sin [x], sin push.

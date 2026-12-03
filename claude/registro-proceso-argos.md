@@ -4144,3 +4144,6 @@
 - 2026-12-02 Keymaker: feedback C puntos 1-4 aplicados (f70660d, e545a5d, 5bdea41, f317993); tsc 0, vitest presentation verde; capturas en claude/evidencia-019-feedback-C; sin [x]/push.
 - 2026-12-02 keymaker: Editar de registros y rutinas a variant primary (RecordActions, CarePanel); tsc+vitest dirigido OK; commit local, sin [x].
 - 2026-12-02 keymaker: 019 feedback D Visitas y QR en bloques verticales (PromoPanel VisitsList); tsc OK, vitest dirigido 76/76; capturas claude/evidencia-019-feedback-D/
+- 2026-12-02 19:37 Keymaker T2690: test:gate EXIT=0 (11728 pass/639 skip/0 fail), tsc+oracles+trazas 019 OK; log claude/evidencia-019-cierre/test-gate-final.log. Sin [x].
+- 2026-12-02 Oracle: T2691 cierre 019 CUMPLE CON ESCALADA (gate EXIT=0 verificado, axe web/admin reejecutado en HEAD 0 serias; MEDIA: excluir REQ-VER19-001/002 y SC-019-006 oculta verificacion real). Sin [x], sin commits.
+- 2026-12-02 Keymaker: remediación MEDIA oracle T2691 (excepción acotada VER19-001/002, SC-019-006 documentada en verify-traceability.sh); trazas 019 y tsc EXIT=0.

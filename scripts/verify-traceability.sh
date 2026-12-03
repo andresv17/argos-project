@@ -358,7 +358,9 @@ const EXCLUDED_BY_DECISION = new Map(
                       // Exclusion acotada a --feature 019; los IDs funcionales llevan @implements en src/ y titulo de prueba.
                       ...['NFR-019-001', 'NFR-019-002', 'REQ-VER19-001', 'REQ-VER19-002', 'SC-019-001', 'SC-019-006', 'SC-019-007'].map((id) => [
                         id,
-                        'EXCLUIDO por decisión de Morpheus (cierre 019): ID de proceso/auditoría sin ancla en src/; verificado por actas, e2e (responsive-a11y.ts) y compuertas de cierre.',
+                        ['REQ-VER19-001', 'REQ-VER19-002', 'SC-019-006'].includes(id)
+                          ? 'excepción acotada: verificación de responsividad (320/768/1024/1280) y accesibilidad axe WCAG 2.1 AA mediante script manual claude/evidencia-019-cierre/responsive-a11y.ts; resultados en claude/evidencia-019-cierre/ y claude/evidencia-019-oracle-axe/ (0 serias/críticas en web y admin, desborde 0). Pendiente de anclaje en tests/ en una feature posterior.'
+                          : 'EXCLUIDO por decisión de Morpheus (cierre 019): ID de proceso/auditoría sin ancla en src/; verificado por actas, e2e (responsive-a11y.ts) y compuertas de cierre.',
                       ]),
                     ]
                   : [],
