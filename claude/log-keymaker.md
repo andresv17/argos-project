@@ -4291,3 +4291,6 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-03 — T2751 pestaña QR
 - PetSection 'qr' tras Álbum (SECTION_LABEL «QR», URL_TAB_TO_SECTION qr, PET_TABS/petAllowance con showQr opcional; PetDashboard qrSlot; PetsPage monta EmergencyCardPanel solo en qrSlot, para OWNER). Componente nuevo PetQrNotices.tsx con el aviso de privacidad de la foto pública (Q20-07=2) encima del panel. ?tab=compartir sigue válido (EDGE-020-010).
 - CriticalAllergiesEditor se queda en Compartir (la tarea solo mueve el QR). Presentación completa verde (188 archivos, 2476 tests); gates verdes.
+
+## 2026-12-03 — T2752 aviso de Compartir
+- ShareMultiPetNotice (literal exacto de REQ-QRF20-003) al inicio del shareSlot de PetsPage, antes de ShareLinksPanel; no toca Tipis (HouseholdsPage). t2752 (3). Gates verdes.

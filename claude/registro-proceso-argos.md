@@ -4211,3 +4211,4 @@
 - 2026-12-03 morpheus: bloque E CUMPLE (oracle T2742; escalada solo higiene: PNG de claude/evidencia-020-E/sati/ versionados en a94ac07). Pasa a bloque B (#134). Decisión de higiene pendiente para Neo en reporte de cierre.
 - 2026-12-03 Keymaker: T2750 línea base bloque B en claude/evidencia-020-B/base (ficha, Compartir, /e/:token con y sin foto).
 - 2026-12-03 Keymaker: T2751 pestana QR tras Album (?tab=qr, EmergencyCard fuera de Compartir, aviso foto publica); t2751 verde; gates verdes.
+- 2026-12-03 Keymaker: T2752 aviso literal en Compartir hecha; t2752 verde; gates verdes.

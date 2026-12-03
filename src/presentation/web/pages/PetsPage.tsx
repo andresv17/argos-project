@@ -29,7 +29,7 @@ import { activeOwnerCount, hasMultipleActiveOwners } from '../co-ownership-gatin
 import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
-import { QrPublicPhotoNotice } from '../components/PetQrNotices.tsx';
+import { QrPublicPhotoNotice, ShareMultiPetNotice } from '../components/PetQrNotices.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
 import { consultPolicy } from '../consult-policy.ts';
 import { CriticalAllergiesEditor } from '../components/EmergencyAllergies.tsx';
@@ -525,6 +525,7 @@ export function PetsPage(): JSX.Element {
                   ? {
                       shareSlot: (
                         <>
+                          <ShareMultiPetNotice />
                           <ShareLinksPanel key={`share-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} household={shareHousehold} householdPets={shareHousehold === null ? undefined : sharePets} canCreateLinks hideScopeChoice={shareHousehold === null} />
                           {/* 012, T1676: alergias críticas (titular o ADMIN de hogar). 020 (T2751): la ficha QR (solo titulares; el servidor decide con 404 uniforme) vive en la pestaña «QR». */}
                           <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />
