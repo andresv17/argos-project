@@ -3,6 +3,7 @@
  * temporizadores (guardas de 017). El `blob:` se revoca de forma diferida (nunca de inmediato: cancela la descarga en algunos navegadores, lección PR #102). Devuelve `false` si la descarga falló.
  */
 import { lightboxDownloadName } from './image-lightbox.ts';
+import { fetchImageBlob } from './media-api.ts';
 
 // Revocación diferida SIN temporizadores (la UI no los admite, REQ-UI-002): el `blob:` anterior se revoca al pedir la descarga siguiente o al salir de la página; nunca de inmediato.
 let lastUrl: string | null = null;
@@ -14,9 +15,8 @@ const revokeLast = (): void => {
 
 export async function downloadLightboxImage(src: string, title: string): Promise<boolean> {
   try {
-    const response = await fetch(src);
-    if (!response.ok) return false;
-    const blob = await response.blob();
+    const blob = await fetchImageBlob(src);
+    if (blob === null) return false;
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;

@@ -120,3 +120,14 @@ export function createMediaApi(fetchImpl: typeof fetch = (...args) => fetch(...a
     },
   };
 }
+
+/** 020 (T2772): bytes de una imagen ya visible (ruta propia o URL firmada) para la descarga del lightbox; `null` ante cualquier fallo. Acción de la persona: notifica la actividad. */
+export async function fetchImageBlob(url: string, fetchImpl: typeof fetch = (...args) => fetch(...args)): Promise<Blob | null> {
+  notifyActivity();
+  try {
+    const response = await fetchImpl(url, { credentials: 'same-origin' });
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
+}

@@ -24,7 +24,7 @@ import { mapStorageError, purgeObjects, requireMedia } from './media-use-cases.t
 import type { ApplicationDeps } from './use-case-support.ts';
 
 /** Acciones auditadas de «Acerca de» (cerradas; sin valores) y su objeto. */
-export const ABOUT_AUDIT_ACTIONS = { textUpdate: 'ABOUT_UPDATE', photoUpdate: 'ABOUT_PHOTO_UPDATE' } as const;
+export const ABOUT_AUDIT_ACTIONS = { textUpdate: 'ABOUT_UPDATE', photoUpdate: 'ABOUT_PHOTO_UPDATE', photoDelete: 'ABOUT_PHOTO_DELETE' } as const;
 const ABOUT_AUDIT_OBJECT = 'about';
 /** Ruta pública de la foto; `?v=<versión>` hace que el navegador pida la nueva tras cada escritura. */
 const PHOTO_PATH = '/api/about/photo';
@@ -193,6 +193,41 @@ export class PutAboutPhotoUseCase {
       return;
     }
     await purgeObjects(this.deps, [key]);
+  }
+}
+
+/**
+ * 020 (T2776, REQ-MED20-004, EDGE-020-008, NFR-020-004): elimina la foto de «Acerca de». If-Match (422) -> precondición (412, también cuando ya no hay foto) -> en UNA transacción anula la referencia, suma 1 a `version`,
+ * encola `DELETE` del objeto anterior y escribe `ABOUT_PHOTO_DELETE` (sin valores); el objeto se purga DESPUÉS del commit (borrado lógico inmediato, físico por la cola; nunca antes). Sin foto: idempotente
+ * (sin cola ni auditoría duplicada, responde la vista con `version` + 1). `photoAlt` y el texto se conservan.
+ *
+ * @implements REQ-MED20-004, EDGE-020-008, EDGE-010-006, NFR-020-004
+ */
+export class DeleteAboutPhotoUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(input: { readonly adminId: string; readonly ifMatch: unknown }): Promise<AdminAboutView> {
+    const { deps } = this;
+    requireMedia(deps);
+    const expected = expectedVersionOf(input.ifMatch);
+    const { view, previousKey } = await deps.uow.runInTransaction(async (r) => {
+      const now = deps.clock.nowIsoTimestamp();
+      const current = await r.aboutContent.get();
+      if ((current?.version ?? 0) !== expected) throw stale();
+      const written = await r.aboutContent.replace(
+        { bodyMarkdown: current?.bodyMarkdown ?? '', photoObjectKey: null, photoAlt: current?.photoAlt ?? '', updatedAt: now, updatedBy: input.adminId },
+        expected,
+      );
+      if (written === null) throw stale();
+      const previous = current?.photoObjectKey ?? null;
+      if (previous !== null) {
+        await r.mediaQueue.enqueue(previous, 'DELETE', now);
+        await r.adminAudit.insert({ id: deps.ids.nextId(), adminId: input.adminId, action: ABOUT_AUDIT_ACTIONS.photoDelete, objectRef: ABOUT_AUDIT_OBJECT, occurredAt: now });
+      }
+      return { view: adminViewOf(written), previousKey: previous };
+    });
+    if (previousKey !== null) await purgeObjects(deps, [previousKey]);
+    return view;
   }
 }
 
