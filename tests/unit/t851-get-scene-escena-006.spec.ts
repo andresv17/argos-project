@@ -87,12 +87,12 @@ describe('getScene (T852): autoriza primero y no escribe para hogares ajenos o i
     expect(t.h.uow.snapshot().scenes).toHaveLength(1);
   });
 
-  it('[REQ-ESC6-003][SC-ESC6-014] sin mascotas ni foto el estado es idle, sin cambios, y el botón queda deshabilitado por NO_CHANGES', async () => {
+  it('[REQ-ESC6-003][SC-ESC6-014] sin mascotas ni foto el estado es idle, sin cambios, y el botón queda deshabilitado por NO_PETS (020, T2717: antes NO_CHANGES)', async () => {
     const t = setup({}, (s) => {
       s.assignments = [];
     });
     const view = await t.get.execute(ANDRES, HOUSE);
-    expect(view).toMatchObject({ status: 'idle', pending: 0, pets: { shown: 0, total: 0, maxPets: 8 }, actions: { canUpdate: false, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: 'NO_CHANGES' } });
+    expect(view).toMatchObject({ status: 'idle', pending: 0, pets: { shown: 0, total: 0, maxPets: 8 }, actions: { canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: true, blockedReason: 'NO_PETS' } });
   });
 });
 

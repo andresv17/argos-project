@@ -113,7 +113,7 @@ describe('putHouseholdPhoto (T857)', () => {
   });
 
   it('[SC-ESC6-004][REQ-ESC6-004] subir la foto a una escena ready la deja outdated con 1 cambio pendiente y, al actualizar, el modo es FROM_SCRATCH con la foto del hogar', async () => {
-    const t = setup({}, (s) => { s.assignments = []; });
+    const t = setup({}); // 020 (T2717, R20-01): con mascota; un hogar sin mascotas ya no genera (ERR-SCENE-NO-PETS)
     await t.h.uow.runInTransaction(async (r) => {
       const live = await loadLiveInputs(t.deps, r, { householdId: HOUSEHOLD.id, ownerUserId: null, role: 'OWNER' });
       await r.scenes.insert({ id: 'c1000000-0000-4000-8000-000000000001', householdId: HOUSEHOLD.id, ownerUserId: null, runState: null, currentAttemptId: null, leaseExpiresAt: null, image: null, imageDegraded: false, consumedGenerations: 0, quotaWindow: '2026-11', createdAt: NOW, updatedAt: NOW });

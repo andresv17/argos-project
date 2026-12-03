@@ -4,7 +4,9 @@
  * `SceneErrorCode` tiene su texto y que la constante del cliente del aviso coincide con la del servidor. REQ-ESC6-019, REQ-ESC6-026; INV-ESC6-016.
  */
 import { describe, expect, it } from 'vitest';
-import type { GrantSceneConsentInput, HouseholdPhotoView, SceneNotice, SceneView } from '../../../src/generated/v34/schemas/types.ts';
+import type { GrantSceneConsentInput, HouseholdPhotoView, SceneNotice } from '../../../src/generated/v34/schemas/types.ts';
+// 020 (T2717, R20-01): SceneView de 006 con blockedReason ampliado por NO_PETS (SceneBlockedReasonV20 de v42).
+import type { SceneView } from '../../../src/application/use-cases/scene-use-cases.ts';
 import { SCENE_NOTICE_VERSION, SCENE_PROVIDER_ID } from '../../../src/domain/scene/notice.ts';
 import type { GrantSceneConsentBody, HouseholdPhotoData, SceneErrorCode, SceneNoticeData, SceneViewData } from '../../../src/presentation/web/scene-api.ts';
 import { sceneFailureText } from '../../../src/presentation/web/scene-view.ts';

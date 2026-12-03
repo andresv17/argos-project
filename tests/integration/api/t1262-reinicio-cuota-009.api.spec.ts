@@ -6,6 +6,7 @@ import { ControlledStorage, DEFAULT_LIMITS } from '../../fixtures/media-harness.
 import { ownQuotaUsed, spendOwnQuota } from '../../fixtures/scene-email-quota-017.ts';
 import { sceneFixture, type SceneFixture } from '../../fixtures/scene-services-fixtures.ts';
 import { createApi, type Api, type ApiResponse } from './api-harness.ts';
+import { NEW_PET } from './api-fixtures.ts';
 
 /**
  * T1262 (Feature 009, Fase 5a, #20; PRUEBAS ROJAS hasta T1268): `POST /api/admin/parameters/scene-quota/reset` (contrato `admin.openapi.yaml` 1.4.0). Pone a cero
@@ -253,6 +254,7 @@ describe('T1262 [EDGE-009-023] coherencia con una generacion en curso (compare-a
     const b = await boot();
     seedAccounts(b.a);
     const cookie = await b.a.login('lucia.r');
+    expect((await b.a.call('POST', '/api/pets', { cookie, body: NEW_PET })).status).toBe(201); // 020 (T2717, R20-01): sin mascotas la escena propia ya no genera (ERR-SCENE-NO-PETS)
     insertScene(b.a, { user: LUCIA }, 10);
     await spendOwnQuota(b.a.deps, LUCIA, WINDOW, NOW, 10); // 017 T2417 (AD-17-30): la cuota propia es la fila por correo; el reinicio del administrador tambien la pone a cero
     const generate = (n: number): Promise<ApiResponse> => b.a.call('POST', '/api/me/scene/generate', { cookie, body: { action: 'REGENERATE' }, headers: { 'idempotency-key': KEY(n) }, contract: false });

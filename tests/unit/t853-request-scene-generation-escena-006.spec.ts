@@ -90,21 +90,18 @@ describe('requestSceneGeneration (T854): T1 completo', () => {
   });
 
   it('[REQ-ESC6-007][SC-ESC6-021] REGENERATE sin cambios pendientes ni imagen pasa por el mismo T1 con modo FROM_SCRATCH/REGENERATE y no consume cuota al pedirse', async () => {
-    const t = setup({}, (s) => {
-      s.assignments = [];
-    });
+    const t = setup({}); // 020 (T2717, R20-01): con mascota; sin mascotas el POST se rechaza con ERR-SCENE-NO-PETS (t2717)
     const result = await t.request.execute(ANDRES, HOUSE, REGENERATE, key(1));
     expect(result.accepted).toBe(true);
     expect(attemptsOf(t)[0]).toMatchObject({ action: 'REGENERATE', mode: 'REGENERATE' });
     expect(snap(t).scenes?.[0]?.consumedGenerations).toBe(0);
   });
 
-  it('[SC-ESC6-014][D14] UPDATE con la escena al día o sin entradas responde el estado vigente sin intento, sin tarea y sin llamada al generador', async () => {
+  it('[SC-ESC6-014][D14] UPDATE sin entradas (hogar sin mascotas) se rechaza con ERR-SCENE-NO-PETS (020, T2717): sin intento, sin tarea y sin llamada al generador', async () => {
     const t = setup({}, (s) => {
       s.assignments = [];
     });
-    const result = await t.request.execute(ANDRES, HOUSE, UPDATE, key(1));
-    expect(result).toMatchObject({ accepted: false, view: { status: 'idle', actions: { blockedReason: 'NO_CHANGES' } } });
+    await expect(t.request.execute(ANDRES, HOUSE, UPDATE, key(1))).rejects.toMatchObject({ code: 'ERR-SCENE-NO-PETS' });
     expect([attemptsOf(t).length, t.fixture.dispatcher.jobs.length, t.fixture.generator.calls.length, snap(t).mediaQueue.length]).toEqual([0, 0, 0, 0]);
   });
 

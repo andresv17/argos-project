@@ -25,7 +25,9 @@ import { selectVisiblePets } from '../../domain/scene/select-visible-pets.ts';
 import { shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
 import { DomainError } from '../../generated/index.ts';
 import { DomainError as DomainErrorV34 } from '../../generated/v34/index.ts';
-import type { SceneErrorCode, SceneView } from '../../generated/v34/schemas/types.ts';
+import { DomainError as DomainErrorV42 } from '../../generated/v42/index.ts';
+import type { SceneBlockedReasonV20 } from '../../generated/v42/schemas/types.ts';
+import type { SceneErrorCode, SceneView as SceneViewV34 } from '../../generated/v34/schemas/types.ts';
 import { DomainError as DomainErrorV31 } from '../../generated/v31/index.ts';
 import type { MediaReadUrl } from '../ports/media-storage.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -35,6 +37,9 @@ import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
 import { SceneBlockedError, activeSceneModel, effectiveCapOf, isSceneGenerationUnavailable, monthSpendOf, readSceneLimits, type SceneLimitValues } from './scene-limits-runtime.ts';
 import { opaqueRef, recordSceneAttemptAudit, recordSceneAudit } from './scene-audit.ts';
 import type { ApplicationDeps, SceneServices } from './use-case-support.ts';
+
+/** `SceneView` de 006 con `actions.blockedReason` ampliado por 020 (`NO_PETS`, REQ-UXM20-006): el resto de la forma es la de v34. */
+export type SceneView = Omit<SceneViewV34, 'actions'> & { readonly actions: Omit<SceneViewV34['actions'], 'blockedReason'> & { readonly blockedReason: SceneBlockedReasonV20 } };
 
 export type SceneTarget = { readonly kind: 'HOUSEHOLD'; readonly householdId: string } | { readonly kind: 'OWNER' };
 
@@ -112,8 +117,11 @@ export interface LiveInputs {
  * propietario no asignadas a ninguno), con su avatar solo si su Propietario Legal tiene consentimiento vigente (driver real; con el simulado cuenta siempre,
  * REQ-ESC6-023), y la foto del hogar si quien la subió lo tiene. NUNCA nombres ni datos clínicos (INV-ESC6-010).
  */
-export async function loadLiveInputs(deps: ApplicationDeps, r: RepositorySet, access: SceneAccess): Promise<LiveInputs> {
-  const svc = requireScene(deps);
+/**
+ * Mascotas VIVAS del hogar (o, sin hogar, las del propietario sin asignar) en orden de asignacion: unico filtro de la escena (REQ-FAL7-006, EDGE-007-031) que usan el snapshot, la vista
+ * (`NO_PETS`) y la guarda del POST (020, T2717, REQ-UXM20-006: «sin mascotas» = este mismo conjunto vacio).
+ */
+async function loadAlivePets(r: RepositorySet, access: SceneAccess): Promise<Array<{ id: string; assignedAt: string }>> {
   const candidates: Array<{ id: string; assignedAt: string }> = [];
   if (access.householdId !== null) {
     for (const assignment of await r.assignments.listByHousehold(access.householdId)) candidates.push({ id: assignment.petId, assignedAt: assignment.assignedAt });
@@ -129,6 +137,12 @@ export async function loadLiveInputs(deps: ApplicationDeps, r: RepositorySet, ac
     const pet = await r.pets.findById(candidate.id);
     if (pet !== null && pet.lifeStatus !== 'DECEASED') alive.push(candidate);
   }
+  return alive;
+}
+
+export async function loadLiveInputs(deps: ApplicationDeps, r: RepositorySet, access: SceneAccess): Promise<LiveInputs> {
+  const svc = requireScene(deps);
+  const alive = await loadAlivePets(r, access);
   // 017 A2 (AD-17-18, EDGE-017-016): el tope de mascotas se lee POR SOLICITUD; nunca queda congelado en el arranque ni en el payload de un intento.
   const { visible, total } = selectVisiblePets(alive, (await readSceneLimits(r, svc)).maxPets);
   const pets: SnapshotPet[] = [];
@@ -256,6 +270,7 @@ async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string
   let blockedReason: SceneView['actions']['blockedReason'] = null;
   if (!roleOk) blockedReason = 'ROLE';
   else if (derived.status === 'generating') blockedReason = 'GENERATING';
+  else if (live.total === 0) blockedReason = 'NO_PETS'; // 020 (T2717, REQ-UXM20-006): sin mascotas vivas, antes de CONSENT_REQUIRED
   else if (consentRequired) blockedReason = 'CONSENT_REQUIRED';
   else if (remaining < 1) blockedReason = 'QUOTA_EXHAUSTED';
   else if (globalExhausted) blockedReason = 'GLOBAL_QUOTA_EXHAUSTED';
@@ -272,7 +287,7 @@ async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string
     actions: {
       // Deshabilitada: ninguna accion de generar; `blockedReason` conserva la causa de siempre (no revela la configuracion) y la imagen vigente sigue visible.
       canUpdate: blockedReason === null && !disabled,
-      canRegenerate: roleOk && remaining >= 1 && !globalExhausted && !consentRequired && derived.status !== 'generating' && limits.allowed && !disabled,
+      canRegenerate: roleOk && live.total > 0 && remaining >= 1 && !globalExhausted && !consentRequired && derived.status !== 'generating' && limits.allowed && !disabled,
       canUploadHouseholdPhoto: access.householdId !== null && canManageHouseholdPhoto(access.role),
       blockedReason,
       retryAfterSeconds: limits.allowed ? null : limits.retryAfterSeconds,
@@ -489,6 +504,8 @@ export class RequestSceneGenerationUseCase {
       const capEffective = effectiveCapOf(limitValues);
       // AD-17-28 (b): fila ausente = defecto de codigo; fila presente e invalida (cualquiera de los 12 valores, incluido el techo absoluto) = fallo cerrado.
       if (activeCost === null || capEffective === null || isSceneGenerationUnavailable(limitValues, activeModel)) throw new DomainErrorV34('ERR-SCENE-DISABLED');
+      // 020 (T2717, REQ-UXM20-006, INV-020-001): sin mascotas vivas no hay intento, consentimiento, cuota ni llamada. Va tras ERR-SCENE-DISABLED y ANTES del consentimiento; mismo filtro que el snapshot.
+      if ((await loadAlivePets(r, access)).length === 0) throw new DomainErrorV42('ERR-SCENE-NO-PETS');
       if (svc.realDriver && !(await hasActiveConsent(r, svc, userId, 'PET_PHOTOS')) && !(await hasActiveConsent(r, svc, userId, 'HOUSEHOLD_PHOTO'))) {
         throw new DomainErrorV34('ERR-SCENE-CONSENT-REQUIRED');
       }
