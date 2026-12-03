@@ -45,7 +45,9 @@ describe('T2626 Mascotas: riel y hero [REQ-MAS19-001][REQ-MAS19-002][EDGE-019-00
     expect(html).toContain('aria-selected="true"');
     expect(html).not.toContain('lg:flex-col');
     expect(html).toContain('bg-midnight');
-    expect(src('src/presentation/web/pages/PetsPage.tsx').match(/>Nueva mascota<\/span>/g)).toHaveLength(1);
+    // T2711 (020): el «+» pasa a PetsRailAddButton (alterna con aria-expanded); PetsPage lo monta una sola vez.
+    expect(src('src/presentation/web/components/PetsRailAddButton.tsx').match(/>Nueva mascota<\/span>/g)).toHaveLength(1);
+    expect(src('src/presentation/web/pages/PetsPage.tsx').match(/<PetsRailAddButton\b/g)).toHaveLength(1);
   });
   it('[REQ-MAS19-002][REQ-MAS19-001] con foto: cuadro principal y la misma foto difuminada como fondo, ambas rutas locales', () => {
     const html = renderDash(2);
