@@ -180,9 +180,9 @@ describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001
     expect(tabsOf(renderDash(dash('OWNER'), undefined), 'Secciones de la ficha')).toContain('Propietarios');
     expect(tabsOf(renderDash(dash('ADMIN'), undefined, { ownersSlot: undefined }), 'Secciones de la ficha')).not.toContain('Propietarios');
   });
-  it('Mis mascotas > Compartir sigue ofreciendo las alergias críticas con `h2` y sin `embedded`', () => {
+  it('Mis mascotas > QR (antes Compartir, 020 Q-B4) ofrece las alergias críticas con `h2` y sin `embedded`', () => {
     expect(PAGE).toMatch(/CriticalAllergiesEditor[^\n]*petId=\{dashboard\.profile\.id\}/);
-    expect(PAGE).toMatch(/shareSlot:/);
+    expect(PAGE).toMatch(/qrSlot:/);
   });
   it('[REQ-CON14-005] ficha del Tipi: bloque «Alergias críticas» `h3#allergies-title`, lista de lectura y sin QR', async () => {
     const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: Record<string, unknown>) => JSX.Element };

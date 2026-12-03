@@ -4319,3 +4319,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 ## 2026-12-03 — Bug 1 (T2712b) aviso de «Mis mascotas» al cambiar de contexto
 - PetsPage.onSelectContext limpia setNotice(null) cuando el contexto cambia (vista de un Tipi). t2712b (1) rojo->verde; t2712 (3) sigue verde. tsc, oráculos, trazabilidad 020 verdes. Sin test:gate.
 - Bug 3: sin cambio de código. Diagnóstico: la línea del Tipi ajeno solo se pinta si canSeeAlerts(myRole) (role !== 'READER'); myRole viene de effectiveRole. Si B la ve, B es ADMIN/CAREGIVER (READ_ALERTS = OWNER, ADMIN, CAREGIVER) y es correcto. Pregunta pendiente a Neo.
+
+## 2026-12-03 — Alergias críticas a la pestaña QR (decisión Neo, Q-B4)
+- PetsPage: CriticalAllergiesEditor sale de shareSlot y entra en qrSlot (tras EmergencyCardPanel). Aviso de Compartir y aviso de foto QR intactos. Nota: Compartir admite OWNER/ADMIN y QR solo OWNER, así que un ADMIN ya no edita alergias.
+- t2758b (3) rojo (2 fallos) -> verde. Ajustada t1941 (solo el lugar: qrSlot). Presentación 191 archivos / 2239 tests; tsc, oráculos, trazabilidad 020 verdes. Sin test:gate.

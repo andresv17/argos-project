@@ -4219,3 +4219,13 @@
 - 2026-12-03 Keymaker: T2755 GET /emergency/{token}/photo + photoUrl (saneo al vuelo, falla cerrada, 404 uniforme, mismo limitador); t2755 (12) y 012 verdes; gates verdes.
 - 2026-12-03 Keymaker: T2756 EmergencyPublicPage muestra foto si photoUrl (forma cerrada, no-referrer, fallback); t2756 verde; gates verdes.
 - 2026-12-03 Keymaker: T2757 pruebas dirigidas del bloque B verdes (24 archivos, 439 tests) + barrido en evidencia-020-B/final; bloque B T2750..T2757 con commits locales; sin [x]/push.
+- 2026-12-03 morpheus: bloque B implementado (T2750..T2757, keymaker). Lanzo trinity+rama (T2758) y sati (T2759); luego oracle T2760. Q-B1..B4 a pendientes.
+- 2026-12-03 Trinity 020 T2758: auditoria ruta publica de foto CUMPLE (tsc 0, vitest 30/30); ver log-trinity.md
+- [2026-12-03 11:59] /rama T2758 (parte rama, foto pública 020): 6 puntos verificados; tsc 0, t2755 12/12. Veredicto CUMPLE CON ESCALADA (Q-B1 aceptable con tarea futura, Q-B2 residual). Solo lectura, sin commit.
+- 2026-12-03 morpheus: trinity T2758 CUMPLE (0 hallazgos, 1 INFO latencia). Esperando rama (T2758) y sati (T2759); luego oracle T2760.
+- 2026-12-03 Sati: T2759 (020 B) acta fidelidad QR/ficha publica: CUMPLE CON ESCALADA (2 B menores; Q-B4 recomienda mover alergias a pestana QR). Evidencia claude/evidencia-020-B/sati/INDICE.md
+- 2026-12-03 morpheus: feedback Neo: Q-B1 saneo AL GUARDAR; bugs ficha-al-volver-a-tipi y alertas en Tipi ajeno (Mis Tipis); propuesta UX pestaña Tipis. Lanzo keymaker a bugs 1 y 3.
+- 2026-12-03 morpheus: Neo decide: saneo AL GUARDAR (todo EXIF salvo orientación) + migrar existentes; alergias en QR; bug 3 cerrado (cuidador). Lanzo oracle B, architect (plan saneo+migración), keymaker (alergias a QR).
+- 2026-12-03 Oracle T2760: bloque B 020 CUMPLE (4 gates etapa 1 OK; higiene: 27 PNG evidencia-020-B versionados).
+- 2026-12-03 morpheus: oracle T2760 bloque B CUMPLE (gates 4/4 verdes; BAJA higiene: 27 PNG en claude/evidencia-020-B). Pendientes: architect (saneo al guardar + migración) y keymaker (alergias a QR).
+- 2026-12-03 keymaker: alergias críticas movidas de Compartir a QR (t2758b); gates verdes

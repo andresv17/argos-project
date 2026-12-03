@@ -551,8 +551,6 @@ export function PetsPage(): JSX.Element {
                         <>
                           <ShareMultiPetNotice />
                           <ShareLinksPanel key={`share-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} household={shareHousehold} householdPets={shareHousehold === null ? undefined : sharePets} canCreateLinks hideScopeChoice={shareHousehold === null} />
-                          {/* 012, T1676: alergias críticas (titular o ADMIN de hogar). 020 (T2751): la ficha QR (solo titulares; el servidor decide con 404 uniforme) vive en la pestaña «QR». */}
-                          <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />
                         </>
                       ),
                     }
@@ -563,6 +561,8 @@ export function PetsPage(): JSX.Element {
                         <>
                           <QrPublicPhotoNotice />
                           <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />
+                          {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR». */}
+                          <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />
                         </>
                       ),
                     }
