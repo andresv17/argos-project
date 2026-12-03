@@ -8,7 +8,9 @@
  *
  * Centro de notificaciones (016, Bloque F, T2274, GH #87): `components/NotificationCenter.tsx` va como primer elemento del clúster derecho del encabezado.
  *
- * @implements REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
+ * Barra superior (020, T2739, AD-20-16, REQ-RSP20-007, Q20-03 = 1): `relative` (se mueve con la página) en móvil y `md:sticky md:top-3` desde 768 px; la insignia Beta (T2715) sigue junto al logo en la primera fila.
+ *
+ * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -66,7 +68,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
     }`;
   const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-3.5 w-3.5 text-lime' : 'h-3.5 w-3.5');
   return (
-    <header className="sticky top-3 z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:rounded-full md:px-6 md:py-3">
+    <header className="relative z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:sticky md:top-3 md:rounded-full md:px-6 md:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
@@ -126,7 +128,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         </NavLink>
       </nav>
       <div className="order-2 ml-auto flex shrink-0 items-center gap-3 md:order-none">
-        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (sticky = contenedor de posición). */}
+        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header>, que es contenedor de posición por `relative` en móvil y por `md:sticky` desde md (020, AD-20-16: sin `sticky` en móvil). */}
         <NotificationCenter />
         <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
         <ProfileMenu displayName={displayName} avatarVersion={avatarVersion} onLogout={onLogout} />
