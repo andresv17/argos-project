@@ -8,9 +8,13 @@
  * para la cuota. Los permisos son los de «Editar datos básicos» (`EDIT_PET_BASICS`); ver el avatar es `READ_MEDIA`.
  * `DELETE` solo pone `avatar_object_id = NULL` (la versión no baja ni se reinicia) y es idempotente: sin avatar no hace nada.
  *
- * @implements REQ-AVA-001, INV-AVA-001, REQ-GCS-004, REQ-GCS-006, INV-ARC-001, INV-GCS-002, REQ-BOR-005
+ * 020 (T2902, ENM-004-AVA-SANEO, INV-020-003): `PUT` guarda SOLO los bytes saneados por `sanitizeKeepingOrientation` (sin metadatos salvo la orientación, píxeles intactos); si no se puede sanear
+ * (ilegible, animada, firma incoherente) responde 415 `ERR-MEDIA-TYPE-NOT-ALLOWED` y el original nunca llega al almacenamiento.
+ *
+ * @implements REQ-AVA-001, INV-AVA-001, REQ-GCS-004, REQ-GCS-006, INV-ARC-001, INV-GCS-002, REQ-BOR-005, INV-020-003
  */
 
+import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
 import { AVATAR_MAX_BYTES, avatarObjectKey, detectMediaType, isAvatarMime } from '../../domain/media/index.ts';
 import { DomainError as DomainErrorV31, type AvatarVersionResult } from '../../generated/v31/index.ts';
 import { mapStorageError, purgeObjects, requireMedia } from './media-use-cases.ts';
@@ -30,15 +34,17 @@ export class PutAvatarUseCase {
       if (bytes.length > AVATAR_MAX_BYTES) throw new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
       const detection = detectMediaType(bytes);
       if (!detection.ok || !isAvatarMime(detection.mime)) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
+      const sanitized = sanitizeKeepingOrientation(detection.mime as 'image/jpeg' | 'image/png' | 'image/webp', bytes); // isAvatarMime ya excluyó el PDF
+      if (!sanitized.ok || sanitized.bytes.length > AVATAR_MAX_BYTES) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
       const objectId = deps.ids.nextId();
       const key = avatarObjectKey(petId, objectId);
       await r.mediaQueue.enqueue(key, 'INTENT', deps.clock.nowIsoTimestamp());
-      return { objectId, key, mime: detection.mime };
+      return { objectId, key, mime: detection.mime, stored: sanitized.bytes };
     });
 
     // 2. El objeto sube fuera de toda transacción.
     try {
-      await media.storage.put(prepared.key, bytes, prepared.mime);
+      await media.storage.put(prepared.key, prepared.stored, prepared.mime); // solo los bytes saneados (INV-020-003)
     } catch (error) {
       throw mapStorageError(error);
     }

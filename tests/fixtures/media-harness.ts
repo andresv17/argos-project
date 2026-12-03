@@ -28,9 +28,57 @@ export const DEFAULT_LIMITS: MediaLimits = { maxBytes: 10_485_760, maxBytesPerOw
 
 /** Bytes con la firma de cada tipo, rellenados hasta `size`. */
 export const PDF = (size = 64): Uint8Array => fill(size, [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
-export const JPEG = (size = 64): Uint8Array => fill(size, [0xff, 0xd8, 0xff, 0xe0]);
-export const PNG = (size = 64): Uint8Array => fill(size, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-export const WEBP = (size = 64): Uint8Array => fill(size, [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+// 020 (T2902..T2904, ENM-004-AVA-SANEO): las fotos se guardan SANEADAS y lo no saneable es 415, así que estas imágenes son contenedores válidos y MÍNIMOS (JPEG 8x8, PNG 8x8, WebP VP8L) sin metadatos,
+// rellenados dentro de los píxeles hasta `size` (mínimo 27, 57 y 26 bytes): el saneado las deja idénticas y su tamaño se conserva.
+export const JPEG = (size = 64): Uint8Array => {
+  const head = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x08, 0x00, 0x08, 0x01, 0x01, 0x11, 0x00, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00];
+  const out = new Uint8Array(Math.max(size, head.length + 3));
+  out.fill(0x01);
+  out.set(head);
+  out.set([0xff, 0xd9], out.length - 2);
+  return out;
+};
+const PNG_CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const pngChunk = (type: string, data: Uint8Array): Uint8Array => {
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i += 1) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  let crc = 0xffffffff;
+  for (const x of out.subarray(4, 8 + data.length)) crc = PNG_CRC[(crc ^ x) & 0xff]! ^ (crc >>> 8);
+  view.setUint32(8 + data.length, (crc ^ 0xffffffff) >>> 0);
+  return out;
+};
+export const PNG = (size = 64): Uint8Array => {
+  const ihdr = new Uint8Array([0, 0, 0, 8, 0, 0, 0, 8, 8, 2, 0, 0, 0]);
+  const fixed = 8 + 25 + 12;
+  const idat = new Uint8Array(Math.max(size - fixed - 12, 0)).fill(0x01);
+  const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', new Uint8Array(0))];
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+};
+export const WEBP = (size = 64): Uint8Array => {
+  const dataLength = Math.max(size - 20, 6) + (Math.max(size - 20, 6) & 1);
+  const out = new Uint8Array(20 + dataLength);
+  const view = new DataView(out.buffer);
+  out.set([0x52, 0x49, 0x46, 0x46], 0);
+  view.setUint32(4, out.length - 8, true);
+  out.set([0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c], 8);
+  view.setUint32(16, dataLength, true);
+  out.fill(0x01, 20);
+  out.set([0x2f, 0x07, 0xc0, 0x01, 0x00], 20);
+  return out;
+};
 export const text = (value: string): Uint8Array => new TextEncoder().encode(value);
 function fill(size: number, head: readonly number[]): Uint8Array {
   const out = new Uint8Array(Math.max(size, head.length));
