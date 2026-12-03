@@ -132,14 +132,14 @@ describe('presentación de la Rebanada 6 contra la API real (T284)', () => {
     expect({ offered: texts.filter((t) => labels.includes(t)), others: otherNames }).toEqual({ offered: labels, others: NEW_SPECIES.map(([, n]) => n).sort() });
   });
 
-  it('[REQ-UI2-003][INV-HOUSE-005] las tarjetas reales del hogar muestran «Dueño: [Nombre]» con el color de la API y «Solo lectura» solo si todos los permisos de escritura son falsos', async () => {
+  it('[REQ-UI2-003][INV-HOUSE-005] las tarjetas reales del hogar muestran «Dueño: [Nombre]» en estilo neutro (020, T2718) y «Solo lectura» solo si todos los permisos de escritura son falsos', async () => {
     const client = await loggedClient();
     const house = await unwrap(client.GET('/households/{householdId}/pets', { params: { path: { householdId: H1 } } }));
     const markup = renderToStaticMarkup(h(PetCardList, { cards: house.pets, activePetId: null, onSelect: noop }));
     const isReadOnly = (c: (typeof house.pets)[number]): boolean => !c.permissions.editPetBasics && !c.permissions.writeHealthEvents && !c.permissions.writeWeightsAndMeasurements && !c.permissions.writeAppointmentsAndParameters;
     const observed = house.pets.map((c) => {
       const li = new RegExp(`data-pet-id="${c.profile.id}"[\\s\\S]*?</li>`).exec(markup)?.[0] ?? '';
-      return [c.profile.name, c.myRole, li.includes(`data-owner-badge="${c.owner.colorToken}"`), li.includes(`Dueño: ${c.owner.displayName}`), li.includes('Solo lectura')];
+      return [c.profile.name, c.myRole, li.includes('data-owner-badge="none"'), li.includes(`Dueño: ${c.owner.displayName}`), li.includes('Solo lectura')];
     });
     expect(observed).toEqual(house.pets.map((c) => [c.profile.name, c.myRole, true, true, isReadOnly(c)]));
     expect(house.pets.map((c) => c.myRole)).toContain('ADMIN');

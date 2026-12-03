@@ -16,17 +16,17 @@ describe('directorio de mascotas (T284)', () => {
     expect(texts.filter((t) => FILTER_LABELS.includes(t))).toEqual(FILTER_LABELS);
   });
 
-  it('[REQ-UI2-003][INV-HOUSE-005] la tarjeta ajena en hogar muestra «Dueño: María» con el fondo de su colorToken y texto blanco; fuera de hogar, sin color', () => {
+  it('[REQ-UI2-003][INV-HOUSE-005] la tarjeta ajena en hogar muestra «Dueño: María» en estilo neutro (020, T2718: sin fondo de colorToken); fuera de hogar, igual', () => {
     const inHouse = renderToStaticMarkup(h(PetCardList, { cards: [cardAs('READER', 'p1', 'Luna', 'OWNER_COLOR_5')], activePetId: null, onSelect: noop }));
     const alone = renderToStaticMarkup(h(PetCardList, { cards: [cardAs('READER', 'p2', 'Kira', null)], activePetId: null, onSelect: noop }));
     expect([
-      inHouse.includes('data-owner-badge="OWNER_COLOR_5"'),
+      inHouse.includes('data-owner-badge="none"'),
       inHouse.includes(`background-color:${OWNER_COLORS.OWNER_COLOR_5};color:#ffffff`),
       inHouse.includes('Dueño: María'),
       inHouse.includes('Solo lectura'),
       alone.includes('data-owner-badge="none"'),
       alone.includes('background-color'),
-    ]).toEqual([true, true, true, true, true, false]);
+    ]).toEqual([true, false, true, true, true, false]);
   });
 
   it('[REQ-UI2-003] el directorio mixto marca «Solo lectura» solo en la tarjeta del Lector, no en las del Cuidador ni del Administrador', () => {

@@ -96,7 +96,6 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
       </ul>
       )}
       {!deceased && summary.totalActiveAlerts === 0 ? <p className="text-sm">Todo al día</p> : null}
-      <p className="text-sm">{`Dueño: ${dashboard.owner.displayName}`}</p>
     </section>
   );
 }

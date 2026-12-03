@@ -35,18 +35,18 @@ describe('componentes de la SPA (render estático)', () => {
     expect([count(markup, /role="tablist"/), count(markup, /role="tab"/), count(markup, /tabindex="0"/), markup.indexOf('Mis mascotas') < markup.indexOf('Casa'), count(markup, /aria-selected="true"/)]).toEqual([1, 2, 1, true, 1]);
   });
 
-  it('[REQ-UI-007][REQ-UI2-003] en hogar la tarjeta ajena lleva insignia de color con texto y "Solo lectura" (rol Lector); la propia fuera de hogar, sin color', () => {
+  it('[REQ-UI-007][REQ-UI2-003] en hogar la tarjeta ajena lleva la insignia NEUTRA (020, T2718: sin color) con texto y "Solo lectura" (rol Lector); la propia fuera de hogar, igual', () => {
     const foreign = html(h(PetCardList, { cards: [card('p9', 'Luna', { owner: OTHER, ownerName: 'María', color: 'OWNER_COLOR_2', role: 'READER', species: 'FELINE' })], activePetId: null, onSelect: noop }));
     const own = html(h(PetCardList, { cards: [card('p1', 'Argos')], activePetId: null, onSelect: noop }));
     expect([
-      foreign.includes('data-owner-badge="OWNER_COLOR_2"'),
+      foreign.includes('data-owner-badge="none"'),
       foreign.includes('background-color:#047857;color:#ffffff'),
       foreign.includes('Dueño: María'),
       foreign.includes('Solo lectura'),
       own.includes('data-owner-badge="none"'),
       own.includes('Solo lectura'),
       own.includes('background-color'),
-    ]).toEqual([true, true, true, true, true, false, false]);
+    ]).toEqual([true, false, true, true, true, false, false]);
   });
 
   it('[REQ-UI2-003][REQ-RBAC-001] el Cuidador ve la tarjeta ajena sin "Solo lectura" porque puede registrar peso y eventos; solo el Lector la ve como solo lectura', () => {
