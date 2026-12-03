@@ -17,7 +17,7 @@
  * @implements SC-005-001, REQ-ALB-001, INV-ALB-001, REQ-ARC-003, REQ-ALB5-001, REQ-ALB5-002, REQ-ALB5-003, REQ-ALB5-004, REQ-ALB5-005
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { lightboxAlt, lightboxTriggerLabel, neighborIndex } from '../image-lightbox.ts';
 import { BackLink } from './BackNav.tsx';
 import { Icon } from './icons.tsx';
 import { HERO_TITLE, PortalHero } from './PortalHero.tsx';
@@ -82,6 +82,15 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
   // OBS-1 (2.4.3): al terminar «Ver más fotos» el foco pasa a la primera foto nueva o, si no llegó ninguna, al encabezado de la mascota.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
+  // 020 (T2772): cada tarjeta registra su `open`; «Anterior/Siguiente» cierra la foto actual y abre la vecina de la misma tanda.
+  const openers = useRef<Record<number, () => void>>({});
+  const [pendingOpen, setPendingOpen] = useState<number | null>(null);
+  const openNeighbor = (from: number, direction: 1 | -1): void => setPendingOpen(neighborIndex(from, items.length, direction));
+  useEffect(() => {
+    if (pendingOpen === null) return;
+    openers.current[pendingOpen]?.();
+    setPendingOpen(null);
+  }, [pendingOpen]);
   const wasLoadingMore = useRef(false);
   const settledCount = useRef(items.length);
   useEffect(() => {
@@ -185,11 +194,16 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
                       src={url}
                       {...(onResolveUrl === undefined ? {} : { resolve: () => onResolveUrl(item) })}
                       fallbackRef={headingRef}
-                      renderTrigger={({ ref, open }) => (
+                      {...(neighborIndex(index, items.length, -1) === null ? {} : { onPrev: () => openNeighbor(index, -1) })}
+                      {...(neighborIndex(index, items.length, 1) === null ? {} : { onNext: () => openNeighbor(index, 1) })}
+                      renderTrigger={({ ref, open }) => {
+                        openers.current[index] = open;
+                        return (
                         <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName })} onClick={open} className="block min-h-12 min-w-12 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
                           <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
                         </button>
-                      )}
+                        );
+                      }}
                     />
                   )}
                   {url === undefined ? null : (
