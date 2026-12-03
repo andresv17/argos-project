@@ -21,6 +21,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
 import { ImageLightbox } from '../components/ImageLightbox.tsx';
+import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
@@ -111,7 +112,7 @@ function AvatarSection(): JSX.Element {
         </button>
         </div>
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
-        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Quitar foto» vuelven tus iniciales.</p>
+        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Eliminar foto» vuelven tus iniciales.</p>
       </div>
       <UserAvatarEditor api={api} avatarVersion={avatarVersion} onChanged={setAvatarVersion} />
     </section>
@@ -148,7 +149,7 @@ function ProfileSection(): JSX.Element {
           <TextField id="profile-displayName" label="Nombre visible" name="displayName" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField id="profile-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
           <SelectField id="profile-preferredLanguage" label="Idioma" name="preferredLanguage" value={form.values.preferredLanguage ?? 'es'} options={LANGUAGES} onChange={form.onChange} errors={form.errors} />
-          <TextField id="profile-timezone" label="Zona horaria" name="timezone" value={form.values.timezone ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TimeZoneSelect id="profile-timezone" label="Zona horaria" value={form.values.timezone ?? ''} onChange={(zone) => form.onChange('timezone', zone)} />
         </div>
         <FormError errors={form.errors} message={form.message} />
         <div className="flex flex-wrap items-center gap-3">
