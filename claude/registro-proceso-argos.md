@@ -4141,3 +4141,4 @@
 - 2026-12-02 Keymaker: 019 feedback Neo A1-A6, B1, C1-C3, D1 aplicados y probados local (commits locales); ver log-keymaker; sin [x]/push.
 - 2026-12-02 Keymaker: feedback B puntos E,F,G,H aplicados (commits 3880b58, a185a87, 39c4636, 7ed720c); tsc 0, vitest dirigido 285 verdes; capturas en claude/evidencia-019-feedback-B; sin [x]/push.
 - 2026-12-02 [keymaker] 019 feedback B2: parametros admin segun draft 13 (ValueTiles + filas de limites con campo/boton a la derecha). tsc 0, vitest dirigido 135 verdes. Capturas en claude/evidencia-019-feedback-B2/. Sin [x], sin push.
+- 2026-12-02 Keymaker: feedback C puntos 1-4 aplicados (f70660d, e545a5d, 5bdea41, f317993); tsc 0, vitest presentation verde; capturas en claude/evidencia-019-feedback-C; sin [x]/push.

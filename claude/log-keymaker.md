@@ -4159,3 +4159,10 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - SceneLimitsPanel: cada limite es una fila dentro de una tarjeta con divisores (descripcion y tarjetas vigente/defecto a la izquierda; campo + boton «Guardar» a la derecha desde lg; hint, vista previa, errores y confirmacion de techo bajo el campo). Textos y logica de guardado sin cambio.
 - Omitido por falta de dato real: etiqueta «Writable», version de muestra, «JSON_BLOCKS · READ/WRITE», textura de rejilla, icono info, punto «Activo» pulsante, badge de rango en la tarjeta del album.
 - Pruebas: ninguna aserción cambiada (los textos `Valor vigente: </dt><dd class="inline">` de t2445 se conservaron). tsc 0; vitest dirigido 9 archivos, 135 verdes. Capturas: claude/evidencia-019-feedback-B2/admin-parametros-{320,1280}.png (spec temporal con rutas simuladas, eliminada).
+
+## 2026-12-02 — 019 feedback C (4 puntos de Morpheus, sin [x], sin push)
+- P1 (e545a5d): unico boton de edicion gris/blanco = «Editar» del hero (PetDashboard) -> bg-midnight + borde white/20, hover forest. Guardar/Guardar cambios ya eran Button primary (midnight); Button secondary (Cancelar, Editar de registros) se deja como diseno.
+- P2 (f70660d, e545a5d): ubicacion del hero = nombres de los Tipis de GET /pets/{petId}/assignments cruzados con GET /households (nombres, separados por coma); sin hogar o error = sin etiqueta; sin prefijo «En».
+- P3 (5bdea41): AboutPage con titulo fuera del cuadro (draft 10), variant public (PublicHeader + BackLink) / portal. Nueva AboutRoute (publica, sin Guard): SessionProvider + AUTHENTICATED -> AppShell, si no version publica. t2626 D-A ajustado de selector (logo ahora en PublicHeader). Nota: ahora /acerca-de hace GET /auth/me en cliente (401 anonimo en consola, sin redireccion).
+- P4 (f317993): PromoPanel resultado del QR apilado en vertical (sin lg:grid-cols ni columna lateral). Orden ya era visitas -> generador.
+- tsc 0; vitest tests/unit/presentation 170 archivos verdes + t1831. Capturas: claude/evidencia-019-feedback-C/ (capturas.ts).
