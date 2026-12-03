@@ -1,0 +1,17 @@
+PASO|PUT /account/avatar: 200
+MED|320|lightbox mascota|render={"x":16,"y":286,"width":288,"height":288}|natural=600|controles=["Cerrar","−","+","Descargar"]
+MED|320|lightbox cuenta|render={"x":16,"y":286,"width":288,"height":288}|natural=600
+MED|320|Mi cuenta: boton Eliminar foto = 1; Quitar foto = 0
+MED|640|lightbox mascota|render={"x":20,"y":130,"width":600,"height":600}|natural=600|controles=["Cerrar","−","+","Descargar"]
+MED|640|lightbox cuenta|render={"x":20,"y":130,"width":600,"height":600}|natural=600
+MED|640|Mi cuenta: boton Eliminar foto = 1; Quitar foto = 0
+ZOOM|1024|ancho 1x=600; tras '+' '+' =1200; tras '0' =600; doble clic=1200; barra=["−","+","Descargar"]
+DESCARGA|archivo=Foto de perfil de Luna.jpg
+MED|1024|lightbox mascota|render={"x":212,"y":130,"width":600,"height":600}|natural=600|controles=["Cerrar","−","+","Descargar"]
+MED|1024|lightbox cuenta|render={"x":212,"y":130,"width":600,"height":600}|natural=600
+MED|1024|Mi cuenta: boton Eliminar foto = 1; Quitar foto = 0
+CONFIRM|alertdialog=1
+CONFIRM|tras confirmar: Eliminar foto=0; /api/account/avatar/meta={"avatarVersion":null}
+MED|album (0 fotos): texto="Mascotas\nMis mascotas\nBuscar mascota\nFiltrar por especie\nTodos\nPerros\nGatos\nOtros\nCon alertas sanitarias\nLuna\nPerro · 6 años, 7 meses · Sin peso\nAlertas: 0 vencidas · 0 próximas\nDueño: Bea Bloque Be\nNueva mascota\nEmergencia activa\nLuna\n\nPerro · Mestiza · Macho · nació 01/05/2020\n\nDueño: Bea Bloque Be\nEditar\nTransferir propiedad\nEliminar\nEstado de vacunación\n\n0 alertas activas\n\n0 vencidas\n0 próxima"
+MED|/acerca-de: status ok; figcaption=0; img=3
+## Errores de consola/pagina: 2
