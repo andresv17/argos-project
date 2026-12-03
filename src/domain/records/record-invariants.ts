@@ -180,7 +180,9 @@ function withOccurredZone(validate: ValidatorWithErrors): ValidatorWithErrors {
         wrapped.errors = [{ instancePath: '/occurredTimeZone', message: 'no es una zona horaria válida para este registro', params: {} }];
         return false;
       }
-      const ok = validate(rest);
+      // Edición solo de la zona: el esquema de 017 exige al menos un campo además de `collection`; se valida con un campo neutro (la edición real no lo lleva).
+      const probe = 'collection' in rest && Object.keys(rest).length === 1 ? { ...rest, notes: null } : rest;
+      const ok = validate(probe);
       wrapped.errors = validate.errors ?? null;
       return ok;
     },

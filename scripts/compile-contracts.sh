@@ -1454,11 +1454,12 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
-// T2709 (NFR-020-004): compila los contratos de 020 que NO dependen de Q20-01 (symptom-time-zone y el sobre 3.5.0 se compilan en T2801) a v42.
+// T2709 (NFR-020-004): compila los contratos de 020 que NO dependen de Q20-01 (T2801: symptom-time-zone y el sobre 3.5.0 ya se compilan aquí) a v42.
 const { SDD_INHERITED: inherited, SDD_C20: c20, SDD_STAGE: stage } = process.env;
 const dirs = inherited.split(':');
 const c4 = dirs[0];
 const c12 = dirs.find((d) => d.includes('012-'));
+const c17 = dirs.find((d) => d.includes('017-'));
 const die = (message) => {
   console.error(`[ERROR] ${message}`);
   process.exit(1);
@@ -1521,7 +1522,7 @@ const strip = (node) => {
     }
   }
 };
-const OWN_SCHEMAS = ['scene-eligibility.schema.json', 'emergency-photo.schema.json', 'invite-by-email.schema.json'];
+const OWN_SCHEMAS = ['scene-eligibility.schema.json', 'emergency-photo.schema.json', 'invite-by-email.schema.json', 'symptom-time-zone.schema.json', 'backup-envelope-v35.schema.json'];
 const stagedIds = new Set();
 const refTargets = (node, out) => {
   if (Array.isArray(node)) node.forEach((n) => refTargets(n, out));
@@ -1535,6 +1536,7 @@ const schemaDocOf = (target) => {
   if (OWN_SCHEMAS.includes(name)) return readJson(join(c20, 'schemas', name));
   if (existsSync(join(c4, 'schemas', name))) return readJson(join(c4, 'schemas', name));
   if (existsSync(join(c12, 'schemas', name))) return readJson(join(c12, 'schemas', name));
+  if (existsSync(join(c17, 'schemas', name))) return readJson(join(c17, 'schemas', name));
   return die(`$ref hacia un esquema desconocido: ${name}`);
 };
 const checkRefs = (node, file) => {
@@ -1653,7 +1655,7 @@ while (pending.length > 0) {
   const name = pending.pop();
   if (done.has(name) || existsSync(join(c4, 'schemas', name))) continue;
   done.add(name);
-  const doc = readJson(join(c12, 'schemas', name));
+  const doc = readJson(join(existsSync(join(c12, 'schemas', name)) ? c12 : c17, 'schemas', name));
   const targets = new Set();
   refTargets(doc, targets);
   for (const t of targets) pending.push(t.split('#')[0]);

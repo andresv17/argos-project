@@ -326,7 +326,10 @@ class BackupImportPipeline {
     if (version === '3.5.0') {
       if (!validateBackupEnvelopeV35(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV35);
       run.fire('SCHEMA_V3_VALID');
-      return { envelope: toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32), sourceSchemaVersion: '3.5.0' };
+      // Ausente = null (lectura tolerante): una zona nula no se guarda como clave, para que exportar -> importar deje el estado idéntico al de antes (REQ-LOC20-002).
+      const lifted = toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32);
+      const parameters = (lifted.records.customParameters as unknown as Array<Record<string, unknown>>).map(({ occurredTimeZone, ...rest }) => (occurredTimeZone === null || occurredTimeZone === undefined ? rest : { ...rest, occurredTimeZone }));
+      return { envelope: { ...lifted, records: { ...lifted.records, customParameters: parameters } } as unknown as BackupEnvelopeV32, sourceSchemaVersion: '3.5.0' };
     }
     if (version === '3.4.0') {
       if (!validateBackupEnvelopeV34(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV34);

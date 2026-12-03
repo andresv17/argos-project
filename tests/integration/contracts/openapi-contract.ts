@@ -84,6 +84,8 @@ for (const file of readdirSync('specs/002-plataforma-v21/contracts/schemas')) {
     for (const name of ['ImportBackupResult', 'ImportPreviewResult']) {
       const versions = backup004.$defs[name]?.properties?.sourceSchemaVersion?.enum;
       if (versions !== undefined && !versions.includes('3.4.0')) versions.push('3.4.0');
+      // 020 (T2801, REQ-LOC20-002): el sobre 3.5.0 (ENM firmada por Neo) tambien es origen valido de importacion.
+      if (versions !== undefined && !versions.includes('3.5.0')) versions.push('3.5.0');
     }
     ajv.addSchema(backup004);
   } else if (file === 'pet.schema.json') {
@@ -98,7 +100,11 @@ ajv.addSchema(JSON.parse(readFileSync(MEDIA_004, 'utf8')));
 const C017 = 'specs/017-pulido-post-pruebas-reales/contracts/schemas';
 ajv.addSchema(JSON.parse(readFileSync(join(C017, 'symptom-time.schema.json'), 'utf8')));
 ajv.addSchema(JSON.parse(readFileSync(join(C017, 'backup-envelope-v34.schema.json'), 'utf8')));
-exportOk.$ref = '../schemas/backup-envelope-v34.schema.json#/$defs/BackupEnvelopeV34';
+// 020 (T2801, REQ-LOC20-002): la exportacion emite el sobre 3.5.0 (backup-envelope-v35.schema.json, APPROVED; +occurredTimeZone opcional-nullable). Misma sustitucion legitima: se valida con el esquema COMPLETO de 3.5.0.
+const C020 = 'specs/020-pulido-ux-qr-localizacion/contracts/schemas';
+ajv.addSchema(JSON.parse(readFileSync(join(C020, 'symptom-time-zone.schema.json'), 'utf8')));
+ajv.addSchema(JSON.parse(readFileSync(join(C020, 'backup-envelope-v35.schema.json'), 'utf8')));
+exportOk.$ref = '../schemas/backup-envelope-v35.schema.json#/$defs/BackupEnvelopeV35';
 ajv.addSchema({ ...openapi, $id: OPENAPI_ID });
 
 const pointer = (...parts: string[]) => parts.map((p) => p.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
@@ -119,6 +125,7 @@ export interface ContractCheck {
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const IANA_ZONE = /^[A-Za-z]+(?:[_+\-][A-Za-z0-9]+)*(?:\/[A-Za-z0-9_+\-]+){0,2}$/;
 
 /**
  * Anexo aditivo de la 012 (`emergency-additive-annex.md` §1, APPROVED): `phone` (E.164 o `null`) en el perfil propio de cuenta (002) y `criticalAllergies` (0 a 5 textos de 1 a 60) en el perfil de la
@@ -144,6 +151,12 @@ function withoutAnnexFields(node: unknown, errors: string[]): unknown {
       // 017 (T2344, REQ-PAR17-004; ajuste por diseño MEDIA-3): CustomParameterRecordV17 = el registro de 004 más `occurredTime` (HH:mm de 24 h; null fuera de SYMPTOM). Se valida su forma y se retira antes del esquema base cerrado de 004.
       const valid = value === null || (typeof value === 'string' && HH_MM.test(value) && source['category'] === 'SYMPTOM');
       if (!valid) errors.push('017 AD-17-05: occurredTime debe ser HH:mm (solo con SYMPTOM) o null');
+      continue;
+    }
+    if (key === 'occurredTimeZone' && isCustomParameter) {
+      // 020 (T2801, REQ-LOC20-002): `occurredTimeZone` = zona IANA (patron y 64 max de symptom-time-zone.schema.json) o null; solo con SYMPTOM. Se valida su forma y se retira antes del esquema base cerrado.
+      const valid = value === null || (typeof value === 'string' && value.length <= 64 && IANA_ZONE.test(value) && source['category'] === 'SYMPTOM');
+      if (!valid) errors.push('020 REQ-LOC20-002: occurredTimeZone debe ser una zona IANA (solo con SYMPTOM) o null');
       continue;
     }
     if (key === 'phone' && isSelfProfile) {

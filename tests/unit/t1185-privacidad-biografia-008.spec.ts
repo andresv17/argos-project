@@ -16,7 +16,7 @@ import { buildClinicalSummary } from '../../src/domain/summary/clinical-summary.
 import { normalizeBiographyInput, updatePetProfile, type PetProfile } from '../../src/domain/pet/pet-invariants.ts';
 import { ExportBackupUseCase } from '../../src/application/use-cases/backup-use-cases.ts';
 import { UpdatePetUseCase } from '../../src/application/use-cases/pet-use-cases.ts';
-import { validateBackupEnvelopeV34 } from '../../src/generated/v41/index.ts'; // T2344 (017): la exportación es 3.4.0 (hereda biography de 3.3.0)
+import { validateBackupEnvelopeV35 } from '../../src/generated/v42/index.ts'; // T2801 (020): la exportación es 3.5.0 (hereda biography de 3.3.0)
 import { PetDashboard } from '../../src/presentation/web/components/PetDashboard.tsx';
 import { ANDRES, ARGOS, MARIA, canonicalState, createHarness, envelope } from '../fixtures/application-harness.ts';
 import { validBackupState } from '../fixtures/backup-harness.ts';
@@ -100,16 +100,16 @@ describe('T1185(b) respaldo y resumen veterinario', () => {
     expect(other.json).not.toContain(SENTINEL);
   });
 
-  it('[REQ-BIO8-004][EDGE-008-041] el sobre exportado (3.4.0, hereda biography de 3.3.0) valida; con control de caracteres o más de 280 se rechaza', async () => {
+  it('[REQ-BIO8-004][EDGE-008-041] el sobre exportado (3.5.0, hereda biography de 3.3.0) valida; con control de caracteres o más de 280 se rechaza', async () => {
     const h0 = createHarness(validBackupWith('Texto corto'));
     const envelope = (await new ExportBackupUseCase(h0.deps).execute(ANDRES)).envelope as unknown as { pets: Array<Record<string, unknown>> };
-    expect(validateBackupEnvelopeV34(envelope)).toBe(true);
+    expect(validateBackupEnvelopeV35(envelope)).toBe(true);
     const pet = envelope.pets.find((p) => p['name'] === 'Argos') ?? envelope.pets[0]!;
     const withField = (value: string) => ({ ...envelope, pets: envelope.pets.map((p) => (p === pet ? { ...p, biography: value } : p)) });
-    expect(validateBackupEnvelopeV34(withField(`${SENTINEL}\u0000`))).toBe(false);
-    expect(validateBackupEnvelopeV34(withField(`${SENTINEL}\nlinea2`))).toBe(false);
-    expect(validateBackupEnvelopeV34(withField('x'.repeat(281)))).toBe(false);
-    expect(validateBackupEnvelopeV34(withField('x'.repeat(280)))).toBe(true);
+    expect(validateBackupEnvelopeV35(withField(`${SENTINEL}\u0000`))).toBe(false);
+    expect(validateBackupEnvelopeV35(withField(`${SENTINEL}\nlinea2`))).toBe(false);
+    expect(validateBackupEnvelopeV35(withField('x'.repeat(281)))).toBe(false);
+    expect(validateBackupEnvelopeV35(withField('x'.repeat(280)))).toBe(true);
   });
 
   it('[REQ-BIO8-002][EDGE-008-042] el resumen veterinario (ClinicalSummary) no contiene la biografía ni con todas las opciones', () => {

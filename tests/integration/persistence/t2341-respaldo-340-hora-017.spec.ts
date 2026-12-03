@@ -28,7 +28,8 @@ import { seedSqlite } from '../../fixtures/sqlite-harness.ts';
 import { SpyPasswordHasher } from '../../fixtures/test-doubles.ts';
 
 const require = createRequire(import.meta.url);
-const { validateBackupEnvelopeV34 } = require('../../../src/generated/v41/schemas/validators.cjs') as { validateBackupEnvelopeV34: (data: unknown) => boolean };
+// 020 (T2801): la exportacion vigente es 3.5.0 (el 3.4.0 de 017 sigue siendo origen valido de importacion, ver t2801-zona-sintoma-casos-de-uso-020).
+const { validateBackupEnvelopeV35 } = require('../../../src/generated/v42/schemas/validators.cjs') as { validateBackupEnvelopeV35: (data: unknown) => boolean };
 const TEST_DATABASE_URL = process.env['TEST_DATABASE_URL'];
 const REPOSITORIES_PATH = '../../../src/infrastructure/persistence/postgres/postgres-repositories.ts';
 const BASELINE = allPostgresMigrationsSql();
@@ -127,17 +128,17 @@ async function parametersOf(uow: UnitOfWorkPort): Promise<Param[]> {
 function asV33(json: string): string {
   const envelope = JSON.parse(json) as { schemaVersion: string; records: { customParameters: Param[] } };
   envelope.schemaVersion = '3.3.0';
-  envelope.records.customParameters = envelope.records.customParameters.map(({ occurredTime: _t, ...rest }) => rest);
+  envelope.records.customParameters = envelope.records.customParameters.map(({ occurredTime: _t, occurredTimeZone: _z, ...rest }) => rest);
   return JSON.stringify(envelope);
 }
 
 function defineRoundTrip(make: MakeEngine) {
-  it('[REQ-PAR17-004][SC-017-006] la exportacion es un sobre 3.4.0 valido: todo parametro lleva occurredTime (09:30, null sin hora, null fuera de Sintoma), sin revision ni campos de propiedad', async () => {
+  it('[REQ-PAR17-004][SC-017-006] la exportacion es un sobre 3.5.0 valido (hereda occurredTime de 3.4.0): todo parametro lleva occurredTime (09:30, null sin hora, null fuera de Sintoma), sin revision ni campos de propiedad', async () => {
     const { uow, exporter } = await open(make);
     await seedSymptoms(uow);
     const { envelope, json } = await exporter.execute(ANDRES);
-    expect(envelope.schemaVersion as string).toBe('3.4.0');
-    expect(validateBackupEnvelopeV34(JSON.parse(json))).toBe(true);
+    expect(envelope.schemaVersion as string).toBe('3.5.0');
+    expect(validateBackupEnvelopeV35(JSON.parse(json))).toBe(true);
     const rows = paramsOf(JSON.parse(json));
     expect(byId(rows, WITH_TIME)).toHaveProperty('occurredTime', '09:30');
     expect(byId(rows, WITHOUT_TIME)).toHaveProperty('occurredTime', null);
@@ -154,7 +155,7 @@ function defineRoundTrip(make: MakeEngine) {
     const before = await parametersOf(uow);
     const exported = await exporter.execute(ANDRES);
     const result = await importer.execute(ANDRES, exported.json, digestOf(exported.json));
-    expect([result.finalState, result.sourceSchemaVersion]).toEqual(['COMPLETED', '3.4.0']);
+    expect([result.finalState, result.sourceSchemaVersion]).toEqual(['COMPLETED', '3.5.0']);
     const after = await parametersOf(uow);
     expect(byId(after, WITH_TIME)).toMatchObject({ occurredTime: '09:30' });
     expect(byId(after, WITHOUT_TIME)?.['occurredTime'] ?? null).toBeNull();
@@ -173,7 +174,7 @@ function defineRoundTrip(make: MakeEngine) {
     expect([result.finalState, result.sourceSchemaVersion]).toEqual(['COMPLETED', '3.3.0']);
     for (const row of await parametersOf(uow)) expect(row['occurredTime'] ?? null, String(row['id'])).toBeNull();
     const reexport = JSON.parse((await exporter.execute(ANDRES)).json) as { schemaVersion: string };
-    expect(reexport.schemaVersion).toBe('3.4.0'); // se vuelve a exportar siempre como 3.4.0
+    expect(reexport.schemaVersion).toBe('3.5.0'); // se vuelve a exportar siempre como 3.5.0
     for (const row of paramsOf(reexport)) expect(row, String(row['id'])).toHaveProperty('occurredTime', null);
   });
 
@@ -194,7 +195,7 @@ function defineRoundTrip(make: MakeEngine) {
     const { json } = await exporter.execute(ANDRES);
     const before = JSON.stringify(await parametersOf(uow));
     const preview = await previewer.execute(ANDRES, json);
-    expect(preview.sourceSchemaVersion as string).toBe('3.4.0');
+    expect(preview.sourceSchemaVersion as string).toBe('3.5.0');
     expect(preview.counts.customParameters).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(await parametersOf(uow))).toBe(before);
   });
@@ -204,7 +205,7 @@ function defineRoundTrip(make: MakeEngine) {
     await seedSymptoms(uow);
     const exported = await exporter.execute(ANDRES);
     const good = JSON.stringify(JSON.parse(exported.json));
-    expect((await importer.execute(ANDRES, good, digestOf(good))).sourceSchemaVersion as string, 'precondicion: el 3.4.0 valido se importa').toBe('3.4.0');
+    expect((await importer.execute(ANDRES, good, digestOf(good))).sourceSchemaVersion as string, 'precondicion: el 3.5.0 valido se importa').toBe('3.5.0');
     const before = JSON.stringify(await parametersOf(uow));
     const tamper = (mutate: (rows: Param[]) => void): string => {
       const envelope = JSON.parse(exported.json) as { records: { customParameters: Param[] } };
@@ -228,7 +229,7 @@ function defineRoundTrip(make: MakeEngine) {
     const { uow, exporter, importer } = await open(make);
     await seedSymptoms(uow);
     const exported = await exporter.execute(ANDRES);
-    expect(exported.envelope.schemaVersion as string, 'precondicion: se exporta 3.4.0').toBe('3.4.0');
+    expect(exported.envelope.schemaVersion as string, 'precondicion: se exporta 3.5.0').toBe('3.5.0');
     const envelope = JSON.parse(exported.json) as { records: { customParameters: Param[] } };
     delete byId(envelope.records.customParameters, WITH_TIME)!['occurredTime'];
     const file = JSON.stringify(envelope);

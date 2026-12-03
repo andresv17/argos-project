@@ -110,15 +110,15 @@ describe('biografía en el respaldo 3.3.0 (T1179, T1180)', () => {
     await patch(andres, petId, version, { biography: BIO });
     const exported = await api.call('POST', '/api/backup/export', { cookie: andres });
     const envelope = exported.json as { schemaVersion: string; pets: Array<Record<string, unknown>> };
-    expect([exported.status, envelope.schemaVersion, envelope.pets.map((p) => [p['name'], p['biography']]).filter(([, bio]) => bio !== null), envelope.pets.every((p) => p['biography'] === null || typeof p['biography'] === 'string')]).toEqual([200, '3.4.0', [['Nala', BIO]], true]); // T2344 (017): la exportación es 3.4.0 (hereda biography de 3.3.0)
+    expect([exported.status, envelope.schemaVersion, envelope.pets.map((p) => [p['name'], p['biography']]).filter(([, bio]) => bio !== null), envelope.pets.every((p) => p['biography'] === null || typeof p['biography'] === 'string')]).toEqual([200, '3.5.0', [['Nala', BIO]], true]); // T2801 (020): la exportación es 3.5.0 (hereda biography de 3.3.0)
     expect(exported.text).not.toMatch(/auth_identities|googleSub|approval/i);
     const roundTripPreview = (await api.call('POST', '/api/backup/import/preview', { cookie: andres, raw: exported.text })).json as { fileDigest: string; sourceSchemaVersion: string };
-    expect(roundTripPreview.sourceSchemaVersion).toBe('3.4.0');
+    expect(roundTripPreview.sourceSchemaVersion).toBe('3.5.0');
     await api.call('POST', '/api/backup/import', { cookie: andres, raw: exported.text, headers: { 'x-argos-import-confirm': roundTripPreview.fileDigest } });
     expect((await dashboard(andres, petId)).profile.biography).toBe(BIO);
-    // 017: el sobre exportado es 3.4.0; para pasarlo por 3.2.0 se le quita también `occurredTime` (el 3.2.0 no la admite).
+    // 017/020: el sobre exportado es 3.5.0; para pasarlo por 3.2.0 se le quita también `occurredTime` y `occurredTimeZone` (el 3.2.0 no las admite).
     const records = (envelope as unknown as { records: Record<string, Array<Record<string, unknown>>> }).records;
-    const legacy = JSON.stringify({ ...envelope, schemaVersion: '3.2.0', pets: envelope.pets.map(({ biography: _b, ...pet }) => pet), records: { ...records, customParameters: records['customParameters']!.map(({ occurredTime: _t, ...c }) => c) } });
+    const legacy = JSON.stringify({ ...envelope, schemaVersion: '3.2.0', pets: envelope.pets.map(({ biography: _b, ...pet }) => pet), records: { ...records, customParameters: records['customParameters']!.map(({ occurredTime: _t, occurredTimeZone: _z, ...c }) => c) } });
     const legacyPreview = (await api.call('POST', '/api/backup/import/preview', { cookie: andres, raw: legacy })).json as { fileDigest: string; sourceSchemaVersion: string };
     expect(legacyPreview.sourceSchemaVersion).toBe('3.2.0');
     const imported = await api.call('POST', '/api/backup/import', { cookie: andres, raw: legacy, headers: { 'x-argos-import-confirm': legacyPreview.fileDigest } });

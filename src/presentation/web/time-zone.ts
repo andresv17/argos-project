@@ -7,9 +7,9 @@
 export const FALLBACK_TIME_ZONE = 'America/Bogota';
 
 /**
- * ¿Se envía `occurredTimeZone` al servidor? Se enciende con T2801 (el servidor ya acepta y valida el campo); hasta entonces el cliente conserva el `occurredTime` actual sin zona.
+ * ¿Se envía `occurredTimeZone` al servidor? Activa desde T2801: el servidor acepta y valida el campo (REQ-LOC20-002).
  */
-export const SYMPTOM_TIME_ZONE_ACTIVE = false as boolean;
+export const SYMPTOM_TIME_ZONE_ACTIVE = true as boolean;
 
 export interface BrowserTimeZone {
   readonly zone: string;

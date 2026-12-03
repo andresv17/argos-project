@@ -4,19 +4,21 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// T2705/T2709 [GOV]: contratos de 020 que NO dependen de Q20-01, compilados SOLO por el script a src/generated/v42 [NFR-020-004].
+// T2705/T2709 [GOV]: contratos de 020 que NO dependen de Q20-01, compilados SOLO por el script a src/generated/v42 [NFR-020-004]. T2801: el script compila ahora tambien la zona del sintoma y el sobre 3.5.0.
 const ROOT = resolve(import.meta.dirname, '../../..');
 const V42 = join(ROOT, 'src/generated/v42');
 const require = createRequire(import.meta.url);
 type Validators = Record<string, (d: unknown) => boolean>;
 
 describe('T2709: compilacion de contratos 020 sin Q20-01 (v42)', () => {
-  it('[NFR-020-004] el compilador declara los contratos que no dependen de Q20-01 y NO el de la zona del sintoma', () => {
+  it('[NFR-020-004] el compilador declara los contratos que no dependen de Q20-01 y, desde T2801, la zona del sintoma y el sobre 3.5.0', () => {
     const script = readFileSync(join(ROOT, 'scripts/compile-contracts.sh'), 'utf8');
     for (const f of ['schemas/scene-eligibility.schema.json', 'schemas/emergency-photo.schema.json', 'schemas/invite-by-email.schema.json', 'openapi/emergency-photo.openapi.yaml', 'openapi/about-photo-delete.openapi.yaml', 'openapi/country-hint.openapi.yaml', 'openapi/invite-by-email.openapi.yaml', 'errors/error-catalog.json']) {
       expect(script).toContain(`"${f}"`);
     }
-    expect(script).not.toContain('"schemas/symptom-time-zone.schema.json"');
+    expect(script).toContain("'symptom-time-zone.schema.json', 'backup-envelope-v35.schema.json'");
+    const v = require(join(V42, 'schemas/validators.cjs')) as Validators;
+    expect(typeof v['validateBackupEnvelopeV35']).toBe('function');
   });
 
   it('[NFR-020-004] los validadores v42 exponen los esquemas nuevos y cierran los objetos', () => {
