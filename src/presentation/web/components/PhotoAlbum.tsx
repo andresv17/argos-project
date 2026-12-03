@@ -25,11 +25,12 @@ import { Button } from './Field.tsx';
 import { UploadListView, type UploadListViewProps } from './UploadList.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { createMediaApi, MediaApiError, type AlbumLimits, type MediaItem } from '../media-api.ts';
-import { ALBUM_PAGE_SIZE, albumPageCount, mediaProblemMessage, PHOTO_ACCEPT, uploadDateText } from '../media-view.ts';
+import { ALBUM_PAGE_SIZE, albumFullText, albumPageCount, mediaProblemMessage, PHOTO_ACCEPT, uploadDateText } from '../media-view.ts';
 import { loadMoreFocusTarget } from '../dialog-focus.ts';
 import { browserScheduler } from '../browser-scheduler.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto } from '../photo-reexport.ts';
-import { createUploadQueue, UPLOAD_BATCH_MAX, UPLOAD_COPY, uploadButtonLabel, type UploadEntry, type UploadQueue } from '../upload-queue.ts';
+import { planAlbumBatch } from '../album-batch.ts';
+import { createUploadQueue, UPLOAD_COPY, uploadButtonLabel, type UploadEntry, type UploadQueue } from '../upload-queue.ts';
 
 export interface PhotoAlbumViewProps {
   readonly petName: string;
@@ -52,6 +53,8 @@ export interface PhotoAlbumViewProps {
   /** Fotos elegidas en el selector (la selección vive en la cola); «Subir» se habilita con 1 o más. */
   readonly selectedCount?: number;
   /** Lista de subida (una fila por foto); sin tanda, `null`. Sigue visible aunque el álbum se llene a mitad de la tanda. */
+  /** 020 (T2778): aviso accesible de las fotos descartadas por el tope de la tanda o el cupo. */
+  readonly batchNotice?: string | null;
   readonly uploadList?: Omit<UploadListViewProps, 'idPrefix' | 'headingLevel' | 'headingRef'> | null;
   /** Referencia del encabezado «Subida de fotos» (foco al pulsar «Subir»). */
   readonly uploadHeadingRef?: React.Ref<HTMLHeadingElement>;
@@ -74,7 +77,7 @@ const none = (): void => undefined;
 
 export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
   const { petName, items, urls, page, total, status, error, onPage, onImageError, onResolveUrl, limits = null } = props;
-  const { canUpload = false, canDelete = false, uploading = false, selectedCount = 0, uploadList = null, uploadHeadingRef, confirmDeleteId = null } = props;
+  const { canUpload = false, canDelete = false, uploading = false, selectedCount = 0, uploadList = null, batchNotice = null, uploadHeadingRef, confirmDeleteId = null } = props;
   const { onChoose = none, onUpload = none, onAskDelete = none, onConfirmDelete = none, onCancelDelete = none } = props;
   const { headingLevel = 1, idPrefix = 'album', onLoadMore, loadingMore = false } = props;
   const Heading: 'h1' | 'h4' = headingLevel === 1 ? 'h1' : 'h4';
@@ -138,9 +141,12 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
       {full ? (
         <div role="status" className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">
           <p className="font-semibold">Álbum lleno</p>
-          <p>{`${counter}. Elimina alguna foto o guarda las fotos médicas en Historial / archivos.`}</p>
+          <p>{albumFullText(limits.photoCount, limits.maxPhotosPerPet)}</p>
         </div>
       ) : null}
+      {batchNotice === null ? null : (
+        <p role="status" className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">{batchNotice}</p>
+      )}
       {uploadList === null ? null : <UploadListView idPrefix={idPrefix} headingLevel={headingLevel === 1 ? 2 : 5} {...(uploadHeadingRef === undefined ? {} : { headingRef: uploadHeadingRef })} {...uploadList} />}
       {status === 'LOADING' ? (
         <p role="status" className="text-sm text-slate-800">
@@ -208,8 +214,8 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
                   )}
                   {url === undefined ? null : (
                     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4">
-                      <p className="truncate text-sm font-semibold text-white">{item.originalName}</p>
-                      <p className="text-xs text-white/80">{uploadDateText(item.createdAt)}</p>
+                      {/* 020 (T2780, REQ-MED20-008): la tarjeta muestra solo la fecha; el nombre del archivo sigue en los datos y en el nombre accesible de «Borrar». */}
+                      <p className="text-sm font-semibold text-white">{uploadDateText(item.createdAt)}</p>
                     </div>
                   )}
                 </div>
@@ -287,6 +293,7 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
   const [focusRow, setFocusRow] = useState<{ readonly id: string } | null>(null);
   const uploadHeading = useRef<HTMLHeadingElement>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [batchNotice, setBatchNotice] = useState<string | null>(null);
   const retried = useRef<Set<string>>(new Set());
 
   /** `getAlbumLimits`: contador y estado «Álbum lleno»; un fallo deja el contador oculto (el servidor sigue aplicando el tope). */
@@ -342,18 +349,19 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
     queue.current?.dispose();
     batch.current += 1;
     files.current = new Map();
-    const entries: UploadEntry[] = picked.slice(0, UPLOAD_BATCH_MAX).map((file, index) => {
+    // 020 (T2778, AD-20-11): solo entra el menor entre el tope de la tanda y el cupo; lo sobrante se descarta con aviso y no se encola.
+    const plan = planAlbumBatch(picked.length, limits);
+    setBatchNotice(plan.notice);
+    const entries: UploadEntry[] = picked.slice(0, plan.accept).map((file, index) => {
       const id = `b${batch.current}-${index}`;
       files.current.set(id, file);
       return { id, name: file.name, sizeBytes: file.size, mime: file.type };
     });
-    // Se pasan todos los elegidos para que el resumen informe de las que no entraron (tope de la tanda).
-    const extra: UploadEntry[] = picked.slice(UPLOAD_BATCH_MAX).map((file, index) => ({ id: `b${batch.current}-x${index}`, name: file.name, sizeBytes: file.size, mime: file.type }));
     queue.current =
       entries.length === 0
         ? null
         : createUploadQueue({
-            entries: [...entries, ...extra],
+            entries,
             remaining: limits === null ? null : Math.max(0, limits.maxPhotosPerPet - limits.photoCount),
             send: async (entry, report) => {
               const file = files.current.get(entry.id);
@@ -454,6 +462,7 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
         uploading={queue.current?.isRunning() === true}
         selectedCount={queue.current === null || queue.current.isFinished() ? 0 : queue.current.progress().total}
         uploadList={uploadList()}
+        batchNotice={batchNotice}
         uploadHeadingRef={uploadHeading}
         confirmDeleteId={confirmDeleteId}
         onChoose={choose}

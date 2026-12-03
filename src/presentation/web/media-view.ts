@@ -66,3 +66,6 @@ export const MEDIA_PURPOSE_BODY = (petName: string | undefined): string =>
 export const MEDIA_PURPOSE_READER = 'Con tu acceso puedes ver los archivos; no puedes subirlos ni borrarlos.';
 export const MEDIA_PURPOSE_FORMATS = 'Formatos permitidos: PDF, JPEG, PNG o WebP.';
 export const MEDIA_EMPTY = 'Aún no hay archivos clínicos.';
+
+/** 020 (T2779, REQ-MED20-007): texto del estado «Álbum lleno»; el tope sale de `getAlbumLimits`. */
+export const albumFullText = (photoCount: number, maxPhotosPerPet: number): string => `${photoCount} de ${maxPhotosPerPet} fotos. Elimina alguna foto.`;

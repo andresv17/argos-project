@@ -56,11 +56,12 @@ describe('T726 contador «N de M fotos» desde getAlbumLimits (REQ-ALB5-005, SC-
 });
 
 describe('T725 estado «Álbum lleno» con conteo (REQ-ALB5-002, REQ-ALB5-003, SC-005-002, SC-005-005)', () => {
-  it('[SC-005-002] con 10 de 10 muestra «Álbum lleno» con el conteo, remite a «Historial / archivos» y no ofrece subir', () => {
+  it('[SC-005-002] con 10 de 10 muestra «Álbum lleno» con el conteo, dice «Elimina alguna foto.» (020, T2779: sin remitir a Historial / archivos) y no ofrece subir', () => {
     const markup = view({ limits: { photoCount: 10, maxPhotosPerPet: 10 } });
     expect(markup).toContain('Álbum lleno');
     expect(markup).toContain('10 de 10 fotos');
-    expect(markup).toContain('Historial / archivos');
+    expect(markup).toContain('Elimina alguna foto.');
+    expect(markup).not.toContain('Historial / archivos');
     expect(markup).not.toContain('type="file"');
   });
 
