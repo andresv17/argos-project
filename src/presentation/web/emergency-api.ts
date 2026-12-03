@@ -40,6 +40,8 @@ export interface EmergencyPublicView {
   readonly petName: string;
   readonly criticalAllergies: readonly string[];
   readonly contactPhones: readonly { readonly phone: string }[];
+  /** 020 (T2755/T2756, REQ-QRF20-002): ruta relativa de la foto principal (`/api/emergency/{token}/photo`) o `null` sin foto; ausente en respuestas anteriores a la 020. */
+  readonly photoUrl?: string | null;
 }
 
 export interface CriticalAllergiesView {

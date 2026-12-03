@@ -4217,3 +4217,4 @@
 - 2026-12-03 Keymaker: T2754 CTA de vista previa del resumen (boton de acento, mismo destino) hecha; t2754 verde; gates verdes.
 - 2026-12-03 Keymaker: T2755a acta en claude/diag-020-T2755a-exif-fotos.md: la subida NO sanea; stripImageMetadata existe; decision servir saneado al vuelo (sin pipeline nuevo).
 - 2026-12-03 Keymaker: T2755 GET /emergency/{token}/photo + photoUrl (saneo al vuelo, falla cerrada, 404 uniforme, mismo limitador); t2755 (12) y 012 verdes; gates verdes.
+- 2026-12-03 Keymaker: T2756 EmergencyPublicPage muestra foto si photoUrl (forma cerrada, no-referrer, fallback); t2756 verde; gates verdes.
