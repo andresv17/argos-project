@@ -173,8 +173,8 @@ describe('T1538 ampliar, reemplazar, borrar y subir siguen operando', () => {
     expect(source).toMatch(/api\.putHouseholdPhoto\(/);
     expect(source).toMatch(/api\.deleteHouseholdPhoto\(/);
     expect(source).toMatch(/api\.householdPhotoExists\(/);
-    // 017 (T2352, H-17-E2): la miniatura es un `data:` URI (la CSP bloquea `blob:`), no hay object URL que revocar; `dropThumb` reinicia el estado.
-    expect(source).toMatch(/blobToDataUrl\(/);
+    // 020 (T2714, R20-01): la miniatura ya no se descarga con fetch+canvas (la CSP de produccion bloquea el salto al bucket en connect-src); es un <img> por la ruta propia. `dropThumb` reinicia el estado.
+    expect(source).toMatch(/householdThumbSrc\(/);
     expect(source).toMatch(/dropThumb\(\)/);
   });
 });
