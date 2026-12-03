@@ -86,7 +86,7 @@ describe('T2776 DELETE /api/admin/about/photo [REQ-MED20-004]', () => {
     expect([anonymous.status, inventada.status]).toEqual([404, 404]);
     expect(inventada.json).toEqual(anonymous.json);
     expect((await a.call('DELETE', '/api/admin/about/photo', { cookie, csrf: false, contract: false, headers: { origin: OWN_ORIGIN, 'if-match': '"1"' } })).status).toBe(403);
-    expect(rowOf(a).photo_object_key).not.toBeNull();
+    expect(rowOf(a).photo_object_key).toMatch(/^about\/photo\//);
   });
 
   it('origen ajeno: 403 y no borra', async () => {
@@ -94,6 +94,6 @@ describe('T2776 DELETE /api/admin/about/photo [REQ-MED20-004]', () => {
     await putPhoto(a, cookie, '"0"');
     const r = await del(a, cookie, '"1"', { origin: 'https://evil.example' });
     expect(problem(r)).toEqual({ status: 403, code: 'ERR-AUTH-CSRF-REJECTED' });
-    expect(rowOf(a).photo_object_key).not.toBeNull();
+    expect(rowOf(a).photo_object_key).toMatch(/^about\/photo\//);
   });
 });
