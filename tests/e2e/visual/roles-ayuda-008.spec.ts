@@ -17,10 +17,12 @@ const CAREGIVER_HELP = 'Puede registrar pesos, medidas, eventos sanitarios y sub
 const READER_HELP = 'Solo puede consultar. No puede registrar ni editar nada.';
 const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. El enlace incluye solo las mascotas de ese Tipi que sean tuyas.';
 
-async function openLuna(page: Page): Promise<void> {
+async function openLuna(page: Page, petId: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('tab', { name: HOUSE }).click();
-  await page.getByRole('option', { name: /Luna/ }).click();
+  // 020 (F6): los Tipis ya no son pestañas sueltas; se entra por «Mis Tipis» (tarjeta del Tipi) y la ficha de Luna dentro del Tipi se abre por el enlace profundo `?pet=` (REQ-NOT16-009).
+  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
+  await expect(page.locator('[data-tipi-card]').filter({ hasText: HOUSE })).toBeVisible();
+  await page.goto(`/?pet=${petId}`);
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
 }
 
@@ -98,7 +100,7 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
   });
 
   test('[REQ-ROL8-002][SC-008-057] la propietaria ve el aviso de hogar en «Compartir con mi veterinario», ligado al grupo de alcance', async () => {
-    await openLuna(ownerPage);
+    await openLuna(ownerPage, petId);
     await openHistoryTab(ownerPage);
     await expect(ownerPage.getByRole('region', { name: 'Compartir con mi veterinario' })).toHaveCount(0); // REQ-PET11-001: no está en Historial
     await ownerPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
@@ -118,7 +120,7 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
       const dashboard = await apiCall<{ myRole: string }>(c.ctx.request, 'GET', `/pets/${petId}/dashboard`);
       expect(dashboard.body.myRole, `${c.name}: rol real en la API`).toBe(c.role);
 
-      await openLuna(c.page);
+      await openLuna(c.page, petId);
       await openHistoryTab(c.page);
       await expect(c.page.getByRole('tab', { name: 'Compartir', exact: true }), `${c.name}: pestaña Compartir`).toHaveCount(0);
       await expect(c.page.getByRole('region', { name: 'Compartir con mi veterinario' }), `${c.name}: panel de enlaces`).toHaveCount(0);
