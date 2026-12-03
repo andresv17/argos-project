@@ -1,0 +1,7 @@
+# Diagnóstico T2811 — edición de desparasitaciones antiguas (REQ-CLI20-001, AD-20-01)
+Causa raíz: NO es el formulario ni `canEditRecord` ni `applyRecordUpdate`. Son dos capas intencionales de REQ-REC2-003/SC-015:
+1. Servidor: `UpdateRecordUseCase` llama `assertRecordNotSuperseded` ANTES (registro ya SUPERSEDED) y DESPUÉS de aplicar la edición (INV-REG-002) -> 409 `ERR-REC-SUPERSEDED-IMMUTABLE` («Reemplazada por registro posterior…»). El estado SUPERSEDED se calcula (no se guarda): hay otro registro posterior de la misma clave.
+2. UI: `RegistroPanel` monta `DewormingItems`/`VaccinationItems` del acordeón «Registros anteriores» SIN `actions` (REQ-BOR-002), así que ni siquiera hay botón Editar.
+Mismo comportamiento en vacunas (únicos módulos con SUPERSEDED; pesos, medidas, consultas y parámetros nunca están reemplazados: `supersededStatus` devuelve 'ACTIVE').
+Corrección (T2812): se elimina la guarda previa en la edición; la posterior solo rechaza si la edición dejaría SUPERSEDED a un registro que antes era vigente (INV-REG-002 intacta). Borrado de SUPERSEDED sigue 409. UI: Editar (sin Eliminar) en el acordeón. Contratos/errores sin cambios (el código sigue existiendo para borrar y para la guarda INV-REG-002). Sustituye el supuesto de inmutabilidad de SC-015 para edición: ver pregunta de producto en el reporte.
+Fechas: la validación de fecha posterior a fallecimiento se aplica solo si cambia la fecha (ya existente).
