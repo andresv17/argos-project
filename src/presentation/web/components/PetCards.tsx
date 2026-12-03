@@ -70,6 +70,12 @@ const TONE_CLASS: Readonly<Record<AlertTone, string>> = {
   NEUTRAL: 'bg-slate-100 text-slate-800',
 };
 
+/** Indicador compacto del riel en móvil (020, T2736): total de alertas activas, o ✓ si no hay ninguna; el detalle va en el nombre accesible. */
+export function compactAlertsText(summary: { readonly overdueCount: number; readonly dueSoonCount: number }): string {
+  const total = summary.overdueCount + summary.dueSoonCount;
+  return total === 0 ? '✓' : String(total);
+}
+
 export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
   readonly cards: readonly PetCardView[];
   readonly activePetId: string | null;
@@ -121,7 +127,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
             data-pet-id={card.profile.id}
             onClick={() => onSelect(card.profile.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`flex min-h-12 shrink-0 cursor-pointer snap-start items-center gap-3 rounded-full px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+            className={`flex min-h-12 shrink-0 cursor-pointer snap-start items-center gap-2 rounded-full px-3 py-2 focus-visible:outline-none md:gap-3 md:px-4 focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
               selected ? 'scale-100 bg-midnight text-white shadow-lg transition-all hover:scale-105' : 'text-midnight/60 transition-all hover:bg-white/60'
             }`}
           >
@@ -129,15 +135,29 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
               <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
             </span>
             <span className="grid min-w-0 text-left">
-              <span className={`max-w-[10rem] truncate text-sm ${selected ? 'font-bold' : 'font-semibold'}`}>{card.profile.name}</span>
-              <span className={`text-xs tabular-nums ${selected ? 'text-white/80' : 'text-midnight/60'}`}>{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)} · ${formatKg(card.latestWeightKg)}`}</span>
+              <span className={`max-w-[7rem] truncate text-sm md:max-w-[10rem] ${selected ? 'font-bold' : 'font-semibold'}`}>{card.profile.name}</span>
+              <span className={`hidden text-xs tabular-nums md:inline ${selected ? 'text-white/80' : 'text-midnight/60'}`}>{`${SPECIES_LABEL[card.profile.species]} · ${livedText(card.profile, card.computedAge) ?? formatAge(card.computedAge)} · ${formatKg(card.latestWeightKg)}`}</span>
             </span>
             {deceasedBadgeText(card.profile) === null ? (
-              canSeeAlerts(card.myRole) ? <span className={`whitespace-nowrap rounded-[10px] px-2 text-xs font-bold ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span> : null // T2721: sin READ_ALERTS no hay línea de alertas
+              canSeeAlerts(card.myRole) ? ( // T2721: sin READ_ALERTS no hay línea de alertas
+                <>
+                  {/* 020 (T2736): en móvil un indicador compacto (número o ✓) con el texto completo como nombre accesible y tooltip; desde md la línea completa. */}
+                  <span
+                    role="img"
+                    aria-label={alertsLine(card.alertsSummary)}
+                    title={alertsLine(card.alertsSummary)}
+                    data-alert-compact=""
+                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums md:hidden ${TONE_CLASS[alertTone(card.alertsSummary)]}`}
+                  >
+                    <span aria-hidden="true">{compactAlertsText(card.alertsSummary)}</span>
+                  </span>
+                  <span className={`hidden whitespace-nowrap rounded-[10px] px-2 text-xs font-bold md:inline ${TONE_CLASS[alertTone(card.alertsSummary)]}`}>{alertsLine(card.alertsSummary)}</span>
+                </>
+              ) : null
             ) : (
               <span className="whitespace-nowrap rounded-[10px] border border-slate-500 bg-slate-100 px-2 text-xs font-bold text-slate-900">{deceasedBadgeText(card.profile)}</span>
             )}
-            <span className="rounded-full bg-white px-2 py-0.5">
+            <span className="hidden rounded-full bg-white px-2 py-0.5 md:inline-flex">
               <OwnerBadge owner={card.owner} readOnly={isReadOnly(card.permissions)} />
             </span>
           </li>
