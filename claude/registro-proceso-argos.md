@@ -4139,3 +4139,4 @@
 - 2026-12-02 Keymaker: 019 anclas de traza + 7 exclusiones de proceso (decision de Morpheus); traza estricta EXIT 0; commits test/chore. test:gate en curso (log en evidencia-019-cierre).
 - 2026-12-02 Keymaker: test:gate 019 EXIT=1 (1 fallo: t1411 EDGE-010-004 timeout 5000ms bajo carga; pasa aislado 18/18); no relanzado; sin cobertura emitida por el gate (fallo previo). tsc 0, oracles 942/0 CUMPLE, traza estricta CUMPLE.
 - 2026-12-02 Keymaker: 019 feedback Neo A1-A6, B1, C1-C3, D1 aplicados y probados local (commits locales); ver log-keymaker; sin [x]/push.
+- 2026-12-02 Keymaker: feedback B puntos E,F,G,H aplicados (commits 3880b58, a185a87, 39c4636, 7ed720c); tsc 0, vitest dirigido 285 verdes; capturas en claude/evidencia-019-feedback-B; sin [x]/push.

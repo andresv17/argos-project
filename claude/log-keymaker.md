@@ -4146,3 +4146,10 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - A6: causa = contenedor mx-auto sin w-full en un padre grid (ancho segun contenido); AccountPage anade w-full.
 - B1: Button primary = bg-midnight text-white hover:bg-forest; igual en PetForm, RegistroPanel, CareLinkPublic, SessionUnverifiedPage. C1 placeholder «usuario»; C2 placeholder «Tu nombre» y autoComplete off (el «Andrés V.» era placeholder/autofill); C3 Registrarme midnight->forest. D1 AboutPage sin bg-cream, tarjeta bg-white.
 - Pruebas: t2463 y t1556 ajustadas al minimo (clases). tsc 0; vitest tests/unit/presentation 169 archivos. t1533 rojo ajeno (SharedSummary, otro agente). Capturas: claude/evidencia-019-feedback-A/{previo,final}.
+
+## 2026-12-02 — 019 feedback B puntos E, F, G, H (mision de Morpheus, sin [x], sin push)
+- E1 (3880b58): SharedSummary rehecho segun draft 7: hero forest con pastilla y aviso, secciones con glifo terracota (mascara CSS local, /ui/*.svg + info, alert-circle, cpu), rejilla Informacion general, alergias (otherParameters ALLERGY), microchip en tarjeta, archivos en tarjetas, aviso de privacidad (solo PREVIEW). Omitido por falta de dato: «Tratamientos en curso», «Sincronizado», año/«Salud Animal» del pie. «Alertas» renombrado «Alergias» (REQ-SUM-008 prohibe interpretacion automatica).
+- F1-F3 (a185a87): filas de Solicitudes con circulo-icono, texto y acciones a la derecha; panel de avisos con tarjetas e icono por grupo. Cuadros generales conservados.
+- G1 (39c4636): PublicHeader (logo) en emergencia, cuidador y ficha; ficha publica con destacados (ultimo diagnostico, Peso, Edad) y boton imprimir circular; titulo emergencia text-2xl en 320.
+- H1-H3 (7ed720c): registros (fila + pastilla de umbral), disputas (columnas tipo/fase/plazo/accion), bloque «Texto base» en tarjeta midnight, acordeon con chevron, visitas con contenedor, QR 2 columnas, legal ancho completo.
+- Pruebas: tsc 0; vitest dirigido 285 verdes (12 archivos); verify-oracles CUMPLE. Capturas en claude/evidencia-019-feedback-B/. Nota: prettier sin config reformateo SharedSummary y SolicitudCards (diff ruidoso).
