@@ -8,7 +8,7 @@
  * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001, REQ-MAS19-001, REQ-MAS19-002, EDGE-019-001
  */
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Button } from './Field.tsx';
+import { BUTTON_SIZE, Button } from './Field.tsx';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
 import { Icon } from './icons.tsx';
 import { OwnerBadge } from './OwnerBadge.tsx';
@@ -102,7 +102,7 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
 
 const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glass';
 
-const HERO_BUTTON = 'inline-flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3.5 font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight';
+const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
 export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
@@ -256,12 +256,12 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   <div className="flex flex-wrap items-center gap-2 md:max-w-sm md:justify-end">
                     {permissions.editPetBasics ? (
                       <button type="button" onClick={onEdit} className={`${HERO_BUTTON} border border-white/20 bg-midnight text-white hover:bg-forest`}>
-                        <Icon name="edit" className="h-5 w-5" />
+                        <Icon name="edit" className="h-4 w-4" />
                         Editar
                       </button>
                     ) : null}
-                    <button type="button" disabled aria-label="Compartir" title="Compartir" data-testid="pet-hero-share" className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-80">
-                      <Icon name="share" className="h-6 w-6" />
+                    <button type="button" disabled aria-label="Compartir" title="Compartir" data-testid="pet-hero-share" className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-80 md:h-9 md:w-9">
+                      <Icon name="share" className="h-5 w-5" />
                     </button>
                     {!multiOwner && permissions.transferPetOwnership && onTransfer !== undefined ? (
                       <button type="button" onClick={onTransfer} className={`${HERO_BUTTON} border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20`}>
