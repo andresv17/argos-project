@@ -13,7 +13,7 @@ export const CARE_LINK_MAX_ACTIVE = 3;
 export const CARE_LINK_LABEL_MAX = 60;
 export const CARE_LINK_AUDIT_VISIBLE_DAYS = 30;
 
-export const CARE_LINKS_TITLE = 'Enlaces temporales';
+export const CARE_LINKS_TITLE = 'Enlaces temporales para cuidadores no registrados'; // T2819 (REQ-CLI20-008)
 export const careLinksIntro = (petName: string): string => `Da a una persona sin cuenta un enlace para ver las rutinas de hoy de ${petName} y marcarlas como hechas. Puedes revocarlo cuando quieras.`;
 export const CARE_LINK_CREATE_BUTTON = 'Crear enlace temporal';
 export const CARE_LINK_CREATE_SUBMIT = 'Crear enlace';

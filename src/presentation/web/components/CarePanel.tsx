@@ -20,6 +20,9 @@ import {
   type RoutineInput,
 } from '../care-api.ts';
 import {
+  CARE_ACCESS_INFOTIP,
+  CARE_ACCESS_REQUIREMENT,
+  CARE_ACCESS_SUBTITLE,
   CARE_ACCESS_TITLE,
   CARE_LEVEL_LINES,
   CARE_LIMITS_NOTICE,
@@ -52,6 +55,7 @@ import type { FieldErrors } from '../validation.ts';
 import { Button, CheckboxField, TextField } from './Field.tsx';
 import { CarePurpose } from './CarePurpose.tsx';
 import { CARE_BLOCKS_GAP, CareBlock } from './CareBlock.tsx';
+import { InfoTip } from './InfoTip.tsx';
 import { RoutineHistoryBlock, useRoutineHistory } from './RoutineHistoryBlock.tsx';
 import { CareLinksSection, focusOptIn, useCareLinkOptIns } from './CareLinksPanel.tsx';
 
@@ -490,7 +494,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
 
   const existing = rows?.find((r) => r.userId === target);
   return (
-    <CareBlock titleId={`care-access-${petId}`} title={CARE_ACCESS_TITLE}>
+    <CareBlock titleId={`care-access-${petId}`} title={CARE_ACCESS_TITLE} line={CARE_ACCESS_SUBTITLE}>
       <ul className="grid min-w-0 gap-1 text-sm text-slate-800">
         {CARE_LEVEL_LINES.map((line) => <li key={line}>{line}</li>)}
       </ul>
@@ -526,7 +530,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
           }, true);
         }}
       >
-        {candidates.length === 0 && rows?.length === 0 ? <p className="text-sm text-slate-700">Para dar acceso, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.</p> : null}
+        {candidates.length === 0 && rows?.length === 0 ? <div className="flex min-w-0 items-start gap-2"><p className="min-w-0 text-sm text-slate-700">{CARE_ACCESS_REQUIREMENT}</p><InfoTip id={`care-access-tip-${petId}`} label="Cómo dar acceso a un cuidador">{CARE_ACCESS_INFOTIP}</InfoTip></div> : null}
         <div className="flex flex-col gap-1">
           <label htmlFor="care-target" className="text-sm font-medium text-slate-800">Cuidador</label>
           <select id="care-target" value={target} aria-invalid={fieldErrors['userId'] === undefined ? undefined : true} aria-describedby={fieldErrors['userId'] === undefined ? undefined : 'care-target-error'} onChange={(e) => { setTarget(e.target.value); setFieldErrors({}); }} className={SELECT_CLASS}>

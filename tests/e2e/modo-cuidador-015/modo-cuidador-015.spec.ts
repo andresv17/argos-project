@@ -138,7 +138,7 @@ for (const width of VIEWPORT_WIDTHS) {
 
         // (c) + (d) ficha del titular: copy del acceso y «Próxima» con día de la semana (no hay pendientes hoy).
         const ficha = await openFicha(page, width, 'Bruma');
-        await expect(ficha.getByRole('heading', { name: 'Qué puede hacer cada cuidador' })).toBeVisible();
+        await expect(ficha.getByRole('heading', { name: 'Cuidadores registrados en tu tipi' })).toBeVisible();
         for (const line of LEVEL_LINES) await expect(ficha.getByText(line, { exact: true })).toBeVisible();
         await expect(ficha.getByText(/^Próxima: Vitamina · [a-záéíóúñ]+ \d{1,2} [a-z]{3}, a las 09:30 \(hora de Bogotá\)$/)).toBeVisible();
         expect(await ficha.innerText(), 'jerga en la ficha del titular').not.toMatch(FORBIDDEN);

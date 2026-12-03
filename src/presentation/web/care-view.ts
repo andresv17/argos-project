@@ -96,7 +96,12 @@ export function routineQuota(routines: readonly CareRoutineView[]): RoutineQuota
 export const routineLimitErrorText = (activeCount: number): string => (activeCount >= MAX_ROUTINES_PER_PET ? ROUTINE_ACTIVE_LIMIT_TEXT : ROUTINE_ROWS_LIMIT_TEXT);
 
 /* ---- Copy del acceso del cuidador (015, REQ-CUI15-002): sin jerga ---- */
-export const CARE_ACCESS_TITLE = 'Qué puede hacer cada cuidador';
+/** T2819 (REQ-CLI20-008): título de la tarjeta superior; «Qué puede hacer cada cuidador» pasa a subtítulo. */
+export const CARE_ACCESS_TITLE = 'Cuidadores registrados en tu tipi';
+export const CARE_ACCESS_SUBTITLE = 'Qué puede hacer cada cuidador';
+/** Texto del InfoTip junto al aviso de acceso (aprobado por Neo en T2704). */
+export const CARE_ACCESS_INFOTIP = 'El cuidador debe tener cuenta creada en la plataforma y haber sido agregado antes al Tipi con rol Cuidador.';
+export const CARE_ACCESS_REQUIREMENT = 'Para dar acceso, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.';
 export const CARE_LEVEL_LINES: readonly string[] = [
   'Ver: la persona ve las rutinas y lo ya registrado.',
   'Registrar: además puede marcar tomas y comidas como hechas.',
