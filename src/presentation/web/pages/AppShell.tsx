@@ -72,9 +72,9 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
       </a>
       <div className="flex items-center gap-8">
       <div className="flex items-center gap-2">
-        <Link to="/" className="group flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
+        <Link to="/" className="group flex shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
           {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
-          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-7 w-auto transition-transform group-hover:scale-105" />
+          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-9 w-auto min-w-[4rem] shrink-0 transition-transform group-hover:scale-105" />
         </Link>
         <BetaBadge tone="dark" />
       </div>

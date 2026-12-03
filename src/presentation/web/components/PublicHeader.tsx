@@ -11,7 +11,7 @@ export function PublicHeader({ width = 'max-w-4xl' }: { readonly width?: 'max-w-
   return (
     <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 px-6 py-4 backdrop-blur-md print:hidden">
       <div className={`mx-auto flex w-full ${width} items-center gap-2`}>
-        <div role="img" aria-label={BRAND_NAME} className="h-10 w-28 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
+        <div role="img" aria-label={BRAND_NAME} className="h-10 w-28 shrink-0 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
         <BetaBadge />
       </div>
     </header>

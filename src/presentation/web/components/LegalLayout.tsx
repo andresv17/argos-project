@@ -19,7 +19,7 @@ export function LegalLayout({ title, updated, children }: { readonly title: stri
         </div>
         <header className="mb-4 flex items-center gap-2">
           <Link to="/" className="inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto min-w-[6rem] shrink-0" />
           </Link>
           <BetaBadge />
         </header>

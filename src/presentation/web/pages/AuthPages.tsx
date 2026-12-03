@@ -39,7 +39,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
             <div className="flex items-center gap-2">
               <h1 className="flex items-center">
                 {/* D-A de Neo: el logo Tipi es siempre la imagen SVG (nombre accesible «Tipi», T1911). */}
-                <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
+                <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto min-w-[6rem] shrink-0" />
               </h1>
               <BetaBadge tone="dark" />
             </div>
@@ -104,7 +104,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
             )}
             {/* REQ-ACC19-001 y D-B: logo Tipi gris centrado debajo de Google (imagen; es el nombre accesible de la marca en móvil, donde la mitad oscura no se muestra). */}
             <div className="mt-8 flex w-full justify-center border-t border-midnight/5 pt-8 opacity-40 grayscale transition-all duration-500 hover:grayscale-0">
-              <img src="/brand/tipi-logo-horizontal.svg" alt="" aria-hidden="true" data-testid="auth-logo-footer" width={266} height={150} className="h-8 w-auto" />
+              <img src="/brand/tipi-logo-horizontal.svg" alt="" aria-hidden="true" data-testid="auth-logo-footer" width={266} height={150} className="h-10 w-auto min-w-[4.5rem] shrink-0" />
             </div>
             {/* T2715 (020): en móvil la mitad oscura no se muestra; la insignia Beta va aquí (en 1024+ va junto al logo de la mitad oscura). */}
             <div className="mt-3 flex w-full justify-center lg:hidden">
