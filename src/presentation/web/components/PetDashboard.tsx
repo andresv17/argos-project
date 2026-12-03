@@ -194,7 +194,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const recordActions: ActionsFor | undefined =
     consulting && consult.readOnlyRegistro || (onEditRecord === undefined && onDeleteRecord === undefined)
       ? undefined
-      : (module, record) => (
+      : (module, record, options) => (
           <RecordActions
             key={(record as { id: string }).id}
             module={module}
@@ -202,7 +202,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
             species={profile.species}
             permissions={permissions}
             {...(onEditRecord === undefined ? {} : { onEdit: onEditRecord })}
-            {...(onDeleteRecord === undefined ? {} : { onDelete: onDeleteRecord })}
+            {...(onDeleteRecord === undefined || options?.editOnly === true ? {} : { onDelete: onDeleteRecord })}
           />
         );
 

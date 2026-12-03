@@ -42,12 +42,13 @@ function ItemList({ children }: { readonly children: ReactNode }): JSX.Element {
 }
 
 /** Acciones de edición y borrado de un registro vigente; los reemplazados (SUPERSEDED) se listan sin ellas (REQ-BOR-002). */
-export type ActionsFor = (module: RecordModule, record: object) => ReactNode;
+/** `editOnly` (T2812, REQ-CLI20-001): los registros reemplazados se editan pero no se eliminan. */
+export type ActionsFor = (module: RecordModule, record: object, options?: { readonly editOnly?: boolean }) => ReactNode;
 
 type Vaccination = PetDashboardView['vaccinations'][number];
 type Deworming = PetDashboardView['dewormings'][number];
 
-function VaccinationItems({ items, actions, showAlerts = true }: { readonly items: readonly Vaccination[]; readonly actions?: ActionsFor; /** T2721: sin READ_ALERTS no hay semáforo (ni «Sin próxima fecha»). */ readonly showAlerts?: boolean }): JSX.Element {
+function VaccinationItems({ items, actions, editOnly = false, showAlerts = true }: { readonly items: readonly Vaccination[]; readonly actions?: ActionsFor; readonly editOnly?: boolean; /** T2721: sin READ_ALERTS no hay semáforo (ni «Sin próxima fecha»). */ readonly showAlerts?: boolean }): JSX.Element {
   return (
     <ItemList>
       {items.map(({ record, alert }) => (
@@ -56,14 +57,14 @@ function VaccinationItems({ items, actions, showAlerts = true }: { readonly item
             <strong>{record.vaccineName}</strong> · aplicada {record.appliedAt}{record.nextBoosterAt === null ? '' : ` · refuerzo ${record.nextBoosterAt}`}
           </span>
           {showAlerts ? <AlertBadge alert={alert} /> : null}
-          {actions?.('vaccinations', record)}
+          {actions?.('vaccinations', record, editOnly ? { editOnly: true } : undefined)}
         </li>
       ))}
     </ItemList>
   );
 }
 
-function DewormingItems({ items, actions, showAlerts = true }: { readonly items: readonly Deworming[]; readonly actions?: ActionsFor; readonly showAlerts?: boolean }): JSX.Element {
+function DewormingItems({ items, actions, editOnly = false, showAlerts = true }: { readonly items: readonly Deworming[]; readonly actions?: ActionsFor; readonly editOnly?: boolean; readonly showAlerts?: boolean }): JSX.Element {
   return (
     <ItemList>
       {items.map(({ record, alert }) => (
@@ -72,14 +73,14 @@ function DewormingItems({ items, actions, showAlerts = true }: { readonly items:
             <strong>{record.productBrand}</strong> ({DEWORMING_LABEL[record.dewormingType]}) · aplicada {record.appliedAt} · próxima {record.nextSuggestedDoseAt}
           </span>
           {showAlerts ? <AlertBadge alert={alert} /> : null}
-          {actions?.('dewormings', record)}
+          {actions?.('dewormings', record, editOnly ? { editOnly: true } : undefined)}
         </li>
       ))}
     </ItemList>
   );
 }
 
-/** Acordeón de registros reemplazados (solo lectura): el semáforo dice «Reemplazada por registro posterior». */
+/** Acordeón de registros reemplazados (editables, sin eliminar; T2812): el semáforo dice «Reemplazada por registro posterior». */
 function Superseded({ children, count }: { readonly children: ReactNode; readonly count: number }): JSX.Element | null {
   if (count === 0) return null;
   return (
@@ -136,7 +137,7 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
         <>
           {dashboard.vaccinations.length === 0 ? <Empty canWrite={canWrite} /> : <VaccinationItems items={dashboard.vaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} {...(actions === undefined ? {} : { actions })} />}
           <Superseded count={dashboard.supersededVaccinations.length}>
-            <VaccinationItems items={dashboard.supersededVaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} />
+            <VaccinationItems items={dashboard.supersededVaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} editOnly {...(actions === undefined ? {} : { actions })} />
           </Superseded>
         </>
       );
@@ -145,7 +146,7 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
         <>
           {dashboard.dewormings.length === 0 ? <Empty canWrite={canWrite} /> : <DewormingItems items={dashboard.dewormings} showAlerts={canSeeAlerts(dashboard.myRole)} {...(actions === undefined ? {} : { actions })} />}
           <Superseded count={dashboard.supersededDewormings.length}>
-            <DewormingItems items={dashboard.supersededDewormings} showAlerts={canSeeAlerts(dashboard.myRole)} />
+            <DewormingItems items={dashboard.supersededDewormings} showAlerts={canSeeAlerts(dashboard.myRole)} editOnly {...(actions === undefined ? {} : { actions })} />
           </Superseded>
         </>
       );

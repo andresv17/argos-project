@@ -75,11 +75,12 @@ describe.each(['memoria', 'SQLite'] as const)('T537 edición auditada (%s)', (na
     expect(await codeOf(update.execute(ANDRES, ARGOS.id, 'vaccinations', newer.record.id, { collection: 'vaccinations', appliedAt: '2026-04-01' }, 0))).toBe('OK');
   });
 
-  it('[REQ-REC2-003][SC-015] un registro que ya es SUPERSEDED sigue siendo inmutable (409) aunque la edición no cambie su fecha', async () => {
-    const { deps, snapshot } = await engineOf();
+  it('[REQ-CLI20-001] un registro que ya es SUPERSEDED SÍ se edita (T2812); sigue en «anteriores» y queda auditado', async () => {
+    const { deps, snapshot, audit } = await engineOf();
     await new AddVaccinationUseCase(deps).execute(ANDRES, ARGOS.id, { vaccineName: 'Séxtuple Canina', appliedAt: '2026-03-01' });
     const before = snapshot();
-    expect(await codeOf(new UpdateRecordUseCase(deps).execute(ANDRES, ARGOS.id, 'vaccinations', VACCINE_ID, { collection: 'vaccinations', notes: 'tarde' }, 0))).toBe('ERR-REC-SUPERSEDED-IMMUTABLE');
-    expect(snapshot()).toBe(before);
+    expect(await codeOf(new UpdateRecordUseCase(deps).execute(ANDRES, ARGOS.id, 'vaccinations', VACCINE_ID, { collection: 'vaccinations', notes: 'tarde' }, 0))).toBe('OK');
+    expect(snapshot()).not.toBe(before);
+    expect((await audit(VACCINE_ID)).map((r) => r.mutationType)).toContain('UPDATE');
   });
 });
