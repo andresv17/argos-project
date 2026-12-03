@@ -4301,3 +4301,7 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 
 ## 2026-12-03 — T2754 CTA de vista previa
 - ShareLinks.tsx: «Ver vista previa del resumen» pasa de enlace subrayado a Button variant accent (lime/forest); texto y destino (preview -> /mascotas/:id/resumen o /households/:id/resumen) sin cambios. t2754 (3). Gates verdes.
+
+## 2026-12-03 — T2755a verificación EXIF/GPS
+- Acta claude/diag-020-T2755a-exif-fotos.md: PutAvatarUseCase guarda los bytes crudos (no sanea); stripImageMetadata existe y ya se aplica al leer en GetSharedPetAvatarUseCase. Decisión: sanear al vuelo en la ruta pública con la función existente, falla cerrada; sin pipeline nuevo ni migración. Conteo de legadas no obtenible en disco (sin bandera en BD ni bucket real).
+- Pregunta de seguridad para Neo (Q-B1): sanear también en la subida / migrar legadas (el original con GPS sigue accesible por rutas autenticadas).

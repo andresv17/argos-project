@@ -4215,3 +4215,4 @@
 - 2026-12-03 Keymaker: T2753 badge dinamico del hero (heroStatusBadge, tabla de verdad) hecha; t2753 verde; gates verdes.
 - 2026-12-03 morpheus: [025] evaluación inicial Portal Fundaciones (viable en paralelo con condiciones); ver claude/morpheus-025-evaluacion-inicial-2026-12-03.md. Sin cambios de código.
 - 2026-12-03 Keymaker: T2754 CTA de vista previa del resumen (boton de acento, mismo destino) hecha; t2754 verde; gates verdes.
+- 2026-12-03 Keymaker: T2755a acta en claude/diag-020-T2755a-exif-fotos.md: la subida NO sanea; stripImageMetadata existe; decision servir saneado al vuelo (sin pipeline nuevo).
