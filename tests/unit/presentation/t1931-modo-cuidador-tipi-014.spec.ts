@@ -172,7 +172,7 @@ describe('T1931 (3) HouseholdCareView con respuestas simuladas (REQ-CUI14-001..0
     expect(markup.indexOf('Atenea')).toBeGreaterThan(-1);
     expect(markup.indexOf('Atenea')).toBeLessThan(markup.indexOf('Zeus'));
     expect(markup).toContain('08:00 (hora de Bogotá)');
-    expect(markup).toContain('Hora de Bogotá · 2026-11-28');
+    expect(markup).not.toContain('Hora de Bogotá · 2026-11-28'); // T2818: la línea «Hora de Bogotá · fecha» se quitó
     expect(markup).toContain('Las instrucciones las define el propietario');
   });
   it('BASIC_LOG ofrece registrar y omitir con la advertencia de doble toma, y conserva el id care-warn-<petId>-<key> de t1656', () => {

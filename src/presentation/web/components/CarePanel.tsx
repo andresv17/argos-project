@@ -32,7 +32,6 @@ import {
   DOSE_DISCLAIMER,
   KIND_LABEL,
   LEVEL_LABEL,
-  TIMEZONE_LABEL,
   UNIT_LABEL,
   WEEKDAYS,
   doseText,
@@ -603,13 +602,15 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
       ) : (
         <>
           <CarePurpose audience={access.canManageRoutines ? 'OWNER' : 'CAREGIVER'} idPrefix={`care-${petId}`}>
-            <p>{`${TIMEZONE_LABEL}${todayDate === null ? '' : ` · ${todayDate}`}`}</p>
             <p>{`${CARE_LIMITS_NOTICE}.`}</p>
             <p>{CARE_NO_REMINDERS_NOTICE}</p>
           </CarePurpose>
           <TodaySection api={api} petId={petId} petName={petName} access={access} refreshKey={refreshKey} onDate={setTodayDate} />
           <RoutineHistoryBlock idPrefix={`care-history-${petId}`} groups={[{ petId, petName }]} history={routineHistory.history} onToggleHistory={routineHistory.onToggleHistory} onToggleSeries={routineHistory.onToggleSeries} onRetryHistory={routineHistory.onRetryHistory} onMoreHistory={routineHistory.onMoreHistory} />
-          <LiveRegions error={null} notice={historyNotice} />
+          {/* T2818 (REQ-CLI20-007): sin mensaje, las regiones vivas quedan fuera del flujo (`sr-only`) para no añadir huecos entre tarjetas (cada hijo de la rejilla suma un `gap`). */}
+          <div className={historyNotice === null ? 'sr-only' : 'grid min-w-0'}>
+            <LiveRegions error={null} notice={historyNotice} />
+          </div>
           {access.canManageRoutines ? (
             <>
               <RoutinesSection api={api} petId={petId} petName={petName} onChanged={() => setRefreshKey((k) => k + 1)} optIns={optIns} />

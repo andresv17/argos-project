@@ -89,7 +89,7 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
   it('[4] Tipis: las notas (hora de Bogota, limites, sin recordatorios) viven dentro del bloque de finalidad', () => {
     const html = tipi();
     const block = /<section[^>]*aria-labelledby="hcare-purpose-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
-    expect(block).toContain('Hora de Bogotá');
+    expect(block).not.toContain('Hora de Bogotá · '); // T2818
     expect(block).toContain(String(careMod['CARE_LIMITS_NOTICE']));
     expect(block).toContain(String(careMod['CARE_NO_REMINDERS_NOTICE']));
   });
