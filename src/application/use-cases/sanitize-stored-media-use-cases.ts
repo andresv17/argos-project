@@ -6,7 +6,7 @@
  * - IDEMPOTENTE por punto fijo: si sanear los bytes guardados da los mismos bytes (`CLEAN`) no se escribe nada; una segunda pasada no cambia nada. Sin marca ni columna nueva (0 DDL).
  * - REANUDABLE: cada imagen es una unidad independiente (sin transacción larga); un corte a medias deja la fila INTENT que el mantenimiento resuelve (1 h) y la conciliación diaria.
  * - Fotos de mascota y de perfil: mismo flujo que `PutAvatar` (INTENT -> put de objeto NUEVO -> transacción con candado, `replaceAvatar` (versión +1, invalida cachés), cola DELETE de la clave vieja y purga inmediata).
- *   Foto de hogar y de álbum: se reescribe EN SU MISMA CLAVE (la etiqueta/el id no cambian, así que la escena no se marca desactualizada ni cambian los ids del álbum) y se actualiza el tamaño registrado.
+ *   Foto de hogar y de álbum: se reescribe EN SU MISMA CLAVE (la etiqueta/el id no cambian, así que la escena no se marca desactualizada ni cambian los ids del álbum) y se actualiza el tamaño registrado; si la transacción falla tras el put se restaura el original (H-02) y el error es reintentable.
  * - Carrera con PUT/DELETE concurrentes: dentro de la transacción final se compara el estado con el leído; si cambió, se descarta lo subido (cola DELETE) y el resultado es `CHANGED`.
  * - No saneable (ilegible, animada, firma incoherente): resultado `UNREADABLE`; NUNCA se borra ni se sustituye (se lista para decisión de Neo). Objeto ausente: `MISSING`.
  * - `dryRun`: lee y calcula, no escribe (`WOULD_SANITIZE`).
@@ -68,7 +68,7 @@ export class SanitizeStoredMediaUseCase {
     if (sanitized.bytes.length === object.bytes.length && sanitized.bytes.every((x, i) => x === object.bytes[i])) return { outcome: 'CLEAN', savedBytes: 0 };
     const savedBytes = object.bytes.length - sanitized.bytes.length;
     if (options.dryRun) return { outcome: 'WOULD_SANITIZE', savedBytes };
-    const applied = target.scope === 'PET_AVATAR' || target.scope === 'USER_AVATAR' ? await this.replaceObject(target, before, sanitized.bytes, detected.mime) : await this.rewriteInPlace(target, before, sanitized.bytes, detected.mime);
+    const applied = target.scope === 'PET_AVATAR' || target.scope === 'USER_AVATAR' ? await this.replaceObject(target, before, sanitized.bytes, detected.mime) : await this.rewriteInPlace(target, before, sanitized.bytes, detected.mime, object.bytes);
     return { outcome: applied ? 'SANITIZED' : 'CHANGED', savedBytes: applied ? savedBytes : 0 };
   }
 
@@ -130,7 +130,7 @@ export class SanitizeStoredMediaUseCase {
   }
 
   /** Foto de hogar y de álbum: misma clave (el id/etiqueta no cambia) y tamaño registrado actualizado. Devuelve `false` si la fila cambió o desapareció. */
-  private async rewriteInPlace(target: StoredMediaTarget, before: Current, bytes: Uint8Array, mime: string): Promise<boolean> {
+  private async rewriteInPlace(target: StoredMediaTarget, before: Current, bytes: Uint8Array, mime: string, originalBytes: Uint8Array): Promise<boolean> {
     const { deps } = this;
     const storage = deps.media!.storage;
     try {
@@ -138,7 +138,9 @@ export class SanitizeStoredMediaUseCase {
     } catch (error) {
       throw mapStorageError(error);
     }
-    const updated = await deps.uow.runInTransaction(async (r) => {
+    let updated: boolean;
+    try {
+      updated = await deps.uow.runInTransaction(async (r) => {
       if (target.scope === 'HOUSEHOLD_PHOTO') {
         const photo = await r.scenes.findHouseholdPhoto(target.ownerId);
         if (photo === null || photo.objectId !== before.stamp) return false;
@@ -150,7 +152,16 @@ export class SanitizeStoredMediaUseCase {
       await r.media.remove(target.ownerId, row.id);
       await r.media.insert({ ...row, sizeBytes: bytes.length });
       return true;
-    });
+      });
+    } catch (error) {
+      // H-02: la transaccion fallo con el objeto ya reescrito; se restaura el original para que size_bytes (cuota) y objeto coincidan y el reintento (idempotente) vuelva a sanear.
+      try {
+        await storage.put(before.key!, originalBytes, mime);
+      } catch {
+        // si tampoco se puede restaurar, la excepcion original sigue siendo reintentable: el script la cuenta como fallo y se reconcilia en la siguiente pasada
+      }
+      throw error;
+    }
     // La fila desapareció mientras tanto (borrado concurrente): el objeto reescrito no debe sobrevivir sin fila.
     if (!updated) await this.discard(before.key!);
     return updated;

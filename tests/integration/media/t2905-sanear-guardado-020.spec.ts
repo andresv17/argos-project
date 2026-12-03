@@ -126,4 +126,21 @@ describe('T2905 SanitizeStoredMediaUseCase', () => {
       expect(await e.queue()).toEqual([]);
     });
   });
+  it('[NFR-020-003] H-02: si la transaccion falla tras el put (hogar y album), el objeto vuelve al original, size_bytes no se desfasa, el error es reintentable y el reintento sanea bien', async () => {
+    await eachEngine(async (e) => {
+      const original = jpegWithExif({ orientation: 6 });
+      const targets = await seed(e, original);
+      const real = e.deps.uow;
+      for (const name of ['home', 'album'] as const) {
+        let calls = 0;
+        const flaky = { ...e.deps, uow: { ...real, runInTransaction: (fn: never) => (++calls === 2 ? Promise.reject(new Error('fallo simulado de transaccion')) : real.runInTransaction(fn)) } } as unknown as typeof e.deps;
+        await expect(new SanitizeStoredMediaUseCase(flaky).execute(targets[name], { dryRun: false })).rejects.toThrow('fallo simulado');
+        const size = name === 'home' ? (await e.run((r) => r.scenes.findHouseholdPhoto(HOUSEHOLD.id)))!.sizeBytes : (await e.mediaRows(ARGOS.id))[0]!.sizeBytes;
+        const key = name === 'home' ? `households/${HOUSEHOLD.id}/photo/${HOME_OBJ}` : `pets/${ARGOS.id}/photos/${PHOTO_ID}`;
+        expect([e.name, name, (await e.storage.inner.get(key))!.bytes.length]).toEqual([e.name, name, size]);
+        const retry = await new SanitizeStoredMediaUseCase(e.deps).execute(targets[name], { dryRun: false });
+        expect([name, retry.outcome]).toEqual([name, 'SANITIZED']);
+      }
+    });
+  });
 });
