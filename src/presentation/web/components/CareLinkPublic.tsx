@@ -3,13 +3,15 @@
  * probarla sin DOM: estados de la página, lista de tarjetas de hoy y diálogo de deshacer una toma de medicación. Todo texto del enlace (nombre de la mascota, etiqueta, títulos, instrucciones)
  * se pinta como texto de React (escapado); sin `innerHTML`, sin enlaces salientes y sin navegación. Botones de 48 px, foco visible y nombres accesibles que empiezan por el texto visible.
  *
- * @implements REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-009, INV-ENL15-010, MAG-E-03, MAG-E-09, NFR-015-001
+ * @implements REQ-PUB19-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-007, INV-ENL15-001, INV-ENL15-009, INV-ENL15-010, MAG-E-03, MAG-E-09, NFR-015-001
  */
 import type { ReactNode } from 'react';
 import * as t from '../care-link-public-view.ts';
 import type { PublicCard } from '../care-link-public-view.ts';
 import type { CareLinkPublicView } from '../care-link-public-api.ts';
 import { Button } from './Field.tsx';
+import { Icon } from './icons.tsx';
+import { PublicHeader } from './PublicHeader.tsx';
 import { ModalShell } from './CareLinksPanel.tsx';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -22,10 +24,8 @@ export const PUBLIC_TODAY_ID = 'pub-today';
 /** Marco común: sin navegación ni enlaces, `lang="es"` y gutter de 16 px (320 px sin desborde horizontal). */
 function Frame({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
-    <div lang="es" className="min-h-screen bg-cream text-slate-900">
-      <header className="mx-auto w-full max-w-2xl px-4 pt-4">
-        <p className="text-sm font-semibold tracking-wide text-slate-800">{t.PUBLIC_BRAND}</p>
-      </header>
+    <div lang="es" className="min-h-screen bg-admin-cream text-slate-900">
+      <PublicHeader width="max-w-2xl" />
       {children}
     </div>
   );
@@ -44,7 +44,7 @@ export function StatusScreen({ kind, lostWork = false, retryReady = true, onRetr
         onClick={() => {
           if (retryReady) onRetry();
         }}
-        className={`min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover aria-disabled:opacity-60 ${FOCUS_RING}`}
+        className={`min-h-12 w-fit rounded-full bg-midnight px-5 text-sm font-semibold text-white hover:bg-forest aria-disabled:opacity-60 ${FOCUS_RING}`}
       >
         {t.PUBLIC_RETRY}
       </button>
@@ -103,7 +103,12 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
   const own = t.cardIsOwn(card, label);
   return (
     <li>
-      <article aria-labelledby={headId} className="grid min-w-0 gap-2 rounded-xl border border-border-strong bg-white p-3">
+      <article aria-labelledby={headId} className={`flex min-w-0 items-start gap-4 rounded-2xl border p-4 ${card.status === 'DONE' ? 'border-green-200 bg-green-50' : 'border-slate-100 bg-slate-50'}`}>
+        {/* Draft 9: icono en círculo (píldora azul para medicación; verde con visto si ya se hizo). Decorativo: el estado siempre va en texto. */}
+        <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${card.status === 'DONE' ? 'bg-green-100 text-green-700' : medication ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}`}>
+          <Icon name={medication ? 'pill' : 'calendar'} className="h-5 w-5" />
+        </span>
+        <div className="grid min-w-0 flex-1 gap-2">
         <h3 id={publicCardId(card.key)} tabIndex={-1} className={`break-words text-base font-semibold text-slate-900 ${FOCUS_RING}`}>
           <span id={headId}>{`${card.time} · ${card.title}`}</span>
         </h3>
@@ -116,9 +121,9 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
         {card.status === 'DONE' ? <p className="text-sm text-slate-800">{t.cardDoneText(card, label)}</p> : null}
         {t.cardShowsMedOverdue(card) ? <p className="text-sm font-semibold text-slate-900">{t.PUBLIC_MED_OVERDUE}</p> : null}
         {t.cardCanMark(card) ? (
-          <div className="grid gap-2">
+          <div className="grid gap-2 sm:flex-row sm:items-center sm:justify-between sm:flex">
             {medication ? <p id={warnId} className="text-sm font-semibold text-slate-900">{t.PUBLIC_DOUBLE_DOSE}</p> : null}
-            <div className="grid sm:flex">
+            <div className="grid sm:flex sm:ml-auto">
               <Button id={`pub-mark-${domId(card.key)}`} ariaLabel={t.markLabel(card.title, card.time)} {...(medication ? { describedBy: warnId } : {})} onClick={() => { if (!busy) onMark(card); }}>
                 {t.PUBLIC_MARK}
               </Button>
@@ -133,8 +138,23 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
           </div>
         ) : null}
         {error === null ? null : <div role="alert"><p className="rounded-xl border border-danger bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p></div>}
+        </div>
+        {card.status === 'DONE' ? <Icon name="check-circle" className="h-6 w-6 shrink-0 self-center text-green-700" /> : null}
       </article>
     </li>
+  );
+}
+
+/** Barra de avance del draft 9: porcentaje de las tarjetas de hoy ya hechas (se calcula de las mismas tarjetas, sin datos nuevos). */
+function CompletionBar({ cards }: { readonly cards: readonly PublicCard[] }): JSX.Element {
+  const percent = Math.round((cards.filter((card) => card.status === 'DONE').length / cards.length) * 100);
+  return (
+    <div className="pt-2" data-testid="care-progress">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div className="h-full bg-midnight" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="mt-2 text-right text-[10px] font-bold text-slate-600">{`${percent}% completado`}</p>
+    </div>
   );
 }
 
@@ -151,11 +171,19 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
 }): JSX.Element {
   return (
     <Frame>
-      <main className="mx-auto grid w-full max-w-2xl gap-4 px-4 py-4">
-        <h1 id={PUBLIC_HEADING_ID} tabIndex={-1} className={`break-words text-2xl font-semibold ${FOCUS_RING}`}>{t.publicTitle(view.petName)}</h1>
-        <p className="break-words text-sm text-slate-800">{t.publicContextLine(view.label, view.expiresAt)}</p>
-        <p className="text-sm text-slate-800">{t.PUBLIC_SCOPE}</p>
-        <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-primary bg-meadow px-4 py-3 text-sm text-slate-900">{notice}</p>}</div>
+      <main className="mx-auto w-full max-w-2xl px-4 py-4">
+       <div className="overflow-hidden rounded-[32px] bg-white shadow-xl">
+        <div className="flex items-center justify-between gap-4 bg-midnight p-6 text-white">
+        <div className="grid min-w-0 gap-1">
+          <span className="text-[10px] font-bold text-white/70">Rutina para hoy</span>
+          <h1 id={PUBLIC_HEADING_ID} tabIndex={-1} className={`break-words font-display text-3xl ${FOCUS_RING}`}>{t.publicTitle(view.petName)}</h1>
+          <p className="break-words text-sm text-white/80">{t.publicContextLine(view.label, view.expiresAt)}</p>
+          <p className="text-sm text-white/80">{t.PUBLIC_SCOPE}</p>
+        </div>
+          <Icon name="calendar" className="h-6 w-6 shrink-0 text-white/80" />
+        </div>
+        <div className="grid gap-4 p-6">
+        <div role="status" aria-live="polite">{notice === null ? null : <p className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">{notice}</p>}</div>
         <section aria-labelledby={PUBLIC_TODAY_ID} className="grid gap-3">
           <h2 id={PUBLIC_TODAY_ID} tabIndex={-1} className={`text-lg font-semibold ${FOCUS_RING}`}>{t.publicTodayHeading(nowMs)}</h2>
           {view.routines.length === 0 ? (
@@ -172,7 +200,10 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
               ))}
             </ul>
           )}
+          {cards.length === 0 ? null : <CompletionBar cards={cards} />}
         </section>
+        </div>
+       </div>
       </main>
       <footer className="mx-auto grid w-full max-w-2xl gap-2 px-4 pb-8 text-sm text-slate-800">
         <p>{t.PUBLIC_FOOTER_RELOAD}</p>

@@ -24,7 +24,7 @@ export interface CareBlockProps {
 export function CareBlock({ titleId, title, line, compact = false, busy, headingRef, children }: CareBlockProps): JSX.Element {
   const focusable = headingRef !== undefined;
   return (
-    <section aria-labelledby={titleId} {...(busy === undefined ? {} : { 'aria-busy': busy })} className={`grid min-w-0 ${compact ? 'gap-2' : 'gap-3'} rounded-2xl border border-border-strong bg-white p-4 md:p-5`}>
+    <section aria-labelledby={titleId} {...(busy === undefined ? {} : { 'aria-busy': busy })} className={`grid min-w-0 ${compact ? 'gap-2' : 'gap-3'} rounded-block border border-white bg-white p-5 shadow-glass md:p-6`}>
       <h3 id={titleId} {...(focusable ? { ref: headingRef, tabIndex: -1 } : {})} className={`text-lg font-semibold text-slate-900${focusable ? ' focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota' : ''}`}>
         {title}
       </h3>

@@ -86,7 +86,7 @@ describe('T1831 (c) LegalLayout: retorno a «/» (REQ-NAV13-003, REQ-LEG13-004)'
   });
   it('[REQ-NAV13-003] un solo h1 y el enlace de retorno con min-h-11', () => {
     expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
-    expect(/<a [^>]*class="[^"]*min-h-11[^"]*"[^>]*href="\/"[^>]*>Volver a Tipi/.test(html) || /<a [^>]*href="\/"[^>]*class="[^"]*min-h-11[^"]*"[^>]*>Volver a Tipi/.test(html)).toBe(true);
+    expect(/<a [^>]*class="[^"]*min-h-11[^"]*"[^>]*href="\/"[^>]*>(?:<svg.*?<\/svg>)?Volver a Tipi/.test(html) || /<a [^>]*href="\/"[^>]*class="[^"]*min-h-11[^"]*"[^>]*>(?:<svg.*?<\/svg>)?Volver a Tipi/.test(html)).toBe(true);
   });
   it('[REQ-LEG13-004] sin sesión ni API: LegalLayout no importa useSession ni hace fetch', () => {
     const src = read('src/presentation/web/components/LegalLayout.tsx');

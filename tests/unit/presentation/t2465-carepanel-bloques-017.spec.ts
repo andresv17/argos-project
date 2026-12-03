@@ -28,12 +28,12 @@ const CLOSED: HistoryState = { open: false, expanded: [], byPet: {} };
 describe('T2465 (b) CareBlock: la misma tarjeta que Tipis (REQ-CUI17-006)', () => {
   it('[REQ-CUI17-006][C2] section con aria-labelledby, clase de Tipis, h3 de 18 px y línea de propósito', () => {
     const html = renderToStaticMarkup(h(CareBlock, { titleId: 't', title: 'Bloque', line: 'Propósito' }, h('p', null, 'Hijo')));
-    expect(html).toMatch(/^<section aria-labelledby="t" class="grid min-w-0 gap-3 rounded-2xl border border-border-strong bg-white p-4 md:p-5"><h3 id="t" class="text-lg font-semibold text-slate-900">Bloque<\/h3><p class="text-sm text-slate-800">Propósito<\/p><p>Hijo<\/p><\/section>$/);
+    expect(html).toMatch(/^<section aria-labelledby="t" class="grid min-w-0 gap-3 rounded-block border border-white bg-white p-5 shadow-glass md:p-6"><h3 id="t" class="text-lg font-semibold text-slate-900">Bloque<\/h3><p class="text-sm text-slate-800">Propósito<\/p><p>Hijo<\/p><\/section>$/);
     expect(CARE_BLOCKS_GAP).toBe('gap-4 lg:gap-6');
   });
 
   it('[REQ-CUI17-006] compact conserva gap-2 de Tipis; headingRef vuelve el h3 enfocable por programa (tabindex -1)', () => {
-    expect(renderToStaticMarkup(h(CareBlock, { titleId: 't', title: 'B', compact: true }))).toContain('gap-2 rounded-2xl');
+    expect(renderToStaticMarkup(h(CareBlock, { titleId: 't', title: 'B', compact: true }))).toContain('gap-2 rounded-block');
     const focusable = renderToStaticMarkup(h(CareBlock, { titleId: 't', title: 'B', headingRef: { current: null } }));
     expect(focusable).toMatch(/<h3 id="t" tabindex="-1" class="text-lg font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota"/);
   });

@@ -31,8 +31,8 @@ import { SoloArbitrationPanel, SoloBadge, SoloIndicator } from './SoloArbitratio
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 items-center justify-center rounded-full border px-5 text-sm font-semibold ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary-hover`;
-const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 
 export const KIND_LABEL: Readonly<Record<DisputeKind, string>> = {
   CHIP_APPROPRIATION: 'Apropiación de microchip',
@@ -174,8 +174,8 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
   };
 
   return (
-    <section aria-labelledby="disputes-title" className="mt-8 max-w-3xl">
-      <h2 id="disputes-title" className="text-xl font-semibold text-slate-900">
+    <section aria-labelledby="disputes-title" className="mt-8 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+      <h2 id="disputes-title" className="font-display text-2xl text-midnight">
         Disputas de microchip
       </h2>
       {message === null ? null : message.isError ? (
@@ -204,14 +204,21 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
         </div>
       ) : null}
       {items !== null && items.length === 0 && !loadError ? <p className="mt-2 text-sm">{DISPUTES_EMPTY}</p> : null}
-      <ul className="mt-3 grid gap-2">
+      <ul className="mt-6 grid gap-4">
         {(items ?? []).map((item) => (
-          <li key={item.disputeId} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm">
-            <p className="font-semibold">
-              {KIND_LABEL[item.kind]}
-              {item.chipLast4 === undefined ? '' : ` · microchip terminado en ${item.chipLast4}`}
-            </p>
-            <p>{`${PHASE_LABEL[item.decisionPhase]} · plazo ${readableDate(item.slaDueAt, false)}${item.slaOverdue ? ' (vencido)' : ''}`}</p>
+          <li key={item.disputeId} className="grid gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-5 text-sm transition-all hover:border-terracota/30 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
+            <div className="min-w-0">
+              <p className="font-semibold text-midnight">{KIND_LABEL[item.kind]}</p>
+              {item.chipLast4 === undefined ? null : <p className="mt-1 text-xs text-text-muted">{`microchip terminado en ${item.chipLast4}`}</p>}
+            </div>
+            <div>
+              <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${item.decisionPhase === 'NONE' ? 'border-amber-100 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-800'}`}>{PHASE_LABEL[item.decisionPhase]}</span>
+            </div>
+            <div>
+              <p className={item.slaOverdue ? 'font-semibold text-danger' : 'text-midnight'}>{`plazo ${readableDate(item.slaDueAt, false)}`}</p>
+              <p className={`text-xs ${item.slaOverdue ? 'font-semibold text-danger' : 'text-text-muted'}`}>{item.slaOverdue ? '(vencido)' : 'En plazo'}</p>
+            </div>
+            <div className="grid gap-2 md:justify-items-end">
             {isRoot && soloKinds[item.disputeId] !== undefined ? (
               <p className="mt-1 flex flex-wrap items-center gap-2">
                 <span>Arbitraje:</span>
@@ -225,11 +232,12 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
                 Abrir expediente
               </button>
             )}
+            </div>
           </li>
         ))}
       </ul>
       {file === null ? null : (
-        <div className="mt-4 rounded-2xl border-2 border-primary bg-white p-4 text-sm">
+        <div className="mt-6 rounded-2xl border-2 border-midnight bg-white p-5 text-sm">
           <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold">
             {`Expediente · ${KIND_LABEL[file.kind]}`}
           </h3>

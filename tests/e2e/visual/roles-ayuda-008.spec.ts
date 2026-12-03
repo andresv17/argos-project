@@ -24,10 +24,10 @@ async function openLuna(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
 }
 
-/** REQ-PET11-001: el panel «Compartir con mi veterinario» vive en la pestaña «Compartir» (solo OWNER/ADMIN); «Historial / Archivos» ya no lo trae. Se abre siempre «Historial / Archivos» para que la ausencia no sea trivial. */
+/** REQ-PET11-001: el panel «Compartir con mi veterinario» vive en la pestaña «Compartir» (solo OWNER/ADMIN); «Historial / archivos» ya no lo trae. Se abre siempre «Historial / archivos» para que la ausencia no sea trivial. */
 async function openHistoryTab(page: Page): Promise<void> {
-  await abrirRegistro(page, 'Historial / Archivos');
-  const tab = page.getByRole('tab', { name: 'Historial / Archivos', exact: true });
+  await abrirRegistro(page, 'Historial / archivos');
+  const tab = page.getByRole('tab', { name: 'Historial / archivos', exact: true });
   await expect(tab).toBeVisible();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#clinical-files-title')).toBeVisible(); // el resto de la pestaña sí se renderizó (REQ-PET11-002: el álbum ya no está aquí)

@@ -74,7 +74,7 @@ export function RecordActions({ module, record, species, permissions, onEdit, on
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
         {mayEdit ? (
-          <Button variant="secondary" ariaLabel={`Editar ${label}`} onClick={() => { setError(null); setMode(mode === 'editing' ? 'none' : 'editing'); }}>
+          <Button variant="primary" ariaLabel={`Editar ${label}`} onClick={() => { setError(null); setMode(mode === 'editing' ? 'none' : 'editing'); }}>
             Editar
           </Button>
         ) : null}

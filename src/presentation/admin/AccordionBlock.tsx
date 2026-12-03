@@ -28,7 +28,7 @@ export interface AccordionBlockProps {
 export function AccordionBlock({ idBase, title, summary, open, onToggle, description, unsaved = false, unsavedText = '', locked = false, children }: AccordionBlockProps): JSX.Element {
   const described = unsaved ? `${idBase}-summary ${idBase}-unsaved` : `${idBase}-summary`;
   return (
-    <section className="min-w-0 rounded-xl border border-slate-300 bg-white [overflow-wrap:anywhere]">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white [overflow-wrap:anywhere]">
       <h4 className="m-0">
         <button
           type="button"
@@ -38,17 +38,19 @@ export function AccordionBlock({ idBase, title, summary, open, onToggle, descrip
           aria-describedby={described}
           aria-disabled={locked ? 'true' : undefined}
           onClick={locked ? undefined : onToggle}
-          className={`flex min-h-14 w-full items-start justify-between gap-3 rounded-xl p-4 text-left ${FOCUS_RING}`}
+          className={`flex min-h-14 w-full items-start justify-between gap-3 rounded-2xl p-5 text-left hover:bg-slate-50 ${FOCUS_RING}`}
         >
           <span className="grid min-w-0 gap-1">
             <span id={`${idBase}-title`} className="break-words text-base font-semibold text-text-primary">{title}</span>
             <span id={`${idBase}-summary`} className="break-words text-sm font-normal text-text-primary">{summary}</span>
             {unsaved ? <span id={`${idBase}-unsaved`} className="break-words text-sm font-medium text-text-primary">{unsavedText}</span> : null}
           </span>
-          <span aria-hidden="true" className="shrink-0 text-xl leading-none text-text-primary">{open ? '▾' : '▸'}</span>
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`mt-1 h-5 w-5 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
         </button>
       </h4>
-      <div id={`${idBase}-panel`} role="region" aria-labelledby={`${idBase}-title`} hidden={!open} className={`${open ? 'grid' : 'hidden'} min-w-0 gap-3 px-4 pb-4`}>
+      <div id={`${idBase}-panel`} role="region" aria-labelledby={`${idBase}-title`} hidden={!open} className={`${open ? 'grid' : 'hidden'} min-w-0 gap-3 px-5 pb-5`}>
         {description !== undefined ? <p className="text-sm text-text-muted">{description}</p> : null}
         {children}
       </div>

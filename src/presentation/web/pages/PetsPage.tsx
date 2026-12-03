@@ -2,14 +2,14 @@
  * Pantalla principal: selector de contexto, filtro, tarjetas y ficha de la mascota activa. Todos los datos
  * llegan de la API; la página solo orquesta peticiones y estado de pantalla.
  *
- * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001
+ * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { locatePetContext, parsePetParam, PET_PARAM } from '../pet-deep-link.ts';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
-import { Button, FormError } from '../components/Field.tsx';
+import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
 import { activeTabToUrl, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
@@ -17,7 +17,6 @@ import { PetCardList, PetFilter } from '../components/PetCards.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
 import { AvatarEditor } from '../components/AvatarCropper.tsx';
-import { HomeSceneImage } from '../components/HomeSceneImage.tsx';
 import { PetReferenceNote } from '../components/HouseholdPhoto.tsx';
 import { ClinicalFilesPanel } from '../components/ClinicalFilesPanel.tsx';
 import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
@@ -34,7 +33,6 @@ import { consultPolicy } from '../consult-policy.ts';
 import { CriticalAllergiesEditor } from '../components/EmergencyAllergies.tsx';
 import { CriticalAllergiesBlock } from '../components/CriticalAllergiesBlock.tsx';
 import { PhotoAlbum } from '../components/PhotoAlbum.tsx';
-import { principalHouseholdId } from '../scene-view.ts';
 import { ApiProblem, CSRF_PARAMS, RECORD_CONFLICT_CODE, catalogProblem, isMicrochipRegistered, isPetVersionConflict, problemMessage, unwrap } from '../api.ts';
 import { addRecord, deleteRecord, updateRecord, type RecordModule } from '../records.ts';
 import type { FormBody } from '../validation.ts';
@@ -161,6 +159,25 @@ export function PetsPage(): JSX.Element {
       cancelled = true;
     };
   }, [dashboard]);
+
+  // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin hogar o si la consulta falla, no se muestra la etiqueta.
+  const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string } | null>(null);
+  const dashboardPetId = dashboard?.profile.id ?? null;
+  useEffect(() => {
+    if (dashboardPetId === null || !householdsLoaded) return;
+    let alive = true;
+    unwrap(api.GET('/pets/{petId}/assignments', { params: { path: { petId: dashboardPetId } } }))
+      .then((assignments) => {
+        const assigned = new Set(assignments.map((a) => a.householdId));
+        if (alive) setPetTipis({ petId: dashboardPetId, names: households.filter((h) => assigned.has(h.household.id)).map((h) => h.household.name).join(', ') });
+      })
+      .catch(() => {
+        if (alive) setPetTipis({ petId: dashboardPetId, names: '' });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [api, dashboardPetId, households, householdsLoaded]);
 
   const refreshAll = async (): Promise<void> => {
     await loadCards();
@@ -366,10 +383,10 @@ export function PetsPage(): JSX.Element {
             setSpecies(nextSpecies);
           }}
         />
-        {/* Solo visualización de la imagen vigente del hogar activo; la gestión de la escena vive en «Hogar» (D6-19, SC-ESC6-110). */}
-        <HomeSceneImage householdId={isMine ? principalHouseholdId(households) : contextId} />
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[156px_minmax(0,1fr)]">
-          <section aria-label="Mascotas del contexto" className="flex min-w-0 flex-col gap-3">
+        {/* 019 (T2623, REQ-MAS19-003, Q19-02 = 1): la imagen del hogar queda OCULTA en Mascotas (interruptor de presentación). Para reubicarla basta volver a montar aquí el componente
+            de imagen del hogar con el mismo contrato; sus módulos no se tocan y Hogares la sigue mostrando (ver ui_blueprint.md V7). */}
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          <section aria-label="Mascotas del contexto" className="flex min-w-0 items-center gap-3">
             <PetCardList
               cards={cards}
               activePetId={activePetId}
@@ -381,9 +398,17 @@ export function PetsPage(): JSX.Element {
               }}
             />
             {isMine ? (
-              <div>
-                <Button onClick={() => setMode('CREATE')}>Nueva mascota</Button>
-              </div>
+              // Draft 1 (019): único «Nueva mascota» del DOM como botón circular punteado «+»; el nombre accesible sigue siendo el real.
+              <button
+                type="button"
+                onClick={() => setMode('CREATE')}
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-midnight/40 text-midnight/70 transition hover:border-midnight hover:bg-white/60 hover:text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span className="sr-only">Nueva mascota</span>
+              </button>
             ) : null}
           </section>
           <section aria-label="Ficha de la mascota" className="grid min-w-0 grid-cols-1 content-start gap-3">
@@ -416,6 +441,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id ? petTipis.names : ''}
                 {...(consult === undefined
                   ? {}
                   : {

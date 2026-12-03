@@ -17,8 +17,10 @@
  * @implements SC-005-001, REQ-ALB-001, INV-ALB-001, REQ-ARC-003, REQ-ALB5-001, REQ-ALB5-002, REQ-ALB5-003, REQ-ALB5-004, REQ-ALB5-005
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { BackLink } from './BackNav.tsx';
+import { Icon } from './icons.tsx';
+import { HERO_TITLE, PortalHero } from './PortalHero.tsx';
 import { Button } from './Field.tsx';
 import { UploadListView, type UploadListViewProps } from './UploadList.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
@@ -68,7 +70,6 @@ export interface PhotoAlbumViewProps {
   readonly loadingMore?: boolean;
 }
 
-const FIELD = 'min-h-12 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const none = (): void => undefined;
 
 export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
@@ -94,34 +95,41 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
   const full = limits !== null && limits.photoCount >= limits.maxPhotosPerPet;
   return (
     <section aria-labelledby={`${idPrefix}-title`} className="grid min-w-0 gap-4">
-      <Heading id={`${idPrefix}-title`} ref={headingRef} tabIndex={-1} className={headingLevel === 1 ? 'text-xl font-semibold text-slate-900' : 'text-base font-semibold text-slate-900'}>
-        Álbum de {petName}
-      </Heading>
-      {counter === null ? null : (
-        <p id={`${idPrefix}-count`} className="text-sm font-semibold text-slate-900">
-          {counter}
-        </p>
+      {headingLevel === 1 ? (
+        <PortalHero
+          tone="midnight"
+          bubble={
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/[.1] bg-white/[.1] px-4 py-1.5 text-xs font-semibold tracking-wider text-white backdrop-blur-md">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" />
+              Álbum de fotos
+            </span>
+          }
+          heading={
+            <Heading id={`${idPrefix}-title`} ref={headingRef} tabIndex={-1} className={`${HERO_TITLE} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime`}>
+              Álbum de {petName}
+            </Heading>
+          }
+          description="Guarda y organiza los momentos más especiales de tu mascota en un solo lugar."
+        />
+      ) : (
+        <Heading id={`${idPrefix}-title`} ref={headingRef} tabIndex={-1} className="font-display text-xl tracking-tight text-midnight">
+          Álbum de {petName}
+        </Heading>
+      )}
+      {counter === null || limits === null ? null : (
+        <div className="grid max-w-md gap-2 rounded-2xl border border-white bg-white/60 px-4 py-3 shadow-sm">
+          <p id={`${idPrefix}-count`} className="text-sm font-semibold text-midnight/70">
+            {counter}
+          </p>
+          <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-midnight/[.12]">
+            <div className="h-full rounded-full bg-forest" style={{ width: `${Math.min(100, Math.round((limits.photoCount / Math.max(limits.maxPhotosPerPet, 1)) * 100))}%` }} />
+          </div>
+        </div>
       )}
       {full ? (
-        <div role="status" className="rounded-2xl border border-slate-200 bg-meadow px-4 py-3 text-sm text-slate-900">
+        <div role="status" className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">
           <p className="font-semibold">Álbum lleno</p>
-          <p>{`${counter}. Elimina alguna foto o guarda las fotos médicas en Historial / Archivos.`}</p>
-        </div>
-      ) : null}
-      {canUpload && !full ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={`${idPrefix}-file`} className="text-sm font-medium text-slate-800">
-              {UPLOAD_COPY.choose}
-            </label>
-            <input id={`${idPrefix}-file`} type="file" multiple accept={PHOTO_ACCEPT} disabled={uploading} aria-describedby={`${idPrefix}-file-help`} onChange={(e) => onChoose(Array.from(e.target.files ?? []))} className={`${FIELD} w-full min-w-0`} />
-            <p id={`${idPrefix}-file-help`} className="text-sm text-slate-800">
-              {UPLOAD_COPY.help}
-            </p>
-          </div>
-          <Button disabled={uploading || selectedCount === 0} onClick={onUpload}>
-            {uploading ? UPLOAD_COPY.uploading : uploadButtonLabel(selectedCount)}
-          </Button>
+          <p>{`${counter}. Elimina alguna foto o guarda las fotos médicas en Historial / archivos.`}</p>
         </div>
       ) : null}
       {uploadList === null ? null : <UploadListView idPrefix={idPrefix} headingLevel={headingLevel === 1 ? 2 : 5} {...(uploadHeadingRef === undefined ? {} : { headingRef: uploadHeadingRef })} {...uploadList} />}
@@ -135,32 +143,64 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
           {error ?? 'No se pudo cargar el álbum.'}
         </p>
       ) : null}
-      {status === 'READY' && items.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no hay fotos.</p> : null}
-      {items.length === 0 ? null : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {status === 'READY' && items.length === 0 ? (
+        <div className="mx-auto grid max-w-md justify-items-center gap-3 py-8 text-center">
+          <span aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-full bg-midnight/5 text-midnight/60">
+            <Icon name="camera-off" className="h-9 w-9" />
+          </span>
+          <p className="text-lg font-semibold text-midnight">Aún no hay fotos.</p>
+        </div>
+      ) : null}
+      {items.length === 0 && !(canUpload && !full) ? null : (
+        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      {canUpload && !full ? (
+        <li className="grid min-w-0 content-center justify-items-center gap-2 rounded-3xl border-2 border-dashed border-midnight/[.1] bg-white/50 p-5 text-center transition-colors hover:border-forest sm:aspect-square">
+          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-midnight/5 text-midnight/70">
+            <Icon name="image-plus" className="h-7 w-7" />
+          </span>
+          <label htmlFor={`${idPrefix}-file`} className="text-sm font-semibold text-midnight">
+            {UPLOAD_COPY.choose}
+          </label>
+          <input id={`${idPrefix}-file`} type="file" multiple accept={PHOTO_ACCEPT} disabled={uploading} aria-describedby={`${idPrefix}-file-help`} onChange={(e) => onChoose(Array.from(e.target.files ?? []))} className="w-full min-w-0 text-xs text-slate-800 file:mr-3 file:min-h-12 file:cursor-pointer file:rounded-full file:border-0 file:bg-midnight file:px-5 file:text-xs file:font-semibold file:text-white hover:file:bg-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" />
+          <p id={`${idPrefix}-file-help`} className="text-xs text-midnight/70">
+            {UPLOAD_COPY.help}
+          </p>
+          <Button disabled={uploading || selectedCount === 0} onClick={onUpload}>
+            {uploading ? UPLOAD_COPY.uploading : uploadButtonLabel(selectedCount)}
+          </Button>
+        </li>
+      ) : null}
           {items.map((item, index) => {
             const url = urls[item.id];
             return (
-              <li key={item.id} ref={(el) => { itemRefs.current[index] = el; }} tabIndex={onLoadMore === undefined ? undefined : -1} className="overflow-hidden rounded-2xl border border-slate-200 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-                {url === undefined ? (
-                  <div className="aspect-square w-full bg-meadow" aria-hidden="true" />
-                ) : (
-                  <ImageLightbox
-                    idPrefix={`${idPrefix}-lightbox-${item.id}`}
-                    title={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
-                    alt={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
-                    src={url}
-                    {...(onResolveUrl === undefined ? {} : { resolve: () => onResolveUrl(item) })}
-                    fallbackRef={headingRef}
-                    renderTrigger={({ ref, open }) => (
-                      <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName })} onClick={open} className="block min-h-12 min-w-12 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
-                        <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover" />
-                      </button>
-                    )}
-                  />
-                )}
+              <li key={item.id} ref={(el) => { itemRefs.current[index] = el; }} tabIndex={onLoadMore === undefined ? undefined : -1} className="group relative overflow-hidden rounded-3xl bg-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                <div className="relative">
+                  {url === undefined ? (
+                    <div className="aspect-square w-full bg-meadow" aria-hidden="true" />
+                  ) : (
+                    <ImageLightbox
+                      idPrefix={`${idPrefix}-lightbox-${item.id}`}
+                      title={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
+                      alt={lightboxAlt('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName, uploadedText: uploadDateText(item.createdAt) })}
+                      src={url}
+                      {...(onResolveUrl === undefined ? {} : { resolve: () => onResolveUrl(item) })}
+                      fallbackRef={headingRef}
+                      renderTrigger={({ ref, open }) => (
+                        <button type="button" ref={ref} aria-label={lightboxTriggerLabel('ALBUM', { index: (page - 1) * ALBUM_PAGE_SIZE + index + 1, total, petName })} onClick={open} className="block min-h-12 min-w-12 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                          <img src={url} alt={`Foto ${(page - 1) * ALBUM_PAGE_SIZE + index + 1} de ${total} de ${petName}, subida el ${uploadDateText(item.createdAt)}`} loading="lazy" decoding="async" onError={() => onImageError(item)} className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                        </button>
+                      )}
+                    />
+                  )}
+                  {url === undefined ? null : (
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                      <p className="truncate text-sm font-semibold text-white">{item.originalName}</p>
+                      <p className="text-xs text-white/80">{uploadDateText(item.createdAt)}</p>
+                    </div>
+                  )}
+                </div>
                 {canDelete ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 p-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-midnight/5 p-3">
                     {confirmDeleteId === item.id ? (
                       <>
                         <span className="text-sm font-semibold text-slate-900">¿Borrar «{item.originalName}»?</span>
@@ -172,9 +212,9 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
                         </Button>
                       </>
                     ) : (
-                      <Button variant="secondary" ariaLabel={`Borrar ${item.originalName}`} onClick={() => onAskDelete(item.id)}>
+                      <button type="button" aria-label={`Borrar ${item.originalName}`} onClick={() => onAskDelete(item.id)} className="min-h-12 rounded-full border border-red-700 bg-white px-5 text-sm font-semibold text-red-700 shadow-sm hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
                         Borrar
-                      </Button>
+                      </button>
                     )}
                   </div>
                 ) : null}
@@ -380,9 +420,7 @@ export function PhotoAlbum({ petId, petName, canUpload = false, canDelete = fals
   return (
     <div className="grid min-w-0 gap-4">
       {embedded ? null : (
-        <Link to="/" className="text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-          Volver a la ficha
-        </Link>
+        <BackLink to="/">Volver a la ficha</BackLink>
       )}
       <PhotoAlbumView
         {...(embedded ? { headingLevel: 4 as const, idPrefix: 'pet-album' } : {})}

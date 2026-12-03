@@ -1,21 +1,21 @@
 /**
  * Marco de las pantallas autenticadas (T287, blueprint §3): un único marco con la cabecera dentro, navegación directa Mascotas,
- * Solicitudes, Tipis, Respaldo y Acerca de en `<nav aria-label="Principal">` (016, T2212: quinto enlace en el mismo `flex-wrap`, sin menú colapsable), sin menú del avatar ni barra inferior (en < 768 px la navegación
- * va en el flujo superior, dentro del marco, para que el orden de foco coincida con el visual), contador de hogares, insignia única de pendientes (`countPendingRequests`, solo con n > 0, sin región live), chip de usuario (avatar + nombre) como enlace a `/cuenta` con nombre accesible «Perfil de …» (014), botón de cierre de sesión siempre visible y aviso previo de expiración de sesión (REQ-UI-005).
+ * Solicitudes, Tipis, Respaldo y Acerca de en `<nav aria-label="Principal">` (016, T2212: quinto enlace en el mismo `flex-wrap`, sin menú colapsable), menú de perfil con chevron (019, D19-01 = a: «Perfil» y «Cerrar sesión») y sin barra inferior (en < 768 px la navegación
+ * va en el flujo superior, dentro del marco, para que el orden de foco coincida con el visual), contador de hogares, insignia única de pendientes (`countPendingRequests`, solo con n > 0, sin región live), barra flotante oscura midnight (019, T2613), menú de perfil (avatar + nombre + chevron, nombre accesible «Perfil de …») y aviso previo de expiración de sesión (REQ-UI-005).
  *
  * Foto de perfil de la cuenta (011, #78, REQ-PRF11-001): el marco consulta una vez `GET /account/avatar/meta` y la comparte con `/cuenta` (`useUserAvatar`); sin foto, con un fallo de la consulta
  * o si la imagen no carga, el encabezado muestra las iniciales sin error visible (EDGE-011-007).
  *
  * Centro de notificaciones (016, Bloque F, T2274, GH #87): `components/NotificationCenter.tsx` va como primer elemento del clúster derecho del encabezado.
  *
- * @implements REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
+ * @implements REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { Button } from '../components/Field.tsx';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationCenter } from '../components/NotificationCenter.tsx';
 import { LegalFooter } from '../components/LegalFooter.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
+import { Icon } from '../components/icons.tsx';
 import { createCoOwnershipApi, type CoOwnerInvitationView, type OwnerRequestItem } from '../co-ownership-api.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { unwrap } from '../api.ts';
@@ -58,67 +58,167 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
   readonly avatarVersion?: number | null;
   readonly onLogout: () => void;
 }): JSX.Element {
-  // Estado activo: relleno Crema oscura con texto Bosque y línea de 2 px oliva que evita depender solo del color (WCAG 1.4.11).
+  // 019 (draft 1, D-C de Neo): barra flotante oscura con efecto vidrio; activo = fondo blanco/10, texto blanco y icono lima; inactivo blanco/70. Iconos locales (sin CDN).
   const link = ({ isActive }: { isActive: boolean }): string =>
-    `relative flex min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-      isActive ? 'bg-accent font-semibold after:absolute after:inset-x-3 sm:after:inset-x-4 after:bottom-1.5 after:h-0.5 after:bg-primary' : 'font-medium underline-offset-4 hover:underline'
+    `relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition hover:bg-white/5 hover:text-white sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
+      isActive ? 'bg-white/10 font-semibold text-white hover:bg-white/20' : 'font-medium text-white/70'
     }`;
-  // Chip de usuario (014, acta /sati): avatar + nombre como enlace a /cuenta; objetivo de 44 px, nombre truncado y activo no solo por color.
-  const chip = ({ isActive }: { isActive: boolean }): string =>
-    `relative flex min-h-11 min-w-0 max-w-full flex-1 items-center gap-2 rounded-full pr-3 text-sm text-primary min-[480px]:flex-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-      isActive ? 'bg-accent font-semibold after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:bg-primary' : 'font-medium underline-offset-4 hover:underline'
-    }`;
+  const iconClass = ({ isActive }: { isActive: boolean }): string => (isActive ? 'h-3.5 w-3.5 text-lime' : 'h-3.5 w-3.5');
   return (
-    <header className="relative z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4">
+    <header className="sticky top-3 z-30 mx-auto mb-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-white/10 bg-midnight/95 px-4 py-2 shadow-2xl backdrop-blur-lg md:rounded-full md:px-6 md:py-3">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-primary">
         Saltar al contenido
       </a>
-      <p className="flex items-center font-display text-2xl font-extrabold tracking-tight text-primary">
-        {/* Decisión de Neo (T1434): símbolo Tipi + texto «Tipi» en Tipi Display. */}
-        <img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" width={48} height={48} className="h-12 w-12" />
-        <span className="ml-2">{BRAND_NAME.toLowerCase()}</span>
-      </p>
+      <div className="flex items-center gap-8">
+      <Link to="/" className="group flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
+        {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
+        <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-7 w-auto transition-transform group-hover:scale-105" />
+      </Link>
       <nav aria-label="Principal" className="flex flex-wrap gap-1">
         <NavLink to="/" end className={link}>
-          Mascotas
+          {({ isActive }) => (
+            <>
+              <Icon name="heart-pulse" className={iconClass({ isActive })} />
+              Mascotas
+            </>
+          )}
         </NavLink>
         <NavLink to="/solicitudes" className={link}>
-          Solicitudes
-          {pendingRequests > 0 ? (
-            <span data-pending-requests={pendingRequests} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
-              <span aria-hidden="true">{pendingRequestsBadgeText(pendingRequests)}</span>
-              <span className="sr-only">{pendingRequestsSrLabel(pendingRequests)}</span>
-            </span>
-          ) : null}
+          {({ isActive }) => (
+            <>
+              <Icon name="mailbox" className={iconClass({ isActive })} />
+              Solicitudes
+              {pendingRequests > 0 ? (
+                <span data-pending-requests={pendingRequests} className="rounded-full bg-amber-300 px-2 text-xs font-bold tabular-nums text-slate-900">
+                  <span aria-hidden="true">{pendingRequestsBadgeText(pendingRequests)}</span>
+                  <span className="sr-only">{pendingRequestsSrLabel(pendingRequests)}</span>
+                </span>
+              ) : null}
+            </>
+          )}
         </NavLink>
         <NavLink to="/households" className={link}>
-          Tipis
-          <span data-household-count={householdCount} className="rounded-full bg-primary px-2 text-xs font-bold tabular-nums text-cream">
-            <span aria-hidden="true">{tipisLabel(householdCount)}</span>
-            <span className="sr-only">{tipisLabel(householdCount)}</span>
-          </span>
+          {({ isActive }) => (
+            <>
+              <Icon name="home-smile" className={iconClass({ isActive })} />
+              Tipis
+              <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
+                <span aria-hidden="true">{tipisLabel(householdCount)}</span>
+                <span className="sr-only">{tipisLabel(householdCount)}</span>
+              </span>
+            </>
+          )}
         </NavLink>
         <NavLink to="/backup" className={link}>
-          Respaldo
+          {({ isActive }) => (
+            <>
+              <Icon name="shield-check" className={iconClass({ isActive })} />
+              Respaldo
+            </>
+          )}
         </NavLink>
         <NavLink to="/acerca-de" className={link}>
           Acerca de
         </NavLink>
       </nav>
+      </div>
       <div className="flex w-full min-w-0 flex-wrap items-center gap-3 min-[480px]:w-auto">
-        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (relative). */}
+        {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header> (sticky = contenedor de posición). */}
         <NotificationCenter />
-        <NavLink to="/cuenta" aria-label={`Perfil de ${displayName}`} className={chip}>
-          <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={40} initialsAsPseudo />
-          <span className="min-w-0 max-w-[12rem] truncate min-[480px]:max-w-[16rem]">{displayName}</span>
-        </NavLink>
-        <span className="shrink-0">
-          <Button variant="secondary" onClick={onLogout}>
-            Cerrar sesión
-          </Button>
-        </span>
+        <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
+        <ProfileMenu displayName={displayName} avatarVersion={avatarVersion} onLogout={onLogout} />
       </div>
     </header>
+  );
+}
+
+/**
+ * Menú de perfil (019, T2613, D19-01 = a, blueprint V5): chip con avatar, nombre y chevron como botón disparador (`aria-haspopup`, `aria-expanded`); el panel ofrece «Perfil» (`/cuenta`) y
+ * «Cerrar sesión». `Esc` cierra y devuelve el foco, Tab fuera o un clic fuera cierran, flechas mueven entre ítems. Sin entradas nuevas.
+ */
+export function ProfileMenu({ displayName, avatarVersion = null, onLogout, defaultOpen = false }: {
+  readonly displayName: string;
+  readonly avatarVersion?: number | null;
+  readonly onLogout: () => void;
+  /** Solo para pruebas de render estático (el panel abierto); en uso real el menú arranca cerrado. */
+  readonly defaultOpen?: boolean;
+}): JSX.Element {
+  const [open, setOpen] = useState(defaultOpen);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  const onAccount = location.pathname === '/cuenta' || location.pathname.startsWith('/cuenta/');
+  const items = (): HTMLElement[] => Array.from(wrapperRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  const close = (restoreFocus: boolean): void => {
+    setOpen(false);
+    if (restoreFocus) buttonRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event: MouseEvent): void => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    return () => document.removeEventListener('mousedown', onPointer);
+  }, [open]);
+  useEffect(() => {
+    if (open) items()[0]?.focus();
+  }, [open]);
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (!open) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close(true);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const list = items();
+      const at = list.indexOf(document.activeElement as HTMLElement);
+      const next = event.key === 'ArrowDown' ? (at + 1) % list.length : (at - 1 + list.length) % list.length;
+      list[next]?.focus();
+    } else if (event.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+  const itemClass =
+    'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-midnight hover:bg-clay hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+  return (
+    <div ref={wrapperRef} className="relative shrink-0" onKeyDown={onKeyDown}>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="profile-menu"
+        aria-label={`Perfil de ${displayName}`}
+        onClick={() => setOpen((value) => !value)}
+        className="relative flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/10 pl-1 pr-3 text-sm font-medium text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight"
+      >
+        <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={32} initialsAsPseudo />
+        <span className="hidden min-w-0 max-w-[14rem] truncate font-semibold tracking-tight sm:inline">{displayName}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="12" height="12" className={`shrink-0 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}>
+          <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open ? (
+        <div id="profile-menu" role="menu" aria-label="Menú de perfil" className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-hairline bg-white p-2 shadow-glass">
+          <Link to="/cuenta" role="menuitem" tabIndex={-1} aria-current={onAccount ? 'page' : undefined} onClick={() => setOpen(false)} className={`${itemClass} ${onAccount ? 'font-semibold' : ''}`}>
+            Perfil
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              setOpen(false);
+              onLogout();
+            }}
+            className={itemClass}
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -182,10 +282,11 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   return (
     <PendingRequestsContext.Provider value={{ count, householdCount, refresh }}>
       <UserAvatarContext.Provider value={{ avatarVersion, setAvatarVersion }}>
-      <div className="min-h-screen px-4 py-4 text-text-primary sm:px-6 sm:py-6">
+      <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
-        <div className="mx-auto max-w-7xl rounded-3xl border border-white/40 bg-white/90 p-4 shadow-glass sm:bg-white/70 sm:p-6 sm:supports-[backdrop-filter]:backdrop-blur-md">
-          <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} onLogout={onLogout} />
+        <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} onLogout={onLogout} />
+        {/* Drafts 1 y 3..8 (019): todo el portal va directo sobre el fondo crema, sin marco blanco (T2641..T2650). */}
+        <div className="mx-auto max-w-7xl p-2 sm:p-4">
           {accountChanged ? (
             <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
               <p className="min-w-0 flex-1">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</p>

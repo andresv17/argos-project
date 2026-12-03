@@ -43,9 +43,9 @@ import {
 } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover sm:w-auto ${FOCUS_RING}`;
-const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
-const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
+const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere]';
+const CONTROL = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
 // WebKit ignora min-height en el select nativo: sin apariencia nativa, altura fija en px y flecha propia (NFR-009-001, >= 44 px).
 const SELECT_CONTROL = `${CONTROL} h-12 min-h-[48px] appearance-none bg-no-repeat py-2 pr-10`;
 const SELECT_ARROW = {
@@ -228,7 +228,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
   if (draft === null) {
     return (
       <div data-testid={`param-${param.key}`} className="min-w-0">
-        <p role="alert" className="mt-1 text-sm font-medium text-danger">
+        <p role="alert" className="mt-1 text-sm font-medium text-red-300">
           {BLOCKS_BROKEN}
         </p>
       </div>
@@ -252,9 +252,9 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
     void save(serializeBlocks(draft));
   };
   return (
-    <div data-testid={`param-${param.key}`} className="min-w-0">
+    <div data-testid={`param-${param.key}`} className="min-w-0 text-white [&_dd]:text-white/80 [&_dt]:text-white/80">
       <Facts param={param} viewerId={viewerId} />
-      <p id="blocks-hint" className="mt-2 text-sm text-text-muted">
+      <p id="blocks-hint" className="mt-2 text-sm text-white/80">
         {BLOCKS_HINT} {PROPAGATION_NOTICE}.
       </p>
       <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
@@ -266,7 +266,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
           const describedBy = [error !== undefined ? `${id}-error` : null, `${id}-count`, name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? `${id}-ref` : null].filter((v) => v !== null).join(' ');
           return (
             <div key={name} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-              <label htmlFor={id} className="text-sm font-semibold text-text-primary">
+              <label htmlFor={id} className="text-sm font-semibold text-white">
                 {BLOCK_LABEL[name]}
               </label>
               <textarea
@@ -282,18 +282,18 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
                   setDraft({ ...draft, [name]: e.target.value });
                   setErrors({ ...errors, [name]: undefined });
                 }}
-                className={`${CONTROL} min-h-32 py-2 leading-relaxed`}
+                className={`${CONTROL} min-h-32 rounded-2xl !border-white/10 !bg-black/40 py-3 font-mono text-sm leading-relaxed !text-emerald-300`}
               />
-              <p id={`${id}-count`} className={`text-sm ${over ? 'font-medium text-danger' : 'text-text-muted'}`}>
+              <p id={`${id}-count`} className={`text-sm ${over ? 'font-medium text-red-300' : 'text-white/70'}`}>
                 {text.length} de {max} caracteres
               </p>
               {name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? (
-                <p id={`${id}-ref`} className="break-words text-sm text-text-muted">
+                <p id={`${id}-ref`} className="break-words text-sm text-white/70">
                   {name === 'HOUSEHOLD_WITH_PHOTO' ? BLOCKS_PHOTOREF_HINT : BLOCKS_PHOTOREF_PRESERVATION_HINT}
                 </p>
               ) : null}
               {error !== undefined ? (
-                <p role="alert" id={`${id}-error`} className="text-sm font-medium text-danger">
+                <p role="alert" id={`${id}-error`} className="text-sm font-medium text-red-300">
                   {error}
                 </p>
               ) : null}
@@ -301,12 +301,12 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
           );
         })}
         <div>
-          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} !border-white !bg-white !text-midnight hover:!bg-lime ${busy ? 'opacity-70' : ''}`}>
             {busy ? 'Guardando…' : 'Guardar texto base'}
           </button>
         </div>
       </form>
-      {feedback}
+      {feedback === null ? null : <div className="mt-3 rounded-xl bg-white px-3 pb-3">{feedback}</div>}
     </div>
   );
 }

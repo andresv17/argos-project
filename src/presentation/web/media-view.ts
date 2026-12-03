@@ -33,7 +33,7 @@ export function mediaProblemMessage(code: string | undefined): string {
 }
 
 /**
- * Textos del panel «Archivos» de «Historial / Archivos» (T732, `/sati` S2): el 415 y la cuota hablan de archivos clínicos; el resto de códigos usa los textos comunes.
+ * Textos del panel «Archivos» de «Historial / archivos» (T732, `/sati` S2): el 415 y la cuota hablan de archivos clínicos; el resto de códigos usa los textos comunes.
  * La cuota la comparten álbum y archivos (REQ-CLI5-003), por eso el texto remite a «archivos o fotos».
  */
 export const CLINICAL_FILES_MESSAGES: Readonly<Record<string, string>> = {
@@ -59,8 +59,8 @@ export function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1).replace('.', ',')} KB` : `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
 
-/** Descripción de Historial / Archivos (J3, REQ-UXC17-006; acta sati Bloque J §4.2): arriba en `SectionPurpose`. Sin tamaño máximo: el tope es `ARGOS_MEDIA_MAX_BYTES` configurable y no hay constante vigente en el cliente. */
-export const MEDIA_PURPOSE_TITLE = 'Para qué sirve Historial / Archivos';
+/** Descripción de Historial / archivos (J3, REQ-UXC17-006; acta sati Bloque J §4.2): arriba en `SectionPurpose`. Sin tamaño máximo: el tope es `ARGOS_MEDIA_MAX_BYTES` configurable y no hay constante vigente en el cliente. */
+export const MEDIA_PURPOSE_TITLE = 'Para qué sirve Historial / archivos';
 export const MEDIA_PURPOSE_BODY = (petName: string | undefined): string =>
   `Aquí guardas los archivos clínicos de ${petName ?? 'esta mascota'}: resultados de exámenes, radiografías o fotos médicas de control. Así los tienes juntos cuando los necesites en una consulta.`;
 export const MEDIA_PURPOSE_READER = 'Con tu acceso puedes ver los archivos; no puedes subirlos ni borrarlos.';

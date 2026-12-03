@@ -5,8 +5,8 @@
  */
 export function SuggestionsPlaceholder(): JSX.Element {
   return (
-    <section aria-labelledby="suggestions-heading" className="mt-6 max-w-3xl rounded-2xl border border-slate-300 bg-white p-5 sm:p-6">
-      <h2 id="suggestions-heading" tabIndex={-1} className="break-words text-lg font-semibold text-text-primary focus:outline-none">
+    <section aria-labelledby="suggestions-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+      <h2 id="suggestions-heading" tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
         Sugerencias
       </h2>
       <p className="mt-2 text-base text-text-primary">Aún no hay bandeja de sugerencias.</p>

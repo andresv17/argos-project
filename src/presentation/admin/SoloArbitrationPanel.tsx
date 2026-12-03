@@ -8,6 +8,7 @@
  * @implements REQ-ADM15-003, REQ-ADM15-004, INV-ADM15-003, INV-ADM15-004, INV-ADM15-005, INV-ADM15-006
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackButton } from './BackButton.tsx';
 import { systemClock, type Clock } from './admin-clock.ts';
 import { cancelSoloArbitration, enableSoloArbitration, executeSoloArbitration, getSoloArbitration, type GovOutcome, type PersonView, type SoloArbitrationView, type SoloOutcome } from './governance-api.ts';
 import {
@@ -52,8 +53,8 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary-hover`;
-const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const FIELD = `w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
 const BUSY_TEXT = { enable: 'Habilitando…', execute: 'Ejecutando…', cancel: 'Cancelando…' } as const;
 
@@ -171,7 +172,7 @@ export function SoloArbitrationView(props: SoloViewProps): JSX.Element {
   const status = busy !== null ? BUSY_TEXT[busy] : message !== null && message.kind === 'ok' ? message.text : announce;
   const loadFailure = load === 'error' ? SOLO_LOAD_FAILED : load === 'ratelimited' ? SOLO_LOAD_RATE_LIMITED : load === 'notfound' ? SOLO_NOT_FOUND : null;
   return (
-    <section aria-labelledby="solo-title" data-testid="solo-panel" className="mt-4 scroll-mt-24 rounded-2xl border border-slate-300 bg-cream p-4">
+    <section aria-labelledby="solo-title" data-testid="solo-panel" className="mt-4 scroll-mt-24 rounded-2xl border border-slate-300 bg-cream p-5">
       <h4 id="solo-title" ref={props.headingRef} tabIndex={-1} className="break-words text-base font-semibold text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
         {SOLO_PANEL_TITLE}
       </h4>
@@ -272,15 +273,17 @@ export function SoloArbitrationView(props: SoloViewProps): JSX.Element {
                   }}
                   className={`rounded-lg border border-slate-300 bg-white p-3 ${FOCUS_RING}`}
                 >
+                  <div className="mb-3">
+                    <BackButton buttonRef={props.backRef} busy={busy !== null} onClick={props.onBack}>
+                      Volver
+                    </BackButton>
+                  </div>
                   <p id="solo-confirm-text" className="text-base font-semibold text-text-primary">
                     {`Vas a ejecutar: ${view.outcome === null ? '' : SOLO_OUTCOME_LABEL[view.outcome]}. Esta acción es definitiva y queda en la auditoría.`}
                   </p>
                   <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
                     <button type="button" aria-disabled={busy !== null ? 'true' : undefined} className={`${PRIMARY} ${busy !== null ? 'opacity-70' : ''}`} onClick={props.onExecute}>
                       Ejecutar decisión
-                    </button>
-                    <button type="button" ref={props.backRef} aria-disabled={busy !== null ? 'true' : undefined} className={OUTLINE} onClick={props.onBack}>
-                      Volver
                     </button>
                   </div>
                 </div>

@@ -6,8 +6,11 @@
  * @implements REQ-UI-004, REQ-UI2-007, REQ-BACKUP-001, REQ-BACKUP-002, REQ-BACKUP2-001, REQ-BACKUP2-002, STATE-BACKUP-001, ERR-BACKUP-PAYLOAD-TOO-LARGE, ERR-BACKUP-MALFORMED-JSON
  */
 import { useState, type ChangeEvent, type DragEvent } from 'react';
-import { Button, FormError } from '../components/Field.tsx';
+import { FormError } from '../components/Field.tsx';
 import { SymptomLegend } from '../components/SymptomLegend.tsx';
+import { BackLink } from '../components/BackNav.tsx';
+import { Icon } from '../components/icons.tsx';
+import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero, SECTION_LABEL } from '../components/PortalHero.tsx';
 import { ApiProblem, attachmentFileName, type ApiClient, CSRF_PARAMS, catalogProblem, problemMessage, unwrap, type ProblemDetails } from '../api.ts';
 import { useSession } from '../session.tsx';
 import { plural, type Schemas } from '../view-model.ts';
@@ -87,15 +90,15 @@ const CURRENT_STEP: Readonly<Record<Phase, number | null>> = { IDLE: null, VALID
 function PhaseBar({ phase, stalled = false }: { readonly phase: Phase; readonly stalled?: boolean }): JSX.Element {
   const current = CURRENT_STEP[phase];
   return (
-    <ol aria-label="Fases de la importación" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <ol aria-label="Fases de la importación" className="mb-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {PHASE_LABELS.map((label, index) => {
         // Error sin reversión confirmada: «Aplicando» deja de marcarse como paso activo (el role="alert" comunica el fallo).
         const isCurrent = current === index && !stalled;
         const reached = current !== null && index <= current;
         const text = index === 3 && phase === 'ROLLED_BACK' ? 'Revertida' : label;
-        const tone = isCurrent ? (phase === 'ROLLED_BACK' ? 'border-2 border-danger bg-red-50 text-red-900' : 'border-2 border-primary bg-accent text-primary') : reached ? 'border border-primary bg-white text-primary' : 'border border-border-strong bg-white text-text-muted';
+        const tone = isCurrent ? (phase === 'ROLLED_BACK' ? 'border-2 border-danger bg-red-50 text-red-900' : 'border-2 border-forest bg-lime/20 text-forest') : reached ? 'border border-forest bg-white/70 text-forest' : 'border border-border-strong bg-white text-text-muted';
         return (
-          <li key={label} {...(isCurrent ? { 'aria-current': 'step' as const } : {})} className={`rounded-full px-3 py-2 text-center text-sm font-semibold ${tone}`}>
+          <li key={label} {...(isCurrent ? { 'aria-current': 'step' as const } : {})} className={`rounded-full px-4 py-2.5 text-center text-xs font-semibold ${tone}`}>
             {text}
           </li>
         );
@@ -151,7 +154,7 @@ export function PreviewSummary({ preview }: { readonly preview: ImportPreviewRes
   const media = mediaToDelete(preview);
   const revived = revivedCount(preview);
   return (
-    <div role="status" className="grid gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+    <div role="status" className="grid gap-1 rounded-block border border-midnight/5 bg-white/60 p-6 text-sm text-midnight/80">
       <p className="font-semibold">{`Previsualización (versión ${preview.sourceSchemaVersion}): el archivo trae ${plural(counts.pets, 'mascota', 'mascotas')}.`}</p>
       <p className="tabular-nums text-text-muted">{`Pesos: ${counts.weights} · Medidas: ${counts.bodyMeasurements} · Vacunas: ${counts.vaccinations} · Desparasitaciones: ${counts.dewormings} · Consultas: ${counts.medicalVisits} · Parámetros: ${counts.customParameters}`}</p>
       <p>{`Se reemplazarán ${plural(collisions.petsReplacedCount, 'mascota propia actual', 'mascotas propias actuales')}; ${collisions.sameIdPetsCount} ${collisions.sameIdPetsCount === 1 ? 'coincide' : 'coinciden'} por identificador.`}</p>
@@ -165,15 +168,39 @@ export function PreviewSummary({ preview }: { readonly preview: ImportPreviewRes
 /** Sección de exportación; lleva la leyenda fija de los síntomas porque el respaldo incluye esos registros (REQ-SIN-003). */
 export function ExportSection({ onDownload }: { readonly onDownload: () => void }): JSX.Element {
   return (
-    <section aria-labelledby="export-title" className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 id="export-title" className="text-lg font-semibold">
-        Exportar
-      </h2>
-      <p className="max-w-prose text-sm text-text-muted">Descarga un archivo JSON con tus mascotas y sus registros. No incluye datos de otros usuarios ni de tus Tipis.</p>
-      <SymptomLegend />
-      <div>
-        <Button onClick={onDownload}>Descargar respaldo</Button>
+    <section aria-labelledby="export-title" className={`${GLASS_CARD} grid content-between gap-6 rounded-panel p-6 shadow-sm sm:p-10`}>
+      <div className="grid gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <span className={SECTION_LABEL}>Exportación</span>
+          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-forest text-lime">
+            <Icon name="download" className="h-6 w-6" />
+          </span>
+        </div>
+        <h2 id="export-title" className="font-display text-3xl tracking-tight text-midnight">
+          Exportar
+        </h2>
+        <p className="max-w-prose text-sm leading-relaxed text-midnight/70">Descarga un archivo JSON con tus mascotas y sus registros. No incluye datos de otros usuarios ni de tus Tipis.</p>
+        <div className="rounded-2xl border border-white bg-white/50 p-4">
+          <h3 className={`mb-3 ${SECTION_LABEL}`}>Incluye en el respaldo</h3>
+          <ul className="grid gap-2">
+            {['Perfiles de mascotas', 'Registros clínicos', 'Parámetros personalizados'].map((item) => (
+              <li key={item} className="flex items-center gap-2 text-xs font-semibold text-midnight/80">
+                <Icon name="check" className="h-4 w-4 text-forest" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <SymptomLegend />
       </div>
+      <button
+        type="button"
+        onClick={onDownload}
+        className="group flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-midnight px-5 py-4 text-sm font-semibold text-white shadow-xl shadow-midnight/10 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+      >
+        Descargar respaldo
+        <Icon name="file-json" className="h-5 w-5 transition-transform group-hover:scale-110" />
+      </button>
     </section>
   );
 }
@@ -247,51 +274,74 @@ export function BackupPage(): JSX.Element {
   };
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-4">
-      <h1 className="text-2xl font-bold">Respaldo</h1>
-      <ExportSection onDownload={() => void download()} />
-      <section aria-labelledby="import-title" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 id="import-title" className="text-lg font-semibold">
-          Importar
-        </h2>
-        <p className="max-w-prose text-sm text-text-muted">Reemplaza todos tus datos por los del archivo (máximo 10 MB). Si el archivo no es válido, no se cambia nada.</p>
-        <PhaseBar phase={phase} stalled={phase === 'APPLYING' && error !== null} />
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          className={`grid gap-2 rounded-2xl border-2 border-dashed p-4 ${dragging ? 'border-primary bg-accent-soft' : 'border-border-strong bg-white'}`}
-        >
-          <p className="text-sm text-text-muted">Arrastra aquí el archivo de respaldo o elígelo con el botón.</p>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-800">
-            Archivo de respaldo (.json)
-            <input
-              type="file"
-              accept="application/json,.json"
-              onChange={(e: ChangeEvent<HTMLInputElement>) => void choose(e.target.files?.[0] ?? null)}
-              className="w-full max-w-full text-sm text-slate-800 file:mr-3 file:min-h-12 file:rounded-full file:border file:border-primary file:bg-white file:px-5 file:font-semibold file:text-primary hover:file:bg-meadow"
-            />
-          </label>
-          {file === null ? null : <p className="break-all text-sm text-slate-800">{`Archivo seleccionado: ${file.name}`}</p>}
+    <div className="grid min-w-0 gap-4">
+      <BackLink to="/">Volver a Mascotas</BackLink>
+      <PortalHero
+        heading={<h1 className={HERO_TITLE}>Respaldo</h1>}
+        bubble={
+          <span className={`${HERO_BUBBLE} inline-flex items-center gap-1.5`}>
+            <Icon name="shield-check" className="h-3.5 w-3.5" />
+            Seguridad
+          </span>
+        }
+        description="Exporta tus registros a un archivo JSON o restaura una copia de seguridad previa."
+      />
+      <div className="grid min-w-0 gap-8 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <ExportSection onDownload={() => void download()} />
         </div>
-        {preview === null ? null : <PreviewSummary preview={preview} />}
-        <MediaDeletionConfirm count={mediaToDelete(preview)} checked={mediaConfirmed} onChange={setMediaConfirmed} />
-        <LifeRevivalConfirm count={revivedCount(preview)} checked={lifeConfirmed} onChange={setLifeConfirmed} />
-        <div>
-          <Button disabled={!canImportBackup({ file, busy, preview, mediaConfirmed, lifeConfirmed })} onClick={() => void upload()}>
+        <section aria-labelledby="import-title" className={`${GLASS_CARD} grid min-w-0 content-start gap-4 rounded-hero p-6 shadow-sm sm:p-10 lg:col-span-7`}>
+          <div className="mb-2">
+            <h2 id="import-title" className="font-display text-3xl tracking-tight text-midnight">
+              Importar
+            </h2>
+            <p className="mt-2 max-w-prose text-midnight/70">Reemplaza todos tus datos por los del archivo (máximo 10 MB). Si el archivo no es válido, no se cambia nada.</p>
+          </div>
+          <PhaseBar phase={phase} stalled={phase === 'APPLYING' && error !== null} />
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            className={`grid justify-items-center gap-3 rounded-block border-2 border-dashed p-6 text-center transition-all sm:p-12 ${dragging ? 'border-forest bg-forest/5' : 'border-midnight/10 bg-white/20 hover:border-forest'}`}
+          >
+            <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-forest shadow-sm">
+              <Icon name="upload-cloud" className="h-9 w-9" />
+            </span>
+            <p className="text-sm text-midnight/70">Arrastra aquí el archivo de respaldo o elígelo con el botón.</p>
+            <label className="flex flex-col items-center gap-1 text-sm font-semibold text-midnight">
+              Archivo de respaldo (.json)
+              <input
+                type="file"
+                accept="application/json,.json"
+                onChange={(e: ChangeEvent<HTMLInputElement>) => void choose(e.target.files?.[0] ?? null)}
+                className="w-full max-w-full text-sm text-slate-800 file:mr-2 file:min-h-12 file:rounded-full file:border-0 file:bg-midnight file:px-4 sm:file:mr-3 sm:file:px-6 file:font-semibold file:text-white hover:file:bg-forest"
+              />
+            </label>
+            {file === null ? null : <p className="break-all text-sm text-slate-800">{`Archivo seleccionado: ${file.name}`}</p>}
+          </div>
+          {preview === null ? null : <PreviewSummary preview={preview} />}
+          <MediaDeletionConfirm count={mediaToDelete(preview)} checked={mediaConfirmed} onChange={setMediaConfirmed} />
+          <LifeRevivalConfirm count={revivedCount(preview)} checked={lifeConfirmed} onChange={setLifeConfirmed} />
+          <button
+            type="button"
+            disabled={!canImportBackup({ file, busy, preview, mediaConfirmed, lifeConfirmed })}
+            onClick={() => void upload()}
+            className="flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-midnight px-5 py-5 text-sm font-semibold text-white shadow-xl shadow-midnight/10 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-midnight/5 disabled:text-midnight/60 disabled:shadow-none"
+          >
             Importar respaldo
-          </Button>
-        </div>
-        {result === null ? null : (
-          <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            {result}
-          </p>
-        )}
-        <FormError message={error} />
-      </section>
+            <Icon name="lock" className="h-4 w-4" />
+          </button>
+          {result === null ? null : (
+            <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+              {result}
+            </p>
+          )}
+          <FormError message={error} />
+        </section>
+      </div>
     </div>
   );
 }

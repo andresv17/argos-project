@@ -1,5 +1,5 @@
 /**
- * Historial de rutinas del Modo Cuidador (Feature 017, Bloque H, T2382, `[GH:#123]`; acta sati T2380 §1; `AD-17-37`; REQ-CUI17-001). Composición EN CLIENTE con lo que el servidor ya expone:
+ * Historial de rutinas del Modo cuidador (Feature 017, Bloque H, T2382, `[GH:#123]`; acta sati T2380 §1; `AD-17-37`; REQ-CUI17-001). Composición EN CLIENTE con lo que el servidor ya expone:
  * `listRoutines(petId, true)` + `listLog` (por cursor). Sin contrato ni lectura nueva de servidor. Solo lectura: nada de lo que se carga aquí escribe.
  * - Una tarjeta por SERIE (cada edición crea otra versión): datos de la última versión; entra si está desactivada o «finalizada» (activa, no continua, `endDate` vencida; estado derivado, no persistido).
  * - Las tomas son las que el servidor devuelve (ya depuradas por retención): lo ausente no se inventa; un horario sin registro NO se convierte en toma «omitida».

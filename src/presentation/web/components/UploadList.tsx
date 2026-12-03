@@ -62,7 +62,7 @@ export function UploadListView({ idPrefix, headingLevel, rows, summary, progress
       <Heading id={titleId} ref={headingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none">
         {UPLOAD_COPY.title}
       </Heading>
-      <progress max={Math.max(progress.total, 1)} value={progress.processed} aria-labelledby={statusId} className="h-3 w-full max-w-md" />
+      <progress max={Math.max(progress.total, 1)} value={progress.processed} aria-labelledby={statusId} className="h-3 w-full max-w-md overflow-hidden rounded-full accent-forest [&::-moz-progress-bar]:bg-forest [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-midnight/10 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-forest" />
       <p id={statusId} role="status" className="break-words text-sm text-slate-900">
         {summary}
       </p>

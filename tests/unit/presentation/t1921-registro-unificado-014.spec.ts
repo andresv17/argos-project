@@ -19,14 +19,14 @@ const noop = (): void => undefined;
 const SLOT = (name: string) => h('p', null, `RANURA-${name}`);
 const ALL: SectionFlags = { showShare: true, showOwners: true, showCare: true, showAlbum: true, showHistory: true, editing: false };
 const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
-const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos'];
+const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / archivos'];
 const SLOTS = { mediaSlot: SLOT('ARCHIVOS'), albumSlot: SLOT('ALBUM'), shareSlot: SLOT('SHARE'), ownersSlot: SLOT('OWNERS'), careSlot: SLOT('CARE') };
 const render = (activeTab: ActiveTab, extra: Record<string, unknown> = {}, role: 'OWNER' | 'READER' = 'OWNER'): string =>
   renderToStaticMarkup(h(PetDashboard, { dashboard: dashboard(role), activeTab, onTabChange: noop, onAddRecord: async () => undefined, onEdit: noop, onDelete: noop, ...SLOTS, ...extra } as never));
 /** Pestañas (texto) de un `tablist` por su `aria-label`. */
 const tabsOf = (markup: string, label: string): string[] => {
   const list = new RegExp(`<div[^>]*role="tablist"[^>]*aria-label="${label}"[^>]*>(.*?)</div>`, 's').exec(markup)?.[1] ?? '';
-  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
 };
 const SOURCE = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8') + readFileSync('src/presentation/web/components/RegistroPanel.tsx', 'utf8');
 
@@ -35,7 +35,7 @@ describe('T1921 pet-sections.ts (REQ-REG14-001, REQ-REG14-005, INV-REG14-001)', 
     expect(visibleSections(ALL)).toEqual(['registro', 'share', 'owners', 'care', 'album']);
     expect(visibleSubTabs(ALL).map((s) => s.label)).toEqual(SUBS);
   });
-  it('lector: solo Registro y Álbum; sin mediaSlot no hay «Historial / Archivos»', () => {
+  it('lector: solo Registro y Álbum; sin mediaSlot no hay «Historial / archivos»', () => {
     const reader: SectionFlags = { ...ALL, showShare: false, showOwners: false, showCare: false };
     expect(visibleSections(reader)).toEqual(['registro', 'album']);
     expect(visibleSubTabs({ ...ALL, showHistory: false }).map((s) => s.label)).toEqual(SUBS.slice(0, 6));
@@ -62,7 +62,7 @@ describe('T1921 PetDashboard: barra principal y subnavegación (REQ-REG14-001, R
     const markup = render('weights');
     expect(tabsOf(markup, 'Secciones de la ficha')).toEqual(MAIN);
     expect(markup).not.toContain('Módulos de la ficha');
-    expect(markup).not.toContain('Modo Cuidador');
+    expect(markup).not.toMatch(/<h2[^>]*>Modo cuidador de /);
   });
   it('la subnavegación «Tipo de registro» tiene 7 entradas con ids module-tab-<id> / module-panel-<id> sin duplicados', () => {
     const markup = render('vaccinations');

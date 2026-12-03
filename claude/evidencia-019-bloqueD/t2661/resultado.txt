@@ -1,0 +1,16 @@
+  siembra registro pendiente1: 201
+  siembra registro pendiente2: 201
+## Acceso
+  captura acceso-1280 overflow=0
+  captura acceso-320 overflow=0
+  OK    pantalla de acceso solo con Google
+  OK    login Google simulado -> shell
+## Caducidad de sesion
+  OK    caducidad de sesion: aviso a los 25 min (reloj simulado) -> Tu sesión se cerrará en menos de 5 minutos. Termina lo que estás haciendo y guar
+  captura acceso-aviso-caducidad-1280 overflow=0
+  captura acceso-aviso-caducidad-320 overflow=0
+## Errores de consola/pagina: 4
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

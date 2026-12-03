@@ -36,7 +36,7 @@ function LiveRegions({ error, notice }: { readonly error: string | null; readonl
         {error === null ? null : <p className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}
       </div>
       <div role="status" aria-live="polite">
-        {notice === null ? null : <p className="rounded-2xl border border-primary bg-meadow px-4 py-3 text-sm text-slate-900">{notice}</p>}
+        {notice === null ? null : <p className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">{notice}</p>}
       </div>
     </>
   );
@@ -167,7 +167,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
       ) : (
         <>
           {ownership.promotionNotice.pending ? (
-            <div className="grid gap-2 rounded-xl border border-primary bg-meadow p-3">
+            <div className="grid gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
               <p className="text-sm font-semibold text-slate-900">Ahora eres propietario principal de {petName}.</p>
               <div>
                 <Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await api.ackPromotion(petId); return null; })}>

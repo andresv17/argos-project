@@ -39,7 +39,7 @@ describe('[REQ-PRF11-001] accesibilidad del recortador de la foto de perfil', ()
   it('[H-3 1.4.10] el panel de foto no impone su ancho mínimo al grid (min-w-0 y minmax(0,1fr))', () => {
     const account = readFileSync('src/presentation/web/pages/AccountPage.tsx', 'utf8');
     expect(account).toMatch(/aria-labelledby="avatar-title" className=\{`\$\{CARD\} min-w-0 grid-cols-\[minmax\(0,1fr\)\]`\}/);
-    expect(account).toMatch(/mx-auto grid max-w-3xl grid-cols-\[minmax\(0,1fr\)\]/);
+    expect(account).toMatch(/mx-auto grid w-full max-w-3xl grid-cols-\[minmax\(0,1fr\)\]/);
     expect(renderToStaticMarkup(createElement(AvatarCropperView, props({})))).toContain('grid min-w-0 grid-cols-[minmax(0,1fr)]');
   });
   it('[O-5] el input de archivo se limpia al leer y al cancelar, para poder elegir el mismo archivo', () => {

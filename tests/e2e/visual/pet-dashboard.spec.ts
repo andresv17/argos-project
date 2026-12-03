@@ -53,7 +53,7 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
     await page.getByLabel('Soy mayor de edad (18+)').check();
     await page.getByRole('button', { name: 'Registrarme' }).click();
     await approveAndSignInViaUi(page, USER.username, USER.password); // 009: nace PENDING; aprobación por repositorio (T1244) y entrada por /login
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Perfil de / })).toBeVisible();
   });
 
   test('[REQ-UI-001][REQ-UI-002] alta de mascota; el peso fuera de rango se rechaza en cliente; dos pesos dan tabla con variación y gráfico SVG', async () => {
@@ -111,7 +111,7 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
     const tab = (name: string) => page.getByRole('tab', { name, exact: true });
     await tab('Vacunas').focus();
     await page.keyboard.press('End');
-    await expect(tab('Historial / Archivos')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Historial / archivos')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(tab('Peso')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowRight');
@@ -145,7 +145,9 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
   });
 
   test('[REQ-AUTH-003][REQ-AUTH-002][REQ-UI-005] cerrar sesión lleva a /login; credenciales erróneas muestran el error genérico; el login correcto vuelve a entrar', async () => {
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    // 019 (T2613, D19-01 = a): «Cerrar sesión» vive en el menú de perfil.
+    await page.getByRole('button', { name: /^Perfil de / }).click();
+    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/\/login$/);
     expect((await page.request.get('/api/auth/me')).status()).toBe(401);
     await page.getByLabel('Usuario').fill(USER.username);
@@ -155,7 +157,7 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
     await page.getByLabel('Contraseña').fill(USER.password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Perfil de / })).toBeVisible();
   });
 
   test('[REQ-UI-001] respaldo: se descarga con el nombre de la API, se vuelve a importar y un JSON roto se rechaza sin cambios', async ({}, testInfo) => {

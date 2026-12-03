@@ -154,10 +154,10 @@ describe('H-K1 gating de Eliminar y Transferir con varios propietarios ACTIVE', 
     expect([markup.includes('>Eliminar<'), markup.includes('>Transferir propiedad<'), markup.includes(NOTICE)]).toEqual([true, true, false]);
   });
 
-  it('[REQ-OWN12-004][INV-OWN12-004] con más de un propietario ACTIVE no existen Eliminar ni Transferir y aparece la línea con el enlace «Ir a Propietarios»', () => {
+  it('[REQ-OWN12-004][INV-OWN12-004] con más de un propietario ACTIVE no existen Eliminar ni Transferir y aparece la línea con el enlace «Ir a propietarios»', () => {
     const markup = render(true, true);
     expect([markup.includes('>Eliminar<'), markup.includes('>Transferir propiedad<'), markup.includes('>Editar<')]).toEqual([false, false, true]);
-    expect(markup).toMatch(/Con más de un propietario, eliminar o transferir necesita la aprobación de todos\. <button[^>]*>Ir a Propietarios<\/button>/);
+    expect(markup).toMatch(/Con más de un propietario, eliminar o transferir necesita la aprobación de todos\. <button[^>]*>Ir a propietarios<\/button>/);
   });
 
   it('[REQ-OWN12-004] el conteo cuenta al principal y a los co-propietarios ACTIVE, no a las invitaciones; desconocido conserva el comportamiento previo', () => {
@@ -210,7 +210,7 @@ describe('S-07 «Salir de esta mascota» y S-08 confirmación de «Pedir elimina
   });
 });
 
-describe('(sati T1619) «Ir a Propietarios» mueve el foco al encabezado del panel', () => {
+describe('(sati T1619) «Ir a propietarios» mueve el foco al encabezado del panel', () => {
   const src = readFileSync(new URL('../../../src/presentation/web/components/PetDashboard.tsx', import.meta.url), 'utf8');
   const owners = readFileSync(new URL('../../../src/presentation/web/components/CoOwners.tsx', import.meta.url), 'utf8');
 

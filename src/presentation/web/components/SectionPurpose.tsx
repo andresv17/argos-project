@@ -18,11 +18,11 @@ export interface SectionPurposeProps {
 export function SectionPurpose({ idPrefix, title, body, sentence, children }: SectionPurposeProps): JSX.Element {
   const titleId = `${idPrefix}-purpose-title`;
   return (
-    <section aria-labelledby={titleId} className="grid min-w-0 gap-2 rounded-2xl border border-border-strong bg-cream p-4 md:p-5">
-      <h3 id={titleId} className="text-lg font-semibold text-slate-900">{title}</h3>
-      <p className="text-sm text-slate-900">{body}</p>
-      {sentence === undefined ? null : <p className="text-sm text-slate-900">{sentence}</p>}
-      {children === undefined || children === null ? null : <div className="grid min-w-0 gap-1 text-sm text-slate-800">{children}</div>}
+    <section aria-labelledby={titleId} className="grid min-w-0 gap-2 rounded-2xl border border-forest/20 bg-lime/30 p-4 md:p-5">
+      <h3 id={titleId} className="text-lg font-semibold text-forest">{title}</h3>
+      <p className="text-sm text-forest">{body}</p>
+      {sentence === undefined ? null : <p className="text-sm text-forest">{sentence}</p>}
+      {children === undefined || children === null ? null : <div className="grid min-w-0 gap-1 text-sm text-forest">{children}</div>}
     </section>
   );
 }

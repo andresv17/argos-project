@@ -1,0 +1,102 @@
+## axe-core WCAG 2.1 A/AA a 320 y 1280 + foco visible + reduced-motion (web)
+  OK    axe web login@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    axe web login@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=22
+  OK    foco web login: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web login: animaciones infinitas activas=0 transiciones transform/all=8 (informativo)
+  OK    axe web register@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    axe web register@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=22
+  OK    foco web register: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web register: animaciones infinitas activas=0 transiciones transform/all=10 (informativo)
+  OK    axe web elige-usuario@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=20
+  OK    axe web elige-usuario@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    foco web elige-usuario: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web elige-usuario: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    axe web estado pendiente@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=15
+  OK    axe web estado pendiente@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=17
+  OK    foco web estado pendiente: 10 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web estado pendiente: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    axe web estado rechazada@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=15
+  OK    axe web estado rechazada@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=17
+  OK    foco web estado rechazada: 10 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web estado rechazada: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    axe web terminos@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    axe web terminos@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    foco web terminos: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web terminos: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe web privacidad@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    axe web privacidad@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    foco web privacidad: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web privacidad: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe web acerca-de@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=12
+  OK    axe web acerca-de@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=12
+  OK    foco web acerca-de: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web acerca-de: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe web publico emergencia QR@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=16
+  OK    axe web publico emergencia QR@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=16
+  OK    foco web publico emergencia QR: 0 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web publico emergencia QR: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    axe web publico cuidador@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=19
+  OK    axe web publico cuidador@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=19
+  OK    foco web publico cuidador: 0 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web publico cuidador: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe web publico ficha compartida@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=19
+  OK    axe web publico ficha compartida@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=19
+  OK    foco web publico ficha compartida: 6 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web publico ficha compartida: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe web mascotas@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=33
+  OK    axe web mascotas@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=32
+  OK    foco web mascotas: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web mascotas: animaciones infinitas activas=0 transiciones transform/all=16 (informativo)
+  OK    axe web alta mascota@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=33
+  OK    axe web alta mascota@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=32
+  OK    foco web alta mascota: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web alta mascota: animaciones infinitas activas=0 transiciones transform/all=9 (informativo)
+  OK    axe web album@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    axe web album@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    foco web album: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web album: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+  OK    axe web resumen clinico@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    axe web resumen clinico@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    foco web resumen clinico: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web resumen clinico: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+  OK    axe web tipis resumen@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    axe web tipis resumen@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis resumen: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis resumen: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    axe web tipis mascotas@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    axe web tipis mascotas@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis mascotas: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis mascotas: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    axe web tipis compartir@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    axe web tipis compartir@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis compartir: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis compartir: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    axe web tipis modo cuidador@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    axe web tipis modo cuidador@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis modo cuidador: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis modo cuidador: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    axe web tipis album@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    axe web tipis album@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis album: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis album: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    axe web tipis escena@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=29
+  OK    axe web tipis escena@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=29
+  OK    foco web tipis escena: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis escena: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    axe web tipis miembros@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=31
+  OK    axe web tipis miembros@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=31
+  OK    foco web tipis miembros: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis miembros: animaciones infinitas activas=0 transiciones transform/all=16 (informativo)
+  OK    axe web respaldo@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    axe web respaldo@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    foco web respaldo: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web respaldo: animaciones infinitas activas=0 transiciones transform/all=11 (informativo)
+  OK    axe web perfil@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    axe web perfil@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    foco web perfil: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web perfil: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+  OK    axe web solicitudes@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    axe web solicitudes@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    foco web solicitudes: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web solicitudes: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+## Resumen: pantallas=25 axe_serias_criticas=0 axe_moderadas_menores=0 foco_sin_indicador=0 reduced_motion_infinitas=0

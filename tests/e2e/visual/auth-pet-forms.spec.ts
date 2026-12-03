@@ -110,7 +110,9 @@ test.describe('sesión de la rebanada 1 (tests/e2e/visual)', () => {
     await page.getByLabel('Soy mayor de edad (18+)').check();
     await page.getByRole('button', { name: 'Registrarme' }).click();
     await approveAndSignInViaUi(page, SESSION_USER.username, SESSION_USER.password);
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    // 019 (T2613, D19-01 = a): «Cerrar sesión» vive en el menú de perfil.
+    await page.getByRole('button', { name: /^Perfil de / }).click();
+    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     await page.getByLabel('Usuario').fill(SESSION_USER.username);
@@ -120,7 +122,7 @@ test.describe('sesión de la rebanada 1 (tests/e2e/visual)', () => {
 
     await page.reload();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Perfil de / })).toBeVisible();
 
     const cookie = (await context.cookies()).find((c) => c.name === 'argos_session');
     expect(cookie?.httpOnly).toBe(true);
@@ -128,7 +130,9 @@ test.describe('sesión de la rebanada 1 (tests/e2e/visual)', () => {
     const alive = await request.get(`${baseURL}/api/auth/me`, { headers: { cookie: cookieHeader } });
     expect(alive.status()).toBe(200);
 
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    // 019 (T2613, D19-01 = a): «Cerrar sesión» vive en el menú de perfil.
+    await page.getByRole('button', { name: /^Perfil de / }).click();
+    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/\/login$/);
     const reused = await request.get(`${baseURL}/api/auth/me`, { headers: { cookie: cookieHeader } });
     expect(reused.status()).toBe(401);
@@ -141,7 +145,7 @@ test.describe('sesión de la rebanada 1 (tests/e2e/visual)', () => {
     await page.getByLabel('Contraseña').fill(SESSION_USER.password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Perfil de / })).toBeVisible();
     await page.waitForLoadState('networkidle');
     const requests: string[] = [];
     page.on('request', (r) => {

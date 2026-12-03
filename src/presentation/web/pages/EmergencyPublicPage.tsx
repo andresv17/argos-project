@@ -3,10 +3,12 @@
  * Pide `GET /api/emergency/{token}` y muestra solo nombre, alergias críticas y teléfonos, como TEXTO plano (sin HTML ni enlazado automático; los teléfonos se muestran sin enlace `tel:`). Cualquier fallo
  * es la misma pantalla «no disponible» (404 uniforme); el 429, «Demasiados intentos». Sin menú, analítica, recursos de terceros ni metaetiquetas `og:`/`twitter:`; el título nunca lleva el token.
  *
- * @implements REQ-QR12-004, REQ-QR12-009, INV-QR12-002, SC-012-042
+ * @implements REQ-PUB19-001, REQ-QR12-004, REQ-QR12-009, INV-QR12-002, SC-012-042
  */
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Icon } from '../components/icons.tsx';
+import { PublicHeader } from '../components/PublicHeader.tsx';
 import { EmergencyApiError, fetchEmergencyPublic, type EmergencyPublicView } from '../emergency-api.ts';
 import { EMERGENCY_TEXTS, EMERGENCY_UI, publicHeading } from '../emergency-texts.ts';
 
@@ -24,39 +26,54 @@ export function EmergencyPublicDocument({ state, onRetry }: { readonly state: Em
   if (state.kind === 'READY') {
     const { petName, criticalAllergies, contactPhones } = state.view;
     return (
-      <main className="mx-auto grid max-w-xl gap-4 p-4 text-slate-900">
-        <h1 className="text-2xl font-semibold">{publicHeading(petName)}</h1>
-        <section aria-labelledby="pub-allergies" className="grid gap-2 rounded-2xl border border-slate-300 bg-white p-4">
-          <h2 id="pub-allergies" className="text-lg font-semibold">
-            {EMERGENCY_UI.publicAllergiesTitle}
-          </h2>
-          {criticalAllergies.length === 0 ? (
-            <p>{EMERGENCY_TEXTS.publicNoAllergies}</p>
-          ) : (
-            <ul className="list-disc pl-5">
-              {criticalAllergies.map((allergy, index) => (
-                <li key={index}>{allergy}</li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section aria-labelledby="pub-phones" className="grid gap-2 rounded-2xl border border-slate-300 bg-white p-4">
-          <h2 id="pub-phones" className="text-lg font-semibold">
-            {EMERGENCY_UI.publicPhonesTitle}
-          </h2>
-          {contactPhones.length === 0 ? (
-            <p>{EMERGENCY_UI.publicNoPhones}</p>
-          ) : (
-            <ul className="grid gap-1">
-              {contactPhones.map((contact, index) => (
-                <li key={index} className="text-xl font-semibold tabular-nums">
-                  {contact.phone}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <p className="text-sm text-slate-800">{EMERGENCY_TEXTS.publicFooter}</p>
+      <main className="mx-auto max-w-xl p-4 text-white">
+        <div className="relative grid gap-8 overflow-hidden rounded-[32px] bg-midnight p-8 shadow-2xl transition-transform hover:-translate-y-1">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-[10px] font-bold tracking-[0.2em] text-white/70">Identificación Crítica</span>
+              <h1 className="min-w-0 break-words font-display text-2xl [overflow-wrap:anywhere] sm:text-3xl">{publicHeading(petName)}</h1>
+            </div>
+            {/* Draft 9: símbolo Tipi crema (fondo CSS local decorativo; la página pública no lleva `<img>`, prueba T1676) en cuadro de 64 px. */}
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10">
+              <div aria-hidden="true" className="h-8 w-8 bg-[url('/brand/tipi-simbolo-crema.svg')] bg-contain bg-center bg-no-repeat" />
+            </div>
+          </div>
+          <section aria-labelledby="pub-allergies" className="grid gap-3">
+            <h2 id="pub-allergies" className="flex items-center gap-2 text-sm font-semibold tracking-widest text-red-300">
+              <Icon name="alert-triangle" className="h-4 w-4" />
+              {EMERGENCY_UI.publicAllergiesTitle}
+            </h2>
+            {criticalAllergies.length === 0 ? (
+              <p className="text-white/90">{EMERGENCY_TEXTS.publicNoAllergies}</p>
+            ) : (
+              <ul className="grid gap-2">
+                {criticalAllergies.map((allergy, index) => (
+                  <li key={index} className="flex items-center gap-3 break-words rounded-xl border border-white/10 bg-white/5 p-3 [overflow-wrap:anywhere]">
+                    <Icon name="check-circle" className="h-5 w-5 text-red-300" />
+                    <span className="min-w-0">{allergy}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="pub-phones" className="grid gap-3">
+            <h2 id="pub-phones" className="text-sm font-semibold tracking-widest text-white/70">
+              {EMERGENCY_UI.publicPhonesTitle}
+            </h2>
+            {contactPhones.length === 0 ? (
+              <p className="text-white/90">{EMERGENCY_UI.publicNoPhones}</p>
+            ) : (
+              <ul className="grid gap-2">
+                {contactPhones.map((contact, index) => (
+                  <li key={index} className="font-display text-2xl tabular-nums tracking-tighter">
+                    {contact.phone}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <p className="mt-4 border-t border-white/10 pt-6 text-center text-sm text-white/70">{EMERGENCY_TEXTS.publicFooter}</p>
+        </div>
       </main>
     );
   }
@@ -107,7 +124,8 @@ export function EmergencyPublicPage({ fetcher }: { readonly fetcher?: typeof fet
     if (state.kind === 'NOT_FOUND' || state.kind === 'RATE_LIMITED') document.getElementById('emergency-unavailable-title')?.focus();
   }, [state]);
   return (
-    <div lang="es" className="min-h-screen bg-cream">
+    <div lang="es" className="min-h-screen bg-admin-cream">
+      <PublicHeader width="max-w-xl" />
       <EmergencyPublicDocument
         state={state}
         onRetry={() => {

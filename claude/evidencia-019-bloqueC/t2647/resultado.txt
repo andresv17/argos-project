@@ -1,0 +1,7 @@
+## Resumen clinico
+  captura resumen-1280.png overflowX=0
+  captura resumen-320.png overflowX=0
+  OK    vista previa visible -> h1=Resumen clínico de Luna
+## Errores de consola de la sesion principal: 2
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

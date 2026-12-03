@@ -1,7 +1,7 @@
 /**
  * T1562 (011, [GH:#64]): pestaña propia «Compartir» en la ficha de mascota. REQ-PET11-001; SC-011-063.
  * @implements REQ-PET11-001 SC-011-063
- * La pestaña es la última (8 en total), existe solo con `shareSlot` (la página lo pasa a OWNER/ADMIN) y fuera de la edición; «Historial / Archivos» conserva
+ * La pestaña es la última (8 en total), existe solo con `shareSlot` (la página lo pasa a OWNER/ADMIN) y fuera de la edición; «Historial / archivos» conserva
  * solo `mediaSlot` (sin controles de compartir). Sin jsdom: `renderToStaticMarkup` e inspección de las fuentes.
  */
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const render = (activeTab: string, extra: Record<string, unknown> = {}, role: 'O
 /** 014: la barra principal «Secciones de la ficha» (Registro y las secciones auxiliares); los módulos clínicos viven en la subnavegación de Registro. */
 const tabs = (markup: string): string[] => {
   const list = /<div[^>]*aria-label="Secciones de la ficha"[^>]*>(.*?)<\/div>/s.exec(markup)?.[1] ?? '';
-  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!);
+  return [...list.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
 };
 const tabpanel = (markup: string): string => /<section[^>]*role="tabpanel".*?<\/section>/s.exec(markup)?.[0] ?? '';
 
@@ -54,7 +54,7 @@ describe('T1562 pestaña Compartir (REQ-PET11-001; SC-011-063)', () => {
     expect(/id="module-tab-share"[^>]*aria-controls="module-panel-share"/.test(markup)).toBe(true);
   });
 
-  it('[SC-011-063] «Historial / Archivos» solo trae mediaSlot, sin la ranura de compartir', () => {
+  it('[SC-011-063] «Historial / archivos» solo trae mediaSlot, sin la ranura de compartir', () => {
     const panel = tabpanel(render('history'));
     expect(panel).toContain('RANURA-ARCHIVOS');
     expect(panel).not.toContain('RANURA-COMPARTIR');

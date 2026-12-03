@@ -1,0 +1,29 @@
+## /login sin-cifras
+  1280: {"apple":0,"google":1,"stats":null,"h1alt":"Tipi","externalImgs":0,"logoY":97,"formY":309,"tabs":["Iniciar sesión:page","Crear cuenta:null"]}
+  captura login-sin-cifras-1280.png overflowX=0
+  captura login-sin-cifras-320.png overflowX=0
+  320 (logo debe quedar DEBAJO del formulario): {"logoY":937,"formY":285} -> OK
+## /login con-cifras
+  1280: {"apple":0,"google":1,"stats":"1.234 dueños confían en nosotrosLlevamos 2.345 mascotas registradas","h1alt":"Tipi","externalImgs":0,"logoY":97,"formY":309,"tabs":["Iniciar sesión:page","Crear cuenta:null"]}
+  captura login-con-cifras-1280.png overflowX=0
+  captura login-con-cifras-320.png overflowX=0
+  320 (logo debe quedar DEBAJO del formulario): {"logoY":937,"formY":285} -> OK
+## /register
+  apple=0 google=1 stats=0
+  captura register-1280.png overflowX=0
+  captura register-320.png overflowX=0
+## Inicio con Google (simulado)
+  -> /elige-usuario
+  captura elige-usuario-1280.png overflowX=0
+  captura elige-usuario-320.png overflowX=0
+## Errores de consola: 10
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

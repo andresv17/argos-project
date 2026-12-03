@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { petInitials, userAvatarImagePath } from '../view-model.ts';
 
-const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 40: 'h-10 w-10 text-sm', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl' } as const;
+const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 40: 'h-10 w-10 text-sm', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl', 128: 'h-32 w-32 text-4xl' } as const;
 
 export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo = false, wrapImage }: {
   readonly displayName: string;
@@ -33,7 +33,7 @@ export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo 
         wrapImage === undefined ? image : wrapImage({ imagePath, image })
       ) : (
         initialsAsPseudo ? (
-          <span data-initials={petInitials(displayName)} className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white before:content-[attr(data-initials)]" />
+          <span data-initials={petInitials(displayName)} className="inline-flex h-full w-full items-center justify-center bg-lime text-xs font-bold text-forest before:content-[attr(data-initials)]" />
         ) : (
           <span className="inline-flex h-full w-full items-center justify-center bg-secondary font-bold text-white">{petInitials(displayName)}</span>
         )

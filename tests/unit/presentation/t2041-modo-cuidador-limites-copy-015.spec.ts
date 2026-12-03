@@ -1,5 +1,5 @@
 /**
- * T2041 (015, Bloque D, `[GH:#89]`): PRUEBAS ROJAS del Modo Cuidador. Límites de rutinas (contador, avisos, tope, nota de historial), copy del nivel sin jerga y «Próxima: …» con fecha y hora de
+ * T2041 (015, Bloque D, `[GH:#89]`): PRUEBAS ROJAS del Modo cuidador. Límites de rutinas (contador, avisos, tope, nota de historial), copy del nivel sin jerga y «Próxima: …» con fecha y hora de
  * Bogotá desde la fuente única `nextCareOccurrence` (INV-CUI15-002). Presentación pura (sin jsdom: `renderToStaticMarkup`); el recorrido real a 320/1024/1280 es T2045.
  * REQ-CUI15-001..003, INV-CUI15-001, INV-CUI15-002, SC-015-013..016, EDGE-015-013..016. Textos literales: acta /sati del Bloque D con las decisiones de Neo (D2 «registros»,
  * H-D2, H-D3, H-D4).

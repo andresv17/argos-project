@@ -63,9 +63,9 @@ describe('T1033 DateField: estructura accesible (REQ-FEC7-001, REQ-FEC7-004)', (
 
   it('[REQ-FEC7-004] un único campo con borde: un solo contenedor con borde, segmentos separados por «/» decorativos y sin borde propio', () => {
     const markup = field('');
-    expect(markup.match(/rounded-xl border /g)).toHaveLength(1);
+    expect(markup.match(/rounded-2xl border /g)).toHaveLength(1);
     expect(markup.match(/<span aria-hidden="true"[^>]*>\/<\/span>/g)).toHaveLength(2);
-    for (const tag of inputs(markup)) expect(tag).not.toMatch(/\sborder-border|rounded-xl/);
+    for (const tag of inputs(markup)) expect(tag).not.toMatch(/\sborder-border|rounded-(xl|2xl)/);
   });
 
   it('[REQ-FEC7-004] botón «Abrir calendario» (type=button, 48 px) que abre el calendario propio (J2): sin input type="date" oculto ni selector nativo', () => {

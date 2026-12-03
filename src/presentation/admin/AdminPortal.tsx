@@ -4,14 +4,14 @@
  * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por `?tab=` (`admin-sections.ts`, `admin-url-tab-state.ts`): solicitudes de registro (T1250), parámetros (T1269), visitas y QR (015, T2095), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
  * Sin enlaces a la app de usuarios (salvo páginas legales públicas, `/terminos` y `/privacidad`, en «Términos y privacidad»); no pinta identificadores ni correo.
  *
- * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003
+ * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
 import { AdministratorsPanel } from './AdministratorsPanel.tsx';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
-import { canSeeParameters, type SelfView } from './administrators-view.ts';
+import { canSeeParameters, type PlatformRole, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
 import { useAdminSection, visibleSections, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
@@ -26,6 +26,9 @@ const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
 
 type View = 'checking' | 'anonymous' | 'authenticated';
+
+/** Iniciales del avatar (draft 12): una por rol, sin transformar texto por código (REQ-VIS19-004). */
+const ROLE_INITIALS: Readonly<Record<PlatformRole, string>> = { SUPER_ADMIN: 'SA', OPERATOR: 'OP', SUPPORT: 'SO' };
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
@@ -60,23 +63,27 @@ function SkipLink(): JSX.Element {
 
 function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTMLHeadingElement> }): JSX.Element {
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,#FFFFFF_0%,#FCF8F3_100%)] px-4">
       <SkipLink />
-      <main id="main-content" className="mx-auto max-w-md px-4 py-8 sm:pt-16 lg:pt-24">
-        <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6">
-          <h1 ref={headingRef} tabIndex={-1} className="font-display text-3xl font-extrabold text-primary focus:outline-none">
+      {/* Draft 11: dos manchas difusas de fondo (decorativas, sin imagen ni recurso externo). */}
+      <div aria-hidden="true" className="absolute right-[-5%] top-[-10%] h-96 w-96 rounded-full bg-clay opacity-60 blur-[100px]" />
+      <div aria-hidden="true" className="absolute bottom-[-10%] left-[-5%] h-80 w-80 rounded-full bg-admin-meadow opacity-60 blur-[100px]" />
+      <main id="main-content" className="z-10 w-full max-w-[440px] py-8">
+        <section className="flex flex-col items-center rounded-[32px] border border-white/80 bg-white/70 p-8 text-center shadow-[0_8px_32px_0_rgba(18,22,35,0.05)] backdrop-blur-md md:p-12">
+          <h1 ref={headingRef} tabIndex={-1} className="mb-8 flex w-full justify-center font-display text-3xl font-extrabold text-primary focus:outline-none">
             {/* Guía de marca: pantalla de acceso con el logo completo (wordmark en curvas). */}
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-24 w-auto max-w-full" />
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-16 w-auto max-w-full" />
           </h1>
-          <p className="text-sm text-text-muted">Administración</p>
-          <p className="mt-4 text-base text-text-primary">Este acceso es solo para el equipo administrador. Entra con la cuenta de Google autorizada.</p>
+          <p className="text-sm font-semibold tracking-wide text-forest">Administración</p>
+          <p className="mt-6 text-base leading-relaxed text-text-primary">Este acceso es solo para el equipo administrador. Entra con la cuenta de Google autorizada.</p>
           <a
             href={GOOGLE_START_PATH}
-            className={`mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover ${FOCUS_RING}`}
+            className={`mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-forest hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
           >
+            <img src="/ui/google.svg" alt="" aria-hidden="true" width={24} height={24} className="h-6 w-6 rounded-full bg-white p-1" />
             Entrar con Google
           </a>
-          <p className="mt-4 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar con Google.</p>
+          <p className="mt-8 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar con Google.</p>
         </section>
       </main>
       <AdminFooter />
@@ -172,30 +179,34 @@ function Shell(props: {
     select(id);
   };
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-admin-cream">
       <SkipLink />
-      <header className="border-b border-slate-300 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:justify-between sm:px-6">
-          <p className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-primary">
-            {/* Guía de marca: barra superior con el logo horizontal. */}
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
-            <span aria-hidden="true">·</span> Administración
-          </p>
+      {/* 019 (draft 12, D-A y D-C de Neo): ADM-BARRAS (a), de Neo: DOS barras midnight. Esta cabecera (puede ser sticky) lleva el logo Tipi (imagen crema), el avatar y «Cerrar sesión»; la barra de secciones (NAV-STICKY (a): NO sticky) va dentro de main. */}
+      <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
+        <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6 lg:min-h-20">
+          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
+          {/* Draft 12: avatar circular forest con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
+          <span aria-hidden="true" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white">
+            {self === null ? 'AD' : ROLE_INITIALS[self.role]}
+          </span>
           <button
             ref={buttonRef}
             type="button"
             aria-disabled={signingOut ? 'true' : undefined}
             onClick={onSignOut}
-            className={`inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow sm:w-auto ${signingOut ? 'opacity-70' : ''} ${FOCUS_RING}`}
+            className={`inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
           >
             {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
+        {/* Barra de secciones (las 7 reales, en el mismo orden): midnight, NO sticky. */}
+        <div className="mb-8 rounded-2xl bg-midnight px-2 shadow-2xl sm:px-4">
+          <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
+        </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
-        <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
           {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} /> : null}
@@ -279,7 +290,7 @@ export function AdminPortal(): JSX.Element {
       <div role="status" className="sr-only">
         {view === 'checking' ? 'Comprobando sesión…' : announcement}
       </div>
-      {view === 'checking' ? <main aria-busy="true" className="min-h-screen bg-cream" /> : null}
+      {view === 'checking' ? <main aria-busy="true" className="min-h-screen bg-admin-cream" /> : null}
       {view === 'anonymous' ? <AccessScreen headingRef={headingRef} /> : null}
       {view === 'authenticated' ? <Shell signingOut={signingOut} error={closeError} onSignOut={() => void signOut()} onSessionLost={() => void refresh()} session={session} buttonRef={buttonRef} /> : null}
     </>

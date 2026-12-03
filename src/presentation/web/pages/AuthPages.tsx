@@ -4,15 +4,17 @@
  * contraseña nueva (INV-AUTH2-001) con confirmación y correo opcional; el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
- * @implements REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
+ * @implements REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { BackLink } from '../components/BackNav.tsx';
+import { Icon } from '../components/icons.tsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
 import { AppVersion } from '../components/AppVersion.tsx';
 import { PublicStatsBlock } from '../components/PublicStatsBlock.tsx';
 import { usePublicStats } from '../use-public-stats.ts';
-import { Button, CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
+import { CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
 import { useSession } from '../session.tsx';
@@ -20,30 +22,91 @@ import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
-/** Marco de autenticación. Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
-export function AuthLayout({ title, titleId, titleRef, notice, noticeId, aside, children }: { readonly aside?: ReactNode; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: JSX.Element[] }): JSX.Element {
-  // Marco L1 único de autenticación (blueprint §5.1): dos columnas desde 1024 px, apilado debajo; blur solo desde 640 px.
+/** Marco de autenticación (draft 2, 019, D-B de Neo). Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
+export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeId, aside, back, tabs, googleLead, children }: { readonly aside?: ReactNode; /** «Volver» (REQ-VIS19-005): primer elemento del marco, arriba a la izquierda. */ readonly back?: { readonly to: string; readonly label: string }; /** Control segmentado del draft 2 (019): enlaza las rutas existentes `/login` y `/register`. */ readonly tabs?: 'login' | 'register'; /** Texto de ayuda bajo el título (draft 2). */ readonly subtitle?: string; /** Con valor, el pie del formulario ofrece «Acceso rápido» con Google (el texto va como ayuda oculta visualmente). */ readonly googleLead?: string; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: ReactNode }): JSX.Element {
+  // Draft 2 (019, REQ-ACC19-001): tarjeta de dos mitades. La mitad oscura (solo desde 1024 px, como el draft) lleva la foto local de Neo (`/brand/tipi-login.jpg`, sin recursos externos por la CSP de 018),
+  // el logo Tipi (imagen), la insignia, el titular y las cifras públicas. El orden del DOM es: mitad oscura, formulario.
   return (
-    <div className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-4xl rounded-3xl border border-white/40 bg-white/90 p-6 shadow-glass sm:bg-white/70 sm:supports-[backdrop-filter]:backdrop-blur-md">
-        <main id="main-content" className="grid gap-6 lg:grid-cols-2 lg:items-center">
-          <div>
-            <h1 className="font-display text-4xl font-extrabold tracking-tight text-primary">
-              {/* Decisión de Neo (T1434): símbolo Tipi + texto «Tipi» en Tipi Display. */}
-              <span className="inline-flex items-center gap-3"><img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" width={96} height={96} className="h-24 w-24" /><span className="font-display text-5xl font-extrabold tracking-tight text-primary">{BRAND_NAME.toLowerCase()}</span></span>
+    <div className="flex min-h-screen flex-col bg-clay p-4 lg:p-8">
+      <div className="flex flex-1 items-center justify-center">
+      <main id="main-content" className="flex min-h-[800px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[3rem] border border-white/80 bg-white/50 shadow-2xl lg:flex-row">
+        <div className="relative hidden overflow-hidden bg-hero-gradient-radial lg:flex lg:w-1/2">
+          <div className="absolute inset-0">
+            <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
+          </div>
+          <div className="relative z-10 flex w-full flex-col justify-between p-16">
+            <h1 className="flex items-center">
+              {/* D-A de Neo: el logo Tipi es siempre la imagen SVG (nombre accesible «Tipi», T1911). */}
+              <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
             </h1>
+            <div className="space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 backdrop-blur-md">
+                <Icon name="stars" className="h-5 w-5 text-lime" />
+                <span className="text-xs font-semibold tracking-widest text-white/80">Seguimiento y bienestar animal</span>
+              </div>
+              {/* El draft pone el titular como h1; aquí es un párrafo con la misma tipografía porque el h1 de la página es el logo Tipi (prueba T1911). */}
+              <p className="font-display text-6xl font-extrabold leading-tight tracking-tight text-white">
+                Donde el cuidado <br />
+                <span className="italic text-lime">se encuentra</span> con la tecnología.
+              </p>
+              <p className="max-w-md text-lg font-medium leading-relaxed text-white/60">Únete a la plataforma de seguimiento y bienestar de tus mascotas</p>
+            </div>
+            <div className="flex items-center gap-4">{aside}</div>
           </div>
-          <div {...(aside === undefined ? {} : { className: 'lg:col-start-2 lg:row-span-2 lg:row-start-1' })}>
-            <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} {...(notice === undefined || noticeId === undefined ? {} : { 'aria-describedby': noticeId })} className="mb-4 text-lg font-semibold text-text-primary focus:outline-none">
-              {title}
-            </h2>
-            {notice}
-            {children}
+          <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-lime/10 blur-[100px]" />
+        </div>
+        <div className="relative flex w-full flex-col bg-white p-8 lg:w-1/2 lg:p-20">
+          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
+            {back === undefined ? null : (
+              <div className="mb-6">
+                <BackLink to={back.to}>{back.label}</BackLink>
+              </div>
+            )}
+            {tabs === undefined ? null : (
+              <nav aria-label="Acceso" className="mb-10 flex rounded-2xl bg-midnight/5 p-1">
+                {([['login', '/login', 'Iniciar sesión'], ['register', '/register', 'Crear cuenta']] as const).map(([key, to, label]) => (
+                  <Link
+                    key={key}
+                    to={to}
+                    {...(tabs === key ? { 'aria-current': 'page' as const } : {})}
+                    className={`inline-flex min-h-12 flex-1 items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 ${tabs === key ? 'bg-white text-midnight shadow-sm' : 'text-midnight/60 hover:text-midnight'}`}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            )}
+            <div className="motion-safe:animate-fade-in">
+              <div className="mb-8">
+                <h2 {...(titleId === undefined ? {} : { id: titleId, tabIndex: -1 })} {...(titleRef === undefined ? {} : { ref: titleRef })} {...(notice === undefined || noticeId === undefined ? {} : { 'aria-describedby': noticeId })} className="font-display text-3xl font-extrabold tracking-tight text-midnight focus:outline-none">
+                  {title}
+                </h2>
+                {subtitle === undefined ? null : <p className="mt-2 text-midnight/60">{subtitle}</p>}
+              </div>
+              {notice}
+              {children}
+            </div>
           </div>
-          {aside}
-        </main>
+          <div className="mt-10 flex flex-col items-center gap-6">
+            {googleLead === undefined ? null : (
+              <>
+                <div className="flex w-full max-w-xs items-center gap-4">
+                  <div className="h-px flex-1 bg-midnight/5" />
+                  <span className="text-[10px] font-bold tracking-widest text-midnight/60">Acceso rápido</span>
+                  <div className="h-px flex-1 bg-midnight/5" />
+                </div>
+                <GoogleAccess lead={googleLead} />
+              </>
+            )}
+            {/* REQ-ACC19-001 y D-B: logo Tipi gris centrado debajo de Google (imagen; es el nombre accesible de la marca en móvil, donde la mitad oscura no se muestra). */}
+            <div className="mt-8 flex w-full justify-center border-t border-midnight/5 pt-8 opacity-40 grayscale transition-all duration-500 hover:grayscale-0">
+              <img src="/brand/tipi-logo-horizontal.svg" alt="" aria-hidden="true" data-testid="auth-logo-footer" width={266} height={150} className="h-8 w-auto" />
+            </div>
+          </div>
+        </div>
+      </main>
       </div>
-      <footer className="mx-auto mt-4 max-w-4xl text-center text-sm text-text-muted">
+      <footer className="mx-auto mt-4 w-full max-w-5xl text-center text-sm text-text-muted">
         <nav aria-label="Información legal" className="flex flex-wrap justify-center gap-x-4 gap-y-1">
           <Link to="/privacidad" className="inline-flex min-h-8 items-center underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
             Privacidad
@@ -62,20 +125,27 @@ export function AuthLayout({ title, titleId, titleRef, notice, noticeId, aside, 
 }
 
 /**
- * «Continuar con Google»: es una navegación (`startGoogleLogin` responde 302 a Google), por eso es un enlace con aspecto de botón de 48 px y no un `button` con script. No guarda
- * nada en el cliente: el estado del flujo vive en el servidor (cookie `HttpOnly`).
+ * «Continuar con Google»: es una navegación (`startGoogleLogin` responde 302 a Google), por eso es un enlace con aspecto de botón y no un `button` con script. No guarda
+ * nada en el cliente: el estado del flujo vive en el servidor (cookie `HttpOnly`). Botón h-14 centrado del draft 2; `lead` queda como texto de ayuda para lectores de pantalla.
  */
 function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
   return (
-    <div className="mt-4 grid gap-2">
-      <p className="text-sm text-slate-800">{lead}</p>
+    <>
+      <p className="sr-only">{lead}</p>
       <a
         href={GOOGLE_START_PATH}
-        className="inline-flex min-h-12 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-clay focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
+        {/* Icono de Google local (SVG en línea, decorativo): sin CDN (DIF-19-25, CSP 018). */}
+        <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20" className="h-5 w-5">
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" />
+          <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
+          <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+        </svg>
         Continuar con Google
       </a>
-    </div>
+    </>
   );
 }
 
@@ -117,18 +187,20 @@ export function LoginPage(): JSX.Element {
     },
   });
   return (
-    <AuthLayout title="Iniciar sesión" titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
-      <form noValidate aria-label="Iniciar sesión" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TextField id="login-username" label="Usuario o correo" name="username" autoComplete="username" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
-        <PasswordField id="login-password" label="Contraseña" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
+    <AuthLayout tabs="login" title="Iniciar sesión" subtitle="Accede a tu panel de salud animal." googleLead="O entra con tu cuenta de Google, sin contraseña." titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
+      <form noValidate aria-label="Iniciar sesión" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4">
+        <TextField auth="login" icon="user" id="login-username" label="Usuario o correo" name="username" autoComplete="username" placeholder="usuario" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
+        <PasswordField auth="login" icon="lock" placeholder="••••••••••••" id="login-password" label="Contraseña" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
         <FormError errors={form.errors} message={form.message} />
-        <Button type="submit" disabled={form.busy}>
+        <button type="submit" disabled={form.busy} className="group mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-5 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Entrar
-        </Button>
-        <p className="text-sm text-text-muted">Si no puedes entrar con tu correo, usa tu usuario.</p>
+          <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-lime text-forest transition-transform group-hover:translate-x-1">
+            <Icon name="arrow-right" className="h-4 w-4" />
+          </span>
+        </button>
+        <p className="text-center text-xs leading-relaxed text-midnight/60">Si no puedes entrar con tu correo, usa tu usuario.</p>
       </form>
-      <GoogleAccess lead="O entra con tu cuenta de Google, sin contraseña." />
-      <p className="mt-4 text-sm text-slate-800">
+      <p className="mt-6 text-center text-sm text-slate-800">
         ¿No tienes cuenta?{' '}
         <Link to="/register" className="font-semibold text-primary underline">
           Regístrate
@@ -172,21 +244,23 @@ export function RegisterPage(): JSX.Element {
     void form.onSubmit(e);
   };
   return (
-    <AuthLayout title="Crear cuenta">
-      <form noValidate aria-label="Crear cuenta" onSubmit={onSubmit} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <TextField id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
-        <TextField id="register-displayName" label="Nombre visible" name="displayName" autoComplete="name" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
-        <TextField id="register-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
-        <PasswordField id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
-        <PasswordField id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
+    <AuthLayout tabs="register" title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
+      <form noValidate aria-label="Crear cuenta" onSubmit={onSubmit} className="grid gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField auth="register" id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" placeholder="user.name" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
+        </div>
+        <TextField auth="register" id="register-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+        <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
+        <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <FormError errors={form.errors} message={form.message} />
-        <Button type="submit" disabled={form.busy}>
+        <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme
-        </Button>
+          <Icon name="user-plus" className="h-6 w-6" />
+        </button>
       </form>
-      <GoogleAccess lead="O crea tu cuenta con Google, sin contraseña." />
-      <p className="mt-4 text-sm text-slate-800">
+      <p className="mt-6 text-center text-sm text-slate-800">
         ¿Ya tienes cuenta?{' '}
         <Link to="/login" className="font-semibold text-primary underline">
           Inicia sesión

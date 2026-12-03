@@ -27,9 +27,9 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-primary bg-primary text-cream hover:bg-primary-hover`;
-const OUTLINE = `${BUTTON} border-primary bg-white text-primary hover:bg-meadow`;
-const FIELD = `w-full rounded-lg border border-slate-500 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
+const FIELD = `w-full rounded-xl border border-slate-500 bg-slate-50 px-3 text-base text-text-primary ${FOCUS_RING}`;
 
 export interface PersonIdViewProps {
   readonly idSuffix: string;
@@ -64,7 +64,7 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
   const error = `pid-error-${idSuffix}`;
   const failed = message !== null && message.kind === 'error';
   return (
-    <div data-testid="person-id-block" className="mt-3 rounded-lg border border-slate-300 bg-cream p-3">
+    <div data-testid="person-id-block" className="mt-3 rounded-2xl border border-slate-300 bg-admin-cream p-4">
       <dl className="grid gap-1 text-sm text-text-primary">
         <dt className="font-semibold">{PERSON_ID_HEADING}</dt>
         <dd data-testid="person-id-status">{personStatusText(person)}</dd>

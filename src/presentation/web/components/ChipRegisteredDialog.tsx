@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { chipProblemMessage, EVIDENCE_ACCEPT, MAX_EVIDENCE_FILES, type ChipApi } from '../chip-api.ts';
+import { BackButton } from './BackNav.tsx';
 import { Button } from './Field.tsx';
 import { ChipRequestRows } from './SolicitudCards.tsx';
 
@@ -65,6 +66,7 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
       ) : null}
       {step === 'CLAIM' ? (
         <div className="mt-2 grid gap-2">
+          <BackButton onClick={() => setStep('CHOOSE')}>Volver</BackButton>
           <p id="chip-registered-desc" className="text-sm text-amber-950">
             Si la mascota existe, sus propietarios recibirán tu solicitud y decidirán. No recibirás acceso a nada hasta que la aprueben.
           </p>
@@ -76,14 +78,12 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
             <Button disabled={busy} onClick={() => void run(() => api.claim(chip, message))}>
               {busy ? 'Enviando…' : 'Enviar solicitud'}
             </Button>
-            <Button variant="secondary" onClick={() => setStep('CHOOSE')}>
-              Volver
-            </Button>
           </div>
         </div>
       ) : null}
       {step === 'DISPUTE' ? (
         <div className="mt-2 grid gap-2">
+          <BackButton onClick={() => setStep('CHOOSE')}>Volver</BackButton>
           <p id="chip-registered-desc" className="text-sm text-amber-950">
             Adjunta evidencia documental de que la mascota es tuya (por ejemplo, el carné o el registro veterinario): de 1 a {MAX_EVIDENCE_FILES} archivos PDF, JPG, PNG o WebP. Un equipo de administración la revisará; los propietarios actuales no ven tu evidencia ni tu identidad.
           </p>
@@ -95,9 +95,6 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy || files.length === 0} describedBy="chip-files-help" onClick={() => void run(() => api.openDispute(chip, files))}>
               {busy ? 'Enviando…' : 'Abrir la disputa'}
-            </Button>
-            <Button variant="secondary" onClick={() => setStep('CHOOSE')}>
-              Volver
             </Button>
           </div>
         </div>

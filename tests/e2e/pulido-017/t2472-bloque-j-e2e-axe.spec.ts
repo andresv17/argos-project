@@ -215,8 +215,8 @@ test('[SC-017-030][REQ-UXC17-005][REQ-UXC17-006] descripciones homogeneas arriba
   await expect(userPage.getByText('Compartir sirve para que tu veterinario consulte la información de Luna')).toHaveCount(1);
   await expect(userPage.getByText('solo ve lo que elijas aquí')).toHaveCount(0);
   // Archivos (ficha).
-  await abrirRegistro(userPage, 'Historial / Archivos');
-  const files = userPage.getByRole('region', { name: 'Para qué sirve Historial / Archivos', exact: true });
+  await abrirRegistro(userPage, 'Historial / archivos');
+  const files = userPage.getByRole('region', { name: 'Para qué sirve Historial / archivos', exact: true });
   await expect(files).toBeVisible();
   await expect(files).toContainText('Formatos permitidos: PDF, JPEG, PNG o WebP.');
   await expect(files).not.toContainText(/\bMB\b|tamaño máximo|máximo de/i);
@@ -256,7 +256,7 @@ test('[SC-017-032][REQ-CUI17-006..008] ficha, Modo cuidador en bloques: finalida
   await userPage.setViewportSize({ width: 1280, height: 900 });
   await userPage.goto('/');
   await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-  const ficha = userPage.getByRole('region', { name: /^Modo Cuidador de / });
+  const ficha = userPage.getByRole('region', { name: /^Modo cuidador de / });
   const purpose = ficha.getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' });
   const today = ficha.getByRole('heading', { level: 3, name: 'Pendientes de hoy' });
   const history = ficha.getByRole('heading', { level: 3, name: 'Historial de rutinas' });
@@ -300,12 +300,12 @@ for (const width of VIEWPORT_WIDTHS) {
     await expect(userPage.getByRole('region', { name: 'Para qué sirve compartir con tu veterinario' })).toBeVisible();
     await noHScroll(userPage, `compartir ${width}`);
     expect(await axeSerious(userPage), `axe Compartir ${width}`).toEqual([]);
-    await abrirRegistro(userPage, 'Historial / Archivos');
-    await expect(userPage.getByRole('region', { name: 'Para qué sirve Historial / Archivos', exact: true })).toBeVisible();
+    await abrirRegistro(userPage, 'Historial / archivos');
+    await expect(userPage.getByRole('region', { name: 'Para qué sirve Historial / archivos', exact: true })).toBeVisible();
     await noHScroll(userPage, `archivos ${width}`);
     expect(await axeSerious(userPage), `axe Archivos ${width}`).toEqual([]);
     await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-    await expect(userPage.getByRole('region', { name: /^Modo Cuidador de / }).getByRole('heading', { level: 3, name: 'Historial de rutinas' })).toBeVisible();
+    await expect(userPage.getByRole('region', { name: /^Modo cuidador de / }).getByRole('heading', { level: 3, name: 'Historial de rutinas' })).toBeVisible();
     await noHScroll(userPage, `cuidador ficha ${width}`);
     expect(await axeSerious(userPage), `axe Modo cuidador ficha ${width}`).toEqual([]);
 

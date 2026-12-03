@@ -11,6 +11,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/Field.tsx';
+import { BackLink } from '../components/BackNav.tsx';
+import { Icon, type IconName } from '../components/icons.tsx';
 import { ChipRequestRows, CoOwnerInvitationRow, OwnerRequestRow, TipiInvitationRows } from '../components/SolicitudCards.tsx';
 import { createChipApi, type ChipApi, type ChipRequestView } from '../chip-api.ts';
 import {
@@ -40,6 +42,18 @@ const GROUP_TITLE: Readonly<Record<SolicitudGroupId, string>> = {
   'co-propiedad': 'Invitaciones de co-propiedad recibidas',
   tipi: 'Invitaciones de Tipi recibidas',
   disputas: 'Reclamaciones y disputas',
+};
+const GROUP_SUBTITLE: Readonly<Record<SolicitudGroupId, string>> = {
+  aprobaciones: 'Solicitudes para transferir o asignar propietarios',
+  'co-propiedad': 'Invitaciones para compartir el cuidado',
+  tipi: 'Invitaciones para unirte a un Tipi de otra persona',
+  disputas: 'Casos abiertos de microchips o propiedad',
+};
+const GROUP_ICON: Readonly<Record<SolicitudGroupId, { readonly icon: IconName; readonly tone: string }>> = {
+  aprobaciones: { icon: 'key', tone: 'bg-orange-100 text-orange-900' },
+  'co-propiedad': { icon: 'users', tone: 'bg-blue-100 text-blue-900' },
+  tipi: { icon: 'tent', tone: 'bg-emerald-100 text-emerald-900' },
+  disputas: { icon: 'alert-triangle', tone: 'bg-red-100 text-red-900' },
 };
 const GROUP_NOUN: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'las aprobaciones',
@@ -78,10 +92,18 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
 }): JSX.Element {
   const loading = state.kind === 'loading';
   return (
-    <section id={id} aria-labelledby={`${id}-title`} {...(loading ? { 'aria-busy': true } : {})} className="grid min-w-0 scroll-mt-6 content-start gap-3 rounded-2xl border border-border-strong bg-white p-4">
-      <h2 id={`${id}-title`} tabIndex={-1} className="scroll-mt-6 text-base font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-        {GROUP_TITLE[id]}
-      </h2>
+    <section id={id} aria-labelledby={`${id}-title`} {...(loading ? { 'aria-busy': true } : {})} className="grid min-w-0 scroll-mt-6 content-start gap-6 rounded-[2rem] border border-black/5 bg-white p-6 sm:p-8">
+      <div className="flex items-center gap-4">
+        <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${GROUP_ICON[id].tone}`}>
+          <Icon name={GROUP_ICON[id].icon} className="h-6 w-6" />
+        </span>
+        <div className="min-w-0">
+          <h2 id={`${id}-title`} tabIndex={-1} className="scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+            {GROUP_TITLE[id]}
+          </h2>
+          <p className="text-sm text-midnight/70">{GROUP_SUBTITLE[id]}</p>
+        </div>
+      </div>
       {actionError === null ? null : (
         <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
           {actionError}
@@ -101,10 +123,13 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
         </>
       ) : null}
       {state.kind === 'ready' && state.items.length === 0 ? (
-        <>
-          <p className="text-sm text-slate-700">{GROUP_EMPTY[id]}</p>
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-black/10 bg-clay/50 px-6 py-8 text-center">
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-700">
+            <Icon name="check-circle" className="h-6 w-6" />
+          </span>
+          <p className="max-w-xs text-sm text-midnight/70">{GROUP_EMPTY[id]}</p>
           <EmptyLink id={id} />
-        </>
+        </div>
       ) : null}
       {state.kind === 'ready' && state.items.length > 0 ? children(state.items) : null}
     </section>
@@ -141,11 +166,12 @@ export function SolicitudesView(props: SolicitudesViewProps): JSX.Element {
   const allEmpty = [aprobaciones, coPropiedad, tipi, disputas].every((g) => g.kind === 'ready' && g.items.length === 0);
   const errorOf = (id: SolicitudGroupId): string | null => (props.actionError?.group === id ? props.actionError.message : null);
   return (
-    <div className="grid min-w-0 gap-4">
-      <h1 className="text-2xl font-bold">Solicitudes</h1>
+    <div className="grid min-w-0 gap-6">
+      <BackLink to="/">Volver a Mascotas</BackLink>
+      <h1 className="font-display text-4xl tracking-tight text-midnight md:text-5xl">Solicitudes</h1>
       {allEmpty ? (
         <>
-          <p className="text-sm text-slate-700">No tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.</p>
+          <p className="text-lg text-midnight/70">No tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.</p>
           <div>
             <Link to="/" className={LINK_CLASS}>
               Ver mis mascotas
@@ -153,14 +179,14 @@ export function SolicitudesView(props: SolicitudesViewProps): JSX.Element {
           </div>
         </>
       ) : props.pendingCount > 0 ? (
-        <p className="text-sm text-slate-700">Invitaciones y aprobaciones que esperan tu respuesta.</p>
+        <p className="text-lg text-midnight/70">Invitaciones y aprobaciones que esperan tu respuesta.</p>
       ) : (
-        <p className="text-sm text-slate-700">No tienes nada pendiente de tu respuesta. Abajo puedes seguir el estado de tus solicitudes.</p>
+        <p className="text-lg text-midnight/70">No tienes nada pendiente de tu respuesta. Abajo puedes seguir el estado de tus solicitudes.</p>
       )}
       <div role="status" className="sr-only">
         {props.notice}
       </div>
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
         <Group id="aprobaciones" state={aprobaciones} actionError={errorOf('aprobaciones')} onRetry={props.onRetry}>
           {(items) => (
             <ul className="grid min-w-0 gap-2" aria-label="Solicitudes de propiedad">

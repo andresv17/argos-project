@@ -1,0 +1,67 @@
+## Recorrido web
+  [barrido] login: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","800","600"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura login-1280.png overflowX=0
+  captura login-320.png overflowX=0
+  login OK -> /
+  mascotas (/) -> titulo: Mascotas
+  [barrido] mascotas: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","800","600"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura mascotas-1280.png overflowX=0
+  captura mascotas-320.png overflowX=0
+  hogares (/households) -> titulo: Tipis
+  [barrido] hogares: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","800","600"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura hogares-1280.png overflowX=0
+  captura hogares-320.png overflowX=0
+  perfil (/cuenta) -> titulo: Perfil
+  [barrido] perfil: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","800","600"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura perfil-1280.png overflowX=0
+  captura perfil-320.png overflowX=0
+  respaldo (/backup) -> titulo: Respaldo
+  [barrido] respaldo: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","800","600"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura respaldo-1280.png overflowX=0
+  captura respaldo-320.png overflowX=0
+  solicitudes (/solicitudes) -> titulo: Solicitudes
+  [barrido] solicitudes: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","800","600"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura solicitudes-1280.png overflowX=0
+  captura solicitudes-320.png overflowX=0
+  acerca-de (/acerca-de) -> titulo: Acerca de Tipi
+  [barrido] acerca-de: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Tipi — Salud y bienestar de tu mascota"
+  captura acerca-de-1280.png overflowX=0
+  captura acerca-de-320.png overflowX=0
+  ficha mascota url=http://127.0.0.1:5600/
+  captura ficha-mascota-1280.png overflowX=0
+  captura ficha-mascota-320.png overflowX=0
+## Formularios (T2614): foco, error, deshabilitado
+  campo enfocado: radio=16px fondo=rgb(255, 255, 255) anillo=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px
+  captura formulario-foco-1280.png overflowX=0
+  captura formulario-foco-320.png overflowX=0
+## Volver (T2617)
+  /terminos: Volver x=281 y=65 h=44 href=/ antesDelH1=true
+  captura volver-terminos-1280.png overflowX=0
+  captura volver-terminos-320.png overflowX=0
+  /privacidad: Volver x=281 y=65 h=44 href=/ antesDelH1=true
+  captura volver-privacidad-1280.png overflowX=0
+  captura volver-privacidad-320.png overflowX=0
+  /acerca-de: Volver x=281 y=65 h=44 href=/login antesDelH1=true
+  captura volver-acerca-de-1280.png overflowX=0
+  captura volver-acerca-de-320.png overflowX=0
+## /admin
+  login admin (Google simulado) OK
+  Solicitudes: OK url=/admin
+  [barrido] admin Solicitudes: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+  Parámetros: OK url=/admin?tab=parametros
+  [barrido] admin Parámetros: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+  Visitas y QR: OK url=/admin?tab=promocion
+  [barrido] admin Visitas y QR: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+  Perfiles y roles: OK url=/admin?tab=perfiles
+  [barrido] admin Perfiles y roles: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+  Sugerencias: OK url=/admin?tab=sugerencias
+  [barrido] admin Sugerencias: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+  Términos y privacidad: OK url=/admin?tab=legal
+  [barrido] admin Términos y privacidad: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+  Acerca de: OK url=/admin?tab=acerca-de
+  [barrido] admin Acerca de: body=Inter/400 h=["Tipi Display","800"] familias=["Inter","Tipi Display"] pesos=["400","600","800"] text-transform!=none:0 argos-visible:false title="Administración — Tipi"
+## Errores de consola/pagina: 4
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

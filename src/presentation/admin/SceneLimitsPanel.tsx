@@ -76,10 +76,11 @@ import {
 import { authorLabel, formatEditedAt } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-primary px-5 text-sm font-semibold text-cream hover:bg-primary-hover sm:w-auto ${FOCUS_RING}`;
-const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow sm:w-auto ${FOCUS_RING}`;
-const CONTROL = `min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
-const CARD = 'min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]';
+const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
+const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-white px-5 text-sm font-semibold text-midnight hover:bg-admin-meadow sm:w-auto ${FOCUS_RING}`;
+const CONTROL = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere]';
+const ROW = 'min-w-0 max-w-full p-4 [overflow-wrap:anywhere] lg:flex lg:items-start lg:justify-between lg:gap-6 lg:p-6';
 const PREVIEW_DELAY_MS = 500;
 
 export interface SceneLimitsPanelProps {
@@ -279,40 +280,43 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
   const scope = key === 'scene.user_quota.period' ? SCOPE_ALL_USERS : key === 'scene.user_quota.max' ? userQuotaScope(period, savedPeriod) : scopeText(item.scope, null);
 
   return (
-    <li data-limit-key={key} className={CARD}>
-      <h5 id={`${id}-name`} className="break-words text-base font-semibold text-text-primary">
+    <li data-limit-key={key} className={ROW}>
+      <div className="min-w-0 lg:max-w-md">
+      <h5 id={`${id}-name`} className="break-words text-base font-bold text-text-primary">
         {LIMIT_NAME[key]}
       </h5>
       <p className="mt-1 break-words text-sm text-text-muted">{LIMIT_DESCRIPTION[key]}</p>
-      <dl className="mt-2 grid gap-1 text-sm text-text-primary">
-        <div>
-          <dt className="inline font-medium">{LIM_DL_VALUE}: </dt>
+      <dl className="mt-3 grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2 text-text-primary">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-lg font-bold">
+          <dt className="block text-sm font-medium text-text-muted">{LIM_DL_VALUE}: </dt>
           <dd className="inline">{formatLimitValue(key, item.value)}</dd>
         </div>
-        <div>
-          <dt className="inline font-medium">{LIM_DL_DEFAULT}: </dt>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-lg font-semibold text-text-muted">
+          <dt className="block text-sm font-medium">{LIM_DL_DEFAULT}: </dt>
           <dd className="inline">{formatLimitValue(key, item.defaultValue)}</dd>
         </div>
-        <div>
+        <div className="sm:col-span-2 text-xs text-text-muted">
           <dt className="inline font-medium">{LIM_DL_SCOPE}: </dt>
           <dd className="inline">{scope}</dd>
         </div>
-        <div>
+        <div className="sm:col-span-2 text-xs text-text-muted">
           <dt className="inline font-medium">{LIM_DL_EDITED}: </dt>
           <dd className="inline break-words">{lastEditedText(item, (by) => authorLabel(by, viewerId), formatEditedAt)}</dd>
         </div>
       </dl>
+      </div>
       {item.writable ? (
         <form
           aria-label={LIM_FORM_LABEL(LIMIT_NAME[key])}
-          className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
+          className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 lg:mt-0 lg:w-96 lg:shrink-0"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
+          <div className="grid gap-2 sm:flex sm:items-end sm:gap-3">
           {unit === 'PERIOD' ? (
-            <fieldset className="grid gap-1" aria-describedby={describedBy}>
+            <fieldset className="grid min-w-0 gap-1 sm:flex-1" aria-describedby={describedBy}>
               <legend className="text-sm font-medium text-text-primary">{LIM_PERIOD_LEGEND}</legend>
               {PERIODS.map((p) => (
                 <label key={p} className="flex min-h-12 items-center gap-2 text-base text-text-primary">
@@ -322,7 +326,7 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
               ))}
             </fieldset>
           ) : (
-            <div>
+            <div className="min-w-0 sm:flex-1">
               <label htmlFor={`${id}-field`} className="block text-sm font-medium text-text-primary">
                 {LIMIT_NAME[key]} ({unit === 'MICRO_USD' ? 'USD' : unit === 'IMAGES' ? 'imágenes' : unit === 'GENERATIONS' ? 'generaciones' : unit === 'ATTEMPTS' ? 'intentos' : unit === 'SECONDS' ? 'segundos' : 'mascotas'})
               </label>
@@ -343,6 +347,10 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
               />
             </div>
           )}
+            <button type="submit" aria-label={LIM_SAVE_LABEL(LIMIT_NAME[key], busy)} aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+              {busy ? LIM_SAVING : LIM_SAVE}
+            </button>
+          </div>
           <p id={hintId} className="text-sm text-text-muted">
             {limHintRange(key, item.min, item.max)} {LIM_PROPAGATION}
           </p>
@@ -385,11 +393,6 @@ export function LimitCard({ item, etag, viewerId, period, savedPeriod, onPeriodD
             </p>
           ) : null}
           {pendingCap !== null ? <CapConfirmation valueMicro={pendingCap} busy={busy} groupRef={confirmRef} onConfirm={() => void submit(true)} onCancel={cancelCap} /> : null}
-          <div className="grid gap-2 sm:flex">
-            <button type="submit" aria-label={LIM_SAVE_LABEL(LIMIT_NAME[key], busy)} aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
-              {busy ? LIM_SAVING : LIM_SAVE}
-            </button>
-          </div>
         </form>
       ) : (
         <p className="mt-2 text-sm text-text-muted">{LIM_READONLY}</p>
@@ -439,7 +442,7 @@ export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId
     });
   }, []);
   return (
-    <AdminCard titleId="limits-heading" title={LIM_HEADING} testId="scene-limits" purpose={LIM_PROPAGATION}>
+    <AdminCard titleId="limits-heading" icon="gauge" title={LIM_HEADING} testId="scene-limits" purpose={LIM_PROPAGATION}>
       <div className={CARD}>
         <h4 className="text-base font-semibold text-text-primary">{LIM_GROUP_SUMMARY}</h4>
         <p className="mt-1 text-sm text-text-primary">{summarySpend(list)}</p>
@@ -465,7 +468,7 @@ export function SceneLimitsPanel({ list, etag = '"static-render-etag"', viewerId
             onToggle={() => setOpenBlocks((prev) => ({ ...prev, [block.id]: prev[block.id] !== true }))}
           >
             {block.id === 'budget' ? <p className="text-sm text-text-primary">{LIM_BLOCK_RULE}</p> : null}
-            <ul className="grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0 lg:grid-cols-2">
+            <ul className="grid list-none grid-cols-[minmax(0,1fr)] divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0">
               {items.map((item) => (
                 <LimitCard key={item.key} item={item} etag={etag} viewerId={viewerId} period={periodDraft} savedPeriod={savedPeriod} onPeriodDraft={setPeriodDraft} onDirty={onDirty} onChanged={onChanged ?? noop} onSessionLost={onSessionLost ?? noop} />
               ))}

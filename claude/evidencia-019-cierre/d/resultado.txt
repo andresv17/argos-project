@@ -1,0 +1,60 @@
+  siembra registro pendiente1: 201
+  siembra registro pendiente2: 201
+## Acceso
+  captura acceso-1280 overflow=0
+  captura acceso-320 overflow=0
+  OK    pantalla de acceso solo con Google
+  OK    login Google simulado -> shell
+## Solicitudes y disputas
+  captura solicitudes-1280 overflow=0
+  captura solicitudes-320 overflow=0
+  OK    listar solicitudes pendientes -> aprobar=2 rechazar=2
+  OK    aprobar una solicitud -> antes=2 despues=1
+  OK    rechazar la otra solicitud -> pendientes=0
+  OK    Disputas dentro de Solicitudes -> encabezados disputas=1
+  captura solicitudes-resueltas-1280 overflow=0
+  captura solicitudes-resueltas-320 overflow=0
+## Perfiles y roles
+  captura perfiles-1280 overflow=0
+  captura perfiles-320 overflow=0
+  OK    alta de administrador de prueba -> filas=1
+  captura perfiles-alta-1280 overflow=0
+  captura perfiles-alta-320 overflow=0
+  OK    baja (cancelar invitacion) del administrador de prueba -> filas=1
+  captura perfiles-baja-1280 overflow=0
+  captura perfiles-baja-320 overflow=0
+## Parametros y limites
+  captura parametros-1280 overflow=0
+  captura parametros-320 overflow=0
+  OK    editar y guardar un parametro (tope de fotos)
+  OK    limites de escena visibles -> h3=3 acordeones=7
+  OK    abrir un acordeon de escenas
+  captura parametros-guardado-1280 overflow=0
+  captura parametros-guardado-320 overflow=0
+## Visitas QR
+  captura promo-1280 overflow=0
+  captura promo-320 overflow=0
+  OK    generar QR -> descargar=2
+  captura promo-qr-1280 overflow=0
+  captura promo-qr-320 overflow=0
+## Sugerencias
+  OK    estado de sugerencias -> texto=1
+  captura sugerencias-1280 overflow=0
+  captura sugerencias-320 overflow=0
+## Terminos y privacidad
+  OK    enlaces a Terminos y Privacidad -> terminos=1 privacidad=1
+  captura legal-1280 overflow=0
+  captura legal-320 overflow=0
+## Acerca de
+  captura acerca-1280 overflow=0
+  captura acerca-320 overflow=0
+  OK    lectura de Acerca de -> h2=Acerca de
+## Caducidad de sesion
+  OK    caducidad de sesion: aviso a los 25 min (reloj simulado) -> Tu sesión se cerrará en menos de 5 minutos. Termina lo que estás haciendo y guar
+  captura acceso-aviso-caducidad-1280 overflow=0
+  captura acceso-aviso-caducidad-320 overflow=0
+## Errores de consola/pagina: 4
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  /admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

@@ -89,7 +89,7 @@ async function openPanel(page: Page, width: number, petName: string): Promise<Lo
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
   await page.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
-  const panel = page.getByRole('region', { name: `Modo Cuidador de ${petName}` });
+  const panel = page.getByRole('region', { name: `Modo cuidador de ${petName}` });
   await expect(panel).toBeVisible();
   return panel;
 }

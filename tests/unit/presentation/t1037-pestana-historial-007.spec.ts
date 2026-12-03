@@ -1,5 +1,5 @@
 /**
- * T1037 (007, Bloque B, [GH:#12]): séptima pestaña «Historial / Archivos» del `tablist`. Siete pestañas en orden, panel `history` solo con `mediaSlot`, sin «Registrar», sin sección
+ * T1037 (007, Bloque B, [GH:#12]): séptima pestaña «Historial / archivos» del `tablist`. Siete pestañas en orden, panel `history` solo con `mediaSlot`, sin «Registrar», sin sección
  * final duplicada, flechas/`Home`/`End` sobre siete y `editSlot` definido sin pestaña. Sin jsdom: `renderToStaticMarkup` e inspección de la fuente.
  * REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, EDGE-007-003; SC-007-005, SC-007-006, SC-007-007.
  */
@@ -13,7 +13,7 @@ import { dashboard } from './presentation-fixtures.ts';
 
 const noop = (): void => undefined;
 const SLOT = h('p', null, 'RANURA-ARCHIVOS');
-const ORDER = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / Archivos'];
+const ORDER = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / archivos'];
 const SOURCE = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
 const PANEL_SOURCE = readFileSync('src/presentation/web/components/RegistroPanel.tsx', 'utf8');
 type Role = 'OWNER' | 'READER';
@@ -26,7 +26,7 @@ const tabs = (markup: string): string[] => [...subTablist(markup).matchAll(/<but
 const tabpanel = (markup: string): string => markup.slice(markup.indexOf('<div id="module-panel-'));
 
 describe('T1037 siete pestañas en orden (REQ-PES7-001; SC-007-005)', () => {
-  it('[SC-007-005] con mediaSlot el tablist tiene 7 pestañas y «Historial / Archivos» es la última, tras Parámetros', () => {
+  it('[SC-007-005] con mediaSlot el tablist tiene 7 pestañas y «Historial / archivos» es la última, tras Parámetros', () => {
     expect(tabs(render('weights'))).toEqual(ORDER);
   });
 
@@ -34,10 +34,10 @@ describe('T1037 siete pestañas en orden (REQ-PES7-001; SC-007-005)', () => {
     expect(tabs(render('weights', { mediaSlot: undefined }))).toEqual(ORDER.slice(0, 6));
   });
 
-  it('[EDGE-007-003] con editSlot definido (edición de la mascota) no hay pestaña «Historial / Archivos»', () => {
+  it('[EDGE-007-003] con editSlot definido (edición de la mascota) no hay pestaña «Historial / archivos»', () => {
     const markup = render('weights', { editSlot: h('p', null, 'FORM') });
     expect(tabs(markup)).toEqual(ORDER.slice(0, 6));
-    expect(markup).not.toContain('Historial / Archivos');
+    expect(markup).not.toContain('Historial / archivos');
   });
 
   it('[REQ-PES7-003] la pestaña activa por defecto sigue siendo Peso y solo la activa es enfocable (tabindex 0)', () => {
@@ -70,7 +70,7 @@ describe('T1037 panel history (REQ-PES7-002; SC-007-006)', () => {
     expect(panel).not.toContain('<table');
   });
 
-  it('[SC-007-006] la ranura no se pinta en las pestañas de módulos y no hay ningún h3 «Historial / Archivos» ni sección final', () => {
+  it('[SC-007-006] la ranura no se pinta en las pestañas de módulos y no hay ningún h3 «Historial / archivos» ni sección final', () => {
     for (const tab of ['weights', 'vaccinations', 'customParameters']) {
       const markup = render(tab);
       expect(markup).not.toContain('RANURA-ARCHIVOS');

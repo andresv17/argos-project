@@ -32,31 +32,89 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* bg-app (§1.2): degradado cielo → pradera → crema. Sin imagen de terceros. */
+/* Tipografía global (REQ-VIS19-001, ui_blueprint v3.0 V3): cuerpo Inter 400, énfasis Inter 600, titulares Tipi Display 800 con tracking negativo. Sin otras familias ni red externa. */
+@layer base {
+  body {
+    font-family: theme('fontFamily.sans');
+    font-weight: 400;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-display {
+    font-family: theme('fontFamily.display');
+    font-weight: 800 !important; /* Tipi Display solo existe en 800: un `font-semibold` suelto en un titular no debe bajar el peso computado (REQ-VIS19-001). */
+    letter-spacing: -0.02em;
+  }
+
+  strong,
+  b,
+  th {
+    font-weight: 600;
+  }
+}
+
+/* Fondo de página (v3.0 V2): lienzo crema `clay` con degradado cálido suave de los drafts. Sin imagen de terceros ni decoración detrás del texto. */
 body {
   min-width: 320px;
   min-height: 100vh;
   color: theme('colors.text-primary');
-  background-color: theme('colors.meadow');
-  background-image: linear-gradient(160deg, theme('colors.sky') 0%, theme('colors.meadow') 50%, theme('colors.cream') 100%);
+  background-color: theme('colors.clay');
+  background-image: theme('backgroundImage.page-gradient');
   background-attachment: fixed;
-}
-
-/* bg-deco (§1.2, §5.5): círculos concéntricos decorativos, solo desde 1024 px. Nunca detrás de texto. */
-@media (min-width: 1024px) {
-  body {
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%231F3D36' stroke-opacity='0.08'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='108'/%3E%3Ccircle cx='360' cy='360' r='156'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='252'/%3E%3Ccircle cx='360' cy='360' r='300'/%3E%3C/g%3E%3C/svg%3E"),
-      linear-gradient(160deg, theme('colors.sky') 0%, theme('colors.meadow') 50%, theme('colors.cream') 100%);
-    background-repeat: no-repeat, no-repeat;
-    background-position: right -220px top -220px, center;
-    background-size: 720px 720px, auto;
-  }
 }
 
 /* Resumen clínico compartido (feature 005, S5/S6 de /sati, T775/T777): hoja blanca sin degradado; `.print-only` solo existe en papel. */
 .print-only {
   display: none;
+}
+
+/* Glifo decorativo teñido (draft 7, 019 feedback E1): la silueta del SVG local actúa de máscara sobre un color de marca; sin `<svg>`/`<img>` (INV-VET11-001). */
+.mask-icon {
+  background-color: theme('colors.terracota');
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.mi-info {
+  --icon: url('/ui/info.svg');
+}
+.mi-alert-circle {
+  --icon: url('/ui/alert-circle.svg');
+}
+.mi-cpu {
+  --icon: url('/ui/cpu.svg');
+}
+.mi-scale {
+  --icon: url('/ui/scale.svg');
+}
+.mi-ruler {
+  --icon: url('/ui/ruler.svg');
+}
+.mi-syringe {
+  --icon: url('/ui/syringe.svg');
+}
+.mi-pill {
+  --icon: url('/ui/pill.svg');
+}
+.mi-stethoscope {
+  --icon: url('/ui/stethoscope.svg');
+}
+.mi-activity {
+  --icon: url('/ui/activity.svg');
+}
+.mi-clipboard {
+  --icon: url('/ui/clipboard.svg');
+}
+.mi-file-text {
+  --icon: url('/ui/file-text.svg');
+}
+.mi-printer {
+  --icon: url('/ui/printer.svg');
 }
 
 @media print {

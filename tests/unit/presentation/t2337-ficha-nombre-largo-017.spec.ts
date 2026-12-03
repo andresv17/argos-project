@@ -15,7 +15,7 @@ describe('M-T2336-1 ficha con nombre largo sin espacios (NFR-017-004)', () => {
   });
 
   it('la seccion de cabecera (item de grid) tiene min-w-0 para poder encoger', () => {
-    const cls = SRC.match(/<section className="([^"]*col-span-2[^"]*lg:col-span-7[^"]*)"/)?.[1] ?? '';
+    const cls = SRC.match(/<section aria-label="Perfil de la mascota" data-testid="pet-hero" className="([^"]*)"/)?.[1] ?? ''; // 019: la cabecera es el hero (REQ-MAS19-002)
     expect(cls).toMatch(/\bmin-w-0\b/);
   });
 });

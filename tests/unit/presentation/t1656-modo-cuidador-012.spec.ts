@@ -1,5 +1,5 @@
 /**
- * T1656 (Feature 012, Bloque C, #26): cliente HTTP y presentación del Modo Cuidador (REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Cliente con `fetch` simulado (CSRF, rutas,
+ * T1656 (Feature 012, Bloque C, #26): cliente HTTP y presentación del Modo cuidador (REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Cliente con `fetch` simulado (CSRF, rutas,
  * conflicto 409 con autor, 429 con Retry-After), textos puros (advertencia de doble toma, aviso de límites, VIEW_ONLY sin «solo lectura general») y render estático de la pestaña; el recorrido real
  * en dos navegadores es la prueba manual T1657.
  */
@@ -25,7 +25,7 @@ function fakeFetch(status: number, body: unknown, calls: Call[] = [], headers: R
 }
 const ACCESS: MyCareAccessView = { petId: PET, caregiver: true, level: 'VIEW_ONLY', defaultedToViewOnly: true, careUntil: null, canViewRoutines: true, canLogCare: false, canManageRoutines: false, clinicalPermissionsUnchanged: true };
 
-describe('T1656 cliente del Modo Cuidador', () => {
+describe('T1656 cliente del Modo cuidador', () => {
   it('[REQ-CAR12-003] registrar envía POST con CSRF y distingue 201 de 200; revertir envía el motivo; las rutas son las del OpenAPI', async () => {
     const calls: Call[] = [];
     const entry = { id: 'e1', status: 'DONE' };
@@ -88,7 +88,7 @@ describe('T1656 textos y reglas de presentación', () => {
   });
 });
 
-describe('T1656 pestaña «Modo Cuidador»', () => {
+describe('T1656 pestaña «Modo cuidador»', () => {
   const noop = (): void => undefined;
   const asyncNoop = async (): Promise<void> => undefined;
   const render = (withCare: boolean): string =>
@@ -102,7 +102,7 @@ describe('T1656 pestaña «Modo Cuidador»', () => {
   it('el panel nace en estado de carga con su título accesible', () => {
     const markup = renderToStaticMarkup(h(CarePanel, { petId: PET, petName: 'Argos' }));
     expect(markup).toContain(`aria-labelledby="care-title-${PET}"`);
-    expect(markup).toContain('Modo Cuidador de Argos');
+    expect(markup).toContain('Modo cuidador de Argos');
     expect(markup).toContain('Cargando');
   });
 });

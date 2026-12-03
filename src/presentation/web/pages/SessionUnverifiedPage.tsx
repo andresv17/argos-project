@@ -46,7 +46,7 @@ export function SessionUnverifiedPage(): JSX.Element {
         type="button"
         aria-disabled={busy}
         onClick={retry}
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-auto"
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-midnight px-5 py-4 text-sm font-semibold text-white hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-auto"
       >
         {busy ? 'Reintentando…' : 'Reintentar'}
       </button>

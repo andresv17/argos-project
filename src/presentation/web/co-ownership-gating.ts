@@ -7,7 +7,7 @@ import type { OwnershipView } from './co-ownership-api.ts';
 
 /** Texto de la mitigación de descubribilidad de H-K1; el enlace es la última frase. */
 export const MULTI_OWNER_NOTICE_TEXT = 'Con más de un propietario, eliminar o transferir necesita la aprobación de todos.';
-export const MULTI_OWNER_LINK_TEXT = 'Ir a Propietarios';
+export const MULTI_OWNER_LINK_TEXT = 'Ir a propietarios';
 
 /** Número de propietarios ACTIVE: el principal más los co-propietarios ACTIVE (las invitaciones pendientes no cuentan). */
 export function activeOwnerCount(ownership: Pick<OwnershipView, 'coOwners'>): number {

@@ -1,6 +1,6 @@
 /** @implements INV-CUI15-002 */
 /**
- * Pestaña «Modo Cuidador» de la ficha (Feature 012, Bloque C, #26; T1656; REQ-CAR12-001, REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008). Tres bloques: (1) «Hoy» para todo el que puede ver
+ * Pestaña «Modo cuidador» de la ficha (Feature 012, Bloque C, #26; T1656; REQ-CAR12-001, REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008). Tres bloques: (1) «Hoy» para todo el que puede ver
  * el cuidado: pendientes del día en hora de Bogotá, instrucciones, registrar y revertir, conflicto visible, advertencia de doble toma y aviso de límites; (2) «Rutinas» y (3) «Niveles de cuidadores»
  * solo para titulares (propietario principal y co-propietario ACTIVE). La interfaz usa `access/me` para mostrar u ocultar acciones, pero el servidor decide en cada escritura; los códigos de error se
  * traducen a texto sin repetir datos del servidor. `VIEW_ONLY` no se presenta como «solo lectura» general (EDGE-012-049).
@@ -74,7 +74,7 @@ function FieldNote({ id, text }: { readonly id: string; readonly text: string | 
   return text === undefined ? null : <p id={`${id}-error`} className="text-sm text-red-800">{text}</p>;
 }
 const SELECT_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-/** «Próxima: …» del Modo Cuidador: usa la fuente única `nextCareOccurrence` de `care-view.ts` (INV-CUI15-002); sin rutinas en 7 días, el estado vacío. */
+/** «Próxima: …» del Modo cuidador: usa la fuente única `nextCareOccurrence` de `care-view.ts` (INV-CUI15-002); sin rutinas en 7 días, el estado vacío. */
 export function NextRoutineLine({ routines, nowMs }: { readonly routines: readonly CareRoutineView[]; readonly nowMs: number }): JSX.Element {
   const next = nextCareOccurrence(routines, nowMs);
   return <p className="break-words text-sm text-slate-800">{next === null ? HCARE_NO_NEXT : nextRoutineText(next)}</p>;
@@ -331,7 +331,7 @@ function RoutinesSection({ api, petId, petName, onChanged, optIns }: { readonly 
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" disabled={busy} ariaLabel={`Editar la rutina ${r.title}`} onClick={() => { setError(null); setNotice(null); setEditing(r); setForm(formOf(r)); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>
+                <Button variant="primary" disabled={busy} ariaLabel={`Editar la rutina ${r.title}`} onClick={() => { setError(null); setNotice(null); setEditing(r); setForm(formOf(r)); setNeedsConfirm(false); setConfirmed(false); setFieldErrors({}); }}>
                   Editar
                 </Button>
                 <Button id={`care-off-btn-${r.id}`} variant="secondary" disabled={busy} ariaLabel={`Desactivar la rutina ${r.title}`} onClick={() => { setOffError(null); setConfirmOff(r); }}>
@@ -555,7 +555,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
   );
 }
 
-/** Pestaña «Modo Cuidador» de una mascota. */
+/** Pestaña «Modo cuidador» de una mascota. */
 export function CarePanel({ petId, petName }: { readonly petId: string; readonly petName: string }): JSX.Element {
   const api = useMemo(() => createCareApi(), []);
   const linkApi = useMemo(() => createCareLinkApi(), []);
@@ -594,12 +594,12 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
 
   return (
     <section aria-labelledby={`care-title-${petId}`} className={`grid min-w-0 ${CARE_BLOCKS_GAP}`}>
-      <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo Cuidador de ${petName}`}</h2>
+      <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo cuidador de ${petName}`}</h2>
       {error === null ? null : <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}
       {access === null ? (
         error === null ? <p className="text-sm text-slate-700">Cargando…</p> : null
       ) : !access.canViewRoutines ? (
-        <p className="text-sm text-slate-800">No tienes acceso al Modo Cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
+        <p className="text-sm text-slate-800">No tienes acceso al Modo cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
       ) : (
         <>
           <CarePurpose audience={access.canManageRoutines ? 'OWNER' : 'CAREGIVER'} idPrefix={`care-${petId}`}>

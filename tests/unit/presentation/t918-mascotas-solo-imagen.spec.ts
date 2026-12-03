@@ -40,7 +40,8 @@ describe('T918 vista de solo lectura (SC-ESC6-110)', () => {
   it('[SC-ESC6-110] el código fuente de PetsPage no contiene HomeScene, SceneBlock, scope OWNER, petsRevision ni reloadToken', () => {
     const pets = read('src/presentation/web/pages/PetsPage.tsx');
     expect(pets).not.toMatch(/HomeScene\b|SceneBlock|kind: 'OWNER'|petsRevision|reloadToken/);
-    expect(pets).toMatch(/<HomeSceneImage\b/);
+    // 019 (T2623, REQ-MAS19-003, Q19-02 = 1): la escena queda oculta en Mascotas; el componente sigue existiendo (se prueba abajo) y Hogares lo monta.
+    expect(pets).not.toMatch(/<HomeSceneImage\b/);
   });
 
   it('[SC-ESC6-110] el componente de solo lectura no importa SceneBlock, SceneConsent ni HouseholdPhoto y solo lee escenas de HOUSEHOLD', () => {
@@ -226,14 +227,15 @@ describe('T925 hogar principal en «Mis mascotas» (SC-ESC6-119, SC-ESC6-120)', 
     const source = read('src/presentation/web/components/HomeSceneImage.tsx');
     expect(source).toMatch(/\[api, householdId\]\);/);
     const pets = read('src/presentation/web/pages/PetsPage.tsx');
-    expect(pets).toMatch(/<HomeSceneImage householdId=\{isMine \? principalHouseholdId\(households\) : contextId\} \/>/);
+    // 019 (T2623): ya no se monta en Mascotas; el contrato de dependencia del componente (arriba) queda intacto para reubicarlo.
+    expect(pets).not.toMatch(/<HomeSceneImage\b/);
   });
 
   it('[SC-ESC6-119][SC-ESC6-120] PetsPage no llama a /me/scene, no monta HomeScene ni SceneBlock y no añade lecturas de hogares: reutiliza GET /households', () => {
     const pets = read('src/presentation/web/pages/PetsPage.tsx');
     expect(pets).not.toMatch(/me\/scene|HomeScene\b|SceneBlock|kind: 'OWNER'/);
     expect(pets.match(/api\.GET\('\/households'\)/g)).toHaveLength(1);
-    expect(pets).toMatch(/import \{[^}]*principalHouseholdId[^}]*\} from '\.\.\/scene-view\.ts'/);
+    expect(pets).not.toMatch(/from '\.\.\/components\/HomeSceneImage\.tsx'/); // 019 (T2623): sin importar la imagen de escena
   });
 
   it('[SC-ESC6-119] «Hogar» sigue siendo el único lugar de gestión: HomeSceneImage de «Mascotas» sin controles ni estado', () => {

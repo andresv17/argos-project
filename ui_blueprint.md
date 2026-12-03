@@ -1,4 +1,303 @@
-# ARGOS — Blueprint de interfaz v2.5 (diseño visual, estructura y componentes)
+# ARGOS — Blueprint de interfaz v3.0 (Feature 019 · Rediseño visual 2.0 de Tipi)
+
+- **Fecha:** 2026-12-02 (v3.1 tras resoluciones de Neo D-A..D-D, Logos iter 164). **Autora:** Sati. **Versión:** 3.1. **Estado:** REVIEW (pendiente de `/oracle` y de Neo). v2.5 archivada en `claude/archivo/ui_blueprint-v2.5.md`.
+- **Fuente de verdad del diseño (orden de Neo):** los **14 drafts de Superdesign** del Issue `[GH:#29]` (proyecto `c4169b5a-ca54-4c44-b7f2-e63a850edd47`), obtenidos con `superdesign get-design --draft-id <ID>`. Este documento **los documenta tal cual**. Sati no rediseña ni decide qué se omite: no cambia estética, layout, color, tipografía, iconos ni copy de Superdesign.
+- **Regla de fidelidad (Neo, v3.1):** todo elemento visual de un draft se **IMPLEMENTA**. Un elemento solo deja de implementarse por una de tres causas: (1) exigiría inventar datos, endpoints o funcionalidad inexistente; (2) exige un recurso externo (CSP 018); (3) contradice un contrato `LOCKED` o una decisión previa de Neo. En ese caso **no se omite por criterio de Sati**: queda en la lista **DECISIÓN DE NEO** (V14) hasta que Neo resuelva. Los únicos ajustes mínimos permitidos sin consulta son los técnicos: textos reales/datos reales enlazados a la misma posición visual, CSP, `Q19-01..06`, accesibilidad y cero *Dead UI* (un control del draft con función real equivalente se conecta a ella).
+- **Estructura del archivo:** la **Parte I (v3.0, abajo)** es normativa para la Feature 019. Las secciones `0` a `9` y los apéndices A..C que siguen son la v2.5 **sin editar** y se conservan como referencia de comportamiento, accesibilidad y preservación técnica (§8). **Donde una sección v2.5 contradice la Parte I, manda la Parte I** (tabla V1).
+- **Alcance:** solo especificación. No toca `src/`, `specs/` ni contratos. Implementa `/keymaker` tras la auditoría de `/oracle` y la orden de Neo.
+
+---
+
+# PARTE I — v3.0 (Feature 019)
+
+## V1. Qué reemplaza la v3.0 de la v2.5
+
+| # | v2.5 | v3.0 (según los drafts) | Evidencia |
+|---|---|---|---|
+| R1 | Marco glass único de 1 pieza con cabecera dentro (§3.1, C1) | Barra superior **flotante oscura** `#121623` (píldora) fuera del marco; el contenido va en el lienzo crema `clay` | Draft 1 `header.dark-glass`, `fixed top-6` |
+| R2 | Sin menú de avatar (§1 decisión 7, C15) | Chip de perfil con chevron que abre **menú de perfil** | Draft 1 `nav-profile-tipi` (chevron) y drafts 3,4,5 |
+| R3 | Riel de mascotas vertical en `lg` (`lg:flex-col`, `PetCards.tsx:107`) | Selector **horizontal** de píldoras en todos los anchos | Draft 1 `pill-*` |
+| R4 | Paleta Bosque/Crema/Oliva (§2.1) | Paleta midnight/forest/lime/clay/terracota (V2) | Drafts 1,3,4,5 |
+| R5 | Fuente: Tipi Display en logotipo y títulos, Inter en cuerpo (§2.3) | `Tipi Display` 800 titulares; `Inter` 400/600 cuerpo; global en web y admin | Inbox; REQ-VIS19-001 |
+| R6 | Escena en `/` (§4.1) | Escena **oculta** en Mascotas, sin eliminar `HomeScene`/`HomeSceneImage` (Q19-02=1) | Spec REQ-MAS19-003 |
+| R7 | «Volver» donde cada pantalla lo pone | «Volver» siempre arriba a la izquierda del contenido | REQ-VIS19-005; drafts 3..8,10 |
+| R8 | Títulos con las capitalizaciones actuales | Capitalización tipo frase (Q19-04=1) | Spec |
+| R9 | Marca «Tipi» con símbolo+texto en minúsculas (`AppShell.tsx` `BRAND_NAME.toLowerCase()`) | **Imagen SVG** del logo de `public/brand/` en todos los lugares donde el draft muestra logo, web y `/admin`; nunca el texto «tipi» (V11, D-A) | Draft 1 `nav-brand-tipi`; Q19-01=b, Q19-06=1; D-A |
+
+## V2. Tokens (REQ-VIS19-002: se centralizan en `tailwind.config.ts` y `styles.css`; sin hex sueltos por pantalla)
+
+Valores tomados de los drafts. Equivalencia actual: `tailwind.config.ts` usa `primary #1F3D36`, `cream #EFE8D8`, `terracota #C4552D`, `accent #E0D6BD` (la v2.5 documenta otros hex; el código manda).
+
+| Token (nombre del draft) | Valor | Uso en el draft | Nota |
+|---|---|---|---|
+| `midnight` | `#121623` | Barra superior, tarjeta «Emergencia», botones primarios, texto principal | Valor fijado por Neo para la barra (spec REQ-VIS19-003). Drafts 3,4,5,7,9 usan `#0F172A` o `#0B1A14` (D19-T1) |
+| `forest` | `#1F3D36` (draft 1, logo) / `#1D4F3A` (drafts 2,3,4,5) | Degradado del hero, botones hover, foco | Discrepancia entre drafts (D19-T1) |
+| `lime` | `#C5F35A` | Acentos sobre oscuro, insignias, «punto focal». Solo como fondo con texto `forest`, o como texto/icono sobre `midnight`/`forest` | Nuevo token; coincide con `accent` de v2.5 §2.1 |
+| `clay` | `#F4EFE8` | Fondo de página y relleno de campos (`bg-clay/50`) | |
+| `terracota` | `#D97757` (draft 1); `#E27D60`, `#E06C4D`, `#D16B4D`, `#CF6D4A` en otros | Acento (iconos, enlace secundario, avatar admin) | 5 valores distintos (D19-T2). Hoy `#C4552D` con regla de uso restringido (`tailwind.config.ts`) |
+| `borderStrong` | `#E2E8F0` | Anillo de campos (`ring-1`) | |
+| Superficies | `white`; `white/50`, `white/60`, `white/70` (glass-card, borde `white/80`) | Tarjetas y contenedores | |
+| Admin | `primary #121623`, `cream #FAF9F6`, `meadow #E9F1EF`, `danger #991B1B`, `text-primary #1E293B`, `text-muted #64748B` | Draft 12 | Admin conserva sus nombres de token |
+
+**Degradados** (tal cual los drafts):
+- `hero-gradient` (draft 1, álbum): `linear-gradient(135deg, #121623 0%, #1F3D36 100%)`.
+- `hero-gradient` radial (drafts 2,3,4,5): `radial-gradient(circle at top right, #1D4F3A, #0F172A 70%)` (draft 5: `#1d4f3a`→`#0b1a14 80%`; draft 2: `#246348`→`#0F172A 70%`).
+- Fondo crema degradado (drafts 8, 7): `linear-gradient(180deg, #F9F7F2 0%, #F2EEE3 100%)` y `#FDF9F3 → #F5EFE6`.
+- Brillo decorativo: círculo `bg-white/5 blur-3xl` (tarjeta Emergencia) y `bg-lime/10 blur-[100px]` (acceso).
+
+**Radios**: hero `3rem`; tarjetas y paneles `2.5rem`; bloques internos `2rem`; campos, botones y tarjetas pequeñas `rounded-2xl` (1rem); controles compactos `rounded-xl`; navegación, píldoras, avatares y etiquetas `rounded-full`. Admin: `rounded-3xl` (paneles), `rounded-2xl` (barra y tarjetas), `rounded-xl`.
+
+**Sombras**: barra y hero `shadow-2xl` (hero con tinte `shadow-midnight/20`); botones primarios `shadow-xl`; tarjetas `shadow-sm`; vidrio `0 8px 32px rgba(15,23,42,.1)` (`shadow-glass`, ya existe con `.06`); admin `0 4px 20px -2px rgba(18,22,35,.05)`.
+
+**Vidrio de la barra**: `background: rgba(18,22,35,.95); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.1)`.
+
+**Ajustes mínimos**: (a) un solo valor por token: hasta que Neo resuelva D19-T1/T2 se usan `midnight #121623` y los valores del draft 1 (pantalla ancla) para `forest`/`terracota`; (b) cada token cumple los contrastes de v2.5 §2.6 al implementarlo (`/sati` verifica en la acta de fidelidad; si un par del draft no llega a 4.5:1 en texto normal, se oscurece solo ese par); (c) el texto con `text-midnight/40` o `/50` de los drafts (placeholder visual) no se usa como texto real si no llega a 4.5:1.
+
+## V3. Tipografía (REQ-VIS19-001, global en `web/` y `/admin`)
+
+- `Tipi Display` 800: titulares (`h1..h6` y clase `font-display`), nombres propios en hero, cifras destacadas. `letter-spacing` negativo como en los drafts (`tracking-tighter`/`-0.02em`).
+- `Inter` 400: cuerpo. `Inter` 600: énfasis y botones (`font-semibold`). Los `font-bold`/`font-black`/`font-extrabold` de los drafts se mapean a 600 (Inter) o 800 (Tipi Display); no se cargan otros pesos.
+- Fuentes **locales** de `public/fonts/` (`tipi-display-latin-800-normal.woff2`, `inter-latin-400-normal.woff2`, `inter-latin-600-normal.woff2`). Los `@import url(...)` y `@font-face` del HTML de Superdesign apuntan a Supabase: **se descartan** (CSP 018, R19-05).
+- Iconos: los drafts usan Iconify (Solar, Lucide) por CDN. **No se carga CDN** (CSP 018) y **no se omite ningún icono** (D-C): cada icono del draft se incrusta como SVG inline/local, copiando la geometría del mismo icono de Solar/Lucide al repositorio (sin paquete ni dependencia nueva; si Keymaker necesitara un paquete, es Nivel 2 y escala a Neo). Un icono sin glifo local disponible no se omite: se escala a Neo.
+
+## V4. Barra superior flotante oscura (REQ-VIS19-003)
+
+Según el draft 1: contenedor `fixed top-6` centrado, `max-w-6xl`, `rounded-full`, `px-6 py-3`, vidrio `#121623`, `shadow-2xl`. Izquierda: logo SVG (`h-7`, V11) + enlaces (`text-sm`; activo `bg-white/10` texto blanco semibold con icono `lime`; inactivo `text-white/70`). Derecha: campana, separador `h-8 w-px bg-white/10`, chip de perfil. El contenido principal arranca con `pt-32`.
+
+**Iconos de navegación (D-C, se implementan; hoy omitidos en `AppShell.tsx:76-100`)**. Cada enlace lleva su icono antes del texto, `text-lg`, `gap-2`; el activo lo pinta `text-lime`, los inactivos heredan `text-white/70`:
+
+| Enlace real | Icono (draft 1, ancla) | Otros drafts | Dónde está |
+|---|---|---|---|
+| Mascotas | `solar:heart-pulse-bold` (activo, `text-lime`) | `lucide:paw-print` (draft 3), `lucide:dog` (draft 4); `solar:paw-linear` (huella) en la barra móvil del draft 1 | Drafts 1, 3, 4 |
+| Tipis (draft 1 «Hogares») | `solar:home-smile-linear` | `lucide:home` (drafts 3, 4) | Drafts 1, 3, 4 |
+| Solicitudes | `solar:mailbox-linear` | `lucide:mail` (draft 3) | Drafts 1, 3 |
+| Respaldo | `solar:shield-check-linear` | `lucide:database` (draft 4, activo `text-lime`) | Drafts 1, 4 |
+| Acerca de | **sin icono en ningún draft** | | DECISIÓN DE NEO (D1-19, V14) |
+
+El draft 5 y el 12 no dibujan iconos en la navegación (solo texto); los drafts 6, 7, 8, 10, 11, 13, 14 no contienen burbujas ni iconos de enlace de barra equivalentes. Valor por defecto: iconos del draft 1 (pantalla ancla); la discrepancia entre drafts (heart-pulse/paw-print/dog; shield-check/database) es la decisión **D-C1** de V14.
+
+**Burbujas verdes de cabecera (D-C, se implementan)**: insignia `px-3 py-1 bg-lime text-forest text-[10px] font-black uppercase tracking-widest rounded-full` (draft 3 usa `tracking-[0.2em]` y `shadow-lg`; sin `uppercase` real por Q19-04, V9) sobre el degradado del hero de cada pantalla:
+
+| Pantalla real | Burbuja | Draft |
+|---|---|---|
+| Tipis (`HouseholdsPage`) | «Comunidad» | 3 (`hero-gradient`, junto a «Mis tipis») |
+| Respaldo (`BackupPage`) | «Seguridad» (con `lucide:shield-check` `text-lime` en el cuerpo del bloque, línea 114 del draft) | 4 |
+| Perfil (`AccountPage`) | «Ajustes» | 5 |
+
+Los drafts 1, 2, 6..14 **no** contienen estas burbujas (en el draft 1, «Perfil Activo» es otra insignia: ver D1-9).
+
+**Contenido real (ajuste mínimo, `AppShell.tsx`)**: se conservan los destinos y textos reales, no los del draft:
+- Enlaces: «Mascotas», «Solicitudes» (con insignia de pendientes), «Tipis» (con contador) , «Respaldo», «Acerca de» (cinco, como hoy). El draft 1 escribe «Hogares» y no muestra «Acerca de»; el 3 y el 4 escriben «Tipis». Se mantiene `<nav aria-label="Principal">`, `NavLink`, `data-pending-requests`, `data-household-count` y el enlace «Saltar al contenido».
+- Campana: `NotificationCenter` (016) en el lugar de `nav-notifications-tipi`; se conservan su panel, contador y `aria-*`.
+- Admin (draft 12, 14): misma barra oscura `#121623` (`rounded-2xl`, `h-20`, `sticky top-4`) con las **siete** secciones reales de `admin-sections.ts`; ver DIF-19-12.
+- **Anchos menores a 768 px**: el draft oculta los enlaces (`hidden md:flex`) y los sustituye por una barra inferior (ver DIF-19-03). Ajuste mínimo: los enlaces reales permanecen en la misma barra, en el flujo de lectura (orden de foco = orden visual, v2.5 C2), en una segunda fila con `rounded-3xl` en lugar de `rounded-full` cuando no caben en una línea. Sin menú colapsable nuevo (016 lo descartó).
+- Foco: anillo visible (§2.7) sobre fondo oscuro con `ring-lime`; objetivos táctiles ≥ 44 px.
+
+## V5. Menú de perfil
+
+El draft 1 (y 3,4,5) muestran el chip de perfil: avatar con iniciales (`lime`/`forest`), nombre visible, chevron abajo (`solar:alt-arrow-down-linear`). **El draft no dibuja el panel desplegado.** Documentación mínima, solo con destinos que ya existen:
+- Disparador: el chip actual (avatar + nombre, nombre accesible «Perfil de {nombre}») con chevron.
+- Contenido del panel: «Perfil» (ruta `/cuenta`, hoy el chip entero) y «Cerrar sesión» (hoy botón siempre visible, `AppShell.tsx`). «Acerca de» permanece en la barra (V4). Cero entradas nuevas.
+- Comportamiento: patrón de menú WAI-ARIA con botón disparador (`aria-expanded`, `aria-haspopup`), `Esc` cierra y devuelve el foco, cierre al activar o al perder el foco, sin trampa de teclado.
+- **D19-01 (para Neo)**: si prefiere conservar el chip como enlace directo a `/cuenta` y el botón «Cerrar sesión» visible (estado actual), el chevron se omite. Mientras no decida, el menú de arriba es el valor por defecto.
+- Admin: el draft 12 muestra solo avatar («AD») sin nombre; «Cerrar sesión» real (`AdminPortal.tsx`) se conserva visible (DIF-19-13).
+
+## V6. Selector horizontal de mascotas (Mascotas)
+
+Draft 1: contenedor `inline-flex` `bg-white/50 p-1.5 rounded-full border-white shadow-sm overflow-x-auto`; cada mascota es una píldora (`px-5 py-2.5`, avatar `w-7`, nombre `text-sm`); la activa `bg-midnight text-white shadow-lg` con anillo `ring-lime/50`; las inactivas `text-midnight/60`, avatar en escala de grises; al final un botón circular punteado «+» (`pill-add-pet`).
+- Real: `PetCardList` (`role="listbox"`, `role="option"`) pasa de columna en `lg` a fila horizontal con scroll en **todos** los anchos (H-BP2-4 Opción A se mantiene: sin grilla). Se conservan roles, foco itinerante, `aria-selected`, datos reales por opción (v2.5 §4.2 C10: nombre, especie, indicadores) con el estilo de píldora.
+- El «+» del draft es el **único** botón «Nueva mascota» (C8): conserva su texto accesible real «Nueva mascota» (el draft no tiene texto visible, solo icono; se añade `aria-label`/texto accesible, no texto visible nuevo).
+- Selector de contexto (draft: control segmentado «Mis mascotas | Apartamento»): se aplica sobre `ContextSelector` (`role="tablist"`, etiquetas reales: «Mis mascotas» y el nombre de cada Tipi). Estilo: contenedor `bg-white/60 rounded-xl border-white/50`, activo `bg-white shadow-sm`.
+- El botón de engranaje `btn-context-settings` del draft (`bg-forest text-lime rounded-xl w-10 h-10`, icono `solar:settings-bold-duotone`) **no tiene función real equivalente**: queda como **DECISIÓN DE NEO D1-7** (V14); Sati no lo omite por su cuenta.
+
+## V7. Mascotas: hero, escena y paneles (draft 1)
+
+- **Hero**: `rounded-[3rem]`, `min-h-[450px]`, degradado lineal de V2, foto de perfil de la mascota en cuadro `rounded-[2.5rem]` con borde blanco 4 px **y la misma foto difuminada como fondo** (`opacity-30 blur-2xl scale-110` bajo `bg-midnight/40`) (REQ-MAS19-002). Nombre en `font-display` `text-5xl md:text-8xl` blanco. Línea de datos con los campos reales del perfil (especie, raza, sexo, edad: formatos reales `view-model.ts`).
+- **Sin foto** (EDGE-019-001): fondo de degradado sin imagen difuminada y avatar actual en el cuadro principal.
+- **Escena oculta** (Q19-02=1, decisión previa de Neo, AD-19-04): `PetsPage` deja de montar `HomeSceneImage`; la tarjeta «Escena del Hogar» del draft 1 no se dibuja mientras Neo no revoque Q19-02 (**D1-15**, V14). `HomeScene`, `HomeSceneImage`, `scene-api.ts` y `scene-view.ts` no se modifican ni se eliminan; en Hogares (`HouseholdsPage` L597 y L765) permanecen intactos.
+- **Columna izquierda** (tarjetas «Pendientes de hoy» y «Emergencia» del draft 1: `bg-white/60` y `bg-midnight` con brillo `bg-white/5 blur-3xl`, iconos `solar:alarm-bold-duotone` y `solar:danger-bold-duotone`): exigen datos/funciones que el producto no tiene tal cual (próxima medicina con hora relativa; texto «Ficha QR activada...»). Quedan como **DECISIÓN DE NEO D1-13 y D1-14** (V14). Sati no las sustituye por componentes que no son lo que dibuja el draft.
+- **Panel con pestañas** (`tab-registro`, `tab-salud`...): estilo de píldora en contenedor `bg-midnight/5 rounded-[2rem]`, con icono `solar:notes-bold-duotone` en la pestaña activa, tal cual el draft. Las etiquetas y destinos son los reales (`pet-sections.ts`, `RECORD_MODULES`, Álbum, Co-propiedad, etc.), porque el draft no define otras funciones.
+- Botón `cta-edit-pet` («Editar ficha», icono `solar:pen-new-square-bold-duotone`): **se implementa** conectado a la acción «Editar» real. Botón `cta-share-pet` (`solar:share-bold-duotone`): no hay función «Compartir» en la ficha: **DECISIÓN DE NEO D1-12**. Insignias del hero (`solar:verified-check-bold`, `solar:map-point-bold-duotone`, «Perfil Activo»): **D1-9 y D1-10**.
+
+## V8. Botón «Volver» fijo arriba a la izquierda (REQ-VIS19-005, AD-19-07)
+
+Todas las vistas con «Volver» lo muestran como **primer elemento del contenido, alineado a la izquierda, bajo la barra** (drafts 3 `breadcrumb-back`, 4 `back-to-dashboard`, 5 `btn-back`, 6 `back-link`, 7 `nav-back-btn`, 8 `back-btn`, 10 `nav-back-link`): píldora/enlace con flecha izquierda y texto. «Fijo» significa **posición constante**, no `position: fixed` (taparía la barra). Un componente/clase común en `AppShell`/`LegalLayout`. Textos reales conservados («Volver», «Volver a Tipi», «Volver al acceso», «Volver a la ficha»); los textos del draft («Volver al Dashboard», «Volver al panel principal», «Volver al perfil») no se copian. Destinos y rutas sin cambio.
+
+## V9. Capitalización (REQ-VIS19-004, Q19-04=1)
+
+Capitalización tipo frase en títulos: «Mis tipis», «Salud al día», «Registro de salud». Se respetan nombres propios y acrónimos: «Tipi», «QR», «Google», nombres de mascotas. Sin `uppercase`/`text-transform` y sin títulos en mayúsculas literales. Los drafts usan Title Case («Editar Ficha», «Guardar en Ficha», «Ver Ficha QR», «Crear Nuevo Tipi») y etiquetas `uppercase tracking-widest` (29 usos en el draft 3): **ajuste mínimo** — se aplica la regla de Neo sobre el texto real; se conserva el tamaño, peso y espaciado de la etiqueta pero sin transformación a mayúsculas. Hoy `grep uppercase` en `src/presentation` = 0.
+
+## V10. Acceso y `PublicStatsBlock` (draft 2 completo, D-B, Q19-03=1)
+
+Draft `e8b16ff2-5422-4ccd-8c19-c9e558e103e0`, **todo se implementa tal cual** (clases del draft; sin hex sueltos, V2). Foto local `public/brand/tipi-login.jpg` (la foto de Neo; sustituye a la de Unsplash del draft).
+
+- **Tarjeta**: `max-w-[1280px] min-h-[800px] rounded-[3rem] bg-white/50 border-white/80 shadow-2xl`, dos mitades (`lg:flex-row`), sobre fondo `cream`/`clay`.
+- **Mitad izquierda** (`hidden lg:flex lg:w-1/2`, solo `lg`): `hero-gradient` radial (`#246348 -> #0F172A 70%`, V2) con la foto `tipi-login.jpg` a `object-cover mix-blend-overlay opacity-60` (alt de la foto en español, p. ej. «Perritos»); brillo `bg-lime/10 blur-[100px]` abajo a la izquierda; contenido `p-16 justify-between`:
+  1. Logo Tipi horizontal crema en SVG, `h-12` (V11, D-A).
+  2. Insignia `bg-white/10 backdrop-blur-md rounded-full border-white/20` con icono `solar:stars-minimalistic-bold-duotone` (`text-lime`) y texto `text-xs font-semibold tracking-widest`. **Copy autorizado (cambio 1/2 de Neo): «Seguimiento y bienestar animal»** (en vez de «Liderazgo en Salud Animal»); sin `uppercase` (Q19-04).
+  3. Titular `text-6xl font-display text-white`: «Donde el cuidado» salto «**se encuentra**» (`text-lime italic`) «con la tecnología.» (tal cual el draft).
+  4. Párrafo `text-white/60 text-lg max-w-md`. **Copy autorizado (cambio 2/2 de Neo), exacto: «Únete a la plataforma de seguimiento y bienestar de tus mascotas»**.
+  5. **Prueba social**: bloque `flex items-center gap-4` con el texto `text-white/50 text-sm` alimentado por **`PublicStatsBlock`** con datos reales. Se conserva su lógica: visible solo si `usePublicStats()` != `null` (umbral +50, `public.stats_threshold`, Q19-03/Q19-03-1), `aria-label="Tipi en cifras"`, `data-testid="public-stats"`, dos frases reales («N dueños confían en nosotros» y «Llevamos N mascotas registradas»), sin `aria-live` ni foco (EDGE-019-002). La pila de tres avatares circulares `-space-x-3` con borde `border-forest` del draft usa fotos `pravatar.cc` (recurso externo e identidades inventadas): **DECISIÓN DE NEO D2-7** (V14).
+- **Mitad derecha** (`lg:w-1/2 bg-white p-8 lg:p-20`): control segmentado `bg-midnight/5 rounded-2xl` con «Iniciar sesión» (activo `bg-white shadow-sm`) y «Crear cuenta» (`text-midnight/40`), que enlazan a `/login` y `/register` (DIF-19-10); título `text-3xl font-display` y subtítulo `text-midnight/50`; formulario `grid gap-4`.
+  - **Campos con icono** (login): `solar:user-bold-duotone` y `solar:lock-password-bold-duotone` a la izquierda (`left-5`, `text-midnight/20`, `group-focus-within:text-forest`), campo `pl-12 py-4 bg-cream/30 rounded-2xl border-midnight/5 focus:ring-4 focus:ring-forest/5`; etiquetas `text-[11px] font-semibold tracking-wider text-midnight/40` (sin `uppercase`).
+  - **Botón «Entrar»**: `bg-midnight text-white rounded-[2rem] py-5 text-lg font-bold shadow-xl shadow-midnight/20 hover:bg-forest`, con **flecha** `solar:arrow-right-linear` verde (`text-forest`) dentro de círculo `bg-lime w-7 h-7` que se desplaza `group-hover:translate-x-1`. «Registrarme»: `bg-forest text-lime`, `hover:bg-midnight hover:text-white`, icono `solar:user-plus-bold-duotone`.
+  - Texto bajo el formulario «Si no puedes entrar con tu correo, usa tu usuario.» `text-xs text-midnight/40`.
+  - **Separador «Acceso rápido»**: `h-px bg-midnight/5` + `text-[10px] font-bold text-midnight/20 tracking-widest`.
+  - **Solo Google**: botón/enlace `h-14 rounded-2xl bg-white border-midnight/10 px-8` «Continuar con Google» (`startGoogleLogin`) con el icono de Google **local** (SVG multicolor del propio draft, `logos:google-icon`, incrustado; sin CDN). El draft no incluye Apple.
+  - **Logo gris centrado debajo de Google** (REQ-ACC19-001): logo Tipi en SVG con `opacity-40 grayscale`, centrado bajo el botón de Google, tal cual el draft.
+- Se conservan formularios reales (campos, etiquetas, `aria-label` de los formularios, `ExpiredNotice`, pie legal «Información legal»).
+- **Textos del draft que NO están autorizados a cambiar y que contienen «salud»**: «Accede a tu panel de salud animal.» y «Comienza a trackear la salud de tus mascotas.» Neo solo autorizó dos cambios de copy; Sati no los altera: **DECISIÓN DE NEO D2-11** (V14).
+
+## V11. Marca Tipi (REQ-BRA19-001/002, Q19-01=b, Q19-06=1, D-A)
+
+- **D-A (Neo, deroga K4):** el logo Tipi se muestra como **imagen SVG** de `public/brand/` (`tipi-logo-horizontal*.svg`, o `tipi-simbolo.svg` donde el draft muestra solo el símbolo) en **todos** los lugares donde el draft dibuja logo, en `web/` y `/admin`. **No se escribe «tipi» como texto**: queda derogado el wordmark minúsculo de texto (K4, `BRAND_NAME.toLowerCase()` en `AppShell.tsx` y equivalentes en `/admin`, login, pies y vistas públicas). Nombre accesible del logo: `alt="Tipi"` (la imagen lleva el nombre; sin texto visible duplicado).
+- Texto visible, `<title>`, `alt` y `aria-label` dicen «Tipi». Hoy `src` ya no tiene «Argos» visible (solo `urn:argos:error:` técnico y claves que **no** se renombran). Verificación en cierre (SC-019-003).
+- Logos solo de `public/brand/` (sin zip). `tipi-logo-horizontal-crema.svg` y todo `*-crema.svg` con `<rect fill="#1F3D36">` se limpian de ese rectángulo para que se vean sobre `#121623` (T2606). Barra y panel de degradado: horizontal crema (`h-7` en barra, `h-12` en login). Fondos claros: variante oscura/color; en login bajo Google: la misma variante con `opacity-40 grayscale`. `tipi-simbolo.svg` en iconografía, `tipi-notif-*.svg` en la campana.
+- Barra: el texto «tipi» minúscula junto al símbolo se sustituye por la imagen del logo horizontal (que ya contiene el nombre).
+
+## V12. Cobertura de los 14 drafts
+
+| # | Draft ID | Pantalla(s) real(es) | Bloque | Lo que aporta el draft (se aplica) | Ver diferencias |
+|---|---|---|---|---|---|
+| 1 | `1dcbfc54-b78a-4fe4-9381-0cacf01c2975` | `PetsPage`, `CarePanel`, `EmergencyCard`, `PetCards`, `ContextSelector`, `AppShell` | B | Barra, selector horizontal, hero con foto difuminada, tarjetas, pestañas en píldora | DIF-01..08 |
+| 2 | `e8b16ff2-5422-4ccd-8c19-c9e558e103e0` | `AuthPages` (`/login`, `/register`) | B | **Draft completo (V10)**: foto local `tipi-login.jpg`, degradado, titular con «se encuentra» verde cursiva, iconos en campos, botón Entrar con flecha verde, «Acceso rápido», Google, logo gris centrado, prueba social | DIF-09,10 |
+| 9 | `10978514-53e2-4a12-b0ae-c12cf740d62e` | `EmergencyPublicPage`, `CareLinkPage`, `SharedPage` | B | Tarjetas `rounded-[32px]`: emergencia oscura, cuidador blanca, resumen forest | DIF-11 |
+| 3 | `48349e68-6a63-4082-b77d-347a18d82b24` | `HouseholdsPage` | C | Tarjetas glass, «Volver» superior, listas de miembros y formularios | DIF-14 |
+| 4 | `a5112b0d-d7f2-41c5-931e-95aa700395fa` | `BackupPage` | C | Exportación e importación en tarjetas, barra de fases, zona de arrastre | DIF-15 |
+| 5 | `85fc293c-6ee0-47ab-b54c-1208b5a868ad` | `AccountPage` | C | Secciones en tarjetas (datos, teléfono, seguridad, zona de peligro) | DIF-16 |
+| 6 | `287ad7e7-6fd2-406a-b450-a1b3eb2a1521` | `AlbumPage`, `PhotoAlbum` | C | Cabecera con degradado, rejilla de fotos, estado vacío | DIF-17 |
+| 7 | `b5f09117-47e2-4fd8-93d7-5154b5bf7b63` | `SummaryPreviewPage`, `SharedSummary` | C | Resumen en tarjetas, vista previa del propietario | DIF-18 |
+| 8 | `87416cd0-c40c-47ef-8ce1-92d1c41ce099` | `SolicitudesPage`, `SolicitudCards` | C | Cuatro bloques (aprobaciones, co-propiedad, invitaciones de Tipi, disputas) | DIF-19 |
+| 10 | `344d158d-b286-45a9-a89c-19dabed6e7cb` | `ChooseUsernamePage`, `AccountStatusPage`, `SessionUnverifiedPage`, `TermsPage`, `PrivacyPolicyPage`, `AboutPage`, `LegalLayout` | C | Tarjetas `rounded-[2.5rem]`, «Volver» superior, pie legal | DIF-20 |
+| 11 | `555027e4-7304-4495-86ac-4d7960f256ff` | `AdminPortal` (acceso) | D | Tarjeta `rounded-[32px]`, botón Google, versión | DIF-21 |
+| 12 | `19fb0ead-6e1a-4c9c-91ac-8f1dc9da5944` | `RegistrationsPanel`, `DisputesPanel`, `AdministratorsPanel` | D | Barra oscura de admin, paneles `rounded-3xl`, tablas | DIF-12,13,22 |
+| 13 | `cc7f91c7-e7fd-417c-a29d-c67c245c8435` | `ParametersPanel`, `SceneLimitsPanel` | D | «Saltar a», tarjetas por bloque, estados | DIF-23 |
+| 14 | `34faf259-5197-4040-8da4-1811b19694b0` | `PromoPanel`, `SuggestionsPlaceholder`, `LegalReferencePanel`, `AboutPanel` | D | Tablas por fuente, generador QR, tarjetas de documentos | DIF-24 |
+
+**Cobertura: 14 de 14 drafts** (SC-019-001). Cada draft se descargó con `superdesign get-design --draft-id <ID>` el 2026-12-02 y se contrastó con la pantalla real.
+
+## V13. Lista de diferencias draft ↔ código real (ajustes mínimos)
+
+Criterio (v3.1): el draft manda en estética **y en sus elementos visuales** (todos se implementan). El valor dinámico que el draft pinta como ejemplo (nombre de mascota, cifras, fechas, personas) se sustituye por el dato real **en el mismo elemento y posición**. El código manda solo en funcionalidad y semántica. Lo que exigiría inventar datos/función, recurso externo o contradice un contrato `LOCKED` no se resuelve aquí: va a la lista DECISIÓN DE NEO (V14).
+
+| ID | Draft | Real | Ajuste mínimo |
+|---|---|---|---|
+| DIF-19-01 | Barra con 4 enlaces: Mascotas, **Hogares**, Solicitudes, Respaldo; sin «Acerca de» | 5 enlaces: Mascotas, Solicitudes, **Tipis**, Respaldo, Acerca de | Estilo del draft, enlaces y textos reales (V4) |
+| DIF-19-02 | Chip de perfil con chevron; sin «Cerrar sesión» | Chip enlace a `/cuenta` + botón «Cerrar sesión» | Menú de perfil con destinos existentes (V5); D19-01 |
+| DIF-19-03 | Barra de navegación **inferior** móvil (4 iconos: inicio, mascotas, notificaciones, perfil) con destinos duplicados y sin etiquetas | Sin barra inferior (v2.5 C2, WCAG 2.4.3; 016 sin menú colapsable) | No se implementa; enlaces en el flujo superior (V4). D19-02 |
+| DIF-19-04 | Selector de mascotas con foto Unsplash y estado en escala de grises | Avatares propios (`PetAvatar`), `listbox` con datos completos | Estilo de píldora sobre el `listbox` real (V6) |
+| DIF-19-05 | Botón engranaje de contexto (`btn-context-settings`) | Sin contraparte | **DECISIÓN DE NEO D1-7** (V14) |
+| DIF-19-06 | Hero con insignia «Perfil Activo», «En Apartamento», verificado, «Editar ficha», «Compartir» | Datos de `PetDashboard`; «Editar» real; sin «Compartir» ni insignia de estado/verificación | «Editar ficha» se implementa; resto **DECISIÓN DE NEO D1-9, D1-10, D1-12** (V14) |
+| DIF-19-07 | Tarjeta «Escena del Hogar» + «Cambiar foto» + «Luz de día» | `HomeSceneImage` | Oculta por Q19-02=1 (decisión previa de Neo); no eliminada (V7). **D1-15** |
+| DIF-19-08 | Pestañas Registro/Salud/Cuidador/Álbum/Co-propiedad y formulario «Tipo de evento / Fecha» de ejemplo | Pestañas y formularios reales por módulo (`RecordForm`) | Estilo del draft sobre los componentes reales; campos y textos reales |
+| DIF-19-09 | Panel izquierdo con titular «Donde el cuidado se encuentra con la tecnología», insignia «Liderazgo en Salud Animal», párrafo «Únete a la plataforma más avanzada para el seguimiento clínico y bienestar de tus mascotas», `+2,500 dueños` y avatares `pravatar` | `PublicStatsBlock` (2 frases, umbral +50) | **Se implementa completo (V10)** con foto `tipi-login.jpg`. Copy: titular tal cual; insignia «Seguimiento y bienestar animal»; párrafo «Únete a la plataforma de seguimiento y bienestar de tus mascotas»; cifras reales de `PublicStatsBlock`. Avatares: D2-7 |
+| DIF-19-10 | Pestañas «Iniciar Sesión/Crear Cuenta», «Nueva Cuenta», «Comienza a trackear...» (Title Case) | `LoginPage`/`RegisterPage` con rutas separadas `/login` y `/register` | Rutas reales; el control segmentado enlaza a `/login` y `/register`; capitalización tipo frase (Q19-04); «Comienza a trackear la salud de tus mascotas» y «panel de salud animal»: **D2-11** |
+| DIF-19-11 | Vistas públicas agrupadas en una sola página de muestra con navegación «Emergencia/Cuidador/Clínico», pie «Términos de Servicio/Privacidad/Contacto» y teléfonos `+34...` | Tres rutas públicas (`/e/:token`, `/c/`, `/shared/:token`), sin enlaces de contacto; emergencia en texto plano sin enlaces telefónicos | Las tres tarjetas se implementan (V14, D9-1..D9-3 con sus partes sujetas a decisión); el envoltorio «System Showcase», navegación y pie «Contacto» no son pantallas del producto (D9-4, D19-03); datos y reglas de privacidad reales |
+| DIF-19-12 | Barra admin con pestañas: Solicitudes, **Disputas**, Parámetros, Visitas y QR, Perfiles y roles, Sugerencias (draft 12); «Panel/Visitas y QR/Legal/Acerca de» (14); «Escenas/Parámetros/Cuentas/Estadísticas» (13) | 7 secciones reales: Solicitudes (con Disputas dentro), Parámetros, Visitas y QR, Perfiles y roles, Sugerencias, Términos y privacidad, Acerca de | Estilo de barra del draft; secciones, orden, permisos y `?tab=` reales; sin «Disputas», «Escenas», «Cuentas» ni «Estadísticas» como pestañas |
+| DIF-19-13 | Admin sin «Cerrar sesión» | `AdminPortal` | Se conserva visible, con el estilo de botón de la barra |
+| DIF-19-14 | Hogares: etiquetas `uppercase`, «Crear Nuevo Tipi», «Crear Hogar», «Volver al Dashboard», roles «PROPIETARIO/ACTIVO» | Textos reales de `HouseholdsPage` | Estilo del draft; textos reales y capitalización tipo frase |
+| DIF-19-15 | Respaldo con barra de fases y copy de muestra («Resumen de importación: Se han detectado 3 mascotas...») | `BackupPage` con REQ-UI2-007 | Estilo del draft; fases, vista previa y textos reales |
+| DIF-19-16 | Perfil con idioma (Español/Inglés/Portugués), zona horaria, «Centro de Ayuda», «Soporte» | `AccountPage` en 3 grupos (`?tab=`), sin esos controles si no existen | Solo campos reales; «Centro de ayuda» y «Soporte» no se implementan (D19-04) |
+| DIF-19-17 | Álbum con filtro, eliminar por foto, «12 fotos guardadas», «PNG o JPG hasta 10MB» | `PhotoAlbum` (cola de subida, tope por mascota) | Estilo; acciones y textos reales |
+| DIF-19-18 | Resumen con campos de ejemplo (Golden Retriever, 28.5 kg, microchip) | `SharedSummary`/`SummaryPreviewPage` | Estilo; datos y secciones reales |
+| DIF-19-19 | Solicitudes con «DE: CARLOS MÉNDEZ», «Ignorar/Unirse/Declinar» | `SolicitudesPage` | Estilo; textos y acciones reales |
+| DIF-19-20 | Onboarding/Acerca de con cita, «Nuestra misión», «Cookies» y pie «Ayuda/Contacto» | Textos reales de `AboutPage` (markdown editable), `LegalLayout` | Estilo; sin cita, misión, Cookies, Ayuda ni Contacto |
+| DIF-19-21 | Admin acceso con «Panel de Control para el equipo interno de Tipi» y versión `v2.4.12-PROD` | `AdminPortal` y `AppVersion` | Estilo; textos y versión reales |
+| DIF-19-22 | Admin 12: «Umbral superado», «Cargar más solicitudes», cupos «4 de 20», «Ver lista completa» | Paneles reales | Estilo; solo estados y controles existentes |
+| DIF-19-23 | Parámetros con claves y «Prompt Blocks» en JSON de ejemplo, «Reiniciar cuota administrativa» | `ParametersPanel`, `SceneLimitsPanel` (3 tarjetas, acordeones, 017) | Estilo; contenido, claves y acciones reales |
+| DIF-19-24 | Visitas con cifras de ejemplo, `Imprimir A6`, términos «v2.4.0» | `PromoPanel`, `LegalReferencePanel`, `AboutPanel` | Estilo; datos y botones reales |
+| DIF-19-25 | Todos los drafts cargan Tailwind, Iconify, fuentes e imágenes por CDN/Supabase/Unsplash | CSP 018 sin recursos externos | Todo local (V3, V4); sin imágenes de muestra |
+| DIF-19-26 | Pie de muestra «© 2024 Tipi S.L.», «Todos los derechos reservados» | `LegalFooter` real | Se conserva el pie real |
+
+## V14. Tabla IMPLEMENTAR vs DECISIÓN DE NEO (reemplaza al antiguo «textos de muestra que NO se copian»)
+
+Regla: **nada se excluye por ser «copy de muestra»**. Los 14 drafts se respetan tal cual. Cada diferencia entre un draft y el código está en una de dos listas. Numeración regenerada en v3.1 a partir de los drafts descargados (`superdesign get-design`); las actas previas D1/D2/D9 de la sesión no estaban en disco. «Dato real en la misma posición» (nombres de mascota, cifras, fechas, personas) no es una omisión: es el contenido del elemento.
+
+### V14.A — IMPLEMENTAR (visual puro; sin dato, función ni contrato nuevos)
+
+| ID | Draft | Elemento | Cómo |
+|---|---|---|---|
+| D1-1 | 1 | Iconos de nav: heart-pulse (Mascotas), home-smile (Tipis), mailbox (Solicitudes), shield-check (Respaldo) | V4, D-C |
+| D1-2 | 1 | Logo SVG horizontal crema `h-7` en la barra | V11, D-A |
+| D1-3 | 1 | Campana `tipi-notif-*.svg`, separador, chip con avatar `lime`/`forest` | V4; `NotificationCenter` real |
+| D1-4 | 1 | Chevron `solar:alt-arrow-down-linear` en el chip de perfil y menú | V5 (D19-01) |
+| D1-5 | 1 | Selector de píldoras: activa `bg-midnight` con anillo `ring-lime/50`, inactivas con avatar en escala de grises, botón «+» punteado | V6 |
+| D1-6 | 1 | Control segmentado «Mis mascotas \| {Tipi}» | V6 |
+| D1-8 | 1 | Hero: foto en cuadro `rounded-[2.5rem]` + misma foto difuminada, nombre `text-5xl md:text-8xl`, línea especie·raza·sexo·edad | V7 |
+| D1-11 | 1 | Botón «Editar ficha» con icono `pen-new-square` | V7, acción real |
+| D1-16 | 1 | Pestañas en píldora con icono notes en la activa | V7 |
+| D1-17 | 1 | Panel «Registro de salud»: icono `clipboard-list`, formulario (tipo de evento, fecha, botón «Guardar en ficha» con icono `check-circle`), estado vacío «Sin eventos recientes / El historial médico de {nombre}...» | Estilo del draft sobre `RecordForm` real. Si el copy vacío literal está en un contrato `LOCKED`, Keymaker lo escala (no decide) |
+| D3-1 | 3 | Iconos de nav `paw-print`/`home`/`mail` y burbuja lime «Comunidad» en Mis tipis | V4, D-C |
+| D4-1 | 4 | Iconos `dog`/`home`/`database`, burbuja «Seguridad» y `shield-check` | V4, D-C |
+| D5-1 | 5 | Burbuja «Ajustes» en Perfil | V4, D-C |
+| D2-1 | 2 | Foto de fondo `tipi-login.jpg` con `mix-blend-overlay opacity-60` | V10, D-B/D-D |
+| D2-2 | 2 | Degradado radial del panel izquierdo | V10 |
+| D2-3 | 2 | Logo crema SVG `h-12` arriba a la izquierda | V10, D-A |
+| D2-4 | 2 | Insignia con icono stars; copy «Seguimiento y bienestar animal» | V10 (cambio 1 de Neo) |
+| D2-5 | 2 | Titular con «se encuentra» en `lime italic` | V10 |
+| D2-6 | 2 | Párrafo «Únete a la plataforma de seguimiento y bienestar de tus mascotas» | V10 (cambio 2 de Neo) |
+| D2-8 | 2 | Brillo `bg-lime/10 blur-[100px]` | V10 |
+| D2-9 | 2 | Tarjeta `rounded-[3rem]` de dos mitades | V10 |
+| D2-10 | 2 | Control segmentado Iniciar sesión / Crear cuenta (enlaza a rutas) | V10 |
+| D2-12 | 2 | Iconos en campos (user, lock-password) y foco `ring-4 ring-forest/5` | V10 |
+| D2-13 | 2 | Botón «Entrar» midnight→forest con flecha verde en círculo lime; «Registrarme» con icono user-plus | V10 |
+| D2-14 | 2 | Texto «Si no puedes entrar con tu correo, usa tu usuario.» | V10 |
+| D2-15 | 2 | Separador «Acceso rápido» | V10 |
+| D2-16 | 2 | Google con icono local + logo gris centrado debajo (`opacity-40 grayscale`) | V10, D-A/D-B |
+| D2-17 | 2 | Prueba social: texto con cifras reales de `PublicStatsBlock` (umbral +50) | V10, Q19-03 |
+| D9-1 | 9 | Tarjeta de emergencia oscura `rounded-[32px]`: alergias críticas, contactos (texto plano sin `tel:`, regla de privacidad vigente) y aviso «Esta información es solo para casos de emergencia. No compartas este enlace.» | Estilo + datos reales de `EmergencyPublicPage` |
+| D9-2 | 9 | Tarjeta de cuidador blanca: tareas con estado y botón «Marcar hecho» | Estilo + tareas reales de `CareLinkPage` |
+| D9-3 | 9 | Tarjeta de resumen `forest`: nombre, peso, edad | Estilo + datos reales de `SharedPage` |
+
+### V14.B — DECISIÓN DE NEO (exige dato/función inexistente, recurso externo, o contradice contrato o decisión previa; **Sati no resuelve**)
+
+| ID | Draft | Elemento del draft | Causa | Valor mientras Neo no decida |
+|---|---|---|---|---|
+| D1-7 | 1 | Engranaje `btn-context-settings` | Sin función real | No se dibuja |
+| D1-9 | 1 | Insignia «Perfil Activo» (`bg-lime`) | No existe estado «activo» de perfil | No se dibuja |
+| D1-10 | 1 | Insignias verificado (`verified-check`) y ubicación «En {Tipi}» (`map-point`) | Sin dato de verificación; la ubicación solo coincide con el Tipi activo si Neo lo confirma | No se dibujan |
+| D1-12 | 1 | Botón «Compartir» (`share-bold-duotone`) del hero | No hay función de compartir en la ficha | No se dibuja |
+| D1-13 | 1 | Tarjeta «Pendientes de hoy» (próxima medicina «en 2h», enlace «Ir a Modo Cuidador») | Exige calcular próxima dosis/hora relativa: dato inexistente | No se dibuja |
+| D1-14 | 1 | Tarjeta «Emergencia» (alergia, texto «Ficha QR activada y visible...», «Ver Ficha QR») | Afirma un estado de QR que el producto no expone en esa vista; las alergias críticas y el QR existen en otros componentes | No se dibuja |
+| D1-15 | 1 | Tarjeta «Escena del Hogar» (cambiar foto, «Luz de día») | Contradice Q19-02=1 (escena oculta, decisión de Neo) | No se dibuja |
+| D1-18 | 1 | Barra inferior móvil de 4 iconos | Rompe orden de foco y duplica destinos (D19-02, v2.5 C2) | No se dibuja |
+| D1-19 | 1 | Icono para «Acerca de» | Ningún draft lo dibuja | Sin icono |
+| D1-20 | 1 | Etiqueta «Hogares» (drafts 3, 4, 5 dicen «Tipis») | Vocabulario del producto/spec | «Tipis» |
+| D-C1 | 1, 3, 4 | Icono de Mascotas (heart-pulse / paw-print / dog) y Respaldo (shield-check / database) distintos según el draft | Los drafts se contradicen | Los del draft 1 |
+| D2-7 | 2 | Pila de 3 avatares `pravatar.cc` junto a la prueba social | Recurso externo (CSP 018) y personas inventadas | No se dibuja la pila; sí el texto (D2-17) |
+| D2-11 | 2 | «Accede a tu panel de salud animal.», «Comienza a trackear la salud de tus mascotas.» (y «Nueva Cuenta») | Contienen «salud»/«trackear»; Neo autorizó solo dos cambios de copy en este draft | Se conservan tal cual el draft hasta que Neo indique otro copy; **pendiente de confirmación** |
+| D9-4 | 9 | Envoltorio «System Showcase», nav «Emergencia/Cuidador/Clínico», numeración 01/02/03, pie «Términos de Servicio/Privacidad/Contacto» | No es pantalla del producto; «Contacto» sin canal (D19-03) | No se dibujan; pie legal real |
+| D9-5 | 9 | Barra «50% completado» y «Hecho por Juan a las 09:15» (cuidador) | Requiere confirmar que `CareLinkPage` expone total y autor/hora; si no, es dato inexistente | Solo lo que la API ya devuelve |
+| D9-6 | 9 | Resumen: «Último diagnóstico», «Documentos recientes» (descarga) y botones imprimir/descargar | No hay campos ni función equivalentes en `SharedSummary` | No se dibujan |
+| D19-03 | 8, 9, 10 | Pie «Contacto»/«Soporte» | Sin canal real | No se muestra |
+| D19-04 | 5 | «Centro de ayuda», «Soporte», idioma/zona horaria | Sin función real | No se muestran |
+
+Los elementos de los drafts 3..8, 10..14 distintos de los citados arriba se rigen por V13: estilo y elementos del draft, datos y acciones reales en la misma posición; si Keymaker o Sati encuentran un elemento visual que exigiría dato o función inexistente, lo añaden aquí como nueva fila **DECISIÓN DE NEO** (no lo omiten).
+
+## V15. Decisiones abiertas para Neo (Nivel 2)
+
+Además de la tabla V14.B:
+
+| ID | Pregunta | Valor por defecto aplicado |
+|---|---|---|
+| D19-01 | Chip de perfil como menú desplegable (draft) o enlace directo con «Cerrar sesión» visible (hoy) | Menú con «Perfil» y «Cerrar sesión» (V5) |
+| D19-02 | Barra de navegación inferior móvil del draft 1 (= D1-18) | No implementada: duplica destinos, iconos sin etiqueta y rompe el orden de foco |
+| D19-03 | Pie «Contacto»/«Soporte» de los drafts 8, 9, 10 | No existe canal real; no se muestra |
+| D19-04 | «Centro de ayuda» y «Soporte» del draft 5 | No se muestran |
+| D19-T1 | `midnight`/`forest` con 3 pares de hex distintos entre drafts (`#121623/#0F172A/#0B1A14`; `#1F3D36/#1D4F3A`) | `midnight #121623`, `forest #1F3D36` (draft 1 y logo) |
+| D19-T2 | `terracota` con 5 hex distintos y valor actual `#C4552D` con regla de uso restringido | Se mantiene `#C4552D` para texto/controles y el valor del draft 1 solo en acentos decorativos |
+
+Ninguna impide arrancar el bloque A: los valores por defecto están fijados. Resueltas por Neo en v3.1 (ya no son decisiones): D-A (logo imagen SVG), D-B (draft 2 completo), D-C (burbujas e iconos), D-D (foto `tipi-login.jpg`); K4 derogado.
+
+## V16. Invariantes que no cambian (v2.5 §8 sigue vigente)
+
+Roles `tablist`/`tab`/`tabpanel`/`listbox`/`option`, `aria-*`, `data-testid`, ids (`pet-panel`, `main-content`), foco visible, `prefers-reduced-motion`, objetivos táctiles de 48 px, un único «Nueva mascota» en el DOM, textos reales, rutas y contratos. Verificación a 320, 768, 1024 y 1280 px y axe-core WCAG 2.1 AA en el cierre (T2690).
+
+---
+
+# PARTE II — v2.5 (referencia; ver nota de precedencia arriba)
+
+# ARGOS — Blueprint de interfaz v2.5 (diseño visual, estructura y componentes) — conservado como Parte II
 
 - **Fecha:** 2026-11-14. **Autora:** Sati (Directora de Arte y Diseñadora de Producto). **Versión:** 2.5 (decisión de Neo, opción C de la pieza T295 y petición de v2.5: §5.3 `/backup` recoge REQ-UI2-007 con arrastre, previsualización y barra de fases, y se registran las desviaciones aceptadas D4 a D9 en §9; v2.4 archivada en `claude/archivo/ui_blueprint-v2.4.md`, v2.3 archivada en `claude/archivo/ui_blueprint-v2.3.md`, v2.2 en `claude/archivo/ui_blueprint-v2.2.md`, v2.1 en `claude/archivo/ui_blueprint-v2.1.md`, v2.0 en `claude/archivo/ui_blueprint-v2.0.md`). **Estado:** REVIEW (pendiente de que `/oracle` confirme que §5.3 coincide con REQ-UI2-007 y que las desviaciones aceptadas están bien justificadas).
 - **Sustituye a:** v1.1 (archivada en `claude/archivo/ui_blueprint-v1.1.md`). La v1.1 definía tokens y apéndices; sus tokens se conservan aquí sin cambio de valor. Los pares de contraste de v1.1 se consultan en ese archivo, no se citan por cifra.

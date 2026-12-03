@@ -1,0 +1,35 @@
+## T2621 riel y selector de contexto
+  riel: {"flexDir":"row","radius":"9999px","h":66,"w":652}
+  botones «Nueva mascota» en el DOM: 1
+  contexto: tablist=1 activo=Mis mascotas
+## T2622 hero CON foto
+  {"radius":"48px","bg":"linear-gradient(135deg, rgb(18, 22, 35) ","backdrop":{"filter":"blur(40px)","opacity":"0.3"},"imgs":[{"alt":"","src":"/api/pets/9f545c1f-2c44-459c-a1d9-1ca1832e653b/avatar?v=1","ext":false,"ok":true},{"alt":"","src":"/api/pets/9f545c1f-2c44-459c-a1d9-1ca1832e653b/avatar?v=1","ext":false,"ok":true}],"h2":{"font":"\"Tipi Display\", Inte","color":"rgb(255, 255, 255)","size":"96px"},"w":1200}
+  captura mascotas-hero-con-foto-1280.png overflowX=0
+  captura mascotas-hero-con-foto-320.png overflowX=0
+## T2623 escena oculta
+  elementos de escena en Mascotas: 0
+## T2621 pestanas y paneles
+  tablist: {"radius":"32px","bg":"rgba(18, 22, 35, 0.05)"} pestanas=["Mis mascotas","Registro","Compartir","Propietarios","Modo cuidador","Álbum","Peso","Medidas","Vacunas","Desparasitación","Consultas","Parámetros","Historial / archivos"]
+## Registrar cuidado (CarePanel)
+  rutina creada visible=true
+  captura mascotas-carepanel-1280.png overflowX=0
+  captura mascotas-carepanel-320.png overflowX=0
+## Ver emergencia (EmergencyCard)
+  ficha QR: Ficha QR de emergencia | La ficha QR está activa. | Alergias críticas visibles: 1 | Teléfonos visibles: 1 | Tu teléfono se muestra en esta ficha. | Dejar de mostrar mi teléfono | Generar un código nue
+  captura mascotas-emergencia-1280.png overflowX=0
+  captura mascotas-emergencia-320.png overflowX=0
+## T2621 editar mascota
+  captura mascotas-edicion-1280.png overflowX=0
+  captura mascotas-edicion-320.png overflowX=0
+  tras editar: titulo=Luna Editada (foto en hero=1)
+## T2621 crear mascota (sin foto) y T2622 hero SIN foto
+  riel opciones=Luna EditadaPerro · 6 años, 7  || TTobyPerro · 5 años, 8 meses ·
+  Toby (sin foto): {"radius":"48px","bg":"linear-gradient(135deg, rgb(18, 22, 35) ","backdrop":null,"imgs":[],"h2":{"font":"\"Tipi Display\", Inte","color":"rgb(255, 255, 255)","size":"96px"},"w":1200}
+  iniciales visibles: T
+  captura mascotas-hero-sin-foto-1280.png overflowX=0
+  captura mascotas-hero-sin-foto-320.png overflowX=0
+## Hogares conserva escena (revision de codigo)
+  /households titulo=Tipis
+## Errores de consola: 2
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

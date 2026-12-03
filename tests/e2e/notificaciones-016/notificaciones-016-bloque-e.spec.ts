@@ -59,7 +59,7 @@ test.describe('notificaciones 016 Bloque E: preferencias (T2256)', () => {
     await page.goto('/cuenta#notificaciones');
     const activity = page.getByRole('checkbox', { name: 'Actividad de co-propietarios y Tipi' });
     await expect(activity).toBeChecked();
-    await expect(page.getByRole('checkbox', { name: 'Modo Cuidador' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Modo cuidador' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Salud y QR' })).toBeChecked();
 
     await activity.uncheck();
@@ -105,9 +105,9 @@ test.describe('notificaciones 016 Bloque E: preferencias (T2256)', () => {
       const page = await beto.newPage();
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/cuenta#notificaciones');
-      await expect(page.getByRole('checkbox', { name: 'Modo Cuidador' })).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: 'Modo cuidador' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'scroll horizontal').toBe(true);
-      for (const name of ['Modo Cuidador', 'Actividad de co-propietarios y Tipi', 'Salud y QR']) {
+      for (const name of ['Modo cuidador', 'Actividad de co-propietarios y Tipi', 'Salud y QR']) {
         const label = page.locator('label', { has: page.getByRole('checkbox', { name }) });
         const box = await label.boundingBox();
         expect(box!.height, `${name} alto`).toBeGreaterThanOrEqual(48);

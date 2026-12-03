@@ -98,14 +98,14 @@ describe('componentes de la SPA (render estático)', () => {
     expect([markup.includes('role="alertdialog"'), /<button[^>]*disabled=""[^>]*>Eliminar definitivamente/.test(markup)]).toEqual([true, true]);
   });
 
-  it('[REQ-UI-005] estando autenticado el botón de cierre de sesión está siempre en la cabecera', () => {
+  it('[REQ-UI-005] estando autenticado la cabecera ofrece el menú de perfil (019, D19-01 = a: «Cerrar sesión» vive en su panel; el cierre abierto se cubre en t1911)', () => {
     // NavLink usa useLayoutEffect: React lo avisa en render de servidor; el aviso no afecta al marcado.
     const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const markup = html(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Andrés', pendingRequests: 2, onLogout: noop })));
     const warnings = warn.mock.calls.map((c) => String(c[0]));
     warn.mockRestore();
     expect(warnings.every((w) => w.includes('useLayoutEffect does nothing on the server'))).toBe(true);
-    expect([markup.includes('>Cerrar sesión<'), markup.includes('Andrés'), markup.includes('data-pending-requests="2"'), markup.includes('2 pendientes')]).toEqual([true, true, true, true]);
+    expect([markup.includes('aria-label="Perfil de Andrés"'), markup.includes('Andrés'), markup.includes('data-pending-requests="2"'), markup.includes('2 pendientes')]).toEqual([true, true, true, true]);
   });
 
   it('[REQ-UI-006][REQ-HOUSE2-001][REQ-HOUSE2-002] el propietario ve solo miembros ACTIVE con su rol y "Propietario", y las acciones de retirar y eliminar el hogar; no abandona', () => {

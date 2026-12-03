@@ -1,0 +1,50 @@
+## Barra
+  header: {"bg":"rgb(18, 22, 35)","pos":"sticky","radius":"9999px","y":12,"w":1232}
+  logo: {"src":"/brand/tipi-simbolo-crema.svg","ok":true} wordmark=tipi
+  captura mascotas-barra-1280.png overflowX=0
+  captura mascotas-barra-320.png overflowX=0
+## Enlaces de la barra
+  Solicitudes: url=/solicitudes ok=true activo="Solicitudes"
+  captura nav-solicitudes-1280.png overflowX=0
+  captura nav-solicitudes-320.png overflowX=0
+  Tipis: url=/households ok=true activo="Tipis0 Tipis0 Tipis"
+  captura nav-tipis-1280.png overflowX=0
+  captura nav-tipis-320.png overflowX=0
+  Respaldo: url=/backup ok=true activo="Respaldo"
+  captura nav-respaldo-1280.png overflowX=0
+  captura nav-respaldo-320.png overflowX=0
+  Mascotas: url=/ ok=true activo="Mascotas"
+  Acerca de: url=/acerca-de ok=true activo="(pagina publica fuera del marco, preexistente)"
+  captura nav-acerca-de-1280.png overflowX=0
+  captura nav-acerca-de-320.png overflowX=0
+## Menu de perfil
+  cerrado: expanded=false items=0
+  abierto: expanded=true items=["Perfil","Cerrar sesión"] foco=Perfil
+  captura menu-perfil-abierto-1280.png overflowX=0
+  captura menu-perfil-abierto-320.png overflowX=0
+  ArrowDown foco=Cerrar sesión
+  Esc: cerrado=true foco en disparador=true
+  clic fuera: cerrado=true
+  Perfil -> /cuenta cerrado=true
+  320: panel x=40 w=224 dentro=true
+## Campana
+  panel campana visible=false
+## Cerrar sesion
+  -> /login sesion=401
+## /admin
+  {"header":"rgb(18, 22, 35)","nav":"rgb(18, 22, 35)","logo":"/brand/tipi-logo-horizontal-crema.svg"}
+  Solicitudes: activo="Solicitudes" url=/admin
+  Parámetros: activo="Parámetros" url=/admin?tab=parametros
+  Visitas y QR: activo="Visitas y QR" url=/admin?tab=promocion
+  Perfiles y roles: activo="Perfiles y roles" url=/admin?tab=perfiles
+  Sugerencias: activo="Sugerencias" url=/admin?tab=sugerencias
+  Términos y privacidad: activo="Términos y privacidad" url=/admin?tab=legal
+  Acerca de: activo="Acerca de" url=/admin?tab=acerca-de
+  admin 1280 overflowX=0
+  admin 320 overflowX=0
+  admin Cerrar sesion OK
+## Errores de consola: 4
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  http://127.0.0.1:5600/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+  admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+  admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

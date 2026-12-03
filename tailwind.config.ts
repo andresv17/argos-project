@@ -4,6 +4,10 @@ import type { Config } from 'tailwindcss';
  * Design tokens de `ui_blueprint.md` v1.1 (sección 1). Valores HEX verificados por contraste WCAG 2.1 (59 pares, 0 fallos).
  * Colores de dominio (owner-1..8 y semáforo) se mantienen con sus tonos semánticos; los colores de marca viven aquí.
  */
+// Valores que se repiten en colores y degradados (un solo lugar, REQ-VIS19-002).
+const MIDNIGHT = '#121623';
+const FOREST = '#1F3D36';
+
 const config: Config = {
   content: ['./index.html', './admin.html', './src/presentation/web/**/*.{ts,tsx}', './src/presentation/admin/**/*.{ts,tsx}'],
   theme: {
@@ -11,9 +15,20 @@ const config: Config = {
       colors: {
         // Paleta oficial Tipi (D10-02, REQ-TIP10-003): ÚNICO lugar de los valores. Regla de Neo (Terracota, opción a): `terracota` solo en acentos
         // decorativos, títulos grandes (>= 24 px, o 18.66 px en negrita), íconos grandes y el anillo de foco; NUNCA en texto normal, enlaces ni botones con etiqueta normal.
-        primary: { DEFAULT: '#1F3D36', hover: '#16302A' },
+        primary: { DEFAULT: FOREST, hover: '#16302A' },
         cream: '#EFE8D8',
         terracota: '#C4552D',
+        // Feature 019 (REQ-VIS19-002, ui_blueprint v3.0 V2; D19-T1/D19-T2 con los valores por defecto): paleta de los drafts de Superdesign. Un solo lugar para los hex.
+        // `forest` es el mismo Bosque de `primary` (alias para los degradados); `terracota-soft` (draft 1) solo en acentos decorativos, nunca en texto ni controles.
+        midnight: MIDNIGHT,
+        forest: FOREST,
+        lime: '#C5F35A',
+        clay: '#F4EFE8',
+        'terracota-soft': '#D97757',
+        hairline: '#E2E8F0',
+        // Admin (draft 12): conserva sus nombres de token; solo el fondo y el tinte de pradera difieren de la web.
+        'admin-cream': '#FAF9F6',
+        'admin-meadow': '#E9F1EF',
         // Derivados del Bosque y la Crema (sin colores de marca nuevos).
         secondary: '#2F5248',
         accent: { DEFAULT: '#E0D6BD', soft: '#F6F1E4' },
@@ -36,12 +51,36 @@ const config: Config = {
           8: '#4338ca',
         },
       },
+      // Draft 2 (019, T2627): entrada suave del formulario de acceso (0,4 s); `motion-reduce:animate-none` la apaga.
+      keyframes: { 'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } } },
+      animation: { 'fade-in': 'fade-in 0.4s ease-out both' },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
         display: ['"Tipi Display"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
+      // Tipografía (REQ-VIS19-001): solo Inter 400/600 y Tipi Display 800. Los pesos intermedios y altos se mapean a 600 (énfasis); los titulares toman 800 de `.font-display` y h1..h6 (styles.css).
+      fontWeight: {
+        medium: '600',
+        bold: '600',
+        extrabold: '600',
+        black: '600',
+      },
+      // Radios de los drafts (V2): hero 3rem, tarjetas y paneles 2.5rem, bloques internos 2rem.
+      borderRadius: {
+        hero: '3rem',
+        panel: '2.5rem',
+        block: '2rem',
+      },
       boxShadow: {
-        glass: '0 8px 32px rgba(15, 23, 42, 0.06)',
+        glass: '0 8px 32px rgba(15, 23, 42, 0.1)',
+        hero: '0 25px 50px -12px rgba(18, 22, 35, 0.2)',
+        admin: '0 4px 20px -2px rgba(18, 22, 35, 0.05)',
+      },
+      // Degradados cálidos de los drafts (V2), sin imágenes de terceros.
+      backgroundImage: {
+        'hero-gradient': `linear-gradient(135deg, ${MIDNIGHT} 0%, ${FOREST} 100%)`,
+        'hero-gradient-radial': `radial-gradient(circle at top right, ${FOREST}, ${MIDNIGHT} 70%)`,
+        'page-gradient': 'linear-gradient(180deg, #F9F7F2 0%, #F4EFE8 55%, #F2EEE3 100%)',
       },
       minHeight: {
         touch: '3rem',

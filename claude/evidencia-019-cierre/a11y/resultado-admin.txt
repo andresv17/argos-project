@@ -1,0 +1,34 @@
+## axe-core WCAG 2.1 A/AA a 320 y 1280 + foco visible + reduced-motion (admin)
+  OK    axe admin acceso@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    axe admin acceso@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    foco admin acceso: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin acceso: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe admin Solicitudes@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    axe admin Solicitudes@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    foco admin Solicitudes: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Solicitudes: animaciones infinitas activas=0 transiciones transform/all=2 (informativo)
+  OK    axe admin Parámetros@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    axe admin Parámetros@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco admin Parámetros: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Parámetros: animaciones infinitas activas=0 transiciones transform/all=3 (informativo)
+  OK    axe admin Visitas y QR@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=27
+  OK    axe admin Visitas y QR@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=27
+  OK    foco admin Visitas y QR: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Visitas y QR: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe admin Perfiles y roles@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    axe admin Perfiles y roles@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    foco admin Perfiles y roles: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Perfiles y roles: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe admin Sugerencias@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=23
+  OK    axe admin Sugerencias@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=23
+  OK    foco admin Sugerencias: 10 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Sugerencias: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe admin Términos y privacidad@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    axe admin Términos y privacidad@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    foco admin Términos y privacidad: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Términos y privacidad: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    axe admin Acerca de@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    axe admin Acerca de@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    foco admin Acerca de: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Acerca de: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+## Resumen: pantallas=8 axe_serias_criticas=0 axe_moderadas_menores=0 foco_sin_indicador=0 reduced_motion_infinitas=0

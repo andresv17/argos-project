@@ -5,6 +5,7 @@
  */
 import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { FORM_ERROR_KEY, type FieldErrors } from '../validation.ts';
 
 interface FieldProps {
@@ -20,18 +21,33 @@ interface FieldProps {
   readonly step?: string;
   readonly inputMode?: 'numeric' | 'decimal';
   readonly placeholder?: string;
+  /** Estilo de los formularios de acceso (draft 2, 019): `login` = campos grandes con icono; `register` = campos compactos. Sin valor, el campo estándar. */
+  readonly auth?: 'login' | 'register';
+  readonly icon?: IconName;
+  /** Draft 3 (019, T2641): `dark` = campo sobre tarjeta oscura (forest): etiqueta y texto claros, fondo `white/10`. */
+  readonly tone?: 'dark';
 }
 
-export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder }: FieldProps): JSX.Element {
+const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
+const AUTH_INPUT = {
+  login: 'w-full min-h-12 rounded-2xl border border-midnight/5 bg-clay/30 py-4 pl-12 pr-5 font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white focus:ring-4 focus:ring-forest/5',
+  register: 'w-full min-h-12 rounded-xl border border-midnight/5 bg-clay/30 px-5 py-3 text-sm font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white',
+} as const;
+const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
+const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
+
+export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone }: FieldProps): JSX.Element {
   if (type === 'date') return <DateField id={id} label={label} name={name} value={value} onChange={onChange} errors={errors} required={required} />;
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
+      <div className="group relative">
+      {auth !== undefined && icon !== undefined ? <Icon name={icon} className={AUTH_ICON} /> : null}
       <input
         id={id}
         name={name}
@@ -45,10 +61,11 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={error === undefined ? undefined : errorId}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
       />
+      </div>
       {error === undefined ? null : (
-        <p id={errorId} className="text-sm text-red-800">
+        <p id={errorId} className={tone === 'dark' ? 'text-sm text-red-200' : 'text-sm text-red-800'}>
           {error}
         </p>
       )}
@@ -74,7 +91,7 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-sm font-semibold text-slate-800">
         <input
           id={id}
           name={name}
@@ -106,17 +123,19 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
  *
  * @implements REQ-UI-005, REQ-UI-004
  */
-export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete }: Omit<FieldProps, 'type' | 'step' | 'inputMode' | 'placeholder'>): JSX.Element {
+export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete, auth, icon, placeholder }: Omit<FieldProps, 'type' | 'step' | 'inputMode'>): JSX.Element {
   const [visible, setVisible] = useState(false);
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
       <div className="flex flex-wrap gap-2">
+        <div className="group relative min-w-0 flex-1 basis-56">
+        {auth !== undefined && icon !== undefined ? <Icon name={icon} className={AUTH_ICON} /> : null}
         <input
           id={id}
           name={name}
@@ -124,17 +143,19 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
           value={value}
           required={required}
           {...(autoComplete === undefined ? {} : { autoComplete })}
+          {...(placeholder === undefined ? {} : { placeholder })}
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={error === undefined ? undefined : errorId}
           onChange={(e) => onChange(name, e.target.value)}
-          className="min-h-12 w-0 min-w-0 flex-1 basis-56 rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className={auth === undefined ? 'min-h-12 w-full min-w-0 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
         />
+        </div>
         <button
           type="button"
           aria-pressed={visible}
           aria-controls={id}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         >
           Mostrar contraseña
         </button>
@@ -169,7 +190,7 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
   const describedBy = [help === undefined ? null : helpId, error === undefined ? null : errorId].filter((x) => x !== null).join(' ');
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="text-sm font-semibold text-slate-800">
         {label}
       </label>
       <select
@@ -179,7 +200,7 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
         aria-invalid={error === undefined ? undefined : true}
         {...(describedBy === '' ? {} : { 'aria-describedby': describedBy })}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-text-primary placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
       >
         {placeholder !== undefined && value === '' ? (
           <option value="" disabled>
@@ -221,7 +242,7 @@ export const Button = forwardRef<HTMLButtonElement, {
   readonly children: ReactNode;
   readonly type?: 'button' | 'submit';
   readonly onClick?: () => void;
-  readonly variant?: 'primary' | 'secondary' | 'danger';
+  readonly variant?: 'primary' | 'secondary' | 'danger' | 'accent';
   readonly disabled?: boolean;
   /** Nombre accesible cuando el texto visible («Editar») no dice sobre qué registro actúa. */
   readonly ariaLabel?: string;
@@ -230,11 +251,14 @@ export const Button = forwardRef<HTMLButtonElement, {
   /** Id estable para devolver el foco al disparador al cerrar un formulario inline (WCAG 2.4.3). */
   readonly id?: string;
 }>(function Button({ children, type = 'button', onClick, variant = 'primary', disabled = false, ariaLabel, describedBy, id }, ref): JSX.Element {
-  // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
+  // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/midnight 17:1, blanco/forest 11:1; antes blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
   const styles = {
-    primary: 'bg-primary text-cream hover:bg-primary-hover',
-    secondary: 'border border-primary bg-white text-primary hover:bg-meadow',
-    danger: 'bg-danger text-white hover:bg-red-800',
+    // B1 (019, feedback de Neo): estándar único de botón = azul midnight en reposo, verde forest al pasar el cursor (el de «Entrar» y el de seleccionar archivo).
+    primary: 'bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-forest',
+    secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-meadow',
+    danger: 'bg-danger text-white shadow-lg shadow-midnight/10 hover:bg-red-800',
+    // Draft 3 (019): botón lime con texto forest, para tarjetas oscuras.
+    accent: 'bg-lime text-forest shadow-lg shadow-lime/20 hover:bg-white',
   } as const;
   return (
     <button
@@ -245,7 +269,7 @@ export const Button = forwardRef<HTMLButtonElement, {
       {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
       {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
       {...(onClick === undefined ? {} : { onClick })}
-      className={`min-h-12 rounded-full px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:opacity-60 ${styles[variant]}`}
+      className={`min-h-12 rounded-full px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${styles[variant]}`}
     >
       {children}
     </button>

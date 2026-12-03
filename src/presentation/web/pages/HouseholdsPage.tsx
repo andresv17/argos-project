@@ -16,6 +16,9 @@ import { SentInvitations, sentHouseholdInvitationsSource } from '../components/S
 import { INVITEE_NEUTRAL_INVITE_NOTICE } from '../invitee-search.ts';
 import { searchHouseholdInvitees } from '../invitee-search-adapters.ts';
 import { HomeScene } from '../components/HomeScene.tsx';
+import { BackLink } from '../components/BackNav.tsx';
+import { Icon } from '../components/icons.tsx';
+import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero, SECTION_LABEL } from '../components/PortalHero.tsx';
 import { HouseholdCarePanel } from '../components/HouseholdCarePanel.tsx';
 import { PetsRevocationConfirm } from '../components/PetsRevocationConfirm.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
@@ -53,6 +56,7 @@ import {
   nextFocusIndex,
   ownerBadge,
   petAgeWeightLine,
+  petInitials,
   petIdentityLine,
   petsBySpeciesText,
   orderHouseholds,
@@ -80,11 +84,19 @@ export function transferHouseholdText(view: HouseholdView, targetUserId: string)
 export function TipiInvitationsNotice({ count }: { readonly count: number }): JSX.Element | null {
   if (count === 0) return null;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 rounded-2xl border border-slate-200 bg-white px-4 py-1 text-sm shadow-sm">
-      <p className="min-w-0 break-words">{`Tienes ${invitationsLabel(count)} de Tipi.`}</p>
-      <Link to="/solicitudes#tipi" className="inline-flex min-h-12 items-center font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
-        Ver invitaciones
-      </Link>
+    <div className={`${GLASS_CARD} relative min-w-0 overflow-hidden rounded-panel p-6 sm:p-8`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <h2 className={SECTION_LABEL}>Invitaciones de Tipi</h2>
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-800">
+          <Icon name="inbox" className="h-6 w-6" />
+        </span>
+      </div>
+      <div className="grid min-w-0 gap-1 rounded-2xl border border-white/80 bg-white/60 px-4 py-3 text-sm text-midnight transition hover:border-forest/20">
+        <p className="min-w-0 break-words">{`Tienes ${invitationsLabel(count)} de Tipi.`}</p>
+        <Link to="/solicitudes#tipi" className="inline-flex min-h-12 items-center font-semibold text-forest underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+          Ver invitaciones
+        </Link>
+      </div>
     </div>
   );
 }
@@ -107,47 +119,63 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
   const titleId = `household-${view.household.id}-title`;
   const activeCount = view.members.filter((m) => m.membership.status === 'ACTIVE').length;
   return (
-    <section aria-labelledby={titleId} data-household-id={view.household.id} className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titleId} className="text-lg font-semibold">
-          {view.household.name}{' '}
-          <span className="text-sm font-normal text-text-muted">
-            · tu rol: {HOUSEHOLD_ROLE_LABEL[view.myRole]}
+    <section aria-labelledby={titleId} data-household-id={view.household.id} className="grid gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id={titleId} className="flex flex-wrap items-center gap-3">
+          <span className="sr-only">{view.household.name} </span>
+          <span className="rounded-lg bg-forest/10 px-3 py-1 text-[10px] font-semibold tracking-widest text-forest">
+            tu rol: {HOUSEHOLD_ROLE_LABEL[view.myRole]}
             {view.isHouseholdOwner ? ' (Propietario)' : ''}
           </span>
+          <span className="text-xs tracking-tight text-midnight/70">{activeCount === 1 ? '1 miembro activo' : `${activeCount} miembros activos`}</span>
         </h3>
         {canDeleteHousehold(view) ? (
-          <Button variant="danger" onClick={onDelete}>
-            Eliminar Tipi
-          </Button>
+          <span className="relative inline-flex">
+            <button
+              type="button"
+              onClick={onDelete}
+              title="Eliminar Tipi"
+              className="peer h-12 w-12 rounded-2xl bg-red-50 text-[0px] text-red-700 shadow-sm transition-all hover:bg-red-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+            >Eliminar Tipi</button>
+            <Icon name="trash" className="pointer-events-none absolute inset-0 m-auto h-5 w-5 text-red-700 peer-hover:text-white" />
+          </span>
         ) : null}
       </div>
       {sceneSlot ?? null}
       <section aria-labelledby={`${titleId}-miembros`} className="grid gap-3">
-        <h4 id={`${titleId}-miembros`} className="text-base font-semibold text-slate-900">
+        <h4 id={`${titleId}-miembros`} className={`px-2 ${SECTION_LABEL}`}>
           {`Miembros actuales (${activeCount})`}
         </h4>
-        <ul aria-label={`Miembros de ${view.household.name}`} className="divide-y divide-slate-200">
+        <ul aria-label={`Miembros de ${view.household.name}`} className="grid gap-3">
           {view.members.map((member) => {
             const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
             return (
-              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-1 sm:row-start-1">
-                  {badge.style === null ? (
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{member.membership.displayName}</span>
-                  ) : (
-                    <span className="min-w-0 [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
-                      {member.membership.displayName}
+              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
+                <span className="flex min-w-0 items-start gap-3 sm:col-start-1 sm:row-start-1">
+                  <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
+                    {petInitials(member.membership.displayName)}
+                  </span>
+                  <span className="grid min-w-0 gap-1.5">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      {badge.style === null ? (
+                        <span className="min-w-0 [overflow-wrap:anywhere] font-semibold">{member.membership.displayName}</span>
+                      ) : (
+                        <span className="min-w-0 [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-semibold" style={badge.style}>
+                          {member.membership.displayName}
+                        </span>
+                      )}
+                      <span className="text-sm text-text-muted">@{member.membership.username}</span>
                     </span>
-                  )}
-                  <span className="text-sm text-text-muted">@{member.membership.username}</span>
-                  <span data-member-role={member.membership.role} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
-                    {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span data-member-role={member.membership.role} className="rounded-md bg-midnight px-2 py-0.5 text-[10px] font-semibold tracking-widest text-white">
+                        {HOUSEHOLD_ROLE_LABEL[member.membership.role]}
+                      </span>
+                      <span data-membership-status={member.membership.status} className="rounded-md border border-forest/20 bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-widest text-forest">
+                        {MEMBERSHIP_LABEL[member.membership.status]}
+                      </span>
+                      {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
+                    </span>
                   </span>
-                  <span data-membership-status={member.membership.status} className="rounded-full border border-border-strong bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">
-                    {MEMBERSHIP_LABEL[member.membership.status]}
-                  </span>
-                  {member.membership.isHouseholdOwner ? <span className="text-xs font-semibold text-slate-800">Propietario</span> : null}
                 </span>
                 {roleHelpText(member.membership.role) === null ? null : (
                   // REQ-ROL8-001 (#25): frase de lo que el rol puede y no puede hacer, asociada al rol y al selector por aria-describedby.
@@ -164,7 +192,7 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
                         {...(roleHelpText(member.membership.role) === null ? {} : { 'aria-describedby': `member-${member.membership.membershipId}-role-help` })}
                         value={member.membership.role}
                         onChange={(e) => onChangeRole(member.membership.userId, e.target.value as HouseholdRole)}
-                        className="min-h-12 w-full rounded-xl border border-border-strong bg-white px-2 text-text-primary sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
+                        className="min-h-12 w-full rounded-xl border-none bg-white px-4 text-xs font-semibold text-midnight ring-1 ring-midnight/10 sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
                       >
                         {ASSIGNABLE_ROLES.map((role) => (
                           <option key={role} value={role}>
@@ -190,10 +218,10 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
           })}
         </ul>
       </section>
-      {sentInvitations === null ? null : <div className="border-t border-slate-200 pt-6">{sentInvitations}</div>}
+      {sentInvitations === null ? null : <div className="border-t border-midnight/5 pt-8">{sentInvitations}</div>}
       {inviteForm === null ? null : (
-        <section aria-labelledby={`${titleId}-invitar`} className="grid gap-3 border-t border-slate-200 pt-6">
-          <h4 id={`${titleId}-invitar`} className="text-base font-semibold text-slate-900">
+        <section aria-labelledby={`${titleId}-invitar`} className="mt-4 grid gap-3 border-t border-midnight/5 pt-8">
+          <h4 id={`${titleId}-invitar`} className={`px-2 ${SECTION_LABEL}`}>
             Invitar a una persona
           </h4>
           {inviteForm}
@@ -253,18 +281,22 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
     },
   });
   return (
-    <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4 md:grid-cols-2 md:items-start">
-      <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
-      <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
-      <div className="md:col-span-2 md:justify-self-start">
+    <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4 md:grid-cols-12 md:items-start">
+      <div className="md:col-span-6">
+        <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
+      </div>
+      <div className="md:col-span-4">
+        <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
+      </div>
+      <div className="md:col-span-2 md:mt-7">
         <Button type="submit" disabled={form.busy}>
           Invitar
         </Button>
       </div>
-      <div className="md:col-span-2">
+      <div className="md:col-span-12">
         <FormError errors={form.errors} message={form.message} />
       </div>
-      <p role="status" aria-live="polite" className="text-sm text-slate-800 md:col-span-2">
+      <p role="status" aria-live="polite" className="text-sm text-slate-800 md:col-span-12">
         {notice}
       </p>
     </form>
@@ -304,7 +336,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
     if (tab !== undefined) onSelect(tab.key);
   };
   return (
-    <div role="tablist" aria-label="Secciones del Tipi" className="flex flex-wrap gap-1 p-1">
+    <div role="tablist" aria-label="Secciones del Tipi" className="mb-5 flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
       {HOUSEHOLD_TABS.map((tab, index) => {
         const selected = tab.key === active;
         return (
@@ -321,8 +353,8 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab.key)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`relative min-h-12 shrink-0 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-              selected ? 'bg-accent font-semibold after:absolute after:inset-x-3 after:bottom-1.5 sm:after:inset-x-4 after:h-0.5 after:bg-primary' : 'font-medium hover:bg-white'
+            className={`min-h-12 shrink-0 whitespace-nowrap rounded-full px-4 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-3 xl:px-5 ${
+              selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 hover:bg-white'
             }`}
           >
             {tab.label}
@@ -358,7 +390,7 @@ function useHouseholdPets(householdId: string, reloadKey = 0): { readonly pets: 
 }
 
 const PET_TONE_CLASS = { DANGER: 'bg-red-100 text-red-900', WARNING: 'bg-amber-100 text-amber-900', NEUTRAL: 'bg-slate-100 text-slate-800' } as const;
-const PANEL = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+const PANEL = 'grid min-w-0 gap-3 rounded-block border border-white bg-white/60 p-5 shadow-sm';
 
 /** «Mis mascotas» propias para los selectores de 017: se leen una vez; `null` mientras cargan y `failed` si la lectura falla (no bloquea nada). */
 function useOwnedPets(): { readonly pets: readonly PetCardView[] | null; readonly failed: boolean } {
@@ -426,7 +458,7 @@ export function AssignMyPetsPanel({ householdId, owned, ownedFailed, assignedIds
     }
   };
   return (
-    <section aria-labelledby={`assign-${householdId}-title`} className="grid gap-3 border-t border-slate-200 pt-4">
+    <section aria-labelledby={`assign-${householdId}-title`} className="grid gap-3 border-t border-midnight/5 pt-4">
       <h4 id={`assign-${householdId}-title`} ref={headingRef} tabIndex={-1} className="text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
         Asignar mis mascotas
       </h4>
@@ -512,10 +544,21 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
   const canShare = view.isHouseholdOwner || view.myRole === 'ADMIN';
   const label = HOUSEHOLD_TABS.find((t) => t.key === tab)?.label ?? '';
   return (
-    <section aria-labelledby={`household-${id}-title`} data-household-id={id} className="grid min-w-0 gap-3">
-      <h2 id={`household-${id}-title`} className="text-xl font-semibold">
-        {view.household.name}
-      </h2>
+    <section aria-labelledby={`household-${id}-title`} data-household-id={id} className={`${GLASS_CARD} grid min-w-0 gap-3 rounded-hero p-5 sm:p-10`}>
+      <div className="mb-3 flex min-w-0 items-center gap-4 sm:gap-6">
+        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl border border-midnight/5 bg-white text-forest shadow-inner sm:h-20 sm:w-20">
+          <Icon name="home-smile" className="h-8 w-8 sm:h-10 sm:w-10" />
+        </span>
+        <div className="grid min-w-0 gap-1">
+          <h2 id={`household-${id}-title`} className="min-w-0 break-words font-display text-3xl tracking-tight text-midnight sm:text-4xl">
+            {view.household.name}
+          </h2>
+          <p className="text-xs tracking-tight text-midnight/70">
+            {activeMembers === 1 ? '1 miembro activo' : `${activeMembers} miembros activos`}
+            {createdText === null ? '' : ` · Creado el ${createdText}`}
+          </p>
+        </div>
+      </div>
       <HouseholdTabs householdId={id} active={tab} onSelect={onTab} />
       <div role="tabpanel" id={panelId(id)} aria-labelledby={tabId(id, tab)} tabIndex={0} className="grid min-w-0 gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
         <h3 className="sr-only">{label}</h3>
@@ -717,15 +760,16 @@ export function HouseholdsPage(): JSX.Element {
   shownHouseholdId.current = current?.household.id ?? null;
   return (
     <div className="grid min-w-0 gap-4">
-      <h1 className="text-2xl font-bold">Tipis</h1>
+      <BackLink to="/">Volver a Mascotas</BackLink>
+      <PortalHero heading={<h1 className={HERO_TITLE}>Tipis</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
         <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           {notice}
         </p>
       )}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
-        <div className="grid min-w-0 content-start gap-4 lg:col-span-1">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-12">
+        <div className="grid min-w-0 content-start gap-8 lg:col-span-4">
           <TipiInvitationsNotice count={invitations.length} />
           <form
             noValidate
@@ -735,10 +779,18 @@ export function HouseholdsPage(): JSX.Element {
               createdByUser.current = true;
               void createForm.onSubmit(e);
             }}
-            className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="relative grid min-w-0 gap-5 overflow-hidden rounded-panel bg-forest p-6 text-white shadow-2xl shadow-forest/20 sm:p-8"
           >
-            <TextField id="household-name" label="Nombre del nuevo Tipi" name="name" required value={createForm.values.name ?? ''} onChange={createForm.onChange} errors={createForm.errors} />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 -right-12 h-32 w-32 bg-lime opacity-10 blur-3xl" />
+            <div className="relative z-10 flex items-center gap-3">
+              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lime">
+                <Icon name="plus-circle" className="h-7 w-7" />
+              </span>
+              <h2 className="font-display text-2xl tracking-tight">Crear un Tipi</h2>
+            </div>
+            <TextField tone="dark" id="household-name" label="Nombre del nuevo Tipi" name="name" required value={createForm.values.name ?? ''} onChange={createForm.onChange} errors={createForm.errors} />
             <TipiPetsSelector
+              tone="dark"
               pets={owned.pets}
               failed={owned.failed}
               selected={selectedPetIds}
@@ -746,25 +798,28 @@ export function HouseholdsPage(): JSX.Element {
               disabled={householdLimitReached(households.length)}
             />
             {householdLimitReached(households.length) ? (
-              <p id="household-limit-notice" ref={createNoticeRef} tabIndex={-1} role="status" className="text-sm font-semibold text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+              <p id="household-limit-notice" ref={createNoticeRef} tabIndex={-1} role="status" className="text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-lime">
                 {HOUSEHOLD_LIMIT_NOTICE}
               </p>
             ) : null}
             <div>
-              <Button type="submit" disabled={createForm.busy || householdLimitReached(households.length)} {...(householdLimitReached(households.length) ? { describedBy: 'household-limit-notice' } : {})}>
-                Crear Tipi
+              <Button variant="accent" type="submit" disabled={createForm.busy || householdLimitReached(households.length)} {...(householdLimitReached(households.length) ? { describedBy: 'household-limit-notice' } : {})}>
+                <span className="inline-flex items-center gap-2">
+                  Crear Tipi
+                  <Icon name="arrow-right" className="h-4 w-4" />
+                </span>
               </Button>
             </div>
             <FormError errors={createForm.errors} message={createForm.message} />
-            {createFailedWithPets ? <p className="text-sm text-slate-800">{PETS_NOT_CREATED_NOTE}</p> : null}
+            {createFailedWithPets ? <p className="text-sm text-white">{PETS_NOT_CREATED_NOTE}</p> : null}
           </form>
         </div>
-        <div className="grid min-w-0 content-start gap-4 lg:col-span-2">
+        <div className="grid min-w-0 content-start gap-8 lg:col-span-8">
           {households.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no perteneces a ningún Tipi.</p> : null}
           {/* Sin hogares (N2-15 = B): la escena del propietario se gestiona aquí, con el retiro de consentimiento; se oculta sola si está vacía (SC-ESC6-109). */}
           {ownerSceneVisible(loaded, households.length) ? <HomeScene scope={{ kind: 'OWNER' }} idPrefix="escena-mine" headingLevel={2} /> : null}
           {households.length > 1 ? (
-            <nav aria-label="Mis Tipis">
+            <nav aria-label="Mis tipis">
               <ul className="flex flex-wrap gap-2">
                 {households.map((h) => (
                   <li key={h.household.id}>
@@ -775,7 +830,7 @@ export function HouseholdsPage(): JSX.Element {
                         setSelectedId(h.household.id);
                         urlTab.reset();
                       }}
-                      className={`min-h-12 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota ${h.household.id === current?.household.id ? 'border-primary bg-accent font-semibold text-primary' : 'border-border-strong bg-white text-text-primary'}`}
+                      className={`min-h-12 rounded-full border px-5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 ${h.household.id === current?.household.id ? 'border-forest bg-forest font-semibold text-lime shadow-md' : 'border-midnight/5 bg-white text-midnight/70 hover:bg-white/80'}`}
                     >
                       {h.household.name}
                     </button>

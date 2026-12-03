@@ -10,7 +10,7 @@ import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
 import { ACCOUNT_STATUS_ROUTE } from './account-status.ts';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
-import { AboutPage } from './pages/AboutPage.tsx';
+import { AboutRoute } from './pages/AboutRoute.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { CareLinkPage } from './pages/CareLinkPage.tsx';
 import { EmergencyPublicPage } from './pages/EmergencyPublicPage.tsx';
@@ -90,7 +90,7 @@ export function App({ api }: { readonly api: ApiClient }): JSX.Element {
       <Route path="/c/*" element={<CareLinkPage />} />
       <Route path="/privacidad" element={<PrivacyPolicyPage />} />
       <Route path="/terminos" element={<TermsPage />} />
-      <Route path="/acerca-de" element={<AboutPage />} />
+      <Route path="/acerca-de" element={<AboutRoute api={api} />} />
       <Route
         path="*"
         element={

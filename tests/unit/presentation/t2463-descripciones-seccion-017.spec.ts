@@ -42,14 +42,14 @@ describe('T2463 (a) SectionPurpose = CarePurpose generalizado (REQ-UXC17-005)', 
     const wrapped = renderToStaticMarkup(h(CarePurpose, { audience: 'OWNER', idPrefix: 'care' }, h('p', null, 'Nota')));
     const direct = renderToStaticMarkup(h(SectionPurpose, { idPrefix: 'care', title: CARE_PURPOSE_TITLE, body: CARE_PURPOSE_BODY, sentence: CARE_PURPOSE_OWNER }, h('p', null, 'Nota')));
     expect(wrapped).toBe(direct);
-    expect(wrapped).toMatch(/^<section aria-labelledby="care-purpose-title" class="grid min-w-0 gap-2 rounded-2xl border border-border-strong bg-cream p-4 md:p-5"><h3 id="care-purpose-title" class="text-lg font-semibold text-slate-900">/);
+    expect(wrapped).toMatch(/^<section aria-labelledby="care-purpose-title" class="grid min-w-0 gap-2 rounded-2xl border border-forest\/20 bg-lime\/30 p-4 md:p-5"><h3 id="care-purpose-title" class="text-lg font-semibold text-forest">/);
   });
 });
 
 describe('T2463 (b) Compartir: arriba, copy sin «Argos» ni frase absoluta (REQ-UXC17-005)', () => {
   it('[D1][D2] ficha: SectionPurpose antes de la tarjeta de trabajo, h3 «Para qué sirve compartir con tu veterinario», visible sin <details> ni title', () => {
     const html = renderToStaticMarkup(h(ShareLinksView, shareProps({})));
-    expect(purposeOf(html)).toContain(`<h3 id="share-purpose-title" class="text-lg font-semibold text-slate-900">${SHARE_PURPOSE_TITLE}</h3>`);
+    expect(purposeOf(html)).toContain(`<h3 id="share-purpose-title" class="text-lg font-semibold text-forest">${SHARE_PURPOSE_TITLE}</h3>`);
     expect(SHARE_PURPOSE_TITLE).toBe('Para qué sirve compartir con tu veterinario');
     expect(beforeCard(html, 'id="share-links-title"')).toBe(true);
     expect(purposeOf(html)).toContain(SHARE_INTRO('Luna'));
@@ -98,7 +98,7 @@ describe('T2463 (b)(c) Historial/Archivos (REQ-UXC17-006)', () => {
     const html = filesView();
     const purpose = purposeOf(html);
     expect(purpose).toContain(`>${MEDIA_PURPOSE_TITLE}</h3>`);
-    expect(MEDIA_PURPOSE_TITLE).toBe('Para qué sirve Historial / Archivos');
+    expect(MEDIA_PURPOSE_TITLE).toBe('Para qué sirve Historial / archivos');
     expect(purpose).toContain(MEDIA_PURPOSE_BODY('Luna'));
     expect(MEDIA_PURPOSE_BODY('Luna')).toBe('Aquí guardas los archivos clínicos de Luna: resultados de exámenes, radiografías o fotos médicas de control. Así los tienes juntos cuando los necesites en una consulta.');
     expect(purpose).toContain(MEDIA_PURPOSE_FORMATS);

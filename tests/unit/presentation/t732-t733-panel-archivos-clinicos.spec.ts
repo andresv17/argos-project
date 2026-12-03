@@ -1,7 +1,7 @@
 /**
- * T732 + T733 [US2] panel «Archivos» de «Historial / Archivos» (REQ-CLI5-001, REQ-CLI5-003; SC-005-001, SC-005-007, SC-005-010): solo `kind = FILE`
+ * T732 + T733 [US2] panel «Archivos» de «Historial / archivos» (REQ-CLI5-001, REQ-CLI5-003; SC-005-001, SC-005-007, SC-005-010): solo `kind = FILE`
  * (sin selector «Tipo» ni filtro: H-4 de `/sati`), `accept` de PDF y fotos, estado vacío, fila con tipo, nombre, fecha de subida y tamaño (sin miniaturas),
- * errores con los textos de `/sati`, Lector sin subir ni borrar, borrado con confirmación y paginación; la sección «Historial / Archivos» de la ficha
+ * errores con los textos de `/sati`, Lector sin subir ni borrar, borrado con confirmación y paginación; la sección «Historial / archivos» de la ficha
  * contiene el panel debajo de los módulos clínicos y no aparece en modo edición. Render estático.
  */
 import { readFileSync } from 'node:fs';
@@ -117,14 +117,14 @@ describe('T732 panel «Archivos» solo de archivos clínicos (REQ-CLI5-001)', ()
   });
 });
 
-describe('T733 pestaña «Historial / Archivos» de la ficha (REQ-CLI5-001; SC-005-010; 007 T1039, REQ-PES7-002)', () => {
+describe('T733 pestaña «Historial / archivos» de la ficha (REQ-CLI5-001; SC-005-010; 007 T1039, REQ-PES7-002)', () => {
   const base = { dashboard: dashboard('OWNER'), activeTab: 'history' as const, onTabChange: noop, onAddRecord: async () => undefined, onEdit: noop, onDelete: noop };
   const slot = h('p', null, 'RANURA-ARCHIVOS');
 
-  it('[SC-005-010][SC-007-006] la ranura vive dentro del tabpanel de la pestaña «Historial / Archivos»; ya no hay sección final con h3 duplicado', () => {
+  it('[SC-005-010][SC-007-006] la ranura vive dentro del tabpanel de la pestaña «Historial / archivos»; ya no hay sección final con h3 duplicado', () => {
     const markup = renderToStaticMarkup(h(PetDashboard, { ...base, mediaSlot: slot }));
     const tabpanel = markup.indexOf('id="module-panel-history"'); // 014: subpanel de la subpestaña dentro de Registro
-    const tab = markup.indexOf('>Historial / Archivos</button>');
+    const tab = markup.indexOf('>Historial / archivos</button>');
     const inside = markup.indexOf('RANURA-ARCHIVOS');
     expect(tab).toBeGreaterThan(-1);
     expect(tabpanel).toBeGreaterThan(tab);
@@ -137,6 +137,6 @@ describe('T733 pestaña «Historial / Archivos» de la ficha (REQ-CLI5-001; SC-0
   it('[SC-005-010] en modo edición o sin ranura no se pinta la pestaña ni la ranura', () => {
     const editing = renderToStaticMarkup(h(PetDashboard, { ...base, mediaSlot: slot, editSlot: h('p', null, 'FORM') }));
     const without = renderToStaticMarkup(h(PetDashboard, base));
-    expect([editing.includes('Historial / Archivos'), without.includes('Historial / Archivos'), editing.includes('RANURA-ARCHIVOS')]).toEqual([false, false, false]);
+    expect([editing.includes('Historial / archivos'), without.includes('Historial / archivos'), editing.includes('RANURA-ARCHIVOS')]).toEqual([false, false, false]);
   });
 });

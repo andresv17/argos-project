@@ -1,5 +1,5 @@
 /**
- * Panel «Enlaces temporales» del Modo Cuidador (solo titulares; Feature 015, Bloque E, GH #90, T2057; acta /sati 3370ae2 §2-§3 con D1A..D6A de Neo): crear un enlace (nombre, vigencia de 72 h por
+ * Panel «Enlaces temporales» del Modo cuidador (solo titulares; Feature 015, Bloque E, GH #90, T2057; acta /sati 3370ae2 §2-§3 con D1A..D6A de Neo): crear un enlace (nombre, vigencia de 72 h por
  * defecto con «Vence el …», avisos previos), mostrar el token UNA sola vez con «Copiar» y aviso si se cierra sin copiar, listar y revocar en 1 clic sin diálogo (D4A) y el opt-in por rutina de
  * medicación (un solo fieldset, apagado por defecto, motivo visible en las no elegibles, confirmación en línea con las instrucciones actuales; desactivar es inmediato). El token vive solo en el
  * estado del diálogo: nunca `localStorage`, URL ni historial; se descarta al cerrar. El servidor decide en cada escritura (tope, titularidad, elegibilidad). Vistas puras exportadas para probarlas
@@ -13,6 +13,7 @@ import { careLinkProblemMessage, type CareLinkApi, type CareLinkCreatedView, typ
 import * as t from '../care-link-view.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { LiveRegions, focusId } from './CareOccurrences.tsx';
+import { BackButton } from './BackNav.tsx';
 import { Button } from './Field.tsx';
 import { CareBlock } from './CareBlock.tsx';
 
@@ -187,9 +188,9 @@ export function CreatedLink(p: CreatedLinkProps): JSX.Element {
       <div role="alert">
         {p.confirmClose ? (
           <div role="group" aria-label={t.CARE_LINK_CLOSE_ANYWAY} className={WARNING_BOX}>
+            <BackButton id="care-link-back" onClick={p.onBack}>{t.CARE_LINK_BACK}</BackButton>
             <p className="font-semibold">{t.CARE_LINK_UNCOPIED_WARNING}</p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button id="care-link-back" onClick={p.onBack}>{t.CARE_LINK_BACK}</Button>
               <Button variant="secondary" onClick={p.onCloseAnyway}>{t.CARE_LINK_CLOSE_ANYWAY}</Button>
             </div>
           </div>

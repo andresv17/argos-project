@@ -5,10 +5,12 @@
  * Regla D2: el `open` del bloque de alta es estado local, fijado una sola vez al mostrar el módulo por primera vez
  * (abierto si no hay registros) y que solo cambia el usuario; guardar nunca lo cierra.
  *
- * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001
+ * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001, REQ-MAS19-001, REQ-MAS19-002, EDGE-019-001
  */
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './Field.tsx';
+import { HeroBackdrop } from './HeroBackdrop.tsx';
+import { Icon } from './icons.tsx';
 import { OwnerBadge } from './OwnerBadge.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { ImageLightbox } from './ImageLightbox.tsx';
@@ -20,7 +22,7 @@ import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
 import { resolveActive, SECTION_LABEL, visibleSections, type ActiveTab, type PetSection, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
-import { avatarVersionOf, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+import { avatarImagePath, avatarVersionOf, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
 
 export type { ActiveTab } from '../pet-sections.ts';
 
@@ -72,7 +74,7 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   const summary = dashboard.alertsSummary;
   const deceased = isDeceased(dashboard.profile); // M2 (REQ-FAL7-004): la tarjeta sigue visible pero sin recuento.
   return (
-    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-2xl bg-primary p-5 text-cream shadow-sm lg:col-span-5 lg:row-span-2">
+    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-6 text-cream shadow-hero lg:col-span-5 lg:row-span-2">
       <h3 id="alerts-title" className="text-lg font-semibold">
         Estado de vacunación
       </h3>
@@ -99,9 +101,11 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   );
 }
 
-const STAT_CARD = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+const STAT_CARD = 'rounded-panel border border-white bg-white p-6 shadow-glass';
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+const HERO_BUTTON = 'inline-flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3.5 font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight';
+
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -114,6 +118,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly onDelete: () => void;
   /** REQ-OWN-001: abre el panel de transferencia; el botón solo existe si lo pasa la página y `transferPetOwnership` es cierto. */
   readonly onTransfer?: () => void;
+  /** A1 (019, feedback de Neo): nombres de los Tipis (hogares) donde está la mascota, separados por coma; la ficha los muestra junto a «Perfil activo». Vacío o ausente: no se dibuja la ubicación. */
+  readonly locationLabel?: string;
   /** H-K1 (opción A): con más de un propietario ACTIVE no se ofrecen «Eliminar» ni «Transferir»; en su lugar un enlace a la pestaña «Propietarios». El servidor conserva el 409. */
   readonly multiOwner?: boolean;
   /** Modo EDIT: formulario que sustituye al hero y al bento mientras dura. */
@@ -130,7 +136,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly shareSlot?: ReactNode;
   /** REQ-OWN12-002: panel «Propietarios» (`OwnersPanel`); la página lo pasa solo a quien es propietario de la mascota. Sin él no hay pestaña «Propietarios». */
   readonly ownersSlot?: ReactNode;
-  /** REQ-CAR12-005 / T1656: panel «Modo Cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo Cuidador». */
+  /** REQ-CAR12-005 / T1656: panel «Modo cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo cuidador». */
   readonly careSlot?: ReactNode;
   /** 014, Bloque D (`[GH:#94]`): resultado de `consultPolicy` en el contexto Tipi. Sin él la ficha es la de «Mis mascotas», sin cambios. Con él: sin barra de secciones (solo «Registro»), sin acciones de perfil y sin las ranuras retiradas. */
   readonly consult?: ConsultPolicy | undefined;
@@ -142,7 +148,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const frozenOpen = useRef<Partial<Record<RecordModule, boolean>>>({});
   const lastSub = useRef<RecordSubTab>('weights');
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  // `[GH:#12]`: «Historial / Archivos» solo existe fuera de la edición y con `mediaSlot`; lo no visible cae a Registro / Peso.
+  // `[GH:#12]`: «Historial / archivos» solo existe fuera de la edición y con `mediaSlot`; lo no visible cae a Registro / Peso.
   // La política de «Mis mascotas» (`showProfileActions: true`) deja la ficha idéntica a la de siempre; solo la del contexto Tipi activa el modo consulta.
   const consulting = consult !== undefined && !consult.showProfileActions;
   const flags: SectionFlags = {
@@ -159,7 +165,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   useEffect(() => {
     if (activeSection === 'registro') lastSub.current = activeSub;
   }, [activeSection, activeSub]);
-  // WCAG 2.4.3 / 4.1.3: «Ir a Propietarios» cambia de pestaña y mueve el foco al encabezado del panel (tabIndex=-1), que anuncia el cambio.
+  // WCAG 2.4.3 / 4.1.3: «Ir a propietarios» cambia de pestaña y mueve el foco al encabezado del panel (tabIndex=-1), que anuncia el cambio.
   const focusOwnersPending = useRef(false);
   const petTitleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -178,6 +184,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     if (section !== undefined) onTabChange(tabIdOf(section));
   };
   const readOnly = isReadOnly(permissions);
+  const heroPhotoPath = avatarImagePath(profile.id, avatarVersionOf(profile));
   const recordActions: ActionsFor | undefined =
     consulting && consult.readOnlyRegistro || (onEditRecord === undefined && onDeleteRecord === undefined)
       ? undefined
@@ -198,38 +205,77 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       {editSlot ?? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
-            <section className="col-span-2 flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
-              <div className="flex items-start justify-between gap-3">
-              <div className="grid min-w-0 gap-2">
-                <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] text-4xl font-bold focus:outline-none lg:text-5xl">
-                  {profile.name}
-                </h2>
-                <p className="text-sm text-text-muted">
-                  {SPECIES_LABEL[profile.species]} · {profile.breed} · {SEX_LABEL[profile.sex]} · nació {formatIsoDateEs(profile.birthDate)}
-                </p>
-                <OwnerBadge owner={dashboard.owner} readOnly={readOnly} />
-                {deceasedBadgeText(profile) === null ? null : (
-                  <p className="w-fit rounded-xl border border-slate-500 bg-slate-100 px-3 py-1 text-sm font-bold text-slate-900">{deceasedBadgeText(profile)}</p>
-                )}
+            <section aria-label="Perfil de la mascota" data-testid="pet-hero" className="relative isolate col-span-2 flex min-h-[20rem] min-w-0 flex-col justify-end overflow-hidden rounded-hero bg-hero-gradient p-6 shadow-hero md:min-h-[28rem] md:p-12 lg:col-span-12">
+              {heroPhotoPath === null ? null : <HeroBackdrop src={heroPhotoPath} />}
+              <div aria-hidden="true" className="absolute inset-0 -z-10 bg-midnight/40" />
+              <div className="flex min-w-0 flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
+                <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
+                  <div className="shrink-0">
+                    <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size="hero" shape="square"
+                      wrapImage={({ imagePath, image }) => (
+                        <ImageLightbox
+                          idPrefix="pet-avatar-lightbox"
+                          title={lightboxAlt('PET_PROFILE', { name: profile.name })}
+                          alt={lightboxAlt('PET_PROFILE', { name: profile.name })}
+                          src={imagePath}
+                          fallbackRef={petTitleRef}
+                          renderTrigger={({ ref, open }) => (
+                            <button type="button" ref={ref} aria-label={lightboxTriggerLabel('PET_PROFILE', { name: profile.name })} onClick={open} className="inline-flex h-full w-full rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
+                              {image}
+                            </button>
+                          )}
+                        />
+                      )}
+                    />
+                    <AvatarExternalLink avatarUrl={profile.avatarUrl} />
+                  </div>
+                  <div className="grid min-w-0 gap-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="rounded-full bg-lime px-3 py-0.5 text-xs font-black tracking-wide text-forest">Perfil activo</span>
+                      {locationLabel === undefined || locationLabel === '' ? null : (
+                        <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
+                          <Icon name="map-pin" className="h-4 w-4 text-lime" />
+                          {locationLabel}
+                        </span>
+                      )}
+                    </div>
+                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-5xl text-white focus:outline-none md:text-8xl">
+                      {profile.name}
+                    </h2>
+                    <p className="text-lg font-medium text-white/80 md:text-xl">
+                      {SPECIES_LABEL[profile.species]} · {profile.breed} · {SEX_LABEL[profile.sex]} · nació {formatIsoDateEs(profile.birthDate)}
+                    </p>
+                    <div className="w-fit rounded-full bg-white px-3 py-1">
+                      <OwnerBadge owner={dashboard.owner} readOnly={readOnly} />
+                    </div>
+                    {deceasedBadgeText(profile) === null ? null : (
+                      <p className="w-fit rounded-xl border border-slate-500 bg-slate-100 px-3 py-1 text-sm font-bold text-slate-900">{deceasedBadgeText(profile)}</p>
+                    )}
+                  </div>
+                </div>
                 {consulting ? null : permissions.editPetBasics || permissions.deletePet || (permissions.transferPetOwnership && onTransfer !== undefined) ? (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 md:max-w-sm md:justify-end">
                     {permissions.editPetBasics ? (
-                      <Button variant="secondary" onClick={onEdit}>
+                      <button type="button" onClick={onEdit} className={`${HERO_BUTTON} border border-white/20 bg-midnight text-white hover:bg-forest`}>
+                        <Icon name="edit" className="h-5 w-5" />
                         Editar
-                      </Button>
+                      </button>
                     ) : null}
+                    <button type="button" disabled aria-label="Compartir" title="Compartir" data-testid="pet-hero-share" className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-80">
+                      <Icon name="share" className="h-6 w-6" />
+                    </button>
                     {!multiOwner && permissions.transferPetOwnership && onTransfer !== undefined ? (
-                      <Button variant="secondary" onClick={onTransfer}>
+                      <button type="button" onClick={onTransfer} className={`${HERO_BUTTON} border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20`}>
                         Transferir propiedad
-                      </Button>
+                      </button>
                     ) : null}
                     {!multiOwner && permissions.deletePet ? (
-                      <Button variant="danger" onClick={onDelete}>
+                      <button type="button" onClick={onDelete} className={`${HERO_BUTTON} bg-danger text-white hover:bg-red-800`}>
                         Eliminar
-                      </Button>
+                      </button>
                     ) : null}
                     {multiOwner && (permissions.deletePet || permissions.transferPetOwnership) ? (
-                      <p className="min-w-0 text-sm text-slate-700" data-testid="multi-owner-notice">
+                      <p className="min-w-0 rounded-2xl bg-white/90 px-3 py-2 text-sm text-slate-800" data-testid="multi-owner-notice">
                         {MULTI_OWNER_NOTICE_TEXT}{' '}
                         {showOwners ? (
                           <button type="button" onClick={() => { focusOwnersPending.current = true; onTabChange('owners'); }} className="min-h-11 rounded font-semibold text-slate-900 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
@@ -243,30 +289,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   </div>
                 ) : null}
               </div>
-              <div className="shrink-0">
-                <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size={96}
-                  wrapImage={({ imagePath, image }) => (
-                    <ImageLightbox
-                      idPrefix="pet-avatar-lightbox"
-                      title={lightboxAlt('PET_PROFILE', { name: profile.name })}
-                      alt={lightboxAlt('PET_PROFILE', { name: profile.name })}
-                      src={imagePath}
-                      fallbackRef={petTitleRef}
-                      renderTrigger={({ ref, open }) => (
-                        <button type="button" ref={ref} aria-label={lightboxTriggerLabel('PET_PROFILE', { name: profile.name })} onClick={open} className="inline-flex h-full w-full rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracota">
-                          {image}
-                        </button>
-                      )}
-                    />
-                  )}
-                />
-                <AvatarExternalLink avatarUrl={profile.avatarUrl} />
-              </div>
-              </div>
               {profile.biography == null || profile.biography === '' ? null : (
-                // REQ-BIO8-002 (#21): texto plano (React lo escapa; nunca HTML), visible para quien puede ver la mascota. A ancho completo de la tarjeta, no en la
-                // columna del avatar (H-T1183-S4), y con corte en cualquier punto para palabras o URL sin espacios (H-T1183-S1, WCAG 1.4.10).
-                <p data-pet-biography className="min-w-0 max-w-prose text-base text-slate-800 [overflow-wrap:anywhere]">
+                // REQ-BIO8-002 (#21): texto plano (React lo escapa; nunca HTML), visible para quien puede ver la mascota. A ancho completo de la tarjeta (H-T1183-S4) y con corte en cualquier punto
+                // para palabras o URL sin espacios (H-T1183-S1, WCAG 1.4.10). Sobre el hero oscuro el texto es blanco.
+                <p data-pet-biography className="mt-6 min-w-0 max-w-prose text-base text-white/90 [overflow-wrap:anywhere]">
                   {profile.biography}
                 </p>
               )}
@@ -285,8 +311,9 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {transferSlot}
         </>
       )}
+      <div className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
       {consulting ? null : (
-      <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 p-1">
+      <div role="tablist" aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
         {sections.map((section, index) => {
           const selected = section === activeSection;
           const id = section === 'registro' ? 'section' : 'module';
@@ -304,10 +331,11 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               tabIndex={selected ? 0 : -1}
               onClick={() => onTabChange(tabIdOf(section))}
               onKeyDown={(e) => onKeyDown(e, index)}
-              className={`relative min-h-12 whitespace-nowrap rounded-full px-4 text-sm text-primary ${RING} ${
-                selected ? 'bg-accent font-semibold after:absolute after:inset-x-4 after:bottom-1.5 after:h-0.5 after:bg-primary' : 'font-medium hover:bg-white'
+              className={`relative min-h-12 whitespace-nowrap rounded-full px-6 text-sm ${RING} ${
+                selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 transition hover:bg-white'
               }`}
             >
+              {section === 'registro' && selected ? <Icon name="notes" className="mr-2 inline h-5 w-5 align-text-bottom text-lime" /> : null}
               {SECTION_LABEL[section]}
             </button>
           );
@@ -352,6 +380,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : albumSlot}
         </section>
       )}
+      </div>
     </article>
   );
 }

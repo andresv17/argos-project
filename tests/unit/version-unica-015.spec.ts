@@ -20,8 +20,8 @@ const pkg = JSON.parse(readFileSync(root('package.json'), 'utf8')) as { version:
 const wrap = (el: JSX.Element): string => renderToStaticMarkup(h(MemoryRouter, null, el));
 
 describe('T2091 versión única (REQ-PUB15-001)', () => {
-  it('[REQ-PUB15-001] package.json#version es 0.18.0 (Q15-14 = A) y es SemVer MAYOR.MENOR.PARCHE', () => {
-    expect(pkg.version).toBe('0.18.0');
+  it('[REQ-PUB15-001] package.json#version es 1.0.0 (Q15-14 = A; 019 Q19-05, resolución Neo: cierre 1.0.0) y es SemVer MAYOR.MENOR.PARCHE', () => {
+    expect(pkg.version).toBe('1.0.0');
     expect(pkg.version).toMatch(/^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/);
   });
 
@@ -31,15 +31,15 @@ describe('T2091 versión única (REQ-PUB15-001)', () => {
     expect(config).toMatch(/package\.json/);
   });
 
-  it('[REQ-PUB15-001] el pie de AuthLayout muestra la versión de forma discreta (v0.18.0), una sola vez', () => {
+  it('[REQ-PUB15-001] el pie de AuthLayout muestra la versión de forma discreta (v1.0.0), una sola vez', () => {
     const html = wrap(h(AuthLayout, { title: 'Iniciar sesión', children: [h('p', { key: 'a' }, 'x')] }));
-    expect(html).toContain('v0.18.0');
-    expect(html.match(/v0\.18\.0/g)).toHaveLength(1);
+    expect(html).toContain('v1.0.0');
+    expect(html.match(/v1\.0\.0/g)).toHaveLength(1);
   });
 
   it('[REQ-PUB15-001] LegalFooter (pie de AppShell) muestra la versión y conserva los dos enlaces legales', () => {
     const html = wrap(h(LegalFooter));
-    expect(html).toContain('v0.18.0');
+    expect(html).toContain('v1.0.0');
     expect(html).toContain('/terminos');
     expect(html).toContain('/privacidad');
   });
