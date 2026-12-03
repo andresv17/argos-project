@@ -189,26 +189,56 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   // reducirse la página) y, si aun así se movió, se repone dentro del mismo efecto de layout (antes de pintar: sin destello).
   const panelRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
+  /** Altura que la página debe cubrir tras el último cambio de pestaña (`scrollY + alto de ventana`); `null` = sin compensación vigente. */
+  const wantedHeight = useRef<number | null>(null);
+  /** Cantidad de padding-bottom que la compensación tiene puesta ahora (para medir la altura natural sin ella). */
+  const appliedPad = useRef(0);
+  const settlePad = (): void => {
+    const panel = panelRef.current;
+    if (panel === null) return;
+    const natural = document.documentElement.scrollHeight - appliedPad.current;
+    const wanted = wantedHeight.current;
+    const pad = wanted === null ? 0 : Math.max(0, Math.ceil(wanted - natural));
+    if (pad === appliedPad.current) return;
+    appliedPad.current = pad;
+    panel.style.paddingBottom = pad === 0 ? '' : `${pad}px`;
+  };
   useEffect(() => {
     lastScrollY.current = window.scrollY;
     const onScroll = (): void => {
       lastScrollY.current = window.scrollY;
+      // El usuario movió la página: la compensación deja de aplicar (nunca se arrastra a una visita posterior); el padding se retira si el contenido ya cubre la ventana.
+      if (window.scrollY + window.innerHeight > document.documentElement.scrollHeight - appliedPad.current) return;
+      wantedHeight.current = null;
+      settlePad();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    // El panel puede crecer tras el cambio (p. ej. carga asíncrona de «Propietarios»): el padding se recalcula con la altura real, y baja a 0 si ya no hace falta.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => settlePad());
+    if (observer !== null && panelRef.current !== null) for (const child of Array.from(panelRef.current.children)) observer.observe(child);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      observer?.disconnect();
+    };
+  }, [activeTab]);
   const lastTab = useRef(activeTab);
   useBrowserLayoutEffect(() => {
     const panel = panelRef.current;
     if (panel === null) return;
     panel.style.paddingBottom = '';
+    appliedPad.current = 0;
+    wantedHeight.current = null;
     const changed = lastTab.current !== activeTab;
     lastTab.current = activeTab;
     if (!changed) return;
     const doc = document.documentElement;
     const wanted = lastScrollY.current + window.innerHeight;
     const plan = planTabScroll({ previousScrollY: lastScrollY.current, currentScrollY: window.scrollY, previousHeight: wanted, naturalHeight: doc.scrollHeight });
-    if (plan.minHeight !== null) panel.style.paddingBottom = `${wanted - doc.scrollHeight}px`; // espaciador AL FINAL del panel (no min-height: en una rejilla estiraria las filas y abriria huecos entre título y contenido)
+    if (plan.minHeight !== null) {
+      wantedHeight.current = wanted;
+      appliedPad.current = Math.ceil(wanted - doc.scrollHeight);
+      panel.style.paddingBottom = `${wanted - doc.scrollHeight}px`; // espaciador AL FINAL del panel (no min-height: en una rejilla estiraria las filas y abriria huecos entre título y contenido)
+    }
     if (Math.abs(window.scrollY - lastScrollY.current) > 0.5) window.scrollTo(0, lastScrollY.current);
   }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);
@@ -311,16 +341,17 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                       </button>
                     ) : null}
                     {multiOwner && (permissions.deletePet || permissions.transferPetOwnership) ? (
-                      <p className="min-w-0 rounded-2xl bg-white/90 px-3 py-2 text-sm text-slate-800" data-testid="multi-owner-notice">
-                        {MULTI_OWNER_NOTICE_TEXT}{' '}
+                      <>
                         {showOwners ? (
-                          <button type="button" onClick={() => { focusOwnersPending.current = true; onTabChange('owners'); }} className="min-h-11 rounded font-semibold text-slate-900 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                          <button type="button" onClick={() => { focusOwnersPending.current = true; onTabChange('owners'); }} className={`${HERO_BUTTON} border border-white/20 bg-midnight text-white hover:bg-forest`}>
                             {MULTI_OWNER_LINK_TEXT}
                           </button>
-                        ) : (
-                          MULTI_OWNER_LINK_TEXT
-                        )}
-                      </p>
+                        ) : null}
+                        <p className="w-full min-w-0 text-sm text-white/80" data-testid="multi-owner-notice">
+                          {MULTI_OWNER_NOTICE_TEXT}
+                          {showOwners ? null : ` ${MULTI_OWNER_LINK_TEXT}`}
+                        </p>
+                      </>
                     ) : null}
                   </div>
                 ) : null}

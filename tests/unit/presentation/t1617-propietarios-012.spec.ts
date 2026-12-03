@@ -87,9 +87,9 @@ describe('T1617 accesibilidad del panel y de la bandeja (WCAG 2.4.3, 1.4.11, 4.1
     // 015 (T2035): el input pasó al combobox compartido (`<InviteeCombobox id="owners-invite">`), que lleva border-border-strong.
     expect(src).toMatch(/<InviteeCombobox id="owners-invite"/);
     expect(readFileSync(new URL('../../../src/presentation/web/components/InviteeCombobox.tsx', import.meta.url), 'utf8')).toContain('border-border-strong');
-    // 016 (T2213): las tarjetas de invitación y solicitud se mudaron a `SolicitudCards.tsx`; el total entre ambos archivos no baja de 4.
+    // 016 (T2213): las tarjetas de invitación y solicitud se mudaron a `SolicitudCards.tsx`; el total entre ambos archivos no baja de 2 (020: las filas del panel pasaron a mosaicos aprobados por Neo, borde blanco).
     const cards = readFileSync(new URL('../../../src/presentation/web/components/SolicitudCards.tsx', import.meta.url), 'utf8');
-    expect(occurrences('rounded-xl border border-border-strong') + cards.split('rounded-xl border border-border-strong').length - 1).toBeGreaterThanOrEqual(4);
+    expect(occurrences('rounded-xl border border-border-strong') + cards.split('rounded-xl border border-border-strong').length - 1).toBeGreaterThanOrEqual(2);
     expect(cards).not.toMatch(/border-border(?!-strong)/);
     expect(src).not.toMatch(/border-border(?!-strong)/);
   });
@@ -157,7 +157,17 @@ describe('H-K1 gating de Eliminar y Transferir con varios propietarios ACTIVE', 
   it('[REQ-OWN12-004][INV-OWN12-004] con más de un propietario ACTIVE no existen Eliminar ni Transferir y aparece la línea con el enlace «Ir a propietarios»', () => {
     const markup = render(true, true);
     expect([markup.includes('>Eliminar<'), markup.includes('>Transferir propiedad<'), markup.includes('>Editar<')]).toEqual([false, false, true]);
-    expect(markup).toMatch(/Con más de un propietario, eliminar o transferir necesita la aprobación de todos\. <button[^>]*>Ir a propietarios<\/button>/);
+    // 020: «Ir a propietarios» es un botón con la estética de «Editar»; el aviso queda como texto de ayuda debajo.
+    expect(markup).toMatch(/<button[^>]*bg-midnight[^>]*>Ir a propietarios<\/button>/);
+    expect(markup).toMatch(/<p[^>]*data-testid="multi-owner-notice"[^>]*>Con más de un propietario, eliminar o transferir necesita la aprobación de todos\.<\/p>/);
+    expect(render(true, false)).not.toMatch(/<button[^>]*>Ir a propietarios<\/button>/);
+    expect(render(false, true)).not.toContain('multi-owner-notice');
+  });
+
+  it('[REQ-CLI20-003] sin Tipi asignado el héroe muestra el mismo indicador de ubicación con «Sin Tipi asignado»; con Tipi, su nombre; si la consulta falla, nada', () => {
+    const page = readFileSync(new URL('../../../src/presentation/web/pages/PetsPage.tsx', import.meta.url), 'utf8');
+    expect(page).toContain("petTipis.names === '' ? 'Sin Tipi asignado' : petTipis.names");
+    expect(page).toContain('names: null');
   });
 
   it('[REQ-OWN12-004] el conteo cuenta al principal y a los co-propietarios ACTIVE, no a las invitaciones; desconocido conserva el comportamiento previo', () => {

@@ -4451,3 +4451,8 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - Causa hueco al cambiar (hasta 433 px): `min-height` en el panel (rejilla) estiraba las filas auto, abriendo huecos intermedios. Fix: espaciador como `padding-bottom` del panel (al final, tras «Invitaciones enviadas»); misma diferencia exacta.
 - Cajas de propietario: 46 px = texto 17 + p-3 + borde; sin sobrante (antes se estiraban por min-height). Seed solo 1 propietario; 2-3 usan el mismo li sin min-height.
 - sonda7.ts (4603/6603): gap 48/433/400/231 → 16 en todos los casos; sonda5 fondo y barra: 0 fallas. Gates tsc, vitest presentación, oracles, trazabilidad 020 OK. Sin test:gate.
+
+## 2026-12-03 — 020 Propietarios en tarjetas (prototipo aprobado por Neo)
+- CoOwners.tsx: 4 tarjetas (Propietarios con filas-mosaico y «Pasar el principal» solo del principal con co-propietarios; «Invitar a otro propietario»; Invitaciones enviadas variant=card; Acciones con aprobación estándar) + «Salir de esta mascota» suelto. Conserva refs/tabIndex, aria-label, regiones live.
+- PetDashboard: padding-bottom de compensación recalculado con ResizeObserver y retirado al subir (0 con scroll arriba). Hero: «Ir a propietarios» como botón estilo Editar + aviso como texto de ayuda. PetsPage: «Sin Tipi asignado».
+- Sondas claude/evidencia-020-F/sonda5.ts, sonda8.ts (2 propietarios simulados): desborde 0 a 320/640/1024, padding 0 con scroll arriba.

@@ -25,7 +25,7 @@ import { InviteeCombobox } from './InviteeCombobox.tsx';
 import { SentInvitations, sentPetInvitationsSource } from './SentInvitations.tsx';
 import { PetsRevocationConfirm } from './PetsRevocationConfirm.tsx';
 import { INVITE_EMAIL_INVALID_MESSAGE, isEmailTarget, isValidInviteEmail } from '../invite-target.ts';
-import { pendingByPet, type PendingRequestAnchor } from '../view-model.ts';
+import { pendingByPet, petInitials, type PendingRequestAnchor } from '../view-model.ts';
 
 const messageOf = (error: unknown): string => ownershipProblemMessage(error instanceof CoOwnershipApiError ? error.code : 'ERR-INTERNAL-UNEXPECTED');
 
@@ -42,19 +42,32 @@ function LiveRegions({ error, notice }: { readonly error: string | null; readonl
     </>
   );
 }
-/** Propietarios de la mascota con su estado (texto, no solo color). */
-function OwnersList({ ownership }: { readonly ownership: OwnershipView }): JSX.Element {
+const CARD = 'grid min-w-0 gap-4 rounded-block border border-white bg-white p-5 shadow-glass md:p-6';
+const CARD_TITLE = 'text-lg font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+const ROW = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5';
+const ROW_ACTION = 'min-w-0 [&>button]:max-w-full [&>button]:[overflow-wrap:anywhere]';
+const initialsOf = (username: string): string => petInitials(username.split(/[_.-]+/).join(' '));
+
+/** Fila-mosaico de un propietario: avatar con iniciales, @usuario, rol como etiqueta (texto, no solo color) y «Tú» si aplica. */
+function OwnerRow({ username, principal, mine, action }: { readonly username: string; readonly principal: boolean; readonly mine: boolean; readonly action?: JSX.Element | null }): JSX.Element {
   return (
-    <ul className="grid min-w-0 gap-2" aria-label="Propietarios">
-      <li className="rounded-xl border border-border-strong p-3 text-sm text-slate-900">
-        <span className="font-semibold">@{ownership.principal.username}</span> · Propietario principal
-      </li>
-      {ownership.coOwners.map((row) => (
-        <li key={row.id} className="rounded-xl border border-border-strong p-3 text-sm text-slate-900">
-          <span className="font-semibold">@{row.username}</span> · Co-propietario
-        </li>
-      ))}
-    </ul>
+    <li className={ROW}>
+      <span className="flex min-w-0 items-start gap-3">
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
+          {initialsOf(username)}
+        </span>
+        <span className="grid min-w-0 gap-1.5">
+          <span className="min-w-0 [overflow-wrap:anywhere] font-semibold">@{username}</span>
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className={principal ? 'rounded-md bg-midnight px-2 py-0.5 text-[10px] font-semibold tracking-widest text-white' : 'rounded-md border border-forest/20 bg-accent px-2 py-0.5 text-[10px] font-semibold tracking-widest text-forest'}>
+              {principal ? 'Propietario principal' : 'Co-propietario'}
+            </span>
+            {mine ? <span className="text-xs font-semibold text-slate-800">Tú</span> : null}
+          </span>
+        </span>
+      </span>
+      {action === null || action === undefined ? null : <div className={ROW_ACTION}>{action}</div>}
+    </li>
   );
 }
 
@@ -158,54 +171,80 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
   const slotsUsed = 1 + (ownership?.coOwners.length ?? 0) + (ownership?.pendingInvitations ?? 0);
 
   return (
-    <section aria-labelledby="owners-title" className="grid min-w-0 gap-4">
-      <h3 id="owners-title" ref={headingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-        Propietarios de {petName}
-      </h3>
-      <LiveRegions error={error} notice={notice} />
-      {ownership === null ? (
-        <p className="text-sm text-slate-700">Cargando propietarios…</p>
-      ) : (
+    <div className="grid min-w-0 gap-3">
+      <section aria-labelledby="owners-title" className={CARD}>
+        <h3 id="owners-title" ref={headingRef} tabIndex={-1} className={CARD_TITLE}>
+          Propietarios de {petName}
+        </h3>
+        <LiveRegions error={error} notice={notice} />
+        {ownership === null ? (
+          <p className="text-sm text-slate-700">Cargando propietarios…</p>
+        ) : (
+          <>
+            {ownership.promotionNotice.pending ? (
+              <div className="grid gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
+                <p className="text-sm font-semibold text-slate-900">Ahora eres propietario principal de {petName}.</p>
+                <div>
+                  <Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await api.ackPromotion(petId); return null; })}>
+                    Entendido
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+            <ul className="grid min-w-0 gap-3" aria-label="Propietarios">
+              <OwnerRow username={ownership.principal.username} principal mine={ownership.principal.userId === currentUserId} />
+              {ownership.coOwners.map((row) => (
+                <OwnerRow
+                  key={row.id}
+                  username={row.username}
+                  principal={false}
+                  mine={row.userId === currentUserId}
+                  action={isPrincipal && row.status === 'ACTIVE' ? (
+                    <Button key={row.id} variant="secondary" size="sm" disabled={busy} ariaLabel={`Pedir que @${row.username} sea el propietario principal`} onClick={() => withPetsNotice('Pedir el cambio de principal', () => void run(async () => { await api.createRequest(petId, { action: 'CHANGE_PRINCIPAL', targetUserId: row.userId }); return `Pediste que @${row.username} sea el propietario principal.`; }))}>
+                      {`Pasar el principal a @${row.username}`}
+                    </Button>
+                  ) : null}
+                />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      {ownership === null ? null : (
         <>
-          {ownership.promotionNotice.pending ? (
-            <div className="grid gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
-              <p className="text-sm font-semibold text-slate-900">Ahora eres propietario principal de {petName}.</p>
+          <section aria-labelledby="owners-invite-title" className={CARD}>
+            <h3 id="owners-invite-title" tabIndex={-1} className={CARD_TITLE}>
+              Invitar a otro propietario
+            </h3>
+            <form
+              className="grid min-w-0 gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const typed = username.trim();
+                if (typed === '') return;
+                if (isEmailTarget(typed) && !isValidInviteEmail(typed)) { setNotice(null); setError(INVITE_EMAIL_INVALID_MESSAGE); return; }
+                void run(async () => {
+                  await api.invite(petId, typed);
+                  setUsername('');
+                  setSentVersion((n) => n + 1);
+                  // Respuesta uniforme: no se confirma que la cuenta exista (INV-OWN12-004, EDGE-015-057).
+                  return `${INVITEE_NEUTRAL_INVITE_NOTICE}. La invitación vence a los 7 días.`;
+                });
+              }}
+            >
+              <InviteeCombobox id="owners-invite" search={search} label="Invitar a otro propietario por su usuario o correo" name="username" value={username} onChange={(_name, next) => setUsername(next)} errors={{}} describedBy="owners-invite-help" />
+              <p id="owners-invite-help" className="text-sm text-slate-700">{`Una mascota admite hasta 3 propietarios, contando las invitaciones pendientes (hoy: ${slotsUsed}). Con más de un propietario, las acciones críticas necesitan la aprobación de todos.`}</p>
               <div>
-                <Button variant="secondary" disabled={busy} onClick={() => void run(async () => { await api.ackPromotion(petId); return null; })}>
-                  Entendido
+                <Button type="submit" describedBy="owners-invite-help" disabled={busy || username.trim() === '' || slotsUsed >= 3}>
+                  Enviar invitación
                 </Button>
               </div>
-            </div>
-          ) : null}
-          <OwnersList ownership={ownership} />
-          <form
-            className="grid min-w-0 gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const typed = username.trim();
-              if (typed === '') return;
-              if (isEmailTarget(typed) && !isValidInviteEmail(typed)) { setNotice(null); setError(INVITE_EMAIL_INVALID_MESSAGE); return; }
-              void run(async () => {
-                await api.invite(petId, typed);
-                setUsername('');
-                setSentVersion((n) => n + 1);
-                // Respuesta uniforme: no se confirma que la cuenta exista (INV-OWN12-004, EDGE-015-057).
-                return `${INVITEE_NEUTRAL_INVITE_NOTICE}. La invitación vence a los 7 días.`;
-              });
-            }}
-          >
-            <InviteeCombobox id="owners-invite" search={search} label="Invitar a otro propietario por su usuario o correo" name="username" value={username} onChange={(_name, next) => setUsername(next)} errors={{}} describedBy="owners-invite-help" />
-            <p id="owners-invite-help" className="text-sm text-slate-700">{`Una mascota admite hasta 3 propietarios, contando las invitaciones pendientes (hoy: ${slotsUsed}). Con más de un propietario, las acciones críticas necesitan la aprobación de todos.`}</p>
-            <div>
-              <Button type="submit" describedBy="owners-invite-help" disabled={busy || username.trim() === '' || slotsUsed >= 3}>
-                Enviar invitación
-              </Button>
-            </div>
-          </form>
-          <SentInvitations id="owners-sent" source={sentSource} refreshKey={sentVersion} onChanged={() => void refresh()} />
+            </form>
+          </section>
+          <SentInvitations id="owners-sent" variant="card" source={sentSource} refreshKey={sentVersion} onChanged={() => void refresh()} />
           {coOwnersActive.length > 0 ? (
-            <div className="grid min-w-0 gap-2 rounded-xl border border-border-strong p-3">
-              <p className="text-sm font-semibold text-slate-900">Acciones que necesitan la aprobación de los demás propietarios</p>
+            <section aria-labelledby="owners-crit-title" className={CARD}>
+              <h3 id="owners-crit-title" className="text-lg font-semibold text-slate-900">Acciones que necesitan la aprobación de los demás propietarios</h3>
               <div className="flex flex-wrap gap-2">
                 {confirmDelete ? null : (
                   <span ref={deleteTriggerRef} className="contents">
@@ -214,13 +253,6 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
                     </Button>
                   </span>
                 )}
-                {isPrincipal
-                  ? coOwnersActive.map((row) => (
-                      <Button key={row.id} variant="secondary" disabled={busy} ariaLabel={`Pedir que @${row.username} sea el propietario principal`} onClick={() => withPetsNotice('Pedir el cambio de principal', () => void run(async () => { await api.createRequest(petId, { action: 'CHANGE_PRINCIPAL', targetUserId: row.userId }); return `Pediste que @${row.username} sea el propietario principal.`; }))}>
-                        {`Pasar el principal a @${row.username}`}
-                      </Button>
-                    ))
-                  : null}
               </div>
               {confirmDelete ? (
                 <div ref={confirmDeleteRef} tabIndex={-1} role="group" aria-labelledby="owners-delete-title" aria-describedby="owners-delete-desc" onKeyDown={(event) => { if (event.key === 'Escape') setConfirmDelete(false); }} className="grid gap-2 rounded-xl border border-danger bg-red-50 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
@@ -236,7 +268,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
                   </div>
                 </div>
               ) : null}
-            </div>
+            </section>
           ) : null}
           {canOfferLeave(ownership) ? (
           <div className="grid gap-2">
@@ -277,7 +309,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
           )}
         </>
       )}
-    </section>
+    </div>
   );
 }
 

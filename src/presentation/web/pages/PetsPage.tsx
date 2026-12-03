@@ -186,8 +186,8 @@ export function PetsPage(): JSX.Element {
     };
   }, [dashboard]);
 
-  // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin hogar o si la consulta falla, no se muestra la etiqueta.
-  const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string } | null>(null);
+  // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin Tipi asignado se muestra «Sin Tipi asignado»; si la consulta falla, no se muestra la etiqueta.
+  const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string | null } | null>(null);
   const dashboardPetId = dashboard?.profile.id ?? null;
   useEffect(() => {
     if (dashboardPetId === null || !householdsLoaded) return;
@@ -198,7 +198,7 @@ export function PetsPage(): JSX.Element {
         if (alive) setPetTipis({ petId: dashboardPetId, names: households.filter((h) => assigned.has(h.household.id)).map((h) => h.household.name).join(', ') });
       })
       .catch(() => {
-        if (alive) setPetTipis({ petId: dashboardPetId, names: '' });
+        if (alive) setPetTipis({ petId: dashboardPetId, names: null });
       });
     return () => {
       alive = false;
@@ -485,7 +485,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id ? petTipis.names : ''}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? 'Sin Tipi asignado' : petTipis.names) : ''}
                 {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
