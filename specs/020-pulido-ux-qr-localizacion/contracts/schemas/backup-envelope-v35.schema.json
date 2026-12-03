@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/backup-envelope-v35.schema.json",
+  "title": "BackupEnvelopeV35Schema",
+  "description": "Delta INCREMENTAL de la feature 020 (DRAFT): sobre de respaldo 3.5.0 como archivo NUEVO; no edita backup-envelope-v34.schema.json de 017 ni el de 004. Importa 3.4.0 por lectura tolerante y reutiliza por $ref los tipos 3.3.0/3.1.0 de 004.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "specs/017-pulido-post-pruebas-reales/contracts/schemas/backup-envelope-v34.schema.json (BackupEnvelopeV34, sin editarlo)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-03, T2708, Q20-01 = A): +BackupCustomParameterRecordV35 y +BackupEnvelopeV35 (schemaVersion 3.5.0). Aditivo; occurredTimeZone fuera de required. Builds anteriores rechazan 3.5.0 con ERR-BACKUP-VERSION-UNSUPPORTED (residual firmado por Neo). Codigo de error ya existe en el catalogo de 001/004; sin cambios de catalogo. El estado lo fija solo Neo.",
+    "traceability": [
+      "REQ-LOC20-002",
+      "EDGE-020-004"
+    ]
+  },
+  "$defs": {
+    "BackupCustomParameterRecordV35": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "petId",
+        "recordedAt",
+        "category",
+        "title",
+        "description",
+        "notes",
+        "createdAt",
+        "symptomType",
+        "severity",
+        "occurredTime"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/Uuid"
+        },
+        "petId": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/Uuid"
+        },
+        "recordedAt": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoDate"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "DIET_CHANGE",
+            "ALLERGY",
+            "SURGERY",
+            "BEHAVIOR",
+            "OTHER",
+            "SYMPTOM"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/NonEmptyTrimmedString"
+            }
+          ],
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/NonEmptyTrimmedString"
+            }
+          ],
+          "maxLength": 1000
+        },
+        "notes": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/OptionalNotes"
+        },
+        "createdAt": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoTimestamp"
+        },
+        "symptomType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "VOMIT",
+            "APPETITE",
+            "STOOL",
+            "ENERGY",
+            null
+          ],
+          "description": "Catálogo cerrado de síntomas; VOMIT oculto para RABBIT y SMALL_MAMMAL es solo presentación (D-17 A) [INV-SIN-001]"
+        },
+        "severity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "MILD",
+            "MODERATE",
+            "SEVERE",
+            null
+          ]
+        },
+        "occurredTime": {
+          "$ref": "https://argos.local/contracts/schemas/symptom-time.schema.json#/$defs/OccurredTime"
+        },
+        "occurredTimeZone": {
+          "$ref": "https://argos.local/contracts/schemas/symptom-time-zone.schema.json#/$defs/OccurredTimeZone"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "const": "SYMPTOM"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "symptomType",
+              "severity"
+            ],
+            "properties": {
+              "symptomType": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "occurredTime": {
+                "$ref": "https://argos.local/contracts/schemas/symptom-time.schema.json#/$defs/OccurredTime"
+              },
+              "occurredTimeZone": {
+                "$ref": "https://argos.local/contracts/schemas/symptom-time-zone.schema.json#/$defs/OccurredTimeZone"
+              }
+            }
+          },
+          "else": {
+            "type": "object",
+            "properties": {
+              "symptomType": {
+                "type": "null"
+              },
+              "severity": {
+                "type": "null"
+              },
+              "occurredTime": {
+                "type": "null"
+              },
+              "occurredTimeZone": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "description": "Registro del respaldo 3.5.0: igual que 3.4.0 mas occurredTimeZone (IANA, opcional-nullable, fuera de required). Ausente o null = hora de pared America/Bogota (lectura tolerante). Sin revision (solo lectura) [REQ-LOC20-002]"
+    },
+    "BackupEnvelopeV35": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "exportedAt",
+        "pets",
+        "records"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "const": "3.5.0"
+        },
+        "exportedAt": {
+          "$ref": "https://argos.local/contracts/schemas/common.schema.json#/$defs/IsoTimestamp"
+        },
+        "pets": {
+          "type": "array",
+          "items": {
+            "$ref": "https://argos.local/contracts/schemas/backup-envelope.schema.json#/$defs/BackupPetProfileV33"
+          },
+          "description": "Igual que 3.4.0"
+        },
+        "records": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "weights",
+            "bodyMeasurements",
+            "vaccinations",
+            "dewormings",
+            "medicalVisits",
+            "customParameters"
+          ],
+          "properties": {
+            "weights": {
+              "type": "array",
+              "items": {
+                "$ref": "https://argos.local/contracts/schemas/backup-envelope.schema.json#/$defs/BackupWeightRecordV31"
+              }
+            },
+            "bodyMeasurements": {
+              "type": "array",
+              "items": {
+                "$ref": "https://argos.local/contracts/schemas/backup-envelope.schema.json#/$defs/BackupBodyMeasurementRecordV31"
+              }
+            },
+            "vaccinations": {
+              "type": "array",
+              "items": {
+                "$ref": "https://argos.local/contracts/schemas/backup-envelope.schema.json#/$defs/BackupVaccinationRecordV31"
+              }
+            },
+            "dewormings": {
+              "type": "array",
+              "items": {
+                "$ref": "https://argos.local/contracts/schemas/backup-envelope.schema.json#/$defs/BackupDewormingRecordV31"
+              }
+            },
+            "medicalVisits": {
+              "type": "array",
+              "items": {
+                "$ref": "https://argos.local/contracts/schemas/backup-envelope.schema.json#/$defs/BackupMedicalVisitRecordV31"
+              }
+            },
+            "customParameters": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/BackupCustomParameterRecordV35"
+              }
+            }
+          }
+        }
+      },
+      "description": "Sobre de respaldo 3.5.0 (feature 020, REQ-LOC20-002, Q20-01 = A): igual que 3.4.0 salvo customParameters con occurredTimeZone opcional-nullable. La exportacion emite 3.5.0; 1.0.0..3.4.0 siguen importando (liftEnvelopeV34ToV35: occurredTimeZone ausente = America/Bogota, sin inventar zona). RESIDUAL ACEPTADO POR NEO (T2704): un build anterior a 020 rechaza 3.5.0 con ERR-BACKUP-VERSION-UNSUPPORTED sin escritura parcial."
+    }
+  }
+}
