@@ -110,8 +110,8 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
           <Icon name={GROUP_ICON[id].icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <div className="flex items-center gap-1">
-            <h2 id={`${id}-title`} tabIndex={-1} className="scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+          <div className="flex flex-wrap items-center gap-1">
+            <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
               {GROUP_TITLE[id]}
             </h2>
             <InfoTip id={`solicitudes-tip-${id}`} label={GROUP_TITLE[id]}>
