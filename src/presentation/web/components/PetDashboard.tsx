@@ -118,7 +118,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly onDelete: () => void;
   /** REQ-OWN-001: abre el panel de transferencia; el botón solo existe si lo pasa la página y `transferPetOwnership` es cierto. */
   readonly onTransfer?: () => void;
-  /** A1 (019, feedback de Neo): nombre del contexto activo («Mis mascotas» o el hogar); la ficha lo muestra como «En …» junto a «Perfil activo». Sin él no se dibuja la ubicación. */
+  /** A1 (019, feedback de Neo): nombres de los Tipis (hogares) donde está la mascota, separados por coma; la ficha los muestra junto a «Perfil activo». Vacío o ausente: no se dibuja la ubicación. */
   readonly locationLabel?: string;
   /** H-K1 (opción A): con más de un propietario ACTIVE no se ofrecen «Eliminar» ni «Transferir»; en su lugar un enlace a la pestaña «Propietarios». El servidor conserva el 409. */
   readonly multiOwner?: boolean;
@@ -235,7 +235,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                       {locationLabel === undefined || locationLabel === '' ? null : (
                         <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
                           <Icon name="map-pin" className="h-4 w-4 text-lime" />
-                          En {locationLabel}
+                          {locationLabel}
                         </span>
                       )}
                     </div>
@@ -256,7 +256,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 {consulting ? null : permissions.editPetBasics || permissions.deletePet || (permissions.transferPetOwnership && onTransfer !== undefined) ? (
                   <div className="flex flex-wrap items-center gap-2 md:max-w-sm md:justify-end">
                     {permissions.editPetBasics ? (
-                      <button type="button" onClick={onEdit} className={`${HERO_BUTTON} bg-white text-midnight hover:bg-lime hover:text-forest`}>
+                      <button type="button" onClick={onEdit} className={`${HERO_BUTTON} border border-white/20 bg-midnight text-white hover:bg-forest`}>
                         <Icon name="edit" className="h-5 w-5" />
                         Editar
                       </button>
