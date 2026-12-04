@@ -14,6 +14,7 @@ import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
 import { AppVersion } from '../components/AppVersion.tsx';
 import { PublicStatsBlock } from '../components/PublicStatsBlock.tsx';
 import { usePublicStats } from '../use-public-stats.ts';
+import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter.tsx';
 import { CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
@@ -260,6 +261,7 @@ export function RegisterPage(): JSX.Element {
         </div>
         <TextField auth="register" id="register-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
+        <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <FormError errors={form.errors} message={form.message} />
