@@ -202,7 +202,7 @@ describe.each(ENGINE_NAMES)('T546 identidad sin distinguir mayúsculas (%s)', (n
 
   run('[REQ-LOG-002][INV-HOUSE-003] la base impone una sola invitación abierta por (hogar, LOWER(invitee_username)): guardar «ANA.PEREZ» teniendo «Ana.Perez» abierta se rechaza; con la primera rechazada, sí entra', async () => {
     const engine = await open(name);
-    const base = { householdId: HOUSEHOLD.id, inviteeUserId: ANA, invitedByUserId: ANDRES, roleOnJoin: 'READER' as const, status: 'INVITED' as const, createdAt: NOW, respondedAt: null };
+    const base = { householdId: HOUSEHOLD.id, inviteeUserId: ANA, invitedByUserId: ANDRES, roleOnJoin: 'READER' as const, status: 'INVITED' as const, createdAt: NOW, respondedAt: null, inviteChannel: 'USERNAME' as const };
     await engine.read((r) => r.invitations.save({ ...base, invitationId: idOf(40), inviteeUsername: 'Ana.Perez' }));
     const second = await engine.read((r) => r.invitations.save({ ...base, invitationId: idOf(41), inviteeUsername: 'ANA.PEREZ' })).then(() => 'resolved', () => 'rejected');
     expect(second).toBe('rejected');

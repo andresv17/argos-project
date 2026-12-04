@@ -474,6 +474,7 @@ export function defineRepositoryContractSuite(adapterName: string, createUnitOfW
         status,
         createdAt: NOW,
         respondedAt: status === 'INVITED' ? null : at(1000),
+        inviteChannel: 'USERNAME' as const,
       });
       await seed(uow, async (r) => {
         await r.users.insert(ANDRES);

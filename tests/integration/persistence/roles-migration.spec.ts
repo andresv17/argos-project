@@ -104,6 +104,7 @@ describe('migración de roles y asignaciones 0004 sobre una base de la 001 (REQ-
         status: 'INVITED',
         created_at: '2026-03-02T09:00:00.000Z',
         responded_at: null,
+        invite_channel: 'USERNAME', // 021 (0050): la fila migrada por la 0004 toma el DEFAULT
       },
     ]);
   });
@@ -131,6 +132,7 @@ describe('migración de roles y asignaciones 0004 sobre una base de la 001 (REQ-
         status: 'INVITED',
         created_at: '2026-03-02T09:00:00.000Z',
         responded_at: null,
+        invite_channel: 'USERNAME', // 021 (0050): la fila migrada por la 0004 toma el DEFAULT
       },
     ]);
     expect(db.prepare('SELECT COUNT(*) FROM household_invitations WHERE invited_by_user_id IS NULL').pluck().get()).toBe(1);

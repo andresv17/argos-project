@@ -217,6 +217,7 @@ interface InvitationRow {
   readonly status: string;
   readonly created_at: string;
   readonly responded_at: string | null;
+  readonly invite_channel: string;
 }
 interface AssignmentRow {
   readonly pet_id: string;
@@ -1149,18 +1150,19 @@ function rateLimitRepository(db: SqliteDatabase): RateLimitRepositoryPort {
 
 /** @implements REQ-HOUSE2-001, INV-HOUSE-003, ERR-INTERNAL-UNEXPECTED */
 function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
-  const columns = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at';
+  const columns = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at, invite_channel';
   const open = db.prepare<[string, string], InvitationRow>(`SELECT ${columns} FROM household_invitations WHERE household_id = ? AND lower(invitee_username) = lower(?) AND status = 'INVITED'`);
   const ofHousehold = db.prepare<[string], InvitationRow>(`SELECT ${columns} FROM household_invitations WHERE household_id = ?`);
   const openForUser = db.prepare<[string], InvitationRow>(
     `SELECT ${columns} FROM household_invitations WHERE invitee_user_id = ? AND status = 'INVITED' ORDER BY created_at ASC, household_id ASC`,
   );
   const upsert = db.prepare(
-    `INSERT INTO household_invitations (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO household_invitations (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET household_id = excluded.household_id, invitee_username = excluded.invitee_username,
        invitee_user_id = excluded.invitee_user_id, invited_by_user_id = excluded.invited_by_user_id, role_on_join = excluded.role_on_join,
-       status = excluded.status, created_at = excluded.created_at, responded_at = excluded.responded_at`,
+       status = excluded.status, created_at = excluded.created_at, responded_at = excluded.responded_at, invite_channel = excluded.invite_channel`,
   );
+  const expiredEmail = db.prepare<[string], { id: string }>("DELETE FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at <= ? RETURNING id");
   const removeForUser = db.prepare('DELETE FROM household_invitations WHERE invited_by_user_id = ? OR invitee_user_id = ?');
   const removeForHousehold = db.prepare('DELETE FROM household_invitations WHERE household_id = ?');
   const toRecord = (row: InvitationRow): InvitationRecord => ({
@@ -1173,6 +1175,7 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
     status: row.status as InvitationRecord['status'],
     createdAt: row.created_at,
     respondedAt: row.responded_at,
+    inviteChannel: row.invite_channel as InvitationRecord['inviteChannel'],
   });
   return {
     async findOpen(householdId, inviteeUsername) {
@@ -1190,6 +1193,7 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
         invitation.status,
         invitation.createdAt,
         invitation.respondedAt,
+        invitation.inviteChannel,
       );
     },
     async listOpenForUser(userId) {
@@ -1203,6 +1207,9 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
     },
     async deleteForHousehold(householdId) {
       removeForHousehold.run(householdId);
+    },
+    async purgeEmailInvitedBefore(cutoffInclusive) {
+      return expiredEmail.all(cutoffInclusive).map((row) => row.id);
     },
   };
 }

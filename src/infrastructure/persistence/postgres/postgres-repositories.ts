@@ -680,7 +680,7 @@ export function createPostgresRepositoriesPart1(client: PoolClientLike): Postgre
 }
 
 const MEMBERSHIP_COLUMNS = 'membership_id, household_id, user_id, status, first_joined_at, data';
-const INVITATION_COLUMNS = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at';
+const INVITATION_COLUMNS = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at, invite_channel';
 const ASSIGNMENT_COLUMNS = 'pet_id, household_id, assigned_by_user_id, assigned_at';
 
 /** @implements INV-ARCH-004, INV-HOUSE-003, INV-HOUSE2-001, ERR-INTERNAL-UNEXPECTED */
@@ -763,6 +763,7 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     status: row['status'] as InvitationRecord['status'],
     createdAt: row['created_at'] as string,
     respondedAt: row['responded_at'] as string | null,
+    inviteChannel: row['invite_channel'] as InvitationRecord['inviteChannel'],
   });
   return {
     async findOpen(householdId, inviteeUsername) {
@@ -775,10 +776,10 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     async save(invitation) {
       // INV-HOUSE-003: household_invitations_one_open (hogar, LOWER(invitee_username)) rechaza una segunda INVITED con 23505 (REQ-LOG-002).
       await client.query(
-        `INSERT INTO household_invitations (${INVITATION_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `INSERT INTO household_invitations (${INVITATION_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (id) DO UPDATE SET household_id = EXCLUDED.household_id, invitee_username = EXCLUDED.invitee_username,
            invitee_user_id = EXCLUDED.invitee_user_id, invited_by_user_id = EXCLUDED.invited_by_user_id, role_on_join = EXCLUDED.role_on_join,
-           status = EXCLUDED.status, created_at = EXCLUDED.created_at, responded_at = EXCLUDED.responded_at`,
+           status = EXCLUDED.status, created_at = EXCLUDED.created_at, responded_at = EXCLUDED.responded_at, invite_channel = EXCLUDED.invite_channel`,
         [
           invitation.invitationId,
           invitation.householdId,
@@ -789,6 +790,7 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
           invitation.status,
           invitation.createdAt,
           invitation.respondedAt,
+          invitation.inviteChannel,
         ],
       );
     },
@@ -808,6 +810,13 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     },
     async deleteForHousehold(householdId) {
       await client.query('DELETE FROM household_invitations WHERE household_id = $1', [householdId]);
+    },
+    async purgeEmailInvitedBefore(cutoffInclusive) {
+      const { rows } = await client.query(
+        "DELETE FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at::timestamptz <= $1::timestamptz RETURNING id",
+        [cutoffInclusive],
+      );
+      return rows.map((row) => row['id'] as string);
     },
   };
 }

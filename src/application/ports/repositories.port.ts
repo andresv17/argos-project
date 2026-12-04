@@ -192,7 +192,13 @@ export interface RateLimitRepositoryPort {
 /** Invitación a un hogar (REQ-HOUSE2-001): `inviteeUserId` nulo es una invitación inerte (el username no existía). */
 export interface InvitationRecord extends HouseholdInvitation {
   readonly inviteeUserId: string | null;
+  /**
+   * Origen de la invitación (021, REQ-CAD21-001, EDGE-021-014): campo explícito, no la etiqueta de texto `por correo …`. `EMAIL` caduca a los 30 días si sigue INVITED; `USERNAME` no caduca.
+   */
+  readonly inviteChannel: InviteChannel;
 }
+
+export type InviteChannel = 'EMAIL' | 'USERNAME';
 
 export interface InvitationRepositoryPort {
   /** La invitación INVITED del hogar para ese username (sin distinguir mayúsculas, REQ-LOG-002), o null. */
@@ -205,6 +211,11 @@ export interface InvitationRepositoryPort {
   /** Borra las invitaciones emitidas o recibidas por el usuario. */
   deleteForUser(userId: string): Promise<void>;
   deleteForHousehold(householdId: string): Promise<void>;
+  /**
+   * Caducidad (021, REQ-CAD21-001/002): borrado duro de toda invitación `INVITED` de canal `EMAIL` (con cuenta resuelta o no) con `createdAt <= cutoffInclusive`. No toca estados terminales ni el canal `USERNAME`.
+   * Devuelve los ids borrados (solo para resolver sus notificaciones; nunca se registran).
+   */
+  purgeEmailInvitedBefore(cutoffInclusive: string): Promise<string[]>;
 }
 
 export interface PetRepositoryPort {

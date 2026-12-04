@@ -336,6 +336,32 @@ export async function purgeOwnershipData(deps: Pick<ApplicationDeps, 'uow' | 'cl
   }
 }
 
+/** Conteo de la caducidad de invitaciones de hogar por correo: solo números, nunca identificadores ni correos. */
+export interface EmailInvitationMaintenanceResult {
+  readonly invitationsPurged: number;
+}
+
+/**
+ * Caducidad de 30 días de las invitaciones de hogar POR CORREO sin aceptar (021, D-A, REQ-CAD21-001/002/004; INV-021-002). Borrado duro e inclusivo (`created_at <= ahora − 30 d`) de toda fila `INVITED` de canal
+ * `EMAIL`, con cuenta resuelta o no, para que ninguna fila distinga al correo con cuenta del inerte; reutiliza `CO_OWNER_UNRESOLVED_RETENTION_DAYS`. No toca estados terminales ni el canal `USERNAME`. Resuelve la notificación de cada
+ * fila caducada (no queda accionable). Una transacción; idempotente; sin identificadores, correos ni hashes en logs ni auditoría (solo el conteo). Nunca lanza: la siguiente pasada lo reintenta.
+ * @implements REQ-CAD21-001, REQ-CAD21-002, REQ-CAD21-004, INV-021-002
+ */
+export async function purgeEmailInvitations(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<EmailInvitationMaintenanceResult> {
+  try {
+    const now = deps.clock.nowIsoTimestamp();
+    const cutoff = shiftIsoTimestamp(now, -CO_OWNER_UNRESOLVED_RETENTION_DAYS * DAY_MS);
+    return await deps.uow.runInTransaction(async (r) => {
+      const purged = await r.invitations.purgeEmailInvitedBefore(cutoff);
+      for (const id of purged) await r.notifications.resolveBySource(id, now);
+      return { invitationsPurged: purged.length };
+    });
+  } catch (error) {
+    reportMaintenanceFailure('purgeEmailInvitations', error);
+    return { invitationsPurged: 0 };
+  }
+}
+
 /** Conteos de la purga de cuidado: solo números. */
 export interface CareMaintenanceResult {
   readonly entriesPurged: number;
@@ -474,6 +500,7 @@ export async function runMaintenance(
   await purgeSceneEmailQuota(deps); // 017 (AD-17-30, opcion A): ventanas vencidas de la cuota por correo
   await purgeDelegateData(deps);
   await purgeOwnershipData(deps);
+  await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);

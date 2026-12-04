@@ -70,6 +70,7 @@ export function canonicalState(): MemoryState {
     status: 'INVITED' as const,
     createdAt: m.invitedAt!,
     respondedAt: null,
+    inviteChannel: 'USERNAME' as const,
   }));
   // REQ-MIG-001: la migración 001→002 asigna cada mascota a los hogares donde su dueño es miembro ACTIVE (la visibilidad de la 001).
   const activeHouseholdsOf = (userId: string) => state.memberships.filter((m) => m.userId === userId && m.status === 'ACTIVE').map((m) => m.householdId);

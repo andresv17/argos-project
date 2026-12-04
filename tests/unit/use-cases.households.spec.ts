@@ -93,6 +93,7 @@ describe('hogares (src/application/use-cases/household-use-cases.ts)', () => {
       status: 'INVITED',
       createdAt: NOW,
       respondedAt: null,
+      inviteChannel: 'USERNAME',
     });
   });
 

@@ -451,6 +451,11 @@ function invitationRepository(state: MemoryState): InvitationRepositoryPort {
     async deleteForHousehold(householdId) {
       state.invitations = state.invitations.filter((i) => i.householdId !== householdId);
     },
+    async purgeEmailInvitedBefore(cutoffInclusive) {
+      const doomed = state.invitations.filter((i) => i.inviteChannel === 'EMAIL' && i.status === 'INVITED' && i.createdAt <= cutoffInclusive).map((i) => i.invitationId);
+      state.invitations = state.invitations.filter((i) => !doomed.includes(i.invitationId));
+      return doomed;
+    },
   };
 }
 
