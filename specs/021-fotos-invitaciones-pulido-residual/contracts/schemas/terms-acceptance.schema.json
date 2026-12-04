@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/terms-acceptance.schema.json",
+  "title": "TermsAcceptanceSchema",
+  "description": "Aceptacion explicita de Terminos y Condiciones en el registro [GH:#149, REQ-REG21-001, REQ-REG21-002, REQ-REG21-003, INV-021-006, EDGE-021-015, EDGE-021-016]. Esquemas INCREMENTALES de la feature 021: los de 004 y 010 no se editan; la API los reemplaza por estos dos cuerpos.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-04, [GH:#149], delta de la 021 pendiente de firma de Neo): +TermsAccepted (booleano; solo `true` cuenta), +TermsVersion (version SemVer del texto aceptado, valor de servidor, nunca viaja en la peticion), +RegisterUserWithTermsInput (RegisterUserWithAdultDeclarationInput de 010 mas `termsAccepted` obligatorio) y +GoogleChooseUsernameWithTermsInput (idem para el paso /auth/google/username). Default conservador: aplica a las dos vias de alta de cuenta para que Google no sea un rodeo. Solo cuentas NUEVAS; las anteriores quedan con terms_accepted_at nulo (sin relleno retroactivo). Sin IP, sin agente de usuario: solo fecha del servidor y version. Estado DRAFT: lo fija solo Neo (Nivel 2).",
+    "traceability": ["REQ-REG21-001", "REQ-REG21-002", "REQ-REG21-003", "REQ-REG21-005", "INV-021-006", "EDGE-021-015", "EDGE-021-016"]
+  },
+  "$defs": {
+    "TermsAccepted": {
+      "type": "boolean",
+      "const": true,
+      "x-sdd-error": "ERR-REG21-TERMS-REQUIRED",
+      "description": "Casilla de Terminos y Condiciones marcada. Solo el booleano `true` cumple; ausente, `false`, `null`, cadenas y numeros se rechazan con 422 ERR-REG21-TERMS-REQUIRED [REQ-REG21-002]"
+    },
+    "TermsVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "minLength": 5,
+      "maxLength": 32,
+      "readOnly": true,
+      "description": "Version SemVer del texto de /terminos aceptado (hoy `legal-documents.ts`); la fija el servidor junto con `terms_accepted_at` y se guarda en `users.terms_version` (nula en cuentas anteriores). Nunca viaja en el cuerpo de una peticion"
+    },
+    "RegisterUserWithTermsInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username", "displayName", "password", "confirmPassword", "adultDeclaration", "termsAccepted"],
+      "properties": {
+        "username": { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/Username" },
+        "displayName": { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/DisplayName" },
+        "password": { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/Password" },
+        "confirmPassword": { "type": "string", "minLength": 1, "maxLength": 128, "writeOnly": true },
+        "email": { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/Email" },
+        "adultDeclaration": { "$ref": "https://argos.local/contracts/schemas/adult-declaration.schema.json#/$defs/AdultDeclaration" },
+        "termsAccepted": { "$ref": "#/$defs/TermsAccepted" }
+      },
+      "description": "[REQ-REG21-001, REQ-REG21-002] Registro con usuario y contrasena: cuerpo de 010 mas la aceptacion de Terminos y Condiciones. El indicador de fortaleza de contrasena es solo de cliente y no cambia este cuerpo ni la politica del servidor"
+    },
+    "GoogleChooseUsernameWithTermsInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username", "adultDeclaration", "termsAccepted"],
+      "properties": {
+        "username": { "$ref": "https://argos.local/contracts/schemas/identity.schema.json#/$defs/Username" },
+        "adultDeclaration": { "$ref": "https://argos.local/contracts/schemas/adult-declaration.schema.json#/$defs/AdultDeclaration" },
+        "termsAccepted": { "$ref": "#/$defs/TermsAccepted" }
+      },
+      "description": "[REQ-REG21-001, REQ-REG21-002, EDGE-021-016] Paso /auth/google/username: cuerpo de 010 mas la aceptacion; el 422 por casilla ausente NO consume el estado OAuth (mismo criterio que H-03 de 010)"
+    }
+  }
+}

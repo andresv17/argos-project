@@ -157,3 +157,131 @@ Origen: `/trinity` S01, S02 (D-A), S09..S16 (D3), S17..S18 (ilegibles). El texto
 
 ## Strategic gates
 `/trinity`: D2 y fotos (datos sensibles, EXIF, IAM) · `/rama`: D2 y D3 · `/mifune`: ya emitido sobre `plan.md` (recortes D-E aplicados) · `/mouse`: **una sola re-validación** de spec/plan/tasks tras este ajuste (T2911); `T2950` espera su PASS. No hay rondas repetidas por hallazgos BAJA/INFO.
+
+---
+
+# DELTA 021-bis — Issues de GitHub Project #5 incorporados (pendiente de firma de Neo)
+
+> **Estado del delta: `DRAFT — pendiente de firma de Neo` (Nivel 2).** Lo anterior de este archivo (bloques A–F, T2909..T3004, D-A..D-F, Q21, EDGE-021-001..014, INV-021-001..003, NFR-021-001..005, SC-021-001..008) **no se modifica**. El delta lo extiende por directiva de Neo del 2026-12-04 («mantener todo»): los Issues #137, #138, #139, #147, #148, #149 y #150 **entran en 021** (origen: `claude/inbox-feature-021.md`, Q21-08 resuelta al unificar). **D-F queda superada por este delta en lo que respecta a esos 7 Issues** (la frase «fuera de 021» de las secciones anteriores deja de aplicar a ellos cuando Neo firme T3005); hasta esa firma, el texto original sigue vigente. Cada fila de «Alcance» y «Mapa» de arriba que diga «GH: pendiente de Neo» se interpreta, para estos bloques, con las etiquetas de la tabla siguiente.
+
+## Mapa GH → bloque (delta)
+
+| Issue | Bloque | Prefijo de REQ | Contratos |
+|---|---|---|---|
+| [GH:#137] | G — Sistema unificado de mensajes y burbujas semánticas | `UXM21` | ninguno |
+| [GH:#138] | H — Rendimiento, caché en memoria por sesión, skeletons y «Acerca de» SPA | `PER21` | ninguno |
+| [GH:#139] | I — Mejoras del portal `/admin` | `ADM21` | ninguno (default: sin endpoint nuevo) |
+| [GH:#147] | J — Bug del título de síntoma | `BUG21` | ninguno |
+| [GH:#148] | K — Pulido UX en Mascotas | `PRF21` | ninguno |
+| [GH:#149] | L — Registro: Términos y Condiciones y medidor de contraseña | `REG21` | `terms-acceptance` (DRAFT, 1 OpenAPI + 1 esquema + 1 catálogo de 1 código) |
+| [GH:#150] | M — Umbral de cobertura en CI | `CIC21` | ninguno |
+
+Orden de ejecución del delta: Fase 0 delta, J (bug, el más pequeño), M, G (los demás consumen el catálogo de mensajes), I, K, H, L, Cierre delta. Los bloques del delta son independientes de A–F y de la compuerta D3: ninguna tarea del delta toca fotos guardadas ni la migración T2959. **Excepción de dependencia:** el cierre T3000/T3001 no puede ejecutarse hasta que cierren los bloques G..M (regla transversal añadida en `tasks.md`, T3087).
+
+## Decisiones por defecto del delta (nota de spec; revisión de Neo al cierre, sin preguntas)
+
+Criterio común: el default **más conservador** (menor superficie, sin dependencias nuevas, sin cambio destructivo, reversible). Ninguna queda abierta; Neo las revisa en T3005 y al cierre (T3003).
+
+| Id | Issue | Decisión por defecto | Alternativa descartada |
+|---|---|---|---|
+| **DD-21-01** | #148 (`needs-decision`) punto 5, proporción de fotos de perfil | **Se mantiene el recorte cuadrado 512×512 vigente** (`AvatarCropper.tsx`/`avatar-crop.ts`) sin cambio de código; se documenta la evaluación y las opciones en la nota N-21-03 (`claude/nota-021-avatar-proporcion.md`) y Neo decide si abre una feature posterior | Conservar proporción original o subir sin recorte: cambia contrato de fotos, saneo, tamaño máximo y presentación en todas las superficies; es riesgo de regresión (D3) |
+| **DD-21-02** | #148 punto 4, ubicación en otros Tipis | Se muestra el ícono/etiqueta de ubicación y Tipi **solo si el rol del usuario en ese Tipi ya puede leer** esa información; sin ampliar permisos ni payloads sensibles. Primero diagnóstico de solo lectura (T3059) | Mostrarlo siempre: puede filtrar ubicación a roles sin permiso |
+| **DD-21-03** | #149, alcance de T&C | La casilla y la validación aplican a **las dos vías de alta** (`/auth/register` y `/auth/google/username`), para que Google no sea un rodeo; solo cuentas **nuevas**, sin relleno retroactivo (cuentas anteriores con `terms_accepted_at` nulo) | Solo `/register`: deja la vía Google sin aceptación |
+| **DD-21-04** | #149, qué se registra | Solo fecha del servidor y versión del texto (`terms_accepted_at`, `terms_version`), **sin IP ni agente de usuario**; sin acción de auditoría nueva (no cambia el conteo de `t1258`/`t1269`/`t1307`); el contrato queda `DRAFT` y se revisa por `/rama` y `/trinity` antes de implementar (T3068) y por Neo (T3069) | Auditar IP y agente: dato personal innecesario |
+| **DD-21-05** | #149, medidor de contraseña | **Solo cliente**; espeja la política del servidor ya vigente (`password-policy.ts`: 10 a 128, mayúscula, número, símbolo); no cambia la política ni el cuerpo; la contraseña no sale del campo (INV-021-006) | Endurecer la política o validar en una ruta nueva |
+| **DD-21-06** | #138, caché | Caché SWR **solo en memoria del módulo JS** (sin `localStorage`, `sessionStorage`, `IndexedDB` ni Cache API, cumple 018), clave por usuario y recurso, vaciada al cerrar sesión o cambiar de cuenta; solo recursos de lectura de pestañas ya visitadas; sin cachear errores ni datos de `/admin` ni de enlaces temporales de cuidador | Persistir entre recargas: viola 018 |
+| **DD-21-07** | #138, aviso de espera | Se muestra tras **4 s** de petición sin respuesta (valor constante y comprobable) con el texto «Conectando con el servidor, esto puede tardar unos segundos...», sin mencionar el nivel gratuito; solo `role="status"` | Aviso inmediato: alarma innecesaria |
+| **DD-21-08** | #139, perfil/avatar de `/admin` | Avatar con **iniciales del administrador conectado** y el **rol bajo el nombre** (Super administrador, Operador, Soporte); **sin subida de imagen** (no hay almacenamiento ni saneo de medios para administradores) | Subir foto de admin: nueva ruta de medios y datos personales |
+| **DD-21-09** | #139, notificaciones de `/admin` | Reutiliza los **componentes visuales** del portal web; eventos derivados de **endpoints `/api/admin/*` que ya existen** (solicitudes pendientes, disputas abiertas) con lectura por consulta, sin tabla, endpoint ni contrato nuevo; si el diagnóstico (T3037) muestra que hace falta un endpoint nuevo, se **escala a Neo** con contrato `DRAFT` en lugar de implementarlo | Crear tabla/endpoint de notificaciones admin sin diagnóstico |
+| **DD-21-10** | #147, qué es «título autogenerado» | Se limpia el título al salir de `SYMPTOM` **solo si** coincide exactamente con el rótulo de algún síntoma del catálogo **y** el usuario no lo ha editado a mano (marca de edición manual en el formulario); un título tecleado por el usuario se conserva siempre | Limpiar siempre: borra texto propio |
+| **DD-21-11** | #150, constitución | La dispensa de cobertura en CI (92 %) se registra como **dispensa soberana de Neo (Nivel 2) en T3081**, igual que la dispensa previa de ramas ya anotada en `vite.config.ts`; **no se edita** la constitución (§5, 95 %) y el umbral local sigue en 95 | Editar la constitución |
+| **DD-21-12** | #137 | El catálogo vive en un módulo de presentación compartido por web y `/admin`, con **4 variantes cerradas** (`error`, `guide`, `success`, `warning`), sin props de color o tamaño libres; la migración de superficies se hace por inventario y sin cambiar textos | Props visuales libres: reintroduce estilos por vista |
+| **DD-21-13** | #138 punto 5, «Acerca de» | «Acerca de» pasa a ser una vista SPA con la cabecera persistente y el enlace «Volver a mis mascotas» con sesión activa; **sin sesión** conserva su enlace actual de retorno; sin cambio de contenido ni de contrato `about` | Reescribir la página |
+
+## User Stories del delta
+
+### US-021-G — Sistema unificado de mensajes y burbujas semánticas `[GH:#137]` (P1)
+Como usuario o administrador, todos los mensajes se ven coherentes según su tipo.
+- **REQ-UXM21-001**: un único catálogo/componente de mensajería (p. ej. `StatusBubble`) con cuatro variantes cerradas: Error, Explicación/Guía, Éxito y Advertencia (DD-21-12).
+- **REQ-UXM21-002**: cada variante hereda fuente, ícono, burbuja y contraste WCAG AA sin que la vista asigne atributos visuales propios (sin color, tamaño ni clase libre por llamada).
+- **REQ-UXM21-003**: los mensajes de la app web y de `/admin` se migran al catálogo según un inventario previo (texto sin cambios); lo no migrable queda listado con motivo.
+- **REQ-UXM21-004**: accesibilidad: `role="alert"` solo para Error; `role="status"`/`aria-live="polite"` para el resto; el ícono no es el único portador del significado; foco y lectores respetados; `prefers-reduced-motion`.
+- **REQ-UXM21-005**: una prueba de regresión (precedente `no-unstable-default-api-prop`) impide estilos manuales de mensajes nuevos fuera del catálogo.
+
+### US-021-H — Rendimiento, caché en memoria, skeletons y «Acerca de» SPA `[GH:#138]` (P1)
+Como usuario, navegar entre pestañas es inmediato sin comprometer seguridad ni frescura.
+- **REQ-PER21-001**: caché *stale-while-revalidate* en memoria por sesión: al volver a pestañas visitadas (`Mascotas` → `Tipis` → `Mascotas`) se muestran al instante los datos en memoria y se revalidan en segundo plano; las mutaciones invalidan lo afectado (DD-21-06).
+- **REQ-PER21-002**: la caché se vacía al cerrar sesión y al cambiar de cuenta; no usa `localStorage`, `sessionStorage`, `IndexedDB` ni Cache API; clave por usuario (INV-021-004, EDGE-021-017).
+- **REQ-PER21-003**: diagnóstico del *cold start* y de las cascadas secuenciales de las vistas principales, y paralelización de las peticiones independientes; evidencia en `claude/diag-021-H-rendimiento.md` con tiempos, sin datos de usuario.
+- **REQ-PER21-004**: skeletons y transiciones suaves en los estados de carga, con `prefers-reduced-motion` respetado.
+- **REQ-PER21-005**: aviso contextual de espera tras 4 s (DD-21-07), sin mencionar el nivel gratuito, accesible (`role="status"`).
+- **REQ-PER21-006**: «Acerca de» se integra en la navegación SPA sin recarga completa, sin vista sin cabecera, con enlace de retorno «Volver a mis mascotas» si hay sesión (DD-21-13).
+
+### US-021-I — Mejoras del portal `/admin` `[GH:#139]` (P1)
+Como administrador, el portal explica el identificador, muestra mi perfil y me avisa de pendientes, sin cruzar sesiones.
+- **REQ-ADM21-001**: tooltip accesible (hover y foco) en «Identificador personal» (`person_id`) que explica qué es el identificador pseudonimizado de auditoría y para qué se usa.
+- **REQ-ADM21-002**: el avatar genérico `SA` se reemplaza por iniciales del administrador conectado y su rol bajo el nombre (DD-21-08).
+- **REQ-ADM21-003**: centro de notificaciones de `/admin` con los componentes visuales del portal web, respaldado solo por `/api/admin/*` y la sesión `argos_admin_session` (DD-21-09, INV-021-005, EDGE-021-018).
+- **REQ-ADM21-004**: un único mensaje de estado vacío en Solicitudes al resolver la última (`RegistrationsPanel.tsx`), sin los dos mensajes redundantes.
+
+### US-021-J — Bug del título de síntoma `[GH:#147]` (P1)
+- **REQ-BUG21-001**: al cambiar la categoría fuera de `SYMPTOM`, si el título es el rótulo autogenerado (DD-21-10) se limpia el campo `title` (`RecordForm.tsx`, `symptoms.ts`).
+- **REQ-BUG21-002**: un título propio del usuario se conserva, incluso si coincide con un rótulo, cuando lo escribió él (EDGE-021-019).
+
+### US-021-K — Pulido UX en Mascotas `[GH:#148]` (P1)
+- **REQ-PRF21-001**: estado vacío inicial destacado («No hay mascotas en este contexto. Usa «Nueva mascota» para añadir la primera.») y botón circular `+` (`PetsRailAddButton.tsx`) en el verde acento de la plataforma, siempre resaltado también con mascotas.
+- **REQ-PRF21-002**: con `cards.length === 0`, `PetsPage.tsx` no renderiza «Selecciona una mascota para ver su ficha.».
+- **REQ-PRF21-003**: tooltips accesibles (hover, foco, `aria-describedby`, Esc) en «URL del avatar» y «Microchip» de `PetForm.tsx`, con el texto exacto del Issue en esencia (enlace externo opcional que no se renderiza como imagen; identificador de 15 dígitos, dónde consultarlo y para qué sirve en Tipi).
+- **REQ-PRF21-004**: ícono de ubicación y Tipi visibles también al consultar mascotas de otros Tipis, respetando permisos (DD-21-02, EDGE-021-021).
+- **REQ-PRF21-005**: evaluación documentada de la proporción de fotos de perfil; por defecto sin cambio (DD-21-01), nota N-21-03 y decisión de Neo.
+
+### US-021-L — Registro: Términos y Condiciones y medidor de contraseña `[GH:#149]` (P1)
+- **REQ-REG21-001**: casilla obligatoria de aceptación de Términos y Condiciones en `RegisterPage` (`AuthPages.tsx`), con enlaces a `/terminos` y `/privacidad` (nueva pestaña, `rel="noopener"`), foco al error y mensaje claro.
+- **REQ-REG21-002**: validación en servidor en ambas vías de alta (DD-21-03): sin `termsAccepted: true`, 422 `ERR-REG21-TERMS-REQUIRED` uniforme y antes de consultar existencia; al aceptar se guardan `terms_accepted_at` (reloj del servidor) y `terms_version` (valor de servidor); cuentas anteriores intactas.
+- **REQ-REG21-003**: contrato formal DRAFT `specs/021-fotos-invitaciones-pulido-residual/contracts/{openapi/terms-acceptance.openapi.yaml, schemas/terms-acceptance.schema.json, errors/error-catalog.json}`; solo Neo lo pasa a `APPROVED`; se compila a `src/generated/` solo tras su firma.
+- **REQ-REG21-004**: indicador de fortaleza de contraseña en tiempo real, accesible (`aria-live="polite"`, no solo color), que muestra longitud mínima 10, mayúscula, número, símbolo y nivel, espejando la política vigente del servidor; solo cliente (DD-21-05, INV-021-006).
+- **REQ-REG21-005**: auditoría de T&C: `/rama` y `/trinity` revisan antes de implementar qué se registra, retención y base legal del dato, y el texto/versión de `legal-documents.ts`; el hallazgo, si lo hay, se resuelve antes del código (DD-21-04).
+
+### US-021-M — Umbral de cobertura en CI `[GH:#150]` (P2)
+- **REQ-CIC21-001**: en `vite.config.ts` los umbrales son 95/95 (líneas/ramas) en local y 92/92 cuando `process.env.GITHUB_ACTIONS === 'true'`, comprobable con una prueba.
+- **REQ-CIC21-002**: dispensa soberana de Neo (Nivel 2) registrada por escrito antes del cambio, sin editar la constitución (DD-21-11); el comentario obsoleto de `vite.config.ts` (90/92) se corrige.
+
+## Escenarios, invariantes y NFR del delta
+
+| ID | Escenario / regla (verificable) |
+|---|---|
+| **EDGE-021-015** | Registro sin `termsAccepted: true` da el mismo 422 `ERR-REG21-TERMS-REQUIRED` exista o no el usuario o el correo; la comprobación va antes de la existencia (REQ-REG21-002). |
+| **EDGE-021-016** | En `/auth/google/username` sin la casilla, el 422 no consume el estado OAuth ni retira `argos_oauth`; el reintento con casilla crea una sola cuenta. |
+| **EDGE-021-017** | Tras cerrar sesión o iniciar otra cuenta, la caché en memoria está vacía y no hay clave de datos en `localStorage`/`sessionStorage`/`IndexedDB`; una respuesta en vuelo de la cuenta anterior no se pinta (REQ-PER21-002). |
+| **EDGE-021-018** | El centro de notificaciones de `/admin` solo llama a `/api/admin/*` con `argos_admin_session`; con sesión web no muestra ni lee nada de admin, y el portal web no consume endpoints admin. |
+| **EDGE-021-019** | Un título escrito a mano que coincide con un rótulo de síntoma se conserva al cambiar de categoría; el autogenerado intacto se limpia. |
+| **EDGE-021-020** | Con `GITHUB_ACTIONS=true` los umbrales evaluados son 92/92; sin la variable, 95/95. |
+| **EDGE-021-021** | En un Tipi donde el rol no puede leer la ubicación, el ícono y la etiqueta no se renderizan ni viajan en el payload. |
+| **INV-021-004** | La caché de sesión no se persiste en ningún almacenamiento del navegador y no sobrevive a cierre de sesión ni cambio de cuenta. |
+| **INV-021-005** | Las sesiones web (`argos_session`) y admin (`argos_admin_session`) no se cruzan en ninguna petición del delta. |
+| **INV-021-006** | El medidor de contraseña no envía, registra, persiste ni expone la contraseña fuera del campo; la política del servidor no cambia. |
+| **NFR-021-006** | Extensión acotada de NFR-021-004/005 solo para el delta: máximo **1 contrato nuevo en DRAFT** (`terms-acceptance`, 3 archivos), **1 migración aditiva por motor** (`terms_accepted_at`, `terms_version`, NULL, sin relleno), cero dependencias nuevas; `specs/001..020/contracts/**` y `src/generated/**` siguen intocables hasta firma de Neo. |
+| **NFR-021-007** | Toda tarea de UI nueva (G, H, I, K) tiene prototipo HTML + Tailwind de `/sati` aprobado por Neo antes de implementar, cuando cambia la apariencia (regla de `entorno-y-lecciones.md`). |
+
+## Success Criteria del delta
+- **SC-021-009**: 0 mensajes con estilo manual fuera del catálogo en web y `/admin` (prueba de regresión verde) y contraste AA por variante.
+- **SC-021-010**: ida y vuelta Mascotas → Tipis → Mascotas muestra datos al instante desde memoria; tras cerrar sesión la caché está vacía; 0 claves en almacenamiento del navegador.
+- **SC-021-011**: `/admin` con tooltip de `person_id`, avatar/rol propios, centro de notificaciones sobre `/api/admin/*` y un único mensaje vacío en Solicitudes.
+- **SC-021-012**: 0 títulos «Vómito» residuales tras cambiar de categoría; título propio conservado.
+- **SC-021-013**: registro sin T&C rechazado en ambas vías con 422 uniforme; con T&C guarda fecha y versión; medidor visible y accesible.
+- **SC-021-014**: umbrales 92/92 solo en Actions y 95/95 en local, con dispensa de Neo en disco.
+
+## Trazabilidad del delta
+| Elemento | Cubierto por |
+|---|---|
+| US-021-G (UXM21-001..005) | Bloque G (T3010..T3020), SC-021-009 |
+| US-021-H (PER21-001..006) | Bloque H (T3021..T3036), EDGE-021-017, INV-021-004, SC-021-010 |
+| US-021-I (ADM21-001..004) | Bloque I (T3037..T3047), EDGE-021-018, INV-021-005, SC-021-011 |
+| US-021-J (BUG21-001..002) | Bloque J (T3048..T3052), EDGE-021-019, SC-021-012 |
+| US-021-K (PRF21-001..005) | Bloque K (T3053..T3067), EDGE-021-021 |
+| US-021-L (REG21-001..005) | Bloque L (T3068..T3080), EDGE-021-015/016, INV-021-006, SC-021-013 |
+| US-021-M (CIC21-001..002) | Bloque M (T3081..T3086), EDGE-021-020, SC-021-014 |
+| Fase 0 y cierre del delta | T3005..T3009 y T3087..T3089, NFR-021-006/007 |
+
+## Strategic gates del delta
+`/mouse`: una sola re-validación estructural del delta (T3007) · `/rama` y `/trinity`: T&C (T3068, T3078) y caché/aislamiento (T3008, T3034, T3045) · `/seraph`: aislamiento de sesión admin y registro (T3045, T3078) · `/sati`: prototipos y WCAG de G, H, I, K · `/link`: umbral de CI (T3085). Sin rondas repetidas por BAJA/INFO.
