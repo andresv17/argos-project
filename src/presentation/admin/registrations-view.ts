@@ -15,6 +15,10 @@ export function pendingCountText(pending: number): string {
   return pending === 1 ? '1 solicitud pendiente' : `${pending} solicitudes pendientes`;
 }
 
+/** 021 (REQ-ADM21-004): único mensaje de estado vacío; con la lista lista y vacía el subtítulo del contador no lo repite. */
+export const REGISTRATIONS_EMPTY = 'No hay solicitudes por revisar.';
+export const showPendingSubtitle = (state: { readonly listReady: boolean; readonly items: number }): boolean => !(state.listReady && state.items === 0);
+
 const DATE_FORMAT = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
 export const formatRequestedAt = (iso: string): string => DATE_FORMAT.format(new Date(iso));
 

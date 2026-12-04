@@ -22,11 +22,13 @@ import {
   DECISION_NOT_FOUND,
   LOAD_FAILED,
   METHOD_LABEL,
+  REGISTRATIONS_EMPTY,
   WARNING_TEXT,
   confirmQuestion,
   decisionDone,
   formatRequestedAt,
   pendingCountText,
+  showPendingSubtitle,
 } from './registrations-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -157,7 +159,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
             <p className="mt-1 text-base font-semibold text-text-muted">No se pudo cargar el contador de pendientes.</p>
           ) : count === null ? (
             <p className="mt-1 text-base font-semibold text-text-muted">Cargando contador…</p>
-          ) : (
+          ) : !showPendingSubtitle({ listReady: listState === 'ready', items: items.length }) ? null : (
             <p data-testid="pending-count" className="mt-1 text-base font-semibold text-text-muted">
               {pendingCountText(count.pending)}
             </p>
@@ -190,7 +192,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
             </button>
           </div>
         ) : null}
-        {listState === 'ready' && items.length === 0 ? <p className="text-base text-text-primary">No hay solicitudes por revisar.</p> : null}
+        {listState === 'ready' && items.length === 0 ? <p className="text-base text-text-primary">{REGISTRATIONS_EMPTY}</p> : null}
         {listState === 'ready' && items.length > 0 ? (
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-4" aria-label="Solicitudes por fecha de solicitud, de la más antigua a la más reciente">
             {items.map((item, index) => {

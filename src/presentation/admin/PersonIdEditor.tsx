@@ -7,6 +7,7 @@
  * @implements REQ-ADM15-002, INV-ADM15-002, INV-ADM15-004, INV-ADM15-006
  */
 import { useEffect, useRef, useState } from 'react';
+import { AdminInfoTip } from './AdminInfoTip.tsx';
 import { generatePersonId, setAdministratorPersonId, type PersonView } from './governance-api.ts';
 import {
   PERSON_ID_CONTEXT,
@@ -18,6 +19,7 @@ import {
   PERSON_ID_REASON_LABEL,
   PERSON_ID_REASON_REQUIRED,
   PERSON_ID_SAVED,
+  PERSON_ID_TIP,
   REASON_MAX,
   isValidPersonId,
   personActionLabel,
@@ -99,9 +101,14 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
             {PERSON_ID_CONTEXT}
           </p>
           <div className="grid gap-1">
-            <label htmlFor={field} className="text-sm font-semibold text-text-primary">
-              {PERSON_ID_HEADING}
-            </label>
+            <div className="flex items-center gap-3">
+              <label htmlFor={field} className="text-sm font-semibold text-text-primary">
+                {PERSON_ID_HEADING}
+              </label>
+              <AdminInfoTip id={`pid-tip-${idSuffix}`} label={PERSON_ID_HEADING}>
+                {PERSON_ID_TIP}
+              </AdminInfoTip>
+            </div>
             <input
               id={field}
               ref={props.fieldRef}
