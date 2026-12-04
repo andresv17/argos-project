@@ -4527,3 +4527,8 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - No cubre contrasenas comunes (lista del servidor); el servidor sigue siendo la autoridad.
 - NO hecho (requiere Neo): T3068..T3074 (auditoria T&C, firma del contrato terms-acceptance T3069, casilla T&C y servidor, migracion), T3077 completo (gate de L con servidor).
 - Gate parcial de L: tsc 0; vitest 20 archivos (193 pass, incl. t3075 8); verify-oracles y verify-traceability 021 ver registro. Sin test:gate ni Playwright.
+
+## 2026-12-04 — Correccion H-1 (MEDIA) AdminInfoTip: clic ya no cierra lo abierto por hover/foco — /keymaker (Haiku 5.5 por mandato)
+- Sin jsdom ni testing-library (vitest environment node): se extrajo la transicion pura `nextTipOpen(open, event)` en AdminInfoTip.tsx y la prueba t3078 simula las secuencias de React (enter->focus->click; tactil enter->click). Rojo: 3 de 4 fallaban con el clic alternando (refactor sin cambio de comportamiento primero). Correccion: click => abierto; Esc, blur y leave cierran; aria-describedby y PERSON_ID_TIP intactos.
+- LIMITE: no verificado en navegador real (Chromium no instalado); la prueba cubre la logica de transicion, no el cableado de eventos del DOM.
+- Gate etapa 1: tsc 0; vitest t3078 4 + t3038 6 + suites admin (9 archivos, 141 pass); verify-oracles 1016 archivos 0 debiles CUMPLE; verify-traceability 021 CUMPLE. Sin test:gate ni Playwright.

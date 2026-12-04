@@ -6,6 +6,13 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+export type TipEvent = 'enter' | 'focus' | 'click' | 'leave' | 'blur' | 'escape';
+
+/** Transición pura del estado abierto del tooltip: el clic abre o fija (hover y foco ya lo abrieron justo antes); cierran Esc, blur y salir del puntero. */
+export function nextTipOpen(_open: boolean, event: TipEvent): boolean {
+  return event === 'enter' || event === 'focus' || event === 'click' ? true : false;
+}
+
 export function AdminInfoTip({ id, label, initialOpen = false, children }: { readonly id: string; readonly label: string; readonly initialOpen?: boolean; readonly children: ReactNode }): JSX.Element {
   const [open, setOpen] = useState(initialOpen);
   const button = useRef<HTMLButtonElement>(null);
@@ -16,7 +23,7 @@ export function AdminInfoTip({ id, label, initialOpen = false, children }: { rea
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      setOpen(false);
+      setOpen((v) => nextTipOpen(v, 'escape'));
       button.current?.focus();
     };
     document.addEventListener('keydown', onKey, true);
@@ -24,17 +31,17 @@ export function AdminInfoTip({ id, label, initialOpen = false, children }: { rea
   }, [open]);
 
   return (
-    <span className="relative inline-flex shrink-0" onPointerLeave={() => setOpen(false)}>
+    <span className="relative inline-flex shrink-0" onPointerLeave={() => setOpen((v) => nextTipOpen(v, 'leave'))}>
       <button
         ref={button}
         type="button"
         aria-label={`Ayuda: ${label}`}
         aria-expanded={open}
         {...(open ? { 'aria-describedby': panelId } : {})}
-        onPointerEnter={() => setOpen(true)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onClick={() => setOpen((value) => !value)}
+        onPointerEnter={() => setOpen((v) => nextTipOpen(v, 'enter'))}
+        onFocus={() => setOpen((v) => nextTipOpen(v, 'focus'))}
+        onBlur={() => setOpen((v) => nextTipOpen(v, 'blur'))}
+        onClick={() => setOpen((v) => nextTipOpen(v, 'click'))}
         className="inline-flex h-11 w-11 -m-2.5 items-center justify-center rounded-full text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
