@@ -1,0 +1,72 @@
+# Migración manual (T2908, Feature 020): sanea los EXIF de las fotos guardadas en producción.
+# Uso: Actions > "Sanear fotos guardadas" > Run workflow.
+#   modo = dry-run  (no cambia nada: cuenta y lista ilegibles)
+#   modo = apply    (irreversible; exige escribir IRREVERSIBLE en "confirmar")
+name: Sanear fotos guardadas
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'dry-run o apply'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options: [dry-run, apply]
+      confirmar:
+        description: 'Escribe IRREVERSIBLE solo para modo apply'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  sanear:
+    name: Sanear (${{ inputs.modo }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: produccion
+    env:
+      PROJECT_ID: ${{ vars.TF_VAR_project_id }}
+      ARGOS_MEDIA_BUCKET: argos-${{ vars.TF_VAR_project_id }}-media
+    steps:
+      - name: Validar confirmación
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.modo }}" = "apply" ] && [ "${{ inputs.confirmar }}" != "IRREVERSIBLE" ]; then
+            echo "Modo apply sin confirmación: escribe IRREVERSIBLE en el campo confirmar."
+            exit 1
+          fi
+
+      - name: Checkout de código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (.nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Instalar dependencias sin scripts
+        run: npm ci --ignore-scripts
+
+      - name: Autenticar en GCP con Workload Identity Federation
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Ejecutar saneamiento
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::${DATABASE_URL}"
+          if [ "${{ inputs.modo }}" = "apply" ]; then
+            npx tsx scripts/sanitize-stored-images.ts --apply --confirm-irreversible
+          else
+            npx tsx scripts/sanitize-stored-images.ts --dry-run
+          fi
