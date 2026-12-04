@@ -63,7 +63,7 @@ export function InfoTip({ id, label, children }: { readonly id: string; readonly
           setPlacement(null);
           setOpen((value) => !value);
         }}
-        className="relative inline-flex h-6 w-6 items-center justify-center rounded-full text-primary before:absolute before:-inset-3 before:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="inline-flex h-11 w-11 -m-2.5 items-center justify-center rounded-full text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9" />

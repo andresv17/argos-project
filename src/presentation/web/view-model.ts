@@ -582,11 +582,11 @@ export function canSeeAlerts(role: string): boolean {
 }
 
 /**
- * Alertas agregadas solo de mascotas vivas y legibles por el rol (las fallecidas no aportan, REQ-FAL7-004; las de rol sin `READ_ALERTS` no cuentan, T2721). `null` si ninguna es legible: la frase se oculta
+ * Alertas agregadas solo de mascotas vivas y legibles por el rol (las fallecidas no aportan, REQ-FAL7-004; las de rol sin `READ_ALERTS` no cuentan, T2721). `null` si ninguna es legible (también cuando `myRole` es undefined): la frase se oculta
  * en vez de decir «Ninguna mascota requiere atención».
  */
 export function householdAlertsText(pets: ReadonlyArray<Pick<PetCardView, 'profile' | 'alertsSummary'> & { readonly myRole?: string }>): string | null {
-  const readable = pets.filter((p) => p.myRole === undefined || canSeeAlerts(p.myRole));
+  const readable = pets.filter((p) => p.myRole !== undefined && canSeeAlerts(p.myRole)); // 021 (REQ-DEU21-003): sin rol conocido NO es legible (no se asume permiso)
   if (pets.length > 0 && readable.length === 0) return null;
   const alive = readable.filter((p) => !isDeceased(p.profile));
   const overdue = alive.reduce((sum, p) => sum + p.alertsSummary.overdueCount, 0);
