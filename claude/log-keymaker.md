@@ -4469,3 +4469,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 ## 2026-12-03 — T2900 cobertura de ramas 020 (94,89 -> >=95 %) — Keymaker
 - Nuevo tests/unit/t2900-cobertura-020.spec.ts (9 tests, solo pruebas; src/ intacto). Ramas cubiertas en owner-request (toView huerfanos, marca por correo en ejecucion), invitations-sent (clave de ventana DECLINED sin leftAt, EXPIRED, descarte fuera de ventana), record (not found, If-Match), co-ownership (alreadyOwner por ACTIVE/INVITED, coOwnerView huerfano, aceptar vencida).
 - tsc 0; oracles CUMPLE 0 debiles; traza STRICT 020 74/74 CUMPLE. Sin test:gate. Estimacion: ~16 ramas nuevas frente a 11 necesarias.
+
+## 2026-12-04 — Feature 021 Fase 0 (T2910, T2916) — Keymaker
+- T2910: scripts/verify-traceability.sh con rama --feature 021 (FEAT21, OWNED_021 = REQ-(CUI21|CAD21|FOT21|SAN21|DEU21|VER21)-NNN y (NFR|EDGE|SC|INV)-021-NNN; CONTRACTS_OPTIONAL y NO_OWN_CATALOG para 021). compile-contracts.sh intacto. Prueba local: --feature 021 CUMPLE (52/52 IDs propios mapeados, 9/61 trazados informativo); --feature 020 sigue CUMPLE.
+- T2916: linea base (rama 021 = bc72270 + solo docs): tsc 0 errores; vitest dirigido 14 archivos / 191 tests verdes (cuidado, mantenimiento, invitaciones, saneo); verify-oracles 1007 archivos, 0 debiles CUMPLE.
