@@ -116,6 +116,8 @@ export class ControlledStorage implements MediaStoragePort {
   down = false;
   /** Falla solo estas operaciones. */
   failing = new Set<string>();
+  /** Motivo saneado de los fallos simulados (021): `FORBIDDEN` imita un 403 del proveedor. */
+  reason: 'FORBIDDEN' | 'OTRO' = 'OTRO';
   /** Se ejecuta antes de cada `put` (puede esperar o provocar cambios concurrentes). */
   beforePut: ((key: string) => Promise<void>) | null = null;
   /** Solicitudes de `createReadUrl` recibidas (para comprobar disposición y nombre). */
@@ -129,7 +131,7 @@ export class ControlledStorage implements MediaStoragePort {
 
   private check(operation: 'put' | 'get' | 'delete' | 'list' | 'createReadUrl', key: string): void {
     this.operations.push(`${operation}:${key}`);
-    if (this.down || this.failing.has(operation)) throw new MediaStorageUnavailableError(operation);
+    if (this.down || this.failing.has(operation)) throw new MediaStorageUnavailableError(operation, this.reason);
   }
 
   async put(key: string, bytes: Uint8Array, contentType: string): Promise<void> {

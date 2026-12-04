@@ -17,8 +17,19 @@
 
 import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
 import { avatarObjectKey, detectMediaType, householdPhotoObjectKey, mediaObjectKey, userAvatarObjectKey } from '../../domain/media/index.ts';
-import { mapStorageError, purgeObjects } from './media-use-cases.ts';
+import { MediaStorageUnavailableError } from '../ports/media-storage.port.ts';
+import { mapStorageError as mapStorageErrorBase, purgeObjects } from './media-use-cases.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
+
+/**
+ * Igual que `mapStorageError`, pero el error de dominio conserva el motivo saneado (`FORBIDDEN` | `OTRO`) en una propiedad no enumerable `storageReason` para que el script lo clasifique (021, REQ-FOT21-002). Solo un valor
+ * de dos opciones: nunca el mensaje, la ruta ni el nombre del objeto.
+ */
+function mapStorageError(error: unknown): unknown {
+  const mapped = mapStorageErrorBase(error);
+  if (error instanceof MediaStorageUnavailableError && typeof mapped === 'object' && mapped !== null) Object.defineProperty(mapped, 'storageReason', { value: error.reason, enumerable: false });
+  return mapped;
+}
 
 export type StoredMediaScope = 'PET_AVATAR' | 'USER_AVATAR' | 'HOUSEHOLD_PHOTO' | 'ALBUM_PHOTO';
 

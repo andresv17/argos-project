@@ -53,6 +53,11 @@ function isNotFound(error: unknown): boolean {
   return candidate?.code === 404 || candidate?.code === '404' || candidate?.status === 404 || candidate?.response?.status === 404;
 }
 
+function isForbidden(error: unknown): boolean {
+  const candidate = error as { code?: unknown; status?: unknown; response?: { status?: unknown } } | null;
+  return candidate?.code === 403 || candidate?.code === '403' || candidate?.status === 403 || candidate?.response?.status === 403;
+}
+
 export class GcsMediaStorageAdapter implements MediaStoragePort {
   private readonly storage: Storage;
   private readonly bucketName: string;
@@ -68,9 +73,9 @@ export class GcsMediaStorageAdapter implements MediaStoragePort {
   private async guarded<T>(operation: MediaStorageOperation, run: () => Promise<T>): Promise<T> {
     try {
       return await run();
-    } catch {
-      // Se descarta el error original: su texto, pila y causa pueden llevar URL firmadas, X-Goog-* y claves de objeto.
-      throw new MediaStorageUnavailableError(operation);
+    } catch (error) {
+      // Se descarta el error original: su texto, pila y causa pueden llevar URL firmadas, X-Goog-* y claves de objeto. Solo sobrevive el motivo de dos valores (021: 403 = FORBIDDEN).
+      throw new MediaStorageUnavailableError(operation, isForbidden(error) ? 'FORBIDDEN' : 'OTRO');
     }
   }
 
