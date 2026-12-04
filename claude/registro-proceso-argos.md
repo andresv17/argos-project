@@ -4355,3 +4355,4 @@
 - 2026-12-04 morpheus: oracle C (T2962) CUMPLE. Actas B y C registradas (log-oracle). Reporte consolidado de bloques B y C a Neo.
 - 2026-12-04 morpheus: decido sin preguntar H-01 (borrar notificación al purgar), H-02 (lotes), H-03 (lock_timeout o documentar). Keymaker en background: correcciones B + bloques D, E (documentales) y F. Pendientes solo de Neo: T2930, T2950, apply, test:gate, firmas [x].
 - 2026-12-04 keymaker: B correcciones H-RAMA-T2938-01 (borra notificacion), -02 (lotes 500 + presupuesto + lock_timeout 2 s), -03 (0046 intacta: el migrador ya fija lock_timeout 5 s), -04 (nextId hex minuscula verificado). Gate etapa 1 verde.
+- 2026-12-04 keymaker: D (T2970) nota claude/nota-021-QB1-QB2.md y E (T2980) acta claude/acta-021-QB3-QB4.md redactadas (estado REVIEW; sin [x]); firmas T2971/T2981 son de Neo.

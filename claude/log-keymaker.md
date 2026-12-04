@@ -4499,3 +4499,8 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - H-04 (BAJA): verificado, `nextId()` de produccion = `randomUUID()` (hex minuscula); `emailInviteLabel` quita guiones y toma 8 => `[0-9a-f]{8}` siempre. Sin cambio de codigo; prueba que lo fija (500 UUID).
 - Gate etapa 1 de B: tsc 0; vitest dirigido (t2932, persistence, notification-retention, households, suites con runMaintenance) 108 archivos pasan, 1342 tests, 403 skipped (PG sin TEST_DATABASE_URL: no cuenta como verde), 0 fallos; verify-oracles 1011 archivos 0 debiles CUMPLE; verify-traceability --feature 021 CUMPLE. Sin test:gate.
 - H-05 (auditoria que solo cuente) y H-06 (indice PG sobre created_at/invite_channel) no estaban en el encargo: sin cambio, quedan para decision de Morpheus/Neo.
+
+## 2026-12-04 — Feature 021 Bloques D y E (documentales) — Keymaker
+- T2970: claude/nota-021-QB1-QB2.md (N-21-01): inventario de 9 superficies (mascota, perfil, hogar, album, Acerca de, escena, ficha publica, vista compartida, evidencias) verificado en src/ con su saneador; Q-B1 cerrada (Q21-09); migracion de lo previo = bloque C (REQ-SAN21-002); residual WebP y Acerca de (Q21-01).
+- T2980: claude/acta-021-QB3-QB4.md (N-21-02): Q-B3 sin cambio (3 aciertos/visita, 30/min = 10 visitas/IP/min, feature-012-limits.ts) y Q-B4 el editor se queda en Compartir.
+- No se marco [x] ni se toco tasks.md: T2971 y T2981 son de Neo.
