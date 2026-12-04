@@ -1594,3 +1594,6 @@ Gates 4/4 verdes (tsc 0, oraculos 0 debiles, traza 39/39 con 18 excluidos, ci-re
 - Oracle C (T2962, 066ddb9): CUMPLE. tsc 0; t2953 13/13; suites vecinos 29/29; log-redaction 22/22; oráculos 0; trazabilidad CUMPLE. Sin ejecución contra producción.
 - Trinity T2938 (B): CUMPLE. Semgrep 0.
 - Rama T2938 (B): CUMPLE CON ESCALADA (MEDIA: notificación con actor 30 d; purga sin lotes; lock PG 0046).
+
+## 2026-12-04 — Oracle B (correcciones) y F (T2999)
+- CUMPLE CON ESCALADA. Sin CRIT/ALTA. MEDIA de gobernanza: lotes y presupuesto (H-02) contradicen recorte D-E n.º 3 de spec/T2933; requiere ratificación de Neo. BAJA: e2e WCAG y 44 px sin navegador (Chromium no instalado).
