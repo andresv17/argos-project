@@ -1588,3 +1588,9 @@ Gates 4/4 verdes (tsc 0, oraculos 0 debiles, traza 39/39 con 18 excluidos, ci-re
 - Commits auditados: 0fa10db (T2910, T2916), 0572228 (T2921..T2924). Sin [x] de agentes, sin cambios en specs/contratos APPROVED/LOCKED, sin Bloque C.
 - INFO: governance-view.ts conserva «(hora de Bogotá)» (admin, fuera de alcance). Co-Authored-By presente.
 - Neo validó en navegador T2927 OK (2026-12-04).
+
+## 2026-12-04 — Actas Bloques B y C (021)
+- Oracle B (T2939, 64401d4): CUMPLE. tsc 0; vitest 199 pass / 19 omit / 0 fail; oráculos 0 débiles; trazabilidad 021 CUMPLE. PG omitida sin TEST_DATABASE_URL.
+- Oracle C (T2962, 066ddb9): CUMPLE. tsc 0; t2953 13/13; suites vecinos 29/29; log-redaction 22/22; oráculos 0; trazabilidad CUMPLE. Sin ejecución contra producción.
+- Trinity T2938 (B): CUMPLE. Semgrep 0.
+- Rama T2938 (B): CUMPLE CON ESCALADA (MEDIA: notificación con actor 30 d; purga sin lotes; lock PG 0046).
