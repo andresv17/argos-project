@@ -1162,7 +1162,9 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
        invitee_user_id = excluded.invitee_user_id, invited_by_user_id = excluded.invited_by_user_id, role_on_join = excluded.role_on_join,
        status = excluded.status, created_at = excluded.created_at, responded_at = excluded.responded_at, invite_channel = excluded.invite_channel`,
   );
-  const expiredEmail = db.prepare<[string], { id: string }>("DELETE FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at <= ? RETURNING id");
+  const expiredEmail = db.prepare<[string, number], { id: string }>(
+    "DELETE FROM household_invitations WHERE id IN (SELECT id FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at <= ? ORDER BY created_at ASC, id ASC LIMIT ?) RETURNING id",
+  );
   const removeForUser = db.prepare('DELETE FROM household_invitations WHERE invited_by_user_id = ? OR invitee_user_id = ?');
   const removeForHousehold = db.prepare('DELETE FROM household_invitations WHERE household_id = ?');
   const toRecord = (row: InvitationRow): InvitationRecord => ({
@@ -1208,8 +1210,8 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
     async deleteForHousehold(householdId) {
       removeForHousehold.run(householdId);
     },
-    async purgeEmailInvitedBefore(cutoffInclusive) {
-      return expiredEmail.all(cutoffInclusive).map((row) => row.id);
+    async purgeEmailInvitedBefore(cutoffInclusive, limit) {
+      return expiredEmail.all(cutoffInclusive, limit).map((row) => row.id);
     },
   };
 }

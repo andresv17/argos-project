@@ -3,6 +3,10 @@ import { purgeEmailInvitations, runMaintenance } from '../../src/application/use
 import { InviteMemberUseCase, RespondInvitationUseCase } from '../../src/application/use-cases/household-use-cases.ts';
 import type { InvitationRecord } from '../../src/application/ports/repositories.port.ts';
 import { DomainError } from '../../src/generated/index.ts';
+import { randomUUID } from 'node:crypto';
+import { emailInviteLabel } from '../../src/application/use-cases/invite-by-email.ts';
+import { EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../src/domain/platform/feature-021-limits.ts';
+import type { NotificationRecord } from '../../src/application/ports/notification.port.ts';
 import { ANDRES, CARLOS, ENGINE_FACTORIES, LUCIA, MARIA, type Engine012 } from '../fixtures/co-ownership-012.ts';
 import { HOUSEHOLD, canonicalState, createHarness } from '../fixtures/application-harness.ts';
 
@@ -81,18 +85,18 @@ for (const factory of ENGINE_FACTORIES) {
       expect(left.map((i) => i.invitationId).sort()).toEqual([3, 4, 5, 6, 7].map(ID));
     });
 
-    it('[EDGE-021-002] aceptar tras caducar es igual a una invitacion inexistente; la notificacion de cada fila caducada se resuelve; las demas no', async () => {
+    it('[EDGE-021-002] aceptar tras caducar es igual a una invitacion inexistente; la notificacion de cada fila caducada se borra (por su clave); las demas no', async () => {
       engine = await factory.make();
       await seed(engine);
       engine.setNow(at(31 * DAY));
-      const resolved: string[] = [];
+      const removedKeys: string[] = [];
       const uow = engine.deps.uow;
       const deps = {
         ...engine.deps,
-        uow: { ...uow, runInTransaction: <R>(fn: (r: never) => Promise<R>, o?: never) => uow.runInTransaction((r) => fn({ ...r, notifications: { ...r.notifications, resolveBySource: async (id: string, now: string) => (resolved.push(id), r.notifications.resolveBySource(id, now)) } } as never), o) },
+        uow: { ...uow, runInTransaction: <R>(fn: (r: never) => Promise<R>, o?: never) => uow.runInTransaction((r) => fn({ ...r, notifications: { ...r.notifications, deleteByDedupeKey: async (key: string) => (removedKeys.push(key), r.notifications.deleteByDedupeKey(key)) } } as never), o) },
       };
       await purgeEmailInvitations(deps as never);
-      expect(resolved.sort()).toEqual([ID(1), ID(2)]);
+      expect(removedKeys.sort()).toEqual([`HOUSEHOLD_INVITE_RECEIVED:${ID(1)}`, `HOUSEHOLD_INVITE_RECEIVED:${ID(2)}`]);
       const outcome = (): Promise<string> =>
         new RespondInvitationUseCase(engine!.deps).execute(LUCIA, H, 'ACCEPT').then(
           () => 'ok',
@@ -117,6 +121,57 @@ for (const factory of ENGINE_FACTORIES) {
       const text = JSON.stringify([result, logged, spies.map((s) => s.mock.calls)]);
       expect(Object.values(result).every((v) => typeof v === 'number')).toBe(true);
       expect(text).not.toMatch(/por correo|@|correo\.test|93000000-0000/);
+    });
+
+    it('[H-RAMA-T2938-01][EDGE-021-002] la notificacion HOUSEHOLD_INVITE_RECEIVED del invitado con cuenta (liga actor_user_id del invitador) desaparece tras el barrido a 30 d; la de una fila USERNAME queda', async () => {
+      engine = await factory.make();
+      await seed(engine);
+      const note = (n: number, over: Partial<NotificationRecord> = {}): NotificationRecord => ({
+        id: `93aa0000-0000-4000-8000-${String(n).padStart(12, '0')}`, recipientUserId: LUCIA, category: 'ACTION_REQUIRED', type: 'HOUSEHOLD_INVITE_RECEIVED', targetKind: 'SOLICITUDES', targetRef: 'tipi', petId: null, householdId: null,
+        sourceId: ID(n), params: {}, dedupeKey: `HOUSEHOLD_INVITE_RECEIVED:${ID(n)}`, createdAt: T0, readAt: null, resolvedAt: null, actorUserId: ANDRES, ...over,
+      });
+      await engine.run(async (r) => {
+        await r.notifications.insert(note(1), 5000);
+        await r.notifications.insert(note(3, { recipientUserId: CARLOS }), 5000);
+      });
+      engine.setNow(at(30 * DAY));
+      await purgeEmailInvitations(engine.deps);
+      const left = (await engine.run((r) => r.notifications.listAll())).filter((n) => n.id.startsWith('93aa'));
+      expect(left.map((n) => n.sourceId)).toEqual([ID(3)]);
+      expect(left.some((n) => n.actorUserId === ANDRES && n.sourceId === ID(1))).toBe(false);
+    });
+
+    it('[H-RAMA-T2938-02] el barrido va por lotes con presupuesto: mas filas que el lote se purgan en varias transacciones con lock_timeout corto y es reanudable', async () => {
+      engine = await factory.make();
+      const total = EMAIL_INVITATION_PURGE_BATCH + 101;
+      await engine.run(async (r) => {
+        for (let n = 100; n < 100 + total; n += 1) await r.invitations.save(invitation(n));
+      });
+      engine.setNow(at(31 * DAY));
+      const opts: Array<unknown> = [];
+      const uow = engine.deps.uow;
+      const counting = { ...engine.deps, uow: { ...uow, runInTransaction: <R>(fn: (r: never) => Promise<R>, o?: { lockTimeoutMs?: number }) => (opts.push(o?.lockTimeoutMs), uow.runInTransaction(fn as never, o as never)) } };
+      expect((await purgeEmailInvitations(counting as never)).invitationsPurged).toBe(total);
+      expect(opts.length).toBe(2);
+      expect(opts.every((v) => v === EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS)).toBe(true);
+      expect(EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS).toBeLessThanOrEqual(5000);
+      expect(await ids(engine)).toEqual([]);
+    });
+
+    it('[H-RAMA-T2938-02] con el presupuesto agotado la pasada se corta entre lotes (ninguno a medias) y la siguiente reanuda hasta converger', async () => {
+      engine = await factory.make();
+      const total = EMAIL_INVITATION_PURGE_BATCH + 101;
+      await engine.run(async (r) => {
+        for (let n = 100; n < 100 + total; n += 1) await r.invitations.save(invitation(n));
+      });
+      engine.setNow(at(31 * DAY));
+      const base = engine.deps.clock;
+      let calls = 0;
+      const slow = { timeZone: base.timeZone, todayIsoDate: () => base.todayIsoDate(), nowIsoTimestamp: () => (calls++ === 0 ? base.nowIsoTimestamp() : new Date(Date.parse(base.nowIsoTimestamp()) + EMAIL_INVITATION_PURGE_STEP_BUDGET_MS + 1000).toISOString()) };
+      const first = await purgeEmailInvitations({ ...engine.deps, clock: slow } as never);
+      expect(first.invitationsPurged).toBe(EMAIL_INVITATION_PURGE_BATCH);
+      expect((await purgeEmailInvitations(engine.deps)).invitationsPurged).toBe(101);
+      expect((await purgeEmailInvitations(engine.deps)).invitationsPurged).toBe(0);
     });
 
     it('[REQ-CAD21-001] runMaintenance incluye el barrido (a +31 d desaparecen las filas EMAIL INVITED)', async () => {
@@ -154,5 +209,12 @@ describe('T2932 reinvitar tras la caducidad (EDGE-021-001): mismo 202 y misma se
     const without = await reinvite('nadie@correo.test');
     expect([withAccount.outcome, without.outcome]).toEqual([{ received: true }, { received: true }]);
     expect(without.calls).toEqual(withAccount.calls);
+  });
+});
+
+describe('T2932 H-RAMA-T2938-04: la etiqueta de la invitacion por correo y la regex del relleno de la migracion', () => {
+  it('[EDGE-021-014] emailInviteLabel(randomUUID()) siempre da `por correo` + 8 hex minuscula, la forma que casan las migraciones 0050 y 0046', () => {
+    const pattern = /^por correo [0-9a-f]{8}$/;
+    for (let i = 0; i < 500; i += 1) expect(emailInviteLabel(randomUUID())).toMatch(pattern);
   });
 });

@@ -21,6 +21,7 @@ import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
+import { EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
 import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
@@ -343,22 +344,34 @@ export interface EmailInvitationMaintenanceResult {
 
 /**
  * Caducidad de 30 días de las invitaciones de hogar POR CORREO sin aceptar (021, D-A, REQ-CAD21-001/002/004; INV-021-002). Borrado duro e inclusivo (`created_at <= ahora − 30 d`) de toda fila `INVITED` de canal
- * `EMAIL`, con cuenta resuelta o no, para que ninguna fila distinga al correo con cuenta del inerte; reutiliza `CO_OWNER_UNRESOLVED_RETENTION_DAYS`. No toca estados terminales ni el canal `USERNAME`. Resuelve la notificación de cada
- * fila caducada (no queda accionable). Una transacción; idempotente; sin identificadores, correos ni hashes en logs ni auditoría (solo el conteo). Nunca lanza: la siguiente pasada lo reintenta.
+ * `EMAIL`, con cuenta resuelta o no, para que ninguna fila distinga al correo con cuenta del inerte; reutiliza `CO_OWNER_UNRESOLVED_RETENTION_DAYS`. No toca estados terminales ni el canal `USERNAME`.
+ * BORRA (no solo resuelve) la notificación `HOUSEHOLD_INVITE_RECEIVED` de cada fila caducada por su `dedupe_key`: esa fila liga `actor_user_id` del invitador a una invitación ya inexistente (H-RAMA-T2938-01).
+ * Por LOTES de `EMAIL_INVITATION_PURGE_BATCH`, una UoW con `lock_timeout` corto por lote (nunca una global, patrón de 016) y con presupuesto de tiempo entre lotes (H-RAMA-T2938-02): idempotente y reanudable (un
+ * lote fallido o un presupuesto agotado termina la pasada; la siguiente continúa). Sin identificadores, correos ni hashes en logs ni auditoría (solo el conteo). Nunca lanza.
  * @implements REQ-CAD21-001, REQ-CAD21-002, REQ-CAD21-004, INV-021-002
  */
 export async function purgeEmailInvitations(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<EmailInvitationMaintenanceResult> {
-  try {
-    const now = deps.clock.nowIsoTimestamp();
-    const cutoff = shiftIsoTimestamp(now, -CO_OWNER_UNRESOLVED_RETENTION_DAYS * DAY_MS);
-    return await deps.uow.runInTransaction(async (r) => {
-      const purged = await r.invitations.purgeEmailInvitedBefore(cutoff);
-      for (const id of purged) await r.notifications.resolveBySource(id, now);
-      return { invitationsPurged: purged.length };
-    });
-  } catch (error) {
-    reportMaintenanceFailure('purgeEmailInvitations', error);
-    return { invitationsPurged: 0 };
+  const startedAt = deps.clock.nowIsoTimestamp();
+  const cutoff = shiftIsoTimestamp(startedAt, -CO_OWNER_UNRESOLVED_RETENTION_DAYS * DAY_MS);
+  let invitationsPurged = 0;
+  for (;;) {
+    let batch: number;
+    try {
+      batch = await deps.uow.runInTransaction(
+        async (r) => {
+          const purged = await r.invitations.purgeEmailInvitedBefore(cutoff, EMAIL_INVITATION_PURGE_BATCH);
+          for (const id of purged) await r.notifications.deleteByDedupeKey(`HOUSEHOLD_INVITE_RECEIVED:${id}`);
+          return purged.length;
+        },
+        { lockTimeoutMs: EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS },
+      );
+    } catch (error) {
+      reportMaintenanceFailure('purgeEmailInvitations', error); // sin identificadores; la siguiente pasada reanuda
+      return { invitationsPurged };
+    }
+    invitationsPurged += batch;
+    if (batch < EMAIL_INVITATION_PURGE_BATCH) return { invitationsPurged };
+    if (Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= EMAIL_INVITATION_PURGE_STEP_BUDGET_MS) return { invitationsPurged };
   }
 }
 

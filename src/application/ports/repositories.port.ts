@@ -213,9 +213,9 @@ export interface InvitationRepositoryPort {
   deleteForHousehold(householdId: string): Promise<void>;
   /**
    * Caducidad (021, REQ-CAD21-001/002): borrado duro de toda invitación `INVITED` de canal `EMAIL` (con cuenta resuelta o no) con `createdAt <= cutoffInclusive`. No toca estados terminales ni el canal `USERNAME`.
-   * Devuelve los ids borrados (solo para resolver sus notificaciones; nunca se registran).
+   * Borra como mucho `limit` filas (un lote; el llamador abre una UoW por lote y repite mientras devuelva `limit`). Devuelve los ids borrados (solo para borrar sus notificaciones; nunca se registran).
    */
-  purgeEmailInvitedBefore(cutoffInclusive: string): Promise<string[]>;
+  purgeEmailInvitedBefore(cutoffInclusive: string, limit: number): Promise<string[]>;
 }
 
 export interface PetRepositoryPort {

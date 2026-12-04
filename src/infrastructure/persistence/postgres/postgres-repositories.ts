@@ -811,10 +811,10 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     async deleteForHousehold(householdId) {
       await client.query('DELETE FROM household_invitations WHERE household_id = $1', [householdId]);
     },
-    async purgeEmailInvitedBefore(cutoffInclusive) {
+    async purgeEmailInvitedBefore(cutoffInclusive, limit) {
       const { rows } = await client.query(
-        "DELETE FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at::timestamptz <= $1::timestamptz RETURNING id",
-        [cutoffInclusive],
+        "DELETE FROM household_invitations WHERE id IN (SELECT id FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at::timestamptz <= $1::timestamptz ORDER BY created_at ASC, id ASC LIMIT $2) RETURNING id",
+        [cutoffInclusive, limit],
       );
       return rows.map((row) => row['id'] as string);
     },
