@@ -8,9 +8,9 @@
  */
 import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type FocusEvent, type KeyboardEvent } from 'react';
 import { composeTime, isIncompleteTime, parsePastedTime, parseTime, timeDigits, TIME_SEGMENT_LENGTH, type TimeSegments } from '../time-segments.ts';
+import { browserTimeZone, timeFieldHelp } from '../time-zone.ts';
 import type { FieldErrors } from '../validation.ts';
 
-export const TIME_HELP = 'Hora local del hogar (Bogotá), en formato de 24 horas. Por ejemplo, 09:30.';
 export const TIME_INCOMPLETE_MESSAGE = 'Completa la hora y los minutos, o deja ambos vacíos.';
 export const TIME_INVALID_MESSAGE = 'Escribe una hora válida, de 00:00 a 23:59.';
 
@@ -18,13 +18,15 @@ type SegmentName = 'hour' | 'minute';
 const LABEL: Readonly<Record<SegmentName, string>> = { hour: 'Hora', minute: 'Minuto' };
 const PLACEHOLDER: Readonly<Record<SegmentName, string>> = { hour: 'HH', minute: 'MM' };
 
-export function TimeField({ id, name, value, onChange, errors }: {
+export function TimeField({ id, name, value, onChange, errors, timeZone }: {
   readonly id: string;
   readonly name: string;
   /** `HH:mm` o cadena vacía. */
   readonly value: string;
   readonly onChange: (name: string, value: string) => void;
   readonly errors: FieldErrors;
+  /** 020 (T2793): zona en que se anota la hora; por defecto, la del navegador (respaldo America/Bogota). */
+  readonly timeZone?: string;
 }): JSX.Element {
   const [segments, setSegments] = useState<TimeSegments>(() => parseTime(value));
   const [leftIncomplete, setLeftIncomplete] = useState(false);
@@ -121,7 +123,7 @@ export function TimeField({ id, name, value, onChange, errors }: {
           </span>
         ))}
       </div>
-      <p id={helpId} className="text-sm text-text-muted">{TIME_HELP}</p>
+      <p id={helpId} className="text-sm text-text-muted">{timeFieldHelp(timeZone === undefined ? browserTimeZone() : { zone: timeZone, isFallback: false })}</p>
       {shown === undefined ? null : (
         <p id={errorId} className="text-sm text-red-800">
           {shown}

@@ -3,7 +3,7 @@
  * Traduce las vistas del contrato a textos, clases y geometría. No calcula reglas de negocio:
  * alertas, edades, deltas, permisos (`canEdit`) y colores de dueño (`colorToken`) llegan calculados por la API.
  *
- * @implements REQ-MPT17-001, REQ-MPT17-002, REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-006, REQ-UI-007, STATE-ALERT-001, INV-ARCH-004
+ * @implements REQ-MPT17-001, REQ-MPT17-002, REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-006, REQ-UI-007, STATE-ALERT-001, INV-ARCH-004, REQ-UXM20-009
  */
 import type { components, paths } from '../../generated/api/openapi-types.ts';
 import { principalHouseholdId } from './scene-view.ts';
@@ -22,6 +22,8 @@ export type CustomParameterView = Omit<Schemas['CustomParameterRecord'], 'catego
   readonly severity?: 'MILD' | 'MODERATE' | 'SEVERE' | null;
   /** Hora del síntoma `HH:mm` (REQ-PAR17-004); `null` o ausente en registros previos y en las demás categorías. */
   readonly occurredTime?: string | null;
+  /** 020 (T2793/T2801): zona IANA en que se anotó la hora; ausente o `null` = hora de pared sin zona (registros previos). */
+  readonly occurredTimeZone?: string | null;
 };
 export type OwnerColorToken = Schemas['OwnerColorToken'];
 export type AlertStateMetadata = Schemas['AlertStateMetadata'];
@@ -231,6 +233,17 @@ export const DECEASED_LINKS_NOTICE = 'Los enlaces veterinarios activos de esta m
 
 export const isDeceased = (profile: Pick<PetProfile, 'lifeStatus'>): boolean => profile.lifeStatus === 'DECEASED';
 
+export type HeroStatusBadge = 'En memoria' | 'Emergencia activa' | 'Perfil activo';
+
+/**
+ * Insignia dinámica del hero (020, T2753, REQ-QRF20-004, AD-20-07). Prioridad: `En memoria` (fallecida; no tiene QR activo) > `Emergencia activa` (QR de emergencia encendido) > `Perfil activo`.
+ * Un `lifeStatus` ausente o desconocido se lee como `ALIVE` (fichas anteriores a la 007).
+ */
+export function heroStatusBadge(input: { readonly lifeStatus?: string | null | undefined; readonly emergencyCardOn?: boolean | null | undefined }): HeroStatusBadge {
+  if (input.lifeStatus === 'DECEASED') return 'En memoria';
+  return input.emergencyCardOn === true ? 'Emergencia activa' : 'Perfil activo';
+}
+
 /** `YYYY-MM-DD` → `DD/MM/AAAA` sin pasar por `Date` (sin zonas horarias ni cálculo de calendario). */
 export function formatIsoDateEs(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -417,6 +430,26 @@ export function contextOptions(households: readonly HouseholdView[]): ContextOpt
   ];
 }
 
+/** Id de la pestaña-botón «botón de Tipis» del selector de Mascotas (020, F6): no es un contexto de mascotas, abre las tarjetas de Tipis. */
+export const TIPIS_TAB_ID = 'tipis';
+export const TIPIS_TAB_LABEL = 'Mis Tipis';
+
+/**
+ * Pestañas visibles del selector de Mascotas (020, F6): «Mis mascotas» y, solo si hay al menos un Tipi, UN botón «botón de Tipis». Ese botón muestra la vista de mascotas de siempre con un selector
+ * de Tipi (`tipiSelectorOptions`); los Tipis no son pestañas sueltas de este primer nivel.
+ */
+export function petsTabOptions(households: readonly HouseholdView[]): ContextOption[] {
+  const mine = contextOptions([]);
+  const tipis: ContextOption[] = households.length > 0 ? [{ id: TIPIS_TAB_ID, label: TIPIS_TAB_LABEL, context: { kind: 'MINE' } }] : [];
+  return [...mine, ...tipis];
+}
+
+/** Selector de Tipi dentro de el botón de Tipis (020, F6): primero los propios (propietario del Tipi), luego aquellos a los que me uní; cada grupo por nombre `es`. */
+export function tipiSelectorOptions(households: readonly HouseholdView[]): Array<Pick<ContextOption, 'id' | 'label'>> {
+  const byName = (a: HouseholdView, b: HouseholdView): number => a.household.name.localeCompare(b.household.name, 'es');
+  return [...households.filter((h) => h.isHouseholdOwner).sort(byName), ...households.filter((h) => !h.isHouseholdOwner).sort(byName)].map((h) => ({ id: h.household.id, label: h.household.name }));
+}
+
 /** Índice siguiente según el patrón WAI-ARIA APG: flechas con ciclo, Inicio y Fin. `null` si la tecla no navega. */
 export function nextFocusIndex(key: string, current: number, count: number): number | null {
   if (count === 0) return null;
@@ -540,9 +573,22 @@ export function petsBySpeciesText(pets: ReadonlyArray<Pick<PetCardView, 'profile
     .join(' · ');
 }
 
-/** Alertas agregadas solo de mascotas vivas (las fallecidas no aportan, REQ-FAL7-004). */
-export function householdAlertsText(pets: ReadonlyArray<Pick<PetCardView, 'profile' | 'alertsSummary'>>): string {
-  const alive = pets.filter((p) => !isDeceased(p.profile));
+/**
+ * 020 (T2721, REQ-UXM20-009, INV-020-002): espejo de cliente de `READ_ALERTS` (OWNER, ADMIN, CAREGIVER; `READER` no). Sin permiso no se pinta alerta, contador ni «Sin alertas»: el servidor entrega un resumen
+ * neutro de ceros que NO es un dato. El servidor sigue siendo la autoridad; esto solo evita el falso consuelo.
+ */
+export function canSeeAlerts(role: string): boolean {
+  return role !== 'READER';
+}
+
+/**
+ * Alertas agregadas solo de mascotas vivas y legibles por el rol (las fallecidas no aportan, REQ-FAL7-004; las de rol sin `READ_ALERTS` no cuentan, T2721). `null` si ninguna es legible: la frase se oculta
+ * en vez de decir «Ninguna mascota requiere atención».
+ */
+export function householdAlertsText(pets: ReadonlyArray<Pick<PetCardView, 'profile' | 'alertsSummary'> & { readonly myRole?: string }>): string | null {
+  const readable = pets.filter((p) => p.myRole === undefined || canSeeAlerts(p.myRole));
+  if (pets.length > 0 && readable.length === 0) return null;
+  const alive = readable.filter((p) => !isDeceased(p.profile));
   const overdue = alive.reduce((sum, p) => sum + p.alertsSummary.overdueCount, 0);
   const dueSoon = alive.reduce((sum, p) => sum + p.alertsSummary.dueSoonCount, 0);
   return overdue === 0 && dueSoon === 0 ? 'Ninguna mascota requiere atención' : `Alertas: ${countersText(overdue, dueSoon)}`;

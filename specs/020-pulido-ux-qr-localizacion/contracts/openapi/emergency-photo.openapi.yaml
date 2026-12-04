@@ -1,0 +1,88 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 020 (foto de la mascota en la ficha publica del QR, #134)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 020 (DRAFT 0.1.0, Architect 2026-12-03). Archivo NUEVO: no altera ningun OpenAPI de 001..019.
+    Anade la foto principal de la mascota a la UNICA superficie publica de emergencia (012) sin exponer datos del duenio (INV-020-003).
+    La ruta de la foto aplica la MISMA guarda que GET /emergency/{token}: token valido, ficha ON, mascota viva y guarda cumplida; cualquier otra causa es el mismo 404 uniforme ERR-PET-NOT-FOUND (token inexistente, mal formado, desactivado, regenerado, mascota eliminada o fallecida, sin foto).
+    Cambia el enrutado de 012 (singleSegment): solo se admite el segmento literal photo; HEAD, OPTIONS, barra final y cualquier otra subruta siguen en 404 uniforme. Comparte el contador QR_SCAN_MAX_PER_IP_PER_MINUTE de 012 (cada visita con foto gasta 2 aciertos) (429 ERR-RATE-LIMITED uniforme). Solo se sirve la foto PRINCIPAL de la mascota (nunca el album). Se sirven bytes ya saneados al subir; las fotos legadas se sanean con el stripper de metadatos (sin decodificar pixeles, cache acotada) y si el saneado falla, la ruta falla cerrada con el 404 uniforme sin servir el original (INV-020-003). Content-Type por firma (JPEG, PNG, WebP; nunca SVG), Content-Disposition inline sin nombre de archivo, Cache-Control no-store, X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none', Referrer-Policy no-referrer y X-Robots-Tag noindex. Ningun log escribe el token (solo el hash vigente).
+    Sin codigos nuevos: reutiliza ERR-PET-NOT-FOUND y ERR-RATE-LIMITED.
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-03): +getEmergencyPhoto (NEW) y getEmergencyCard (CHANGED, respuesta EmergencyCardPublicViewV20 con photoUrl). El estado lo fija solo Neo."
+    traceability: [REQ-QRF20-002, INV-020-003, EDGE-020-001, EDGE-020-002, SC-020-004]
+servers:
+  - url: /api
+tags:
+  - name: emergency-public
+paths:
+  /emergency/{token}:
+    get:
+      tags: [emergency-public]
+      operationId: getEmergencyCard
+      summary: "Ficha publica de emergencia con foto opcional de la mascota [REQ-QRF20-002, INV-020-003]"
+      x-sdd-change: CHANGED
+      x-sdd-requirements: [REQ-QRF20-002, INV-020-003]
+      security: []
+      description: "Igual que 012; la respuesta anade photoUrl (relativa) o null. Los 404 y 429 no cambian."
+      parameters:
+        - { $ref: '#/components/parameters/Token' }
+      responses:
+        '200':
+          description: Vista publica minima con photoUrl
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/emergency-photo.schema.json#/$defs/EmergencyCardPublicViewV20' }
+        '404': { $ref: '#/components/responses/Uniform404' }
+        '429': { $ref: '#/components/responses/Uniform429' }
+  /emergency/{token}/photo:
+    get:
+      tags: [emergency-public]
+      operationId: getEmergencyPhoto
+      summary: "Foto publica de la mascota de una ficha de emergencia activa [REQ-QRF20-002, INV-020-003, EDGE-020-002]"
+      x-sdd-change: NEW
+      x-sdd-requirements: [REQ-QRF20-002, INV-020-003, EDGE-020-002]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Token' }
+      responses:
+        '200':
+          description: "Imagen JPEG, PNG o WebP re-codificada sin metadatos"
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            X-Content-Type-Options: { schema: { type: string, const: nosniff } }
+            Content-Security-Policy: { schema: { type: string, const: "default-src 'none'" } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+            Content-Disposition: { schema: { type: string, const: inline } }
+            X-Robots-Tag: { schema: { type: string, const: "noindex, nofollow" } }
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/Uniform404' }
+        '429': { $ref: '#/components/responses/Uniform429' }
+components:
+  parameters:
+    Token:
+      name: token
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+  responses:
+    Uniform404:
+      description: "404 uniforme ERR-PET-NOT-FOUND con las mismas cabeceras publicas (012)"
+      content:
+        application/problem+json:
+          schema: { type: object, additionalProperties: true }
+          example: { type: 'urn:argos:error:ERR-PET-NOT-FOUND', code: ERR-PET-NOT-FOUND, instance: '/emergency' }
+    Uniform429:
+      description: "429 ERR-RATE-LIMITED uniforme (mismo contador que la ficha)"
+      content:
+        application/problem+json:
+          schema: { type: object, additionalProperties: true }
+          example: { type: 'urn:argos:error:ERR-RATE-LIMITED', code: ERR-RATE-LIMITED, instance: '/emergency' }

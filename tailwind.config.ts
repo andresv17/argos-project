@@ -66,10 +66,18 @@ const config: Config = {
         black: '600',
       },
       // Radios de los drafts (V2): hero 3rem, tarjetas y paneles 2.5rem, bloques internos 2rem.
+      // 020 (T2737, REQ-RSP20-005): radios, relleno de tarjeta y titular de la ficha salen de variables CSS de `styles.css` (:root) que bajan un poco en < 768 px; el cuerpo (>= 14 px) y el área táctil (>= 44 px) no se tocan.
       borderRadius: {
-        hero: '3rem',
-        panel: '2.5rem',
-        block: '2rem',
+        hero: 'var(--radius-hero)',
+        panel: 'var(--radius-panel)',
+        block: 'var(--radius-block)',
+      },
+      spacing: {
+        card: 'var(--space-card)',
+        'card-lg': 'var(--space-card-lg)',
+      },
+      fontSize: {
+        'pet-title': ['var(--text-pet-title)', { lineHeight: '1' }],
       },
       boxShadow: {
         glass: '0 8px 32px rgba(15, 23, 42, 0.1)',
@@ -84,6 +92,8 @@ const config: Config = {
       },
       minHeight: {
         touch: '3rem',
+        // Mínimo táctil de WCAG 2.5.5 / REQ-RSP20-005 (44 px), para controles compactos.
+        'touch-min': '2.75rem',
       },
     },
   },

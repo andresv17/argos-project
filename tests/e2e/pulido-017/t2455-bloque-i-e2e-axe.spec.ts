@@ -232,7 +232,7 @@ test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mi
   await expect(ficha.getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' })).toBeVisible();
   await expect(ficha.getByText(body)).toBeVisible();
   await expect(ficha.getByText('Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.')).toBeVisible();
-  const access = ficha.getByRole('heading', { level: 3, name: 'Qué puede hacer cada cuidador' });
+  const access = ficha.getByRole('heading', { level: 3, name: 'Cuidadores registrados en tu tipi' });
   const links = ficha.getByRole('heading', { level: 3, name: /^Enlaces temporales/ });
   await expect(access).toBeVisible();
   await expect(links).toBeVisible();

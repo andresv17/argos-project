@@ -153,7 +153,7 @@ for (const width of WIDTHS) {
     });
 
     test(`[REQ-PAR17-004][REQ-PAR17-005][H1][H2][H4][H7][C1][C3][P3] sintoma con hora: Hora/Minuto solo con Sintoma, pegar 09:30, listado «a las 09:30», al salir de Sintoma se descarta la hora (${width}px)`, async () => {
-      await abrirRegistro(page, 'Parámetros');
+      await abrirRegistro(page, 'Salud');
       const sel = page.locator('select[name="category"]');
       if (!(await sel.isVisible())) await page.locator('summary', { hasText: 'Registrar parámetro' }).first().click();
       await expect(sel).toBeVisible();

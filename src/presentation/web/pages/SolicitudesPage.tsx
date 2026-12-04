@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/Field.tsx';
 import { BackLink } from '../components/BackNav.tsx';
+import { InfoTip } from '../components/InfoTip.tsx';
 import { Icon, type IconName } from '../components/icons.tsx';
 import { ChipRequestRows, CoOwnerInvitationRow, OwnerRequestRow, TipiInvitationRows } from '../components/SolicitudCards.tsx';
 import { createChipApi, type ChipApi, type ChipRequestView } from '../chip-api.ts';
@@ -68,6 +69,17 @@ const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
   disputas: 'No tienes reclamaciones ni disputas de microchip.',
 };
 
+/**
+ * 020 (T2792, REQ-LOC20-001): explicación breve de cada tipo de solicitud (un `InfoTip` por grupo). Textos redactados por `/keymaker` a partir del inbox y de los textos de cada tarjeta; Neo/`/sati` pueden ajustarlos
+ * (viven solo aquí).
+ */
+export const GROUP_TIP: Readonly<Record<SolicitudGroupId, string>> = {
+  aprobaciones: 'Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.',
+  'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.',
+  tipi: 'Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.',
+  disputas: 'Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.',
+};
+
 const LINK_CLASS = 'inline-flex min-h-12 items-center text-sm font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 function EmptyLink({ id }: { readonly id: SolicitudGroupId }): JSX.Element | null {
@@ -93,14 +105,19 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
   const loading = state.kind === 'loading';
   return (
     <section id={id} aria-labelledby={`${id}-title`} {...(loading ? { 'aria-busy': true } : {})} className="grid min-w-0 scroll-mt-6 content-start gap-6 rounded-[2rem] border border-black/5 bg-white p-6 sm:p-8">
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-4">
         <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${GROUP_ICON[id].tone}`}>
           <Icon name={GROUP_ICON[id].icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <h2 id={`${id}-title`} tabIndex={-1} className="scroll-mt-6 font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-            {GROUP_TITLE[id]}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 scroll-mt-6 break-words font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+              {GROUP_TITLE[id]}
+            </h2>
+            <InfoTip id={`solicitudes-tip-${id}`} label={GROUP_TITLE[id]}>
+              {GROUP_TIP[id]}
+            </InfoTip>
+          </div>
           <p className="text-sm text-midnight/70">{GROUP_SUBTITLE[id]}</p>
         </div>
       </div>

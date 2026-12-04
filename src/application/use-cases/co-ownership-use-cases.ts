@@ -40,6 +40,8 @@ import { notifyPetOwnerLeft } from './activity-notifications.ts';
 import { dropNoticesForUnassignedPet, dropNoticesWithoutAccess } from './notification-retention.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
+import { validateInviteCoOwnerByEmail, type InviteCoOwnerByEmail } from '../../generated/v42/index.ts';
+import { emailInviteLabel, isEmailInvite, withNormalizedEmail } from './invite-by-email.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
 
 const notFound = (): DomainError => new DomainError('ERR-PET-NOT-FOUND', undefined, 'petId');
@@ -78,8 +80,17 @@ export class InviteCoOwnerUseCase {
 
   /** `202` uniforme: el mismo cuerpo exista o no el `username`; solo cambia el estado interno. Todo intento cuenta ANTES de resolver el `username` (H-02). */
   async execute(actorUserId: string, petId: string, input: unknown): Promise<InviteCoOwnerAccepted> {
-    const normalized = typeof input === 'object' && input !== null ? { ...(input as Record<string, unknown>), username: normalizeUsername((input as Record<string, unknown>)['username']) } : input;
-    const { username } = assertMatchesSchema<InviteCoOwnerRequest>('InviteCoOwnerRequest', validateInviteCoOwnerRequest, normalized);
+    // T2815 (REQ-CLI20-004, INV-020-005): con `email` el destino se resuelve SOLO con `findVerifiedByEmail`; el correo no se sella, no se guarda y no se registra.
+    const byEmail = isEmailInvite(input);
+    let username: string;
+    let email: string | null = null;
+    if (byEmail) {
+      email = assertMatchesSchema<InviteCoOwnerByEmail>('InviteCoOwnerByEmail', validateInviteCoOwnerByEmail, withNormalizedEmail(input)).email;
+      username = emailInviteLabel(this.deps.ids.nextId());
+    } else {
+      const normalized = typeof input === 'object' && input !== null ? { ...(input as Record<string, unknown>), username: normalizeUsername((input as Record<string, unknown>)['username']) } : input;
+      ({ username } = assertMatchesSchema<InviteCoOwnerRequest>('InviteCoOwnerRequest', validateInviteCoOwnerRequest, normalized));
+    }
     const { deps } = this;
     // Transacción 1 (confirma aunque el intento falle después): autorización y contador por intento del ámbito propio CO_OWNER_INVITE (H-02).
     await chargeOwnershipAttempt(deps, 'CO_OWNER_INVITE', actorUserId, async () => petId);
@@ -91,9 +102,11 @@ export class InviteCoOwnerUseCase {
       const rows = await materializeExpiredInvitations(repositories, await repositories.coOwners.listByPet(petId), now);
       if (!ownersOf(state.ownerUserId, rows).includes(actorUserId)) throw notFound();
       await assertPetNotFrozen(repositories, petId, now);
-      const target = await repositories.users.findByUsername(username);
-      const eligible = target !== null && (target.accountStatus ?? 'ACTIVE') === 'ACTIVE'; // PENDING_APPROVAL y cuentas no activas no son elegibles (misma respuesta)
-      if (target !== null && (isPrincipalOfPet(target.id, state) || rows.some((row) => row.userId === target.id && (row.status === 'ACTIVE' || row.status === 'INVITED')))) throw new DomainError('ERR-OWN12-ALREADY-OWNER');
+      const target = email === null ? await repositories.users.findByUsername(username) : await repositories.users.findVerifiedByEmail(email);
+      const alreadyOwner = target !== null && (isPrincipalOfPet(target.id, state) || rows.some((row) => row.userId === target.id && (row.status === 'ACTIVE' || row.status === 'INVITED')));
+      // Por correo, quien ya es titular o ya tiene invitación NO da error propio (sería un oráculo del correo): es inelegible con el mismo `202`.
+      const eligible = target !== null && (target.accountStatus ?? 'ACTIVE') === 'ACTIVE' && !(email !== null && alreadyOwner); // PENDING_APPROVAL y cuentas no activas no son elegibles (misma respuesta)
+      if (email === null && alreadyOwner) throw new DomainError('ERR-OWN12-ALREADY-OWNER');
       assertRoomForCoOwner(rows);
       const owners = ownersOf(state.ownerUserId, rows);
       if (requiresJointApproval(owners.length)) {
@@ -108,7 +121,7 @@ export class InviteCoOwnerUseCase {
           requesterUserId: actorUserId,
           requesterPseudonym: null,
           targetUserId: eligible ? target!.id : null,
-          targetUsernameSealed: username,
+          targetUsernameSealed: username, // por correo se sella SOLO la etiqueta genérica `por correo xxxxxxxx` (igual para elegible e inelegible; nunca el correo ni el username real: INV-020-005, T2821)
           targetResponse: null,
           triggerRequestIds: null,
           status: 'PENDING' as const,
@@ -146,7 +159,7 @@ export class InviteCoOwnerUseCase {
           id: deps.ids.nextId(),
           petId,
           userId: target!.id,
-          userPseudonym: null,
+          userPseudonym: email === null ? null : username, // T2821: marca de invitación por correo; la lista de enviadas muestra la etiqueta mientras siga INVITED
           status: 'INVITED',
           invitedByUserId: actorUserId,
           invitedAt: now,

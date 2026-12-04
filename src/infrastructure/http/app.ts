@@ -17,6 +17,7 @@ import { registerDevMediaRoutes, type DevMediaOptions } from './routes/dev-media
 import { registerSecurityHeaders } from './plugins/security-headers.ts';
 import { registerStaticAssets } from './plugins/static-assets.ts';
 import { registerAccountRoutes } from './routes/account.routes.ts';
+import { registerCountryHintRoutes } from './routes/country-hint.routes.ts';
 import { registerAuthRoutes } from './routes/auth.routes.ts';
 import { registerGoogleAuthRoutes } from './routes/google-auth.routes.ts';
 import { GoogleRateLimiter } from './google-rate-limit.ts';
@@ -162,6 +163,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerVersionRoutes(app);
   registerPublicMetricsRoutes(app, publicMetrics, new PromoVisitRateLimiter({ secureTokens: deps.tokens, nowMs: () => Date.parse(deps.clock.nowIsoTimestamp()) }));
   registerAccountRoutes(app, context);
+  // País de origen para ordenar el indicativo (020, T2795): propio limitador por usuario, sin medios ni almacenamiento.
+  registerCountryHintRoutes(app, context, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   registerPetRoutes(app, context);
   registerRecordEditRoutes(app, context);
   // Medios (feature 004): solo si la composición conectó el almacenamiento (REQ-GCS-003); sin él las rutas no existen (404).

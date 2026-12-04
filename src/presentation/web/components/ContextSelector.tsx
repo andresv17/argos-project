@@ -9,10 +9,11 @@ import { nextFocusIndex, type ContextOption } from '../view-model.ts';
 
 export const PET_PANEL_ID = 'pet-panel';
 
-export function ContextSelector({ options, activeId, onSelect }: {
-  readonly options: readonly ContextOption[];
+export function ContextSelector({ options, activeId, onSelect, label = 'Contexto de mascotas' }: {
+  readonly options: readonly Pick<ContextOption, 'id' | 'label'>[];
   readonly activeId: string;
   readonly onSelect: (id: string) => void;
+  readonly label?: string;
 }): JSX.Element {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -24,7 +25,7 @@ export function ContextSelector({ options, activeId, onSelect }: {
     if (option !== undefined) onSelect(option.id);
   };
   return (
-    <div role="tablist" aria-label="Contexto de mascotas" className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/50 bg-white/60 p-1">
+    <div role="tablist" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/50 bg-white/60 p-1">
       {options.map((option, index) => {
         const selected = option.id === activeId;
         return (

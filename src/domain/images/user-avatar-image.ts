@@ -1,7 +1,7 @@
 /**
  * Validación y saneado de la foto de perfil de la cuenta (feature 011, `#78`, REQ-PRF11-001, SC-011-061, SC-011-062; anexo `user-avatar-annex.md` §4 y §4.1). Función pura, sin
- * dependencias: tamaño (antes de decodificar) -> firma por magic bytes -> dimensiones -> saneado por LISTA BLANCA (`stripImageMetadata`, decisión de Neo 2A: sin reencodificar píxeles ni
- * dependencias nuevas) -> dimensiones sobre la SALIDA saneada y sobre TODAS las cabeceras declaradas (canvas VP8X y marcos VP8/VP8L de un WebP; todos los SOF de un JPEG; Trinity H-3).
+ * dependencias: tamaño (antes de decodificar) -> firma por magic bytes -> dimensiones -> saneado por LISTA BLANCA (`sanitizeKeepingOrientation` desde 020/T2901; antes `stripImageMetadata`; decisión de Neo 2A: sin reencodificar píxeles ni
+ * dependencias nuevas; conserva solo la orientación EXIF) -> dimensiones sobre la SALIDA saneada y sobre TODAS las cabeceras declaradas (canvas VP8X y marcos VP8/VP8L de un WebP; todos los SOF de un JPEG; Trinity H-3).
  * Se devuelve SOLO la versión saneada. El tipo declarado por el cliente no entra aquí: la ruta lo compara con la firma (Trinity H-2).
  *
  * @implements REQ-PRF11-001, SC-011-061, SC-011-062, INV-ARC-001, INV-ARC-002
@@ -9,7 +9,8 @@
 
 import { detectMediaType } from '../media/media-signatures.ts';
 import { USER_AVATAR_MAX_BYTES, USER_AVATAR_MAX_SIDE, USER_AVATAR_MIN_SIDE } from '../media/user-avatar-limits.ts';
-import { readImageDimensions, stripImageMetadata, type StrippableMime } from './image-metadata-stripper.ts';
+import { readImageDimensions, type StrippableMime } from './image-metadata-stripper.ts';
+import { sanitizeKeepingOrientation } from './sanitize-keeping-orientation.ts';
 
 export type UserAvatarVerdict =
   | { readonly ok: true; readonly mime: StrippableMime; readonly bytes: Uint8Array }
@@ -89,7 +90,7 @@ export function sanitizeUserAvatar(bytes: Uint8Array): UserAvatarVerdict {
     const mime: StrippableMime = detection.mime;
     const declared = readImageDimensions(mime, bytes);
     if (declared === null || !allSquareInRange([declared])) return { ok: false, reason: 'INVALID' };
-    const stripped = stripImageMetadata(mime, bytes);
+    const stripped = sanitizeKeepingOrientation(mime, bytes); // 020 (T2901, ENM-004-AVA-SANEO): conserva SOLO la orientación EXIF
     if (!stripped.ok || stripped.bytes.length > USER_AVATAR_MAX_BYTES) return { ok: false, reason: 'INVALID' };
     const headers = declaredDimensions(mime, stripped.bytes);
     if (headers === null || !allSquareInRange(headers)) return { ok: false, reason: 'INVALID' };

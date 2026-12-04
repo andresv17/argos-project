@@ -52,7 +52,7 @@ test.describe('017 Bloque B: recorrido quickstart §B (estado de pestanas en la 
     await anaPage.goto('/');
     await expect(anaPage.getByRole('tab', { name: 'Registro', exact: true })).toBeVisible();
     expect(q(anaPage)).toBe('/');
-    for (const [label, sub] of [['Vacunas', 'vacunas'], ['Medidas', 'medidas'], ['Desparasitación', 'desparasitacion'], ['Consultas', 'consultas'], ['Parámetros', 'parametros']] as const) {
+    for (const [label, sub] of [['Vacunas', 'vacunas'], ['Medidas', 'medidas'], ['Desparasitación', 'desparasitacion'], ['Consultas', 'consultas'], ['Salud', 'parametros']] as const) {
       await anaPage.getByRole('tab', { name: label, exact: true }).click();
       await expect.poll(() => q(anaPage)).toBe(`/?sub=${sub}`);
       await anaPage.reload();

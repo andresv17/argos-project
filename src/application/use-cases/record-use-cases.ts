@@ -12,7 +12,7 @@
  * REQ-FAL7-005 (007): una mascota fallecida rechaza altas y ediciones cuya fecha de evento RESULTANTE sea posterior a `deceasedAt`; las notas de un registro que ya
  * era posterior se editan sin cambiar la fecha (EDGE-007-005, EDGE-007-013). Los registros anteriores se consultan, editan y borran como siempre.
  *
- * @implements SC-017-006, REQ-FAL7-005, EDGE-007-005, EDGE-007-013, REQ-REC2-003, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006, INV-PET-003, INV-ACC-002, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
+ * @implements SC-017-006, REQ-FAL7-005, EDGE-007-005, EDGE-007-013, REQ-REC2-003, REQ-REC-001, REQ-REC-002, REQ-REC-003, REQ-REC-004, REQ-REC-005, REQ-REC-006, INV-PET-003, INV-ACC-002, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002, REQ-CLI20-001
  */
 
 import type { BodyMeasurementRecord, MedicalVisitRecord } from '../../generated/index.ts';
@@ -232,9 +232,17 @@ export class UpdateRecordUseCase {
       const resultingDate = getRecordEventDate(applied as never);
       assertRecordDateNotAfterDeceasedAt(pet, resultingDate, eventDateField(module), resultingDate !== getRecordEventDate(current as never));
       const updated = { ...applied, revision: revisionOf(current) + 1 } as RecordOf<RecordModule>;
-      assertRecordNotSuperseded(supersededStatus(module, existing, recordId, today));
-      // INV-REG-002: la edición que dejaría al propio registro SUPERSEDED (p. ej. una fecha anterior a otra de la misma clave) se rechaza.
-      assertRecordNotSuperseded(supersededStatus(module, withReplaced(existing, module, updated), recordId, today));
+      // REQ-CLI20-001 (T2812): un registro histórico (ya reemplazado) SÍ se edita; solo se rechaza la edición que dejaría SUPERSEDED a un registro que era vigente.
+      // INV-REG-002: p. ej. una fecha anterior a otra de la misma clave.
+      if (supersededStatus(module, existing, recordId, today) !== 'SUPERSEDED') {
+        assertRecordNotSuperseded(supersededStatus(module, withReplaced(existing, module, updated), recordId, today));
+      } else {
+        // REQ-BOR-002 / INV-REG-002 (H-RAMA-T2821-02): editar un histórico no cambia cuál es el vigente; volver a vigente solo borrando el posterior.
+        const after = withReplaced(existing, module, updated);
+        for (const r of existing[module] as ReadonlyArray<{ id: string }>) {
+          if (supersededStatus(module, existing, r.id, today) !== supersededStatus(module, after, r.id, today)) assertRecordNotSuperseded('SUPERSEDED');
+        }
+      }
       // REQ-BOR-003: sin cambios efectivos del estado canónico (sin contar la revisión) no se escribe, no se audita y no se incrementa `revision`.
       if (stateHash(current) === stateHash(applied)) return current;
       await repositories.records.replace(module, updated);

@@ -1,0 +1,48 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 020 (eliminar la foto de Acerca de, #135)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 020 (DRAFT 0.1.0, Architect 2026-12-03). Archivo NUEVO: no altera about.openapi.yaml (010) ni admin.openapi.yaml (011).
+    DELETE /admin/about/photo: mismos roles que putAboutPhoto (SUPER_ADMIN, OPERATOR) y mismas comprobaciones y orden (X-Argos-Request 403 antes de la sesion -> sesion 404 uniforme -> origen 403 -> If-Match ausente o mal formado 422 -> precondicion obsoleta 412). Reutiliza el patron de PutAboutPhotoUseCase: anula la referencia en la transaccion, encola mediaQueue DELETE y purga tras confirmar (borrado logico inmediato, fisico por cola; cache residual publica <= 60 s). Nunca borra el objeto antes del commit. 502 ERR-MEDIA-STORAGE-UNAVAILABLE solo si la cola no puede encolar. Incrementa version (EDGE-010-006). Idempotente cuando ya no hay foto (EDGE-020-008), tras validar If-Match (412 antes): sin auditoria duplicada. Responde 200 con AdminAboutView y etag nuevo. Auditoria propia admin_audit_entries: ABOUT_PHOTO_DELETE sobre el objeto about, sin valores. photoAlt se conserva (es el pie de la pagina publica, Q20-02). GET /about devuelve photoUrl null.
+    NFR-020-004: la tabla de rutas admin de 011 (admin.openapi.yaml, L44) y los oraculos de conteo de endpoints/acciones de auditoria se actualizan en la misma tarea (T2776).
+    Sin codigos nuevos: ERR-ACE10-PRECONDITION-FAILED, ERR-MEDIA-STORAGE-UNAVAILABLE, ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-CSRF-REJECTED heredados.
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-03): +deleteAboutPhoto (NEW). El estado lo fija solo Neo."
+    traceability: [REQ-MED20-004, EDGE-020-008, NFR-020-004]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: admin-about
+paths:
+  /admin/about/photo:
+    delete:
+      tags: [admin-about]
+      operationId: deleteAboutPhoto
+      summary: "Elimina la foto publicada de Acerca de [REQ-MED20-004]"
+      x-sdd-change: NEW
+      x-sdd-requirements: [REQ-MED20-004, EDGE-020-008]
+      x-sdd-rbac-action: "ADMIN_ABOUT_WRITE (mismos roles que putAboutPhoto)"
+      parameters:
+        - name: X-Argos-Request
+          in: header
+          required: true
+          schema: { type: string, const: '1' }
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string, pattern: '^"[0-9]+"$' }
+      responses:
+        '200': { description: "AdminAboutView con photoUrl null y etag nuevo (tambien si ya no habia foto)", headers: { ETag: { schema: { type: string } } } }
+        '403': { description: "CSRF u origen (ERR-AUTH-CSRF-REJECTED)" }
+        '404': { description: "Sesion ausente o sin rol (404 uniforme)" }
+        '412': { description: "ERR-ACE10-PRECONDITION-FAILED (If-Match obsoleto)" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (If-Match ausente o mal formado)" }
+        '502': { description: "ERR-MEDIA-STORAGE-UNAVAILABLE solo si no se puede encolar el borrado; sin estado mixto" }

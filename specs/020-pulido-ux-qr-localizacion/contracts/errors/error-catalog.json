@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental020",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "specs/006-escena-hogar-pixel-art/contracts/errors/error-catalog.json 1.2.0 y specs/017-pulido-post-pruebas-reales/contracts/errors/error-catalog.json (sin editarlos); se compila en una version generada posterior a v41 (T2709) y la clase DomainError que lo lanza se fija ahi (scene-use-cases.ts importa hoy generated/v34)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-03, [GH:#133], REQ-UXM20-006, INV-020-001): +ERR-SCENE-NO-PETS (409; el POST de generacion de escena de un hogar sin mascotas asignadas se rechaza ANTES de reservar cuota y de llamar al generador; la vista anticipa el bloqueo con blockedReason = NO_PETS). Ningun codigo existente cambia. El estado lo fija solo Neo.",
+    "traceability": ["REQ-UXM20-006", "INV-020-001", "SC-020-003"]
+  },
+  "errors": [
+    {
+      "code": "ERR-SCENE-NO-PETS",
+      "http_status": 409,
+      "title": "El hogar no tiene mascotas",
+      "detailTemplate": "Agrega al menos una mascota a este Tipi antes de generar la escena.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": ["REQ-UXM20-006", "INV-020-001"]
+    }
+  ]
+}

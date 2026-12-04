@@ -2,7 +2,7 @@
  * Textos y reglas de presentación del panel «Enlaces temporales» del titular (Feature 015, Bloque E, GH #90, T2057; acta /sati 3370ae2 §2, §3, §4 con las decisiones D1A..D6A de Neo). Presentación
  * pura: lo que decide la elegibilidad, el tope y la vigencia es el servidor; aquí solo se redacta. Los copys marcados «sobrio» no los fija el acta ni la spec: se eligió el texto más corto y neutro.
  *
- * @implements REQ-ENL15-001, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-008, MAG-E-01, MAG-E-05, MAG-E-06, MAG-E-07, INV-ENL15-010, NFR-015-004
+ * @implements REQ-ENL15-001, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-008, MAG-E-01, MAG-E-05, MAG-E-06, MAG-E-07, INV-ENL15-010, NFR-015-004, REQ-CLI20-008
  */
 import { bogotaMoment, TIMEZONE_INLINE, doseText } from './care-view.ts';
 import type { CareRoutineView, CareKind, OccurrenceState } from './care-api.ts';
@@ -13,7 +13,7 @@ export const CARE_LINK_MAX_ACTIVE = 3;
 export const CARE_LINK_LABEL_MAX = 60;
 export const CARE_LINK_AUDIT_VISIBLE_DAYS = 30;
 
-export const CARE_LINKS_TITLE = 'Enlaces temporales';
+export const CARE_LINKS_TITLE = 'Enlaces temporales para cuidadores no registrados'; // T2819 (REQ-CLI20-008)
 export const careLinksIntro = (petName: string): string => `Da a una persona sin cuenta un enlace para ver las rutinas de hoy de ${petName} y marcarlas como hechas. Puedes revocarlo cuando quieras.`;
 export const CARE_LINK_CREATE_BUTTON = 'Crear enlace temporal';
 export const CARE_LINK_CREATE_SUBMIT = 'Crear enlace';

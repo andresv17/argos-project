@@ -5,6 +5,7 @@
  *
  * @implements REQ-OWN12-002, REQ-OWN12-004, REQ-OWN12-006, INV-OWN12-004, INV-AUTH-007
  */
+import { coOwnerInviteBody } from './invite-target.ts';
 import { notifyActivity } from './activity.ts';
 
 export type CoOwnerStatusName = 'INVITED' | 'ACTIVE' | 'DECLINED' | 'CANCELLED' | 'EXPIRED' | 'LEFT' | 'PROMOTED' | 'ENDED';
@@ -152,7 +153,7 @@ export function createCoOwnershipApi(fetchImpl: typeof fetch = (...args) => fetc
       return json<OwnershipView>(await send(`/pets/${enc(petId)}/ownership`, 'GET'));
     },
     async invite(petId, username) {
-      await send(`/pets/${enc(petId)}/co-owners`, 'POST', { username });
+      await send(`/pets/${enc(petId)}/co-owners`, 'POST', coOwnerInviteBody(username));
     },
     async cancelInvitation(petId, coOwnerId) {
       await send(`/pets/${enc(petId)}/co-owners/${enc(coOwnerId)}/cancel`, 'POST');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ERROR_CATALOG as SERVER_CATALOG } from '../../src/generated/v40/errors/error-codes.ts';
+import { ERROR_CATALOG as SERVER_CATALOG } from '../../src/generated/v42/errors/error-codes.ts';
 import { ApiProblem, catalogProblem, problemMessage, toProblem, unwrap } from '../../src/presentation/web/api.ts';
 import { mediaProblemMessage } from '../../src/presentation/web/media-view.ts';
 import { recordActionMessage } from '../../src/presentation/web/record-actions.ts';
@@ -8,7 +8,7 @@ import { userAvatarProblemMessage } from '../../src/presentation/web/user-avatar
 
 /**
  * T2314 (Feature 017, Bloque A, GH #119; PRUEBAS ROJAS hasta T2315; `/keymaker`): el error generico «Ocurrio un error inesperado. No se realizaron cambios parciales.» deja de aparecer por causas
- * PREVISIBLES (`REQ-BUG17-003`, `INV-BUG17-003`, `AD-17-02`, `NFR-017-002`, `SC-017-003`; trinity H-17-03 y H-17-09). Lado CLIENTE: el catalogo que el SERVIDOR emite hoy (`src/generated/v40`, 118 codigos)
+ * PREVISIBLES (`REQ-BUG17-003`, `INV-BUG17-003`, `AD-17-02`, `NFR-017-002`, `SC-017-003`; trinity H-17-03 y H-17-09). Lado CLIENTE: el catalogo que el SERVIDOR emite hoy (`src/generated/v42`, 124 codigos: 004..017 + `ERR-SCENE-NO-PETS` de 020, T2709)
  * es el oraculo de `codigo servidor ⊆ traducible`; la SPA solo importa el catalogo 002 (41) y `toProblem` degrada a `ERR-INTERNAL-UNEXPECTED` los 77 restantes.
  * Sin PII ni claves reales (codigos, textos de catalogo y marcadores sinteticos).
  *
@@ -44,7 +44,7 @@ async function messageFromServer(status: number, body: unknown): Promise<string>
 const notGeneric = (text: string): boolean => text !== GENERIC && !text.includes(PROMISE) && text.trim().length > 0;
 
 describe('[INV-BUG17-003] exhaustividad: codigo servidor ⊆ traducible (traductor de api.ts)', () => {
-  it('[INV-BUG17-003] cada codigo del catalogo vigente (v40) produce un mensaje no generico; solo ERR-INTERNAL-UNEXPECTED conserva el generico', async () => {
+  it('[INV-BUG17-003] cada codigo del catalogo vigente (v42) produce un mensaje no generico; solo ERR-INTERNAL-UNEXPECTED conserva el generico', async () => {
     const generic: string[] = [];
     for (const code of ALL_CODES) {
       const text = await messageFromServer(SERVER_CATALOG[code].status, serverBody(code));

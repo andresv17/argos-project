@@ -2,7 +2,7 @@
  * Pantalla principal: selector de contexto, filtro, tarjetas y ficha de la mascota activa. Todos los datos
  * llegan de la API; la página solo orquesta peticiones y estado de pantalla.
  *
- * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003
+ * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003, REQ-UXM20-002
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -11,9 +11,10 @@ import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
 import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
-import { activeTabToUrl, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
+import { activeTabToUrl, qrTabPolicy, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
 import { PetCardList, PetFilter } from '../components/PetCards.tsx';
+import { PetsRailAddButton, nextModeOnAddToggle } from '../components/PetsRailAddButton.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
 import { AvatarEditor } from '../components/AvatarCropper.tsx';
@@ -27,7 +28,9 @@ import { ChipRegisteredDialog, MyChipRequests } from '../components/ChipRegister
 import { activeOwnerCount, hasMultipleActiveOwners } from '../co-ownership-gating.ts';
 import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
+import { createEmergencyApi } from '../emergency-api.ts';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
+import { QrPublicPhotoNotice, ShareMultiPetNotice } from '../components/PetQrNotices.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
 import { consultPolicy } from '../consult-policy.ts';
 import { CriticalAllergiesEditor } from '../components/EmergencyAllergies.tsx';
@@ -39,12 +42,16 @@ import type { FormBody } from '../validation.ts';
 import { useSession } from '../session.tsx';
 import {
   contextOptions,
+  petsTabOptions,
+  tipiSelectorOptions,
+  TIPIS_TAB_ID,
   MINE_CONTEXT_ID,
   type ContextOption,
   type PetCardView,
   type PetDashboardView,
   type PetFilterValue,
   avatarVersionOf,
+  canSeeAlerts,
   type HouseholdView,
   type Schemas,
   ownedPetCards,
@@ -128,6 +135,25 @@ export function PetsPage(): JSX.Element {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+  // 020 (T2753, REQ-QRF20-004): el titular conoce si el QR de emergencia está encendido para la insignia del hero; el resto de roles (y el contexto Tipi) lee «Perfil activo». Un fallo no rompe la ficha.
+  const emergencyClient = useMemo(() => createEmergencyApi(), []);
+  const [emergencyOn, setEmergencyOn] = useState<{ readonly petId: string; readonly on: boolean } | null>(null);
+  const emergencyPetId = dashboard !== null && dashboard.myRole === 'OWNER' && contextId === MINE_CONTEXT_ID ? dashboard.profile.id : null;
+  const loadEmergencyStatus = useCallback(async (): Promise<void> => {
+    if (emergencyPetId === null) {
+      setEmergencyOn(null);
+      return;
+    }
+    try {
+      const status = await emergencyClient.getStatus(emergencyPetId);
+      setEmergencyOn({ petId: emergencyPetId, on: status.status === 'ON' });
+    } catch {
+      setEmergencyOn(null);
+    }
+  }, [emergencyClient, emergencyPetId]);
+  useEffect(() => {
+    void loadEmergencyStatus();
+  }, [loadEmergencyStatus]);
   // MEDIA-1 (annex §4, §5.3): en el contexto de un hogar, las mascotas que co-poseo como ACTIVE también entran en el selector del subconjunto.
   useEffect(() => {
     if (user === null || contextId === MINE_CONTEXT_ID) {
@@ -160,8 +186,8 @@ export function PetsPage(): JSX.Element {
     };
   }, [dashboard]);
 
-  // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin hogar o si la consulta falla, no se muestra la etiqueta.
-  const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string } | null>(null);
+  // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin Tipi asignado se muestra «Sin Tipi asignado»; si la consulta falla, no se muestra la etiqueta.
+  const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string | null } | null>(null);
   const dashboardPetId = dashboard?.profile.id ?? null;
   useEffect(() => {
     if (dashboardPetId === null || !householdsLoaded) return;
@@ -172,7 +198,7 @@ export function PetsPage(): JSX.Element {
         if (alive) setPetTipis({ petId: dashboardPetId, names: households.filter((h) => assigned.has(h.household.id)).map((h) => h.household.name).join(', ') });
       })
       .catch(() => {
-        if (alive) setPetTipis({ petId: dashboardPetId, names: '' });
+        if (alive) setPetTipis({ petId: dashboardPetId, names: null });
       });
     return () => {
       alive = false;
@@ -240,8 +266,19 @@ export function PetsPage(): JSX.Element {
     document.getElementById('pet-title')?.focus();
   }, [dashboard, deepLinkFocus]);
 
-  const onSelectContext = (id: string): void => {
-    if (id !== contextId) urlTab.reset();
+  const onSelectContext = (rawId: string): void => {
+    let id = rawId;
+    if (id === TIPIS_TAB_ID) {
+      // 020 (F6): el botón de Tipis muestra la vista de mascotas de siempre con un selector de Tipi; si ya estás en un Tipi no cambia, y si no, entra al primero (propios primero).
+      if (contextId !== MINE_CONTEXT_ID) return;
+      const first = tipiSelectorOptions(households)[0];
+      if (first === undefined) return;
+      id = first.id;
+    }
+    if (id !== contextId) {
+      urlTab.reset();
+      setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
+    }
     setContextId(id);
     setMode('VIEW');
     setError(null);
@@ -351,6 +388,7 @@ export function PetsPage(): JSX.Element {
           showHistory: true,
           showAlbum: owned,
           showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
+          showQr: owned && qrTabPolicy(dashboard.myRole).showTab,
           showOwners: owned && user !== null && dashboard.myRole === 'OWNER',
           showCare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER'),
           editing: false,
@@ -364,8 +402,19 @@ export function PetsPage(): JSX.Element {
   const activeTab: ActiveTab = urlToActiveTab(urlTab.tab, urlTab.sub);
   const onTabChange = (next: ActiveTab): void => {
     const target = activeTabToUrl(next);
+    if (target.tab !== urlTab.tab || target.sub !== urlTab.sub) setNotice(null); // T2712 (REQ-UXM20-002): el aviso se limpia al cambiar de pestaña
     if (target.tab !== urlTab.tab) urlTab.selectTab(target.tab);
     if (target.sub !== null) urlTab.selectSub(target.sub);
+  };
+  // T2711 (REQ-UXM20-001): «+» alterna el alta; al cerrar, el foco vuelve al «+».
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const closeCreate = (): void => {
+    setMode('VIEW');
+    addButtonRef.current?.focus();
+  };
+  const onToggleCreate = (): void => {
+    if (nextModeOnAddToggle<Mode>(mode, 'CREATE', 'VIEW') === 'VIEW') closeCreate();
+    else setMode('CREATE');
   };
   const householdChoices = options.flatMap((o) => (o.context.kind === 'HOUSEHOLD' ? [{ id: o.context.householdId, name: o.label }] : []));
   return (
@@ -373,8 +422,9 @@ export function PetsPage(): JSX.Element {
       <h1 className="sr-only">Mascotas</h1>
       <OwnershipInbox />
       <MyChipRequests api={chipApi} />
-      <ContextSelector options={options} activeId={contextId} onSelect={onSelectContext} />
-      <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${contextId}`} className="grid min-w-0 grid-cols-1 gap-4">
+      <ContextSelector options={petsTabOptions(households)} activeId={isMine ? MINE_CONTEXT_ID : TIPIS_TAB_ID} onSelect={onSelectContext} />
+      {!isMine && <ContextSelector label="Tus Tipis" options={tipiSelectorOptions(households)} activeId={contextId} onSelect={onSelectContext} />}
+      <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${isMine ? MINE_CONTEXT_ID : contextId}`} className="grid min-w-0 grid-cols-1 gap-4">
         <PetFilter
           q={q}
           species={species}
@@ -392,23 +442,17 @@ export function PetsPage(): JSX.Element {
               activePetId={activePetId}
               {...(emptyHint === undefined ? {} : { emptyHint })}
               onSelect={(id) => {
-                if (id !== activePetId) urlTab.reset();
+                if (id !== activePetId) {
+                  urlTab.reset();
+                  setNotice(null); // T2712 (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» no sobrevive al cambio de mascota
+                }
                 setActivePetId(id);
                 setMode('VIEW');
               }}
             />
             {isMine ? (
-              // Draft 1 (019): único «Nueva mascota» del DOM como botón circular punteado «+»; el nombre accesible sigue siendo el real.
-              <button
-                type="button"
-                onClick={() => setMode('CREATE')}
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-midnight/40 text-midnight/70 transition hover:border-midnight hover:bg-white/60 hover:text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span className="sr-only">Nueva mascota</span>
-              </button>
+              // Draft 1 (019) + T2711 (020): único «Nueva mascota» del DOM; alterna abrir/cerrar el alta.
+              <PetsRailAddButton buttonRef={addButtonRef} open={mode === 'CREATE'} onToggle={onToggleCreate} />
             ) : null}
           </section>
           <section aria-label="Ficha de la mascota" className="grid min-w-0 grid-cols-1 content-start gap-3">
@@ -430,7 +474,7 @@ export function PetsPage(): JSX.Element {
               </p>
             )}
             {mode === 'CREATE' ? (
-              <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={() => setMode('VIEW')} />
+              <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={closeCreate} />
             ) : dashboard === null ? (
               <p className="text-sm font-semibold text-slate-800">Selecciona una mascota para ver su ficha.</p>
             ) : (
@@ -441,8 +485,8 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id ? petTipis.names : ''}
-                {...(consult === undefined
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? 'Sin Tipi asignado' : petTipis.names) : ''}
+                {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
                       allergiesSlot: (
@@ -456,6 +500,7 @@ export function PetsPage(): JSX.Element {
                       ),
                     })}
                 dashboard={dashboard}
+                emergencyCardOn={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.on}
                 activeTab={activeTab}
                 onTabChange={onTabChange}
                 onAddRecord={onAddRecord}
@@ -516,12 +561,20 @@ export function PetsPage(): JSX.Element {
                   ? {
                       shareSlot: (
                         <>
+                          <ShareMultiPetNotice />
                           <ShareLinksPanel key={`share-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} household={shareHousehold} householdPets={shareHousehold === null ? undefined : sharePets} canCreateLinks hideScopeChoice={shareHousehold === null} />
-                          {/* 012, T1676: alergias críticas (titular o ADMIN de hogar) y ficha QR (solo titulares; el servidor decide con 404 uniforme). */}
-                          <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />
-                          {dashboard.myRole === 'OWNER' ? (
-                            <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />
-                          ) : null}
+                        </>
+                      ),
+                    }
+                  : {})}
+                {...(consult === undefined && qrTabPolicy(dashboard.myRole).showTab
+                  ? {
+                      qrSlot: (
+                        <>
+                          {qrTabPolicy(dashboard.myRole).showCard && <QrPublicPhotoNotice />}
+                          {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />}
+                          {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR» (OWNER y ADMIN). */}
+                          {qrTabPolicy(dashboard.myRole).showAllergies && <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />}
                         </>
                       ),
                     }

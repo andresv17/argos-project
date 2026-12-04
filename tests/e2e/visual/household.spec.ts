@@ -88,6 +88,7 @@ const memberSummary = (view: HouseholdViewBody) =>
 /** Abre la ficha de Argos dentro del contexto del hogar, como lo haría la persona en su navegador. */
 async function openArgosInHousehold(page: Page): Promise<void> {
   await page.goto('/');
+  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
   await page.getByRole('tab', { name: HOUSE }).click();
   await page.getByRole('option', { name: /Argos/ }).click();
   await expect(page.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();
@@ -340,6 +341,7 @@ test.describe('ADMIN de hogar que no es propietario (tests/e2e/visual)', () => {
       expect.soft(seenByOwner.body.pendingInvitations.map((i) => [i.roleOnJoin, i.status])).toEqual([['CAREGIVER', 'INVITED']]);
 
       await adminPage.goto('/');
+      await adminPage.getByRole('tab', { name: 'Mis Tipis' }).click();
       await adminPage.getByRole('tab', { name: 'Casa Ana Dos' }).click();
       await adminPage.getByRole('option', { name: /Argos Dos/ }).click();
       await expect(adminPage.getByRole('heading', { name: 'Argos Dos', level: 2 })).toBeVisible();

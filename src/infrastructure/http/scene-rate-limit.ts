@@ -12,7 +12,7 @@ import { USER_AVATAR_PUT_MAX_PER_WINDOW, USER_AVATAR_PUT_WINDOW_MINUTES } from '
 import { DEFAULT_MAX_TRACKED, setBounded } from './bounded-map.ts';
 
 /** `USER_AVATAR` (011, #78, Trinity H-7): subidas de la foto de perfil de la cuenta, ámbito cerrado de tipo, contador en memoria por instancia (límite aproximado con varias instancias; se asume). */
-export type SceneRateScope = 'GENERATE' | 'PHOTO' | 'CONSENT' | 'USER_AVATAR';
+export type SceneRateScope = 'GENERATE' | 'PHOTO' | 'CONSENT' | 'USER_AVATAR' | 'COUNTRY_HINT';
 
 const HOUR_MS = 3_600_000;
 export const SCENE_RATE_LIMITS: Readonly<Record<SceneRateScope, { readonly max: number; readonly windowMs: number }>> = {
@@ -20,6 +20,8 @@ export const SCENE_RATE_LIMITS: Readonly<Record<SceneRateScope, { readonly max: 
   PHOTO: { max: 10, windowMs: HOUR_MS },
   CONSENT: { max: 10, windowMs: HOUR_MS },
   USER_AVATAR: { max: USER_AVATAR_PUT_MAX_PER_WINDOW, windowMs: USER_AVATAR_PUT_WINDOW_MINUTES * 60_000 },
+  /** 020 (T2795): país sugerido para el indicativo; el cliente lo pide una vez por sesión de la página, así que 30 por hora por usuario sobran y frenan un bucle abusivo. */
+  COUNTRY_HINT: { max: 30, windowMs: HOUR_MS },
 };
 
 /** 429 con los segundos de espera; el manejador de errores los traduce a `Retry-After`. */

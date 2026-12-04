@@ -1,0 +1,14 @@
+SOL|320|texto="Volver a Mascotas\nSolicitudes\n\nNo tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.\n\nVer mis mascotas\nAprobaciones y solicitudes de propiedad\n\nSolicitude"|botones de ayuda=4
+TIP|320|panel={"x":16,"y":689,"width":288,"height":146}|dentro del viewport=true|aria-expanded=true
+TIP|320|tras Esc: notas=0; foco en el boton=true
+TIP|320|tras clic fuera: notas=0
+TEL|320|valor="Colombia (+57)"|opciones=249|primeras=["Colombia (+57)","Afganistán (+93)","Albania (+355)","Alemania (+49)","Andorra (+376)","Angola (+244)","Anguila (+1)","Antártida (+672)","Antigua y Barbuda (+1)","Arabia Saudita (+966)"]|otro pais=false|encabezado Frecuentes=0
+SOL|1024|texto="Volver a Mascotas\nSolicitudes\n\nNo tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.\n\nVer mis mascotas\nAprobaciones y solicitudes de propiedad\n\nSolicitude"|botones de ayuda=4
+TIP|1024|panel={"x":419,"y":519,"width":288,"height":146}|dentro del viewport=true|aria-expanded=true
+TIP|1024|tras Esc: notas=0; foco en el boton=true
+TIP|1024|tras clic fuera: notas=0
+TEL|1024|valor="Colombia (+57)"|opciones=249|primeras=["Colombia (+57)","Afganistán (+93)","Albania (+355)","Alemania (+49)","Andorra (+376)","Angola (+244)","Anguila (+1)","Antártida (+672)","Antigua y Barbuda (+1)","Arabia Saudita (+966)"]|otro pais=false|encabezado Frecuentes=0
+TZ|zona del navegador=America/Bogota|soportadas=418
+TEL2|grupos=["Tu país","Todos los países"]
+HINT|GET /api/account/country-hint = 200
+## Errores de consola/pagina: 2

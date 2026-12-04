@@ -4188,3 +4188,284 @@ resolveHash devuelve pending si !selfResolved y la sección no es ALWAYS; Disput
 - package.json version 0.19.0 -> 1.0.0 (package-lock.json ya estaba en 1.0.0 en raíz y paquete; intacto, sha cb1c8444... coincide con pin).
 - Pins: version-unica-015.spec.ts a 1.0.0; t778 sha256 package.json 8e0d21f4... -> d239eba5b5285391a0e1c03efd88f8cd6f8d1568ace687bf57bb5c56544c063c.
 - tsc, vitest dirigido 12/12, verify-oracles, traza 019 estricta OK. Creada claude/deuda-019-e2e-axe-tracing.md. Sin [x], sin push.
+
+## 2026-12-03 — 020 Fase 0: T2705 y T2709 (sin [x], sin push)
+- T2705: `verify-traceability.sh --feature 020` (FEAT20 reutiliza rama FEAT6, OWNED_020 con REQ-(UXM20|RSP20|QRF20|MED20|LOC20|CLI20|VER20), (NFR|EDGE|SC|INV)-020 y ERR-SCENE-NO-PETS). Hallazgo: el catálogo 020 declara `errors` como LISTA (`code`, `http_status`), el resto como mapa; el script generaba un ID «0». Se aceptan ambas formas (sin tocar el contrato). Resultado: 73/73 spec→tasks, CUMPLE (evidencia informativa); 019 sigue CUMPLE.
+- T2705/T2709: `compile-contracts.sh --feature 020` → `src/generated/v42` (unión 004..017 + 1 código = 124). Solo contratos sin Q20-01 (se excluye symptom-time-zone, va en T2801). El ensayo normaliza: lista de catálogo → mapa del generador; `$ref` a `#/$defs/A/properties/p` → alias local; añade `CsrfHeader` común; trae de 012 solo emergency-card y pet-co-owner para resolver refs. Contratos de origen intactos.
+- T2709 decisión: `ERR-SCENE-NO-PETS` lo lanza `DomainError` de `generated/v42` (v34 congelada no lo conoce). `problem-details.ts` añade la clase v42; `error-translator.ts` y `api.ts` pasan al catálogo v42 (124, superset de v40); whitelist de presentación y codegen-drift ajustados; t2314 pasa a v42/124.
+- Pruebas nuevas: t2705-trazabilidad-020, t2709-contratos-020, t2709-scene-no-pets-409. Gates: tsc 0; vitest dirigido 655 verdes (25 archivos) + gates 88; verify-oracles CUMPLE (945, 0 débiles). Sin test:gate.
+- Commits: 5ca92ee (T2705), c54b11e (T2709). T2706/T2707/T2708 no ejecutadas (fuera del alcance dado / Neo-link / architect tras Q20-01).
+
+## 2026-12-03 — T2706 línea base global 020 (sin [x], sin push)
+- Script claude/evidencia-020-base/capturas.ts (reusa lib de 019 bloqueB); harness aislados user 3500/5500 y admin 3600/5600, cuentas sembradas locales.
+- 78 capturas (26 pantallas x 320/640/1024): login/register/Google, ficha y pestañas Cuidador/Compartir/Álbum, edición y alta, Tipis, Mi cuenta, Solicitudes, Respaldo, Acerca de (con/sin sesión), 3 vistas públicas, /admin acceso y 7 secciones. Desborde horizontal 0.
+- Índice: claude/evidencia-020-base/INDICE.md. Pendiente para bloque A: pestaña Escena y segunda cuenta. Sin cambios de código, sin gates, sin commits.
+
+## 2026-12-03 — T2710 línea base bloque A (sin [x], sin push, sin código)
+- Script claude/evidencia-020-A/capturas.ts; harness 3500/5500, cuentas duena020 y miembro020 (ADMIN) con Tipi «Casa Base A» y foto del hogar.
+- Capturas 320/640/1024 de: + del riel (cerrado/abierto/2º clic), aviso Ficha en Mis mascotas (y persistencia), Tipis con burbuja Dueño, Escena y «Ver foto», Tipi ajeno (vacunación y alertas). Índice INDICE.md.
+- Defectos: + sin aria-expanded ni cierre; aviso persiste; «Ver foto» NO falla en local (302 -> /__dev/media 200). Sin alertas > 0 sembradas ni generación de escena.
+
+## 2026-12-03 — T2711 y T2712 (020 A): + del riel y aviso (sin [x], sin push)
+- T2711: nuevo components/PetsRailAddButton.tsx (aria-expanded, alterna CREATE/VIEW, foco al + al cerrar y al Cancelar); PetsPage lo monta.
+- T2712: setNotice(null) en onTabChange (tab o sub distinto) y al elegir otra mascota (id !== activePetId).
+- Pruebas t2711/t2712 nuevas; t2626 actualizada (el texto «Nueva mascota» vive ahora en PetsRailAddButton, R20-01).
+- Gates: tsc 0, vitest dirigido (13 archivos) verde, oracles CUMPLE, traza 020 CUMPLE.
+
+## 2026-12-03 — T2713 diagnóstico y T2714 corrección foto del hogar
+- T2713: acta claude/diag-020-T2713-foto-hogar.md. Causa raíz: getHouseholdPhotoBlob hace fetch con redirect follow; en producción el 302 va a <bucket>.storage.googleapis.com y la CSP (default-src 'self', host solo en img-src/frame-src, sin connect-src; sin CORS en terraform) lo bloquea -> TypeError -> ERR-INTERNAL-UNEXPECTED. Local usa /__dev/media (mismo origen): no reproduce.
+- T2714: prueba roja t2714 (módulo faltante) -> verde; miniatura como <img> por ruta propia (household-photo-thumb.ts), onThumbError; t1538 ajustada (R20-01). HomeScene* intacto.
+- Gates: tsc 0, vitest dirigido 33 verdes, oracles y traza 020 CUMPLE.
+
+## 2026-12-03 — T2715 insignia Beta
+- BETA_LABEL/BETA_ARIA_LABEL en web/brand.ts y admin/brand.ts; BetaBadge (web y admin, span role=img, no interactiva) en AppShell, PublicHeader, LegalLayout, AuthLayout (hero + pie móvil), AdminPortal (acceso y cabecera).
+- Pruebas t2715 (5); fixtures legal-013 y t1810 actualizadas por el nuevo header (R20-01).
+- Orden: T2715 depende de T2739 (bloque E rehace cascarón); se ejecutó sobre el cascarón actual por orden de Morpheus: E podría tener que reubicar la insignia.
+- Gates: tsc 0, vitest dirigido 30+ verdes, oracles/traza CUMPLE.
+
+## 2026-12-03 — T2717 backend ERR-SCENE-NO-PETS y T2716 UI
+- T2717: scene-use-cases.ts: loadAlivePets (filtro único del snapshot, excluye DECEASED); POST: tras DISABLED y antes de consentimiento/cuota/generador lanza DomainError v42 ERR-SCENE-NO-PETS (409); SceneView: NO_PETS tras GENERATING y antes de CONSENT_REQUIRED, canRegenerate exige mascotas. Tipo SceneView local = v34 + SceneBlockedReasonV20. Traductor del cliente ya lo cubría (T2709).
+- Pruebas t2717 (unit + ruta HTTP); ajustadas por R20-01: t851, t853 (x2), t857, t1262 (con mascota), t875 (tipo).
+- T2716: SCENE_PETS_SUGGESTION en «Para qué sirve la escena», NO_PETS en SceneBlockedReason y sceneGenerateState (motivo SCENE_NO_PETS_TEXT), ERR-SCENE-NO-PETS en PROBLEM_TEXT; t2716.
+- Gates: tsc 0, vitest dirigido (~210 escena/integración/seguridad) verde, oracles y traza CUMPLE. /trinity debe revisar el orden de guardas (T2723).
+
+## 2026-12-03 — T2718 y T2719 burbuja Dueño y vacunación
+- T2718: OwnerBadge siempre neutro (data-owner-badge=none, sin fondo de colorToken) también en el Tipi; color de dueño queda solo en el aro del avatar y la lista de miembros. Pruebas actualizadas (components, rebanada6, web-client) por R20-01.
+- T2719: eliminado el <p>Dueño: …</p> final de AlertsCard (PetDashboard); queda el del hero. Pruebas t2718/t2719.
+- Hallazgo propio: mi cambio de T2714 rompió t2352 (2 aserciones de fuente); corregido. Corrí tests/unit/presentation + integration/presentation completo (179 archivos) verde.
+- Pregunta de producto 1 para Neo: ¿la burbuja neutra en Tipi elimina la distinción de dueños por color (spec dice neutro)?
+
+## 2026-12-03 — T2720 diagnóstico y T2721 restricción de alertas
+- T2720: acta claude/diag-020-T2720-alertas-tipi.md con matriz rol×vista. Servidor ya filtra (017); defecto de cliente: el resumen neutro de ceros se pinta como dato (riel, tarjeta Estado de vacunación, Hogares lista y resumen, semáforo del registro, alergias críticas). Nota: ADMIN sí tiene READ_ALERTS (miembro020 de T2710 era ADMIN: sus 0 alertas son correctas).
+- T2721: canSeeAlerts(role) (!== READER) en view-model; se oculta línea del riel, AlertsCard, línea/resumen de Hogares (householdAlertsText devuelve null si ninguna legible), AlertBadge del registro y bloque de alergias. Sin cambios de servidor ni contrato. t2721 (4 roles servidor+cliente).
+- Gates: tsc 0, presentación completa verde, t2312 verde, oracles/traza CUMPLE.
+
+## 2026-12-03 — T2722 pruebas del bloque A
+- vitest dirigido 24 archivos/253 verdes; gates etapa 1 verdes (tsc 0, oracles CUMPLE 954, traza 020 CUMPLE). Evidencia claude/evidencia-020-A/gates-T2722.txt.
+- Drift detectado: t2709 idempotencia fallaba por cabecera DRAFT->APPROVED en generated/v42 tras la firma de Neo; regenerado con compile-contracts (solo comentarios), commit chore.
+- Commits bloque A: 0f7f95e (T2711+T2712), ee7a45c (T2714), acb7cb0 (T2715), 039cbfe (T2717), fcea273 (T2716), 95a1361 (T2718+T2719), 651546f (T2721), 7ae5330 (regen v42). Sin [x], sin push.
+
+## 2026-12-03 — fix t2721 comentario
+- Quitada ruta claude/diag-020-T2720 del comentario (hallazgo Oracle T2724 MEDIA). tsc 0, vitest 28 verdes, oracles CUMPLE 954. Commit ed48413 local, sin [x], sin push.
+
+## 2026-12-03 — Bloque E (020): T2730 línea base móvil
+- Script claude/evidencia-020-E/capturas.ts (harness aislado 3500/5500, modo base|final); 12 pantallas x 320/360/390/640 en claude/evidencia-020-E/base/ (resultado.txt con desbordes).
+- Hallazgos: logo de la barra colapsa (w-auto sin shrink-0), bell/perfil quedan abajo a la izquierda, menú de perfil con l=-61 px a 320/360/390 (fuera del viewport), nav en columna. Desborde horizontal 0 en todas las capturas base. Sin alertas reales sembradas (riel muestra 0 vencidas · 0 próximas).
+
+## 2026-12-03 — T2733 logo móvil
+- Logo de la barra h-9, min-w-[4rem], shrink-0 (img y enlace); logo de pie de acceso h-8→h-10 con ancho mínimo; logos de mitad oscura/legal con min-w-[6rem] shrink-0; PublicHeader shrink-0. Prueba t2733 (4 tests). Gates etapa 1 verdes.
+
+## 2026-12-03 — T2734 cabecera móvil
+- AppShell ShellHeader: la envoltura izquierda se parte en hijos del header: marca (logo+Beta), nav (order-3 w-full en móvil, md:order-none) y clúster campana+perfil (order-2 ml-auto shrink-0). Nombre del perfil sigue oculto < sm (queda avatar, min-h-11); campana 48 px.
+- Observación para /sati: orden de foco DOM = marca, nav, clúster; en móvil el clúster se ve antes que la nav (order). Prueba t2734 (4); suites de cabecera existentes verdes. Gates verdes.
+
+## 2026-12-03 — T2735 menú de perfil y panel en viewport
+- Panel del perfil: right-0 + max-w-[calc(100vw-2rem)] (con T2734 el disparador queda a la derecha; a 320 px el menú pasa de l=-61 a dentro). Panel de notificaciones: sm:max-w-[calc(100vw-2rem)] en ambos paneles. Prueba t2735 (3). La medición real a 320 px va en T2740. Gates verdes.
+
+## 2026-12-03 — T2736 riel compacto
+- PetCards: en < md cada opción muestra avatar + nombre (max-w 7rem) + indicador compacto (número de alertas o ✓, role=img con aria-label/title = «Alertas: …» completo); la línea especie·edad·peso y la burbuja Dueño pasan a `hidden md:*` (siguen en md+; hero conserva Dueño). compactAlertsText exportada. t2736 (4); t2721/components verdes. Gates verdes.
+- Decisión sin pregunta formal: ocultar Dueño y peso en el riel móvil (la spec pide «indicadores/iconos en lugar de textos largos»); Neo/sati pueden reponer.
+
+## 2026-12-03 — T2737 escala móvil por tokens
+- styles.css :root con --radius-hero/panel/block, --space-card, --text-pet-title; @media (max-width: 767px) los baja (hero 2rem, panel 1.75rem, block 1.5rem, tarjeta 1.25rem, titular de ficha 2.5rem). tailwind.config: rounded-hero/panel/block y p-card/p-card-lg/text-pet-title leen las variables; min-h-touch-min 2.75rem. Sin tocar font-size raíz (cuerpo text-sm = 14 px).
+- Aplicado: p-6 -> p-card en tarjetas rounded-panel (ficha, cuenta, respaldo, hogares, teléfono, preferencias) y titular de ficha text-pet-title. t2737 (4). Hallazgo: corrida de presentación completa (185 archivos) mostró t2651 roto por mi T2733 (fixtures legal-013 con el logo nuevo) y t2618 (radios ahora vía variable); ambos actualizados por R20-01. Gates verdes.
+
+## 2026-12-03 — T2738 escala sm de botones
+- Field.tsx: BUTTON_SIZE {md: min-h-12 px-5 text-sm, sm: min-h-11 px-4 text-sm md:min-h-9} exportada; Button gana `size` (por defecto md, sin cambios a los demás usos). PetDashboard: HERO_BUTTON usa BUTTON_SIZE.sm (Editar, Transferir propiedad, Eliminar; iconos 16 px) y Compartir (icono, deshabilitado) pasa a h-11 w-11 md:h-9 md:w-9.
+- Los cuatro botones del hero no usaban el componente Button (estilos propios); se compartió la escala vía BUTTON_SIZE en vez de migrarlos a Button (sin cambiar variantes de vidrio/danger). t2738 (4); presentación completa 186 archivos verde. Gates verdes.
+
+## 2026-12-03 — T2739 barra static/md:sticky (Q20-03 = 1)
+- ShellHeader: `sticky top-3` -> `relative ... md:sticky md:top-3`. Se usó `relative` (no `static` literal) para que el panel de notificaciones (absolute inset-x-0 top-full) siga anclado al header en móvil (AD-20-16: posicionamiento relativo); en móvil no hay offset ni scroll fijo. t2739 (4).
+- Insignia Beta (T2715): no hizo falta reubicarla; vive junto al logo en la primera fila de la barra (T2734) y su componente no cambió. Alternativas A/B de Q20-03 NO implementadas. Gates verdes.
+
+## 2026-12-03 — T2740 pruebas y barrido del bloque E
+- vitest: presentación completa (unit+integration, 187 archivos, 2223 tests) verde; gates etapa 1 verdes. Barrido Playwright dirigido 320/360/390/640: claude/evidencia-020-E/final (52 capturas), desborde horizontal 0 en todas; menú de perfil dentro del viewport; titular de ficha a 1024 en 1 línea.
+- Ajustes del barrido: enlace del logo min-h-11 (era 36 px); gap-x-2/gap-2 en móvil para que campana+perfil quepan en la primera fila a 320 px.
+- Incidente: Vite huérfano pid 1553 (10:08, harness 5500) servía Tailwind viejo; no pude matarlo (denegado por permisos); capturas finales con harness 3800/5800. Base se tomó antes de los cambios, no afectada.
+- 2026-12-03 Keymaker T2741: M1/M2 (sati) a 768 px: hero a una columna hasta lg (PetDashboard lg:flex-row) y cabecera compacta/estatica hasta lg (AppShell lg:sticky, nav en fila propia). Captura 768: titular 1 linea, cabecera ~118 px, overflowX=0.
+  Tests t2734/t2739 ajustados a lg:. Gates tsc/vitest presentation/oraculos/trazabilidad ejecutados; sin [x], sin push.
+
+## 2026-12-03 — T2750 línea base bloque B
+- claude/evidencia-020-B/capturas.ts (harness 3800/5800): /e/:token con foto y sin foto (hoy 0 <img>), ficha con badge fijo «Perfil activo», pestaña Compartir con QR a 320/640/1024; desborde 0. Pestaña QR y aviso literal aún no existen (esperado).
+
+## 2026-12-03 — T2751 pestaña QR
+- PetSection 'qr' tras Álbum (SECTION_LABEL «QR», URL_TAB_TO_SECTION qr, PET_TABS/petAllowance con showQr opcional; PetDashboard qrSlot; PetsPage monta EmergencyCardPanel solo en qrSlot, para OWNER). Componente nuevo PetQrNotices.tsx con el aviso de privacidad de la foto pública (Q20-07=2) encima del panel. ?tab=compartir sigue válido (EDGE-020-010).
+- CriticalAllergiesEditor se queda en Compartir (la tarea solo mueve el QR). Presentación completa verde (188 archivos, 2476 tests); gates verdes.
+
+## 2026-12-03 — T2752 aviso de Compartir
+- ShareMultiPetNotice (literal exacto de REQ-QRF20-003) al inicio del shareSlot de PetsPage, antes de ShareLinksPanel; no toca Tipis (HouseholdsPage). t2752 (3). Gates verdes.
+
+## 2026-12-03 — T2753 badge dinámico del hero
+- heroStatusBadge({lifeStatus, emergencyCardOn}) en view-model.ts (En memoria > Emergencia activa > Perfil activo; ausentes = viva sin QR). PetDashboard gana emergencyCardOn y dibuja data-testid=pet-hero-status (En memoria con estilo neutro). PetsPage consulta GET /pets/{id}/emergency-card solo para OWNER en «Mis mascotas» y se refresca con onChanged del panel QR; fallo = Perfil activo.
+- t2753 (7). Gates verdes (presentación 188 archivos).
+
+## 2026-12-03 — T2754 CTA de vista previa
+- ShareLinks.tsx: «Ver vista previa del resumen» pasa de enlace subrayado a Button variant accent (lime/forest); texto y destino (preview -> /mascotas/:id/resumen o /households/:id/resumen) sin cambios. t2754 (3). Gates verdes.
+
+## 2026-12-03 — T2755a verificación EXIF/GPS
+- Acta claude/diag-020-T2755a-exif-fotos.md: PutAvatarUseCase guarda los bytes crudos (no sanea); stripImageMetadata existe y ya se aplica al leer en GetSharedPetAvatarUseCase. Decisión: sanear al vuelo en la ruta pública con la función existente, falla cerrada; sin pipeline nuevo ni migración. Conteo de legadas no obtenible en disco (sin bandera en BD ni bucket real).
+- Pregunta de seguridad para Neo (Q-B1): sanear también en la subida / migrar legadas (el original con GPS sigue accesible por rutas autenticadas).
+
+## 2026-12-03 — T2755 backend de la foto pública
+- emergency-use-cases: lookupWithPhotoFlag (misma transacción y guarda; hasPhoto = avatar principal presente) y lookupPhotoByTokenHash (mismo guard; clave del avatar; tipo por firma; stripImageMetadata en cada lectura; null ante todo fallo = falla cerrada, sin servir el original; nunca el álbum). Ruta: apiTarget admite {token} y {token}/photo; todo lo demás sigue en el 404 uniforme; photoUrl = /api/emergency/{token}/photo o null; cabeceras de la foto: CSP default-src 'none', Content-Disposition inline sin nombre, no-store, nosniff, no-referrer, noindex. El contador por IP ya cuenta cada petición del prefijo (ficha + foto = 2 aciertos; el shell /e/ cuenta como 012 fijó, así que una visita completa suma 3).
+- Pruebas: t2755-emergency-photo.spec.ts (12: photoUrl, álbum no cuenta, JPEG con GPS sin EXIF a la salida, tipo por firma, falla cerrada con roto/SVG/PDF/vacío, storage caído/ausente, EDGE-020-002, 404 uniforme token/regenerado/desactivado, subrutas, 429, logs sin token). Actualizados SC-012-051 en public-route-012 y emergency-routes-012 (photoUrl). Sin caché del saneado (no-store y tope de 512 KiB; ver acta T2755a). Gates verdes (20 archivos, 616 tests).
+
+## 2026-12-03 — T2756 EmergencyPublicPage con foto
+- PublicPetPhoto en la ficha pública: solo si photoUrl cumple la forma cerrada /api/emergency/{43}/photo (safeEmergencyPhotoUrl); img con alt «Foto de {nombre público}», referrerPolicy no-referrer, onError vuelve al símbolo Tipi; sin foto no hay marco ni texto. t2756 (6). Gates verdes (200 archivos presentación+012).
+
+## 2026-12-03 — T2757 pruebas del bloque B
+- Dirigido T2751..T2756 + suite de seguridad de la ruta pública (012 unit/api, logging 018, sentinels) : 24 archivos, 439 tests verdes; tsc, oráculos y trazabilidad verdes. Barrido Playwright final en claude/evidencia-020-B/final: foto pública carga (naturalWidth 600), 0 <img> sin foto, pestaña QR/aviso/badge ok, desborde 0. Ajuste: foto pública 64 px en móvil (96 px desde sm) para no apretar el título a 320. Sin test:gate.
+
+## 2026-12-03 — Bug 1 (T2712b) aviso de «Mis mascotas» al cambiar de contexto
+- PetsPage.onSelectContext limpia setNotice(null) cuando el contexto cambia (vista de un Tipi). t2712b (1) rojo->verde; t2712 (3) sigue verde. tsc, oráculos, trazabilidad 020 verdes. Sin test:gate.
+- Bug 3: sin cambio de código. Diagnóstico: la línea del Tipi ajeno solo se pinta si canSeeAlerts(myRole) (role !== 'READER'); myRole viene de effectiveRole. Si B la ve, B es ADMIN/CAREGIVER (READ_ALERTS = OWNER, ADMIN, CAREGIVER) y es correcto. Pregunta pendiente a Neo.
+
+## 2026-12-03 — Alergias críticas a la pestaña QR (decisión Neo, Q-B4)
+- PetsPage: CriticalAllergiesEditor sale de shareSlot y entra en qrSlot (tras EmergencyCardPanel). Aviso de Compartir y aviso de foto QR intactos. Nota: Compartir admite OWNER/ADMIN y QR solo OWNER, así que un ADMIN ya no edita alergias.
+- t2758b (3) rojo (2 fallos) -> verde. Ajustada t1941 (solo el lugar: qrSlot). Presentación 191 archivos / 2239 tests; tsc, oráculos, trazabilidad 020 verdes. Sin test:gate.
+
+## 2026-12-03 — Admin conserva alergias (decisión final Neo)
+- pet-sections.qrTabPolicy(role): OWNER {tab, ficha QR, alergias}; ADMIN {tab, alergias}; resto nada. PetsPage la usa para showQr y para el contenido de qrSlot. t2758c (6) rojo->verde; t2751 ajustada (showQr). Presentación 192 archivos/2245 tests; tsc, oráculos, trazabilidad 020 verdes.
+
+## 2026-12-03 — PNG de chat
+- 352 PNG borrados de claude/evidencia-020-{base,A,B,E}; git rm --cached de 168. grep en tests/scripts/src/package.json: ninguna lectura (solo capturas*.ts los escriben). Mantenidos INDICE.md, resultado.txt, capturas*.ts, diag-*.md.
+
+## 2026-12-03 — T2770 línea base bloque C
+- claude/evidencia-020-C/capturas.ts (sin PNG, mediciones DOM): lightbox mascota y cuenta idénticos (288 px a 320; 600 px a 640/1024, natural 600), único control «Cerrar». Con 0 fotos el álbum no muestra tarjetas. Consola: 2 errores (ver resultado.txt).
+
+## 2026-12-03 — T2771 + T2772 lightbox (zoom, arrastre, atajos, descarga, navegación)
+- image-lightbox.ts: lógica pura (zoomTo/zoomStep/toggleZoom/panBy/pinchScale/wheelDirection/lightboxKeyAction/neighborIndex/lightboxDownloadName; 1×..4×, paso 0,5×, 2× en doble toque). ImageLightbox.tsx: Pointer Events propios + touch-action none, rueda, pinch, doble clic/toque, barra (Anterior/Siguiente solo con vecino, − ×, +, Descargar). Descarga en lightbox-download.ts (Blob + <a download>); revocación diferida SIN temporizadores (REQ-UI-002 los prohíbe: se revoca en la descarga siguiente o pagehide). PhotoAlbum registra openers y navega sin setTimeout (estado pendiente + efecto).
+- Las guardas 017 (ImageLightbox.tsx sin fetch/blob/timers) siguen verdes por la separación en módulo propio. t2771 (9), t2772 (6). Presentación 194/2261 verdes. Un solo commit para T2771+T2772 (código entrelazado).
+
+## 2026-12-03 — T2773/T2774/T2775
+- T2773: acta claude/diag-020-T2773-foto-perfil.md: NO reproducible (lightbox cuenta y mascota idénticos 288/600 px; mismo recortador 512). T2774: solo regresión (t2774, 3).
+- T2775: «Mi cuenta» con «Eliminar foto» + alertdialog de confirmación (avatar-remove.ts; AvatarEditorCore.confirmRemove; mascota conserva «Quitar foto», t586 verde). DELETE /account/avatar ya existía. t2775 (3) rojo->verde.
+
+## 2026-12-03 — T2776 eliminar la foto de «Acerca de»
+- DeleteAboutPhotoUseCase (If-Match 422/412; una transacción: anula referencia, version+1, mediaQueue DELETE, ABOUT_PHOTO_DELETE; purga tras commit; sin foto: idempotente, version+1 según el contrato, sin cola ni auditoría), DELETE /api/admin/about/photo (mismo adminGate), registro de roles (OPERATIONS), cliente deleteAboutPhoto y botón con alertdialog en AboutPanel. Descarga del lightbox usa fetchImageBlob de media-api.ts (el test INV-AUTH2-002 limita fetch a una lista blanca).
+- Oráculo de conteo: t1525 suma las operaciones /admin/ del contrato about-photo-delete (como 015/017). t2776 api (5) y ui (7). Nota: la prueba nació verde porque escribí el código antes (sin fase roja separada).
+
+## 2026-12-03 — T2777 pie de la foto de Acerca de
+- AboutContent: figure + figcaption con photoAlt (sin foto o pie vacío, nada); alt intacto. AboutPanel: campo rotulado «Texto debajo de la foto (también es el texto alternativo)» con aviso de alt vacío. t2777 (3).
+
+## 2026-12-03 — T2778 / T2779 / T2780 Álbum
+- T2778: album-batch.ts planAlbumBatch (min(10, cupo de getAlbumLimits); aviso accesible role=status con lo descartado; lo sobrante no se encola; quitado el `extra`). T2779: albumFullText «N de M fotos. Elimina alguna foto.» (t725 ajustada; el mensaje del 409 queda con el catálogo 005, contrato no se toca). T2780: la tarjeta muestra solo fecha (aria-label «Borrar nombre» y la confirmación «¿Borrar «nombre»?» se conservan, ver reporte).
+- t2778 (6), t2779 (3), t2780 (3). Un commit para las tres (mismo archivo PhotoAlbum.tsx).
+
+## 2026-12-03 — T2781 pruebas del bloque C
+- Dirigido: tests/unit/presentation completo (la presentación compartida cambió: lightbox, álbum, AvatarCropper) + api t2776/t1428/t1430 + seguridad t1525/ui-invitation-logs/t2536/t2538: 212 archivos, 2424 tests verdes. tsc, oráculos, trazabilidad 020 verdes. Prueba local Playwright en claude/evidencia-020-C/final/resultado.txt (sin PNG). Sin test:gate.
+
+## 2026-12-03 — T2790 línea base bloque D
+- claude/evidencia-020-D/capturas.ts (sin PNG): Solicitudes sin ayudas; indicativo con frecuentes y «Otro país» (250 opciones); country-hint 404; zona navegador America/Bogota (418 IANA).
+
+## 2026-12-03 — T2791 InfoTip, T2792 tooltips en Solicitudes
+- InfoTip.tsx + info-tip.ts (puro: ids, cierre por Esc/clic fuera, placeInfoTip a 288 px dentro de 320; panel fixed role=note; sin timers ni focus). t2791 (6). T2792: un InfoTip por cada uno de los 4 grupos (aprobaciones, co-propiedad, tipi, disputas); los textos NO estaban fijados en T2704: los redacté yo (GROUP_TIP, a confirmar por Neo/sati). t2792 (3); t2211 ajustada (botón de ayuda no es acción).
+
+## 2026-12-03 — T2793 zona horaria del navegador (solo cliente)
+- time-zone.ts (browserTimeZone con respaldo America/Bogota marcado, convertWallTime/wallTimeToInstant/instantToWallTime/timeZoneLabel, sin new Date por REQ-UI-002), TimeField con ayuda en la zona del navegador (ya no Bogotá fijo), RegistroPanel convierte solo si el registro trae occurredTimeZone. SYMPTOM_TIME_ZONE_ACTIVE=false hasta T2801. t2793 (8). Ajustadas t2341 (ayuda) y t2618 (línea de view-model 181->183).
+
+## 2026-12-03 — T2794 TimeZoneSelect
+- time-zone-search.ts (frecuentes primero, Intl.supportedValuesOf con respaldo estático, búsqueda tolerante) + TimeZoneSelect.tsx (combobox ARIA, marca «zona por defecto» si el navegador no informó zona) cableado en RecordForm de síntomas (única zona editable de la app hoy). La zona guardada no entra en los valores del formulario (esquema cerrado). t2794 (7).
+
+## 2026-12-03 — T2795 country-hint
+- Servidor: country-hint.ts (parse puro ^[A-Z]{2}$, descarta XX/T1), routes/country-hint.routes.ts (CSRF por contrato antes de sesión, sesión, limitador COUNTRY_HINT 30/h por usuario en SceneRateLimiter, no-store, sin IP ni logs del país). Cliente: country-hint-api.ts (fetch único, null ante fallo, respaldo por idioma). Oráculo ui-invitation-logs: lista blanca de fetch +country-hint-api.ts. t2795 api (7) y cliente (5). tests/integration/api + tests/security completos: 167 archivos verdes.
+
+## 2026-12-03 — T2796 selector de indicativo
+- country-search.ts sin FREQUENT_COUNTRY_IDS ni OTHER_COUNTRY_ITEM (alfabético ISO/E.164 completo; país detectado primero; en búsqueda gana los empates); country-select-state con detectedId; CountrySelect con grupo «Tu país»; use-detected-country.ts (una petición por carga, respaldo navigator.languages). phone-e164 conserva OTHER_COUNTRY_ID solo como respaldo interno de números guardados fuera del catálogo (no seleccionable). t2361 (017) ajustada; t2796 (6).
+
+## 2026-12-03 — T2801 PARCIAL (depende de la firma de Neo)
+- Verificado: backup-envelope-v35.schema.json está DRAFT (T2708 sin firmar) y symptom-time-zone.schema.json solo define OccurredTimeZone (no hay esquemas de entrada Create/Update ni registro con la zona; los validadores generados v41 son cerrados). Cablear el campo a los casos de uso, al respaldo 3.5.0 y compilar el contrato exige esa firma y un contrato de entrada. NO toqué el contrato ni src/generated ni marqué nada.
+- Hecho (no depende de la firma): src/domain/records/occurred-time-zone.ts (checkOccurredTimeZone contra Intl, sin eco; effectiveOccurredTimeZone = America/Bogota) con tests/unit/t2801 (4). Cliente: SYMPTOM_TIME_ZONE_ACTIVE=false (no envía la zona hasta que el servidor la acepte). Efecto hoy: la zona elegida solo afecta la ayuda del campo; la hora sigue guardándose como hora de pared sin zona.
+
+## 2026-12-03 — T2797 pruebas del bloque D
+- Dirigido: presentación completa (207 archivos, 2324 tests; compartida: InfoTip, CountrySelect, TimeField, RecordForm) + t2801 dominio + api t2795/t2776 + seguridad ui-invitation-logs/t1525: verdes. tsc, oráculos, trazabilidad 020 verdes. Prueba local en claude/evidencia-020-D/final/resultado.txt (sin PNG). T2801 queda PARCIAL. Sin test:gate.
+
+## 2026-12-03 — Punto 5: límite por IP de /e/ (10 visitas por minuto con foto)
+- Hallazgo: NO hace falta cambiar el valor. El contador ya cuenta cada acierto (shell /e/, ficha y foto, mismo limitador) con tope 30/min fijado por emergency-card.schema.json (x-sdd-constants, APPROVED): una visita completa son 3 aciertos = 10 visitas/min (antes 2 aciertos = 15). Cambiar 30 contradiría el contrato firmado.
+- Hecho: constantes QR_SCAN_HITS_PER_VISIT=3 y QR_SCAN_MAX_VISITS_PER_IP_PER_MINUTE=10 (producto = 30) en feature-012-limits.ts; limits-012 (rojo->verde) y public-route-012 (10 visitas completas pasan, la 11.ª da 429 uniforme; otra IP libre). Ninguna prueba de 012 esperaba otro valor; no se tocaron emergency-routes-012 ni otros límites.
+
+## 2026-12-03 Keymaker — acta /sati
+D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi cuenta, contrato intacto), D-3 (ciudad primero). Prueba t2800. Gates tsc/oracles/traceability OK. 4 commits locales, sin [x].
+
+### 2026-12-03 — Keymaker: feedback de Neo tras C y D (F1..F6), commits locales
+- F1 eefda1a InfoTip 24 px (toque 48 por ::before) y fila sin wrap; F2 60cdb75 TimeZoneSelect con chevron, abre al pulsar/foco, query null vs '' (no revierte al borrar); F3 7969fe0 tarjeta de perfil `relative z-20`; F4 a8e2929 tooltip «Próximamente» (aria-disabled + aria-describedby); F5 dfe73f8 GROUP_TIP de sati; F6 cabecera «Gestionar Tipis» + botón «Mis Tipis» (TipiCards, petsTabOptions, `/households?tipi=`).
+- Gates: tsc limpio; vitest tests/unit/presentation 2340 verdes; verify-oracles y traceability 020 CUMPLE. Sin test:gate, sin [x], sin push.
+- Pendiente: e2e tests/e2e/visual/roles-ayuda-008.spec.ts:22 hacía clic en la pestaña de un Tipi (ya no existe).
+
+## 2026-12-03 — Correcciones de Neo tras F1..F6 (A, B, C)
+- A (6ccd4e8): `infoTipHoverOpens(pointerType)` en info-tip.ts; InfoTip y nuevo ShareSoonTip.tsx abren con pointerenter/leave solo ratón, clic/toque/teclado, Esc y clic fuera. Roja->verde en t2801 (F7).
+- B (161ff0a): barra lg compacta (lg:px-2, text-[13px], gap-1, nav nowrap, mr-1, header lg:px-3). Medido 1024 y 1280: 1 fila, header 74 px (claude/evidencia-020-E/medidas-cabecera.txt). md 768/1023: 1 fila, 118 px.
+- C: roles-ayuda-008 openLuna usa «Mis Tipis» + tarjeta + `?pet=`; tsc sin errores propios (quedan 2 de media/saneo ajenos). Otros e2e (household.spec:91, wcag:132, biografia-008:45, ficha-tipi-consulta-014:46) siguen usando la pestaña suelta.
+
+## 2026-12-03 — Correcciones de Neo tras probar (020, HEAD 85583a7)
+- (2) Flecha de zona horaria: `onClick` enfocaba el campo (onFocus abre) y luego alternaba con `v => !v` → cerraba al primer clic. Rojo en navegador (`claude/evidencia-020-D/tz-chevron.ts`: 1er clic aria-expanded=false) → verde (true/false/true). Commit b9f7139.
+- (1) «Mis Tipis»: ya no redirige; muestra la vista normal de mascotas con segundo `ContextSelector` ("Tus Tipis", propios primero). Se elimina TipiCards y el «Abrir». Rojo/verde en t2801 (petsTabOptions/tipiSelectorOptions). Commit 6fb4afc. roles-ayuda-008 ajustado a la pestaña del Tipi.
+- Gates: tsc limpio, vitest presentation 2345 OK, oráculos y trazabilidad 020 CUMPLE.
+
+## 2026-12-03 — e2e: clic previo en «Mis Tipis»
+- Añadido clic en la pestaña «Mis Tipis» antes de la pestaña del Tipi en household.spec (L91, L343), biografia-008 (L45), ficha-tipi-consulta-014 (L46), household-counter (L30), rebanada6-recorridos (L59). Mismo patrón que roles-ayuda-008. e2e no ejecutados. tsc verde.
+
+## 2026-12-03 Keymaker — T2801 + saneo que conserva la orientación (T2901..T2906)
+- T2801 (commit 5400e78): script compile-contracts.sh --feature 020 ahora compila symptom-time-zone y backup-envelope-v35 a v42 (validateBackupEnvelopeV35). `occurredTimeZone` cableada con un envoltorio de validación en record-invariants (alta, edición y lectura de registros; IANA contra Intl, 422 sin eco, solo SYMPTOM); respaldo exporta 3.5.0 (clave siempre presente, null = sin zona) e importa 3.5.0 (null no se guarda como clave: ida y vuelta idéntica) y 3.4.0 y anteriores; SYMPTOM_TIME_ZONE_ACTIVE=true. Arnés OpenAPI de pruebas apunta al sobre 3.5.0 (misma sustitución legítima de 017). Un commit previo del otro keymaker (28dc5b7) arrastró parte de mis cambios de src (sin pérdida).
+- T2901 (7604118): sanitize-keeping-orientation.ts (APP1 de 36 bytes / eXIf de 26 bytes creado desde cero; WebP sin orientación; ilegible/animado = ok:false; verificación interna de punto fijo y píxeles). sanitizeUserAvatar lo adopta.
+- T2902 (1962d5c): PutAvatar guarda solo bytes saneados, 415 si no. Arnés de medios: JPEG()/PNG()/WEBP() ahora son contenedores válidos mínimos (mismo tamaño pedido, mínimo 27/57/26 bytes).
+- T2903 (569431b): GetSharedPetAvatar y foto QR usan el saneador nuevo (orientación conservada; pruebas con original con GPS).
+- T2904 (84a6a90): hogar y álbum PHOTO guardan saneado; PDF/FILE intactos; test de seguridad media-004 ajustado (polígloto como PHOTO = 415; como FILE conserva el comportamiento).
+- T2905/T2906 (este commit): SanitizeStoredMediaUseCase (mascota y perfil: objeto nuevo + versión+1 + cola DELETE; hogar y álbum: misma clave y tamaño actualizado; idempotente por punto fijo, dryRun, UNREADABLE sin borrar, carrera = CHANGED) y scripts/sanitize-stored-images.ts (dry-run por defecto, --apply exige --confirm-irreversible, lotes de 50, --after, --scope, contadores sin valores). NO se ejecutó contra datos reales (T2908 es de /link con Neo).
+- Gates: tsc, verify-oracles, verify-traceability 020 verdes; vitest dirigido verde (media 20 archivos, backup/contratos/persistencia, presentación). Sin test:gate, sin [x], sin push.
+
+## 2026-12-03 — H-02 rewriteInPlace + nota cache enmienda 004
+- rewriteInPlace (hogar/album): si la transaccion falla tras el put se restaura el original y se relanza el error (reintentable); size_bytes y objeto coinciden. Prueba t2905 roja->verde (fallo simulado, ambos motores).
+- enmienda-004-AVA-SANEO.md §4: residual de cache de URL firmadas aceptado por Neo 2026-12-03; estado sin cambios.
+- Gates: tsc, vitest media (188 ok), verify-oracles, verify-traceability 020: OK. Sin migracion ejecutada.
+
+## 2026-12-03 Keymaker — Bloque F (T2810..T2820) + texto «Tipi»
+- T2810 (cf25c0f) base sin e2e. T2811 (7911a2c) diag: causa = guarda doble SUPERSEDED en UpdateRecordUseCase + acordeon «Registros anteriores» sin acciones (vacunas y desparasitaciones; los otros 4 modulos nunca son SUPERSEDED).
+- T2812: edicion de SUPERSEDED permitida; INV-REG-002 y borrado 409 intactos; Editar sin Eliminar en el acordeon; pruebas t537/t539/t600/pets-records/t544 ajustadas + t2812 nueva.
+- T2813 rotulo «Salud» (+ aserciones unit y e2e). T2814 scroll estable (tab-scroll.ts + useBrowserLayoutEffect). T2815 invitar por correo (invite-by-email.ts; contrato usa `role`, no `roleOnJoin`, en InviteMemberByEmail). T2816 UI (invite-target.ts). T2817 Cambiar contrasena. T2818 Modo cuidador (LiveRegions sr-only sin mensaje). T2819 Cuidadores. Texto Compartir «Tipi».
+- T2820: tsc, vitest dirigido (249 archivos / 3204 pruebas), verify-oracles, verify-traceability 020 verdes. Sin test:gate, sin e2e, sin [x], sin push.
+- Hallazgo para /trinity (T2821): en co-propiedad con un solo propietario y correo con cuenta elegible, la lista «Invitaciones enviadas» muestra el username real al invitador (oraculo correo->username); sin marca en la fila no se puede enmascarar sin migracion.
+
+- H-RAMA-T2821-02: UpdateRecordUseCase rechaza (409 ERR-REC-SUPERSEDED-IMMUTABLE) la edicion de un SUPERSEDED que cambie el estado de cualquier registro del modulo (vigencia intacta, REQ-BOR-002). Prueba t2812 roja->verde (memoria y SQLite). Gates tsc/vitest dirigido/oracles/trazabilidad 020 verdes.
+
+## 2026-12-03 — T2821 hallazgo MEDIA trinity (oráculo correo→username)
+- Invitación por correo: fila real INVITED marcada con userPseudonym=etiqueta `por correo xxxxxxxx` (co-ownership-use-cases y camino de aprobación en owner-request-use-cases); lista de enviadas la muestra mientras INVITED; solicitudes 2+ propietarios sellan la etiqueta en elegible/inelegible y toView la muestra.
+- userPseudonym: único otro uso = pseudonymizeUser (borrado de cuenta; userId pasa a null, fila INVITED sin cuenta ya mostraba placeholder). Sin migración. Prueba roja→verde en t2815. Gates: tsc, vitest dirigido, oracles, trazabilidad 020 OK.
+
+## 2026-12-03 — Regresiones bloque F (T2814 scroll, rutinas Bogotá)
+- T2814: causa = `min-height` en la tarjeta-rejilla estiraba la fila de la barra de pestañas + `scrollTo` manual causaba destello. Ahora `min-height` solo en el panel (`panelRef`), sin scrollTo. Commit 82f3e14.
+- Rutinas: etiqueta «Horas (separadas por coma, ej. 08:00, 20:00)» y se quita «(hora de Bogotá)» de la tarjeta de rutina. Commit siguiente. Gates: tsc, vitest presentación 2359 verdes, oracles y trazabilidad 020 CUMPLE.
+
+## 2026-12-03 — T2822 corrección salto de scroll en «Propietarios»
+- CoOwners.tsx: 2 focus() ahora con { preventScroll: true } (líneas ~109, ~118). Prueba roja→verde en t2814; t1617 (2 aserciones de fuente) actualizadas.
+- Sonda sonda-scroll.ts (puertos 4601/6601): scrollY 400 antes y después; focus con preventScroll true (2 llamadas por StrictMode, ya inocuas).
+- Gates: tsc, vitest dirigido, oracles, trazabilidad 020 OK. Sin test:gate.
+
+## 2026-12-03 — Reabierto T2814: scroll profundo se pierde al cambiar de pestaña
+- Repro navegador (sonda5.ts, harness 4602/6602, scroll 0 px sobre el final): antes del fix 18/18 transiciones fallaban (dif 749-2025 px a 320/640/1024). Causa: min-height previo solo guardaba el alto medido en el montaje y Chrome recortaba/ancoraba el scroll (scroll anchoring); ademas la barra cambia de alto con el icono de Registro.
+- Fix (regla de Neo): al cambiar de pestaña, panelRef.minHeight = solo la diferencia para cubrir scrollY(previo, por oyente)+innerHeight; si no hace falta, sin altura; scrollTo solo si aun se movio (en layout effect, sin destello); overflow-anchor:none en el panel. Despues: 0 fallas en MODE=barra y MODE=fondo, 3 anchos, 6 transiciones; min-height ausente cuando hay contenido debajo.
+- Gates: tsc, vitest presentacion 2360, oracles, trazabilidad 020 OK. Sin test:gate.
+
+## 2026-12-03 — T2814 hueco título→primera tarjeta en Propietarios
+- Causa hueco base (48 px): las 2 regiones live vacías (role=alert/status) eran filas de la rejilla gap-4 → +32 px. Fix: `empty:sr-only` (siguen montadas, WCAG 4.1.3). Ahora 16 px (gap-4 estándar).
+- Causa hueco al cambiar (hasta 433 px): `min-height` en el panel (rejilla) estiraba las filas auto, abriendo huecos intermedios. Fix: espaciador como `padding-bottom` del panel (al final, tras «Invitaciones enviadas»); misma diferencia exacta.
+- Cajas de propietario: 46 px = texto 17 + p-3 + borde; sin sobrante (antes se estiraban por min-height). Seed solo 1 propietario; 2-3 usan el mismo li sin min-height.
+- sonda7.ts (4603/6603): gap 48/433/400/231 → 16 en todos los casos; sonda5 fondo y barra: 0 fallas. Gates tsc, vitest presentación, oracles, trazabilidad 020 OK. Sin test:gate.
+
+## 2026-12-03 — 020 Propietarios en tarjetas (prototipo aprobado por Neo)
+- CoOwners.tsx: 4 tarjetas (Propietarios con filas-mosaico y «Pasar el principal» solo del principal con co-propietarios; «Invitar a otro propietario»; Invitaciones enviadas variant=card; Acciones con aprobación estándar) + «Salir de esta mascota» suelto. Conserva refs/tabIndex, aria-label, regiones live.
+- PetDashboard: padding-bottom de compensación recalculado con ResizeObserver y retirado al subir (0 con scroll arriba). Hero: «Ir a propietarios» como botón estilo Editar + aviso como texto de ayuda. PetsPage: «Sin Tipi asignado».
+- Sondas claude/evidencia-020-F/sonda5.ts, sonda8.ts (2 propietarios simulados): desborde 0 a 320/640/1024, padding 0 con scroll arriba.
+
+## 2026-12-03 — Cierre 020 (T2850..T2854) — Keymaker
+- T2850-52: claude/evidencia-020-cierre/{cierre.ts,resultado.txt,INDICE.md}; 130 mediciones (26 pantallas x 5 anchos): axe 0 serias/criticas, overflow 0 salvo /solicitudes@320 = 2px (base 0). Commit 47d0757.
+- T2853: package.json 1.1.0 + pins version-unica-015 y t778 (hash b3af01c3...). Commit 57d9545.
+- T2854: test:gate EXIT=1 (2 tests: t1846 cuenta 43 operaciones admin vs 42; t873 timeout 5000ms). No relanzado. tsc 0; oracles ver gates.log; traceability 020 STRICT falla (31/86 IDs con @implements), sin STRICT pasa. Log: test-gate.log, gates.log.
+
+## 2026-12-03 — Desbloqueo de cierre 020 (respuestas 1..5 de Neo) — Keymaker
+- 1) t1846 pin 43 + claude/enmienda-013-admin-about-photo.md (dc889a0). 2) t873 timeout 15000 (34df7e9). 4) /solicitudes@320: causa = cabecera de grupo "Reclamaciones y disputas" (flex sin min-w-0), fix min-w-0 + break-words en SolicitudesPage.tsx; sonda sw=cw=320.
+- 3) Trazabilidad: exclusion cerrada de 12 IDs en verify-traceability.sh (020); 42 IDs funcionales anotados con @implements (cabecera de su archivo real) y [ID] en titulos it(). STRICT 020: 74/74 CUMPLE; oracles CUMPLE; 019 CUMPLE.
+
+## 2026-12-03 — T2900 cobertura de ramas 020 (94,89 -> >=95 %) — Keymaker
+- Nuevo tests/unit/t2900-cobertura-020.spec.ts (9 tests, solo pruebas; src/ intacto). Ramas cubiertas en owner-request (toView huerfanos, marca por correo en ejecucion), invitations-sent (clave de ventana DECLINED sin leftAt, EXPIRED, descarte fuera de ventana), record (not found, If-Match), co-ownership (alreadyOwner por ACTIVE/INVITED, coOwnerView huerfano, aceptar vencida).
+- tsc 0; oracles CUMPLE 0 debiles; traza STRICT 020 74/74 CUMPLE. Sin test:gate. Estimacion: ~16 ramas nuevas frente a 11 necesarias.

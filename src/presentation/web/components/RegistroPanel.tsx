@@ -9,10 +9,11 @@ import { AlertBadge } from './AlertBadge.tsx';
 import { RecordForm } from './RecordForm.tsx';
 import { SymptomLegend } from './SymptomLegend.tsx';
 import { WeightChart, WeightTable } from './WeightChart.tsx';
+import { browserTimeZone, convertWallTime } from '../time-zone.ts';
 import { symptomSummary, type SymptomSeverity, type SymptomType } from '../symptoms.ts';
 import type { FormBody } from '../validation.ts';
 import { OPTION_B_MODULES, RECORD_MODULES, RECORD_SUMMARY, RECORD_WRITE_PERMISSION, showsBareForm, showsFormOpenByDefault, type RecordModule } from '../records.ts';
-import { nextFocusIndex, type CustomParameterView, type PetDashboardView } from '../view-model.ts';
+import { canSeeAlerts, nextFocusIndex, type CustomParameterView, type PetDashboardView } from '../view-model.ts';
 import { visibleSubTabs, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
 
 const CATEGORY_LABEL = Object.fromEntries(
@@ -41,12 +42,13 @@ function ItemList({ children }: { readonly children: ReactNode }): JSX.Element {
 }
 
 /** Acciones de edición y borrado de un registro vigente; los reemplazados (SUPERSEDED) se listan sin ellas (REQ-BOR-002). */
-export type ActionsFor = (module: RecordModule, record: object) => ReactNode;
+/** `editOnly` (T2812, REQ-CLI20-001): los registros reemplazados se editan pero no se eliminan. */
+export type ActionsFor = (module: RecordModule, record: object, options?: { readonly editOnly?: boolean }) => ReactNode;
 
 type Vaccination = PetDashboardView['vaccinations'][number];
 type Deworming = PetDashboardView['dewormings'][number];
 
-function VaccinationItems({ items, actions }: { readonly items: readonly Vaccination[]; readonly actions?: ActionsFor }): JSX.Element {
+function VaccinationItems({ items, actions, editOnly = false, showAlerts = true }: { readonly items: readonly Vaccination[]; readonly actions?: ActionsFor; readonly editOnly?: boolean; /** T2721: sin READ_ALERTS no hay semáforo (ni «Sin próxima fecha»). */ readonly showAlerts?: boolean }): JSX.Element {
   return (
     <ItemList>
       {items.map(({ record, alert }) => (
@@ -54,15 +56,15 @@ function VaccinationItems({ items, actions }: { readonly items: readonly Vaccina
           <span className="text-sm tabular-nums">
             <strong>{record.vaccineName}</strong> · aplicada {record.appliedAt}{record.nextBoosterAt === null ? '' : ` · refuerzo ${record.nextBoosterAt}`}
           </span>
-          <AlertBadge alert={alert} />
-          {actions?.('vaccinations', record)}
+          {showAlerts ? <AlertBadge alert={alert} /> : null}
+          {actions?.('vaccinations', record, editOnly ? { editOnly: true } : undefined)}
         </li>
       ))}
     </ItemList>
   );
 }
 
-function DewormingItems({ items, actions }: { readonly items: readonly Deworming[]; readonly actions?: ActionsFor }): JSX.Element {
+function DewormingItems({ items, actions, editOnly = false, showAlerts = true }: { readonly items: readonly Deworming[]; readonly actions?: ActionsFor; readonly editOnly?: boolean; readonly showAlerts?: boolean }): JSX.Element {
   return (
     <ItemList>
       {items.map(({ record, alert }) => (
@@ -70,15 +72,15 @@ function DewormingItems({ items, actions }: { readonly items: readonly Deworming
           <span className="text-sm tabular-nums">
             <strong>{record.productBrand}</strong> ({DEWORMING_LABEL[record.dewormingType]}) · aplicada {record.appliedAt} · próxima {record.nextSuggestedDoseAt}
           </span>
-          <AlertBadge alert={alert} />
-          {actions?.('dewormings', record)}
+          {showAlerts ? <AlertBadge alert={alert} /> : null}
+          {actions?.('dewormings', record, editOnly ? { editOnly: true } : undefined)}
         </li>
       ))}
     </ItemList>
   );
 }
 
-/** Acordeón de registros reemplazados (solo lectura): el semáforo dice «Reemplazada por registro posterior». */
+/** Acordeón de registros reemplazados (editables, sin eliminar; T2812): el semáforo dice «Reemplazada por registro posterior». */
 function Superseded({ children, count }: { readonly children: ReactNode; readonly count: number }): JSX.Element | null {
   if (count === 0) return null;
   return (
@@ -133,18 +135,18 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
     case 'vaccinations':
       return (
         <>
-          {dashboard.vaccinations.length === 0 ? <Empty canWrite={canWrite} /> : <VaccinationItems items={dashboard.vaccinations} {...(actions === undefined ? {} : { actions })} />}
+          {dashboard.vaccinations.length === 0 ? <Empty canWrite={canWrite} /> : <VaccinationItems items={dashboard.vaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} {...(actions === undefined ? {} : { actions })} />}
           <Superseded count={dashboard.supersededVaccinations.length}>
-            <VaccinationItems items={dashboard.supersededVaccinations} />
+            <VaccinationItems items={dashboard.supersededVaccinations} showAlerts={canSeeAlerts(dashboard.myRole)} editOnly {...(actions === undefined ? {} : { actions })} />
           </Superseded>
         </>
       );
     case 'dewormings':
       return (
         <>
-          {dashboard.dewormings.length === 0 ? <Empty canWrite={canWrite} /> : <DewormingItems items={dashboard.dewormings} {...(actions === undefined ? {} : { actions })} />}
+          {dashboard.dewormings.length === 0 ? <Empty canWrite={canWrite} /> : <DewormingItems items={dashboard.dewormings} showAlerts={canSeeAlerts(dashboard.myRole)} {...(actions === undefined ? {} : { actions })} />}
           <Superseded count={dashboard.supersededDewormings.length}>
-            <DewormingItems items={dashboard.supersededDewormings} />
+            <DewormingItems items={dashboard.supersededDewormings} showAlerts={canSeeAlerts(dashboard.myRole)} editOnly {...(actions === undefined ? {} : { actions })} />
           </Superseded>
         </>
       );
@@ -184,7 +186,7 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
                       <>
                         <span aria-hidden="true"> · </span>
                         <span className="sr-only">a las </span>
-                        {c.occurredTime}
+                        {symptomClock(c)}
                       </>
                     ) : null}
                   </span>
@@ -203,6 +205,15 @@ function ModuleContent({ module, dashboard, canWrite, actions }: { readonly modu
 }
 
 /** Subnavegación y subpanel de «Registro». El bloque de formulario y `ModuleContent` es el de `PetDashboard` antes de 014, movido sin cambios. */
+/** 020 (T2793): la hora del síntoma se muestra en la zona del navegador; solo se convierte si el registro trae su zona (los previos conservan la hora de pared tal cual). */
+function symptomClock(c: CustomParameterView): string {
+  const time = c.occurredTime ?? '';
+  const zone = c.occurredTimeZone ?? null;
+  if (zone === null) return time;
+  const shown = convertWallTime(c.recordedAt, time, zone, browserTimeZone().zone);
+  return shown.date === c.recordedAt ? shown.time : `${shown.time} (${shown.date})`;
+}
+
 export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord, recordActions, mediaSlot, frozenOpen, rerender, readOnly = false }: {
   readonly dashboard: PetDashboardView;
   readonly sub: RecordSubTab;

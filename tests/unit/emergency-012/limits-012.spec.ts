@@ -14,6 +14,11 @@ describe('T1674 constantes del Bloque D (fuente única: x-sdd-constants)', () =>
     expect(limits.QR_CARD_MUTATIONS_PER_USER_PER_HOUR).toBe(20);
     expect(limits.QR_PRIVATE_WRITES_PER_USER_PER_HOUR).toBe(60);
   });
+  it('[SC-012-087][020 Q-B3] el tope de 30 lecturas por IP y minuto equivale a 10 visitas completas de 3 aciertos (shell /e/ + ficha + foto)', () => {
+    expect(limits.QR_SCAN_HITS_PER_VISIT).toBe(3);
+    expect(limits.QR_SCAN_MAX_VISITS_PER_IP_PER_MINUTE).toBe(10);
+    expect(Number(limits.QR_SCAN_HITS_PER_VISIT) * Number(limits.QR_SCAN_MAX_VISITS_PER_IP_PER_MINUTE)).toBe(limits.QR_SCAN_MAX_PER_IP_PER_MINUTE);
+  });
   it('[SC-012-087] forma de la ficha: 5 alergias, 2 teléfonos, URL de 106 bytes, 30 lecturas por IP y minuto, historial de 90 días', () => {
     expect(limits.MAX_CRITICAL_ALLERGIES).toBe(5);
     expect(limits.MAX_EMERGENCY_PHONES).toBe(2);

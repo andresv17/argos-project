@@ -2,17 +2,20 @@
  * «Acerca de» en /admin (feature 010, T1431; REQ-ACE10-002, EDGE-010-006, EDGE-010-011, D10-07). Sube o reemplaza la foto (`If-Match` con el etag que se muestra), edita el texto Markdown
  * (tope de 20 000 caracteres en el campo, con contador) con vista previa sanitizada, y ante un 412 muestra el estado de conflicto con un botón de recarga. Sin enlaces a la app de usuarios.
  *
- * @implements REQ-ACE10-002, EDGE-010-006, EDGE-010-011, D10-07
+ * @implements REQ-ACE10-002, EDGE-010-006, EDGE-010-011, D10-07, REQ-MED20-005
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutMarkdownView } from './about-markdown-view.tsx';
-import { ABOUT_ALT_MAX_CHARS, ABOUT_BODY_MAX_CHARS, fetchAdminAbout, saveAboutPhoto, saveAboutText, type AboutOutcome, type AdminAbout } from './about-api.ts';
+import { ABOUT_ALT_MAX_CHARS, ABOUT_BODY_MAX_CHARS, deleteAboutPhoto, fetchAdminAbout, saveAboutPhoto, saveAboutText, type AboutOutcome, type AdminAbout } from './about-api.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const FIELD = `w-full rounded-xl border border-slate-400 bg-slate-50 px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
+
+/** 020 (T2777, REQ-MED20-005): el mismo texto es el pie visible y el texto alternativo de la foto. */
+export const ALT_FIELD_LABEL = 'Texto debajo de la foto (también es el texto alternativo)';
 
 export const LINK_RING = '[&_a]:rounded-sm [&_a:focus]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-terracota [&_a:focus-visible]:ring-offset-2';
 
@@ -49,6 +52,46 @@ export function BodyEditor({ body, onChange }: { readonly body: string; readonly
   );
 }
 
+/** 020 (T2776): confirmación previa de «Eliminar foto»; el foco entra al diálogo y `Esc` cancela. */
+export const DELETE_PHOTO_COPY = {
+  button: 'Eliminar foto',
+  question: '¿Eliminar la foto de «Acerca de»? Dejará de verse en la página pública. El texto y el pie de la foto se conservan.',
+  confirm: 'Sí, eliminar foto',
+  done: 'Foto eliminada.',
+} as const;
+
+function DeletePhotoConfirm({ busy, onConfirm, onCancel }: { readonly busy: boolean; readonly onConfirm: () => void; readonly onCancel: () => void }): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alertdialog"
+      aria-labelledby="about-photo-delete-question"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          onCancel();
+        }
+      }}
+      className={`grid gap-2 rounded-xl border-2 border-danger bg-red-50 p-4 ${FOCUS_RING}`}
+    >
+      <p id="about-photo-delete-question" className="text-sm font-semibold text-red-900">
+        {DELETE_PHOTO_COPY.question}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={onConfirm} className={`${BUTTON} border-danger bg-danger text-white`}>
+          {DELETE_PHOTO_COPY.confirm}
+        </button>
+        <button type="button" disabled={busy} onClick={onCancel} className={OUTLINE}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
+
 type LoadState = 'loading' | 'ready' | 'error';
 type Notice = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 
@@ -69,6 +112,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const conflictRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -127,6 +171,14 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
     if (fileRef.current !== null) fileRef.current.value = '';
   };
 
+  const onDeletePhoto = async (): Promise<void> => {
+    if (saved === null || busy) return;
+    setConfirmingDelete(false);
+    setBusy(true);
+    setNotice(null);
+    finish(await deleteAboutPhoto(saved.etag), DELETE_PHOTO_COPY.done, false);
+  };
+
   const altHint = altWarning(saved?.photoUrl ?? null, alt);
   return (
     <section aria-labelledby="about-heading" className="mt-6 max-w-3xl rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
@@ -172,12 +224,20 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
               onChange={(event) => void onPhoto(event.target.files?.[0])}
               className={`block w-full text-sm text-text-primary file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-midnight file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white ${FOCUS_RING}`}
             />
+            {saved.photoUrl !== null && !confirmingDelete ? (
+              <div>
+                <button type="button" disabled={busy} onClick={() => setConfirmingDelete(true)} className={OUTLINE}>
+                  {DELETE_PHOTO_COPY.button}
+                </button>
+              </div>
+            ) : null}
+            {saved.photoUrl !== null && confirmingDelete ? <DeletePhotoConfirm busy={busy} onConfirm={() => void onDeletePhoto()} onCancel={() => setConfirmingDelete(false)} /> : null}
             <p className="text-sm text-text-muted">Se publica sin metadatos (ubicación, cámara). Se guarda con la versión {saved.version}.</p>
           </div>
 
           <div className="grid gap-2">
             <label htmlFor="about-alt" className="text-sm font-medium text-text-primary">
-              Texto alternativo de la foto
+              {ALT_FIELD_LABEL}
             </label>
             <input
               id="about-alt"

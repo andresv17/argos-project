@@ -5,24 +5,29 @@
  * Regla D2: el `open` del bloque de alta es estado local, fijado una sola vez al mostrar el módulo por primera vez
  * (abierto si no hay registros) y que solo cambia el usuario; guardar nunca lo cierra.
  *
- * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001, REQ-MAS19-001, REQ-MAS19-002, EDGE-019-001
+ * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001, REQ-MAS19-001, REQ-MAS19-002, EDGE-019-001, INV-020-002, REQ-QRF20-001, REQ-QRF20-004, REQ-RSP20-005, REQ-UXM20-008
  */
-import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Button } from './Field.tsx';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { BUTTON_SIZE, Button } from './Field.tsx';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
 import { Icon } from './icons.tsx';
+import { ShareSoonTip } from './ShareSoonTip.tsx';
 import { OwnerBadge } from './OwnerBadge.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { AvatarExternalLink, PetAvatar } from './PetAvatar.tsx';
 import { RecordActions } from './RecordActions.tsx';
 import { RING, RegistroPanel, type ActionsFor } from './RegistroPanel.tsx';
+import { planTabScroll } from '../tab-scroll.ts';
 import type { ConsultPolicy } from '../consult-policy.ts';
 import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-gating.ts';
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
 import { resolveActive, SECTION_LABEL, visibleSections, type ActiveTab, type PetSection, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
-import { avatarImagePath, avatarVersionOf, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+import { avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, heroStatusBadge, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+
+/** `useLayoutEffect` solo en el navegador (el render a HTML de las pruebas no lo admite sin aviso). */
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type { ActiveTab } from '../pet-sections.ts';
 
@@ -74,7 +79,7 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   const summary = dashboard.alertsSummary;
   const deceased = isDeceased(dashboard.profile); // M2 (REQ-FAL7-004): la tarjeta sigue visible pero sin recuento.
   return (
-    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-6 text-cream shadow-hero lg:col-span-5 lg:row-span-2">
+    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-card text-cream shadow-hero lg:col-span-5 lg:row-span-2">
       <h3 id="alerts-title" className="text-lg font-semibold">
         Estado de vacunación
       </h3>
@@ -96,16 +101,15 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
       </ul>
       )}
       {!deceased && summary.totalActiveAlerts === 0 ? <p className="text-sm">Todo al día</p> : null}
-      <p className="text-sm">{`Dueño: ${dashboard.owner.displayName}`}</p>
     </section>
   );
 }
 
-const STAT_CARD = 'rounded-panel border border-white bg-white p-6 shadow-glass';
+const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glass';
 
-const HERO_BUTTON = 'inline-flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3.5 font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight';
+const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -136,6 +140,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly shareSlot?: ReactNode;
   /** REQ-OWN12-002: panel «Propietarios» (`OwnersPanel`); la página lo pasa solo a quien es propietario de la mascota. Sin él no hay pestaña «Propietarios». */
   readonly ownersSlot?: ReactNode;
+  /** 020 (T2753, REQ-QRF20-004): el QR de emergencia está encendido (solo lo conoce el titular; `undefined`/`false` = «Perfil activo»). */
+  readonly emergencyCardOn?: boolean | undefined;
+  /** 020 (T2751, REQ-QRF20-001): panel de la ficha QR de emergencia; pestaña «QR» tras «Álbum». Sin él no hay pestaña. */
+  readonly qrSlot?: ReactNode;
   /** REQ-CAR12-005 / T1656: panel «Modo cuidador»; la página lo pasa al titular y al rol CAREGIVER de la mascota. Sin él no hay pestaña «Modo cuidador». */
   readonly careSlot?: ReactNode;
   /** 014, Bloque D (`[GH:#94]`): resultado de `consultPolicy` en el contexto Tipi. Sin él la ficha es la de «Mis mascotas», sin cambios. Con él: sin barra de secciones (solo «Registro»), sin acciones de perfil y sin las ranuras retiradas. */
@@ -144,6 +152,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly allergiesSlot?: ReactNode;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
+  const statusBadge = heroStatusBadge({ lifeStatus: profile.lifeStatus, emergencyCardOn });
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const frozenOpen = useRef<Partial<Record<RecordModule, boolean>>>({});
   const lastSub = useRef<RecordSubTab>('weights');
@@ -155,6 +164,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     showHistory: mediaSlot !== undefined,
     showAlbum: !consulting && albumSlot !== undefined,
     showShare: !consulting && shareSlot !== undefined,
+    showQr: !consulting && qrSlot !== undefined,
     showOwners: !consulting && ownersSlot !== undefined,
     showCare: !consulting && careSlot !== undefined,
     editing: editSlot !== undefined,
@@ -173,6 +183,64 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     focusOwnersPending.current = false;
     document.getElementById('owners-title')?.focus();
   }, [activeSection]);
+  // T2814 (REQ-CLI20-003, AD-20-18): mientras haya contenido debajo, cambiar de pestaña no mueve la página. Solo el panel (nunca la barra de pestañas ni la
+  // tarjeta, que son filas de una rejilla y se estirarían) reserva como `padding-bottom` EXACTAMENTE la diferencia que falta para que la página siga cubriendo
+  // `scrollY + alto de ventana`; si la página nueva ya alcanza, no se añade altura. El scroll previo se lee de un oyente (el navegador recorta el scroll al
+  // reducirse la página) y, si aun así se movió, se repone dentro del mismo efecto de layout (antes de pintar: sin destello).
+  const panelRef = useRef<HTMLDivElement>(null);
+  const lastScrollY = useRef(0);
+  /** Altura que la página debe cubrir tras el último cambio de pestaña (`scrollY + alto de ventana`); `null` = sin compensación vigente. */
+  const wantedHeight = useRef<number | null>(null);
+  /** Cantidad de padding-bottom que la compensación tiene puesta ahora (para medir la altura natural sin ella). */
+  const appliedPad = useRef(0);
+  const settlePad = (): void => {
+    const panel = panelRef.current;
+    if (panel === null) return;
+    const natural = document.documentElement.scrollHeight - appliedPad.current;
+    const wanted = wantedHeight.current;
+    const pad = wanted === null ? 0 : Math.max(0, Math.ceil(wanted - natural));
+    if (pad === appliedPad.current) return;
+    appliedPad.current = pad;
+    panel.style.paddingBottom = pad === 0 ? '' : `${pad}px`;
+  };
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    const onScroll = (): void => {
+      lastScrollY.current = window.scrollY;
+      // El usuario movió la página: la compensación deja de aplicar (nunca se arrastra a una visita posterior); el padding se retira si el contenido ya cubre la ventana.
+      if (window.scrollY + window.innerHeight > document.documentElement.scrollHeight - appliedPad.current) return;
+      wantedHeight.current = null;
+      settlePad();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // El panel puede crecer tras el cambio (p. ej. carga asíncrona de «Propietarios»): el padding se recalcula con la altura real, y baja a 0 si ya no hace falta.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => settlePad());
+    if (observer !== null && panelRef.current !== null) for (const child of Array.from(panelRef.current.children)) observer.observe(child);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      observer?.disconnect();
+    };
+  }, [activeTab]);
+  const lastTab = useRef(activeTab);
+  useBrowserLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (panel === null) return;
+    panel.style.paddingBottom = '';
+    appliedPad.current = 0;
+    wantedHeight.current = null;
+    const changed = lastTab.current !== activeTab;
+    lastTab.current = activeTab;
+    if (!changed) return;
+    const doc = document.documentElement;
+    const wanted = lastScrollY.current + window.innerHeight;
+    const plan = planTabScroll({ previousScrollY: lastScrollY.current, currentScrollY: window.scrollY, previousHeight: wanted, naturalHeight: doc.scrollHeight });
+    if (plan.minHeight !== null) {
+      wantedHeight.current = wanted;
+      appliedPad.current = Math.ceil(wanted - doc.scrollHeight);
+      panel.style.paddingBottom = `${wanted - doc.scrollHeight}px`; // espaciador AL FINAL del panel (no min-height: en una rejilla estiraria las filas y abriria huecos entre título y contenido)
+    }
+    if (Math.abs(window.scrollY - lastScrollY.current) > 0.5) window.scrollTo(0, lastScrollY.current);
+  }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -188,7 +256,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const recordActions: ActionsFor | undefined =
     consulting && consult.readOnlyRegistro || (onEditRecord === undefined && onDeleteRecord === undefined)
       ? undefined
-      : (module, record) => (
+      : (module, record, options) => (
           <RecordActions
             key={(record as { id: string }).id}
             module={module}
@@ -196,7 +264,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
             species={profile.species}
             permissions={permissions}
             {...(onEditRecord === undefined ? {} : { onEdit: onEditRecord })}
-            {...(onDeleteRecord === undefined ? {} : { onDelete: onDeleteRecord })}
+            {...(onDeleteRecord === undefined || options?.editOnly === true ? {} : { onDelete: onDeleteRecord })}
           />
         );
 
@@ -205,10 +273,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       {editSlot ?? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
-            <section aria-label="Perfil de la mascota" data-testid="pet-hero" className="relative isolate col-span-2 flex min-h-[20rem] min-w-0 flex-col justify-end overflow-hidden rounded-hero bg-hero-gradient p-6 shadow-hero md:min-h-[28rem] md:p-12 lg:col-span-12">
+            <section aria-label="Perfil de la mascota" data-testid="pet-hero" className="relative isolate col-span-2 flex min-h-[20rem] min-w-0 flex-col justify-end overflow-hidden rounded-hero bg-hero-gradient p-card shadow-hero md:min-h-[28rem] md:p-12 lg:col-span-12">
               {heroPhotoPath === null ? null : <HeroBackdrop src={heroPhotoPath} />}
               <div aria-hidden="true" className="absolute inset-0 -z-10 bg-midnight/40" />
-              <div className="flex min-w-0 flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
+              <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
                 <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
                   <div className="shrink-0">
                     <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size="hero" shape="square"
@@ -231,7 +299,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   </div>
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="rounded-full bg-lime px-3 py-0.5 text-xs font-black tracking-wide text-forest">Perfil activo</span>
+                      <span data-testid="pet-hero-status" className={`rounded-full px-3 py-0.5 text-xs font-black tracking-wide ${statusBadge === 'En memoria' ? 'bg-white/20 text-white' : 'bg-lime text-forest'}`}>{statusBadge}</span>
                       {locationLabel === undefined || locationLabel === '' ? null : (
                         <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
                           <Icon name="map-pin" className="h-4 w-4 text-lime" />
@@ -239,7 +307,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                         </span>
                       )}
                     </div>
-                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-5xl text-white focus:outline-none md:text-8xl">
+                    <h2 id="pet-title" ref={petTitleRef} tabIndex={-1} className="break-words [overflow-wrap:anywhere] font-display tracking-tighter text-pet-title text-white focus:outline-none">
                       {profile.name}
                     </h2>
                     <p className="text-lg font-medium text-white/80 md:text-xl">
@@ -257,13 +325,11 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   <div className="flex flex-wrap items-center gap-2 md:max-w-sm md:justify-end">
                     {permissions.editPetBasics ? (
                       <button type="button" onClick={onEdit} className={`${HERO_BUTTON} border border-white/20 bg-midnight text-white hover:bg-forest`}>
-                        <Icon name="edit" className="h-5 w-5" />
+                        <Icon name="edit" className="h-4 w-4" />
                         Editar
                       </button>
                     ) : null}
-                    <button type="button" disabled aria-label="Compartir" title="Compartir" data-testid="pet-hero-share" className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-80">
-                      <Icon name="share" className="h-6 w-6" />
-                    </button>
+                    <ShareSoonTip />
                     {!multiOwner && permissions.transferPetOwnership && onTransfer !== undefined ? (
                       <button type="button" onClick={onTransfer} className={`${HERO_BUTTON} border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20`}>
                         Transferir propiedad
@@ -275,16 +341,17 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                       </button>
                     ) : null}
                     {multiOwner && (permissions.deletePet || permissions.transferPetOwnership) ? (
-                      <p className="min-w-0 rounded-2xl bg-white/90 px-3 py-2 text-sm text-slate-800" data-testid="multi-owner-notice">
-                        {MULTI_OWNER_NOTICE_TEXT}{' '}
+                      <>
                         {showOwners ? (
-                          <button type="button" onClick={() => { focusOwnersPending.current = true; onTabChange('owners'); }} className="min-h-11 rounded font-semibold text-slate-900 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                          <button type="button" onClick={() => { focusOwnersPending.current = true; onTabChange('owners'); }} className={`${HERO_BUTTON} border border-white/20 bg-midnight text-white hover:bg-forest`}>
                             {MULTI_OWNER_LINK_TEXT}
                           </button>
-                        ) : (
-                          MULTI_OWNER_LINK_TEXT
-                        )}
-                      </p>
+                        ) : null}
+                        <p className="w-full min-w-0 text-sm text-white/80" data-testid="multi-owner-notice">
+                          {MULTI_OWNER_NOTICE_TEXT}
+                          {showOwners ? null : ` ${MULTI_OWNER_LINK_TEXT}`}
+                        </p>
+                      </>
                     ) : null}
                   </div>
                 ) : null}
@@ -297,7 +364,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                 </p>
               )}
             </section>
-            <AlertsCard dashboard={dashboard} />
+            {canSeeAlerts(dashboard.myRole) ? <AlertsCard dashboard={dashboard} /> : null /* T2721 (INV-020-002): sin READ_ALERTS se oculta el bloque */}
             <section aria-label="Edad" className={`${STAT_CARD} col-span-1 lg:col-span-3`}>
               <p className="text-sm text-text-muted">Edad</p>
               <p className="text-2xl font-bold tabular-nums">{livedText(profile, dashboard.computedAge) ?? formatAge(dashboard.computedAge)}</p>
@@ -343,6 +410,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
       </div>
       )}
       {consulting ? allergiesSlot : null}
+      <div ref={panelRef} className="grid min-w-0" style={{ overflowAnchor: 'none' }}>
       {consulting ? (
         <section aria-labelledby="registro-title" className="grid min-w-0 gap-3">
           <h3 id="registro-title" className="text-lg font-semibold">
@@ -377,9 +445,10 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
         </section>
       ) : (
         <section id={`module-panel-${activeSection}`} role="tabpanel" aria-labelledby={`module-tab-${activeSection}`} tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
-          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : albumSlot}
+          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : albumSlot}
         </section>
       )}
+      </div>
       </div>
     </article>
   );

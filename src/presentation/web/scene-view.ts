@@ -3,7 +3,7 @@
  * sondeo único cada 3 s. No hay datos de la mascota ni del servidor en los textos de error (INV-ESC6-016); la imagen se pide a la ruta propia del ámbito con
  * `v = imageTag` (etiqueta de caché, INV-ESC6-019) y nunca se guarda una URL firmada en el DOM (NFR-ESC6-003).
  *
- * @implements REQ-ESC6-039, INV-ESC6-021, REQ-UX8-001, REQ-UX8-002, EDGE-008-020, EDGE-008-021, REQ-ESC7-001, REQ-ESC7-002, REQ-ESC6-005, REQ-ESC6-019, REQ-ESC6-021, REQ-ESC6-034, NFR-ESC6-003, NFR-ESC6-004, INV-ESC6-016, INV-ESC6-019
+ * @implements REQ-ESC6-039, INV-ESC6-021, REQ-UX8-001, REQ-UX8-002, EDGE-008-020, EDGE-008-021, REQ-ESC7-001, REQ-ESC7-002, REQ-ESC6-005, REQ-ESC6-019, REQ-ESC6-021, REQ-ESC6-034, NFR-ESC6-003, NFR-ESC6-004, INV-ESC6-016, INV-ESC6-019, REQ-UXM20-005
  */
 import type { Scheduler } from './access-renewer.ts';
 import { translateCode } from './error-translator.ts';
@@ -25,6 +25,10 @@ export const SCENE_AI_LABEL = 'Imagen generada con inteligencia artificial';
 export const SCENE_PURPOSE_TITLE = 'Para qué sirve la escena';
 export const SCENE_INTRO = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
 export const SCENE_INTRO_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
+/** 020 (T2716, REQ-UXM20-005): sugerencia literal en «Para qué sirve la escena». */
+export const SCENE_PETS_SUGGESTION = 'Te sugerimos cargar las fotos de tus mascotas antes de generarla.';
+/** 020 (T2716, REQ-UXM20-005): motivo visible del botón deshabilitado sin mascotas (`blockedReason = NO_PETS`); mismo texto del catálogo `ERR-SCENE-NO-PETS`. */
+export const SCENE_NO_PETS_TEXT = 'Agrega al menos una mascota a este Tipi antes de generar la escena.';
 export const SCENE_THIRD_PARTY_SENTENCE = 'Para crearla enviamos imágenes a un servicio de inteligencia artificial de terceros; antes de la primera vez te lo explicamos.';
 
 /** Texto alternativo de la imagen: cuántas mascotas hay en la escena (WCAG 1.1.1). */
@@ -303,6 +307,8 @@ export function sceneGenerateState(view: SceneViewData): { readonly label: strin
         return blocked(SCENE_GLOBAL_QUOTA_TEXT);
       case 'GENERATING':
         return blocked('La imagen se está generando; espera a que termine.');
+      case 'NO_PETS':
+        return blocked(SCENE_NO_PETS_TEXT);
       case 'CONSENT_REQUIRED':
         return blocked('Falta tu consentimiento para enviar fotos al servicio de inteligencia artificial.');
       case 'ROLE':
@@ -322,6 +328,7 @@ const PROBLEM_TEXT: Readonly<Record<string, string>> = {
   'ERR-SCENE-CONSENT-REQUIRED': 'Antes de crear la imagen debes leer el aviso y dar tu consentimiento.',
   // 017 (AD-17-33): ERR-SCENE-QUOTA-EXCEEDED ya no tiene texto propio aqui; lo cubre el respaldo neutro por periodo de `SCENE_BLOCK_FALLBACK` (sin «este mes» fijo).
   'ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED': SCENE_GLOBAL_QUOTA_TEXT,
+  'ERR-SCENE-NO-PETS': SCENE_NO_PETS_TEXT,
   'ERR-SCENE-DISABLED': 'La creación de imágenes no está disponible por ahora. Tu imagen actual sigue disponible.',
   'ERR-SCENE-NOTICE-OUTDATED': 'El aviso cambió. Léelo de nuevo y consiente otra vez.',
   'ERR-ACC-FORBIDDEN': 'Solo el propietario o un administrador puede cambiar la escena.',

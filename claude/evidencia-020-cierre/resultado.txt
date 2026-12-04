@@ -1,0 +1,200 @@
+MED|login-flujo-login|320|Acceso /login|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-login|640|Acceso /login|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-login|768|Acceso /login|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-login|1024|Acceso /login|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-login|1280|Acceso /login|overflowX=0|axeSeriasCriticas=0
+FOCO|login-flujo-login|visible
+REDMOV|login-flujo-login|animacionesInfinitasActivas=0
+MED|login-flujo-register|320|Acceso /register|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-register|640|Acceso /register|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-register|768|Acceso /register|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-register|1024|Acceso /register|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-register|1280|Acceso /register|overflowX=0|axeSeriasCriticas=0
+FOCO|login-flujo-register|visible
+REDMOV|login-flujo-register|animacionesInfinitasActivas=0
+MED|login-flujo-google-elige-usuario|320|Acceso: Google simulado, elegir usuario|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-google-elige-usuario|640|Acceso: Google simulado, elegir usuario|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-google-elige-usuario|768|Acceso: Google simulado, elegir usuario|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-google-elige-usuario|1024|Acceso: Google simulado, elegir usuario|overflowX=0|axeSeriasCriticas=0
+MED|login-flujo-google-elige-usuario|1280|Acceso: Google simulado, elegir usuario|overflowX=0|axeSeriasCriticas=0
+FOCO|login-flujo-google-elige-usuario|visible
+REDMOV|login-flujo-google-elige-usuario|animacionesInfinitasActivas=0
+MED|mascotas-ficha|320|Mascotas (ficha de Luna, riel)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-ficha|640|Mascotas (ficha de Luna, riel)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-ficha|768|Mascotas (ficha de Luna, riel)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-ficha|1024|Mascotas (ficha de Luna, riel)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-ficha|1280|Mascotas (ficha de Luna, riel)|overflowX=0|axeSeriasCriticas=0
+FOCO|mascotas-ficha|visible
+REDMOV|mascotas-ficha|animacionesInfinitasActivas=0
+MED|mascotas-care|320|Ficha > Modo cuidador|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-care|640|Ficha > Modo cuidador|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-care|768|Ficha > Modo cuidador|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-care|1024|Ficha > Modo cuidador|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-care|1280|Ficha > Modo cuidador|overflowX=0|axeSeriasCriticas=0
+FOCO|mascotas-care|visible
+REDMOV|mascotas-care|animacionesInfinitasActivas=0
+MED|mascotas-compartir|320|Ficha > Compartir|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-compartir|640|Ficha > Compartir|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-compartir|768|Ficha > Compartir|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-compartir|1024|Ficha > Compartir|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-compartir|1280|Ficha > Compartir|overflowX=0|axeSeriasCriticas=0
+FOCO|mascotas-compartir|visible
+REDMOV|mascotas-compartir|animacionesInfinitasActivas=0
+MED|mascotas-album|320|Ficha > Álbum|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-album|640|Ficha > Álbum|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-album|768|Ficha > Álbum|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-album|1024|Ficha > Álbum|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-album|1280|Ficha > Álbum|overflowX=0|axeSeriasCriticas=0
+FOCO|mascotas-album|visible
+REDMOV|mascotas-album|animacionesInfinitasActivas=0
+MED|mascotas-edicion|320|Ficha > Editar mascota|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-edicion|640|Ficha > Editar mascota|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-edicion|768|Ficha > Editar mascota|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-edicion|1024|Ficha > Editar mascota|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-edicion|1280|Ficha > Editar mascota|overflowX=0|axeSeriasCriticas=0
+FOCO|mascotas-edicion|visible
+REDMOV|mascotas-edicion|animacionesInfinitasActivas=0
+MED|mascotas-alta|320|Alta de mascota (formulario)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-alta|640|Alta de mascota (formulario)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-alta|768|Alta de mascota (formulario)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-alta|1024|Alta de mascota (formulario)|overflowX=0|axeSeriasCriticas=0
+MED|mascotas-alta|1280|Alta de mascota (formulario)|overflowX=0|axeSeriasCriticas=0
+FOCO|mascotas-alta|visible
+REDMOV|mascotas-alta|animacionesInfinitasActivas=0
+MED|tipis|320|Tipis (hogares)|overflowX=0|axeSeriasCriticas=0
+MED|tipis|640|Tipis (hogares)|overflowX=0|axeSeriasCriticas=0
+MED|tipis|768|Tipis (hogares)|overflowX=0|axeSeriasCriticas=0
+MED|tipis|1024|Tipis (hogares)|overflowX=0|axeSeriasCriticas=0
+MED|tipis|1280|Tipis (hogares)|overflowX=0|axeSeriasCriticas=0
+FOCO|tipis|visible
+REDMOV|tipis|animacionesInfinitasActivas=0
+MED|mi-cuenta|320|Mi cuenta|overflowX=0|axeSeriasCriticas=0
+MED|mi-cuenta|640|Mi cuenta|overflowX=0|axeSeriasCriticas=0
+MED|mi-cuenta|768|Mi cuenta|overflowX=0|axeSeriasCriticas=0
+MED|mi-cuenta|1024|Mi cuenta|overflowX=0|axeSeriasCriticas=0
+MED|mi-cuenta|1280|Mi cuenta|overflowX=0|axeSeriasCriticas=0
+FOCO|mi-cuenta|visible
+REDMOV|mi-cuenta|animacionesInfinitasActivas=0
+MED|solicitudes|320|Solicitudes|overflowX=2|axeSeriasCriticas=0
+MED|solicitudes|640|Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|solicitudes|768|Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|solicitudes|1024|Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|solicitudes|1280|Solicitudes|overflowX=0|axeSeriasCriticas=0
+FOCO|solicitudes|visible
+REDMOV|solicitudes|animacionesInfinitasActivas=0
+MED|respaldo|320|Respaldo|overflowX=0|axeSeriasCriticas=0
+MED|respaldo|640|Respaldo|overflowX=0|axeSeriasCriticas=0
+MED|respaldo|768|Respaldo|overflowX=0|axeSeriasCriticas=0
+MED|respaldo|1024|Respaldo|overflowX=0|axeSeriasCriticas=0
+MED|respaldo|1280|Respaldo|overflowX=0|axeSeriasCriticas=0
+FOCO|respaldo|visible
+REDMOV|respaldo|animacionesInfinitasActivas=0
+MED|acerca-de-con-sesion|320|Acerca de (con sesion)|overflowX=0|axeSeriasCriticas=0
+MED|acerca-de-con-sesion|640|Acerca de (con sesion)|overflowX=0|axeSeriasCriticas=0
+MED|acerca-de-con-sesion|768|Acerca de (con sesion)|overflowX=0|axeSeriasCriticas=0
+MED|acerca-de-con-sesion|1024|Acerca de (con sesion)|overflowX=0|axeSeriasCriticas=0
+MED|acerca-de-con-sesion|1280|Acerca de (con sesion)|overflowX=0|axeSeriasCriticas=0
+FOCO|acerca-de-con-sesion|visible
+REDMOV|acerca-de-con-sesion|animacionesInfinitasActivas=0
+## Vistas publicas (sin sesion)
+MED|publico-qr-emergencia|320|Vista publica QR /e/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-qr-emergencia|640|Vista publica QR /e/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-qr-emergencia|768|Vista publica QR /e/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-qr-emergencia|1024|Vista publica QR /e/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-qr-emergencia|1280|Vista publica QR /e/<token>|overflowX=0|axeSeriasCriticas=0
+FOCO|publico-qr-emergencia|sin-foco
+REDMOV|publico-qr-emergencia|animacionesInfinitasActivas=0
+MED|publico-cuidador|320|Vista publica cuidador /c/#<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-cuidador|640|Vista publica cuidador /c/#<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-cuidador|768|Vista publica cuidador /c/#<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-cuidador|1024|Vista publica cuidador /c/#<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-cuidador|1280|Vista publica cuidador /c/#<token>|overflowX=0|axeSeriasCriticas=0
+FOCO|publico-cuidador|sin-foco
+REDMOV|publico-cuidador|animacionesInfinitasActivas=0
+MED|publico-ficha-compartida|320|Vista publica ficha compartida /shared/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-ficha-compartida|640|Vista publica ficha compartida /shared/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-ficha-compartida|768|Vista publica ficha compartida /shared/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-ficha-compartida|1024|Vista publica ficha compartida /shared/<token>|overflowX=0|axeSeriasCriticas=0
+MED|publico-ficha-compartida|1280|Vista publica ficha compartida /shared/<token>|overflowX=0|axeSeriasCriticas=0
+FOCO|publico-ficha-compartida|sin-foco
+REDMOV|publico-ficha-compartida|animacionesInfinitasActivas=0
+MED|publico-acerca-de|320|Acerca de (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|publico-acerca-de|640|Acerca de (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|publico-acerca-de|768|Acerca de (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|publico-acerca-de|1024|Acerca de (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|publico-acerca-de|1280|Acerca de (sin sesion)|overflowX=0|axeSeriasCriticas=0
+FOCO|publico-acerca-de|sin-foco
+REDMOV|publico-acerca-de|animacionesInfinitasActivas=0
+## Admin
+MED|admin-acceso|320|/admin acceso (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|admin-acceso|640|/admin acceso (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|admin-acceso|768|/admin acceso (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|admin-acceso|1024|/admin acceso (sin sesion)|overflowX=0|axeSeriasCriticas=0
+MED|admin-acceso|1280|/admin acceso (sin sesion)|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-acceso|visible
+REDMOV|admin-acceso|animacionesInfinitasActivas=0
+MED|admin-solicitudes|320|/admin > Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|admin-solicitudes|640|/admin > Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|admin-solicitudes|768|/admin > Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|admin-solicitudes|1024|/admin > Solicitudes|overflowX=0|axeSeriasCriticas=0
+MED|admin-solicitudes|1280|/admin > Solicitudes|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-solicitudes|visible
+REDMOV|admin-solicitudes|animacionesInfinitasActivas=0
+MED|admin-parametros|320|/admin > Parámetros|overflowX=0|axeSeriasCriticas=0
+MED|admin-parametros|640|/admin > Parámetros|overflowX=0|axeSeriasCriticas=0
+MED|admin-parametros|768|/admin > Parámetros|overflowX=0|axeSeriasCriticas=0
+MED|admin-parametros|1024|/admin > Parámetros|overflowX=0|axeSeriasCriticas=0
+MED|admin-parametros|1280|/admin > Parámetros|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-parametros|visible
+REDMOV|admin-parametros|animacionesInfinitasActivas=0
+MED|admin-visitas-y-qr|320|/admin > Visitas y QR|overflowX=0|axeSeriasCriticas=0
+MED|admin-visitas-y-qr|640|/admin > Visitas y QR|overflowX=0|axeSeriasCriticas=0
+MED|admin-visitas-y-qr|768|/admin > Visitas y QR|overflowX=0|axeSeriasCriticas=0
+MED|admin-visitas-y-qr|1024|/admin > Visitas y QR|overflowX=0|axeSeriasCriticas=0
+MED|admin-visitas-y-qr|1280|/admin > Visitas y QR|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-visitas-y-qr|visible
+REDMOV|admin-visitas-y-qr|animacionesInfinitasActivas=0
+MED|admin-perfiles-y-roles|320|/admin > Perfiles y roles|overflowX=0|axeSeriasCriticas=0
+MED|admin-perfiles-y-roles|640|/admin > Perfiles y roles|overflowX=0|axeSeriasCriticas=0
+MED|admin-perfiles-y-roles|768|/admin > Perfiles y roles|overflowX=0|axeSeriasCriticas=0
+MED|admin-perfiles-y-roles|1024|/admin > Perfiles y roles|overflowX=0|axeSeriasCriticas=0
+MED|admin-perfiles-y-roles|1280|/admin > Perfiles y roles|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-perfiles-y-roles|visible
+REDMOV|admin-perfiles-y-roles|animacionesInfinitasActivas=0
+MED|admin-sugerencias|320|/admin > Sugerencias|overflowX=0|axeSeriasCriticas=0
+MED|admin-sugerencias|640|/admin > Sugerencias|overflowX=0|axeSeriasCriticas=0
+MED|admin-sugerencias|768|/admin > Sugerencias|overflowX=0|axeSeriasCriticas=0
+MED|admin-sugerencias|1024|/admin > Sugerencias|overflowX=0|axeSeriasCriticas=0
+MED|admin-sugerencias|1280|/admin > Sugerencias|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-sugerencias|visible
+REDMOV|admin-sugerencias|animacionesInfinitasActivas=0
+MED|admin-terminos-y-privacidad|320|/admin > Términos y privacidad|overflowX=0|axeSeriasCriticas=0
+MED|admin-terminos-y-privacidad|640|/admin > Términos y privacidad|overflowX=0|axeSeriasCriticas=0
+MED|admin-terminos-y-privacidad|768|/admin > Términos y privacidad|overflowX=0|axeSeriasCriticas=0
+MED|admin-terminos-y-privacidad|1024|/admin > Términos y privacidad|overflowX=0|axeSeriasCriticas=0
+MED|admin-terminos-y-privacidad|1280|/admin > Términos y privacidad|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-terminos-y-privacidad|visible
+REDMOV|admin-terminos-y-privacidad|animacionesInfinitasActivas=0
+MED|admin-acerca-de|320|/admin > Acerca de|overflowX=0|axeSeriasCriticas=0
+MED|admin-acerca-de|640|/admin > Acerca de|overflowX=0|axeSeriasCriticas=0
+MED|admin-acerca-de|768|/admin > Acerca de|overflowX=0|axeSeriasCriticas=0
+MED|admin-acerca-de|1024|/admin > Acerca de|overflowX=0|axeSeriasCriticas=0
+MED|admin-acerca-de|1280|/admin > Acerca de|overflowX=0|axeSeriasCriticas=0
+FOCO|admin-acerca-de|visible
+REDMOV|admin-acerca-de|animacionesInfinitasActivas=0
+RESUMEN|pantallas-con-hallazgos=1
+## Errores de consola/pagina: 14
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|pub http://127.0.0.1:5500/acerca-de :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|pub http://127.0.0.1:5500/acerca-de :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+ERR|admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

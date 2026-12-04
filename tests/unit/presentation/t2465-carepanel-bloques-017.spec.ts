@@ -77,9 +77,10 @@ describe('T2465 (a)(d)(e) orden y reglas de la ficha (lectura de código)', () =
     for (const b of ['<TodaySection', '<RoutineHistoryBlock']) expect(at(b), b).toBeLessThan(manage);
   });
 
-  it('[C3][H-17-J9] la finalidad de la ficha lleva las tres notas (hora de Bogotá y fecha, límites, sin recordatorios) y «Pendientes de hoy» ya no las repite', () => {
+  it('[C3][H-17-J9][T2818] la finalidad de la ficha lleva las notas de límites y sin recordatorios (sin la línea «Hora de Bogotá · fecha») y «Pendientes de hoy» ya no las repite', () => {
     const purpose = /<CarePurpose[\s\S]*?<\/CarePurpose>/.exec(panel)?.[0] ?? '';
-    for (const token of ['TIMEZONE_LABEL', 'CARE_LIMITS_NOTICE', 'CARE_NO_REMINDERS_NOTICE']) expect(purpose, token).toContain(token);
+    for (const token of ['CARE_LIMITS_NOTICE', 'CARE_NO_REMINDERS_NOTICE']) expect(purpose, token).toContain(token);
+    expect(purpose).not.toContain('TIMEZONE_LABEL');
     const today = /function TodaySection[\s\S]*?\n}\n/.exec(panel)?.[0] ?? '';
     for (const token of ['CARE_LIMITS_NOTICE', 'CARE_NO_REMINDERS_NOTICE', 'TIMEZONE_LABEL']) expect(today, token).not.toContain(token);
     expect(today).toContain('HCARE_BLOCK_TODAY_TITLE');

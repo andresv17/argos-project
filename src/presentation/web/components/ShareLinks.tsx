@@ -13,7 +13,7 @@
  * (REQ-PET11-001). La revocación de un `PETS` avisa antes de que afecta a TODAS sus mascotas (D-1 = (a)) y ofrece «Retirar mi mascota» como acción primaria; `EDGE-012-077` (sin canal de aviso a los
  * afectados por acciones de terceros) queda documentado, sin canal nuevo.
  *
- * @implements REQ-VET-001, REQ-VET-004, REQ-VET-005, SC-005-015, SC-005-019, SC-005-040, SC-005-046, SC-005-051, EDGE-005-22, REQ-HOG11-005, REQ-HOG11-006, EDGE-011-014, REQ-VET12-001, REQ-VET12-002, REQ-VET12-007, D12-19, EDGE-012-077
+ * @implements REQ-VET-001, REQ-VET-004, REQ-VET-005, SC-005-015, SC-005-019, SC-005-040, SC-005-046, SC-005-051, EDGE-005-22, REQ-HOG11-005, REQ-HOG11-006, EDGE-011-014, REQ-VET12-001, REQ-VET12-002, REQ-VET12-007, D12-19, EDGE-012-077, REQ-QRF20-005
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -402,9 +402,12 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
               Elige al menos una mascota para crear el enlace.
             </p>
           ) : null}
-          <button type="button" onClick={props.onPreview} className="w-fit min-h-12 text-left text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-            Ver vista previa del resumen
-          </button>
+          {/* 020 (T2754, REQ-QRF20-005): jerarquía destacada (botón de acento) sin cambiar el destino: sigue abriendo la vista previa. */}
+          <div data-testid="summary-preview-cta" className="w-fit">
+            <Button variant="accent" onClick={props.onPreview}>
+              Ver vista previa del resumen
+            </Button>
+          </div>
         </form>
       )}
       <h4 className="text-sm font-semibold text-slate-900">Enlaces compartidos</h4>

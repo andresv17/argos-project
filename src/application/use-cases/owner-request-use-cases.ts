@@ -25,6 +25,7 @@ import { notifyOwnerRequestDecided } from './activity-notifications.ts';
 import { dropNoticesWithoutAccess } from './notification-retention.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
+import { EMAIL_INVITE_LABEL } from './invite-by-email.ts';
 
 const notFound = (): DomainError => new DomainError('ERR-PET-NOT-FOUND', undefined, 'petId');
 
@@ -50,7 +51,7 @@ async function toView(repositories: RepositorySet, request: OwnerRequestRecord, 
     petId: request.petId,
     petName: pet?.name ?? null,
     requesterUsername: request.requesterUserId === null ? null : (usernames.get(request.requesterUserId) ?? null),
-    targetUsername: terminal ? null : (request.targetUserId === null ? request.targetUsernameSealed : (usernames.get(request.targetUserId) ?? request.targetUsernameSealed)),
+    targetUsername: terminal ? null : (request.targetUserId === null || (request.targetUsernameSealed?.startsWith(EMAIL_INVITE_LABEL) ?? false) ? request.targetUsernameSealed : (usernames.get(request.targetUserId) ?? request.targetUsernameSealed)),
     approvers,
     canVote: status === 'PENDING' && request.approverSet.includes(viewerUserId) && voteOf(viewerUserId) === 'PENDING',
     message: terminal ? null : request.message,
@@ -404,7 +405,7 @@ async function executeCritical(deps: ApplicationDeps, repositories: RepositorySe
           id: invitedRowId,
           petId,
           userId: target,
-          userPseudonym: null,
+          userPseudonym: request.targetUsernameSealed?.startsWith(EMAIL_INVITE_LABEL) ? request.targetUsernameSealed : null, // T2821: conserva la marca de invitación por correo
           status: 'INVITED',
           invitedByUserId: request.requesterUserId,
           invitedAt: now,

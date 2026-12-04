@@ -14,13 +14,14 @@
  *
  * Notificaciones (016, Bloque E, #96, T2254): sección entre «Teléfono» y «Vincular Google» (ancla `#notificaciones`); la lógica vive en `components/NotificationPreferences.tsx`.
  *
- * @implements REQ-PRF17-001, REQ-PRF17-004, REQ-PRF17-005, REQ-PRF17-006, EDGE-017-030, SC-017-031, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH
+ * @implements REQ-PRF17-001, REQ-PRF17-004, REQ-PRF17-005, REQ-PRF17-006, EDGE-017-030, SC-017-031, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, REQ-CLI20-005, REQ-MED20-002
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
 import { ImageLightbox } from '../components/ImageLightbox.tsx';
+import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
@@ -50,9 +51,12 @@ const LANGUAGES = [
 /** Frase literal de `DeleteAccountWithGoogleInput` (REQ-ACC-002 (3)); el servidor la vuelve a verificar. */
 const DELETE_PHRASE = 'ELIMINAR MI CUENTA';
 
-const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-6 shadow-sm sm:p-10`;
+const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-card shadow-sm sm:p-10`;
 const H2 = 'font-display text-2xl tracking-tight text-midnight';
-const DANGER = 'grid gap-4 rounded-panel border-2 border-red-100 bg-red-50 p-6 text-red-900 shadow-sm sm:p-8';
+const DANGER = 'grid gap-4 rounded-panel border-2 border-red-100 bg-red-50 p-card text-red-900 shadow-sm sm:p-8';
+
+/** T2817 (REQ-CLI20-005): el texto auxiliar de la contraseña nueva va FUERA de la etiqueta para que las dos cajas queden alineadas a la misma altura. */
+export const PASSWORD_RULES_HELP = 'La contraseña nueva debe tener de 10 a 128 caracteres, con mayúscula, número y símbolo.';
 
 /** Cabecera de las zonas de peligro (draft 5): icono alert-triangle en caja roja + título. */
 function DangerHeading({ children }: { readonly children: JSX.Element }): JSX.Element {
@@ -111,7 +115,7 @@ function AvatarSection(): JSX.Element {
         </button>
         </div>
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
-        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Quitar foto» vuelven tus iniciales.</p>
+        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Eliminar foto» vuelven tus iniciales.</p>
       </div>
       <UserAvatarEditor api={api} avatarVersion={avatarVersion} onChanged={setAvatarVersion} />
     </section>
@@ -138,7 +142,7 @@ function ProfileSection(): JSX.Element {
     },
   });
   return (
-    <section aria-labelledby="profile-title" className={CARD}>
+    <section aria-labelledby="profile-title" className={`${CARD} relative z-20`}>
       <h2 id="profile-title" className={H2}>
         Datos de perfil
       </h2>
@@ -148,7 +152,7 @@ function ProfileSection(): JSX.Element {
           <TextField id="profile-displayName" label="Nombre visible" name="displayName" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField id="profile-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
           <SelectField id="profile-preferredLanguage" label="Idioma" name="preferredLanguage" value={form.values.preferredLanguage ?? 'es'} options={LANGUAGES} onChange={form.onChange} errors={form.errors} />
-          <TextField id="profile-timezone" label="Zona horaria" name="timezone" value={form.values.timezone ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TimeZoneSelect id="profile-timezone" label="Zona horaria" value={form.values.timezone ?? ''} onChange={(zone) => form.onChange('timezone', zone)} />
         </div>
         <FormError errors={form.errors} message={form.message} />
         <div className="flex flex-wrap items-center gap-3">
@@ -181,11 +185,11 @@ function PasswordSection(): JSX.Element {
         Cambiar contraseña
       </h2>
       <form noValidate aria-label="Cambiar contraseña" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div data-testid="password-fields" className="grid items-start gap-3 sm:grid-cols-2">
           <PasswordField id="password-currentPassword" label="Contraseña actual" name="currentPassword" autoComplete="current-password" required value={form.values.currentPassword ?? ''} onChange={form.onChange} errors={form.errors} />
-          <PasswordField id="password-newPassword" label="Contraseña nueva (10 a 128, con mayúscula, número y símbolo)" name="newPassword" autoComplete="new-password" required value={form.values.newPassword ?? ''} onChange={form.onChange} errors={form.errors} />
+          <PasswordField id="password-newPassword" label="Contraseña nueva" name="newPassword" autoComplete="new-password" required value={form.values.newPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         </div>
-        <p className="text-sm text-text-muted">Las demás sesiones se cierran; esta se conserva.</p>
+        <p className="text-sm text-text-muted">{PASSWORD_RULES_HELP} Las demás sesiones se cierran; esta se conserva.</p>
         <FormError errors={form.errors} message={form.message} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={form.busy}>

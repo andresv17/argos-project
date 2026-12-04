@@ -9,6 +9,8 @@ import { FormError, SelectField, TextField } from './Field.tsx';
 import { FormActions, cancelForm } from './FormActions.tsx';
 import { SymptomLegend } from './SymptomLegend.tsx';
 import { TimeField } from './TimeField.tsx';
+import { TimeZoneSelect } from './TimeZoneSelect.tsx';
+import { browserTimeZone, isKnownTimeZone, SYMPTOM_TIME_ZONE_ACTIVE } from '../time-zone.ts';
 import { initialRecordValues, type RecordModuleSpec } from '../records.ts';
 import {
   NO_VOMIT_NOTICE,
@@ -45,7 +47,7 @@ const NO_SYMPTOM_FIELDS: Readonly<Record<string, string>> = {
   occurredTime: '',
 };
 
-export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initial: given = {}, mode = 'create' }: {
+export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initial: givenWithZone = {}, mode = 'create' }: {
   readonly spec: RecordModuleSpec;
   readonly onSubmit: (body: FormBody) => Promise<void>;
   /** Solo en edición: cierra el formulario sin guardar ni pedir confirmación (REQ-CAN-001, D5-09). */
@@ -59,7 +61,11 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
 }): JSX.Element {
   const uid = useId();
   const base = mode === 'edit' ? `${spec.id}-edit-${uid}` : spec.id;
+  // 020 (T2801): la zona guardada del registro NO entra en los valores del formulario (el esquema es cerrado); solo inicializa el selector.
+  const { occurredTimeZone: givenZone, ...given } = givenWithZone;
   const [saved, setSaved] = useState(false);
+  // 020 (T2793/T2794): zona en que se anota la hora del síntoma; por defecto la del navegador (o la guardada del registro al editar).
+  const [zone, setZone] = useState<string>(() => (isKnownTimeZone(givenZone) ? givenZone : browserTimeZone().zone));
   const isParameters = spec.id === 'customParameters';
   const initial = {
     ...initialRecordValues(spec),
@@ -75,7 +81,9 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
       setSaved(false);
       // PATCH: omitir la hora = conservarla (AD-17-35). Si el registro tenía hora y ahora no hay (vaciada, o la categoría dejó de ser Síntoma) se envía `null` explícito para borrarla.
       const clearsTime = isParameters && mode === 'edit' && (given['occurredTime'] ?? '') !== '' && body['occurredTime'] === undefined;
-      await onSubmit(clearsTime ? ({ ...body, occurredTime: null } as unknown as FormBody) : body);
+      // 020 (T2801): la zona solo viaja con una hora y cuando la persistencia está activa; sin ella el cuerpo no cambia.
+      const withZone = SYMPTOM_TIME_ZONE_ACTIVE && isParameters && typeof body['occurredTime'] === 'string' ? ({ ...body, occurredTimeZone: zone } as unknown as FormBody) : body;
+      await onSubmit(clearsTime ? ({ ...withZone, occurredTime: null } as unknown as FormBody) : withZone);
       setSaved(true);
     },
   });
@@ -162,7 +170,8 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
                 </>
               }
             />
-            <TimeField id={`${base}-occurredTime`} name="occurredTime" value={form.values['occurredTime'] ?? ''} onChange={change} errors={form.errors} />
+            <TimeField id={`${base}-occurredTime`} name="occurredTime" value={form.values['occurredTime'] ?? ''} onChange={change} errors={form.errors} timeZone={zone} />
+            <TimeZoneSelect id={`${base}-occurredTimeZone`} label="Zona horaria de la hora" value={zone} onChange={setZone} />
           </div>
         ) : null,
       ])}

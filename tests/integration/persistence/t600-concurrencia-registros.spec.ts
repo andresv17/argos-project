@@ -92,7 +92,7 @@ function suite(name: 'SQLite' | 'PostgreSQL', create: () => Promise<ConcurrentEn
       expect(stored.vaccinations.find((v) => v.id === VACCINE_ID)!.notes).toBe('editada antes');
     });
 
-    it('[SC-CAT-028][INV-REG-003][INV-REG-002] la creación de la vacuna posterior llega ANTES: la edición recibe 409 ERR-REC-SUPERSEDED-IMMUTABLE, sin cambios ni fila de auditoría', async () => {
+    it('[SC-CAT-028][INV-REG-003][INV-REG-002] la creación de la vacuna posterior llega ANTES: la edición se aplica después sobre el registro ya reemplazado (T2812), con su fila de auditoría', async () => {
       const engine = await engineOf();
       const before = (await engine.uowA.runInTransaction((r) => r.records.listForPet(ARGOS.id))).vaccinations.find((v) => v.id === VACCINE_ID)!;
       const held = await startHeldA(engine, (deps) => new AddVaccinationUseCase(deps).execute(ANDRES, ARGOS.id, NEWER_VACCINE));
@@ -106,10 +106,11 @@ function suite(name: 'SQLite' | 'PostgreSQL', create: () => Promise<ConcurrentEn
       expect(b.workStarts(), 'la edición no llega a leer nada mientras la creación retiene el candado').toBe(0);
       held.release();
       expect(await held.outcome).toBe('OK');
-      expect(await bOutcome).toBe('ERR-REC-SUPERSEDED-IMMUTABLE');
-      expect(await engine.audit(VACCINE_ID)).toEqual([]);
+      expect(await bOutcome).toBe('OK');
+      expect(await engine.audit(VACCINE_ID)).toEqual([['UPDATE', 'VACCINATION_RECORD']]);
       const after = (await engine.uowA.runInTransaction((r) => r.records.listForPet(ARGOS.id))).vaccinations.find((v) => v.id === VACCINE_ID)!;
-      expect(after).toEqual(before);
+      expect(after.notes).toBe('editada despues');
+      expect(before.notes).not.toBe('editada despues');
     });
   });
 }

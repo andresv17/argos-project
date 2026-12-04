@@ -5,7 +5,7 @@ import {
   type PetProfile,
 } from '../../src/generated/index.ts';
 import { DomainError as V31DomainError, STATE_BACKUP_001, STATE_BACKUP_001_EVENTS, STATE_BACKUP_001_STATES } from '../../src/generated/v31/index.ts';
-import { validateBackupEnvelopeV34 } from '../../src/generated/v41/index.ts'; // T2344 (017): la exportación es 3.4.0 (REQ-PAR17-004)
+import { validateBackupEnvelopeV35 } from '../../src/generated/v42/index.ts'; // T2801 (020): la exportación es 3.5.0 (REQ-LOC20-002)
 import {
   ExportBackupUseCase,
   ImportBackupUseCase,
@@ -69,20 +69,20 @@ async function rejected(payload: string | Uint8Array, harness = createHarness())
 }
 
 describe('exportación de respaldo (src/application/use-cases/backup-use-cases.ts)', () => {
-  it('[REQ-BACKUP2-001] Andrés exporta sus 5 mascotas y sus registros en un sobre 3.4.0 válido (con lifeStatus y deceasedAt, sin version), sin campos de propiedad, en el orden de REQ-PET-005 e INV-SORT-001', async () => {
+  it('[REQ-BACKUP2-001] Andrés exporta sus 5 mascotas y sus registros en un sobre 3.5.0 válido (con lifeStatus y deceasedAt, sin version), sin campos de propiedad, en el orden de REQ-PET-005 e INV-SORT-001', async () => {
     const h = createHarness(validBackupState());
     const before = json(withoutExportTraces(h.uow.snapshot()));
     const result = await new ExportBackupUseCase(h.deps).execute(ANDRES);
-    // T617/T1067: el mismo archivo canónico en forma 3.4.0: mascotas con breedCode nulo, ALIVE, sin fecha y biography nula (REQ-FAL7-009) y parámetros con symptomType, severity y occurredTime nulos (017).
+    // T617/T1067: el mismo archivo canónico en forma 3.5.0: mascotas con breedCode nulo, ALIVE, sin fecha y biography nula (REQ-FAL7-009) y parámetros con symptomType, severity y occurredTime nulos (017).
     const file = v3();
     const expected = {
-      schemaVersion: '3.4.0',
+      schemaVersion: '3.5.0',
       exportedAt: '2026-11-05T12:00:00.000Z',
       pets: sortPetsForListing(file.pets as unknown as PetProfile[]).map((p) => ({ ...p, breedCode: null, lifeStatus: 'ALIVE', deceasedAt: null, biography: null })),
       records: Object.fromEntries(
         MODULES.map((m) => [
           m,
-          sortHistoricalRecords(file.records[m] as never).map((r: object) => (m === 'customParameters' ? { ...r, symptomType: null, severity: null, occurredTime: null } : r)),
+          sortHistoricalRecords(file.records[m] as never).map((r: object) => (m === 'customParameters' ? { ...r, symptomType: null, severity: null, occurredTime: null, occurredTimeZone: null } : r)),
         ]),
       ),
     };
@@ -93,7 +93,7 @@ describe('exportación de respaldo (src/application/use-cases/backup-use-cases.t
       headers: { 'x-argos-confirmation-token': expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) },
     });
     expect(Object.keys(result.envelope)).toEqual(['schemaVersion', 'exportedAt', 'pets', 'records']);
-    expect(validateBackupEnvelopeV34(result.envelope)).toBe(true);
+    expect(validateBackupEnvelopeV35(result.envelope)).toBe(true);
     expect(json(withoutExportTraces(h.uow.snapshot()))).toBe(before);
   });
 
@@ -112,7 +112,7 @@ describe('exportación de respaldo (src/application/use-cases/backup-use-cases.t
 
   it('[REQ-BACKUP2-001] un usuario sin mascotas exporta un sobre vacío y válido', async () => {
     const result = await new ExportBackupUseCase(createHarness().deps).execute(fixtures.users[3].id);
-    expect([result.envelope.pets, result.envelope.records, validateBackupEnvelopeV34(result.envelope)]).toEqual([[], Object.fromEntries(MODULES.map((m) => [m, []])), true]);
+    expect([result.envelope.pets, result.envelope.records, validateBackupEnvelopeV35(result.envelope)]).toEqual([[], Object.fromEntries(MODULES.map((m) => [m, []])), true]);
   });
 
   it('[REQ-BACKUP2-001] si los datos guardados no forman un sobre válido, la exportación falla con ERR-INTERNAL-UNEXPECTED, sin emitir token ni consumir cupo', async () => {
@@ -124,7 +124,7 @@ describe('exportación de respaldo (src/application/use-cases/backup-use-cases.t
       'ERR-INTERNAL-UNEXPECTED',
       500,
       null,
-      'Los datos guardados del usuario no forman un respaldo 3.4.0 válido.',
+      'Los datos guardados del usuario no forman un respaldo 3.5.0 válido.',
       {},
       [],
     ]);
@@ -136,7 +136,7 @@ describe('importación de respaldo, caminos de éxito (STATE-BACKUP-001)', () =>
     const h = createHarness(validBackupState());
     const exported = await new ExportBackupUseCase(h.deps).execute(ANDRES);
     const { steps, promise } = importer(h.deps)(exported.json);
-    expect(await promise).toEqual({ finalState: 'COMPLETED', sourceSchemaVersion: '3.4.0', importedPetsCount: 5, importedRecordsCount: RECORD_COUNT });
+    expect(await promise).toEqual({ finalState: 'COMPLETED', sourceSchemaVersion: '3.5.0', importedPetsCount: 5, importedRecordsCount: RECORD_COUNT });
     expect(path(steps)).toEqual([...UNTIL_COMMIT, 'COMMIT_SUCCESS>COMPLETED']);
     expect((await new ExportBackupUseCase(h.deps).execute(ANDRES)).json).toBe(exported.json);
   });
@@ -298,14 +298,14 @@ describe('importación de respaldo, salidas a ROLLED_BACK con el estado intacto 
   });
 
   it.each([['"4.0.0"'], ['"3.0.1"'], ['"2.0"'], ['2'], ['null'], ['["2.0.0"]']])(
-    '[ERR-BACKUP-VERSION-UNSUPPORTED] schemaVersion %s no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0 ni 3.4.0: VERSION_MISMATCH',
+    '[ERR-BACKUP-VERSION-UNSUPPORTED] schemaVersion %s no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0, 3.4.0 ni 3.5.0: VERSION_MISMATCH',
     async (version) => {
       const r = await rejected(json(v2()).replace('"schemaVersion":"2.0.0"', `"schemaVersion":${version}`));
       expect([r.code, r.status, r.field, r.detail, r.finalState, r.path]).toEqual([
         'ERR-BACKUP-VERSION-UNSUPPORTED',
         422,
         'schemaVersion',
-        `schemaVersion ${JSON.stringify(JSON.parse(version))} no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0 ni 3.4.0.`,
+        `schemaVersion ${JSON.stringify(JSON.parse(version))} no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0, 3.4.0 ni 3.5.0.`,
         'ROLLED_BACK',
         [...UNTIL_VALIDATION, 'VERSION_MISMATCH>ROLLED_BACK'],
       ]);

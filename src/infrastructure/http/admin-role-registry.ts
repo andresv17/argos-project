@@ -48,6 +48,7 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'GET', path: '/api/admin/about', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/about', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/about/photo', access: OPERATIONS },
+  { method: 'DELETE', path: '/api/admin/about/photo', access: OPERATIONS }, // 020 (T2776)
   { method: 'GET', path: '/api/admin/administrators', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/administrators', access: SUPER_ONLY },
   { method: 'PUT', path: '/api/admin/administrators/{adminId}/role', access: SUPER_ONLY },

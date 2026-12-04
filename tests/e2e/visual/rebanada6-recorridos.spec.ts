@@ -56,6 +56,7 @@ test.describe('Recorridos de la Rebanada 6 (T286)', () => {
       (window as unknown as { __sinRecarga: boolean }).__sinRecarga = true;
     });
     await page.getByRole('link', { name: 'Mascotas' }).first().click();
+    await page.getByRole('tab', { name: 'Mis Tipis' }).click();
     await expect(page.getByRole('tab', { name: 'Casa Selector' })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __sinRecarga?: boolean }).__sinRecarga)).toBe(true);
   });

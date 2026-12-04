@@ -4,7 +4,7 @@
  * @implements INV-ARCH-004
  */
 
-import { GetAdminAboutUseCase, GetPublicAboutPhotoUseCase, GetPublicAboutUseCase, PutAboutPhotoUseCase, UpdateAboutTextUseCase } from '../../../application/use-cases/about-use-cases.ts';
+import { DeleteAboutPhotoUseCase, GetAdminAboutUseCase, GetPublicAboutPhotoUseCase, GetPublicAboutUseCase, PutAboutPhotoUseCase, UpdateAboutTextUseCase } from '../../../application/use-cases/about-use-cases.ts';
 import {
   ChangeAdminDelegateRoleUseCase,
   DisableAdminDelegateUseCase,
@@ -175,6 +175,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     getAdminAbout: new GetAdminAboutUseCase(deps),
     updateAboutText: new UpdateAboutTextUseCase(deps),
     putAboutPhoto: new PutAboutPhotoUseCase(deps),
+    deleteAboutPhoto: new DeleteAboutPhotoUseCase(deps),
     changePassword: new ChangePasswordUseCase(deps),
     updateProfile: new UpdateProfileUseCase(deps),
     deleteAccount: new DeleteAccountUseCase(deps),

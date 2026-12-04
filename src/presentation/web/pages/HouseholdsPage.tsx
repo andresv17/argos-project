@@ -9,11 +9,12 @@
  * y Escena. Reutiliza los componentes y endpoints existentes (sin ruta nueva, D11-06 = A). 012 (T1702, D12-19): «Compartir» ofrece «Todas» o «Solo algunas» (subconjunto).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, FormError, SelectField, TextField } from '../components/Field.tsx';
 import { InviteeCombobox } from '../components/InviteeCombobox.tsx';
 import { SentInvitations, sentHouseholdInvitationsSource } from '../components/SentInvitations.tsx';
 import { INVITEE_NEUTRAL_INVITE_NOTICE } from '../invitee-search.ts';
+import { INVITE_EMAIL_INVALID_MESSAGE, householdInviteBody, isEmailTarget, isValidInviteEmail } from '../invite-target.ts';
 import { searchHouseholdInvitees } from '../invitee-search-adapters.ts';
 import { HomeScene } from '../components/HomeScene.tsx';
 import { BackLink } from '../components/BackNav.tsx';
@@ -41,6 +42,7 @@ import { HOUSEHOLD_LIMIT_NOTICE, householdLimitReached } from '../household-limi
 import {
   alertsLine,
   alertTone,
+  canSeeAlerts,
   canChangeRole,
   canDeleteHousehold,
   canTransferHousehold,
@@ -84,7 +86,7 @@ export function transferHouseholdText(view: HouseholdView, targetUserId: string)
 export function TipiInvitationsNotice({ count }: { readonly count: number }): JSX.Element | null {
   if (count === 0) return null;
   return (
-    <div className={`${GLASS_CARD} relative min-w-0 overflow-hidden rounded-panel p-6 sm:p-8`}>
+    <div className={`${GLASS_CARD} relative min-w-0 overflow-hidden rounded-panel p-card sm:p-8`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <h2 className={SECTION_LABEL}>Invitaciones de Tipi</h2>
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-800">
@@ -270,11 +272,13 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
   const [notice, setNotice] = useState('');
   const form = useContractForm({
     schema: 'InviteMemberInput',
+    // T2816 (REQ-CLI20-004): un destino con «@» es un correo; se valida su forma aquí y el cuerpo se arma como `{ email, role }`.
+    validateOverride: (body) => (isEmailTarget(String(body['username'] ?? '')) ? (isValidInviteEmail(String(body['username']).trim()) ? {} : { username: INVITE_EMAIL_INVALID_MESSAGE }) : null),
     // [FIX B-1] roleOnJoin es obligatorio en InviteMemberInput; sin él la API responde 422 (ui_blueprint §3.4). Valor inicial READER.
     initial: { username: '', roleOnJoin: 'READER' },
     resetOnSuccess: true,
     send: async (body) => {
-      await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: body as Schemas['InviteMemberInput'] }));
+      await unwrap(api.POST('/households/{householdId}/invitations', { params: { ...CSRF_PARAMS, path: { householdId } }, body: householdInviteBody(String(body['username'] ?? '').trim(), String(body['roleOnJoin'] ?? 'READER')) as unknown as Schemas['InviteMemberInput'] }));
       setNotice(INVITEE_NEUTRAL_INVITE_NOTICE); // mensaje neutro tras el 202 (EDGE-015-057): no confirma que la cuenta exista
       onSent();
       await onInvited();
@@ -283,7 +287,7 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
   return (
     <form noValidate aria-label="Invitar miembro" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4 md:grid-cols-12 md:items-start">
       <div className="md:col-span-6">
-        <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
+        <InviteeCombobox id={`invite-${householdId}`} search={search} label="Invitar por usuario o correo" name="username" value={form.values.username ?? ''} onChange={(name, value) => { setNotice(''); form.onChange(name, value); }} errors={form.errors} />
       </div>
       <div className="md:col-span-4">
         <RoleOnJoinSelect householdId={householdId} value={form.values.roleOnJoin ?? 'READER'} onChange={form.onChange} errors={form.errors} />
@@ -304,7 +308,7 @@ function InviteForm({ householdId, onInvited, onSent }: { readonly householdId: 
 }
 
 /** REQ-HOG11-008: el servidor ya entrega la tarjeta completa en `GET /households/{id}/pets`; la fila declara los campos que usa. */
-type PetRow = Pick<PetCardView, 'profile' | 'computedAge' | 'latestWeightKg' | 'alertsSummary'>;
+type PetRow = Pick<PetCardView, 'profile' | 'computedAge' | 'latestWeightKg' | 'alertsSummary' | 'myRole'>;
 
 export const HOUSEHOLD_TABS = [
   { key: 'resumen', label: 'Resumen' },
@@ -585,7 +589,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
                 <>
                   <p>{pets.length === 1 ? '1 mascota asignada' : `${pets.length} mascotas asignadas`}{pets.length > 0 ? ` · ${mine.length} ${mine.length === 1 ? 'tuya' : 'tuyas'}` : ''}</p>
                   {pets.length > 0 ? <p>{petsBySpeciesText(pets)}</p> : null}
-                  {pets.length > 0 ? <p>{householdAlertsText(pets)}</p> : null}
+                  {pets.length > 0 && householdAlertsText(pets) !== null ? <p>{householdAlertsText(pets)}</p> : null}
                 </>
               )}
             </section>
@@ -612,7 +616,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
                       <span className="break-words tabular-nums text-text-muted">{petAgeWeightLine(pet)}</span>
                     </span>
                     {deceasedBadgeText(pet.profile) === null ? (
-                      <span className={`rounded-[10px] px-2 text-xs font-bold ${PET_TONE_CLASS[alertTone(pet.alertsSummary)]}`}>{alertsLine(pet.alertsSummary)}</span>
+                      canSeeAlerts(pet.myRole) ? <span className={`rounded-[10px] px-2 text-xs font-bold ${PET_TONE_CLASS[alertTone(pet.alertsSummary)]}`}>{alertsLine(pet.alertsSummary)}</span> : null // T2721: sin READ_ALERTS no hay línea de alertas
                     ) : (
                       <span className="whitespace-nowrap rounded-[10px] border border-slate-500 bg-slate-100 px-2 text-xs font-bold text-slate-900">{deceasedBadgeText(pet.profile)}</span>
                     )}
@@ -654,7 +658,8 @@ export function HouseholdsPage(): JSX.Element {
   const [petsNotice, setPetsNotice] = useState<{ householdId: string; label: string; proceed: () => void } | null>(null);
   const [pendingTransfer, setPendingTransfer] = useState<{ householdId: string; userId: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('tipi'));
   const [sentVersion, setSentVersion] = useState(0); // 017 (T2334): refresca «Invitaciones enviadas» (ya fuera del formulario) tras invitar
   // 017 (T2322, REQ-TAB17-001/002): la pestaña activa vive en `?tab=` (lista cerrada, defecto `miembros` omitido); Atrás/Adelante lleva el foco a la pestaña nueva solo si cambió.
   const shownHouseholdId = useRef<string | null>(null);
@@ -756,6 +761,7 @@ export function HouseholdsPage(): JSX.Element {
     });
   };
 
+  // 020 (F6): «Abrir» en las tarjetas de «botón de Tipis» llega con `?tipi=<id>` (valor inicial de `selectedId`, sobrevive a cambios de `?tab=`); un id desconocido cae en el primero.
   const current = households.find((h) => h.household.id === selectedId) ?? households[0];
   shownHouseholdId.current = current?.household.id ?? null;
   return (
@@ -779,7 +785,7 @@ export function HouseholdsPage(): JSX.Element {
               createdByUser.current = true;
               void createForm.onSubmit(e);
             }}
-            className="relative grid min-w-0 gap-5 overflow-hidden rounded-panel bg-forest p-6 text-white shadow-2xl shadow-forest/20 sm:p-8"
+            className="relative grid min-w-0 gap-5 overflow-hidden rounded-panel bg-forest p-card text-white shadow-2xl shadow-forest/20 sm:p-8"
           >
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 -right-12 h-32 w-32 bg-lime opacity-10 blur-3xl" />
             <div className="relative z-10 flex items-center gap-3">

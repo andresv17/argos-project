@@ -43,6 +43,7 @@ test.afterAll(async () => {
 async function openTipi(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
+  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
   await page.getByRole('tab', { name: HOUSE, exact: true }).click();
   await expect(page.getByRole('option', { name: /^Argos/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('region', { name: 'Vista de consulta' })).toBeVisible();

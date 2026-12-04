@@ -1,7 +1,7 @@
 /**
  * Campos de formulario accesibles: etiqueta asociada, error en `aria-describedby` y `aria-invalid`.
  *
- * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005
+ * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005, REQ-RSP20-006
  */
 import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
@@ -238,11 +238,23 @@ export function FormError({ errors, message }: { readonly errors?: FieldErrors; 
   );
 }
 
+/**
+ * Escala de botones (020, T2738, AD-20-17): `md` = 48 px (estándar); `sm` = compacta (`text-sm`, `px-4`, `min-h-9` desde md) con alto mínimo de 44 px en móvil (`min-h-11`) para conservar el área táctil.
+ * Exportada para que controles con estilo propio (p. ej. las acciones del encabezado de la ficha) compartan la misma escala.
+ */
+export const BUTTON_SIZE = {
+  md: 'min-h-12 px-5 text-sm',
+  sm: 'min-h-11 px-4 text-sm md:min-h-9',
+} as const;
+export type ButtonSize = keyof typeof BUTTON_SIZE;
+
 export const Button = forwardRef<HTMLButtonElement, {
   readonly children: ReactNode;
   readonly type?: 'button' | 'submit';
   readonly onClick?: () => void;
   readonly variant?: 'primary' | 'secondary' | 'danger' | 'accent';
+  /** Escala del botón (AD-20-17): `md` (por defecto) o `sm` compacta. */
+  readonly size?: ButtonSize;
   readonly disabled?: boolean;
   /** Nombre accesible cuando el texto visible («Editar») no dice sobre qué registro actúa. */
   readonly ariaLabel?: string;
@@ -250,7 +262,7 @@ export const Button = forwardRef<HTMLButtonElement, {
   readonly describedBy?: string;
   /** Id estable para devolver el foco al disparador al cerrar un formulario inline (WCAG 2.4.3). */
   readonly id?: string;
-}>(function Button({ children, type = 'button', onClick, variant = 'primary', disabled = false, ariaLabel, describedBy, id }, ref): JSX.Element {
+}>(function Button({ children, type = 'button', onClick, variant = 'primary', size = 'md', disabled = false, ariaLabel, describedBy, id }, ref): JSX.Element {
   // Botones píldora de 48 px de alto (ui_blueprint §1.4). Contraste: blanco/midnight 17:1, blanco/forest 11:1; antes blanco/oliva 9.41:1, blanco/peligro 6.47:1, oliva/blanco 9.41:1.
   const styles = {
     // B1 (019, feedback de Neo): estándar único de botón = azul midnight en reposo, verde forest al pasar el cursor (el de «Entrar» y el de seleccionar archivo).
@@ -269,7 +281,7 @@ export const Button = forwardRef<HTMLButtonElement, {
       {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
       {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
       {...(onClick === undefined ? {} : { onClick })}
-      className={`min-h-12 rounded-full px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${styles[variant]}`}
+      className={`${BUTTON_SIZE[size]} rounded-full font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${styles[variant]}`}
     >
       {children}
     </button>

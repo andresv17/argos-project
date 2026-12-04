@@ -23,7 +23,7 @@ export const canEditRecord = (module: RecordModule, permissions: PetPermissions)
 export const canDeleteRecord = (module: RecordModule, permissions: PetPermissions): boolean => permissions[RECORD_DELETE_PERMISSION[module]];
 
 /** Campos del síntoma (y la hora opcional, REQ-PAR17-004) que el formulario de edición conserva: solo se copian, nunca deciden nada (INV-SIN-002). */
-const SYMPTOM_FIELDS = ['symptomType', 'severity', 'occurredTime'] as const;
+const SYMPTOM_FIELDS = ['symptomType', 'severity', 'occurredTime', 'occurredTimeZone'] as const;
 
 type Fields = Readonly<Record<string, unknown>>;
 const text = (value: unknown): string => String(value ?? '');

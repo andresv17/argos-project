@@ -23,7 +23,7 @@ interface Item { readonly id: string; readonly name: string; readonly dial: stri
 interface State { readonly open: boolean; readonly query: string; readonly activeIndex: number; readonly selectedId: string }
 type Action = { type: 'OPEN' } | { type: 'CLOSE' } | { type: 'TYPE'; query: string } | { type: 'PICK'; id: string } | { type: 'KEY'; key: string };
 interface Search { fold(t: string): string; searchCountries(q: string): readonly Item[]; visibleCountries(q: string): readonly Item[]; countrySelectLabel(id: string): string }
-interface StateMod { initialCountrySelectState(id: string): State; countrySelectReducer(s: State, a: Action): State; countrySelectAnnouncement(s: State): string }
+interface StateMod { initialCountrySelectState(id: string, detected?: string | null): State; countrySelectReducer(s: State, a: Action): State; countrySelectAnnouncement(s: State): string }
 interface ViewMod { CountrySelectView(p: Record<string, unknown>): JSX.Element }
 
 const WEB = 'src/presentation/web';
@@ -32,7 +32,6 @@ async function load<T>(file: string): Promise<T> {
   expect(existsSync(`${WEB}/${file}`), `${WEB}/${file} debe existir (T2362)`).toBe(true);
   return (await import(/* @vite-ignore */ `../../../${WEB}/${file}`)) as T;
 }
-const FREQUENT = ['CO', 'MX', 'US', 'ES', 'AR', 'CL', 'PE', 'EC'];
 const ids = (items: readonly Item[]): string[] => items.map((i) => i.id);
 
 describe('T2361 (S1) busqueda tolerante a tildes (REQ-UXC17-004)', () => {
@@ -65,16 +64,20 @@ describe('T2361 (S1) busqueda tolerante a tildes (REQ-UXC17-004)', () => {
     expect(searchCountries('zzzzqq')).toEqual([]);
   });
 
-  it('[S1] consulta vacia: 8 frecuentes en orden (Colombia primero), luego el resto alfabetico sin repetir y «Otro país» al final', async () => {
+  it('[S1][020 T2796] consulta vacia: sin «frecuentes» ni «Otro país»; alfabetico sin repetir y, con pais detectado, ese pais primero', async () => {
     const { visibleCountries } = await load<Search>('country-search.ts');
     const all = visibleCountries('');
-    expect(ids(all).slice(0, 8)).toEqual(FREQUENT);
-    expect(all[all.length - 1]?.id).toBe('OTHER');
-    expect(new Set(ids(all)).size, 'sin ids repetidos (lector de pantalla)').toBe(all.length);
-    expect(all.length).toBeGreaterThanOrEqual(241);
-    const rest = all.slice(8, -1).map((c) => c.name);
     const collator = new Intl.Collator('es');
-    expect(rest).toEqual([...rest].sort((a, b) => collator.compare(a, b)));
+    expect(all.map((c) => c.name)).toEqual([...all.map((c) => c.name)].sort((a, b) => collator.compare(a, b)));
+    expect(ids(all)).not.toContain('OTHER');
+    expect(all.every((c) => c.dial !== null)).toBe(true);
+    expect(new Set(ids(all)).size, 'sin ids repetidos (lector de pantalla)').toBe(all.length);
+    expect(all.length).toBeGreaterThanOrEqual(240);
+    const withHint = (visibleCountries as unknown as (q: string, detected: string | null) => readonly Item[])('', 'MX');
+    expect(ids(withHint)[0]).toBe('MX');
+    expect(withHint.length).toBe(all.length);
+    expect(ids(withHint).slice(1)).toEqual(ids(all).filter((id) => id !== 'MX'));
+    expect(ids((visibleCountries as unknown as (q: string, detected: string | null) => readonly Item[])('', 'ZZ'))).toEqual(ids(all));
   });
 
   it('[S1] countrySelectLabel da «Nombre (+indicativo)»', async () => {
@@ -85,18 +88,19 @@ describe('T2361 (S1) busqueda tolerante a tildes (REQ-UXC17-004)', () => {
 });
 
 describe('T2361 (5) reductor del combobox: teclado y estado (A1, REQ-UXC17-004)', () => {
-  const run = (mod: StateMod, actions: readonly Action[], from?: State): State => actions.reduce(mod.countrySelectReducer, from ?? mod.initialCountrySelectState('CO'));
+  const run = (mod: StateMod, actions: readonly Action[], from?: State): State => actions.reduce(mod.countrySelectReducer, from ?? mod.initialCountrySelectState('CO', 'CO'));
 
   it('[A1] estado inicial cerrado con el pais vigente; OPEN abre con la opcion vigente activa', async () => {
     const mod = await load<StateMod>('country-select-state.ts');
     expect(mod.initialCountrySelectState('CO')).toMatchObject({ open: false, query: '', selectedId: 'CO' });
-    expect(run(mod, [{ type: 'OPEN' }])).toMatchObject({ open: true, activeIndex: 0, selectedId: 'CO' });
+    expect(run(mod, [{ type: 'OPEN' }])).toMatchObject({ open: true, activeIndex: 0, selectedId: 'CO' }); // CO detectado va primero (020, T2796)
   });
 
   it('[A1] flechas abren y mueven sin ciclar; Home/End saltan a los extremos; Enter elige la activa y cierra', async () => {
     const mod = await load<StateMod>('country-select-state.ts');
     const search = await load<Search>('country-search.ts');
     const last = search.visibleCountries('').length - 1;
+    const second = search.visibleCountries('')[0]!.id; // con CO detectado primero, el siguiente es el primero alfabetico
     expect(run(mod, [{ type: 'KEY', key: 'ArrowDown' }]).open).toBe(true);
     const two = run(mod, [{ type: 'OPEN' }, { type: 'KEY', key: 'ArrowDown' }, { type: 'KEY', key: 'ArrowDown' }]);
     expect(two.activeIndex).toBe(2);
@@ -107,7 +111,7 @@ describe('T2361 (5) reductor del combobox: teclado y estado (A1, REQ-UXC17-004)'
     expect(run(mod, [{ type: 'KEY', key: 'ArrowDown' }], atEnd).activeIndex, 'no cicla hacia abajo').toBe(last);
     expect(run(mod, [{ type: 'KEY', key: 'Home' }], atEnd).activeIndex).toBe(0);
     const picked = run(mod, [{ type: 'OPEN' }, { type: 'KEY', key: 'ArrowDown' }, { type: 'KEY', key: 'Enter' }]);
-    expect(picked).toMatchObject({ open: false, selectedId: 'MX', query: '' });
+    expect(picked).toMatchObject({ open: false, selectedId: second, query: '' });
   });
 
   it('[A1] escribir filtra, activa la primera coincidencia y Enter elige (pais con tilde por texto sin tilde)', async () => {
@@ -148,9 +152,9 @@ describe('T2361 (5) CountrySelectView: roles ARIA, nombre, estado y tamano tacti
     const stateMod = await load<StateMod>('country-select-state.ts');
     const search = await load<Search>('country-search.ts');
     const { CountrySelectView } = await load<ViewMod>('components/CountrySelect.tsx');
-    const state = actions.reduce(stateMod.countrySelectReducer, stateMod.initialCountrySelectState('CO'));
+    const state = actions.reduce(stateMod.countrySelectReducer, stateMod.initialCountrySelectState('CO', 'CO'));
     const markup = renderToStaticMarkup(h(CountrySelectView as never, { id: ID, label: 'País o región', state, onType: noop, onKey: () => false, onPick: noop, onToggle: noop } as never));
-    return { markup, count: search.visibleCountries(state.query).length };
+    return { markup, count: (search.visibleCountries as unknown as (q: string, d: string | null) => readonly Item[])(state.query, 'CO').length };
   }
 
   it('[A1] cerrado: etiqueta asociada, input role=combobox con aria-expanded=false, aria-controls, aria-autocomplete=list, valor «Colombia (+57)» y sin aria-activedescendant', async () => {
@@ -181,7 +185,9 @@ describe('T2361 (5) CountrySelectView: roles ARIA, nombre, estado y tamano tacti
     expect(options[0]).toContain(`id="${ID}-option-0"`);
     expect(options[0]).toContain('aria-selected="true"');
     expect(options.every((o) => /min-h-12/.test(o))).toBe(true);
-    expect(markup).toContain('Frecuentes');
+    expect(markup).toContain('Tu país');
+    expect(markup).not.toContain('Frecuentes');
+    expect(markup).not.toContain('Otro país');
     expect(markup).toContain('Todos los países');
     expect(markup).toMatch(/role="group"/);
   });

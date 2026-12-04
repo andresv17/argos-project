@@ -1,4 +1,4 @@
-/** @implements REQ-CUI15-001, REQ-CUI15-002, EDGE-015-013, EDGE-015-014, EDGE-015-015, REQ-CUI15-003, INV-CUI15-001, SC-015-013, SC-015-014, SC-015-015, SC-015-016 */
+/** @implements REQ-CUI15-001, REQ-CUI15-002, EDGE-015-013, EDGE-015-014, EDGE-015-015, REQ-CUI15-003, INV-CUI15-001, SC-015-013, SC-015-014, SC-015-015, SC-015-016, REQ-CLI20-006 */
 /**
  * Textos y reglas de presentación del Modo cuidador (Feature 012, Bloque C, #26; T1656; REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008, EDGE-012-049). Presentación pura, sin leer el servidor: la
  * pantalla solo ofrece lo que `access/me` dice que el servidor permite, y el servidor vuelve a comprobarlo en cada escritura.
@@ -96,7 +96,12 @@ export function routineQuota(routines: readonly CareRoutineView[]): RoutineQuota
 export const routineLimitErrorText = (activeCount: number): string => (activeCount >= MAX_ROUTINES_PER_PET ? ROUTINE_ACTIVE_LIMIT_TEXT : ROUTINE_ROWS_LIMIT_TEXT);
 
 /* ---- Copy del acceso del cuidador (015, REQ-CUI15-002): sin jerga ---- */
-export const CARE_ACCESS_TITLE = 'Qué puede hacer cada cuidador';
+/** T2819 (REQ-CLI20-008): título de la tarjeta superior; «Qué puede hacer cada cuidador» pasa a subtítulo. */
+export const CARE_ACCESS_TITLE = 'Cuidadores registrados en tu tipi';
+export const CARE_ACCESS_SUBTITLE = 'Qué puede hacer cada cuidador';
+/** Texto del InfoTip junto al aviso de acceso (aprobado por Neo en T2704). */
+export const CARE_ACCESS_INFOTIP = 'El cuidador debe tener cuenta creada en la plataforma y haber sido agregado antes al Tipi con rol Cuidador.';
+export const CARE_ACCESS_REQUIREMENT = 'Para dar acceso, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.';
 export const CARE_LEVEL_LINES: readonly string[] = [
   'Ver: la persona ve las rutinas y lo ya registrado.',
   'Registrar: además puede marcar tomas y comidas como hechas.',

@@ -33,7 +33,9 @@ import {
   type ErrorCode,
 } from '../../generated/index.ts';
 // Sobre 3.4.0 (feature 017, REQ-PAR17-004): los tipos y validadores propios de 017 salen del contrato compilado de la feature (004 no se edita).
-import { validateBackupEnvelopeV34, type BackupEnvelopeV34 } from '../../generated/v41/index.ts';
+import { validateBackupEnvelopeV34 } from '../../generated/v41/index.ts';
+// Sobre 3.5.0 (feature 020, T2801, REQ-LOC20-002): `occurredTimeZone` opcional-nullable en los parámetros; importa 3.4.0 y anteriores.
+import { validateBackupEnvelopeV35, type BackupEnvelopeV35 } from '../../generated/v42/index.ts';
 import { isMicrochipGlobalViolation } from './microchip-violation.ts';
 import { MICROCHIP_IMPORT_MAX_PETS } from '../../domain/platform/feature-012-limits.ts';
 import { recordChipAttempt } from './chip-ip-rate-limit.ts';
@@ -67,7 +69,7 @@ import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 
 type ImportBackupResultV31 = ComponentsV31['schemas']['ImportBackupResult'];
 /** Versiones de origen del contrato 3.1.0 más `3.4.0` (017, REQ-PAR17-004). */
-type SourceSchemaVersion = ImportBackupResultV31['sourceSchemaVersion'] | '3.4.0';
+type SourceSchemaVersion = ImportBackupResultV31['sourceSchemaVersion'] | '3.4.0' | '3.5.0';
 export type ImportBackupResult = Omit<ImportBackupResultV31, 'sourceSchemaVersion'> & { readonly sourceSchemaVersion: SourceSchemaVersion };
 /** La vista previa conserva la forma 002 con la versión de origen ampliada a 3.1.0 y, desde T604, `mediaToDeleteCount` (D-15 A). */
 export type ImportPreviewResult = Omit<components['schemas']['ImportPreviewResult'], 'sourceSchemaVersion'> & {
@@ -78,7 +80,7 @@ export type ImportPreviewResult = Omit<components['schemas']['ImportPreviewResul
 type BackupDeps = ApplicationDeps;
 
 const MODULES = Object.keys(RECORD_MODULES) as RecordModule[];
-const SUPPORTED_VERSIONS: readonly unknown[] = ['1.0.0', '2.0.0', '3.0.0', '3.1.0', '3.2.0', '3.3.0', '3.4.0'] satisfies readonly SourceSchemaVersion[];
+const SUPPORTED_VERSIONS: readonly unknown[] = ['1.0.0', '2.0.0', '3.0.0', '3.1.0', '3.2.0', '3.3.0', '3.4.0', '3.5.0'] satisfies readonly SourceSchemaVersion[];
 
 /** Límite de CHECKING_PAYLOAD_SIZE, leído de la guarda de la máquina (`bytesRead <= 10485760`). */
 export const MAX_IMPORT_BYTES = Number(/bytesRead <= (\d+)/.exec(STATE_BACKUP_001.states.CHECKING_PAYLOAD_SIZE.guard)![1]);
@@ -183,7 +185,7 @@ const recordsOf = (envelope: Pick<BackupEnvelopeV32, 'records'>) =>
 
 /** Resultado de la exportación: el archivo y las cabeceras de la respuesta (el token nunca va dentro del archivo). */
 export interface ExportBackupResult {
-  readonly envelope: BackupEnvelopeV34;
+  readonly envelope: BackupEnvelopeV35;
   readonly json: string;
   readonly fileName: string;
   /** Cabeceras de respuesta: `x-argos-confirmation-token` (43 caracteres base64url; en base solo queda su SHA-256). */
@@ -229,6 +231,8 @@ export class ExportBackupUseCase {
           symptomType: c['symptomType'] ?? null,
           severity: c['severity'] ?? null,
           occurredTime: c['occurredTime'] ?? null,
+          // 3.5.0 (020, REQ-LOC20-002): zona IANA de la hora; null = hora de pared del hogar (America/Bogota) y registros previos (lectura tolerante).
+          occurredTimeZone: c['occurredTimeZone'] ?? null,
         };
       });
       for (const module of MODULES) {
@@ -236,7 +240,7 @@ export class ExportBackupUseCase {
         exportedRecords[module] = (exportedRecords[module] as Array<Record<string, unknown>>).map(({ revision: _revision, ...rest }) => rest);
       }
       const envelope = {
-        schemaVersion: '3.4.0',
+        schemaVersion: '3.5.0',
         exportedAt: now,
         pets: sortPetsForListing(owned).map(({ ownerUserId: _ownerUserId, breedCode, ...pet }) => {
           const { avatarVersion: _avatarVersion, version: _version, lifeStatus, deceasedAt, biography, ...stored } = pet as typeof pet & { avatarVersion?: unknown };
@@ -246,13 +250,13 @@ export class ExportBackupUseCase {
         records: exportedRecords,
       };
       // Un sobre inválido se descubre antes de emitir el token: el rechazo deshace también el consumo de cupo.
-      if (!validateBackupEnvelopeV34(envelope)) {
-        throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Los datos guardados del usuario no forman un respaldo 3.4.0 válido.');
+      if (!validateBackupEnvelopeV35(envelope)) {
+        throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Los datos guardados del usuario no forman un respaldo 3.5.0 válido.');
       }
       const token = await this.deps.backupTokens.issue(repositories, userId, now);
       return { pets: envelope.pets, records: envelope.records, issued: token, exportedAt: now };
     });
-    const envelope = { schemaVersion: '3.4.0', exportedAt, pets, records } as unknown as BackupEnvelopeV34;
+    const envelope = { schemaVersion: '3.5.0', exportedAt, pets, records } as unknown as BackupEnvelopeV35;
     return {
       envelope,
       json: JSON.stringify(envelope, null, 2),
@@ -315,10 +319,18 @@ class BackupImportPipeline {
     if (!Object.hasOwn(parsed, 'schemaVersion')) throw run.fail('SCHEMA_INVALID', 'Falta schemaVersion.', 'schemaVersion');
     const version = parsed['schemaVersion'];
     if (!SUPPORTED_VERSIONS.includes(version)) {
-      throw run.fail('VERSION_MISMATCH', `schemaVersion ${JSON.stringify(version)} no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0 ni 3.4.0.`, 'schemaVersion');
+      throw run.fail('VERSION_MISMATCH', `schemaVersion ${JSON.stringify(version)} no es 1.0.0, 2.0.0, 3.0.0, 3.1.0, 3.2.0, 3.3.0, 3.4.0 ni 3.5.0.`, 'schemaVersion');
     }
     // 017 (REQ-PAR17-004): todo sobre se eleva a 3.4.0 tras el de su versión; los anteriores a 3.4.0 dejan `occurredTime` en null (liftEnvelopeV33ToV34).
     const toCurrent = (envelope: BackupEnvelopeV32): BackupEnvelopeV32 => liftEnvelopeV33ToV34(envelope) as unknown as BackupEnvelopeV32;
+    if (version === '3.5.0') {
+      if (!validateBackupEnvelopeV35(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV35);
+      run.fire('SCHEMA_V3_VALID');
+      // Ausente = null (lectura tolerante): una zona nula no se guarda como clave, para que exportar -> importar deje el estado idéntico al de antes (REQ-LOC20-002).
+      const lifted = toCurrent(liftEnvelopeV31ToV32(parsed) as unknown as BackupEnvelopeV32);
+      const parameters = (lifted.records.customParameters as unknown as Array<Record<string, unknown>>).map(({ occurredTimeZone, ...rest }) => (occurredTimeZone === null || occurredTimeZone === undefined ? rest : { ...rest, occurredTimeZone }));
+      return { envelope: { ...lifted, records: { ...lifted.records, customParameters: parameters } } as unknown as BackupEnvelopeV32, sourceSchemaVersion: '3.5.0' };
+    }
     if (version === '3.4.0') {
       if (!validateBackupEnvelopeV34(parsed)) throw schemaFailure(run, 'SCHEMA_INVALID', validateBackupEnvelopeV34);
       run.fire('SCHEMA_V3_VALID');

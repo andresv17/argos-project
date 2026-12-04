@@ -178,7 +178,8 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
     expect(section(html, 'co-propiedad')).toContain('aria-label="Rechazar la invitación para Luna"');
     expect(section(html, 'tipi')).toContain('aria-label="Aceptar la invitación al Tipi Casa"');
     expect(section(html, 'tipi')).toContain('aria-label="Rechazar la invitación al Tipi Casa"');
-    expect(section(html, 'disputas')).not.toContain('<button');
+    // 020 (T2792): el botón de ayuda (InfoTip) no es una acción sobre la solicitud.
+    expect(section(html, 'disputas').replace(/<button[^>]*aria-label="Ayuda: [^>]*>[\s\S]*?<\/button>/g, '')).not.toContain('<button');
   });
 
   it('[REQ-SOL16-001][EDGE-011-016] en el tope de Tipis «Aceptar» de Tipi queda deshabilitado con aria-describedby hacia el aviso, que existe', () => {

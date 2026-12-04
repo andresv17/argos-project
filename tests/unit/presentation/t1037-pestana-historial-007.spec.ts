@@ -13,7 +13,7 @@ import { dashboard } from './presentation-fixtures.ts';
 
 const noop = (): void => undefined;
 const SLOT = h('p', null, 'RANURA-ARCHIVOS');
-const ORDER = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Parámetros', 'Historial / archivos'];
+const ORDER = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Salud', 'Historial / archivos'];
 const SOURCE = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
 const PANEL_SOURCE = readFileSync('src/presentation/web/components/RegistroPanel.tsx', 'utf8');
 type Role = 'OWNER' | 'READER';
@@ -26,7 +26,7 @@ const tabs = (markup: string): string[] => [...subTablist(markup).matchAll(/<but
 const tabpanel = (markup: string): string => markup.slice(markup.indexOf('<div id="module-panel-'));
 
 describe('T1037 siete pestañas en orden (REQ-PES7-001; SC-007-005)', () => {
-  it('[SC-007-005] con mediaSlot el tablist tiene 7 pestañas y «Historial / archivos» es la última, tras Parámetros', () => {
+  it('[SC-007-005] con mediaSlot el tablist tiene 7 pestañas y «Historial / archivos» es la última, tras Salud', () => {
     expect(tabs(render('weights'))).toEqual(ORDER);
   });
 

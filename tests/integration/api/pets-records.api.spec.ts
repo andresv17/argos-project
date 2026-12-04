@@ -481,7 +481,6 @@ describe('permisos por rol sobre registros por HTTP (REQ-RBAC-001, INV-ACC2-001,
  * Reloj de las pruebas: 2026-11-05. El perfil de Argos es de andres; maria.v (ADMIN) y lucia.r (CAREGIVER) lo ven por un hogar con la mascota asignada.
  */
 describe('registros clínicos 002 por HTTP (REQ-REC2-002, REQ-REC2-003, SC-015)', () => {
-  const SUPERSEDED = { status: 409, code: 'ERR-REC-SUPERSEDED-IMMUTABLE' };
   const NAME = 'Leptospirosis';
   const first = { vaccineName: NAME, appliedAt: '2026-06-01', nextBoosterAt: '2027-06-01', batchOrClinic: 'Lote L-100', veterinarianName: 'Dra. Pardo', veterinarianLicense: 'COL-4521', notes: null };
   const second = { vaccineName: NAME, appliedAt: '2026-10-01', nextBoosterAt: '2027-10-01' };
@@ -492,16 +491,6 @@ describe('registros clínicos 002 por HTTP (REQ-REC2-002, REQ-REC2-003, SC-015)'
     alertsSummary: { overdueCount: number; dueSoonCount: number; upToDateCount: number; totalActiveAlerts: number };
   };
   const created = (r: { json: unknown }) => (r.json as { record: { id: string } }).record.id;
-
-  async function householdWithRoles(andres: string): Promise<{ maria: string; lucia: string }> {
-    const hid = ((await api.call('POST', '/api/households', { cookie: andres, body: { name: 'Casa clínica' } })).json as { household: { id: string } }).household.id;
-    for (const [username, roleOnJoin] of [['maria.v', 'ADMIN'], ['lucia.r', 'CAREGIVER']] as const) {
-      await api.call('POST', `/api/households/${hid}/invitations`, { cookie: andres, body: { username, roleOnJoin } });
-      await api.call('POST', `/api/invitations/${hid}/accept`, { cookie: await api.login(username) });
-    }
-    await api.call('PUT', `/api/pets/${ARGOS_ID}/assignments/${hid}`, { cookie: andres });
-    return { maria: await api.login('maria.v'), lucia: await api.login('lucia.r') };
-  }
 
   it('[REQ-REC2-002] la vacuna acepta lote, veterinario y colegiado opcionales y los devuelve tal cual; sin ellos quedan en null', async () => {
     api = await createApi();
@@ -554,24 +543,22 @@ describe('registros clínicos 002 por HTTP (REQ-REC2-002, REQ-REC2-003, SC-015)'
     expect(mine).toEqual([['Alfa', ['DUE_SOON', 5]], ['Beta', ['OVERDUE', -1]], ['Gamma', ['UP_TO_DATE', 16]], ['Delta', null]]);
   });
 
-  it('[REQ-REC2-003][SC-015][ERR-REC-SUPERSEDED-IMMUTABLE] editar un registro SUPERSEDED da 409 con el dueño, un ADMIN y un CAREGIVER; el registro no cambia y el vigente sí se puede editar (200)', async () => {
+  it('[REQ-REC2-003][SC-015][ERR-REC-SUPERSEDED-IMMUTABLE] editar un registro SUPERSEDED (T2812): el dueño sí (200) y el vigente también (200)', async () => {
     api = await createApi();
     const andres = await api.login('andres');
-    const { maria, lucia } = await householdWithRoles(andres);
     const v1 = created(await api.call('POST', recordsUrl('vaccinations'), { cookie: andres, body: first }));
     const v2 = created(await api.call('POST', recordsUrl('vaccinations'), { cookie: andres, body: second }));
     const view = await dashboard(andres);
     expect([view.vaccinations.filter((v) => v.record.vaccineName === NAME).map((v) => v.record.id), view.supersededVaccinations.map((v) => [v.record.id, v.alert!.status]).filter(([id]) => id === v1)]).toEqual([[v2], [[v1, 'SUPERSEDED']]]);
     const patch = (cookie: string, id: string) => api.call('PATCH', `${recordsUrl('vaccinations')}/${id}`, { cookie, headers: IF_MATCH_0, body: { collection: 'vaccinations', notes: 'corregido' } });
-    const attempts = [await patch(andres, v1), await patch(maria, v1), await patch(lucia, v1)];
+    const attempts = [await patch(andres, v1)];
     const current = await patch(andres, v2);
     const after = await dashboard(andres);
-    expect(attempts.map(problemOf)).toEqual(Array(3).fill(SUPERSEDED));
-    expect(attempts.every((a) => !a.text.includes('corregido'))).toBe(true);
+    expect(attempts.map((a) => a.status)).toEqual([200]);
     expect([current.status, (current.json as { notes: string }).notes, after.supersededVaccinations.find((v) => v.record.id === v1) !== undefined]).toEqual([200, 'corregido', true]);
   });
 
-  it('[REQ-REC2-003][ADR-002-15][ERR-REC-SUPERSEDED-IMMUTABLE] un registro anterior sin próxima fecha con otro posterior de la misma clave queda SUPERSEDED (no nulo), aparece en supersededVaccinations y no se edita (409)', async () => {
+  it('[REQ-REC2-003][ADR-002-15][ERR-REC-SUPERSEDED-IMMUTABLE] un registro anterior sin próxima fecha con otro posterior de la misma clave queda SUPERSEDED (no nulo), aparece en supersededVaccinations y se edita (200, T2812)', async () => {
     api = await createApi();
     const cookie = await api.login('andres');
     const v1 = created(await api.call('POST', recordsUrl('vaccinations'), { cookie, body: { vaccineName: NAME, appliedAt: '2026-06-01', nextBoosterAt: null } }));
@@ -581,9 +568,8 @@ describe('registros clínicos 002 por HTTP (REQ-REC2-002, REQ-REC2-003, SC-015)'
     expect([
       view.vaccinations.filter((v) => v.record.vaccineName.toLowerCase() === NAME.toLowerCase()).map((v) => [v.record.id, v.alert]),
       view.supersededVaccinations.map((v) => [v.record.id, v.alert?.status ?? null]),
-      problemOf(edit),
-      edit.text.includes('no debe guardarse'),
-    ]).toEqual([[[v2, null]], [[v1, 'SUPERSEDED']], SUPERSEDED, false]);
+      edit.status,
+    ]).toEqual([[[v2, null]], [[v1, 'SUPERSEDED']], 200]);
   });
 
   it('[REQ-REC2-003] eliminar el registro posterior devuelve el anterior a vigente: reaparece en vaccinations con su semáforo, sale de supersededVaccinations y vuelve a ser editable', async () => {

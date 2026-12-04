@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/scene-eligibility.schema.json",
+  "title": "SceneEligibilitySchema",
+  "description": "Delta INCREMENTAL de la feature 020 (DRAFT) [REQ-UXM20-005, REQ-UXM20-006, INV-020-001]. Archivo NUEVO: no altera scene.schema.json de 006. Redefine solo el enum SceneBlockedReasonV20 (006 + NO_PETS) para que SceneView lo declare sin editar 006; la forma completa de SceneView se reutiliza de 006.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": [
+      "specs/006-escena-hogar-pixel-art/contracts/schemas/scene.schema.json#/$defs/SceneView (sin editarlo)"
+    ],
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-03): +NO_PETS en SceneActions.blockedReason. Orden en el POST (RequestSceneGenerationUseCase): permisos (403/404) -> ERR-SCENE-DISABLED (009) -> ERR-SCENE-NO-PETS (hogar sin mascotas vivas asignadas; mismo filtro del snapshot, excluye DECEASED) -> consentimiento -> limites/cuota -> generador; sin intento, sin descuento y sin llamada (AD-20-04). El estado lo fija solo Neo.",
+    "traceability": [
+      "REQ-UXM20-005",
+      "REQ-UXM20-006",
+      "INV-020-001"
+    ]
+  },
+  "$defs": {
+    "SceneBlockedReasonV20": {
+      "description": "SceneActions.blockedReason de 006 1.3.0 mas NO_PETS (hogar sin mascotas asignadas). Orden de causas: ROLE > GENERATING > NO_PETS > CONSENT_REQUIRED > QUOTA_EXHAUSTED > GLOBAL_QUOTA_EXHAUSTED > NO_CHANGES > COOLDOWN. Un cliente que no conozca el valor lo trata como bloqueo generico.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "NO_CHANGES",
+        "QUOTA_EXHAUSTED",
+        "GLOBAL_QUOTA_EXHAUSTED",
+        "GENERATING",
+        "CONSENT_REQUIRED",
+        "ROLE",
+        "COOLDOWN",
+        "NO_PETS",
+        null
+      ]
+    }
+  }
+}

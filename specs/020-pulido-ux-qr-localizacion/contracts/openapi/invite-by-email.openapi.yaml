@@ -1,0 +1,79 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 020 (invitar por correo electronico, #143)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 020 (DRAFT 0.1.0, Architect 2026-12-03, Q20-04 = 1). Archivo NUEVO: no altera 004 ni 012.
+    inviteMember (POST /households/{householdId}/invitations, 004) e inviteCoOwner (POST /pets/{petId}/co-owners, 012) aceptan, ademas de username, un correo completo (oneOf username | email).
+    INV-020-005: la respuesta es el 202 UNICO y neutro vigente, con identico cuerpo, latencia observable y llamadas a puertos exista o no la cuenta, sea o no elegible (PENDING_APPROVAL, eliminada, ya miembro). No se envia correo. El correo NO se devuelve, NO se escribe en logs, auditoria, invitaciones ni notificaciones; solo se resuelve con findVerifiedByEmail (indice unico parcial sobre correo verificado; listByEmail NO es unico y no se usa) tras normalizar (trim, minusculas, NFC). Correo sin titular verificado, duplicado sin verificar, inexistente o inelegible: el mismo 202. En co-propiedad con mas de un propietario NO se sella el correo (012 REQ-OWN12-002 / trinity R-09 solo aplica al username): se guarda solo targetUserId y, si no hay cuenta elegible, se muestra a los demas propietarios un texto generico sin identificador.
+    Comparte el limitador de busqueda de invitados y los topes de invitacion (INVITE_MAX_PER_WINDOW, CO_OWNER_INVITES_PER_USER_PER_DAY): un correo cuenta como un intento. Sin codigos nuevos: ERR-SCHEMA-VALIDATION-FAILED (correo invalido, 422, sin reflejar el valor), ERR-RATE-LIMITED, ERR-ACC-FORBIDDEN, ERR-HOUSE-NOT-FOUND, ERR-PET-NOT-FOUND heredados.
+    Si Neo elige Q20-04 = 2 (mostrar coincidencia) este documento se retira y se redacta otro con revision de /trinity.
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-03): inviteMember e inviteCoOwner con cuerpo username|email (CHANGED, retrocompatible). El estado lo fija solo Neo."
+    traceability: [REQ-CLI20-004, INV-020-005, EDGE-020-006, NFR-020-003]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: households
+  - name: co-ownership
+paths:
+  /households/{householdId}/invitations:
+    parameters:
+      - name: householdId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [households]
+      operationId: inviteMember
+      summary: "Invita por username o por correo con rol; respuesta uniforme [REQ-CLI20-004, INV-020-005]"
+      x-sdd-change: CHANGED
+      x-sdd-requirements: [REQ-CLI20-004, INV-020-005]
+      x-sdd-rbac-action: "MANAGE_HOUSEHOLD_MEMBERS"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'https://argos.local/contracts/schemas/invite-by-email.schema.json#/$defs/InviteMemberInputV20' }
+      responses:
+        '202': { description: "Mismo cuerpo y tiempo que 004 en todos los casos" }
+        '401': { description: "ProblemDetails" }
+        '403': { description: "ProblemDetails" }
+        '404': { description: "ProblemDetails" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED sin reflejar el valor" }
+        '429': { description: "ERR-RATE-LIMITED" }
+  /pets/{petId}/co-owners:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [co-ownership]
+      operationId: inviteCoOwner
+      summary: "Invita a un co-propietario por username o correo [REQ-CLI20-004, INV-020-005]"
+      x-sdd-change: CHANGED
+      x-sdd-requirements: [REQ-CLI20-004, INV-020-005]
+      description: "Cuerpo: el de 012 (InviteCoOwnerRequest, solo username) o { email }; mutuamente excluyentes. Respuesta 202 unica de 012."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { $ref: 'https://argos.local/contracts/schemas/invite-by-email.schema.json#/$defs/InviteCoOwnerByEmail' }
+                - { $ref: 'https://argos.local/contracts/schemas/pet-co-owner.schema.json#/$defs/InviteCoOwnerRequest' }
+      responses:
+        '202': { description: "Respuesta unica de 012" }
+        '401': { description: "ProblemDetails" }
+        '403': { description: "ProblemDetails" }
+        '404': { description: "ProblemDetails" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED" }
+        '429': { description: "ERR-RATE-LIMITED" }

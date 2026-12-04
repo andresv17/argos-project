@@ -10,6 +10,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { stripImageMetadata } from '../../src/domain/images/image-metadata-stripper.ts';
 import { ARGOS } from '../fixtures/application-harness.ts';
 import { CHROMIUM_CANVAS_WEBP, WEBKIT_CANVAS_JPEG } from '../fixtures/avatar-navegadores-reales-011.ts';
+import { SECRETS as EXIF_SECRETS, contains as containsText, jpegWithExif } from '../fixtures/orientation-images-020.ts';
+import { readOrientation } from '../../src/domain/images/sanitize-keeping-orientation.ts';
 import { createShareApi, type ShareApi } from '../fixtures/share-api-harness.ts';
 import { KEY } from '../fixtures/share-harness.ts';
 
@@ -45,6 +47,13 @@ describe('T1535 avatar compartido con fotos reales de AvatarCropper (REQ-VET11-0
     const result = stripImageMetadata('image/jpeg', WEBKIT_CANVAS_JPEG);
     expect(result.ok).toBe(true);
     if (result.ok) expect([...result.bytes.slice(0, 2)]).toEqual([0xff, 0xd8]);
+  });
+
+  it('[REQ-VET11-002][INV-020-003][T2903] el avatar publico de una foto legada (GPS, serie, orientación 8) sale sin metadatos y CON la orientación 8', async () => {
+    const r = await publicAvatar(jpegWithExif({ orientation: 8 }), 'image/jpeg');
+    expect([r.status, r.type.startsWith('image/jpeg')]).toEqual([200, true]);
+    for (const secret of EXIF_SECRETS) expect(containsText(r.body, secret), secret).toBe(false);
+    expect(readOrientation('image/jpeg', r.body)).toBe(8);
   });
 
   it('[REQ-VET11-002][SC-011-037] GET del avatar publico con el WebP real de Chromium responde 200 image/webp', async () => {

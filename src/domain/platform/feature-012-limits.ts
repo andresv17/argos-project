@@ -122,6 +122,12 @@ export const CRITICAL_ALLERGY_MAX_CODE_POINTS = 60;
 export const QR_URL_MAX_BYTES = 106;
 /** Lecturas públicas por IP (HMAC; IPv6 por /64) y minuto: contador EN MEMORIA acotado por proceso (REQ-QR12-007, SC-012-129). */
 export const QR_SCAN_MAX_PER_IP_PER_MINUTE = 30;
+/**
+ * 020 (Q-B3, aceptado por Neo): una visita completa a la ficha pública son 3 aciertos del mismo contador (shell `/e/`, ficha `/api/emergency/{token}` y foto `/api/emergency/{token}/photo`), así que el tope de
+ * `QR_SCAN_MAX_PER_IP_PER_MINUTE` equivale a 10 visitas por IP y minuto. El valor numérico NO cambia: lo fija `emergency-card.schema.json` (`x-sdd-constants`, APPROVED).
+ */
+export const QR_SCAN_HITS_PER_VISIT = 3;
+export const QR_SCAN_MAX_VISITS_PER_IP_PER_MINUTE = 10;
 /** Tope de entradas del mapa de IP del contador público (propuesta del Architect: 10000); lleno = se descartan vencidas y luego la menos reciente, sin rechazar. */
 export const QR_SCAN_MAX_TRACKED_IPS = 10_000;
 /** Granularidad de `last_scanned_at`: una escritura por intervalo y ficha (INV-QR12-006). */

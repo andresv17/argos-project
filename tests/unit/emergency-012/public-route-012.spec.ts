@@ -51,10 +51,10 @@ const publicHeaders = (headers: Record<string, unknown>) => {
 const noAccessControl = (headers: Record<string, unknown>) => expect(Object.keys(headers).filter((h) => h.toLowerCase().startsWith('access-control-'))).toEqual([]);
 
 describe('T1674 ruta pública: vista mínima y 404 uniforme', () => {
-  it('[SC-012-051] token válido: 200 con solo {petName, criticalAllergies, contactPhones} y cabeceras públicas, sin cookies', async () => {
+  it('[SC-012-051] token válido: 200 con solo {petName, criticalAllergies, contactPhones, photoUrl: null} (020, T2755: sin foto) y cabeceras públicas, sin cookies', async () => {
     const res = await (await boot()).inject({ method: 'GET', url: `/api/emergency/${TOKEN}` });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual(VIEW);
+    expect(res.json()).toEqual({ ...VIEW, photoUrl: null });
     publicHeaders(res.headers);
     expect(res.headers['set-cookie']).toBeUndefined();
   });
@@ -130,6 +130,21 @@ describe('T1674 shell /e/:token y límite de tasa por IP', () => {
     expect(a.body).not.toContain(TOKEN);
     expect(a.body).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>|og:|twitter:/i);
     expect(seen).toEqual([]); // el shell no consulta la ficha
+  });
+
+  it('[SC-012-087][020 Q-B3] una visita completa (shell /e/ + ficha + foto) cuenta 3 aciertos: 10 visitas por IP y minuto pasan y la 11.ª se limita desde su primer acierto; otra IP no se ve afectada', async () => {
+    const instance = await boot();
+    const ip = '203.0.113.20';
+    const get = (url: string) => instance.inject({ method: 'GET', url, remoteAddress: ip });
+    for (let visit = 1; visit <= 10; visit += 1) {
+      expect((await get(`/e/${TOKEN}`)).statusCode, `visita ${visit}: shell`).toBe(200);
+      expect((await get(`/api/emergency/${TOKEN}`)).statusCode, `visita ${visit}: ficha`).toBe(200);
+      expect((await get(`/api/emergency/${TOKEN}/photo`)).statusCode, `visita ${visit}: foto`).not.toBe(429);
+    }
+    const eleventh = await get(`/e/${TOKEN}`);
+    expect(eleventh.statusCode).toBe(429);
+    expect(eleventh.json()).toMatchObject({ code: 'ERR-RATE-LIMITED', instance: '/emergency' });
+    expect((await instance.inject({ method: 'GET', url: `/e/${TOKEN}`, remoteAddress: '203.0.113.21' })).statusCode).toBe(200);
   });
 
   it('[SC-012-087] más de 30 peticiones por IP y minuto (GET, HEAD y OPTIONS cuentan, también el shell): 429 ERR-RATE-LIMITED uniforme con Retry-After e instance «/emergency»; otra IP no se ve afectada', async () => {

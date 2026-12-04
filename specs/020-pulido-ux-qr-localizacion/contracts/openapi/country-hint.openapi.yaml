@@ -1,0 +1,59 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 020 (pais detectado para el indicativo telefonico, #136)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 020 (DRAFT 0.1.0, Architect 2026-12-03). Archivo NUEVO.
+    GET /account/country-hint devuelve el codigo ISO 3166-1 alfa-2 del pais de origen de la peticion segun la cabecera CF-IPCountry de Cloudflare, SOLO para ordenar el selector de indicativo (REQ-LOC20-003/004).
+    INV-020-004: NUNCA lee ni registra la IP (ni req.ip ni X-Forwarded-For); solo el valor de la cabecera, validado con ^[A-Z]{2}$ y descartando XX y T1. La cabecera es de confianza donde X-Origin-Verify es obligatorio (production/staging, 018); en dev/test solo ordena un selector. La aplicacion no lee ni registra la IP (el log de plataforma queda fuera de su control). Limitador por usuario nuevo para /account (no existe uno). Sin cabecera valida (desarrollo, Cloudflare sin la transformacion «Add visitor location headers», Q20-06) responde country null y el cliente usa navigator.language.
+    Exige sesion y X-Argos-Request; Cache-Control no-store; limitador por usuario existente (429 ERR-RATE-LIMITED). No persiste nada, no audita, no escribe el pais en logs. Sin codigos nuevos.
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-03): +getCountryHint (NEW). El estado lo fija solo Neo."
+    traceability: [REQ-LOC20-003, REQ-LOC20-004, INV-020-004, EDGE-020-005, NFR-020-003]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: account
+paths:
+  /account/country-hint:
+    get:
+      tags: [account]
+      operationId: getCountryHint
+      summary: "Pais de origen de la peticion para ordenar el indicativo [REQ-LOC20-004, INV-020-004]"
+      x-sdd-change: NEW
+      x-sdd-requirements: [REQ-LOC20-003, REQ-LOC20-004, INV-020-004]
+      x-sdd-rbac-action: "AUTHENTICATED (sin accion de dominio; cuenta propia)"
+      parameters:
+        - name: X-Argos-Request
+          in: header
+          required: true
+          schema: { type: string, const: '1' }
+      responses:
+        '200':
+          description: "Pais detectado o null"
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CountryHint' }
+        '401': { description: "Sin sesion (ProblemDetails de 001)" }
+        '403': { description: "ERR-AUTH-CSRF-REJECTED" }
+        '429': { description: "ERR-RATE-LIMITED" }
+components:
+  schemas:
+    CountryHint:
+      type: object
+      additionalProperties: false
+      required: [country]
+      properties:
+        country:
+          type: [string, 'null']
+          pattern: '^[A-Z]{2}$'
+          description: "ISO 3166-1 alfa-2 en mayusculas; null si no hay cabecera valida"

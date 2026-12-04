@@ -1,9 +1,9 @@
 /**
  * Vista PÚBLICA `/e/:token` de la ficha QR de emergencia (Feature 012, Bloque D, #32; T1676; REQ-QR12-004, REQ-QR12-009, INV-QR12-002): shell de la SPA, FUERA de la sesión (sin `/auth/me`, sin cookie).
- * Pide `GET /api/emergency/{token}` y muestra solo nombre, alergias críticas y teléfonos, como TEXTO plano (sin HTML ni enlazado automático; los teléfonos se muestran sin enlace `tel:`). Cualquier fallo
+ * Pide `GET /api/emergency/{token}` y muestra nombre, alergias críticas y teléfonos, como TEXTO plano (020, T2756: además la foto principal de la mascota si `photoUrl` no es `null`; sin `<img>` en cualquier otro caso) (sin HTML ni enlazado automático; los teléfonos se muestran sin enlace `tel:`). Cualquier fallo
  * es la misma pantalla «no disponible» (404 uniforme); el 429, «Demasiados intentos». Sin menú, analítica, recursos de terceros ni metaetiquetas `og:`/`twitter:`; el título nunca lleva el token.
  *
- * @implements REQ-PUB19-001, REQ-QR12-004, REQ-QR12-009, INV-QR12-002, SC-012-042
+ * @implements REQ-PUB19-001, REQ-QR12-004, REQ-QR12-009, INV-QR12-002, SC-012-042, EDGE-020-001
  */
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -11,6 +11,24 @@ import { Icon } from '../components/icons.tsx';
 import { PublicHeader } from '../components/PublicHeader.tsx';
 import { EmergencyApiError, fetchEmergencyPublic, type EmergencyPublicView } from '../emergency-api.ts';
 import { EMERGENCY_TEXTS, EMERGENCY_UI, publicHeading } from '../emergency-texts.ts';
+
+/** Forma cerrada de la ruta de la foto (contrato `emergency-photo.schema.json`): cualquier otra cosa (otro origen, `javascript:`, ruta ajena) se ignora y no se dibuja imagen. */
+const PHOTO_URL_PATTERN = /^\/api\/emergency\/[A-Za-z0-9_-]{43}\/photo$/;
+export const safeEmergencyPhotoUrl = (photoUrl: string | null | undefined): string | null => (typeof photoUrl === 'string' && photoUrl.length <= 200 && PHOTO_URL_PATTERN.test(photoUrl) ? photoUrl : null);
+
+/**
+ * Foto principal de la mascota (020, T2756, REQ-QRF20-002, EDGE-020-001). Sin `photoUrl` (o si la imagen no carga) no hay marco ni texto: queda el símbolo Tipi de siempre.
+ * `alt` solo con el nombre público de la mascota; `referrerPolicy: 'no-referrer'`; sin enlace ni descarga.
+ */
+function PublicPetPhoto({ src, petName, fallback }: { readonly src: string; readonly petName: string; readonly fallback: JSX.Element }): JSX.Element {
+  const [failed, setFailed] = useState(false);
+  if (failed) return fallback;
+  return (
+    <div data-testid="emergency-public-photo" className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white/10 sm:h-24 sm:w-24">
+      <img src={src} alt={`Foto de ${petName}`} width={96} height={96} referrerPolicy="no-referrer" decoding="async" draggable={false} onError={() => setFailed(true)} className="h-full w-full object-cover" />
+    </div>
+  );
+}
 
 export type EmergencyPublicState = { readonly kind: 'LOADING' } | { readonly kind: 'READY'; readonly view: EmergencyPublicView } | { readonly kind: 'NOT_FOUND' } | { readonly kind: 'RATE_LIMITED' } | { readonly kind: 'ERROR' };
 
@@ -25,6 +43,13 @@ export function EmergencyPublicDocument({ state, onRetry }: { readonly state: Em
     );
   if (state.kind === 'READY') {
     const { petName, criticalAllergies, contactPhones } = state.view;
+    const photoSrc = safeEmergencyPhotoUrl(state.view.photoUrl);
+    const symbol = (
+      // Draft 9: símbolo Tipi crema (fondo CSS local decorativo; sin `<img>` cuando no hay foto, prueba T1676) en cuadro de 64 px.
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10">
+        <div aria-hidden="true" className="h-8 w-8 bg-[url('/brand/tipi-simbolo-crema.svg')] bg-contain bg-center bg-no-repeat" />
+      </div>
+    );
     return (
       <main className="mx-auto max-w-xl p-4 text-white">
         <div className="relative grid gap-8 overflow-hidden rounded-[32px] bg-midnight p-8 shadow-2xl transition-transform hover:-translate-y-1">
@@ -33,10 +58,7 @@ export function EmergencyPublicDocument({ state, onRetry }: { readonly state: Em
               <span className="text-[10px] font-bold tracking-[0.2em] text-white/70">Identificación Crítica</span>
               <h1 className="min-w-0 break-words font-display text-2xl [overflow-wrap:anywhere] sm:text-3xl">{publicHeading(petName)}</h1>
             </div>
-            {/* Draft 9: símbolo Tipi crema (fondo CSS local decorativo; la página pública no lleva `<img>`, prueba T1676) en cuadro de 64 px. */}
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10">
-              <div aria-hidden="true" className="h-8 w-8 bg-[url('/brand/tipi-simbolo-crema.svg')] bg-contain bg-center bg-no-repeat" />
-            </div>
+            {photoSrc === null ? symbol : <PublicPetPhoto src={photoSrc} petName={petName} fallback={symbol} />}
           </div>
           <section aria-labelledby="pub-allergies" className="grid gap-3">
             <h2 id="pub-allergies" className="flex items-center gap-2 text-sm font-semibold tracking-widest text-red-300">

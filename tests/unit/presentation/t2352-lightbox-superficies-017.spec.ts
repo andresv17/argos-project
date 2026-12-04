@@ -31,7 +31,9 @@ describe('T2352 H-E2: cada superficie amplia SU ruta propia o acceso ya existent
   });
 
   it('[REQ-MED17-001][H-E2] los adoptantes pasan al lightbox exactamente ese origen: el hogar por householdPhotoPath, la escena por sceneImagePath, el album y Archivos por el acceso firmado', () => {
-    expect(src('components/HouseholdPhoto.tsx')).toMatch(/photoSrc=\{tag === null \? `\/api\/households\/\$\{householdId\}\/photo` : householdPhotoPath\(householdId, tag\)\}/);
+    // 020 (T2714, R20-01): la ruta propia se arma con householdThumbSrc (misma ruta, sobre householdPhotoPath).
+    expect(src('components/HouseholdPhoto.tsx')).toMatch(/photoSrc=\{householdThumbSrc\(householdId, tag\)\}/);
+    expect(src('household-photo-thumb.ts')).toMatch(/householdPhotoPath\(householdId, tag\)/);
     expect(src('components/HouseholdPhoto.tsx')).toMatch(/<ImageLightbox[\s\S]*?src=\{photoSrc\}/);
     expect(src('components/SceneBlock.tsx')).toMatch(/const src = view === null \? null : sceneImagePath\(scope, view\.imageTag\)/);
     expect(src('components/SceneBlock.tsx')).toMatch(/<ImageLightbox[\s\S]*?src=\{src\}/);
@@ -53,7 +55,8 @@ describe('T2352 H-E2: cada superficie amplia SU ruta propia o acceso ya existent
 describe('T2352 H-17-E2: la miniatura de la foto del hogar es data:, no blob: (la CSP img-src \'self\' data: bloquea blob:)', () => {
   it('[REQ-MED17-001][H-17-E2] HouseholdPhoto ya no crea ni revoca object URLs para la miniatura', () => {
     expect(src('components/HouseholdPhoto.tsx').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).not.toMatch(/createObjectURL|revokeObjectURL|\bblob:/);
-    expect(src('components/HouseholdPhoto.tsx')).toMatch(/setThumbSrc\(await blobToDataUrl\(mini\)\)/);
+    // 020 (T2714, R20-01): la miniatura ya no es data: (no hay fetch del objeto); es la ruta propia por <img>, sin blob: ni object URLs.
+    expect(src('components/HouseholdPhoto.tsx')).toMatch(/setThumbSrc\(householdThumbSrc\(householdId, tag\)\)/);
   });
   it('[REQ-MED17-001][H-17-E2] blobToDataUrl entrega el data: URI que lee el navegador y rechaza si la lectura falla', async () => {
     class OkReader {

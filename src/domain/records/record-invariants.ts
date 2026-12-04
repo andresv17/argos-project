@@ -59,6 +59,7 @@ import {
   validateCustomParameterRecordV17,
   validateUpdateCustomParameterInputV17,
 } from '../../generated/v41/index.ts';
+import { checkOccurredTimeZone } from './occurred-time-zone.ts';
 import { validateEventDateWindow } from '../shared/date-utils.ts';
 import { sortHistoricalRecords } from '../sorting/deterministic-sorter.ts';
 import { assertWeightWithinSpeciesLimits, weightKgToGrams } from './weight-limits.ts';
@@ -85,7 +86,7 @@ export interface RecordInputs {
   vaccinations: CreateVaccinationInput;
   dewormings: CreateDewormingInput;
   medicalVisits: CreateMedicalVisitInput;
-  customParameters: CreateCustomParameterInputV31 & { readonly occurredTime?: string | null };
+  customParameters: CreateCustomParameterInputV31 & { readonly occurredTime?: string | null; readonly occurredTimeZone?: string | null };
 }
 
 interface ValidatorWithErrors {
@@ -159,13 +160,45 @@ function lenientRecordValidator(validate: ValidatorWithErrors, defaults: Readonl
   );
   return wrapped;
 }
+/**
+ * T2801 (020, REQ-LOC20-002, EDGE-020-004): `occurredTimeZone` (IANA, opcional-nullable, solo en SYMPTOM) vive en `data` del parámetro. Los esquemas 017 de Create/Update/Record son cerrados y no la
+ * conocen; este envoltorio la separa, la valida contra la base IANA del runtime (422 `ERR-SCHEMA-VALIDATION-FAILED` sin reflejar el valor) y valida el resto con el esquema de 017.
+ * @implements REQ-LOC20-002, EDGE-020-004, NFR-020-003
+ */
+function withOccurredZone(validate: ValidatorWithErrors): ValidatorWithErrors {
+  const wrapped: ValidatorWithErrors = Object.assign(
+    (data: unknown): boolean => {
+      if (typeof data !== 'object' || data === null || Array.isArray(data) || !('occurredTimeZone' in data)) {
+        const ok = validate(data);
+        wrapped.errors = validate.errors ?? null;
+        return ok;
+      }
+      const { occurredTimeZone, ...rest } = data as Record<string, unknown>;
+      const zone = checkOccurredTimeZone(occurredTimeZone);
+      const category = rest['category'];
+      if (!zone.ok || (zone.zone !== null && category !== undefined && category !== 'SYMPTOM')) {
+        wrapped.errors = [{ instancePath: '/occurredTimeZone', message: 'no es una zona horaria válida para este registro', params: {} }];
+        return false;
+      }
+      // Edición solo de la zona: el esquema de 017 exige al menos un campo además de `collection`; se valida con un campo neutro (la edición real no lo lleva).
+      const probe = 'collection' in rest && Object.keys(rest).length === 1 ? { ...rest, notes: null } : rest;
+      const ok = validate(probe);
+      wrapped.errors = validate.errors ?? null;
+      return ok;
+    },
+    { errors: null as NonNullable<ValidatorWithErrors['errors']> | null },
+  );
+  return wrapped;
+}
+const validateCreateCustomParameter = withOccurredZone(validateCreateCustomParameterInputV17 as ValidatorWithErrors);
+const validateUpdateCustomParameter = withOccurredZone(validateUpdateCustomParameterInputV17 as ValidatorWithErrors);
 const validateStoredWeight = lenientRecordValidator(validateWeightRecordV31 as ValidatorWithErrors);
 const validateStoredBodyMeasurement = lenientRecordValidator(validateBodyMeasurementRecordV31 as ValidatorWithErrors);
 const validateStoredVaccination = lenientRecordValidator(validateVaccinationRecordV31 as ValidatorWithErrors);
 const validateStoredDeworming = lenientRecordValidator(validateDewormingRecordV31 as ValidatorWithErrors);
 const validateStoredMedicalVisit = lenientRecordValidator(validateMedicalVisitRecordV31 as ValidatorWithErrors);
 // 017: CustomParameterRecordV17 (con occurredTime obligatoria-nullable) sustituye a la forma 3.1.0; un registro previo sin la clave se lee con null (lectura tolerante).
-const validateStoredCustomParameter = lenientRecordValidator(validateCustomParameterRecordV17 as ValidatorWithErrors, { symptomType: null, severity: null, occurredTime: null });
+const validateStoredCustomParameter = lenientRecordValidator(withOccurredZone(validateCustomParameterRecordV17 as ValidatorWithErrors), { symptomType: null, severity: null, occurredTime: null });
 
 /** Comprobaciones de almacenamiento de los 6 módulos (SQLite y PostgreSQL): esquema 3.1.0 con `revision`. @implements REQ-BOR-005 */
 export const STORED_RECORD_CHECKS: { readonly [M in RecordModule]: (value: unknown) => value is RecordOf<M> } = {
@@ -239,7 +272,7 @@ export const RECORD_MODULES: Readonly<Record<RecordModule, RecordModuleRules>> =
   },
   customParameters: {
     record: ref('CustomParameterRecord', validateStoredCustomParameter),
-    input: ref('CreateCustomParameterInput', validateCreateCustomParameterInputV17),
+    input: ref('CreateCustomParameterInput', validateCreateCustomParameter),
     eventDateField: 'recordedAt',
     weightField: null,
     decimalFields: [],
@@ -351,7 +384,7 @@ const UPDATE_SCHEMAS: Readonly<Record<EditableRecordModule, { readonly collectio
   vaccinations: { collection: 'vaccinations', schema: ref('UpdateVaccinationInput', validateUpdateVaccinationInput) },
   dewormings: { collection: 'dewormings', schema: ref('UpdateDewormingInput', validateUpdateDewormingInput) },
   medicalVisits: { collection: 'visits', schema: ref('UpdateMedicalVisitInput', validateUpdateMedicalVisitInput) },
-  customParameters: { collection: 'custom-parameters', schema: ref('UpdateCustomParameterInput', validateUpdateCustomParameterInputV17) },
+  customParameters: { collection: 'custom-parameters', schema: ref('UpdateCustomParameterInput', validateUpdateCustomParameter) },
 };
 
 /** Módulo de la colección de la ruta `/records/{collection}` (RecordCollection del contrato); undefined si no existe. */

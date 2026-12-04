@@ -31,7 +31,6 @@ import {
   HCARE_TITLE,
   LEVEL_LABEL,
   TIMEZONE_INLINE,
-  TIMEZONE_LABEL,
   groupByTime,
   mapLimit,
   nextCareOccurrence,
@@ -148,7 +147,6 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
       <CarePurpose audience="TIPI" idPrefix="hcare">
         {petCount === 0 ? null : (
           <>
-            <p>{`${TIMEZONE_LABEL}${today === null ? '' : ` · ${today.date}`}`}</p>
             <p>{`${CARE_LIMITS_NOTICE}.`}</p>
             <p>{CARE_NO_REMINDERS_NOTICE}</p>
           </>
@@ -158,7 +156,9 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
         <p className="text-sm text-slate-800">{HCARE_NO_PETS}</p>
       ) : (
         <>
-          <LiveRegions error={props.error} notice={props.filterNotice ?? props.notice} />
+          <div className={props.error === null && (props.filterNotice ?? props.notice) === null ? 'sr-only' : 'grid min-w-0'}>
+            <LiveRegions error={props.error} notice={props.filterNotice ?? props.notice} />
+          </div>
           {status === 'loading' ? <p className="text-sm text-slate-700">{HCARE_LOADING}</p> : null}
           {status === 'error' ? (
             <div>

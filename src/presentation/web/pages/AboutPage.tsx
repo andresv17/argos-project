@@ -31,7 +31,11 @@ export function AboutContent({ about }: { readonly about: PublicAbout }): JSX.El
   return (
       <div className="grid gap-4 [&>*]:min-w-0">
         {about.photoUrl !== null ? (
-          <img src={about.photoUrl} alt={about.photoAlt} className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
+          // 020 (T2777, REQ-MED20-005, Q20-02): el texto de la foto también se muestra como pie visible; sin pie (vacío) no hay <figcaption>.
+          <figure className="m-0 grid min-w-0 gap-2">
+            <img src={about.photoUrl} alt={about.photoAlt} className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
+            {about.photoAlt.trim() === '' ? null : <figcaption className="text-sm text-text-muted [overflow-wrap:anywhere]">{about.photoAlt}</figcaption>}
+          </figure>
         ) : null}
         <div className="about-text grid min-w-0 gap-3 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:min-w-0 [&_a]:rounded-sm [&_a:focus]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-terracota [&_a:focus-visible]:ring-offset-2 [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">
           <AboutMarkdownView source={about.bodyMarkdown} headingOffset={1} />

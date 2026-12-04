@@ -17,6 +17,7 @@ import { usePublicStats } from '../use-public-stats.ts';
 import { CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
+import { BetaBadge } from '../components/BetaBadge.tsx';
 import { useSession } from '../session.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
@@ -35,10 +36,13 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
             <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
           </div>
           <div className="relative z-10 flex w-full flex-col justify-between p-16">
-            <h1 className="flex items-center">
-              {/* D-A de Neo: el logo Tipi es siempre la imagen SVG (nombre accesible «Tipi», T1911). */}
-              <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="flex items-center">
+                {/* D-A de Neo: el logo Tipi es siempre la imagen SVG (nombre accesible «Tipi», T1911). */}
+                <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto min-w-[6rem] shrink-0" />
+              </h1>
+              <BetaBadge tone="dark" />
+            </div>
             <div className="space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 backdrop-blur-md">
                 <Icon name="stars" className="h-5 w-5 text-lime" />
@@ -100,7 +104,11 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
             )}
             {/* REQ-ACC19-001 y D-B: logo Tipi gris centrado debajo de Google (imagen; es el nombre accesible de la marca en móvil, donde la mitad oscura no se muestra). */}
             <div className="mt-8 flex w-full justify-center border-t border-midnight/5 pt-8 opacity-40 grayscale transition-all duration-500 hover:grayscale-0">
-              <img src="/brand/tipi-logo-horizontal.svg" alt="" aria-hidden="true" data-testid="auth-logo-footer" width={266} height={150} className="h-8 w-auto" />
+              <img src="/brand/tipi-logo-horizontal.svg" alt="" aria-hidden="true" data-testid="auth-logo-footer" width={266} height={150} className="h-10 w-auto min-w-[4.5rem] shrink-0" />
+            </div>
+            {/* T2715 (020): en móvil la mitad oscura no se muestra; la insignia Beta va aquí (en 1024+ va junto al logo de la mitad oscura). */}
+            <div className="mt-3 flex w-full justify-center lg:hidden">
+              <BetaBadge />
             </div>
           </div>
         </div>

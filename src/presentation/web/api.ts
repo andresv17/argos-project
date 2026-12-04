@@ -9,7 +9,7 @@
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE, createApiClient } from '../../generated/api/client.ts';
 import type { components } from '../../generated/api/openapi-types.ts';
 import { CLIENT_REJECTED_CODE, CLIENT_UNAVAILABLE_CODE, REJECTED_MESSAGE, UNAVAILABLE_MESSAGE, catalogText, isCatalogCode, type ErrorCode } from './error-translator.ts';
-import { ERROR_CATALOG } from '../../generated/v40/errors/error-codes.ts';
+import { ERROR_CATALOG } from '../../generated/v42/errors/error-codes.ts';
 import { notifyActivity } from './activity.ts';
 import { businessRuleMessage, humanSchemaMessage } from './schema-messages.ts';
 

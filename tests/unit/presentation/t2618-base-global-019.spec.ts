@@ -51,7 +51,12 @@ describe('T2618 (b) tokens (REQ-VIS19-002)', () => {
   it('[REQ-VIS19-002] midnight #121623, forest #1F3D36, terracota #C4552D para texto y controles, y radios, sombras y degradados de los drafts', () => {
     const colors = extend['colors'] as Record<string, unknown>;
     expect([colors['midnight'], colors['forest'], colors['terracota'], colors['clay']]).toEqual(['#121623', '#1F3D36', '#C4552D', '#F4EFE8']);
-    expect(extend['borderRadius']).toEqual({ hero: '3rem', panel: '2.5rem', block: '2rem' });
+    // 020 (T2737, R20-01): los radios salen de variables CSS; en escritorio conservan los valores de 019 (:root de styles.css).
+    expect(extend['borderRadius']).toEqual({ hero: 'var(--radius-hero)', panel: 'var(--radius-panel)', block: 'var(--radius-block)' });
+    const rootCss = /:root\s*\{([^}]*)\}/.exec(readFileSync('src/presentation/web/styles.css', 'utf8'))?.[1] ?? '';
+    expect(rootCss).toContain('--radius-hero: 3rem');
+    expect(rootCss).toContain('--radius-panel: 2.5rem');
+    expect(rootCss).toContain('--radius-block: 2rem');
     expect(Object.keys(extend['boxShadow'] ?? {}).sort()).toEqual(['admin', 'glass', 'hero']);
     expect(Object.keys(extend['backgroundImage'] ?? {}).sort()).toEqual(['hero-gradient', 'hero-gradient-radial', 'page-gradient']);
   });
@@ -70,13 +75,14 @@ describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
 
   it('[REQ-VIS19-004] ningún texto se convierte a mayúsculas por código salvo las iniciales del avatar; la marca conserva «Tipi»', () => {
     const calls = SOURCES.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((t, i) => ({ at: `${relative(ROOT, f)}:${i + 1}`, t }))).filter(({ t }) => /toUpperCase|toLocaleUpperCase/.test(t));
-    expect(calls.map((c) => c.at)).toEqual(['src/presentation/web/view-model.ts:181']);
+    expect(calls.map((c) => c.at)).toEqual(['src/presentation/web/view-model.ts:183']);
     expect([WEB_BRAND, ADMIN_BRAND]).toEqual(['Tipi', 'Tipi']);
   });
 
   it('[EDGE-019-003] [REQ-VIS19-004] «Modo cuidador», «Mis tipis» e «Historial / archivos» en tipo frase; «Tipi» y «QR» se respetan', () => {
     const text = SOURCES.map((f) => readFileSync(f, 'utf8')).join('\n');
-    expect(text).not.toMatch(/Modo Cuidador|Mis Tipis|Ir a Propietarios/);
+    // 020 (F6): «Mis Tipis» es el rótulo pedido por Neo para el botón de Mascotas; solo se admite su constante única.
+    expect(text.replace("TIPIS_TAB_LABEL = 'Mis Tipis'", '')).not.toMatch(/Modo Cuidador|Mis Tipis|Ir a Propietarios/);
     expect(read('src/presentation/web/pet-sections.ts')).toContain("HISTORY_LABEL = 'Historial / archivos'");
     expect(text).toMatch(/Escanéame para conocer Tipi/);
   });

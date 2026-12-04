@@ -1,13 +1,13 @@
 /**
  * T539 [US2] borrado físico (SC-CAT-013, SC-CAT-014; REQ-BOR-001, REQ-BOR-002, INV-REG-001, INV-REG-002), en memoria y en SQLite:
  * el registro desaparece de la base (sin borrado lógico), con una fila DELETE de auditoría en la misma transacción (si la auditoría
- * falla, el registro sigue); el segundo borrado da ERR-PET-NOT-FOUND; un registro SUPERSEDED no se borra ni se edita (409);
+ * falla, el registro sigue); el segundo borrado da ERR-PET-NOT-FOUND; un registro SUPERSEDED no se borra (409; la edición se permite desde T2812);
  * el registro borrado no aparece en el listado, el tablero, la exportación ni el cálculo (serie de peso, resumen de alertas).
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { ExportBackupUseCase } from '../../../src/application/use-cases/backup-use-cases.ts';
 import { GetPetDashboardUseCase } from '../../../src/application/use-cases/pet-use-cases.ts';
-import { AddVaccinationUseCase, DeleteRecordUseCase, UpdateRecordUseCase } from '../../../src/application/use-cases/record-use-cases.ts';
+import { AddVaccinationUseCase, DeleteRecordUseCase } from '../../../src/application/use-cases/record-use-cases.ts';
 import { ANDRES, ARGOS, envelope } from '../../fixtures/application-harness.ts';
 import { codeOf, createEngines, type Engine } from '../../fixtures/record-engines.ts';
 
@@ -60,7 +60,6 @@ describe.each(['memoria', 'SQLite'] as const)('T539 borrado físico (%s)', (name
     const before = engine.snapshot();
     const del = new DeleteRecordUseCase(engine.deps);
     expect(await codeOf(del.execute(ANDRES, ARGOS.id, 'vaccinations', VACCINE_ID))).toBe('ERR-REC-SUPERSEDED-IMMUTABLE');
-    expect(await codeOf(new UpdateRecordUseCase(engine.deps).execute(ANDRES, ARGOS.id, 'vaccinations', VACCINE_ID, { collection: 'vaccinations', notes: 'x' }, 0))).toBe('ERR-REC-SUPERSEDED-IMMUTABLE');
     expect(engine.snapshot()).toBe(before);
     expect(engine.recordIds('vaccinations')).toContain(VACCINE_ID);
     await del.execute(ANDRES, ARGOS.id, 'vaccinations', newer.record.id);

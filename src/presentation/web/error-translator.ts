@@ -1,14 +1,14 @@
 /**
  * Traductor ÚNICO de errores de la API a texto para la persona (017, Bloque A, T2315; `AD-17-02`, `INV-BUG17-003`, `REQ-BUG17-003`).
  *
- * El texto sale SIEMPRE del catálogo generado vigente (`generated/v40`, unión de los catálogos 3.x), nunca de `problem.detail` del servidor (H-17-09); así todo código que el servidor
+ * El texto sale SIEMPRE del catálogo generado vigente (`generated/v42`, unión de los catálogos 004..017 + 020; 020 T2709 añade `ERR-SCENE-NO-PETS`), nunca de `problem.detail` del servidor (H-17-09); así todo código que el servidor
  * puede emitir es traducible (`código servidor ⊆ traducible`). Lo que NO es un código del catálogo (fallo de red, timeout, 502/503/504 con cuerpo que no es `problem+json`, 4xx sin
  * `code` como el 411 de protocolo) usa un TEXTO PROPIO de interfaz que no promete «sin cambios parciales» (puede haberse aplicado) y que no es un código de catálogo.
  * Lo usan `api.ts`, `record-actions.ts`, `user-avatar-api.ts`, `scene-view.ts` y `media-view.ts`.
  *
  * @implements REQ-BUG17-003, INV-BUG17-003, AD-17-02, ERR-INTERNAL-UNEXPECTED
  */
-import { ERROR_CATALOG, type ErrorCode } from '../../generated/v40/errors/error-codes.ts';
+import { ERROR_CATALOG, type ErrorCode } from '../../generated/v42/errors/error-codes.ts';
 
 export type { ErrorCode };
 

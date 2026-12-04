@@ -71,4 +71,10 @@ export function registerAdminAboutRoutes(app: FastifyInstance, { useCases }: Rou
     const view = await useCases.putAboutPhoto.execute({ adminId: adminId(request), ifMatch: request.headers['if-match'], bytes: rawBody(request.body) });
     return noStore(reply).header('etag', view.etag).status(200).send(view);
   });
+
+  // 020 (T2776, about-photo-delete.openapi.yaml): mismas comprobaciones y orden que el PUT de la foto; sin cuerpo.
+  app.delete('/api/admin/about/photo', { onRequest: adminGate(true) }, async (request, reply) => {
+    const view = await useCases.deleteAboutPhoto.execute({ adminId: adminId(request), ifMatch: request.headers['if-match'] });
+    return noStore(reply).header('etag', view.etag).status(200).send(view);
+  });
 }

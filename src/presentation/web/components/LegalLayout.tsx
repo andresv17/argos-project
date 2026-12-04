@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BackLink } from './BackNav.tsx';
 import { BRAND_NAME } from '../brand.ts';
+import { BetaBadge } from './BetaBadge.tsx';
 
 export function LegalLayout({ title, updated, children }: { readonly title: string; readonly updated: string; readonly children: ReactNode }): JSX.Element {
   return (
@@ -16,10 +17,11 @@ export function LegalLayout({ title, updated, children }: { readonly title: stri
         <div className="mb-4">
           <BackLink to="/">Volver a Tipi</BackLink>
         </div>
-        <header className="mb-4">
+        <header className="mb-4 flex items-center gap-2">
           <Link to="/" className="inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
-            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto" />
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-12 w-auto min-w-[6rem] shrink-0" />
           </Link>
+          <BetaBadge />
         </header>
         <main id="main-content" className="legal-text break-words text-text-primary">
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-primary sm:text-5xl">{title}</h1>

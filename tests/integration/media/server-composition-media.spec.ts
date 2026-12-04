@@ -20,10 +20,10 @@ vi.mock('../../../src/infrastructure/adapters/gcs-media-storage.adapter.ts', () 
   },
 }));
 
-// Timeout de ejecución propio (15000 ms) por test: cada test levanta createProductionApp real (arranque completo con 18 migraciones y
+// Timeout de ejecución propio (30000 ms, aprobado por Neo tras la carga de test:gate en 020) por test: cada test levanta createProductionApp real (arranque completo con 18 migraciones y
 // validadores), lo que roza el default de 5000 ms bajo carga paralela. Medición: .specify/memory/audits/keymaker-009-timeouts-composicion.md.
 // No se relaja ninguna aserción ni se sube el testTimeout global.
-const COMPOSITION_TIMEOUT_MS = 15_000;
+const COMPOSITION_TIMEOUT_MS = 30_000;
 
 const PET = '8d3a4c32-7a9b-4f3e-9a58-2b5ad8b6f001';
 let dir = '';

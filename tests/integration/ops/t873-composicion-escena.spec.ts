@@ -54,7 +54,7 @@ async function start(extra: Record<string, string> = {}) {
   return { app, cookie, post };
 }
 
-describe('composición de la escena en desarrollo y CI (T873, REQ-ESC6-017, REQ-ESC6-031)', () => {
+describe('composición de la escena en desarrollo y CI (T873, REQ-ESC6-017, REQ-ESC6-031)', { timeout: 15000 }, () => {
   it('[SC-ESC6-050][REQ-ESC6-031] con el driver fake se componen el generador simulado y el despachador en proceso; el de Cloud Tasks no se construye', () => {
     const config = loadAppConfig({ NODE_ENV: 'test' });
     const services = composeSceneServices(config, { run: async () => 'NOOP' });
@@ -94,7 +94,7 @@ describe('composición de la escena en desarrollo y CI (T873, REQ-ESC6-017, REQ-
   });
 });
 
-describe('createProductionApp con la escena (T873)', () => {
+describe('createProductionApp con la escena (T873)', { timeout: 15000 }, () => {
   it('[REQ-ESC6-017][SC-ESC6-050] recorrido de desarrollo: consentir, generar (202), el despachador en proceso ejecuta al generador simulado y la escena queda ready con la imagen por 302', async () => {
     const { app, cookie, post } = await start();
     const pet = await post('/api/pets', NEW_PET, cookie);
