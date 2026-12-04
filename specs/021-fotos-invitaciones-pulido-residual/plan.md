@@ -1,6 +1,6 @@
 # Implementation Plan: Fotos guardadas, invitaciones y pulido residual (Feature 021)
 
-**Estado**: `DRAFT` · **Spec**: `spec.md` · **Tasks**: `tasks.md` · **Input**: `claude/inbox-feature-021.md` (GH: pendiente de Neo; #137, #138, #139, #147..#150 fuera: D-F)
+**Estado**: `LOCKED` (firmado por Neo, Nivel 2, T2915, 2026-12-04) · **Spec**: `spec.md` · **Tasks**: `tasks.md` · **Input**: `claude/inbox-feature-021.md` (GH: pendiente de Neo; #137, #138, #139, #147..#150 fuera: D-F)
 
 ## Resumen técnico
 Feature pequeña y de riesgo operativo, no de interfaz. **0 contratos nuevos** (D-E 5). Cambios acotados:

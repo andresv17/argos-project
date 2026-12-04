@@ -2,7 +2,7 @@
 
 **Feature Branch**: `021-fotos-invitaciones-pulido-residual` (a crear localmente desde `main` @ `bc72270` por `/morpheus`; la 020 cerró al 100 %, 108 `[x]`)
 **Created**: 2026-12-04 · **Ajustado**: 2026-12-04 (decisiones D-A..D-F de Neo, hallazgos de `/mouse`, `/rama`, `/trinity`, `/mifune`)
-**Status**: `DRAFT` (el pase a `APPROVED` es solo de Neo, Nivel 2, T2915)
+**Status**: `APPROVED` (firmado por Neo, Nivel 2, T2915, 2026-12-04)
 **Input**: `claude/inbox-feature-021.md` (decisiones D1..D3 y pendientes heredados de 020), tratado como el prompt funcional de Neo. Lectura de apoyo: `claude/entorno-y-lecciones.md`, `claude/registro-proceso-argos.md`, `specs/020-pulido-ux-qr-localizacion/` (formato), `claude/log-rama.md` (H-RAMA-T2821-03, H-RAMA-T2912-01..04), `claude/diag-020-T2755a-exif-fotos.md`.
 
 > Regla de redacción: la spec **no inventa decisiones de producto**. Todas las preguntas `Q21-NN` y las decisiones `D-A..D-F` tienen respuesta de Neo (ver «Decisiones de Neo»); no queda ninguna pregunta abierta. **Etiquetas `[GH:#N]`:** el inbox no trae ningún Issue para los puntos de esta feature, por lo que **no se inventa ninguna**; los bloques quedan marcados «GH: pendiente de Neo» y, por D-F, ningún Issue de #137, #138, #139, #147, #148, #149, #150 se asocia a la 021.
