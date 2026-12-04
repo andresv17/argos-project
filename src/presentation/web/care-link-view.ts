@@ -4,7 +4,7 @@
  *
  * @implements REQ-ENL15-001, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-008, MAG-E-01, MAG-E-05, MAG-E-06, MAG-E-07, INV-ENL15-010, NFR-015-004, REQ-CLI20-008
  */
-import { bogotaMoment, TIMEZONE_INLINE, doseText } from './care-view.ts';
+import { bogotaMoment, doseText } from './care-view.ts';
 import type { CareRoutineView, CareKind, OccurrenceState } from './care-api.ts';
 import type { CareLinkState, CareLinkTtlHours, CareLinkView, OptInIneligibleReason } from './care-link-api.ts';
 
@@ -119,10 +119,10 @@ export function shortMomentText(iso: string): string {
   const m = bogotaMoment(Date.parse(iso));
   return m === null ? '' : `${m.day} ${m.month} a las ${m.time}`;
 }
-/** «Vence el lunes 2 dic a las 14:35 (hora de Bogotá).» para una vigencia en horas desde `nowMs` (MAG-E-05). */
-export const expiryPreviewText = (nowMs: number, hours: number): string => `Vence el ${dayMomentText(nowMs + hours * 3_600_000)} (${TIMEZONE_INLINE}).`;
+/** «Vence el lunes 2 dic a las 14:35.» para una vigencia en horas desde `nowMs` (MAG-E-05). */
+export const expiryPreviewText = (nowMs: number, hours: number): string => `Vence el ${dayMomentText(nowMs + hours * 3_600_000)}.`;
 /** Mismo texto desde el vencimiento real que devolvió el servidor. */
-export const expiryText = (iso: string): string => `Vence el ${dayMomentText(Date.parse(iso))} (${TIMEZONE_INLINE}).`;
+export const expiryText = (iso: string): string => `Vence el ${dayMomentText(Date.parse(iso))}.`;
 
 export interface CareLinkRowText {
   readonly created: string;

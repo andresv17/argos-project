@@ -165,10 +165,10 @@ describe('T2041 (3) copy del acceso del cuidador sin jerga (REQ-CUI15-002, SC-01
 
 describe('T2041 (4) «Próxima: …» con fecha y hora de Bogotá (REQ-CUI15-003, SC-015-016, EDGE-015-016, INV-CUI15-002)', () => {
   it('formato nuevo en America/Bogota, es-CO: hoy, mañana y día de la semana con día y mes abreviado', () => {
-    expect(nextRoutineText({ title: 'Medicina', date: '2026-11-29', time: '20:00', daysAhead: 0 })).toBe('Próxima: Medicina · hoy, 29 nov, a las 20:00 (hora de Bogotá)');
-    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '07:30', daysAhead: 1 })).toBe('Próxima: Paseo · mañana, 30 nov, a las 07:30 (hora de Bogotá)');
-    expect(nextRoutineText({ title: 'Paseo', date: '2026-12-01', time: '07:30', daysAhead: 2 })).toMatch(/^Próxima: Paseo · martes 1 dic,? a las 07:30 \(hora de Bogotá\)$/);
-    expect(nextRoutineText({ title: 'Cena', date: '2027-03-15', time: '19:05', daysAhead: 5 })).toMatch(/^Próxima: Cena · lunes 15 mar,? a las 19:05 \(hora de Bogotá\)$/);
+    expect(nextRoutineText({ title: 'Medicina', date: '2026-11-29', time: '20:00', daysAhead: 0 })).toBe('Próxima: Medicina · hoy, 29 nov, a las 20:00');
+    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '07:30', daysAhead: 1 })).toBe('Próxima: Paseo · mañana, 30 nov, a las 07:30');
+    expect(nextRoutineText({ title: 'Paseo', date: '2026-12-01', time: '07:30', daysAhead: 2 })).toMatch(/^Próxima: Paseo · martes 1 dic,? a las 07:30$/);
+    expect(nextRoutineText({ title: 'Cena', date: '2027-03-15', time: '19:05', daysAhead: 5 })).toMatch(/^Próxima: Cena · lunes 15 mar,? a las 19:05$/);
   });
   it('el formato anterior ya no existe: sin «Próxima rutina» ni fecha numérica dd/mm', () => {
     const text = nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 });
@@ -188,24 +188,24 @@ describe('T2041 (4) «Próxima: …» con fecha y hora de Bogotá (REQ-CUI15-003
       routines: { [PET]: { next: { title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 }, total: 1 } },
     } as HouseholdCareViewProps;
     const markup = renderToStaticMarkup(h(HouseholdCareView, props));
-    expect(markup).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30 \(hora de Bogotá\)/);
+    expect(markup).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30/);
     expect(markup).not.toContain('Próxima rutina');
   });
   it('TodaySection de la ficha: «Próxima: …» en el bloque «Hoy» cuando no hay pendientes (misma función, mismo texto)', () => {
     const NextRoutineLine = (carePanel as unknown as { NextRoutineLine: (p: { routines: readonly CareRoutineView[]; nowMs: number }) => JSX.Element }).NextRoutineLine;
     const sat10 = bogota('2026-11-28', '10:00');
     const withNext = renderToStaticMarkup(h(NextRoutineLine, { routines: [routine(1, { title: 'Paseo', timesOfDay: ['17:30'], daysOfWeek: [1] })], nowMs: sat10 }));
-    expect(withNext).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30 \(hora de Bogotá\)/);
+    expect(withNext).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30/);
     const none = renderToStaticMarkup(h(NextRoutineLine, { routines: [], nowMs: sat10 }));
     expect(none).toContain(HCARE_NO_NEXT);
     const today = renderToStaticMarkup(h(NextRoutineLine, { routines: [routine(2, { title: 'Medicina', timesOfDay: ['20:00'] })], nowMs: sat10 }));
-    expect(today).toContain('Próxima: Medicina · hoy, 28 nov, a las 20:00 (hora de Bogotá)');
+    expect(today).toContain('Próxima: Medicina · hoy, 28 nov, a las 20:00');
   });
   it('[EDGE-015-014] el borde de medianoche usa Bogotá y no UTC (23:30 -05 sigue siendo el mismo día)', () => {
     const late = bogota('2026-11-28', '23:30'); // en UTC ya es domingo 29
     const next = nextCareOccurrence([routine(1, { daysOfWeek: [6], timesOfDay: ['23:45'] })], late);
     expect(next).toMatchObject({ date: '2026-11-28', daysAhead: 0 });
-    expect(nextRoutineText(next!)).toBe('Próxima: Rutina 1 · hoy, 28 nov, a las 23:45 (hora de Bogotá)');
+    expect(nextRoutineText(next!)).toBe('Próxima: Rutina 1 · hoy, 28 nov, a las 23:45');
   });
 });
 

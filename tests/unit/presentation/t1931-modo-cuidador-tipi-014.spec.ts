@@ -114,9 +114,10 @@ describe('T1931 (2) nextCareOccurrence pura (REQ-CUI14-004, EDGE-014-004)', () =
     expect(nextCareOccurrence([late, early], SAT_10)).toMatchObject({ title: 'Cena', date: '2026-11-28', time: '18:00', daysAhead: 0 });
   });
   it('texto de «próxima rutina» (copy final de /sati) sin consejo clínico', () => {
-    // 015 (T2041, REQ-CUI15-003, acta /sati Bloque D): formato nuevo «Próxima: <tipo> · <día>, <d> <mes>, a las HH:MM (hora de Bogotá)»; cobertura equivalente a la de 014 (mañana, día de semana, estado vacío).
-    expect(nextRoutineText({ title: 'Medicina de la mañana', date: '2026-11-29', time: '08:00', daysAhead: 1 })).toBe('Próxima: Medicina de la mañana · mañana, 29 nov, a las 08:00 (hora de Bogotá)');
-    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 })).toMatch(/^Próxima: Paseo · lunes 30 nov,? a las 17:30 \(hora de Bogotá\)$/);
+    // 015 (T2041, REQ-CUI15-003, acta /sati Bloque D): formato nuevo «Próxima: <tipo> · <día>, <d> <mes>, a las HH:MM»; cobertura equivalente a la de 014 (mañana, día de semana, estado vacío).
+    expect(nextRoutineText({ title: 'Medicina de la mañana', date: '2026-11-29', time: '08:00', daysAhead: 1 })).toBe('Próxima: Medicina de la mañana · mañana, 29 nov, a las 08:00');
+    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 })).toMatch(/^Próxima: Paseo · lunes 30 nov,? a las 17:30$/);
+    expect(nextRoutineText({ title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 })).not.toMatch(/bogot/i); // REQ-CUI21-004
     expect(HCARE_NO_NEXT).toBe('Sin rutinas programadas en los próximos 7 días.');
   });
 });
@@ -167,11 +168,12 @@ const TWO_PETS = today([
 ]);
 
 describe('T1931 (3) HouseholdCareView con respuestas simuladas (REQ-CUI14-001..005, INV-CUI14-001)', () => {
-  it('un grupo por mascota en orden alfabético; hora de Bogotá y avisos de límites', () => {
+  it('un grupo por mascota en orden alfabético; la hora sin rótulo de zona (REQ-CUI21-004) y avisos de límites', () => {
     const markup = view({ today: TWO_PETS, access: { [PET_A]: access(), [PET_B]: access({ petId: PET_B }) } });
     expect(markup.indexOf('Atenea')).toBeGreaterThan(-1);
     expect(markup.indexOf('Atenea')).toBeLessThan(markup.indexOf('Zeus'));
-    expect(markup).toContain('08:00 (hora de Bogotá)');
+    expect(markup).toContain('08:00');
+    expect(markup).not.toMatch(/bogot/i); // D1 (REQ-CUI21-004): ningún rótulo de zona
     expect(markup).not.toContain('Hora de Bogotá · 2026-11-28'); // T2818: la línea «Hora de Bogotá · fecha» se quitó
     expect(markup).toContain('Las instrucciones las define el propietario');
   });
@@ -225,7 +227,7 @@ describe('T1931 (3) HouseholdCareView con respuestas simuladas (REQ-CUI14-001..0
     const empty = today([{ petId: PET_A, petName: 'Atenea', criticalAllergies: null, items: [] }]);
     const withNext = view({ petCount: 1, today: empty, routines: { [PET_A]: { next: { title: 'Paseo', date: '2026-11-30', time: '17:30', daysAhead: 2 }, total: 1 } } });
     expect(withNext).toContain('Sin pendientes hoy.');
-    expect(withNext).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30 \(hora de Bogotá\)/);
+    expect(withNext).toMatch(/Próxima: Paseo · lunes 30 nov,? a las 17:30/);
     const noNext = view({ petCount: 1, today: empty, routines: { [PET_A]: { next: null, total: 1 } } });
     expect(noNext).toContain('Sin pendientes hoy.');
     expect(noNext).toContain(HCARE_NO_NEXT);
@@ -264,7 +266,7 @@ describe('T1931 (5) acciones: 409 de doble toma y 429 con careProblemMessage (ED
     const existing = { performedByDisplayName: 'María', performedAt: '2026-11-28T13:30:00.000Z', status: 'DONE' as const };
     const outcome = await runCareAction(async () => { throw new CareApiError('ERR-CAR12-ALREADY-LOGGED', 409, null, existing); });
     expect(outcome).toEqual({ result: 'closed', text: conflictText(existing), notice: null });
-    expect(conflictText(existing)).toBe('Ya la registró María a las 08:30 (hora de Bogotá) como hecha. Revisa el registro antes de darla de nuevo.');
+    expect(conflictText(existing)).toBe('Ya la registró María a las 08:30 como hecha. Revisa el registro antes de darla de nuevo.');
   });
   it('429: texto con la espera; error de la acción conserva el formulario abierto', async () => {
     const limited = await runCareAction(async () => { throw new CareApiError('ERR-RATE-LIMITED', 429, null, null, 1800); });
@@ -276,7 +278,7 @@ describe('T1931 (5) acciones: 409 de doble toma y 429 con careProblemMessage (ED
     expect(forbidden).toEqual({ result: 'closed', text: 'texto de reversión', notice: null });
   });
   it('la tarjeta muestra el error de la acción junto a la ocurrencia', () => {
-    const markup = view({ petCount: 1, today: today([{ petId: PET_A, petName: 'Atenea', criticalAllergies: null, items: [occ()] }]), access: { [PET_A]: access() }, actionError: { key: `${ROUTINE_A}|08:00`, text: 'Ya la registró María a las 08:30 (hora de Bogotá) como hecha. Revisa el registro antes de darla de nuevo.' } });
+    const markup = view({ petCount: 1, today: today([{ petId: PET_A, petName: 'Atenea', criticalAllergies: null, items: [occ()] }]), access: { [PET_A]: access() }, actionError: { key: `${ROUTINE_A}|08:00`, text: 'Ya la registró María a las 08:30 como hecha. Revisa el registro antes de darla de nuevo.' } });
     expect(markup).toContain('Ya la registró María');
   });
 });

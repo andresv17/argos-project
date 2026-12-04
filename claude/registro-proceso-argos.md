@@ -4341,3 +4341,4 @@
 - 2026-12-04 morpheus: encabezado tasks.md:5 corregido (22 no asignados declarados). Mouse PASS condicionado a esa corrección, sin nueva ronda. Gate 021 cerrado; pendiente Neo: T2950 (ejecución), firma T2915, decisión invite_channel (migración aditiva H-02).
 - 2026-12-04 morpheus: trinity revisión corta (solo lectura) 021: CUMPLE. EDGE-021-001..012 cubren S01,S02,S09..S18; S03..S08 y S19 no aplican a la spec. Caveat: S01..S19 no están en disco (reconstrucción). Commit inicial eb90e81 en rama local 021 (sin push).
 - 2026-12-04 keymaker 021 Fase 0: T2910 (verify-traceability --feature 021 CUMPLE) y T2916 (base: tsc 0, vitest 14 arch/191 tests verdes, oracles 0 debiles) en REVIEW, sin [x].
+- 2026-12-04 keymaker 021 Bloque A (T2921..T2924) en REVIEW: rotulo "hora de Bogota" quitado de Hoy, Vigente hasta, helpers y vista publica; gates etapa 1 verdes (tsc 0, vitest 219 arch/2445 pass, oracles 0 debiles, traceability 021 CUMPLE). Sin [x].

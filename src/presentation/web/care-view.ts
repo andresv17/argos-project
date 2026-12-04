@@ -15,9 +15,6 @@ export const CARE_NO_REMINDERS_NOTICE = `${BRAND_NAME} no envía recordatorios n
 export const DOUBLE_DOSE_WARNING = 'Registrar la toma no la impide: verifica en el registro antes de darla';
 /** Texto del editor de medicación (contrato `createCareRoutine`): literal. */
 export const DOSE_DISCLAIMER = `${BRAND_NAME} registra la indicación que escribes; no calcula ni verifica dosis, ni interacciones. Sigue siempre la indicación de tu veterinario.`;
-export const TIMEZONE_LABEL = 'Hora de Bogotá';
-/** La misma etiqueta dentro de una frase («08:00 (hora de Bogotá)»): solo cambia la inicial; «Bogotá» conserva su mayúscula. */
-export const TIMEZONE_INLINE = 'hora de Bogotá';
 /** Ventana de deshacer del autor no titular (CARE_LOG_UNDO_MINUTES del dominio, espejo de presentación; el servidor decide). */
 export const CARE_UNDO_MINUTES = 10;
 /** 403 al deshacer: el motivo real es la ventana de 10 minutos o la autoría, no el nivel del cuidador. */
@@ -59,7 +56,7 @@ export function bogotaTimeOf(iso: string): string {
 export function conflictText(info: ConflictInfo | null): string {
   if (info === null) return 'Esa ocurrencia ya fue registrada por otra persona.';
   const state = info.status === 'DONE' ? 'como hecha' : 'como omitida';
-  return `Ya la registró ${info.performedByDisplayName} a las ${bogotaTimeOf(info.performedAt)} (hora de Bogotá) ${state}. Revisa el registro antes de darla de nuevo.`;
+  return `Ya la registró ${info.performedByDisplayName} a las ${bogotaTimeOf(info.performedAt)} ${state}. Revisa el registro antes de darla de nuevo.`;
 }
 
 /* ---- Límites de rutinas por mascota (015, Bloque D, `[GH:#89]`; REQ-CUI15-001): topes del dominio de 012, sin duplicar literales ---- */
@@ -285,13 +282,13 @@ export function bogotaDaysAhead(date: string, nowMs: number): number {
 
 const MONTH_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
 
-/** «Próxima: Paseo · lunes 30 nov, a las 17:30 (hora de Bogotá)»; hoy y mañana en lugar del día de la semana. Solo cita el título que escribió el propietario (sin dosis ni recomendación). */
+/** «Próxima: Paseo · lunes 30 nov, a las 17:30»; hoy y mañana en lugar del día de la semana. Solo cita el título que escribió el propietario (sin dosis ni recomendación). */
 export function nextRoutineText(next: NextCareOccurrence): string {
   const [year, month, day] = next.date.split('-').map(Number) as [number, number, number];
   const weekday = WEEKDAY_ES[isoWeekday(daysFromCivil(year, month, day)) % 7]!;
   const dayMonth = `${day} ${MONTH_ES[month - 1]}`;
   const label = next.daysAhead === 0 ? `hoy, ${dayMonth}` : next.daysAhead === 1 ? `mañana, ${dayMonth}` : `${weekday} ${dayMonth}`;
-  return `Próxima: ${next.title} · ${label}, a las ${next.time} (${TIMEZONE_INLINE})`;
+  return `Próxima: ${next.title} · ${label}, a las ${next.time}`;
 }
 
 /** Instante en hora de Bogotá (UTC-5 fijo, D12-12) desglosado para frases como «lunes 2 dic a las 14:35»; aritmética entera, sin `Date` (REQ-UI-002). `null` si el instante no es válido. */

@@ -2,7 +2,7 @@
  * T2045 [GH:#89] (Feature 015, Bloque D): recorrido de quickstart §D del Modo cuidador a 320, 1024 y 1280 px contra la API y la SPA reales.
  * Cubre: (a) contador «X de 20 rutinas activas», aviso en 18-19 y botón «Nueva rutina» deshabilitado con su texto enlazado en 20; (b) nota del historial con «registros»;
  * (c) copy sin jerga («gobierna», «nivel», RBAC, VIEW_ONLY, BASIC_LOG) para el titular (ficha) y para los cuidadores VIEW_ONLY y BASIC_LOG (Tipi); (d) «Próxima: <tipo> · hoy|mañana|<día>, a las HH:MM
- * (hora de Bogotá)» en la ficha y en el Tipi, y el estado vacío «Sin rutinas programadas en los próximos 7 días.»; (e) sin desplazamiento horizontal y objetivos táctiles >= 48 px.
+ * en la ficha y en el Tipi, y el estado vacío «Sin rutinas programadas en los próximos 7 días.»; (e) sin desplazamiento horizontal y objetivos táctiles >= 48 px.
  * Puertos aislados con `E2E_API_PORT` y `E2E_WEB_PORT`. Locale es-CO y zona America/Bogota los fija `playwright.config.ts`.
  *
  * @implements REQ-CUI15-001, REQ-CUI15-002, REQ-CUI15-003, INV-CUI15-002, SC-015-013, SC-015-014, SC-015-015, SC-015-016, NFR-015-001
@@ -140,7 +140,7 @@ for (const width of VIEWPORT_WIDTHS) {
         const ficha = await openFicha(page, width, 'Bruma');
         await expect(ficha.getByRole('heading', { name: 'Cuidadores registrados en tu tipi' })).toBeVisible();
         for (const line of LEVEL_LINES) await expect(ficha.getByText(line, { exact: true })).toBeVisible();
-        await expect(ficha.getByText(/^Próxima: Vitamina · [a-záéíóúñ]+ \d{1,2} [a-z]{3}, a las 09:30 \(hora de Bogotá\)$/)).toBeVisible();
+        await expect(ficha.getByText(/^Próxima: Vitamina · [a-záéíóúñ]+ \d{1,2} [a-z]{3}, a las 09:30$/)).toBeVisible();
         expect(await ficha.innerText(), 'jerga en la ficha del titular').not.toMatch(FORBIDDEN);
         await noHScroll(page);
         await smallTargets(ficha, 'ficha titular', small);
@@ -154,8 +154,8 @@ for (const width of VIEWPORT_WIDTHS) {
 
         const hogar = await openHogar(page, width, house);
         const bruma4 = hogar.getByRole('region', { name: 'Bruma' });
-        await expect(bruma4.getByText(/^Próxima: Vitamina · [a-záéíóúñ]+ \d{1,2} [a-z]{3}, a las 09:30 \(hora de Bogotá\)$/)).toBeVisible();
-        await expect(hogar.getByText(/^Próxima: Pipeta · mañana, \d{1,2} [a-z]{3}, a las 09:30 \(hora de Bogotá\)$/)).toBeVisible();
+        await expect(bruma4.getByText(/^Próxima: Vitamina · [a-záéíóúñ]+ \d{1,2} [a-z]{3}, a las 09:30$/)).toBeVisible();
+        await expect(hogar.getByText(/^Próxima: Pipeta · mañana, \d{1,2} [a-z]{3}, a las 09:30$/)).toBeVisible();
         await expect(hogar.getByText('Sin rutinas programadas en los próximos 7 días.')).toBeVisible();
         expect(await hogar.innerText(), 'jerga en el Tipi del titular').not.toMatch(FORBIDDEN);
         await noHScroll(page);

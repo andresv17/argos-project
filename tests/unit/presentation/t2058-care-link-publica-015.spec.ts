@@ -188,7 +188,7 @@ describe('T2058 vista válida (acta §1.1, D6A)', () => {
   it('nombre de la mascota, etiqueta y vencimiento en Bogotá, alcance sin alergias ni historial, «Hoy» y pie con la nota de rutinas ocultas', () => {
     const html = ready();
     expect(html).toContain('Cuidado de Luna');
-    expect(html).toContain('Enlace de María — fin de semana. Vence el martes 1 dic a las 20:00 (hora de Bogotá).');
+    expect(html).toContain('Enlace de María — fin de semana. Vence el martes 1 dic a las 20:00.');
     expect(html).toContain('Aquí ves las rutinas de hoy y puedes marcarlas como hechas. No muestra alergias ni historial médico.');
     expect(html).toContain('Hoy, 29 nov');
     expect(html).toContain('Si recargas esta página, vuelve a abrir el enlace que te compartieron.');
@@ -209,7 +209,7 @@ describe('T2058 vista válida (acta §1.1, D6A)', () => {
     const next = { routineId: R_MEAL, title: 'Cena', date: '2026-11-30', time: '18:00' };
     const html = ready({ v: view({ today: [], next }) });
     expect(html).toContain('No hay rutinas para hoy.');
-    expect(html).toContain('Próxima: Cena · mañana, 30 nov, a las 18:00 (hora de Bogotá)');
+    expect(html).toContain('Próxima: Cena · mañana, 30 nov, a las 18:00');
     expect(v.publicNextText({ ...next, date: '2026-11-29' }, NOW)).toContain('hoy, 29 nov');
     expect(v.publicNextText({ ...next, date: '2026-12-02' }, NOW)).toContain('miércoles 2 dic');
     expect(bogotaDaysAhead('2026-11-30', Date.parse('2026-11-30T03:00:00Z'))).toBe(1); // 22:00 del 29 en Bogotá

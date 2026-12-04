@@ -41,7 +41,7 @@ export function publicTodayHeading(nowMs: number): string {
   const m = bogotaMoment(nowMs);
   return m === null ? 'Hoy' : `Hoy, ${m.day} ${m.month}`;
 }
-/** «Próxima: {título} · hoy/mañana/lunes 1 dic, a las HH:MM (hora de Bogotá)»: mismo formateador que el Bloque D; días civiles de Bogotá. */
+/** «Próxima: {título} · hoy/mañana/lunes 1 dic, a las HH:MM»: mismo formateador que el Bloque D; días civiles de Bogotá. */
 export function publicNextText(next: CareLinkPublicNext, nowMs: number): string {
   return nextRoutineText({ title: next.title, date: next.date, time: next.time, daysAhead: bogotaDaysAhead(next.date, nowMs) });
 }

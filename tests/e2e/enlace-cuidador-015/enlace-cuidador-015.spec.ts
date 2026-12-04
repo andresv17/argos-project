@@ -151,7 +151,7 @@ test.describe('enlace cuidador 015: recorrido completo del titular y del enlace 
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel(/^Nombre de quien lo usará/)).toBeFocused();
     await expect(dialog.getByRole('radio', { name: '72 horas (recomendado)' })).toBeChecked();
-    await expect(dialog.getByText(/^Vence el .* \(hora de Bogotá\)\.$/)).toBeVisible();
+    await expect(dialog.getByText(/^Vence el .*\.$/)).toBeVisible();
     // (6) Escape cancela el formulario y el foco vuelve al disparador.
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

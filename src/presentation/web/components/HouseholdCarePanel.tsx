@@ -30,7 +30,6 @@ import {
   HCARE_BLOCK_TODAY_TITLE,
   HCARE_TITLE,
   LEVEL_LABEL,
-  TIMEZONE_INLINE,
   groupByTime,
   mapLimit,
   nextCareOccurrence,
@@ -197,7 +196,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
                               {allDone ? <p className="text-sm font-semibold text-slate-900">{HCARE_ALL_DONE}</p> : null}
                               {groupByTime(group.items).map((slot) => (
                                 <div key={slot.time} className="grid min-w-0 gap-2">
-                                  <h5 className="text-sm font-semibold tabular-nums text-slate-900">{`${slot.time} (${TIMEZONE_INLINE})`}</h5>
+                                  <h5 className="text-sm font-semibold tabular-nums text-slate-900">{slot.time}</h5>
                                   <ul className="grid min-w-0 gap-2">
                                     {slot.items.map((occ) => {
                                       const key = `${occ.routineId}|${occ.occurrenceTime}`;

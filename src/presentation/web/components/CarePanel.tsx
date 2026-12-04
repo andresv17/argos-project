@@ -1,7 +1,7 @@
 /** @implements INV-CUI15-002, REQ-CLI20-007 */
 /**
  * Pestaña «Modo cuidador» de la ficha (Feature 012, Bloque C, #26; T1656; REQ-CAR12-001, REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-005, REQ-CAR12-008). Tres bloques: (1) «Hoy» para todo el que puede ver
- * el cuidado: pendientes del día en hora de Bogotá, instrucciones, registrar y revertir, conflicto visible, advertencia de doble toma y aviso de límites; (2) «Rutinas» y (3) «Niveles de cuidadores»
+ * el cuidado: pendientes del día, instrucciones, registrar y revertir, conflicto visible, advertencia de doble toma y aviso de límites; (2) «Rutinas» y (3) «Niveles de cuidadores»
  * solo para titulares (propietario principal y co-propietario ACTIVE). La interfaz usa `access/me` para mostrar u ocultar acciones, pero el servidor decide en cada escritura; los códigos de error se
  * traducen a texto sin repetir datos del servidor. `VIEW_ONLY` no se presenta como «solo lectura» general (EDGE-012-049).
  */
@@ -27,7 +27,6 @@ import {
   CARE_LEVEL_LINES,
   CARE_LIMITS_NOTICE,
   HCARE_NO_NEXT,
-  TIMEZONE_INLINE,
   CARE_NO_REMINDERS_NOTICE,
   HCARE_BLOCK_TODAY_TITLE,
   careBlockRoutinesLine,
@@ -96,7 +95,7 @@ export function RoutineLimits({ routines, id }: { readonly routines: readonly Ca
   );
 }
 
-/** «Hoy»: pendientes del día en hora de Bogotá. */
+/** «Hoy»: pendientes del día. */
 function TodaySection({ api, petId, petName, access, refreshKey, onDate }: { readonly api: CareApi; readonly petId: string; readonly petName: string; readonly access: MyCareAccessView; readonly refreshKey: number; /** Fecha civil de hoy (Bogotá) al cargarla: alimenta la nota de hora de la finalidad y el historial. */ readonly onDate: (date: string) => void }): JSX.Element {
   const [today, setToday] = useState<CareTodayView | null>(null);
   const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
@@ -138,7 +137,7 @@ function TodaySection({ api, petId, petName, access, refreshKey, onDate }: { rea
         <div className="grid min-w-0 gap-3">
           {groupByTime(today.items).map((group) => (
             <div key={group.time} className="grid min-w-0 gap-2">
-              <h4 className="text-sm font-semibold tabular-nums text-slate-900">{`${group.time} (${TIMEZONE_INLINE})`}</h4>
+              <h4 className="text-sm font-semibold tabular-nums text-slate-900">{group.time}</h4>
               <ul className="grid min-w-0 gap-2">
                 {group.items.map((occ) => (
                   <OccurrenceCard key={`${occ.routineId}|${occ.occurrenceTime}`} occ={occ} access={access} busy={busy} pending={pending} onPending={setPending} onLog={(o, status, note) => onLog(petId, o, status, note)} onRevert={(o, reason) => onRevert(petId, o, reason)} petId={petId} errorText={actionError !== null && actionError.key === `${occ.routineId}|${occ.occurrenceTime}` ? actionError.text : null} />
@@ -548,7 +547,7 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
           </select>
           <FieldNote id="care-level" text={fieldErrors['level']} />
         </div>
-        <TextField id="care-until" label="Vigente hasta (opcional, inclusive, hora de Bogotá)" name="careUntil" type="date" value={until} onChange={(_n, v) => { setUntil(v); setFieldErrors({}); }} errors={fieldErrors} />
+        <TextField id="care-until" label="Vigente hasta (opcional, inclusive)" name="careUntil" type="date" value={until} onChange={(_n, v) => { setUntil(v); setFieldErrors({}); }} errors={fieldErrors} />
         <div>
           <Button type="submit" disabled={busy || target === ''}>Guardar elección</Button>
         </div>
