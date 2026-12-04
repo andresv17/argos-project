@@ -61,6 +61,15 @@ export function syncSymptomTitle(previous: SymptomType, next: SymptomType, title
   return title === SYMPTOM_TYPE_LABEL[previous] ? SYMPTOM_TYPE_LABEL[next] : title;
 }
 
+/**
+ * Al salir de SYMPTOM el título se limpia solo si es el rótulo autogenerado de algún tipo y no fue editado a mano; un título propio se conserva (DD-21-10).
+ * @implements REQ-BUG21-001, REQ-BUG21-002
+ */
+export function clearAutoSymptomTitle(title: string, manuallyEdited: boolean): string {
+  if (manuallyEdited) return title;
+  return (Object.values(SYMPTOM_TYPE_LABEL) as readonly string[]).includes(title) ? '' : title;
+}
+
 /** Texto neutro de un síntoma para el listado: su tipo y su intensidad como rótulos; null si el registro no es un síntoma. */
 export function symptomSummary(record: { readonly category: string; readonly symptomType?: SymptomType | null; readonly severity?: SymptomSeverity | null }): string | null {
   if (record.category !== 'SYMPTOM') return null;

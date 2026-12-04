@@ -4,7 +4,7 @@
  *
  * @implements REQ-UI-002, REQ-UI-004, REQ-SIN-001, REQ-SIN-003, INV-SIN-002, REQ-CAN-001, SC-005-012
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { FormError, SelectField, TextField } from './Field.tsx';
 import { FormActions, cancelForm } from './FormActions.tsx';
 import { SymptomLegend } from './SymptomLegend.tsx';
@@ -24,6 +24,7 @@ import {
   isSymptomType,
   symptomTypeOptions,
   syncSymptomTitle,
+  clearAutoSymptomTitle,
 } from '../symptoms.ts';
 import type { FormBody } from '../validation.ts';
 import { useContractForm } from '../use-contract-form.ts';
@@ -67,6 +68,8 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
   // 020 (T2793/T2794): zona en que se anota la hora del síntoma; por defecto la del navegador (o la guardada del registro al editar).
   const [zone, setZone] = useState<string>(() => (isKnownTimeZone(givenZone) ? givenZone : browserTimeZone().zone));
   const isParameters = spec.id === 'customParameters';
+  // 021 (T3049, DD-21-10): marca de edición manual del título; un título inicial (edición de un registro) se conserva siempre.
+  const titleEdited = useRef((given['title'] ?? '') !== '');
   const initial = {
     ...initialRecordValues(spec),
     ...(isParameters && given['category'] === 'SYMPTOM' ? symptomDefaults(species, given) : {}),
@@ -95,10 +98,13 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
   const change = (name: string, value: string): void => {
     form.onChange(name, value);
     if (!isParameters) return;
+    if (name === 'title') titleEdited.current = value !== '';
     if (name === 'category') {
       const typed = form.values['title'] ?? '';
+      const leaving = form.values['category'] === 'SYMPTOM' && value !== 'SYMPTOM';
       const defaults = value === 'SYMPTOM' ? symptomDefaults(species, typed === '' ? {} : { title: typed }) : NO_SYMPTOM_FIELDS;
       for (const [key, next] of Object.entries(defaults)) form.onChange(key, next);
+      if (leaving) form.onChange('title', clearAutoSymptomTitle(typed, titleEdited.current));
     }
     if (name === 'symptomType' && isSymptomType(value) && type !== null) form.onChange('title', syncSymptomTitle(type, value, form.values['title'] ?? ''));
   };
