@@ -109,8 +109,7 @@ describe('T3143 «Mi perfil»: encabezados, etiquetas y contenido', () => {
     const html = render();
     for (const label of ['Cerrar mis otras sesiones', 'Guardar cambios']) {
       const m = html.match(new RegExp(`<button[^>]*class="([^"]*)"[^>]*>${label}`));
-      expect(m, label).not.toBeNull();
-      expect(m![1], label).toMatch(/min-h-1[12]/);
+      expect(m?.[1], label).toMatch(/min-h-1[12]/);
     }
   });
   it('[NFR-021-007] casillas de aviso con objetivo de 44 px (h-11 w-11) y etiqueta min-h-11', () => {
@@ -226,8 +225,7 @@ describe('T3143 recortador de admin: Esc cierra, 44 px, StatusBubble', () => {
     const html = renderToStaticMarkup(h(AvatarCropperView, cropProps({ hasImage: true, error: 'No se pudo leer la imagen.' })));
     for (const label of ['Acercar', 'Alejar', 'Usar esta foto', 'Cancelar', 'Quitar foto']) {
       const m = html.match(new RegExp(`<button[^>]*class="([^"]*)"[^>]*>${label}`));
-      expect(m, label).not.toBeNull();
-      expect(m![1], label).toMatch(/min-h-1[12]/);
+      expect(m?.[1], label).toMatch(/min-h-1[12]/);
     }
     expect(html).toMatch(/tabindex="0"[^>]*aria-describedby="avatar-crop-help"|aria-describedby="avatar-crop-help"[^>]*tabindex="0"/i);
     expect(html).toContain('Flechas para mover');

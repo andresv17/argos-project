@@ -19,12 +19,12 @@ export function profileInitials(displayName: string | null | undefined, role: Pl
 }
 
 export function AdminProfileBadge({ self }: { readonly self: SelfView | null }): JSX.Element {
-  const [photoFailed, setPhotoFailed] = useState(false);
-  const photo = self !== null && self.avatarVersion !== undefined && !photoFailed ? `/api/admin/me/avatar?v=${self.avatarVersion}` : null;
+  const [failedVersion, setFailedVersion] = useState<number | null>(null);
+  const photo = self !== null && self.avatarVersion !== undefined && failedVersion !== self.avatarVersion ? `/api/admin/me/avatar?v=${self.avatarVersion}` : null;
   return (
     <>
       <span aria-hidden="true" className="flex h-9 w-9 shrink-0 sm:h-10 sm:w-10 items-center justify-center overflow-hidden rounded-full bg-forest text-sm font-semibold text-white">
-        {photo !== null ? <img src={photo} alt="" width={40} height={40} className="h-full w-full object-cover" onError={() => setPhotoFailed(true)} /> : self === null ? 'AD' : profileInitials(self.displayName, self.role)}
+        {photo !== null ? <img src={photo} alt="" width={40} height={40} className="h-full w-full object-cover" onError={() => setFailedVersion(self?.avatarVersion ?? null)} /> : self === null ? 'AD' : profileInitials(self.displayName, self.role)}
       </span>
       {self === null ? null : (
         <span className="sr-only min-w-0 sm:not-sr-only sm:grid sm:max-w-48 sm:leading-tight">

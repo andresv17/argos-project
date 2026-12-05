@@ -49,7 +49,7 @@ const MAX_VALUE_LENGTH = 32;
 const NEUTRAL_HASH = '#main-content';
 
 /** Lista cerrada de secciones. Las claves internas no se exponen en la URL. */
-export const ADMIN_TABS = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de'] as const;
+export const ADMIN_TABS = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de', 'mi-perfil'] as const;
 
 function defaultState(pending: boolean): TabState {
   return { tab: DEFAULT_TAB, sub: null, pending };

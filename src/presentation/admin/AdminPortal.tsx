@@ -11,7 +11,7 @@ import { AboutPanel } from './AboutPanel.tsx';
 import { AdministratorsPanel } from './AdministratorsPanel.tsx';
 import { AdminLoginForm } from './AdminLoginForm.tsx';
 import { ChangePasswordForm } from './ChangePasswordForm.tsx';
-import { PasswordChangeLauncher } from './PasswordChangeLauncher.tsx';
+import { ProfilePanel } from './ProfilePanel.tsx';
 import { PASSWORD_CHANGE_REQUIRED_CODE } from './admin-password-api.ts';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
@@ -135,8 +135,8 @@ function AdminFooter(): JSX.Element {
 }
 
 /** Monta solo la sección activa; cada panel conserva su lógica y su autorización en el servidor. */
-export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void }): JSX.Element | null {
-  const { active, self, viewerId, onSessionLost, selfResolved = true } = props;
+export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void; readonly onProfileChanged?: () => void }): JSX.Element | null {
+  const { active, self, viewerId, onSessionLost, onProfileChanged, selfResolved = true } = props;
   switch (active) {
     case 'solicitudes':
       return (
@@ -157,6 +157,8 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
       return <LegalReferencePanel />;
     case 'acerca-de':
       return canSeeParameters(self) ? <AboutPanel onSessionLost={onSessionLost} /> : null;
+    case 'mi-perfil':
+      return <ProfilePanel onSessionLost={onSessionLost} {...(onProfileChanged === undefined ? {} : { onProfileChanged })} />;
   }
 }
 
@@ -187,6 +189,13 @@ function Shell(props: {
     return () => {
       alive = false;
     };
+  }, []);
+  // 021 I-bis: tras guardar el nombre o cambiar la foto en «Mi perfil», la cabecera relee `/me` (avatar y nombre); sin tocar `selfResolved`.
+  const refreshSelf = useCallback((): void => {
+    void fetchSelf().then((result) => {
+      if (result.kind === 'OK') setSelf(result.value);
+      else if (result.kind === 'SESSION_LOST') lostRef.current();
+    });
   }, []);
   // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un valor de la URL.
   useEffect(() => {
@@ -243,10 +252,9 @@ function Shell(props: {
         </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
-        <PasswordChangeLauncher onSessionLost={onSessionLost} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
-          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} /> : null}
+          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} onProfileChanged={refreshSelf} /> : null}
         </div>
         <p className="mt-4 max-w-3xl text-sm text-text-muted">Tu sesión dura 30 minutos como máximo y se cierra sola tras 10 minutos sin actividad.</p>
         {error ? (

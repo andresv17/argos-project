@@ -9,13 +9,16 @@ import { ChangePasswordForm } from './ChangePasswordForm.tsx';
 import { OUTLINE_BUTTON } from './PasswordField.tsx';
 import { getOwnProfile } from './profile-api.ts';
 
-export function PasswordChangeLauncher({ onSessionLost }: { readonly onSessionLost: () => void }): JSX.Element | null {
-  const [hasPassword, setHasPassword] = useState(false);
+export function PasswordChangeLauncher({ onSessionLost, hasPassword: known, headingLevel = 'h2' }: { readonly onSessionLost: () => void; readonly hasPassword?: boolean; readonly headingLevel?: 'h2' | 'h3' }): JSX.Element | null {
+  const [fetched, setHasPassword] = useState(false);
+  const hasPassword = known ?? fetched;
   const [open, setOpen] = useState(false);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
   const triggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    // 021 I-bis: «Mi perfil» ya leyó el perfil y pasa `hasPassword`; sin él (uso suelto) el lanzador lo lee solo.
+    if (known !== undefined) return;
     let alive = true;
     void getOwnProfile().then((result) => {
       if (!alive) return;
@@ -25,13 +28,14 @@ export function PasswordChangeLauncher({ onSessionLost }: { readonly onSessionLo
     return () => {
       alive = false;
     };
-  }, []);
+  }, [known]);
   if (!hasPassword) return null;
+  const Heading = headingLevel;
   return (
-    <section aria-labelledby="pw-launch-title" className="mt-4 max-w-xl rounded-2xl border border-hairline bg-white p-5">
-      <h2 id="pw-launch-title" className="text-base font-semibold text-text-primary">
+    <section aria-labelledby="pw-launch-title" className="max-w-xl rounded-2xl border border-hairline bg-white p-5">
+      <Heading id="pw-launch-title" className="text-base font-semibold text-text-primary">
         Tu contraseña
-      </h2>
+      </Heading>
       {open ? (
         <div className="mt-3 grid gap-3">
           <ChangePasswordForm mode="voluntary" onSessionLost={onSessionLost} />

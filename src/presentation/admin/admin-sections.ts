@@ -9,7 +9,7 @@ import { useCallback, useRef } from 'react';
 import { useUrlTabState, type TabAllowance } from './admin-url-tab-state.ts';
 import { canSeeAdministrators, canSeeParameters, type SelfView } from './administrators-view.ts';
 
-export type AdminSectionId = 'solicitudes' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de';
+export type AdminSectionId = 'solicitudes' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de' | 'mi-perfil';
 
 export interface AdminSection {
   readonly id: AdminSectionId;
@@ -28,6 +28,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'sugerencias', label: 'Sugerencias', visible: ALWAYS },
   { id: 'legal', label: 'Términos y privacidad', visible: ALWAYS },
   { id: 'acerca-de', label: 'Acerca de', visible: canSeeParameters },
+  { id: 'mi-perfil', label: 'Mi perfil', visible: ALWAYS },
 ];
 
 export function visibleSections(self: SelfView | null): readonly AdminSection[] {
