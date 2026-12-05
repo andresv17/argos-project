@@ -7,7 +7,7 @@
  */
 
 export const DISPLAY_NAME_MAX_LENGTH = 60;
-const DISPLAY_NAME_PATTERN = /^[^\u0000-\u001F\u007F<>]+$/;
+const DISPLAY_NAME_PATTERN = /^[^\u0000-\u001F\u007F-\u009F​-‏‪-‮⁠⁦-⁩﻿<>]+$/;
 const TIME_ZONE_PATTERN = /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/;
 
 export type ViewerRole = 'SUPER_ADMIN' | 'OPERATOR' | 'SUPPORT';

@@ -10,8 +10,8 @@ import { isIanaTimeZone } from '../account/profile-policy.ts';
 import { DomainError } from '../../generated/index.ts';
 
 export const ADMIN_DISPLAY_NAME_MAX_LENGTH = 60;
-/** Sin caracteres de control ni `<` `>` (esquema `AdminDisplayName`). */
-const DISPLAY_NAME_PATTERN = /^[^\u0000-\u001F\u007F<>]+$/;
+/** Sin control (C0/C1), ancho cero, control bidireccional ni `<` `>` (esquema `AdminDisplayName`; restriccion mas estricta del mismo patron). */
+const DISPLAY_NAME_PATTERN = /^[^\u0000-\u001F\u007F-\u009F​-‏‪-‮⁠⁦-⁩﻿<>]+$/;
 const TIME_ZONE_PATTERN = /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/;
 
 export interface AdminProfilePreferences {
