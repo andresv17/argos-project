@@ -14,7 +14,7 @@ import { createSceneApi, SceneApiError } from '../scene-api.ts';
 import { PHOTO_ACCEPT } from '../media-view.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto } from '../photo-reexport.ts';
 import { THUMBNAIL_MAX_PX } from '../photo-thumbnail.ts';
-import { householdThumbSrc } from '../household-photo-thumb.ts';
+import { householdThumbFailureMessage, householdThumbSrc, isDevEnvironment } from '../household-photo-thumb.ts';
 import { sceneProblemMessage } from '../scene-view.ts';
 import { shouldFocusAfterThumbLoad, useDialogFocus } from '../dialog-focus.ts';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
@@ -188,7 +188,9 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
   };
   const thumbFailed = (): void => {
     dropThumb();
-    fail(new SceneApiError('ERR-INTERNAL-UNEXPECTED', 0));
+    const devMessage = householdThumbFailureMessage(isDevEnvironment());
+    if (devMessage !== null) setError(devMessage);
+    else fail(new SceneApiError('ERR-INTERNAL-UNEXPECTED', 0));
   };
 
   const upload = async (): Promise<void> => {

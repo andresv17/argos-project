@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HouseholdPhotoView, type HouseholdPhotoViewProps } from '../../../src/presentation/web/components/HouseholdPhoto.tsx';
 import { buildContentSecurityPolicy } from '../../../src/infrastructure/http/plugins/security-headers.ts';
-import { householdThumbSrc } from '../../../src/presentation/web/household-photo-thumb.ts';
+import { householdThumbFailureMessage, householdThumbSrc } from '../../../src/presentation/web/household-photo-thumb.ts';
 import { createSceneApi, SceneApiError } from '../../../src/presentation/web/scene-api.ts';
 import { HOUSEHOLD_ID } from './escena-fixtures.ts';
 
@@ -50,5 +50,20 @@ describe('T2714 «Ver foto del hogar» sin fetch cruzado de origen [REQ-UXM20-00
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/photo"`);
     expect(html).toContain('max-width:96px');
     expect(readFileSync('src/presentation/web/components/HouseholdPhoto.tsx', 'utf8')).toContain('onError={onThumbError}');
+  });
+});
+
+describe('T2713 (opcion b) foto del hogar ausente del almacenamiento de desarrollo [REQ-UXM20-003]', () => {
+  it('[REQ-UXM20-003] en desarrollo, si la miniatura no carga (404 de /__dev/media sin code), el mensaje es claro y no el generico', () => {
+    const msg = householdThumbFailureMessage(true);
+    expect(msg).toBe('La foto ya no está disponible en el almacenamiento de desarrollo. Vuelve a subirla.');
+    expect(msg).not.toContain('error inesperado');
+  });
+  it('[REQ-UXM20-003] fuera de desarrollo no hay mensaje propio (se conserva el generico de produccion)', () => {
+    expect(householdThumbFailureMessage(false)).toBeNull();
+  });
+  it('[REQ-UXM20-003] el contenedor usa el mensaje de desarrollo al fallar la miniatura', () => {
+    const src = readFileSync('src/presentation/web/components/HouseholdPhoto.tsx', 'utf8');
+    expect(src).toContain('householdThumbFailureMessage(');
   });
 });
