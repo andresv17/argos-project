@@ -24,7 +24,6 @@ const ALLOWED: Readonly<Record<string, { readonly max: number; readonly why: str
   'admin/AdministratorsPanel.tsx': { max: 7, why: WHY.A },
   'admin/DisputesPanel.tsx': { max: 2, why: WHY.E },
   'admin/ParametersPanel.tsx': { max: 5, why: WHY.B },
-  'admin/PersonIdEditor.tsx': { max: 3, why: WHY.B },
   'admin/PromoPanel.tsx': { max: 4, why: WHY.B },
   'admin/PromoParameterEditors.tsx': { max: 3, why: WHY.B },
   'admin/RegistrationsPanel.tsx': { max: 3, why: WHY.A },

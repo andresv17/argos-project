@@ -2,7 +2,7 @@
  * Ajustes de UX/comportamiento de /admin y hogar tras la prueba local de Neo (2026-12-05; GH:#139, #140; REQ-ADM21-003, REQ-ADM21-006, REQ-ADM21-008, REQ-ADM21-010, NFR-021-007).
  * Sin cambios de contrato ni de BD. Renderizado estático (sin DOM) y lectura de fuentes para las guardas.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Browser } from 'playwright';
@@ -358,4 +358,32 @@ describe.skipIf(!HAS_CHROMIUM)('Ajuste 5: axe WCAG 2.1 A/AA del visor y de la fo
       expect(await axeFindings(browser, css, name, markup)).toEqual([]);
     }, 60_000);
   }
+});
+
+describe('Ajuste 6: sin sección ni editor de «Identificador de persona» en la UI de /admin (el manejo automático sigue en servidor y BD)', () => {
+  const ROOT: SelfView = { delegateId: id(900), role: 'SUPER_ADMIN', isRoot: true };
+  const delegate: DelegateView = {
+    delegateId: id(1), email: 'persona1@example.com', role: 'SUPPORT', status: 'ACTIVE', isAnchored: true, invitedAt: null, invitedExpiresAt: null,
+    anchoredAt: '2026-11-20T10:00:00.000Z', disabledAt: null, createdAt: '2026-11-19T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z', etag: '"etag-00000001"',
+  };
+  const panel = readFileSync('src/presentation/admin/AdministratorsPanel.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  it('[REQ-ADM21-003] la persona raíz no ve «Identificador de persona» (ni propio ni por fila), con y sin filas', () => {
+    const props = (items: readonly DelegateView[]): AdministratorsViewProps => ({
+      self: ROOT, items, activeCount: 1, activeLimit: 20, nowMs: Date.parse('2026-11-25T12:00:00.000Z'), listState: 'ready', message: null, busy: false, confirming: null,
+      form: { email: '', emailConfirmation: '', role: 'SUPPORT' }, roleDraft: {}, onForm: noop, onInvite: noop, onDraft: noop, onAction: noop, onConfirm: noop, onCancel: noop, onRetry: noop,
+    });
+    for (const items of [[], [delegate]]) {
+      const html = renderToStaticMarkup(h(AdministratorsView, props(items)));
+      expect(html).not.toMatch(/dentificador de persona|person-id|own-person-id/);
+    }
+  });
+  it('[REQ-ADM21-003] el panel ya no pide ni monta identificadores de persona; el editor desapareció', () => {
+    expect(panel).not.toMatch(/PersonIdBlock|PersonIdEditor|listAdministratorPersons|personBlock|ownPersonBlock|PERSON_LIST_FAILED/);
+    expect(existsSync('src/presentation/admin/PersonIdEditor.tsx')).toBe(false);
+  });
+  it('[INV-ADM15-006] el manejo automático sigue intacto: el servidor conserva el endpoint y las vistas de disputas/arbitraje siguen usando el listado', () => {
+    expect(readFileSync('src/presentation/admin/DisputesPanel.tsx', 'utf8')).toContain('listAdministratorPersons');
+    expect(readFileSync('src/presentation/admin/governance-api.ts', 'utf8')).toContain("'/administrators/persons'");
+    expect(existsSync('src/domain/admin/person-id.ts')).toBe(true);
+  });
 });

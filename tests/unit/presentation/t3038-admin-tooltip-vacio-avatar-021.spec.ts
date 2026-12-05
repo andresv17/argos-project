@@ -31,18 +31,12 @@ describe('t3038 tooltip de person_id (REQ-ADM21-001)', () => {
     expect(PERSON_ID_TIP).not.toMatch(/pseudonimiz/i);
     expect(PERSON_ID_TIP.length).toBeLessThan(130);
   });
-  it('el tooltip se ve siempre: el editor (ahora de solo lectura, 021 #139) lo monta junto al encabezado, sin formulario', () => {
-    const src = read('src/presentation/admin/PersonIdEditor.tsx');
-    expect(src).not.toContain('{open ? (');
-    expect(src.match(/<AdminInfoTip/g)).toHaveLength(1);
-  });
-  it('maneja Esc, foco y hover; el editor lo monta junto al encabezado; sin importar de web/', () => {
+  it('maneja Esc, foco y hover; sin importar de web/', () => {
     const tip = read('src/presentation/admin/AdminInfoTip.tsx');
     expect(tip).toContain("'Escape'");
     expect(tip).toContain('onFocus');
     expect(tip).toContain('onPointerEnter');
     expect(tip).not.toMatch(/from '\.\.\/web/);
-    expect(read('src/presentation/admin/PersonIdEditor.tsx')).toContain('<AdminInfoTip');
   });
 });
 

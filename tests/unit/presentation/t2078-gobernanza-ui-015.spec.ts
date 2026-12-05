@@ -12,7 +12,6 @@ import { AdminNav } from '../../../src/presentation/admin/AdminNav.tsx';
 import { ActiveSection } from '../../../src/presentation/admin/AdminPortal.tsx';
 import { AdministratorsView, type AdministratorsViewProps } from '../../../src/presentation/admin/AdministratorsPanel.tsx';
 import { DisputesPanel } from '../../../src/presentation/admin/DisputesPanel.tsx';
-import { PersonIdView } from '../../../src/presentation/admin/PersonIdEditor.tsx';
 import { SoloArbitrationView, SoloIndicator, type SoloViewProps } from '../../../src/presentation/admin/SoloArbitrationPanel.tsx';
 import { ADMIN_SECTIONS, visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
 import type { DelegateView, SelfView } from '../../../src/presentation/admin/administrators-view.ts';
@@ -217,31 +216,8 @@ describe('T2078 lista de disputas: nada nuevo para quien no es raíz (INV-ADM15-
   });
 });
 
-describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
-  const renderPerson = (person: PersonView | null): string => renderToStaticMarkup(h(PersonIdView, { idSuffix: ID, person }));
-
-  it('[REQ-ADM15-002][021 #139] sin asignar solo informa «Sin asignar»: ningún paso manual (ni botón, ni campo, ni «Generar»)', () => {
-    const html = renderPerson({ delegateId: ID, hasPersonId: false, personIdMasked: null });
-    expect(text(html)).toContain('Identificador de persona');
-    expect(text(html)).toContain('Sin asignar');
-    expect(html).not.toMatch(/<input|<textarea|Generar|Asignar identificador|Cambiar identificador|Guardar identificador/);
-  });
-
-  it('[INV-ADM15-006] asignado muestra solo la máscara que dio el servidor (o «Asignado» sin fragmento), sin acciones', () => {
-    const masked = renderPerson({ delegateId: ID, hasPersonId: true, personIdMasked: 'abc…xyz' });
-    expect(text(masked)).toContain('Asignado (abc…xyz)');
-    expect(masked).not.toMatch(/<input|person-id-revealed|Cambiar identificador/);
-    expect((masked.match(/<button/g) ?? []).length).toBe(1); // solo el tooltip de ayuda
-    const short = renderPerson({ delegateId: ID, hasPersonId: true, personIdMasked: null });
-    expect(text(short)).toContain('Asignado');
-    expect(text(short)).not.toContain('(');
-  });
-
-  it('[021 #139] el editor ya no importa el cliente de asignación ni genera valores en el navegador', () => {
-    const src = readFileSync('src/presentation/admin/PersonIdEditor.tsx', 'utf8');
-    expect(src).not.toMatch(/setAdministratorPersonId|generatePersonId|getRandomValues|useState/);
-  });
-
+// Ajuste de Neo 2026-12-05: el bloque «Identificador de persona» salió de la UI de /admin (ver ux-admin-ajustes-neo-021.spec.ts); queda la prueba de que la vista de 011 no cambia.
+describe('T2078 vista de administradores sin bloques de persona', () => {
   const SELF_ROOT: SelfView = { delegateId: ID, role: 'SUPER_ADMIN', isRoot: true };
   const row: DelegateView = {
     delegateId: '22222222-2222-4222-8222-222222222222',
@@ -283,14 +259,6 @@ describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
     const delegated = renderToStaticMarkup(h(AdministratorsView, adminProps({ delegateId: ID, role: 'SUPER_ADMIN', isRoot: false })));
     expect(delegated).not.toContain('Identificador de persona');
     expect(renderToStaticMarkup(h(AdministratorsView, adminProps(SELF_ROOT)))).not.toContain('Identificador de persona');
-  });
-
-  it('[REQ-ADM15-002] con los bloques de la raíz: el propio arriba y uno por fila con identidad; la fila propia no se duplica', () => {
-    const block = (id: string, label: string): JSX.Element => h('p', { 'data-block': id }, `bloque ${label}`);
-    const html = renderToStaticMarkup(h(AdministratorsView, adminProps(SELF_ROOT, { items: [row, { ...row, delegateId: ID, email: 'raiz@example.com' }], ownPersonBlock: block(ID, 'propio'), personBlock: (id, label) => (id === row.delegateId ? block(id, label) : block('otro', 'no debería')) })));
-    expect(html.match(/bloque propio/g)).toHaveLength(1);
-    expect(html).toContain('bloque persona@example.com');
-    expect(html).not.toContain('bloque raiz@example.com');
   });
 });
 
