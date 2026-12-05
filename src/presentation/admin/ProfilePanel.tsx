@@ -7,6 +7,7 @@
  * @implements REQ-ADM21-006, REQ-ADM21-008, REQ-ADM21-009, EDGE-021-018, NFR-021-007
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { AdminImageViewer } from './AdminImageViewer.tsx';
 import { AdminAvatarEditor } from './AvatarCropper.tsx';
 import { PasswordChangeLauncher } from './PasswordChangeLauncher.tsx';
 import { FIELD_CLASS, FOCUS_RING, PRIMARY_BUTTON, OUTLINE_BUTTON } from './PasswordField.tsx';
@@ -284,17 +285,34 @@ const draftOf = (profile: OwnProfile): ProfileDraft => ({
 });
 const EMPTY_DRAFT: ProfileDraft = { displayName: '', timeZone: '', notifyPendingRegistrations: true, notifyOpenDisputes: true };
 
-/** Foto actual (de la cuenta) o, sin foto o si no carga, las iniciales del nombre (o del rol). */
-function CurrentPhoto({ profile }: { readonly profile: OwnProfile }): JSX.Element {
+/** Foto actual (de la cuenta) o, sin foto o si no carga, las iniciales del nombre (o del rol). Con foto, el círculo es un botón que abre el visor completo (como en el portal web). */
+export function CurrentPhoto({ profile }: { readonly profile: OwnProfile }): JSX.Element {
   const [failedVersion, setFailedVersion] = useState<number | null>(null);
   const version = profile.avatarVersion;
   const showPhoto = version !== null && failedVersion !== version;
+  const circle = (
+    <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-forest text-xl font-semibold text-white">
+      {showPhoto ? <img src={ownAvatarUrl(version)} alt="" width={80} height={80} className="h-full w-full object-cover" onError={() => setFailedVersion(version)} /> : profileInitials(profile.displayName, profile.role)}
+    </span>
+  );
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-forest text-xl font-semibold text-white">
-        {showPhoto ? <img src={ownAvatarUrl(version)} alt="" width={80} height={80} className="h-full w-full object-cover" onError={() => setFailedVersion(version)} /> : profileInitials(profile.displayName, profile.role)}
-      </span>
-      <p className="text-sm text-text-primary">{showPhoto ? 'Esta es tu foto actual.' : 'Aún no tienes foto: se ven tus iniciales.'}</p>
+      {showPhoto ? (
+        <AdminImageViewer
+          idPrefix="own-avatar-viewer"
+          title="Tu foto de perfil"
+          alt="Tu foto de perfil"
+          src={ownAvatarUrl(version)}
+          renderTrigger={({ ref, open }) => (
+            <button type="button" ref={ref} aria-label="Ver tu foto de perfil completa" onClick={open} className={`inline-flex min-h-12 min-w-12 shrink-0 rounded-full ${FOCUS_RING}`}>
+              {circle}
+            </button>
+          )}
+        />
+      ) : (
+        circle
+      )}
+      <p className="text-sm text-text-primary">{showPhoto ? 'Esta es tu foto actual. Púlsala para verla completa.' : 'Aún no tienes foto: se ven tus iniciales.'}</p>
     </div>
   );
 }

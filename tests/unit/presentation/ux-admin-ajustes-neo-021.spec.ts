@@ -11,7 +11,9 @@ import { HAS_CHROMIUM, axeFindings, startAxeBrowser } from './axe-admin-021.ts';
 import { AdministratorsView, type AdministratorsViewProps } from '../../../src/presentation/admin/AdministratorsPanel.tsx';
 import { AdminProfileBadge } from '../../../src/presentation/admin/AdminProfileBadge.tsx';
 import { navSections, visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
-import { ProfilePanelView } from '../../../src/presentation/admin/ProfilePanel.tsx';
+import { AdminImageViewerView } from '../../../src/presentation/admin/AdminImageViewer.tsx';
+import { MAX_SCALE, zoomIn, zoomOut } from '../../../src/presentation/admin/image-viewer-view.ts';
+import { CurrentPhoto, ProfilePanelView } from '../../../src/presentation/admin/ProfilePanel.tsx';
 import { PROFILE_TABS, nextProfileTab, profileTabOfField } from '../../../src/presentation/admin/profile-panel-view.ts';
 import type { OwnProfile } from '../../../src/presentation/admin/profile-view.ts';
 import { PasswordAdminListView } from '../../../src/presentation/admin/PasswordAdminList.tsx';
@@ -279,6 +281,81 @@ describe.skipIf(!HAS_CHROMIUM)('Ajuste 3: axe WCAG 2.1 A/AA de «Mi perfil» reo
     it(`ProfilePanel en el grupo ${tab}: sin violaciones a 320 y 1280 px`, async () => {
       const markup = renderToStaticMarkup(h(ProfilePanelView, profilePanelProps({ tab, notice: { variant: 'success', text: 'Cambios guardados.' } })));
       expect(await axeFindings(browser, css, `ProfilePanel ${tab}`, markup)).toEqual([]);
+    }, 60_000);
+  }
+});
+
+describe('Ajuste 5: la foto propia de /admin se abre en el visor completo (además de cambiar, reencuadrar o quitar)', () => {
+  const viewer = (over: Record<string, unknown> = {}): string =>
+    renderToStaticMarkup(h(AdminImageViewerView, { idPrefix: 'v', title: 'Tu foto de perfil', alt: 'Tu foto de perfil', src: '/api/admin/profile/avatar?v=2', status: 'READY', scale: 1, onClose: noop, onRetry: noop, onLoad: noop, onError: noop, onZoom: noop, ...over } as never));
+  it('[REQ-ADM21-008] zoom: pasos 1 a 4 sin salirse de los límites', () => {
+    expect(zoomIn(1)).toBeGreaterThan(1);
+    expect(zoomOut(1)).toBe(1);
+    expect(zoomIn(MAX_SCALE)).toBe(MAX_SCALE);
+    let s = 1;
+    for (let i = 0; i < 20; i++) s = zoomIn(s);
+    expect(s).toBe(MAX_SCALE);
+    for (let i = 0; i < 20; i++) s = zoomOut(s);
+    expect(s).toBe(1);
+  });
+  it('[REQ-ADM21-008] el visor es un diálogo con nombre, «Cerrar» primero (48 px), la foto completa con su alt y el estado', () => {
+    const html = viewer();
+    expect(html).toMatch(/<dialog[^>]*aria-labelledby="v-title"/);
+    expect(html.indexOf('Cerrar')).toBeLessThan(html.indexOf('<img'));
+    expect(html).toMatch(/<button[^>]*min-h-12[^>]*>[\s\S]*?Cerrar/);
+    expect(html).toContain('src="/api/admin/profile/avatar?v=2"');
+    expect(html).toContain('alt="Tu foto de perfil"');
+    expect(html).toContain('id="v-title"');
+  });
+  it('[REQ-ADM21-008] barra de herramientas con acercar y alejar de >= 44 px; alejar deshabilitado a 1×, acercar a 4×', () => {
+    const at1 = viewer();
+    expect(at1).toMatch(/role="toolbar"/);
+    expect(at1).toMatch(/<button[^>]*aria-label="Alejar"[^>]*disabled=""/);
+    expect(at1).not.toMatch(/<button[^>]*aria-label="Acercar"[^>]*disabled=""/);
+    expect(viewer({ scale: MAX_SCALE })).toMatch(/<button[^>]*aria-label="Acercar"[^>]*disabled=""/);
+    for (const tag of at1.match(/<button[^>]*>/g) ?? []) expect(tag).toMatch(/min-h-12/);
+  });
+  it('[REQ-ADM21-008] error de carga: StatusBubble de error con «Reintentar» y sin imagen', () => {
+    const html = viewer({ status: 'ERROR' });
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('No se pudo cargar tu foto');
+    expect(html).toContain('Reintentar');
+    expect(html).not.toContain('<img');
+  });
+  it('[NFR-021-007] zona desplazable enfocable con nombre (teclado) y sin temporizadores ni blob:', () => {
+    expect(viewer()).toMatch(/tabindex="0"[^>]*aria-label="[^"]+"|aria-label="[^"]+"[^>]*tabindex="0"/);
+    const src = readFileSync('src/presentation/admin/AdminImageViewer.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(src).not.toMatch(/setTimeout|setInterval|blob:|createObjectURL|localStorage|sessionStorage|from '\.\.\/web/);
+    expect(src).toContain("addEventListener('cancel'");
+    expect(src).toContain('showModal()');
+  });
+  it('[REQ-ADM21-008] con foto, el círculo es un botón «Ver tu foto de perfil completa»; sin foto no hay botón', () => {
+    const withPhoto = renderToStaticMarkup(h(CurrentPhoto, { profile: { ...OWN, avatarVersion: 3 } }));
+    expect(withPhoto).toMatch(/<button[^>]*aria-label="Ver tu foto de perfil completa"/);
+    expect(withPhoto).toMatch(/<button[^>]*min-h-12/);
+    expect(withPhoto).toContain('/api/admin/profile/avatar?v=3');
+    expect(withPhoto).toContain('Púlsala para verla completa');
+    const none = renderToStaticMarkup(h(CurrentPhoto, { profile: OWN }));
+    expect(none).not.toContain('<button');
+    expect(none).toContain('Aún no tienes foto');
+  });
+});
+
+describe.skipIf(!HAS_CHROMIUM)('Ajuste 5: axe WCAG 2.1 A/AA del visor y de la foto propia [NFR-021-007]', () => {
+  let browser: Browser;
+  let css = '';
+  beforeAll(async () => ({ browser, css } = await startAxeBrowser()), 60_000);
+  afterAll(async () => browser?.close());
+  const view = (over: Record<string, unknown> = {}): string =>
+    renderToStaticMarkup(h(AdminImageViewerView, { idPrefix: 'v', title: 'Tu foto de perfil', alt: 'Tu foto de perfil', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=', status: 'READY', scale: 1, onClose: noop, onRetry: noop, onLoad: noop, onError: noop, onZoom: noop, ...over } as never));
+  for (const [name, markup] of [
+    ['visor con la foto', view()],
+    ['visor ampliado', view({ scale: 2 })],
+    ['visor con error', view({ status: 'ERROR' })],
+    ['foto propia con botón', renderToStaticMarkup(h(CurrentPhoto, { profile: { ...OWN, avatarVersion: 3 } }))],
+  ] as const) {
+    it(`${name}: sin violaciones a 320 y 1280 px`, async () => {
+      expect(await axeFindings(browser, css, name, markup)).toEqual([]);
     }, 60_000);
   }
 });
