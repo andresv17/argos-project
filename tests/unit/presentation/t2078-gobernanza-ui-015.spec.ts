@@ -232,6 +232,7 @@ describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
     onDraft: noop,
     onReason: noop,
     onGenerate: noop,
+    onCreateAuto: noop,
     onSave: noop,
     onCancel: noop,
     onDismiss: noop,
@@ -239,11 +240,12 @@ describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
   });
   const renderPerson = (over: Partial<PersonIdViewProps> = {}): string => renderToStaticMarkup(h(PersonIdView, personProps(over)));
 
-  it('[REQ-ADM15-002] sin asignar ofrece «Asignar identificador» con nombre accesible que empieza por el texto visible', () => {
+  it('[REQ-ADM15-002] sin asignar ofrece «Crear identificador automático» y «Escribirlo a mano» (021, GH:#139)', () => {
     const html = renderPerson();
     expect(text(html)).toContain('Identificador de persona');
     expect(text(html)).toContain('Sin asignar');
-    expect(html).toContain('aria-label="Asignar identificador de tu cuenta"');
+    expect(text(html)).toContain('Crear identificador automático');
+    expect(html).toContain('aria-label="Escribirlo a mano (tu cuenta)"');
     expect(html).not.toContain('Generar');
   });
 
