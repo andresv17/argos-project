@@ -9,6 +9,8 @@ import type { Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_CHROMIUM, axeFindings, startAxeBrowser } from './axe-admin-021.ts';
 import { AdministratorsView, type AdministratorsViewProps } from '../../../src/presentation/admin/AdministratorsPanel.tsx';
+import { HouseholdPhotoView, type HouseholdPhotoViewProps } from '../../../src/presentation/web/components/HouseholdPhoto.tsx';
+import { probeHouseholdPhoto } from '../../../src/presentation/web/household-photo-thumb.ts';
 import { AdminProfileBadge } from '../../../src/presentation/admin/AdminProfileBadge.tsx';
 import { navSections, visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
 import { AdminImageViewerView } from '../../../src/presentation/admin/AdminImageViewer.tsx';
@@ -385,5 +387,52 @@ describe('Ajuste 6: sin sección ni editor de «Identificador de persona» en la
     expect(readFileSync('src/presentation/admin/DisputesPanel.tsx', 'utf8')).toContain('listAdministratorPersons');
     expect(readFileSync('src/presentation/admin/governance-api.ts', 'utf8')).toContain("'/administrators/persons'");
     expect(existsSync('src/domain/admin/person-id.ts')).toBe(true);
+  });
+});
+
+describe('Ajuste 7: foto del hogar que ya no existe en el almacenamiento de desarrollo (memoria) tras reiniciar', () => {
+  const photoProps = (over: Partial<HouseholdPhotoViewProps>): HouseholdPhotoViewProps => ({
+    idPrefix: 'h1', photoState: 'PRESENT', photoSrc: '/x', thumbState: 'IDLE', thumbSrc: null, canUpload: true, chosenName: null, uploading: false, confirmDelete: false, error: null,
+    onShowPhoto: noop, onChoose: noop, onUpload: noop, onAskDelete: noop, onConfirmDelete: noop, onCancelDelete: noop, ...over,
+  });
+  const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const res = (status: number): Response => new Response(status === 200 ? 'img' : null, { status });
+
+  it('[REQ-UXM20-003] estado «perdida» (LOST): dice que aún no hay foto cargada, sin «Ya hay una foto guardada» ni «Ver foto» ni «Quitar foto»; permite subir una nueva', () => {
+    const html = renderToStaticMarkup(h(HouseholdPhotoView, photoProps({ photoState: 'LOST' })));
+    expect(text(html)).toContain('Aún no hay foto cargada');
+    expect(text(html)).not.toContain('Ya hay una foto guardada');
+    expect(html).not.toMatch(/Ver foto|Cargando…|Quitar foto/);
+    expect(text(html)).toContain('Subir foto');
+    expect(html).toContain('type="file"');
+  });
+  it('[REQ-UXM20-003] con la foto realmente presente se conserva «Ya hay una foto guardada» y «Ver foto»', () => {
+    const html = renderToStaticMarkup(h(HouseholdPhotoView, photoProps({})));
+    expect(text(html)).toContain('Ya hay una foto guardada');
+    expect(text(html)).toContain('Ver foto');
+  });
+  it('[REQ-UXM20-003] sondeo: 404 final = GONE; 200 = AVAILABLE; 500, otros y fallo de red = UNKNOWN (no se oculta una foto que pudiera existir)', async () => {
+    const calls: Array<[string, RequestInit | undefined]> = [];
+    const reply = (r: Response | Error) => (async (url: string, init?: RequestInit) => {
+      calls.push([url, init]);
+      if (r instanceof Error) throw r;
+      return r;
+    }) as unknown as typeof fetch;
+    expect(await probeHouseholdPhoto('/api/households/x/photo', reply(res(404)))).toBe('GONE');
+    expect(await probeHouseholdPhoto('/api/households/x/photo', reply(res(200)))).toBe('AVAILABLE');
+    expect(await probeHouseholdPhoto('/api/households/x/photo', reply(res(500)))).toBe('UNKNOWN');
+    expect(await probeHouseholdPhoto('/api/households/x/photo', reply(res(403)))).toBe('UNKNOWN');
+    expect(await probeHouseholdPhoto('/api/households/x/photo', reply(new TypeError('Failed to fetch')))).toBe('UNKNOWN');
+    expect(calls[0]?.[0]).toBe('/api/households/x/photo');
+    expect(calls[0]?.[1]?.method).toBe('GET');
+    expect(calls[0]?.[1]?.credentials).toBe('same-origin');
+  });
+  it('[REQ-UXM20-003] el contenedor solo sondea en desarrollo y no toca servidor ni contrato; el mensaje de lectura real fallida se conserva', () => {
+    const src = readFileSync('src/presentation/web/components/HouseholdPhoto.tsx', 'utf8');
+    expect(src).toMatch(/isDevEnvironment\(\)[\s\S]{0,200}probeHouseholdPhoto\(|probeHouseholdPhoto\([\s\S]{0,200}isDevEnvironment\(\)/);
+    expect(src).toContain("setPhotoState('LOST')");
+    expect(src).toContain('householdThumbFailureMessage(isDevEnvironment())');
+    expect(src).toContain("new SceneApiError('ERR-INTERNAL-UNEXPECTED', 0)");
+    expect(src).not.toContain('getHouseholdPhotoBlob');
   });
 });

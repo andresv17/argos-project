@@ -7,6 +7,8 @@
  * Feature 011 (T1539, D11-10 = C): la carga inicial solo muestra el indicador «Ya hay una foto del hogar guardada» y «Ver foto» (la presencia se comprueba sin
  * descargar el objeto); «Ver foto» carga bajo demanda una miniatura de máx. `THUMBNAIL_MAX_PX` generada con canvas; «Ampliar» abre la foto completa en el `ImageLightbox` único (017, T2352), por la ruta propia.
  *
+ * 021 (ajuste de Neo 2026-12-05): en desarrollo (almacén en memoria) la foto puede haber desaparecido tras reiniciar; entonces no se muestra «Ya hay una foto guardada» ni «Ver foto» sino «Aún no hay foto cargada». La lectura real fallida conserva su mensaje claro.
+ *
  * @implements REQ-ESC6-001, REQ-ESC6-002, REQ-HOG11-003, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-002, SC-ESC6-004, SC-ESC6-019, SC-011-041, SC-011-042, SC-011-043, SC-011-044
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +16,7 @@ import { createSceneApi, SceneApiError } from '../scene-api.ts';
 import { PHOTO_ACCEPT } from '../media-view.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto } from '../photo-reexport.ts';
 import { THUMBNAIL_MAX_PX } from '../photo-thumbnail.ts';
-import { householdThumbFailureMessage, householdThumbSrc, isDevEnvironment } from '../household-photo-thumb.ts';
+import { householdThumbFailureMessage, householdThumbSrc, isDevEnvironment, probeHouseholdPhoto } from '../household-photo-thumb.ts';
 import { sceneProblemMessage } from '../scene-view.ts';
 import { shouldFocusAfterThumbLoad, useDialogFocus } from '../dialog-focus.ts';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
@@ -24,8 +26,8 @@ import { StatusBubble } from './StatusBubble.tsx';
 
 export interface HouseholdPhotoViewProps {
   readonly idPrefix: string;
-  /** `CHECKING`: aún no se sabe si hay foto (se comprueba por la API sin descargar el objeto). */
-  readonly photoState: 'CHECKING' | 'PRESENT' | 'ABSENT';
+  /** `CHECKING`: aún no se sabe si hay foto (se comprueba por la API sin descargar el objeto). `LOST` (solo desarrollo, almacén en memoria): la API dice que hay foto pero el objeto ya no existe tras reiniciar; se trata como «aún no hay foto cargada». */
+  readonly photoState: 'CHECKING' | 'PRESENT' | 'ABSENT' | 'LOST';
   /** Ruta propia de la foto completa: solo la usa el `ImageLightbox` al ampliar. */
   readonly photoSrc: string;
   readonly thumbState: 'IDLE' | 'LOADING' | 'READY';
@@ -110,6 +112,11 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
         </div>
       ) : photoState === 'ABSENT' ? (
         <p className="text-sm font-semibold text-slate-900">Aún no hay foto.</p>
+      ) : photoState === 'LOST' ? (
+        <div className="grid gap-1">
+          <p className="text-sm font-semibold text-slate-900">Aún no hay foto cargada.</p>
+          <p className="text-sm text-slate-800">La que subiste antes ya no está en el almacenamiento de desarrollo. Sube una nueva.</p>
+        </div>
       ) : null}
       {!canUpload ? (
         <p className="text-sm text-slate-800">Solo el propietario o un administrador puede cambiar la foto.</p>
@@ -152,7 +159,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
 /** Contenedor: sube (reexportada por canvas), reemplaza y quita la foto del hogar y relee la escena (el cambio deja la imagen desactualizada). */
 export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headingLevel }: { readonly householdId: string; readonly idPrefix: string; readonly canUpload: boolean; readonly reload: () => Promise<void>; readonly headingLevel?: 3 | 5 }): JSX.Element {
   const api = useMemo(() => createSceneApi(), []);
-  const [photoState, setPhotoState] = useState<'CHECKING' | 'PRESENT' | 'ABSENT'>('CHECKING');
+  const [photoState, setPhotoState] = useState<'CHECKING' | 'PRESENT' | 'ABSENT' | 'LOST'>('CHECKING');
   const [tag, setTag] = useState<string | null>(null);
   const [thumbState, setThumbState] = useState<'IDLE' | 'LOADING' | 'READY'>('IDLE');
   const [thumbSrc, setThumbSrc] = useState<string | null>(null);
@@ -169,7 +176,12 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
   useEffect(() => {
     let live = true;
     api.householdPhotoExists(householdId).then(
-      (exists) => live && setPhotoState(exists ? 'PRESENT' : 'ABSENT'),
+      async (exists) => {
+        if (!live) return;
+        setPhotoState(exists ? 'PRESENT' : 'ABSENT');
+        // 021 (ajuste de Neo 2026-12-05): solo en desarrollo el almacén de medios es en memoria y se vacía al reiniciar; si el objeto ya no existe no se ofrece «Ver foto» como si estuviera.
+        if (exists && isDevEnvironment() && (await probeHouseholdPhoto(householdThumbSrc(householdId, null))) === 'GONE' && live) setPhotoState('LOST');
+      },
       (e: unknown) => {
         if (!live) return;
         setPhotoState('ABSENT');
@@ -189,8 +201,10 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
   const thumbFailed = (): void => {
     dropThumb();
     const devMessage = householdThumbFailureMessage(isDevEnvironment());
-    if (devMessage !== null) setError(devMessage);
-    else fail(new SceneApiError('ERR-INTERNAL-UNEXPECTED', 0));
+    if (devMessage !== null) {
+      setError(devMessage);
+      setPhotoState('LOST');
+    } else fail(new SceneApiError('ERR-INTERNAL-UNEXPECTED', 0));
   };
 
   const upload = async (): Promise<void> => {

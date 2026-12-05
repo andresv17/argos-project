@@ -23,3 +23,21 @@ export function householdThumbFailureMessage(isDev: boolean): string | null {
 export function isDevEnvironment(): boolean {
   return (import.meta as { readonly env?: { readonly DEV?: boolean } }).env?.DEV === true;
 }
+
+export type HouseholdPhotoProbe = 'AVAILABLE' | 'GONE' | 'UNKNOWN';
+
+/**
+ * 021 (ajuste de Neo 2026-12-05): solo en desarrollo, tras saber por la API que hay foto, se comprueba por la MISMA ruta propia (sigue la 302 hacia `/__dev/media/<clave>`) si el objeto
+ * aún existe en el almacén en memoria. 404 final = `GONE` (el servidor se reinició y el almacén se vació); 2xx = `AVAILABLE`; cualquier otro estado o un fallo de red = `UNKNOWN` (no se oculta una
+ * foto que pudiera existir; la lectura real fallida se explica al pulsar «Ver foto»). Sin cambio de servidor ni de contrato; el cuerpo se descarta en cuanto llegan las cabeceras.
+ */
+export async function probeHouseholdPhoto(src: string, fetchImpl: typeof fetch = (...args) => fetch(...args)): Promise<HouseholdPhotoProbe> {
+  try {
+    const response = await fetchImpl(src, { method: 'GET', credentials: 'same-origin', headers: { 'X-Argos-Request': '1' } });
+    void response.body?.cancel().catch(() => undefined);
+    if (response.ok) return 'AVAILABLE';
+    return response.status === 404 ? 'GONE' : 'UNKNOWN';
+  } catch {
+    return 'UNKNOWN';
+  }
+}
