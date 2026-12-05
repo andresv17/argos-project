@@ -4,7 +4,17 @@
  * @implements INV-ARCH-004
  */
 
-import { GetAdminAvatarUseCase, GetAdminProfileUseCase } from '../../../application/use-cases/admin-profile-use-cases.ts';
+import { ChangeAdminPasswordUseCase, CreatePasswordAdminUseCase, CreateRootCredentialUseCase, ListPasswordAdminsUseCase, PasswordLoginAdminUseCase, SetPasswordAdminStatusUseCase } from '../../../application/use-cases/admin-credential-use-cases.ts';
+import {
+  DeleteAdminOwnAvatarUseCase,
+  GetAdminAvatarUseCase,
+  GetAdminOwnAvatarUseCase,
+  GetAdminOwnProfileUseCase,
+  GetAdminProfileUseCase,
+  PutAdminOwnAvatarUseCase,
+  RevokeOtherAdminSessionsUseCase,
+  UpdateAdminOwnProfileUseCase,
+} from '../../../application/use-cases/admin-profile-use-cases.ts';
 import { DeleteAboutPhotoUseCase, GetAdminAboutUseCase, GetPublicAboutPhotoUseCase, GetPublicAboutUseCase, PutAboutPhotoUseCase, UpdateAboutTextUseCase } from '../../../application/use-cases/about-use-cases.ts';
 import {
   ChangeAdminDelegateRoleUseCase,
@@ -159,6 +169,20 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminListDelegates: new ListAdminDelegatesUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminGetProfile: new GetAdminProfileUseCase(deps),
     adminGetAvatar: new GetAdminAvatarUseCase(deps),
+    // Bloque O (021): acceso de administrador con usuario y contraseña.
+    adminCreatePasswordAdmin: new CreatePasswordAdminUseCase(deps),
+    adminPasswordLogin: new PasswordLoginAdminUseCase(deps),
+    adminChangePassword: new ChangeAdminPasswordUseCase(deps),
+    adminCreateRootCredential: new CreateRootCredentialUseCase(deps),
+    adminListPasswordAdmins: new ListPasswordAdminsUseCase(deps),
+    adminSetPasswordAdminStatus: new SetPasswordAdminStatusUseCase(deps),
+    // Bloque I-bis (021): perfil propio editable, foto propia y cierre de las demás sesiones.
+    adminGetOwnProfile: new GetAdminOwnProfileUseCase(deps),
+    adminUpdateOwnProfile: new UpdateAdminOwnProfileUseCase(deps),
+    adminPutOwnAvatar: new PutAdminOwnAvatarUseCase(deps),
+    adminGetOwnAvatar: new GetAdminOwnAvatarUseCase(deps),
+    adminDeleteOwnAvatar: new DeleteAdminOwnAvatarUseCase(deps),
+    adminRevokeOtherSessions: new RevokeOtherAdminSessionsUseCase(deps),
     adminInviteDelegate: new InviteAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminChangeDelegateRole: new ChangeAdminDelegateRoleUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminDisableDelegate: new DisableAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),
@@ -270,7 +294,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminCloseDisputeMoot: new CloseChipDisputeMootUseCase(deps),
     adminReadDisputeEvidence: new ReadDisputeEvidenceUseCase(deps),
     /** `person_id` opaco del administrador (`null` = sin asignar: el control dual falla cerrado). */
-    adminPersonId: (adminId: string): Promise<string | null> => deps.uow.runInTransaction((r) => r.adminIdentities.findPersonId(adminId)),
+    adminPersonId: (adminId: string): Promise<string | null> => deps.uow.runInTransaction(async (r) => (await r.adminIdentities.findPersonId(adminId)) ?? (await r.adminCredentials.findPersonId(adminId))),
     /** Comprobación previa de un step-up: rol, existencia y recusación dentro de una transacción; se audita la emisión. */
     adminAuthorizeStepUp: async (actor: ArbiterActor, disputeId: string): Promise<void> => {
       await deps.uow.runInTransaction(async (repositories) => {

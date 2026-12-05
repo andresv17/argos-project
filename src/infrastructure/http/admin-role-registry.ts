@@ -35,6 +35,17 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'DELETE', path: '/api/admin/session', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/me', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/me/avatar', access: ALL_ROLES }, // 021 (#139, admin-profile.openapi.yaml 0.1.0)
+  // 021 (Bloque O, anexo admin-credentials-annex.md; contrato `admin-credentials` pendiente, T3111): acceso con usuario y contraseña, cambio de contraseña y credencial del raíz.
+  { method: 'POST', path: '/api/admin/auth/password/login', access: PUBLIC_PRE_SESSION },
+  { method: 'POST', path: '/api/admin/session/password', access: ALL_ROLES },
+  { method: 'POST', path: '/api/admin/me/credential', access: SUPER_ONLY }, // además, solo el raíz con sesión de Google (manejador)
+  // 021 (Bloque I-bis, REQ-ADM21-005..007; esquema `admin-profile`; OpenAPI de /admin/profile pendiente): perfil propio editable, foto propia y cierre de las demás sesiones; los tres roles, sujeto = sesión.
+  { method: 'GET', path: '/api/admin/profile', access: ALL_ROLES },
+  { method: 'PUT', path: '/api/admin/profile', access: ALL_ROLES },
+  { method: 'GET', path: '/api/admin/profile/avatar', access: ALL_ROLES },
+  { method: 'PUT', path: '/api/admin/profile/avatar', access: ALL_ROLES },
+  { method: 'DELETE', path: '/api/admin/profile/avatar', access: ALL_ROLES },
+  { method: 'POST', path: '/api/admin/session/revoke-others', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/pending-count', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/registrations', access: ALL_ROLES },
   { method: 'POST', path: '/api/admin/registrations/{registrationId}/approve', access: ALL_ROLES },

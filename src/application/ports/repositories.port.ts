@@ -29,6 +29,8 @@ import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
+import type { AdminCredentialRepositoryPort } from './admin-credential.port.ts';
+import type { AdminProfileRepositoryPort } from './admin-profile.port.ts';
 import type { AdminAuditRepositoryPort, AdminDelegateRepositoryPort, AdminFlowStateRepositoryPort, AdminIdentityRepositoryPort, AdminParameterRepositoryPort, AdminSessionRepositoryPort, RegistrationDecisionRepositoryPort } from './admin.port.ts';
 
 /** Usuario persistido: perfil propio (con correo, idioma y zona horaria) más el hash de su contraseña (INV-AUTH-003: nunca en claro). */
@@ -478,6 +480,10 @@ export interface RepositorySet {
   readonly adminAudit: AdminAuditRepositoryPort;
   /** Administradores delegados y sus roles de plataforma (feature 011, REQ-ADM11-001..007). */
   readonly adminDelegates: AdminDelegateRepositoryPort;
+  /** Acceso de administrador con usuario y contraseña (feature 021, Bloque O): credenciales, sesiones y fallos propios, sin clave foránea. */
+  readonly adminCredentials: AdminCredentialRepositoryPort;
+  /** Perfil propio del administrador (feature 021, Bloque I-bis): nombre, preferencias y foto. */
+  readonly adminProfiles: AdminProfileRepositoryPort;
   /** Decisión atómica de aprobación de cuentas (feature 009, T1247, REQ-APR9-003). */
   readonly registrations: RegistrationDecisionRepositoryPort;
   /** Edición de parámetros de plataforma desde `/admin` (feature 009, Fase 5a, T1264, REQ-CFG9-007). */

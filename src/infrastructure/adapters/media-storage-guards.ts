@@ -39,13 +39,14 @@ export function contentDispositionOf(request: { readonly filename: string; reado
   return `${request.disposition === 'attachment' ? 'attachment' : 'inline'}; filename="${request.filename}"`;
 }
 
-/** Prefijo de listado: vacío no se admite; solo `pets/`, `scenes/`, `households/`, `users/` (ENM-004-MINOR) y `about/photo/` (010, H-ARCH-ACE-KEY) con sus UUID y la carpeta fija de cada uno (INV-ARC-003). */
+/** Prefijo de listado: vacío no se admite; solo `pets/`, `scenes/`, `households/`, `users/` (ENM-004-MINOR), `admins/` (021, I-bis) y `about/photo/` (010, H-ARCH-ACE-KEY) con sus UUID y la carpeta fija de cada uno (INV-ARC-003). */
 const LIST_PREFIXES: readonly RegExp[] = [
   /^pets\/(?:[0-9a-f-]{1,36}(?:\/(?:files|photos|avatar)?(?:\/[0-9a-f-]{0,36})?)?)?$/,
   /^scenes\/(?:[0-9a-f-]{1,36}(?:\/(?:images)?(?:\/[0-9a-f-]{0,36})?)?)?$/,
   /^households\/(?:[0-9a-f-]{1,36}(?:\/(?:photo)?(?:\/[0-9a-f-]{0,36})?)?)?$/,
   /^about\/(?:photo(?:\/[0-9a-f-]{0,36})?)?$/,
   /^users\/(?:[0-9a-f-]{1,36}(?:\/(?:avatar)?(?:\/[0-9a-f-]{0,36})?)?)?$/, // ENM-004-MINOR (011, #78): solo `users/<uuid>/avatar/<uuid>`
+  /^admins\/(?:[0-9a-f-]{1,36}(?:\/(?:avatar)?(?:\/[0-9a-f-]{0,36})?)?)?$/, // 021 (I-bis, INV-021-013): solo `admins/<uuid>/avatar/<uuid>`
   /^claims\/(?:[0-9a-f-]{1,36}(?:\/[0-9a-f-]{0,36})?)?$/, // 012 (#23, T1641): evidencia de disputas de chip `claims/<requestId>/<objectId>`
 ];
 export function assertListPrefix(prefix: string): void {

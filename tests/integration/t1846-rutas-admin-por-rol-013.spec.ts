@@ -30,6 +30,7 @@ const unmounted = (r: Resp): boolean => r.status === 404 && r.text === 'Not Foun
 
 /** Las 7 operaciones de gobernanza (015) son solo del administrador raíz: el SUPER_ADMIN delegado no raíz es rechazado como OPERATOR y SUPPORT. */
 const ROOT_ONLY: ReadonlySet<string> = new Set([
+  'POST /api/admin/me/credential', // 021 (Bloque O, DD-21-22): solo el raíz con sesión de Google
   'GET /api/admin/administrators/persons',
   'PUT /api/admin/administrators/{adminId}/person-id',
   'POST /api/admin/governance/step-up',
@@ -80,7 +81,8 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     env = await bootEnv('sqlite');
     const s = await sessions(env);
     const rows = ADMIN_ROUTE_REGISTRY.filter((e) => e.access !== PUBLIC_PRE_SESSION && !(e.method === 'DELETE' && e.path === '/api/admin/session'));
-    expect(rows.length).toBe(ADMIN_ROUTE_REGISTRY.length - 3);
+    // 021 (Bloque O): el acceso con contrasena (`POST /api/admin/auth/password/login`) tambien es PUBLIC_PRE_SESSION: se excluyen inicio, callback, login y DELETE /session.
+    expect(rows.length).toBe(ADMIN_ROUTE_REGISTRY.length - 4);
     const failures: string[] = [];
     for (const row of rows) {
       const access = adminRouteAccess(row.method, row.path);
@@ -89,7 +91,7 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
         const rootOnly = ROOT_ONLY.has(`${row.method} ${row.path}`);
         const allowed = !rootOnly && access !== undefined && !access.pre_session && access.allows(NOMINAL[role]);
         // El detalle de una disputa inexistente es el 404 uniforme DOCUMENTADO del handler (admin-disputes.routes.ts, línea 6): no es «ruta no montada».
-        const documentedMissing = row.method === 'GET' && row.path === '/api/admin/disputes/{disputeId}';
+        const documentedMissing = (row.method === 'GET' && row.path === '/api/admin/disputes/{disputeId}') || (row.method === 'POST' && row.path === '/api/admin/session/password'); // 021: el cambio de contraseña no aplica a una sesión de Google (404 uniforme documentado)
         const ok = allowed ? !refused(r) && (documentedMissing || !unmounted(r)) : refused(r);
         if (!ok) failures.push(`${role} ${row.method} ${row.path} -> ${r.status} ${problemCode(r) ?? r.text.slice(0, 20)}`);
       }
@@ -111,10 +113,10 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 43 operaciones (37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md; ninguna ruta de sección, sugerencias ni legal)', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 53 operaciones (37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others; ninguna ruta de sección, sugerencias ni legal)', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(43);
-    expect(new Set(keys).size).toBe(43);
+    expect(keys).toHaveLength(53);
+    expect(new Set(keys).size).toBe(53);
     // 017 (T2412): tres operaciones de limites de escenas (OPERATIONS, como los parametros de 009).
     expect(keys.filter((k) => k.includes('/api/admin/scene-limits')).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
@@ -131,7 +133,7 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     ]);
     for (const forbidden of ['sections', 'suggestions', 'sugerencias', 'legal', 'terms', 'privacy']) expect(keys.filter((k) => k.includes(forbidden))).toEqual([]);
     const prefixes = new Set(keys.map((k) => (k.split(' ')[1] as string).split('/').slice(0, 4).join('/')));
-    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/promo', '/api/admin/registrations', '/api/admin/scene-limits', '/api/admin/session']);
+    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/profile', '/api/admin/promo', '/api/admin/registrations', '/api/admin/scene-limits', '/api/admin/session']);
   });
 
   it('[EDGE-013-003] sesión vencida: la misma cookie vencida es indistinguible de no tener sesión (404 uniforme) en toda ruta autenticada y rol', async () => {

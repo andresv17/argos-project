@@ -30,6 +30,8 @@ import { registerVersionRoutes } from './routes/version.routes.ts';
 import { registerAdminPromoRoutes, registerPublicMetricsRoutes } from './routes/public-metrics.routes.ts';
 import { createPublicMetricsUseCases } from '../../application/use-cases/public-metrics-use-cases.ts';
 import { PromoVisitRateLimiter } from './promo-visit-rate-limit.ts';
+import { registerAdminCredentialRoutes } from './routes/admin-credential.routes.ts';
+import { registerAdminProfileRoutes } from './routes/admin-profile.routes.ts';
 import { registerAdminRoutes } from './routes/admin.routes.ts';
 import { registerBackupRoutes } from './routes/backup.routes.ts';
 import { registerAssignmentRoutes } from './routes/assignments.routes.ts';
@@ -148,6 +150,9 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     registerAdminRoutes(app, context, new AdminAccessLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), (userIds) => {
       for (const userId of userIds) sceneLimiter?.clearUser(userId);
     });
+    // Acceso con usuario y contraseña (021, Bloque O) y perfil propio editable (021, I-bis): bajo la misma puerta única; el límite por IP del acceso es el MISMO del portal de usuarios (INV-021-010).
+    registerAdminCredentialRoutes(app, context, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+    registerAdminProfileRoutes(app, context, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
     // «Acerca de» (feature 010, T1430): escritura solo con sesión de administración (404 uniforme sin ella).
     registerAdminAboutRoutes(app, context, deps.media);
     // Cola de disputas de chip y arbitraje (feature 012, T1636): bajo la misma puerta única de /api/admin/*.

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import type { MediaServices } from '../../src/application/use-cases/use-case-support.ts';
 import type { RepositorySet } from '../../src/application/ports/repositories.port.ts';
 import type { UnitOfWorkPort } from '../../src/application/ports/unit-of-work.port.ts';
 import { FixedClockAdapter } from '../../src/infrastructure/adapters/fixed-clock.adapter.ts';
@@ -36,7 +37,7 @@ export interface Resp {
 export interface CallOpts {
   readonly cookie?: string | null;
   readonly body?: unknown;
-  readonly raw?: string;
+  readonly raw?: string | Uint8Array;
   readonly csrf?: boolean;
   readonly headers?: Record<string, string>;
   readonly ip?: string;
@@ -96,9 +97,9 @@ function caller(app: FastifyInstance): Env['call'] {
     const headers: Record<string, string> = { ...(options.headers ?? {}) };
     if (options.csrf !== false) headers['x-argos-request'] = '1';
     if (options.cookie) headers['cookie'] = options.cookie;
-    let payload: string | undefined;
+    let payload: string | Buffer | undefined;
     if (options.raw !== undefined) {
-      payload = options.raw;
+      payload = typeof options.raw === 'string' ? options.raw : Buffer.from(options.raw);
       headers['content-type'] ??= 'application/json';
     } else if (options.body !== undefined) {
       payload = JSON.stringify(options.body);
@@ -126,6 +127,8 @@ export interface BootOptions {
   readonly emails?: readonly string[];
   /** Una cuenta de usuario existente con `EXISTING_USER_EMAIL`. */
   readonly withExistingUser?: boolean;
+  /** Medios conectados (021, I-bis: foto propia del administrador). */
+  readonly media?: MediaServices;
 }
 
 export async function bootEnv(backend: Backend, options: BootOptions = {}): Promise<Env> {
@@ -135,11 +138,11 @@ export async function bootEnv(backend: Backend, options: BootOptions = {}): Prom
   const counter = { users: 0 };
   const logs: string[] = [];
   if (backend === 'sqlite') {
-    const api: Api = await createApi(state, { admin: kit.admin, staticRoot: staticRootWithIndex(), wrapUow: (uow) => spyUow(uow, counter), logger: loggerStream(logs) });
+    const api: Api = await createApi(state, { admin: kit.admin, staticRoot: staticRootWithIndex(), wrapUow: (uow) => spyUow(uow, counter), logger: loggerStream(logs), ...(options.media === undefined ? {} : { media: options.media }) });
     return wrap('sqlite', api.app, kit, api.clock, api.db, logs, counter, () => api.close());
   }
   const clock = new FixedClockAdapter();
-  const deps = { ...createDeps(spyUow(new InMemoryUnitOfWork(state), counter), clock, new SpyPasswordHasher()), admin: kit.admin };
+  const deps = { ...createDeps(spyUow(new InMemoryUnitOfWork(state), counter), clock, new SpyPasswordHasher()), admin: kit.admin, ...(options.media === undefined ? {} : { media: options.media }) };
   const app = await buildApp({ deps, cookieSecure: false, staticRoot: staticRootWithIndex(), logger: loggerStream(logs) });
   return wrap('memory', app, kit, clock, null, logs, counter, () => app.close());
 }

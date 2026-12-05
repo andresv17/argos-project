@@ -54,7 +54,7 @@ const setAdminOAuthCookie = (reply: FastifyReply, token: string, secure: boolean
 const clearAdminOAuthCookie = (reply: FastifyReply, secure: boolean): void => {
   reply.clearCookie(ADMIN_OAUTH_COOKIE, { httpOnly: true, sameSite: 'lax', path: ADMIN_OAUTH_COOKIE_PATH, secure });
 };
-const setAdminSessionCookie = (reply: FastifyReply, token: string, secure: boolean): void => {
+export const setAdminSessionCookie = (reply: FastifyReply, token: string, secure: boolean): void => {
   reply.setCookie(ADMIN_SESSION_COOKIE, token, { httpOnly: true, sameSite: 'strict', path: ADMIN_SESSION_COOKIE_PATH, maxAge: ADMIN_SESSION_MAX_AGE_SECONDS, secure });
 };
 const clearAdminSessionCookie = (reply: FastifyReply, secure: boolean): void => {
@@ -249,15 +249,24 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
   app.get('/api/admin/administrators', async (request, reply) => {
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
-    return noStore(reply).status(200).send(await useCases.adminListDelegates.execute({ actorAdminId: session.adminId }));
+    const page = await useCases.adminListDelegates.execute({ actorAdminId: session.adminId });
+    // 021 (Bloque O): las cuentas con contraseña viajan aparte (`passwordAdmins`); la clave solo sale si hay alguna, de modo que la forma de 011 no cambia sin ellas.
+    const passwordAdmins = await useCases.adminListPasswordAdmins.execute();
+    return noStore(reply).status(200).send(passwordAdmins.length === 0 ? page : { ...page, passwordAdmins });
   });
 
   app.post<{ Body: unknown }>('/api/admin/administrators', async (request, reply) => {
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    const body = jsonBody(request.body);
+    // 021 (Bloque O, DD-21-19): `mode: "PASSWORD"` crea una cuenta con usuario y contraseña temporal (se devuelve UNA vez, `no-store`); sin `mode` rige el alta por correo de 011.
+    if (typeof body === 'object' && body !== null && !Array.isArray(body) && 'mode' in body) {
+      const created = await useCases.adminCreatePasswordAdmin.execute({ actorAdminId: session.adminId, body });
+      return noStore(reply).status(201).send(created);
+    }
     // Respuesta UNIFORME (H-4): el mismo 202 y cuerpo para alta nueva, duplicado, correo raiz y correo de un usuario; sin adminId.
-    await useCases.adminInviteDelegate.execute({ actorAdminId: session.adminId, body: jsonBody(request.body) });
+    await useCases.adminInviteDelegate.execute({ actorAdminId: session.adminId, body });
     return noStore(reply).status(202).send({ accepted: true });
   });
 
@@ -273,6 +282,9 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    // 021 (Bloque O, EDGE-021-029): si el id es una cuenta con contraseña se deshabilita aquí (revoca sus sesiones); si no, sigue el delegado de Google.
+    const password = await useCases.adminSetPasswordAdminStatus.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, to: 'DISABLED' });
+    if (password !== null) return noStore(reply).status(200).send(password);
     const view = await useCases.adminDisableDelegate.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, ifMatch: request.headers['if-match'] });
     return noStore(reply).header('etag', view.etag).status(200).send(view);
   });
@@ -281,6 +293,8 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    const password = await useCases.adminSetPasswordAdminStatus.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, to: 'ACTIVE' });
+    if (password !== null) return noStore(reply).status(200).send(password);
     const view = await useCases.adminReactivateDelegate.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, ifMatch: request.headers['if-match'], body: jsonBody(request.body) });
     return noStore(reply).header('etag', view.etag).status(200).send(view);
   });

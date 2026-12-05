@@ -69,6 +69,8 @@ export interface AdminSessionRepositoryPort {
   purgeCreatedBefore(cutoff: string): Promise<number>;
   /** Borra TODAS las sesiones del administrador (feature 011, REQ-ADM11-004: desactivar revoca de inmediato, en la misma transacción) y devuelve cuántas. */
   deleteByAdminId(adminId: string): Promise<number>;
+  /** 021 (I-bis, REQ-ADM21-007): marca como revocadas las demás sesiones vigentes del administrador y conserva la de `keepTokenHash`; devuelve cuántas cambió (0 si no había otras). */
+  revokeOthers(adminId: string, keepTokenHash: string | null, revokedAt: string): Promise<number>;
 }
 
 export interface AdminFlowStateRecord {

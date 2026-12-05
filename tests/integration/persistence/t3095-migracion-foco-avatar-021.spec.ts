@@ -33,7 +33,7 @@ const OBJ = (n: number): string => `00000000-0000-4000-8000-00000000000${n}`;
 
 describe('T3095 SQLite 0052_avatar_focus', () => {
   it('[REQ-PRF21-010][INV-021-007] es la ultima migracion y las filas existentes quedan NULL/NULL sin relleno (se ven centradas)', () => {
-    expect(readdirSync(DEFAULT_MIGRATIONS_DIR).sort().at(-1)).toBe('0052_avatar_focus.sql');
+    expect(readdirSync(DEFAULT_MIGRATIONS_DIR).sort().filter((n) => n >= '0052').slice(0, 1)).toEqual(['0052_avatar_focus.sql']); // 0053/0054 son de O e I-bis
     const upTo = legacyDir('0052');
     const path = join(upTo, '..', 'argos.sqlite');
     const legacy = openSqliteDatabase(path, { migrationsDir: upTo });

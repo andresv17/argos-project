@@ -95,6 +95,7 @@ async function reconcileObjects(deps: Pick<ApplicationDeps, 'uow' | 'media'>, no
           if (root === 'scenes') return (await r.scenes.findById(ownerId))?.image?.id !== objectId;
           if (root === 'households') return (await r.scenes.findHouseholdPhoto(ownerId))?.objectId !== objectId;
           if (root === 'users') return (await r.users.findAvatar(ownerId))?.objectId !== objectId; // ENM-004-MINOR (011, #78)
+          if (root === 'admins') return (await r.adminProfiles.find(ownerId))?.avatarObjectId !== objectId; // 021 (I-bis, INV-021-013)
           if (folder === 'avatar') return (await r.pets.findAvatar(ownerId))?.objectId !== objectId;
           return (await r.media.findById(ownerId, objectId))?.kind !== (folder === 'photos' ? 'PHOTO' : 'FILE');
         });
