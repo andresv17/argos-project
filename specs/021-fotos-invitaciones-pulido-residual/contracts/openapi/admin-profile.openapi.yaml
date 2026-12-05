@@ -9,10 +9,10 @@ info:
     de la identidad de administracion (nunca una cuenta con ese correo sin verificar). Sin cuenta vinculada las propiedades no se envian (la forma de 011 queda intacta). No hay subida de imagen
     en /admin: la foto se cambia en la cuenta de usuario. Misma cookie `argos_admin_session`; lectura: no renueva ni audita; sin correo en ninguna respuesta. El registro central de roles
     declara ambas rutas para SUPER_ADMIN, OPERATOR y SUPPORT.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Keymaker 2026-12-04, [GH:#139], pendiente de firma de Neo Nivel 2): getAdminSelf +displayName +avatarVersion (opcionales) y nueva operacion getAdminSelfAvatar. Aditivo: los clientes de 011 siguen validos."

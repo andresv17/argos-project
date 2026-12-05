@@ -3,7 +3,7 @@
   "title": "ArgosDeterministicErrorCatalogIncremental021",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "extends": "catalogos de 001..020 (sin editar)",

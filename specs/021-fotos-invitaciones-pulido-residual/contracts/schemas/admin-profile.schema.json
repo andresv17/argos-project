@@ -5,7 +5,7 @@
   "description": "Perfil propio del administrador de /admin [GH:#139, REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, INV-021-012, INV-021-013, EDGE-021-031, EDGE-021-032]. Esquemas INCREMENTALES de la feature 021; no editan ningun contrato de 009, 011 ni 015. El administrador se identifica SOLO con Google (admin_identities / admin_delegates): no existe contrasena de administrador, por lo que no hay esquema de cambio de contrasena.",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
     "change_note": "0.1.0 DRAFT (Architect 2026-12-04, [GH:#139], delta 021-ter pendiente de firma de Neo Nivel 2): +AdminDisplayName, +AdminProfilePreferences, +AdminProfileView, +AdminProfileUpdateInput. El estado lo fija solo Neo.",

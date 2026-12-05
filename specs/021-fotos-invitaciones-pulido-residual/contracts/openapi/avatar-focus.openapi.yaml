@@ -8,10 +8,10 @@ info:
     cuyas RESPUESTAS o ENTRADAS cambian por el punto de encuadre. Los OpenAPI de 004 y 011 permanecen sin cambio; estas operaciones los
     reemplazan en cuanto a limites de imagen, query y respuesta (mismo operationId y ruta para putAvatar, putUserAvatar y getUserAvatarMeta;
     patchAvatarFocus y patchUserAvatarFocus son NUEVAS). Errores en application/problem+json (RFC 9457).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-04, [GH:#148], pendiente de firma de Neo Nivel 2): la imagen se guarda COMPLETA (sin recorte ni cuadrado obligatorio); limites de imagen completa en avatar-focus-annex.md §3 (2 MiB, lado 64..4096, 8 MP); el foco (x,y enteros 0..100) viaja como query focusX/focusY en el PUT y como JSON en el PATCH nuevo; las respuestas llevan avatarFocus (null = centrado). El PATCH no sube bytes, no incrementa avatarVersion y no toca la cola de medios. Orden de validacion del PUT: CSRF/sesion -> permiso -> foco (422) -> tamano (413) -> tipo y firma (415) -> dimensiones y saneado (422)."

@@ -7,10 +7,10 @@ info:
     Documento INCREMENTAL de la feature 021 (Bloque L, [GH:#149]): las dos operaciones de alta de cuenta cuyo CUERPO cambia por la
     casilla de Terminos y Condiciones. Los OpenAPI de 004 y 010 permanecen sin cambio; estas operaciones los reemplazan en cuanto a
     requestBody (mismos operationId, ruta, respuestas y limites). Errores en application/problem+json (RFC 9457).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-04, [GH:#149], pendiente de firma de Neo Nivel 2): registerUser y chooseGoogleUsername con termsAccepted obligatorio. Orden de validacion: la aceptacion se comprueba ANTES de la existencia del usuario o del correo (422 identico exista o no) y, en Google, ANTES de consumir el estado OAuth USERNAME. Guarda terms_accepted_at (reloj del servidor) y terms_version; sin IP. Cuentas anteriores intactas. El medidor de contrasena es solo de cliente y no cambia el contrato."
