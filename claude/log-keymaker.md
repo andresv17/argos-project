@@ -4591,3 +4591,9 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 ## 2026-12-04 — Directiva Neo: retorno con sesion «Volver a Mascotas» en todas las paginas (sustituye d05098c)
 - AboutPage (portal), SolicitudesPage, HouseholdsPage, AccountPage, BackupPage: «Volver a Mascotas»; sin sesion en Acerca de sigue «Volver a Tipi» -> /login.
 - Pruebas t2651 y t3031 actualizadas al texto nuevo. Gates: tsc ok; vitest tests/unit/presentation 232 archivos / 2492 pruebas ok; oracles 0 debiles; trazabilidad 021 CUMPLE.
+
+## 2026-12-04 — #148 punto 4 (ubicacion para todos los roles) y punto 5 (avatar sin recorte, PARADO) — /keymaker (Haiku 5.5 por mandato)
+- Punto 4: `canReadPetLocation` ya no mira `assignPetToHouseholds`; basta tener el dashboard (acceso a la ficha). Rojo: t3060 (lector ve ubicacion) fallaba 2/11. Verde: pet-tips.ts + comentario de PetsPage; t3060 reescrita (antes fijaba «falso sin permiso de asignacion»). diag-021-K queda como historico.
+- PENDIENTE servidor: `GET /pets/{petId}/assignments` (ListPetAssignmentsUseCase) sigue exigiendo ASSIGN_PET_TO_HOUSEHOLDS (solo OWNER) -> un lector recibe 403 y la etiqueta cae a «sin ubicacion». Requiere decision de /architect (rbac o lectura filtrada a Tipis del usuario; hoy devuelve todas las asignaciones).
+- Punto 5: NO implementado. Guardar original sin recorte + punto de encuadre exige contrato (campo nuevo en pet/user), migracion (columnas SQLite/PG) y relajar limites del servidor (512 KiB, cuadrada 64..1024). Se para segun mandato.
+- Gates etapa 1: tsc 0; vitest tests/unit/presentation 232 archivos / 2493 pruebas ok; oracles 0 debiles; trazabilidad 021 CUMPLE.

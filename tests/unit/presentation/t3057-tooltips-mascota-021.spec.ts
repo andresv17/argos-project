@@ -65,13 +65,18 @@ describe('t3057 PetForm: tooltips de «URL del avatar» y «Microchip» [REQ-PRF
   });
 });
 
-describe('t3060 ubicación y Tipi solo con permiso de lectura [REQ-PRF21-004][EDGE-021-021]', () => {
-  it('canReadPetLocation sigue el permiso de asignación del servidor (ASSIGN_PET_TO_HOUSEHOLDS) y es falso sin él', () => {
-    expect([canReadPetLocation({ assignPetToHouseholds: true }), canReadPetLocation({ assignPetToHouseholds: false }), canReadPetLocation(undefined)]).toEqual([true, false, false]);
+describe('t3060 ubicación y Tipi visibles a todos los roles del Tipi [REQ-PRF21-004][EDGE-021-021]', () => {
+  // Decisión de Neo (#148, punto 4): la ubicación la ve cualquier miembro del Tipi; ya no depende de `assignPetToHouseholds` (antes: solo OWNER).
+  it('canReadPetLocation es verdadero con cualquier rol que tenga el dashboard (lector incluido) y falso sin dashboard', () => {
+    expect(canReadPetLocation({ assignPetToHouseholds: false })).toBe(true);
+    expect(canReadPetLocation({ assignPetToHouseholds: true })).toBe(true);
+    expect(canReadPetLocation({})).toBe(true);
+    expect(canReadPetLocation(undefined)).toBe(false);
   });
-  it('PetsPage no pide las asignaciones si el rol no puede leerlas', () => {
+  it('PetsPage pide las asignaciones con la regla canReadPetLocation (sin condicionar al permiso de asignación)', () => {
     const src = read('src/presentation/web/pages/PetsPage.tsx');
     expect(src).toMatch(/canReadPetLocation\(/);
+    expect(src).not.toMatch(/assignPetToHouseholds[^\n]*(petTipis|canReadLocation)|canReadLocation[^\n]*assignPetToHouseholds/);
     const effect = src.slice(src.indexOf("api.GET('/pets/{petId}/assignments'") - 400, src.indexOf("api.GET('/pets/{petId}/assignments'"));
     expect(effect).toMatch(/canReadPetLocation|canReadLocation/);
   });

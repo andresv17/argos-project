@@ -8,9 +8,9 @@ export const AVATAR_URL_TIP = 'Enlace externo opcional a una foto. Tipi lo guard
 export const MICROCHIP_TIP = 'Número de 15 dígitos del chip de tu mascota. Lo encuentras en su carné de vacunación o lo lee tu veterinario con un lector. En Tipi sirve para identificarla si se pierde.';
 
 /**
- * La ubicación y los Tipis de una mascota salen de `GET /pets/{petId}/assignments`, que el servidor solo concede a quien puede asignarla (`ASSIGN_PET_TO_HOUSEHOLDS`, `permissions.assignPetToHouseholds`).
- * Sin ese permiso no se renderiza la etiqueta ni se hace la petición: no se amplían roles ni payloads (DD-21-02).
+ * La ubicación y los Tipis de una mascota (`GET /pets/{petId}/assignments`) la ve cualquier rol del Tipi que ya tenga acceso a la ficha (decisión de Neo, #148 punto 4; antes solo quien podía asignarla,
+ * `ASSIGN_PET_TO_HOUSEHOLDS`). La condición es tener el dashboard (acceso a la ficha); los nombres salen solo de los Tipis de los que el usuario es miembro.
  */
-export function canReadPetLocation(permissions: { readonly assignPetToHouseholds?: boolean } | undefined): boolean {
-  return permissions?.assignPetToHouseholds === true;
+export function canReadPetLocation(permissions: object | undefined): boolean {
+  return permissions !== undefined;
 }

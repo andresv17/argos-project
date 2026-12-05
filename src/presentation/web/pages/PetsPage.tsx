@@ -222,7 +222,7 @@ export function PetsPage(): JSX.Element {
   // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin Tipi asignado se muestra «Sin Tipi asignado»; si la consulta falla, no se muestra la etiqueta.
   const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string | null } | null>(null);
   const dashboardPetId = dashboard?.profile.id ?? null;
-  // 021 (T3061, DD-21-02, EDGE-021-021): la ubicación/Tipi solo se pide y se pinta si el rol ya puede leerla (`permissions.assignPetToHouseholds`); sin permiso no hay petición ni etiqueta.
+  // 021 (T3061, DD-21-02, EDGE-021-021): la ubicación/Tipi se pide y se pinta para cualquier rol con acceso a la ficha (decisión de Neo, #148 punto 4); los nombres salen de los Tipis de los que el usuario es miembro.
   const canReadLocation = canReadPetLocation(dashboard?.permissions);
   useEffect(() => {
     if (dashboardPetId === null || !householdsLoaded || !canReadLocation) return;
