@@ -338,11 +338,14 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
       ) : null}
       {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
       <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
-      <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
-      <p id={`${prefix}-avatarUrl-help`} className="-mt-2 text-sm text-text-muted">
-        La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
-      </p>
-      <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
+      {/* 021 (#148): campo, ayuda y enlace van en UNA celda de la rejilla; suelta, la ayuda caía bajo Microchip a >= 640 px. */}
+      <div className="grid min-w-0 content-start gap-2">
+        <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
+        <p id={`${prefix}-avatarUrl-help`} className="text-sm text-text-muted">
+          La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
+        </p>
+        <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
+      </div>
       {profile === null ? (
         <SelectField
           id={`${prefix}-baseHouseholdId`}

@@ -4403,3 +4403,32 @@
 - 2026-12-04 keymaker: enlace «Volver a mis mascotas», tooltip person_id visible cerrado, «+» decorativo retirado (3 commits locales).
 - 2026-12-04 morpheus: correcciones: d05098c (volver a mis mascotas), 6564ea3 (tooltip identificador visible antes de asignar), cd888cb (quita + falso en estado vacío), e45843a bitácora. Gates verdes. Pendiente oracle de los cambios.
 - 2026-12-04 keymaker: retorno con sesion = «Volver a Mascotas» en todas las paginas (revierte d05098c; Acerca de alineado). Gates etapa 1 ok.
+- 2026-12-04 morpheus: corrección de retorno: 023822d (Volver a Mascotas en todas, Acerca de incluido, directiva de Neo). Gates verdes. Pendiente oracle de lo de hoy.
+- 2026-12-04 keymaker: 2 correcciones 021 (BackLink Acerca de; PersonIdEditor auto). Commits locales, gates etapa 1 CUMPLE.
+- 2026-12-04 morpheus: decisiones Neo: identificador auto al crear admin; perfil/avatar admin con nombre+rol; centro notif admin tipo Tipi; ubicación todos los roles; foto sin recorte. Lanzados: keymaker admin (1-3), keymaker servidor ubicación (GET assignments), architect avatar punto 5. Ubicación cliente 7b4e31f hecha.
+- 2026-12-04 architect: 021 Bloque N DRAFT (foto de perfil sin recorte, foco x/y): anexo, contrato avatar-focus, spec delta 021-ter, tasks T3090..T3108; gates CUMPLE.
+- 2026-12-04 architect: 021-ter perfil admin #139 en DRAFT (T3090..T3109, contrato admin-profile); gates CUMPLE; pendiente firma de Neo.
+- 2026-12-04 morpheus: architect 021-ter (perfil admin) DRAFT: admins sin contraseña (solo Google) -> reemplaza cambio de contraseña por cerrar otras sesiones + panel Cuenta de Google (DD-21-16). Reutilización por copia con paridad (DD-21-15). Requiere firma T3090 de Neo. Architect foto (punto 5) DRAFT, T3090 bloque N.
+- 2026-12-04 keymaker: #139 punto 1 person_id por defecto al crear cuenta admin (t3090), PersonIdEditor solo lectura; pendiente Neo: migrar cuentas existentes sin person_id
+- 2026-12-04 morpheus: lectura asignaciones todos los roles 23e74e7. REGRESIÓN: admin-governance-015 (22 rojos, 422 vs 200) en área de admin; probable efecto del cambio de identificador automático. Lanzo keymaker a investigar y corregir.
+- 2026-12-04 morpheus: regresión admin-governance-015 corregida en 63a248b (solo arnés de tests; la suite vuelve a 22/22). Causa: 4e86357 (person_id por defecto). Architect diseñando login admin con contraseña (aa2c2c2c).
+- 2026-12-04 keymaker: #139 punto 2 perfil/avatar propio admin (/me +displayName/avatarVersion, /me/avatar, contrato DRAFT admin-profile)
+- 2026-12-04 architect: 021-quater admin usuario+contraseña DRAFT (anexo admin-credentials-annex.md, T3110..T3129, DD-21-19..25, DD-21-16 enmendada); EXT-21-01 correo pendiente; gates CUMPLE.
+- 2026-12-04 architect: 021-quater admin usuario+contraseña DRAFT (anexo admin-credentials-annex.md, T3110..T3129, DD-21-19..25, DD-21-16 enmendada); EXT-21-01 correo pendiente; gates CUMPLE.
+- 2026-12-04 morpheus: architect 021-quater (acceso admin con contraseña) DRAFT: anexo admin-credentials-annex.md, Bloque O T3110..T3129. Requiere firma Neo T3110 y decisiones DD-21-22..25 (defaults).
+- 2026-12-04 architect: delta 021-quater admin usuario+contraseña (T3110..T3135, DRAFT, firma Neo T3110); ver admin-password-annex.md; hallazgo IDs T3090..T3108 duplicados (N vs I-bis).
+- 2026-12-04 architect: diseño alterno admin usuario+contraseña (con recuperación por raíz) archivado en claude/propuesta-021-admin-password-architect/ por colisión con Bloque O (admin-credentials-annex.md, T3110..T3129) escrito en paralelo; sin cambios en spec/tasks por mi parte.
+- 2026-12-04 morpheus: Neo aprueba T3005, T3081, T3069; retiene T3090, T3110 y delta punto 7 hasta renumeración + mouse PASS; no más código de avatar-focus/admin-profile/admin-password. En curso: architect renumeración (af195b5a), oracle cambios de hoy, sati Chromium (solo lectura), trinity T&C y asignaciones, keymaker person_id local/seed.
+- 2026-12-04 architect: 021 renumerado I-bis T3090..T3109 -> T3130..T3149, EDGE 030..032, migr PG0050/SQLite0054 (ver log-architect)
+- 2026-12-04 morpheus: renumeración I-bis hecha (T3130..T3149, EDGE-030..032, 0050/0054). Architect renumerando INV/SC duplicados (a48048434). Oracle gate falla por t3092 (keymaker backfill en curso, toThrow sin código).
+- 2026-12-04 morpheus: commit renumeración specs 021 (IDs duplicados corregidos).
+- 2026-12-04 keymaker: backfill LOCAL person_id admin (t3092, scripts/backfill-admin-person-id.ts); produccion pendiente de Neo (ver log-keymaker)
+- 2026-12-04 keymaker: #139 punto 3 centro de notificaciones /admin con presentacion de Tipi (leido en memoria; sin persistencia nueva)
+- 2026-12-04 morpheus: trinity auditoría código L servidor (7e174ef, afab5e7) y assignments (23e74e7): CUMPLE, 0 CRIT/ALTA/MEDIA; BAJA TermsRequiredError fuera de catálogo (T3071). tsc falla por t3092 (keymaker, sin commit).
+- 2026-12-04 morpheus: keymaker admin commits 4e86357 (person_id auto), dd84fcc (perfil admin con nombre/avatar, contrato admin-profile DRAFT), 9ba3719 (campana admin, presentación Tipi). Pendientes Neo: migrar cuentas sin person_id (en local 1), firma admin-profile, persistir leído, rótulo Super-administrador.
+- 2026-12-04 /oracle auditoría 8f7a6e2..dd84fcc: CUMPLE CON ESCALADA (oráculos rojos por t3092 sin versionar; MEDIAs de trazabilidad/contrato DRAFT). Ver log-oracle.
+- 2026-12-04 morpheus: oracle cambios de hoy: CUMPLE CON ESCALADA. MEDIA-1 admin-profile código (/api/admin/me/avatar) vs delta 021-ter (/api/admin/profile): reconciliar. MEDIA-2 tope t3014 PetCards 3: Neo. MEDIA-3 tests t3090-92 reutilizan IDs de #148 (T3090..T3092): crear tareas propias #139 sin colisión. MEDIA-4 REQ-PER21-006 texto: actualizar a Volver a Mascotas. BAJA t3092 sin versionar: 4 toThrow sin ERR-*.
+- 2026-12-04 morpheus: backfill local person_id admin 5acef79 (solo local data/argos.sqlite; producción pendiente de Neo). Ya no hay t3092 sin versionar (ahora versionado).
+- 2026-12-04 morpheus: keymaker rebote t3092: ya estaba resuelto en 5acef79 (sin toThrow). Gates verdes (oracles 0 débiles, trazabilidad CUMPLE). Cerrado.
+- 2026-12-04 morpheus: reconciliación 021 commit (I-ter T3150..T3152, Volver a Mascotas).
+- 2026-12-04 keymaker: correcciones /sati H1/H1b/H2/H3/H4 (cabecera /admin 320, tooltip, StatusBubble en Compartir y caducidad, ayuda avatar, settleAnimations axe). e2e WCAG 14/14; gates etapa 1 verdes.
