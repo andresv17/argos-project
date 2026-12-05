@@ -182,6 +182,20 @@ for (const factory of FACTORIES) {
       expect(await cred(uow, 2)).toEqual(credential(2, 'ACTIVE'));
     });
 
+    it('[H-RAMA-03] --apply borra tambien las lecturas de la campana de ESE administrador y solo las suyas', async () => {
+      const uow = await boot();
+      const ev = [{ key: 'REGISTRATION:a', createdAt: at(-1 * DAY) }];
+      await uow.runInTransaction(async (r) => {
+        for (const n of [1, 4]) await r.adminNotificationReads.markRead(id(n), ev, at(-1 * DAY));
+      });
+      const reads = (n: number) => uow.runInTransaction((r) => r.adminNotificationReads.listReadKeys(id(n), at(-10 * DAY), 50));
+      expect(await run(uow, id(1), false)).toBe('WOULD_RETIRE'); // simulacro: no borra
+      expect(await reads(1)).toHaveLength(1);
+      expect(await run(uow, id(1), true, actaFor(1))).toBe('RETIRED');
+      expect(await reads(1)).toEqual([]);
+      expect(await reads(4)).toHaveLength(1);
+    });
+
     it('[DD-21-36/37] --apply con acta valida anonimiza SOLO a esa cuenta (alias con admin_id completo), borra perfil e intentos y encola la foto; es idempotente', async () => {
       const uow = await boot();
       const acta = actaFor(1);

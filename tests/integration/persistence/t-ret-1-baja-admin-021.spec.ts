@@ -221,6 +221,43 @@ for (const factory of FACTORIES) {
       expect((await queued(e, 7))?.reason).toBe('DELETE');
     });
 
+    it('[H-RAMA-03] la baja definitiva borra tambien las lecturas de la campana del admin dado de baja (misma transaccion); las de otros y las de cuentas no vencidas quedan', async () => {
+      const e = await boot();
+      const ev = (key: string) => ({ key, createdAt: at(-1 * DAY) });
+      await e.uow.runInTransaction(async (r) => {
+        for (const n of [1, 2, 4]) await r.adminNotificationReads.markRead(id(n), [ev('REGISTRATION:a'), ev('DISPUTE:b')], at(-1 * DAY));
+      });
+      await e.uow.runInTransaction(async (r) => {
+        await r.adminIdentities.insertIfAbsent({ adminId: id(7), provider: 'GOOGLE', providerSubject: 'sub-baja-7', email: 'baja.7@example.test', createdAt: at(-500 * DAY) });
+        await r.adminDelegates.insert(delegate(7, at(-400 * DAY)));
+        await r.adminNotificationReads.markRead(id(7), [ev('REGISTRATION:a')], at(-1 * DAY));
+      });
+      const reads = (n: number) => e.uow.runInTransaction((r) => r.adminNotificationReads.listReadKeys(id(n), at(-10 * DAY), 50));
+      await purgeDelegateData({ uow: e.uow, clock: clock() });
+      expect(await reads(1)).toEqual([]);
+      expect(await reads(4)).toEqual([]);
+      expect(await reads(7)).toEqual([]); // delegado de Google dado de baja
+      expect(await reads(2)).toHaveLength(2); // DISABLED a 364 d: sin tocar
+    });
+
+    it('[H-RAMA-03] si la baja se revierte (cola de fotos caida) las lecturas de la campana tambien se conservan', async () => {
+      const e = await boot();
+      await e.uow.runInTransaction((r) => r.adminNotificationReads.markRead(id(1), [{ key: 'REGISTRATION:a', createdAt: at(-1 * DAY) }], at(-1 * DAY)));
+      const failing = {
+        ...e.uow,
+        runInTransaction: (work: Parameters<UnitOfWorkPort['runInTransaction']>[0]) =>
+          e.uow.runInTransaction((r) => work({ ...r, mediaQueue: { ...r.mediaQueue, enqueue: async () => { throw new Error('cola caida'); } } })),
+      } as UnitOfWorkPort;
+      const quiet = console.error;
+      console.error = () => {};
+      try {
+        await purgeDelegateData({ uow: failing, clock: clock() });
+      } finally {
+        console.error = quiet;
+      }
+      expect(await e.uow.runInTransaction((r) => r.adminNotificationReads.listReadKeys(id(1), at(-10 * DAY), 50))).toHaveLength(1);
+    });
+
     it('[INV-ARCH-006] usa la constante unica de 011 y runMaintenance integra la baja sin cambiar la forma de MaintenanceResult', async () => {
       expect(ADMIN_DELEGATE_DISABLED_RETENTION_DAYS).toBe(365);
       const e = await boot();
