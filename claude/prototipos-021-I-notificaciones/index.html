@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>021-bis I · Centro de notificaciones de /admin (prototipo Sati)</title>
+<link rel="stylesheet" href="../prototipos-021-base.css">
+<style>
+.adm{background:#FAF9F6;border-radius:14px;min-height:420px;padding:0 0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--hair);border-radius:14px 14px 0 0}
+.top strong{font-size:1rem}
+.right{display:flex;align-items:center;gap:12px;position:relative}
+.bell{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid var(--forest);background:#fff;color:var(--forest);display:grid;place-items:center;cursor:pointer}
+.badge{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:12px;background:#B91C1C;color:#fff;font-size:.75rem;font-weight:700;display:grid;place-items:center;padding:0 6px;border:2px solid #fff;font-variant-numeric:tabular-nums}
+.badge[hidden]{display:none}
+.me{display:flex;gap:8px;align-items:center}.me .av{width:40px;height:40px;border-radius:50%;background:var(--forest);color:#fff;display:grid;place-items:center;font-weight:700}.me small{display:block;color:var(--muted);line-height:1.1}
+.panel{position:absolute;top:56px;right:0;width:min(380px,calc(100vw - 48px));background:#fff;border:2px solid var(--forest);border-radius:16px;padding:12px;z-index:5;box-shadow:0 10px 30px rgba(18,22,35,.2)}
+.panel[hidden]{display:none}
+.panel h2{font-size:1rem;margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0}
+.item{display:flex;gap:12px;align-items:center;min-height:56px;padding:10px;border-radius:14px;background:var(--clay);margin-top:8px;color:var(--ink);text-decoration:none;border:1px solid rgba(0,0,0,.04)}
+.item:hover{background:var(--accent-soft);text-decoration:underline}
+.item .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.ic.reg{background:#EFF6FF;color:#1D4ED8}.ic.dis{background:#FFFBEB;color:#B45309}
+.item b{font-weight:700}.item small{display:block;color:var(--muted);font-size:.8rem}
+.sk{background:linear-gradient(90deg,#C9C2AE 25%,#DAD4C2 50%,#C9C2AE 75%);background-size:200% 100%;border-radius:12px;height:56px;margin-top:8px;animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none;background:#C9C2AE}}
+.msg{border:2px solid;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:.9rem}
+.msg.guide{background:#EFF6FF;border-color:#1D4ED8;color:#1E3A5F}.msg.error{background:#FEF2F2;border-color:#B91C1C;color:#7F1D1D}
+.body{padding:16px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:.85rem;margin-top:8px}th,td{border:1px solid var(--hair);padding:6px 8px;text-align:left;vertical-align:top}
+</style></head><body><div class="doc">
+<h1>Bloque I · Centro de notificaciones de /admin (T3037..T3043, #139)</h1>
+<p class="note">Reutiliza el patrón visual de <code>NotificationCenter</code> (fila 56 px con ícono en cuadro, texto, hora). Los eventos se <strong>derivan</strong> de dos lecturas ya existentes, sin endpoint nuevo: <code>GET /api/admin/registrations</code> (solicitudes pendientes) y <code>GET /api/admin/disputes</code> (cola de disputas). Todo con la sesión <code>argos_admin_session</code>; nada del portal web. Textos sin datos personales (solo conteos).</p>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<div class="bar" id="states" role="group" aria-label="Estado"><button data-s="empty" aria-pressed="false">Vacío</button><button data-s="loading" aria-pressed="false">Carga</button><button data-s="some" aria-pressed="true">Con eventos</button><button data-s="error" aria-pressed="false">Error</button><button data-s="expired" aria-pressed="false">Sesión admin vencida</button></div>
+<div class="viewport" data-w="1280"><div class="adm">
+<header class="top"><strong>Argos · Administración</strong>
+<div class="right">
+<button class="bell" id="bell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel" aria-label="Notificaciones"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-1.5-2V11a4.5 4.5 0 10-9 0v4L6 17zM10 20h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="badge" id="badge" aria-hidden="true">3</span></button>
+<div class="me"><div class="av" aria-hidden="true">SA</div><div><strong>Admin</strong><small>Super administrador</small></div></div>
+<div class="panel" id="panel" role="dialog" aria-label="Notificaciones de administración" hidden></div>
+</div></header>
+<div class="body"><p class="note">Contenido del panel /admin (simulado). Abre la campana con clic, Enter o Espacio; Esc la cierra y devuelve el foco.</p></div>
+</div></div>
+<h2>Origen de cada evento (sin inventar endpoints)</h2>
+<table><tr><th>Evento</th><th>Lectura existente</th><th>Texto</th><th>Destino</th></tr>
+<tr><td>Solicitudes pendientes</td><td><code>GET /api/admin/registrations</code></td><td>«{n} solicitudes de registro pendientes»</td><td>pestaña Solicitudes</td></tr>
+<tr><td>Disputas abiertas</td><td><code>GET /api/admin/disputes</code> (cola con SLA)</td><td>«{n} disputas abiertas» / «{n} disputas vencen pronto»</td><td>pestaña Disputas</td></tr></table>
+<p class="note"><span class="nv">NO VERIFICADO</span> Campos exactos de las respuestas (estado «pendiente/abierta», marca de SLA y fecha) no se contrastaron con el código; /keymaker los confirma en T3037. Si falta «fecha del evento», la fila muestra «Ahora» o la hora de la consulta y no inventa histórico.</p>
+<script src="../prototipos-021-base.js"></script>
+<script>
+(function(){var panel=document.getElementById('panel'),bell=document.getElementById('bell'),badge=document.getElementById('badge'),cur='some';
+var reg='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',dis='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 17.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var items=function(){return '<ul><li><a class="item" href="#solicitudes"><span class="ic reg" aria-hidden="true">'+reg+'</span><span><b>2 solicitudes de registro pendientes</b><small>Solicitudes · actualizado ahora</small></span></a></li><li><a class="item" href="#disputas"><span class="ic dis" aria-hidden="true">'+dis+'</span><span><b>1 disputa abierta</b><small>Disputas · vence en 2 días</small></span></a></li></ul>'};
+var S={empty:{n:0,h:'<div class="msg guide" role="status">No tienes pendientes. Aquí aparecerán las solicitudes y disputas nuevas.</div>'},
+loading:{n:null,h:'<div role="status" aria-busy="true"><span class="sr-only">Cargando notificaciones</span><div class="sk"></div><div class="sk"></div></div>'},
+some:{n:3,h:items()},
+error:{n:null,h:'<div class="msg error" role="alert">No pudimos cargar las notificaciones. <button class="btn btn-primary" type="button" style="min-height:48px;margin-top:6px">Reintentar</button></div>'},
+expired:{n:null,h:'<div class="msg guide" role="status">Tu sesión de administración venció. Vuelve a entrar para ver los pendientes. <a href="#login" style="color:#1E3A5F;font-weight:700">Entrar</a></div>'}};
+function render(){var s=S[cur];panel.innerHTML='<h2>Notificaciones</h2>'+s.h;
+ if(s.n){badge.hidden=false;badge.textContent=String(s.n);bell.setAttribute('aria-label','Notificaciones, '+s.n+' pendientes')}else{badge.hidden=true;bell.setAttribute('aria-label','Notificaciones')}}
+function open(o){panel.hidden=!o;bell.setAttribute('aria-expanded',String(o))}
+bell.addEventListener('click',function(){open(panel.hidden)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!panel.hidden){open(false);bell.focus()}});
+document.getElementById('states').addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(!b)return;cur=b.dataset.s;document.querySelectorAll('#states button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});render();open(true)});
+render();open(true);})();
+</script></div></body></html>

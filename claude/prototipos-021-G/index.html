@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>021-bis G · Catálogo de burbujas (prototipo Sati)</title>
+<link rel="stylesheet" href="../prototipos-021-base.css">
+<style>
+/* Las 4 variantes son CERRADAS: la clase la fija el componente, la vista solo pasa variant + texto. */
+.bubble{display:flex;gap:12px;align-items:flex-start;border:2px solid;border-radius:14px;padding:12px 14px;font-size:.95rem;line-height:1.45;max-width:72ch}
+.bubble svg{flex:none;width:24px;height:24px;margin-top:1px}
+.bubble .t{font-weight:700;display:block}
+.bubble--error{background:#FEF2F2;border-color:#B91C1C;color:#7F1D1D}.bubble--error svg{color:#B91C1C}
+.bubble--guide{background:#EFF6FF;border-color:#1D4ED8;color:#1E3A5F}.bubble--guide svg{color:#1D4ED8}
+.bubble--success{background:#F0FDF4;border-color:#15803D;color:#14532D}.bubble--success svg{color:#15803D}
+.bubble--warning{background:#FFFBEB;border-color:#B45309;color:#713F12}.bubble--warning svg{color:#B45309}
+.bubble[data-enter]{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+.grid{display:grid;gap:12px}.cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:.85rem}th,td{border:1px solid var(--hair);padding:6px 8px;text-align:left;vertical-align:top}
+.adm{background:#FAF9F6;border-radius:12px;padding:12px}
+</style></head><body><div class="doc">
+<h1>Bloque G · Catálogo de mensajes (T3010, #137)</h1>
+<p class="note">Prototipo estático. Componente único <code>StatusBubble variant="error|guide|success|warning"</code>; sin props de color, tamaño ni clase. Texto siempre presente; el ícono es refuerzo, no único portador. Textos de ejemplo tomados de la plataforma (sin cambios de copy).</p>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-guide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-success" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 17.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="viewport" data-w="1280">
+<h2 style="margin-top:0">1 · Las cuatro variantes</h2>
+<div class="cols">
+<div class="bubble bubble--error" role="alert"><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">Error</span>No pudimos guardar la mascota. Revisa los datos e inténtalo de nuevo.</div></div>
+<div class="bubble bubble--guide" role="status"><svg aria-hidden="true"><use href="#i-guide"/></svg><div><span class="t">Guía</span>No hay mascotas en este contexto. Usa «Nueva mascota» para añadir la primera.</div></div>
+<div class="bubble bubble--success" role="status"><svg aria-hidden="true"><use href="#i-success"/></svg><div><span class="t">Éxito</span>Mascota guardada.</div></div>
+<div class="bubble bubble--warning" role="status"><svg aria-hidden="true"><use href="#i-warning"/></svg><div><span class="t">Advertencia</span>Este enlace vence pronto. Crea uno nuevo si aún lo necesitas.</div></div>
+</div>
+<h2>2 · Estados</h2>
+<div class="grid">
+<div><strong>Vacío</strong> (sin mensaje): el componente no renderiza nada; no deja contenedor vacío ni <code>aria-live</code> visible.</div>
+<div><strong>Carga</strong>: no aplica a la burbuja; la espera se resuelve en H (skeleton / aviso de 4 s).</div>
+<div class="bubble bubble--error" role="alert" data-enter><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">Error (entrada animada, se apaga con reduced-motion)</span>El correo o la contraseña no coinciden.</div></div>
+<div class="bubble bubble--success" role="status" data-enter><svg aria-hidden="true"><use href="#i-success"/></svg><div><span class="t">Éxito (entrada animada)</span>Invitación enviada.</div></div>
+<div class="bubble bubble--error" role="alert"><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">Texto largo (resistencia)</span>Este es un mensaje deliberadamente largo para comprobar que la burbuja crece en alto, no desborda a 320 px y mantiene el ícono alineado arriba sin comprimirse aunque el texto ocupe cuatro o cinco líneas seguidas en pantallas estrechas.</div></div>
+</div>
+<h2>3 · En contexto /admin (mismo componente, fondo admin-cream)</h2>
+<div class="adm"><div class="bubble bubble--guide" role="status"><svg aria-hidden="true"><use href="#i-guide"/></svg><div><span class="t">Guía</span>No hay solicitudes pendientes.</div></div></div>
+<h2>4 · Reglas del contrato visual</h2>
+<table><tr><th>Variante</th><th>Rol ARIA</th><th>Ícono</th><th>Texto / fondo</th><th>Ícono+borde / fondo</th></tr>
+<tr><td>error</td><td>alert</td><td>círculo con !</td><td>9,16:1</td><td>5,91:1</td></tr>
+<tr><td>guide</td><td>status</td><td>círculo con i</td><td>10,57:1</td><td>6,16:1</td></tr>
+<tr><td>success</td><td>status</td><td>círculo con ✓</td><td>8,70:1</td><td>4,79:1</td></tr>
+<tr><td>warning</td><td>status</td><td>triángulo con !</td><td>8,36:1</td><td>4,84:1</td></tr></table>
+<p class="note">Las 4 variantes difieren además por forma del ícono y por el rótulo de texto (en producción, el rótulo sería visible solo si el copy no lo implica; ver pregunta 2 del acta). Contrastes calculados con fórmula WCAG (script), no medidos en navegador.</p>
+<h2>5 · Inventario de superficies a migrar (T3010, a confirmar por /keymaker con grep)</h2>
+<table><tr><th>Superficie</th><th>Hoy (ejemplos vistos en código)</th><th>Variante destino</th></tr>
+<tr><td>Formularios web (login, registro, mascota, registro clínico)</td><td>texto rojo suelto (<code>text-red-900</code>), pegado a campos</td><td>error</td></tr>
+<tr><td>Estados vacíos (Mascotas, Compartir, Tipis, /admin Solicitudes)</td><td><code>&lt;p&gt;</code> plano</td><td>guide</td></tr>
+<tr><td>Confirmaciones tras guardar, copiar enlace, invitar</td><td>toasts / texto</td><td>success</td></tr>
+<tr><td>Vencimientos, límites, cuenta en revisión</td><td>texto ámbar / plano</td><td>warning</td></tr>
+<tr><td>/admin (Solicitudes, Disputas, Parámetros, Escena)</td><td>mensajes por panel</td><td>las 4</td></tr>
+<tr><td>Excepciones candidatas</td><td>Mensajes de validación inline de campo (<code>aria-describedby</code>), QR público del cuidador, toasts del sistema</td><td>listar con motivo (decisión 3 del acta)</td></tr></table>
+<p class="note"><span class="nv">NO VERIFICADO</span> El inventario sale de grep puntual (ShareLinks.tsx, RegistrationsPanel mencionado en el Issue); no es exhaustivo.</p>
+</div></div><script src="../prototipos-021-base.js"></script></body></html>

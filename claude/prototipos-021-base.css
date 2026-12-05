@@ -1,0 +1,19 @@
+/* Base compartida de los prototipos 021-bis (Sati). Tokens = tailwind.config.ts (cream, forest, lime, midnight, text-muted). Solo prototipo. */
+:root{--cream:#EFE8D8;--clay:#F4EFE8;--forest:#1F3D36;--lime:#C5F35A;--midnight:#121623;--ink:#14231F;--muted:#475569;--accent-soft:#F6F1E4;--hair:#E2E8F0}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+.doc{max-width:1280px;margin:0 auto;padding:16px}
+.doc h1{font-size:1.25rem;margin:.2rem 0}.doc h2{font-size:1.05rem;margin:1.6rem 0 .5rem}
+.note{color:var(--muted);font-size:.875rem;max-width:72ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.bar button{min-height:48px;min-width:48px;padding:0 16px;border-radius:12px;border:2px solid var(--forest);background:#fff;color:var(--forest);font:600 .9rem inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--forest);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--forest);outline-offset:2px;box-shadow:0 0 0 5px var(--lime)}
+.viewport{margin:0 auto;max-width:100%;border:1px dashed #94a3b8;border-radius:12px;background:var(--cream);padding:16px;overflow:auto;transition:width .2s}
+.viewport[data-w="320"]{width:352px}.viewport[data-w="1024"]{width:1056px}.viewport[data-w="1280"]{width:1312px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--forest);font:600 1rem inherit;cursor:pointer;background:#fff;color:var(--forest)}
+.btn-accent{background:var(--lime);color:var(--forest)}
+.btn-primary{background:var(--forest);color:#fff}
+.nv{display:inline-block;background:#fff3cd;color:#5b4300;border:1px solid #b45309;border-radius:6px;padding:0 6px;font-size:.75rem;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
