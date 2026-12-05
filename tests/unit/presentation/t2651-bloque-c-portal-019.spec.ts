@@ -37,7 +37,7 @@ describe('T2651 cabecera con degradado y burbujas [REQ-SEC19-001]', () => {
   it('las seis pantallas empiezan con «Volver» (posicion unica) y conservan su h1 real', () => {
     for (const [file, h1] of [['HouseholdsPage', 'Tipis'], ['BackupPage', 'Respaldo'], ['AccountPage', 'Perfil'], ['SolicitudesPage', 'Solicitudes']] as const) {
       const text = page(file);
-      expect(text, file).toContain('<BackLink to="/">Volver a mis mascotas</BackLink>');
+      expect(text, file).toContain('<BackLink to="/">Volver a Mascotas</BackLink>');
       expect(text, file).toContain(`>${h1}</h1>`);
     }
     expect(src('src/presentation/web/components/PhotoAlbum.tsx')).toContain('Volver a la ficha');

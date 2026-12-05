@@ -276,7 +276,7 @@ export function BackupPage(): JSX.Element {
 
   return (
     <div className="grid min-w-0 gap-4">
-      <BackLink to="/">Volver a mis mascotas</BackLink>
+      <BackLink to="/">Volver a Mascotas</BackLink>
       <PortalHero
         heading={<h1 className={HERO_TITLE}>Respaldo</h1>}
         bubble={

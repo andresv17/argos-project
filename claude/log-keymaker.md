@@ -4587,3 +4587,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 
 ## 2026-12-04 — correcciones #138 enlace, #139 tooltip person_id, «+» duplicado
 - Enlace «Volver a mis mascotas» (4 páginas), tooltip de PersonIdEditor movido al estado cerrado con texto nuevo, retirado «+» decorativo de PetCardList (sonda Chromium, puertos 3190/5190). Gates etapa 1 verdes.
+
+## 2026-12-04 — Directiva Neo: retorno con sesion «Volver a Mascotas» en todas las paginas (sustituye d05098c)
+- AboutPage (portal), SolicitudesPage, HouseholdsPage, AccountPage, BackupPage: «Volver a Mascotas»; sin sesion en Acerca de sigue «Volver a Tipi» -> /login.
+- Pruebas t2651 y t3031 actualizadas al texto nuevo. Gates: tsc ok; vitest tests/unit/presentation 232 archivos / 2492 pruebas ok; oracles 0 debiles; trazabilidad 021 CUMPLE.

@@ -185,7 +185,7 @@ export function SolicitudesView(props: SolicitudesViewProps): JSX.Element {
   const errorOf = (id: SolicitudGroupId): string | null => (props.actionError?.group === id ? props.actionError.message : null);
   return (
     <div className="grid min-w-0 gap-6">
-      <BackLink to="/">Volver a mis mascotas</BackLink>
+      <BackLink to="/">Volver a Mascotas</BackLink>
       <h1 className="font-display text-4xl tracking-tight text-midnight md:text-5xl">Solicitudes</h1>
       {allEmpty ? (
         <>

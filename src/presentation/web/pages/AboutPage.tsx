@@ -74,9 +74,9 @@ export function AboutPage({ variant = 'public' }: { readonly variant?: 'public' 
     <div lang="es" className={portal ? 'mx-auto w-full max-w-3xl' : 'min-h-screen'}>
       {portal ? null : <PublicHeader width="max-w-4xl" />}
       <div className={portal ? '' : 'mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10'}>
-        {/* 021 (T3032, REQ-PER21-006): con sesión (portal) el retorno único es «Volver a mis mascotas»; sin sesión se conserva «Volver a Tipi» hacia /login. */}
+        {/* 021 (T3032, REQ-PER21-006): con sesión (portal) el retorno único es «Volver a Mascotas»; sin sesión se conserva «Volver a Tipi» hacia /login. */}
         <div className="mb-4">
-          {portal ? <BackLink to="/">Volver a mis mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>}
+          {portal ? <BackLink to="/">Volver a Mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>}
         </div>
         <Body {...(portal ? {} : { id: 'main-content' })} className="grid gap-6 break-words text-text-primary">
           <div className="flex items-center gap-4">

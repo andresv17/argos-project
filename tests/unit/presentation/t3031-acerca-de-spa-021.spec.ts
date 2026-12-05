@@ -1,6 +1,6 @@
 /**
  * T3031 [TEST] (GH:#138; REQ-PER21-006; DD-21-13): «Acerca de» dentro de la navegación SPA. Una sola sesión para `/acerca-de` y el resto de la app (sin remontar el proveedor ni
- * volver a pedir `GET /auth/me` al ir y volver, así la cabecera persiste); con sesión el retorno dice «Volver a mis mascotas» y sin sesión conserva «Volver a Tipi». Sin cambiar
+ * volver a pedir `GET /auth/me` al ir y volver, así la cabecera persiste); con sesión el retorno dice «Volver a Mascotas» y sin sesión conserva «Volver a Tipi». Sin cambiar
  * su contenido ni su contrato; sigue pública (EDGE-010-004).
  */
 import { readFileSync } from 'node:fs';
@@ -37,14 +37,14 @@ describe('t3031 una sola sesión para /acerca-de y la app [REQ-PER21-006]', () =
 });
 
 describe('t3031 enlace de retorno unificado [REQ-PER21-006]', () => {
-  it('con sesión (variante portal) el retorno es «Volver a mis mascotas» hacia /', () => {
+  it('con sesión (variante portal) el retorno es «Volver a Mascotas» hacia /', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(AboutPage as ComponentType<{ readonly variant: 'portal' }>, { variant: 'portal' })));
-    expect(html).toMatch(/<a [^>]*href="\/"[^>]*>[\s\S]*?Volver a mis mascotas/);
+    expect(html).toMatch(/<a [^>]*href="\/"[^>]*>[\s\S]*?Volver a Mascotas/);
   });
-  it('sin sesión (variante pública) conserva «Volver a Tipi» hacia /login y no ofrece «Volver a mis mascotas»', () => {
+  it('sin sesión (variante pública) conserva «Volver a Tipi» hacia /login y no ofrece «Volver a Mascotas»', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(AboutPage)));
     expect(html).toMatch(/<a [^>]*href="\/login"[^>]*>[\s\S]*?Volver a Tipi/);
-    expect(html).not.toContain('Volver a mis mascotas');
+    expect(html).not.toContain('Volver a Mascotas');
   });
   it('el contenido y el contrato de «Acerca de» no cambian (misma lectura pública, sin credenciales)', () => {
     const src = read('src/presentation/web/pages/AboutPage.tsx');

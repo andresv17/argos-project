@@ -4401,3 +4401,5 @@
 - 2026-12-04 keymaker: #138 T3021/T3025/T3026 + BAJA (a)(b) y #137 grupo D migrado; commits 51290ed y a755e52. Gate etapa 1 verde. Pendiente Playwright/oracle.
 - 2026-12-04 morpheus: keymaker #138 cold start + #137 grupo D: commits 51290ed, a755e52, 544e855. Gates verdes (tsc 0; presentation 2531 pass; unit completo 7011 pass). Cambio a consulta paralela de Tipis (REQ-NOT16-009) pendiente de confirmación de Neo. Correcciones volver/tooltip/+ en curso (ac646475).
 - 2026-12-04 keymaker: enlace «Volver a mis mascotas», tooltip person_id visible cerrado, «+» decorativo retirado (3 commits locales).
+- 2026-12-04 morpheus: correcciones: d05098c (volver a mis mascotas), 6564ea3 (tooltip identificador visible antes de asignar), cd888cb (quita + falso en estado vacío), e45843a bitácora. Gates verdes. Pendiente oracle de los cambios.
+- 2026-12-04 keymaker: retorno con sesion = «Volver a Mascotas» en todas las paginas (revierte d05098c; Acerca de alineado). Gates etapa 1 ok.
