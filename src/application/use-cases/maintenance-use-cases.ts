@@ -17,6 +17,8 @@ import {
   OWNERSHIP_TERMINAL_RETENTION_DAYS,
 } from '../../domain/platform/feature-012-limits.ts';
 import { CARE_LINK_AUDIT_RETENTION_DAYS, CARE_LINK_PURGE_BATCH, CARE_LINK_PURGE_DAYS, CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS, PROMO_VISITS_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
+import { adminSessionPurgeCutoff } from '../../domain/auth/admin-session-policy.ts';
+import { loginAttemptsExpiryCutoff } from '../../domain/auth/auth-policies.ts';
 import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
@@ -241,6 +243,23 @@ export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clo
   } catch (error) {
     reportMaintenanceFailure('purgeDelegateData', error);
     return NO_DELEGATE_PURGE;
+  }
+}
+
+/**
+ * 021 (Bloque O, H-RAMA-021O-03): retención sin job de `admin_credential_sessions` (vida absoluta vencida, `adminSessionPurgeCutoff`) y `admin_credential_attempts` (fallos fuera de la ventana de bloqueo,
+ * `loginAttemptsExpiryCutoff`). Solo filas caducadas; NO toca `admin_credentials` ni `admin_profiles`. Una transacción, solo conteos, nunca lanza.
+ */
+export async function purgeAdminCredentialData(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<{ readonly sessionsPurged: number; readonly attemptsPurged: number }> {
+  try {
+    const now = deps.clock.nowIsoTimestamp();
+    return await deps.uow.runInTransaction(async (r) => ({
+      sessionsPurged: await r.adminCredentials.purgeSessionsCreatedBefore(adminSessionPurgeCutoff(now)),
+      attemptsPurged: await r.adminCredentials.purgeFailuresBefore(loginAttemptsExpiryCutoff(now)),
+    }));
+  } catch (error) {
+    reportMaintenanceFailure('purgeAdminCredentialData', error);
+    return { sessionsPurged: 0, attemptsPurged: 0 };
   }
 }
 
@@ -513,6 +532,7 @@ export async function runMaintenance(
   await purgeSceneData(deps);
   await purgeSceneEmailQuota(deps); // 017 (AD-17-30, opcion A): ventanas vencidas de la cuota por correo
   await purgeDelegateData(deps);
+  await purgeAdminCredentialData(deps); // 021 (H-RAMA-021O-03): sesiones e intentos caducados del acceso con contrasena
   await purgeOwnershipData(deps);
   await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
   await purgeCareData(deps);

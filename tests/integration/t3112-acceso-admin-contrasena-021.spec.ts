@@ -114,6 +114,16 @@ describe.each(BACKENDS)('T3112 acceso de administrador con contrasena (%s)', (ba
     expect(disabled).toEqual(unknown);
   });
 
+  it('[H-RAMA-021O-02] un usuario con formato invalido responde igual que uno inexistente y NO se guarda (ni siquiera de 254 caracteres)', async () => {
+    env = await bootEnv(backend);
+    const unknown = observable(await login(env, 'nadie.existe', 'Cualquiera-1234!'));
+    for (const bad of ['x', 'con espacio', 'raro!@#', 'a'.repeat(254)]) expect(observable(await login(env, bad, 'Cualquiera-1234!'))).toEqual(unknown);
+    if (env.db !== null) {
+      const rows = env.db.prepare('SELECT username_lower FROM admin_credential_attempts').all() as Array<{ username_lower: string }>;
+      expect(rows.map((r) => r.username_lower)).toEqual(['nadie.existe']);
+    }
+  });
+
   it('[EDGE-021-026] 5 fallos en 15 min bloquean el usuario (429 con la clave correcta) y el limite por IP responde 429 sin escribir', async () => {
     env = await bootEnv(backend);
     const root = await loginRoot(env);

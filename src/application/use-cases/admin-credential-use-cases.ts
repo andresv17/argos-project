@@ -140,6 +140,11 @@ export class PasswordLoginAdminUseCase {
     const { username, password } = body;
     if (typeof username !== 'string' || username.length === 0 || username.length > 254) throw invalid('username es obligatorio.', 'username');
     if (typeof password !== 'string' || password.length === 0 || password.length > MAX_PASSWORD_LENGTH_FOR_LOGIN) throw invalid('password es obligatorio.', 'password');
+    // H-RAMA-021O-02: un usuario con formato inválido no puede existir; se responde el mismo fallo genérico SIN guardar el valor (la tabla de intentos no admite texto libre). Una verificación ficticia mantiene el tiempo comparable.
+    if (!isValidAdminUsername(username)) {
+      await this.deps.hasher.verify(password, this.deps.dummyPasswordHash);
+      return null;
+    }
     const key = normalizeAdminUsername(username);
     const now = this.deps.clock.nowIsoTimestamp();
     const sessionToken = generateOneTimeToken(admin.entropy);

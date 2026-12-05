@@ -91,6 +91,8 @@ const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Z
 const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'originalname', 'x-argos-filename', 'objectkey', 'object_key', 'microchipid', 'microchip_id', 'signedurl', 'signed_url', 'x-goog-api-key', 'token',
   // 018 (B9, H-08/H-09 de /rama): identidad, credenciales, red, búsqueda/paginación y datos clínicos; la clave se compara en minúsculas.
   'email', 'password', 'passwordhash', 'authorization', 'cookie', 'ip', 'remoteaddress', 'phone', 'petids', 'cursor', 'q', 'accesstoken', 'refreshtoken', 'recoverytoken', 'medicationname', 'dosetext',
+  // 021 (Bloque O, H-RAMA-021O-01): credenciales de administrador con contrasena.
+  'temporarypassword', 'currentpassword', 'newpassword', 'sessiontoken',
 ]);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */
