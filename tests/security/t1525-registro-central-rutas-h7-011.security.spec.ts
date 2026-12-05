@@ -46,19 +46,12 @@ const ADMIN_PROFILE = parseYaml(readFileSync('specs/021-fotos-invitaciones-pulid
 const ADMIN_PROFILE_OPS = Object.entries(ADMIN_PROFILE.paths)
   .filter(([path]) => path.startsWith('/admin/'))
   .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
-// Feature 021 (Bloques O e I-bis, #139): operaciones SIN contrato formal todavia. El contrato `admin-credentials` (T3111) no existe y el OpenAPI `admin-profile` solo declara `/admin/me` y
-// `/admin/me/avatar` (el esquema trae los modelos de `/admin/profile`, no las rutas). Mientras `/architect` los crea (decision de Neo H-M021q-02), se exigen aqui por el anexo `admin-credentials-annex.md`
-// §4 y la spec 021-ter (REQ-ADM21-005..007); al existir los contratos, esta lista se retira y las operaciones se leen de ellos.
+// Feature 021 (Bloque O, #139): operaciones de acceso con contrasena que aun NO estan en ningun OpenAPI de rutas /admin/ leido arriba (T3111 declara `admin-credentials`; esta lista se retira al leerlo). Las de
+// `/admin/profile*` y `/admin/session/revoke-others` ya salen de `admin-profile.openapi.yaml` 0.2.0 (T3131) y dejaron de estar aqui.
 const PENDING_CONTRACT_021_OPS = [
   { method: 'POST', path: '/api/admin/auth/password/login' },
   { method: 'POST', path: '/api/admin/session/password' },
   { method: 'POST', path: '/api/admin/me/credential' },
-  { method: 'GET', path: '/api/admin/profile' },
-  { method: 'PUT', path: '/api/admin/profile' },
-  { method: 'GET', path: '/api/admin/profile/avatar' },
-  { method: 'PUT', path: '/api/admin/profile/avatar' },
-  { method: 'DELETE', path: '/api/admin/profile/avatar' },
-  { method: 'POST', path: '/api/admin/session/revoke-others' },
 ];
 const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_PROFILE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PENDING_CONTRACT_021_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
 

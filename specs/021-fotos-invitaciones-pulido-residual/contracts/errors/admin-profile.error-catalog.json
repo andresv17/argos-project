@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental021AdminProfile",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..020 y error-catalog.json, avatar-focus.error-catalog.json y admin-credentials.error-catalog.json de 021 (sin editar)",
+    "change_note": "0.1.0 DRAFT (Keymaker 2026-12-05, T3131, [GH:#139], pendiente de firma de Neo Nivel 2): +ERR-ADM21-PRECONDITION-REQUIRED (428; PUT /api/admin/profile sin If-Match, EDGE-021-032). Fija el codigo provisional de admin-problems.ts. El estado lo fija solo Neo.",
+    "traceability": ["REQ-ADM21-005", "EDGE-021-032"]
+  },
+  "errors": [
+    {
+      "code": "ERR-ADM21-PRECONDITION-REQUIRED",
+      "http_status": 428,
+      "title": "Precondición requerida",
+      "detailTemplate": "La petición debe incluir If-Match con la versión vigente.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": ["REQ-ADM21-005", "EDGE-021-032"]
+    }
+  ]
+}

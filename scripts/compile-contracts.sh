@@ -159,6 +159,7 @@ elif [[ "$FEATURE" == "021" ]]; then
     "errors/error-catalog.json"
     "errors/avatar-focus.error-catalog.json"
     "errors/admin-credentials.error-catalog.json"
+    "errors/admin-profile.error-catalog.json"
   )
 elif [[ "$FEATURE" == "020" ]]; then
   # T2705/T2709 (NFR-020-004): solo los contratos que no dependen de Q20-01; schemas/symptom-time-zone.schema.json y el sobre 3.5.0 se compilan en T2801.
