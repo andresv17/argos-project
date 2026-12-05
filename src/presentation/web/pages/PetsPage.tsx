@@ -17,7 +17,7 @@ import { PetCardList, PetFilter, shouldShowSelectPrompt } from '../components/Pe
 import { PetsRailAddButton, nextModeOnAddToggle } from '../components/PetsRailAddButton.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
-import { AvatarEditor } from '../components/AvatarCropper.tsx';
+import { AvatarEditor } from '../components/AvatarFramer.tsx';
 import { PetReferenceNote } from '../components/HouseholdPhoto.tsx';
 import { ClinicalFilesPanel } from '../components/ClinicalFilesPanel.tsx';
 import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
@@ -50,6 +50,7 @@ import {
   type PetCardView,
   type PetDashboardView,
   type PetFilterValue,
+  avatarFocusOf,
   avatarVersionOf,
   canSeeAlerts,
   type HouseholdView,
@@ -572,6 +573,7 @@ export function PetsPage(): JSX.Element {
                             petId={dashboard.profile.id}
                             petName={dashboard.profile.name}
                             avatarVersion={avatarVersionOf(dashboard.profile)}
+                            avatarFocus={avatarFocusOf(dashboard.profile)}
                             onChanged={refreshAll}
                           />
                           <PetReferenceNote hasAvatar={avatarVersionOf(dashboard.profile) !== null} />

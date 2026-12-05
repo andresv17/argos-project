@@ -127,7 +127,7 @@ export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
 }
 
 /** 020 (T2775): confirmación previa de «Eliminar foto»; el foco entra al diálogo, `Esc` cancela y el foco vuelve al control que lo abrió. */
-function RemoveConfirm({ busy, onConfirm, onCancel }: { readonly busy: boolean; readonly onConfirm: () => void; readonly onCancel: () => void }): JSX.Element {
+export function RemoveConfirm({ busy, onConfirm, onCancel }: { readonly busy: boolean; readonly onConfirm: () => void; readonly onCancel: () => void }): JSX.Element {
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => attachDialogFocus(container.current, document.activeElement as HTMLElement | null), []);
   return (

@@ -12,6 +12,7 @@
  *
  * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003, EDGE-020-011, REQ-RSP20-001, REQ-RSP20-002, REQ-RSP20-003
  */
+import { parseAvatarFocus, type AvatarFocusValue } from '../avatar-framing.ts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationCenter } from '../components/NotificationCenter.tsx';
@@ -44,22 +45,26 @@ export function usePendingRequests(): PendingRequestsState {
 /** Versión de la foto de perfil de la cuenta (`null` = sin foto) y su actualización tras subir, reemplazar o quitar (011, #78). */
 interface UserAvatarState {
   readonly avatarVersion: number | null;
+  /** 021 N: punto de encuadre de la foto (`null` = centrada). */
+  readonly avatarFocus: AvatarFocusValue | null;
   setAvatarVersion(version: number | null): void;
+  setAvatarFocus(focus: AvatarFocusValue | null): void;
 }
 
-const UserAvatarContext = createContext<UserAvatarState>({ avatarVersion: null, setAvatarVersion: () => undefined });
+const UserAvatarContext = createContext<UserAvatarState>({ avatarVersion: null, avatarFocus: null, setAvatarVersion: () => undefined, setAvatarFocus: () => undefined });
 
 export function useUserAvatar(): UserAvatarState {
   return useContext(UserAvatarContext);
 }
 
-export function ShellHeader({ displayName, pendingRequests, householdCount = 0, avatarVersion = null, onLogout }: {
+export function ShellHeader({ displayName, pendingRequests, householdCount = 0, avatarVersion = null, avatarFocus = null, onLogout }: {
   readonly displayName: string;
   /** Resultado de `countPendingRequests`: la insignia «Solicitudes» solo se pinta con n > 0. */
   readonly pendingRequests: number;
   readonly householdCount?: number;
   /** Versión de la foto de perfil de la propia cuenta (011); ausente o `null` = iniciales. */
   readonly avatarVersion?: number | null;
+  readonly avatarFocus?: AvatarFocusValue | null;
   readonly onLogout: () => void;
 }): JSX.Element {
   // 019 (draft 1, D-C de Neo): barra flotante oscura con efecto vidrio; activo = fondo blanco/10, texto blanco y icono lima; inactivo blanco/70. Iconos locales (sin CDN).
@@ -132,7 +137,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         {/* 016 (T2274): centro de notificaciones, primer hijo del clúster derecho; el panel se ancla al <header>, que es contenedor de posición por `relative` en móvil y por `lg:sticky` desde lg (020, AD-20-16: sin `sticky` en móvil). */}
         <NotificationCenter />
         <span className="hidden h-8 w-px bg-white/10 min-[480px]:block" aria-hidden="true" />
-        <ProfileMenu displayName={displayName} avatarVersion={avatarVersion} onLogout={onLogout} />
+        <ProfileMenu displayName={displayName} avatarVersion={avatarVersion} avatarFocus={avatarFocus} onLogout={onLogout} />
       </div>
     </header>
   );
@@ -142,9 +147,10 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
  * Menú de perfil (019, T2613, D19-01 = a, blueprint V5): chip con avatar, nombre y chevron como botón disparador (`aria-haspopup`, `aria-expanded`); el panel ofrece «Perfil» (`/cuenta`) y
  * «Cerrar sesión». `Esc` cierra y devuelve el foco, Tab fuera o un clic fuera cierran, flechas mueven entre ítems. Sin entradas nuevas.
  */
-export function ProfileMenu({ displayName, avatarVersion = null, onLogout, defaultOpen = false }: {
+export function ProfileMenu({ displayName, avatarVersion = null, avatarFocus = null, onLogout, defaultOpen = false }: {
   readonly displayName: string;
   readonly avatarVersion?: number | null;
+  readonly avatarFocus?: AvatarFocusValue | null;
   readonly onLogout: () => void;
   /** Solo para pruebas de render estático (el panel abierto); en uso real el menú arranca cerrado. */
   readonly defaultOpen?: boolean;
@@ -199,7 +205,7 @@ export function ProfileMenu({ displayName, avatarVersion = null, onLogout, defau
         onClick={() => setOpen((value) => !value)}
         className="relative flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/10 pl-1 pr-3 text-sm font-medium text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight"
       >
-        <UserAvatar displayName={displayName} avatarVersion={avatarVersion} size={32} initialsAsPseudo />
+        <UserAvatar displayName={displayName} avatarVersion={avatarVersion} avatarFocus={avatarFocus} size={32} initialsAsPseudo />
         <span className="hidden min-w-0 max-w-[14rem] truncate font-semibold tracking-tight sm:inline">{displayName}</span>
         <svg aria-hidden="true" viewBox="0 0 20 20" width="12" height="12" className={`shrink-0 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}>
           <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -239,6 +245,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const count = countPendingRequests({ tipiInvitations, coOwnerInvitations, ownerRequests });
   const [householdCount, setHouseholdCount] = useState(0);
   const [avatarVersion, setAvatarVersion] = useState<number | null>(null);
+  const [avatarFocus, setAvatarFocus] = useState<AvatarFocusValue | null>(null);
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
@@ -273,10 +280,14 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
     createUserAvatarApi()
       .meta()
       .then((meta) => {
-        if (!cancelled) setAvatarVersion(meta.avatarVersion);
+        if (cancelled) return;
+        setAvatarVersion(meta.avatarVersion);
+        setAvatarFocus(parseAvatarFocus(meta.avatarFocus));
       })
       .catch(() => {
-        if (!cancelled) setAvatarVersion(null);
+        if (cancelled) return;
+        setAvatarVersion(null);
+        setAvatarFocus(null);
       });
     return () => {
       cancelled = true;
@@ -287,10 +298,10 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   };
   return (
     <PendingRequestsContext.Provider value={{ count, householdCount, refresh }}>
-      <UserAvatarContext.Provider value={{ avatarVersion, setAvatarVersion }}>
+      <UserAvatarContext.Provider value={{ avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus }}>
       <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
-        <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} onLogout={onLogout} />
+        <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} avatarFocus={avatarFocus} onLogout={onLogout} />
         {/* Drafts 1 y 3..8 (019): todo el portal va directo sobre el fondo crema, sin marco blanco (T2641..T2650). */}
         <div className="mx-auto max-w-7xl p-2 sm:p-4">
           {accountChanged ? (

@@ -24,7 +24,7 @@ import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-
 import type { FormBody } from '../validation.ts';
 import type { RecordModule } from '../records.ts';
 import { resolveActive, SECTION_LABEL, visibleSections, type ActiveTab, type PetSection, type RecordSubTab, type SectionFlags } from '../pet-sections.ts';
-import { avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, heroStatusBadge, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
+import { avatarFocusOf, avatarImagePath, avatarVersionOf, canSeeAlerts, deceasedBadgeText, formatAge, livedText, formatIsoDateEs, formatKg, heroStatusBadge, isDeceased, isDeleteConfirmed, isReadOnly, nextFocusIndex, SEX_LABEL, SPECIES_LABEL, type PetDashboardView } from '../view-model.ts';
 
 /** `useLayoutEffect` solo en el navegador (el render a HTML de las pruebas no lo admite sin aviso). */
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -279,7 +279,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
                 <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
                   <div className="shrink-0">
-                    <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} colorToken={dashboard.owner.colorToken} size="hero" shape="square"
+                    <PetAvatar name={profile.name} petId={profile.id} avatarVersion={avatarVersionOf(profile)} avatarFocus={avatarFocusOf(profile)} colorToken={dashboard.owner.colorToken} size="hero" shape="square"
                       wrapImage={({ imagePath, image }) => (
                         <ImageLightbox
                           idPrefix="pet-avatar-lightbox"

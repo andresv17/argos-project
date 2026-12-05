@@ -18,7 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
+import { UserAvatarEditor } from '../components/AvatarFramer.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
 import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
@@ -80,10 +80,10 @@ function SavedNotice({ text }: { readonly text: string | null }): JSX.Element | 
   );
 }
 
-/** Panel «Foto de perfil»: la foto actual (o iniciales), elegir y recortar una foto nueva, reemplazar y quitar. Quitar la foto devuelve las iniciales; no hay fotos de fuentes externas. */
+/** Panel «Foto de perfil»: la foto actual (o iniciales), elegir y encuadrar una foto nueva, reemplazar y quitar. Quitar la foto devuelve las iniciales; no hay fotos de fuentes externas. */
 function AvatarSection(): JSX.Element {
   const { user } = useSession();
-  const { avatarVersion, setAvatarVersion } = useUserAvatar();
+  const { avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus } = useUserAvatar();
   const api = useMemo(() => createUserAvatarApi(), []);
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
@@ -94,7 +94,7 @@ function AvatarSection(): JSX.Element {
       <div className="flex items-center gap-4">
         <div className="relative shrink-0">
         <span className="inline-flex rounded-full border-4 border-white shadow-md">
-        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={128}
+        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} avatarFocus={avatarFocus} size={128}
           wrapImage={({ imagePath, image }) => (
             <ImageLightbox
               idPrefix="account-avatar-lightbox"
@@ -116,9 +116,17 @@ function AvatarSection(): JSX.Element {
         </button>
         </div>
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
-        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Eliminar foto» vuelven tus iniciales.</p>
+        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y elige qué parte se ve en el círculo; al pulsar la foto se ve completa. Con «Eliminar foto» vuelven tus iniciales.</p>
       </div>
-      <UserAvatarEditor api={api} avatarVersion={avatarVersion} onChanged={setAvatarVersion} />
+      <UserAvatarEditor
+        api={api}
+        avatarVersion={avatarVersion}
+        avatarFocus={avatarFocus}
+        onChanged={(version, focus) => {
+          setAvatarVersion(version);
+          setAvatarFocus(focus);
+        }}
+      />
     </section>
   );
 }

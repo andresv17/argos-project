@@ -6,6 +6,7 @@
  * @implements REQ-MPT17-001, REQ-MPT17-002, REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-006, REQ-UI-007, STATE-ALERT-001, INV-ARCH-004, REQ-UXM20-009
  */
 import type { components, paths } from '../../generated/api/openapi-types.ts';
+import { parseAvatarFocus, type AvatarFocusValue } from './avatar-framing.ts';
 import { principalHouseholdId } from './scene-view.ts';
 import { STATE_ALERT_001 } from '../../generated/machines/sanitary-alert.machine.ts';
 
@@ -163,6 +164,11 @@ export function userAvatarImagePath(avatarVersion: number | null): string | null
 export function avatarVersionOf(profile: object): number | null {
   const value: unknown = Reflect.get(profile, 'avatarVersion');
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : null;
+}
+
+/** `avatarFocus` del perfil (`{x, y}` enteros 0..100) o null (centrado: foto anterior a 021 o sin foto); se lee sin suponer la forma del tipo 002 de la SPA. @implements REQ-PRF21-007 */
+export function avatarFocusOf(profile: object): AvatarFocusValue | null {
+  return parseAvatarFocus(Reflect.get(profile, 'avatarFocus'));
 }
 
 /**

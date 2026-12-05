@@ -33,6 +33,18 @@ export function mediaProblemMessage(code: string | undefined): string {
 }
 
 /**
+ * 021 Bloque N (REQ-PRF21-006..008): textos propios de la foto de perfil de la mascota (2 MB, 64 a 4096 px, 8 MP); el resto de códigos usa los textos comunes de medios. El texto de
+ * `ERR-PRF21-AVATAR-IMAGE-INVALID` es el `detailTemplate` de `avatar-focus.error-catalog.json` (la SPA no importa el catálogo de la 021).
+ */
+export const AVATAR_PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
+  'ERR-MEDIA-TOO-LARGE': 'La foto supera el máximo de 2 MB. Prueba con otra más ligera.',
+  'ERR-PRF21-AVATAR-IMAGE-INVALID': 'La foto está dañada o es demasiado grande en píxeles. Prueba con otra imagen.',
+  'ERR-PRF21-AVATAR-FOCUS-INVALID': 'No se pudo guardar el encuadre. Intenta de nuevo.',
+  'ERR-MEDIA-NOT-FOUND': 'Esta mascota aún no tiene foto de perfil para reencuadrar.',
+};
+export const avatarProblemMessage = (code: string | undefined): string => (code === undefined ? mediaProblemMessage(code) : AVATAR_PROBLEM_MESSAGES[code] ?? mediaProblemMessage(code));
+
+/**
  * Textos del panel «Archivos» de «Historial / archivos» (T732, `/sati` S2): el 415 y la cuota hablan de archivos clínicos; el resto de códigos usa los textos comunes.
  * La cuota la comparten álbum y archivos (REQ-CLI5-003), por eso el texto remite a «archivos o fotos».
  */

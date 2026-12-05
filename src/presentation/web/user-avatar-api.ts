@@ -6,13 +6,17 @@
  * @implements REQ-PRF11-001, REQ-PRF11-002, INV-AUTH-007, EDGE-011-007
  */
 import { notifyActivity } from './activity.ts';
+import type { AvatarFocusValue } from './avatar-framing.ts';
 import { catalogText, isCatalogCode } from './error-translator.ts';
 
 export interface UserAvatarMeta {
   readonly avatarVersion: number | null;
+  /** 021 N: punto de encuadre (`null` = centrado y siempre `null` sin foto). */
+  readonly avatarFocus?: AvatarFocusValue | null;
 }
 export interface UserAvatarVersion {
   readonly avatarVersion: number;
+  readonly avatarFocus?: AvatarFocusValue | null;
 }
 
 const UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
@@ -30,9 +34,11 @@ export class UserAvatarApiError extends Error {
 
 /** Textos propios de los errores de la foto de perfil (413, 415, 422, 429 y 502); el resto de códigos usa el traductor único (catálogo vigente, AD-17-02). */
 export const USER_AVATAR_MESSAGES: Readonly<Record<string, string>> = {
-  'ERR-MEDIA-TOO-LARGE': 'La foto supera el máximo de 512 KB. Prueba con otra o recórtala más.',
+  'ERR-MEDIA-TOO-LARGE': 'La foto supera el máximo de 2 MB. Prueba con otra más ligera.',
   'ERR-MEDIA-TYPE-NOT-ALLOWED': 'Formato no admitido. Usa una foto JPEG, PNG o WebP.',
   'ERR-PRF11-AVATAR-INVALID-IMAGE': 'No se pudo usar esa imagen. Elige otra foto.',
+  'ERR-PRF21-AVATAR-FOCUS-INVALID': 'No se pudo guardar el encuadre. Intenta de nuevo.',
+  'ERR-PRF11-AVATAR-NOT-FOUND': 'Aún no tienes una foto de perfil para reencuadrar.',
   'ERR-RATE-LIMITED': 'Has subido muchas fotos en poco tiempo. Intenta de nuevo más tarde.',
   'ERR-MEDIA-STORAGE-UNAVAILABLE': 'El almacenamiento de fotos no responde. Intenta de nuevo en unos minutos.',
 };
@@ -40,11 +46,13 @@ export const userAvatarProblemMessage = (code: string | undefined): string =>
   (code === undefined ? undefined : USER_AVATAR_MESSAGES[code]) ?? (code !== undefined && code !== UNEXPECTED_CODE && isCatalogCode(code) ? catalogText(code) : 'No pudimos completar la acción con tu foto. Intenta de nuevo.');
 
 export interface UserAvatarApi {
-  /** `PUT /account/avatar` con el recorte como cuerpo crudo; el `Content-Type` es el del recorte (el servidor lo compara con la firma). */
-  put(blob: Blob): Promise<UserAvatarVersion>;
+  /** `PUT /account/avatar` con la imagen COMPLETA como cuerpo crudo y, opcional, su foco (`?focusX=&focusY=`); el `Content-Type` es el de la imagen (el servidor lo compara con la firma). */
+  put(blob: Blob, focus?: AvatarFocusValue | null): Promise<UserAvatarVersion>;
+  /** `PATCH /account/avatar/focus` (021 N): reencuadra sin volver a subir; misma versión. */
+  patchFocus(focus: AvatarFocusValue): Promise<UserAvatarVersion>;
   /** `DELETE /account/avatar` (204, idempotente). */
   remove(): Promise<void>;
-  /** `GET /account/avatar/meta`: `{avatarVersion: N | null}`. */
+  /** `GET /account/avatar/meta`: `{avatarVersion: N | null, avatarFocus}`. */
   meta(): Promise<UserAvatarMeta>;
 }
 
@@ -70,8 +78,13 @@ export function createUserAvatarApi(fetchImpl: typeof fetch = (...args) => fetch
     return response;
   }
   return {
-    async put(blob) {
-      return (await (await send('PUT', '/account/avatar', { 'Content-Type': blob.type }, blob)).json()) as UserAvatarVersion;
+    async put(blob, focus) {
+      const query = focus === undefined || focus === null ? '' : `?focusX=${focus.x}&focusY=${focus.y}`;
+      return (await (await send('PUT', `/account/avatar${query}`, { 'Content-Type': blob.type }, blob)).json()) as UserAvatarVersion;
+    },
+    async patchFocus(focus) {
+      const body = new Blob([JSON.stringify({ x: focus.x, y: focus.y })], { type: 'application/json' });
+      return (await (await send('PATCH', '/account/avatar/focus', { 'Content-Type': 'application/json' }, body)).json()) as UserAvatarVersion;
     },
     async remove() {
       await send('DELETE', '/account/avatar');

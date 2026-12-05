@@ -35,6 +35,8 @@ const ALLOWED: Readonly<Record<string, { readonly max: number; readonly why: str
   'web/App.tsx': { max: 1, why: WHY.E },
   'web/components/AccountPhone.tsx': { max: 2, why: WHY.B },
   'web/components/AvatarCropper.tsx': { max: 2, why: WHY.C },
+  // 021 N (T3100): el encuadrador sustituye al recortador en el flujo; su unica region viva es la sr-only de estado (REQ-PRF21-007, NFR-021-007); la alerta de retirada reutiliza RemoveConfirm del recortador.
+  'web/components/AvatarFramer.tsx': { max: 1, why: WHY.A },
   'web/components/CareLinkPublic.tsx': { max: 10, why: WHY.A },
   'web/components/CareLinksPanel.tsx': { max: 10, why: WHY.A },
   'web/components/CareOccurrences.tsx': { max: 5, why: WHY.A },

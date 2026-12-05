@@ -22,6 +22,7 @@ import {
   type AlertTone,
   type PetCardView,
   type PetFilterValue,
+  avatarFocusOf,
   avatarVersionOf,
   deceasedBadgeText,
   livedText,
@@ -148,7 +149,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint, emptyHigh
             }`}
           >
             <span aria-hidden="true" className={`inline-flex rounded-full ${selected ? 'ring-2 ring-lime/50' : 'grayscale'}`}>
-              <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
+              <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} avatarFocus={avatarFocusOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
             </span>
             <span className="grid min-w-0 text-left">
               <span className={`max-w-[7rem] truncate text-sm md:max-w-[10rem] ${selected ? 'font-bold' : 'font-semibold'}`}>{card.profile.name}</span>

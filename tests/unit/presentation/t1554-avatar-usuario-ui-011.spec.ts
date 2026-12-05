@@ -60,10 +60,10 @@ describe('T1554 encabezado y /cuenta (REQ-PRF11-001, SC-011-057)', () => {
     expect(header({})).not.toContain('/api/account/avatar');
   });
 
-  it('[SC-011-057][REQ-PRF11-001] /cuenta ofrece el panel «Foto de perfil» con el recortador existente, quitar y reemplazar; sin importar ni leer picture de Google', () => {
+  it('[SC-011-057][REQ-PRF11-001] /cuenta ofrece el panel «Foto de perfil» con el encuadrador (021 N, antes el recortador), quitar y reemplazar; sin importar ni leer picture de Google', () => {
     const page = SRC('pages/AccountPage.tsx');
     expect(page).toContain('UserAvatar');
-    expect(page).toContain('AvatarCropper');
+    expect(page).toContain('AvatarFramer');
     expect(page).toMatch(/Foto de perfil/);
     expect(page).toMatch(/Quitar/);
     expect(page).toMatch(/createUserAvatarApi|user-avatar-api/);
