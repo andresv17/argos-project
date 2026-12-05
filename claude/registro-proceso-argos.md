@@ -4390,3 +4390,12 @@
 - 2026-12-04 morpheus: keymaker G/H/K/I commits 9e55a88, 50855f0, 48ce638, 215a327. Falla t2501 (espera umbral 95, M lo cambió a 92 en CI): corrijo la prueba al umbral aprobado. Lanzo oracle G/H/K/I y trinity H/I.
 - 2026-12-04 morpheus: trinity H CUMPLE y I CUMPLE (0 CRIT/ALTA/MEDIA). BAJA H-T3022-1 (evictar caché ante 403/404) y BAJA H-T3022-2 (invalidate con lectura en vuelo, cardsLoaded). Pendientes: oracle G/H/K/I, keymaker t2501.
 - 2026-12-04 keymaker: t2501 corregida a umbral efectivo 95 local / 92 CI (T3081, DD-21-11); gates etapa 1 verdes.
+- 2026-12-04 morpheus: t2501 corregida (9726fb2), verde. Pendiente: oracle G/H/K/I (en curso).
+- 2026-12-04 /oracle auditoría G/H/K/I-notif 021-bis: CUMPLE CON ESCALADA (MEDIA: t3014 PetCards 2->3). Detalle en log-oracle.
+- 2026-12-04 morpheus: oracle G/H/K/I CUMPLE CON ESCALADA: MEDIA gobernanza (K subió tope t3014 PetCards de 2 a 3, WHY.D->C). Default aplicado: excepción registrada, pendiente ratificación de Neo; no se debilita más. BAJAs: skeleton si falla primera lectura HouseholdsPage; aria-controls campana. Reporte final a Neo.
+- 2026-12-04 morpheus: Neo ratifica excepción PetCards, firma T3005/T3081/T3069 (él firma), CHECK de par, versionado por paquete, autoriza Chromium. Instalando Chromium para Playwright.
+- 2026-12-04 morpheus: Chromium instalado. En curso: keymaker bloque L servidor (T&C, 0051/0047, CHECK de par, trinity fixes); link T3085 (solo lectura). Después: keymaker #138 cold start + #137 grupo D + H-T3022-1/2; luego verificación Playwright (WCAG, 44px, G/H/K/I); oracle; test:gate solo al cierre tras reporte a Neo.
+- 2026-12-04 morpheus: link T3085 CONFIRMADO (workflow no sobrescribe GITHUB_ACTIONS; cobertura corre en test-gate.yml; umbral única fuente). Pendiente T3084 (vitest con/sin GITHUB_ACTIONS): ya cubierto por coverage-thresholds-021 y t2501. Esperando keymaker L servidor.
+- 2026-12-04 keymaker: Bloque L servidor (#149) T3070..T3074 en disco: terms_accepted_at/terms_version (SQLite 0051, PG 0047), 422 ERR-REG21-TERMS-REQUIRED uniforme, casilla en registro y Google. Sin generated/ (espera Neo), sin [x]. Gates etapa 1 en curso.
+- 2026-12-04 morpheus: fix T1235/T1236 commit 4dd581b (keymaker). Bloque L servidor 7e174ef, afab5e7, 2152e5f. Siguiente: #138 cold start (T3021,T3025,T3026) y #137 grupo D; luego verificación Chromium.
+- 2026-12-04 keymaker: #138 T3021/T3025/T3026 + BAJA (a)(b) y #137 grupo D migrado; commits 51290ed y a755e52. Gate etapa 1 verde. Pendiente Playwright/oracle.
