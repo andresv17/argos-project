@@ -23,6 +23,7 @@ import { PromoPanel } from './PromoPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
 import { SessionExpiryNotice } from './SessionExpiryNotice.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
+import { NotificationBell } from './NotificationBell.tsx';
 
 const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
@@ -191,6 +192,8 @@ function Shell(props: {
           <BetaBadge tone="dark" />
           {/* Draft 12: avatar circular forest con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
           <span className="ml-auto flex shrink-0 items-center gap-3">
+            {/* 021 (T3043, REQ-ADM21-003): centro de notificaciones derivado de /api/admin/registrations y /api/admin/disputes; sin sondeo. */}
+            <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goTo} onSessionLost={onSessionLost} />
             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white">
               {self === null ? 'AD' : ROLE_INITIALS[self.role]}
             </span>

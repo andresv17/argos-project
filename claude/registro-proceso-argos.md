@@ -4386,3 +4386,4 @@
 - 2026-12-04 keymaker: Bloque G (T3012..T3016) StatusBubble + regresion t3014 + migracion parcial; commit local; detalle en log-keymaker. Git del sistema bloqueado por licencia Xcode, uso CLT git.
 - 2026-12-04 keymaker: Bloque H (T3022..T3024, T3029..T3032) SWR memoria + esqueleto + aviso 4 s + Acerca de SPA; commit local; T3021/T3025/T3026 no hechos.
 - 2026-12-04 keymaker: Bloque K (T3055..T3061) vacio destacado, + lime, tooltips (hover/foco/clic fija/Esc), ubicacion con permiso; commit local; escalacion de roles en diag-021-K-ubicacion.
+- 2026-12-04 keymaker: Bloque I notificaciones /admin (T3042/T3043) campana derivada de registrations+disputes, sin polling; commit local; escalacion de campos en log-keymaker.
