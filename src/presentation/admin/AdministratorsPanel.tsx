@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchDelegates, inviteDelegate, writeDelegate } from './administrators-api.ts';
 import { listAdministratorPersons, type PersonView } from './governance-api.ts';
 import { PERSON_LIST_FAILED } from './governance-view.ts';
+import { AccountStatusBadge } from './AccountStatusBadge.tsx';
 import { PersonIdBlock } from './PersonIdEditor.tsx';
 import { PasswordAdminCreate } from './PasswordAdminCreate.tsx';
 import { PasswordAdminList } from './PasswordAdminList.tsx';
@@ -233,7 +234,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
                   <div className="min-w-0 flex-1">
                   <p className="break-words text-base font-semibold text-midnight">{row.email}</p>
                   <p className="mt-1 text-sm text-text-muted">
-                    <span data-testid="row-status">{STATUS_LABEL[row.status]}</span> · {ROLE_LABEL[row.role]}
+                    <AccountStatusBadge active={row.status === 'ACTIVE'} /> {row.status === 'INVITED' ? `${STATUS_LABEL.INVITED} · ` : '· '}{ROLE_LABEL[row.role]}
                     {row.delegateId === self.delegateId ? ' · Tú' : ''}
                   </p>
                   {statusDetail(row, nowMs) !== '' ? <p className="mt-1 text-sm text-text-muted">{statusDetail(row, nowMs)}</p> : null}

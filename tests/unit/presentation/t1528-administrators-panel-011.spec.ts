@@ -155,7 +155,9 @@ describe('T1528 visibilidad por rol (REQ-ADM11-003, H-6)', () => {
   });
   it('[SC-011-022][REQ-ADM11-001] el estado INVITED, ACTIVE o DISABLED es visible en cada fila', () => {
     const html = render(ROOT, [row(1), row(2, { status: 'DISABLED', disabledAt: '2026-11-21T10:00:00.000Z' }), row(3, { status: 'INVITED', isAnchored: false, anchoredAt: null, invitedAt: '2026-11-24T10:00:00.000Z', invitedExpiresAt: '2026-11-27T10:00:00.000Z' })]);
-    expect([...html.matchAll(/data-testid="row-status">([^<]+)</g)].map((m) => m[1])).toEqual(['Activo', 'Desactivado', 'Invitado']);
+    // Ajuste de Neo 2026-12-05: insignia «Activa» / «Inactiva» (el invitado aún no activo es «Inactiva» y conserva «Invitado» en la línea).
+    expect([...html.matchAll(/data-testid="account-badge"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Activa', 'Inactiva', 'Inactiva']);
+    expect(html).toContain('Invitado');
   });
 });
 

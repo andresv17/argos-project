@@ -80,8 +80,8 @@ describe('T3118b PasswordAdminListView', () => {
     expect(html).toContain('beto.ops');
     expect(html).toContain('Soporte');
     expect(html).toContain('Operador');
-    expect(html).toContain('Activo');
-    expect(html).toContain('Desactivado');
+    expect(html).toContain('Activa');
+    expect(html).toContain('Inactiva');
     expect(html).not.toMatch(/SUPPORT|OPERATOR|ACTIVE|DISABLED/);
     expect(html.toLowerCase()).not.toContain('passwordhash');
   });

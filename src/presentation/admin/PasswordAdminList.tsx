@@ -9,12 +9,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { setPasswordAdminStatus, type PasswordAdminRow } from './admin-password-api.ts';
 import { ROLE_LABEL, errorMessage } from './administrators-view.ts';
+import { AccountStatusBadge } from './AccountStatusBadge.tsx';
 import { FOCUS_RING, OUTLINE_BUTTON } from './PasswordField.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 
 export type { PasswordAdminRow } from './admin-password-api.ts';
 
-const STATUS_TEXT: Readonly<Record<PasswordAdminRow['status'], string>> = { ACTIVE: 'Activo', DISABLED: 'Desactivado' };
 const DANGER_OUTLINE = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border border-danger bg-white px-5 text-sm font-semibold text-danger hover:bg-admin-cream sm:w-auto ${FOCUS_RING}`;
 const DANGER = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border border-danger bg-danger px-5 text-sm font-semibold text-white hover:bg-red-800 sm:w-auto ${FOCUS_RING}`;
 
@@ -54,7 +54,7 @@ export function PasswordAdminListView(props: PasswordAdminListViewProps): JSX.El
               <li key={row.accountId} data-testid="password-admin-row" className="rounded-2xl border border-slate-100 bg-white p-4">
                 <p className="break-words text-base font-semibold text-midnight">{row.username}</p>
                 <p className="mt-1 text-sm text-text-muted">
-                  <span data-testid="password-admin-status">{STATUS_TEXT[row.status]}</span> · {ROLE_LABEL[row.role]}
+                  <AccountStatusBadge active={row.status === 'ACTIVE'} /> · {ROLE_LABEL[row.role]}
                   {isSelf ? ' · Tú' : ''}
                 </p>
                 {row.mustChangePassword && row.status === 'ACTIVE' ? <p className="mt-1 text-sm text-text-muted">Debe cambiar la contraseña temporal en su primer acceso.</p> : null}
