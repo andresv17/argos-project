@@ -6,6 +6,7 @@
  */
 import {
   ADMIN_NOTIFICATIONS_AUDIT_ACTION,
+  ADMIN_NOTIFICATION_FUTURE_SKEW_MS,
   ADMIN_NOTIFICATION_READ_STATE_LIMIT,
   ADMIN_NOTIFICATION_RETENTION_DAYS,
   parseAdminNotificationsMarkRead,
@@ -33,8 +34,8 @@ export class MarkAdminNotificationsReadUseCase {
 
   /** Valida la forma (422) ANTES de escribir; marca de forma idempotente (la primera lectura gana) y audita solo el conteo. */
   async execute(input: { readonly adminId: string; readonly body: unknown }): Promise<{ readonly marked: number }> {
-    const events = parseAdminNotificationsMarkRead(input.body);
     const now = this.deps.clock.nowIsoTimestamp();
+    const events = parseAdminNotificationsMarkRead(input.body, shiftIsoTimestamp(now, ADMIN_NOTIFICATION_FUTURE_SKEW_MS));
     return this.deps.uow.runInTransaction(async (repositories) => {
       const marked = await repositories.adminNotificationReads.markRead(input.adminId, events, now);
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action: ADMIN_NOTIFICATIONS_AUDIT_ACTION, objectRef: String(marked), occurredAt: now });

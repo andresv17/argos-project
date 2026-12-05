@@ -12,6 +12,8 @@ import { isIsoCalendarDate } from '../shared/date-utils.ts';
 export const ADMIN_NOTIFICATION_MAX_EVENTS = 200;
 export const ADMIN_NOTIFICATION_READ_STATE_LIMIT = 500;
 export const ADMIN_NOTIFICATION_RETENTION_DAYS = 90;
+/** Holgura maxima (ms) de `createdAt` por delante del reloj del servidor: 5 minutos (BAJA-1 de /trinity sobre T3164). */
+export const ADMIN_NOTIFICATION_FUTURE_SKEW_MS = 300_000;
 export const ADMIN_NOTIFICATIONS_AUDIT_ACTION = 'ADMIN_NOTIFICATIONS_MARKED_READ';
 
 const KEY_PATTERN = /^(?:REGISTRATION|DISPUTE):[A-Za-z0-9_-]+$/;
@@ -37,8 +39,8 @@ function normalizedInstant(value: unknown): string | null {
   return `${date}T${hh}:${mm}:${ss}.${(fraction ?? '').padEnd(3, '0').slice(0, 3)}Z`;
 }
 
-/** Valida `AdminNotificationsMarkReadInput`: `{ events: 1..200 de { key, createdAt } }` sin propiedades extra ni claves repetidas. */
-export function parseAdminNotificationsMarkRead(body: unknown): readonly AdminNotificationReadEvent[] {
+/** Valida `AdminNotificationsMarkReadInput`: `{ events: 1..200 de { key, createdAt } }` sin propiedades extra ni claves repetidas; `latestCreatedAt` (instante canonico = ahora + holgura) es el tope superior de `createdAt`. */
+export function parseAdminNotificationsMarkRead(body: unknown, latestCreatedAt: string): readonly AdminNotificationReadEvent[] {
   if (!isRecord(body)) throw invalid('El cuerpo debe ser un objeto con events.', 'body');
   for (const name of Object.keys(body)) if (name !== 'events') throw invalid('El cuerpo solo admite events.', 'body');
   const events = body['events'];
@@ -53,6 +55,7 @@ export function parseAdminNotificationsMarkRead(body: unknown): readonly AdminNo
     if (typeof key !== 'string' || key.length > KEY_MAX_LENGTH || !KEY_PATTERN.test(key)) throw invalid('key debe ser REGISTRATION:<id> o DISPUTE:<id>.', 'key');
     const createdAt = normalizedInstant(item['createdAt']);
     if (createdAt === null) throw invalid('createdAt debe ser un instante ISO-8601.', 'createdAt');
+    if (createdAt > latestCreatedAt) throw invalid('createdAt no puede estar en el futuro.', 'createdAt');
     if (seen.has(key)) throw invalid('Las claves no pueden repetirse dentro del lote.', 'events');
     seen.add(key);
     parsed.push({ key, createdAt });

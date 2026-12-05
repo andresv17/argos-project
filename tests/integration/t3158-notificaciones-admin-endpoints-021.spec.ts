@@ -117,6 +117,20 @@ describe.each(BACKENDS)('T3158 estado leido de la campana de /admin (%s)', (back
     expect(new Set(keysOf(state)).size).toBe(500);
   });
 
+  it('[REQ-ADM21-015][BAJA-1] createdAt: acepta hace 1 dia y la holgura de 5 minutos; rechaza 422 uno de dentro de 1 ano o pasada la holgura, sin escribir', async () => {
+    env = await bootEnv(backend);
+    const root = await loginRoot(env);
+    const now = env.clock.nowIsoTimestamp();
+    const at = (ms: number) => new Date(Date.parse(now) + ms).toISOString();
+    for (const future of [at(365 * 86_400_000), at(300_001)]) {
+      const r = await markRead(env, root, { events: [ev('REGISTRATION:f1', future)] });
+      expect([future, r.status, problemCode(r)]).toEqual([future, 422, 'ERR-SCHEMA-VALIDATION-FAILED']);
+    }
+    expect(keysOf(await readState(env, root))).toEqual([]);
+    const ok = await markRead(env, root, { events: [ev('REGISTRATION:ayer', at(-86_400_000)), ev('REGISTRATION:limite', at(300_000))] });
+    expect([ok.status, ok.json]).toEqual([200, { marked: 2 }]);
+  });
+
   it('[INV-021-014] los tres roles leen y escriben solo lo propio; dos administradores quedan aislados y un adminId de la peticion no cambia el sujeto', async () => {
     env = await bootEnv(backend);
     const root = await loginRoot(env);

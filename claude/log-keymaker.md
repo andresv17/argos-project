@@ -4678,3 +4678,108 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - BAJA-2: `PasswordLoginAdminUseCase.execute(body, previousSessionToken)`: dentro de la transaccion revoca solo la sesion del token previo (credenciales y, si no, Google), sin tocar otras sesiones del usuario; la ruta pasa la cookie previa.
 - BAJA-3: `invalid(..., extra)` en admin-credential-use-cases y admin-profile (domain) ahora fija `field` a constante (`body` / `preferences`); la propiedad sobrante ya no se refleja. Prueba t3134 ajustada a los campos constantes.
 - Pruebas: t3112 acceso 26 (3 nuevas + 3 ajustadas a la cookie rotada). Gates: tsc 0; vitest puntual 4 archivos 56/56. Suite completa y test:gate NO corridos. Sin [x], sin push. BAJA-4 y retencion/copia previa sin tocar.
+
+## 2026-12-05 — BAJA oracle (redaccion) y BAJA sati (44 px) — /keymaker
+- A: prueba nueva en tests/unit/cloud-logging.spec.ts (4 campos, plano y anidado); la implementacion ya estaba en 937d6f9. Verificada en rojo al quitar los 4 campos de SENSITIVE_FIELDS y verde restaurado. vitest 15/15.
+- B: la vista real del modal aun no existe en src (T3123/T3124 pendientes); solo el prototipo de sati. `.check input` pasa de 28 px a 44x44 en claude/prototipos-021-admin/style.css (label ya medía 48 px). Sin prueba (no hay patron en codigo); el prototipo es untracked de sati, no commiteado. Trasladar el requisito 44 px a T3124.
+- Gates: tsc 0; vitest puntual 15/15. Sin suite completa, sin [x], sin push.
+
+## 2026-12-05 — Oraculo debil en cloud-logging.spec.ts:169 — /keymaker
+- `expect(entry).toBeDefined()` (introducido en 0b7a44e) sustituido por `expect(entry).toMatchObject({ message: 'acceso admin' })`; demas aserciones intactas.
+- Gates: tsc 0; vitest cloud-logging 15/15; verify-oracles 0 debiles (CUMPLE). Sin suite completa, sin [x], sin push.
+
+## 2026-12-05 — Pruebas de la rama --feature 021 del compilador — /keymaker
+- Nuevo tests/integration/contracts/t3111-compilador-021.spec.ts (commit 07cb955): compila a --out temporal del sistema (exit 0, v43), catalogo con ERR-ADM21-PASSWORD-CHANGE-REQUIRED y ERR-PRF21-AVATAR-FOCUS-INVALID, rechazo exit 2 de --out api/errors/v42, y git status src/generated vacio. Compilacion ~1 s, sin recortes.
+- Gates: tsc 0; vitest 6/6; verify-oracles 0 debiles. Sin tocar compile-contracts.sh ni specs. Sin suite completa, [x] ni push.
+
+## 2026-12-05 — T-RET-1 baja definitiva unificada de administradores / T-RET-4 revision — /keymaker
+- T-RET-1 (rojo primero: t-ret-1-baja-admin-021.spec.ts, 12 rojas en memoria y SQLite; luego verde). `purgeDelegateData` (011) ahora, en LA MISMA transaccion y con la misma constante (`disabledRetentionDays` = `ADMIN_DELEGATE_DISABLED_RETENTION_DAYS`, 365): anonimiza `admin_credentials` DISABLED (`retirado-<8 del id>`, centinela `!no-password!`, person_id NULL, updated_at = ahora; idempotencia por el centinela), borra sus intentos y sesiones, y para esas cuentas y los delegados de Google dados de baja borra `admin_profiles` y encola `DELETE` de la foto (`mediaQueue`, adentro de la transaccion = fila de cola). `DelegateMaintenanceResult` gana `credentialsAnonymized` (3 expectativas de t1580 actualizadas). Puertos nuevos: `anonymizeDisabledBefore`, `deleteByAdminId`; memoria, SQLite y PG.
+- Puntos abiertos (no inventados): (1) `admin_notification_reads` no existe en el codigo (0051/0055 DRAFT): sin borrar; hay que sumarlo al helper `eraseAdminProfile` al implementarse. (2) El anexo DD-21-35 dice que la purga de delegados 011 «no existe aun»: ya existe (`purgeDelegateData`), se unifico sobre ella. (3) Alias `retirado-<8>` puede colisionar por el UNIQUE de `username_lower` (probabilidad ~2^-32 por par) y abortaria la pasada entera; el anexo fija 8, no se cambio. (4) SQL de PG sin ejecutar (sin TEST_DATABASE_URL).
+- T-RET-4: la rama `--feature 021` ya estaba cubierta por 07cb955 (t3111-compilador-021.spec.ts); las pruebas de INV-021-015 y EDGE-021-036/037 salen en t-ret-1. Nada mas del Bloque R que probar en T-RET-4.
+- Gates: tsc 0; vitest persistence (101 archivos) 1068 pasan, 6 fallan por causas previas (postgres-repositories-part1 x5 y t831, tambien fallan en HEAD sin mis cambios); verify-oracles 0 debiles; verify-traceability 021 CUMPLE. Sin suite completa, [x] ni push.
+
+## 2026-12-05 — DD-21-37 alias de baja con admin_id completo — /keymaker
+- `retirado-<admin_id completo>` (45 car., cabe en CHECK 3..64): quitado el recorte en memoria, SQLite y PG (username y username_lower), comentario del puerto y aserciones de t-ret-1. Prueba nueva con dos ids de mismos 8 primeros caracteres: pasada termina (4 anonimizadas) y alias distintos. Sin reserva de prefijo en isValidAdminUsername (pendiente de Neo).
+- Gates: tsc 0; vitest t-ret-1 14 pasan, 7 omitidas (PG sin TEST_DATABASE_URL; SQL de PG sin ejecutar). Sin suite completa, [x] ni push.
+
+## 2026-12-05 — T-RET-2 script de supresion a peticion (DD-21-36) — /keymaker
+- Commit 26d8971: `scripts/anonymize-admin.ts` (simulacro por defecto; `--apply` exige `--acta` fichero existente y no vacio; se niega con NODE_ENV=production y con PG sin `--confirm-postgres`), caso de uso `anonymizeAdminOnRequest` en maintenance-use-cases (reusa `anonymizeDisabledBefore` + `eraseAdminProfile`; rechaza raiz por identidad en ARGOS_ADMIN_EMAILS, ACTIVE, inexistente, ya retirada). Puerto `anonymizeDisabledBefore(..., onlyAdminId?)` en memoria/SQLite/PG (alias DD-21-37 intacto).
+- Orden TDD invertido (codigo antes que pruebas); control compensatorio: mutacion (quitar filtro onlyAdminId y la compuerta del acta) deja 5 pruebas rojas; restaurado, 14/14.
+- Gates: tsc 0; vitest 14/14 (+ t-ret-1 verde); verify-oracles 0 debiles; traceability 021 CUMPLE. SQL de PG (CTE con onlyAdminId) sin ejecutar. Sin suite completa, [x] ni push. Solo delegados Google no cubiertos (solo cuentas con contrasena).
+
+## 2026-12-05 T-RET-2 PG (H-LINK-021T2PG-01)
+- Spec t-ret-2: factory PostgreSQL real (skipIf sin TEST_DATABASE_URL) + test directo anonymizeDisabledBefore onlyAdminId. Commit c7b8ed0. tsc 0; vitest 16 pass/6 skip; oraculos 0; trazabilidad CUMPLE. PG pendiente de /link.
+
+## 2026-12-05 — T-RET-2 endurecimiento BAJA-1/BAJA-2 — /keymaker
+- Rojo primero (6 rojas), luego verde. BAJA-1: `assertActa` exige que el acta contenga el admin_id (UUID, sin distinguir mayusculas). BAJA-2: `rootEmailsFrom` filtra solo correos validos y `assertRootEmails` falla cerrado (simulacro y --apply, en main y en runAnonymizeAdmin) sin imprimir valores.
+- Pruebas: argumentos + bloques memoria/SQLite/PG (el PG comparte factoria; sin ejecutar, lo hara /link). Actas existentes ahora llevan el id.
+- Gates: tsc 0; vitest t-ret-1+t-ret-2 36 pasan/15 omitidas (PG); oraculos 0; traza 021 CUMPLE. Sin [x], push ni suite completa.
+
+## 2026-12-05 — T-RET-4 verificacion de cobertura — /keymaker
+- Sin codigo nuevo: la rama `--feature 021` ya probada por 07cb955 (t3111, 6 tests); INV-021-015 y EDGE-021-036/037 ya cubiertos en t-ret-1 (@implements, 3 tests EDGE) y t-ret-2. No se creo spec duplicada (rojo-primero no aplica: no hay hueco).
+- Gates: tsc 0; vitest 3 archivos 42 pasan/15 omitidas (PG); oraculos 0 debiles; traza 021 CUMPLE. Sin commit, [x] ni push.
+
+## 2026-12-05 — T3131 reconciliacion del contrato admin-profile y 428 — /keymaker
+- Rojo primero: tests/integration/contracts/t3131-admin-profile-contrato-021.spec.ts (falla por catalogo ausente); luego verde. `admin-profile.openapi.yaml` 0.1.0 -> 0.2.0 (DRAFT): +6 operaciones (profile GET/PUT, profile/avatar PUT/GET/DELETE, session/revoke-others), role-matrix, 428/412/422/413/415/429. Esquema: email opcional, +authMethods, +AdminAvatarResult, +RevokeOtherSessionsResult, fuera «no existe contrasena». Nuevo errors/admin-profile.error-catalog.json (ERR-ADM21-PRECONDITION-REQUIRED 428), registrado en compile-contracts.sh. t1525: retiradas de PENDING las 6 rutas.
+- Estado de contratos pasa de APPROVED (cabecera heredada) a DRAFT 0.2.0: pendiente de firma de Neo. src/generated sin tocar. Sin [x] ni push.
+- Gates: tsc 0; vitest 25 archivos/654 verdes; oraculos 0; traza 021 CUMPLE.
+
+## 2026-12-05 — T3131 correcciones de auditoria H-RAMA-02/04/05 + INFO-4 — /keymaker
+- Rojo primero: tests/integration/t3131-correcciones-auditoria-021.spec.ts (7 rojos memoria+SQLite+UTF-16); luego verde.
+- H-RAMA-02: purgeDelegateData excluye a las raices (identidades de `admin.allowedEmails`) via nuevo parametro opcional `excludeAdminIds` en `anonymizeDisabledBefore` (memoria, SQLite, PostgreSQL; sin cambio de esquema). SetPasswordAdminStatus: raiz no deshabilita a otra raiz -> ERR-ADM11-ROOT-PROTECTED (catalogo existente).
+- H-RAMA-04: huella = NO_PASSWORD_SENTINEL -> ERR-ADM11-INVALID-TRANSITION (existente). H-RAMA-05: decision = menor cambio, el servidor cuenta UTF-16 (`trimmed.length`) como el esquema; norma y contrato intactos (30 emoji valen, 31 no).
+- INFO-4: comentario de admin-problems.ts apunta al contrato. Sin tocar email de GET /admin/profile, DRAFT, 412 ni admin_notification_reads. Sin [x] ni push. PostgreSQL real no ejecutado (sin TEST_DATABASE_URL).
+
+## 2026-12-05 — H-LINK-T4PG-01 prueba PG de exclusion de raices — /keymaker
+- tests/integration/t3131-correcciones-auditoria-021.spec.ts: factoria PostgreSQL (createPostgresConcurrentEngine) en FACTORIES con describe.skipIf(sin TEST_DATABASE_URL); 2 pruebas nuevas por motor: excludeAdminIds=[raiz1,raiz2] anonimiza solo a la no raiz (raices intactas); vacio/ausente conserva comportamiento previo (3 anonimizadas).
+- Gates sin PG: tsc limpio; vitest del spec 11 pasan, 5 omitidas (PG); oraculos y trazabilidad 021 CUMPLE. Codigo de produccion intacto; PG no ejecutado (/link debe repetirlo). Sin [x], push ni test:gate.
+
+## 2026-12-05 — Diagnostico LOCAL T2713 «Ver foto» tras reinicio de dev (solo lectura) — /keymaker
+- Reproducido en puerto aislado 3187, base SQLite temporal en scratchpad (no se toco data/argos.sqlite ni el dev de Neo): PUT foto 200; GET 302 -> /__dev/media/<clave> -> 200 image/jpeg; tras reiniciar el servidor, la fila `household_photos` persiste (SQLite) pero GET sigue dando 302 y el salto da 404 `{"status":404}` (JSON sin `code`).
+- Causa: `ARGOS_MEDIA_DRIVER=memory` (defecto; .env no lo fija) guarda los bytes en un Map del proceso; `tsx watch` reinicia en cada cambio y los bytes se pierden. `GetHouseholdPhotoUseCase` no verifica existencia del objeto. `send()` mapea el 404 sin `code` a ERR-INTERNAL-UNEXPECTED. Sin cambios de codigo ni commits; propuesta minima en el reporte.
+
+## 2026-12-05 — T2713 opcion (b) mensaje claro de foto del hogar en desarrollo — /keymaker
+- Commit b255143. Rojo primero (3 pruebas rojas en t2714-household-photo-view.spec.ts), luego verde. La miniatura es un <img> (T2714): el fallo llega por onError sin status ni code, no hay 404 visible en presentacion; por eso el menor cambio es gatear por entorno (import.meta.env.DEV, helper isDevEnvironment) y no por estado 404.
+- household-photo-thumb.ts: householdThumbFailureMessage(isDev) -> «La foto ya no está disponible en el almacenamiento de desarrollo. Vuelve a subirla.» (null fuera de dev: produccion conserva el generico). HouseholdPhoto.tsx thumbFailed lo usa. Sin contratos, migraciones, BD ni servidor.
+- Gates: tsc 0; vitest 3 archivos 30 pasan; oraculos 0 debiles; traza 020 y 021 CUMPLE. Sin [x], push ni test:gate.
+
+## 2026-12-05 — Bloque P backend: BAJA compile-contracts + T3156 + T3157 — /keymaker
+- dc90927: `compile-contracts.sh --feature 021` suma admin-notifications (openapi+schema) a FILES y OWN_SCHEMAS; a directorio temporal exit 0, v43 con getAdminNotificationReadState y markAdminNotificationsRead; src/generated sin tocar.
+- 5bc24f0 (T3156 rojo, 12 fallos reales): t3156-notificaciones-admin-lecturas-021.spec.ts. de40239 (T3157 verde): 0051 PG y 0055 SQLite libres (comprobado: ultimas 0050/0054, sin renumerar), puerto AdminNotificationReadRepositoryPort (listReadKeys, markRead) y adaptadores memory/sqlite/postgres; clave RepositorySet `adminNotificationReads`.
+- Paridad: schema-parity.spec.ts ampliado (tabla, indice, parser acepta `STRICT, WITHOUT ROWID`, bootstrap PG vivo); contadores actualizados (SQLite 61 tablas, PG 51 migraciones, 47 claves). Fechas TEXT en PG (como admin_profiles), no timestamptz del anexo.
+- Gates: tsc 0; vitest 6 archivos 154 pasan/6 omitidas (PG); oraculos 0; traza 021 CUMPLE. Preexistentes ajenos: part1 (5) y t831 (1) fallan sin mi cambio. Sin [x], push ni test:gate.
+
+## 2026-12-05 — Bloque P endpoints T3158 + T3159 — /keymaker
+- 99c4e14 (T3158 rojo, 11 fallos reales de 14): tests/integration/t3158-notificaciones-admin-endpoints-021.spec.ts (memoria+SQLite): 404 sin cookie/argos_session (antes de 403 y 422), 403 ERR-AUTH-CSRF-REJECTED (origen ajeno, sin X-Argos-Request), 422 (22 cuerpos invalidos), idempotencia {marked}, ventana 90 d, tope 500, tres roles y dos admins aislados, auditoria solo cuenta.
+- c387ffb (T3159 verde): dominio `admin-notification-read.ts` (validador a mano, sin `Date`: pureza INV-ARCH-001; createdAt solo UTC `Z`), casos `GetAdminNotificationReadState`/`MarkAdminNotificationsRead`, rutas en admin.routes.ts (GET por sesion; PUT con `onRequest` sesion->origen antes del cuerpo), admin-role-registry ALL_ROLES (2 filas), t1525 lee admin-notifications.openapi.yaml. Auditoria `ADMIN_NOTIFICATIONS_MARKED_READ` con objectRef = conteo; el GET no audita.
+- Gates: tsc 0; vitest 26 archivos 667 pass/4 omitidas (PG)/4 fallos esperados del architect T3169 (T511 version 004, 3 derivas src/generated -> T3170); oraculos 0; traza 021 CUMPLE; pureza 0. Preexistentes ajenos: part1 (5), t831 (1), t2536 (5 rutas admin-profile/credential sin onRequest). PG real no ejecutado (/link). Sin [x], push ni test:gate. Sin tocar migraciones, migration-safety ni src/generated.
+
+## 2026-12-05 — T3170 regenerar contratos 004 3.6.0/002 3.5.0 + prueba de contrato listPetAssignments — /keymaker
+- 6ea1995: `compile-contracts.sh --feature 004` y `--feature 002` (exit 0); solo cambian 4 ficheros generados (src/generated/api y v31/api: client.ts, openapi-types.ts; 8 lineas). Al regenerar desaparecen codegen-drift y generated-004 (eran deriva, no se tocaron sus pruebas); los otros fallos de contratos en arbol sucio tambien eran por git diff.
+- f5972d0: T511 a 3.6.0 supersede 3.5.0; nuevo t3170-assignments-lectura-contrato-021.spec.ts (004 y 002: GET texto/200,401,403,404,500; PUT/DELETE con 403; version/APPROVED). El comportamiento HTTP (200 filtrado ACTIVE, 404 sin acceso, PUT/DELETE 403) ya existia en roles.api.spec.ts e idor-matrix: 80 pasan.
+- Gates: tsc 0; vitest contracts+t1525 24 archivos 627 pass/0 fallos; oraculos 0; traza 021 CUMPLE. Sin [x], push ni test:gate.
+
+## 2026-12-05 — H-LINK-P-PG-02 (t3158 PostgreSQL)
+- Spec t3158 con describe.skipIf(TEST_DATABASE_URL) y 4 casos PG (marcado+idempotencia, ventana 90d, aislamiento, 404). Sin cambios de produccion.
+- Gates etapa 1: tsc OK; vitest t3158 14 pasan / 4 omitidos; oracles y trazabilidad 021 CUMPLE. PG sin ejecutar (sin URL).
+
+## 2026-12-05 — T3162 purga de lecturas de la campana + H-RAMA-03 — /keymaker
+- 1f9559f (rojo): t3162-purga-lecturas-...spec.ts (7 casos x memoria/SQLite/PG) y casos H-RAMA-03 en t-ret-1 y t-ret-2; rojos reales (assertions y funcion ausente). Sin tocar contrato ni migraciones.
+- Verde: puerto +purgeEventsCreatedBefore(cutoff, limit)/deleteByAdminId; memoria, SQLite y PG (DELETE por PK compuesta con subselect LIMIT). `purgeAdminNotificationReads` en maintenance-use-cases.ts (lotes 500, lock_timeout 2 s, presupuesto 10 s, corte estricto < ahora-90 d) enganchada en runMaintenance; eraseAdminProfile borra las lecturas en la misma transaccion (cubre purga, delegados Google y baja a peticion).
+- Gates: tsc 0; vitest 10 archivos 128 pasan/38 omitidas (PG sin TEST_DATABASE_URL, confirmado); oraculos 0; traza 021 CUMPLE. PG sin ejecutar (/link). Sin [x], push ni test:gate.
+
+## 2026-12-05 — T3160 + T3161 campana persistente de /admin (interfaz del bloque P) — /keymaker
+- 1ad419d (rojo): t3160-campana-persistente-021.spec.ts (12 casos: cliente con X-Argos-Request/same-origin/sin adminId, 404=SESSION_LOST, lotes 200/200/50, lote fallido no revierte, aviso StatusBubble, sin localStorage/web/). Rojo real (modulos ausentes).
+- Verde: notifications-api.ts (fetchReadState, markEventsRead); admin-notifications.ts ids = claves del contrato REGISTRATION:/DISPUTE:, persistReadEvents, toReadEvents, textos de aviso; NotificationBell.tsx carga read-state junto con las fuentes, marca optimista, guarda por PUT y mantiene pendientes para reenviar.
+- Decision: ante fallo del PUT la marca SE CONSERVA en memoria y se avisa (EDGE-021-033/DD-21-29/T3161 "memoria de respaldo"), NO se revierte; la orden de Neo decia "reversa". Pendiente de confirmar.
+- Gates: tsc 0; vitest presentation 235/237 archivos (2 fallos preexistentes ajenos: presentation-architecture y session-client por AvatarFramer.tsx); t3160+t3042+t3153 38 pass; oraculos 0; traza 021 CUMPLE. Sin [x], push ni test:gate.
+
+## 2026-12-05 — Fix AvatarFramer (2 specs rojas tras T3161)
+- Causa: AvatarFramer.tsx usaba setTimeout propio (anuncio de encuadre, T3104); presentation-architecture.spec (REQ-UI-002) y session-client.spec (INV-AUTH2-002) solo permiten temporizadores en use-debounced-value/idle-notice/browser-scheduler. Fallo de arquitectura, specs correctas.
+- Corrección: el anuncio usa useDebouncedValue(focus, 400) (módulo permitido) + ref pendingAnnounce; sin temporizadores propios. Comportamiento igual (400 ms, no anuncia al cargar/reiniciar).
+- Gates: tsc OK; vitest tests/unit/presentation 237 archivos / 2553 tests verdes; oracles 0 débiles; trazabilidad 021 CUMPLE.
+
+## 2026-12-05 — BAJA-1 /trinity (T3164 bloque P): tope superior de createdAt
+- Rojo: caso BAJA-1 en t3158 (memory+sqlite) falla sin el fix. Fix: parseAdminNotificationsMarkRead(body, latestCreatedAt); el caso de uso pasa now+5min (ADMIN_NOTIFICATION_FUTURE_SKEW_MS) via shiftIsoTimestamp; createdAt posterior -> 422 ERR-SCHEMA-VALIDATION-FAILED.
+- Gates: tsc OK; vitest t3158/t3162/t3160 42 pass, 11 skip (PG sin TEST_DATABASE_URL); oracles 0 debiles; trazabilidad 021 CUMPLE; pureza 0.
+- Nota para /architect: la descripcion del contrato admin-notifications debe mencionar el tope now+5min en createdAt (contrato no tocado).
