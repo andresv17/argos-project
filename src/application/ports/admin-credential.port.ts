@@ -50,8 +50,9 @@ export interface AdminCredentialRepositoryPort {
    * no el usuario). Conserva `admin_id`, rol, estado, creador, fechas y `must_change_password`; fija `username`/`username_lower` = `retirado-<admin_id completo>` (45 caracteres, DD-21-37), huella = centinela,
    * `person_id = NULL` y `updated_at = now`. Devuelve, por cuenta, el `admin_id` y el usuario ANTIGUO en minusculas (para borrar sus intentos). Nunca toca cuentas `ACTIVE`.
    * `onlyAdminId` (T-RET-2, supresion a peticion DD-21-36): limita la baja a ese `admin_id` (sin el, todas las que cumplan el corte).
+   * `excludeAdminIds` (H-RAMA-02, DD-21-35): `admin_id` que NUNCA se anonimizan (los administradores raiz); vacio o ausente = ninguno.
    */
-  anonymizeDisabledBefore(disabledBefore: string, now: string, onlyAdminId?: string): Promise<ReadonlyArray<{ readonly adminId: string; readonly formerUsernameLower: string }>>;
+  anonymizeDisabledBefore(disabledBefore: string, now: string, onlyAdminId?: string, excludeAdminIds?: readonly string[]): Promise<ReadonlyArray<{ readonly adminId: string; readonly formerUsernameLower: string }>>;
 
   insertSession(record: AdminSessionRecord): Promise<void>;
   findSessionByTokenHash(tokenHash: string): Promise<AdminSessionRecord | null>;

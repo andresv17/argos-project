@@ -33,11 +33,11 @@ export interface AdminProfileUpdate {
 const invalid = (detail: string, field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Nombre recortado (trim) y validado: 1..60 caracteres Unicode, sin control ni `<` `>`. */
+/** Nombre recortado (trim) y validado: 1..60 unidades UTF-16 (`maxLength` del esquema; un emoji fuera del plano basico cuenta 2), sin control ni `<` `>`. */
 export function parseAdminDisplayName(value: unknown): string {
   if (typeof value !== 'string') throw invalid('displayName debe ser un texto o null.', 'displayName');
   const trimmed = value.trim();
-  if (trimmed.length === 0 || Array.from(trimmed).length > ADMIN_DISPLAY_NAME_MAX_LENGTH || !DISPLAY_NAME_PATTERN.test(trimmed)) throw invalid('displayName no es un nombre válido.', 'displayName');
+  if (trimmed.length === 0 || trimmed.length > ADMIN_DISPLAY_NAME_MAX_LENGTH || !DISPLAY_NAME_PATTERN.test(trimmed)) throw invalid('displayName no es un nombre válido.', 'displayName');
   return trimmed;
 }
 

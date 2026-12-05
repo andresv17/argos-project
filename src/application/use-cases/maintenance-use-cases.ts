@@ -226,7 +226,7 @@ const DEFAULT_DELEGATE_RETENTION = { invitationTtlHours: 72, expiredInvitationRe
  * registra correos ni identificadores. Nunca lanza: la siguiente pasada lo reintenta.
  * @implements REQ-ADM11-001, INV-ARCH-006
  */
-export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'adminDelegateRetention'>): Promise<DelegateMaintenanceResult> {
+export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'adminDelegateRetention'> & Partial<Pick<ApplicationDeps, 'admin'>>): Promise<DelegateMaintenanceResult> {
   const retention = deps.adminDelegateRetention ?? DEFAULT_DELEGATE_RETENTION;
   try {
     const now = deps.clock.nowIsoTimestamp();
@@ -242,9 +242,11 @@ export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clo
         else await r.adminIdentities.deleteById(adminId);
       }
       // 021 (T-RET-1, DD-21-32..35): baja definitiva unificada. Mismo plazo y misma transaccion: las cuentas con contrasena se anonimizan y, para ellas y para los delegados de Google, se borran el
-      // perfil (y se encola la foto) y los intentos del usuario antiguo. El raiz (`ARGOS_ADMIN_EMAILS`) no tiene fila `DISABLED` en estas tablas y queda fuera.
+      // perfil (y se encola la foto) y los intentos del usuario antiguo. Los raices (`ARGOS_ADMIN_EMAILS`, resueltos por su identidad) quedan fuera aunque su fila `DISABLED` este vencida (H-RAMA-02, DD-21-35).
       const now = deps.clock.nowIsoTimestamp();
-      const retiredCredentials = await r.adminCredentials.anonymizeDisabledBefore(disabledBefore, now);
+      const rootIdentities = await Promise.all((deps.admin?.allowedEmails ?? []).map((email) => r.adminIdentities.findByEmail(email)));
+      const rootAdminIds = rootIdentities.flatMap((identity) => (identity === null ? [] : [identity.adminId]));
+      const retiredCredentials = await r.adminCredentials.anonymizeDisabledBefore(disabledBefore, now, undefined, rootAdminIds);
       for (const { adminId, formerUsernameLower } of retiredCredentials) {
         await r.adminCredentials.replaceFailures(formerUsernameLower, []);
         await r.adminCredentials.deleteSessionsByAdminId(adminId);
@@ -571,7 +573,7 @@ const logEmergencyMaintenanceFailure = (error: unknown): null => {
 };
 
 export async function runMaintenance(
-  deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'media' | 'adminDelegateRetention'>,
+  deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'media' | 'adminDelegateRetention'> & Partial<Pick<ApplicationDeps, 'admin'>>,
   onMediaQueue?: (result: MediaQueueResult) => void,
 ): Promise<MaintenanceCounts> {
   // Bloque B (#23) ANTES de la cola de medios: contadores por IP (25 h), vencimiento de disputas (60 d), evidencia vencida (365 d desde `closed_at`: filas físicas + claves a la cola en una unidad, SC-012-118)

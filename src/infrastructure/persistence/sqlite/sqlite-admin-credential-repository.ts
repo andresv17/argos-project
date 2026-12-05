@@ -98,8 +98,8 @@ export function adminCredentialRepository(db: SqliteDatabase): AdminCredentialRe
     async setStatus(adminId, to, updatedAt) {
       return status.run(to, updatedAt, adminId).changes === 1;
     },
-    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId) {
-      const rows = retirable.all(disabledBefore, NO_PASSWORD_SENTINEL, onlyAdminId ?? null, onlyAdminId ?? null);
+    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId, excludeAdminIds) {
+      const rows = retirable.all(disabledBefore, NO_PASSWORD_SENTINEL, onlyAdminId ?? null, onlyAdminId ?? null).filter((row) => excludeAdminIds?.includes(row.admin_id) !== true);
       for (const row of rows) {
         const alias = `retirado-${row.admin_id}`;
         retire.run(alias, alias, NO_PASSWORD_SENTINEL, now, row.admin_id);

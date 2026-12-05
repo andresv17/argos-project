@@ -1169,10 +1169,11 @@ function memoryAdminCredentialRepository(state: MemoryState): AdminCredentialRep
       rows()[index] = { ...rows()[index]!, status, updatedAt };
       return true;
     },
-    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId) {
+    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId, excludeAdminIds) {
       const retired: Array<{ adminId: string; formerUsernameLower: string }> = [];
       rows().forEach((row, index) => {
         if (onlyAdminId !== undefined && row.adminId !== onlyAdminId) return;
+        if (excludeAdminIds?.includes(row.adminId) === true) return;
         if (row.status !== 'DISABLED' || row.updatedAt >= disabledBefore || row.passwordHash === NO_PASSWORD_SENTINEL) return;
         const alias = `retirado-${row.adminId}`;
         retired.push({ adminId: row.adminId, formerUsernameLower: row.usernameLower });

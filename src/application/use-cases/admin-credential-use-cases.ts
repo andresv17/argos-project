@@ -24,6 +24,7 @@ import { adminSessionPurgeCutoff } from '../../domain/auth/admin-session-policy.
 import { assertNotLockedOut, evaluateLoginAttempt, invalidCredentialsError, loginAttemptsExpiryCutoff } from '../../domain/auth/auth-policies.ts';
 import { generateOneTimeToken } from '../../domain/auth/one-time-token.ts';
 import { assertPasswordCompliant } from '../../domain/auth/password-policy.ts';
+import { NO_PASSWORD_SENTINEL } from '../../domain/auth/password-sentinel.ts';
 import { hashSessionToken } from '../../domain/auth/session-policy.ts';
 import { DomainError as DomainErrorV37 } from '../../generated/v37/index.ts';
 import { DomainError } from '../../generated/index.ts';
@@ -322,6 +323,10 @@ export class SetPasswordAdminStatusUseCase {
       const targetRole = parsePlatformRole(target.role);
       const grant = checkGrant(actor, targetRole, null);
       if (!grant.ok) throw new DomainErrorV37(grant.code);
+      // H-RAMA-02 (DD-21-35): un raiz no deshabilita la credencial de otro raiz (checkGrant deja pasar a todo raiz).
+      if (input.to === 'DISABLED' && (await resolveAdminAccess(repositories, requireAdmin(this.deps).allowedEmails, target.adminId))?.isRoot === true) throw new DomainErrorV37('ERR-ADM11-ROOT-PROTECTED');
+      // H-RAMA-04 (EDGE-021-036): una cuenta anonimizada (huella = centinela) no se reactiva.
+      if (target.passwordHash === NO_PASSWORD_SENTINEL) throw new DomainErrorV37('ERR-ADM11-INVALID-TRANSITION');
       if (parseAdminCredentialStatus(target.status) === input.to) throw new DomainErrorV37('ERR-ADM11-INVALID-TRANSITION');
       await repositories.adminCredentials.setStatus(target.adminId, input.to, now);
       if (input.to === 'DISABLED') await repositories.adminCredentials.deleteSessionsByAdminId(target.adminId);

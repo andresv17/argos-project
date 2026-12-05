@@ -1,8 +1,8 @@
 /**
  * Errores `problem+json` (RFC 9457) del acceso con contraseña y del perfil propio del administrador (feature 021, Bloques O e I-bis). El compilador de contratos aún no emite el contrato
  * `admin-credentials` (T3111, pendiente de Neo) ni la parte editable de `admin-profile`, así que los códigos se declaran aquí con la misma forma que `AvatarProblemError` y la capa HTTP los
- * traduce. `ERR-ADM21-PASSWORD-CHANGE-REQUIRED` es el código del anexo (§4); `ERR-ADM21-PRECONDITION-REQUIRED` (428) es PROVISIONAL: EDGE-021-032 pide 428 sin `If-Match` y el catálogo no tiene
- * ese código; el contrato lo fijará `/architect`.
+ * traduce. `ERR-ADM21-PASSWORD-CHANGE-REQUIRED` es el código del anexo (§4); `ERR-ADM21-PRECONDITION-REQUIRED` (428, EDGE-021-032: `PUT` sin `If-Match`) es el código del contrato `admin-profile`
+ * (`errors/admin-profile.error-catalog.json`, T3131).
  *
  * @implements REQ-ADM21-012, REQ-ADM21-005, INV-021-011, EDGE-021-032
  */

@@ -65,17 +65,17 @@ export function adminCredentialRepository(client: PoolClientLike): AdminCredenti
       const result = await client.query('UPDATE admin_credentials SET status = $1, updated_at = $2 WHERE admin_id = $3', [to, updatedAt, adminId]);
       return (result.rowCount ?? 0) === 1;
     },
-    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId) {
+    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId, excludeAdminIds) {
       // Una sola sentencia: la CTE bloquea y lee las filas (con su usuario ANTIGUO) y el UPDATE las anonimiza; el SELECT final devuelve lo leido antes de escribir.
       const { rows } = await client.query(
         `WITH retirable AS (
-           SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < $1 AND password_hash <> $2 AND ($4::text IS NULL OR admin_id = $4::text) FOR UPDATE
+           SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < $1 AND password_hash <> $2 AND ($4::text IS NULL OR admin_id = $4::text) AND NOT (admin_id = ANY($5::text[])) FOR UPDATE
          ), retired AS (
            UPDATE admin_credentials c SET username = 'retirado-' || c.admin_id, username_lower = 'retirado-' || c.admin_id, password_hash = $2, person_id = NULL, updated_at = $3
            FROM retirable r WHERE c.admin_id = r.admin_id RETURNING c.admin_id
          )
          SELECT r.admin_id, r.username_lower FROM retirable r JOIN retired d ON d.admin_id = r.admin_id ORDER BY r.admin_id`,
-        [disabledBefore, NO_PASSWORD_SENTINEL, now, onlyAdminId ?? null],
+        [disabledBefore, NO_PASSWORD_SENTINEL, now, onlyAdminId ?? null, [...(excludeAdminIds ?? [])]],
       );
       return rows.map((row) => ({ adminId: String(row['admin_id']), formerUsernameLower: String(row['username_lower']) }));
     },
