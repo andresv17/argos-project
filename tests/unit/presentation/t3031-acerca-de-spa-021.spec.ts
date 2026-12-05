@@ -8,6 +8,7 @@ import { createElement as h, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { BACK_NAV_CLASS } from '../../../src/presentation/web/components/BackNav.tsx';
 import { AboutPage } from '../../../src/presentation/web/pages/AboutPage.tsx';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
@@ -45,6 +46,19 @@ describe('t3031 enlace de retorno unificado [REQ-PER21-006]', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(AboutPage)));
     expect(html).toMatch(/<a [^>]*href="\/login"[^>]*>[\s\S]*?Volver a Tipi/);
     expect(html).not.toContain('Volver a Mascotas');
+  });
+  it('el enlace de Acerca de ocupa la MISMA posición que en las demás páginas: hijo directo del contenedor a todo el ancho, fuera de la columna max-w-3xl y sin estilos propios', () => {
+    const src = read('src/presentation/web/pages/AboutPage.tsx');
+    const fn = src.slice(src.indexOf('export function AboutPage('));
+    const html = renderToStaticMarkup(h(MemoryRouter, null, h(AboutPage as ComponentType<{ readonly variant: 'portal' }>, { variant: 'portal' })));
+    // el primer hijo del contenedor raíz es el enlace, antes de la columna centrada
+    expect(html).toMatch(/^<div lang="es" class="grid min-w-0 gap-4"><a [^>]*href="\/"/);
+    expect(html.indexOf('Volver a Mascotas')).toBeLessThan(html.indexOf('max-w-3xl'));
+    // misma clase de posición que BackNav (único componente), sin envoltorio ni clases propias
+    expect(html).toContain(BACK_NAV_CLASS);
+    expect(html).not.toContain('mb-4');
+    for (const page of ['SolicitudesPage', 'HouseholdsPage', 'AccountPage', 'BackupPage']) expect(read(`src/presentation/web/pages/${page}.tsx`)).toContain('<BackLink to="/">Volver a Mascotas</BackLink>');
+    expect(fn).not.toMatch(/<BackLink[^>]*className/);
   });
   it('el contenido y el contrato de «Acerca de» no cambian (misma lectura pública, sin credenciales)', () => {
     const src = read('src/presentation/web/pages/AboutPage.tsx');

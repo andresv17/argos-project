@@ -70,14 +70,14 @@ export function AboutPage({ variant = 'public' }: { readonly variant?: 'public' 
   const empty = about !== null && about.bodyMarkdown.trim() === '' && about.photoUrl === null;
   const portal = variant === 'portal';
   const Body = portal ? 'div' : 'main';
+  const back = portal ? <BackLink to="/">Volver a Mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>;
+  // 021 (T3032, REQ-PER21-006): con sesión el retorno es «Volver a Mascotas» y va como PRIMER hijo directo del contenedor a todo el ancho, igual que en Solicitudes/Hogares/Perfil/Respaldo
+  // (misma posición, sin estilos propios); la columna de lectura max-w-3xl solo envuelve el contenido y no desplaza el enlace hacia el centro. Sin sesión se conserva «Volver a Tipi» hacia /login.
   return (
-    <div lang="es" className={portal ? 'mx-auto w-full max-w-3xl' : 'min-h-screen'}>
-      {portal ? null : <PublicHeader width="max-w-4xl" />}
-      <div className={portal ? '' : 'mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10'}>
-        {/* 021 (T3032, REQ-PER21-006): con sesión (portal) el retorno único es «Volver a Mascotas»; sin sesión se conserva «Volver a Tipi» hacia /login. */}
-        <div className="mb-4">
-          {portal ? <BackLink to="/">Volver a Mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>}
-        </div>
+    <div lang="es" className={portal ? 'grid min-w-0 gap-4' : 'min-h-screen'}>
+      {portal ? back : <PublicHeader width="max-w-4xl" />}
+      <div className={portal ? 'mx-auto w-full max-w-3xl' : 'mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10'}>
+        {portal ? null : <div className="mb-4">{back}</div>}
         <Body {...(portal ? {} : { id: 'main-content' })} className="grid gap-6 break-words text-text-primary">
           <div className="flex items-center gap-4">
             <img src="/brand/tipi-simbolo.svg" alt="" aria-hidden="true" className="h-12 w-12" />
