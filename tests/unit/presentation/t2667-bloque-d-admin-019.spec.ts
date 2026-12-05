@@ -50,7 +50,8 @@ describe('T2667 secciones y barra [REQ-ADM19-001]', () => {
   it('[REQ-ADM19-001] «Cerrar sesión» visible y avatar con iniciales por rol', () => {
     const portal = read('AdminPortal.tsx');
     expect(portal).toContain("'Cerrar sesión'");
-    expect(portal).toContain("SUPER_ADMIN: 'SA'");
+    expect(portal).toContain('<AdminProfileBadge');
+    expect(read('AdminProfileBadge.tsx')).toContain("SUPER_ADMIN: 'SA'"); // 021 (#139): iniciales del nombre; las del rol solo sin nombre
   });
 });
 

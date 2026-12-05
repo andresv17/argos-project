@@ -11,7 +11,7 @@ import { AboutPanel } from './AboutPanel.tsx';
 import { AdministratorsPanel } from './AdministratorsPanel.tsx';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
-import { canSeeParameters, ROLE_LABEL, type PlatformRole, type SelfView } from './administrators-view.ts';
+import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
 import { useAdminSection, visibleSections, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
@@ -24,14 +24,12 @@ import { RegistrationsPanel } from './RegistrationsPanel.tsx';
 import { SessionExpiryNotice } from './SessionExpiryNotice.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { NotificationBell } from './NotificationBell.tsx';
+import { AdminProfileBadge } from './AdminProfileBadge.tsx';
 
 const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
 
 type View = 'checking' | 'anonymous' | 'authenticated';
-
-/** Iniciales del avatar (draft 12): una por rol, sin transformar texto por código (REQ-VIS19-004). */
-const ROLE_INITIALS: Readonly<Record<PlatformRole, string>> = { SUPER_ADMIN: 'SA', OPERATOR: 'OP', SUPPORT: 'SO' };
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
@@ -190,15 +188,11 @@ function Shell(props: {
         <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6 lg:min-h-20">
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
           <BetaBadge tone="dark" />
-          {/* Draft 12: avatar circular forest con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
-          <span className="ml-auto flex shrink-0 items-center gap-3">
+                    <span className="ml-auto flex shrink-0 items-center gap-3">
             {/* 021 (T3043, REQ-ADM21-003): centro de notificaciones derivado de /api/admin/registrations y /api/admin/disputes; sin sondeo. */}
             <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goTo} onSessionLost={onSessionLost} />
-            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white">
-              {self === null ? 'AD' : ROLE_INITIALS[self.role]}
-            </span>
-            {/* 021 (T3041, DD-21-08): el rol bajo las iniciales; sin subida de imagen. En 320 px solo para lectores de pantalla. */}
-            {self === null ? null : <span className="sr-only text-xs font-semibold text-white sm:not-sr-only">{ROLE_LABEL[self.role]}</span>}
+            {/* 021 (#139, decisión de Neo 2026-12-04): perfil del administrador conectado: foto o iniciales de su nombre, nombre real y rol debajo. Sin subida de imagen. */}
+            <AdminProfileBadge self={self} />
           </span>
           <button
             ref={buttonRef}

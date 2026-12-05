@@ -28,9 +28,12 @@ const isInstantOrNull = (v: unknown): v is string | null => v === null || (typeo
 
 export function parseSelf(body: unknown): SelfView | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { [WIRE_ID]: delegateId, role, isRoot } = body as Record<string, unknown>;
+  const { [WIRE_ID]: delegateId, role, isRoot, displayName, avatarVersion } = body as Record<string, unknown>;
   if (typeof delegateId !== 'string' || !UUID.test(delegateId) || typeof role !== 'string' || !ROLE_SET.has(role) || typeof isRoot !== 'boolean') return null;
-  return { delegateId, role: role as PlatformRole, isRoot };
+  // 021 (#139): perfil opcional; un valor mal formado se descarta sin invalidar la sesión.
+  const name = typeof displayName === 'string' && displayName.trim() !== '' ? { displayName: displayName.trim() } : {};
+  const photo = typeof avatarVersion === 'number' && Number.isInteger(avatarVersion) && avatarVersion >= 1 ? { avatarVersion } : {};
+  return { delegateId, role: role as PlatformRole, isRoot, ...name, ...photo };
 }
 
 export function parseDelegate(raw: unknown): DelegateView | null {

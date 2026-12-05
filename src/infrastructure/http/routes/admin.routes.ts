@@ -224,7 +224,24 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
   app.get('/api/admin/me', async (request, reply) => {
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
-    return noStore(reply).status(200).send({ adminId: session.adminId, role: session.role, isRoot: session.isRoot });
+    // 021 (#139): nombre visible y versión de la foto de la cuenta vinculada por correo verificado; las claves solo salen si se conocen (la forma de 011 no cambia sin cuenta vinculada).
+    const profile = await useCases.adminGetProfile.execute(session.adminId);
+    return noStore(reply)
+      .status(200)
+      .send({ adminId: session.adminId, role: session.role, isRoot: session.isRoot, ...(profile.displayName === null ? {} : { displayName: profile.displayName }), ...(profile.avatarVersion === null ? {} : { avatarVersion: profile.avatarVersion }) });
+  });
+
+  // Foto de perfil del administrador conectado (021, #139): la imagen de SU cuenta vinculada, por proxy de la misma origen y solo con la cookie `argos_admin_session`; el id nunca viene del cliente.
+  app.get<{ Querystring: { v?: unknown } }>('/api/admin/me/avatar', async (request, reply) => {
+    const session = adminSessionOfRequest(request);
+    if (session === undefined) return uniformNotFound(reply);
+    const image = await useCases.adminGetAvatar.execute(session.adminId, request.query.v);
+    return reply
+      .header('cache-control', image.cacheable ? 'private, max-age=300' : 'private, no-cache')
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .type(image.contentType)
+      .send(Buffer.from(image.bytes));
   });
 
   // Administradores delegados (011, REQ-ADM11-001..007). Orden: X-Argos-Request (403, hook global) -> sesion (404) -> rol (403, puerta unica, antes del cuerpo) -> origen -> esquema (422) -> efecto.

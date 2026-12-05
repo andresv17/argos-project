@@ -41,7 +41,12 @@ const ABOUT_PHOTO_DELETE = parseYaml(readFileSync('specs/020-pulido-ux-qr-locali
 const ABOUT_PHOTO_DELETE_OPS = Object.entries(ABOUT_PHOTO_DELETE.paths)
   .filter(([path]) => path.startsWith('/admin/'))
   .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
-const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
+// Feature 021 (#139): `GET /admin/me/avatar` (y la ampliacion de `GET /admin/me`) viven en su propio contrato DRAFT (`admin-profile.openapi.yaml`, sin editar la 011) y se exigen en el registro.
+const ADMIN_PROFILE = parseYaml(readFileSync('specs/021-fotos-invitaciones-pulido-residual/contracts/openapi/admin-profile.openapi.yaml', 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
+const ADMIN_PROFILE_OPS = Object.entries(ADMIN_PROFILE.paths)
+  .filter(([path]) => path.startsWith('/admin/'))
+  .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
+const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_PROFILE_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
 
 /** Lee el árbol de `printRoutes` (`├── /about (GET, HEAD, PUT)`, hijos con sangría) y devuelve `METODO /ruta/completa` de las rutas bajo /api/admin, sin el comodín de respaldo. */
 function mountedAdminRoutes(tree: string): string[] {
@@ -95,7 +100,7 @@ describe('T1525 prueba meta: las rutas /api/admin/* montadas coinciden con el re
   it('[REQ-ADM11-003][H-7] ninguna ruta /api/admin/* literal de infrastructure/http/ queda fuera de la matriz (salvo el respaldo con comodín que responde el 404 uniforme)', () => {
     const literal = /\bapp\.(?:get|post|put|patch|delete|all)(?:<[^>]*>)?\(\s*[`'"](\/api\/admin[^`'"]*)[`'"]/g;
     const orphans: string[] = [];
-    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS].map((o) => shape(o.path)));
+    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS, ...ADMIN_PROFILE_OPS].map((o) => shape(o.path)));
     for (const file of sourceFiles('src/infrastructure/http')) {
       for (const m of readFileSync(file, 'utf8').matchAll(literal)) {
         // Una ruta con plantilla (`${action}`) no se puede leer del literal: la cubre la primera prueba (rutas montadas).

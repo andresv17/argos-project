@@ -4,6 +4,7 @@
  * @implements INV-ARCH-004
  */
 
+import { GetAdminAvatarUseCase, GetAdminProfileUseCase } from '../../../application/use-cases/admin-profile-use-cases.ts';
 import { DeleteAboutPhotoUseCase, GetAdminAboutUseCase, GetPublicAboutPhotoUseCase, GetPublicAboutUseCase, PutAboutPhotoUseCase, UpdateAboutTextUseCase } from '../../../application/use-cases/about-use-cases.ts';
 import {
   ChangeAdminDelegateRoleUseCase,
@@ -156,6 +157,8 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminExecuteSolo: new ExecuteSoloArbitrationUseCase(deps),
     adminEnd: new EndAdminSessionUseCase(deps),
     adminListDelegates: new ListAdminDelegatesUseCase(deps, ADMIN_DELEGATE_LIMITS),
+    adminGetProfile: new GetAdminProfileUseCase(deps),
+    adminGetAvatar: new GetAdminAvatarUseCase(deps),
     adminInviteDelegate: new InviteAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminChangeDelegateRole: new ChangeAdminDelegateRoleUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminDisableDelegate: new DisableAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),

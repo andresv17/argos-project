@@ -75,7 +75,8 @@ describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
 
   it('[REQ-VIS19-004] ningún texto se convierte a mayúsculas por código salvo las iniciales del avatar; la marca conserva «Tipi»', () => {
     const calls = SOURCES.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((t, i) => ({ at: `${relative(ROOT, f)}:${i + 1}`, t }))).filter(({ t }) => /toUpperCase|toLocaleUpperCase/.test(t));
-    expect(calls.map((c) => c.at)).toEqual(['src/presentation/web/view-model.ts:183']);
+    // 021 (#139): las iniciales del avatar del perfil de /admin son la segunda (y última) excepción, en una sola línea.
+    expect(calls.map((c) => c.at)).toEqual(['src/presentation/admin/AdminProfileBadge.tsx:18', 'src/presentation/web/view-model.ts:183']);
     expect([WEB_BRAND, ADMIN_BRAND]).toEqual(['Tipi', 'Tipi']);
   });
 

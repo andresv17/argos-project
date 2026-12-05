@@ -64,7 +64,8 @@ describe('t3038 estado vacío único en Solicitudes (REQ-ADM21-004)', () => {
 describe('t3040 avatar con rol bajo el nombre (REQ-ADM21-002, DD-21-08)', () => {
   it('el shell muestra el rol de la sesión con su rótulo y no ofrece subida de imagen', () => {
     const portal = read('src/presentation/admin/AdminPortal.tsx');
-    expect(portal).toContain('ROLE_LABEL[self.role]');
+    expect(portal).toContain('<AdminProfileBadge');
+    expect(read('src/presentation/admin/AdminProfileBadge.tsx')).toContain('ROLE_LABEL[self.role]');
     expect(portal).not.toMatch(/type="file"/);
     expect(ROLE_LABEL).toEqual({ SUPER_ADMIN: 'Super-administrador', OPERATOR: 'Operador', SUPPORT: 'Soporte' });
   });

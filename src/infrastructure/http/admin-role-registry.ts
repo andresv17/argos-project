@@ -34,6 +34,7 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'GET', path: '/api/admin/session', access: ALL_ROLES },
   { method: 'DELETE', path: '/api/admin/session', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/me', access: ALL_ROLES },
+  { method: 'GET', path: '/api/admin/me/avatar', access: ALL_ROLES }, // 021 (#139, admin-profile.openapi.yaml 0.1.0)
   { method: 'GET', path: '/api/admin/pending-count', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/registrations', access: ALL_ROLES },
   { method: 'POST', path: '/api/admin/registrations/{registrationId}/approve', access: ALL_ROLES },

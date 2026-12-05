@@ -1,0 +1,67 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 021 (perfil propio del administrador en /admin, [GH:#139])
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 021 (#139, decision de Neo 2026-12-04 que reabre DD-21-08): `GET /api/admin/me` (operationId getAdminSelf, 011 admin.openapi.yaml 1.8.0) gana dos
+    propiedades OPCIONALES de respuesta y se anade `GET /api/admin/me/avatar`. El nombre visible (`displayName`) y la foto salen de la CUENTA DE USUARIO cuyo correo VERIFICADO coincide con el
+    de la identidad de administracion (nunca una cuenta con ese correo sin verificar). Sin cuenta vinculada las propiedades no se envian (la forma de 011 queda intacta). No hay subida de imagen
+    en /admin: la foto se cambia en la cuenta de usuario. Misma cookie `argos_admin_session`; lectura: no renueva ni audita; sin correo en ninguna respuesta. El registro central de roles
+    declara ambas rutas para SUPER_ADMIN, OPERATOR y SUPPORT.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Keymaker 2026-12-04, [GH:#139], pendiente de firma de Neo Nivel 2): getAdminSelf +displayName +avatarVersion (opcionales) y nueva operacion getAdminSelfAvatar. Aditivo: los clientes de 011 siguen validos."
+    traceability: [REQ-ADM21-003, INV-021-005]
+servers:
+  - url: http://127.0.0.1:3100/api
+    description: Servidor local (prefijo /api)
+security:
+  - adminSessionCookie: []
+paths:
+  /admin/me:
+    get:
+      operationId: getAdminSelf
+      summary: Rol efectivo y perfil visible del administrador conectado
+      responses:
+        '200':
+          description: Perfil propio. `displayName` y `avatarVersion` solo se envian si se conocen.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [adminId, role, isRoot]
+                properties:
+                  adminId: { type: string, format: uuid }
+                  role: { type: string, enum: [SUPER_ADMIN, OPERATOR, SUPPORT] }
+                  isRoot: { type: boolean }
+                  displayName: { type: string, minLength: 1, maxLength: 80, description: "displayName de la cuenta de usuario vinculada por correo verificado." }
+                  avatarVersion: { type: integer, minimum: 1, description: "Version de la foto de esa cuenta; ausente = sin foto." }
+        '404':
+          description: Sin sesion de administracion (404 uniforme).
+  /admin/me/avatar:
+    get:
+      operationId: getAdminSelfAvatar
+      summary: Foto de perfil del administrador conectado (proxy de la misma origen)
+      parameters:
+        - { name: v, in: query, required: false, schema: { type: integer, minimum: 1 }, description: "Version vigente; si coincide, Cache-Control private max-age 300; si no, private no-cache." }
+      responses:
+        '200':
+          description: Imagen JPEG, PNG o WebP saneada.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          description: Sin sesion (404 uniforme) o sin cuenta vinculada o sin foto (ERR-PRF11-AVATAR-NOT-FOUND); la interfaz cae a las iniciales del nombre.
+components:
+  securitySchemes:
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_admin_session
