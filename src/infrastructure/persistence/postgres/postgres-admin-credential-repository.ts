@@ -71,7 +71,7 @@ export function adminCredentialRepository(client: PoolClientLike): AdminCredenti
         `WITH retirable AS (
            SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < $1 AND password_hash <> $2 FOR UPDATE
          ), retired AS (
-           UPDATE admin_credentials c SET username = 'retirado-' || substr(c.admin_id, 1, 8), username_lower = 'retirado-' || substr(c.admin_id, 1, 8), password_hash = $2, person_id = NULL, updated_at = $3
+           UPDATE admin_credentials c SET username = 'retirado-' || c.admin_id, username_lower = 'retirado-' || c.admin_id, password_hash = $2, person_id = NULL, updated_at = $3
            FROM retirable r WHERE c.admin_id = r.admin_id RETURNING c.admin_id
          )
          SELECT r.admin_id, r.username_lower FROM retirable r JOIN retired d ON d.admin_id = r.admin_id ORDER BY r.admin_id`,

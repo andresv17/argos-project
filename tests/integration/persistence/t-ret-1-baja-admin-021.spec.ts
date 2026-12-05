@@ -22,7 +22,7 @@ import { createPostgresConcurrentEngine, createSqliteConcurrentEngine, TEST_DATA
 const NOW = '2026-12-05T12:00:00.000Z';
 const DAY = 86_400_000;
 const at = (ms: number): string => new Date(Date.parse(NOW) + ms).toISOString();
-// El alias `retirado-<8 primeros del admin_id>` es unico: los ids de la siembra difieren en esos 8 caracteres.
+// El alias es `retirado-<admin_id completo>` (DD-21-37): unico aunque dos ids compartan sus 8 primeros caracteres.
 const id = (n: number): string => `c${n}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const OBJECT = (n: number): string => `d1000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const CREATOR = id(9);
@@ -121,8 +121,8 @@ for (const factory of FACTORIES) {
       expect(result.credentialsAnonymized).toBe(2);
       expect(await cred(e, 1)).toEqual({
         ...credential(1, 'DISABLED', NOW),
-        username: 'retirado-c1000000',
-        usernameLower: 'retirado-c1000000',
+        username: `retirado-${id(1)}`,
+        usernameLower: `retirado-${id(1)}`,
         passwordHash: NO_PASSWORD_SENTINEL,
         personId: null,
       });
@@ -137,6 +137,25 @@ for (const factory of FACTORIES) {
       expect(await e.uow.runInTransaction((r) => r.adminCredentials.listFailures('operadora.2'))).toHaveLength(1);
       expect(await cred(e, 3)).toEqual(credential(3, 'ACTIVE', at(-900 * DAY)));
       expect(await prof(e, 3)).toEqual(profile(3, true));
+    });
+
+    it('[DD-21-37] dos admin_id con los mismos 8 primeros caracteres: la pasada termina y los alias quedan distintos', async () => {
+      const e = await boot();
+      const twinA = 'e5e5e5e5-0000-4000-8000-00000000000a';
+      const twinB = 'e5e5e5e5-0000-4000-8000-00000000000b';
+      await e.uow.runInTransaction(async (r) => {
+        for (const [adminId, n] of [[twinA, 'a'], [twinB, 'b']] as const) {
+          const row = { ...credential(5, 'DISABLED', at(-366 * DAY)), adminId, username: `Gemela.${n}`, usernameLower: `gemela.${n}`, personId: `2000000${n}` };
+          expect(await r.adminCredentials.insertIfAbsent(row), 'siembra gemela').toBe(true);
+        }
+      });
+      const result = await purgeDelegateData({ uow: e.uow, clock: clock() });
+      expect(result.credentialsAnonymized).toBe(4);
+      const [a, b] = await e.uow.runInTransaction(async (r) => [await r.adminCredentials.findByAdminId(twinA), await r.adminCredentials.findByAdminId(twinB)]);
+      expect(a?.usernameLower).toBe(`retirado-${twinA}`);
+      expect(b?.usernameLower).toBe(`retirado-${twinB}`);
+      expect(a?.usernameLower).not.toBe(b?.usernameLower);
+      expect(a?.usernameLower.length).toBe(45);
     });
 
     it('[EDGE-021-036] la cuenta anonimizada nunca verifica una contrasena y su huella es el centinela', async () => {

@@ -1173,7 +1173,7 @@ function memoryAdminCredentialRepository(state: MemoryState): AdminCredentialRep
       const retired: Array<{ adminId: string; formerUsernameLower: string }> = [];
       rows().forEach((row, index) => {
         if (row.status !== 'DISABLED' || row.updatedAt >= disabledBefore || row.passwordHash === NO_PASSWORD_SENTINEL) return;
-        const alias = `retirado-${row.adminId.slice(0, 8)}`;
+        const alias = `retirado-${row.adminId}`;
         retired.push({ adminId: row.adminId, formerUsernameLower: row.usernameLower });
         rows()[index] = { ...row, username: alias, usernameLower: alias, passwordHash: NO_PASSWORD_SENTINEL, personId: null, updatedAt: now };
       });

@@ -101,7 +101,7 @@ export function adminCredentialRepository(db: SqliteDatabase): AdminCredentialRe
     async anonymizeDisabledBefore(disabledBefore, now) {
       const rows = retirable.all(disabledBefore, NO_PASSWORD_SENTINEL);
       for (const row of rows) {
-        const alias = `retirado-${row.admin_id.slice(0, 8)}`;
+        const alias = `retirado-${row.admin_id}`;
         retire.run(alias, alias, NO_PASSWORD_SENTINEL, now, row.admin_id);
       }
       return rows.map((row) => ({ adminId: row.admin_id, formerUsernameLower: row.username_lower }));
