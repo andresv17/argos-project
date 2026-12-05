@@ -19,6 +19,7 @@ import {
 } from '../emergency-api.ts';
 import { EMERGENCY_NOTICE_VERSION, EMERGENCY_TEXTS, EMERGENCY_UI, phoneOptInLabel } from '../emergency-texts.ts';
 import { autoOffNotice, downloadBlobAs, isSafeQrSvg, otherOwnerNotice, pngDownloadBlob, qrFileName, svgDataUri, svgDownloadBlob } from '../emergency-view.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 const CARD = 'grid gap-3 rounded-block border border-white bg-white p-5 shadow-glass';
 
@@ -90,9 +91,9 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
         {EMERGENCY_UI.qrTitle}
       </h2>
       {p.error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {p.error}
-        </p>
+        </StatusBubble>
       )}
       {p.issued !== null ? (
         <div role="status" className="grid gap-3 rounded-2xl border border-emerald-700 bg-emerald-50 p-3 text-sm lg:p-4 text-emerald-900">

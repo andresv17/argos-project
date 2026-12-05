@@ -57,6 +57,7 @@ import { CARE_BLOCKS_GAP, CareBlock } from './CareBlock.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import { RoutineHistoryBlock, useRoutineHistory } from './RoutineHistoryBlock.tsx';
 import { CareLinksSection, focusOptIn, useCareLinkOptIns } from './CareLinksPanel.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 /** Campos del editor de rutinas que el servidor puede señalar (`field` del 422): el error llega al campo y el foco lo sigue. */
 const ROUTINE_FIELD_ID: Readonly<Record<string, string>> = {
@@ -597,7 +598,7 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
   return (
     <section aria-labelledby={`care-title-${petId}`} className={`grid min-w-0 ${CARE_BLOCKS_GAP}`}>
       <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo cuidador de ${petName}`}</h2>
-      {error === null ? null : <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}
+      {error === null ? null : <StatusBubble variant="error">{error}</StatusBubble>}
       {access === null ? (
         error === null ? <p className="text-sm text-slate-700">Cargando…</p> : null
       ) : !access.canViewRoutines ? (

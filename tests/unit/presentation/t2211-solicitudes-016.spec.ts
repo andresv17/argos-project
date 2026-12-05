@@ -211,7 +211,7 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
   it('[REQ-SOL16-002] un grupo con error no tumba la página: role=alert con «Reintentar» y mensaje por grupo', () => {
     const html = view({ tipi: { kind: 'error' } });
     const sec = section(html, 'tipi');
-    expect(sec).toMatch(/<p role="alert"[^>]*>No pudimos cargar las invitaciones de Tipi\. Tus datos siguen intactos\.<\/p>/);
+    expect(sec).toMatch(/<div role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)No pudimos cargar las invitaciones de Tipi\. Tus datos siguen intactos\.<\/div>/);
     expect(sec).toContain('>Reintentar<');
     expect(section(html, 'co-propiedad')).toContain('aria-label="Aceptar la invitación para Luna"');
   });
@@ -226,7 +226,7 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
 
   it('[REQ-SOL16-002] el error de una acción se muestra dentro de su grupo con role=alert', () => {
     const sec = section(view({ actionError: { group: 'co-propiedad', message: 'Algo cambió mientras decidías.' } }), 'co-propiedad');
-    expect(sec).toMatch(/<p role="alert"[^>]*>Algo cambió mientras decidías\.<\/p>/);
+    expect(sec).toMatch(/<div role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)Algo cambió mientras decidías\.<\/div>/);
   });
 
   it('[REQ-SOL16-002][INV-AUTH2-002] la página enfoca el h2 del hash sin listeners de focus/visibilitychange/pageshow', () => {

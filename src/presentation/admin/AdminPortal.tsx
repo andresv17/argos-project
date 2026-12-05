@@ -22,6 +22,7 @@ import { ParametersPanel } from './ParametersPanel.tsx';
 import { PromoPanel } from './PromoPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
 import { SessionExpiryNotice } from './SessionExpiryNotice.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
@@ -220,8 +221,8 @@ function Shell(props: {
         </div>
         <p className="mt-4 max-w-3xl text-sm text-text-muted">Tu sesión dura 30 minutos como máximo y se cierra sola tras 10 minutos sin actividad.</p>
         {error ? (
-          <div role="alert" className="mt-4 max-w-3xl text-sm font-medium text-danger">
-            No se pudo cerrar la sesión. Inténtalo de nuevo.
+          <div className="mt-4 max-w-3xl">
+            <StatusBubble variant="error">No se pudo cerrar la sesión. Inténtalo de nuevo.</StatusBubble>
           </div>
         ) : null}
       </main>

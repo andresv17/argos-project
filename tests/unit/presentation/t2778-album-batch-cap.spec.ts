@@ -39,7 +39,7 @@ describe('t2778 tanda del Álbum', () => {
     expect(src).not.toContain('const extra: UploadEntry[]');
     const base = { petName: 'Luna', items: [], urls: {}, page: 1, total: 0, status: 'READY', error: null, onPage: () => undefined, onImageError: () => undefined } as PhotoAlbumViewProps;
     const html = renderToStaticMarkup(h(PhotoAlbumView, { ...base, batchNotice: 'Elegiste 6 fotos; aviso.' }));
-    expect(html).toMatch(/<p[^>]*role="status"[^>]*>Elegiste 6 fotos; aviso\.<\/p>/);
+    expect(html).toMatch(/<div[^>]*role="status"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)Elegiste 6 fotos; aviso\.<\/div>/);
     expect(renderToStaticMarkup(h(PhotoAlbumView, base))).not.toContain('Elegiste');
   });
 });

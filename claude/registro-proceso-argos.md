@@ -4373,3 +4373,14 @@
 - 2026-12-04 morpheus: oracle revalidación H-1 CUMPLE (30650c3). Reporte consolidado final a Neo.
 - 2026-12-04 morpheus: Neo aprueba delta 021-bis, DD-21-01..13, prototipos /sati G/H/K/notif admin (sin código hasta visto bueno), dispensa 92% CI (T3081). T3069 NO firmada: primero T3068 (/rama+/trinity) y /mouse T3007. Despacho: rama+trinity (T3068), mouse (T3007), sati (prototipos), keymaker (bloque M T3082..T3086).
 - 2026-12-04 /keymaker: Bloque M (#150) T3082/T3083 implementados, gates etapa 1 verdes; pendiente /oracle+/link (T3085) y firma Neo (T3086).
+- 2026-12-04 Trinity 021 T3068: AppSec T&C #149 CUMPLE, 0 CRIT/ALTA/MEDIA, 2 BAJA/INFO (ver log-trinity)
+- 2026-12-04 morpheus: keymaker bloque M commit fbf7c4d (T3082..T3084; 5/5 vitest, gates verdes). Pendiente oracle M y link T3085 (no ejecutado aún). Esperando rama/trinity T3068, mouse T3007, sati prototipos.
+- 2026-12-04 morpheus: trinity T3068 CUMPLE (0 CRIT/ALTA/MEDIA; BAJA H-T3068-1 orden termsAccepted antes de esquema cerrado; BAJA -2 orden de 422 uniforme; INFO auditoría y CHECK de columnas). Pendiente rama T3068 (base legal REQ-REG21-005), mouse T3007, sati prototipos.
+- 2026-12-04 rama T3068 (T&C #149, solo lectura): CUMPLE CON ESCALADA. H-RAMA-T3068-01 ALTA: legal-documents.ts en PENDING_LEGAL_VALIDATION con placeholders (versión 0.1.0 aceptada sin validar); -02 MEDIA: una versión para terminos+privacidad, sin texto archivado; -03 MEDIA: falta CHECK de par en la migración. Sin cambios en código ni specs. Log: claude/log-rama.md.
+- 2026-12-04 mouse T3007 (021-bis): revalidación estructural única del delta, BLOCKED por 2 MENOR de texto (D-1 tag [DESIGN] fuera del Format; D-2 Dep de T3000 sin G..M). Trazabilidad y contrato terms-acceptance conformes (log-mouse CC-M021-03).
+- 2026-12-04 morpheus: rama T3068 CUMPLE CON ESCALADA: H-01 ALTA (legal-documents 0.1.0 PENDING_LEGAL_VALIDATION con placeholders; T1803 antes de T3069); H-02 MEDIA (versión única para terminos/privacidad, sin snapshot); H-03 MEDIA (CHECK de par en migración T3071). Mouse T3007: BLOCKED solo texto (D-1 [DESIGN] en formato, D-2 Dep T3000); architect corrigiendo texto (a7850de9). Sati pendiente.
+- 2026-12-04 morpheus: correcciones textuales mouse D-1/D-2/O-2 commit local. Pendiente de Neo: decisiones H-01 (ALTA legal), H-02, firma delta, sati.
+- 2026-12-04 sati: prototipos 021-bis G/H/K/I-notificaciones entregados en disco (DRAFT, pendiente de Neo); ver claude/prototipos-021-acta-sati.md
+- 2026-12-04 morpheus: prototipos sati commit local. Reporte final a Neo.
+- 2026-12-04 morpheus: Neo aprueba prototipos con defaults. Ejecuto G, H, K e I-notificaciones (código). NO firmo T3069 ni T3005; L servidor sigue bloqueado por contrato.
+- 2026-12-04 keymaker: Bloque G (T3012..T3016) StatusBubble + regresion t3014 + migracion parcial; commit local; detalle en log-keymaker. Git del sistema bloqueado por licencia Xcode, uso CLT git.

@@ -86,7 +86,7 @@ describe('formulario «Vincular Google» (NFR-008-002, T1122)', () => {
 
   it('[REQ-VIN8-001] el mensaje global va en el banner role=alert y nunca expone código, tipo ni cuerpo crudo', () => {
     const markup = view({ message: msg('ERR-AUTH-GOOGLE-LINK-CONFLICT') });
-    expect(markup).toMatch(/<p[^>]*role="alert"[^>]*>No se pudo vincular esa cuenta de Google a tu cuenta\.<\/p>/);
+    expect(markup).toMatch(/<div[^>]*role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)No se pudo vincular esa cuenta de Google a tu cuenta\.<\/div>/);
     expect(markup).not.toMatch(/ERR-|urn:argos|problem\+json|\{"/);
   });
 

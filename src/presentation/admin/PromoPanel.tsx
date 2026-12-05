@@ -12,6 +12,7 @@ import { systemClock, type Clock } from './admin-clock.ts';
 import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { fetchParameters } from './parameters-api.ts';
 import { createPromoQr, fetchVisits, type PromoQr } from './promo-api.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 import {
   PRINT_CAPTION,
   PRINT_NAME,
@@ -164,9 +165,9 @@ export function QrGeneratorView(props: QrGeneratorProps): JSX.Element {
         {props.status}
       </div>
       {props.error !== null ? (
-        <p role="alert" className="mt-3 text-sm font-medium text-danger">
-          {props.error}
-        </p>
+        <div className="mt-3">
+          <StatusBubble variant="error">{props.error}</StatusBubble>
+        </div>
       ) : null}
       {result !== null ? (
         <div data-testid="promo-qr-result" className="mt-4 grid gap-3 border-t border-slate-200 pt-4">

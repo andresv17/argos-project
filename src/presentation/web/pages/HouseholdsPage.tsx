@@ -69,6 +69,7 @@ import {
   type MemberAction,
   type Schemas,
 } from '../view-model.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 type InvitationView = Schemas['InvitationView'];
 
@@ -770,9 +771,9 @@ export function HouseholdsPage(): JSX.Element {
       <PortalHero heading={<h1 className={HERO_TITLE}>Tipis</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
-        <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <StatusBubble variant="success">
           {notice}
-        </p>
+        </StatusBubble>
       )}
       <div className="grid min-w-0 gap-8 lg:grid-cols-12">
         <div className="grid min-w-0 content-start gap-8 lg:col-span-4">

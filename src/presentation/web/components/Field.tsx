@@ -7,6 +7,7 @@ import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { FORM_ERROR_KEY, type FieldErrors } from '../validation.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 interface FieldProps {
   readonly id: string;
@@ -232,9 +233,9 @@ export function FormError({ errors, message }: { readonly errors?: FieldErrors; 
   const text = message ?? errors?.[FORM_ERROR_KEY] ?? null;
   if (text === null || text === undefined) return null;
   return (
-    <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+    <StatusBubble variant="error">
       {text}
-    </p>
+    </StatusBubble>
   );
 }
 

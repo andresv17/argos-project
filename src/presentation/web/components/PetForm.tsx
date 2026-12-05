@@ -14,6 +14,7 @@ import { DECEASED_LINKS_NOTICE, LIFE_STATUS_LABEL, REVIVE_CONFIRMATION_TEXT, req
 import { AvatarExternalLink } from './PetAvatar.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FormBody } from '../validation.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 /** Cuerpo que sale del formulario: igual que `FormBody` pero con `null` para vaciar un campo anulable en la edición. */
 export type PetFormBody = Record<string, string | number | boolean | null>;
@@ -329,9 +330,9 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
         <TextField id={`${prefix}-deceasedAt`} label="Fecha de fallecimiento" name="deceasedAt" type="date" required value={form.values.deceasedAt ?? ''} onChange={form.onChange} errors={form.errors} />
       ) : null}
       {form.values.lifeStatus === 'DECEASED' && profile !== null ? (
-        <p role="status" className="rounded-2xl border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950 sm:col-span-2">
+        <StatusBubble variant="warning">
           {DECEASED_LINKS_NOTICE}
-        </p>
+        </StatusBubble>
       ) : null}
       {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
       <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} />

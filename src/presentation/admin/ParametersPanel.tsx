@@ -16,6 +16,7 @@ import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { fetchParameterCatalog, resetSceneQuota, updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 import {
   ALBUM_HEADING,
   BLOCKS_INTERNAL_NOTE,
@@ -244,9 +245,11 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const inline = (scope: Scope): JSX.Element | null => {
     if (message === null || message.scope !== scope) return null;
     return message.kind === 'error' ? (
-      <p role="alert" id={`msg-${scope}`} className="mt-3 text-sm font-medium text-danger">
-        {message.text}
-      </p>
+      <div className="mt-3">
+        <StatusBubble variant="error" id={`msg-${scope}`}>
+          {message.text}
+        </StatusBubble>
+      </div>
     ) : (
       <p className="mt-3 text-sm font-medium text-text-primary">{message.text}</p>
     );

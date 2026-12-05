@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NotificationApiError, createNotificationPreferencesApi, type NotificationPreferences, type NotificationPreferencesUpdate } from '../notifications-api.ts';
 import { Button } from './Field.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export type PreferenceKey = 'caregiver' | 'activity' | 'healthQr';
 export type PreferenceValues = NotificationPreferencesUpdate;
@@ -93,7 +94,7 @@ export function NotificationPreferencesView({ preferences, loadFailed, saving, s
       {loading ? <p className="text-sm text-slate-700">Cargando tus ajustes…</p> : null}
       {loadFailed ? (
         <div className="grid gap-2">
-          <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{PREF_LOAD_ERROR}</p>
+          <StatusBubble variant="error">{PREF_LOAD_ERROR}</StatusBubble>
           <div>
             <Button onClick={onRetry} variant="secondary">Reintentar</Button>
           </div>

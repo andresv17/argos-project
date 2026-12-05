@@ -15,6 +15,7 @@ import { applyCropKey, AvatarExportError, cropSquare, dragCrop, exportAvatar, in
 import { createMediaApi, MediaApiError } from '../media-api.ts';
 import { userAvatarProblemMessage, UserAvatarApiError, type UserAvatarApi } from '../user-avatar-api.ts';
 import { mediaProblemMessage, PHOTO_ACCEPT } from '../media-view.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 const PREVIEW_SIZE = 256;
 
@@ -53,9 +54,9 @@ export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
         {props.status ?? ''}
       </p>
       {error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error}
-        </p>
+        </StatusBubble>
       )}
       <div className="flex flex-col gap-1">
         <label htmlFor="avatar-file" className="text-sm font-medium text-slate-800">

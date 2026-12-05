@@ -29,6 +29,7 @@ import {
 import type { FormBody } from '../validation.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import type { Species } from '../view-model.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 /** Valores de un síntoma al elegir la categoría: primer tipo ofrecido para la especie, intensidad «Leve» y `title` con el rótulo del tipo. */
 function symptomDefaults(species: Species, given: Readonly<Record<string, string>>): Record<string, string> {
@@ -191,9 +192,9 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
       </div>
       <FormActions busy={form.busy} {...(onCancel === undefined ? {} : { onCancel: () => cancelForm(form.busy, onCancel) })}>
         {saved ? (
-          <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          <StatusBubble variant="success">
             Registro guardado.
-          </p>
+          </StatusBubble>
         ) : null}
       </FormActions>
     </form>

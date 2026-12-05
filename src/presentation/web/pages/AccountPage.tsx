@@ -41,6 +41,7 @@ import { useUserAvatar } from './AppShell.tsx';
 import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
 import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
@@ -73,9 +74,9 @@ function DangerHeading({ children }: { readonly children: JSX.Element }): JSX.El
 function SavedNotice({ text }: { readonly text: string | null }): JSX.Element | null {
   if (text === null) return null;
   return (
-    <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+    <StatusBubble variant="success">
       {text}
-    </p>
+    </StatusBubble>
   );
 }
 

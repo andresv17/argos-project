@@ -112,12 +112,12 @@ describe('T767 S4 «Compartir con mi veterinario» (REQ-VET-001, REQ-VET-005, SC
     expect(markup).toContain('¿Revocar este enlace? Dejará de funcionar de inmediato.');
     expect(markup).not.toContain('role="dialog"');
     expect(shareView({ list })).not.toContain('Dejará de funcionar de inmediato');
-    expect(shareView({ list, notice: 'Enlace revocado' })).toMatch(/role="status"[^>]*>[^<]*Enlace revocado/);
+    expect(shareView({ list, notice: 'Enlace revocado' })).toMatch(/role="status"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)?[^<]*Enlace revocado/);
   });
 
   it('[REQ-VET-001] sin enlaces muestra el vacío «Todavía no has compartido nada.» y el error de creación va en una alerta', () => {
     expect(shareView()).toContain('Todavía no has compartido nada. Crea un enlace para que tu veterinario vea el resumen sin cuenta.');
-    expect(shareView({ error: 'Se alcanzó el máximo de 20 enlaces activos para este alcance. Revoca alguno para crear otro.' })).toMatch(/role="alert"[^>]*>[^<]*máximo de 20 enlaces/);
+    expect(shareView({ error: 'Se alcanzó el máximo de 20 enlaces activos para este alcance. Revoca alguno para crear otro.' })).toMatch(/role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)?[^<]*máximo de 20 enlaces/);
   });
 
   it('[SC-005-040] el componente no recuerda la casilla entre sesiones ni guarda el enlace: sin localStorage, sessionStorage, document.cookie ni dangerouslySetInnerHTML', () => {

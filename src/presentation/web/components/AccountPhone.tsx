@@ -11,6 +11,7 @@ import { CountrySelect } from './CountrySelect.tsx';
 import { EmergencyApiError, createEmergencyApi, emergencyProblemMessage, type AccountPhoneView, type EmergencyApi } from '../emergency-api.ts';
 import { EMERGENCY_UI } from '../emergency-texts.ts';
 import { OTHER_COUNTRY_ID, composeE164, splitE164, type ComposeFailure } from '../phone-e164.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface AccountPhoneViewProps {
   /** Texto del número: local (sin código) para un país de la lista, o completo con `+` en «Otro país». */
@@ -84,14 +85,14 @@ export function AccountPhoneSectionView({ value, country, busy, error, fieldErro
           </div>
         </fieldset>
         {fieldError === null ? null : (
-          <p id="phone-field-error" role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+          <StatusBubble variant="error" id="phone-field-error">
             {fieldError}
-          </p>
+          </StatusBubble>
         )}
         {error === null ? null : (
-          <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+          <StatusBubble variant="error">
             {error}
-          </p>
+          </StatusBubble>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy}>

@@ -28,6 +28,7 @@ import {
 import { getSoloArbitration, listAdministratorPersons, type PersonView, type SoloArbitrationView as SoloView } from './governance-api.ts';
 import { DISPUTES_EMPTY, DISPUTES_LOADING, DISPUTES_LOAD_FAILED, SOLO_BADGE, soloKind, type SoloKind } from './governance-view.ts';
 import { SoloArbitrationPanel, SoloBadge, SoloIndicator } from './SoloArbitrationPanel.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 items-center justify-center rounded-full border px-5 text-sm font-semibold ${FOCUS_RING}`;
@@ -179,13 +180,13 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
         Disputas de microchip
       </h2>
       {message === null ? null : message.isError ? (
-        <p role="alert" className="mt-2 rounded-xl border-2 border-danger px-3 py-2 text-sm font-semibold text-danger">
-          {`Error: ${message.text}`}
-        </p>
+        <div className="mt-2">
+          <StatusBubble variant="error">{`Error: ${message.text}`}</StatusBubble>
+        </div>
       ) : (
-        <p role="status" className="mt-2 text-sm font-medium text-slate-900">
-          {message.text}
-        </p>
+        <div className="mt-2">
+          <StatusBubble variant="success">{message.text}</StatusBubble>
+        </div>
       )}
       {isRoot && persons !== null ? <SoloIndicator persons={persons} /> : null}
       {items === null ? (

@@ -26,6 +26,7 @@ import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
 import { useSession } from '../session.tsx';
 import { countPendingRequests, pendingRequestsBadgeText, pendingRequestsSrLabel, tipisLabel } from '../view-model.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 /** Pendientes de la persona (una sola cifra, `countPendingRequests`), número de Tipis y recarga tras una acción (`/solicitudes`, `/households`). */
 interface PendingRequestsState {
@@ -301,9 +302,9 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
             </div>
           ) : null}
           {idleWarning ? (
-            <p role="status" className="mb-4 rounded-2xl border border-amber-700 bg-amber-100 px-4 py-3 text-sm text-amber-900">
-              {`Tu sesión expira pronto por inactividad (en menos de ${WARNING_LEAD_MINUTES} minutos). Realiza cualquier acción para mantenerla abierta.`}
-            </p>
+            <div className="mb-4">
+              <StatusBubble variant="warning">{`Tu sesión expira pronto por inactividad (en menos de ${WARNING_LEAD_MINUTES} minutos). Realiza cualquier acción para mantenerla abierta.`}</StatusBubble>
+            </div>
           ) : null}
           <main ref={mainRef} id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
             {children}

@@ -29,6 +29,7 @@ import { householdLimitReached } from '../household-limit.ts';
 import { useSession } from '../session.tsx';
 import { countPendingRequests, OPEN_OWNER_REQUEST_STATUSES, type Schemas } from '../view-model.ts';
 import { usePendingRequests } from './AppShell.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 type InvitationView = Schemas['InvitationView'];
 
@@ -122,16 +123,16 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
         </div>
       </div>
       {actionError === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {actionError}
-        </p>
+        </StatusBubble>
       )}
       {state.kind === 'loading' ? <p className="text-sm text-slate-700">Cargando…</p> : null}
       {state.kind === 'error' ? (
         <>
-          <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+          <StatusBubble variant="error">
             {`No pudimos cargar ${GROUP_NOUN[id]}. Tus datos siguen intactos.`}
-          </p>
+          </StatusBubble>
           <div>
             <Button variant="secondary" onClick={() => onRetry(id)}>
               Reintentar

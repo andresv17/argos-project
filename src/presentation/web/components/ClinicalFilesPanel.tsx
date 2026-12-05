@@ -19,6 +19,7 @@ import { createAccessRenewer, type Scheduler } from '../access-renewer.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { albumPageCount, ALBUM_PAGE_SIZE, clinicalFilesMessage, FILE_ACCEPT, formatBytes, MEDIA_EMPTY, MEDIA_PURPOSE_BODY, MEDIA_PURPOSE_FORMATS, MEDIA_PURPOSE_READER, MEDIA_PURPOSE_TITLE, uploadDateText } from '../media-view.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto, type UploadPayload } from '../photo-reexport.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface ClinicalFilesPanelViewProps {
   /** Nombre de la mascota para la descripción introductoria (J3); sin él dice «esta mascota». */
@@ -61,9 +62,9 @@ export function ClinicalFilesPanelView(props: ClinicalFilesPanelViewProps): JSX.
         Archivos
       </h3>
       {error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error}
-        </p>
+        </StatusBubble>
       )}
       {canUpload ? (
         <div className="flex flex-wrap items-end gap-3">

@@ -20,6 +20,7 @@ import { shouldFocusAfterThumbLoad, useDialogFocus } from '../dialog-focus.ts';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface HouseholdPhotoViewProps {
   readonly idPrefix: string;
@@ -75,9 +76,9 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
       </Title>
       <p className="max-w-prose text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
       {error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error}
-        </p>
+        </StatusBubble>
       )}
       {present ? (
         <div className="grid min-w-0 gap-2">

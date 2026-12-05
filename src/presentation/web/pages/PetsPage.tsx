@@ -56,6 +56,7 @@ import {
   type Schemas,
   ownedPetCards,
 } from '../view-model.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
 
@@ -469,9 +470,9 @@ export function PetsPage(): JSX.Element {
               />
             )}
             {notice === null ? null : (
-              <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+              <StatusBubble variant="success">
                 {notice}
-              </p>
+              </StatusBubble>
             )}
             {mode === 'CREATE' ? (
               <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={closeCreate} />

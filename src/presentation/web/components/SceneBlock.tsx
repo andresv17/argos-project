@@ -44,6 +44,7 @@ import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { SceneAllowancesPanel } from './SceneAllowancesPanel.tsx';
 import { SectionPurpose } from './SectionPurpose.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface SceneBlockViewProps {
   /** Prefijo de los ids: evita ids repetidos si hay varios bloques en la página (WCAG 4.1.1). */
@@ -126,14 +127,14 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
             </div>
           ) : null}
           {error === null ? null : (
-            <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+            <StatusBubble variant="error">
               {error}
-            </p>
+            </StatusBubble>
           )}
           {view?.status === 'failed' ? (
-            <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+            <StatusBubble variant="error">
               {sceneFailureText(view.lastError)}
-            </p>
+            </StatusBubble>
           ) : null}
           {view === null ? null : (
             <>
