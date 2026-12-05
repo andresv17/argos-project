@@ -29,8 +29,11 @@ import { createMediaApi, fetchImageBlob, MediaApiError } from '../media-api.ts';
 import { avatarProblemMessage, PHOTO_ACCEPT } from '../media-view.ts';
 import { userAvatarProblemMessage, UserAvatarApiError, type UserAvatarApi } from '../user-avatar-api.ts';
 import { StatusBubble } from './StatusBubble.tsx';
+import { useDebouncedValue } from '../use-debounced-value.ts';
 
 const PREVIEW_SIZE = 256;
+/** Retardo del anuncio del encuadre para no saturar al lector de pantalla. */
+const ANNOUNCE_DEBOUNCE_MS = 400;
 const FULL_MAX_WIDTH = 256;
 const FULL_MAX_HEIGHT = 192;
 
@@ -247,7 +250,9 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
   const preview = useRef<HTMLCanvasElement | null>(null);
   const full = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const announceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Verdadero solo tras mover el encuadre a mano: el anuncio no sale al cargar, reiniciar ni cancelar. */
+  const pendingAnnounce = useRef(false);
+  const settledFocus = useDebouncedValue(focus, ANNOUNCE_DEBOUNCE_MS);
   const bitmap = session?.bitmap ?? null;
   const size: ImageSize | null = bitmap === null ? null : { width: bitmap.width, height: bitmap.height };
 
@@ -275,9 +280,12 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
     }
   });
   useEffect(() => () => bitmap?.close(), [bitmap]);
-  useEffect(() => () => {
-    if (announceTimer.current !== null) clearTimeout(announceTimer.current);
-  }, []);
+  // Anuncia el encuadre en la región viva cuando se asienta (debounce corto del módulo permitido, sin temporizadores propios).
+  useEffect(() => {
+    if (!pendingAnnounce.current || settledFocus !== focus) return;
+    pendingAnnounce.current = false;
+    setStatus(`Encuadre: ${Math.round(settledFocus.x)}% horizontal, ${Math.round(settledFocus.y)}% vertical`);
+  }, [settledFocus, focus]);
   // 2.4.3: al cerrar el editor o quitar la foto los botones se desmontan; el foco vuelve al selector de archivo (o al título del panel, con tabindex -1).
   useEffect(() => {
     if (!restoreFocus || busy) return;
@@ -287,22 +295,13 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
     setRestoreFocus(false);
   }, [restoreFocus, busy]);
 
-  /** Anuncia el encuadre en la región viva con un debounce corto para no saturar al lector de pantalla. */
-  const announceFocus = (next: AvatarFocusValue): void => {
-    if (announceTimer.current !== null) clearTimeout(announceTimer.current);
-    announceTimer.current = setTimeout(() => {
-      announceTimer.current = null;
-      setStatus(`Encuadre: ${Math.round(next.x)}% horizontal, ${Math.round(next.y)}% vertical`);
-    }, 400);
-  };
   const moveFocus = (next: AvatarFocusValue): void => {
+    pendingAnnounce.current = true;
     setFocus(next);
-    announceFocus(next);
   };
 
   const reset = (): void => {
-    if (announceTimer.current !== null) clearTimeout(announceTimer.current);
-    announceTimer.current = null;
+    pendingAnnounce.current = false;
     setSession(null);
     setFocus(CENTER_FOCUS);
   };
