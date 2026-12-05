@@ -54,7 +54,7 @@ paths:
       operationId: markAdminNotificationsRead
       summary: "Marca como leidos hasta 200 eventos del administrador de la sesion [REQ-ADM21-015]"
       description: >
-        Orden: sesion (404 uniforme), origen propio y `X-Argos-Request` (403 ERR-AUTH-CSRF-REJECTED), forma del cuerpo (422 ERR-SCHEMA-VALIDATION-FAILED: cuerpo no objeto o vacio, propiedad
+        Orden (admin-gate.ts): origen propio y cabecera `X-Argos-Request` (403 ERR-AUTH-CSRF-REJECTED, hook global previo a la sesion), sesion (404 uniforme), forma del cuerpo (422 ERR-SCHEMA-VALIDATION-FAILED: cuerpo no objeto o vacio, propiedad
         sobrante como `adminId`, claves duplicadas, prefijo desconocido, clave mal formada o mas de 200 eventos). Idempotente: `INSERT ... ON CONFLICT DO NOTHING`; la primera lectura gana y
         `read_at` no se reescribe; `marked` cuenta solo las claves nuevas. Un lote parcial fallido no revierte los anteriores (EDGE-021-035). La auditoria guarda solo el conteo, nunca las
         claves (INV-021-014).
