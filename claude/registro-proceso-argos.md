@@ -4387,3 +4387,6 @@
 - 2026-12-04 keymaker: Bloque H (T3022..T3024, T3029..T3032) SWR memoria + esqueleto + aviso 4 s + Acerca de SPA; commit local; T3021/T3025/T3026 no hechos.
 - 2026-12-04 keymaker: Bloque K (T3055..T3061) vacio destacado, + lime, tooltips (hover/foco/clic fija/Esc), ubicacion con permiso; commit local; escalacion de roles en diag-021-K-ubicacion.
 - 2026-12-04 keymaker: Bloque I notificaciones /admin (T3042/T3043) campana derivada de registrations+disputes, sin polling; commit local; escalacion de campos en log-keymaker.
+- 2026-12-04 morpheus: keymaker G/H/K/I commits 9e55a88, 50855f0, 48ce638, 215a327. Falla t2501 (espera umbral 95, M lo cambió a 92 en CI): corrijo la prueba al umbral aprobado. Lanzo oracle G/H/K/I y trinity H/I.
+- 2026-12-04 morpheus: trinity H CUMPLE y I CUMPLE (0 CRIT/ALTA/MEDIA). BAJA H-T3022-1 (evictar caché ante 403/404) y BAJA H-T3022-2 (invalidate con lectura en vuelo, cardsLoaded). Pendientes: oracle G/H/K/I, keymaker t2501.
+- 2026-12-04 keymaker: t2501 corregida a umbral efectivo 95 local / 92 CI (T3081, DD-21-11); gates etapa 1 verdes.

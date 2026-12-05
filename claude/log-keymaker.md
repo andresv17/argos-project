@@ -4563,3 +4563,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - CAMPOS REALES vs prototipo (escalacion, no inventado): `RegistrationPage` = items + nextCursor (sin total): el contador de solicitudes es de la 1.ª pagina y lleva «N+» si hay mas. `QueueItem` no trae estado abierta/nueva/leida: se llama «en la cola» y solo se usa `slaOverdue` para «N con plazo vencido»; no hay «vencen pronto» (requeriria reloj) ni fecha del evento por fila. Sin «marcar como leida» (decision 7 del acta, default). Ambas filas llevan a la pestana Solicitudes (Disputas vive en esa misma seccion).
 - T3037/T3038..T3041 ya estaban hechos antes (a76f97a). T3044 verificacion manual, T3045 (/seraph /trinity) y T3046 quedan para sus roles.
 - Gate etapa 1: tsc 0; vitest presentation + t1* 289 archivos pass; verify-oracles y verify-traceability 021 CUMPLE. NO VERIFICADO: render real de la campana, foco y Esc en navegador, 320/1280 px (sin Chromium).
+
+## 2026-12-04 — Correccion t2501 (umbral 95 local / 92 CI, dispensa T3081 / DD-21-11) — /keymaker (Haiku 5.5 por mandato)
+- Rojo: t2501 `[REQ-COV18-002]` fallaba (regex `thresholds: { lines: 95, branches: 95 }` contra `coverageThresholds(process.env)`). Verde: la prueba afirma el umbral efectivo via `coverageThresholds` (95 sin GITHUB_ACTIONS o 'false'; 92 con 'true'), sin tocar vitest.thresholds.ts ni la constitucion.
+- Gate etapa 1: tsc 0; vitest t2501 + coverage-thresholds-021 11/11; verify-oracles 1025 archivos 0 debiles; verify-traceability 021 CUMPLE.
