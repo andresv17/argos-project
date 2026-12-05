@@ -1,6 +1,6 @@
 # Tasks: Fotos guardadas, invitaciones y pulido residual (Feature 021)
 
-**Estado**: `APPROVED` (firmado por Neo, Nivel 2, T2915, 2026-12-04). **Spec**: `specs/021-fotos-invitaciones-pulido-residual/spec.md` · **Plan**: `plan.md` · **Contratos**: ninguno (0 contratos nuevos, NFR-021-005) · **Input**: `claude/inbox-feature-021.md`. Techo de los agentes: `REVIEW`; solo Neo marca `[x]`/`COMPLETED` y firma `APPROVED`/`LOCKED`. Rango de IDs: `T2909..T3004` (020 llegó a T2908; sin reuso).
+**Estado**: `APPROVED` (firmado por Neo, Nivel 2, T2915, 2026-12-04). **Spec**: `specs/021-fotos-invitaciones-pulido-residual/spec.md` · **Plan**: `plan.md` · **Contratos**: ninguno (0 contratos nuevos, NFR-021-005) · **Input**: `claude/inbox-feature-021.md`. Techo de los agentes: `REVIEW`; solo Neo marca `[x]`/`COMPLETED` y firma `APPROVED`/`LOCKED`. Rango de IDs: `T2909..T3004` (020 llegó a T2908; sin reuso); el delta 021-bis añade `T3005..T3089`).
 
 **IDs retirados por los recortes de Neo (D-E, 2026-12-04; no se reutilizan y no son huecos accidentales)**: `T2920` (fundido en T2921), `T2925` (gate fundido en T2924), `T2931` (retirada con la rama B/`EXPIRED`), `T2956` (gate fundido en T2955), `T2937` (gate fundido en T2936), `T2972..T2977` (bloque D, cierre documental), `T2982..T2990` (bloque E, sin cambio), `T2995..T2997` (chore aparte fuera de 021). **IDs no asignados (sin uso, sin reuso; el rango T2909..T3004 se reservó con holgura y estos números nunca se asignaron a tarea)**: `T2917..T2919`, `T2928..T2929`, `T2941..T2949`, `T2964..T2969`, `T2978..T2979` (22 IDs).
 
@@ -8,7 +8,7 @@
 
 **Linked PR**: cada tarea lleva `**Linked PR:** _pendiente_`; al abrir el PR, `/morpheus` (con autorización de Neo) lo reemplaza por `#<N>` sin cambiar `[ ]` (T3004).
 
-## Format: `[ID] [GOV|HUM|ARCH|LOCAL|IMPL|TEST|AUDIT] (GH) Descripción — REQ; Dep: tareas · Agente · Linked PR`
+## Format: `[ID] [GOV|HUM|ARCH|LOCAL|IMPL|TEST|AUDIT|DESIGN] (GH) Descripción — REQ; Dep: tareas · Agente · Linked PR`
 
 ## Reglas transversales
 - **Un solo gate por bloque (D-E 9, NFR-021-002/003)**: la tarea de gate de cada bloque con código reúne, en este orden, la **prueba local** (`npx tsc --noEmit`, `npx vitest run <specs del bloque>` y verificación manual con puertos aislados `E2E_API_PORT`/`E2E_WEB_PORT`, sin `pkill`) y las compuertas de etapa 1 (`CLAUDE.md` §7): `bash scripts/verify-oracles.sh` y `bash scripts/verify-traceability.sh --feature 021`. **`npm run test:gate` completo SOLO en T3001.** Toda `[IMPL]` de bug escribe antes la prueba roja. Sin rondas de `/oracle` por hallazgos BAJA/INFO.
@@ -93,7 +93,7 @@
 - [ ] T2999 [AUDIT] (GH: pendiente de Neo) `/oracle` valida el bloque F (etapa 1) — NFR-021-003; Dep: T2998. · Agente: `/oracle` · **Linked PR:** _pendiente_
 
 ## Cierre (GH: pendiente de Neo)
-- [ ] T3000 [IMPL] (GH: pendiente de Neo) Versión de `package.json` `1.2.0` (Q21-10) con pins `version-unica-015`/`t778` y el oráculo de versión; sin otros cambios; prueba local primero (`tsc` + vitest de versión) — REQ-VER21-002; Dep: T2963, T2927, T2940, T2971, T2981, T2999. · Agente: `/keymaker` · **Linked PR:** _pendiente_
+- [ ] T3000 [IMPL] (GH: pendiente de Neo) Versión de `package.json` `1.2.0` (Q21-10) con pins `version-unica-015`/`t778` y el oráculo de versión; sin otros cambios; prueba local primero (`tsc` + vitest de versión) — REQ-VER21-002; Dep: T2963, T2927, T2940, T2971, T2981, T2999, T3020, T3036, T3047, T3052, T3067, T3080, T3086. · Agente: `/keymaker` · **Linked PR:** _pendiente_
 - [ ] T3001 [GOV] (GH: pendiente de Neo) `npm run test:gate` completo, UNA sola vez (log con EXIF y cobertura), más `tsc`, `verify-oracles` y `verify-traceability --feature 021` con `SDD_STRICT_EVIDENCE=1` — REQ-VER21-001, NFR-021-003, SC-021-007, SC-021-008; Dep: T3000. · Agente: `/keymaker` · **Linked PR:** _pendiente_
 - [ ] T3002 [AUDIT] (GH: pendiente de Neo) `/oracle` valida el cierre en disco (etapa 2 una sola vez, sin repetir `test:gate`) y entrega acta final a Neo — REQ-VER21-001; Dep: T3001. · Agente: `/oracle` · **Linked PR:** _pendiente_
 - [ ] T3003 [HUM] (GH: pendiente de Neo) Neo revisa el acta final, firma el cierre (`[x]`, `APPROVED`/`LOCKED`) y autoriza el PR — NFR-021-001; Dep: T3002. · Agente: Neo · **Linked PR:** _pendiente_
