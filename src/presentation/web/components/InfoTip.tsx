@@ -5,11 +5,13 @@
  * @implements REQ-LOC20-001
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { infoTipHoverOpens, infoTipIds, infoTipKeyCloses, infoTipOutsideCloses, placeInfoTip, type InfoTipPlacement } from '../info-tip.ts';
+import { infoTipHoverOpens, infoTipIds, infoTipKeyCloses, infoTipOutsideCloses, nextInfoTipState, placeInfoTip, type InfoTipEvent, type InfoTipPlacement, type InfoTipState } from '../info-tip.ts';
 
 export function InfoTip({ id, label, children }: { readonly id: string; readonly label: string; readonly children: ReactNode }): JSX.Element {
   const ids = infoTipIds(id);
-  const [open, setOpen] = useState(false);
+  const [tip, setTip] = useState<InfoTipState>({ open: false, pinned: false });
+  const open = tip.open;
+  const send = (event: InfoTipEvent): void => setTip((current) => nextInfoTipState(current, event));
   const [placement, setPlacement] = useState<InfoTipPlacement | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -24,14 +26,14 @@ export function InfoTip({ id, label, children }: { readonly id: string; readonly
     const onKey = (event: KeyboardEvent): void => {
       if (!infoTipKeyCloses(event.key, open)) return;
       event.stopPropagation();
-      setOpen(false);
+      send('escape');
       button.current?.focus();
     };
     const onPointer = (event: Event): void => {
       const target = event.target as Node | null;
-      if (infoTipOutsideCloses({ open, insideButton: target !== null && button.current?.contains(target) === true, insidePanel: target !== null && panel.current?.contains(target) === true })) setOpen(false);
+      if (infoTipOutsideCloses({ open, insideButton: target !== null && button.current?.contains(target) === true, insidePanel: target !== null && panel.current?.contains(target) === true })) send('outside');
     };
-    const close = (): void => setOpen(false);
+    const close = (): void => send('outside');
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('scroll', close, true);
@@ -54,14 +56,16 @@ export function InfoTip({ id, label, children }: { readonly id: string; readonly
         aria-expanded={open}
         {...(open ? { 'aria-describedby': ids.panel } : {})}
         onPointerEnter={(event) => {
-          if (infoTipHoverOpens(event.pointerType)) setOpen(true);
+          if (infoTipHoverOpens(event.pointerType)) send('enter');
         }}
         onPointerLeave={(event) => {
-          if (infoTipHoverOpens(event.pointerType)) setOpen(false);
+          if (infoTipHoverOpens(event.pointerType)) send('leave');
         }}
+        onFocus={() => send('focus-in')}
+        onBlur={() => send('focus-out')}
         onClick={() => {
           setPlacement(null);
-          setOpen((value) => !value);
+          send('click');
         }}
         className="inline-flex h-11 w-11 -m-2.5 items-center justify-center rounded-full text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >

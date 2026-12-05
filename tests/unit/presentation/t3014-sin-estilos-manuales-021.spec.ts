@@ -51,7 +51,8 @@ const ALLOWED: Readonly<Record<string, { readonly max: number; readonly why: str
   'web/components/NotificationCenter.tsx': { max: 3, why: WHY.A },
   'web/components/NotificationPreferences.tsx': { max: 3, why: WHY.D },
   'web/components/PasswordStrengthMeter.tsx': { max: 1, why: WHY.B },
-  'web/components/PetCards.tsx': { max: 2, why: WHY.D },
+  // 021 (T3056): el estado vacío destacado de «Mis mascotas» es un diseño propio aprobado por /sati (tarjeta forest/accent-soft con «+» lime), no una burbuja del catálogo.
+  'web/components/PetCards.tsx': { max: 3, why: WHY.C },
   'web/components/PetDashboard.tsx': { max: 1, why: WHY.D },
   'web/components/PetForm.tsx': { max: 4, why: WHY.B },
   'web/components/PetSubsetSelector.tsx': { max: 1, why: WHY.A },

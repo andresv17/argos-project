@@ -54,3 +54,30 @@ export function placeInfoTip(trigger: Rect, viewport: { readonly width: number; 
 export function infoTipHoverOpens(pointerType: string): boolean {
   return pointerType === 'mouse';
 }
+
+/** Estado del tooltip: abierto y, además, fijado por un clic (sobrevive a salir del puntero y a perder el foco). */
+export interface InfoTipState {
+  readonly open: boolean;
+  readonly pinned: boolean;
+}
+export type InfoTipEvent = 'enter' | 'leave' | 'focus-in' | 'focus-out' | 'click' | 'escape' | 'outside';
+
+/**
+ * Transición pura (021, T3058; REQ-PRF21-003): hover y foco abren; el clic sobre lo que ya abrieron lo FIJA en vez de cerrarlo (lección H-1 de T3078) y un segundo clic lo suelta;
+ * salir del puntero o perder el foco cierran solo si no está fijado; `Esc` y el clic fuera siempre cierran.
+ */
+export function nextInfoTipState(state: InfoTipState, event: InfoTipEvent): InfoTipState {
+  switch (event) {
+    case 'enter':
+    case 'focus-in':
+      return { open: true, pinned: state.pinned };
+    case 'leave':
+    case 'focus-out':
+      return state.pinned ? state : { open: false, pinned: false };
+    case 'click':
+      return state.pinned ? { open: false, pinned: false } : { open: true, pinned: true };
+    case 'escape':
+    case 'outside':
+      return { open: false, pinned: false };
+  }
+}

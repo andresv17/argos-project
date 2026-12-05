@@ -15,6 +15,8 @@ import { AvatarExternalLink } from './PetAvatar.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FormBody } from '../validation.ts';
 import { StatusBubble } from './StatusBubble.tsx';
+import { InfoTip } from './InfoTip.tsx';
+import { AVATAR_URL_TIP, MICROCHIP_TIP } from '../pet-tips.ts';
 
 /** Cuerpo que sale del formulario: igual que `FormBody` pero con `null` para vaciar un campo anulable en la edición. */
 export type PetFormBody = Record<string, string | number | boolean | null>;
@@ -335,8 +337,8 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
         </StatusBubble>
       ) : null}
       {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
-      <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} />
-      <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} />
+      <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
+      <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
       <p id={`${prefix}-avatarUrl-help`} className="-mt-2 text-sm text-text-muted">
         La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
       </p>

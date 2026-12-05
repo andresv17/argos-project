@@ -13,7 +13,7 @@ import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
 import { activeTabToUrl, qrTabPolicy, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
-import { PetCardList, PetFilter } from '../components/PetCards.tsx';
+import { PetCardList, PetFilter, shouldShowSelectPrompt } from '../components/PetCards.tsx';
 import { PetsRailAddButton, nextModeOnAddToggle } from '../components/PetsRailAddButton.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
@@ -59,6 +59,7 @@ import {
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
 import { sessionCache, swrRead } from '../swr-cache.ts';
+import { canReadPetLocation } from '../pet-tips.ts';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
 
@@ -218,8 +219,10 @@ export function PetsPage(): JSX.Element {
   // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin Tipi asignado se muestra «Sin Tipi asignado»; si la consulta falla, no se muestra la etiqueta.
   const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string | null } | null>(null);
   const dashboardPetId = dashboard?.profile.id ?? null;
+  // 021 (T3061, DD-21-02, EDGE-021-021): la ubicación/Tipi solo se pide y se pinta si el rol ya puede leerla (`permissions.assignPetToHouseholds`); sin permiso no hay petición ni etiqueta.
+  const canReadLocation = canReadPetLocation(dashboard?.permissions);
   useEffect(() => {
-    if (dashboardPetId === null || !householdsLoaded) return;
+    if (dashboardPetId === null || !householdsLoaded || !canReadLocation) return;
     let alive = true;
     unwrap(api.GET('/pets/{petId}/assignments', { params: { path: { petId: dashboardPetId } } }))
       .then((assignments) => {
@@ -232,7 +235,7 @@ export function PetsPage(): JSX.Element {
     return () => {
       alive = false;
     };
-  }, [api, dashboardPetId, households, householdsLoaded]);
+  }, [api, dashboardPetId, households, householdsLoaded, canReadLocation]);
 
   const refreshAll = async (): Promise<void> => {
     invalidatePets();
@@ -477,6 +480,7 @@ export function PetsPage(): JSX.Element {
               cards={cards}
               activePetId={activePetId}
               {...(emptyHint === undefined ? {} : { emptyHint })}
+              emptyHighlight={isMine && !filtered}
               onSelect={(id) => {
                 if (id !== activePetId) {
                   urlTab.reset();
@@ -512,7 +516,7 @@ export function PetsPage(): JSX.Element {
             {mode === 'CREATE' ? (
               <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={closeCreate} />
             ) : dashboard === null ? (
-              <p className="text-sm font-semibold text-slate-800">Selecciona una mascota para ver su ficha.</p>
+              shouldShowSelectPrompt(cards.length) ? <p className="text-sm font-semibold text-slate-800">Selecciona una mascota para ver su ficha.</p> : null
             ) : (
               <>
               {consult === undefined ? null : (

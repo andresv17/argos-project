@@ -27,6 +27,8 @@ interface FieldProps {
   readonly icon?: IconName;
   /** Draft 3 (019, T2641): `dark` = campo sobre tarjeta oscura (forest): etiqueta y texto claros, fondo `white/10`. */
   readonly tone?: 'dark';
+  /** 021 (T3058): ayuda junto a la etiqueta (p. ej. un `InfoTip`); sin él el DOM no cambia. */
+  readonly labelAddon?: ReactNode;
 }
 
 const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
@@ -37,16 +39,26 @@ const AUTH_INPUT = {
 const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
 
-export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone }: FieldProps): JSX.Element {
+export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone, labelAddon }: FieldProps): JSX.Element {
   if (type === 'date') return <DateField id={id} label={label} name={name} value={value} onChange={onChange} errors={errors} required={required} />;
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </label>
+      {labelAddon === undefined ? (
+        <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
+          {label}
+          {required ? <span aria-hidden="true"> *</span> : null}
+        </label>
+      ) : (
+        <div className="flex items-center gap-3">
+          <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
+            {label}
+            {required ? <span aria-hidden="true"> *</span> : null}
+          </label>
+          {labelAddon}
+        </div>
+      )}
       <div className="group relative">
       {auth !== undefined && icon !== undefined ? <Icon name={icon} className={AUTH_ICON} /> : null}
       <input
