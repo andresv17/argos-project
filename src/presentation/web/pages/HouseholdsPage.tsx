@@ -72,6 +72,7 @@ import {
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
 import { sessionCache, swrRead } from '../swr-cache.ts';
+import { showListSkeleton } from '../pets-load.ts';
 
 type InvitationView = Schemas['InvitationView'];
 
@@ -401,22 +402,28 @@ const PANEL = 'grid min-w-0 gap-3 rounded-block border border-white bg-white/60 
 
 /** «Mis mascotas» propias para los selectores de 017: se leen una vez; `null` mientras cargan y `failed` si la lectura falla (no bloquea nada). */
 function useOwnedPets(): { readonly pets: readonly PetCardView[] | null; readonly failed: boolean } {
-  const { api } = useSession();
+  const { api, user } = useSession();
   const [pets, setPets] = useState<readonly PetCardView[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const userId = user?.id ?? null;
   useEffect(() => {
     let alive = true;
-    unwrap(api.GET('/pets', { params: { query: {} } }))
-      .then((cards) => {
-        if (alive) setPets(ownedPetCards(cards));
-      })
-      .catch(() => {
-        if (alive) setFailed(true);
-      });
+    // 021 (T3026, REQ-PER21-001/003): mismo recurso (`/pets?`) y misma forma que las tarjetas de «Mis mascotas»: al venir de Mascotas se pinta al instante y se revalida.
+    void swrRead<PetCardView[]>({
+      cache: sessionCache,
+      userId,
+      resource: '/pets?',
+      fetcher: async () => ownedPetCards(await unwrap(api.GET('/pets', { params: { query: {} } }))),
+      onData: (cards) => {
+        if (alive) setPets(cards);
+      },
+    }).then((result) => {
+      if (alive && !result.ok) setFailed(true);
+    });
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [api, userId]);
   return { pets, failed };
 }
 
@@ -655,6 +662,7 @@ export function HouseholdsPage(): JSX.Element {
   const invitationsState = usePendingRequests();
   const [households, setHouseholds] = useState<HouseholdView[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [invitations, setInvitations] = useState<InvitationView[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -696,11 +704,15 @@ export function HouseholdsPage(): JSX.Element {
       onData: ({ h, i }) => {
         setHouseholds(orderHouseholds(h));
         setLoaded(true);
+        setLoadFailed(false);
         setInvitations(i);
       },
     });
     if (result.ok) invitationsState.refresh();
-    else setError(messageOf(result.error));
+    else {
+      setError(messageOf(result.error));
+      setLoadFailed(true);
+    }
   }, [api, invitationsState, userId]);
 
   useEffect(() => {
@@ -834,12 +846,12 @@ export function HouseholdsPage(): JSX.Element {
           </form>
         </div>
         <div className="grid min-w-0 content-start gap-8 lg:col-span-8">
-          {loaded ? null : (
+          {showListSkeleton(loaded, loadFailed) ? (
             <div className="grid min-w-0 gap-4">
               <SlowLoadNotice pending />
               <ListSkeleton />
             </div>
-          )}
+          ) : null}
           {loaded && households.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no perteneces a ningún Tipi.</p> : null}
           {/* Sin hogares (N2-15 = B): la escena del propietario se gestiona aquí, con el retiro de consentimiento; se oculta sola si está vacía (SC-ESC6-109). */}
           {ownerSceneVisible(loaded, households.length) ? <HomeScene scope={{ kind: 'OWNER' }} idPrefix="escena-mine" headingLevel={2} /> : null}

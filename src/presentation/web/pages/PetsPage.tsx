@@ -107,9 +107,12 @@ export function PetsPage(): JSX.Element {
   const invalidatePets = useCallback((): void => {
     if (userId !== null) sessionCache.invalidate(userId);
   }, [userId]);
+  // 021 (T3026, REQ-PER21-003): `options` cambia de identidad al llegar `/households`; leerlo por ref evita relanzar `GET /pets` (lectura duplicada) cuando el contexto elegido no cambió.
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
   const loadCards = useCallback(async (fresh = false): Promise<void> => {
     const ticket = ++cardsRequest.current;
-    const context = options.find((o) => o.id === contextId)?.context ?? { kind: 'MINE' as const };
+    const context = optionsRef.current.find((o) => o.id === contextId)?.context ?? { kind: 'MINE' as const };
     const query: { q?: string; filter?: PetFilterValue } = {};
     if (searchText.trim() !== '') query.q = searchText.trim();
     if (species !== '') query.filter = species;
@@ -138,7 +141,7 @@ export function PetsPage(): JSX.Element {
       setError(messageOf(result.error));
       setCardsLoaded(true);
     }
-  }, [api, options, contextId, searchText, species, userId, invalidatePets]);
+  }, [api, contextId, searchText, species, userId, invalidatePets]);
 
   const loadDashboard = useCallback(async (fresh = false): Promise<void> => {
     const ticket = ++dashboardRequest.current;

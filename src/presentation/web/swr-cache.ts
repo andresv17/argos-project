@@ -20,6 +20,8 @@ export interface SwrCache {
   get<T>(userId: string, resource: string): T | undefined;
   /** Devuelve `false` (sin guardar) si el recurso está excluido. */
   set<T>(userId: string, resource: string, value: T): boolean;
+  /** Borra una sola entrada (p. ej. tras un 403/404 de esa lectura). */
+  evict(userId: string, resource: string): void;
   /** Mutación: borra las entradas de ese usuario y descarta lecturas en vuelo anteriores. */
   invalidate(userId: string): void;
   /** Cierre de sesión o cambio de cuenta: borra todo y descarta lecturas en vuelo anteriores. */
@@ -42,6 +44,9 @@ export function createSwrCache(): SwrCache {
       entries.set(keyOf(userId, resource), value);
       return true;
     },
+    evict(userId: string, resource: string): void {
+      entries.delete(keyOf(userId, resource));
+    },
     invalidate(userId: string): void {
       const prefix = prefixOf(userId);
       for (const key of [...entries.keys()]) if (key.startsWith(prefix)) entries.delete(key);
@@ -58,6 +63,12 @@ export function createSwrCache(): SwrCache {
 
 /** Caché única de la sesión del navegador (memoria del módulo). */
 export const sessionCache: SwrCache = createSwrCache();
+
+/** 403/404 de una lectura (forma `ApiProblem`, sin importarla para mantener este módulo puro). */
+function isAccessLost(error: unknown): boolean {
+  const status = (error as { readonly problem?: { readonly status?: unknown } } | null)?.problem?.status;
+  return status === 403 || status === 404;
+}
 
 export type SwrResult = { readonly ok: true } | { readonly ok: false; readonly error: unknown };
 
@@ -87,6 +98,8 @@ export async function swrRead<T>(args: {
     return { ok: true };
   } catch (error) {
     if (cache.epoch() !== epoch) return { ok: true };
+    // H-T3022-1 (BAJA): un 403/404 de esa lectura indica que se perdió el acceso o el recurso; el dato guardado ya no es válido y no debe volver a pintarse como stale.
+    if (userId !== null && isAccessLost(error)) cache.evict(userId, resource);
     return { ok: false, error };
   }
 }
