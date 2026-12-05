@@ -1,7 +1,7 @@
 /**
  * T-RET-2 (021, Bloque R; DD-21-36, DD-21-37, INV-021-015): `scripts/anonymize-admin.ts`, supresion a peticion de un administrador. Simulacro por defecto (sin cambios), `--apply` solo con acta
  * escrita de Neo (existente y no vacia), el usuario raiz se rechaza, y con acta valida anonimiza (alias `retirado-<admin_id completo>`) y borra perfil, intentos y sesiones, y encola la foto.
- * Memoria y SQLite; la rama PostgreSQL (CTE con `onlyAdminId`) NO se ejecuta aqui.
+ * Memoria, SQLite y PostgreSQL real (CTE con `onlyAdminId`; solo con `TEST_DATABASE_URL`, sin ella se omite y no se da por verificada).
  * @implements REQ-ADM21-010, INV-021-015, EDGE-021-036
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ import { FixedClockAdapter } from '../../../src/infrastructure/adapters/fixed-cl
 import { InMemoryUnitOfWork } from '../../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
 import { assertActa, assertAllowedTarget, parseArgs, runAnonymizeAdmin, type Args } from '../../../scripts/anonymize-admin.ts';
 import { canonicalState } from '../../fixtures/application-harness.ts';
-import { createSqliteConcurrentEngine } from '../../fixtures/concurrent-engines.ts';
+import { createPostgresConcurrentEngine, createSqliteConcurrentEngine, TEST_DATABASE_URL } from '../../fixtures/concurrent-engines.ts';
 
 const NOW = '2026-12-05T12:00:00.000Z';
 const DAY = 86_400_000;
@@ -82,13 +82,15 @@ describe('T-RET-2 argumentos y compuertas del script', () => {
   });
 });
 
-const FACTORIES: ReadonlyArray<{ name: string; make: () => Promise<UnitOfWorkPort> }> = [
-  { name: 'memoria', make: async () => new InMemoryUnitOfWork(canonicalState()) },
-  { name: 'SQLite', make: async () => ((e) => (disposers.push(() => e.dispose()), e.uowA))(await createSqliteConcurrentEngine()) },
+const PG_ENABLED = TEST_DATABASE_URL !== undefined && TEST_DATABASE_URL !== '';
+const FACTORIES: ReadonlyArray<{ name: string; enabled: boolean; make: () => Promise<UnitOfWorkPort> }> = [
+  { name: 'memoria', enabled: true, make: async () => new InMemoryUnitOfWork(canonicalState()) },
+  { name: 'PostgreSQL real', enabled: PG_ENABLED, make: async () => ((e) => (disposers.push(() => e.dispose()), e.uowA))(await createPostgresConcurrentEngine()) },
+  { name: 'SQLite', enabled: true, make: async () => ((e) => (disposers.push(() => e.dispose()), e.uowA))(await createSqliteConcurrentEngine()) },
 ];
 
 for (const factory of FACTORIES) {
-  describe(`T-RET-2 supresion a peticion (${factory.name})`, { timeout: 60_000 }, () => {
+  describe.skipIf(!factory.enabled)(`T-RET-2 supresion a peticion (${factory.name})`, { timeout: 60_000 }, () => {
     const boot = async (): Promise<UnitOfWorkPort> => {
       const uow = await factory.make();
       await uow.runInTransaction(async (r) => {
@@ -107,6 +109,15 @@ for (const factory of FACTORIES) {
     const cred = (u: UnitOfWorkPort, n: number) => u.runInTransaction((r) => r.adminCredentials.findByAdminId(id(n)));
     const prof = (u: UnitOfWorkPort, n: number) => u.runInTransaction((r) => r.adminProfiles.find(id(n)));
     const snapshot = async (u: UnitOfWorkPort) => JSON.stringify([await cred(u, 1), await cred(u, 4), await prof(u, 1), await prof(u, 4)]);
+
+    it('[DD-21-36] anonymizeDisabledBefore con onlyAdminId limita la baja a esa cuenta aunque otra DISABLED cumpla el corte', async () => {
+      const uow = await boot();
+      const retired = await uow.runInTransaction((r) => r.adminCredentials.anonymizeDisabledBefore(at(DAY), NOW, id(4)));
+      expect(retired.map((x) => x.adminId)).toEqual([id(4)]);
+      expect(await cred(uow, 4)).toMatchObject({ usernameLower: `retirado-${id(4)}`, passwordHash: NO_PASSWORD_SENTINEL, personId: null });
+      expect(await cred(uow, 1)).toEqual(credential(1, 'DISABLED'));
+      expect(await cred(uow, 2)).toEqual(credential(2, 'ACTIVE'));
+    });
 
     it('[DD-21-36] simulacro por defecto: informa WOULD_RETIRE y no cambia nada', async () => {
       const uow = await boot();
