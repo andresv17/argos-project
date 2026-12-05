@@ -133,7 +133,7 @@ Origen: `/trinity` S01, S02 (D-A), S09..S16 (D3), S17..S18 (ilegibles). El texto
 - **NFR-021-002 (prueba local primero)**: toda `[IMPL]` se prueba en local (puertos aislados `E2E_API_PORT`/`E2E_WEB_PORT`, sin `pkill`) con `npx tsc --noEmit`, `npx vitest run <spec dirigida>` y verificación manual **antes** de las compuertas del bloque; ambas viven en la única tarea de gate del bloque.
 - **NFR-021-003 (compuertas por etapa, `CLAUDE.md` §7)**: un solo gate por bloque = `tsc` + `vitest` dirigido + `verify-oracles` + `verify-traceability --feature 021`; `test:gate` solo en la tarea de cierre.
 - **NFR-021-004**: cero dependencias nuevas; una sola migración (columna `inviteChannel`, aditiva); oráculos de conteo (`t1258`, `t1269`, `t1307`) se actualizan si cambia el conteo de acciones de auditoría.
-- **NFR-021-005**: cero contratos formales nuevos (D-E 5): sin JSON en `contracts/`; las actas son Markdown en `claude/`; `specs/001..020/contracts/**` y `src/generated/**` intocables.
+- **NFR-021-005**: cero contratos formales nuevos **en el alcance original** (bloques A–F, D-E 5): sin JSON en `contracts/` para esos bloques; las actas son Markdown en `claude/`. **Salvedad (E-021-01, H-M021q-02 opción 1, aprobada por Neo el 2026-12-05):** los contratos DRAFT de los deltas posteriores — `terms-acceptance` (NFR-021-006), `avatar-focus` (Bloque N), `admin-profile` (NFR-021-008), `admin-credentials` (NFR-021-009) y `admin-notifications` (NFR-021-010) — y el delta aditivo 004/002 de `assignments-read-annex.md` (T3169, MINOR de 004 a 3.6.0) **quedan fuera del conteo «cero contratos nuevos»**; cada uno nace en `DRAFT`, se firma por Neo en su tarea de gobierno (T3005, T3090, T3130, T3110, T3153, T3168) y no altera ningún contrato `APPROVED`/`LOCKED` salvo el delta de T3169. `specs/001..020/contracts/**` permanecen intocables fuera de T3169; `src/generated/**` solo lo escribe `compile-contracts.sh`.
 
 ## Success Criteria
 - **SC-021-001**: 0 apariciones de «hora de Bogotá» en las superficies de cuidado (prueba de ausencia sobre «Hoy», «Vigente hasta» y la vista pública); `t1656` y `t1931` verdes en ausencia.
@@ -324,7 +324,7 @@ Como administrador, el portal explica el identificador, muestra mi perfil y me a
 
 ## User Story del delta 021-ter
 
-### US-021-N — Perfil propio del administrador `[GH:#139]` (P1)
+### US-021-I-bis — Perfil propio del administrador `[GH:#139]` (P1)
 Como administrador, tengo en `/admin` una zona «Mi perfil» con mi nombre, mi foto y mis preferencias, y puedo cerrar mis otras sesiones, sin que mi sesión de administración se cruce con la del portal de usuarios.
 - **REQ-ADM21-005**: `GET`/`PUT /api/admin/profile` (nombre visible, preferencias; `If-Match`); sin fila devuelve valores por defecto (EDGE-021-031).
 - **REQ-ADM21-006**: foto propia (`PUT`/`GET`/`DELETE /api/admin/profile/avatar`) con el mismo saneo de 011 y espacio de claves propio (INV-021-013).
@@ -353,7 +353,7 @@ Como administrador, tengo en `/admin` una zona «Mi perfil» con mi nombre, mi f
 ## Trazabilidad del delta 021-ter
 | Elemento | Cubierto por |
 |---|---|
-| US-021-N (ADM21-005..009) | Bloque I-bis (T3130..T3149), INV-021-012/008, EDGE-021-030/031/032, SC-021-017, NFR-021-008 |
+| US-021-I-bis (ADM21-005..009) | Bloque I-bis (T3130..T3149), INV-021-012/008, EDGE-021-030/031/032, SC-021-017, NFR-021-008 |
 
 ---
 
@@ -375,3 +375,39 @@ Invariantes INV-021-009..011 y escenarios EDGE-021-025..029: ver anexo §5. **NF
 | Elemento | Cubierto por |
 |---|---|
 | US-021-O (ADM21-010..014) | Bloque O (T3110..T3129), INV-021-009..011, EDGE-021-025..029, SC-021-016, NFR-021-009 |
+
+---
+
+# DELTA 021-quinquies — Campana de `/admin` persistida y lectura de asignaciones `[GH:#139]` `[GH:#148]` (pendiente de firma de Neo)
+
+> **Estado: `DRAFT — pendiente de firma de Neo` (Nivel 2).** Detalle, SQL y alternativas: `admin-notifications-annex.md` (tabla `admin_notification_reads`, PG `0051` / SQLite `0055`) y `assignments-read-annex.md` (delta aditivo 004/002 de `GET /pets/{petId}/assignments`). Aditivo: no toca contratos APPROVED/LOCKED hasta las firmas T3153 y T3168.
+
+### User Stories del delta 021-quinquies
+
+> **Identidades (H-M021q-01):** `US-021-N` queda solo para «Foto de perfil sin recorte» (Bloque N). El «Perfil propio del administrador» (Bloque I-bis) pasa a `US-021-I-bis`, para no duplicar el ID. La campana persistida es `US-021-P` y la lectura de asignaciones, `US-021-Q`.
+
+### US-021-P — Campana de `/admin` con estado «leído» persistente `[GH:#139]` (P1)
+Como administrador, quiero que lo que marqué como leído en la campana de `/admin` siga leído al recargar, al entrar con otra sesión y desde otro navegador, para no volver a ver avisos que ya atendí. Extiende US-021-I (T3043).
+- **DD-21-26..DD-21-30**: ver anexo `admin-notifications-annex.md` §2 (persistir solo el estado de lectura por administrador; sin FK; retención de 90 días; degradación a memoria; preferencias de I-bis siguen filtrando).
+- **REQ-ADM21-015**: el estado «leído» de la campana de `/admin` persiste por administrador y sobrevive a recarga, a otra sesión y a otro navegador.
+- **INV-021-014**: el sujeto del estado de lectura es el `admin_id` de la sesión; nunca otro.
+- **EDGE-021-033**: fallo de persistencia ⇒ la campana conserva el comportamiento en memoria y avisa. **EDGE-021-034**: evento resuelto ⇒ deja de listarse; su marca expira con la retención. **EDGE-021-035**: «Marcar todo» con más de 200 eventos se envía por lotes de ≤ 200.
+- **NFR-021-010**: 1 contrato DRAFT (`admin-notifications`) y 1 migración aditiva por motor (PostgreSQL `0051` / SQLite `0055`); sin cambios a LOCKED. **Nota (H-M021q-02):** NFR-021-010 queda amparado por la salvedad de NFR-021-005. Neo eligió la opción 1 y **aprobó la enmienda E-021-01 el 2026-12-05**; el texto está en NFR-021-005 y su origen en `admin-notifications-annex.md` §8.1.
+
+### US-021-Q — Lectura de asignaciones por todo rol con acceso `[GH:#148]` (P1)
+Como miembro de un hogar con acceso a la ficha, quiero ver en qué Tipis está asignada la mascota, sin poder asignar ni desasignar, para saber quién la cuida. Extiende US-021-K. Detalle: `assignments-read-annex.md`.
+- **REQ-PRF21-011**: el contrato de `GET /pets/{petId}/assignments` refleja que todo rol con acceso a la ficha puede listar, filtrado a sus Tipis (delta MINOR 004 `3.6.0` y copia en 002; solo `GET`; `PUT`/`DELETE` siguen solo del Propietario Legal).
+- **EDGE-021-021**: ubicación/asignaciones no viajan a quien no tiene acceso (ya definida en K).
+
+### Success Criteria del delta 021-quinquies
+- **SC-021-018**: marcar leídas, recargar y entrar desde otro navegador conserva lo leído; dos administradores no se ven (cubre US-021-P, REQ-ADM21-015, INV-021-014).
+- **Q (US-021-Q)**: sin SC propio; se verifica con EDGE-021-021 y la prueba de contrato y de matriz de T3170 (la lista de asignaciones da 200 filtrado a roles con acceso y `PUT`/`DELETE` siguen en 403 para no propietarios).
+
+### Trazabilidad del delta 021-quinquies
+| Elemento | Cubierto por |
+|---|---|
+| US-021-P (ADM21-015) | Bloque P (T3153..T3167), INV-021-014, EDGE-021-033/034/035, SC-021-018, NFR-021-010 |
+| US-021-Q (PRF21-011) | Bloque Q (T3168..T3171), EDGE-021-021 |
+
+### Strategic gates del delta 021-quinquies
+`/trinity` y `/rama`: spec y contrato de P (T3154) · `/seraph` y `/trinity`: aislamiento por sujeto de sesión (T3164) · `/oracle`: bloque P con los cuatro gates de etapa 1 (T3165) · Neo (Nivel 2): firmas T3153 y T3168 y revisión manual T3166. `test:gate` solo en T3001. Sin rondas repetidas por BAJA/INFO.
