@@ -117,6 +117,14 @@ export interface Gov {
 
 const adminIdOf = (api: Api, email: string): string => (api.db.prepare('SELECT admin_id AS id FROM admin_identities WHERE email = ?').get(email) as { id: string }).id;
 
+/**
+ * Desde 021 (#139, 4e86357) la cuenta nueva nace CON `person_id` por defecto. Estas pruebas de 015 modelan la cuenta heredada SIN identificador (la primera asignacion no exige motivo; cambiar uno
+ * ya asignado si, EDGE-015-052), asi que el arnes la devuelve a ese estado tras el primer acceso.
+ */
+const clearPersonId = (api: Api, email: string): void => {
+  api.db.prepare('UPDATE admin_identities SET person_id = NULL WHERE email = ?').run(email);
+};
+
 /** API real con administrador raíz con sesión, `andres` (reclamante) y `maria` (titular de dos mascotas con chips A y B). El segundo administrador NO existe todavía (administrador único). */
 export async function bootGov(): Promise<Gov> {
   const kit = adminKit([ADMIN_EMAIL]);
@@ -137,6 +145,7 @@ export async function bootGov(): Promise<Gov> {
     expect(created.status).toBe(201);
   }
   const logged = await adminLogin(api, { ip: '10.15.0.1' });
+  clearPersonId(api, ADMIN_EMAIL);
   const root: AdminSession = { cookie: logged.cookie!, adminId: adminIdOf(api, ADMIN_EMAIL), email: ADMIN_EMAIL, kind: 'ROOT' };
   const gov: Gov = {
     api,
@@ -180,6 +189,7 @@ export async function addAdmin(g: Gov, kind: AdminKind, tag: string): Promise<Ad
   g.ipSeq += 1;
   const done = await adminLogin(g.api, { ip: `10.15.0.${g.ipSeq}` });
   expect(done.cookie).not.toBe(null);
+  clearPersonId(g.api, email);
   const adminId = adminIdOf(g.api, email);
   if (kind !== 'ROOT') {
     g.kit.emails.splice(g.kit.emails.indexOf(email), 1);
