@@ -1,54 +1,89 @@
 /**
- * T3042 [TEST] (GH:#139; REQ-ADM21-003, INV-021-005, EDGE-021-018; DD-21-09): centro de notificaciones de /admin. El contador y los eventos se DERIVAN de las lecturas existentes
- * `GET /api/admin/registrations` y `GET /api/admin/disputes` (sin endpoint, tabla ni contrato nuevo), solo con la sesión `argos_admin_session`, sin datos personales en los textos,
- * con carga al entrar y al abrir la campana y sin sondeo periódico. El portal web no consume endpoints de admin y /admin no importa de web/ (guarda T1235).
+ * T3042 [TEST] (GH:#139; REQ-ADM21-003, INV-021-005, EDGE-021-018; DD-21-09; ampliado por la directiva de Neo 2026-12-04): centro de notificaciones de /admin con la presentación del de Tipi
+ * (campana con insignia, panel «Pendientes de acción», una fila por evento con punto de no leída, «Marcar todo como leído», «Ver más»). Los EVENTOS se DERIVAN de las lecturas existentes
+ * `GET /api/admin/registrations` y `GET /api/admin/disputes` (sin endpoint, tabla ni contrato nuevo), solo con la sesión `argos_admin_session`, sin datos personales en los textos, con carga al
+ * entrar y al abrir la campana y sin sondeo ni almacenamiento: el estado leído vive solo en memoria mientras el portal está abierto. El portal web no consume endpoints de admin y /admin no importa de web/.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { NOTIF_EMPTY_TEXT, deriveAdminNotifications, notificationTotal, type NotificationInput } from '../../../src/presentation/admin/admin-notifications.ts';
+import {
+  NOTIF_EMPTY_TEXT,
+  NOTIF_PAGE_SIZE,
+  deriveAdminNotifications,
+  hasMoreRegistrations,
+  markAllRead,
+  markRead,
+  notificationTimeLabel,
+  unreadCount,
+  type NotificationInput,
+} from '../../../src/presentation/admin/admin-notifications.ts';
 import { AdminNotificationPanel, NotificationBell, bellLabel } from '../../../src/presentation/admin/NotificationBell.tsx';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
 const reg = (n: number): NonNullable<NotificationInput['registrations']> => ({
-  items: Array.from({ length: n }, (_, i) => ({ registrationId: `00000000-0000-4000-8000-00000000000${i}`, username: `ana-${i}`, requestedAt: '2026-12-01T10:00:00Z', method: 'PASSWORD' as const })),
+  items: Array.from({ length: n }, (_, i) => ({ registrationId: `00000000-0000-4000-8000-00000000000${i}`, username: `ana-${i}`, requestedAt: `2026-12-01T1${i}:00:00Z`, method: 'PASSWORD' as const })),
   nextCursor: null,
 });
 const queue = (n: number, overdue = 0): NotificationInput['disputes'] =>
-  Array.from({ length: n }, (_, i) => ({ disputeId: `d-${i}`, kind: 'CHIP_APPROPRIATION' as const, chipLast4: '4321', createdAt: '2026-12-01T10:00:00Z', slaDueAt: '2026-12-05T10:00:00Z', slaOverdue: i < overdue, decisionPhase: 'NONE' as const }));
+  Array.from({ length: n }, (_, i) => ({ disputeId: `d-${i}`, kind: 'CHIP_APPROPRIATION' as const, chipLast4: '4321', createdAt: `2026-12-02T1${i}:00:00Z`, slaDueAt: '2026-12-05T10:00:00Z', slaOverdue: i < overdue, decisionPhase: 'OPEN' as never }));
+const NOW = Date.parse('2026-12-03T00:00:00Z');
 
 describe('t3042 eventos derivados de lecturas existentes [REQ-ADM21-003][DD-21-09]', () => {
-  it('solicitudes pendientes: conteo de la primera página y singular/plural', () => {
-    const [one] = deriveAdminNotifications({ registrations: reg(1), disputes: null });
-    const [many] = deriveAdminNotifications({ registrations: reg(3), disputes: null });
-    expect([one?.text, many?.text]).toEqual(['1 solicitud de registro pendiente', '3 solicitudes de registro pendientes']);
-    expect([one?.section, many?.count]).toEqual(['solicitudes', 3]);
+  it('una fila por solicitud pendiente y una por disputa, con su hora, de la más reciente a la más antigua', () => {
+    const list = deriveAdminNotifications({ registrations: reg(2), disputes: queue(1) });
+    expect(list.map((n) => n.kind)).toEqual(['DISPUTE', 'REGISTRATION', 'REGISTRATION']);
+    expect(list.map((n) => n.text)).toEqual(['Disputa en la cola', 'Solicitud de registro pendiente', 'Solicitud de registro pendiente']);
+    expect(list.map((n) => n.createdAt)).toEqual(['2026-12-02T10:00:00Z', '2026-12-01T11:00:00Z', '2026-12-01T10:00:00Z']);
+    expect(new Set(list.map((n) => n.id)).size).toBe(3);
+    expect(list.every((n) => n.section === 'solicitudes')).toBe(true);
   });
-  it('con más páginas el conteo es un mínimo («N+») y no se inventa el total', () => {
-    const [n] = deriveAdminNotifications({ registrations: { ...reg(2), nextCursor: 'abc' }, disputes: null });
-    expect(n?.text).toBe('2+ solicitudes de registro pendientes');
+  it('una disputa con el plazo vencido lo dice en el detalle; sin inventar «nuevas»', () => {
+    const all = deriveAdminNotifications({ registrations: null, disputes: queue(2, 1) });
+    expect(all.filter((n) => n.detail === 'Plazo vencido')).toHaveLength(1);
   });
-  it('disputas: cola y, si el campo slaOverdue lo marca, las de plazo vencido (sin inventar «nuevas» ni «no leídas»)', () => {
-    const list = deriveAdminNotifications({ registrations: null, disputes: queue(3, 1) });
-    expect(list.map((n) => n.text)).toEqual(['3 disputas en la cola']);
-    expect(list[0]?.detail).toBe('1 con plazo vencido');
-    expect(deriveAdminNotifications({ registrations: null, disputes: queue(1) })[0]?.text).toBe('1 disputa en la cola');
+  it('con más páginas de solicitudes se avisa que hay más sin inventar el total', () => {
+    const list = deriveAdminNotifications({ registrations: { ...reg(2), nextCursor: 'abc' }, disputes: null });
+    expect(list).toHaveLength(2);
+    expect(list.every((n) => n.kind === 'REGISTRATION')).toBe(true);
+    expect(hasMoreRegistrations({ registrations: { ...reg(2), nextCursor: 'abc' }, disputes: null })).toBe(true);
+    expect(hasMoreRegistrations({ registrations: reg(2), disputes: null })).toBe(false);
   });
-  it('cero pendientes no genera filas; el total suma solicitudes y disputas', () => {
+  it('cero pendientes no genera filas', () => {
     expect(deriveAdminNotifications({ registrations: reg(0), disputes: [] })).toEqual([]);
-    expect(notificationTotal(deriveAdminNotifications({ registrations: reg(2), disputes: queue(3) }))).toBe(5);
   });
-  it('sin datos personales: ni usuario, ni id, ni últimos dígitos del chip llegan a los textos', () => {
-    const all = JSON.stringify(deriveAdminNotifications({ registrations: reg(2), disputes: queue(2, 1) }));
-    for (const secret of ['ana-', '00000000-0000', 'd-0', '4321', '@']) expect(all, secret).not.toContain(secret);
+  it('sin datos personales: ni usuario, ni id, ni últimos dígitos del chip llegan a los textos ni a los detalles', () => {
+    const shown = JSON.stringify(deriveAdminNotifications({ registrations: reg(2), disputes: queue(2, 1) }).map((n) => [n.text, n.detail ?? '']));
+    for (const secret of ['ana-', '00000000-0000', 'd-0', '4321', '@']) expect(shown, secret).not.toContain(secret);
+  });
+});
+
+describe('t3042 estado leído solo en memoria [REQ-ADM21-003]', () => {
+  const items = deriveAdminNotifications({ registrations: reg(3), disputes: queue(1) });
+  it('marcar uno baja el conteo de no leídas en uno; marcar todo lo deja en cero; reducen sin mutar', () => {
+    const none = new Set<string>();
+    expect(unreadCount(items, none)).toBe(4);
+    const one = markRead(none, items[0]!.id);
+    expect([unreadCount(items, one), none.size]).toEqual([3, 0]);
+    expect(unreadCount(items, markAllRead(one, items))).toBe(0);
+  });
+  it('lo leído que ya no está en la lista no cuenta', () => {
+    expect(unreadCount(items.slice(0, 1), new Set(['otro-id']))).toBe(1);
+  });
+  it('hora relativa como la de Tipi', () => {
+    expect(notificationTimeLabel('2026-12-02T23:59:30Z', NOW)).toBe('ahora');
+    expect(notificationTimeLabel('2026-12-02T23:30:00Z', NOW)).toBe('hace 30 min');
+    expect(notificationTimeLabel('2026-12-02T20:00:00Z', NOW)).toBe('hace 4 h');
+    expect(notificationTimeLabel('2026-12-02T00:00:00Z', NOW)).toBe('ayer');
+    expect(notificationTimeLabel('no-es-fecha', NOW)).toBe('');
   });
 });
 
 describe('t3042 campana y panel [REQ-ADM21-003]', () => {
-  it('nombre accesible de la campana: sin pendientes solo «Notificaciones»; con ellos «Notificaciones, N pendientes»', () => {
-    expect([bellLabel(0), bellLabel(1), bellLabel(7)]).toEqual(['Notificaciones', 'Notificaciones, 1 pendiente', 'Notificaciones, 7 pendientes']);
+  it('nombre accesible de la campana: sin novedades solo «Notificaciones»; con ellas «Notificaciones, N sin leer»', () => {
+    expect([bellLabel(0), bellLabel(1), bellLabel(7)]).toEqual(['Notificaciones', 'Notificaciones, 1 sin leer', 'Notificaciones, 7 sin leer']);
   });
   it('NotificationBell cerrada: botón de 48 px con aria-haspopup, aria-expanded="false" y sin panel', () => {
     const html = renderToStaticMarkup(h(NotificationBell, { canSeeDisputes: true, onNavigate: () => undefined, onSessionLost: () => undefined }));
@@ -57,15 +92,35 @@ describe('t3042 campana y panel [REQ-ADM21-003]', () => {
     expect(html).toContain('h-12 w-12');
     expect(html).not.toContain('role="dialog"');
   });
-  it('panel con eventos: una fila-botón por evento con su texto', () => {
-    const html = renderToStaticMarkup(h(AdminNotificationPanel, { state: { kind: 'ready', items: deriveAdminNotifications({ registrations: reg(2), disputes: queue(1) }) }, onOpen: () => undefined, onRetry: () => undefined }));
+  const panel = (state: Parameters<typeof AdminNotificationPanel>[0]['state'], over: Partial<Parameters<typeof AdminNotificationPanel>[0]> = {}): string =>
+    renderToStaticMarkup(h(AdminNotificationPanel, { state, readIds: new Set<string>(), nowMs: NOW, onOpen: () => undefined, onMarkAll: () => undefined, onMore: () => undefined, onRetry: () => undefined, visible: NOTIF_PAGE_SIZE, ...over }));
+  it('panel con eventos: sección «Pendientes de acción», una fila por evento con texto, hora y punto de no leída', () => {
+    const items = deriveAdminNotifications({ registrations: reg(2), disputes: queue(1) });
+    const html = panel({ kind: 'ready', items });
     expect(html).toContain('role="dialog"');
-    expect(html.match(/<button/g)?.length).toBe(2);
-    expect(html).toContain('2 solicitudes de registro pendientes');
-    expect(html).toContain('1 disputa en la cola');
+    expect(html).toContain('Pendientes de acción');
+    expect(html.match(/<li/g)?.length).toBe(3);
+    expect(html).toContain('Solicitud de registro pendiente');
+    expect(html).toContain('Disputa en la cola');
+    expect(html.match(/No leída\./g)?.length).toBe(3);
+    expect(html).toContain('Marcar todo como leído');
+    expect(html).toContain('<time');
   });
-  it('estados: vacío (Guía), carga (aria-busy), error (alert + Reintentar) y sesión vencida (status)', () => {
-    const panel = (state: Parameters<typeof AdminNotificationPanel>[0]['state']): string => renderToStaticMarkup(h(AdminNotificationPanel, { state, onOpen: () => undefined, onRetry: () => undefined }));
+  it('lo leído pierde el punto y el «No leída»; sin no leídas no se ofrece «Marcar todo como leído»', () => {
+    const items = deriveAdminNotifications({ registrations: reg(2), disputes: null });
+    const mixed = panel({ kind: 'ready', items }, { readIds: new Set([items[0]!.id]) });
+    expect(mixed.match(/No leída\./g)?.length).toBe(1);
+    const allRead = panel({ kind: 'ready', items }, { readIds: new Set(items.map((i) => i.id)) });
+    expect(allRead).not.toContain('Marcar todo como leído');
+    expect(allRead).not.toContain('No leída.');
+  });
+  it('«Ver más pendientes» solo si hay más filas que las visibles', () => {
+    const items = deriveAdminNotifications({ registrations: reg(3), disputes: null });
+    expect(panel({ kind: 'ready', items }, { visible: 2 })).toContain('Ver más pendientes');
+    expect(panel({ kind: 'ready', items }, { visible: 2 }).match(/<li/g)).toHaveLength(2);
+    expect(panel({ kind: 'ready', items })).not.toContain('Ver más pendientes');
+  });
+  it('estados: vacío («Estás al día»), carga (aria-busy), error (alert + Reintentar) y sesión vencida (status)', () => {
     expect(panel({ kind: 'ready', items: [] })).toContain(NOTIF_EMPTY_TEXT);
     expect(panel({ kind: 'loading' })).toContain('aria-busy="true"');
     const error = panel({ kind: 'error' });
