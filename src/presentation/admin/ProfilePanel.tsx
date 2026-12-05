@@ -6,7 +6,7 @@
  *
  * @implements REQ-ADM21-006, REQ-ADM21-008, REQ-ADM21-009, EDGE-021-018, NFR-021-007
  */
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { AdminAvatarEditor } from './AvatarCropper.tsx';
 import { PasswordChangeLauncher } from './PasswordChangeLauncher.tsx';
 import { FIELD_CLASS, FOCUS_RING, PRIMARY_BUTTON, OUTLINE_BUTTON } from './PasswordField.tsx';
@@ -18,16 +18,20 @@ import { ROLE_LABEL } from './administrators-view.ts';
 import { deleteOwnAvatar, getOwnProfile, ownAvatarUrl, revokeOtherSessions, uploadOwnAvatar, type ProfileSnapshot } from './profile-api.ts';
 import {
   firstInvalidProfileFieldId,
+  nextProfileTab,
   PROFILE_FIELD_IDS,
+  PROFILE_TABS,
   PROFILE_LOAD_FAILED,
   PROFILE_NOTHING_TO_SAVE,
   PROFILE_SAVED,
   profileFailureText,
+  profileTabOfField,
   revokeSummary,
   saveProfileDraft,
   type ProfileDraft,
   type ProfileFailureKind,
   type ProfileFieldErrors,
+  type ProfileTabId,
 } from './profile-panel-view.ts';
 import { DISPLAY_NAME_MAX_LENGTH, type OwnProfile } from './profile-view.ts';
 
@@ -50,6 +54,9 @@ export interface ProfilePanelViewProps {
   readonly photo: ReactNode;
   /** «Cambiar contraseña» (el lanzador de O; ranura). */
   readonly password: ReactNode;
+  /** Grupo abierto (por defecto «Datos»); lo controla el contenedor para abrir el del primer error antes de enfocarlo. */
+  readonly tab?: ProfileTabId;
+  readonly onTab?: (tab: ProfileTabId) => void;
   readonly onDraft: (patch: Partial<ProfileDraft>) => void;
   readonly onSave: () => void;
   readonly onRetry: () => void;
@@ -86,10 +93,37 @@ function CheckField({ id, label, checked, onChange }: { readonly id: string; rea
   );
 }
 
-export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
-  const { state, profile, draft, fieldErrors, busy } = props;
+const PROFILE_FORM_ID = 'pf-form';
+const TAB_BASE = 'inline-flex min-h-12 w-full items-center rounded-2xl border-l-4 px-4 py-2 text-left text-xs';
+const PANEL_BASE = 'min-w-0';
+const tabId = (value: string): string => `pf-tab-${value}`;
+const panelId = (value: string): string => `pf-panel-${value}`;
+
+/** «Guardar cambios» (y su aviso) de los dos grupos editables; ambos botones envían el mismo formulario (atributo `form`), así no hay formularios anidados con el lanzador de contraseña. */
+function SaveBar({ busy, notice }: { readonly busy: boolean; readonly notice: PanelNotice | null }): JSX.Element {
   return (
-    <section aria-labelledby="profile-title" className="mt-2 grid max-w-xl gap-4">
+    <>
+      <Notice notice={notice} />
+      <div>
+        <button type="submit" form={PROFILE_FORM_ID} aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY_BUTTON} ${busy ? 'opacity-70' : ''}`}>
+          {busy ? 'Guardando…' : 'Guardar cambios'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
+  const { state, profile, draft, fieldErrors, busy, tab = 'datos', onTab } = props;
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+    const to = nextProfileTab(event.key, tab);
+    if (to === null) return;
+    event.preventDefault();
+    onTab?.(to);
+    document.getElementById(tabId(to))?.focus();
+  };
+  return (
+    <section aria-labelledby="profile-title" className="mt-2 grid max-w-4xl gap-4">
       <h2 id="profile-title" className="text-xl font-bold text-text-primary">
         Mi perfil
       </h2>
@@ -106,103 +140,136 @@ export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
       ) : null}
       {state === 'READY' && profile !== null ? (
         <>
-          <Section title="Foto" id="pf-photo-title">
-            {props.photo}
-          </Section>
+          {/* Un único formulario (vacío) que reciben los campos y los botones de «Datos» y «Preferencias» por el atributo `form`: el lanzador de contraseña de «Seguridad» lleva su propio formulario y no puede anidarse. */}
           <form
+            id={PROFILE_FORM_ID}
             noValidate
-            aria-label="Datos y preferencias de tu perfil"
-            className="grid gap-4"
             onSubmit={(event: FormEvent) => {
               event.preventDefault();
               props.onSave();
             }}
-          >
-            <Section title="Datos" id="pf-data-title">
-              <div className="grid gap-1">
-                <label htmlFor={PROFILE_FIELD_IDS.displayName} className="text-sm font-medium text-text-primary">
-                  Nombre visible
-                </label>
-                <input
-                  id={PROFILE_FIELD_IDS.displayName}
-                  type="text"
-                  value={draft.displayName}
-                  maxLength={DISPLAY_NAME_MAX_LENGTH}
-                  autoComplete="name"
-                  aria-invalid={fieldErrors.displayName !== undefined ? 'true' : undefined}
-                  aria-describedby={`pf-name-hint${fieldErrors.displayName !== undefined ? ' pf-name-error' : ''}`}
-                  onChange={(event) => props.onDraft({ displayName: event.target.value })}
-                  className={FIELD_CLASS}
-                />
-                <span id="pf-name-hint" className="text-sm text-text-muted">
-                  Es el nombre que ven los demás administradores. Hasta {DISPLAY_NAME_MAX_LENGTH} caracteres.
-                </span>
-                {fieldErrors.displayName !== undefined ? (
-                  <span id="pf-name-error" className="text-sm font-semibold text-danger">
-                    {fieldErrors.displayName}
-                  </span>
-                ) : null}
-              </div>
-              <p className="text-sm text-text-primary">
-                <span className="font-medium">Rol: </span>
-                {ROLE_LABEL[profile.role]}
-              </p>
-            </Section>
-            <Section title="Preferencias" id="pf-prefs-title">
-              <div className="grid gap-1">
-                <TimeZoneSelect
-                  id={PROFILE_FIELD_IDS.timeZone}
-                  label="Zona horaria"
-                  value={draft.timeZone === '' ? browserTimeZone().zone : draft.timeZone}
-                  invalid={fieldErrors.timeZone !== undefined}
-                  describedBy={`pf-tz-hint${fieldErrors.timeZone !== undefined ? ' pf-tz-error' : ''}`}
-                  onChange={(zone) => props.onDraft({ timeZone: zone })}
-                />
-                <span id="pf-tz-hint" className="text-sm text-text-muted">
-                  Busca por ciudad o país. Si no eliges una, se usa la de tu navegador.
-                </span>
-                {fieldErrors.timeZone !== undefined ? (
-                  <span id="pf-tz-error" className="text-sm font-semibold text-danger">
-                    {fieldErrors.timeZone}
-                  </span>
-                ) : null}
-              </div>
-              <fieldset className="grid gap-1 border-0 p-0">
-                <legend className="mb-1 text-sm font-medium text-text-primary">Avisos de la campana</legend>
-                <CheckField id="pf-notify-reg" label="Avisarme de registros pendientes" checked={draft.notifyPendingRegistrations} onChange={(value) => props.onDraft({ notifyPendingRegistrations: value })} />
-                <CheckField id="pf-notify-disp" label="Avisarme de disputas abiertas" checked={draft.notifyOpenDisputes} onChange={(value) => props.onDraft({ notifyOpenDisputes: value })} />
-              </fieldset>
-              <p className="text-sm text-text-primary">
-                <span className="font-medium">Idioma: </span>
-                Español
-              </p>
-            </Section>
-            <Notice notice={props.notice} />
-            <div>
-              <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY_BUTTON} ${busy ? 'opacity-70' : ''}`}>
-                {busy ? 'Guardando…' : 'Guardar cambios'}
-              </button>
+          />
+          <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+            <div role="tablist" aria-label="Secciones del perfil" aria-orientation="vertical" className="grid gap-1 rounded-[2rem] bg-midnight/5 p-1">
+              {PROFILE_TABS.map((group) => {
+                const selected = group.value === tab;
+                return (
+                  <button
+                    key={group.value}
+                    type="button"
+                    role="tab"
+                    id={tabId(group.value)}
+                    aria-selected={selected}
+                    aria-controls={panelId(group.value)}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => onTab?.(group.value)}
+                    onKeyDown={onTabKeyDown}
+                    className={`${TAB_BASE} ${FOCUS_RING} ${selected ? 'border-lime bg-forest font-semibold text-lime' : 'border-transparent text-midnight/70 hover:bg-white'}`}
+                  >
+                    {group.label}
+                  </button>
+                );
+              })}
             </div>
-          </form>
-          {profile.authMethods.google ? (
-            <Section title="Cuenta de Google" id="pf-google-title">
-              <p className="text-sm text-text-primary">Tu cuenta tiene acceso con Google. El correo no se puede cambiar desde aquí.</p>
-              <p className="text-sm text-text-primary">
-                <span className="font-medium">Correo: </span>
-                {profile.email}
-              </p>
-            </Section>
-          ) : null}
-          {props.password}
-          <Section title="Sesiones" id="pf-sessions-title">
-            <p className="text-sm text-text-primary">Cierra tu sesión en otros navegadores o equipos. Esta sesión sigue abierta.</p>
-            <Notice notice={props.revokeNotice} />
-            <div>
-              <button type="button" aria-disabled={props.revokeBusy ? 'true' : undefined} className={`${OUTLINE_BUTTON} ${props.revokeBusy ? 'opacity-70' : ''}`} onClick={props.onRevoke}>
-                {props.revokeBusy ? 'Cerrando…' : 'Cerrar mis otras sesiones'}
-              </button>
+            <div className="min-w-0">
+              <div role="tabpanel" id={panelId('datos')} aria-labelledby={tabId('datos')} tabIndex={0} hidden={tab !== 'datos'} className={`${PANEL_BASE} ${FOCUS_RING}`}>
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                  <Section title="Foto de perfil" id="pf-photo-title">
+                    {props.photo}
+                  </Section>
+                  <Section title="Datos de perfil" id="pf-data-title">
+                    <div className="grid gap-1">
+                      <label htmlFor={PROFILE_FIELD_IDS.displayName} className="text-sm font-medium text-text-primary">
+                        Nombre visible
+                      </label>
+                      <input
+                        id={PROFILE_FIELD_IDS.displayName}
+                        form={PROFILE_FORM_ID}
+                        type="text"
+                        value={draft.displayName}
+                        maxLength={DISPLAY_NAME_MAX_LENGTH}
+                        autoComplete="name"
+                        aria-invalid={fieldErrors.displayName !== undefined ? 'true' : undefined}
+                        aria-describedby={`pf-name-hint${fieldErrors.displayName !== undefined ? ' pf-name-error' : ''}`}
+                        onChange={(event) => props.onDraft({ displayName: event.target.value })}
+                        className={FIELD_CLASS}
+                      />
+                      <span id="pf-name-hint" className="text-sm text-text-muted">
+                        Es el nombre que ven los demás administradores. Hasta {DISPLAY_NAME_MAX_LENGTH} caracteres.
+                      </span>
+                      {fieldErrors.displayName !== undefined ? (
+                        <span id="pf-name-error" className="text-sm font-semibold text-danger">
+                          {fieldErrors.displayName}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-sm text-text-primary">
+                      <span className="font-medium">Rol: </span>
+                      {ROLE_LABEL[profile.role]}
+                    </p>
+                    <SaveBar busy={busy} notice={props.notice} />
+                  </Section>
+                </div>
+              </div>
+              <div role="tabpanel" id={panelId('seguridad')} aria-labelledby={tabId('seguridad')} tabIndex={0} hidden={tab !== 'seguridad'} className={`${PANEL_BASE} ${FOCUS_RING}`}>
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                  {profile.authMethods.google ? (
+                    <Section title="Cuenta de Google" id="pf-google-title">
+                      <p className="text-sm text-text-primary">Tu cuenta tiene acceso con Google. El correo no se puede cambiar desde aquí.</p>
+                      <p className="text-sm text-text-primary">
+                        <span className="font-medium">Correo: </span>
+                        {profile.email}
+                      </p>
+                    </Section>
+                  ) : null}
+                  {props.password}
+                  <Section title="Sesiones" id="pf-sessions-title">
+                    <p className="text-sm text-text-primary">Cierra tu sesión en otros navegadores o equipos. Esta sesión sigue abierta.</p>
+                    <Notice notice={props.revokeNotice} />
+                    <div>
+                      <button type="button" aria-disabled={props.revokeBusy ? 'true' : undefined} className={`${OUTLINE_BUTTON} ${props.revokeBusy ? 'opacity-70' : ''}`} onClick={props.onRevoke}>
+                        {props.revokeBusy ? 'Cerrando…' : 'Cerrar mis otras sesiones'}
+                      </button>
+                    </div>
+                  </Section>
+                </div>
+              </div>
+              <div role="tabpanel" id={panelId('preferencias')} aria-labelledby={tabId('preferencias')} tabIndex={0} hidden={tab !== 'preferencias'} className={`${PANEL_BASE} ${FOCUS_RING}`}>
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                  <Section title="Preferencias" id="pf-prefs-title">
+                    <div className="grid gap-1">
+                      <TimeZoneSelect
+                        id={PROFILE_FIELD_IDS.timeZone}
+                        label="Zona horaria"
+                        value={draft.timeZone === '' ? browserTimeZone().zone : draft.timeZone}
+                        invalid={fieldErrors.timeZone !== undefined}
+                        describedBy={`pf-tz-hint${fieldErrors.timeZone !== undefined ? ' pf-tz-error' : ''}`}
+                        onChange={(zone) => props.onDraft({ timeZone: zone })}
+                      />
+                      <span id="pf-tz-hint" className="text-sm text-text-muted">
+                        Busca por ciudad o país. Si no eliges una, se usa la de tu navegador.
+                      </span>
+                      {fieldErrors.timeZone !== undefined ? (
+                        <span id="pf-tz-error" className="text-sm font-semibold text-danger">
+                          {fieldErrors.timeZone}
+                        </span>
+                      ) : null}
+                    </div>
+                    <fieldset className="grid gap-1 border-0 p-0">
+                      <legend className="mb-1 text-sm font-medium text-text-primary">Avisos de la campana</legend>
+                      <CheckField id="pf-notify-reg" label="Avisarme de registros pendientes" checked={draft.notifyPendingRegistrations} onChange={(value) => props.onDraft({ notifyPendingRegistrations: value })} />
+                      <CheckField id="pf-notify-disp" label="Avisarme de disputas abiertas" checked={draft.notifyOpenDisputes} onChange={(value) => props.onDraft({ notifyOpenDisputes: value })} />
+                    </fieldset>
+                    <p className="text-sm text-text-primary">
+                      <span className="font-medium">Idioma: </span>
+                      Español
+                    </p>
+                    <SaveBar busy={busy} notice={props.notice} />
+                  </Section>
+                </div>
+              </div>
             </div>
-          </Section>
+          </div>
         </>
       ) : null}
     </section>
@@ -242,6 +309,7 @@ export function ProfilePanel({ onSessionLost, onProfileChanged }: { readonly onS
   const [revokeBusy, setRevokeBusy] = useState(false);
   const [revokeNotice, setRevokeNotice] = useState<PanelNotice | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [tab, setTab] = useState<ProfileTabId>('datos');
   const alive = useRef(true);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
@@ -288,7 +356,11 @@ export function ProfilePanel({ onSessionLost, onProfileChanged }: { readonly onS
     setBusy(false);
     if (result.kind === 'INVALID') {
       setFieldErrors(result.errors);
-      setFocusId(firstInvalidProfileFieldId(result.errors));
+      const first = firstInvalidProfileFieldId(result.errors);
+      // El campo con error puede estar en un grupo oculto: se abre ese grupo y, ya montado visible, el efecto lo enfoca.
+      const group = profileTabOfField(first);
+      if (group !== null) setTab(group);
+      setFocusId(first);
       return;
     }
     if (result.kind === 'NOTHING') {
@@ -360,6 +432,8 @@ export function ProfilePanel({ onSessionLost, onProfileChanged }: { readonly onS
         )
       }
       password={profile === null ? null : <PasswordChangeLauncher onSessionLost={onSessionLost} hasPassword={profile.authMethods.password} headingLevel="h3" />}
+      tab={tab}
+      onTab={setTab}
       onDraft={(patch) => setDraft((current) => ({ ...current, ...patch }))}
       onSave={() => void save()}
       onRetry={() => {

@@ -46,6 +46,29 @@ export function firstInvalidProfileFieldId(errors: ProfileFieldErrors): ProfileF
   return null;
 }
 
+/** Grupos de «Mi perfil» (mismo orden y rótulos que el perfil del portal web, AD-17-08): el valor es el identificador de la pestaña. */
+export type ProfileTabId = 'datos' | 'seguridad' | 'preferencias';
+export const PROFILE_TABS: ReadonlyArray<{ readonly value: ProfileTabId; readonly label: string }> = [
+  { value: 'datos', label: 'Datos personales y contacto' },
+  { value: 'seguridad', label: 'Seguridad y sesión' },
+  { value: 'preferencias', label: 'Preferencias' },
+];
+
+/** Grupo donde vive cada campo editable: el foco al primer error abre antes ese grupo. */
+export function profileTabOfField(field: ProfileFieldId | null): ProfileTabId | null {
+  if (field === 'pf-name') return 'datos';
+  if (field === 'pf-tz') return 'preferencias';
+  return null;
+}
+
+/** Pestaña a la que llevan las flechas, Inicio y Fin desde `current` (circular); `null` para cualquier otra tecla. */
+export function nextProfileTab(key: string, current: ProfileTabId): ProfileTabId | null {
+  const index = PROFILE_TABS.findIndex((tab) => tab.value === current);
+  const count = PROFILE_TABS.length;
+  const to = key === 'ArrowRight' || key === 'ArrowDown' ? (index + 1) % count : key === 'ArrowLeft' || key === 'ArrowUp' ? (index - 1 + count) % count : key === 'Home' ? 0 : key === 'End' ? count - 1 : null;
+  return to === null ? null : (PROFILE_TABS[to]?.value ?? null);
+}
+
 export type SaveResult =
   | { readonly kind: 'NOTHING' }
   | { readonly kind: 'INVALID'; readonly errors: ProfileFieldErrors }

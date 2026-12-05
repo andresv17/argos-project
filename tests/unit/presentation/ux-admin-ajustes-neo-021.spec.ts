@@ -12,6 +12,7 @@ import { AdministratorsView, type AdministratorsViewProps } from '../../../src/p
 import { AdminProfileBadge } from '../../../src/presentation/admin/AdminProfileBadge.tsx';
 import { navSections, visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
 import { ProfilePanelView } from '../../../src/presentation/admin/ProfilePanel.tsx';
+import { PROFILE_TABS, nextProfileTab, profileTabOfField } from '../../../src/presentation/admin/profile-panel-view.ts';
 import type { OwnProfile } from '../../../src/presentation/admin/profile-view.ts';
 import { PasswordAdminListView } from '../../../src/presentation/admin/PasswordAdminList.tsx';
 import type { DelegateView, SelfView } from '../../../src/presentation/admin/administrators-view.ts';
@@ -184,6 +185,100 @@ describe.skipIf(!HAS_CHROMIUM)('Ajuste 4: axe WCAG 2.1 A/AA de «Mi perfil» con
   ] as const) {
     it(`ProfilePanel ${name}: sin violaciones a 320 y 1280 px`, async () => {
       expect(await axeFindings(browser, css, `ProfilePanel ${name}`, renderToStaticMarkup(h(ProfilePanelView, profilePanelProps(over))))).toEqual([]);
+    }, 60_000);
+  }
+});
+
+describe('Ajuste 3: «Mi perfil» de /admin ordenado como el perfil del portal web (tres grupos, mismos títulos)', () => {
+  const html = (over: Record<string, unknown> = {}): string => renderToStaticMarkup(h(ProfilePanelView, profilePanelProps(over)));
+  const panelOf = (markup: string, group: string): string => {
+    const m = markup.match(new RegExp(`<div[^>]*role="tabpanel"[^>]*id="pf-panel-${group}"[\\s\\S]*?(?=<div[^>]*role="tabpanel"|$)`));
+    return m?.[0] ?? '';
+  };
+  it('[REQ-ADM21-008] lista de pestañas «Secciones del perfil» con los mismos grupos y orden que web: Datos personales y contacto, Seguridad y sesión, Preferencias', () => {
+    const markup = html();
+    expect(markup).toMatch(/role="tablist"[^>]*aria-label="Secciones del perfil"|aria-label="Secciones del perfil"[^>]*role="tablist"/);
+    const tabs = [...markup.matchAll(/<button[^>]*role="tab"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    expect(tabs).toEqual(['Datos personales y contacto', 'Seguridad y sesión', 'Preferencias']);
+    expect(PROFILE_TABS.map((t) => t.label)).toEqual(tabs);
+  });
+  it('[REQ-ADM21-008] solo el grupo activo está visible y su pestaña está seleccionada (por defecto «Datos»); los demás paneles van ocultos', () => {
+    const markup = html();
+    expect(markup).toMatch(/<button[^>]*id="pf-tab-datos"[^>]*aria-selected="true"/);
+    expect(markup).toMatch(/<button[^>]*id="pf-tab-seguridad"[^>]*aria-selected="false"/);
+    expect(panelOf(markup, 'datos')).not.toMatch(/^<div[^>]*\shidden/);
+    expect(panelOf(markup, 'seguridad')).toMatch(/^<div[^>]*\shidden/);
+    expect(panelOf(markup, 'preferencias')).toMatch(/^<div[^>]*\shidden/);
+    expect(html({ tab: 'seguridad' })).toMatch(/<button[^>]*id="pf-tab-seguridad"[^>]*aria-selected="true"/);
+  });
+  it('[REQ-ADM21-008] «Datos personales y contacto»: Foto de perfil y Datos de perfil (nombre visible y rol)', () => {
+    const p = panelOf(html(), 'datos');
+    expect([...p.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Foto de perfil', 'Datos de perfil']);
+    expect(p).toContain('id="photo-slot"');
+    expect(p).toContain('Nombre visible');
+    expect(p).toContain('Operador');
+    expect(p).not.toContain('Zona horaria');
+    expect(p).not.toContain('Cerrar mis otras sesiones');
+  });
+  it('[REQ-ADM21-008] «Seguridad y sesión»: Cuenta de Google (con el correo), contraseña y sesiones, en ese orden', () => {
+    const p = panelOf(html(), 'seguridad');
+    expect(p).toContain('Cuenta de Google');
+    expect(p).toContain('ana@example.com');
+    expect(p.indexOf('Cuenta de Google')).toBeLessThan(p.indexOf('id="password-slot"'));
+    expect(p.indexOf('id="password-slot"')).toBeLessThan(p.indexOf('Cerrar mis otras sesiones'));
+    expect([...p.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Cuenta de Google', 'Sesiones']);
+    expect(p).not.toContain('Nombre visible');
+  });
+  it('[EDGE-021-018] sin Google no hay «Cuenta de Google» ni correo', () => {
+    const p = panelOf(html({ profile: { ...OWN, email: null, authMethods: { google: false, password: true } } }), 'seguridad');
+    expect(p).not.toContain('Cuenta de Google');
+    expect(p).not.toContain('@');
+  });
+  it('[REQ-ADM21-008] «Preferencias»: zona horaria, avisos de la campana e idioma', () => {
+    const p = panelOf(html(), 'preferencias');
+    expect([...p.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Preferencias']);
+    for (const text of ['Zona horaria', 'Avisos de la campana', 'Avisarme de registros pendientes', 'Avisarme de disputas abiertas', 'Idioma']) expect(p).toContain(text);
+    expect(p).not.toContain('Nombre visible');
+  });
+  it('[REQ-ADM21-008] «Guardar cambios» existe en Datos y en Preferencias, asociado al único formulario (atributo form), y no hay formularios anidados', () => {
+    const markup = html();
+    expect(panelOf(markup, 'datos')).toMatch(/<button[^>]*type="submit"[^>]*form="pf-form"|<button[^>]*form="pf-form"[^>]*type="submit"/);
+    expect(panelOf(markup, 'preferencias')).toMatch(/form="pf-form"/);
+    expect(panelOf(markup, 'seguridad')).not.toContain('Guardar cambios');
+    expect((markup.match(/<form\b/g) ?? []).length).toBe(1);
+    expect(markup).toMatch(/<form[^>]*id="pf-form"/);
+  });
+  it('[NFR-021-007] foco al primer error: el grupo que contiene el campo con error se abre antes de enfocarlo', () => {
+    expect(profileTabOfField('pf-name')).toBe('datos');
+    expect(profileTabOfField('pf-tz')).toBe('preferencias');
+    expect(profileTabOfField(null)).toBeNull();
+  });
+  it('[NFR-021-007] teclado: flechas, Inicio y Fin recorren las pestañas', () => {
+    expect(nextProfileTab('ArrowDown', 'datos')).toBe('seguridad');
+    expect(nextProfileTab('ArrowRight', 'preferencias')).toBe('datos');
+    expect(nextProfileTab('ArrowUp', 'datos')).toBe('preferencias');
+    expect(nextProfileTab('Home', 'preferencias')).toBe('datos');
+    expect(nextProfileTab('End', 'datos')).toBe('preferencias');
+    expect(nextProfileTab('a', 'datos')).toBeNull();
+  });
+  it('[NFR-021-007] pestañas de >= 44 px, con tabindex itinerante y paneles enfocables', () => {
+    const markup = html();
+    for (const tag of markup.match(/<button[^>]*role="tab"[^>]*>/g) ?? []) expect(tag).toMatch(/min-h-12/);
+    expect(markup).toMatch(/id="pf-tab-datos"[^>]*tabindex="0"|tabindex="0"[^>]*id="pf-tab-datos"/);
+    expect(markup).toMatch(/id="pf-tab-seguridad"[^>]*tabindex="-1"|tabindex="-1"[^>]*id="pf-tab-seguridad"/);
+    expect(markup).toMatch(/role="tabpanel"[^>]*aria-labelledby="pf-tab-datos"/);
+  });
+});
+
+describe.skipIf(!HAS_CHROMIUM)('Ajuste 3: axe WCAG 2.1 A/AA de «Mi perfil» reorganizado [NFR-021-007]', () => {
+  let browser: Browser;
+  let css = '';
+  beforeAll(async () => ({ browser, css } = await startAxeBrowser()), 60_000);
+  afterAll(async () => browser?.close());
+  for (const tab of ['datos', 'seguridad', 'preferencias'] as const) {
+    it(`ProfilePanel en el grupo ${tab}: sin violaciones a 320 y 1280 px`, async () => {
+      const markup = renderToStaticMarkup(h(ProfilePanelView, profilePanelProps({ tab, notice: { variant: 'success', text: 'Cambios guardados.' } })));
+      expect(await axeFindings(browser, css, `ProfilePanel ${tab}`, markup)).toEqual([]);
     }, 60_000);
   }
 });
