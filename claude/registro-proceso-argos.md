@@ -4399,3 +4399,5 @@
 - 2026-12-04 keymaker: Bloque L servidor (#149) T3070..T3074 en disco: terms_accepted_at/terms_version (SQLite 0051, PG 0047), 422 ERR-REG21-TERMS-REQUIRED uniforme, casilla en registro y Google. Sin generated/ (espera Neo), sin [x]. Gates etapa 1 en curso.
 - 2026-12-04 morpheus: fix T1235/T1236 commit 4dd581b (keymaker). Bloque L servidor 7e174ef, afab5e7, 2152e5f. Siguiente: #138 cold start (T3021,T3025,T3026) y #137 grupo D; luego verificación Chromium.
 - 2026-12-04 keymaker: #138 T3021/T3025/T3026 + BAJA (a)(b) y #137 grupo D migrado; commits 51290ed y a755e52. Gate etapa 1 verde. Pendiente Playwright/oracle.
+- 2026-12-04 morpheus: keymaker #138 cold start + #137 grupo D: commits 51290ed, a755e52, 544e855. Gates verdes (tsc 0; presentation 2531 pass; unit completo 7011 pass). Cambio a consulta paralela de Tipis (REQ-NOT16-009) pendiente de confirmación de Neo. Correcciones volver/tooltip/+ en curso (ac646475).
+- 2026-12-04 keymaker: enlace «Volver a mis mascotas», tooltip person_id visible cerrado, «+» decorativo retirado (3 commits locales).
