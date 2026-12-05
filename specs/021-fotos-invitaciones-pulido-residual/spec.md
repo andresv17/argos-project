@@ -285,3 +285,87 @@ Como administrador, el portal explica el identificador, muestra mi perfil y me a
 
 ## Strategic gates del delta
 `/mouse`: una sola re-validación estructural del delta (T3007) · `/rama` y `/trinity`: T&C (T3068, T3078) y caché/aislamiento (T3008, T3034, T3045) · `/seraph`: aislamiento de sesión admin y registro (T3045, T3078) · `/sati`: prototipos y WCAG de G, H, I, K · `/link`: umbral de CI (T3085). Sin rondas repetidas por BAJA/INFO.
+
+---
+
+# DELTA 021-ter — Foto de perfil sin recorte forzado (Bloque N, `[GH:#148]` punto 5; pendiente de firma de Neo)
+
+> **Estado: `DRAFT — pendiente de firma de Neo` (Nivel 2, T3090).** Lo anterior de este archivo **no se modifica** (el default DD-21-01 queda **sustituido** por la decisión firme de Neo del 2026-12-04, ver `avatar-focus-annex.md` §1). Diseño, límites y migración: `avatar-focus-annex.md`. Contrato DRAFT nuevo: `contracts/{openapi/avatar-focus.openapi.yaml, schemas/avatar-focus.schema.json, errors/avatar-focus.error-catalog.json}`.
+
+### US-021-N — Foto de perfil sin recorte `[GH:#148]` (P1)
+- **REQ-PRF21-006**: la foto de perfil de la mascota y de la cuenta se guarda **completa** (sin recorte en cliente ni servidor), saneada de EXIF como hoy; ya no se exige imagen cuadrada.
+- **REQ-PRF21-007**: el usuario fija un punto de encuadre `{x,y}` (enteros 0..100); la API lo recibe en el `PUT` (query `focusX`/`focusY`) y en `PATCH .../avatar/focus`, y lo devuelve como `avatarFocus` (`null` = centrado); cambiar el foco no incrementa `avatarVersion`.
+- **REQ-PRF21-008**: límites de imagen completa: 2 MiB, lado 64..4096 px y ≤ 8 MP en todas las cabeceras declaradas, validados sobre entrada y sobre la salida saneada; el cliente reduce a ≤ 2048 px sin recortar.
+- **REQ-PRF21-009**: el avatar se pinta con `object-fit: cover` y `object-position` del foco en todas las superficies; al pulsarlo se abre la imagen completa en el visor (`PET_PROFILE`, `ACCOUNT_PROFILE`).
+- **REQ-PRF21-010**: migración aditiva SQLite `0052` y PostgreSQL `0048` con columnas nulas `avatar_focus_x/y` en `pets` y `users`, sin relleno; las fotos existentes quedan centradas y sin reprocesar.
+- **EDGE-021-022**: foco parcial, fuera de rango, no entero o con propiedades desconocidas → 422 `ERR-PRF21-AVATAR-FOCUS-INVALID`, antes de leer el cuerpo y sin efectos.
+- **EDGE-021-023**: imagen corrupta, de lado < 64 o > 4096, o > 8 MP en cualquier cabecera → 422; > 2 MiB → 413; firma o tipo no admitido → 415; ninguno deja objeto ni fila INTENT huérfanos.
+- **INV-021-007**: ninguna foto ya guardada se modifica ni se reprocesa; el foco no contiene datos personales y no entra en el respaldo ni en `/api/shared/*` (DD-21-14).
+- **SC-021-015**: subir una foto apaisada de 4000x3000 (reducida a ≤ 2048 por el cliente) conserva la imagen completa, el avatar muestra el área elegida y al pulsarlo se ve completa; las fotos de 512x512 anteriores se ven igual.
+
+| Trazabilidad | Bloque N (T3090..T3108), EDGE-021-022/023, INV-021-007, SC-021-015 |
+|---|---|
+
+---
+
+# DELTA 021-ter — Perfil propio del administrador en `/admin` `[GH:#139]` (pendiente de firma de Neo)
+
+> **Estado: `DRAFT — pendiente de firma de Neo` (Nivel 2).** Origen: decisión firme de Neo del 2026-12-04 («`/admin` debe tener una zona de perfil igual a la del portal web, con nombre, foto, cambio de contraseña, preferencias, etc., reutilizando ese módulo»). Es **aditivo**: no modifica REQ-ADM21-001..004, T3037..T3047 ni ningún contrato APPROVED/LOCKED. Extiende US-021-I.
+
+## Decisiones del delta 021-ter
+
+| Id | Decisión | Alternativa descartada |
+|---|---|---|
+| **DD-21-14** | **Supersede DD-21-08 solo en «sin subida de imagen»**: el administrador puede subir foto propia. Las iniciales y el rol de T3040/T3041 se conservan como respaldo cuando no hay foto. | Mantener DD-21-08 (contradice la decisión de Neo). |
+| **DD-21-15** | **Reutilización por copia con prueba de paridad** (precedente `StatusBubble`, T3012/T3013): la parte pura `avatar-crop.ts` se copia a `src/presentation/admin/` y una prueba exige que el cuerpo sea idéntico al de web. Las vistas del perfil se escriben en `admin/` con los estilos del portal; no se importa nada de `web/`. | Módulo neutro `src/presentation/shared/` (exige enmendar T1235 y `presentation-architecture.spec.ts`, Nivel 2, y mover archivos de web con cientos de pruebas); importar de `web/` (prohibido por T1235). |
+| **DD-21-16** | **(Enmendada por DD-21-19..DD-21-25, anexo `admin-credentials-annex.md`)** Sin «cambio de contraseña real» ni recuperación en «Mi perfil» mientras no haya correo (EXT-21-01). El perfil de un administrador **solo-Google** no muestra campo de contraseña; muestra «Cuenta de Google» de solo lectura y «Cerrar mis otras sesiones». El perfil de un administrador **con contraseña** muestra «Cambiar contraseña» (con la actual; solo disponible tras cambiar la temporal, DD-21-23); no hay «olvidé mi contraseña». | Recuperación por correo (fuera de alcance); contraseña sin cambio posible. |
+| **DD-21-17** | **Preferencias de administrador**: idioma (`es`, fijo), zona horaria IANA y dos interruptores de notificación (solicitudes pendientes, disputas abiertas) que alimentan REQ-ADM21-003. Las preferencias de notificación del portal web (cuidador, actividad, QR) no aplican. | Reusar `NotificationPreferences` de web (otro modelo de datos y otra sesión). |
+| **DD-21-18** | **Almacenamiento**: tabla nueva `admin_profiles` sin clave foránea (INV-ADM9-002), una migración aditiva por motor; la foto usa el mismo almacén de medios con un espacio de claves propio de administradores. El nombre visible solo lo ve su dueño. | Columnas en `admin_identities`/`admin_delegates` (la raíz no tiene fila en delegados; dos tablas que tocar). |
+
+## User Story del delta 021-ter
+
+### US-021-N — Perfil propio del administrador `[GH:#139]` (P1)
+Como administrador, tengo en `/admin` una zona «Mi perfil» con mi nombre, mi foto y mis preferencias, y puedo cerrar mis otras sesiones, sin que mi sesión de administración se cruce con la del portal de usuarios.
+- **REQ-ADM21-005**: `GET`/`PUT /api/admin/profile` (nombre visible, preferencias; `If-Match`); sin fila devuelve valores por defecto (EDGE-021-031).
+- **REQ-ADM21-006**: foto propia (`PUT`/`GET`/`DELETE /api/admin/profile/avatar`) con el mismo saneo de 011 y espacio de claves propio (INV-021-013).
+- **REQ-ADM21-007**: `POST /api/admin/session/revoke-others` revoca en el servidor las demás sesiones del mismo administrador y conserva la actual; complementa el cambio de contraseña de las cuentas con contraseña (DD-21-16, DD-21-23).
+- **REQ-ADM21-008**: la interfaz «Mi perfil» de `/admin` reutiliza la lógica pura de web por copia con prueba de paridad y no importa de `web/`; accesible (WCAG AA, objetivos de 44 px, `StatusBubble` de admin) y sin campo de contraseña para cuentas solo-Google (con contraseña: «Cambiar contraseña», DD-21-23).
+- **REQ-ADM21-009**: las rutas del delta solo aceptan `argos_admin_session`; con `argos_session` responden el 404 uniforme y la cookie de admin no autentica `/api/account/*`.
+
+## Escenarios, invariantes y NFR del delta 021-ter
+
+| ID | Regla (verificable) |
+|---|---|
+| **INV-021-012** | El sujeto de toda operación de perfil es el `adminId` de la sesión; ninguna ruta, consulta ni cuerpo admite otro id ni lo devuelve; el nombre visible no sale a otros administradores ni a la auditoría. |
+| **INV-021-013** | La clave de objeto de la foto de administrador vive en un prefijo propio, distinto del de avatares de usuarios y mascotas; nunca sale en una respuesta; el borrado de una cuenta de usuario no afecta fotos de administradores ni al revés. |
+| **EDGE-021-030** | Con `argos_session` (sin cookie admin) cada ruta del delta da el 404 uniforme; con `argos_admin_session` en `/api/account/avatar` o `/api/account/password` el resultado es el de «sin sesión de usuario». |
+| **EDGE-021-031** | Administrador sin fila en `admin_profiles` (incluida la raíz): `GET` devuelve 200 con valores por defecto; el primer `PUT` crea la fila. |
+| **EDGE-021-032** | `PUT /api/admin/profile` con `If-Match` obsoleto responde 412 sin escribir; sin `If-Match`, 428; dos `PUT` concurrentes: solo uno gana. |
+| **NFR-021-008** | Extensión acotada de NFR-021-006 solo para este delta: **1 contrato nuevo en DRAFT** (`admin-profile`: 1 OpenAPI + 1 esquema, sin catálogo de errores nuevo), **1 migración aditiva por motor** (tabla `admin_profiles`), cero dependencias nuevas; `specs/001..020/contracts/**` y `src/generated/**` intocados salvo la compilación de contratos. |
+| **SC-021-017** | En `/admin`, «Mi perfil» guarda nombre y preferencias, sube y quita la foto, cierra las otras sesiones, y con sesión web no se lee ni escribe nada de admin. |
+
+## Trazabilidad del delta 021-ter
+| Elemento | Cubierto por |
+|---|---|
+| US-021-N (ADM21-005..009) | Bloque I-bis (T3130..T3149), INV-021-012/008, EDGE-021-030/031/032, SC-021-017, NFR-021-008 |
+
+---
+
+# DELTA 021-quater — Acceso de administrador con usuario y contraseña `[GH:#139]` (pendiente de firma de Neo)
+
+> **Estado: `DRAFT — pendiente de firma de Neo` (Nivel 2).** Detalle, SQL y explicación en lenguaje llano: `admin-credentials-annex.md`. Aditivo; toca el contrato APPROVED `admin.openapi` solo mediante contrato propio `admin-credentials` (DRAFT) y filas nuevas del registro central de rutas. Decisiones DD-21-19..DD-21-25 (las firmes de Neo: 19, 20, 21; por defecto del arquitecto: 22, 23, 24, 25).
+
+### US-021-O — Alta y acceso de administradores con usuario y contraseña `[GH:#139]` (P1)
+Como SUPER_ADMIN, doy de alta a un administrador con usuario y contraseña temporal; él la cambia al primer acceso y entra a `/admin` sin depender de Google.
+- **REQ-ADM21-010**: el alta con `mode: PASSWORD` crea la credencial (hash scrypt, `must_change_password = 1`) y devuelve la temporal una sola vez, con `no-store`.
+- **REQ-ADM21-011**: `POST /api/admin/auth/password/login` con los mismos hash, límites, bloqueo y mensaje genérico del portal de usuarios (DD-21-21, INV-021-010).
+- **REQ-ADM21-012**: cambio obligatorio y voluntario de contraseña (`POST /api/admin/session/password`) con política vigente, contraseña actual y revocación de otras sesiones (DD-21-23); con `must_change = 1` el resto responde 403 (INV-021-011).
+- **REQ-ADM21-013**: el administrador raíz puede crearse su propia contraseña desde «Mi perfil» con sesión de Google; nadie más puede (DD-21-22).
+- **REQ-ADM21-014**: deshabilitar/reactivar aplica también a cuentas con contraseña (EDGE-021-029).
+- **Fuera de alcance**: restablecer/recuperar contraseña en web y `/admin` (EXT-21-01, DD-21-20).
+
+Invariantes INV-021-009..011 y escenarios EDGE-021-025..029: ver anexo §5. **NFR-021-009**: 1 contrato DRAFT (`admin-credentials`), 1 migración aditiva por motor (3 tablas nuevas, cero `ALTER`/`UPDATE`/`DROP`), cero dependencias nuevas. **SC-021-016**: un administrador creado con usuario y contraseña entra, cambia la temporal, usa `/admin`, y tras 5 fallos queda bloqueado como en el portal.
+
+| Elemento | Cubierto por |
+|---|---|
+| US-021-O (ADM21-010..014) | Bloque O (T3110..T3129), INV-021-009..011, EDGE-021-025..029, SC-021-016, NFR-021-009 |

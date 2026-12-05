@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/avatar-focus.schema.json",
+  "title": "AvatarFocusSchema",
+  "description": "Foto de perfil SIN recorte forzado: punto de encuadre (foco) de la imagen completa [GH:#148, REQ-PRF21-006, REQ-PRF21-007, REQ-PRF21-008, INV-021-007, EDGE-021-022, EDGE-021-023]. Esquemas INCREMENTALES de la feature 021: los de 004 (media, pet) y 011 (user-avatar) no se editan; las respuestas de avatar de mascota y de cuenta los extienden con `avatarFocus`.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-04, [GH:#148] punto 5, decision firme de Neo: la foto NO se recorta al subirla; delta de la 021 pendiente de firma de Neo): +AvatarFocusCoordinate (entero 0..100 = porcentaje CSS de object-position), +AvatarFocus ({x,y}, ambos o ninguno), +AvatarFocusInput (cuerpo de PATCH), +PetAvatarVersionResult y +UserAvatarMeta (avatarVersion + avatarFocus), +PetAvatarFocusFragment (propiedad `avatarFocus` que se anade de forma ADITIVA a Pet y PetSummary de 004; null = centrado 50/50). Sin recorte en el servidor ni en el cliente: se guarda la imagen completa saneada. Fotos anteriores: avatarFocus null (centrado). Estado DRAFT: lo fija solo Neo (Nivel 2).",
+    "traceability": ["REQ-PRF21-006", "REQ-PRF21-007", "REQ-PRF21-008", "REQ-PRF21-009", "INV-021-007", "EDGE-021-022", "EDGE-021-023"]
+  },
+  "$defs": {
+    "AvatarFocusCoordinate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-sdd-error": "ERR-PRF21-AVATAR-FOCUS-INVALID",
+      "description": "Porcentaje (0 = borde izquierdo/superior, 50 = centro, 100 = borde derecho/inferior) que el cliente aplica como `object-position` con `object-fit: cover`. Entero: sin decimales, NaN ni Infinity"
+    },
+    "AvatarFocus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "$ref": "#/$defs/AvatarFocusCoordinate" },
+        "y": { "$ref": "#/$defs/AvatarFocusCoordinate" }
+      },
+      "description": "Punto de encuadre del avatar. Siempre las dos coordenadas; la ausencia de foco se expresa con `null` en la propiedad que lo contiene, nunca con un objeto parcial"
+    },
+    "AvatarFocusInput": {
+      "$ref": "#/$defs/AvatarFocus",
+      "description": "Cuerpo JSON de `PATCH .../avatar/focus`. Mismo objeto que `AvatarFocus`; propiedades desconocidas = 422 ERR-PRF21-AVATAR-FOCUS-INVALID"
+    },
+    "PetAvatarFocusFragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["avatarFocus"],
+      "properties": {
+        "avatarFocus": { "oneOf": [{ "$ref": "#/$defs/AvatarFocus" }, { "type": "null" }] }
+      },
+      "description": "Propiedad que se ANADE (aditiva, solo lectura) a Pet y PetSummary de 004 junto a `avatarVersion`. `null` si no hay avatar o si el avatar es anterior a 021 (el cliente centra 50/50). Nunca entrada del alta/edicion de mascota ni parte del respaldo (como avatarVersion, INV-AVA-001)"
+    },
+    "PetAvatarVersionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["avatarVersion", "avatarFocus"],
+      "properties": {
+        "avatarVersion": { "type": "integer", "minimum": 1 },
+        "avatarFocus": { "oneOf": [{ "$ref": "#/$defs/AvatarFocus" }, { "type": "null" }] }
+      },
+      "description": "Respuesta de putAvatar (200) y patchAvatarFocus (200). Extiende AvatarVersionResult de 004. `patchAvatarFocus` devuelve la MISMA `avatarVersion` (el foco no cambia los bytes)"
+    },
+    "UserAvatarMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["avatarVersion", "avatarFocus"],
+      "properties": {
+        "avatarVersion": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
+        "avatarFocus": { "oneOf": [{ "$ref": "#/$defs/AvatarFocus" }, { "type": "null" }] }
+      },
+      "description": "Respuesta de getUserAvatarMeta (extiende {avatarVersion} de 011): `avatarVersion` null implica `avatarFocus` null. Tambien la de putUserAvatar y patchUserAvatarFocus con `avatarVersion` entero >= 1"
+    }
+  }
+}

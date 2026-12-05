@@ -1,0 +1,127 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos Pet Health & Biometric Tracker API - delta de la feature 021 (foto de perfil sin recorte, punto de encuadre)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 021 (Bloque N, [GH:#148] punto 5): las operaciones de avatar de mascota (004) y de cuenta (011)
+    cuyas RESPUESTAS o ENTRADAS cambian por el punto de encuadre. Los OpenAPI de 004 y 011 permanecen sin cambio; estas operaciones los
+    reemplazan en cuanto a limites de imagen, query y respuesta (mismo operationId y ruta para putAvatar, putUserAvatar y getUserAvatarMeta;
+    patchAvatarFocus y patchUserAvatarFocus son NUEVAS). Errores en application/problem+json (RFC 9457).
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-04, [GH:#148], pendiente de firma de Neo Nivel 2): la imagen se guarda COMPLETA (sin recorte ni cuadrado obligatorio); limites de imagen completa en avatar-focus-annex.md §3 (2 MiB, lado 64..4096, 8 MP); el foco (x,y enteros 0..100) viaja como query focusX/focusY en el PUT y como JSON en el PATCH nuevo; las respuestas llevan avatarFocus (null = centrado). El PATCH no sube bytes, no incrementa avatarVersion y no toca la cola de medios. Orden de validacion del PUT: CSRF/sesion -> permiso -> foco (422) -> tamano (413) -> tipo y firma (415) -> dimensiones y saneado (422)."
+    traceability: [REQ-PRF21-006, REQ-PRF21-007, REQ-PRF21-008, REQ-PRF21-009, INV-021-007, EDGE-021-022, EDGE-021-023]
+servers:
+  - url: http://127.0.0.1:3100/api
+    description: Servidor local (prefijo /api)
+tags:
+  - name: avatar
+paths:
+  /pets/{petId}/avatar:
+    put:
+      tags: [avatar]
+      operationId: putAvatar
+      summary: "Reemplaza el avatar con la imagen COMPLETA (cuerpo crudo JPEG, PNG o WebP, hasta 2 097 152 bytes) y, opcional, su foco [REQ-PRF21-006, REQ-PRF21-007]"
+      description: "Permiso EDIT_PET_BASICS (como 004). Sin `focusX`/`focusY` el foco queda NULL (centrado). Ambos o ninguno: uno solo = 422 ERR-PRF21-AVATAR-FOCUS-INVALID, ANTES de leer el cuerpo. Lado 64..4096 y <= 8 388 608 px en todas las cabeceras declaradas; no se exige cuadrado ni se recorta."
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: focusX, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 100 } }
+        - { name: focusY, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 100 } }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 2097152 } }
+          image/png: { schema: { type: string, format: binary, maxLength: 2097152 } }
+          image/webp: { schema: { type: string, format: binary, maxLength: 2097152 } }
+      responses:
+        "200":
+          description: "Avatar guardado; versión nueva y foco"
+          content:
+            application/json:
+              schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/PetAvatarVersionResult' }
+        "413": { description: "ERR-MEDIA-TOO-LARGE (> 2 097 152 bytes)" }
+        "415": { description: "ERR-MEDIA-TYPE-NOT-ALLOWED (firma no JPEG/PNG/WebP o tipo declarado distinto)" }
+        "422": { description: "ERR-PRF21-AVATAR-FOCUS-INVALID o ERR-PRF21-AVATAR-IMAGE-INVALID (corrupta, lado < 64 o > 4096, > 8 MP)" }
+        "502": { description: "ERR-MEDIA-STORAGE-UNAVAILABLE" }
+  /pets/{petId}/avatar/focus:
+    patch:
+      tags: [avatar]
+      operationId: patchAvatarFocus
+      summary: "Cambia solo el punto de encuadre del avatar vigente, sin subir la imagen [REQ-PRF21-007]"
+      description: "Permiso EDIT_PET_BASICS. No cambia `avatarVersion` ni los bytes ni la cola de medios (la imagen cacheada sigue vigente). Sin avatar: 404 ERR-MEDIA-NOT-FOUND. Idempotente. Cache-Control: no-store."
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/AvatarFocusInput' }
+      responses:
+        "200":
+          description: "Foco guardado; misma versión"
+          content:
+            application/json:
+              schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/PetAvatarVersionResult' }
+        "404": { description: "ERR-PET-NOT-FOUND o ERR-MEDIA-NOT-FOUND (sin avatar)" }
+        "422": { description: "ERR-PRF21-AVATAR-FOCUS-INVALID" }
+  /account/avatar:
+    put:
+      tags: [avatar]
+      operationId: putUserAvatar
+      summary: "Reemplaza la foto de perfil de la cuenta con la imagen COMPLETA (hasta 2 097 152 bytes) y, opcional, su foco [REQ-PRF21-006, REQ-PRF21-007]"
+      description: "Reemplaza el limite de 011 (cuadrada 64..1024, 512 KiB) por el de imagen completa. Mismo limite de 10 subidas por hora. Mismas reglas de foco que putAvatar. Los errores de imagen conservan ERR-PRF11-AVATAR-INVALID-IMAGE."
+      parameters:
+        - { name: focusX, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 100 } }
+        - { name: focusY, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 100 } }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 2097152 } }
+          image/png: { schema: { type: string, format: binary, maxLength: 2097152 } }
+          image/webp: { schema: { type: string, format: binary, maxLength: 2097152 } }
+      responses:
+        "200":
+          description: "Foto guardada"
+          content:
+            application/json:
+              schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/UserAvatarMeta' }
+        "413": { description: "ERR-MEDIA-TOO-LARGE" }
+        "415": { description: "ERR-MEDIA-TYPE-NOT-ALLOWED" }
+        "422": { description: "ERR-PRF21-AVATAR-FOCUS-INVALID o ERR-PRF11-AVATAR-INVALID-IMAGE" }
+        "429": { description: "ERR-RATE-LIMITED" }
+  /account/avatar/focus:
+    patch:
+      tags: [avatar]
+      operationId: patchUserAvatarFocus
+      summary: "Cambia solo el punto de encuadre de la foto de perfil de la cuenta [REQ-PRF21-007]"
+      description: "Solo la propia cuenta (el id sale de la sesion, INV-PRF11-001). No consume el limite de subidas. Sin foto: 404 ERR-PRF11-AVATAR-NOT-FOUND. No cambia `avatarVersion`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/AvatarFocusInput' }
+      responses:
+        "200":
+          description: "Foco guardado"
+          content:
+            application/json:
+              schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/UserAvatarMeta' }
+        "404": { description: "ERR-PRF11-AVATAR-NOT-FOUND" }
+        "422": { description: "ERR-PRF21-AVATAR-FOCUS-INVALID" }
+  /account/avatar/meta:
+    get:
+      tags: [avatar]
+      operationId: getUserAvatarMeta
+      summary: "Version y foco de la foto de perfil de la cuenta [REQ-PRF21-007]"
+      description: "Reemplaza la respuesta `{avatarVersion}` de 011 por UserAvatarMeta. Cache-Control: private, no-store."
+      responses:
+        "200":
+          description: "Metadatos"
+          content:
+            application/json:
+              schema: { $ref: '../schemas/avatar-focus.schema.json#/$defs/UserAvatarMeta' }

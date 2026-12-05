@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/admin-profile.schema.json",
+  "title": "AdminProfileSchema",
+  "description": "Perfil propio del administrador de /admin [GH:#139, REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, INV-021-012, INV-021-013, EDGE-021-031, EDGE-021-032]. Esquemas INCREMENTALES de la feature 021; no editan ningun contrato de 009, 011 ni 015. El administrador se identifica SOLO con Google (admin_identities / admin_delegates): no existe contrasena de administrador, por lo que no hay esquema de cambio de contrasena.",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "DRAFT",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-04, [GH:#139], delta 021-ter pendiente de firma de Neo Nivel 2): +AdminDisplayName, +AdminProfilePreferences, +AdminProfileView, +AdminProfileUpdateInput. El estado lo fija solo Neo.",
+    "traceability": ["REQ-ADM21-005", "REQ-ADM21-006", "REQ-ADM21-007", "INV-021-012", "INV-021-013", "EDGE-021-031", "EDGE-021-032"]
+  },
+  "$defs": {
+    "AdminDisplayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\u0000-\\u001F\\u007F<>]+$",
+      "description": "Nombre visible del administrador; solo lo ve el propio administrador (INV-021-012). Sin caracteres de control ni `<` `>`. Nunca entra en la auditoria ni en los registros. Se recorta (trim) en el servidor antes de validar"
+    },
+    "AdminPlatformRole": { "type": "string", "enum": ["SUPER_ADMIN", "OPERATOR", "SUPPORT"], "readOnly": true },
+    "AdminProfilePreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "timeZone", "notifyPendingRegistrations", "notifyOpenDisputes"],
+      "properties": {
+        "language": { "type": "string", "const": "es", "description": "Unico idioma vigente; el campo reserva la extension sin cambiar el contrato" },
+        "timeZone": { "type": ["string", "null"], "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}$", "description": "Zona IANA o null (usa la del navegador). El servidor valida contra Intl y rechaza lo desconocido" },
+        "notifyPendingRegistrations": { "type": "boolean", "description": "Mostrar solicitudes pendientes en el centro de notificaciones de /admin (REQ-ADM21-003)" },
+        "notifyOpenDisputes": { "type": "boolean", "description": "Mostrar disputas abiertas en el centro de notificaciones de /admin" }
+      }
+    },
+    "AdminProfileView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayName", "email", "role", "isRoot", "avatarVersion", "preferences"],
+      "properties": {
+        "displayName": { "oneOf": [{ "$ref": "#/$defs/AdminDisplayName" }, { "type": "null" }], "description": "null = sin nombre guardado; la interfaz cae al correo" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254, "readOnly": true, "description": "Correo de la identidad de Google; solo lectura (lo fija el acceso verificado)" },
+        "role": { "$ref": "#/$defs/AdminPlatformRole" },
+        "isRoot": { "type": "boolean", "readOnly": true },
+        "avatarVersion": { "type": ["integer", "null"], "minimum": 1, "description": "Version de la foto o null sin foto; la clave del objeto nunca sale (INV-021-013)" },
+        "preferences": { "$ref": "#/$defs/AdminProfilePreferences" }
+      },
+      "description": "[REQ-ADM21-005] Sin fila de perfil devuelve valores por defecto (displayName null, avatarVersion null, notificaciones activas) y 200, nunca 404 (EDGE-021-031). Nunca incluye `adminId`"
+    },
+    "AdminProfileUpdateInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "displayName": { "oneOf": [{ "$ref": "#/$defs/AdminDisplayName" }, { "type": "null" }] },
+        "preferences": { "$ref": "#/$defs/AdminProfilePreferences" }
+      },
+      "description": "[REQ-ADM21-005] Reemplazo parcial a nivel de campo raiz. No acepta `adminId`, `email`, `role` ni `avatarVersion` (additionalProperties false); el sujeto es siempre el de la sesion (INV-021-012)"
+    }
+  }
+}
