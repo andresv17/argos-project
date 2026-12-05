@@ -14,6 +14,8 @@ import { listAdministratorPersons, type PersonView } from './governance-api.ts';
 import { PERSON_LIST_FAILED } from './governance-view.ts';
 import { PersonIdBlock } from './PersonIdEditor.tsx';
 import { PasswordAdminCreate } from './PasswordAdminCreate.tsx';
+import { PasswordAdminList } from './PasswordAdminList.tsx';
+import type { PasswordAdminRow } from './admin-password-api.ts';
 import { systemClock, type Clock } from './admin-clock.ts';
 import {
   ACTION_DONE,
@@ -67,6 +69,9 @@ export interface Confirming {
 export interface AdministratorsViewProps {
   readonly self: SelfView;
   readonly items: readonly DelegateView[];
+  /** 021 (T3118): cuentas con contraseña (`passwordAdmins`); sin ellas la vista es la de 011. */
+  readonly passwordAdmins?: readonly PasswordAdminRow[] | undefined;
+  readonly onPasswordChanged?: (() => Promise<void>) | undefined;
   readonly activeCount: number;
   readonly activeLimit: number;
   readonly nowMs: number;
@@ -181,6 +186,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
       </form>
 
       <PasswordAdminCreate roles={roles} onSessionLost={props.onSessionLost ?? (() => undefined)} />
+      <PasswordAdminList items={props.passwordAdmins ?? []} selfId={self.delegateId} onChanged={props.onPasswordChanged ?? (async () => undefined)} onSessionLost={props.onSessionLost ?? (() => undefined)} />
 
       <div role="status" className="sr-only">
         {message?.kind === 'ok' ? message.text : ''}
@@ -285,6 +291,7 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
   const onSessionLost = useCallback((): void => lostRef.current(), []);
   const visible = canSeeAdministrators(self);
   const [items, setItems] = useState<readonly DelegateView[]>([]);
+  const [passwordAdmins, setPasswordAdmins] = useState<readonly PasswordAdminRow[]>([]);
   const [counts, setCounts] = useState({ activeCount: 0, activeLimit: 20 });
   const [nowMs, setNowMs] = useState(() => clock());
   const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -308,6 +315,7 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
       const result = await fetchDelegates();
       if (result.kind === 'OK') {
         setItems(result.value.items);
+        setPasswordAdmins(result.value.passwordAdmins);
         setCounts({ activeCount: result.value.activeCount, activeLimit: result.value.activeLimit });
         setNowMs(clock());
         setRoleDraft({});
@@ -417,6 +425,8 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
       ownPersonBlock={ownPersonBlock}
       personBlock={personBlock}
       items={items}
+      passwordAdmins={passwordAdmins}
+      onPasswordChanged={() => load(true)}
       activeCount={counts.activeCount}
       activeLimit={counts.activeLimit}
       nowMs={nowMs}

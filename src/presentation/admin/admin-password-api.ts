@@ -19,12 +19,13 @@ interface Reply {
 }
 
 async function post(path: string, body: unknown): Promise<Reply | null> {
+  const hasBody = body !== undefined;
   try {
     const response = await fetch(`${BASE}${path}`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'X-Argos-Request': '1', 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: { Accept: 'application/json', 'X-Argos-Request': '1', ...(hasBody ? { 'Content-Type': 'application/json' } : {}) },
+      ...(hasBody ? { body: JSON.stringify(body) } : {}),
     });
     const problem = (response.headers.get('content-type') ?? '').startsWith('application/problem+json');
     let parsed: unknown = null;
@@ -93,4 +94,28 @@ export async function createPasswordAdmin(username: string, role: PlatformRole):
   if (reply.code === 'ERR-ADM11-DELEGATE-LIMIT-REACHED') return { kind: 'LIMIT' };
   if (reply.status === 422) return { kind: 'INVALID' };
   return { kind: 'FAILED' };
+}
+
+/** Cuenta con contraseña tal como la lista `GET /administrators` (`passwordAdmins`): nunca trae la huella ni la contraseña (INV-021-009). */
+export interface PasswordAdminRow {
+  readonly accountId: string;
+  readonly username: string;
+  readonly role: PlatformRole;
+  readonly status: 'ACTIVE' | 'DISABLED';
+  readonly mustChangePassword: boolean;
+  readonly createdAt: string;
+}
+
+export type StatusResult = { readonly kind: 'OK' } | { readonly kind: 'SESSION_LOST' } | { readonly kind: 'ERROR'; readonly code: string | null };
+
+/**
+ * Desactivar o reactivar una cuenta con contraseña con las rutas existentes `POST /administrators/{id}/{disable,reactivate}` (el servidor resuelve que el id es una cuenta con contraseña;
+ * sin `If-Match` ni cuerpo). Desactivar revoca de inmediato sus sesiones (EDGE-021-029). El resultado se reduce al código `ERR-*`.
+ */
+export async function setPasswordAdminStatus(accountId: string, to: 'ACTIVE' | 'DISABLED'): Promise<StatusResult> {
+  const reply = await post(`/administrators/${encodeURIComponent(accountId)}/${to === 'DISABLED' ? 'disable' : 'reactivate'}`, undefined);
+  if (reply === null) return { kind: 'ERROR', code: null };
+  if (reply.status === 200) return { kind: 'OK' };
+  if (reply.status === 404 && !reply.problem) return { kind: 'SESSION_LOST' };
+  return { kind: 'ERROR', code: reply.code };
 }
