@@ -46,6 +46,9 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'PUT', path: '/api/admin/profile/avatar', access: ALL_ROLES },
   { method: 'DELETE', path: '/api/admin/profile/avatar', access: ALL_ROLES },
   { method: 'POST', path: '/api/admin/session/revoke-others', access: ALL_ROLES },
+  // 021 (Bloque P, #139; admin-notifications.openapi.yaml 0.1.0): estado leido de la campana; los tres roles, sujeto = sesion.
+  { method: 'GET', path: '/api/admin/notifications/read-state', access: ALL_ROLES },
+  { method: 'PUT', path: '/api/admin/notifications/read', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/pending-count', access: ALL_ROLES },
   { method: 'GET', path: '/api/admin/registrations', access: ALL_ROLES },
   { method: 'POST', path: '/api/admin/registrations/{registrationId}/approve', access: ALL_ROLES },

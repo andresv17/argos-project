@@ -244,6 +244,29 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
       .send(Buffer.from(image.bytes));
   });
 
+  // Estado leido de la campana (021, Bloque P, #139; admin-notifications.openapi.yaml 0.1.0). Orden: sesion (404 uniforme, puerta unica) -> origen propio (403, ANTES de leer el cuerpo) -> esquema (422) -> efecto.
+  // El sujeto es SIEMPRE la sesion (INV-021-014); la lectura no renueva ni audita y la escritura audita solo el conteo.
+  app.get('/api/admin/notifications/read-state', async (request, reply) => {
+    const session = adminSessionOfRequest(request);
+    if (session === undefined) return uniformNotFound(reply);
+    return noStore(reply).status(200).send(await useCases.adminGetNotificationReadState.execute(session.adminId));
+  });
+
+  app.put<{ Body: unknown }>(
+    '/api/admin/notifications/read',
+    {
+      onRequest: async (request, reply): Promise<FastifyReply | undefined> => {
+        if (adminSessionOfRequest(request) === undefined) return uniformNotFound(reply);
+        if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+        return undefined;
+      },
+    },
+    async (request, reply) => {
+      const session = adminSessionOfRequest(request)!;
+      return noStore(reply).status(200).send(await useCases.adminMarkNotificationsRead.execute({ adminId: session.adminId, body: jsonBody(request.body) }));
+    },
+  );
+
   // Administradores delegados (011, REQ-ADM11-001..007). Orden: X-Argos-Request (403, hook global) -> sesion (404) -> rol (403, puerta unica, antes del cuerpo) -> origen -> esquema (422) -> efecto.
   // Sin DELETE: la baja es solo `DISABLED` (H-9). Las escrituras con `If-Match` devuelven el delegado y su `ETag`.
   app.get('/api/admin/administrators', async (request, reply) => {

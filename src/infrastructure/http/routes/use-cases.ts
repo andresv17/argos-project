@@ -15,6 +15,7 @@ import {
   RevokeOtherAdminSessionsUseCase,
   UpdateAdminOwnProfileUseCase,
 } from '../../../application/use-cases/admin-profile-use-cases.ts';
+import { GetAdminNotificationReadStateUseCase, MarkAdminNotificationsReadUseCase } from '../../../application/use-cases/admin-notification-read-use-cases.ts';
 import { DeleteAboutPhotoUseCase, GetAdminAboutUseCase, GetPublicAboutPhotoUseCase, GetPublicAboutUseCase, PutAboutPhotoUseCase, UpdateAboutTextUseCase } from '../../../application/use-cases/about-use-cases.ts';
 import {
   ChangeAdminDelegateRoleUseCase,
@@ -183,6 +184,9 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminGetOwnAvatar: new GetAdminOwnAvatarUseCase(deps),
     adminDeleteOwnAvatar: new DeleteAdminOwnAvatarUseCase(deps),
     adminRevokeOtherSessions: new RevokeOtherAdminSessionsUseCase(deps),
+    // Bloque P (021): estado leido de la campana de /admin (sujeto = sesion).
+    adminGetNotificationReadState: new GetAdminNotificationReadStateUseCase(deps),
+    adminMarkNotificationsRead: new MarkAdminNotificationsReadUseCase(deps),
     adminInviteDelegate: new InviteAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminChangeDelegateRole: new ChangeAdminDelegateRoleUseCase(deps, ADMIN_DELEGATE_LIMITS),
     adminDisableDelegate: new DisableAdminDelegateUseCase(deps, ADMIN_DELEGATE_LIMITS),

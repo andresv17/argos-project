@@ -70,7 +70,7 @@ describe.each(BACKENDS)('T3158 estado leido de la campana de /admin (%s)', (back
       { events: [ev('REGISTRATION:')] },
       { events: [ev('REGISTRATION:a b')] },
       { events: [ev('REGISTRATION:a@b.co')] },
-      { events: [ev(`DISPUTE:${'x'.repeat(70)}`)] },
+      { events: [ev(`DISPUTE:${'x'.repeat(73)}`)] },
       { events: [{ key: 'DISPUTE:a1' }] },
       { events: [ev('DISPUTE:a1', 'ayer')] },
       { events: [ev('DISPUTE:a1', '2026-13-45T00:00:00.000Z')] },
