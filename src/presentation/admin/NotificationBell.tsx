@@ -3,10 +3,11 @@
  * centro de Tipi (`NotificationCenter` del portal web): campana con insignia, panel «Pendientes de acción» con una fila por evento, punto y «No leída» en lo no leído, «Marcar todo como leído»
  * y «Ver más pendientes». NO reutiliza su motor de datos (cruzaría la sesión `argos_session` de usuario y su tabla de avisos): los eventos salen SOLO de los clientes admin ya existentes
  * (`fetchRegistrations`, `fetchQueue`: `/api/admin/*` con la cookie `argos_admin_session`) y no se importa de `web/` (guarda T1235). Se cargan al entrar y al abrir la campana, sin sondeo ni
- * temporizadores ni almacenamiento. Diferencia con Tipi: el estado leído vive solo en memoria (no hay persistencia por administrador; crearla sería una tabla nueva, decisión de Neo). Sin
+ * temporizadores ni almacenamiento. El estado leído se persiste por administrador (T3161, REQ-ADM21-015): se lee al cargar (`GET read-state`), se marca de forma optimista y se guarda con `PUT read` (lotes de
+ * <= 200); si el guardado o la lectura fallan, la memoria queda como respaldo y un `StatusBubble` avisa (EDGE-021-033, DD-21-29); lo no guardado se reenvía en el siguiente intento. Sin
  * «Actividad reciente»: /admin no tiene una fuente de eventos resueltos. `Esc` cierra y devuelve el foco a la campana; un clic fuera también cierra.
  *
- * @implements REQ-ADM21-003, INV-021-005, EDGE-021-018
+ * @implements REQ-ADM21-003, REQ-ADM21-015, INV-021-005, INV-021-014, EDGE-021-018, EDGE-021-033, EDGE-021-035
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AdminSectionId } from './admin-sections.ts';
@@ -15,15 +16,21 @@ import {
   NOTIF_ERROR_TEXT,
   NOTIF_EXPIRED_TEXT,
   NOTIF_PAGE_SIZE,
+  NOTIF_PERSIST_ERROR_TEXT,
+  NOTIF_READSTATE_ERROR_TEXT,
   deriveAdminNotifications,
   hasMoreRegistrations,
   markAllRead,
   markRead,
   notificationTimeLabel,
+  persistReadEvents,
+  toReadEvents,
   unreadCount,
   type AdminNotification,
+  type ReadEvent,
 } from './admin-notifications.ts';
 import { fetchQueue, type QueueItem } from './disputes-api.ts';
+import { fetchReadState, markEventsRead } from './notifications-api.ts';
 import { fetchRegistrations, type RegistrationPage } from './registrations-api.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 
@@ -66,7 +73,7 @@ function ItemRow({ item, unread, nowMs, onOpen }: { readonly item: AdminNotifica
 
 export interface AdminNotificationPanelProps {
   readonly state: NotificationState;
-  /** Ids de eventos ya leídos (solo memoria). */
+  /** Claves de eventos ya leídos (persistidas más las pendientes de guardar, en memoria). */
   readonly readIds: ReadonlySet<string>;
   /** Momento actual en ms para la hora relativa; sin él, fecha corta. */
   readonly nowMs?: number;
@@ -76,9 +83,11 @@ export interface AdminNotificationPanelProps {
   readonly onMarkAll: () => void;
   readonly onMore: () => void;
   readonly onRetry: () => void;
+  /** Aviso de advertencia si no se pudo leer o guardar el estado leído (EDGE-021-033). */
+  readonly notice?: string | undefined;
 }
 
-export function AdminNotificationPanel({ state, readIds, nowMs, visible, onOpen, onMarkAll, onMore, onRetry }: AdminNotificationPanelProps): JSX.Element {
+export function AdminNotificationPanel({ state, readIds, nowMs, visible, onOpen, onMarkAll, onMore, onRetry, notice }: AdminNotificationPanelProps): JSX.Element {
   const items = state.kind === 'ready' ? state.items : [];
   const unread = unreadCount(items, readIds);
   return (
@@ -95,6 +104,11 @@ export function AdminNotificationPanel({ state, readIds, nowMs, visible, onOpen,
           </button>
         ) : null}
       </div>
+      {notice === undefined ? null : (
+        <div className="mt-3">
+          <StatusBubble variant="warning">{notice}</StatusBubble>
+        </div>
+      )}
       {state.kind === 'loading' ? (
         <div aria-busy="true" className="mt-3 grid gap-2">
           <span className="sr-only">Cargando notificaciones</span>
@@ -153,12 +167,15 @@ export function NotificationBell({ canSeeDisputes, onNavigate, onSessionLost }: 
   const lost = useRef(onSessionLost);
   lost.current = onSessionLost;
   const request = useRef(0);
+  const pending = useRef(new Map<string, ReadEvent>()); // marcados que el servidor aún no confirmó
+  const [unsaved, setUnsaved] = useState(false);
+  const [readStateFailed, setReadStateFailed] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     const ticket = ++request.current;
-    const [registrations, disputes] = await Promise.all([fetchRegistrations(null), canSeeDisputes ? fetchQueue() : Promise.resolve(null)]);
+    const [registrations, disputes, readState] = await Promise.all([fetchRegistrations(null), canSeeDisputes ? fetchQueue() : Promise.resolve(null), fetchReadState()]);
     if (ticket !== request.current) return;
-    if (registrations.kind === 'SESSION_LOST' || disputes?.kind === 'SESSION_LOST') {
+    if (registrations.kind === 'SESSION_LOST' || disputes?.kind === 'SESSION_LOST' || readState.kind === 'SESSION_LOST') {
       setState({ kind: 'expired' });
       lost.current();
       return;
@@ -168,6 +185,9 @@ export function NotificationBell({ canSeeDisputes, onNavigate, onSessionLost }: 
     const queue: readonly QueueItem[] | null = disputes !== null && disputes.kind === 'OK' ? disputes.value.items : null;
     const asked = canSeeDisputes ? 2 : 1;
     const failed = (registrations.kind === 'FAILED' ? 1 : 0) + (disputes !== null && (disputes.kind === 'FAILED' || disputes.kind === 'INVALID') ? 1 : 0);
+    // Lo leído del servidor se une a la memoria (nunca la pisa); si la lectura falla, se avisa y se sigue con la memoria.
+    setReadStateFailed(readState.kind !== 'OK');
+    if (readState.kind === 'OK') setReadIds((current) => new Set([...current, ...readState.value]));
     if (failed === asked) setState({ kind: 'error' });
     else {
       const input = { registrations: regPage, disputes: queue };
@@ -180,6 +200,18 @@ export function NotificationBell({ canSeeDisputes, onNavigate, onSessionLost }: 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Marca de forma optimista (la memoria ya la tiene) y guarda; lo que falle queda pendiente, sigue leído en memoria y se avisa.
+  const persist = useCallback(async (events: readonly ReadEvent[]): Promise<void> => {
+    for (const event of events) pending.current.set(event.key, event);
+    const result = await persistReadEvents([...pending.current.values()], markEventsRead);
+    for (const key of result.synced) pending.current.delete(key);
+    setUnsaved(pending.current.size > 0);
+    if (result.sessionLost) {
+      setState({ kind: 'expired' });
+      lost.current();
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -237,12 +269,18 @@ export function NotificationBell({ canSeeDisputes, onNavigate, onSessionLost }: 
             readIds={readIds}
             {...(nowMs === undefined ? {} : { nowMs })}
             visible={visible}
+            notice={unsaved ? NOTIF_PERSIST_ERROR_TEXT : readStateFailed ? NOTIF_READSTATE_ERROR_TEXT : undefined}
             onOpen={(item) => {
+              void persist(toReadEvents([item], readIds));
               setReadIds((current) => markRead(current, item.id));
               setOpen(false);
               onNavigate(item.section);
             }}
-            onMarkAll={() => setReadIds((current) => (state.kind === 'ready' ? markAllRead(current, state.items) : current))}
+            onMarkAll={() => {
+              if (state.kind !== 'ready') return;
+              void persist(toReadEvents(state.items, readIds));
+              setReadIds((current) => markAllRead(current, state.items));
+            }}
             onMore={() => setVisible((current) => current + NOTIF_PAGE_SIZE)}
             onRetry={() => void load()}
           />
