@@ -191,6 +191,7 @@ export function NotificationBell({ canSeeDisputes, onNavigate, onSessionLost }: 
     if (failed === asked) setState({ kind: 'error' });
     else {
       const input = { registrations: regPage, disputes: queue };
+      // nosemgrep: tests.security.sast-rules.argos-no-entropy-outside-adapters — reloj del navegador solo para la antigüedad mostrada de los avisos (sin entropía; mismo criterio que SessionExpiryNotice)
       setNowMs(Date.now());
       setState({ kind: 'ready', items: deriveAdminNotifications(input), more: hasMoreRegistrations(input) });
     }

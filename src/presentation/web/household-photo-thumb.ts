@@ -21,6 +21,7 @@ export function householdThumbFailureMessage(isDev: boolean): string | null {
 
 /** `true` solo en el servidor de desarrollo de Vite. */
 export function isDevEnvironment(): boolean {
+  // nosemgrep: tests.security.sast-rules.argos-no-process-env-outside-config — bandera DEV de Vite (import.meta.env, no process.env) solo para el texto del almacén de desarrollo
   return (import.meta as { readonly env?: { readonly DEV?: boolean } }).env?.DEV === true;
 }
 
