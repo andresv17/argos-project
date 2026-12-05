@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { bootEnv, loginRoot, onboard, problemCode, type Backend, type Env, type Resp } from '../fixtures/admin-delegates-011.ts';
+import type { FixedClockAdapter } from '../../src/infrastructure/adapters/fixed-clock.adapter.ts';
+import { adminKit } from '../fixtures/admin-fixtures.ts';
+import { bootEnv, DELEGATE_ROOT_EMAIL, envOverUow, loginRoot, onboard, problemCode, type Backend, type Env, type Resp } from '../fixtures/admin-delegates-011.ts';
+import { createPostgresConcurrentEngine, TEST_DATABASE_URL } from '../fixtures/concurrent-engines.ts';
 
 /**
  * T3158 (021, Bloque P, [GH:#139]; contrato `admin-notifications` 0.1.0 DRAFT): `GET /api/admin/notifications/read-state` y `PUT /api/admin/notifications/read`.
  * 404 uniforme sin cookie de administracion o con `argos_session`; 403 ERR-AUTH-CSRF-REJECTED sin origen propio o sin `X-Argos-Request`; 422 ERR-SCHEMA-VALIDATION-FAILED
  * (events 1..200, clave REGISTRATION|DISPUTE:<id opaco>, createdAt ISO, sin propiedades extra ni claves repetidas); 200 `{marked:n}` idempotente (la primera lectura gana); el sujeto es la
  * sesion, nunca un `adminId` de la peticion; ventana de 90 dias por `createdAt` del evento; tope 500 del GET; los tres roles leen y escriben solo lo propio; la auditoria solo cuenta.
- * Orden de errores: 404, 403, 422.
+ * Orden de errores: 404, 403, 422. PostgreSQL real (H-LINK-P-PG-02) solo con TEST_DATABASE_URL (describe.skipIf al final).
  *
  * @implements REQ-ADM21-015, INV-021-014, EDGE-021-030, EDGE-021-034, EDGE-021-035
  */
@@ -142,5 +145,53 @@ describe.each(BACKENDS)('T3158 estado leido de la campana de /admin (%s)', (back
       expect(JSON.stringify(env.db.prepare('SELECT * FROM admin_audit_entries').all())).not.toContain('secreta');
     }
     expect(env.logs.join('\n')).not.toContain('secreta');
+  });
+});
+
+/** H-LINK-P-PG-02: la misma superficie sobre PostgreSQL 17 real (esquema efimero por prueba); se omite sin TEST_DATABASE_URL. */
+async function bootPostgres(): Promise<Env> {
+  const engine = await createPostgresConcurrentEngine();
+  const deps = engine.depsA();
+  return envOverUow('postgres', engine.uowA, adminKit([DELEGATE_ROOT_EMAIL]), deps.clock as FixedClockAdapter, deps, () => engine.dispose());
+}
+
+describe.skipIf(TEST_DATABASE_URL === undefined || TEST_DATABASE_URL === '')('T3158 estado leido de la campana de /admin (PostgreSQL)', { timeout: 60_000 }, () => {
+  it('[REQ-ADM21-015][EDGE-021-035] 200 con lectura de lo marcado; PUT idempotente: la segunda vez marca 0', async () => {
+    env = await bootPostgres();
+    const root = await loginRoot(env);
+    const empty = await readState(env, root);
+    expect([empty.status, empty.json]).toEqual([200, { readKeys: [] }]);
+    const first = await markRead(env, root, { events: [ev('REGISTRATION:a1'), ev('DISPUTE:d1')] });
+    expect([first.status, first.json]).toEqual([200, { marked: 2 }]);
+    const again = await markRead(env, root, { events: [ev('REGISTRATION:a1'), ev('DISPUTE:d1')] });
+    expect([again.status, again.json]).toEqual([200, { marked: 0 }]);
+    const state = await readState(env, root);
+    expect(state.status).toBe(200);
+    expect(keysOf(state).sort()).toEqual(['DISPUTE:d1', 'REGISTRATION:a1']);
+  });
+
+  it('[EDGE-021-034] ventana de 90 dias por createdAt del evento', async () => {
+    env = await bootPostgres();
+    const root = await loginRoot(env);
+    await markRead(env, root, { events: [ev('REGISTRATION:vieja', OLD), ev('REGISTRATION:reciente')] });
+    expect(keysOf(await readState(env, root))).toEqual(['REGISTRATION:reciente']);
+  });
+
+  it('[INV-021-014] dos administradores quedan aislados', async () => {
+    env = await bootPostgres();
+    const root = await loginRoot(env);
+    const operator = await onboard(env, root, 'operador@example.test', 'OPERATOR');
+    expect((await markRead(env, root, { events: [ev('REGISTRATION:solo-root')] })).json).toEqual({ marked: 1 });
+    expect((await markRead(env, operator.cookie, { events: [ev('REGISTRATION:solo-root'), ev('DISPUTE:solo-operator')] })).json).toEqual({ marked: 2 });
+    expect(keysOf(await readState(env, root))).toEqual(['REGISTRATION:solo-root']);
+    expect(keysOf(await readState(env, operator.cookie)).sort()).toEqual(['DISPUTE:solo-operator', 'REGISTRATION:solo-root']);
+  });
+
+  it('[EDGE-021-030] sin cookie: el 404 uniforme en GET y PUT', async () => {
+    env = await bootPostgres();
+    const g = await readState(env, null);
+    expect([g.status, g.text]).toEqual([404, 'Not Found']);
+    const p = await markRead(env, null, { events: [ev('REGISTRATION:a1')] });
+    expect([p.status, p.text]).toEqual([404, 'Not Found']);
   });
 });
