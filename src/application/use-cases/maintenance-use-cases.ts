@@ -8,6 +8,7 @@
 
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
 import { adminAvatarObjectKey } from '../../domain/media/media-keys.ts';
+import { NO_PASSWORD_SENTINEL } from '../../domain/auth/password-sentinel.ts';
 import {
   ARBITER_AUDIT_RETENTION_DAYS,
   CARE_LOG_MEDICATION_RETENTION_DAYS,
@@ -267,6 +268,37 @@ async function eraseAdminProfile(r: Pick<RepositorySet, 'adminProfiles' | 'media
   if (profile === null) return;
   if (profile.avatarObjectId !== null) await r.mediaQueue.enqueue(adminAvatarObjectKey(adminId, profile.avatarObjectId), 'DELETE', now);
   await r.adminProfiles.deleteByAdminId(adminId);
+}
+
+export type AdminErasureOutcome = 'WOULD_RETIRE' | 'RETIRED' | 'NOT_FOUND' | 'ROOT_PROTECTED' | 'NOT_DISABLED' | 'ALREADY_RETIRED';
+
+/**
+ * 021 (T-RET-2, DD-21-36, DD-21-37): supresion A PETICION de un administrador con contrasena ya `DISABLED`, SIN esperar los 365 dias y SOLO a ese `admin_id`. Reusa la misma baja que la purga programada
+ * (`anonymizeDisabledBefore` con `onlyAdminId`, intentos, sesiones y `eraseAdminProfile`) en UNA transaccion. El usuario raiz (`rootEmails`, resuelto por su identidad) nunca se da de baja por aqui.
+ * `apply = false` (simulacro) solo lee. No exige el acta: eso lo hace el script (la orden de Neo es del operador, no de la capa de aplicacion).
+ * @implements REQ-ADM21-010, INV-021-015, INV-ARCH-006
+ */
+export async function anonymizeAdminOnRequest(
+  deps: Pick<ApplicationDeps, 'uow' | 'clock'>,
+  input: { readonly adminId: string; readonly rootEmails: readonly string[]; readonly apply: boolean },
+): Promise<AdminErasureOutcome> {
+  return deps.uow.runInTransaction(async (r) => {
+    const credential = await r.adminCredentials.findByAdminId(input.adminId);
+    if (credential === null) return 'NOT_FOUND';
+    const rootIdentities = await Promise.all(input.rootEmails.map((email) => r.adminIdentities.findByEmail(email)));
+    if (rootIdentities.some((identity) => identity?.adminId === input.adminId)) return 'ROOT_PROTECTED';
+    if (credential.passwordHash === NO_PASSWORD_SENTINEL) return 'ALREADY_RETIRED';
+    if (credential.status !== 'DISABLED') return 'NOT_DISABLED';
+    if (!input.apply) return 'WOULD_RETIRE';
+    const now = deps.clock.nowIsoTimestamp();
+    const retired = await r.adminCredentials.anonymizeDisabledBefore(shiftIsoTimestamp(now, 1), now, input.adminId);
+    for (const { adminId, formerUsernameLower } of retired) {
+      await r.adminCredentials.replaceFailures(formerUsernameLower, []);
+      await r.adminCredentials.deleteSessionsByAdminId(adminId);
+      await eraseAdminProfile(r, adminId, now);
+    }
+    return retired.length === 1 ? 'RETIRED' : 'NOT_FOUND';
+  });
 }
 
 /**

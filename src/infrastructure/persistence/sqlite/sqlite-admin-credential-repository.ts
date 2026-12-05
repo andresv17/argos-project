@@ -58,7 +58,7 @@ export function adminCredentialRepository(db: SqliteDatabase): AdminCredentialRe
   const person = db.prepare<[string], { person_id: string | null }>('SELECT person_id FROM admin_credentials WHERE admin_id = ?');
   const replace = db.prepare('UPDATE admin_credentials SET password_hash = ?, must_change_password = ?, password_changed_at = ?, updated_at = ? WHERE admin_id = ? AND password_hash = ?');
   const status = db.prepare('UPDATE admin_credentials SET status = ?, updated_at = ? WHERE admin_id = ?');
-  const retirable = db.prepare<[string, string], { admin_id: string; username_lower: string }>("SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < ? AND password_hash <> ?");
+  const retirable = db.prepare<[string, string, string | null, string | null], { admin_id: string; username_lower: string }>("SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < ? AND password_hash <> ? AND (? IS NULL OR admin_id = ?)");
   const retire = db.prepare('UPDATE admin_credentials SET username = ?, username_lower = ?, password_hash = ?, person_id = NULL, updated_at = ? WHERE admin_id = ?');
 
   const insertSession = db.prepare('INSERT INTO admin_credential_sessions (token_hash, admin_id, created_at, last_activity_at, revoked_at) VALUES (?, ?, ?, ?, ?)');
@@ -98,8 +98,8 @@ export function adminCredentialRepository(db: SqliteDatabase): AdminCredentialRe
     async setStatus(adminId, to, updatedAt) {
       return status.run(to, updatedAt, adminId).changes === 1;
     },
-    async anonymizeDisabledBefore(disabledBefore, now) {
-      const rows = retirable.all(disabledBefore, NO_PASSWORD_SENTINEL);
+    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId) {
+      const rows = retirable.all(disabledBefore, NO_PASSWORD_SENTINEL, onlyAdminId ?? null, onlyAdminId ?? null);
       for (const row of rows) {
         const alias = `retirado-${row.admin_id}`;
         retire.run(alias, alias, NO_PASSWORD_SENTINEL, now, row.admin_id);

@@ -1,0 +1,155 @@
+/**
+ * T-RET-2 (021, Bloque R; DD-21-36, DD-21-37, INV-021-015): `scripts/anonymize-admin.ts`, supresion a peticion de un administrador. Simulacro por defecto (sin cambios), `--apply` solo con acta
+ * escrita de Neo (existente y no vacia), el usuario raiz se rechaza, y con acta valida anonimiza (alias `retirado-<admin_id completo>`) y borra perfil, intentos y sesiones, y encola la foto.
+ * Memoria y SQLite; la rama PostgreSQL (CTE con `onlyAdminId`) NO se ejecuta aqui.
+ * @implements REQ-ADM21-010, INV-021-015, EDGE-021-036
+ */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { AdminCredentialRecord } from '../../../src/application/ports/admin-credential.port.ts';
+import type { AdminProfileRecord } from '../../../src/application/ports/admin-profile.port.ts';
+import type { UnitOfWorkPort } from '../../../src/application/ports/unit-of-work.port.ts';
+import { NO_PASSWORD_SENTINEL } from '../../../src/domain/auth/password-sentinel.ts';
+import { adminAvatarObjectKey } from '../../../src/domain/media/media-keys.ts';
+import { FixedClockAdapter } from '../../../src/infrastructure/adapters/fixed-clock.adapter.ts';
+import { InMemoryUnitOfWork } from '../../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
+import { assertActa, assertAllowedTarget, parseArgs, runAnonymizeAdmin, type Args } from '../../../scripts/anonymize-admin.ts';
+import { canonicalState } from '../../fixtures/application-harness.ts';
+import { createSqliteConcurrentEngine } from '../../fixtures/concurrent-engines.ts';
+
+const NOW = '2026-12-05T12:00:00.000Z';
+const DAY = 86_400_000;
+const at = (ms: number): string => new Date(Date.parse(NOW) + ms).toISOString();
+const id = (n: number): string => `c${n}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const OBJECT = 'd1000000-0000-4000-8000-000000000001';
+const ROOT_EMAIL = 'raiz@example.test';
+const HASH = 'scrypt$32768$8$1$c2FsdA==$aGFzaA==';
+
+const credential = (n: number, status: 'ACTIVE' | 'DISABLED'): AdminCredentialRecord => ({
+  adminId: id(n), username: `Operadora.${n}`, usernameLower: `operadora.${n}`, passwordHash: HASH, mustChangePassword: false, passwordChangedAt: at(-500 * DAY),
+  role: 'OPERATOR', status, personId: `1000000${n}`, createdByAdminId: id(9), createdAt: at(-600 * DAY), updatedAt: at(-10 * DAY),
+});
+const profile = (n: number): AdminProfileRecord => ({
+  adminId: id(n), displayName: `Nombre ${n}`, language: 'es', timeZone: 'America/Bogota', notifyPendingRegistrations: true, notifyOpenDisputes: false,
+  avatarVersion: 3, avatarObjectId: OBJECT, version: 4, createdAt: at(-600 * DAY), updatedAt: at(-450 * DAY),
+});
+const clock = (): FixedClockAdapter => {
+  const c = new FixedClockAdapter();
+  c.setClock(NOW.slice(0, 10), NOW);
+  return c;
+};
+
+const dirs: string[] = [];
+const disposers: Array<() => Promise<void>> = [];
+afterEach(async () => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const d of disposers.splice(0)) await d();
+});
+const tmpFile = (content: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'acta-'));
+  dirs.push(dir);
+  const path = join(dir, 'acta.md');
+  writeFileSync(path, content);
+  return path;
+};
+const args = (adminId: string, over: Partial<Args> = {}): Args => ({ adminId, db: 'data/argos.sqlite', apply: false, acta: null, confirmPostgres: false, ...over });
+
+describe('T-RET-2 argumentos y compuertas del script', () => {
+  it('[DD-21-36] --apply sin acta se rechaza; el simulacro no la exige', () => {
+    expect(() => assertActa(args(id(1), { apply: true }))).toThrow(/acta/);
+    expect(assertActa(args(id(1)))).toBeUndefined();
+  });
+  it('[DD-21-36] acta inexistente, directorio o vacia (solo espacios) se rechazan; con contenido pasa', () => {
+    expect(() => assertActa(args(id(1), { apply: true, acta: '/no/existe/acta.md' }))).toThrow(/no existe/);
+    expect(() => assertActa(args(id(1), { apply: true, acta: tmpdir() }))).toThrow(/no existe o no es un fichero/);
+    expect(() => assertActa(args(id(1), { apply: true, acta: tmpFile('  \n\t ') }))).toThrow(/vacia/);
+    expect(assertActa(args(id(1), { apply: true, acta: tmpFile('Orden de Neo: suprimir al administrador') }))).toBeUndefined();
+  });
+  it('se niega en produccion y en Postgres sin --confirm-postgres; acepta SQLite local', () => {
+    expect(() => assertAllowedTarget(args(id(1)), { NODE_ENV: 'production' })).toThrow(/produccion/);
+    expect(() => assertAllowedTarget(args(id(1)), { DATABASE_URL: 'postgres://x' })).toThrow(/--confirm-postgres/);
+    expect(() => assertAllowedTarget(args(id(1)), { ARGOS_DB_DRIVER: 'postgres' })).toThrow(/--confirm-postgres/);
+    expect(assertAllowedTarget(args(id(1), { confirmPostgres: true }), { DATABASE_URL: 'postgres://x' })).toBe('postgres');
+    expect(() => assertAllowedTarget(args(id(1), { db: 'postgres://host/db' }), {})).toThrow(/\.sqlite/);
+    expect(assertAllowedTarget(args(id(1)), {})).toBe('sqlite');
+  });
+  it('parseArgs exige --admin-id uuid y reconoce --apply/--acta', () => {
+    expect(() => parseArgs([])).toThrow(/--admin-id/);
+    expect(() => parseArgs(['--admin-id', 'x'])).toThrow(/--admin-id/);
+    expect(parseArgs(['--admin-id', id(1), '--apply', '--acta', 'a.md'])).toMatchObject({ adminId: id(1), apply: true, acta: 'a.md' });
+  });
+});
+
+const FACTORIES: ReadonlyArray<{ name: string; make: () => Promise<UnitOfWorkPort> }> = [
+  { name: 'memoria', make: async () => new InMemoryUnitOfWork(canonicalState()) },
+  { name: 'SQLite', make: async () => ((e) => (disposers.push(() => e.dispose()), e.uowA))(await createSqliteConcurrentEngine()) },
+];
+
+for (const factory of FACTORIES) {
+  describe(`T-RET-2 supresion a peticion (${factory.name})`, { timeout: 60_000 }, () => {
+    const boot = async (): Promise<UnitOfWorkPort> => {
+      const uow = await factory.make();
+      await uow.runInTransaction(async (r) => {
+        // 1 y 4: DISABLED recientes (10 d, muy por debajo de 365). 2: ACTIVE. 3: DISABLED reciente que ES la identidad raiz.
+        for (const n of [1, 2, 3, 4]) {
+          expect(await r.adminCredentials.insertIfAbsent(credential(n, n === 2 ? 'ACTIVE' : 'DISABLED'))).toBe(true);
+          expect(await r.adminProfiles.insertIfAbsent(profile(n))).toBe(true);
+        }
+        await r.adminIdentities.insertIfAbsent({ adminId: id(3), provider: 'GOOGLE', providerSubject: 'sub-raiz', email: ROOT_EMAIL, createdAt: at(-700 * DAY) });
+        await r.adminCredentials.replaceFailures('operadora.1', [at(-1 * DAY)]);
+      });
+      return uow;
+    };
+    const run = (uow: UnitOfWorkPort, adminId: string, apply: boolean, acta: string | null = null) =>
+      runAnonymizeAdmin(args(adminId, { apply, acta }), { uow, clock: clock(), rootEmails: [ROOT_EMAIL] });
+    const cred = (u: UnitOfWorkPort, n: number) => u.runInTransaction((r) => r.adminCredentials.findByAdminId(id(n)));
+    const prof = (u: UnitOfWorkPort, n: number) => u.runInTransaction((r) => r.adminProfiles.find(id(n)));
+    const snapshot = async (u: UnitOfWorkPort) => JSON.stringify([await cred(u, 1), await cred(u, 4), await prof(u, 1), await prof(u, 4)]);
+
+    it('[DD-21-36] simulacro por defecto: informa WOULD_RETIRE y no cambia nada', async () => {
+      const uow = await boot();
+      const before = await snapshot(uow);
+      expect(await run(uow, id(1), false)).toBe('WOULD_RETIRE');
+      expect(await snapshot(uow)).toBe(before);
+    });
+
+    it('[DD-21-36] --apply sin acta y con acta vacia se rechazan ANTES de tocar nada', async () => {
+      const uow = await boot();
+      const before = await snapshot(uow);
+      await expect(run(uow, id(1), true)).rejects.toThrow(/acta/);
+      await expect(run(uow, id(1), true, tmpFile('   '))).rejects.toThrow(/vacia/);
+      expect(await snapshot(uow)).toBe(before);
+    });
+
+    it('[DD-21-36] el usuario raiz se rechaza aun con acta valida, y no se toca', async () => {
+      const uow = await boot();
+      const before = JSON.stringify([await cred(uow, 3), await prof(uow, 3)]);
+      expect(await run(uow, id(3), true, tmpFile('Orden de Neo'))).toBe('ROOT_PROTECTED');
+      expect(JSON.stringify([await cred(uow, 3), await prof(uow, 3)])).toBe(before);
+    });
+
+    it('rechaza ACTIVE (se deshabilita primero) e id inexistente, sin cambios', async () => {
+      const uow = await boot();
+      const acta = tmpFile('Orden de Neo');
+      expect(await run(uow, id(2), true, acta)).toBe('NOT_DISABLED');
+      expect(await run(uow, id(8), true, acta)).toBe('NOT_FOUND');
+      expect(await cred(uow, 2)).toEqual(credential(2, 'ACTIVE'));
+    });
+
+    it('[DD-21-36/37] --apply con acta valida anonimiza SOLO a esa cuenta (alias con admin_id completo), borra perfil e intentos y encola la foto; es idempotente', async () => {
+      const uow = await boot();
+      const acta = tmpFile('Orden firmada por Neo: suprimir al administrador');
+      expect(await run(uow, id(1), true, acta)).toBe('RETIRED');
+      expect(await cred(uow, 1)).toEqual({ ...credential(1, 'DISABLED'), username: `retirado-${id(1)}`, usernameLower: `retirado-${id(1)}`, passwordHash: NO_PASSWORD_SENTINEL, personId: null, updatedAt: NOW });
+      expect(await prof(uow, 1)).toBeNull();
+      expect((await uow.runInTransaction((r) => r.mediaQueue.findByKey(adminAvatarObjectKey(id(1), OBJECT))))?.reason).toBe('DELETE');
+      expect(await uow.runInTransaction((r) => r.adminCredentials.listFailures('operadora.1'))).toEqual([]);
+      // La otra cuenta DISABLED (4, tambien reciente) y la ACTIVE (2) quedan intactas: la baja es por admin_id, no por corte.
+      expect(await cred(uow, 4)).toEqual(credential(4, 'DISABLED'));
+      expect(await prof(uow, 4)).toEqual(profile(4));
+      expect(await run(uow, id(1), true, acta)).toBe('ALREADY_RETIRED');
+    });
+  });
+}
