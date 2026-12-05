@@ -80,4 +80,4 @@ Sin migraciones nuevas en este delta (la baja no necesita columnas); sin contrat
 4. **Copias previas fuera del repositorio, con caducidad de 30 días** (ubicación concreta se fija en T-RET-3).
 5. **Purga unificada** de la baja de credenciales/perfiles de 021 con la purga de delegados de 011 (T-RET-1; DEUDA-011-PURGA-DELEGADOS).
 
-**Firma formal de Neo (Nivel 2):** `[ ] Firmada` — nombre/fecha: _______ (solo Neo la marca; ningún agente la rellena). Aprobación de contenido registrada arriba.
+**Firma formal de Neo (Nivel 2):** `[x] Firmada` — Firmada por Neo el 2026-12-05 (orden directa de Neo, Nivel 2, registrada por `/architect`). Aprobación de contenido registrada arriba.
