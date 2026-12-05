@@ -13,7 +13,17 @@ export function adminNotificationReadRepository(db: SqliteDatabase): AdminNotifi
     'SELECT event_key FROM admin_notification_reads WHERE admin_id = ? AND event_created_at >= ? ORDER BY event_created_at DESC, event_key ASC LIMIT ?',
   );
   const insert = db.prepare('INSERT INTO admin_notification_reads (admin_id, event_key, event_created_at, read_at) VALUES (?, ?, ?, ?) ON CONFLICT (admin_id, event_key) DO NOTHING');
+  const purge = db.prepare<[string, number]>(
+    'DELETE FROM admin_notification_reads WHERE (admin_id, event_key) IN (SELECT admin_id, event_key FROM admin_notification_reads WHERE event_created_at < ? LIMIT ?)',
+  );
+  const eraseAdmin = db.prepare<[string]>('DELETE FROM admin_notification_reads WHERE admin_id = ?');
   return {
+    async purgeEventsCreatedBefore(cutoff, limit) {
+      return purge.run(cutoff, limit).changes;
+    },
+    async deleteByAdminId(adminId) {
+      return eraseAdmin.run(adminId).changes;
+    },
     async listReadKeys(adminId, sinceEventCreatedAt, limit) {
       return list.all(adminId, sinceEventCreatedAt, limit).map((row) => row.event_key);
     },

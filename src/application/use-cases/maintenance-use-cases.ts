@@ -25,7 +25,8 @@ import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
-import { EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
+import { ADMIN_NOTIFICATION_READ_PURGE_BATCH, ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS, ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS, EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
+import { ADMIN_NOTIFICATION_RETENTION_DAYS } from '../../domain/admin/admin-notification-read.ts';
 import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
@@ -263,9 +264,10 @@ export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clo
 
 /**
  * 021 (T-RET-1, DD-21-34, INV-021-015): borra la fila de `admin_profiles` del administrador dado de baja y ENCOLA el borrado de su foto (cola de claves existente, nunca dentro de la transaccion de
- * la base: el borrado real lo hace el drenaje). Idempotente: sin perfil no hace nada. Las lecturas de la campana (`admin_notification_reads`) no existen aun en el codigo (DRAFT 0051/0055).
+ * la base: el borrado real lo hace el drenaje). Idempotente: sin perfil no hace nada. Tambien borra, en la misma transaccion, las lecturas de la campana del administrador (`admin_notification_reads`, H-RAMA-03); se hace aunque no tenga perfil.
  */
-async function eraseAdminProfile(r: Pick<RepositorySet, 'adminProfiles' | 'mediaQueue'>, adminId: string, now: string): Promise<void> {
+async function eraseAdminProfile(r: Pick<RepositorySet, 'adminProfiles' | 'mediaQueue' | 'adminNotificationReads'>, adminId: string, now: string): Promise<void> {
+  await r.adminNotificationReads.deleteByAdminId(adminId);
   const profile = await r.adminProfiles.find(adminId);
   if (profile === null) return;
   if (profile.avatarObjectId !== null) await r.mediaQueue.enqueue(adminAvatarObjectKey(adminId, profile.avatarObjectId), 'DELETE', now);
@@ -452,6 +454,35 @@ export async function purgeEmailInvitations(deps: Pick<ApplicationDeps, 'uow' | 
   }
 }
 
+/** Conteo de la purga de lecturas de la campana de /admin: solo un número. */
+export interface AdminNotificationReadMaintenanceResult {
+  readonly readsPurged: number;
+}
+
+/**
+ * Retención de las lecturas de la campana de /admin (021, T3162, EDGE-021-034, NFR-021-010; sin planificador nuevo): borra `admin_notification_reads` con `event_created_at` ESTRICTAMENTE anterior a
+ * ahora − `ADMIN_NOTIFICATION_RETENTION_DAYS` (90; el borde exacto se conserva, igual que la ventana de lectura). Por LOTES de `ADMIN_NOTIFICATION_READ_PURGE_BATCH`, una UoW con `lock_timeout` corto por lote y
+ * presupuesto de tiempo entre lotes: idempotente y reanudable (un lote fallido o un presupuesto agotado termina la pasada; la siguiente continúa). Solo el conteo, sin identificadores. Nunca lanza.
+ * @implements REQ-ADM21-015, EDGE-021-034, NFR-021-010
+ */
+export async function purgeAdminNotificationReads(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<AdminNotificationReadMaintenanceResult> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  const cutoff = shiftIsoTimestamp(startedAt, -ADMIN_NOTIFICATION_RETENTION_DAYS * DAY_MS);
+  let readsPurged = 0;
+  for (;;) {
+    let batch: number;
+    try {
+      batch = await deps.uow.runInTransaction((r) => r.adminNotificationReads.purgeEventsCreatedBefore(cutoff, ADMIN_NOTIFICATION_READ_PURGE_BATCH), { lockTimeoutMs: ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS });
+    } catch (error) {
+      reportMaintenanceFailure('purgeAdminNotificationReads', error); // sin identificadores; la siguiente pasada reanuda
+      return { readsPurged };
+    }
+    readsPurged += batch;
+    if (batch < ADMIN_NOTIFICATION_READ_PURGE_BATCH) return { readsPurged };
+    if (Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS) return { readsPurged };
+  }
+}
+
 /** Conteos de la purga de cuidado: solo números. */
 export interface CareMaintenanceResult {
   readonly entriesPurged: number;
@@ -591,6 +622,7 @@ export async function runMaintenance(
   await purgeDelegateData(deps);
   await purgeAdminCredentialData(deps); // 021 (H-RAMA-021O-03): sesiones e intentos caducados del acceso con contrasena
   await purgeOwnershipData(deps);
+  await purgeAdminNotificationReads(deps); // 021 (T3162): lecturas de la campana de /admin con evento de mas de 90 dias; solo conteo
   await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
   await purgeCareData(deps);
   await purgeCareLinkData(deps);

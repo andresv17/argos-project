@@ -24,4 +24,11 @@ export interface AdminNotificationReadRepositoryPort {
    * pasaron a leidas en esta llamada (0 si todas ya lo estaban o la lista esta vacia).
    */
   markRead(adminId: string, events: readonly AdminNotificationReadEventInput[], readAt: string): Promise<number>;
+  /**
+   * Retencion (T3162, EDGE-021-034): borra como mucho `limit` filas, de CUALQUIER administrador, con `event_created_at` ESTRICTAMENTE anterior a `cutoff` (90 dias; el borde exacto se conserva).
+   * Devuelve cuantas borro; un valor menor que `limit` indica que ya no quedan vencidas. Idempotente.
+   */
+  purgeEventsCreatedBefore(cutoff: string, limit: number): Promise<number>;
+  /** Baja definitiva (H-RAMA-03): borra TODAS las filas de `adminId` y de nadie mas. Devuelve cuantas. Idempotente. */
+  deleteByAdminId(adminId: string): Promise<number>;
 }

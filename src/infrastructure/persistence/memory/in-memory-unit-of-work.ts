@@ -1283,6 +1283,16 @@ function memoryAdminNotificationReadRepository(state: MemoryState): AdminNotific
       }
       return marked;
     },
+    async purgeEventsCreatedBefore(cutoff, limit) {
+      const doomed = rows().filter((r) => r.eventCreatedAt < cutoff).slice(0, limit);
+      state.adminNotificationReads = rows().filter((r) => !doomed.includes(r));
+      return doomed.length;
+    },
+    async deleteByAdminId(adminId) {
+      const before = rows().length;
+      state.adminNotificationReads = rows().filter((r) => r.adminId !== adminId);
+      return before - rows().length;
+    },
   };
 }
 

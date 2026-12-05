@@ -10,6 +10,17 @@ import type { PoolClientLike } from './postgres-database.ts';
 
 export function adminNotificationReadRepository(client: PoolClientLike): AdminNotificationReadRepositoryPort {
   return {
+    async purgeEventsCreatedBefore(cutoff, limit) {
+      const result = await client.query(
+        'DELETE FROM admin_notification_reads WHERE (admin_id, event_key) IN (SELECT admin_id, event_key FROM admin_notification_reads WHERE event_created_at < $1 LIMIT $2)',
+        [cutoff, limit],
+      );
+      return result.rowCount ?? 0;
+    },
+    async deleteByAdminId(adminId) {
+      const result = await client.query('DELETE FROM admin_notification_reads WHERE admin_id = $1', [adminId]);
+      return result.rowCount ?? 0;
+    },
     async listReadKeys(adminId, sinceEventCreatedAt, limit) {
       const { rows } = await client.query('SELECT event_key FROM admin_notification_reads WHERE admin_id = $1 AND event_created_at >= $2 ORDER BY event_created_at DESC, event_key ASC LIMIT $3', [
         adminId,
