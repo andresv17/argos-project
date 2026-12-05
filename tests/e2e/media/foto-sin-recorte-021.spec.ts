@@ -90,7 +90,7 @@ test.describe('foto de perfil sin recorte (T3103)', () => {
     const page = await newPage();
     await openEditor(page, 'Argos');
     await page.locator('#avatar-file').setInputFiles({ name: 'ancha.png', mimeType: 'image/png', buffer: (await makeImage(page, 'image/png', 400, 200))! });
-    const preview = page.getByRole('img', { name: /Vista previa circular/ });
+    const preview = page.getByRole('group', { name: /Vista previa circular/ });
     await expect(preview).toBeVisible();
     await expect(page.getByTestId('avatar-framing-full')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Acercar' })).toHaveCount(0); // sin zoom
@@ -131,7 +131,7 @@ test.describe('foto de perfil sin recorte (T3103)', () => {
     const page = await newPage();
     await openEditor(page, 'Argos');
     await page.getByRole('button', { name: 'Cambiar encuadre' }).click();
-    const preview = page.getByRole('img', { name: /Vista previa circular/ });
+    const preview = page.getByRole('group', { name: /Vista previa circular/ });
     await expect(preview).toBeVisible();
     expect(isBlue(await previewPixel(page, 20, 128))).toBe(true); // parte del foco guardado (100 %)
     await preview.focus();
@@ -149,7 +149,7 @@ test.describe('foto de perfil sin recorte (T3103)', () => {
     const page = await newPage();
     await page.goto('/cuenta');
     await page.locator('#avatar-file').setInputFiles({ name: 'alta.png', mimeType: 'image/png', buffer: (await makeImage(page, 'image/png', 200, 400))! });
-    const preview = page.getByRole('img', { name: /Vista previa circular/ });
+    const preview = page.getByRole('group', { name: /Vista previa circular/ });
     await expect(preview).toBeVisible();
     await preview.focus();
     for (let i = 0; i < 4; i += 1) await page.keyboard.press('ArrowDown'); // 50 % + 20 % = 70 %

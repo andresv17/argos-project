@@ -134,7 +134,7 @@ describe('T3099 foco: arrastre, teclado y object-position', () => {
 const noop = (): void => undefined;
 const baseView: AvatarFramerViewProps = {
   hasAvatar: true, hasImage: false, mode: 'upload', busy: false, error: null, focus: { x: 50, y: 50 }, imageSize: null, canReframe: true,
-  onChoose: noop, onFocusChange: noop, onKeyDown: noop, onPointerDown: noop, onPointerMove: noop, onPointerUp: noop, onReframe: noop, onConfirm: noop, onCancel: noop, onRemove: noop, previewCanvasRef: noop, fullCanvasRef: noop,
+  onChoose: noop, onFocusChange: noop, onKeyDown: noop, onPointerDown: noop, onPointerMove: noop, onPointerUp: noop, onPointerCancel: noop, onLostPointerCapture: noop, onReframe: noop, onConfirm: noop, onCancel: noop, onRemove: noop, previewCanvasRef: noop, fullCanvasRef: noop,
 };
 const view = (o: Partial<AvatarFramerViewProps> = {}): string => renderToStaticMarkup(h(AvatarFramerView, { ...baseView, ...o }));
 
@@ -152,6 +152,12 @@ describe('T3099 vista del encuadrador', () => {
     const html = view({ hasImage: true, imageSize: { width: 1600, height: 900 }, focus: { x: 30, y: 50 } });
     expect(html).toContain('aria-label="Vista previa circular de la foto de perfil con el encuadre elegido"');
     expect(html).toContain('tabindex="0"');
+    expect(html).toContain('role="group"'); // H1 (T3104): no es una imagen estatica, es un control
+    expect(html).toContain('aria-roledescription="selector de encuadre"');
+    expect(html).not.toContain('role="img"');
+    expect(html).toContain('La foto no se desplaza en vertical.'); // H3: motivo del deslizador deshabilitado
+    expect(html).toContain('Arrastra el círculo'); // H5
+    expect(html).not.toContain('Arrastra la foto');
     expect(html).toContain('aria-describedby="avatar-framing-help"');
     expect(html).toContain('data-testid="avatar-framing-full"');
     expect(html).toContain('Mover a la izquierda o a la derecha');

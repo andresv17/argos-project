@@ -58,6 +58,8 @@ export interface AvatarFramerViewProps {
   readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
   readonly onPointerMove: (event: PointerEvent<HTMLElement>) => void;
   readonly onPointerUp: (event: PointerEvent<HTMLElement>) => void;
+  readonly onPointerCancel: (event: PointerEvent<HTMLElement>) => void;
+  readonly onLostPointerCapture: (event: PointerEvent<HTMLElement>) => void;
   readonly onReframe: () => void;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
@@ -104,7 +106,8 @@ export function AvatarFramerView(props: AvatarFramerViewProps): JSX.Element {
         <>
           <div className="grid min-w-0 gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
             <div
-              role="img"
+              role="group"
+              aria-roledescription="selector de encuadre"
               aria-label="Vista previa circular de la foto de perfil con el encuadre elegido"
               tabIndex={0}
               aria-describedby="avatar-framing-help"
@@ -113,6 +116,8 @@ export function AvatarFramerView(props: AvatarFramerViewProps): JSX.Element {
               onPointerDown={props.onPointerDown}
               onPointerMove={props.onPointerMove}
               onPointerUp={props.onPointerUp}
+              onPointerCancel={props.onPointerCancel}
+              onLostPointerCapture={props.onLostPointerCapture}
               style={{ width: PREVIEW_SIZE, maxWidth: '100%', aspectRatio: '1 / 1', touchAction: 'none' }}
               className="overflow-hidden rounded-full border border-slate-200 bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
             >
@@ -134,7 +139,7 @@ export function AvatarFramerView(props: AvatarFramerViewProps): JSX.Element {
           </div>
           <p id="avatar-framing-help" className="text-sm text-text-muted">
             {axes.x || axes.y
-              ? 'Arrastra la foto, usa las flechas o los deslizadores para elegir la parte que se verá en el círculo. Al pulsar la foto se verá completa.'
+              ? 'Arrastra el círculo, usa las flechas o los deslizadores para elegir la parte que se verá en el círculo. Al pulsar la foto se verá completa.'
               : 'La foto es cuadrada: se verá completa en el círculo y no hace falta encuadrar.'}
           </p>
           <div className="grid min-w-0 gap-2">
@@ -166,6 +171,8 @@ export function AvatarFramerView(props: AvatarFramerViewProps): JSX.Element {
                 className={SLIDER_CLASS}
               />
             </label>
+            {axes.x && !axes.y ? <p className="text-sm text-text-muted">La foto no se desplaza en vertical.</p> : null}
+            {axes.y && !axes.x ? <p className="text-sm text-text-muted">La foto no se desplaza en horizontal.</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={props.onConfirm}>
@@ -240,6 +247,7 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
   const preview = useRef<HTMLCanvasElement | null>(null);
   const full = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bitmap = session?.bitmap ?? null;
   const size: ImageSize | null = bitmap === null ? null : { width: bitmap.width, height: bitmap.height };
 
@@ -267,6 +275,9 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
     }
   });
   useEffect(() => () => bitmap?.close(), [bitmap]);
+  useEffect(() => () => {
+    if (announceTimer.current !== null) clearTimeout(announceTimer.current);
+  }, []);
   // 2.4.3: al cerrar el editor o quitar la foto los botones se desmontan; el foco vuelve al selector de archivo (o al título del panel, con tabindex -1).
   useEffect(() => {
     if (!restoreFocus || busy) return;
@@ -276,7 +287,22 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
     setRestoreFocus(false);
   }, [restoreFocus, busy]);
 
+  /** Anuncia el encuadre en la región viva con un debounce corto para no saturar al lector de pantalla. */
+  const announceFocus = (next: AvatarFocusValue): void => {
+    if (announceTimer.current !== null) clearTimeout(announceTimer.current);
+    announceTimer.current = setTimeout(() => {
+      announceTimer.current = null;
+      setStatus(`Encuadre: ${Math.round(next.x)}% horizontal, ${Math.round(next.y)}% vertical`);
+    }, 400);
+  };
+  const moveFocus = (next: AvatarFocusValue): void => {
+    setFocus(next);
+    announceFocus(next);
+  };
+
   const reset = (): void => {
+    if (announceTimer.current !== null) clearTimeout(announceTimer.current);
+    announceTimer.current = null;
     setSession(null);
     setFocus(CENTER_FOCUS);
   };
@@ -381,12 +407,12 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
       imageSize={size}
       canReframe
       onChoose={(file) => void choose(file)}
-      onFocusChange={setFocus}
+      onFocusChange={moveFocus}
       onKeyDown={(event) => {
         const next = focusFromKey(focus, event.key);
         if (next !== focus) {
           event.preventDefault();
-          setFocus(next);
+          moveFocus(next);
         }
       }}
       onPointerDown={(event) => {
@@ -396,10 +422,16 @@ export function AvatarEditorCore({ avatarVersion, avatarFocus, upload, reframe, 
       onPointerMove={(event) => {
         const last = drag.current;
         if (last === null || size === null) return;
-        setFocus(focusFromDrag(size, focus, event.clientX - last.x, event.clientY - last.y, event.currentTarget.getBoundingClientRect().width || PREVIEW_SIZE));
+        moveFocus(focusFromDrag(size, focus, event.clientX - last.x, event.clientY - last.y, event.currentTarget.getBoundingClientRect().width || PREVIEW_SIZE));
         drag.current = { x: event.clientX, y: event.clientY };
       }}
       onPointerUp={() => {
+        drag.current = null;
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
+      onLostPointerCapture={() => {
         drag.current = null;
       }}
       onReframe={() => void startReframe()}
