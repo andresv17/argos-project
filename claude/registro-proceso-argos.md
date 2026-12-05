@@ -4384,3 +4384,4 @@
 - 2026-12-04 morpheus: prototipos sati commit local. Reporte final a Neo.
 - 2026-12-04 morpheus: Neo aprueba prototipos con defaults. Ejecuto G, H, K e I-notificaciones (código). NO firmo T3069 ni T3005; L servidor sigue bloqueado por contrato.
 - 2026-12-04 keymaker: Bloque G (T3012..T3016) StatusBubble + regresion t3014 + migracion parcial; commit local; detalle en log-keymaker. Git del sistema bloqueado por licencia Xcode, uso CLT git.
+- 2026-12-04 keymaker: Bloque H (T3022..T3024, T3029..T3032) SWR memoria + esqueleto + aviso 4 s + Acerca de SPA; commit local; T3021/T3025/T3026 no hechos.

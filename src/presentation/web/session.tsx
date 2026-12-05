@@ -14,6 +14,7 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useSyncExterna
 import { useInRouterContext, useNavigate } from 'react-router-dom';
 import type { ApiClient } from './api.ts';
 import type { PendingAccountStatus } from './account-status.ts';
+import { bindSessionToCache, sessionCache } from './swr-cache.ts';
 import { createSessionCore, type SessionCore, type SessionNotice, type SessionStatus } from './session-core.ts';
 import type { Schemas } from './view-model.ts';
 
@@ -66,8 +67,14 @@ export function SessionProvider({ api, children }: { readonly api: ApiClient; re
   const inRouter = useInRouterContext();
 
   useEffect(() => {
+    // 021 (T3023, INV-021-004): la caché en memoria se vacía al cerrar sesión, al cambiar de cuenta y al desmontar el proveedor.
+    const unbind = bindSessionToCache(core, sessionCache);
     void core.start();
-    return () => core.dispose();
+    return () => {
+      unbind();
+      sessionCache.clear();
+      core.dispose();
+    };
   }, [core]);
 
   const value = useMemo<SessionState>(
