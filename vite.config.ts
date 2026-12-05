@@ -63,6 +63,8 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
+    // Orden de Neo: tiempo límite por prueba 15 s (las suites API/security con PG real excedían los 5 s por defecto).
+    testTimeout: 15000,
     // Una sola hebra para el grupo PG (ver arriba); el resto usa el grupo por defecto (forks) en paralelo.
     poolMatchGlobs: POSTGRES_SUITES.map((file): [string, 'threads'] => ['**/' + file, 'threads']),
     poolOptions: { threads: { singleThread: true } },
