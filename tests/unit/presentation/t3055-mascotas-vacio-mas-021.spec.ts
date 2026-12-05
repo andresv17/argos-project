@@ -22,7 +22,9 @@ describe('t3055 estado vacío destacado [REQ-PRF21-001]', () => {
     expect(html).toContain(HINT);
     expect(html).toMatch(/border-2[^"]*border-forest|border-forest[^"]*border-2/);
     expect(html).toContain('bg-accent-soft');
-    expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
+    // El «+» decorativo (sin acción) se retiró: parecía un segundo botón de alta y no respondía al clic; el único «+» es PetsRailAddButton.
+    expect(html).not.toContain('<svg');
+    expect(html).not.toContain('bg-lime');
   });
   it('sin destacar (filtro sin resultados o contexto Tipi) conserva el texto plano de siempre', () => {
     const html = renderToStaticMarkup(h(PetCardList, { cards: [], activePetId: null, onSelect: noop }));

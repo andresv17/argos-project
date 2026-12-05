@@ -91,12 +91,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint, emptyHigh
   const refs = useRef<Array<HTMLLIElement | null>>([]);
   if (cards.length === 0 && emptyHighlight) {
     return (
-      <div role="status" className="flex min-w-0 max-w-prose items-start gap-4 rounded-2xl border-2 border-forest bg-accent-soft p-5 text-sm text-text-primary">
-        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-forest bg-lime text-forest">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </span>
+      <div role="status" className="flex min-w-0 max-w-prose items-start rounded-2xl border-2 border-forest bg-accent-soft p-5 text-sm text-text-primary">
         <p className="min-w-0">
           <span className="mb-0.5 block text-base font-semibold">Aún no tienes mascotas</span>
           <span className="font-semibold">No hay mascotas en este contexto.</span>
