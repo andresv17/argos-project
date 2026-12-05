@@ -606,7 +606,7 @@ export function AccountPage(): JSX.Element {
   };
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-      <BackLink to="/">Volver a Mascotas</BackLink>
+      <BackLink to="/">Volver a mis mascotas</BackLink>
       <PortalHero
         heading={<h1 className={HERO_TITLE}>Perfil</h1>}
         bubble={
