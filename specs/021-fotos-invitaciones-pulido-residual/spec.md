@@ -196,7 +196,7 @@ Criterio común: el default **más conservador** (menor superficie, sin dependen
 | **DD-21-10** | #147, qué es «título autogenerado» | Se limpia el título al salir de `SYMPTOM` **solo si** coincide exactamente con el rótulo de algún síntoma del catálogo **y** el usuario no lo ha editado a mano (marca de edición manual en el formulario); un título tecleado por el usuario se conserva siempre | Limpiar siempre: borra texto propio |
 | **DD-21-11** | #150, constitución | La dispensa de cobertura en CI (92 %) se registra como **dispensa soberana de Neo (Nivel 2) en T3081**, igual que la dispensa previa de ramas ya anotada en `vite.config.ts`; **no se edita** la constitución (§5, 95 %) y el umbral local sigue en 95 | Editar la constitución |
 | **DD-21-12** | #137 | El catálogo vive en un módulo de presentación compartido por web y `/admin`, con **4 variantes cerradas** (`error`, `guide`, `success`, `warning`), sin props de color o tamaño libres; la migración de superficies se hace por inventario y sin cambiar textos | Props visuales libres: reintroduce estilos por vista |
-| **DD-21-13** | #138 punto 5, «Acerca de» | «Acerca de» pasa a ser una vista SPA con la cabecera persistente y el enlace «Volver a mis mascotas» con sesión activa; **sin sesión** conserva su enlace actual de retorno; sin cambio de contenido ni de contrato `about` | Reescribir la página |
+| **DD-21-13** | #138 punto 5, «Acerca de» | «Acerca de» pasa a ser una vista SPA con la cabecera persistente y el enlace «Volver a Mascotas» con sesión activa (texto unificado en todas las páginas con sesión, incluida «Acerca de»; directiva de Neo 2026-12-04, corrige «Volver a mis mascotas»); **sin sesión** conserva su enlace actual de retorno; sin cambio de contenido ni de contrato `about` | Reescribir la página |
 
 ## User Stories del delta
 
@@ -215,7 +215,7 @@ Como usuario, navegar entre pestañas es inmediato sin comprometer seguridad ni 
 - **REQ-PER21-003**: diagnóstico del *cold start* y de las cascadas secuenciales de las vistas principales, y paralelización de las peticiones independientes; evidencia en `claude/diag-021-H-rendimiento.md` con tiempos, sin datos de usuario.
 - **REQ-PER21-004**: skeletons y transiciones suaves en los estados de carga, con `prefers-reduced-motion` respetado.
 - **REQ-PER21-005**: aviso contextual de espera tras 4 s (DD-21-07), sin mencionar el nivel gratuito, accesible (`role="status"`).
-- **REQ-PER21-006**: «Acerca de» se integra en la navegación SPA sin recarga completa, sin vista sin cabecera, con enlace de retorno «Volver a mis mascotas» si hay sesión (DD-21-13).
+- **REQ-PER21-006**: «Acerca de» se integra en la navegación SPA sin recarga completa, sin vista sin cabecera, con enlace de retorno «Volver a Mascotas» (mismo texto que en el resto de las páginas con sesión, directiva de Neo 2026-12-04) si hay sesión (DD-21-13).
 
 ### US-021-I — Mejoras del portal `/admin` `[GH:#139]` (P1)
 Como administrador, el portal explica el identificador, muestra mi perfil y me avisa de pendientes, sin cruzar sesiones.
@@ -331,6 +331,12 @@ Como administrador, tengo en `/admin` una zona «Mi perfil» con mi nombre, mi f
 - **REQ-ADM21-007**: `POST /api/admin/session/revoke-others` revoca en el servidor las demás sesiones del mismo administrador y conserva la actual; complementa el cambio de contraseña de las cuentas con contraseña (DD-21-16, DD-21-23).
 - **REQ-ADM21-008**: la interfaz «Mi perfil» de `/admin` reutiliza la lógica pura de web por copia con prueba de paridad y no importa de `web/`; accesible (WCAG AA, objetivos de 44 px, `StatusBubble` de admin) y sin campo de contraseña para cuentas solo-Google (con contraseña: «Cambiar contraseña», DD-21-23).
 - **REQ-ADM21-009**: las rutas del delta solo aceptan `argos_admin_session`; con `argos_session` responden el 404 uniforme y la cookie de admin no autentica `/api/account/*`.
+
+### Reconciliación 021-ter con lo ya implementado (dd84fcc, #139) — decisión por defecto, 2026-12-04
+- **Lo implementado** (commit `dd84fcc`, DRAFT pendiente de firma) es una **primera rebanada de solo lectura** que cumple REQ-ADM21-003 ampliado: `GET /api/admin/me` (operationId `getAdminSelf`, 011) añade `displayName` y `avatarVersion` opcionales, y `GET /api/admin/me/avatar` sirve la foto. El nombre y la foto salen de la **cuenta de usuario con correo verificado** que coincide con la identidad de administración; no hay subida ni escritura en `/admin`. Contrato: `contracts/openapi/admin-profile.openapi.yaml` (0.1.0 DRAFT, ya alineado con el código).
+- **Lo que este delta describe** (`GET`/`PUT /api/admin/profile`, `/api/admin/profile/avatar`, `admin_profiles`, `revoke-others`; REQ-ADM21-005..007, esquema `admin-profile.schema.json`) es la **evolución editable** y **no está implementada**: sigue en T3130..T3149. **No se contradicen**: las rutas `/api/admin/me*` son la lectura de cabecera ya construida; `/api/admin/profile*` serán la edición. Decisión: se conservan ambas vías, sin renombrar ninguna.
+- **Regla de precedencia al construir T3135..T3137:** `displayName`/`avatarVersion` de `/api/admin/me` usarán primero `admin_profiles` (si hay fila/foto) y, si no, caerán a la cuenta de usuario vinculada; `/api/admin/me/avatar` servirá la foto de administrador y, si no hay, la de la cuenta vinculada. Es aditivo: no cambia la forma de la respuesta de `/me`. DD-21-14 (subida propia) rige solo para la evolución; la rebanada actual no sube imágenes.
+- **Trabajo ya hecho, con tareas propias** (T3150..T3152, bloque I-ter): `person_id` automático (4e86357), perfil de cabecera (dd84fcc) y backfill local. Sus pruebas citaban T3090/T3091/T3092, IDs que pertenecen a #148 (Bloque N); se renumeran en los comentarios de cabecera.
 
 ## Escenarios, invariantes y NFR del delta 021-ter
 

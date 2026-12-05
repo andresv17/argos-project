@@ -12,7 +12,7 @@ import { GOOGLE_CODE } from '../fixtures/google-fixtures.ts';
 import { SpyPasswordHasher } from '../fixtures/test-doubles.ts';
 
 /**
- * T3090 [TEST] (GH:#139; REQ-ADM15-002, REQ-ADM21-003; decisión de Neo 2026-12-04): al CREAR la identidad de una cuenta de administrador (primer acceso verificado, raíz o delegado) el sistema
+ * T3150 [TEST] (GH:#139; REQ-ADM15-002, REQ-ADM21-003; decisión de Neo 2026-12-04): al CREAR la identidad de una cuenta de administrador (primer acceso verificado, raíz o delegado) el sistema
  * genera su `person_id` con el generador CSPRNG de dominio (`generatePersonId`, 24 caracteres base64url); nadie lo genera a mano. Una identidad ya existente NO se migra ni se modifica.
  */
 const T0 = '2026-12-04T12:00:00.000Z';

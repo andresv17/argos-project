@@ -16,7 +16,7 @@ info:
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Keymaker 2026-12-04, [GH:#139], pendiente de firma de Neo Nivel 2): getAdminSelf +displayName +avatarVersion (opcionales) y nueva operacion getAdminSelfAvatar. Aditivo: los clientes de 011 siguen validos."
-    traceability: [REQ-ADM21-003, INV-021-005]
+    traceability: [REQ-ADM21-003, INV-021-005, T3151]
 servers:
   - url: http://127.0.0.1:3100/api
     description: Servidor local (prefijo /api)

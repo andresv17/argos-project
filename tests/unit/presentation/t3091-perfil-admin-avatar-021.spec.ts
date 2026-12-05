@@ -1,5 +1,5 @@
 /**
- * T3091 [TEST] (GH:#139; REQ-ADM21-003, DD-21-08 reabierto por Neo 2026-12-04): el avatar de la cabecera de /admin es el perfil del administrador conectado: foto propia si la hay, si no las
+ * T3151 [TEST] (GH:#139; REQ-ADM21-003, DD-21-08 reabierto por Neo 2026-12-04): el avatar de la cabecera de /admin es el perfil del administrador conectado: foto propia si la hay, si no las
  * iniciales de su nombre (las del rol solo si no hay nombre), y el nombre real con el rol debajo. Sin subida de imagen en /admin.
  */
 import { readFileSync } from 'node:fs';

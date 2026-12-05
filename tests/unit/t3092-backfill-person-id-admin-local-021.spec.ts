@@ -5,7 +5,7 @@ import { isValidPersonId } from '../../src/domain/admin/person-id.ts';
 import { assertLocalSqliteTarget, backfillAdminPersonIds } from '../../scripts/backfill-admin-person-id.ts';
 
 /**
- * T3092 [TEST] (GH:#139; decisión de Neo 2026-12-04): backfill SOLO LOCAL/seed del `person_id` de las identidades de administrador que existían antes de que
+ * T3152 [TEST] (GH:#139; decisión de Neo 2026-12-04): backfill SOLO LOCAL/seed del `person_id` de las identidades de administrador que existían antes de que
  * el alta lo generara. Idempotente: genera solo si falta (con el generador de dominio), no toca las que ya lo tienen y una segunda corrida no cambia nada.
  */
 const T0 = '2026-12-04T12:00:00.000Z';

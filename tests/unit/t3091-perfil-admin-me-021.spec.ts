@@ -9,7 +9,7 @@ import { canonicalState, createDeps } from '../fixtures/application-harness.ts';
 import { SpyPasswordHasher } from '../fixtures/test-doubles.ts';
 
 /**
- * T3091 [TEST] (GH:#139; REQ-ADM21-003; DD-21-08 reabierto por Neo 2026-12-04): `GET /api/admin/me` suma el nombre visible del administrador (el `displayName` de la cuenta de usuario
+ * T3151 [TEST] (GH:#139; REQ-ADM21-003; DD-21-08 reabierto por Neo 2026-12-04): `GET /api/admin/me` suma el nombre visible del administrador (el `displayName` de la cuenta de usuario
  * con ESE correo VERIFICADO) y la versión de su foto de perfil. Sin cuenta vinculada o sin verificar no hay nombre ni foto (el correo nunca sale).
  */
 const T0 = '2026-12-04T12:00:00.000Z';

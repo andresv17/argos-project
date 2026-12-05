@@ -162,7 +162,7 @@ Total 51 tareas en 8 bloques (Fase 0, C, A, B, D, E, F, Cierre), contra 74 antes
 - [ ] T3028 [HUM] (GH:#138) Neo aprueba el prototipo de skeletons, transiciones y aviso de espera — NFR-021-007; Dep: T3027. · Agente: Neo · **Linked PR:** _pendiente_
 - [ ] T3029 [TEST] (GH:#138) Rojo primero: skeletons en estados de carga; transiciones desactivadas con `prefers-reduced-motion`; el aviso «Conectando con el servidor, esto puede tardar unos segundos...» aparece solo tras 4 s (DD-21-07), con `role="status"` y sin mencionar el nivel gratuito — REQ-PER21-004, REQ-PER21-005; Dep: T3028. · Agente: `/keymaker` · **Linked PR:** _pendiente_
 - [ ] T3030 [IMPL] (GH:#138) Skeletons, transiciones suaves y aviso contextual de espera (usa el catálogo de G si está disponible; si no, componente propio sin duplicar estilos) — REQ-PER21-004, REQ-PER21-005; Dep: T3029. · Agente: `/keymaker` · **Linked PR:** _pendiente_
-- [ ] T3031 [TEST] (GH:#138) Rojo primero: ir a «Acerca de» y volver no recarga la página, la cabecera persiste y, con sesión, el enlace dice «Volver a mis mascotas»; sin sesión conserva su retorno actual — REQ-PER21-006; Dep: T3028. · Agente: `/keymaker` · **Linked PR:** _pendiente_
+- [ ] T3031 [TEST] (GH:#138) Rojo primero: ir a «Acerca de» y volver no recarga la página, la cabecera persiste y, con sesión, el enlace dice «Volver a Mascotas» (igual que en el resto de las páginas con sesión); sin sesión conserva su retorno actual — REQ-PER21-006; Dep: T3028. · Agente: `/keymaker` · **Linked PR:** _pendiente_
 - [ ] T3032 [IMPL] (GH:#138) Integrar «Acerca de» en la navegación SPA (ruta cliente, cabecera persistente, enlace unificado); sin cambiar su contenido ni su contrato — REQ-PER21-006; Dep: T3031. · Agente: `/keymaker` · **Linked PR:** _pendiente_
 - [ ] T3033 [TEST] (GH:#138) GATE DEL BLOQUE: prueba local primero (`npx tsc --noEmit`, `npx vitest run` dirigido a las specs del bloque H, verificación manual en puertos aislados `E2E_API_PORT`/`E2E_WEB_PORT` sin `pkill` y verificación manual de Mascotas → Tipis → Mascotas, cierre de sesión, cambio de cuenta y «Acerca de») y luego `bash scripts/verify-oracles.sh` y `bash scripts/verify-traceability.sh --feature 021`; sin `test:gate` — NFR-021-002, NFR-021-003, SC-021-010; Dep: T3024, T3026, T3030, T3032. · Agente: `/keymaker` · **Linked PR:** _pendiente_
 - [ ] T3034 [AUDIT] (GH:#138) `/trinity` verifica que la caché no fuga datos entre cuentas ni toca almacenamiento del navegador y `/sati` valida skeletons y reduced-motion — INV-021-004, EDGE-021-017, REQ-PER21-004; Dep: T3033. · Agente: `/trinity`, `/sati` · **Linked PR:** _pendiente_
@@ -292,6 +292,17 @@ Tareas: T3090..T3108 = 19 (HUM 2, AUDIT 4, DESIGN 1, TEST 6 incluido el gate, IM
 
 ## Resumen del bloque I-bis
 Tareas nuevas: **20** (T3130..T3149), todas `[ ]` y `Linked PR: _pendiente_`. Total de la feature con el delta y I-bis: 156 tareas. Orden: T3130, T3131, T3132..T3133, T3134..T3135, T3136..T3137, T3138..T3139, T3140..T3141, T3142, T3143..T3144, T3145..T3149.
+
+## Bloque I-ter — Trabajo ya realizado de #139 pendiente de firma `[GH:#139]`
+
+> Describen trabajo **ya hecho** (la prueba local se escribió primero, luego la implementación). Siguen `[ ]`: solo Neo marca `[x]`. Gate de etapa 1: `npx tsc --noEmit`, `vitest` dirigido, `bash scripts/verify-oracles.sh`, `bash scripts/verify-traceability.sh --feature 021`; sin `test:gate`. IDs nuevos sin reuso (T3090..T3108 son de #148, T3130..T3149 del bloque I-bis). Nota: las pruebas `t3090`, `t3091` y `t3092` conservan su nombre de archivo, pero sus comentarios citan ahora T3150, T3151 y T3152.
+- [ ] T3150 [IMPL] (GH:#139) `person_id` automático al crear la cuenta de administrador (raíz o delegado); el portal ya no lo genera ni lo asigna (control dual intacto). Prueba local primero: `tests/unit/t3090-person-id-por-defecto-021.spec.ts`; gates de etapa 1 — REQ-ADM15-002, REQ-ADM21-003; nota: hecho en 4e86357, pendiente de firma; Dep: T3005. · Agente: `/keymaker` · **Linked PR:** _pendiente_
+- [ ] T3151 [IMPL] (GH:#139) Perfil de cabecera de `/admin`: `GET /api/admin/me` con `displayName`/`avatarVersion` y `GET /api/admin/me/avatar` (cuenta vinculada por correo verificado; contrato DRAFT `admin-profile` 0.1.0), nombre real con el rol debajo y foto o iniciales. Pruebas locales primero: `tests/unit/t3091-perfil-admin-me-021.spec.ts` y `tests/unit/presentation/t3091-perfil-admin-avatar-021.spec.ts`; gates de etapa 1 — REQ-ADM21-003, INV-021-005; nota: hecho en dd84fcc, pendiente de firma (la edición `/api/admin/profile*` sigue en T3130..T3149); Dep: T3150. · Agente: `/keymaker` · **Linked PR:** _pendiente_
+- [ ] T3152 [IMPL] (GH:#139) Backfill SOLO LOCAL del `person_id` de administradores existentes: `scripts/backfill-admin-person-id.ts` (idempotente, se niega en producción/Postgres; no es migración). Prueba local primero: `tests/unit/t3092-backfill-person-id-admin-local-021.spec.ts`; gates de etapa 1 — REQ-ADM15-002; nota: hecho (archivos aún sin versionar), pendiente de firma y de commit; Dep: T3150. · Agente: `/keymaker` · **Linked PR:** _pendiente_
+
+Tareas nuevas: **3** (T3150..T3152), todas `[ ]`. Total de la feature: 159 tareas.
+
+---
 
 ## Bloque O — Acceso de administrador con usuario y contraseña `[GH:#139]` (DRAFT, delta 021-quater)
 
