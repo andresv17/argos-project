@@ -185,10 +185,11 @@ function Shell(props: {
       <SkipLink />
       {/* 019 (draft 12, D-A y D-C de Neo): ADM-BARRAS (a), de Neo: DOS barras midnight. Esta cabecera (puede ser sticky) lleva el logo Tipi (imagen crema), el avatar y «Cerrar sesión»; la barra de secciones (NAV-STICKY (a): NO sticky) va dentro de main. */}
       <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
-        <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6 lg:min-h-20">
-          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
+        {/* 021 (H1 de /sati): a 320 px la cabecera se compacta (márgenes, separaciones, logo y avatar menores) y, si aun así no cabe, la fila envuelve; desde `sm` vuelve a la medida de escritorio. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-2.5 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-6 lg:min-h-20">
+          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-6 w-auto shrink-0 sm:h-8" />
           <BetaBadge tone="dark" />
-                    <span className="ml-auto flex shrink-0 items-center gap-3">
+          <span className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             {/* 021 (T3043, REQ-ADM21-003): centro de notificaciones derivado de /api/admin/registrations y /api/admin/disputes; sin sondeo. */}
             <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goTo} onSessionLost={onSessionLost} />
             {/* 021 (#139, decisión de Neo 2026-12-04): perfil del administrador conectado: foto o iniciales de su nombre, nombre real y rol debajo. Sin subida de imagen. */}
@@ -199,7 +200,7 @@ function Shell(props: {
             type="button"
             aria-disabled={signingOut ? 'true' : undefined}
             onClick={onSignOut}
-            className={`inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
+            className={`ml-auto inline-flex min-h-12 shrink-0 items-center sm:ml-0 justify-center rounded-full border border-white/30 bg-white/10 px-2.5 text-sm sm:px-5 font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
           >
             {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>
