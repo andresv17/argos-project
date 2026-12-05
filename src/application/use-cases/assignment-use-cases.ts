@@ -1,6 +1,6 @@
 /**
- * Asignación de mascotas a hogares (REQ-HOUSE2-003, SC-017). Solo el Propietario Legal asigna, desasigna y lista
- * (ASSIGN_PET_TO_HOUSEHOLDS = OWNER); quien ve la mascota sin serlo recibe 403 y quien no la ve, 404 (acceso antes que
+ * Asignación de mascotas a hogares (REQ-HOUSE2-003, SC-017). Solo el Propietario Legal asigna y desasigna
+ * (ASSIGN_PET_TO_HOUSEHOLDS = OWNER); quien ve la mascota sin serlo recibe 403 al escribir. Listar (021, #148) es de todo rol con acceso, filtrado a sus Tipis y quien no la ve, 404 (acceso antes que
  * cualquier otra comprobación). El dueño debe ser miembro ACTIVE del hogar destino (INV-HOUSE-004): si nunca lo fue, salió
  * o fue expulsado, 403 ERR-ACC-FORBIDDEN y no se escribe nada. Asignar es idempotente (sin cambio, sin fila). Cada alta o
  * baja efectiva escribe una fila ASSIGN/UNASSIGN con entityId = HMAC de "<petId>:<householdId>" (REQ-AUD-001, T262).
@@ -16,7 +16,8 @@ import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { dropNoticesForUnassignedPet } from './notification-retention.ts';
 import { requireActiveMembership } from '../../domain/households/household-policies.ts';
 import { parseAssignPetsInput } from '../../domain/households/household-pet-ids.ts';
-import { requirePetAction, type ApplicationDeps } from './use-case-support.ts';
+import { can } from '../../domain/access/rbac.ts';
+import { requirePetAction, requireReadablePet, type ApplicationDeps } from './use-case-support.ts';
 
 /**
  * Proyección al contrato de 002 (`assignedByUserId` es texto): tras la supresión de la cuenta de quien asignó (FK `ON DELETE SET NULL`, REQ-OWN12-007, NFR-012-009)
@@ -30,8 +31,15 @@ export class ListPetAssignmentsUseCase {
 
   async execute(userId: string, petId: string): Promise<PetAssignment[]> {
     return this.deps.uow.runInTransaction(async (repositories) => {
-      const { pet } = await requirePetAction(repositories, userId, petId, 'ASSIGN_PET_TO_HOUSEHOLDS');
-      return (await repositories.assignments.listByPet(petId)).map((a) => toPetAssignment(a, pet.ownerUserId));
+      // 021 (#148 punto 4): leer es de todo rol con acceso a la ficha (404 si no la ve); escribir sigue siendo ASSIGN_PET_TO_HOUSEHOLDS.
+      const { pet, role } = await requireReadablePet(repositories, userId, petId);
+      const memberHouseholds = new Set((await repositories.households.listMembershipsOfUsers([userId])).filter((m) => m.status === 'ACTIVE').map((m) => m.householdId));
+      const all = await repositories.assignments.listByPet(petId);
+      // Quien no gestiona asignaciones solo ve los Tipis de los que es miembro ACTIVE: nunca el householdId de un Tipi ajeno.
+      const visible = can(role, 'ASSIGN_PET_TO_HOUSEHOLDS')
+        ? all
+        : all.filter((a) => memberHouseholds.has(a.householdId));
+      return visible.map((a) => toPetAssignment(a, pet.ownerUserId));
     });
   }
 }
