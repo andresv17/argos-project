@@ -1,6 +1,6 @@
 /**
  * «Mi perfil» de /admin (021, I-bis, T3144; prototipo T3142 aprobado por Neo; REQ-ADM21-006, REQ-ADM21-008, REQ-ADM21-009, EDGE-021-018, NFR-021-007): foto propia con recortador, nombre visible, preferencias
- * (zona horaria, avisos, idioma), «Cuenta de Google» de solo lectura (con el correo, solo si la cuenta tiene Google: decisión 1b de Neo), «Cambiar contraseña» (el mismo `PasswordChangeLauncher` de O, solo con
+ * (zona horaria con el mismo selector buscable de la app de usuarios, avisos, idioma), «Cuenta de Google» de solo lectura (con el correo, solo si la cuenta tiene Google: decisión 1b de Neo), «Cambiar contraseña» (el mismo `PasswordChangeLauncher` de O, solo con
  * contraseña) y «Cerrar mis otras sesiones». Todo mensaje va en `StatusBubble`; el foco va al primer campo con error; objetivos táctiles >= 44 px. La red vive en `profile-api.ts` (solo `/api/admin/*`,
  * sujeto = la sesión). `ProfilePanelView` es presentacional; `ProfilePanel` carga, guarda y relee.
  *
@@ -11,6 +11,8 @@ import { AdminAvatarEditor } from './AvatarCropper.tsx';
 import { PasswordChangeLauncher } from './PasswordChangeLauncher.tsx';
 import { FIELD_CLASS, FOCUS_RING, PRIMARY_BUTTON, OUTLINE_BUTTON } from './PasswordField.tsx';
 import { profileInitials } from './AdminProfileBadge.tsx';
+import { TimeZoneSelect } from './TimeZoneSelect.tsx';
+import { browserTimeZone } from './time-zone.ts';
 import { StatusBubble, type StatusVariant } from './StatusBubble.tsx';
 import { ROLE_LABEL } from './administrators-view.ts';
 import { deleteOwnAvatar, getOwnProfile, ownAvatarUrl, revokeOtherSessions, uploadOwnAvatar, type ProfileSnapshot } from './profile-api.ts';
@@ -148,23 +150,16 @@ export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
             </Section>
             <Section title="Preferencias" id="pf-prefs-title">
               <div className="grid gap-1">
-                <label htmlFor={PROFILE_FIELD_IDS.timeZone} className="text-sm font-medium text-text-primary">
-                  Zona horaria
-                </label>
-                <input
+                <TimeZoneSelect
                   id={PROFILE_FIELD_IDS.timeZone}
-                  type="text"
-                  value={draft.timeZone}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  aria-invalid={fieldErrors.timeZone !== undefined ? 'true' : undefined}
-                  aria-describedby={`pf-tz-hint${fieldErrors.timeZone !== undefined ? ' pf-tz-error' : ''}`}
-                  onChange={(event) => props.onDraft({ timeZone: event.target.value })}
-                  className={FIELD_CLASS}
+                  label="Zona horaria"
+                  value={draft.timeZone === '' ? browserTimeZone().zone : draft.timeZone}
+                  invalid={fieldErrors.timeZone !== undefined}
+                  describedBy={`pf-tz-hint${fieldErrors.timeZone !== undefined ? ' pf-tz-error' : ''}`}
+                  onChange={(zone) => props.onDraft({ timeZone: zone })}
                 />
                 <span id="pf-tz-hint" className="text-sm text-text-muted">
-                  Por ejemplo America/Bogota. Déjala vacía para usar la de tu navegador.
+                  Busca por ciudad o país. Si no eliges una, se usa la de tu navegador.
                 </span>
                 {fieldErrors.timeZone !== undefined ? (
                   <span id="pf-tz-error" className="text-sm font-semibold text-danger">
