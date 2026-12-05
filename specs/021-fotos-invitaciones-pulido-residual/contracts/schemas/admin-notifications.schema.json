@@ -5,10 +5,10 @@
   "description": "Estado 'leido' persistente de la campana de /admin [GH:#139, REQ-ADM21-015, INV-021-014, EDGE-021-033, EDGE-021-034, EDGE-021-035, NFR-021-010]. Esquemas INCREMENTALES de la feature 021; no editan ningun contrato de 009, 011 ni 015. Solo se persiste QUE eventos leyo el administrador de la sesion; los eventos (solicitudes de registro y disputas) siguen saliendo de sus fuentes. Ninguna forma lleva `adminId`: el sujeto es SIEMPRE el administrador de la sesion. Sin PII: la clave contiene solo el id opaco de la solicitud o disputa. Retencion de 90 dias por `createdAt` del evento (DD-21-28).",
   "x-sdd-metadata": {
     "version": "0.1.0",
-    "status": "DRAFT",
+    "status": "APPROVED",
     "supersedes": null,
     "change_type": "MINOR",
-    "change_note": "0.1.0 DRAFT (Architect 2026-12-05, T3155, [GH:#139], delta 021-quinquies, pendiente de firma de Neo Nivel 2): +AdminNotificationEventKey, +AdminNotificationReadState, +AdminNotificationReadEvent, +AdminNotificationsMarkReadInput, +AdminNotificationsMarkReadResult.",
+    "change_note": "0.1.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Architect T3155, [GH:#139], delta 021-quinquies): +AdminNotificationEventKey, +AdminNotificationReadState, +AdminNotificationReadEvent, +AdminNotificationsMarkReadInput, +AdminNotificationsMarkReadResult. Aprobacion firmada por Neo.",
     "traceability": ["REQ-ADM21-015", "INV-021-014", "EDGE-021-033", "EDGE-021-034", "EDGE-021-035", "NFR-021-010", "T3155"]
   },
   "$defs": {

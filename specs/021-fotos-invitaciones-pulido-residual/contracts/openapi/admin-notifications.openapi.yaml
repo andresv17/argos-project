@@ -11,13 +11,13 @@ info:
     (la purga por lotes usa el planificador existente; fuera de la ventana la clave deja de devolverse). Sin errores nuevos: 404 uniforme (sin cookie de administracion o con `argos_session`,
     EDGE-021-030), 403 ERR-AUTH-CSRF-REJECTED y 422 ERR-SCHEMA-VALIDATION-FAILED. Limitador por administrador de las rutas de admin ya existente; sin limite propio.
     La matriz de roles de estas operaciones esta en `x-sdd-role-matrix` y se compara con admin-role-registry.ts (prueba meta T1525).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-05, T3155, [GH:#139], delta 021-quinquies, pendiente de firma de Neo Nivel 2): +getAdminNotificationReadState (GET /admin/notifications/read-state), +markAdminNotificationsRead (PUT /admin/notifications/read). Aditivo: ningun contrato APPROVED/LOCKED cambia; sin codigos de error nuevos."
+    change_note: "0.1.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Architect T3155, [GH:#139], delta 021-quinquies): +getAdminNotificationReadState (GET /admin/notifications/read-state), +markAdminNotificationsRead (PUT /admin/notifications/read). Aditivo: ningun contrato APPROVED/LOCKED cambia; sin codigos de error nuevos. Aprobacion firmada por Neo."
     traceability: [REQ-ADM21-015, INV-021-014, EDGE-021-033, EDGE-021-034, EDGE-021-035, NFR-021-010, T3155]
   x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
   x-sdd-role-matrix:
