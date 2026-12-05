@@ -158,7 +158,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 /** Archivos cuyas rutas `/api` son publicas por diseno o las protege una puerta propia (admin: `admin-gate.ts`; capacidad por token). */
-const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts'];
+const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
 
 describe('T2536 [REQ-SEC18-001] cada declaracion `app.<verbo>("/api/...")` de `routes/` lleva su puerta de sesion `onRequest` (analisis estatico)', () => {
   it('ninguna ruta con literal `/api/**` fuera de los archivos publicos por diseno omite `onRequest`', () => {
