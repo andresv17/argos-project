@@ -32,4 +32,6 @@ export interface AdminProfileRepositoryPort {
   insertIfAbsent(record: AdminProfileRecord): Promise<boolean>;
   /** Compare-and-set por `version`: reemplaza los campos mutables y fija `version = expectedVersion + 1`; `false` si otra escritura ganó. */
   replace(next: AdminProfileRecord, expectedVersion: number): Promise<boolean>;
+  /** Baja definitiva (T-RET-1, DD-21-34): borra la fila del administrador; `true` si existia (idempotente: `false` la segunda vez). */
+  deleteByAdminId(adminId: string): Promise<boolean>;
 }

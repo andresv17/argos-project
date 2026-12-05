@@ -1169,6 +1169,16 @@ function memoryAdminCredentialRepository(state: MemoryState): AdminCredentialRep
       rows()[index] = { ...rows()[index]!, status, updatedAt };
       return true;
     },
+    async anonymizeDisabledBefore(disabledBefore, now) {
+      const retired: Array<{ adminId: string; formerUsernameLower: string }> = [];
+      rows().forEach((row, index) => {
+        if (row.status !== 'DISABLED' || row.updatedAt >= disabledBefore || row.passwordHash === NO_PASSWORD_SENTINEL) return;
+        const alias = `retirado-${row.adminId.slice(0, 8)}`;
+        retired.push({ adminId: row.adminId, formerUsernameLower: row.usernameLower });
+        rows()[index] = { ...row, username: alias, usernameLower: alias, passwordHash: NO_PASSWORD_SENTINEL, personId: null, updatedAt: now };
+      });
+      return retired;
+    },
     async insertSession(record) {
       if (record.tokenHash.length !== 64) throw new Error('admin_credential_sessions: hash incoherente');
       if (sessions().some((s) => s.tokenHash === record.tokenHash)) throw new Error('admin_credential_sessions: identificador duplicado');
@@ -1230,6 +1240,12 @@ function memoryAdminProfileRepository(state: MemoryState): AdminProfileRepositor
     async insertIfAbsent(record) {
       if (rows().some((r) => r.adminId === record.adminId)) return false;
       rows().push(copy(record));
+      return true;
+    },
+    async deleteByAdminId(adminId) {
+      const index = rows().findIndex((r) => r.adminId === adminId);
+      if (index < 0) return false;
+      rows().splice(index, 1);
       return true;
     },
     async replace(next, expectedVersion) {

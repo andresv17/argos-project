@@ -8,6 +8,7 @@
 import type { AdminCredentialRecord, AdminCredentialRepositoryPort } from '../../../application/ports/admin-credential.port.ts';
 import type { AdminProfileRecord, AdminProfileRepositoryPort } from '../../../application/ports/admin-profile.port.ts';
 import type { AdminSessionRecord } from '../../../application/ports/admin.port.ts';
+import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
 
 interface CredentialRow {
@@ -57,6 +58,8 @@ export function adminCredentialRepository(db: SqliteDatabase): AdminCredentialRe
   const person = db.prepare<[string], { person_id: string | null }>('SELECT person_id FROM admin_credentials WHERE admin_id = ?');
   const replace = db.prepare('UPDATE admin_credentials SET password_hash = ?, must_change_password = ?, password_changed_at = ?, updated_at = ? WHERE admin_id = ? AND password_hash = ?');
   const status = db.prepare('UPDATE admin_credentials SET status = ?, updated_at = ? WHERE admin_id = ?');
+  const retirable = db.prepare<[string, string], { admin_id: string; username_lower: string }>("SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < ? AND password_hash <> ?");
+  const retire = db.prepare('UPDATE admin_credentials SET username = ?, username_lower = ?, password_hash = ?, person_id = NULL, updated_at = ? WHERE admin_id = ?');
 
   const insertSession = db.prepare('INSERT INTO admin_credential_sessions (token_hash, admin_id, created_at, last_activity_at, revoked_at) VALUES (?, ?, ?, ?, ?)');
   const sessionByHash = db.prepare<[string], SessionRow>('SELECT token_hash, admin_id, created_at, last_activity_at, revoked_at FROM admin_credential_sessions WHERE token_hash = ?');
@@ -94,6 +97,14 @@ export function adminCredentialRepository(db: SqliteDatabase): AdminCredentialRe
     },
     async setStatus(adminId, to, updatedAt) {
       return status.run(to, updatedAt, adminId).changes === 1;
+    },
+    async anonymizeDisabledBefore(disabledBefore, now) {
+      const rows = retirable.all(disabledBefore, NO_PASSWORD_SENTINEL);
+      for (const row of rows) {
+        const alias = `retirado-${row.admin_id.slice(0, 8)}`;
+        retire.run(alias, alias, NO_PASSWORD_SENTINEL, now, row.admin_id);
+      }
+      return rows.map((row) => ({ adminId: row.admin_id, formerUsernameLower: row.username_lower }));
     },
     async insertSession(record: AdminSessionRecord) {
       insertSession.run(record.tokenHash, record.adminId, record.createdAt, record.lastActivityAt, record.revokedAt);
@@ -162,6 +173,7 @@ const toProfile = (row: ProfileRow): AdminProfileRecord => ({
 export function adminProfileRepository(db: SqliteDatabase): AdminProfileRepositoryPort {
   const byId = db.prepare<[string], ProfileRow>(`SELECT ${PROFILE_COLUMNS} FROM admin_profiles WHERE admin_id = ?`);
   const insert = db.prepare(`INSERT INTO admin_profiles (${PROFILE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`);
+  const remove = db.prepare('DELETE FROM admin_profiles WHERE admin_id = ?');
   const replace = db.prepare(
     'UPDATE admin_profiles SET display_name = ?, language = ?, time_zone = ?, notify_pending_registrations = ?, notify_open_disputes = ?, avatar_version = ?, avatar_object_id = ?, version = ?, updated_at = ? WHERE admin_id = ? AND version = ?',
   );
@@ -174,6 +186,9 @@ export function adminProfileRepository(db: SqliteDatabase): AdminProfileReposito
     findForUpdate: find, // la transacción de SQLite ya sostiene el candado de escritura
     async insertIfAbsent(r) {
       return insert.run(r.adminId, r.displayName, r.language, r.timeZone, r.notifyPendingRegistrations ? 1 : 0, r.notifyOpenDisputes ? 1 : 0, r.avatarVersion, r.avatarObjectId, r.version, r.createdAt, r.updatedAt).changes === 1;
+    },
+    async deleteByAdminId(adminId) {
+      return remove.run(adminId).changes === 1;
     },
     async replace(next, expectedVersion) {
       return (

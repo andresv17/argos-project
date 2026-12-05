@@ -7,6 +7,7 @@
 
 import type { AdminCredentialRecord, AdminCredentialRepositoryPort } from '../../../application/ports/admin-credential.port.ts';
 import type { AdminProfileRecord, AdminProfileRepositoryPort } from '../../../application/ports/admin-profile.port.ts';
+import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import type { PoolClientLike } from './postgres-database.ts';
 
 type Row = Record<string, unknown>;
@@ -63,6 +64,20 @@ export function adminCredentialRepository(client: PoolClientLike): AdminCredenti
     async setStatus(adminId, to, updatedAt) {
       const result = await client.query('UPDATE admin_credentials SET status = $1, updated_at = $2 WHERE admin_id = $3', [to, updatedAt, adminId]);
       return (result.rowCount ?? 0) === 1;
+    },
+    async anonymizeDisabledBefore(disabledBefore, now) {
+      // Una sola sentencia: la CTE bloquea y lee las filas (con su usuario ANTIGUO) y el UPDATE las anonimiza; el SELECT final devuelve lo leido antes de escribir.
+      const { rows } = await client.query(
+        `WITH retirable AS (
+           SELECT admin_id, username_lower FROM admin_credentials WHERE status = 'DISABLED' AND updated_at < $1 AND password_hash <> $2 FOR UPDATE
+         ), retired AS (
+           UPDATE admin_credentials c SET username = 'retirado-' || substr(c.admin_id, 1, 8), username_lower = 'retirado-' || substr(c.admin_id, 1, 8), password_hash = $2, person_id = NULL, updated_at = $3
+           FROM retirable r WHERE c.admin_id = r.admin_id RETURNING c.admin_id
+         )
+         SELECT r.admin_id, r.username_lower FROM retirable r JOIN retired d ON d.admin_id = r.admin_id ORDER BY r.admin_id`,
+        [disabledBefore, NO_PASSWORD_SENTINEL, now],
+      );
+      return rows.map((row) => ({ adminId: String(row['admin_id']), formerUsernameLower: String(row['username_lower']) }));
     },
     async insertSession(r) {
       await client.query(`INSERT INTO admin_credential_sessions (${SESSION_COLUMNS}) VALUES ($1, $2, $3, $4, $5)`, [r.tokenHash, r.adminId, r.createdAt, r.lastActivityAt, r.revokedAt]);
@@ -137,6 +152,10 @@ export function adminProfileRepository(client: PoolClientLike): AdminProfileRepo
       const result = await client.query(`INSERT INTO admin_profiles (${PROFILE_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING`, [
         r.adminId, r.displayName, r.language, r.timeZone, r.notifyPendingRegistrations ? 1 : 0, r.notifyOpenDisputes ? 1 : 0, r.avatarVersion, r.avatarObjectId, r.version, r.createdAt, r.updatedAt,
       ]);
+      return (result.rowCount ?? 0) === 1;
+    },
+    async deleteByAdminId(adminId) {
+      const result = await client.query('DELETE FROM admin_profiles WHERE admin_id = $1', [adminId]);
       return (result.rowCount ?? 0) === 1;
     },
     async replace(next, expectedVersion) {

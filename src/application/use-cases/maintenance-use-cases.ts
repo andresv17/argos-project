@@ -7,6 +7,7 @@
  */
 
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
+import { adminAvatarObjectKey } from '../../domain/media/media-keys.ts';
 import {
   ARBITER_AUDIT_RETENTION_DAYS,
   CARE_LOG_MEDICATION_RETENTION_DAYS,
@@ -205,9 +206,11 @@ export async function purgeSceneData(deps: Pick<ApplicationDeps, 'uow' | 'clock'
 export interface DelegateMaintenanceResult {
   readonly invitationsPurged: number;
   readonly disabledAnonymized: number;
+  /** 021 (T-RET-1): cuentas con contrasena de `admin_credentials` dadas de baja en la MISMA transaccion. */
+  readonly credentialsAnonymized: number;
 }
 
-const NO_DELEGATE_PURGE: DelegateMaintenanceResult = { invitationsPurged: 0, disabledAnonymized: 0 };
+const NO_DELEGATE_PURGE: DelegateMaintenanceResult = { invitationsPurged: 0, disabledAnonymized: 0, credentialsAnonymized: 0 };
 
 /**
  * Retención por defecto de delegados cuando no se inyecta `adminDelegateRetention` (autorizado por Neo, Nivel 2). Duplica a propósito los valores de
@@ -237,13 +240,33 @@ export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clo
         if (requests.some((x) => x.resolvedByAdminId === adminId || x.secondApproverAdminId === adminId)) await r.adminIdentities.anonymizeIdentity(adminId);
         else await r.adminIdentities.deleteById(adminId);
       }
+      // 021 (T-RET-1, DD-21-32..35): baja definitiva unificada. Mismo plazo y misma transaccion: las cuentas con contrasena se anonimizan y, para ellas y para los delegados de Google, se borran el
+      // perfil (y se encola la foto) y los intentos del usuario antiguo. El raiz (`ARGOS_ADMIN_EMAILS`) no tiene fila `DISABLED` en estas tablas y queda fuera.
+      const now = deps.clock.nowIsoTimestamp();
+      const retiredCredentials = await r.adminCredentials.anonymizeDisabledBefore(disabledBefore, now);
+      for (const { adminId, formerUsernameLower } of retiredCredentials) {
+        await r.adminCredentials.replaceFailures(formerUsernameLower, []);
+        await r.adminCredentials.deleteSessionsByAdminId(adminId);
+      }
+      for (const adminId of [...anonymized, ...retiredCredentials.map((c) => c.adminId)]) await eraseAdminProfile(r, adminId, now);
       await releaseExpiredPersonIds(r, deps.clock.nowIsoTimestamp());
-      return { invitationsPurged, disabledAnonymized: anonymized.length };
+      return { invitationsPurged, disabledAnonymized: anonymized.length, credentialsAnonymized: retiredCredentials.length };
     });
   } catch (error) {
     reportMaintenanceFailure('purgeDelegateData', error);
     return NO_DELEGATE_PURGE;
   }
+}
+
+/**
+ * 021 (T-RET-1, DD-21-34, INV-021-015): borra la fila de `admin_profiles` del administrador dado de baja y ENCOLA el borrado de su foto (cola de claves existente, nunca dentro de la transaccion de
+ * la base: el borrado real lo hace el drenaje). Idempotente: sin perfil no hace nada. Las lecturas de la campana (`admin_notification_reads`) no existen aun en el codigo (DRAFT 0051/0055).
+ */
+async function eraseAdminProfile(r: Pick<RepositorySet, 'adminProfiles' | 'mediaQueue'>, adminId: string, now: string): Promise<void> {
+  const profile = await r.adminProfiles.find(adminId);
+  if (profile === null) return;
+  if (profile.avatarObjectId !== null) await r.mediaQueue.enqueue(adminAvatarObjectKey(adminId, profile.avatarObjectId), 'DELETE', now);
+  await r.adminProfiles.deleteByAdminId(adminId);
 }
 
 /**

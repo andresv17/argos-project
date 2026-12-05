@@ -45,6 +45,12 @@ export interface AdminCredentialRepositoryPort {
   replacePassword(adminId: string, expectedHash: string, next: { readonly passwordHash: string; readonly mustChangePassword: boolean; readonly passwordChangedAt: string | null; readonly updatedAt: string }): Promise<boolean>;
   /** Cambia `status` (conserva huella y `must_change_password`, EDGE-021-029); `true` si la fila existía. */
   setStatus(adminId: string, status: 'ACTIVE' | 'DISABLED', updatedAt: string): Promise<boolean>;
+  /**
+   * Baja definitiva (T-RET-1, DD-21-33): anonimiza las cuentas `DISABLED` con `updated_at` ANTERIOR a `disabledBefore` que aun no lo estan (la idempotencia la decide el centinela del hash,
+   * no el usuario). Conserva `admin_id`, rol, estado, creador, fechas y `must_change_password`; fija `username`/`username_lower` = `retirado-<8 primeros del admin_id>`, huella = centinela,
+   * `person_id = NULL` y `updated_at = now`. Devuelve, por cuenta, el `admin_id` y el usuario ANTIGUO en minusculas (para borrar sus intentos). Nunca toca cuentas `ACTIVE`.
+   */
+  anonymizeDisabledBefore(disabledBefore: string, now: string): Promise<ReadonlyArray<{ readonly adminId: string; readonly formerUsernameLower: string }>>;
 
   insertSession(record: AdminSessionRecord): Promise<void>;
   findSessionByTokenHash(tokenHash: string): Promise<AdminSessionRecord | null>;
