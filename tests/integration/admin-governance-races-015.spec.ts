@@ -2,13 +2,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HAS_POSTGRES } from '../fixtures/co-ownership-012.ts';
 import { createPostgresConcurrentEngine, type ConcurrentEngine } from '../fixtures/concurrent-engines.ts';
 import { PID_24, PID_24_B } from '../fixtures/admin-governance-015.ts';
+import { ExecuteSoloArbitrationUseCase } from '../../src/application/use-cases/admin-solo-arbitration-use-cases.ts';
+import { SetAdministratorPersonIdUseCase, type GovernanceActor } from '../../src/application/use-cases/admin-governance-use-cases.ts';
+import type { ApplicationDeps } from '../../src/application/use-cases/use-case-support.ts';
 
 /**
  * T2073 (Feature 015, Bloque F, GH #91; PRUEBA DE CARRERA EDGE-015-051, TRI-F-19, RD-18; `/keymaker`): `EXECUTE_SOLO` frente a la activación del segundo administrador con DOS conexiones a PostgreSQL 17 (dos sesiones del pool,
  * `SELECT ... FOR UPDATE` del bloqueo de gobernanza común). El invariante cruzado `dual` / `solo_state` vive solo en dominio (RD-18, sin CHECK entre columnas), por eso esta prueba es la única que lo protege contra la carrera.
  * PENDIENTE DE CI: se OMITE sin `TEST_DATABASE_URL` (`describe.skipIf`, sin `it.todo`); en el entorno local sin servidor no se ejecuta y el arnés de seeding por SQL crudo queda sin verificar contra un motor real.
- * Contrato supuesto de T2077 (módulo `src/application/use-cases/admin-governance-use-cases.ts`, ausente hoy): `executeSoloArbitration(deps, actor, disputeId, { expectedVersion })` y
- * `setAdministratorPersonId(deps, actor, adminId, { personId, reason })`; ambos reciben la autoridad ya resuelta (el step-up vive en la capa HTTP) y lanzan `DomainError` con código del catálogo.
+ * Casos de uso reales: `ExecuteSoloArbitrationUseCase` (`admin-solo-arbitration-use-cases.ts`) y `SetAdministratorPersonIdUseCase` (`admin-governance-use-cases.ts`), ambos `execute(actor, ...)` con la autoridad ya resuelta (el step-up vive en la capa HTTP); lanzan `DomainError` con código del catálogo.
  * Invariante exigido (equivale a ALGÚN orden serial, nunca ambos efectos): o gana EXECUTE_SOLO (la disputa queda RESOLVED y la activación del segundo no deshace el efecto) o gana la activación (EXECUTE_SOLO es
  * ERR-ADM15-SOLO-NOT-AVAILABLE y la disputa sigue UNDER_REVIEW y sin resolved_at).
  *
@@ -21,13 +23,13 @@ afterEach(async () => {
   engine = null;
 });
 
-interface GovernanceModule {
-  executeSoloArbitration(deps: unknown, actor: { adminId: string }, disputeId: string, input: { expectedVersion: number }): Promise<unknown>;
-  setAdministratorPersonId(deps: unknown, actor: { adminId: string }, adminId: string, input: { personId: string; reason?: string | null }): Promise<unknown>;
-}
-const USE_CASES = 'admin-governance-use-cases';
-/** Import dinámico por nombre: el módulo lo crea T2077; `tsc` no lo resuelve (tipos locales). */
-const loadUseCases = async (): Promise<GovernanceModule> => (await import(/* @vite-ignore */ `../../src/application/use-cases/${USE_CASES}.ts`)) as GovernanceModule;
+/** Casos de uso reales (clases con `execute`): el actor es la raíz ya resuelta por la puerta única (el step-up vive en la capa HTTP). Adaptadores finos que conservan la forma `(deps, actor, ...)` de la prueba. */
+const rootActor = (adminId: string): GovernanceActor => ({ adminId, role: 'SUPER_ADMIN', isRoot: true });
+const uc = {
+  executeSoloArbitration: (deps: ApplicationDeps, actor: { adminId: string }, disputeId: string, input: { expectedVersion: number }): Promise<unknown> => new ExecuteSoloArbitrationUseCase(deps).execute(rootActor(actor.adminId), disputeId, input),
+  setAdministratorPersonId: (deps: ApplicationDeps, actor: { adminId: string }, adminId: string, input: { personId: string; reason?: string | null }): Promise<unknown> =>
+    new SetAdministratorPersonIdUseCase(deps).execute(rootActor(actor.adminId), adminId, { personId: input.personId, reason: input.reason ?? null }),
+};
 const codeOf = async (work: Promise<unknown>): Promise<string> => {
   try {
     await work;
@@ -55,7 +57,6 @@ describe.skipIf(!HAS_POSTGRES)('T2073 EDGE-015-051 carrera EXECUTE_SOLO || activ
   }
 
   it('[EDGE-015-051][TRI-F-19] cualquiera que gane, el resultado equivale a un orden serial y NUNCA se aplican ambos efectos', async () => {
-    const uc = await loadUseCases();
     engine = await createPostgresConcurrentEngine();
     const { disputeId, version } = await seed(engine);
     const depsA = engine.depsA();
@@ -78,7 +79,6 @@ describe.skipIf(!HAS_POSTGRES)('T2073 EDGE-015-051 carrera EXECUTE_SOLO || activ
   });
 
   it('[RD-18][TRI-F-14] dos EXECUTE_SOLO simultáneos de la misma disputa: exactamente uno aplica el desenlace y el otro es ERR-ADM15-SOLO-NOT-AVAILABLE', async () => {
-    const uc = await loadUseCases();
     engine = await createPostgresConcurrentEngine();
     const { disputeId, version } = await seed(engine);
     const [first, second] = await Promise.all([
