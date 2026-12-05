@@ -591,8 +591,9 @@ export class GetHouseholdPetsUseCase {
       );
       const pets = [];
       const avatars = await repositories.pets.findAvatarVersions(entries.map((entry) => entry.pet.id));
+      const focuses = await repositories.pets.findAvatarFocuses(entries.map((entry) => entry.pet.id)); // 021 Bloque N
       for (const entry of entries) {
-        const card = buildPetCard(entry.pet, entry.owner, entry.myRole, await repositories.records.listForPet(entry.pet.id), today, avatars.get(entry.pet.id) ?? null);
+        const card = buildPetCard(entry.pet, entry.owner, entry.myRole, await repositories.records.listForPet(entry.pet.id), today, avatars.get(entry.pet.id) ?? null, focuses.get(entry.pet.id) ?? null);
         if (keepsCard(query, card)) pets.push(card);
       }
       return { household: (await repositories.households.findById(householdId))!, pets };

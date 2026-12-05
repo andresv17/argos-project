@@ -80,6 +80,7 @@ import { sqliteCareLinkAuditRepository, sqliteCareLinkRepository, sqliteCareLink
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
 import { sqliteCoOwnerRepository, sqliteCoOwnerUnresolvedRepository, sqliteOwnerRequestRepository, sqliteOwnershipOps } from './sqlite-ownership-repositories.ts';
+import { focusFromColumns } from '../../../domain/media/avatar-focus.ts';
 import type Database from 'better-sqlite3';
 import type { SqliteDatabase } from './sqlite-database.ts';
 
@@ -285,10 +286,15 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
   // Foto de perfil (011, #78): columnas propias de `users`, fuera de `data`.
-  type UserAvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null };
-  const avatarOf = db.prepare<[string], UserAvatarRow>('SELECT avatar_version, avatar_object_id FROM users WHERE id = ?');
-  const bumpAvatar = db.prepare<[string, string], UserAvatarRow>('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = ? WHERE id = ? RETURNING avatar_version, avatar_object_id');
-  const dropAvatar = db.prepare('UPDATE users SET avatar_object_id = NULL WHERE id = ?');
+  type UserAvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null; readonly avatar_focus_x: number | null; readonly avatar_focus_y: number | null };
+  const avatarOf = db.prepare<[string], UserAvatarRow>('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM users WHERE id = ?');
+  const bumpAvatar = db.prepare<[string, number | null, number | null, string], UserAvatarRow>(
+    'UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = ?, avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
+  const dropAvatar = db.prepare('UPDATE users SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = ?');
+  const focusAvatar = db.prepare<[number, number, string], UserAvatarRow>(
+    'UPDATE users SET avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
   const writePhone = db.prepare('UPDATE users SET phone = ? WHERE id = ?');
   const references = db.prepare<[string, string, string, string, string, string, string, string, string, string, string], { readonly n: number }>(
     `SELECT (SELECT COUNT(*) FROM users WHERE id = ?)
@@ -375,16 +381,20 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async findAvatar(userId) {
       const row = avatarOf.get(userId);
-      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id };
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
-    async replaceAvatar(userId, objectId) {
-      // Una sola sentencia: la versión solo crece. Sin fila afectada, el usuario no existe.
-      const row = bumpAvatar.get(objectId, userId);
+    async replaceAvatar(userId, objectId, focus = null) {
+      // Una sola sentencia: la versión solo crece y el foco nuevo (o NULL) entra en la misma. Sin fila afectada, el usuario no existe.
+      const row = bumpAvatar.get(objectId, focus?.x ?? null, focus?.y ?? null, userId);
       if (row === undefined) throw new Error('FOREIGN KEY constraint failed: users');
-      return { version: row.avatar_version, objectId: row.avatar_object_id };
+      return { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async clearAvatar(userId) {
       dropAvatar.run(userId);
+    },
+    async setAvatarFocus(userId, focus) {
+      const row = focusAvatar.get(focus.x, focus.y, userId);
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async setPhone(userId, phone) {
       if (writePhone.run(phone, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
@@ -492,11 +502,18 @@ function petRepository(db: SqliteDatabase): PetRepositoryPort {
   );
   // INV-PET-005: ON DELETE CASCADE borra en la misma sentencia los registros de los 6 módulos.
   const remove = db.prepare('DELETE FROM pets WHERE id = ?');
-  type AvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null };
-  const avatarOf = db.prepare<[string], AvatarRow>('SELECT avatar_version, avatar_object_id FROM pets WHERE id = ?');
-  const avatarVersions = db.prepare<[string], { id: string; avatar_version: number; avatar_object_id: string | null }>('SELECT id, avatar_version, avatar_object_id FROM pets WHERE id IN (SELECT value FROM json_each(?))');
-  const bumpAvatar = db.prepare<[string, string], AvatarRow>('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = ? WHERE id = ? RETURNING avatar_version, avatar_object_id');
-  const dropAvatar = db.prepare('UPDATE pets SET avatar_object_id = NULL WHERE id = ?');
+  type AvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null; readonly avatar_focus_x: number | null; readonly avatar_focus_y: number | null };
+  const avatarOf = db.prepare<[string], AvatarRow>('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = ?');
+  const avatarVersions = db.prepare<[string], { id: string; avatar_version: number; avatar_object_id: string | null; avatar_focus_x: number | null; avatar_focus_y: number | null }>(
+    'SELECT id, avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id IN (SELECT value FROM json_each(?))',
+  );
+  const bumpAvatar = db.prepare<[string, number | null, number | null, string], AvatarRow>(
+    'UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = ?, avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
+  const dropAvatar = db.prepare('UPDATE pets SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = ?');
+  const focusAvatar = db.prepare<[number, number, string], AvatarRow>(
+    'UPDATE pets SET avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
   const raiseAvatar = db.prepare('UPDATE pets SET avatar_version = ? WHERE id = ? AND avatar_version < ?');
   const toPet = (row: PetRow): PetProfile => {
     const stored = decode(
@@ -559,18 +576,26 @@ function petRepository(db: SqliteDatabase): PetRepositoryPort {
       const rows = avatarVersions.all(list(petIds));
       return new Map(rows.map((row) => [row.id, row.avatar_object_id === null ? null : row.avatar_version] as const));
     },
+    async findAvatarFocuses(petIds) {
+      const rows = avatarVersions.all(list(petIds));
+      return new Map(rows.map((row) => [row.id, row.avatar_object_id === null ? null : focusFromColumns(row.avatar_focus_x, row.avatar_focus_y)] as const));
+    },
     async findAvatar(petId) {
       const row = avatarOf.get(petId);
-      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id };
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
-    async replaceAvatar(petId, objectId) {
-      // Una sola sentencia: la versión solo crece (INV-AVA-001). Sin fila afectada, la mascota no existe.
-      const row = bumpAvatar.get(objectId, petId);
+    async replaceAvatar(petId, objectId, focus = null) {
+      // Una sola sentencia: la versión solo crece (INV-AVA-001) y el foco nuevo (o NULL) entra en la misma. Sin fila afectada, la mascota no existe.
+      const row = bumpAvatar.get(objectId, focus?.x ?? null, focus?.y ?? null, petId);
       if (row === undefined) throw new Error('FOREIGN KEY constraint failed: pets');
-      return { version: row.avatar_version, objectId: row.avatar_object_id };
+      return { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async clearAvatar(petId) {
       dropAvatar.run(petId);
+    },
+    async setAvatarFocus(petId, focus) {
+      const row = focusAvatar.get(focus.x, focus.y, petId);
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async raiseAvatarVersion(petId, version) {
       raiseAvatar.run(version, petId, version);

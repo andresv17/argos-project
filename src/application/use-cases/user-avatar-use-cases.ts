@@ -10,8 +10,9 @@
  * @implements REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, SC-011-057, SC-011-058, SC-011-059, SC-011-060, SC-011-061, SC-011-062, EDGE-011-007, INV-ARC-001, INV-GCS-002
  */
 
-import { sanitizeUserAvatar, userAvatarMimeOf } from '../../domain/images/user-avatar-image.ts';
-import { userAvatarObjectKey } from '../../domain/media/index.ts';
+import { sanitizeAvatarImage } from '../../domain/images/avatar-image.ts';
+import { userAvatarMimeOf } from '../../domain/images/user-avatar-image.ts';
+import { userAvatarObjectKey, type AvatarFocus } from '../../domain/media/index.ts';
 import { DomainError } from '../../generated/v37/index.ts';
 import { mapStorageError, purgeObjects, requireMedia } from './media-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
@@ -19,18 +20,20 @@ import type { ApplicationDeps } from './use-case-support.ts';
 /** `{avatarVersion}` de la API: `avatar_version` si hay foto y `null` en otro caso. */
 export interface UserAvatarMeta {
   readonly avatarVersion: number | null;
+  /** 021 Bloque N (REQ-PRF21-007): punto de encuadre; `null` = centrado (y siempre `null` sin foto). */
+  readonly avatarFocus: AvatarFocus | null;
 }
 
 /** @implements REQ-PRF11-001, SC-011-057, SC-011-061, SC-011-062, INV-GCS-002 */
 export class PutUserAvatarUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(userId: string, bytes: Uint8Array): Promise<{ readonly avatarVersion: number }> {
+  async execute(userId: string, bytes: Uint8Array, focus: AvatarFocus | null = null): Promise<{ readonly avatarVersion: number; readonly avatarFocus: AvatarFocus | null }> {
     const media = requireMedia(this.deps);
     const { deps } = this;
 
     // 1. Validación pura (413, 415, 422) y saneado: nada se persiste ni se encola ante un rechazo.
-    const verdict = sanitizeUserAvatar(bytes);
+    const verdict = sanitizeAvatarImage(bytes); // 021 Bloque N: imagen completa (2 MiB, 64..4096, 8 MP), sin exigir cuadrado
     if (!verdict.ok) {
       throw verdict.reason === 'TOO_LARGE'
         ? new DomainError('ERR-MEDIA-TOO-LARGE')
@@ -62,14 +65,14 @@ export class PutUserAvatarUseCase {
         // Carrera con la eliminación de la cuenta (H-9): sin fila de usuario no se publica nada.
         if ((await r.users.findByIdForUpdate(userId)) === null) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
         const previous = await r.users.findAvatar(userId);
-        const next = await r.users.replaceAvatar(userId, prepared.objectId);
+        const next = await r.users.replaceAvatar(userId, prepared.objectId, focus);
         previousKey = previous?.objectId == null ? null : userAvatarObjectKey(userId, previous.objectId);
         if (previousKey !== null) await r.mediaQueue.enqueue(previousKey, 'DELETE', deps.clock.nowIsoTimestamp());
         await r.mediaQueue.remove(prepared.key);
         return next.version;
       });
       if (previousKey !== null) await purgeObjects(deps, [previousKey]);
-      return { avatarVersion: version };
+      return { avatarVersion: version, avatarFocus: focus };
     } catch (error) {
       try {
         await deps.uow.runInTransaction((r) => r.mediaQueue.enqueue(prepared.key, 'DELETE', deps.clock.nowIsoTimestamp()));
@@ -126,7 +129,21 @@ export class GetUserAvatarMetaUseCase {
 
   async execute(userId: string): Promise<UserAvatarMeta> {
     const state = await this.deps.uow.runInTransaction((r) => r.users.findAvatar(userId));
-    return { avatarVersion: state === null || state.objectId === null ? null : state.version };
+    return state === null || state.objectId === null ? { avatarVersion: null, avatarFocus: null } : { avatarVersion: state.version, avatarFocus: state.focus };
+  }
+}
+
+/** 021 Bloque N (REQ-PRF21-007): `PATCH /account/avatar/focus`; solo las dos columnas del foco de LA PROPIA cuenta, sin versión nueva ni cola; sin foto = 404 `ERR-PRF11-AVATAR-NOT-FOUND`. */
+export class PatchUserAvatarFocusUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, focus: AvatarFocus): Promise<{ readonly avatarVersion: number; readonly avatarFocus: AvatarFocus | null }> {
+    return this.deps.uow.runInTransaction(async (r) => {
+      if ((await r.users.findByIdForUpdate(userId)) === null) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
+      const state = await r.users.setAvatarFocus(userId, focus);
+      if (state === null || state.objectId === null) throw new DomainError('ERR-PRF11-AVATAR-NOT-FOUND');
+      return { avatarVersion: state.version, avatarFocus: state.focus };
+    });
   }
 }
 

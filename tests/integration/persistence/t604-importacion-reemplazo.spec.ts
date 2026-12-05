@@ -171,7 +171,7 @@ function define(make: MakeEngine) {
       ].sort(),
     );
     expect(await uow.runInTransaction((r) => r.media.listPage(ARGOS.id, null, 10, 0))).toMatchObject({ total: 0 });
-    expect(await uow.runInTransaction((r) => r.pets.findAvatar(ARGOS.id))).toEqual({ version: 2, objectId: null });
+    expect(await uow.runInTransaction((r) => r.pets.findAvatar(ARGOS.id))).toEqual({ version: 2, objectId: null, focus: null });
   });
 }
 

@@ -69,6 +69,7 @@ import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from 
 import { STORED_RECORD_CHECKS, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
 import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
+import { focusFromColumns } from '../../../domain/media/avatar-focus.ts';
 
 type Check<T> = (value: unknown) => value is T;
 type Row = Record<string, unknown>;
@@ -205,17 +206,22 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       await client.query('DELETE FROM users WHERE id = $1', [userId]);
     },
     async findAvatar(userId) {
-      const { rows } = await client.query('SELECT avatar_version, avatar_object_id FROM users WHERE id = $1', [userId]);
-      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null };
+      const { rows } = await client.query('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM users WHERE id = $1', [userId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
-    async replaceAvatar(userId, objectId) {
+    async replaceAvatar(userId, objectId, focus = null) {
       // Una sola sentencia: la versión solo crece. Sin fila afectada, el usuario no existe.
-      const { rows } = await client.query('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = $1 WHERE id = $2 RETURNING avatar_version, avatar_object_id', [objectId, userId]);
+      const { rows } = await client.query('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = $1, avatar_focus_x = $2, avatar_focus_y = $3 WHERE id = $4 RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [objectId, focus?.x ?? null, focus?.y ?? null, userId]);
       if (rows[0] === undefined) throw new Error('FOREIGN KEY constraint failed: users');
-      return { version: Number(rows[0]['avatar_version']), objectId: rows[0]['avatar_object_id'] as string };
+      return { ...{ version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) }, objectId: rows[0]['avatar_object_id'] as string };
     },
     async clearAvatar(userId) {
-      await client.query('UPDATE users SET avatar_object_id = NULL WHERE id = $1', [userId]);
+      await client.query('UPDATE users SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = $1', [userId]);
+    },
+    async setAvatarFocus(userId, focus) {
+      // Solo las dos columnas del foco; exige foto vigente. Sin versión nueva ni cambio de objeto.
+      const { rows } = await client.query('UPDATE users SET avatar_focus_x = $1, avatar_focus_y = $2 WHERE id = $3 AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [focus.x, focus.y, userId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
     async setPhone(userId, phone) {
       const result = await client.query('UPDATE users SET phone = $1 WHERE id = $2', [phone, userId]);
@@ -463,18 +469,27 @@ function petRepository(client: PoolClientLike): PetRepositoryPort {
       const { rows } = await client.query('SELECT id, avatar_version, avatar_object_id FROM pets WHERE id = ANY($1::text[])', [[...petIds]]);
       return new Map(rows.map((row) => [String(row['id']), row['avatar_object_id'] === null ? null : Number(row['avatar_version'])] as const));
     },
-    async findAvatar(petId) {
-      const { rows } = await client.query('SELECT avatar_version, avatar_object_id FROM pets WHERE id = $1', [petId]);
-      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null };
+    async findAvatarFocuses(petIds) {
+      const { rows } = await client.query('SELECT id, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = ANY($1::text[])', [[...petIds]]);
+      return new Map(rows.map((row) => [String(row['id']), row['avatar_object_id'] === null ? null : focusFromColumns(row['avatar_focus_x'] as number | null, row['avatar_focus_y'] as number | null)] as const));
     },
-    async replaceAvatar(petId, objectId) {
+    async findAvatar(petId) {
+      const { rows } = await client.query('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = $1', [petId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
+    },
+    async replaceAvatar(petId, objectId, focus = null) {
       // Una sola sentencia: la versión solo crece (INV-AVA-001). Sin fila afectada, la mascota no existe.
-      const { rows } = await client.query('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = $1 WHERE id = $2 RETURNING avatar_version, avatar_object_id', [objectId, petId]);
+      const { rows } = await client.query('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = $1, avatar_focus_x = $2, avatar_focus_y = $3 WHERE id = $4 RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [objectId, focus?.x ?? null, focus?.y ?? null, petId]);
       if (rows[0] === undefined) throw new Error('FOREIGN KEY constraint failed: pets');
-      return { version: Number(rows[0]['avatar_version']), objectId: rows[0]['avatar_object_id'] as string };
+      return { ...{ version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) }, objectId: rows[0]['avatar_object_id'] as string };
     },
     async clearAvatar(petId) {
-      await client.query('UPDATE pets SET avatar_object_id = NULL WHERE id = $1', [petId]);
+      await client.query('UPDATE pets SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = $1', [petId]);
+    },
+    async setAvatarFocus(petId, focus) {
+      // Solo las dos columnas del foco; exige foto vigente. Sin versión nueva ni cambio de objeto.
+      const { rows } = await client.query('UPDATE pets SET avatar_focus_x = $1, avatar_focus_y = $2 WHERE id = $3 AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [focus.x, focus.y, petId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
     async raiseAvatarVersion(petId, version) {
       await client.query('UPDATE pets SET avatar_version = $1 WHERE id = $2 AND avatar_version < $1', [version, petId]);

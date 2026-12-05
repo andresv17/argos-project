@@ -149,11 +149,11 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         return { initial, first, second, cleared, third, missing: await r.pets.findAvatar('f0000000-0000-4000-8000-0000000000ee') };
       });
       expect(states).toEqual({
-        initial: { version: 0, objectId: null },
-        first: { version: 1, objectId: id(20) },
-        second: { version: 2, objectId: id(21) },
-        cleared: { version: 2, objectId: null },
-        third: { version: 3, objectId: id(22) },
+        initial: { version: 0, objectId: null, focus: null },
+        first: { version: 1, objectId: id(20), focus: null },
+        second: { version: 2, objectId: id(21), focus: null },
+        cleared: { version: 2, objectId: null, focus: null },
+        third: { version: 3, objectId: id(22), focus: null },
         missing: null,
       });
     });
@@ -185,7 +185,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         const next = await r.pets.replaceAvatar(ARGOS.id, id(20));
         return { raised, kept, next };
       });
-      expect(states).toEqual({ raised: { version: 5, objectId: null }, kept: { version: 5, objectId: null }, next: { version: 6, objectId: id(20) } });
+      expect(states).toEqual({ raised: { version: 5, objectId: null, focus: null }, kept: { version: 5, objectId: null, focus: null }, next: { version: 6, objectId: id(20), focus: null } });
     });
 
     it('[INV-AVA-001] pets.save (PATCH de la mascota) no revierte el avatar ni su versión', async () => {
@@ -194,7 +194,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         await r.pets.replaceAvatar(ARGOS.id, id(20));
         await r.pets.save({ ...ARGOS, name: 'Argos II' });
       });
-      expect(await uow.runInTransaction((r) => r.pets.findAvatar(ARGOS.id))).toEqual({ version: 1, objectId: id(20) });
+      expect(await uow.runInTransaction((r) => r.pets.findAvatar(ARGOS.id))).toEqual({ version: 1, objectId: id(20), focus: null });
     });
 
     it('[REQ-GCS-004] enqueue es idempotente: DELETE sustituye a INTENT y un INTENT posterior no degrada a un DELETE', async () => {
@@ -288,7 +288,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         }),
       ).rejects.toThrow('fallo');
       const after = await uow.runInTransaction(async (r) => [await r.media.findById(ARGOS.id, id(1)), await r.mediaQueue.listPending(10), await r.pets.findAvatar(ARGOS.id)] as const);
-      expect(after).toEqual([null, [], { version: 0, objectId: null }]);
+      expect(after).toEqual([null, [], { version: 0, objectId: null, focus: null }]);
     });
   });
 }

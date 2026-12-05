@@ -36,7 +36,7 @@ describe('T1554 subir, ver, reemplazar y quitar la propia foto (REQ-PRF11-001, S
     await start();
     const cookie = await api.login('elena.solo');
     const result = await putAvatar(cookie, jpegOf(512, 512));
-    expect([result.status, result.json]).toEqual([200, { avatarVersion: 1 }]);
+    expect([result.status, result.json]).toEqual([200, { avatarVersion: 1, avatarFocus: null }]);
     expect(result.headers['cache-control']).toBe('no-store');
     const stored = await keys();
     expect(stored).toHaveLength(1);
@@ -55,11 +55,11 @@ describe('T1554 subir, ver, reemplazar y quitar la propia foto (REQ-PRF11-001, S
   it('[REQ-PRF11-001][SC-011-057] GET /meta devuelve solo {avatarVersion}: null sin foto, N con foto; GET sirve la imagen por proxy (nunca 302) con Cache-Control private y nosniff', async () => {
     await start();
     const cookie = await api.login('elena.solo');
-    expect(await getMeta(cookie)).toMatchObject({ status: 200, json: { avatarVersion: null } });
-    expect(Object.keys((await getMeta(cookie)).json as object)).toEqual(['avatarVersion']);
+    expect(await getMeta(cookie)).toMatchObject({ status: 200, json: { avatarVersion: null, avatarFocus: null } });
+    expect(Object.keys((await getMeta(cookie)).json as object)).toEqual(['avatarVersion', 'avatarFocus']); // 021 N: el foco viaja con la version
     await putAvatar(cookie, pngOf(256, 256), 'image/png');
     const meta = await getMeta(cookie);
-    expect([meta.status, meta.json]).toEqual([200, { avatarVersion: 1 }]);
+    expect([meta.status, meta.json]).toEqual([200, { avatarVersion: 1, avatarFocus: null }]);
     expect(meta.headers['cache-control']).toMatch(/private/);
     expect(meta.headers['cache-control']).toMatch(/no-store/);
     const immutable = await getAvatar(cookie, '?v=1');
@@ -117,7 +117,7 @@ describe('T1554 subir, ver, reemplazar y quitar la propia foto (REQ-PRF11-001, S
     const cookie = await api.login('elena.solo');
     await putAvatar(cookie, jpegOf(512, 512));
     const first = await keys();
-    expect((await putAvatar(cookie, webpOf(128, 128), 'image/webp')).json).toEqual({ avatarVersion: 2 });
+    expect((await putAvatar(cookie, webpOf(128, 128), 'image/webp')).json).toEqual({ avatarVersion: 2, avatarFocus: null });
     const second = await keys();
     expect(second).toHaveLength(1);
     expect(second[0]).not.toBe(first[0]);
@@ -125,9 +125,9 @@ describe('T1554 subir, ver, reemplazar y quitar la propia foto (REQ-PRF11-001, S
     expect([removed.status, removed.text]).toEqual([204, '']);
     expect(await keys()).toEqual([]);
     expect(await delAvatar(cookie)).toMatchObject({ status: 204 });
-    expect((await getMeta(cookie)).json).toEqual({ avatarVersion: null });
+    expect((await getMeta(cookie)).json).toEqual({ avatarVersion: null, avatarFocus: null });
     expect((await getAvatar(cookie)).status).toBe(404);
-    expect((await putAvatar(cookie, pngOf(512, 512), 'image/png')).json).toEqual({ avatarVersion: 3 });
+    expect((await putAvatar(cookie, pngOf(512, 512), 'image/png')).json).toEqual({ avatarVersion: 3, avatarFocus: null });
   });
 });
 
@@ -144,12 +144,12 @@ describe('T1554 PUT: sesión, CSRF, tamaño, tipo por firma y dimensiones (SC-01
     expect(await keys()).toEqual([]);
   });
 
-  it('[REQ-PRF11-001][SC-011-061] 413 ERR-MEDIA-TOO-LARGE sobre 524 288 bytes y 415 ERR-MEDIA-TYPE-NOT-ALLOWED por tipo o por firma que no coincide; no se guarda nada', async () => {
+  it('[REQ-PRF11-001][SC-011-061] 413 ERR-MEDIA-TOO-LARGE sobre 2 097 152 bytes (021 N) y 415 ERR-MEDIA-TYPE-NOT-ALLOWED por tipo o por firma que no coincide; no se guarda nada', async () => {
     await start();
     const cookie = await api.login('elena.solo');
-    const tooBig = await putAvatar(cookie, paddedJpeg(512, 512, 524_289));
+    const tooBig = await putAvatar(cookie, paddedJpeg(512, 512, 2_097_153));
     expect([tooBig.status, codeOf(tooBig)]).toEqual([413, 'ERR-MEDIA-TOO-LARGE']);
-    expect(await putAvatar(cookie, paddedJpeg(512, 512, 524_288))).toMatchObject({ status: 200 });
+    expect(await putAvatar(cookie, paddedJpeg(512, 512, 2_097_152))).toMatchObject({ status: 200 });
     const cases: Array<[string, Uint8Array, string]> = [
       ['SVG declarado image/png', Uint8Array.from(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>')), 'image/png'],
       ['JPEG con Content-Type image/png (firma distinta)', jpegOf(512, 512), 'image/png'],
@@ -167,25 +167,25 @@ describe('T1554 PUT: sesión, CSRF, tamaño, tipo por firma y dimensiones (SC-01
     expect(((await getMeta(cookie)).json as { avatarVersion: number }).avatarVersion).toBe(1);
   });
 
-  it('[REQ-PRF11-001][SC-011-061] 422 ERR-PRF11-AVATAR-INVALID-IMAGE: no cuadrada, lado fuera de 64..1024 o corrupta; 64 y 1024 se aceptan; el detalle no repite dimensiones ni bytes', async () => {
+  it('[REQ-PRF11-001][SC-011-061] 422 ERR-PRF11-AVATAR-INVALID-IMAGE: lado fuera de 64..4096, mas de 8 MP o corrupta; la no cuadrada ya SE ACEPTA (021 N); 64 y 4096x2048 se aceptan; el detalle no repite dimensiones ni bytes', async () => {
     await start();
     const cookie = await api.login('elena.solo');
     const bad: Array<[string, Uint8Array, string]> = [
-      ['no cuadrada', jpegOf(512, 256), 'image/jpeg'],
       ['lado 63', pngOf(63, 63), 'image/png'],
-      ['lado 1025', pngOf(1025, 1025), 'image/png'],
-      ['WebP 2048', webpOf(2048, 2048), 'image/webp'],
+      ['lado 4097', pngOf(4097, 100), 'image/png'],
+      ['mas de 8 MP', webpOf(4096, 4096), 'image/webp'],
       ['PNG corrupto', Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png'],
     ];
     for (const [name, bytes, type] of bad) {
       const r = await putAvatar(cookie, bytes, type);
       expect([name, r.status, codeOf(r)]).toEqual([name, 422, 'ERR-PRF11-AVATAR-INVALID-IMAGE']);
-      expect(r.text).not.toMatch(/\b(63|1025|2048|512)\b/);
+      expect(r.text).not.toMatch(/\b(63|4097|4096)\b/);
     }
     expect(await keys()).toEqual([]);
-    expect((await getMeta(cookie)).json).toEqual({ avatarVersion: null });
+    expect((await getMeta(cookie)).json).toEqual({ avatarVersion: null, avatarFocus: null });
     expect((await putAvatar(cookie, pngOf(64, 64), 'image/png')).status).toBe(200);
-    expect((await putAvatar(cookie, pngOf(1024, 1024), 'image/png')).status).toBe(200);
+    expect((await putAvatar(cookie, jpegOf(512, 256), 'image/jpeg')).status).toBe(200); // no cuadrada: valida desde 021 N
+    expect((await putAvatar(cookie, pngOf(4096, 2048), 'image/png')).status).toBe(200);
   });
 
   it('[REQ-PRF11-001] almacén caído en PUT: 502 ERR-MEDIA-STORAGE-UNAVAILABLE con no-store y la versión no cambia', async () => {
@@ -196,15 +196,15 @@ describe('T1554 PUT: sesión, CSRF, tamaño, tipo por firma y dimensiones (SC-01
     const r = await putAvatar(cookie, jpegOf(512, 512));
     storage.failing.delete('put');
     expect([r.status, codeOf(r), r.headers['cache-control']]).toEqual([502, MEDIA_UNAVAILABLE, 'no-store']);
-    expect((await getMeta(cookie)).json).toEqual({ avatarVersion: 1 });
+    expect((await getMeta(cookie)).json).toEqual({ avatarVersion: 1, avatarFocus: null });
   });
 
-  it('[REQ-PRF11-001] dimensiones sobre todas las cabeceras (dos SOF de JPEG; canvas y marco de WebP) y sobre lo saneado: cualquiera fuera de 64..1024 es 422 (Trinity H-3)', async () => {
+  it('[REQ-PRF11-001] dimensiones sobre todas las cabeceras (dos SOF de JPEG; canvas y marco de WebP) y sobre lo saneado: cualquiera fuera de 64..4096 o de 8 MP es 422 (Trinity H-3)', async () => {
     await start();
     const cookie = await api.login('elena.solo');
     for (const [name, bytes, type] of [
-      ['JPEG segundo SOF 2048', jpegTwoSof(512, 2048), 'image/jpeg'],
-      ['WebP canvas 512 y marco 2048', webpCanvasFrame(512, 2048), 'image/webp'],
+      ['JPEG segundo SOF 4096', jpegTwoSof(512, 4096), 'image/jpeg'],
+      ['WebP canvas 512 y marco 4096', webpCanvasFrame(512, 4096), 'image/webp'],
     ] as const) {
       const r = await putAvatar(cookie, bytes, type);
       expect([name, r.status, codeOf(r)]).toEqual([name, 422, 'ERR-PRF11-AVATAR-INVALID-IMAGE']);
@@ -229,12 +229,12 @@ describe('T1554 PUT: sesión, CSRF, tamaño, tipo por firma y dimensiones (SC-01
     const attempts: Array<[Uint8Array, string, number]> = [
       [jpegOf(64, 64), 'image/jpeg', 200],
       [jpegOf(64, 64), 'image/jpeg', 200],
-      [paddedJpeg(64, 64, 524_289), 'image/jpeg', 413],
+      [paddedJpeg(64, 64, 2_097_153), 'image/jpeg', 413],
       [Uint8Array.from(Buffer.from('no soy imagen')), 'image/png', 415],
       [jpegOf(63, 63), 'image/jpeg', 422],
       [jpegOf(64, 64), 'image/jpeg', 200],
       [pngOf(64, 64), 'image/png', 200],
-      [jpegOf(512, 256), 'image/jpeg', 422],
+      [jpegOf(4097, 64), 'image/jpeg', 422],
       [webpOf(64, 64), 'image/webp', 200],
       [jpegOf(64, 64), 'image/jpeg', 200],
     ];
@@ -258,7 +258,7 @@ describe('T1554 solo la propia cuenta: sin id de usuario en la ruta y sin exposi
     const bruno = await api.login('bruno.admin');
     await putAvatar(ana, jpegOf(512, 512));
     // Bruno (miembro del hogar de Ana) no ve nada de Ana por ninguna vía.
-    expect((await getMeta(bruno)).json).toEqual({ avatarVersion: null });
+    expect((await getMeta(bruno)).json).toEqual({ avatarVersion: null, avatarFocus: null });
     for (const query of ['', `?userId=${ANA}`, `?v=1&userId=${ANA}`, `?user=${ANA}`]) {
       const r = await api.call('GET', `${PATH}${query}`, { cookie: bruno, headers: { 'x-user-id': ANA }, contract: false });
       expect([query, r.status, codeOf(r)]).toEqual([query, 404, 'ERR-PRF11-AVATAR-NOT-FOUND']);
@@ -271,7 +271,7 @@ describe('T1554 solo la propia cuenta: sin id de usuario en la ruta y sin exposi
     // Un PUT/DELETE de Bruno no toca la foto de Ana.
     await putAvatar(bruno, pngOf(256, 256), 'image/png');
     await delAvatar(bruno);
-    expect((await getMeta(ana)).json).toEqual({ avatarVersion: 1 });
+    expect((await getMeta(ana)).json).toEqual({ avatarVersion: 1, avatarFocus: null });
     expect((await getAvatar(ana, '?v=1')).status).toBe(200);
     expect((await keys()).filter((k) => k.startsWith(`users/${ANA}/`))).toHaveLength(1);
     expect((await keys()).filter((k) => k.startsWith(`users/${BRUNO}/`))).toHaveLength(0);
@@ -324,7 +324,7 @@ describe('T1554 eliminar la cuenta borra la foto (INV-PRF11-001, SC-011-060)', (
     const queued = (api.db.prepare('SELECT object_key AS k FROM media_deletion_queue').all() as Array<{ k: string }>).map((r) => r.k);
     expect(queued.filter((k) => k.startsWith(`users/${ELENA}/`))).toEqual([]);
     expect(api.dump().includes(ELENA)).toBe(false);
-    expect((await getMeta(diego)).json).toEqual({ avatarVersion: 1 });
+    expect((await getMeta(diego)).json).toEqual({ avatarVersion: 1, avatarFocus: null });
   });
 
   it('[INV-PRF11-001][SC-011-060] el borrado inmediato falla (almacén caído): la clave queda en la cola con DELETE y la cuenta se elimina igual; el refuerzo por prefijo barre users/<uuid>/ sobrante', async () => {

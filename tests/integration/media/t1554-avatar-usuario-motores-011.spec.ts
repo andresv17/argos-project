@@ -14,9 +14,10 @@ import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase
 import type { ApplicationDeps } from '../../../src/application/use-cases/use-case-support.ts';
 import { userAvatarObjectKey } from '../../../src/domain/media/media-keys.ts';
 import {
+  AVATAR_FULL_MAX_BYTES,
+  AVATAR_FULL_MAX_SIDE,
+  AVATAR_FULL_MIN_SIDE,
   USER_AVATAR_MAX_BYTES,
-  USER_AVATAR_MAX_SIDE,
-  USER_AVATAR_MIN_SIDE,
   USER_AVATAR_PUT_MAX_PER_WINDOW,
   USER_AVATAR_PUT_WINDOW_MINUTES,
 } from '../../../src/infrastructure/config/app-config.ts';
@@ -56,11 +57,11 @@ const advance = (s: Surface, minutes: number): void => {
 
 async function uploadsAndVersions(s: Surface): Promise<void> {
   // SC-011-058 / EDGE-011-007: sin foto -> meta null y 404 de catálogo (la interfaz cae a iniciales).
-  expect(await meta(s, ANDRES)).toEqual({ avatarVersion: null });
+  expect(await meta(s, ANDRES)).toEqual({ avatarVersion: null, avatarFocus: null });
   expect(await codeOf(get(s, ANDRES))).toBe('ERR-PRF11-AVATAR-NOT-FOUND');
 
   // SC-011-057 / SC-011-062: sube, recibe la versión, se guarda SOLO la versión saneada bajo users/<uuid>/avatar/<uuid>.
-  expect(await put(s, ANDRES, jpegOf(512, 512))).toEqual({ avatarVersion: 1 });
+  expect(await put(s, ANDRES, jpegOf(512, 512))).toEqual({ avatarVersion: 1, avatarFocus: null });
   const first = await s.storage.keys('users/');
   expect(first).toHaveLength(1);
   expect(first[0]).toMatch(KEY_RE(ANDRES));
@@ -69,8 +70,8 @@ async function uploadsAndVersions(s: Surface): Promise<void> {
   expect([...stored.bytes.slice(0, 2)]).toEqual([0xff, 0xd8]);
   expect(hasMark(stored.bytes)).toBe(false);
   expect(metadataLeft(stored.bytes)).toEqual([]);
-  expect(await meta(s, ANDRES)).toEqual({ avatarVersion: 1 });
-  expect(Object.keys(await meta(s, ANDRES))).toEqual(['avatarVersion']);
+  expect(await meta(s, ANDRES)).toEqual({ avatarVersion: 1, avatarFocus: null });
+  expect(Object.keys(await meta(s, ANDRES))).toEqual(['avatarVersion', 'avatarFocus']); // 021 N: el foco viaja con la version
 
   // GET: con la versión vigente es inmutable; sin v o con otra, no. Devuelve la imagen saneada.
   const current = await get(s, ANDRES, '1');
@@ -86,11 +87,11 @@ async function uploadsAndVersions(s: Surface): Promise<void> {
   expect(await codeOf(get(s, ANDRES, 'abc'))).toBe('ERR-SCHEMA-VALIDATION-FAILED');
 
   // REQ-PRF11-002 / INV-PRF11-001 (SC-011-059): otra cuenta no ve nada; no existe lectura por id de usuario ajeno.
-  expect(await meta(s, MARIA)).toEqual({ avatarVersion: null });
+  expect(await meta(s, MARIA)).toEqual({ avatarVersion: null, avatarFocus: null });
   expect(await codeOf(get(s, MARIA))).toBe('ERR-PRF11-AVATAR-NOT-FOUND');
 
   // SC-011-057: reemplazar -> versión 2, otro objeto, la clave anterior se purga (sin huérfano ni residuo en la cola).
-  expect(await put(s, ANDRES, pngOf(256, 256))).toEqual({ avatarVersion: 2 });
+  expect(await put(s, ANDRES, pngOf(256, 256))).toEqual({ avatarVersion: 2, avatarFocus: null });
   const second = await s.storage.keys('users/');
   expect(second).toHaveLength(1);
   expect(second[0]).not.toBe(first[0]);
@@ -100,7 +101,7 @@ async function uploadsAndVersions(s: Surface): Promise<void> {
   expect((await queue(s)).map((q) => q.objectKey)).not.toContain(first[0]);
 
   // WebP también se acepta (SC-011-061: PNG, WebP y JPEG por firma) y sale sin metadatos.
-  expect(await put(s, ANDRES, webpOf(128, 128))).toEqual({ avatarVersion: 3 });
+  expect(await put(s, ANDRES, webpOf(128, 128))).toEqual({ avatarVersion: 3, avatarFocus: null });
   const third = (await s.storage.keys('users/'))[0]!;
   expect((await s.storage.inner.get(third))!.contentType).toBe('image/webp');
   expect(hasMark((await s.storage.inner.get(third))!.bytes)).toBe(false);
@@ -108,12 +109,12 @@ async function uploadsAndVersions(s: Surface): Promise<void> {
 
   // Quitar: idempotente, borra el objeto, la versión NO se reinicia y la subida posterior continúa la serie.
   await remove(s, ANDRES);
-  expect(await meta(s, ANDRES)).toEqual({ avatarVersion: null });
+  expect(await meta(s, ANDRES)).toEqual({ avatarVersion: null, avatarFocus: null });
   expect(await s.storage.keys('users/')).toEqual([]);
   expect(await codeOf(get(s, ANDRES))).toBe('ERR-PRF11-AVATAR-NOT-FOUND');
   expect(await codeOf(remove(s, ANDRES))).toBe('OK');
   expect(await codeOf(remove(s, MARIA))).toBe('OK');
-  expect(await put(s, ANDRES, jpegOf(512, 512))).toEqual({ avatarVersion: 4 });
+  expect(await put(s, ANDRES, jpegOf(512, 512))).toEqual({ avatarVersion: 4, avatarFocus: null });
   // Objeto ausente en el almacén con fila vigente: 404 de catálogo (la interfaz cae a iniciales sin error).
   await s.storage.inner.delete((await s.storage.keys('users/'))[0]!);
   expect(await codeOf(get(s, ANDRES, '4'))).toBe('ERR-PRF11-AVATAR-NOT-FOUND');
@@ -126,20 +127,19 @@ async function rejections(s: Surface): Promise<void> {
   const queueBefore = (await queue(s)).length;
   const cases: Array<[string, Uint8Array, string]> = [
     // SC-011-061: tamaño máximo antes de decodificar (413) y tipo por firma, no por extensión (415).
-    ['413 por tamaño', paddedJpeg(512, 512, USER_AVATAR_MAX_BYTES + 1), 'ERR-MEDIA-TOO-LARGE'],
+    ['413 por tamaño', paddedJpeg(512, 512, AVATAR_FULL_MAX_BYTES + 1), 'ERR-MEDIA-TOO-LARGE'],
     ['415 texto plano', Uint8Array.from(Buffer.from('esto no es una imagen')), 'ERR-MEDIA-TYPE-NOT-ALLOWED'],
     ['415 SVG con script', Uint8Array.from(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')), 'ERR-MEDIA-TYPE-NOT-ALLOWED'],
     ['415 PDF', Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, ...new Array(64).fill(0x20)]), 'ERR-MEDIA-TYPE-NOT-ALLOWED'],
     ['415 vacío', new Uint8Array(0), 'ERR-MEDIA-TYPE-NOT-ALLOWED'],
-    // 422 de catálogo: no cuadrada, lado fuera de 64..1024, corrupta.
-    ['422 no cuadrada', jpegOf(512, 256), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
+    // 422 de catálogo (021 N: sin exigir cuadrado): lado fuera de 64..4096, más de 8 MP, corrupta.
     ['422 lado 63', pngOf(63, 63), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
-    ['422 lado 1025', pngOf(1025, 1025), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
-    ['422 WebP lado 2048', webpOf(2048, 2048), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
+    ['422 lado 4097', pngOf(4097, 100), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
+    ['422 WebP 4096x4096 (16 MP)', webpOf(4096, 4096), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
     // Trinity H-3: todas las cabeceras declaradas (dos SOF de un JPEG; canvas VP8X y marco VP8L de un WebP).
-    ['422 JPEG con segundo SOF fuera de rango', jpegTwoSof(512, 2048), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
-    ['422 JPEG con segundo SOF no cuadrado respecto del primero fuera de 64', jpegTwoSof(512, 32), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
-    ['422 WebP canvas válido y marco interno 2048', webpCanvasFrame(512, 2048), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
+    ['422 JPEG con segundo SOF fuera de rango', jpegTwoSof(512, 4096), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
+    ['422 JPEG con segundo SOF menor que 64', jpegTwoSof(512, 32), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
+    ['422 WebP canvas válido y marco interno 4096', webpCanvasFrame(512, 4096), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
     ['422 PNG corrupto (solo firma)', Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'ERR-PRF11-AVATAR-INVALID-IMAGE'],
   ];
   for (const [name, bytes, code] of cases) {
@@ -147,13 +147,13 @@ async function rejections(s: Surface): Promise<void> {
     // No guarda nada, no encola objeto y la versión no cambia.
     expect(await s.storage.keys('users/'), name).toEqual(before);
     expect((await queue(s)).length, name).toBe(queueBefore);
-    expect(await meta(s, ANDRES), name).toEqual({ avatarVersion: 1 });
+    expect(await meta(s, ANDRES), name).toEqual({ avatarVersion: 1, avatarFocus: null });
   }
-  // Los límites se aceptan: 64 y 1024 (SC-011-061).
-  expect(USER_AVATAR_MIN_SIDE).toBe(64);
-  expect(USER_AVATAR_MAX_SIDE).toBe(1024);
+  // Los límites se aceptan: 64, no cuadrada y 4096x2048 = 8 MP exactos (SC-011-061, 021 N).
+  expect([AVATAR_FULL_MIN_SIDE, AVATAR_FULL_MAX_SIDE]).toEqual([64, 4096]);
   expect(await codeOf(put(s, ANDRES, pngOf(64, 64)))).toBe('OK');
-  expect(await codeOf(put(s, ANDRES, pngOf(1024, 1024)))).toBe('OK');
+  expect(await codeOf(put(s, ANDRES, jpegOf(512, 256)))).toBe('OK');
+  expect(await codeOf(put(s, ANDRES, pngOf(4096, 2048)))).toBe('OK');
   // El almacén caído -> 502 de medios y la versión no cambia.
   const version = (await meta(s, ANDRES)).avatarVersion;
   s.storage.failing.add('put');

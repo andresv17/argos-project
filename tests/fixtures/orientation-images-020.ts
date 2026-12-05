@@ -65,7 +65,7 @@ export interface JpegOptions {
   readonly withExif?: boolean;
   readonly trailing?: number[];
 }
-/** JPEG 8x8 con APP0 (miniatura/JFIF), APP1 EXIF con GPS y datos, APP1 XMP, comentario, DQT, SOF0, DHT, SOS con píxeles marcados y EOI. */
+/** JPEG 64x64 con APP0 (miniatura/JFIF), APP1 EXIF con GPS y datos, APP1 XMP, comentario, DQT, SOF0, DHT, SOS con píxeles marcados y EOI. */
 export function jpegWithExif(options: JpegOptions = {}): Uint8Array {
   const { orientation = 6, order = 'MM', withExif = true, trailing = [] } = options;
   return bytesOf(
@@ -75,7 +75,7 @@ export function jpegWithExif(options: JpegOptions = {}): Uint8Array {
     jpegSeg(0xe1, [...ascii('http://ns.adobe.com/xap/1.0/'), 0, ...ascii('ZZXMPZZ')]),
     jpegSeg(0xfe, ascii('ZZCOMENTARIOZZ')),
     jpegSeg(0xdb, [0, ...Array.from({ length: 64 }, () => 8)]),
-    jpegSeg(0xc0, [8, 0, 8, 0, 8, 1, 1, 0x11, 0]),
+    jpegSeg(0xc0, [8, 0, 64, 0, 64, 1, 1, 0x11, 0]),
     jpegSeg(0xc4, [0, ...Array.from({ length: 16 }, (_, i) => (i === 0 ? 1 : 0)), 0]),
     jpegSeg(0xda, [1, 1, 0, 0, 0x3f, 0]),
     PIXELS_JPEG,
@@ -104,12 +104,12 @@ export interface PngOptions {
   readonly orientation?: number | null;
   readonly animated?: boolean;
 }
-/** PNG 8x8 con eXIf (GPS y datos), tEXt, iTXt XMP, tIME, pHYs, IDAT marcado e IEND. */
+/** PNG 64x64 con eXIf (GPS y datos), tEXt, iTXt XMP, tIME, pHYs, IDAT marcado e IEND. */
 export function pngWithExif(options: PngOptions = {}): Uint8Array {
   const { orientation = 6, animated = false } = options;
   return bytesOf(
     PNG_SIG,
-    pngChunk('IHDR', [...u32be(8), ...u32be(8), 8, 2, 0, 0, 0]),
+    pngChunk('IHDR', [...u32be(64), ...u32be(64), 8, 2, 0, 0, 0]),
     animated ? pngChunk('acTL', [...u32be(2), ...u32be(0)]) : [],
     orientation === null ? [] : pngChunk('eXIf', exifTiff(orientation)),
     pngChunk('tEXt', [...ascii('Comment'), 0, ...ascii('ZZCOMENTARIOZZ')]),
@@ -124,11 +124,11 @@ export function pngWithExif(options: PngOptions = {}): Uint8Array {
 const riffChunk = (type: string, data: number[]): number[] => [...ascii(type), ...u32le(data.length), ...data, ...(data.length & 1 ? [0] : [])];
 /** WebP VP8L (sin pérdida) con VP8X y chunks EXIF y XMP con valores reconocibles. */
 export function webpWithExif(animated = false): Uint8Array {
-  const vp8x = riffChunk('VP8X', [(animated ? 0x02 : 0) | 0x08 | 0x04, 0, 0, 0, 7, 0, 0, 7, 0, 0]);
+  const vp8x = riffChunk('VP8X', [(animated ? 0x02 : 0) | 0x08 | 0x04, 0, 0, 0, 63, 0, 0, 63, 0, 0]);
   const body = [
     ...vp8x,
     ...(animated ? riffChunk('ANIM', [0, 0, 0, 0, 0, 0]) : []),
-    ...riffChunk('VP8L', [0x2f, 0x07, 0xc0, 0x01, 0x00, 0x10, 0x20, 0x30]),
+    ...riffChunk('VP8L', [0x2f, 0x3f, 0xc0, 0x0f, 0x00, 0x10, 0x20, 0x30]),
     ...riffChunk('EXIF', [...ascii('Exif'), 0, 0, ...exifTiff(6)]),
     ...riffChunk('XMP ', ascii('ZZXMPZZ')),
   ];

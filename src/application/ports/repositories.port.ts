@@ -8,7 +8,7 @@
  */
 
 import type { AccountStatus } from '../../domain/account/account-status.ts';
-import type { MediaKind } from '../../domain/media/index.ts';
+import type { AvatarFocus, MediaKind } from '../../domain/media/index.ts';
 import type { ShareLinkAuditRepositoryPort, ShareLinkPetRepositoryPort, ShareLinkRepositoryPort } from './share-link.port.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import type { Household, HouseholdInvitation, UserSelfProfile } from '../../generated/index.ts';
@@ -110,9 +110,11 @@ export interface UserRepositoryPort {
    */
   findAvatar(userId: string): Promise<AvatarState | null>;
   /** Cambia la foto: `avatar_version = avatar_version + 1` y `avatar_object_id = :objectId` en una sola sentencia y devuelve el estado nuevo (la versión solo crece). Falla si el usuario no existe. */
-  replaceAvatar(userId: string, objectId: string): Promise<AvatarState>;
-  /** Quita la foto: `avatar_object_id = NULL`; `avatar_version` NO cambia ni se reinicia. */
+  replaceAvatar(userId: string, objectId: string, focus?: AvatarFocus | null): Promise<AvatarState>;
+  /** Quita la foto: `avatar_object_id = NULL` y el foco `NULL`; `avatar_version` NO cambia ni se reinicia. */
   clearAvatar(userId: string): Promise<void>;
+  /** 021 Bloque N (REQ-PRF21-007): fija SOLO el foco (`avatar_focus_x/y`) sin tocar versión ni objeto y devuelve el estado; `null` si el usuario no existe o no tiene foto. */
+  setAvatarFocus(userId: string, focus: AvatarFocus): Promise<AvatarState | null>;
   /** Fija o borra (`null`) el teléfono E.164 ya normalizado por el dominio (012, REQ-QR12-001). Falla si el usuario no existe. */
   setPhone(userId: string, phone: string | null): Promise<void>;
   /**
@@ -247,9 +249,13 @@ export interface PetRepositoryPort {
    * Cambia el avatar: `avatar_version = avatar_version + 1` y `avatar_object_id = :objectId` en una sola sentencia y devuelve el estado nuevo
    * (INV-AVA-001: la versión solo crece). Falla si la mascota no existe.
    */
-  replaceAvatar(petId: string, objectId: string): Promise<AvatarState>;
-  /** Quita el avatar: `avatar_object_id = NULL`; `avatar_version` NO cambia ni se reinicia (INV-AVA-001). */
+  replaceAvatar(petId: string, objectId: string, focus?: AvatarFocus | null): Promise<AvatarState>;
+  /** Quita el avatar: `avatar_object_id = NULL` y el foco `NULL`; `avatar_version` NO cambia ni se reinicia (INV-AVA-001). */
   clearAvatar(petId: string): Promise<void>;
+  /** 021 Bloque N (REQ-PRF21-007): fija SOLO el foco sin tocar versión ni objeto y devuelve el estado; `null` si la mascota no existe o no tiene avatar. */
+  setAvatarFocus(petId: string, focus: AvatarFocus): Promise<AvatarState | null>;
+  /** 021 Bloque N: `avatarFocus` de la API de cada mascota con avatar en UNA lectura (`null` si no hay avatar o es anterior a 021). */
+  findAvatarFocuses(petIds: readonly string[]): Promise<ReadonlyMap<string, AvatarFocus | null>>;
   /**
    * Lleva `avatar_version` a `max(actual, version)` sin tocar `avatar_object_id`: la importación por reemplazo recrea la fila de la mascota y debe
    * conservar la versión de la existente con el mismo `id` para que la caché `?v=` no sirva una imagen antigua (REQ-IMP-001, INV-AVA-001).
@@ -286,6 +292,8 @@ export interface OwnershipState {
 export interface AvatarState {
   readonly version: number;
   readonly objectId: string | null;
+  /** 021 Bloque N: punto de encuadre; `null` = centrado (fotos anteriores a 021 y sin foco). */
+  readonly focus: AvatarFocus | null;
 }
 
 /** Metadatos de un archivo o foto (`pet_media`, REQ-GCS-005): sin clave de objeto, sin hash y sin autoría; la clave se deriva (INV-ARC-003). */

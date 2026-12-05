@@ -289,12 +289,19 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async findAvatar(userId) {
       if (!state.users.some((u) => u.id === userId)) return null;
-      return copy(state.userAvatars?.[userId] ?? { version: 0, objectId: null });
+      return copy(state.userAvatars?.[userId] ?? { version: 0, objectId: null, focus: null });
     },
-    async replaceAvatar(userId, objectId) {
+    async setAvatarFocus(userId, focus) {
+      const current = state.userAvatars?.[userId];
+      if (current === undefined || current.objectId === null) return null;
+      const next = { ...current, focus: { x: focus.x, y: focus.y } };
+      state.userAvatars![userId] = next;
+      return copy(next);
+    },
+    async replaceAvatar(userId, objectId, focus = null) {
       if (!state.users.some((u) => u.id === userId)) throw new Error('users: el usuario no existe');
       const avatars = (state.userAvatars ??= {});
-      const next = { version: (avatars[userId]?.version ?? 0) + 1, objectId };
+      const next = { version: (avatars[userId]?.version ?? 0) + 1, objectId, focus: focus === null ? null : { x: focus.x, y: focus.y } };
       avatars[userId] = next;
       return copy(next);
     },
@@ -306,7 +313,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async clearAvatar(userId) {
       const current = state.userAvatars?.[userId];
-      if (current !== undefined) state.userAvatars![userId] = { version: current.version, objectId: null };
+      if (current !== undefined) state.userAvatars![userId] = { version: current.version, objectId: null, focus: null };
     },
     async countReferences(userId) {
       return (
@@ -523,22 +530,33 @@ function petRepository(state: MemoryState): PetRepositoryPort {
     },
     async findAvatar(petId) {
       if (!state.pets.some((p) => p.id === petId)) return null;
-      return copy(state.avatars[petId] ?? { version: 0, objectId: null });
+      return copy(state.avatars[petId] ?? { version: 0, objectId: null, focus: null });
     },
-    async replaceAvatar(petId, objectId) {
+    async findAvatarFocuses(petIds) {
+      const wanted = new Set(petIds);
+      return new Map(state.pets.filter((p) => wanted.has(p.id)).map((p) => [p.id, state.avatars[p.id]?.objectId != null ? (state.avatars[p.id]!.focus ?? null) : null] as const));
+    },
+    async setAvatarFocus(petId, focus) {
+      const current = state.avatars[petId];
+      if (current === undefined || current.objectId === null) return null;
+      const next = { ...current, focus: { x: focus.x, y: focus.y } };
+      state.avatars[petId] = next;
+      return copy(next);
+    },
+    async replaceAvatar(petId, objectId, focus = null) {
       if (!state.pets.some((p) => p.id === petId)) throw new Error('FOREIGN KEY constraint failed');
-      const next = { version: (state.avatars[petId]?.version ?? 0) + 1, objectId };
+      const next = { version: (state.avatars[petId]?.version ?? 0) + 1, objectId, focus: focus === null ? null : { x: focus.x, y: focus.y } };
       state.avatars[petId] = next;
       return copy(next);
     },
     async clearAvatar(petId) {
       const current = state.avatars[petId];
-      if (current !== undefined) state.avatars[petId] = { version: current.version, objectId: null };
+      if (current !== undefined) state.avatars[petId] = { version: current.version, objectId: null, focus: null };
     },
     async raiseAvatarVersion(petId, version) {
       if (!state.pets.some((p) => p.id === petId)) return;
-      const current = state.avatars[petId] ?? { version: 0, objectId: null };
-      if (version > current.version) state.avatars[petId] = { version, objectId: current.objectId };
+      const current = state.avatars[petId] ?? { version: 0, objectId: null, focus: null };
+      if (version > current.version) state.avatars[petId] = { version, objectId: current.objectId, focus: current.focus };
     },
     ...memoryOwnershipOps(state),
   };

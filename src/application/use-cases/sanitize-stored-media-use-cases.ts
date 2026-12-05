@@ -121,8 +121,8 @@ export class SanitizeStoredMediaUseCase {
         else if ((await r.users.findByIdForUpdate(target.ownerId)) === null) return false;
         const current = target.scope === 'PET_AVATAR' ? await r.pets.findAvatar(target.ownerId) : await r.users.findAvatar(target.ownerId);
         if (current?.objectId == null || current.objectId !== before.stamp) return false; // PUT o DELETE concurrente: gana el usuario
-        if (target.scope === 'PET_AVATAR') await r.pets.replaceAvatar(target.ownerId, objectId);
-        else await r.users.replaceAvatar(target.ownerId, objectId);
+        if (target.scope === 'PET_AVATAR') await r.pets.replaceAvatar(target.ownerId, objectId, current.focus); // el reencuadre del usuario se conserva
+        else await r.users.replaceAvatar(target.ownerId, objectId, current.focus);
         oldKey = before.key;
         await r.mediaQueue.enqueue(before.key!, 'DELETE', deps.clock.nowIsoTimestamp());
         await r.mediaQueue.remove(key);

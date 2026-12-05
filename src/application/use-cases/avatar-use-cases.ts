@@ -14,32 +14,44 @@
  * @implements REQ-AVA-001, INV-AVA-001, REQ-GCS-004, REQ-GCS-006, INV-ARC-001, INV-GCS-002, REQ-BOR-005, INV-020-003
  */
 
-import { sanitizeKeepingOrientation } from '../../domain/images/sanitize-keeping-orientation.ts';
-import { AVATAR_MAX_BYTES, avatarObjectKey, detectMediaType, isAvatarMime } from '../../domain/media/index.ts';
-import { DomainError as DomainErrorV31, type AvatarVersionResult } from '../../generated/v31/index.ts';
+import { sanitizeAvatarImage } from '../../domain/images/avatar-image.ts';
+import { AvatarProblemError, avatarObjectKey, type AvatarFocus } from '../../domain/media/index.ts';
+import { DomainError as DomainErrorV31 } from '../../generated/v31/index.ts';
 import { mapStorageError, purgeObjects, requireMedia } from './media-use-cases.ts';
 import { lockPet, requirePetAction, type ApplicationDeps } from './use-case-support.ts';
 
-/** @implements REQ-AVA-001, REQ-GCS-006, INV-AVA-001, INV-ARC-001 */
+/** 021 Bloque N (contrato `avatar-focus`, `PetAvatarVersionResult`): versión vigente y punto de encuadre (`null` = centrado). */
+export interface AvatarWithFocusResult {
+  readonly avatarVersion: number;
+  readonly avatarFocus: AvatarFocus | null;
+}
+
+/**
+ * 021 Bloque N (REQ-PRF21-006..008): guarda la imagen COMPLETA saneada (2 MiB, lado 64..4096, 8 MP, sin exigir cuadrado) y su foco opcional (`null` = centrado, ya validado por la ruta antes de leer el cuerpo).
+ * @implements REQ-AVA-001, REQ-GCS-006, INV-AVA-001, INV-ARC-001, REQ-PRF21-006, REQ-PRF21-007, REQ-PRF21-008
+ */
 export class PutAvatarUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(userId: string, petId: string, bytes: Uint8Array): Promise<AvatarVersionResult> {
+  async execute(userId: string, petId: string, bytes: Uint8Array, focus: AvatarFocus | null = null): Promise<AvatarWithFocusResult> {
     const media = requireMedia(this.deps);
     const { deps } = this;
 
     // 1. Acceso (`EDIT_PET_BASICS`), tamaño, firma e intención previa.
     const prepared = await deps.uow.runInTransaction(async (r) => {
       await requirePetAction(r, userId, petId, 'EDIT_PET_BASICS');
-      if (bytes.length > AVATAR_MAX_BYTES) throw new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
-      const detection = detectMediaType(bytes);
-      if (!detection.ok || !isAvatarMime(detection.mime)) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
-      const sanitized = sanitizeKeepingOrientation(detection.mime as 'image/jpeg' | 'image/png' | 'image/webp', bytes); // isAvatarMime ya excluyó el PDF
-      if (!sanitized.ok || sanitized.bytes.length > AVATAR_MAX_BYTES) throw new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED');
+      const verdict = sanitizeAvatarImage(bytes); // única validación de imagen completa para mascota y cuenta (413, 415, 422)
+      if (!verdict.ok) {
+        throw verdict.reason === 'TOO_LARGE'
+          ? new DomainErrorV31('ERR-MEDIA-TOO-LARGE')
+          : verdict.reason === 'TYPE' || verdict.reason === 'UNSANEABLE' // 020 ENM-004-AVA-SANEO: lo no saneable sigue siendo 415
+            ? new DomainErrorV31('ERR-MEDIA-TYPE-NOT-ALLOWED')
+            : new AvatarProblemError('ERR-PRF21-AVATAR-IMAGE-INVALID');
+      }
       const objectId = deps.ids.nextId();
       const key = avatarObjectKey(petId, objectId);
       await r.mediaQueue.enqueue(key, 'INTENT', deps.clock.nowIsoTimestamp());
-      return { objectId, key, mime: detection.mime, stored: sanitized.bytes };
+      return { objectId, key, mime: verdict.mime, stored: verdict.bytes };
     });
 
     // 2. El objeto sube fuera de toda transacción.
@@ -56,14 +68,14 @@ export class PutAvatarUseCase {
         await lockPet(r, petId);
         await requirePetAction(r, userId, petId, 'EDIT_PET_BASICS');
         const previous = await r.pets.findAvatar(petId);
-        const next = await r.pets.replaceAvatar(petId, prepared.objectId);
+        const next = await r.pets.replaceAvatar(petId, prepared.objectId, focus);
         previousKey = previous?.objectId == null ? null : avatarObjectKey(petId, previous.objectId);
         if (previousKey !== null) await r.mediaQueue.enqueue(previousKey, 'DELETE', deps.clock.nowIsoTimestamp());
         await r.mediaQueue.remove(prepared.key);
         return next.version;
       });
       if (previousKey !== null) await purgeObjects(deps, [previousKey]);
-      return { avatarVersion: version };
+      return { avatarVersion: version, avatarFocus: focus };
     } catch (error) {
       try {
         await deps.uow.runInTransaction((r) => r.mediaQueue.enqueue(prepared.key, 'DELETE', deps.clock.nowIsoTimestamp()));
@@ -73,6 +85,21 @@ export class PutAvatarUseCase {
       }
       throw error;
     }
+  }
+}
+
+/** 021 Bloque N (REQ-PRF21-007): `PATCH /pets/{petId}/avatar/focus`; solo las dos columnas del foco, SIN versión nueva, objeto ni cola; idempotente; sin avatar = 404 `ERR-MEDIA-NOT-FOUND`. */
+export class PatchAvatarFocusUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, petId: string, focus: AvatarFocus): Promise<AvatarWithFocusResult> {
+    return this.deps.uow.runInTransaction(async (r) => {
+      await lockPet(r, petId);
+      await requirePetAction(r, userId, petId, 'EDIT_PET_BASICS');
+      const state = await r.pets.setAvatarFocus(petId, focus);
+      if (state === null || state.objectId === null) throw new DomainErrorV31('ERR-MEDIA-NOT-FOUND');
+      return { avatarVersion: state.version, avatarFocus: state.focus };
+    });
   }
 }
 

@@ -46,12 +46,15 @@ describe('T2902 PutAvatar guarda SOLO bytes saneados', () => {
     });
   });
 
-  it('[INV-020-003] ilegible, truncado o animado = 415 ERR-MEDIA-TYPE-NOT-ALLOWED; el original no llega al almacenamiento ni queda fila de cola', async () => {
+  it('[INV-020-003] animado = 415 ERR-MEDIA-TYPE-NOT-ALLOWED (sin cambio); ilegible o truncado = 422 ERR-PRF21-AVATAR-IMAGE-INVALID (021 N, cabecera corrupta); el original no llega al almacenamiento ni queda fila de cola', async () => {
     await eachEngine(async (e) => {
       const put = new PutAvatarUseCase(e.deps);
       const before = await e.avatar();
-      for (const bad of [ILLEGIBLE_JPEG, jpegWithExif().subarray(0, 40), pngWithExif({ animated: true }), webpWithExif(true)]) {
+      for (const bad of [pngWithExif({ animated: true }), webpWithExif(true)]) {
         expect(await codeOf(put.execute(ANDRES, ARGOS.id, bad)), e.name).toBe('ERR-MEDIA-TYPE-NOT-ALLOWED');
+      }
+      for (const bad of [ILLEGIBLE_JPEG, jpegWithExif().subarray(0, 40)]) {
+        await expect(put.execute(ANDRES, ARGOS.id, bad), e.name).rejects.toMatchObject({ code: 'ERR-PRF21-AVATAR-IMAGE-INVALID', status: 422 });
       }
       expect([await e.storage.keys(), await e.queue(), await e.avatar()]).toEqual([[], [], before]);
       expect(e.storage.operations.filter((o) => o.startsWith('put:'))).toEqual([]);

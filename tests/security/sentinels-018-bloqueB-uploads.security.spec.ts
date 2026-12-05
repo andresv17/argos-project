@@ -109,9 +109,9 @@ describe('B6 tamaño (T2550/T2566): tope por encima de ARGOS_MEDIA_MAX_BYTES y a
     expect(r.status).toBe(413);
   });
 
-  it('avatar por encima de 512 KiB responde 413', async () => {
+  it('avatar por encima de 2 MiB responde 413 (021 N)', async () => {
     const { cookie, petId } = await setup();
-    const r = await api!.call('PUT', `/api/pets/${petId}/avatar`, { cookie, raw: concat(JPEG(64), new Uint8Array(512 * 1024)), headers: { 'content-type': 'image/jpeg' }, contract: false });
+    const r = await api!.call('PUT', `/api/pets/${petId}/avatar`, { cookie, raw: concat(JPEG(64), new Uint8Array(2 * 1024 * 1024)), headers: { 'content-type': 'image/jpeg' }, contract: false });
     console.info('[sentinels-018 T2550 avatar] status:', r.status);
     expect(r.status).toBe(413);
   });

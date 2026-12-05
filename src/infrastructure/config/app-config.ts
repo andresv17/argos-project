@@ -164,6 +164,8 @@ export const MAX_HOUSEHOLDS_PER_USER = 5;
  * Foto de perfil de la cuenta (feature 011, `#78`, REQ-PRF11-001, SC-011-061, INV-ARCH-006; anexo `user-avatar-annex.md` §4). ÚNICA fuente de los límites: 512 KiB, imagen cuadrada de 64..1024 px
  * y 10 subidas por hora y usuario (contador en memoria por instancia).
  */
+// 021 Bloque N (REQ-PRF21-006): límites de la foto COMPLETA, única fuente para mascota y cuenta; las USER_AVATAR_MAX_* de arriba quedan @deprecated (DD-21-18).
+export { AVATAR_FULL_MAX_BYTES, AVATAR_FULL_MIN_SIDE, AVATAR_FULL_MAX_SIDE, AVATAR_FULL_MAX_PIXELS, AVATAR_EXPORT_MAX_SIDE } from '../../domain/media/avatar-full-limits.ts';
 export { USER_AVATAR_MAX_BYTES, USER_AVATAR_MIN_SIDE, USER_AVATAR_MAX_SIDE } from '../../domain/media/user-avatar-limits.ts';
 export const USER_AVATAR_PUT_MAX_PER_WINDOW = 10;
 export const USER_AVATAR_PUT_WINDOW_MINUTES = 60;

@@ -125,7 +125,7 @@ describe('T579 cascada de la mascota (SC-ALM-015, REQ-ACC-002)', () => {
       await seedSix(e);
       const failing = { ...e.deps, auditLog: { append: async () => Promise.reject(new Error('fallo de auditoría')), pseudonymizeUser: async () => undefined } };
       await expect(new DeletePetUseCase(failing).execute(ANDRES, ARGOS.id)).rejects.toThrow('fallo de auditoría');
-      expect([(await e.storage.keys()).length, await e.queue(), (await e.mediaRows()).length, await e.avatar()]).toEqual([6, [], 5, { version: 1, objectId: AVATAR_ID }]);
+      expect([(await e.storage.keys()).length, await e.queue(), (await e.mediaRows()).length, await e.avatar()]).toEqual([6, [], 5, { version: 1, objectId: AVATAR_ID, focus: null }]);
     });
   });
 

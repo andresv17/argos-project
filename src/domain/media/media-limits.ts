@@ -6,6 +6,7 @@
  */
 
 /** Tamaño máximo del avatar: 512 KiB (REQ-AVA-001, K-09: sin validar dimensiones). */
+/** @deprecated 021 Bloque N (DD-21-18): sustituida por `AVATAR_FULL_MAX_BYTES`; se conserva sin uso en la validación del avatar. */
 export const AVATAR_MAX_BYTES = 524_288;
 
 /** Elementos por página del álbum (REQ-ALB-001, INV-ALB-001). */

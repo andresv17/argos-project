@@ -52,7 +52,7 @@ describe('T1554 eliminación de cuenta con Google borra la foto de perfil (INV-P
     api = a;
     const { session, userId } = await bornWithGoogle(a);
     const uploaded = await a.call('PUT', '/api/account/avatar', { cookie: session, raw: jpegOf(512, 512), headers: { 'content-type': 'image/jpeg' }, contract: false });
-    expect([uploaded.status, uploaded.json]).toEqual([200, { avatarVersion: 1 }]);
+    expect([uploaded.status, uploaded.json]).toEqual([200, { avatarVersion: 1, avatarFocus: null }]);
     expect(await storage.keys(`users/${userId}/`)).toHaveLength(1);
     await reauthenticate(a, oidc, session);
     const deleted = await a.call('POST', '/api/account/deletion/google', { cookie: session, body: { confirmationPhrase: 'ELIMINAR MI CUENTA' }, contract: false });

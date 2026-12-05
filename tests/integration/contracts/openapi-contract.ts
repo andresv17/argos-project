@@ -132,6 +132,8 @@ const IANA_ZONE = /^[A-Za-z]+(?:[_+\-][A-Za-z0-9]+)*(?:\/[A-Za-z0-9_+\-]+){0,2}$
  * mascota (004) son opcionales y NO editan los contratos cerrados de 001..011. Se validan aquí con su forma propia y se retiran del cuerpo antes de validar contra el esquema base; cualquier otra
  * propiedad adicional sigue fallando.
  *
+ * 021 Bloque N: `avatarFocus` (`avatar-focus.schema.json`) sigue el mismo trato aditivo.
+ *
  * ALCANCE HEURÍSTICO (D-3): no se acota por `operationId`; identifica el objeto por su forma (perfil propio = `preferredLanguage`+`timezone`+`username`; perfil de mascota = `avatarVersion`+`species`+`ownerUserId`)
  * y lo hace en cualquier profundidad de cualquier respuesta. Por eso un `phone` o `criticalAllergies` extra en otra operación con esa misma forma de objeto también se tolera (tras validar su forma). Acotarlo
  * por operación exigiría listar a mano las rutas de 002/004 que devuelven esos perfiles y es deuda aceptada.
@@ -161,6 +163,14 @@ function withoutAnnexFields(node: unknown, errors: string[]): unknown {
     }
     if (key === 'phone' && isSelfProfile) {
       if (value !== null && !(typeof value === 'string' && E164.test(value))) errors.push('anexo 012: phone debe ser E.164 o null');
+      continue;
+    }
+    if (key === 'avatarFocus' && 'avatarVersion' in source) {
+      // 021 Bloque N (`avatar-focus.schema.json` 0.1.0, APPROVED; REQ-PRF21-007): `avatarFocus` = `{x, y}` enteros 0..100 o `null`, aditivo en Pet/PetSummary y en AvatarVersionResult de 004. Se valida su forma y se retira.
+      const coordinate = (n: unknown): boolean => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 100;
+      const focus = value as Json | null;
+      const ok = focus === null || (typeof focus === 'object' && Object.keys(focus).sort().join() === 'x,y' && coordinate(focus['x']) && coordinate(focus['y']));
+      if (!ok) errors.push('021 REQ-PRF21-007: avatarFocus debe ser {x, y} enteros 0..100 o null');
       continue;
     }
     if (key === 'criticalAllergies' && isPetProfile) {
