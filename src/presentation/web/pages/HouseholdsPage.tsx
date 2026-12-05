@@ -611,7 +611,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
             {pets === null ? (
               <p role="status" className="text-sm text-slate-800">Cargando mascotas…</p>
             ) : failed ? (
-              <p role="alert" className="text-sm font-semibold text-red-900">No pudimos cargar las mascotas. Recarga la página para intentarlo de nuevo.</p>
+              <StatusBubble variant="error">No pudimos cargar las mascotas. Recarga la página para intentarlo de nuevo.</StatusBubble>
             ) : pets.length === 0 ? (
               <p className="text-sm text-slate-800">Este Tipi aún no tiene mascotas asignadas. Quien sea dueño puede asignarlas desde «Editar» en la ficha de la mascota.</p>
             ) : tab === 'album' ? (

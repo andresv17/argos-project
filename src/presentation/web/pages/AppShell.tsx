@@ -294,9 +294,9 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
         {/* Drafts 1 y 3..8 (019): todo el portal va directo sobre el fondo crema, sin marco blanco (T2641..T2650). */}
         <div className="mx-auto max-w-7xl p-2 sm:p-4">
           {accountChanged ? (
-            <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
-              <p className="min-w-0 flex-1">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</p>
-              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-auto">
+            <div className="mb-4 grid gap-3">
+              <StatusBubble variant="guide">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</StatusBubble>
+              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-fit">
                 Entendido
               </button>
             </div>

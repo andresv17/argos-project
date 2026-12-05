@@ -19,6 +19,7 @@ import { CheckboxField, FormError, PasswordField, TextField } from '../component
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 import { useSession } from '../session.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
@@ -161,12 +162,10 @@ function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
 /** E3 (015, acta de /sati): aviso de sesión vencida entre el título y el formulario; icono + texto, sin cierre ni autocierre (WCAG 2.2.1). */
 function ExpiredNotice(): JSX.Element {
   return (
-    <div id="login-notice" role="status" className="mb-4 flex items-start gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 h-6 w-6 shrink-0">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-      <p>Tu sesión venció. Vuelve a entrar.</p>
+    <div className="mb-4">
+      <StatusBubble variant="warning" id="login-notice">
+        Tu sesión venció. Vuelve a entrar.
+      </StatusBubble>
     </div>
   );
 }

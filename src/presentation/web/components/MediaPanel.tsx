@@ -73,9 +73,7 @@ export function Viewer({ viewer, onClose }: { readonly viewer: ViewerState; read
         </p>
       ) : null}
       {status === 'ERROR' ? (
-        <p role="alert" className="text-sm text-red-900">
-          No se pudo abrir el archivo. Cierra el visor e inténtalo de nuevo.
-        </p>
+        <StatusBubble variant="error">No se pudo abrir el archivo. Cierra el visor e inténtalo de nuevo.</StatusBubble>
       ) : null}
       {url !== null && !isPdf ? <img src={url} alt={item.originalName} decoding="async" className="max-h-[70vh] w-full rounded-xl object-contain" /> : null}
       {url !== null && isPdf ? <iframe title={`PDF ${item.originalName}`} src={url} className="hidden h-[70vh] w-full rounded-xl border border-slate-200 sm:block" /> : null}

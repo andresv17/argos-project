@@ -186,8 +186,8 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
       <div className="mt-4" aria-busy={listState === 'loading' ? 'true' : undefined} onKeyDown={onKeyDown}>
         {listState === 'loading' ? <p className="text-base text-text-primary">Cargando solicitudes…</p> : null}
         {listState === 'error' ? (
-          <div role="alert" className="grid gap-3">
-            <p className="text-sm font-medium text-danger">{LOAD_FAILED}</p>
+          <div className="grid gap-3">
+            <StatusBubble variant="error">{LOAD_FAILED}</StatusBubble>
             <button type="button" className={OUTLINE} onClick={() => void loadFirstPage()}>
               Reintentar
             </button>

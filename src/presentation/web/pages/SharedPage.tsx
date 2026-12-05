@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PublicHeader } from '../components/PublicHeader.tsx';
 import { SharedSummaryDocument, SharedUnavailable } from '../components/SharedSummary.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 import { createShareApi, ShareApiError, sharedAvatarPath, type ShareApi, type SharedSummaryViewModel } from '../share-api.ts';
 
 type State = { readonly kind: 'LOADING' } | { readonly kind: 'READY'; readonly view: SharedSummaryViewModel } | { readonly kind: 'NOT_FOUND' } | { readonly kind: 'RATE_LIMITED' } | { readonly kind: 'ERROR' };
@@ -57,9 +58,9 @@ export function SharedPage({ api }: { readonly api?: ShareApi }): JSX.Element {
           }}
         />
       ) : state.kind === 'ERROR' ? (
-        <p role="alert" className="p-4 text-slate-900">
-          No se pudo cargar el resumen. Recarga la página; si el problema sigue, pide un enlace nuevo.
-        </p>
+        <div className="p-4">
+          <StatusBubble variant="error">No se pudo cargar el resumen. Recarga la página; si el problema sigue, pide un enlace nuevo.</StatusBubble>
+        </div>
       ) : (
         <SharedUnavailable reason={state.kind} />
       )}

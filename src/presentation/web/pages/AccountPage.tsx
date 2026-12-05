@@ -245,9 +245,7 @@ function DangerZone(): JSX.Element {
         </div>
         <FormError message={exportError} />
         {token === null ? null : (
-          <p role="status" className="text-sm font-semibold">
-            Respaldo descargado. Ya puedes confirmar la eliminación.
-          </p>
+          <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación.</StatusBubble>
         )}
       </div>
       <form noValidate aria-label="Eliminar cuenta" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
@@ -316,9 +314,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
           </Button>
         </div>
         {reauthMessage === null ? null : (
-          <p role="alert" className="rounded-2xl border border-danger bg-white px-4 py-3 text-sm text-red-900">
-            {reauthMessage}
-          </p>
+          <StatusBubble variant="error">{reauthMessage}</StatusBubble>
         )}
       </div>
       <div className="grid gap-2">
@@ -330,9 +326,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
         </div>
         <FormError message={backupError} />
         {backupReady ? (
-          <p role="status" className="text-sm font-semibold">
-            Respaldo descargado. Ya puedes confirmar la eliminación.
-          </p>
+          <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación.</StatusBubble>
         ) : null}
       </div>
       <form noValidate aria-label="Eliminar cuenta con Google" onSubmit={onSubmit} className="grid gap-3">

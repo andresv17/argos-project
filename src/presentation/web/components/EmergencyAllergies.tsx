@@ -37,9 +37,7 @@ export function CriticalAllergiesEditorView({ text, busy, error, saved, onText, 
         </Heading>
       )}
       {unavailable ? (
-        <p role="status" className="max-w-prose rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900">
-          {EMERGENCY_UI.allergiesUnavailable}
-        </p>
+        <StatusBubble variant="warning">{EMERGENCY_UI.allergiesUnavailable}</StatusBubble>
       ) : null}
       <form
         noValidate

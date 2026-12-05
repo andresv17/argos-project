@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 import { ACCOUNT_STATUS_TITLE, type PendingAccountStatus } from '../account-status.ts';
 import { AuthLayout } from './AuthPages.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 const LEAD: Readonly<Record<PendingAccountStatus, string>> = {
   PENDING: 'Cuando se revise tu solicitud, podrás entrar con el mismo usuario y la misma contraseña, o con Google. Mientras tanto no tienes acceso a Tipi. No te enviaremos correo: vuelve a entrar más tarde para ver el resultado.',
@@ -21,7 +22,7 @@ export function AccountStatusPage({ status }: { readonly status: PendingAccountS
   }, []);
   return (
     <AuthLayout title={ACCOUNT_STATUS_TITLE[status]} titleId="account-status-title" titleRef={titleRef} back={{ to: '/login', label: 'Volver al acceso' }}>
-      <p className={status === 'REJECTED' ? 'rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-800' : 'text-sm text-slate-800'}>{LEAD[status]}</p>
+      {status === 'REJECTED' ? <StatusBubble variant="warning">{LEAD[status]}</StatusBubble> : <p className="text-sm text-slate-800">{LEAD[status]}</p>}
       <section aria-labelledby="account-status-privacy" className="mt-4 grid gap-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-glass">
         <h3 id="account-status-privacy" className="text-base font-semibold text-primary">
           Tus datos

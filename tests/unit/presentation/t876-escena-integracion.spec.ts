@@ -51,9 +51,9 @@ describe('T876 integración del bloque de escena (D6-04 = A)', () => {
     expect(html).not.toMatch(/\bw-(\d{3,}|\[)/);
   });
 
-  it('[NFR-ESC6-004] contraste AA: el texto usa slate-900/800 sobre blanco y el aviso ámbar amber-950 sobre amber-50 (sin texto gris claro)', () => {
+  it('[NFR-ESC6-004] contraste AA: el texto usa slate-900/800 sobre blanco y el aviso «desactualizada» usa la variante Advertencia del catálogo (contraste AA propio, sin texto gris claro)', () => {
     const source = read('src/presentation/web/components/SceneBlock.tsx');
     expect(source).not.toMatch(/text-(slate|gray)-(300|400|500)\b/);
-    expect(source).toContain('text-amber-950');
+    expect(source).toMatch(/<StatusBubble variant="warning">\{SCENE_STALE_TEXT\}<\/StatusBubble>/);
   });
 });

@@ -195,8 +195,8 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
         </p>
       ) : null}
       {loadError ? (
-        <div role="alert" className="mt-2 grid gap-3">
-          <p className="text-sm font-semibold text-danger">{DISPUTES_LOAD_FAILED}</p>
+        <div className="mt-2 grid gap-3">
+          <StatusBubble variant="error">{DISPUTES_LOAD_FAILED}</StatusBubble>
           <div>
             <button type="button" className={OUTLINE} onClick={() => void reload()}>
               Reintentar

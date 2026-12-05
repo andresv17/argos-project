@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { AboutMarkdownView } from '../about-markdown-view.tsx';
 import { BackLink } from '../components/BackNav.tsx';
 import { PublicHeader } from '../components/PublicHeader.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 interface PublicAbout {
   readonly bodyMarkdown: string;
@@ -89,9 +90,7 @@ export function AboutPage({ variant = 'public' }: { readonly variant?: 'public' 
               </p>
             ) : null}
             {state.kind === 'error' ? (
-              <p role="alert" className="text-base text-danger">
-                No se pudo cargar esta página. Inténtalo de nuevo más tarde.
-              </p>
+              <StatusBubble variant="error">No se pudo cargar esta página. Inténtalo de nuevo más tarde.</StatusBubble>
             ) : null}
             {empty ? <p className="text-base text-text-muted">Aún no hay información publicada. Vuelve pronto.</p> : null}
             {about !== null && !empty ? <AboutContent about={about} /> : null}

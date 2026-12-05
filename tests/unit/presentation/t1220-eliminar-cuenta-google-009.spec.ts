@@ -124,7 +124,8 @@ describe('vista de la eliminación con Google (accesibilidad)', () => {
 
   it('[EDGE-009-031] el mensaje de reautenticación se anuncia con role="alert" y el botón de Google queda a mano', () => {
     const markup = view({ reauthMessage: contractText(DELETION_REAUTH_REQUIRED_CODE) });
-    expect(markup).toMatch(/<p[^>]*role="alert"[^>]*>[^<]*volver a confirmar tu identidad con Google/);
+    // 021 (T3015, grupo D): el mensaje pasa por el catálogo `StatusBubble` (Error = role="alert", rótulo de texto + el mismo mensaje).
+    expect(markup).toMatch(/<div[^>]*role="alert"[^>]*>(?:(?!<\/div>).)*volver a confirmar tu identidad con Google/);
     expect(markup).toContain('Confirmar con Google');
   });
 
