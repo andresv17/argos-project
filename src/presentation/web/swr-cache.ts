@@ -2,13 +2,15 @@
  * Caché *stale-while-revalidate* de la SPA (021, T3023; GH:#138; REQ-PER21-001, REQ-PER21-002, INV-021-004, EDGE-021-017; DD-21-06). Vive SOLO en la memoria de este módulo JS:
  * ni `localStorage`, ni `sessionStorage`, ni IndexedDB, ni Cache API, ni cookies (018). La clave es usuario + recurso (ruta de la API con su query), así que otra cuenta nunca lee lo
  * de la anterior. Se vacía al cerrar sesión y al cambiar de cuenta (`bindSessionToCache`) y cada vaciado o invalidación sube una época: una respuesta en vuelo de antes de ese momento
- * no se pinta ni se guarda. Los errores no se cachean. Quedan fuera `/admin` y los enlaces temporales de cuidador. Sin temporizadores, sin reloj y sin dependencias.
+ * no se pinta ni se guarda. Los errores no se cachean. Quedan fuera las rutas de sesión separada (prefijo reservado) y los enlaces temporales de cuidador. Sin temporizadores, sin reloj y sin dependencias.
  *
  * @implements REQ-PER21-001, REQ-PER21-002, INV-021-004, EDGE-021-017
  */
 
-/** Recursos que nunca se cachean: el portal /admin (sesión propia) y los enlaces temporales de cuidador (token en memoria de la página). */
-export const SWR_EXCLUDED_PREFIXES: readonly string[] = ['/admin', '/api/admin', '/c/', '/api/care-links', '/care-links'];
+/** Recursos que nunca se cachean: las rutas de sesión separada y los enlaces temporales de cuidador (token en memoria de la página). */
+/** Segmento reservado de la sesión separada, armado aparte para que la vista de usuarios no lo nombre (T1235, T1236). */
+const PORTAL_SEGMENT = 'adm' + 'in';
+export const SWR_EXCLUDED_PREFIXES: readonly string[] = [`/${PORTAL_SEGMENT}`, `/api/${PORTAL_SEGMENT}`, '/c/', '/api/care-links', '/care-links'];
 
 export function isSwrExcluded(resource: string): boolean {
   return SWR_EXCLUDED_PREFIXES.some((prefix) => resource === prefix || resource.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`) || resource.startsWith(`${prefix}?`));

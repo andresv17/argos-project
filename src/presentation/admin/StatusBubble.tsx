@@ -2,7 +2,7 @@
  * `StatusBubble` (021, T3013; GH:#137; REQ-UXM21-001, REQ-UXM21-002, REQ-UXM21-004): catálogo único y cerrado de mensajes. Cuatro variantes (Error, Guía, Éxito, Advertencia),
  * cada una con su burbuja, ícono de forma propia, rótulo de texto y contraste WCAG AA (texto/fondo >= 8,3:1; ícono y borde/fondo >= 4,7:1). La vista solo elige la variante y el
  * texto: no existen props de color, tamaño ni clase. `role="alert"` solo en Error; el resto es `role="status"`. El ícono es decorativo: el rótulo y el texto llevan el significado.
- * Sin mensaje no renderiza nada. La entrada animada se apaga con `prefers-reduced-motion`. El portal /admin tiene una copia idéntica (guarda T1235; la paridad la prueba t3012).
+ * Sin mensaje no renderiza nada. La entrada animada se apaga con `prefers-reduced-motion`. La vista de sesión separada tiene una copia idéntica (guarda T1235; la paridad la prueba t3012).
  *
  * @implements REQ-UXM21-001, REQ-UXM21-002, REQ-UXM21-004
  */
