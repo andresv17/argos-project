@@ -42,16 +42,20 @@ const codeOf = async (work: Promise<unknown>): Promise<string> => {
 describe.skipIf(!HAS_POSTGRES)('T2073 EDGE-015-051 carrera EXECUTE_SOLO || activación del segundo administrador (PostgreSQL, dos conexiones; pendiente de CI sin servidor)', { timeout: 90_000 }, () => {
   const ROOT = '71000000-0000-4000-8000-000000000001';
   const SECOND = '71000000-0000-4000-8000-000000000002';
-  const ENABLED = '2026-11-20T10:00:00.000Z'; // más de 120 h antes de NOW: la ventana ya se cumplió
+  // Reloj del arnés (FixedClockAdapter por defecto de concurrent-engines.ts) = 2026-11-05T12:00Z. Las fechas sembradas van ANTES de ese instante (habilitada el 10-20, ventana de 120 h cumplida el 10-25) para que la ventana SOLO ya esté cumplida sin tocar producción ni el arnés.
+  const ENABLED = '2026-10-20T10:00:00.000Z';
+  const EXECUTES_AFTER = '2026-10-25T10:00:00.000Z';
 
   /** Siembra por SQL crudo del motor: dos identidades de admin (el raíz con person_id; el segundo sin él) y una disputa CHIP_APPROPRIATION habilitada en vía solitaria con la ventana cumplida. */
   async function seed(e: ConcurrentEngine): Promise<{ disputeId: string; version: number }> {
     const disputeId = '72000000-0000-4000-8000-000000000001';
     await e.raw!(`INSERT INTO admin_identities (admin_id, provider, provider_subject, email, created_at, person_id) VALUES ($1, 'GOOGLE', 'sub-race-1', 'race.1@example.test', $2, $3), ($4, 'GOOGLE', 'sub-race-2', 'race.2@example.test', $2, NULL)`, [ROOT, ENABLED, PID_24, SECOND]);
+    // El segundo administrador solo es ACTIVO si tiene una fila `admin_delegates` ACTIVE cuyo correo y sujeto coinciden con su identidad (resolveAdminAccess); la raíz no necesita fila (ARGOS_ADMIN_EMAILS).
+    await e.raw!(`INSERT INTO admin_delegates (admin_id, email, role, status, provider, provider_subject, anchored_at, created_by_admin_id, created_at, updated_at) VALUES ($1, 'race.2@example.test', 'OPERATOR', 'ACTIVE', 'GOOGLE', 'sub-race-2', $2, $3, $2, $2)`, [SECOND, ENABLED, ROOT]);
     await e.raw!(
       `INSERT INTO owner_requests (id, action, pet_id, pet_version, requester_user_id, status, created_at, expires_at, dispute_reason, chip_hmac, chip_last4, frozen_until, version, solo_state, solo_outcome, solo_enabled_at, solo_executes_after, solo_enabled_by_admin_id, solo_enable_count)
          SELECT $1, 'CHIP_DISPUTE', p.id, 1, u.id, 'UNDER_REVIEW', $2, $3, 'CHIP_APPROPRIATION', 'hmac-race', '8901', $3, 1, 'SOLO_ENABLED', 'REJECT', $2, $4, $5, 1 FROM pets p, users u LIMIT 1`,
-        [disputeId, ENABLED, '2027-02-01T00:00:00.000Z', '2026-11-25T10:00:00.000Z', ROOT],
+        [disputeId, ENABLED, '2027-02-01T00:00:00.000Z', EXECUTES_AFTER, ROOT],
       );
     return { disputeId, version: 1 };
   }
