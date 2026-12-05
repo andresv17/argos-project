@@ -6,7 +6,9 @@
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Browser } from 'playwright';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { HAS_CHROMIUM, axeFindings, startAxeBrowser } from './axe-admin-021.ts';
 import { AvatarCropperView } from '../../../src/presentation/admin/AvatarCropper.tsx';
 import { PasswordChangeLauncher } from '../../../src/presentation/admin/PasswordChangeLauncher.tsx';
 import { ProfilePanelView } from '../../../src/presentation/admin/ProfilePanel.tsx';
@@ -264,4 +266,25 @@ describe('T3143 seccion «Mi perfil» en la navegacion y guardas', () => {
     }
     expect(code('ProfilePanel.tsx')).toContain('profile-api.ts');
   });
+});
+
+describe.skipIf(!HAS_CHROMIUM)('T3143 axe WCAG 2.1 A/AA sobre el render de cada vista [NFR-021-007]', () => {
+  let browser: Browser;
+  let css = '';
+  beforeAll(async () => ({ browser, css } = await startAxeBrowser()), 60_000);
+  afterAll(async () => browser?.close());
+  const views: Array<[string, () => string]> = [
+    ['ProfilePanel', () => render()],
+    ['ProfilePanel con errores y aviso', () => render({ fieldErrors: { displayName: 'Escribe tu nombre.' }, notice: { variant: 'error', text: 'No se pudo guardar.' } })],
+    ['ProfilePanel con contraseña', () => render({ profile: profile({ authMethods: { google: true, password: true } }), password: h(PasswordChangeLauncher, { onSessionLost: noop, hasPassword: true } as never) })],
+    ['PasswordChangeLauncher', () => renderToStaticMarkup(h(PasswordChangeLauncher, { onSessionLost: noop, hasPassword: true } as never))],
+    ['AvatarCropper sin imagen', () => renderToStaticMarkup(h(AvatarCropperView, cropProps()))],
+    ['AvatarCropper con error', () => renderToStaticMarkup(h(AvatarCropperView, cropProps({ hasImage: true, error: 'No se pudo leer la imagen.' })))],
+    ['AvatarCropper confirmando quitar', () => renderToStaticMarkup(h(AvatarCropperView, cropProps({ confirmingRemove: true })))],
+  ];
+  for (const [name, view] of views) {
+    it(`${name}: sin violaciones de axe a 320 y 1280 px`, async () => {
+      expect(await axeFindings(browser, css, name, view())).toEqual([]);
+    }, 60_000);
+  }
 });

@@ -6,7 +6,9 @@
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Browser } from 'playwright';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { HAS_CHROMIUM, axeFindings, startAxeBrowser } from './axe-admin-021.ts';
 import { changePassword, createPasswordAdmin, passwordLogin } from '../../../src/presentation/admin/admin-password-api.ts';
 import { firstInvalidFieldId, passwordRules, validateChangeForm, validateLoginForm, validateUsername } from '../../../src/presentation/admin/admin-password-view.ts';
 import { AdminLoginView } from '../../../src/presentation/admin/AdminLoginForm.tsx';
@@ -314,4 +316,27 @@ describe('T3123 la temporal no se persiste ni se cierra sin intención [INV-021-
     expect(code('AdministratorsPanel.tsx')).toContain('PasswordAdminCreate');
     for (const f of NEW_FILES) expect(code(f), f).not.toMatch(/from\s+['"][^'"]*(?:\/web\/|react-router|session\.tsx|App\.tsx)/);
   });
+});
+
+describe.skipIf(!HAS_CHROMIUM)('T3123 axe WCAG 2.1 A/AA sobre el render de cada vista [NFR-021-007]', () => {
+  let browser: Browser;
+  let css = '';
+  beforeAll(async () => ({ browser, css } = await startAxeBrowser()), 60_000);
+  afterAll(async () => browser?.close());
+  const temp = (over: Record<string, unknown> = {}): string =>
+    renderToStaticMarkup(h(TemporaryPasswordDialog, { username: 'maria.soporte', password: TEMP, acknowledged: false, copyState: 'IDLE', onCopy: noop, onAcknowledge: noop, onClose: noop, ...over } as never));
+  const views: Array<[string, () => string]> = [
+    ['AdminLoginForm', () => renderToStaticMarkup(h(AdminLoginView, loginProps()))],
+    ['AdminLoginForm con errores', () => renderToStaticMarkup(h(AdminLoginView, loginProps({ fieldErrors: { username: 'Escribe tu usuario.', password: 'Escribe tu contraseña.' } })))],
+    ['ChangePasswordForm obligatorio', () => renderToStaticMarkup(h(ChangePasswordView, changeProps()))],
+    ['ChangePasswordForm voluntario', () => renderToStaticMarkup(h(ChangePasswordView, changeProps({ mode: 'voluntary', fieldErrors: { repeat: 'Las contraseñas no coinciden.' } })))],
+    ['PasswordAdminCreate', () => renderToStaticMarkup(h(PasswordAdminCreateView, createProps()))],
+    ['PasswordAdminCreate modal de temporal abierto', () => renderToStaticMarkup(h(PasswordAdminCreateView, createProps({ created: { username: 'maria.soporte', temporaryPassword: TEMP } })))],
+    ['TemporaryPasswordDialog confirmado', () => temp({ acknowledged: true, copyState: 'COPIED' })],
+  ];
+  for (const [name, render] of views) {
+    it(`${name}: sin violaciones de axe a 320 y 1280 px`, async () => {
+      expect(await axeFindings(browser, css, name, render())).toEqual([]);
+    }, 60_000);
+  }
 });
