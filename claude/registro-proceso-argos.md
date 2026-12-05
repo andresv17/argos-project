@@ -4432,3 +4432,13 @@
 - 2026-12-04 morpheus: keymaker rebote t3092: ya estaba resuelto en 5acef79 (sin toThrow). Gates verdes (oracles 0 débiles, trazabilidad CUMPLE). Cerrado.
 - 2026-12-04 morpheus: reconciliación 021 commit (I-ter T3150..T3152, Volver a Mascotas).
 - 2026-12-04 keymaker: correcciones /sati H1/H1b/H2/H3/H4 (cabecera /admin 320, tooltip, StatusBubble en Compartir y caducidad, ayuda avatar, settleAnimations axe). e2e WCAG 14/14; gates etapa 1 verdes.
+- 2026-12-04 morpheus: correcciones visuales H1,H1b,H2,H3,H4 hechas (a839205, 8ca2f0d, f947428, 3b9bfc0). WCAG e2e 14/14. Reporte consolidado final a Neo.
+- 2026-12-04 morpheus: cierre de sesión. HEAD 3b9bfc0 (021, local, 53 commits sobre main, sin push). tasks: 6 [x] / 192 [ ]. Pendientes Neo: firmas T3090/T3110/T3130/T3150..T3152, delta 004/002, T2950/T2930, tope t3014. Handover en claude/handover-morpheus-2026-12-04.md. Logos no tocada.
+- 2026-12-04 morpheus: inicio de sesión; estado leído del handover, HEAD 3b9bfc0, bloqueado en firmas de Neo. Modo manual.
+- 2026-12-04 morpheus: directiva Neo recibida: campana /admin persistida en BD, t1269/enlace-veterinario dentro de 021, t3014=3 ratificada, Morpheus resuelve como Tech Lead. Despacho architect (notif. BD + delta 004/002) y keymaker (t1269/enlace).
+- 2026-12-04 architect: 021-quinquies campana /admin persistida DRAFT: tabla admin_notification_reads (PG 0051/SQLite 0055; 0050/0054 ya son de I-bis), anexo admin-notifications-annex.md, Bloque P T3153..T3167; firma Neo T3153.
+- 2026-12-04 architect: delta aditivo 004/002 GET assignments DRAFT (assignments-read-annex.md, Bloque Q T3168..T3171; 004 3.5.0->3.6.0 MINOR); no se tocaron los contratos APPROVED; firma Neo T3168.
+- 2026-12-04 morpheus: recibido diseño architect: admin_notification_reads, PG 0051/SQLite 0055 (decisión técnica aceptada), delta 004 3.6.0 DRAFT. Despacho mouse para gate estructural.
+- 2026-12-04 mouse: gate estructural delta 021-quinquies (P/Q, T3153..T3171): BLOCKED; 3 ALTA (US-021-N duplicada, NFR-021-005 vs contratos nuevos, plan sin admin_notification_reads) y 3 MEDIA (tag [CONTRACT], plantilla de delta, mapa GH). Detalle en claude/log-mouse.md. Sin [x], sin tests, logos no tocado.
+- 2026-12-04 morpheus: /mouse BLOCKED delta 021-quinquies (3 ALTA, 3 MEDIA). Despacho architect a corregir; H-M021q-02 pasa a Neo.
+2026-12-04 /keymaker: e2e t1269 (espacio en tarjetas + 200 % a 320 px por grid sin minmax) y enlace-veterinario (12,5 kg ambiguo + nombre saneado) corregidos; gates puntuales verdes, sin suite completa

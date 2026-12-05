@@ -15,6 +15,8 @@ import { apiCall, createPetViaApi, registerViaApi } from '../visual/e2e-support.
 const CSRF = { 'X-Argos-Request': '1', 'Content-Type': 'application/octet-stream' } as const;
 const PDF_HEAD = Buffer.concat([Buffer.from('%PDF-1.4\n', 'ascii'), Buffer.alloc(56)]);
 const HOSTILE_NAME = '<img src=x onerror=window.__xss=1>.pdf';
+/** La carga saneada (REQ-ARC-004, FORBIDDEN_NAME_CHARS) ya quita `<` y `>` al guardar el nombre: es lo que ve la vista (no el literal hostil). */
+const STORED_NAME = 'img src=x onerror=window.__xss=1.pdf';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -94,8 +96,8 @@ test.describe('enlace veterinario en móvil emulado a 320 px (T758..T766)', () =
     await expect(page.getByRole('heading', { level: 1, name: 'Resumen clínico de Nube' })).toBeVisible();
     await expect(page.getByText('Este resumen no sustituye la consulta veterinaria.')).toBeVisible();
     await expect(page.getByText('Microchip no compartido por el cuidador')).toBeVisible();
-    await expect(page.getByText('12,5 kg')).toBeVisible();
-    await expect(page.getByText(HOSTILE_NAME, { exact: true })).toBeVisible();
+    await expect(page.getByText('12,5 kg', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(STORED_NAME, { exact: true })).toBeVisible();
     expect(await page.locator('main img, article img, [onerror]').count()).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
     expect(dialogs).toEqual([]);
@@ -116,7 +118,7 @@ test.describe('enlace veterinario en móvil emulado a 320 px (T758..T766)', () =
     const summary = await anonymous.get(`/api/shared/${token}/summary`);
     expect(summary.status()).toBe(200);
     const body = (await summary.json()) as { fileLabels: Array<{ fileId: string; displayName: string }> };
-    expect(body.fileLabels.map((l) => l.displayName)).toEqual([HOSTILE_NAME]);
+    expect(body.fileLabels.map((l) => l.displayName)).toEqual([STORED_NAME]);
     const file = await anonymous.get(`/api/shared/${token}/files/${body.fileLabels[0]!.fileId}`, { maxRedirects: 0 });
     expect(file.status()).toBe(302);
     expect(file.headers()['location']).toMatch(/^(?:https:\/\/|\/__dev\/media\/pets\/)/);
@@ -134,12 +136,12 @@ test.describe('enlace veterinario en móvil emulado a 320 px (T758..T766)', () =
     await expect(page.getByRole('heading', { level: 1, name: 'Resumen clínico de Nube' })).toBeVisible();
     const screenText = await page.locator('body').innerText();
     expect(screenText).toContain('Imprimir / Guardar como PDF');
-    expect(screenText).toContain(HOSTILE_NAME);
+    expect(screenText).toContain(STORED_NAME);
     await page.emulateMedia({ media: 'print' });
     const printed = await page.locator('body').innerText();
     expect(printed).not.toContain('Imprimir / Guardar como PDF');
     expect(printed).not.toContain('ARGOS');
-    expect(printed).not.toContain(HOSTILE_NAME);
+    expect(printed).not.toContain(STORED_NAME);
     expect(printed).not.toContain(token);
     expect(printed).toContain('Datos al momento de esta consulta; pueden cambiar');
     expect(printed).toContain('Este resumen no sustituye la consulta veterinaria.');
@@ -166,8 +168,8 @@ test.describe('enlace veterinario en móvil emulado a 320 px (T758..T766)', () =
     await expect(ownerPage.getByRole('note').filter({ hasText: 'Vista previa — así lo verá tu veterinario. Aún no se ha compartido nada.' })).toBeVisible();
     await expect(ownerPage.getByText('Microchip no compartido por el cuidador')).toBeVisible();
     await expect(ownerPage.getByText('Este resumen no sustituye la consulta veterinaria.')).toBeVisible();
-    await expect(ownerPage.getByText('12,5 kg')).toBeVisible();
-    await expect(ownerPage.getByText(HOSTILE_NAME, { exact: true })).toBeVisible();
+    await expect(ownerPage.getByText('12,5 kg', { exact: true }).first()).toBeVisible();
+    await expect(ownerPage.getByText(STORED_NAME, { exact: true })).toBeVisible();
     expect(await ownerPage.locator('main form, main input, main textarea, main select').count()).toBe(0);
     expect(await ownerPage.content()).not.toContain(token);
     expect(ownerPage.url()).not.toContain(token);
