@@ -135,6 +135,19 @@ export async function householdIdByName(request: APIRequestContext, name: string
 }
 
 /**
+ * Espera a que terminen las animaciones y transiciones finitas en curso (p. ej. el fade-in del StatusBubble) antes de correr axe: con la animación a medias el color efectivo mezcla
+ * el fondo y axe reporta un falso positivo de contraste. No toca la regla de contraste; las animaciones infinitas (spinners) se ignoran.
+ */
+export async function settleAnimations(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const finite = () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+    for (let round = 0; round < 5 && finite().length > 0; round += 1) {
+      await Promise.allSettled(finite().map((a) => a.finished));
+    }
+  });
+}
+
+/**
  * axe-core (WCAG 2.1 A/AA) en los tres anchos. Devuelve las violaciones `critical`/`serious` y el desbordamiento
  * horizontal como texto legible; la prueba espera la lista vacía. Restaura el ancho de escritorio al terminar.
  */
@@ -142,6 +155,7 @@ export async function accessibilityFindings(page: Page, screen: string): Promise
   const findings: string[] = [];
   for (const width of VIEWPORT_WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
+    await settleAnimations(page);
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     for (const violation of result.violations) {
       if (violation.impact === 'critical' || violation.impact === 'serious') {
@@ -164,6 +178,7 @@ export async function accessibilityFindingsAt(page: Page, screen: string, widths
   const findings: string[] = [];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
+    await settleAnimations(page);
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     for (const violation of result.violations) {
       if (violation.impact === 'critical' || violation.impact === 'serious') {
