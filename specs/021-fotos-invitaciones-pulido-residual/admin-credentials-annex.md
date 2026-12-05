@@ -1,6 +1,6 @@
 # Anexo — Acceso de administrador con usuario y contraseña (Delta 021-quater) `[GH:#139]`
 
-> **Estado: `DRAFT — pendiente de firma de Neo` (Nivel 2).** Aditivo: no modifica contratos APPROVED/LOCKED ni migraciones desplegadas. Decisiones de Neo del 2026-12-04 incorporadas (no se vuelven a preguntar): ver §1.
+> **Estado: `APPROVED` (firmado por Neo, Nivel 2, T3110, 2026-12-04).** Aditivo: no modifica contratos APPROVED/LOCKED ni migraciones desplegadas. Decisiones de Neo del 2026-12-04 incorporadas (no se vuelven a preguntar): ver §1. Restablecimiento de contraseña por correo queda pendiente de proveedor externo (`EXT-21-01`).
 
 ## 1. Decisiones de Neo (firmes) y decisiones por defecto del arquitecto
 

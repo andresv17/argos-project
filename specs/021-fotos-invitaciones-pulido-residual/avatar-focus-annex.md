@@ -1,6 +1,6 @@
 # Anexo — Foto de perfil sin recorte forzado (Bloque N, `[GH:#148]` punto 5)
 
-Estado: `DRAFT — pendiente de firma de Neo` (Nivel 2, T3090). Redactó `/architect` el 2026-12-04. Contratos hermanos (todos DRAFT): `contracts/schemas/avatar-focus.schema.json` 0.1.0, `contracts/openapi/avatar-focus.openapi.yaml` 0.1.0, `contracts/errors/avatar-focus.error-catalog.json` 0.1.0. No se edita ningún contrato `APPROVED`/`LOCKED` de 004 ni de 011: este anexo los extiende de forma aditiva. `/architect` no toca `src/`.
+Estado: `APPROVED` (firmado por Neo, Nivel 2, T3090, 2026-12-04). Redactó `/architect` el 2026-12-04. Contratos hermanos (todos `APPROVED`): `contracts/schemas/avatar-focus.schema.json` 0.1.0, `contracts/openapi/avatar-focus.openapi.yaml` 0.1.0, `contracts/errors/avatar-focus.error-catalog.json` 0.1.0. No se edita ningún contrato `APPROVED`/`LOCKED` de 004 ni de 011: este anexo los extiende de forma aditiva. `/architect` no toca `src/`.
 
 ## 1. Decisión de Neo y relación con DD-21-01
 
