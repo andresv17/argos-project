@@ -4357,3 +4357,19 @@
 - 2026-12-04 keymaker: B correcciones H-RAMA-T2938-01 (borra notificacion), -02 (lotes 500 + presupuesto + lock_timeout 2 s), -03 (0046 intacta: el migrador ya fija lock_timeout 5 s), -04 (nextId hex minuscula verificado). Gate etapa 1 verde.
 - 2026-12-04 keymaker: D (T2970) nota claude/nota-021-QB1-QB2.md y E (T2980) acta claude/acta-021-QB3-QB4.md redactadas (estado REVIEW; sin [x]); firmas T2971/T2981 son de Neo.
 - 2026-12-04 keymaker: F (T2991..T2994, T2998) hecho en REVIEW: wcag clic Mis Tipis, 44 px DateField/InfoTip, householdAlertsText myRole undefined => no legible. Gate etapa 1 verde (tsc 0; vitest 54 arch/730; oraculos 1012/0; traza 021 CUMPLE). e2e y 44 px visual no ejecutados (sin Chromium).
+- 2026-12-04 morpheus: keymaker: correcciones B (204815f), docs D/E (6c1b832), bloque F (7323221). e2e wcag y 44px no verificados (Chromium no instalado). Oracle B-corr + F (T2999) en background.
+- 2026-12-04 morpheus: oracle B-corr + F CUMPLE CON ESCALADA (lotes vs recorte D-E n.º 3 para ratificación Neo). Reporte final a Neo.
+- 2026-12-04 morpheus: sobrescribí claude/inbox-feature-021.md (pull de Neo, 17:57) con mi borrador: error mío. Unificado en claude/inbox-feature-021.md: decisiones D1-D3 + pendientes + 7 Issues (#137,#138,#139,#147,#148,#149,#150) verbatim con [GH:#N]. Issues movidos a In Progress en Projects #5. claude/inbox-feature-021-2.md conservado. Spec/tasks/plan NO incluyen aún los 7 Issues (cambia D-F).
+- 2026-12-04 morpheus: Neo confirma: 021 = 7 Issues de GitHub + deudas 020 unificadas. Architect relanzado (a9bd934e) para incorporar los 7 Issues sin tocar lo existente. Después keymaker.
+- 2026-12-04 /architect: delta 021-bis (Issues #137,#138,#139,#147..#150) en spec/plan/tasks T3005..T3089 + contrato DRAFT terms-acceptance; traceability 021 CUMPLE; pendiente firma de Neo (T3005).
+- 2026-12-04 morpheus: delta 021-bis commit 2eb7dcd (T3005..T3089 DRAFT). Keymaker en background: J, I y parte cliente de L. Bloques G, H, K esperan prototipo /sati firmado por Neo; M espera dispensa de Neo; migración y T&C servidor esperan firma de contrato.
+- 2026-12-04 keymaker: Bloque J (#147) T3048/T3049/T3050 implementado en REVIEW; gates etapa 1 verdes; sin [x]; verificacion manual pendiente.
+- 2026-12-04 keymaker: Bloque I parcial (T3038..T3041) en REVIEW: tooltip person_id, estado vacio unico, rol junto al avatar; T3042/T3043 y iniciales de nombre real dejadas para Neo/sati. Gates etapa 1 verdes.
+- 2026-12-04 keymaker: Bloque L parcial (T3075/T3076 medidor cliente) en REVIEW; T&C servidor, migracion y casilla esperan firma de contrato T3069.
+- 2026-12-04 morpheus: keymaker 021-bis: J (919303d), I parcial (a76f97a), L cliente (d4f7b8f). Gates verdes. Oracle lanzado (a2d9b830). Pendiente Neo: firma terms-acceptance, nombre real admin, prototipos /sati G/H/K y notificaciones admin, dispensa 92%.
+- 2026-12-04 morpheus: oracle J/I/L CUMPLE CON ESCALADA: H-1 MEDIA (AdminInfoTip clic alterna tras hover/foco). Keymaker corrige (aa34d840) con prueba de comportamiento; después oracle corto solo AdminInfoTip.
+- 2026-12-04 morpheus: H-1 corregido en 30650c3 (t3078 roja 3/4 y verde 4/4). Oracle revalidación corta lanzado (a0ae95d2).
+- 2026-12-04 /oracle H-1 revalidación corta (30650c3): CUMPLE. tsc 0, t3078 4/4, t3038 6/6, oráculos 0 débiles, traza 021 CUMPLE.
+- 2026-12-04 morpheus: oracle revalidación H-1 CUMPLE (30650c3). Reporte consolidado final a Neo.
+- 2026-12-04 morpheus: Neo aprueba delta 021-bis, DD-21-01..13, prototipos /sati G/H/K/notif admin (sin código hasta visto bueno), dispensa 92% CI (T3081). T3069 NO firmada: primero T3068 (/rama+/trinity) y /mouse T3007. Despacho: rama+trinity (T3068), mouse (T3007), sati (prototipos), keymaker (bloque M T3082..T3086).
+- 2026-12-04 /keymaker: Bloque M (#150) T3082/T3083 implementados, gates etapa 1 verdes; pendiente /oracle+/link (T3085) y firma Neo (T3086).

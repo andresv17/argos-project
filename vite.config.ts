@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { coverageThresholds } from './vitest.thresholds';
 
 /** REQ-PUB15-001 (T2092): ÚNICA fuente de la versión = `package.json#version`; el build la inyecta como constante `__APP_VERSION__` (SPA y /admin). */
 const APP_VERSION = (JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }).version;
@@ -79,9 +80,9 @@ export default defineConfig({
       exclude: ['src/application/ports/**'],
       reporter: ['text-summary', 'json-summary'],
       reportsDirectory: 'coverage',
-      // Constitución §5: líneas ≥ 95 %. Ramas: dispensa soberana de Neo (Nivel 2, 2026-11-28, deuda movida a Feature 18):
-      // 90 % en GitHub Actions (GITHUB_ACTIONS=true) y 92 % en local.
-      thresholds: { lines: 95, branches: 95 },
+      // Constitución §5: líneas y ramas ≥ 95 % en local. Dispensa soberana de Neo (Nivel 2, T3081, DD-21-11): 92 % en GitHub Actions
+      // (GITHUB_ACTIONS=true). La constitución no se edita. Ver vitest.thresholds.ts.
+      thresholds: coverageThresholds(process.env),
     },
   },
 });

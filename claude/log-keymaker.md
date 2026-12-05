@@ -4532,3 +4532,7 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - Sin jsdom ni testing-library (vitest environment node): se extrajo la transicion pura `nextTipOpen(open, event)` en AdminInfoTip.tsx y la prueba t3078 simula las secuencias de React (enter->focus->click; tactil enter->click). Rojo: 3 de 4 fallaban con el clic alternando (refactor sin cambio de comportamiento primero). Correccion: click => abierto; Esc, blur y leave cierran; aria-describedby y PERSON_ID_TIP intactos.
 - LIMITE: no verificado en navegador real (Chromium no instalado); la prueba cubre la logica de transicion, no el cableado de eventos del DOM.
 - Gate etapa 1: tsc 0; vitest t3078 4 + t3038 6 + suites admin (9 archivos, 141 pass); verify-oracles 1016 archivos 0 debiles CUMPLE; verify-traceability 021 CUMPLE. Sin test:gate ni Playwright.
+
+## 2026-12-04 — Bloque M (#150, T3082/T3083/T3084) umbral de cobertura 92 % en CI — /keymaker (Haiku 5.5 por mandato)
+- Dispensa soberana de Neo T3081 (DD-21-11). Rojo: tests/unit/coverage-thresholds-021.spec.ts (5 pruebas; fallaba por modulo inexistente). Verde: vitest.thresholds.ts `coverageThresholds(env)` (92/92 si GITHUB_ACTIONS==='true', si no 95/95); vite.config.ts lo usa y el comentario 90/92 se corrigio citando la dispensa. tsconfig incluye el nuevo archivo. Constitucion y otros umbrales intactos; test-gate.yml no sobrescribe GITHUB_ACTIONS.
+- Gate etapa 1: tsc 0; vitest 5/5; verify-oracles 1017 archivos 0 debiles CUMPLE; verify-traceability 021 CUMPLE. Sin test:gate, sin [x], sin push.
