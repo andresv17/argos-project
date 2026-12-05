@@ -51,9 +51,9 @@ describe('T1422 POST /api/auth/register [REQ-MEN10-001] [SC-010-022] [INV-MEN10-
     expect(free.text).not.toMatch(/ana\.duena|ocupad|existe|taken/i);
   });
 
-  it('con adultDeclaration: true responde 201 { accountStatus: PENDING } y guarda la fecha (reloj fijo) y la versión del texto; sin fecha de nacimiento', async () => {
+  it('con adultDeclaration: true, termsAccepted: true responde 201 { accountStatus: PENDING } y guarda la fecha (reloj fijo) y la versión del texto; sin fecha de nacimiento', async () => {
     api = await createIdentityApi();
-    const r = await register(api, { ...BODY, adultDeclaration: true });
+    const r = await register(api, { ...BODY, adultDeclaration: true, termsAccepted: true });
     expect(r.status).toBe(201);
     expect(r.json).toEqual({ accountStatus: 'PENDING' });
     expect(userRow(api, BODY.username)).toEqual({ adult_declared_at: api.clock.nowIsoTimestamp(), adult_notice_version: expect.stringMatching(/^\d+\.\d+\.\d+$/) });
@@ -85,7 +85,7 @@ describe('T1422 POST /api/auth/google/username [REQ-MEN10-001] [EDGE-010-010] [E
     expect([rejected.status, (rejected.json as { code: string }).code]).toEqual([422, CODE_422]);
     expect(cookieNamed(rejected, 'argos_oauth')).toBeUndefined();
     expect(userRow(api, 'nueva.persona')).toBeUndefined();
-    const retry = await api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'nueva.persona', adultDeclaration: true }, contract: false });
+    const retry = await api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'nueva.persona', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect(retry.status).toBe(201);
     expect(retry.json).toEqual({ accountStatus: 'PENDING' });
     expect(userRow(api, 'nueva.persona')).toEqual({ adult_declared_at: api.clock.nowIsoTimestamp(), adult_notice_version: expect.stringMatching(/^\d+\.\d+\.\d+$/) });
@@ -103,7 +103,7 @@ describe('T1422 POST /api/auth/google/username [REQ-MEN10-001] [EDGE-010-010] [E
     const { api, oauth } = await toUsernameStep();
     const [without, withDecl] = await Promise.all([
       api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'pestana.uno' }, contract: false }),
-      api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'pestana.uno', adultDeclaration: true }, contract: false }),
+      api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'pestana.uno', adultDeclaration: true, termsAccepted: true }, contract: false }),
     ]);
     expect([without.status, (without.json as { code: string }).code]).toEqual([422, CODE_422]);
     expect([withDecl.status, withDecl.json]).toEqual([201, { accountStatus: 'PENDING' }]);

@@ -195,6 +195,8 @@ interface UserRow {
   readonly email_verified_at: string | null;
   readonly adult_declared_at: string | null;
   readonly adult_notice_version: string | null;
+  readonly terms_accepted_at: string | null;
+  readonly terms_version: string | null;
   readonly account_status: string;
   /** Teléfono E.164 (012 #32, columna propia; no vive en `data`). */
   readonly phone: string | null;
@@ -269,7 +271,7 @@ interface MembershipRow {
 
 /** @implements INV-ARCH-004, INV-AUTH-003, REQ-ACC-001, REQ-ACC-002, ERR-INTERNAL-UNEXPECTED */
 function userRepository(db: SqliteDatabase): UserRepositoryPort {
-  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, account_status, preferred_language, timezone, phone, data FROM users';
+  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, account_status, preferred_language, timezone, phone, data FROM users';
   const byId = db.prepare<[string], UserRow>(`${select} WHERE id = ?`);
   const byUsername = db.prepare<[string], UserRow>(`${select} WHERE lower(username) = lower(?)`);
   // substr y no LIKE: el `_` del username no debe actuar como comodín (REQ-INV8-001).
@@ -279,7 +281,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const byIds = db.prepare<[string], UserRow>(`${select} WHERE id IN (SELECT value FROM json_each(?))`);
   const verifiedByEmail = db.prepare<[string], UserRow>(`${select} WHERE lower(email) = lower(?) AND email_verified_at IS NOT NULL LIMIT 1`);
   const releaseEmail = db.prepare('UPDATE users SET email = NULL WHERE lower(email) = lower(?) AND email_verified_at IS NULL');
-  const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
   // Foto de perfil (011, #78): columnas propias de `users`, fuera de `data`.
@@ -315,11 +317,13 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
       ...(row.account_status === 'ACTIVE' ? {} : { accountStatus: accountStatusOf(row.account_status, row.id) }),
       ...(row.adult_declared_at === null ? {} : { adultDeclaredAt: row.adult_declared_at }),
       ...(row.adult_notice_version === null ? {} : { adultNoticeVersion: row.adult_notice_version }),
+      ...(row.terms_accepted_at === null || row.terms_accepted_at === undefined ? {} : { termsAcceptedAt: row.terms_accepted_at }),
+      ...(row.terms_version === null || row.terms_version === undefined ? {} : { termsVersion: row.terms_version }),
       ...(row.phone === null || row.phone === undefined ? {} : { phone: row.phone }),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -358,7 +362,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async insert(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
-      insert.run(user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null);
+      insert.run(user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null, user.termsAcceptedAt ?? null, user.termsVersion ?? null);
     },
     async update(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);

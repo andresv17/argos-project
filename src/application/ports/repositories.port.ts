@@ -51,6 +51,12 @@ export interface UserAccount extends UserSelfProfile {
   readonly adultDeclaredAt?: string;
   readonly adultNoticeVersion?: string;
   /**
+   * Aceptación de Términos y Condiciones (021, #149, REQ-REG21-003): instante (reloj del servidor) y versión SemVer del paquete legal (valor del servidor). Ambos presentes o ambos ausentes
+   * (CHECK de par); ausentes = cuenta anterior a 021 (sin relleno retroactivo). Solo `insert` los fija; `update` NUNCA los modifica. Sin IP ni agente de usuario.
+   */
+  readonly termsAcceptedAt?: string;
+  readonly termsVersion?: string;
+  /**
    * Teléfono E.164 de la cuenta (012, Bloque D, REQ-QR12-001): columna propia de `users` (NO vive en `users.data`); ausente = sin teléfono. `insert` y `update` NUNCA lo modifican: solo `setPhone`.
    * Solo la cuenta titular lo ve; no entra en `toSelfProfile` ni en ninguna vista.
    */

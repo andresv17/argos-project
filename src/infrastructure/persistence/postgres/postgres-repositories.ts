@@ -98,7 +98,7 @@ const isStringArray: Check<string[]> = (value): value is string[] => Array.isArr
 /** COUNT(*) llega como bigint en texto. */
 const count = (row: Row | undefined): number => Number(row?.['n'] ?? 0);
 
-const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, account_status, preferred_language, timezone, phone, data FROM users';
+const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, account_status, preferred_language, timezone, phone, data FROM users';
 /** `$1` se reutiliza en las 11 subconsultas: un solo parámetro posicional. */
 const COUNT_REFERENCES =
   'SELECT (SELECT COUNT(*) FROM users WHERE id = $1)' +
@@ -126,6 +126,8 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     const status = row['account_status'];
     const adultAt = row['adult_declared_at'];
     const adultVersion = row['adult_notice_version'];
+    const termsAt = row['terms_accepted_at'];
+    const termsVersion = row['terms_version'];
     return {
       ...profile,
       email: row['email'] as string | null,
@@ -136,11 +138,13 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       ...(status === 'ACTIVE' ? {} : { accountStatus: accountStatusOf(status, id) }),
       ...(adultAt === null || adultAt === undefined ? {} : { adultDeclaredAt: String(adultAt) }),
       ...(adultVersion === null || adultVersion === undefined ? {} : { adultNoticeVersion: String(adultVersion) }),
+      ...(termsAt === null || termsAt === undefined ? {} : { termsAcceptedAt: String(termsAt) }),
+      ...(termsVersion === null || termsVersion === undefined ? {} : { termsVersion: String(termsVersion) }),
       ...(row['phone'] === null || row['phone'] === undefined ? {} : { phone: String(row['phone']) }),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -185,8 +189,8 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     async insert(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
       await client.query(
-        'INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11)',
-        [user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null],
+        'INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
+        [user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null, user.termsAcceptedAt ?? null, user.termsVersion ?? null],
       );
     },
     async update(user) {

@@ -36,7 +36,7 @@ afterEach(async () => {
   sandbox = undefined;
 });
 
-const registration = (username: string) => ({ adultDeclaration: true, username, password: 'Clave2026segura!', confirmPassword: 'Clave2026segura!', displayName: 'Sentinel 018' });
+const registration = (username: string) => ({ adultDeclaration: true, termsAccepted: true, username, password: 'Clave2026segura!', confirmPassword: 'Clave2026segura!', displayName: 'Sentinel 018' });
 
 describe('B6 fuerza bruta: bloqueo por usuario (INV-AUTH-005)', () => {
   it('control positivo: 5 fallos contra una cuenta real bloquean también la contraseña correcta', async () => {

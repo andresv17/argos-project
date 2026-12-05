@@ -28,7 +28,7 @@ const callback = (a: Api, oauth: string | null, query: string) => a.call('GET', 
 async function bornWithGoogle(a: Api, username = 'gina.google'): Promise<{ session: string; userId: string }> {
   const start = await a.call('GET', '/api/auth/google/start', { csrf: false });
   const step = await callback(a, `argos_oauth=${valueOf(cookieNamed(start, 'argos_oauth'))}`, `code=${GOOGLE_CODE}&state=${stateOfUrl(start.headers['location'] as string)}`);
-  const chosen = await a.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username, adultDeclaration: true }, contract: false });
+  const chosen = await a.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username, adultDeclaration: true, termsAccepted: true }, contract: false });
   expect(chosen.status).toBe(201);
   await activateAccount(sqliteRunner(a.db), 'sqlite', username, a.clock.nowIsoTimestamp());
   const userId = (a.db.prepare('SELECT id FROM users WHERE lower(username) = lower(?)').get(username) as { id: string }).id;
