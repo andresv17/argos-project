@@ -280,10 +280,13 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
         </StatusBubble>
       )}
       {created !== null ? (
-        <div role="status" className="grid min-w-0 gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
-          <h4 id="share-created-title" ref={focusOnMount} tabIndex={-1} className="text-sm font-semibold text-slate-900">
-            Enlace creado
-          </h4>
+        <div className="grid min-w-0 gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
+          {/* 021 (#137): el resultado se anuncia con el catálogo (StatusBubble éxito, role=status); el título «Enlace creado» recibe el foco al montarse. */}
+          <StatusBubble variant="success">
+            <h4 id="share-created-title" ref={focusOnMount} tabIndex={-1} className="text-sm font-semibold">
+              Enlace creado
+            </h4>
+          </StatusBubble>
           <label htmlFor="share-created-url" className="sr-only">
             Enlace para tu veterinario
           </label>
@@ -294,7 +297,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
               {copyStatus === 'COPIED' ? 'Enlace copiado' : copyStatus === 'FAILED' ? 'No se pudo copiar. Selecciona el texto y cópialo.' : ''}
             </p>
           </div>
-          <p className="text-sm font-semibold text-red-900">Este enlace no se vuelve a mostrar. Cópialo ahora.</p>
+          <StatusBubble variant="warning">Este enlace no se vuelve a mostrar. Cópialo ahora.</StatusBubble>
           <p className="text-sm text-slate-900">
             {`Alcance: ${created.scopeLabel} · ${expiryLabelFrom(created.expiresAt)} · Microchip: ${created.includeMicrochip ? 'incluido' : 'no incluido'} · Archivos clínicos: ${created.includeClinicalFiles ? 'incluidos' : 'no incluidos'}`}
           </p>

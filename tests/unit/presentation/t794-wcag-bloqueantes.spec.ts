@@ -81,10 +81,10 @@ function find(node: ReactNode, test: (el: ReactElement<Record<string, unknown>>)
 }
 
 describe('T794 B3 «Enlace creado» se anuncia y recibe el foco (4.1.3)', () => {
-  it('[B3] el bloque del resultado es role="status" y contiene el título «Enlace creado»', () => {
+  it('[B3] el título «Enlace creado» va dentro de un StatusBubble de éxito (role=status del catálogo, 021 #137)', () => {
     const tree = ShareLinksView(shareProps());
-    const block = find(tree, (el) => el.props['role'] === 'status' && find(el.props['children'] as ReactNode, (c) => c.props['id'] === 'share-created-title') !== null);
-    expect(block?.type).toBe('div');
+    const block = find(tree, (el) => el.props['variant'] === 'success' && find(el.props['children'] as ReactNode, (c) => c.props['id'] === 'share-created-title') !== null);
+    expect(block?.props['variant']).toBe('success');
   });
 
   it('[B3] el h4 enfoca al montarse mediante una referencia estable', () => {
