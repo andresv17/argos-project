@@ -381,10 +381,10 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
   };
 
   const personBlock = isRoot
-    ? (delegateId: string, label: string): JSX.Element | null => {
+    ? (delegateId: string, _label: string): JSX.Element | null => {
         const person = persons.get(delegateId) ?? null;
         if (person === null && delegateId !== self.delegateId) return null;
-        return <PersonIdBlock key={delegateId} delegateId={delegateId} label={label} person={person} onSaved={() => void loadPersons()} onSessionLost={onSessionLost} />;
+        return <PersonIdBlock key={delegateId} delegateId={delegateId} person={person} />;
       }
     : undefined;
   const ownPersonBlock = !isRoot ? null : (

@@ -19,6 +19,7 @@
 import { constantTimeEqual, generateOneTimeToken, hashOneTimeToken, isWellFormedOneTimeToken, issueOneTimeToken } from '../../domain/auth/one-time-token.ts';
 import { adminSessionExpiry, adminSessionPurgeCutoff, adminSessionStateAt } from '../../domain/auth/admin-session-policy.ts';
 import { hashSessionToken } from '../../domain/auth/session-policy.ts';
+import { generatePersonId } from '../../domain/admin/person-id.ts';
 import { isInvitationExpired, toDelegate, type Delegate } from '../../domain/admin/delegate-rules.ts';
 import type { PlatformRole } from '../../domain/admin/platform-role.ts';
 import { DomainError } from '../../generated/index.ts';
@@ -129,13 +130,18 @@ export class CompleteAdminGoogleLoginUseCase {
     }
   }
 
+  /** `person_id` por defecto de la identidad que se CREA (decisión de Neo 2026-12-04, REQ-ADM15-002): el generador CSPRNG de dominio con la entropía de administración; nadie lo genera a mano. */
+  private newPersonId(): string {
+    return generatePersonId(requireAdmin(this.deps).entropy);
+  }
+
   /** `adminId` de la identidad anclada, o `null` si el `sub` o el correo ya pertenecen a otra identidad (EDGE-009-047). Crea el ancla solo en el primer acceso verificado. */
   private async resolveIdentity(repositories: RepositorySet, sub: string, email: string, now: string): Promise<string | null> {
     const bySubject = await repositories.adminIdentities.findBySubject('GOOGLE', sub);
     if (bySubject !== null) return bySubject.email === email ? bySubject.adminId : null;
     if ((await repositories.adminIdentities.findByEmail(email)) !== null) return null;
     const adminId = this.deps.ids.nextId();
-    if (await repositories.adminIdentities.insertIfAbsent({ adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now })) return adminId;
+    if (await repositories.adminIdentities.insertIfAbsent({ adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now, personId: this.newPersonId() })) return adminId;
     // Carrera: otro acceso anclaba la misma identidad a la vez; se recupera la ganadora solo si es coherente.
     const winner = await repositories.adminIdentities.findBySubject('GOOGLE', sub);
     return winner !== null && winner.email === email ? winner.adminId : null;
@@ -205,7 +211,7 @@ export class CompleteAdminGoogleLoginUseCase {
     } catch {
       return false;
     }
-    return repositories.adminIdentities.insertIfAbsent({ adminId: delegate.adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now });
+    return repositories.adminIdentities.insertIfAbsent({ adminId: delegate.adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now, personId: this.newPersonId() });
   }
 }
 

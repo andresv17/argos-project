@@ -12,7 +12,7 @@ import { AdminNav } from '../../../src/presentation/admin/AdminNav.tsx';
 import { ActiveSection } from '../../../src/presentation/admin/AdminPortal.tsx';
 import { AdministratorsView, type AdministratorsViewProps } from '../../../src/presentation/admin/AdministratorsPanel.tsx';
 import { DisputesPanel } from '../../../src/presentation/admin/DisputesPanel.tsx';
-import { PersonIdView, type PersonIdViewProps } from '../../../src/presentation/admin/PersonIdEditor.tsx';
+import { PersonIdView } from '../../../src/presentation/admin/PersonIdEditor.tsx';
 import { SoloArbitrationView, SoloIndicator, type SoloViewProps } from '../../../src/presentation/admin/SoloArbitrationPanel.tsx';
 import { ADMIN_SECTIONS, visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
 import type { DelegateView, SelfView } from '../../../src/presentation/admin/administrators-view.ts';
@@ -170,7 +170,7 @@ describe('T2078 panel «Arbitraje por administrador único»', () => {
   });
 
   it('[D6][WCAG] ninguna fuente nueva usa aria-live y los objetivos táctiles son de 48 px', () => {
-    for (const file of ['SoloArbitrationPanel.tsx', 'PersonIdEditor.tsx', 'AbsenceParameterEditor.tsx']) {
+    for (const file of ['SoloArbitrationPanel.tsx', 'AbsenceParameterEditor.tsx']) {
       const source = readFileSync(`src/presentation/admin/${file}`, 'utf8');
       expect(source, file).not.toContain('aria-live');
       expect(source, file).toContain('min-h-12');
@@ -218,76 +218,28 @@ describe('T2078 lista de disputas: nada nuevo para quien no es raíz (INV-ADM15-
 });
 
 describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
-  const personProps = (over: Partial<PersonIdViewProps> = {}): PersonIdViewProps => ({
-    idSuffix: ID,
-    label: 'tu cuenta',
-    person: { delegateId: ID, hasPersonId: false, personIdMasked: null },
-    open: false,
-    draft: '',
-    reason: '',
-    busy: false,
-    message: null,
-    revealed: null,
-    onOpen: noop,
-    onDraft: noop,
-    onReason: noop,
-    onGenerate: noop,
-    onSave: noop,
-    onCancel: noop,
-    onDismiss: noop,
-    ...over,
-  });
-  const renderPerson = (over: Partial<PersonIdViewProps> = {}): string => renderToStaticMarkup(h(PersonIdView, personProps(over)));
+  const renderPerson = (person: PersonView | null): string => renderToStaticMarkup(h(PersonIdView, { idSuffix: ID, person }));
 
-  it('[REQ-ADM15-002] sin asignar ofrece «Asignar identificador» con nombre accesible que empieza por el texto visible', () => {
-    const html = renderPerson();
+  it('[REQ-ADM15-002][021 #139] sin asignar solo informa «Sin asignar»: ningún paso manual (ni botón, ni campo, ni «Generar»)', () => {
+    const html = renderPerson({ delegateId: ID, hasPersonId: false, personIdMasked: null });
     expect(text(html)).toContain('Identificador de persona');
     expect(text(html)).toContain('Sin asignar');
-    expect(html).toContain('aria-label="Asignar identificador de tu cuenta"');
-    expect(html).not.toContain('Generar');
+    expect(html).not.toMatch(/<input|<textarea|Generar|Asignar identificador|Cambiar identificador|Guardar identificador/);
   });
 
-  it('[INV-ADM15-006] asignado muestra solo la máscara que dio el servidor (o «Asignado» sin fragmento) y ofrece «Cambiar identificador»', () => {
-    const masked = renderPerson({ person: { delegateId: ID, hasPersonId: true, personIdMasked: 'abc…xyz' } });
+  it('[INV-ADM15-006] asignado muestra solo la máscara que dio el servidor (o «Asignado» sin fragmento), sin acciones', () => {
+    const masked = renderPerson({ delegateId: ID, hasPersonId: true, personIdMasked: 'abc…xyz' });
     expect(text(masked)).toContain('Asignado (abc…xyz)');
-    expect(masked).toContain('aria-label="Cambiar identificador de tu cuenta"');
-    const short = renderPerson({ person: { delegateId: ID, hasPersonId: true, personIdMasked: null } });
+    expect(masked).not.toMatch(/<input|person-id-revealed|Cambiar identificador/);
+    expect((masked.match(/<button/g) ?? []).length).toBe(1); // solo el tooltip de ayuda
+    const short = renderPerson({ delegateId: ID, hasPersonId: true, personIdMasked: null });
     expect(text(short)).toContain('Asignado');
     expect(text(short)).not.toContain('(');
   });
 
-  it('[REQ-ADM15-002] la confirmación en línea trae contexto, campo monoespaciado de 64, ayuda, «Generar», guardar y cancelar; el motivo solo si ya había valor', () => {
-    const first = renderPerson({ open: true, draft: 'abcdefgh' });
-    const plain = text(first);
-    expect(plain).toContain('El identificador representa a una persona verificada fuera del portal, no a una cuenta. Dos cuentas no pueden compartirlo.');
-    expect(plain).toContain('De 8 a 64 caracteres: letras, números, guion y guion bajo.');
-    expect(plain).toContain('Generar');
-    expect(plain).toContain('Guardar identificador');
-    expect(plain).toContain('Cancelar');
-    expect(first).toContain('maxLength="64"');
-    expect(first).toContain('autoComplete="off"');
-    expect(first).toContain('role="group"');
-    expect(first).not.toContain('role="dialog"');
-    expect(plain).not.toContain('Motivo del cambio');
-    const change = renderPerson({ open: true, person: { delegateId: ID, hasPersonId: true, personIdMasked: null } });
-    expect(text(change)).toContain('Motivo del cambio (obligatorio)');
-  });
-
-  it('[INV-ADM15-006] el valor completo aparece solo en el aviso de «guardado» con la advertencia de una sola vez; sin él no hay rastro del valor', () => {
-    const shown = renderPerson({ revealed: 'ABCDEFGHIJKLMNOPQRSTUVWX', message: { kind: 'ok', text: 'Identificador asignado.' }, person: { delegateId: ID, hasPersonId: true, personIdMasked: 'ABC…VWX' } });
-    expect(text(shown)).toContain('Valor guardado: ABCDEFGHIJKLMNOPQRSTUVWX');
-    expect(text(shown)).toContain('Se muestra una sola vez. Anótalo ahora: después solo verás una versión enmascarada.');
-    expect(text(shown)).toContain('Entendido');
-    expect(shown).toMatch(/role="status"[^>]*>Identificador asignado\./);
-    const later = renderPerson({ person: { delegateId: ID, hasPersonId: true, personIdMasked: 'ABC…VWX' } });
-    expect(later).not.toContain('ABCDEFGHIJKLMNOPQRSTUVWX');
-    expect(later).not.toContain('person-id-revealed');
-  });
-
-  it('[REQ-ADM15-002] los errores del acta salen en una alerta enlazada al campo', () => {
-    const html = renderPerson({ open: true, draft: 'abc', message: { kind: 'error', text: 'El identificador debe tener de 8 a 64 caracteres: letras, números, guion y guion bajo.' } });
-    expect(html).toContain('aria-invalid="true"');
-    expect(html).toMatch(/<p id="pid-error-[^"]+" role="alert"[^>]*>El identificador debe tener de 8 a 64 caracteres/);
+  it('[021 #139] el editor ya no importa el cliente de asignación ni genera valores en el navegador', () => {
+    const src = readFileSync('src/presentation/admin/PersonIdEditor.tsx', 'utf8');
+    expect(src).not.toMatch(/setAdministratorPersonId|generatePersonId|getRandomValues|useState/);
   });
 
   const SELF_ROOT: SelfView = { delegateId: ID, role: 'SUPER_ADMIN', isRoot: true };
