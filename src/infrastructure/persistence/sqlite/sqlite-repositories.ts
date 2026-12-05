@@ -33,6 +33,7 @@ import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../d
 import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
 import { sqliteSceneConsentRepository, sqliteSceneRepository } from './sqlite-scene-repositories.ts';
 import { adminCredentialRepository, adminProfileRepository } from './sqlite-admin-credential-repository.ts';
+import { adminNotificationReadRepository } from './sqlite-admin-notification-read-repository.ts';
 import { aboutContentRepository, adminAuditRepository, adminDelegateRepository, adminFlowRepository, adminIdentityRepository, adminParameterRepository, adminSessionRepository, registrationRepository } from './sqlite-admin-repositories.ts';
 import type {
   AuditLogRepositoryPort,
@@ -1421,6 +1422,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     adminAudit: adminAuditRepository(db),
     adminCredentials: adminCredentialRepository(db),
     adminProfiles: adminProfileRepository(db),
+    adminNotificationReads: adminNotificationReadRepository(db),
     adminDelegates: adminDelegateRepository(db),
     registrations: registrationRepository(db),
     adminParameters: adminParameterRepository(db),

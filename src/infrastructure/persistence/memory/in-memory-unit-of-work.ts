@@ -48,6 +48,7 @@ import type { UnitOfWorkPort } from '../../../application/ports/unit-of-work.por
 import type { AboutContentRecord, AboutContentRepositoryPort } from '../../../application/ports/about.port.ts';
 import type { AdminCredentialRecord, AdminCredentialRepositoryPort } from '../../../application/ports/admin-credential.port.ts';
 import type { AdminProfileRecord, AdminProfileRepositoryPort } from '../../../application/ports/admin-profile.port.ts';
+import type { AdminNotificationReadRepositoryPort } from '../../../application/ports/admin-notification-read.port.ts';
 import type {
   AdminAuditRecord,
   AdminAuditRepositoryPort,
@@ -130,6 +131,8 @@ export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryStat
   adminCredentialSessions?: AdminSessionRecord[];
   adminCredentialAttempts?: Array<{ usernameLower: string; failedAt: string }>;
   adminProfiles?: AdminProfileRecord[];
+  /** Estado «leido» de la campana de /admin (feature 021, P); opcional: ausente = vacio. */
+  adminNotificationReads?: Array<{ adminId: string; eventKey: string; eventCreatedAt: string; readAt: string }>;
   /** Co-propiedad (feature 012, #22): `pet_co_owners`, `owner_requests` y `pets.ownership_version` (sin entrada = 1); opcionales: ausentes = vacíos. */
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
@@ -198,6 +201,7 @@ export function emptyMemoryState(): MemoryState {
     adminCredentialSessions: [],
     adminCredentialAttempts: [],
     adminProfiles: [],
+    adminNotificationReads: [],
     scenes: [],
     sceneAttempts: [],
     sceneConsents: [],
@@ -1259,6 +1263,29 @@ function memoryAdminProfileRepository(state: MemoryState): AdminProfileRepositor
   };
 }
 
+/** `admin_notification_reads` (feature 021, Bloque P): PK `(adminId, eventKey)`; `markRead` es idempotente (la primera lectura gana) y el listado sigue el orden de SQL (evento mas reciente primero, desempate por clave). */
+function memoryAdminNotificationReadRepository(state: MemoryState): AdminNotificationReadRepositoryPort {
+  const rows = (): NonNullable<MemoryState['adminNotificationReads']> => (state.adminNotificationReads ??= []);
+  return {
+    async listReadKeys(adminId, sinceEventCreatedAt, limit) {
+      return rows()
+        .filter((r) => r.adminId === adminId && r.eventCreatedAt >= sinceEventCreatedAt)
+        .sort((a, b) => (a.eventCreatedAt === b.eventCreatedAt ? (a.eventKey < b.eventKey ? -1 : a.eventKey > b.eventKey ? 1 : 0) : a.eventCreatedAt < b.eventCreatedAt ? 1 : -1))
+        .slice(0, limit)
+        .map((r) => r.eventKey);
+    },
+    async markRead(adminId, events, readAt) {
+      let marked = 0;
+      for (const event of events) {
+        if (rows().some((r) => r.adminId === adminId && r.eventKey === event.key)) continue;
+        rows().push({ adminId, eventKey: event.key, eventCreatedAt: event.createdAt, readAt });
+        marked += 1;
+      }
+      return marked;
+    },
+  };
+}
+
 /**
  * `admin_delegates` (feature 011): paridad con SQLite/PostgreSQL. Único por correo solo entre filas vivas (`ACTIVE` | `INVITED`, ORA-1 b) y por `(provider, sub)` solo entre `ACTIVE`; todas las
  * escrituras son compare-and-set sobre el estado leído. La unidad de trabajo de memoria serializa por cola, de modo que `lockForGuard` no hace nada.
@@ -1504,6 +1531,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     adminDelegates: adminDelegateRepository(state),
     adminCredentials: memoryAdminCredentialRepository(state),
     adminProfiles: memoryAdminProfileRepository(state),
+    adminNotificationReads: memoryAdminNotificationReadRepository(state),
     registrations: registrationRepository(state),
     adminParameters: adminParameterRepository(state),
     aboutContent: aboutContentRepository(state),

@@ -31,6 +31,7 @@ import {
 import { validateUserPublicProfile } from '../../../generated/v31/index.ts';
 import { authIdentityRepository, oauthFlowRepository } from './postgres-auth-repositories.ts';
 import { adminCredentialRepository, adminProfileRepository } from './postgres-admin-credential-repository.ts';
+import { adminNotificationReadRepository } from './postgres-admin-notification-read-repository.ts';
 import { aboutContentRepository, adminAuditRepository, adminDelegateRepository, adminFlowRepository, adminIdentityRepository, adminParameterRepository, adminSessionRepository, registrationRepository } from './postgres-admin-repositories.ts';
 import { isStoredPetProfile, type LifeStatus, type PetProfile, type PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
 import type {
@@ -946,6 +947,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     adminAudit: adminAuditRepository(client),
     adminCredentials: adminCredentialRepository(client),
     adminProfiles: adminProfileRepository(client),
+    adminNotificationReads: adminNotificationReadRepository(client),
     adminDelegates: adminDelegateRepository(client),
     registrations: registrationRepository(client),
     adminParameters: adminParameterRepository(client),
