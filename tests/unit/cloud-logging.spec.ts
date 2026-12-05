@@ -166,7 +166,7 @@ describe('redacción de credenciales de administrador (021, H-RAMA-021O-01)', ()
       log.info({ ...secrets, anidado: { ...secrets } }, 'acceso admin');
     });
     const entry = entries.find((e) => e['message'] === 'acceso admin');
-    expect(entry).toBeDefined();
+    expect(entry).toMatchObject({ message: 'acceso admin' });
     const text = JSON.stringify(entry);
     expect(text).not.toContain('SECRETO');
     for (const key of Object.keys(secrets)) expect((entry as Record<string, unknown>)[key]).toBe('[REDACTED]');
