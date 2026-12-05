@@ -113,10 +113,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
       ) : photoState === 'ABSENT' ? (
         <p className="text-sm font-semibold text-slate-900">Aún no hay foto.</p>
       ) : photoState === 'LOST' ? (
-        <div className="grid gap-1">
-          <p className="text-sm font-semibold text-slate-900">Aún no hay foto cargada.</p>
-          <p className="text-sm text-slate-800">La que subiste antes ya no está en el almacenamiento de desarrollo. Sube una nueva.</p>
-        </div>
+        <p className="text-sm font-semibold text-slate-900">Aún no hay foto cargada.</p>
       ) : null}
       {!canUpload ? (
         <p className="text-sm text-slate-800">Solo el propietario o un administrador puede cambiar la foto.</p>

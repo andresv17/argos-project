@@ -402,6 +402,8 @@ describe('Ajuste 7: foto del hogar que ya no existe en el almacenamiento de desa
     const html = renderToStaticMarkup(h(HouseholdPhotoView, photoProps({ photoState: 'LOST' })));
     expect(text(html)).toContain('Aún no hay foto cargada');
     expect(text(html)).not.toContain('Ya hay una foto guardada');
+    expect(text(html)).not.toContain('ya no está en el almacenamiento');
+    expect(text(html)).not.toContain('Sube una nueva');
     expect(html).not.toMatch(/Ver foto|Cargando…|Quitar foto/);
     expect(text(html)).toContain('Subir foto');
     expect(html).toContain('type="file"');
