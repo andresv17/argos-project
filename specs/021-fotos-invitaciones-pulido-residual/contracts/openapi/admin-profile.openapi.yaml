@@ -7,18 +7,18 @@ info:
     Documento INCREMENTAL de la feature 021 (#139, decision de Neo 2026-12-04 que reabre DD-21-08): `GET /api/admin/me` (operationId getAdminSelf, 011 admin.openapi.yaml 1.8.0) gana dos
     propiedades OPCIONALES de respuesta y se anade `GET /api/admin/me/avatar`. El nombre visible (`displayName`) y la foto salen de la CUENTA DE USUARIO cuyo correo VERIFICADO coincide con el
     de la identidad de administracion (nunca una cuenta con ese correo sin verificar). Sin cuenta vinculada las propiedades no se envian (la forma de 011 queda intacta). No hay subida de imagen
-    en /admin: la foto se cambia en la cuenta de usuario. Misma cookie `argos_admin_session`; lectura: no renueva ni audita; sin correo en ninguna respuesta. El registro central de roles
+    en /admin: la foto se cambia en la cuenta de usuario. Misma cookie `argos_admin_session`; lectura: no renueva ni audita; `GET /api/admin/me` y `GET /api/admin/me/avatar` no llevan correo; `GET /api/admin/profile` lo devuelve solo si la cuenta tiene identidad de Google (opcional en cuentas solo con contrasena). El registro central de roles
     declara ambas rutas para SUPER_ADMIN, OPERATOR y SUPPORT.
     0.2.0 (T3131) anade la parte EDITABLE ya implementada: `GET`/`PUT /api/admin/profile` (nombre y preferencias, `If-Match`: 428 ausente, 412 obsoleto), la foto propia
     (`PUT`/`GET`/`DELETE /api/admin/profile/avatar`, espacio de claves `admins/`, sin la clave en ninguna respuesta) y `POST /api/admin/session/revoke-others`. El sujeto es SIEMPRE el
     `adminId` de la sesion (INV-021-012); ningun cuerpo ni respuesta lleva `adminId`. Con `argos_session` (cuenta de usuario) toda ruta responde el 404 uniforme (EDGE-021-030).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.2.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
-    change_note: "0.2.0 DRAFT (Keymaker 2026-12-05, T3131, [GH:#139], pendiente de firma de Neo Nivel 2): +getAdminProfile, +updateAdminProfile, +putAdminProfileAvatar, +getAdminProfileAvatar, +deleteAdminProfileAvatar, +revokeOtherAdminSessions; el 428 usa ERR-ADM21-PRECONDITION-REQUIRED (admin-profile.error-catalog.json). Aditivo: /admin/me* sin cambios. El estado lo fija solo Neo."
+    change_note: "0.2.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Keymaker T3131, [GH:#139]): +getAdminProfile, +updateAdminProfile, +putAdminProfileAvatar, +getAdminProfileAvatar, +deleteAdminProfileAvatar, +revokeOtherAdminSessions; el 428 usa ERR-ADM21-PRECONDITION-REQUIRED (admin-profile.error-catalog.json). Aditivo: /admin/me* sin cambios. 412 conserva ERR-ADM11-PRECONDITION-FAILED (decision de Neo). Aprobacion firmada por Neo."
     previous_change_note: "0.1.0 DRAFT (Keymaker 2026-12-04, [GH:#139], pendiente de firma de Neo Nivel 2): getAdminSelf +displayName +avatarVersion (opcionales) y nueva operacion getAdminSelfAvatar. Aditivo: los clientes de 011 siguen validos."
     traceability: [REQ-ADM21-003, REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, REQ-ADM21-009, INV-021-005, INV-021-012, INV-021-013, EDGE-021-030, EDGE-021-031, EDGE-021-032, T3151, T3131]
   x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
