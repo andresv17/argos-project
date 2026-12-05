@@ -41,7 +41,7 @@ describe('t3091 perfil propio del administrador en /api/admin/me [REQ-ADM21-003]
     const { deps, seed, anchor, user } = setup();
     await anchor();
     await user({ emailVerifiedAt: T0 });
-    await seed((r) => r.users.replaceAvatar(USER_ID, '11111111-1111-4111-8111-111111111111'));
+    await seed((r) => r.users.replaceAvatar(USER_ID, '11111111-1111-4111-8111-111111111111', null));
     expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: 'Laura Gómez', avatarVersion: 1 });
   });
 

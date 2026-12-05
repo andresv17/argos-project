@@ -107,7 +107,7 @@ describe('grantSceneConsent (T858)', () => {
 describe('consentimiento por propietario de los datos (T858)', () => {
   it('[SC-ESC6-037][EDGE-ESC6-019] la mascota de un propietario sin consentimiento va sin foto y la del que consintió con foto; consentir o retirar cambia la huella', async () => {
     const t = setup();
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, 'e1000000-0000-4000-8000-000000000001'); await r.pets.replaceAvatar(LUNA.id, 'e1000000-0000-4000-8000-000000000002'); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, 'e1000000-0000-4000-8000-000000000001', null); await r.pets.replaceAvatar(LUNA.id, 'e1000000-0000-4000-8000-000000000002', null); });
     await t.grant.execute(ANDRES, BOTH);
     const photos = async () => t.h.uow.runInTransaction(async (r) => (await loadLiveInputs(t.deps, r, { householdId: HOUSEHOLD.id, ownerUserId: null, role: 'OWNER' })));
     const before = await photos();
@@ -178,7 +178,7 @@ describe('revokeSceneConsent (T858)', () => {
     await t.grant.execute(ANDRES, BOTH);
     await t.grant.execute(MARIA, BOTH);
     const avatar = 'e1000000-0000-4000-8000-000000000001';
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, avatar); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, avatar, null); });
     await t.storage.put(`pets/${ARGOS.id}/avatar/${avatar}`, await pngBytes(), 'image/png');
     const run = new RunSceneGenerationUseCase(t.deps);
     await t.request.execute(ANDRES, HOUSE, { action: 'UPDATE' }, key(1));

@@ -26,9 +26,9 @@ const HOME_OBJ = '66666666-6666-4666-8666-666666666603';
 /** Siembra una imagen LEGADA (original sin sanear) en cada alcance y devuelve los objetivos. */
 async function seed(e: MediaEngine, bytes: Uint8Array): Promise<Record<'pet' | 'user' | 'home' | 'album', StoredMediaTarget>> {
   await e.storage.put(`pets/${ARGOS.id}/avatar/${OBJ}`, bytes, 'image/jpeg');
-  await e.run((r) => r.pets.replaceAvatar(ARGOS.id, OBJ));
+  await e.run((r) => r.pets.replaceAvatar(ARGOS.id, OBJ, null));
   await e.storage.put(`users/${ANDRES}/avatar/${OBJ}`, bytes, 'image/jpeg');
-  await e.run((r) => r.users.replaceAvatar(ANDRES, OBJ));
+  await e.run((r) => r.users.replaceAvatar(ANDRES, OBJ, null));
   await e.storage.put(`households/${HOUSEHOLD.id}/photo/${HOME_OBJ}`, bytes, 'image/jpeg');
   e.seedHouseholdPhoto({ householdId: HOUSEHOLD.id, objectId: HOME_OBJ, sizeBytes: bytes.length, uploadedByUserId: ANDRES });
   await e.storage.put(`pets/${ARGOS.id}/photos/${PHOTO_ID}`, bytes, 'image/jpeg');
@@ -117,7 +117,7 @@ describe('T2905 SanitizeStoredMediaUseCase', () => {
       const NEW = '66666666-6666-4666-8666-666666666650';
       e.storage.beforePut = async () => {
         e.storage.beforePut = null;
-        await e.run((r) => r.pets.replaceAvatar(ARGOS.id, NEW));
+        await e.run((r) => r.pets.replaceAvatar(ARGOS.id, NEW, null));
       };
       const result = await new SanitizeStoredMediaUseCase(e.deps).execute({ scope: 'PET_AVATAR', ownerId: ARGOS.id }, { dryRun: false });
       expect(result.outcome).toBe('CHANGED');

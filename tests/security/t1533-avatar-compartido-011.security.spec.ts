@@ -22,7 +22,7 @@ const path = (token: string, petId: string): string => `/api/shared/${token}/pet
 async function setup(bytes: Uint8Array = jpegWithExif(), mime = 'image/jpeg'): Promise<{ token: string; cookie: string }> {
   api = await createShareApi();
   await api.storage.put(`pets/${ARGOS.id}/avatar/${OBJECT_ID}`, bytes, mime);
-  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, OBJECT_ID));
+  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, OBJECT_ID, null));
   const cookie = await api.login('andres');
   const created = await api.call('POST', `/api/pets/${ARGOS.id}/share-links`, { cookie, body: {}, headers: { 'idempotency-key': KEY(1) } });
   return { token: String((created.json as { url: string }).url).split('/shared/')[1]!, cookie };

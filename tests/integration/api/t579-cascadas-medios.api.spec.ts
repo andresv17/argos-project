@@ -25,7 +25,7 @@ describe('T579 eliminar la cuenta borra los medios y el avatar de todas sus masc
     await api.call('POST', `${base}/media?kind=FILE`, { cookie, raw: PDF(), headers: name });
     await api.call('POST', `${base}/media?kind=PHOTO`, { cookie, raw: PNG(), headers: name });
     await storage.put(`pets/${ELENA_PET.id}/avatar/${AVATAR_ID}`, PNG(), 'image/png');
-    await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ELENA_PET.id, AVATAR_ID).then(() => undefined));
+    await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ELENA_PET.id, AVATAR_ID, null).then(() => undefined));
     expect(await storage.keys(`pets/${ELENA_PET.id}/`)).toHaveLength(3);
     const token = await api.issueConfirmationToken(ELENA);
     const r = await api.call('POST', '/api/account/deletion', { cookie, body: { confirmationPhrase: 'ELIMINAR MI CUENTA', password: IDENTITY_PASSWORDS['elena.solo'], backupConfirmationToken: token } });
@@ -58,8 +58,8 @@ describe('T579 importar por reemplazo borra los medios de las mascotas reemplaza
     await api.call('POST', `${base}/media?kind=PHOTO`, { cookie, raw: PNG(), headers: name });
     await storage.put(`pets/${ARGOS.id}/avatar/${AVATAR_ID}`, PNG(), 'image/png');
     await api.deps.uow.runInTransaction(async (r) => {
-      await r.pets.replaceAvatar(ARGOS.id, 'f0000000-0000-4000-8000-0000000a0a00');
-      await r.pets.replaceAvatar(ARGOS.id, AVATAR_ID);
+      await r.pets.replaceAvatar(ARGOS.id, 'f0000000-0000-4000-8000-0000000a0a00', null);
+      await r.pets.replaceAvatar(ARGOS.id, AVATAR_ID, null);
     });
     const text = (await api.call('POST', '/api/backup/export', { cookie })).text;
     const preview = await api.call('POST', '/api/backup/import/preview', { cookie, raw: text });

@@ -68,7 +68,7 @@ const retryAfter = async (promise: Promise<unknown>): Promise<number> => {
 const photoRefsOf = (prompt: string): string[] => [...prompt.matchAll(/(?:Use|Translate this pet from) (IMG_\d+) (?:as the exact visual reference for this |into the 16-bit isometric pixel art illustration)/g)].map((m) => m[1] ?? '');
 
 async function giveAvatar(t: T, petId: string, objectId: string): Promise<void> {
-  await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(petId, objectId); });
+  await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(petId, objectId, null); });
   await t.storage.put(`pets/${petId}/avatar/${objectId}`, await png(), 'image/png');
 }
 /** Publica una primera imagen con `UPDATE` (clave 1) y avanza 120 s. */

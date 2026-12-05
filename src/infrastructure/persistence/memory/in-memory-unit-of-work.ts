@@ -298,7 +298,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       state.userAvatars![userId] = next;
       return copy(next);
     },
-    async replaceAvatar(userId, objectId, focus = null) {
+    async replaceAvatar(userId, objectId, focus) {
       if (!state.users.some((u) => u.id === userId)) throw new Error('users: el usuario no existe');
       const avatars = (state.userAvatars ??= {});
       const next = { version: (avatars[userId]?.version ?? 0) + 1, objectId, focus: focus === null ? null : { x: focus.x, y: focus.y } };
@@ -543,7 +543,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       state.avatars[petId] = next;
       return copy(next);
     },
-    async replaceAvatar(petId, objectId, focus = null) {
+    async replaceAvatar(petId, objectId, focus) {
       if (!state.pets.some((p) => p.id === petId)) throw new Error('FOREIGN KEY constraint failed');
       const next = { version: (state.avatars[petId]?.version ?? 0) + 1, objectId, focus: focus === null ? null : { x: focus.x, y: focus.y } };
       state.avatars[petId] = next;

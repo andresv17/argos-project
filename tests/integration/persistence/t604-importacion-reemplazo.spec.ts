@@ -156,8 +156,8 @@ function define(make: MakeEngine) {
     ] as const;
     await uow.runInTransaction(async (r) => {
       for (const m of media) await r.media.insert({ ...m, petId: ARGOS.id, sizeBytes: 64, originalName: 'a', createdAt: '2026-11-05T12:00:00.000Z' });
-      await r.pets.replaceAvatar(ARGOS.id, 'f0000000-0000-4000-8000-0000000a0a00');
-      await r.pets.replaceAvatar(ARGOS.id, avatarId);
+      await r.pets.replaceAvatar(ARGOS.id, 'f0000000-0000-4000-8000-0000000a0a00', null);
+      await r.pets.replaceAvatar(ARGOS.id, avatarId, null);
     });
     expect((await previewer.execute(ANDRES, json)).mediaToDeleteCount).toBe(3);
     expect(await uow.runInTransaction((r) => r.mediaQueue.listPending(10))).toEqual([]); // la vista previa no escribe

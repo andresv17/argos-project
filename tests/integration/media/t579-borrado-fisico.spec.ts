@@ -28,7 +28,7 @@ async function seedSix(e: MediaEngine): Promise<string[]> {
   for (let n = 0; n < 2; n += 1) keys.push(`pets/${ARGOS.id}/photos/${(await upload(e, 'PHOTO', PNG(32 + n))).id}`);
   const avatarKey = `pets/${ARGOS.id}/avatar/${AVATAR_ID}`;
   await e.storage.put(avatarKey, JPEG(), 'image/jpeg');
-  await e.run((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_ID).then(() => undefined));
+  await e.run((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_ID, null).then(() => undefined));
   e.storage.operations.length = 0;
   return [...keys, avatarKey];
 }

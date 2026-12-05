@@ -71,7 +71,7 @@ describe('T815 pet-use-cases: baja de mascota (REQ-ESC6-029, REQ-ESC6-030; EDGE-
 describe('T815 avatar-use-cases: borrado del avatar (REQ-ESC6-029; EDGE-ESC6-005; SC-ESC6-044, SC-ESC6-047)', () => {
   const withAvatar = async () => {
     const h = createHarness();
-    await h.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_OBJECT).then(() => undefined));
+    await h.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_OBJECT, null).then(() => undefined));
     return h;
   };
 

@@ -383,7 +383,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
       const row = avatarOf.get(userId);
       return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
-    async replaceAvatar(userId, objectId, focus = null) {
+    async replaceAvatar(userId, objectId, focus) {
       // Una sola sentencia: la versión solo crece y el foco nuevo (o NULL) entra en la misma. Sin fila afectada, el usuario no existe.
       const row = bumpAvatar.get(objectId, focus?.x ?? null, focus?.y ?? null, userId);
       if (row === undefined) throw new Error('FOREIGN KEY constraint failed: users');
@@ -584,7 +584,7 @@ function petRepository(db: SqliteDatabase): PetRepositoryPort {
       const row = avatarOf.get(petId);
       return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
-    async replaceAvatar(petId, objectId, focus = null) {
+    async replaceAvatar(petId, objectId, focus) {
       // Una sola sentencia: la versión solo crece (INV-AVA-001) y el foco nuevo (o NULL) entra en la misma. Sin fila afectada, la mascota no existe.
       const row = bumpAvatar.get(objectId, focus?.x ?? null, focus?.y ?? null, petId);
       if (row === undefined) throw new Error('FOREIGN KEY constraint failed: pets');

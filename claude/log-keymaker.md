@@ -4652,3 +4652,8 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - H1: la vista previa pasa de role="img" a role="group" + aria-roledescription="selector de encuadre" (conserva aria-label y tabIndex); coherente con los deslizadores que ya dicen su valor. e2e (foto-sin-recorte-021, medios-csp-wcag) pasan de getByRole('img') a getByRole('group'); NO se corrieron (solo etapa 1).
 - H2: region status siempre montada; flechas, arrastre y deslizadores anuncian «Encuadre: X% horizontal, Y% vertical» con debounce de 400 ms (temporizador limpiado en reset y al desmontar). H3: linea de motivo si solo un eje desborda. H4: onPointerCancel y onLostPointerCapture cierran drag.current. H5: «Arrastra el círculo».
 - Gates: tsc 0; vitest puntual t3099 (20), t3014, t2775, t1554: 37/37. Suite completa y test:gate NO corridos. Sin [x], sin push.
+
+## 2026-12-04 — Ajustes H-RAMA-021N-02 y H-RAMA-021N-01 — /keymaker
+- H-RAMA-021N-02: `replaceAvatar(..., focus)` pasa a obligatorio (`AvatarFocus | null`) en el puerto (usuarios y mascotas) y se quita el `= null` en SQLite, PG y memoria. Los 3 casos de uso ya pasaban el foco; 47 llamadas de pruebas (19 archivos) ahora pasan `null` explicito. tsc 0.
+- H-RAMA-021N-01: sin cambio de codigo. `scripts/migrate-postgres.ts` ya ejecuta `SET lock_timeout = '5s'` (LOCK_TIMEOUT, linea 156) en la sesion del migrador y reintenta 55P03 hasta 3 veces; cubre 0048 sin editarla (checksum intacto).
+- Gates: tsc 0; vitest puntual 19 archivos, 246 pasan / 5 omitidos. Suite completa y test:gate NO corridos. Sin [x], sin push.

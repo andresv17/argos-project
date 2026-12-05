@@ -91,7 +91,7 @@ describe.each([
       expect(await r.pets.findAvatar(ARGOS.id)).toMatchObject({ objectId: null, focus: null });
       expect(await r.pets.setAvatarFocus(ARGOS.id, { x: 1, y: 2 })).toBeNull(); // sin avatar: nada que reencuadrar
       expect(await r.pets.replaceAvatar(ARGOS.id, OBJ(1), null)).toEqual({ version: 1, objectId: OBJ(1), focus: null });
-      expect(await r.pets.replaceAvatar(ARGOS.id, OBJ(2))).toEqual({ version: 2, objectId: OBJ(2), focus: null }); // sin foco = NULL
+      expect(await r.pets.replaceAvatar(ARGOS.id, OBJ(2), null)).toEqual({ version: 2, objectId: OBJ(2), focus: null }); // sin foco = NULL
       expect(await r.pets.replaceAvatar(ARGOS.id, OBJ(3), { x: 30, y: 70 })).toEqual({ version: 3, objectId: OBJ(3), focus: { x: 30, y: 70 } });
       expect(await r.pets.setAvatarFocus(ARGOS.id, { x: 0, y: 100 })).toEqual({ version: 3, objectId: OBJ(3), focus: { x: 0, y: 100 } });
       expect([...(await r.pets.findAvatarFocuses([ARGOS.id]))]).toEqual([[ARGOS.id, { x: 0, y: 100 }]]);

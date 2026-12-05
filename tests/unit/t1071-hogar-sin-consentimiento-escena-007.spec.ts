@@ -44,7 +44,7 @@ describe('T1071 R7: driver real, hogar sin consentimiento vigente', () => {
     await h.uow.runInTransaction(async (r) => {
       await r.sceneConsents.grant(consent(ANDRES, 1));
       await r.sceneConsents.grant(consent(MARIA, 2));
-      await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR);
+      await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR, null);
       await r.scenes.putHouseholdPhoto({ householdId: HOUSEHOLD.id, objectId: 'f1000000-0000-4000-8000-000000000001', mime: 'image/png', sizeBytes: 9, uploadedByUserId: ANDRES, createdAt: NOW });
     });
     await storage.put(`pets/${LUNA.id}/avatar/${LUNA_AVATAR}`, sample.image.bytes, 'image/png');

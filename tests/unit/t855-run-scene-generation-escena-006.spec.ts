@@ -225,7 +225,7 @@ describe('runSceneGeneration (T856): fallos sin descuento y con la imagen anteri
 
 describe('runSceneGeneration (T856): referencias, degradación y límites', () => {
   async function withAvatar(t: T, bytes: Uint8Array | null): Promise<void> {
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, AVATAR, null); });
     if (bytes !== null) await t.storage.put(`pets/${ARGOS.id}/avatar/${AVATAR}`, bytes, 'image/png');
   }
 
@@ -272,7 +272,7 @@ describe('runSceneGeneration (T856): referencias, degradación y límites', () =
     await withAvatar(t, await validPng());
     await t.run.execute(await requested(t, 1), signal());
     const lunaAvatar = 'e1000000-0000-4000-8000-000000000002';
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(LUNA.id, lunaAvatar); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(LUNA.id, lunaAvatar, null); });
     await t.storage.put(`pets/${LUNA.id}/avatar/${lunaAvatar}`, await validPng(), 'image/png');
     t.h.clock.setClock('2026-11-05', at(120));
     expect(await t.run.execute(await requested(t, 2), signal())).toBe('PUBLISHED');
@@ -334,7 +334,7 @@ describe('runSceneGeneration (T856): consentimiento, cambios y arrendamiento dur
     const LUNA_AVATAR = 'e1000000-0000-4000-8000-000000000002';
     async function ready(photoOfLuna: 'sent' | 'absent') {
       const t = setup({ realDriver: true });
-      await t.h.uow.runInTransaction(async (r) => { await r.sceneConsents.grant(consentOf(ANDRES, 1)); await r.sceneConsents.grant(consentOf(MARIA, 2)); await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR); });
+      await t.h.uow.runInTransaction(async (r) => { await r.sceneConsents.grant(consentOf(ANDRES, 1)); await r.sceneConsents.grant(consentOf(MARIA, 2)); await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR, null); });
       if (photoOfLuna === 'sent') await t.storage.put(`pets/${LUNA.id}/avatar/${LUNA_AVATAR}`, await validPng(), 'image/png');
       const j = await requested(t);
       return { t, j };
@@ -455,13 +455,13 @@ describe('runSceneGeneration (T929): fotos KEEP, tope de bytes y degradación (N
   /** Escena con imagen previa que viajó con la foto de Argos (Andrés); luego Luna (María) recibe foto: REPLACE de Luna y KEEP de Argos. */
   async function incremental(options: SceneFixtureOptions = {}, sizes: { current: number[] } = { current: [] }) {
     const t = setup({ ...options, images: { ...(options.images ?? {}), fit: (s) => { sizes.current = [...s]; return (options.images?.fit ?? ((x: readonly number[]) => ({ kept: x.length, degraded: false })))(s); } } });
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, AVATAR, null); });
     await t.storage.put(`pets/${ARGOS.id}/avatar/${AVATAR}`, await validPng(), 'image/png');
     return t;
   }
   async function firstThenLuna(t: T): Promise<ReturnType<typeof job>> {
     await t.run.execute(await requested(t, 1), signal());
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR, null); });
     await t.storage.put(`pets/${LUNA.id}/avatar/${LUNA_AVATAR}`, await validPng(), 'image/png');
     t.h.clock.setClock('2026-11-05', at(120));
     return requested(t, 2);
@@ -521,10 +521,10 @@ describe('runSceneGeneration (T929): fotos KEEP, tope de bytes y degradación (N
     const OTHER = ANDRES_PETS.find((p) => p.ownerUserId === ARGOS.ownerUserId && p.id !== ARGOS.id)!;
     const OTHER_AVATAR = 'e1000000-0000-4000-8000-000000000003';
     const t = await incremental();
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(OTHER.id, OTHER_AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(OTHER.id, OTHER_AVATAR, null); });
     await t.storage.put(`pets/${OTHER.id}/avatar/${OTHER_AVATAR}`, await validPng(), 'image/png');
     await t.run.execute(await requested(t, 1), signal());
-    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR, null); });
     await t.storage.put(`pets/${LUNA.id}/avatar/${LUNA_AVATAR}`, await validPng(), 'image/png');
     await t.storage.delete(`pets/${ARGOS.id}/avatar/${AVATAR}`); // la foto de la primera KEEP ya no se puede leer
     t.h.clock.setClock('2026-11-05', at(120));
@@ -577,7 +577,7 @@ describe('runSceneGeneration (M2, Fase 13): prueba negativa de consentimiento PE
 
   it('[SC-ESC6-134][REQ-ESC6-025][REQ-ESC6-026][EDGE-ESC6-025] REGENERATE: la foto de un dueño sin PET_PHOTOS (ni KEEP ni RENDER) no viaja al proveedor ni entra en scene_image_sources', async () => {
     const t = setup({ realDriver: true });
-    await t.h.uow.runInTransaction(async (r) => { await r.sceneConsents.grant(grantAndres); await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.sceneConsents.grant(grantAndres); await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR, null); });
     await t.storage.put(`pets/${LUNA.id}/avatar/${LUNA_AVATAR}`, await validPng(), 'image/png');
     const j = await requested(t, 1, 'REGENERATE');
     expect(await t.run.execute(j, signal())).toBe('PUBLISHED');
@@ -589,7 +589,7 @@ describe('runSceneGeneration (M2, Fase 13): prueba negativa de consentimiento PE
 
   it('[SC-ESC6-134][REQ-ESC6-025][EDGE-ESC6-025] foto KEEP: tras revocar PET_PHOTOS del dueño, la siguiente regeneración no reenvía su foto y no lo registra como fuente', async () => {
     const t = setup({ realDriver: true });
-    await t.h.uow.runInTransaction(async (r) => { await r.sceneConsents.grant(grantAndres); await r.sceneConsents.grant(grantMaria); await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR); await r.pets.replaceAvatar(ARGOS.id, AVATAR); });
+    await t.h.uow.runInTransaction(async (r) => { await r.sceneConsents.grant(grantAndres); await r.sceneConsents.grant(grantMaria); await r.pets.replaceAvatar(LUNA.id, LUNA_AVATAR, null); await r.pets.replaceAvatar(ARGOS.id, AVATAR, null); });
     await t.storage.put(`pets/${LUNA.id}/avatar/${LUNA_AVATAR}`, await validPng(), 'image/png');
     await t.run.execute(await requested(t, 1, 'REGENERATE'), signal());
     expect(t.fixture.generator.calls[0]?.references).toHaveLength(1);

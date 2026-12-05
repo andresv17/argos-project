@@ -240,7 +240,7 @@ describe('getScene (T852): vencimiento del arrendamiento y consentimiento', () =
   it('[REQ-ESC6-024][INV-ESC6-014] con el driver simulado no se exige consentimiento y la foto de la mascota cuenta; con el real, sin consentimiento vigente la foto no cuenta y consent.required = true', async () => {
     const fake = setup();
     const real = setup({ realDriver: true });
-    for (const t of [fake, real]) await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, 'e1000000-0000-4000-8000-000000000001'); });
+    for (const t of [fake, real]) await t.h.uow.runInTransaction(async (r) => { await r.pets.replaceAvatar(ARGOS.id, 'e1000000-0000-4000-8000-000000000001', null); });
     const photoOf = async (t: ReturnType<typeof setup>) => t.h.uow.runInTransaction(async (r) => (await loadLiveInputs(t.deps, r, { householdId: HOUSEHOLD.id, ownerUserId: null, role: 'OWNER' })).snapshot.pets.find((p) => p.id === ARGOS.id)?.photo);
     expect([await photoOf(fake), await photoOf(real)]).toEqual(['e1000000-0000-4000-8000-000000000001', null]);
     expect((await fake.get.execute(ANDRES, HOUSE)).consent).toEqual({ required: false, noticeVersion: '1', providerId: 'vertex-gemini-image', householdPhotoGranted: false, petPhotosGranted: false });

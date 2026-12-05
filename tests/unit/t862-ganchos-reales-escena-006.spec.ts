@@ -92,7 +92,7 @@ describe('SceneLifecycleHooks (T862): baja de mascota y borrado de avatar', () =
   });
 
   it('[EDGE-ESC6-005][SC-ESC6-044] el borrado del avatar retira la imagen vigente que incluye a la mascota y es idempotente al repetirlo', async () => {
-    const t = await setup(sceneWith(snapshotOf(ARGOS.id)), async (r) => void (await r.pets.replaceAvatar(ARGOS.id, 'f0000000-0000-4000-8000-0000000a0a01')));
+    const t = await setup(sceneWith(snapshotOf(ARGOS.id)), async (r) => void (await r.pets.replaceAvatar(ARGOS.id, 'f0000000-0000-4000-8000-0000000a0a01', null)));
     await new DeleteAvatarUseCase(t.deps).execute(ANDRES, ARGOS.id);
     await new DeleteAvatarUseCase(t.deps).execute(ANDRES, ARGOS.id);
     expect(t.read().scenes?.find((s) => s.id === SCENE)?.image).toBeNull();

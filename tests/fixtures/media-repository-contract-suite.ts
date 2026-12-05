@@ -103,7 +103,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         await r.media.insert(media(1, { sizeBytes: 1000 }));
         await r.media.insert(media(2, { sizeBytes: 2000, petId: OTRA.id }));
         await r.media.insert(media(3, { sizeBytes: 5000, petId: AJENA.id }));
-        await r.pets.replaceAvatar(ARGOS.id, id(30));
+        await r.pets.replaceAvatar(ARGOS.id, id(30), null);
         return [await r.media.countBytesOfOwner(ANDRES.id), await r.media.countBytesOfOwner(MARIA.id), await r.media.countBytesOfOwner('f0000000-0000-4000-8000-0000000000ff')] as const;
       });
       expect(bytes).toEqual([3000, 5000, 0]);
@@ -141,11 +141,11 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
       const uow = await prepare();
       const states = await uow.runInTransaction(async (r) => {
         const initial = await r.pets.findAvatar(ARGOS.id);
-        const first = await r.pets.replaceAvatar(ARGOS.id, id(20));
-        const second = await r.pets.replaceAvatar(ARGOS.id, id(21));
+        const first = await r.pets.replaceAvatar(ARGOS.id, id(20), null);
+        const second = await r.pets.replaceAvatar(ARGOS.id, id(21), null);
         await r.pets.clearAvatar(ARGOS.id);
         const cleared = await r.pets.findAvatar(ARGOS.id);
-        const third = await r.pets.replaceAvatar(ARGOS.id, id(22));
+        const third = await r.pets.replaceAvatar(ARGOS.id, id(22), null);
         return { initial, first, second, cleared, third, missing: await r.pets.findAvatar('f0000000-0000-4000-8000-0000000000ee') };
       });
       expect(states).toEqual({
@@ -161,9 +161,9 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
     it('[REQ-AVA-001] findAvatarVersions devuelve en una sola lectura la versión de las mascotas con avatar y null para las demás (sin avatar o inexistentes)', async () => {
       const uow = await prepare();
       const versions = await uow.runInTransaction(async (r) => {
-        await r.pets.replaceAvatar(ARGOS.id, id(20));
-        await r.pets.replaceAvatar(ARGOS.id, id(21));
-        await r.pets.replaceAvatar(OTRA.id, id(22));
+        await r.pets.replaceAvatar(ARGOS.id, id(20), null);
+        await r.pets.replaceAvatar(ARGOS.id, id(21), null);
+        await r.pets.replaceAvatar(OTRA.id, id(22), null);
         await r.pets.clearAvatar(OTRA.id);
         const found = await r.pets.findAvatarVersions([ARGOS.id, OTRA.id, AJENA.id, 'f0000000-0000-4000-8000-0000000000ee']);
         return { found: [...found.entries()].sort(), empty: (await r.pets.findAvatarVersions([])).size };
@@ -182,7 +182,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         await r.pets.raiseAvatarVersion(ARGOS.id, 3);
         const kept = await r.pets.findAvatar(ARGOS.id);
         await r.pets.raiseAvatarVersion('f0000000-0000-4000-8000-0000000000ee', 9);
-        const next = await r.pets.replaceAvatar(ARGOS.id, id(20));
+        const next = await r.pets.replaceAvatar(ARGOS.id, id(20), null);
         return { raised, kept, next };
       });
       expect(states).toEqual({ raised: { version: 5, objectId: null, focus: null }, kept: { version: 5, objectId: null, focus: null }, next: { version: 6, objectId: id(20), focus: null } });
@@ -191,7 +191,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
     it('[INV-AVA-001] pets.save (PATCH de la mascota) no revierte el avatar ni su versión', async () => {
       const uow = await prepare();
       await uow.runInTransaction(async (r) => {
-        await r.pets.replaceAvatar(ARGOS.id, id(20));
+        await r.pets.replaceAvatar(ARGOS.id, id(20), null);
         await r.pets.save({ ...ARGOS, name: 'Argos II' });
       });
       expect(await uow.runInTransaction((r) => r.pets.findAvatar(ARGOS.id))).toEqual({ version: 1, objectId: id(20), focus: null });
@@ -221,7 +221,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         await r.media.insert(media(1, { kind: 'FILE' }));
         await r.media.insert(media(2, { kind: 'PHOTO', mime: 'image/png' }));
         await r.media.insert(media(3, { petId: OTRA.id }));
-        await r.pets.replaceAvatar(ARGOS.id, id(20));
+        await r.pets.replaceAvatar(ARGOS.id, id(20), null);
         const keys = await r.mediaQueue.enqueueObjectsOfPet(ARGOS.id, NOW);
         const none = await r.mediaQueue.enqueueObjectsOfPet(AJENA.id, NOW);
         return { keys, none, queue: await r.mediaQueue.listPending(10) };
@@ -271,7 +271,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         await r.media.insert(media(1));
         await r.media.insert(media(2, { kind: 'PHOTO', mime: 'image/png' }));
         await r.media.insert(media(3, { petId: OTRA.id }));
-        await r.pets.replaceAvatar(ARGOS.id, id(20));
+        await r.pets.replaceAvatar(ARGOS.id, id(20), null);
         return [await r.media.countObjectsOfPets([ARGOS.id]), await r.media.countObjectsOfPets([ARGOS.id, OTRA.id, AJENA.id]), await r.media.countObjectsOfPets([])] as const;
       });
       expect(counts).toEqual([3, 4, 0]);
@@ -283,7 +283,7 @@ export function defineMediaRepositoryContractSuite(adapterName: string, createUn
         uow.runInTransaction(async (r) => {
           await r.media.insert(media(1));
           await r.mediaQueue.enqueue('pets/a/files/b', 'DELETE', NOW);
-          await r.pets.replaceAvatar(ARGOS.id, id(20));
+          await r.pets.replaceAvatar(ARGOS.id, id(20), null);
           throw new Error('fallo');
         }),
       ).rejects.toThrow('fallo');

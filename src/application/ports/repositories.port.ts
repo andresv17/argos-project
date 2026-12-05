@@ -110,7 +110,7 @@ export interface UserRepositoryPort {
    */
   findAvatar(userId: string): Promise<AvatarState | null>;
   /** Cambia la foto: `avatar_version = avatar_version + 1` y `avatar_object_id = :objectId` en una sola sentencia y devuelve el estado nuevo (la versión solo crece). Falla si el usuario no existe. */
-  replaceAvatar(userId: string, objectId: string, focus?: AvatarFocus | null): Promise<AvatarState>;
+  replaceAvatar(userId: string, objectId: string, focus: AvatarFocus | null): Promise<AvatarState>;
   /** Quita la foto: `avatar_object_id = NULL` y el foco `NULL`; `avatar_version` NO cambia ni se reinicia. */
   clearAvatar(userId: string): Promise<void>;
   /** 021 Bloque N (REQ-PRF21-007): fija SOLO el foco (`avatar_focus_x/y`) sin tocar versión ni objeto y devuelve el estado; `null` si el usuario no existe o no tiene foto. */
@@ -249,7 +249,7 @@ export interface PetRepositoryPort {
    * Cambia el avatar: `avatar_version = avatar_version + 1` y `avatar_object_id = :objectId` en una sola sentencia y devuelve el estado nuevo
    * (INV-AVA-001: la versión solo crece). Falla si la mascota no existe.
    */
-  replaceAvatar(petId: string, objectId: string, focus?: AvatarFocus | null): Promise<AvatarState>;
+  replaceAvatar(petId: string, objectId: string, focus: AvatarFocus | null): Promise<AvatarState>;
   /** Quita el avatar: `avatar_object_id = NULL` y el foco `NULL`; `avatar_version` NO cambia ni se reinicia (INV-AVA-001). */
   clearAvatar(petId: string): Promise<void>;
   /** 021 Bloque N (REQ-PRF21-007): fija SOLO el foco sin tocar versión ni objeto y devuelve el estado; `null` si la mascota no existe o no tiene avatar. */

@@ -209,7 +209,7 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       const { rows } = await client.query('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM users WHERE id = $1', [userId]);
       return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
-    async replaceAvatar(userId, objectId, focus = null) {
+    async replaceAvatar(userId, objectId, focus) {
       // Una sola sentencia: la versión solo crece. Sin fila afectada, el usuario no existe.
       const { rows } = await client.query('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = $1, avatar_focus_x = $2, avatar_focus_y = $3 WHERE id = $4 RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [objectId, focus?.x ?? null, focus?.y ?? null, userId]);
       if (rows[0] === undefined) throw new Error('FOREIGN KEY constraint failed: users');
@@ -477,7 +477,7 @@ function petRepository(client: PoolClientLike): PetRepositoryPort {
       const { rows } = await client.query('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = $1', [petId]);
       return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
-    async replaceAvatar(petId, objectId, focus = null) {
+    async replaceAvatar(petId, objectId, focus) {
       // Una sola sentencia: la versión solo crece (INV-AVA-001). Sin fila afectada, la mascota no existe.
       const { rows } = await client.query('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = $1, avatar_focus_x = $2, avatar_focus_y = $3 WHERE id = $4 RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [objectId, focus?.x ?? null, focus?.y ?? null, petId]);
       if (rows[0] === undefined) throw new Error('FOREIGN KEY constraint failed: pets');
