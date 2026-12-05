@@ -157,8 +157,8 @@ describe('T3123 cliente admin-password-api [REQ-ADM21-010..012][INV-021-009]', (
 describe('T3123 vista de acceso [REQ-ADM21-011]', () => {
   it('el formulario de usuario y contraseña es el principal (botón «Entrar» de envío) y los campos tienen autocompletado correcto', () => {
     const html = renderToStaticMarkup(h(AdminLoginView, loginProps()));
-    expect(html).toContain('autocomplete="username"');
-    expect(html).toContain('autocomplete="current-password"');
+    expect(html).toContain('autoComplete="username"');
+    expect(html).toContain('autoComplete="current-password"');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Entrar<\/button>/);
     expect(html).toContain('aria-pressed="false"');
   });
@@ -196,7 +196,7 @@ describe('T3123 cambio obligatorio y voluntario [REQ-ADM21-012][INV-021-011]', (
     expect(html).toContain('Cerrar sesión');
     expect(html).toContain('Cumple');
     expect(html).toContain('Falta');
-    expect(html).toContain('autocomplete="new-password"');
+    expect(html).toContain('autoComplete="new-password"');
     expect(html).toContain('Repite la contraseña nueva');
   });
   it('voluntario: pide la contraseña actual, sin aviso de temporal ni «Cerrar sesión»', () => {

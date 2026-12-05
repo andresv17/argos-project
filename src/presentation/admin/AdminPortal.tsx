@@ -9,6 +9,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
 import { AdministratorsPanel } from './AdministratorsPanel.tsx';
+import { AdminLoginForm } from './AdminLoginForm.tsx';
+import { ChangePasswordForm } from './ChangePasswordForm.tsx';
+import { PasswordChangeLauncher } from './PasswordChangeLauncher.tsx';
+import { PASSWORD_CHANGE_REQUIRED_CODE } from './admin-password-api.ts';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
 import { canSeeParameters, type SelfView } from './administrators-view.ts';
@@ -29,7 +33,7 @@ import { AdminProfileBadge } from './AdminProfileBadge.tsx';
 const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
 
-type View = 'checking' | 'anonymous' | 'authenticated';
+type View = 'checking' | 'anonymous' | 'must-change' | 'authenticated';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
@@ -38,10 +42,14 @@ interface SessionInfo {
   readonly expiresAt: string | null;
 }
 
-/** `null` = sin sesión. `viewerId` y `expiresAt` solo alimentan el editor de parámetros (autor «Tú») y el aviso de caducidad; nunca se pintan. */
-async function readSession(): Promise<SessionInfo | null> {
+/** `null` = sin sesión; `'must-change'` = sesión por contraseña temporal (403 con el código del cambio obligatorio, INV-021-011). `viewerId` y `expiresAt` solo alimentan el editor de parámetros (autor «Tú») y el aviso de caducidad; nunca se pintan. */
+async function readSession(): Promise<SessionInfo | 'must-change' | null> {
   try {
     const response = await fetch(SESSION_PATH, { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+      return body?.code === PASSWORD_CHANGE_REQUIRED_CODE ? 'must-change' : null;
+    }
     if (response.status !== 200) return null;
     const body = (await response.json()) as { authenticated?: unknown; adminId?: unknown; expiresAt?: unknown };
     if (body.authenticated !== true) return null;
@@ -62,7 +70,7 @@ function SkipLink(): JSX.Element {
   );
 }
 
-function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTMLHeadingElement> }): JSX.Element {
+function AccessScreen({ headingRef, onEntered }: { readonly headingRef: React.RefObject<HTMLHeadingElement>; readonly onEntered: () => void }): JSX.Element {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,#FFFFFF_0%,#FCF8F3_100%)] px-4">
       <SkipLink />
@@ -77,15 +85,37 @@ function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTM
           </h1>
           <BetaBadge className="mb-3" />
           <p className="text-sm font-semibold tracking-wide text-forest">Administración</p>
-          <p className="mt-6 text-base leading-relaxed text-text-primary">Este acceso es solo para el equipo administrador. Entra con la cuenta de Google autorizada.</p>
+          <p className="mt-6 text-base leading-relaxed text-text-primary">Este acceso es solo para el equipo administrador.</p>
+          <div className="w-full">
+            <AdminLoginForm onEntered={onEntered} />
+          </div>
+          <p aria-hidden="true" className="my-6 w-full border-t border-hairline pt-4 text-sm text-text-muted">o</p>
           <a
             href={GOOGLE_START_PATH}
-            className={`mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-forest hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
+            className={`inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-midnight bg-white px-5 text-sm font-semibold text-midnight transition-colors hover:bg-admin-meadow motion-reduce:transition-none ${FOCUS_RING}`}
           >
             <img src="/ui/google.svg" alt="" aria-hidden="true" width={24} height={24} className="h-6 w-6 rounded-full bg-white p-1" />
             Entrar con Google
           </a>
-          <p className="mt-8 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar con Google.</p>
+          <p className="mt-6 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar.</p>
+        </section>
+      </main>
+      <AdminFooter />
+    </div>
+  );
+}
+
+/** Cambio obligatorio de la contraseña temporal (021, REQ-ADM21-012, INV-021-011): mientras dure, el portal no se monta; solo se puede cambiar la contraseña o cerrar sesión. */
+function MustChangeScreen({ headingRef, onDone, onSignOut, onSessionLost }: { readonly headingRef: React.RefObject<HTMLHeadingElement>; readonly onDone: () => void; readonly onSignOut: () => void; readonly onSessionLost: () => void }): JSX.Element {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-admin-cream px-4">
+      <SkipLink />
+      <main id="main-content" className="w-full max-w-[480px] py-8">
+        <section className="rounded-[32px] border border-white/80 bg-white p-6 shadow-[0_8px_32px_0_rgba(18,22,35,0.05)] md:p-10">
+          <h1 ref={headingRef} tabIndex={-1} className="mb-6 flex w-full justify-center focus:outline-none">
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-14 w-auto max-w-full" />
+          </h1>
+          <ChangePasswordForm mode="forced" onDone={onDone} onSignOut={onSignOut} onSessionLost={onSessionLost} />
         </section>
       </main>
       <AdminFooter />
@@ -213,6 +243,7 @@ function Shell(props: {
         </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
+        <PasswordChangeLauncher onSessionLost={onSessionLost} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
           {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} /> : null}
@@ -242,6 +273,10 @@ export function AdminPortal(): JSX.Element {
 
   const refresh = useCallback(async (): Promise<void> => {
     const info = await readSession();
+    if (info === 'must-change') {
+      setView('must-change');
+      return;
+    }
     if (info !== null) setSession((current) => (current.viewerId === info.viewerId && current.expiresAt === info.expiresAt ? current : info));
     setView(info !== null ? 'authenticated' : 'anonymous');
   }, []);
@@ -297,7 +332,8 @@ export function AdminPortal(): JSX.Element {
         {view === 'checking' ? 'Comprobando sesión…' : announcement}
       </div>
       {view === 'checking' ? <main aria-busy="true" className="min-h-screen bg-admin-cream" /> : null}
-      {view === 'anonymous' ? <AccessScreen headingRef={headingRef} /> : null}
+      {view === 'anonymous' ? <AccessScreen headingRef={headingRef} onEntered={() => void refresh()} /> : null}
+      {view === 'must-change' ? <MustChangeScreen headingRef={headingRef} onDone={() => void refresh()} onSignOut={() => void signOut()} onSessionLost={() => void refresh()} /> : null}
       {view === 'authenticated' ? <Shell signingOut={signingOut} error={closeError} onSignOut={() => void signOut()} onSessionLost={() => void refresh()} session={session} buttonRef={buttonRef} /> : null}
     </>
   );

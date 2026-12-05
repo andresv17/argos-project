@@ -13,6 +13,7 @@ import { fetchDelegates, inviteDelegate, writeDelegate } from './administrators-
 import { listAdministratorPersons, type PersonView } from './governance-api.ts';
 import { PERSON_LIST_FAILED } from './governance-view.ts';
 import { PersonIdBlock } from './PersonIdEditor.tsx';
+import { PasswordAdminCreate } from './PasswordAdminCreate.tsx';
 import { systemClock, type Clock } from './admin-clock.ts';
 import {
   ACTION_DONE,
@@ -82,6 +83,8 @@ export interface AdministratorsViewProps {
   readonly onConfirm: (row: DelegateView) => void;
   readonly onCancel: () => void;
   readonly onRetry: () => void;
+  /** 021 (T3124): sesión perdida durante el alta con contraseña; sin él el alta usa un no-op (pruebas estáticas). */
+  readonly onSessionLost?: (() => void) | undefined;
   readonly headingRef?: React.RefObject<HTMLHeadingElement>;
   readonly confirmRef?: React.RefObject<HTMLDivElement>;
   /** Solo raíz (015): bloque propio sobre el alta y bloque por fila (devuelve `null` si la fila aún no tiene identidad verificada). Sin ellos, la vista es la de 011. */
@@ -176,6 +179,8 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
           </button>
         </div>
       </form>
+
+      <PasswordAdminCreate roles={roles} onSessionLost={props.onSessionLost ?? (() => undefined)} />
 
       <div role="status" className="sr-only">
         {message?.kind === 'ok' ? message.text : ''}
@@ -431,6 +436,7 @@ export function AdministratorsPanel({ self, onSessionLost: onSessionLostProp, cl
         setRestoreFocus((n) => n + 1);
       }}
       onRetry={() => void load(false)}
+      onSessionLost={onSessionLost}
       headingRef={headingRef}
       confirmRef={confirmRef}
     />
