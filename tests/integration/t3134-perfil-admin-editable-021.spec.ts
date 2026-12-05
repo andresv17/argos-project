@@ -63,10 +63,10 @@ describe.each(BACKENDS)('T3134 perfil propio editable (%s)', (backend) => {
     const missing = await putProfile(env, root, { displayName: 'Laura' });
     expect([missing.status, problemCode(missing)]).toEqual([428, 'ERR-ADM21-PRECONDITION-REQUIRED']);
     for (const [body, field] of [
-      [{ adminId: '00000000-0000-4000-8000-000000000001', displayName: 'x' }, 'adminId'],
-      [{ email: 'a@b.co' }, 'email'],
-      [{ role: 'SUPPORT' }, 'role'],
-      [{ avatarVersion: 3 }, 'avatarVersion'],
+      [{ adminId: '00000000-0000-4000-8000-000000000001', displayName: 'x' }, 'body'],
+      [{ email: 'a@b.co' }, 'body'],
+      [{ role: 'SUPPORT' }, 'body'],
+      [{ avatarVersion: 3 }, 'body'],
       [{}, 'body'],
       [{ displayName: '<b>x</b>' }, 'displayName'],
       [{ displayName: '   ' }, 'displayName'],
@@ -75,7 +75,7 @@ describe.each(BACKENDS)('T3134 perfil propio editable (%s)', (backend) => {
       [{ preferences: { ...PREFS, timeZone: 'Mars/Olympus' } }, 'timeZone'],
       [{ preferences: { ...PREFS, language: 'en' } }, 'language'],
       [{ preferences: { language: 'es', timeZone: null, notifyOpenDisputes: true } }, 'notifyPendingRegistrations'],
-      [{ preferences: { ...PREFS, extra: true } }, 'extra'],
+      [{ preferences: { ...PREFS, extra: true } }, 'preferences'],
     ] as const) {
       const r = await putProfile(env, root, body, initial);
       expect([JSON.stringify(body), r.status, problemCode(r)]).toEqual([JSON.stringify(body), 422, 'ERR-SCHEMA-VALIDATION-FAILED']);

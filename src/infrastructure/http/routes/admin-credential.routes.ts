@@ -27,7 +27,7 @@ export function registerAdminCredentialRoutes(app: FastifyInstance, { useCases, 
     // El 429 por IP solo CONSULTA: no escribe nada (EDGE-021-026). Antes de leer el cuerpo y de verificar scrypt.
     loginLimiter.assertAllowed(request.ip);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
-    const result = await useCases.adminPasswordLogin.execute(jsonBody(request.body));
+    const result = await useCases.adminPasswordLogin.execute(jsonBody(request.body), adminSessionTokenOf(request));
     if (result === null) {
       loginLimiter.recordFailure(request.ip);
       throw invalidCredentialsError();
@@ -44,7 +44,8 @@ export function registerAdminCredentialRoutes(app: FastifyInstance, { useCases, 
     if (session.origin !== 'PASSWORD') return uniformNotFound(reply);
     const token = adminSessionTokenOf(request);
     if (token === null) return uniformNotFound(reply);
-    await useCases.adminChangePassword.execute({ adminId: session.adminId, sessionToken: token, body: jsonBody(request.body) });
+    const rotated = await useCases.adminChangePassword.execute({ adminId: session.adminId, sessionToken: token, body: jsonBody(request.body) });
+    setAdminSessionCookie(reply, rotated.sessionToken, cookieSecure);
     return noStore(reply).status(204).send();
   });
 

@@ -91,7 +91,7 @@ export class CreatePasswordAdminUseCase {
     const body = input.body;
     if (!isRecord(body)) throw invalid('El cuerpo debe ser un objeto.', 'body');
     const extra = Object.keys(body).find((key) => key !== 'mode' && key !== 'username' && key !== 'role');
-    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', extra);
+    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', 'body');
     if (body['mode'] !== 'PASSWORD') throw invalid('mode debe ser PASSWORD.', 'mode');
     const { username, usernameLower } = parseUsername(body['username']);
     const role = parsePlatformRole(body['role']);
@@ -132,11 +132,11 @@ export class PasswordLoginAdminUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   /** `null` = credenciales inválidas (el llamador responde el error genérico y anota el fallo por IP). Cuenta bloqueada: lanza `ERR-AUTH-TOO-MANY-ATTEMPTS` sin escribir. */
-  async execute(body: unknown): Promise<AdminPasswordLoginResult | null> {
+  async execute(body: unknown, previousSessionToken: string | null = null): Promise<AdminPasswordLoginResult | null> {
     const admin = requireAdmin(this.deps);
     if (!isRecord(body)) throw invalid('El cuerpo debe ser un objeto.', 'body');
     const extra = Object.keys(body).find((key) => key !== 'username' && key !== 'password');
-    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', extra);
+    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', 'body');
     const { username, password } = body;
     if (typeof username !== 'string' || username.length === 0 || username.length > 254) throw invalid('username es obligatorio.', 'username');
     if (typeof password !== 'string' || password.length === 0 || password.length > MAX_PASSWORD_LENGTH_FOR_LOGIN) throw invalid('password es obligatorio.', 'password');
@@ -174,6 +174,11 @@ export class PasswordLoginAdminUseCase {
         });
       }
       await repositories.adminCredentials.purgeSessionsCreatedBefore(adminSessionPurgeCutoff(now));
+      // H-TRINITY-021O BAJA-2: la cookie previa del mismo navegador se invalida (solo ese token; compare-and-set, sin efecto si no existe o ya estaba revocada). No toca otras sesiones del usuario.
+      if (previousSessionToken !== null && previousSessionToken.length > 0 && previousSessionToken.length <= 256) {
+        const previousHash = hashSessionToken(previousSessionToken);
+        if (!(await repositories.adminCredentials.revokeSession(previousHash, now))) await repositories.adminSessions.revoke(previousHash, now);
+      }
       await repositories.adminCredentials.insertSession({ tokenHash: hashSessionToken(sessionToken), adminId: account.adminId, createdAt: now, lastActivityAt: now, revokedAt: null });
       await audit(this.deps, repositories, account.adminId, ADMIN_CREDENTIAL_AUDIT_ACTIONS.sessionStart, null, now);
       return { sessionToken, mustChangePassword: account.mustChangePassword };
@@ -189,18 +194,19 @@ export class ChangeAdminPasswordUseCase {
    * Cuerpo `{ currentPassword, newPassword }`. Sirve al cambio obligatorio (la «actual» es la temporal) y al voluntario (DD-21-23). Verifica la actual con el mismo bloqueo del acceso (un fallo
    * suma al contador del usuario), aplica la política, guarda la huella nueva con `must_change = 0` y revoca todas las demás sesiones del administrador (también las de Google si es el raíz).
    */
-  async execute(input: { readonly adminId: string; readonly sessionToken: string; readonly body: unknown }): Promise<void> {
+  async execute(input: { readonly adminId: string; readonly sessionToken: string; readonly body: unknown }): Promise<{ readonly sessionToken: string }> {
     const body = input.body;
     if (!isRecord(body)) throw invalid('El cuerpo debe ser un objeto.', 'body');
     const extra = Object.keys(body).find((key) => key !== 'currentPassword' && key !== 'newPassword');
-    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', extra);
+    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', 'body');
     const { currentPassword, newPassword } = body;
     if (typeof currentPassword !== 'string' || currentPassword.length === 0 || currentPassword.length > MAX_PASSWORD_LENGTH_FOR_LOGIN) throw invalid('currentPassword es obligatorio.', 'currentPassword');
     assertPasswordCompliant(newPassword, NEW_PASSWORD_FIELD);
     if (newPassword === currentPassword) throw new DomainError('ERR-AUTH-WEAK-PASSWORD', undefined, NEW_PASSWORD_FIELD);
     const now = this.deps.clock.nowIsoTimestamp();
     const nextHash = await this.deps.hasher.hash(newPassword as string);
-    const keepHash = hashSessionToken(input.sessionToken);
+    // H-TRINITY-021O BAJA-1: el token de la sesión en curso se rota (la sesión previa queda revocada y se emite una nueva).
+    const rotatedToken = generateOneTimeToken(requireAdmin(this.deps).entropy);
     const changed = await this.deps.uow.runInTransaction(async (repositories) => {
       const account = await repositories.adminCredentials.findByAdminId(input.adminId);
       if (account === null) return null;
@@ -215,13 +221,15 @@ export class ChangeAdminPasswordUseCase {
       }
       if (failures.length > 0) await repositories.adminCredentials.replaceFailures(failureKey, []);
       if (!(await repositories.adminCredentials.replacePassword(account.adminId, account.passwordHash, { passwordHash: nextHash, mustChangePassword: false, passwordChangedAt: now, updatedAt: now }))) return false;
-      await repositories.adminCredentials.revokeOtherSessions(account.adminId, keepHash, now);
+      await repositories.adminCredentials.revokeOtherSessions(account.adminId, null, now);
       await repositories.adminSessions.revokeOthers(account.adminId, null, now);
+      await repositories.adminCredentials.insertSession({ tokenHash: hashSessionToken(rotatedToken), adminId: account.adminId, createdAt: now, lastActivityAt: now, revokedAt: null });
       await audit(this.deps, repositories, account.adminId, ADMIN_CREDENTIAL_AUDIT_ACTIONS.passwordChanged, null, now);
       return true;
     });
     if (changed === null) throw new DomainErrorV37('ERR-ADM11-ROLE-NOT-AUTHORIZED');
     if (!changed) throw invalidCredentialsError();
+    return { sessionToken: rotatedToken };
   }
 }
 
@@ -238,7 +246,7 @@ export class CreateRootCredentialUseCase {
     const body = input.body;
     if (!isRecord(body)) throw invalid('El cuerpo debe ser un objeto.', 'body');
     const extra = Object.keys(body).find((key) => key !== 'username');
-    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', extra);
+    if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', 'body');
     const { username, usernameLower } = parseUsername(body['username']);
     const now = this.deps.clock.nowIsoTimestamp();
     const temporaryPassword = generateTemporaryPassword(admin.entropy);

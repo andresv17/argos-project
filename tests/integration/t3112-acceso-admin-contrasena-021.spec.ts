@@ -77,9 +77,12 @@ describe.each(BACKENDS)('T3112 acceso de administrador con contrasena (%s)', (ba
     expect([weak.status, problemCode(weak)]).toEqual([422, 'ERR-AUTH-WEAK-PASSWORD']);
     const wrong = await changePassword(env, cookie, 'No-es-la-actual-1!', NEW_PASSWORD);
     expect([wrong.status, problemCode(wrong)]).toEqual([401, 'ERR-AUTH-INVALID-CREDENTIALS']);
-    expect((await changePassword(env, cookie, temp, NEW_PASSWORD)).status).toBe(204);
-    expect((await env.call('GET', '/api/admin/session', { cookie })).status).toBe(200);
-    expect(((await env.call('GET', '/api/admin/me', { cookie })).json as { role: string }).role).toBe('OPERATOR');
+    const changed = await changePassword(env, cookie, temp, NEW_PASSWORD);
+    expect(changed.status).toBe(204);
+    const rotated = cookieOf(changed);
+    expect(rotated).not.toBe(cookie);
+    expect((await env.call('GET', '/api/admin/session', { cookie: rotated })).status).toBe(200);
+    expect(((await env.call('GET', '/api/admin/me', { cookie: rotated })).json as { role: string }).role).toBe('OPERATOR');
     // la temporal ya no entra; la nueva si y sin cambio obligatorio
     expect((await login(env, 'ana.admin', temp)).status).toBe(401);
     const again = await login(env, 'ana.admin', NEW_PASSWORD);
@@ -91,12 +94,55 @@ describe.each(BACKENDS)('T3112 acceso de administrador con contrasena (%s)', (ba
     const root = await loginRoot(env);
     const temp = tempOf(await create(env, root, 'ana.admin'));
     const first = cookieOf(await login(env, 'ana.admin', temp));
-    expect((await changePassword(env, first, temp, NEW_PASSWORD)).status).toBe(204);
+    const firstChange = await changePassword(env, first, temp, NEW_PASSWORD);
+    expect(firstChange.status).toBe(204);
+    const firstRotated = cookieOf(firstChange);
     const second = cookieOf(await login(env, 'ana.admin', NEW_PASSWORD));
-    expect((await env.call('GET', '/api/admin/session', { cookie: first })).status).toBe(200);
-    expect((await changePassword(env, second, NEW_PASSWORD, 'Otra-clave-2027#')).status).toBe(204);
-    expect((await env.call('GET', '/api/admin/session', { cookie: second })).status).toBe(200);
-    expect((await env.call('GET', '/api/admin/session', { cookie: first })).status).toBe(404);
+    expect((await env.call('GET', '/api/admin/session', { cookie: firstRotated })).status).toBe(200);
+    const secondChange = await changePassword(env, second, NEW_PASSWORD, 'Otra-clave-2027#');
+    expect(secondChange.status).toBe(204);
+    const secondRotated = cookieOf(secondChange);
+    expect((await env.call('GET', '/api/admin/session', { cookie: secondRotated })).status).toBe(200);
+    expect((await env.call('GET', '/api/admin/session', { cookie: firstRotated })).status).toBe(404);
+  });
+
+  it('[H-TRINITY-021O BAJA-1] el cambio de contrasena rota el token de la sesion en curso: el viejo muere y la cookie nueva conserva las flags', async () => {
+    env = await bootEnv(backend);
+    const root = await loginRoot(env);
+    const temp = tempOf(await create(env, root, 'ana.admin'));
+    const old = cookieOf(await login(env, 'ana.admin', temp));
+    const changed = await changePassword(env, old, temp, NEW_PASSWORD);
+    expect(changed.status).toBe(204);
+    const raw = ([] as string[]).concat((changed.headers['set-cookie'] as string | string[] | undefined) ?? []).find((c) => c.startsWith(`${ADMIN_SESSION_COOKIE}=`)) ?? '';
+    expect(raw).toMatch(/HttpOnly/i);
+    expect(raw).toMatch(/SameSite=Strict/i);
+    expect(raw).toMatch(/Max-Age=\d+/i);
+    expect(raw).toMatch(/Path=/i);
+    expect(cookieOf(changed)).not.toBe(old);
+    expect((await env.call('GET', '/api/admin/session', { cookie: old })).status).toBe(404);
+    expect((await env.call('GET', '/api/admin/session', { cookie: cookieOf(changed) })).status).toBe(200);
+  });
+
+  it('[H-TRINITY-021O BAJA-2] un login con cookie previa del navegador invalida solo esa sesion; otras sesiones del usuario siguen', async () => {
+    env = await bootEnv(backend);
+    const root = await loginRoot(env);
+    const temp = tempOf(await create(env, root, 'ana.admin'));
+    const a = cookieOf(await login(env, 'ana.admin', temp));
+    const afterChange = await changePassword(env, a, temp, NEW_PASSWORD);
+    const browser1 = cookieOf(afterChange);
+    const other = cookieOf(await login(env, 'ana.admin', NEW_PASSWORD));
+    const relogin = await env.call('POST', '/api/admin/auth/password/login', { cookie: browser1, body: { username: 'ana.admin', password: NEW_PASSWORD } });
+    expect(relogin.status).toBe(200);
+    expect((await env.call('GET', '/api/admin/session', { cookie: browser1 })).status).toBe(404);
+    expect((await env.call('GET', '/api/admin/session', { cookie: other })).status).toBe(200);
+    expect((await env.call('GET', '/api/admin/session', { cookie: cookieOf(relogin) })).status).toBe(200);
+  });
+
+  it('[H-TRINITY-021O BAJA-3] la propiedad sobrante no se refleja en field (valor constante)', async () => {
+    env = await bootEnv(backend);
+    const r = await env.call('POST', '/api/admin/auth/password/login', { body: { username: 'ana.admin', password: 'x', '<img src=x>': 1 } });
+    expect(r.status).toBe(422);
+    expect(r.text).not.toContain('img');
   });
 
   it('[EDGE-021-025][INV-021-010] usuario inexistente, contrasena erronea y cuenta deshabilitada dan la MISMA respuesta', async () => {
@@ -179,9 +225,10 @@ describe.each(BACKENDS)('T3112 acceso de administrador con contrasena (%s)', (ba
     const rootPassword = await login(env, 'raiz.admin', tempOf(mine));
     expect(rootPassword.status).toBe(200);
     const rootCookie = cookieOf(rootPassword);
-    expect((await changePassword(env, rootCookie, tempOf(mine), NEW_PASSWORD)).status).toBe(204);
+    const rootChange = await changePassword(env, rootCookie, tempOf(mine), NEW_PASSWORD);
+    expect(rootChange.status).toBe(204);
     // mismo admin_id y rol raiz con la sesion por contrasena; la de Google sigue viva hasta el cambio (que revoca las demas, tambien las de Google)
-    const me = (await env.call('GET', '/api/admin/me', { cookie: rootCookie })).json as { adminId: string; isRoot: boolean; role: string };
+    const me = (await env.call('GET', '/api/admin/me', { cookie: cookieOf(rootChange) })).json as { adminId: string; isRoot: boolean; role: string };
     const googleMe = (await loginAs(env, ROOT_IDENTITY)).cookie;
     const meGoogle = (await env.call('GET', '/api/admin/me', { cookie: googleMe })).json as { adminId: string };
     expect([me.isRoot, me.role, me.adminId]).toEqual([true, 'SUPER_ADMIN', meGoogle.adminId]);

@@ -45,7 +45,7 @@ function parsePreferences(value: unknown): AdminProfilePreferences {
   if (!isRecord(value)) throw invalid('preferences debe ser un objeto.', 'preferences');
   const allowed = ['language', 'timeZone', 'notifyPendingRegistrations', 'notifyOpenDisputes'];
   const extra = Object.keys(value).find((key) => !allowed.includes(key));
-  if (extra !== undefined) throw invalid('preferences contiene una propiedad no permitida.', extra);
+  if (extra !== undefined) throw invalid('preferences contiene una propiedad no permitida.', 'preferences');
   const missing = allowed.find((key) => !(key in value));
   if (missing !== undefined) throw invalid('preferences está incompleto.', missing);
   if (value['language'] !== 'es') throw invalid('language debe ser es.', 'language');
@@ -61,7 +61,7 @@ export function parseAdminProfileUpdate(body: unknown): AdminProfileUpdate {
   if (!isRecord(body)) throw invalid('El cuerpo debe ser un objeto.', 'body');
   const keys = Object.keys(body);
   const extra = keys.find((key) => key !== 'displayName' && key !== 'preferences');
-  if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', extra);
+  if (extra !== undefined) throw invalid('El cuerpo contiene una propiedad no permitida.', 'body');
   if (keys.length === 0) throw invalid('El cuerpo no puede estar vacío.', 'body');
   return {
     ...('displayName' in body ? { displayName: body['displayName'] === null ? null : parseAdminDisplayName(body['displayName']) } : {}),

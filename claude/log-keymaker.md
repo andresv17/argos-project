@@ -4672,3 +4672,9 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - H3 (MEDIA): `purgeAdminCredentialData` en `maintenance-use-cases.ts`, invocada desde `runMaintenance` junto a `purgeDelegateData` (mismo mecanismo, sin scheduler nuevo; funciona en memoria, SQLite y PG por el puerto). Solo `purgeSessionsCreatedBefore(adminSessionPurgeCutoff)` y `purgeFailuresBefore(loginAttemptsExpiryCutoff)`. NO toca `admin_credentials` ni `admin_profiles`. Prueba nueva t3112-purga-credenciales-admin-021 (SQLite).
 - H1 (BAJA): `SENSITIVE_FIELDS` anade temporarypassword, currentpassword, newpassword, sessiontoken.
 - Gates: tsc 0; vitest puntual 5 archivos, 49/49. Suite completa y test:gate NO corridos. Sin [x], sin push. Retencion de admin_credentials/admin_profiles y copia previa: sin tocar (decision de Neo).
+
+## 2026-12-04 — Correcciones BAJA-1..3 de Trinity sobre a0c0551 — /keymaker
+- BAJA-1: `ChangeAdminPasswordUseCase` rota el token de la sesion en curso (revoca todas las de credenciales y de Google del admin e inserta una nueva) y devuelve `{ sessionToken }`; `POST /api/admin/session/password` fija la cookie `argos_admin_session` con `setAdminSessionCookie` (mismas flags: HttpOnly, SameSite=Strict, secure por config, path y max-age).
+- BAJA-2: `PasswordLoginAdminUseCase.execute(body, previousSessionToken)`: dentro de la transaccion revoca solo la sesion del token previo (credenciales y, si no, Google), sin tocar otras sesiones del usuario; la ruta pasa la cookie previa.
+- BAJA-3: `invalid(..., extra)` en admin-credential-use-cases y admin-profile (domain) ahora fija `field` a constante (`body` / `preferences`); la propiedad sobrante ya no se refleja. Prueba t3134 ajustada a los campos constantes.
+- Pruebas: t3112 acceso 26 (3 nuevas + 3 ajustadas a la cookie rotada). Gates: tsc 0; vitest puntual 4 archivos 56/56. Suite completa y test:gate NO corridos. Sin [x], sin push. BAJA-4 y retencion/copia previa sin tocar.
