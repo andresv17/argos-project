@@ -224,18 +224,18 @@ describe('Ajuste 3: «Mi perfil» de /admin ordenado como el perfil del portal w
     expect(p).not.toContain('Zona horaria');
     expect(p).not.toContain('Cerrar mis otras sesiones');
   });
-  it('[REQ-ADM21-008] «Seguridad y sesión»: Cuenta de Google (con el correo), contraseña y sesiones, en ese orden', () => {
+  it('[REQ-ADM21-008] «Seguridad y sesión»: Google vinculado (con el correo), contraseña y sesiones, en ese orden', () => {
     const p = panelOf(html(), 'seguridad');
-    expect(p).toContain('Cuenta de Google');
+    expect(p).toContain('Google vinculado');
     expect(p).toContain('ana@example.com');
-    expect(p.indexOf('Cuenta de Google')).toBeLessThan(p.indexOf('id="password-slot"'));
+    expect(p.indexOf('Google vinculado')).toBeLessThan(p.indexOf('id="password-slot"'));
     expect(p.indexOf('id="password-slot"')).toBeLessThan(p.indexOf('Cerrar mis otras sesiones'));
-    expect([...p.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Cuenta de Google', 'Sesiones']);
+    expect([...p.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Google vinculado', 'Sesiones']);
     expect(p).not.toContain('Nombre visible');
   });
-  it('[EDGE-021-018] sin Google no hay «Cuenta de Google» ni correo', () => {
+  it('[EDGE-021-018] sin Google no hay «Google vinculado» ni correo', () => {
     const p = panelOf(html({ profile: { ...OWN, email: null, authMethods: { google: false, password: true } } }), 'seguridad');
-    expect(p).not.toContain('Cuenta de Google');
+    expect(p).not.toContain('Google vinculado');
     expect(p).not.toContain('@');
   });
   it('[REQ-ADM21-008] «Preferencias»: zona horaria, avisos de la campana e idioma', () => {

@@ -74,8 +74,8 @@ describe('T3143 «Mi perfil»: encabezados, etiquetas y contenido', () => {
   it('[REQ-ADM21-008] h2 «Mi perfil», secciones con h3 y cada campo con etiqueta visible', () => {
     const html = render();
     expect(html).toMatch(/<h2[^>]*>Mi perfil<\/h2>/);
-    // Ajuste 3 de Neo (2026-12-05): mismos grupos y títulos que el perfil de web (Foto de perfil, Datos de perfil), con «Cuenta de Google» en Seguridad.
-    for (const title of ['Foto de perfil', 'Datos de perfil', 'Preferencias', 'Cuenta de Google', 'Sesiones']) expect(html).toMatch(new RegExp(`<h3[^>]*>${title}</h3>`));
+    // Ajuste 3 de Neo (2026-12-05): mismos grupos y títulos que el perfil de web (Foto de perfil, Datos de perfil), con «Google vinculado» en Seguridad.
+    for (const title of ['Foto de perfil', 'Datos de perfil', 'Preferencias', 'Google vinculado', 'Sesiones']) expect(html).toMatch(new RegExp(`<h3[^>]*>${title}</h3>`));
     for (const label of ['Nombre visible', 'Zona horaria']) expect(html).toMatch(new RegExp(`<label[^>]*for="[^"]+"[^>]*>${label}</label>`));
     expect(html).toContain('<legend');
     expect(html).toContain('Avisarme de registros pendientes');
@@ -85,12 +85,12 @@ describe('T3143 «Mi perfil»: encabezados, etiquetas y contenido', () => {
     expect(html).toContain('Operador');
     expect(html).toContain('id="photo-slot"');
   });
-  it('[EDGE-021-018] «Cuenta de Google» de solo lectura con el correo SOLO si la cuenta tiene Google (decision 1b)', () => {
+  it('[EDGE-021-018] «Google vinculado» de solo lectura con el correo SOLO si la cuenta tiene Google (decision 1b)', () => {
     const google = render();
     expect(google).toContain('ana@example.com');
-    expect(google).toContain('Cuenta de Google');
+    expect(google).toContain('Google vinculado');
     const only = render({ profile: profile({ email: null, authMethods: { google: false, password: true } }) });
-    expect(only).not.toContain('Cuenta de Google');
+    expect(only).not.toContain('Google vinculado');
     expect(only).not.toContain('@');
     // el correo no es un campo editable
     expect(google).not.toMatch(/<input[^>]*type="email"/);

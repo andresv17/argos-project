@@ -34,7 +34,7 @@ export function PasswordChangeLauncher({ onSessionLost, hasPassword: known, head
   return (
     <section aria-labelledby="pw-launch-title" className="max-w-xl rounded-2xl border border-hairline bg-white p-5">
       <Heading id="pw-launch-title" className="text-base font-semibold text-text-primary">
-        Tu contraseña
+        Cambiar contraseña
       </Heading>
       {open ? (
         <div className="mt-3 grid gap-3">

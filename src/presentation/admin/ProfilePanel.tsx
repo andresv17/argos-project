@@ -1,6 +1,6 @@
 /**
  * «Mi perfil» de /admin (021, I-bis, T3144; prototipo T3142 aprobado por Neo; REQ-ADM21-006, REQ-ADM21-008, REQ-ADM21-009, EDGE-021-018, NFR-021-007): foto propia con recortador, nombre visible, preferencias
- * (zona horaria con el mismo selector buscable de la app de usuarios, avisos, idioma), «Cuenta de Google» de solo lectura (con el correo, solo si la cuenta tiene Google: decisión 1b de Neo), «Cambiar contraseña» (el mismo `PasswordChangeLauncher` de O, solo con
+ * (zona horaria con el mismo selector buscable de la app de usuarios, avisos, idioma), «Google vinculado» de solo lectura (con el correo, solo si la cuenta tiene Google: decisión 1b de Neo), «Cambiar contraseña» (el mismo `PasswordChangeLauncher` de O, solo con
  * contraseña) y «Cerrar mis otras sesiones». Todo mensaje va en `StatusBubble`; el foco va al primer campo con error; objetivos táctiles >= 44 px. La red vive en `profile-api.ts` (solo `/api/admin/*`,
  * sujeto = la sesión). `ProfilePanelView` es presentacional; `ProfilePanel` carga, guarda y relee.
  *
@@ -215,7 +215,7 @@ export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
               <div role="tabpanel" id={panelId('seguridad')} aria-labelledby={tabId('seguridad')} tabIndex={0} hidden={tab !== 'seguridad'} className={`${PANEL_BASE} ${FOCUS_RING}`}>
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
                   {profile.authMethods.google ? (
-                    <Section title="Cuenta de Google" id="pf-google-title">
+                    <Section title="Google vinculado" id="pf-google-title">
                       <p className="text-sm text-text-primary">Tu cuenta tiene acceso con Google. El correo no se puede cambiar desde aquí.</p>
                       <p className="text-sm text-text-primary">
                         <span className="font-medium">Correo: </span>
