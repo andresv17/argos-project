@@ -91,7 +91,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
  *
  * @implements REQ-UI-004, REQ-MEN10-001
  */
-export function CheckboxField({ id, label, name, checked, onChange, errors, required = false }: {
+export function CheckboxField({ id, label, name, checked, onChange, errors, required = false, hint }: {
   readonly id: string;
   readonly label: string;
   readonly name: string;
@@ -99,9 +99,13 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
   readonly onChange: (name: string, checked: boolean) => void;
   readonly errors: FieldErrors;
   readonly required?: boolean;
+  /** Texto de apoyo FUERA de la etiqueta (p. ej. enlaces a los textos legales, 021 #149): un enlace dentro de la etiqueta competiría con la casilla. El input lo describe por `aria-describedby`. */
+  readonly hint?: ReactNode;
 }): JSX.Element {
   const error = errors[name];
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId].filter((x): x is string => x !== null).join(' ');
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-sm font-semibold text-slate-800">
@@ -112,7 +116,7 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
           checked={checked}
           required={required}
           aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={error === undefined ? undefined : errorId}
+          aria-describedby={describedBy === '' ? undefined : describedBy}
           onChange={(e) => onChange(name, e.target.checked)}
           className="h-6 w-6 shrink-0 rounded border-border-strong accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         />
@@ -121,6 +125,11 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
           {required ? <span aria-hidden="true"> *</span> : null}
         </span>
       </label>
+      {hint === undefined ? null : (
+        <p id={hintId} className="text-sm text-slate-800">
+          {hint}
+        </p>
+      )}
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-sm text-red-800">
           {error}

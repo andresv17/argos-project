@@ -67,6 +67,7 @@ test.describe('acceso con Google simulado (T1123)', () => {
     await expect(heading).toBeFocused();
     await page.getByLabel(/^Usuario/).fill(username);
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page).toHaveURL(/\/solicitud-en-revision$/); // 009: la cuenta nace PENDING, sin sesión
     expect(await cookieNamed(page, 'argos_session')).toBeUndefined();
@@ -160,6 +161,7 @@ test.describe('acceso con Google simulado (T1123)', () => {
     await expect(page.getByRole('heading', { name: 'Elige tu usuario' })).toBeFocused();
     await page.getByLabel(/^Usuario/).fill(`${tag}sinflujo`);
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Continuar' }).click();
     const alert = page.getByRole('alert');
     await expect(alert).toHaveText(NEUTRAL);
@@ -176,6 +178,7 @@ test.describe('acceso con Google simulado (T1123)', () => {
     // Inválido (validación de cliente): el foco va al campo, que apunta al error con aria-describedby.
     await field.fill('a b!');
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(field).toBeFocused();
     await expect(field).toHaveAttribute('aria-invalid', 'true');
@@ -187,6 +190,7 @@ test.describe('acceso con Google simulado (T1123)', () => {
     );
     await field.fill(`${tag}ocupado`);
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page.locator('#choose-username-error')).toHaveText('Ya existe una cuenta con ese nombre de usuario.');
     await expect(field).toBeFocused();
@@ -232,6 +236,7 @@ test.describe('acceso con Google simulado (T1123)', () => {
     await page.reload();
     await field.fill('a b!');
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(field).toBeFocused();
     await expect(ERROR).toBeVisible();
