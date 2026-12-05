@@ -152,10 +152,12 @@ elif [[ "$FEATURE" == "021" ]]; then
     "schemas/avatar-focus.schema.json"
     "schemas/admin-profile.schema.json"
     "schemas/admin-credentials.schema.json"
+    "schemas/admin-notifications.schema.json"
     "openapi/terms-acceptance.openapi.yaml"
     "openapi/avatar-focus.openapi.yaml"
     "openapi/admin-profile.openapi.yaml"
     "openapi/admin-credentials.openapi.yaml"
+    "openapi/admin-notifications.openapi.yaml"
     "errors/error-catalog.json"
     "errors/avatar-focus.error-catalog.json"
     "errors/admin-credentials.error-catalog.json"
@@ -1807,7 +1809,7 @@ const strip = (node) => {
     }
   }
 };
-const OWN_SCHEMAS = ['terms-acceptance.schema.json', 'avatar-focus.schema.json', 'admin-profile.schema.json', 'admin-credentials.schema.json'];
+const OWN_SCHEMAS = ['terms-acceptance.schema.json', 'avatar-focus.schema.json', 'admin-profile.schema.json', 'admin-credentials.schema.json', 'admin-notifications.schema.json'];
 const stagedIds = new Set();
 const refTargets = (node, out) => {
   if (Array.isArray(node)) node.forEach((n) => refTargets(n, out));
@@ -1881,7 +1883,7 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 
 // OpenAPI: YAML bien formado, x-sdd-metadata y todo 4xx/5xx referencia una respuesta común o cita un código ERR-* del catálogo fusionado (o es el ProblemDetails/404 uniforme documentado).
 mkdirSync(join(stage, 'openapi'), { recursive: true });
-const FILES = ['terms-acceptance.openapi.yaml', 'avatar-focus.openapi.yaml', 'admin-profile.openapi.yaml', 'admin-credentials.openapi.yaml'];
+const FILES = ['terms-acceptance.openapi.yaml', 'avatar-focus.openapi.yaml', 'admin-profile.openapi.yaml', 'admin-credentials.openapi.yaml', 'admin-notifications.openapi.yaml'];
 let errorResponses = 0;
 const merged = { openapi: '3.1.0', jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema', info: null, servers: [{ url: '/api' }], paths: {}, components: {} };
 const opIds = new Set();
