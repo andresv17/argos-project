@@ -15,7 +15,7 @@ import { NO_PASSWORD_SENTINEL } from '../../../src/domain/auth/password-sentinel
 import { adminAvatarObjectKey } from '../../../src/domain/media/media-keys.ts';
 import { FixedClockAdapter } from '../../../src/infrastructure/adapters/fixed-clock.adapter.ts';
 import { InMemoryUnitOfWork } from '../../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
-import { assertActa, assertAllowedTarget, parseArgs, runAnonymizeAdmin, type Args } from '../../../scripts/anonymize-admin.ts';
+import { assertActa, assertAllowedTarget, assertRootEmails, parseArgs, rootEmailsFrom, runAnonymizeAdmin, type Args } from '../../../scripts/anonymize-admin.ts';
 import { canonicalState } from '../../fixtures/application-harness.ts';
 import { createPostgresConcurrentEngine, createSqliteConcurrentEngine, TEST_DATABASE_URL } from '../../fixtures/concurrent-engines.ts';
 
@@ -65,7 +65,22 @@ describe('T-RET-2 argumentos y compuertas del script', () => {
     expect(() => assertActa(args(id(1), { apply: true, acta: '/no/existe/acta.md' }))).toThrow(/no existe/);
     expect(() => assertActa(args(id(1), { apply: true, acta: tmpdir() }))).toThrow(/no existe o no es un fichero/);
     expect(() => assertActa(args(id(1), { apply: true, acta: tmpFile('  \n\t ') }))).toThrow(/vacia/);
-    expect(assertActa(args(id(1), { apply: true, acta: tmpFile('Orden de Neo: suprimir al administrador') }))).toBeUndefined();
+    expect(assertActa(args(id(1), { apply: true, acta: tmpFile(`Orden de Neo: suprimir al administrador ${id(1)}`) }))).toBeUndefined();
+  });
+  it('[BAJA-1] el acta debe contener el admin_id exacto: sin id u otro id se rechaza; id en cualquier caso/posicion pasa', () => {
+    expect(() => assertActa(args(id(1), { apply: true, acta: tmpFile('Orden de Neo: suprimir al administrador') }))).toThrow(/admin_id/);
+    expect(() => assertActa(args(id(1), { apply: true, acta: tmpFile(`Orden de Neo: suprimir a ${id(2)}`) }))).toThrow(/admin_id/);
+    expect(() => assertActa(args(id(1), { apply: true, acta: tmpFile(`Orden ${id(1).slice(0, 20)} parcial`) }))).toThrow(/admin_id/);
+    expect(assertActa(args(id(1), { apply: true, acta: tmpFile(`ORDEN\n${id(1).toUpperCase()}\nfirmado`) }))).toBeUndefined();
+    expect(assertActa(args(id(1), { apply: false, acta: tmpFile('sin id') }))).toBeUndefined();
+  });
+  it('[BAJA-2] ARGOS_ADMIN_EMAILS vacio, ausente o sin correo valido falla cerrado; con correo valido pasa', () => {
+    for (const raw of [undefined, '', '   ', ',,', 'basura', 'sin-arroba, otra cosa', '@', 'a@', '@b']) {
+      expect(() => assertRootEmails(rootEmailsFrom({ ARGOS_ADMIN_EMAILS: raw }))).toThrow(/ARGOS_ADMIN_EMAILS/);
+    }
+    expect(() => assertRootEmails([])).toThrow(/ARGOS_ADMIN_EMAILS/);
+    try { assertRootEmails(rootEmailsFrom({ ARGOS_ADMIN_EMAILS: 'secreto-basura' })); } catch (e) { expect(String((e as Error).message)).not.toContain('secreto-basura'); }
+    expect(assertRootEmails(rootEmailsFrom({ ARGOS_ADMIN_EMAILS: 'basura, Raiz@Example.test' }))).toBeUndefined();
   });
   it('se niega en produccion y en Postgres sin --confirm-postgres; acepta SQLite local', () => {
     expect(() => assertAllowedTarget(args(id(1)), { NODE_ENV: 'production' })).toThrow(/produccion/);
@@ -104,8 +119,9 @@ for (const factory of FACTORIES) {
       });
       return uow;
     };
-    const run = (uow: UnitOfWorkPort, adminId: string, apply: boolean, acta: string | null = null) =>
-      runAnonymizeAdmin(args(adminId, { apply, acta }), { uow, clock: clock(), rootEmails: [ROOT_EMAIL] });
+    const run = (uow: UnitOfWorkPort, adminId: string, apply: boolean, acta: string | null = null, rootEmails: readonly string[] = [ROOT_EMAIL]) =>
+      runAnonymizeAdmin(args(adminId, { apply, acta }), { uow, clock: clock(), rootEmails });
+    const actaFor = (n: number): string => tmpFile(`Orden firmada por Neo: suprimir al administrador ${id(n)}`);
     const cred = (u: UnitOfWorkPort, n: number) => u.runInTransaction((r) => r.adminCredentials.findByAdminId(id(n)));
     const prof = (u: UnitOfWorkPort, n: number) => u.runInTransaction((r) => r.adminProfiles.find(id(n)));
     const snapshot = async (u: UnitOfWorkPort) => JSON.stringify([await cred(u, 1), await cred(u, 4), await prof(u, 1), await prof(u, 4)]);
@@ -134,24 +150,41 @@ for (const factory of FACTORIES) {
       expect(await snapshot(uow)).toBe(before);
     });
 
+    it('[BAJA-1] --apply con acta sin el admin_id o con el de OTRO administrador se rechaza y no cambia nada', async () => {
+      const uow = await boot();
+      const before = await snapshot(uow);
+      await expect(run(uow, id(1), true, tmpFile('Orden firmada por Neo sin identificador'))).rejects.toThrow(/admin_id/);
+      await expect(run(uow, id(1), true, actaFor(4))).rejects.toThrow(/admin_id/);
+      expect(await snapshot(uow)).toBe(before);
+    });
+
+    it('[BAJA-2] sin correos raiz validos falla cerrado en simulacro y en --apply, sin tocar nada', async () => {
+      const uow = await boot();
+      const before = await snapshot(uow);
+      for (const bad of [[], rootEmailsFrom({ ARGOS_ADMIN_EMAILS: 'basura' })]) {
+        await expect(run(uow, id(1), false, null, bad)).rejects.toThrow(/ARGOS_ADMIN_EMAILS/);
+        await expect(run(uow, id(1), true, actaFor(1), bad)).rejects.toThrow(/ARGOS_ADMIN_EMAILS/);
+      }
+      expect(await snapshot(uow)).toBe(before);
+    });
+
     it('[DD-21-36] el usuario raiz se rechaza aun con acta valida, y no se toca', async () => {
       const uow = await boot();
       const before = JSON.stringify([await cred(uow, 3), await prof(uow, 3)]);
-      expect(await run(uow, id(3), true, tmpFile('Orden de Neo'))).toBe('ROOT_PROTECTED');
+      expect(await run(uow, id(3), true, actaFor(3))).toBe('ROOT_PROTECTED');
       expect(JSON.stringify([await cred(uow, 3), await prof(uow, 3)])).toBe(before);
     });
 
     it('rechaza ACTIVE (se deshabilita primero) e id inexistente, sin cambios', async () => {
       const uow = await boot();
-      const acta = tmpFile('Orden de Neo');
-      expect(await run(uow, id(2), true, acta)).toBe('NOT_DISABLED');
-      expect(await run(uow, id(8), true, acta)).toBe('NOT_FOUND');
+      expect(await run(uow, id(2), true, actaFor(2))).toBe('NOT_DISABLED');
+      expect(await run(uow, id(8), true, actaFor(8))).toBe('NOT_FOUND');
       expect(await cred(uow, 2)).toEqual(credential(2, 'ACTIVE'));
     });
 
     it('[DD-21-36/37] --apply con acta valida anonimiza SOLO a esa cuenta (alias con admin_id completo), borra perfil e intentos y encola la foto; es idempotente', async () => {
       const uow = await boot();
-      const acta = tmpFile('Orden firmada por Neo: suprimir al administrador');
+      const acta = actaFor(1);
       expect(await run(uow, id(1), true, acta)).toBe('RETIRED');
       expect(await cred(uow, 1)).toEqual({ ...credential(1, 'DISABLED'), username: `retirado-${id(1)}`, usernameLower: `retirado-${id(1)}`, passwordHash: NO_PASSWORD_SENTINEL, personId: null, updatedAt: NOW });
       expect(await prof(uow, 1)).toBeNull();

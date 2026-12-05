@@ -3,7 +3,7 @@
  * La cuenta debe estar ya `DISABLED`. Reusa la baja definitiva de T-RET-1 (anonimiza `admin_credentials` con alias `retirado-<admin_id completo>`, borra perfil, intentos y sesiones, y encola la foto).
  * - SIMULACRO por defecto: no escribe nada. `--apply` exige `--acta <fichero>`: orden escrita y firmada por Neo (existente, regular y no vacio).
  * - Se niega con `NODE_ENV=production`. Con PostgreSQL (`DATABASE_URL` / `ARGOS_DB_DRIVER=postgres`) exige ademas `--confirm-postgres`; sin ello falla cerrado. SQLite: ruta local `.sqlite`.
- * - El usuario raiz (`ARGOS_ADMIN_EMAILS`) no se admite nunca; salida sin secretos (resultado y `admin_id`, sin usuario ni huella).
+ * - El usuario raiz (`ARGOS_ADMIN_EMAILS`) no se admite nunca; si esa variable esta vacia o sin correos validos, falla cerrado (tambien en simulacro); salida sin secretos (resultado y `admin_id`, sin usuario ni huella).
  * Uso: `npx tsx scripts/anonymize-admin.ts --admin-id <uuid> [--db data/argos.sqlite] [--apply --acta claude/acta-supresion-<fecha>.md] [--confirm-postgres]`
  *
  * @implements REQ-ADM21-010, INV-021-015
@@ -38,12 +38,14 @@ export function parseArgs(argv: readonly string[]): Args {
   return { adminId: adminId.toLowerCase(), db: value('--db') ?? DEFAULT_LOCAL_DB, apply: argv.includes('--apply'), acta: value('--acta'), confirmPostgres: argv.includes('--confirm-postgres') };
 }
 
-/** `--apply` solo con la orden escrita de Neo: fichero regular, existente y con contenido (no solo espacios). */
-export function assertActa(args: Pick<Args, 'apply' | 'acta'>): void {
+/** `--apply` solo con la orden escrita de Neo: fichero regular, existente, con contenido (no solo espacios) y que nombre el `admin_id` (UUID) exacto a dar de baja. */
+export function assertActa(args: Pick<Args, 'apply' | 'acta' | 'adminId'>): void {
   if (!args.apply) return;
   if (args.acta === null) throw new Error('anonymize-admin: --apply exige --acta <orden escrita y firmada por Neo>');
   if (!existsSync(args.acta) || !statSync(args.acta).isFile()) throw new Error('anonymize-admin: el acta no existe o no es un fichero');
-  if (readFileSync(args.acta, 'utf8').trim() === '') throw new Error('anonymize-admin: el acta esta vacia');
+  const text = readFileSync(args.acta, 'utf8');
+  if (text.trim() === '') throw new Error('anonymize-admin: el acta esta vacia');
+  if (!text.toLowerCase().includes(args.adminId.toLowerCase())) throw new Error('anonymize-admin: el acta no contiene el admin_id (UUID) del administrador a dar de baja');
 }
 
 /** Rechaza produccion y PostgreSQL sin confirmacion explicita; en SQLite exige un archivo `.sqlite` local. */
@@ -57,20 +59,30 @@ export function assertAllowedTarget(args: Pick<Args, 'db' | 'confirmPostgres'>, 
   return 'sqlite';
 }
 
+const VALID_EMAIL = /^[^\s@,]+@[^\s@,]+$/;
+
+/** Solo correos con forma valida (`a@b`); el resto se descarta para que la proteccion raiz nunca dependa de basura. */
 export const rootEmailsFrom = (env: Readonly<Record<string, string | undefined>>): readonly string[] =>
-  (env['ARGOS_ADMIN_EMAILS'] ?? '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => e !== '');
+  (env['ARGOS_ADMIN_EMAILS'] ?? '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => VALID_EMAIL.test(e));
+
+/** Falla cerrado: sin ningun correo raiz valido no se desactiva la proteccion en silencio. No imprime valores. */
+export function assertRootEmails(rootEmails: readonly string[]): void {
+  if (rootEmails.length === 0) throw new Error('anonymize-admin: ARGOS_ADMIN_EMAILS esta vacio o no contiene ningun correo valido; sin identidad raiz no se puede garantizar su proteccion');
+}
 
 /** Orquestacion pura (testeable): valida acta, ejecuta la baja o el simulacro sobre la unidad de trabajo dada. */
 export async function runAnonymizeAdmin(
   args: Args,
   deps: { readonly uow: UnitOfWorkPort; readonly clock: ClockPort; readonly rootEmails: readonly string[] },
 ): Promise<AdminErasureOutcome> {
+  assertRootEmails(deps.rootEmails);
   assertActa(args);
   return anonymizeAdminOnRequest(deps, { adminId: args.adminId, rootEmails: deps.rootEmails, apply: args.apply });
 }
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  assertRootEmails(rootEmailsFrom(process.env));
   assertActa(args);
   const driver = assertAllowedTarget(args, process.env);
   const { SystemClockAdapter } = await import('../src/infrastructure/adapters/system-clock.adapter.ts');
