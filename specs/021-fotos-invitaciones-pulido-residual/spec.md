@@ -399,6 +399,12 @@ Como miembro de un hogar con acceso a la ficha, quiero ver en qué Tipis está a
 - **REQ-PRF21-011**: el contrato de `GET /pets/{petId}/assignments` refleja que todo rol con acceso a la ficha puede listar, filtrado a sus Tipis (delta MINOR 004 `3.6.0` y copia en 002; solo `GET`; `PUT`/`DELETE` siguen solo del Propietario Legal).
 - **EDGE-021-021**: ubicación/asignaciones no viajan a quien no tiene acceso (ya definida en K).
 
+### Retención y baja definitiva de administradores (delta 021-quinquies) `[GH:#139]`
+Detalle: `admin-data-retention-annex.md` (DD-21-32..37). Alta de IDs por orden de Neo (2026-12-05); misma redacción que el anexo.
+- **INV-021-015**: tras la baja definitiva de un `admin_id`, ninguna tabla ni objeto de GCS contiene su usuario, su huella verificable, su nombre visible, su zona horaria, sus preferencias ni su foto; solo persisten el esqueleto de DD-21-33 y la auditoría pseudónima.
+- **EDGE-021-036**: una cuenta anonimizada no autentica: el login responde el mismo 401 genérico y con tiempo comparable que un usuario inexistente; no se puede reactivar con acceso útil.
+- **EDGE-021-037**: si el borrado de la foto falla, la clave queda en la cola y la purga reintenta; la baja no repite ni pierde filas; ejecutarla dos veces da el mismo resultado.
+
 ### Success Criteria del delta 021-quinquies
 - **SC-021-018**: marcar leídas, recargar y entrar desde otro navegador conserva lo leído; dos administradores no se ven (cubre US-021-P, REQ-ADM21-015, INV-021-014).
 - **Q (US-021-Q)**: sin SC propio; se verifica con EDGE-021-021 y la prueba de contrato y de matriz de T3170 (la lista de asignaciones da 200 filtrado a roles con acceso y `PUT`/`DELETE` siguen en 403 para no propietarios).
@@ -408,6 +414,7 @@ Como miembro de un hogar con acceso a la ficha, quiero ver en qué Tipis está a
 |---|---|
 | US-021-P (ADM21-015) | Bloque P (T3153..T3167), INV-021-014, EDGE-021-033/034/035, SC-021-018, NFR-021-010 |
 | US-021-Q (PRF21-011) | Bloque Q (T3168..T3171), EDGE-021-021 |
+| Retención de administradores (DD-21-32..37) | T-RET-1, T-RET-2, T-RET-4, INV-021-015, EDGE-021-036/037 |
 
 ### Strategic gates del delta 021-quinquies
 `/trinity` y `/rama`: spec y contrato de P (T3154) · `/seraph` y `/trinity`: aislamiento por sujeto de sesión (T3164) · `/oracle`: bloque P con los cuatro gates de etapa 1 (T3165) · Neo (Nivel 2): firmas T3153 y T3168 y revisión manual T3166. `test:gate` solo en T3001. Sin rondas repetidas por BAJA/INFO.
