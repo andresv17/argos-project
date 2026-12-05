@@ -4,14 +4,14 @@
  * test-gate.yml ejecuta Vitest sobre tests/{unit,integration,property,security}/ sin instalar navegadores de Playwright.
  * Cualquier spec rastreada en esas carpetas que importe `playwright` o `@playwright/test` debe proteger su ejecución
  * con `skipIf(` y comprobación de binario (`executablePath`), igual que las suites PG usan `skipIf(!TEST_DATABASE_URL)`.
- * `import type { ... } from 'playwright'` se borra al compilar (no carga el paquete): no cuenta; el binario lo guarda el arnés compartido
+ * `import type { ... } from 'playwright'` (y `import type * as`/`import type X from` con tipo nombrado) se borra al compilar (no carga el paquete): no cuenta; el binario lo guarda el arnés compartido
  * (p. ej. tests/unit/presentation/axe-admin-021.ts, con `executablePath` y `describe.skipIf(!HAS_CHROMIUM)`).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 const VITEST_ROOTS = ['tests/unit/', 'tests/integration/', 'tests/property/', 'tests/security/'];
-const PLAYWRIGHT_IMPORT = /^\s*import\b(?!\s+type\b)[^;]*from\s+['"](?:playwright|@playwright\/test)['"]/m;
+const PLAYWRIGHT_IMPORT = /^\s*import\b(?!\s+type\s+(?!from\b)[\w{*])[^;]*from\s+['"](?:playwright|@playwright\/test)['"]/m;
 
 let tracked = [];
 try {

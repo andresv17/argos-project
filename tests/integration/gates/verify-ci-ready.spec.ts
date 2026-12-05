@@ -139,6 +139,22 @@ describe('verify-ci-ready.sh (DEUDA-CI-VERIFY-PREPUSH)', () => {
     expect(run(guarded).code).toBe(0);
   });
 
+  it('(iv) ignora import type { ... } de playwright pero detecta import por defecto llamado type', () => {
+    const typeOnly = repo({
+      ...CLEAN,
+      'tests/unit/type-pw.spec.ts': "import type { Browser } from 'playwright';\nexport type B = Browser;\n",
+    });
+    expect(run(typeOnly).code).toBe(0);
+
+    const defaultNamedType = repo({
+      ...CLEAN,
+      'tests/unit/default-type-pw.spec.ts': "import type from 'playwright';\nexport const t = type;\n",
+    });
+    const r = run(defaultNamedType);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('tests/unit/default-type-pw.spec.ts:1');
+  });
+
   it('el repo real: la comprobacion (ii) no encuentra lecturas de claude/ sin seguimiento ni archivos sin seguimiento, ni (iv) Playwright sin guarda', () => {
     const r = spawnSync('node', [join(process.cwd(), 'scripts', 'lib', 'ci-ready-test-reads.mjs')], { encoding: 'utf8' });
     expect(r.status).toBe(0);
