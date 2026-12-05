@@ -17,7 +17,7 @@ import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
 import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
-import { useAdminSection, visibleSections, type AdminSectionId } from './admin-sections.ts';
+import { navSections, useAdminSection, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
 import { SuggestionsPlaceholder } from './SuggestionsPlaceholder.tsx';
 import { BRAND_NAME } from './brand.ts';
@@ -232,7 +232,7 @@ function Shell(props: {
             {/* 021 (T3043, REQ-ADM21-003): centro de notificaciones derivado de /api/admin/registrations y /api/admin/disputes; sin sondeo. */}
             <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goTo} onSessionLost={onSessionLost} />
             {/* 021 (#139, decisión de Neo 2026-12-04): perfil del administrador conectado: foto o iniciales de su nombre, nombre real y rol debajo. Sin subida de imagen. */}
-            <AdminProfileBadge self={self} />
+            <AdminProfileBadge self={self} active={active === 'mi-perfil'} onOpen={() => goTo('mi-perfil')} />
           </span>
           <button
             ref={buttonRef}
@@ -246,9 +246,9 @@ function Shell(props: {
         </div>
       </header>
       <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
-        {/* Barra de secciones (las 7 reales, en el mismo orden): midnight, NO sticky. */}
+        {/* Barra de secciones (sin «Mi perfil», que se abre desde la cabecera): midnight, NO sticky. */}
         <div className="mb-8 rounded-2xl bg-midnight px-2 shadow-2xl sm:px-4">
-          <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
+          <AdminNav sections={navSections(self)} active={active} onNavigate={goTo} />
         </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />

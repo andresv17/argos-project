@@ -35,6 +35,11 @@ export function visibleSections(self: SelfView | null): readonly AdminSection[] 
   return ADMIN_SECTIONS.filter((section) => section.visible(self));
 }
 
+/** Navegación visible: las secciones permitidas menos «Mi perfil», que se abre desde la cabecera (nombre/avatar; ajuste de Neo 2026-12-05) y sigue siendo válida en `?tab=`. */
+export function navSections(self: SelfView | null): readonly AdminSection[] {
+  return visibleSections(self).filter((section) => section.id !== 'mi-perfil');
+}
+
 /** Hash que el `SkipLink` del portal usa; nunca cambia de sección. */
 const NEUTRAL_HASH = '#main-content';
 
