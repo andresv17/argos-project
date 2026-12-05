@@ -68,7 +68,12 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
   return (
     <div data-testid="person-id-block" className="mt-3 rounded-2xl border border-slate-300 bg-admin-cream p-4">
       <dl className="grid gap-1 text-sm text-text-primary">
-        <dt className="font-semibold">{PERSON_ID_HEADING}</dt>
+        <dt className="flex items-center gap-3 font-semibold">
+          {PERSON_ID_HEADING}
+          <AdminInfoTip id={`pid-tip-${idSuffix}`} label={PERSON_ID_HEADING}>
+            {PERSON_ID_TIP}
+          </AdminInfoTip>
+        </dt>
         <dd data-testid="person-id-status">{personStatusText(person)}</dd>
       </dl>
       <div role="status" className="mt-2 text-sm font-medium text-text-primary">
@@ -101,14 +106,9 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
             {PERSON_ID_CONTEXT}
           </p>
           <div className="grid gap-1">
-            <div className="flex items-center gap-3">
-              <label htmlFor={field} className="text-sm font-semibold text-text-primary">
-                {PERSON_ID_HEADING}
-              </label>
-              <AdminInfoTip id={`pid-tip-${idSuffix}`} label={PERSON_ID_HEADING}>
-                {PERSON_ID_TIP}
-              </AdminInfoTip>
-            </div>
+            <label htmlFor={field} className="text-sm font-semibold text-text-primary">
+              {PERSON_ID_HEADING}
+            </label>
             <input
               id={field}
               ref={props.fieldRef}

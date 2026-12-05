@@ -26,9 +26,15 @@ describe('t3038 tooltip de person_id (REQ-ADM21-001)', () => {
     expect(closed).not.toContain('role="tooltip"');
     expect(closed).not.toContain('aria-describedby');
   });
-  it('el texto explica el identificador pseudonimizado de auditoría y su uso', () => {
-    expect(PERSON_ID_TIP).toMatch(/pseudonimiz/i);
-    expect(PERSON_ID_TIP).toMatch(/auditor/i);
+  it('el texto es corto, sin jerga, y explica que es un código interno de auditoría (no correo ni nombre)', () => {
+    expect(PERSON_ID_TIP).toBe('Código interno que identifica a esta persona en el registro de auditoría. No es su correo ni su nombre.');
+    expect(PERSON_ID_TIP).not.toMatch(/pseudonimiz/i);
+    expect(PERSON_ID_TIP.length).toBeLessThan(130);
+  });
+  it('el tooltip se ve en el estado cerrado: el editor lo monta junto al encabezado de solo lectura, fuera del formulario', () => {
+    const src = read('src/presentation/admin/PersonIdEditor.tsx');
+    expect(src.indexOf('<AdminInfoTip')).toBeLessThan(src.indexOf('{open ? ('));
+    expect(src.match(/<AdminInfoTip/g)).toHaveLength(1);
   });
   it('maneja Esc, foco y hover; el editor lo monta junto al encabezado; sin importar de web/', () => {
     const tip = read('src/presentation/admin/AdminInfoTip.tsx');
