@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copia previa y reversa de las migraciones de administrador de la feature 021 (PG 0049/0050, SQLite 0053/0054).
+# Copia previa y reversa de las migraciones de administrador de la feature 021 (PG 0049/0050/0051, SQLite 0053/0054/0055).
 # Anexo: specs/021-fotos-invitaciones-pulido-residual/admin-data-retention-annex.md §4 (borrador pendiente de firma de Neo, Nivel 2).
 #
 # Uso:
@@ -12,16 +12,16 @@
 # - `backup` nunca modifica la base; verifica que la copia exista, no esté vacía y (SQLite) pase PRAGMA integrity_check.
 # - `rollback` es SIMULACRO por defecto (solo cuenta filas e imprime lo que haría). Con --apply exige --confirm exacto y un --backup existente y no vacío.
 # - Se niega a borrar tablas con filas salvo --allow-data-loss (decisión explícita de Neo; las cuentas y perfiles se perderían).
-# - Una sola transacción: elimina las cuatro tablas en orden inverso Y borra de schema_migrations SOLO las dos versiones de la 021; sin esa limpieza el migrador
+# - Una sola transacción: elimina las cinco tablas en orden inverso Y borra de schema_migrations SOLO las tres versiones de la 021; sin esa limpieza el migrador
 #   daría la versión por aplicada y no volvería a crear las tablas. NO toca las migraciones previas (0048/0052 de foto sin recorte) ni objetos de GCS (`admins/`).
 # - Nunca imprime la URL de la base ni contraseñas. No usa pkill ni toca procesos.
 # Salida: 0 = ok; 1 = fallo; 2 = uso inválido.
 set -euo pipefail
 
 CONFIRM_TEXT="ROLLBACK-021-ADMIN-TABLES"
-TABLES=(admin_profiles admin_credential_attempts admin_credential_sessions admin_credentials)
-SQLITE_VERSIONS=("0054_admin_profiles.sql" "0053_admin_credentials.sql")
-PG_VERSIONS=("0050_admin_profiles" "0049_admin_credentials")
+TABLES=(admin_notification_reads admin_profiles admin_credential_attempts admin_credential_sessions admin_credentials)
+SQLITE_VERSIONS=("0055_admin_notification_reads.sql" "0054_admin_profiles.sql" "0053_admin_credentials.sql")
+PG_VERSIONS=("0051_admin_notification_reads" "0050_admin_profiles" "0049_admin_credentials")
 
 die() { echo "[migration-safety-021] ERROR: $*" >&2; exit 1; }
 usage() { echo "[migration-safety-021] Uso: backup|rollback --engine sqlite|postgres [--db RUTA] [--out DIR] [--apply --confirm TEXTO --backup ARCHIVO] [--allow-data-loss]" >&2; exit 2; }
@@ -121,4 +121,4 @@ fi
 for t in "${TABLES[@]}"; do [[ "$(count_rows "$t")" == "-" ]] || die "la tabla $t sigue existiendo"; done
 LEFT="$([[ "$ENGINE" == sqlite ]] && sqlite_q "SELECT count(*) FROM schema_migrations WHERE version IN ($IN_LIST)" || psql_q "SELECT count(*) FROM schema_migrations WHERE version IN ($IN_LIST)")"
 [[ "$LEFT" == "0" ]] || die "quedan $LEFT versión(es) de la 021 en schema_migrations"
-echo "[migration-safety-021] reversa aplicada: 4 tablas eliminadas y 2 versiones retiradas de schema_migrations. Los objetos de GCS bajo admins/ NO se tocaron."
+echo "[migration-safety-021] reversa aplicada: 5 tablas eliminadas y 3 versiones retiradas de schema_migrations. Los objetos de GCS bajo admins/ NO se tocaron."
