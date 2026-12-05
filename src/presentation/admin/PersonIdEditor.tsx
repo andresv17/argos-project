@@ -10,9 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AdminInfoTip } from './AdminInfoTip.tsx';
 import { generatePersonId, setAdministratorPersonId, type PersonView } from './governance-api.ts';
 import {
-  PERSON_ID_AUTO_LABEL,
   PERSON_ID_CONTEXT,
-  PERSON_ID_MANUAL_LABEL,
   PERSON_ID_GENERATED,
   PERSON_ID_HEADING,
   PERSON_ID_HELP,
@@ -51,14 +49,11 @@ export interface PersonIdViewProps {
   readonly onDraft: (value: string) => void;
   readonly onReason: (value: string) => void;
   readonly onGenerate: () => void;
-  /** Un solo clic: genera el valor con el mismo generador de «Generar» y lo guarda. */
-  readonly onCreateAuto: () => void;
   readonly onSave: () => void;
   readonly onCancel: () => void;
   readonly onDismiss: () => void;
   readonly triggerRef?: React.RefObject<HTMLButtonElement>;
   readonly fieldRef?: React.RefObject<HTMLInputElement>;
-  readonly groupRef?: React.RefObject<HTMLDivElement>;
   readonly noticeRef?: React.RefObject<HTMLDivElement>;
 }
 
@@ -100,7 +95,6 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
       {open ? (
         <div
           role="group"
-          ref={props.groupRef}
           tabIndex={-1}
           aria-labelledby={`pid-context-${idSuffix}`}
           onKeyDown={(event) => {
@@ -111,6 +105,32 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
           <p id={`pid-context-${idSuffix}`} className="text-sm text-text-primary">
             {PERSON_ID_CONTEXT}
           </p>
+          <div className="grid gap-1">
+            <label htmlFor={field} className="text-sm font-semibold text-text-primary">
+              {PERSON_ID_HEADING}
+            </label>
+            <input
+              id={field}
+              ref={props.fieldRef}
+              type="text"
+              maxLength={64}
+              autoComplete="off"
+              spellCheck={false}
+              value={draft}
+              aria-invalid={failed ? 'true' : undefined}
+              aria-describedby={failed ? `${help} ${error}` : help}
+              onChange={(event) => props.onDraft(event.target.value)}
+              className={`min-h-12 break-all font-mono ${FIELD}`}
+            />
+            <p id={help} className="text-sm text-text-muted">
+              {PERSON_ID_HELP}
+            </p>
+            <div>
+              <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={props.onGenerate}>
+                Generar
+              </button>
+            </div>
+          </div>
           {has ? (
             <div className="grid gap-1">
               <label htmlFor={`pid-reason-${idSuffix}`} className="text-sm font-semibold text-text-primary">
@@ -119,65 +139,24 @@ export function PersonIdView(props: PersonIdViewProps): JSX.Element {
               <textarea id={`pid-reason-${idSuffix}`} value={reason} maxLength={REASON_MAX} rows={3} onChange={(event) => props.onReason(event.target.value)} className={`min-h-20 py-2 ${FIELD}`} />
             </div>
           ) : null}
-          <div>
-            <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={props.onCreateAuto}>
-              {busy ? 'Guardando…' : PERSON_ID_AUTO_LABEL}
-            </button>
-          </div>
-          <details open={!has} className="grid gap-3">
-            <summary className={`inline-flex min-h-12 cursor-pointer items-center text-sm font-semibold text-midnight underline ${FOCUS_RING}`}>{PERSON_ID_MANUAL_LABEL}</summary>
-            <div className="grid gap-1">
-              <label htmlFor={field} className="text-sm font-semibold text-text-primary">
-                {PERSON_ID_HEADING}
-              </label>
-              <input
-                id={field}
-                ref={props.fieldRef}
-                type="text"
-                maxLength={64}
-                autoComplete="off"
-                spellCheck={false}
-                value={draft}
-                aria-invalid={failed ? 'true' : undefined}
-                aria-describedby={failed ? `${help} ${error}` : help}
-                onChange={(event) => props.onDraft(event.target.value)}
-                className={`min-h-12 break-all font-mono ${FIELD}`}
-              />
-              <p id={help} className="text-sm text-text-muted">
-                {PERSON_ID_HELP}
-              </p>
-              <div>
-                <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={props.onGenerate}>
-                  Generar
-                </button>
-              </div>
-            </div>
-            <div className="mt-3">
-              <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={props.onSave}>
-                {busy ? 'Guardando…' : 'Guardar identificador'}
-              </button>
-            </div>
-          </details>
           {failed ? (
             <p id={error} role="alert" className="text-sm font-semibold text-danger">
               {message.text}
             </p>
           ) : null}
-          <div>
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
+            <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={props.onSave}>
+              {busy ? 'Guardando…' : 'Guardar identificador'}
+            </button>
             <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={props.onCancel}>
               Cancelar
             </button>
           </div>
         </div>
       ) : (
-        <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
-          {has ? null : (
-            <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={props.onCreateAuto}>
-              {busy ? 'Guardando…' : PERSON_ID_AUTO_LABEL}
-            </button>
-          )}
-          <button type="button" ref={props.triggerRef} aria-label={has ? `${personActionLabel(true)} de ${label}` : `${PERSON_ID_MANUAL_LABEL} (${label})`} className={OUTLINE} onClick={props.onOpen}>
-            {has ? personActionLabel(true) : PERSON_ID_MANUAL_LABEL}
+        <div className="mt-3">
+          <button type="button" ref={props.triggerRef} aria-label={`${personActionLabel(has)} de ${label}`} className={OUTLINE} onClick={props.onOpen}>
+            {personActionLabel(has)}
           </button>
         </div>
       )}
@@ -206,7 +185,6 @@ export function PersonIdBlock({
   const [revealed, setRevealed] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const groupRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const restoreTrigger = useRef(false);
   const lostRef = useRef(onSessionLost);
@@ -214,7 +192,7 @@ export function PersonIdBlock({
   const has = person !== null && person.hasPersonId;
 
   useEffect(() => {
-    if (open) (has ? groupRef.current : fieldRef.current)?.focus();
+    if (open) fieldRef.current?.focus();
     else if (restoreTrigger.current) {
       restoreTrigger.current = false;
       triggerRef.current?.focus();
@@ -230,9 +208,9 @@ export function PersonIdBlock({
     setMessage(null);
   };
 
-  const save = async (given?: string): Promise<void> => {
+  const save = async (): Promise<void> => {
     if (busy) return;
-    const value = (given ?? draft).trim();
+    const value = draft.trim();
     if (!isValidPersonId(value)) {
       setMessage({ kind: 'error', text: PERSON_ID_INVALID });
       fieldRef.current?.focus();
@@ -285,7 +263,6 @@ export function PersonIdBlock({
         setDraft(generatePersonId());
         setMessage({ kind: 'ok', text: PERSON_ID_GENERATED });
       }}
-      onCreateAuto={() => void save(generatePersonId())}
       onSave={() => void save()}
       onCancel={close}
       onDismiss={() => {
@@ -296,7 +273,6 @@ export function PersonIdBlock({
       }}
       triggerRef={triggerRef}
       fieldRef={fieldRef}
-      groupRef={groupRef}
       noticeRef={noticeRef}
     />
   );

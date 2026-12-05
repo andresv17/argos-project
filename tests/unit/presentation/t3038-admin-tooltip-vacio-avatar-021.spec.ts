@@ -6,13 +6,11 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PersonIdView } from '../../../src/presentation/admin/PersonIdEditor.tsx';
 import { AdminInfoTip } from '../../../src/presentation/admin/AdminInfoTip.tsx';
 import { PERSON_ID_TIP, PERSON_ID_HEADING } from '../../../src/presentation/admin/governance-view.ts';
 import { REGISTRATIONS_EMPTY, showPendingSubtitle } from '../../../src/presentation/admin/registrations-view.ts';
 import { ROLE_LABEL } from '../../../src/presentation/admin/administrators-view.ts';
 
-const noop = (): void => undefined;
 const read = (path: string): string => readFileSync(path, 'utf8');
 
 describe('t3038 tooltip de person_id (REQ-ADM21-001)', () => {
@@ -28,9 +26,8 @@ describe('t3038 tooltip de person_id (REQ-ADM21-001)', () => {
     expect(closed).not.toContain('role="tooltip"');
     expect(closed).not.toContain('aria-describedby');
   });
-  it('el texto es corto, en lenguaje llano y explica que es un código que impide que una misma persona apruebe sola un control dual con dos cuentas', () => {
-    expect(PERSON_ID_TIP).toBe('Código que impide que una misma persona apruebe sola un control dual con dos cuentas. Se crea solo; no tienes que inventarlo.');
-    expect(PERSON_ID_TIP).not.toMatch(/auditor|hash|CSPRNG/i);
+  it('el texto es corto, sin jerga, y explica que es un código interno de auditoría (no correo ni nombre)', () => {
+    expect(PERSON_ID_TIP).toBe('Código interno que identifica a esta persona en el registro de auditoría. No es su correo ni su nombre.');
     expect(PERSON_ID_TIP).not.toMatch(/pseudonimiz/i);
     expect(PERSON_ID_TIP.length).toBeLessThan(130);
   });
@@ -46,37 +43,6 @@ describe('t3038 tooltip de person_id (REQ-ADM21-001)', () => {
     expect(tip).toContain('onPointerEnter');
     expect(tip).not.toMatch(/from '\.\.\/web/);
     expect(read('src/presentation/admin/PersonIdEditor.tsx')).toContain('<AdminInfoTip');
-  });
-});
-
-describe('t3038 identificador de persona sin conocimientos técnicos (GH:#139)', () => {
-  const base = { idSuffix: 'x', label: 'tu cuenta', open: false, draft: '', reason: '', busy: false, message: null, revealed: null, onOpen: noop, onDraft: noop, onReason: noop, onGenerate: noop, onCreateAuto: noop, onSave: noop, onCancel: noop, onDismiss: noop };
-  const view = (over: Record<string, unknown> = {}): string => renderToStaticMarkup(h(PersonIdView, { ...base, person: { delegateId: 'x', hasPersonId: false, personIdMasked: null }, ...over }));
-  it('sin identificador: botón principal «Crear identificador automático» y el campo libre no se muestra por defecto', () => {
-    const html = view();
-    expect(html).toContain('Crear identificador automático');
-    expect(html).toContain('Escribirlo a mano');
-    expect(html).not.toContain('<input');
-    expect(html).not.toContain('Generar');
-  });
-  it('abierto: el campo libre queda dentro de «Escribirlo a mano» colapsado cuando ya hay identificador, y abierto cuando se eligió escribirlo', () => {
-    const has = view({ open: true, person: { delegateId: 'x', hasPersonId: true, personIdMasked: null } });
-    expect(has).toMatch(/<details(?![^>]*\sopen)[^>]*>[\s\S]*Escribirlo a mano[\s\S]*<input/);
-    expect(has).toContain('Crear identificador automático');
-    const manual = view({ open: true });
-    expect(manual).toMatch(/<details[^>]*\sopen=""[^>]*>[\s\S]*<input/);
-  });
-  it('con identificador: se muestra enmascarado y dice «Asignado»', () => {
-    const html = view({ person: { delegateId: 'x', hasPersonId: true, personIdMasked: 'abc…xyz' } });
-    expect(html).toContain('Asignado (abc…xyz)');
-    expect(html).not.toContain('Crear identificador automático');
-  });
-  it('un clic: «Crear» usa el mismo generador del navegador que «Generar» y guarda por la misma vía (sin tocar validación ni servidor)', () => {
-    const src = read('src/presentation/admin/PersonIdEditor.tsx');
-    expect(src).toMatch(/onCreateAuto=\{[^}]*generatePersonId\(\)/);
-    expect(src).toContain('isValidPersonId(value)');
-    expect(src).toContain('setAdministratorPersonId(');
-    expect(src.match(/generatePersonId\(\)/g)!.length).toBeGreaterThanOrEqual(2);
   });
 });
 
