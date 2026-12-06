@@ -58,4 +58,46 @@ describe('t3091 perfil propio del administrador en /api/admin/me [REQ-ADM21-003]
     await anchor();
     expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: null, avatarVersion: null });
   });
+  const OWN_OBJ = '22222222-2222-4222-8222-222222222222';
+  const profile = (over: object) => ({ adminId: ADMIN_ID, displayName: null, language: 'es', timeZone: null, notifyPendingRegistrations: true, notifyOpenDisputes: true, avatarVersion: 0, avatarObjectId: null, version: 1, createdAt: T0, updatedAt: T0, ...over });
+
+  it('precedencia: nombre y foto PROPIOS (admin_profiles) ganan sobre los de la cuenta vinculada', async () => {
+    const { deps, seed, anchor, user } = setup();
+    await anchor();
+    await user({ emailVerifiedAt: T0 });
+    await seed((r) => r.users.replaceAvatar(USER_ID, '11111111-1111-4111-8111-111111111111', null));
+    await seed((r) => r.adminProfiles.insertIfAbsent(profile({ displayName: 'Admin Propio', avatarVersion: 4, avatarObjectId: OWN_OBJ })));
+    expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: 'Admin Propio', avatarVersion: 4 });
+  });
+
+  it('solo nombre propio (sin foto propia): conserva el nombre propio y toma la versión de la foto de la cuenta vinculada', async () => {
+    const { deps, seed, anchor, user } = setup();
+    await anchor();
+    await user({ emailVerifiedAt: T0 });
+    await seed((r) => r.users.replaceAvatar(USER_ID, '11111111-1111-4111-8111-111111111111', null));
+    await seed((r) => r.adminProfiles.insertIfAbsent(profile({ displayName: 'Admin Propio' })));
+    expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: 'Admin Propio', avatarVersion: 1 });
+  });
+
+  it('solo foto propia (sin nombre propio): toma el nombre de la cuenta vinculada y conserva la versión de la foto propia', async () => {
+    const { deps, seed, anchor, user } = setup();
+    await anchor();
+    await user({ emailVerifiedAt: T0 });
+    await seed((r) => r.adminProfiles.insertIfAbsent(profile({ avatarVersion: 3, avatarObjectId: OWN_OBJ })));
+    expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: 'Laura Gómez', avatarVersion: 3 });
+  });
+
+  it('perfil propio con foto pero sin cuenta vinculada y sin nombre: nombre null y la versión propia (sin consultar foto ajena)', async () => {
+    const { deps, seed } = setup();
+    await seed((r) => r.adminProfiles.insertIfAbsent(profile({ avatarVersion: 2, avatarObjectId: OWN_OBJ })));
+    expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: null, avatarVersion: 2 });
+  });
+
+  it('foto propia quitada (objeto null, versión no baja): la vista no la muestra y cae a la cuenta vinculada sin foto', async () => {
+    const { deps, seed, anchor, user } = setup();
+    await anchor();
+    await user({ emailVerifiedAt: T0 });
+    await seed((r) => r.adminProfiles.insertIfAbsent(profile({ displayName: 'Admin Propio', avatarVersion: 5, avatarObjectId: null })));
+    expect(await new GetAdminProfileUseCase(deps).execute(ADMIN_ID)).toEqual({ displayName: 'Admin Propio', avatarVersion: null });
+  });
 });
