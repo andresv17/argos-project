@@ -16,6 +16,7 @@ import { LiveRegions, focusId } from './CareOccurrences.tsx';
 import { BackButton } from './BackNav.tsx';
 import { Button } from './Field.tsx';
 import { CareBlock } from './CareBlock.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 const INPUT_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
@@ -501,7 +502,7 @@ export function CareLinksSection({ api, careApi, petId, petName, optIns, onOptIn
       </div>
       {loadError ? (
         <div className="grid gap-2">
-          <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">{careLinkProblemMessage(null, 'list')}</p>
+          <StatusBubble variant="error">{careLinkProblemMessage(null, 'list')}</StatusBubble>
           <div><Button variant="secondary" onClick={() => void loadLinks()}>{t.CARE_LINK_LOAD_RETRY}</Button></div>
         </div>
       ) : links === null ? (

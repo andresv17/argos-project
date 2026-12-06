@@ -108,7 +108,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
 
   it.skipIf(skip)('[REQ-MEN10-001][SC-010-022][REQ-MEN10-003] con adultDeclaration: true la cuenta nace PENDING y guarda adult_declared_at (reloj inyectado) y adult_notice_version; nada de fecha de nacimiento', async () => {
     const engine = await open(name);
-    const created = await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true });
+    const created = await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
     expect(created).toEqual({ accountStatus: 'PENDING' });
     const stored = await declaredOf(engine, BODY.username);
     expect(stored?.adultDeclaredAt).toBe(NOW);
@@ -140,7 +140,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
   it.skipIf(skip)('[INV-MEN10-001] la declaración se valida ANTES de consultar la existencia del username: con declaración y username ocupado sigue siendo ERR-AUTH-USERNAME-TAKEN; sin ella, ERR-MEN10', async () => {
     const engine = await open(name);
     const register = new RegisterUserUseCase(engine.deps);
-    expect(await outcome(register.execute({ ...BODY, username: 'andres', adultDeclaration: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
+    expect(await outcome(register.execute({ ...BODY, username: 'andres', adultDeclaration: true, termsAccepted: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
     expect(await outcome(register.execute({ ...BODY, username: 'andres' }))).toMatchObject({ code: CODE_422, status: 422 });
   }, 120_000);
 
@@ -153,7 +153,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     expect(before?.adultDeclaredAt ?? null).toBeNull();
     expect(before?.adultNoticeVersion ?? null).toBeNull();
     // Una cuenta nueva con declaración no modifica a las anteriores.
-    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true });
+    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
     expect((await declaredOf(engine, 'andres'))?.adultDeclaredAt ?? null).toBeNull();
     // Y la cuenta anterior sigue iniciando sesión sin declaración.
     const session = sessionOf(await new LoginUseCase(engine.deps).execute({ username: 'andres', password: PASSWORDS['andres'] }));
@@ -162,7 +162,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
 
   it.skipIf(skip)('[REQ-MEN10-002] activar una cuenta nueva (aprobación) no altera adult_declared_at ni adult_notice_version', async () => {
     const engine = await open(name);
-    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true });
+    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
     const before = await declaredOf(engine, BODY.username);
     await activateViaPorts(engine.uow, BODY.username);
     const after = await declaredOf(engine, BODY.username);
@@ -190,7 +190,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     const g = google(engine);
     const token = await toUsernameStep(g);
     expect(await outcome(g.choose.execute(token, { username: 'nueva.persona' }))).toMatchObject({ code: CODE_422 });
-    expect(await g.choose.execute(token, { username: 'nueva.persona', adultDeclaration: true })).toEqual({ accountStatus: 'PENDING' });
+    expect(await g.choose.execute(token, { username: 'nueva.persona', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     const stored = await declaredOf(engine, 'nueva.persona');
     expect(stored?.adultDeclaredAt).toBe(NOW);
     expect(stored?.adultNoticeVersion).toMatch(SEMVER);
@@ -211,7 +211,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     const engine = await open(name);
     const g = google(engine);
     const token = await toUsernameStep(g);
-    expect(await outcome(g.choose.execute(token, { username: 'andres', adultDeclaration: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
+    expect(await outcome(g.choose.execute(token, { username: 'andres', adultDeclaration: true, termsAccepted: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
   }, 120_000);
 
   // ------------------------------------------------------------ carrera de dos pestañas (EDGE-010-005)
@@ -221,7 +221,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
       const g = google(engine);
       const token = await toUsernameStep(g);
       const without = () => outcome(g.choose.execute(token, { username: 'pestana.uno' }));
-      const withDecl = () => outcome(g.choose.execute(token, { username: 'pestana.uno', adultDeclaration: true }));
+      const withDecl = () => outcome(g.choose.execute(token, { username: 'pestana.uno', adultDeclaration: true, termsAccepted: true }));
       const settled = withFirst ? await Promise.all([withDecl(), without()]) : await Promise.all([without(), withDecl()]);
       const [a, b] = withFirst ? [settled[1]!, settled[0]!] : [settled[0]!, settled[1]!];
       expect(a, 'pestaña sin casilla').toMatchObject({ code: CODE_422, status: 422 });
@@ -235,7 +235,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     const engine = await open(name);
     const g = google(engine);
     const token = await toUsernameStep(g);
-    expect(await g.choose.execute(token, { username: 'pestana.dos', adultDeclaration: true })).toEqual({ accountStatus: 'PENDING' });
+    expect(await g.choose.execute(token, { username: 'pestana.dos', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     expect(await outcome(g.choose.execute(token, { username: 'pestana.dos' }))).toMatchObject({ code: CODE_422, status: 422 });
     expect(await countByUsername(engine, 'pestana.dos')).toBe(1);
   }, 120_000);

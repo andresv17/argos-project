@@ -67,7 +67,7 @@ async function activated(options: { avatar?: Uint8Array | null; logger?: import(
 
 async function setAvatar(storage: ControlledStorage, bytes: Uint8Array, mime: string): Promise<void> {
   await storage.put(`pets/${PET}/avatar/${AVATAR_OBJECT}`, bytes, mime);
-  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(PET, AVATAR_OBJECT));
+  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(PET, AVATAR_OBJECT, null));
 }
 
 const get = (url: string, ip?: string) => api.app.inject({ method: 'GET', url, ...(ip === undefined ? {} : { remoteAddress: ip }) });

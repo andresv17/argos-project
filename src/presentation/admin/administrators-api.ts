@@ -5,12 +5,15 @@
  *
  * @implements REQ-ADM11-003, REQ-ADM11-005, NFR-011-001; SC-011-029, SC-011-034
  */
+import type { PasswordAdminRow } from './admin-password-api.ts';
 import type { DelegateStatus, DelegateView, PlatformRole, SelfView } from './administrators-view.ts';
 
 export interface DelegatePage {
   readonly items: readonly DelegateView[];
   readonly activeCount: number;
   readonly activeLimit: number;
+  /** 021 (Bloque O): cuentas con contraseña; vacía si el servidor no envía la clave. */
+  readonly passwordAdmins: readonly PasswordAdminRow[];
 }
 export type RowWrite = 'SAVE_ROLE' | 'DISABLE' | 'CANCEL_INVITATION' | 'REACTIVATE' | 'REINVITE';
 
@@ -28,9 +31,12 @@ const isInstantOrNull = (v: unknown): v is string | null => v === null || (typeo
 
 export function parseSelf(body: unknown): SelfView | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { [WIRE_ID]: delegateId, role, isRoot } = body as Record<string, unknown>;
+  const { [WIRE_ID]: delegateId, role, isRoot, displayName, avatarVersion } = body as Record<string, unknown>;
   if (typeof delegateId !== 'string' || !UUID.test(delegateId) || typeof role !== 'string' || !ROLE_SET.has(role) || typeof isRoot !== 'boolean') return null;
-  return { delegateId, role: role as PlatformRole, isRoot };
+  // 021 (#139): perfil opcional; un valor mal formado se descarta sin invalidar la sesión.
+  const name = typeof displayName === 'string' && displayName.trim() !== '' ? { displayName: displayName.trim() } : {};
+  const photo = typeof avatarVersion === 'number' && Number.isInteger(avatarVersion) && avatarVersion >= 1 ? { avatarVersion } : {};
+  return { delegateId, role: role as PlatformRole, isRoot, ...name, ...photo };
 }
 
 export function parseDelegate(raw: unknown): DelegateView | null {
@@ -58,9 +64,19 @@ export function parseDelegate(raw: unknown): DelegateView | null {
   };
 }
 
+export function parsePasswordAdmin(raw: unknown): PasswordAdminRow | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const accountId = r[WIRE_ID];
+  if (typeof accountId !== 'string' || !UUID.test(accountId) || typeof r.username !== 'string' || r.username.length === 0) return null;
+  if (typeof r.role !== 'string' || !ROLE_SET.has(r.role) || (r.status !== 'ACTIVE' && r.status !== 'DISABLED')) return null;
+  if (typeof r.mustChangePassword !== 'boolean' || typeof r.createdAt !== 'string') return null;
+  return { accountId, username: r.username, role: r.role as PlatformRole, status: r.status, mustChangePassword: r.mustChangePassword, createdAt: r.createdAt };
+}
+
 export function parseDelegatePage(body: unknown): DelegatePage | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { items, activeCount, activeLimit } = body as Record<string, unknown>;
+  const { items, activeCount, activeLimit, passwordAdmins } = body as Record<string, unknown>;
   if (!Array.isArray(items) || typeof activeCount !== 'number' || typeof activeLimit !== 'number') return null;
   const parsed: DelegateView[] = [];
   for (const raw of items) {
@@ -68,7 +84,16 @@ export function parseDelegatePage(body: unknown): DelegatePage | null {
     if (row === null) return null;
     parsed.push(row);
   }
-  return { items: parsed, activeCount, activeLimit };
+  const accounts: PasswordAdminRow[] = [];
+  if (passwordAdmins !== undefined) {
+    if (!Array.isArray(passwordAdmins)) return null;
+    for (const raw of passwordAdmins) {
+      const account = parsePasswordAdmin(raw);
+      if (account === null) return null;
+      accounts.push(account);
+    }
+  }
+  return { items: parsed, activeCount, activeLimit, passwordAdmins: accounts };
 }
 
 async function problemCode(response: Response): Promise<string | null> {

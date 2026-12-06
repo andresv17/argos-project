@@ -33,6 +33,9 @@ import { DomainError as DomainErrorV40 } from '../../../generated/v40/index.ts';
 // El catálogo de la feature 020 (v42, T2709, AD-20-04) añade ERR-SCENE-NO-PETS: undécima clase con el mismo contrato; es la que lanza `RequestSceneGenerationUseCase` (T2717), porque `scene-use-cases.ts` importa `DomainError` de `generated/v34`, congelado.
 import { DomainError as DomainErrorV42 } from '../../../generated/v42/index.ts';
 import { ERROR_CATALOG as ERROR_CATALOG_V40 } from '../../../generated/v40/errors/error-codes.ts';
+import { TermsRequiredError } from '../../../domain/auth/terms-acceptance.ts';
+import { AdminProblemError } from '../../../domain/admin/admin-problems.ts';
+import { AvatarProblemError } from '../../../domain/media/avatar-problems.ts';
 import { MAX_IMPORT_BYTES } from '../../../application/use-cases/backup-use-cases.ts';
 
 /** 429 por causa de la generacion de escenas (017 A2, REQ-BUG17-010): los segundos de espera viajan en `Retry-After`. */
@@ -57,8 +60,8 @@ function isFastifyRequestError(error: unknown): error is FastifyError {
  * Traduce cualquier error a un DomainError del catálogo.
  * @implements ERR-INTERNAL-UNEXPECTED, ERR-BACKUP-PAYLOAD-TOO-LARGE
  */
-export function toDomainError(error: unknown, request: FastifyRequest): DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40 | DomainErrorV42 {
-  if (error instanceof DomainError || error instanceof DomainErrorV31 || error instanceof DomainErrorV33 || error instanceof DomainErrorV34 || error instanceof DomainErrorV35 || error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38 || error instanceof DomainErrorV39 || error instanceof DomainErrorV40 || error instanceof DomainErrorV42) return error;
+export function toDomainError(error: unknown, request: FastifyRequest): DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40 | DomainErrorV42 | TermsRequiredError | AvatarProblemError | AdminProblemError {
+  if (error instanceof DomainError || error instanceof DomainErrorV31 || error instanceof DomainErrorV33 || error instanceof DomainErrorV34 || error instanceof DomainErrorV35 || error instanceof DomainErrorV36 || error instanceof DomainErrorV37 || error instanceof DomainErrorV38 || error instanceof DomainErrorV39 || error instanceof DomainErrorV40 || error instanceof DomainErrorV42 || error instanceof TermsRequiredError || error instanceof AvatarProblemError || error instanceof AdminProblemError) return error;
   if (isFastifyRequestError(error)) {
     // Medios y avatar (REQ-ARC-001, REQ-AVA-001): el cuerpo que supera el tope de lectura es ERR-MEDIA-TOO-LARGE (413), no un fallo de esquema.
     if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' && MEDIA_UPLOAD_PATH.test(requestPath(request))) return new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
@@ -75,14 +78,14 @@ export function toDomainError(error: unknown, request: FastifyRequest): DomainEr
  * Cuerpo `problem+json` de un error: en todo `5xx` el `detail` es el texto del catálogo vigente, nunca un texto propio del lanzador (AD-17-07 (4), NFR-017-002: un fallo interno no refleja datos en la respuesta).
  * @implements NFR-017-002
  */
-export function problemBodyOf(error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40 | DomainErrorV42, instance: string | null): Record<string, unknown> {
+export function problemBodyOf(error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40 | DomainErrorV42 | TermsRequiredError | AvatarProblemError | AdminProblemError, instance: string | null): Record<string, unknown> {
   const body: Record<string, unknown> = { ...error.toProblemDetails(instance) };
   const entry = (ERROR_CATALOG_V40 as Readonly<Record<string, { readonly detailTemplate: string } | undefined>>)[error.code];
   if (error.status >= 500 && entry !== undefined) body['detail'] = entry.detailTemplate;
   return body;
 }
 
-export function sendProblem(reply: FastifyReply, request: FastifyRequest, error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40 | DomainErrorV42): FastifyReply {
+export function sendProblem(reply: FastifyReply, request: FastifyRequest, error: DomainError | DomainErrorV31 | DomainErrorV33 | DomainErrorV34 | DomainErrorV35 | DomainErrorV36 | DomainErrorV37 | DomainErrorV38 | DomainErrorV39 | DomainErrorV40 | DomainErrorV42 | TermsRequiredError | AvatarProblemError | AdminProblemError): FastifyReply {
   const problem = problemBodyOf(error, requestPath(request));
   // 012, REQ-CAR12-009 (`CareLogConflict`): el 409 de doble registro lleva autor visible, hora y estado de la ocurrencia en conflicto (lo fija el caso de uso).
   const existing = (error as { existing?: unknown }).existing;

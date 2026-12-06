@@ -24,7 +24,7 @@ const ascii = (b: Uint8Array, at: number, n: number): string => String.fromCharC
 async function publicAvatar(bytes: Uint8Array, mime: string): Promise<{ status: number; type: string; body: Uint8Array }> {
   api = await createShareApi();
   await api.storage.put(`pets/${ARGOS.id}/avatar/${OBJECT_ID}`, bytes, mime);
-  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, OBJECT_ID));
+  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, OBJECT_ID, null));
   const cookie = await api.login('andres');
   const created = await api.call('POST', `/api/pets/${ARGOS.id}/share-links`, { cookie, body: {}, headers: { 'idempotency-key': KEY(1) } });
   const token = String((created.json as { url: string }).url).split('/shared/')[1]!;

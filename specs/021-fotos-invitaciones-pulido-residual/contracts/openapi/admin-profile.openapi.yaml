@@ -1,0 +1,211 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 021 (perfil propio del administrador en /admin, [GH:#139])
+  version: 0.2.0
+  description: >
+    Documento INCREMENTAL de la feature 021 (#139, decision de Neo 2026-12-04 que reabre DD-21-08): `GET /api/admin/me` (operationId getAdminSelf, 011 admin.openapi.yaml 1.8.0) gana dos
+    propiedades OPCIONALES de respuesta y se anade `GET /api/admin/me/avatar`. El nombre visible (`displayName`) y la foto salen de la CUENTA DE USUARIO cuyo correo VERIFICADO coincide con el
+    de la identidad de administracion (nunca una cuenta con ese correo sin verificar). Sin cuenta vinculada las propiedades no se envian (la forma de 011 queda intacta). No hay subida de imagen
+    en /admin: la foto se cambia en la cuenta de usuario. Misma cookie `argos_admin_session`; lectura: no renueva ni audita; `GET /api/admin/me` y `GET /api/admin/me/avatar` no llevan correo; `GET /api/admin/profile` lo devuelve solo si la cuenta tiene identidad de Google (opcional en cuentas solo con contrasena). El registro central de roles
+    declara ambas rutas para SUPER_ADMIN, OPERATOR y SUPPORT.
+    0.2.0 (T3131) anade la parte EDITABLE ya implementada: `GET`/`PUT /api/admin/profile` (nombre y preferencias, `If-Match`: 428 ausente, 412 obsoleto), la foto propia
+    (`PUT`/`GET`/`DELETE /api/admin/profile/avatar`, espacio de claves `admins/`, sin la clave en ninguna respuesta) y `POST /api/admin/session/revoke-others`. El sujeto es SIEMPRE el
+    `adminId` de la sesion (INV-021-012); ningun cuerpo ni respuesta lleva `adminId`. Con `argos_session` (cuenta de usuario) toda ruta responde el 404 uniforme (EDGE-021-030).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.2.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.2.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Keymaker T3131, [GH:#139]): +getAdminProfile, +updateAdminProfile, +putAdminProfileAvatar, +getAdminProfileAvatar, +deleteAdminProfileAvatar, +revokeOtherAdminSessions; el 428 usa ERR-ADM21-PRECONDITION-REQUIRED (admin-profile.error-catalog.json). Aditivo: /admin/me* sin cambios. 412 conserva ERR-ADM11-PRECONDITION-FAILED (decision de Neo). Aprobacion firmada por Neo."
+    previous_change_note: "0.1.0 DRAFT (Keymaker 2026-12-04, [GH:#139], pendiente de firma de Neo Nivel 2): getAdminSelf +displayName +avatarVersion (opcionales) y nueva operacion getAdminSelfAvatar. Aditivo: los clientes de 011 siguen validos."
+    traceability: [REQ-ADM21-003, REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, REQ-ADM21-009, INV-021-005, INV-021-012, INV-021-013, EDGE-021-030, EDGE-021-031, EDGE-021-032, T3151, T3131]
+  x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+  x-sdd-role-matrix:
+    SUPER_ADMIN_ONLY_NOTE: "SUPER_ADMIN esta incluido en TODAS las operaciones. La columna 'roles' lista el conjunto completo autorizado."
+    operations:
+      - { method: GET, path: /api/admin/me, operationId: getAdminSelf, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021" }
+      - { method: GET, path: /api/admin/me/avatar, operationId: getAdminSelfAvatar, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021" }
+      - { method: GET, path: /api/admin/profile, operationId: getAdminProfile, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021", note: "solo el propio perfil" }
+      - { method: PUT, path: /api/admin/profile, operationId: updateAdminProfile, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021", note: "solo el propio perfil" }
+      - { method: PUT, path: /api/admin/profile/avatar, operationId: putAdminProfileAvatar, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021" }
+      - { method: GET, path: /api/admin/profile/avatar, operationId: getAdminProfileAvatar, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021" }
+      - { method: DELETE, path: /api/admin/profile/avatar, operationId: deleteAdminProfileAvatar, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021" }
+      - { method: POST, path: /api/admin/session/revoke-others, operationId: revokeOtherAdminSessions, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021" }
+servers:
+  - url: http://127.0.0.1:3100/api
+    description: Servidor local (prefijo /api)
+security:
+  - adminSessionCookie: []
+paths:
+  /admin/me:
+    get:
+      operationId: getAdminSelf
+      summary: Rol efectivo y perfil visible del administrador conectado
+      responses:
+        '200':
+          description: Perfil propio. `displayName` y `avatarVersion` solo se envian si se conocen.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [adminId, role, isRoot]
+                properties:
+                  adminId: { type: string, format: uuid }
+                  role: { type: string, enum: [SUPER_ADMIN, OPERATOR, SUPPORT] }
+                  isRoot: { type: boolean }
+                  displayName: { type: string, minLength: 1, maxLength: 80, description: "displayName de la cuenta de usuario vinculada por correo verificado." }
+                  avatarVersion: { type: integer, minimum: 1, description: "Version de la foto de esa cuenta; ausente = sin foto." }
+        '404':
+          description: Sin sesion de administracion (404 uniforme).
+  /admin/me/avatar:
+    get:
+      operationId: getAdminSelfAvatar
+      summary: Foto de perfil del administrador conectado (proxy de la misma origen)
+      parameters:
+        - { name: v, in: query, required: false, schema: { type: integer, minimum: 1 }, description: "Version vigente; si coincide, Cache-Control private max-age 300; si no, private no-cache." }
+      responses:
+        '200':
+          description: Imagen JPEG, PNG o WebP saneada.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          description: Sin sesion (404 uniforme) o sin cuenta vinculada o sin foto (ERR-PRF11-AVATAR-NOT-FOUND); la interfaz cae a las iniciales del nombre.
+  /admin/profile:
+    get:
+      operationId: getAdminProfile
+      summary: "Perfil propio editable [REQ-ADM21-005]"
+      description: >
+        Devuelve nombre, preferencias y metodos de acceso del administrador DE LA SESION; sin fila de perfil, 200 con valores por defecto (nunca 404, EDGE-021-031). Emite `ETag` (opaco, por
+        administrador) para `If-Match`. `Cache-Control: no-store`. Nunca incluye `adminId`; `email` solo si la cuenta tiene identidad de Google.
+      x-sdd-requirements: [REQ-ADM21-005, INV-021-012, EDGE-021-031]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      responses:
+        '200':
+          description: Perfil propio (o valores por defecto).
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/admin-profile.schema.json#/$defs/AdminProfileView' }
+        '404': { $ref: '#/components/responses/Uniform404' }
+    put:
+      operationId: updateAdminProfile
+      summary: "Actualiza nombre y preferencias propios con If-Match [REQ-ADM21-005]"
+      description: >
+        Orden: sesion (404 uniforme), origen propio (403 ERR-AUTH-CSRF-REJECTED), `If-Match` ausente (428 ERR-ADM21-PRECONDITION-REQUIRED), forma del `If-Match` y del cuerpo (422
+        ERR-SCHEMA-VALIDATION-FAILED, incluidos campos extra como `adminId`), version obsoleta (412 ERR-ADM11-PRECONDITION-FAILED, sin escribir). Reemplazo parcial a nivel de campo raiz;
+        dos PUT concurrentes: solo uno gana. La auditoria registra quien y cuando, nunca el nombre ni las preferencias (INV-021-012).
+      x-sdd-requirements: [REQ-ADM21-005, REQ-ADM21-009, INV-021-012, EDGE-021-032]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      x-sdd-error-order: [ERR-AUTH-CSRF-REJECTED, ERR-ADM21-PRECONDITION-REQUIRED, ERR-SCHEMA-VALIDATION-FAILED, ERR-ADM11-PRECONDITION-FAILED]
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "ETag vigente del perfil (GET); ausente = 428" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'https://argos.local/contracts/schemas/admin-profile.schema.json#/$defs/AdminProfileUpdateInput' }
+      responses:
+        '200':
+          description: Perfil actualizado, con el nuevo `ETag`.
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/admin-profile.schema.json#/$defs/AdminProfileView' }
+        '403': { description: "ERR-AUTH-CSRF-REJECTED (origen ajeno o sin X-Argos-Request)" }
+        '404': { $ref: '#/components/responses/Uniform404' }
+        '412': { description: "ERR-ADM11-PRECONDITION-FAILED (If-Match obsoleto; no escribe)" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (cuerpo no objeto, vacio, propiedad sobrante, If-Match mal formado, nombre o preferencias invalidos)" }
+        '428': { description: "ERR-ADM21-PRECONDITION-REQUIRED (falta If-Match)" }
+  /admin/profile/avatar:
+    put:
+      operationId: putAdminProfileAvatar
+      summary: "Sube la foto propia (cuerpo crudo JPEG, PNG o WebP) [REQ-ADM21-006]"
+      description: >
+        Cuerpo crudo <= 512 KiB, cuadrado 64..1024 px, mismo saneo que la foto de cuenta; el `Content-Type` declarado debe coincidir con la firma del archivo. Un limite por administrador se
+        consume tras autenticar y ANTES de leer el cuerpo. La clave del objeto vive en el prefijo `admins/` y nunca sale (INV-021-013).
+      x-sdd-requirements: [REQ-ADM21-006, INV-021-013]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        '200':
+          description: Foto guardada.
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/admin-profile.schema.json#/$defs/AdminAvatarResult' }
+        '403': { description: "ERR-AUTH-CSRF-REJECTED" }
+        '404': { $ref: '#/components/responses/Uniform404' }
+        '413': { description: "ERR-MEDIA-TOO-LARGE" }
+        '415': { description: "ERR-MEDIA-TYPE-NOT-ALLOWED (tipo declarado distinto de la firma o no permitido)" }
+        '422': { description: "ERR-PRF11-AVATAR-INVALID-IMAGE (no cuadrada, fuera de 64..1024 o ilegible)" }
+        '429': { description: "ERR-RATE-LIMITED (limite por administrador)" }
+    get:
+      operationId: getAdminProfileAvatar
+      summary: "Foto propia del administrador de la sesion, sin respaldo a la cuenta vinculada [REQ-ADM21-006]"
+      x-sdd-requirements: [REQ-ADM21-006, INV-021-012, INV-021-013]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      parameters:
+        - { name: v, in: query, required: false, schema: { type: integer, minimum: 1 }, description: "Version vigente; si coincide, Cache-Control private max-age 300; si no, private no-cache." }
+      responses:
+        '200':
+          description: Imagen JPEG, PNG o WebP saneada (`X-Content-Type-Options nosniff`, `Vary Cookie`, `private`).
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404': { description: "Sin sesion (404 uniforme) o sin foto propia (ERR-PRF11-AVATAR-NOT-FOUND)" }
+    delete:
+      operationId: deleteAdminProfileAvatar
+      summary: "Quita la foto propia (idempotente) [REQ-ADM21-006]"
+      description: "Pone la foto en NULL y encola el borrado del objeto; la version no baja. Repetir devuelve 204."
+      x-sdd-requirements: [REQ-ADM21-006, INV-021-013]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      responses:
+        '204': { description: Foto quitada o ya ausente. }
+        '403': { description: "ERR-AUTH-CSRF-REJECTED" }
+        '404': { $ref: '#/components/responses/Uniform404' }
+  /admin/session/revoke-others:
+    post:
+      operationId: revokeOtherAdminSessions
+      summary: "Revoca las demas sesiones del mismo administrador y conserva la actual [REQ-ADM21-007]"
+      description: "Alcanza ambos origenes de acceso (Google y contrasena). Idempotente: sin otras sesiones, `revoked` = 0. La auditoria guarda solo el conteo."
+      x-sdd-requirements: [REQ-ADM21-007, INV-021-012]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      responses:
+        '200':
+          description: Conteo de sesiones revocadas.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/admin-profile.schema.json#/$defs/RevokeOtherSessionsResult' }
+        '403': { description: "ERR-AUTH-CSRF-REJECTED" }
+        '404': { $ref: '#/components/responses/Uniform404' }
+components:
+  securitySchemes:
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_admin_session
+  responses:
+    Uniform404:
+      description: 404 uniforme sin sesion de administracion (o con `argos_session`, EDGE-021-030); mismo cuerpo que en 009 y 011
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    ProblemDetails:
+      $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails'

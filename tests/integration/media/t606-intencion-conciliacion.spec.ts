@@ -94,7 +94,7 @@ describe('T606 conciliación diaria del prefijo pets/ (SC-ALM-031, REQ-GCS-006)'
     await eachEngine(null, async (e) => {
       const item = await upload(e, ANDRES, PDF());
       await e.storage.inner.put(`pets/${ARGOS.id}/avatar/${AVATAR_ID}`, JPEG(), 'image/jpeg');
-      await e.run((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_ID).then(() => undefined));
+      await e.run((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_ID, null).then(() => undefined));
       const queued = ORPHAN(3);
       await e.storage.inner.put(queued, PDF(), 'application/pdf');
       await e.run((r) => r.mediaQueue.enqueue(queued, 'INTENT', e.clock.nowIsoTimestamp()));

@@ -6,6 +6,7 @@
  * @implements REQ-AVA-001, REQ-AVA-002, REQ-AVA-003, REQ-UI2-003, REQ-UI-007
  */
 import { useState } from 'react';
+import { objectPositionOf, type AvatarFocusValue } from '../avatar-framing.ts';
 import { avatarImagePath, externalAvatarLink, OWNER_COLORS, petInitials, type OwnerColorToken } from '../view-model.ts';
 
 const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl', hero: 'h-32 w-32 text-4xl md:h-48 md:w-48 md:text-6xl' } as const;
@@ -37,10 +38,12 @@ export function AvatarExternalLink({ avatarUrl }: { readonly avatarUrl: string |
   );
 }
 
-export function PetAvatar({ name, petId, avatarVersion, colorToken, size, shape = 'round', wrapImage }: {
+export function PetAvatar({ name, petId, avatarVersion, avatarFocus = null, colorToken, size, shape = 'round', wrapImage }: {
   readonly name: string;
   readonly petId: string;
   readonly avatarVersion: number | null;
+  /** 021 N (REQ-PRF21-009): punto de encuadre; la foto completa se muestra con `object-fit: cover` y `object-position` (`null` = centrada, como las fotos anteriores). */
+  readonly avatarFocus?: AvatarFocusValue | null;
   readonly colorToken: OwnerColorToken | null;
   readonly size: 32 | 64 | 96 | 'hero';
   readonly shape?: 'round' | 'square';
@@ -55,7 +58,7 @@ export function PetAvatar({ name, petId, avatarVersion, colorToken, size, shape 
   // Aro de dueño solo en contexto de hogar (hay `colorToken`): decorativo, el texto «Dueño: …» siempre está.
   const ring = colorToken === null ? undefined : { boxShadow: `0 0 0 3px ${OWNER_COLORS[colorToken]}` };
   const initialsStyle = colorToken === null ? undefined : { backgroundColor: OWNER_COLORS[colorToken] };
-  const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />;
+  const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" style={{ objectPosition: objectPositionOf(avatarFocus) }} />;
   return (
     <span {...(wrapImage === undefined ? { 'aria-hidden': true as const } : {})} className={`relative inline-flex shrink-0 ${SIZE_CLASS[size]}`}>
       <span className={`inline-flex h-full w-full items-center justify-center overflow-hidden ${SHAPE_CLASS[shape]}`} {...(ring === undefined ? {} : { style: ring })}>

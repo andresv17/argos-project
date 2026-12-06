@@ -29,7 +29,7 @@ async function makeLink(body: unknown = {}, url = `/api/pets/${ARGOS.id}/share-l
 
 async function seedAvatar(petId: string, objectId: string, bytes: Uint8Array, mime: string): Promise<void> {
   await api.storage.put(`pets/${petId}/avatar/${objectId}`, bytes, mime);
-  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(petId, objectId));
+  await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(petId, objectId, null));
 }
 
 function expectSharedHeaders(r: ShareApiResponse, label: string): void {
@@ -214,7 +214,7 @@ describe('T1533 avatar compartido: TR-1 saneado en cada lectura (ENM-005-3.5.0)'
       ['animado', () => seedAvatar(ARGOS.id, OBJECT_ID, webpWith(0x02), 'image/webp')],
       ['ilegible', () => seedAvatar(ARGOS.id, OBJECT_ID_2, Uint8Array.from([0xff, 0xd8, 0x00, 0x01, 0x02]), 'image/jpeg')],
       ['firma que no es imagen (PDF)', () => seedAvatar(ARGOS.id, '77777777-7777-4777-8777-777777777703', Uint8Array.from(enc('%PDF-1.4 secreto')), 'image/jpeg')],
-      ['objeto ausente', async () => void (await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, '77777777-7777-4777-8777-777777777704')))],
+      ['objeto ausente', async () => void (await api.deps.uow.runInTransaction((r) => r.pets.replaceAvatar(ARGOS.id, '77777777-7777-4777-8777-777777777704', null)))],
     ];
     for (const [label, seed] of variants) {
       await seed();

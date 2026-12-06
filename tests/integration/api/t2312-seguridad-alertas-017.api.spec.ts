@@ -220,7 +220,7 @@ describe('T2312 (5) sin oraculo (INV-BUG17-002): la respuesta del READER no vari
 describe('T2312 (4) la UI refleja lo que entrega el servidor y no pinta alertas sin dato', () => {
   it('[CONTROL] con resumen neutro (READER) la UI no marca alerta: tono NEUTRAL y texto de Tipi «Ninguna mascota requiere atencion»', () => {
     expect(alertTone(NEUTRAL)).toBe('NEUTRAL');
-    expect(householdAlertsText([{ profile: { lifeStatus: 'ALIVE' } as never, alertsSummary: NEUTRAL }])).toBe('Ninguna mascota requiere atención');
+    expect(householdAlertsText([{ profile: { lifeStatus: 'ALIVE' } as never, alertsSummary: NEUTRAL, myRole: 'OWNER' }])).toBe('Ninguna mascota requiere atención');
   });
 
   it('[CONTROL] la SPA no decide por rol que alertas pintar (el filtrado es del servidor): ninguna rama de presentation/web mezcla `READER` con alertas', () => {

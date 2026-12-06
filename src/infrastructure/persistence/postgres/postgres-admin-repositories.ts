@@ -122,6 +122,10 @@ export function adminSessionRepository(client: PoolClientLike): AdminSessionRepo
       const result = await client.query('DELETE FROM admin_sessions WHERE admin_id = $1', [adminId]);
       return result.rowCount ?? 0;
     },
+    async revokeOthers(adminId, keepTokenHash, revokedAt) {
+      const result = await client.query('UPDATE admin_sessions SET revoked_at = $1 WHERE admin_id = $2 AND revoked_at IS NULL AND token_hash <> $3', [revokedAt, adminId, keepTokenHash ?? '']);
+      return result.rowCount ?? 0;
+    },
   };
 }
 

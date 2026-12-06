@@ -87,6 +87,7 @@ export async function seedInvitations(uow: UnitOfWorkPort, numbers: readonly num
         status: 'INVITED',
         createdAt: at(n),
         respondedAt: null,
+        inviteChannel: 'USERNAME',
       });
     }
   });

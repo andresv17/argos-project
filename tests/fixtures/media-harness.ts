@@ -28,10 +28,10 @@ export const DEFAULT_LIMITS: MediaLimits = { maxBytes: 10_485_760, maxBytesPerOw
 
 /** Bytes con la firma de cada tipo, rellenados hasta `size`. */
 export const PDF = (size = 64): Uint8Array => fill(size, [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
-// 020 (T2902..T2904, ENM-004-AVA-SANEO): las fotos se guardan SANEADAS y lo no saneable es 415, así que estas imágenes son contenedores válidos y MÍNIMOS (JPEG 8x8, PNG 8x8, WebP VP8L) sin metadatos,
+// 020 (T2902..T2904, ENM-004-AVA-SANEO): las fotos se guardan SANEADAS y lo no saneable es 415, así que estas imágenes son contenedores válidos y MÍNIMOS (JPEG 64x64, PNG 64x64, WebP VP8L 64x64: el mínimo de 021 N, REQ-PRF21-008) sin metadatos,
 // rellenados dentro de los píxeles hasta `size` (mínimo 27, 57 y 26 bytes): el saneado las deja idénticas y su tamaño se conserva.
 export const JPEG = (size = 64): Uint8Array => {
-  const head = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x08, 0x00, 0x08, 0x01, 0x01, 0x11, 0x00, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00];
+  const head = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x40, 0x00, 0x40, 0x01, 0x01, 0x11, 0x00, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00];
   const out = new Uint8Array(Math.max(size, head.length + 3));
   out.fill(0x01);
   out.set(head);
@@ -55,7 +55,7 @@ const pngChunk = (type: string, data: Uint8Array): Uint8Array => {
   return out;
 };
 export const PNG = (size = 64): Uint8Array => {
-  const ihdr = new Uint8Array([0, 0, 0, 8, 0, 0, 0, 8, 8, 2, 0, 0, 0]);
+  const ihdr = new Uint8Array([0, 0, 0, 64, 0, 0, 0, 64, 8, 2, 0, 0, 0]);
   const fixed = 8 + 25 + 12;
   const idat = new Uint8Array(Math.max(size - fixed - 12, 0)).fill(0x01);
   const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', new Uint8Array(0))];
@@ -76,7 +76,7 @@ export const WEBP = (size = 64): Uint8Array => {
   out.set([0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c], 8);
   view.setUint32(16, dataLength, true);
   out.fill(0x01, 20);
-  out.set([0x2f, 0x07, 0xc0, 0x01, 0x00], 20);
+  out.set([0x2f, 0x3f, 0xc0, 0x0f, 0x00], 20);
   return out;
 };
 export const text = (value: string): Uint8Array => new TextEncoder().encode(value);
@@ -116,6 +116,8 @@ export class ControlledStorage implements MediaStoragePort {
   down = false;
   /** Falla solo estas operaciones. */
   failing = new Set<string>();
+  /** Motivo saneado de los fallos simulados (021): `FORBIDDEN` imita un 403 del proveedor. */
+  reason: 'FORBIDDEN' | 'OTRO' = 'OTRO';
   /** Se ejecuta antes de cada `put` (puede esperar o provocar cambios concurrentes). */
   beforePut: ((key: string) => Promise<void>) | null = null;
   /** Solicitudes de `createReadUrl` recibidas (para comprobar disposición y nombre). */
@@ -129,7 +131,7 @@ export class ControlledStorage implements MediaStoragePort {
 
   private check(operation: 'put' | 'get' | 'delete' | 'list' | 'createReadUrl', key: string): void {
     this.operations.push(`${operation}:${key}`);
-    if (this.down || this.failing.has(operation)) throw new MediaStorageUnavailableError(operation);
+    if (this.down || this.failing.has(operation)) throw new MediaStorageUnavailableError(operation, this.reason);
   }
 
   async put(key: string, bytes: Uint8Array, contentType: string): Promise<void> {

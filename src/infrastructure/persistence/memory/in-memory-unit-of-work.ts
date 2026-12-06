@@ -46,6 +46,9 @@ import { isOwnerOfPet } from '../../../domain/access/pet-ownership.ts';
 import { EXPIRY_DAYS, type ShareLinkRecord, type ShareScope } from '../../../domain/sharing/share-link.ts';
 import type { UnitOfWorkPort } from '../../../application/ports/unit-of-work.port.ts';
 import type { AboutContentRecord, AboutContentRepositoryPort } from '../../../application/ports/about.port.ts';
+import type { AdminCredentialRecord, AdminCredentialRepositoryPort } from '../../../application/ports/admin-credential.port.ts';
+import type { AdminProfileRecord, AdminProfileRepositoryPort } from '../../../application/ports/admin-profile.port.ts';
+import type { AdminNotificationReadRepositoryPort } from '../../../application/ports/admin-notification-read.port.ts';
 import type {
   AdminAuditRecord,
   AdminAuditRepositoryPort,
@@ -123,6 +126,13 @@ export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryStat
   adminAudit?: AdminAuditRecord[];
   /** `admin_delegates` (feature 011); opcional: ausente = vacía. */
   adminDelegates?: AdminDelegateRecord[];
+  /** Acceso con contraseña y perfil propio del administrador (feature 021, O e I-bis); opcionales: ausentes = vacíos. */
+  adminCredentials?: AdminCredentialRecord[];
+  adminCredentialSessions?: AdminSessionRecord[];
+  adminCredentialAttempts?: Array<{ usernameLower: string; failedAt: string }>;
+  adminProfiles?: AdminProfileRecord[];
+  /** Estado «leido» de la campana de /admin (feature 021, P); opcional: ausente = vacio. */
+  adminNotificationReads?: Array<{ adminId: string; eventKey: string; eventCreatedAt: string; readAt: string }>;
   /** Co-propiedad (feature 012, #22): `pet_co_owners`, `owner_requests` y `pets.ownership_version` (sin entrada = 1); opcionales: ausentes = vacíos. */
   coOwners?: PetCoOwnerRecord[];
   ownerRequests?: OwnerRequestRecord[];
@@ -187,6 +197,11 @@ export function emptyMemoryState(): MemoryState {
     adminFlows: [],
     adminAudit: [],
     adminDelegates: [],
+    adminCredentials: [],
+    adminCredentialSessions: [],
+    adminCredentialAttempts: [],
+    adminProfiles: [],
+    adminNotificationReads: [],
     scenes: [],
     sceneAttempts: [],
     sceneConsents: [],
@@ -255,13 +270,15 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async update(user) {
       const index = state.users.findIndex((u) => u.id === user.id && u.username === user.username);
       if (index < 0) throw new Error(`users: el usuario ${user.id} no existe`);
-      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
+      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
       const prior = state.users[index]!.emailVerifiedAt;
       const priorStatus = state.users[index]!.accountStatus;
       const priorAdultAt = state.users[index]!.adultDeclaredAt;
       const priorAdultVersion = state.users[index]!.adultNoticeVersion;
+      const priorTermsAt = state.users[index]!.termsAcceptedAt; // 021: la aceptacion de T&C solo la fija `insert`
+      const priorTermsVersion = state.users[index]!.termsVersion;
       const priorPhone = state.users[index]!.phone; // el teléfono (012 #32) solo lo cambia `setPhone`
-      state.users[index] = { ...rest, ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }) };
+      state.users[index] = { ...rest, ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }) };
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
@@ -287,12 +304,19 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async findAvatar(userId) {
       if (!state.users.some((u) => u.id === userId)) return null;
-      return copy(state.userAvatars?.[userId] ?? { version: 0, objectId: null });
+      return copy(state.userAvatars?.[userId] ?? { version: 0, objectId: null, focus: null });
     },
-    async replaceAvatar(userId, objectId) {
+    async setAvatarFocus(userId, focus) {
+      const current = state.userAvatars?.[userId];
+      if (current === undefined || current.objectId === null) return null;
+      const next = { ...current, focus: { x: focus.x, y: focus.y } };
+      state.userAvatars![userId] = next;
+      return copy(next);
+    },
+    async replaceAvatar(userId, objectId, focus) {
       if (!state.users.some((u) => u.id === userId)) throw new Error('users: el usuario no existe');
       const avatars = (state.userAvatars ??= {});
-      const next = { version: (avatars[userId]?.version ?? 0) + 1, objectId };
+      const next = { version: (avatars[userId]?.version ?? 0) + 1, objectId, focus: focus === null ? null : { x: focus.x, y: focus.y } };
       avatars[userId] = next;
       return copy(next);
     },
@@ -304,7 +328,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     },
     async clearAvatar(userId) {
       const current = state.userAvatars?.[userId];
-      if (current !== undefined) state.userAvatars![userId] = { version: current.version, objectId: null };
+      if (current !== undefined) state.userAvatars![userId] = { version: current.version, objectId: null, focus: null };
     },
     async countReferences(userId) {
       return (
@@ -451,6 +475,11 @@ function invitationRepository(state: MemoryState): InvitationRepositoryPort {
     async deleteForHousehold(householdId) {
       state.invitations = state.invitations.filter((i) => i.householdId !== householdId);
     },
+    async purgeEmailInvitedBefore(cutoffInclusive, limit) {
+      const doomed = state.invitations.filter((i) => i.inviteChannel === 'EMAIL' && i.status === 'INVITED' && i.createdAt <= cutoffInclusive).map((i) => i.invitationId).slice(0, limit);
+      state.invitations = state.invitations.filter((i) => !doomed.includes(i.invitationId));
+      return doomed;
+    },
   };
 }
 
@@ -516,22 +545,33 @@ function petRepository(state: MemoryState): PetRepositoryPort {
     },
     async findAvatar(petId) {
       if (!state.pets.some((p) => p.id === petId)) return null;
-      return copy(state.avatars[petId] ?? { version: 0, objectId: null });
+      return copy(state.avatars[petId] ?? { version: 0, objectId: null, focus: null });
     },
-    async replaceAvatar(petId, objectId) {
+    async findAvatarFocuses(petIds) {
+      const wanted = new Set(petIds);
+      return new Map(state.pets.filter((p) => wanted.has(p.id)).map((p) => [p.id, state.avatars[p.id]?.objectId != null ? (state.avatars[p.id]!.focus ?? null) : null] as const));
+    },
+    async setAvatarFocus(petId, focus) {
+      const current = state.avatars[petId];
+      if (current === undefined || current.objectId === null) return null;
+      const next = { ...current, focus: { x: focus.x, y: focus.y } };
+      state.avatars[petId] = next;
+      return copy(next);
+    },
+    async replaceAvatar(petId, objectId, focus) {
       if (!state.pets.some((p) => p.id === petId)) throw new Error('FOREIGN KEY constraint failed');
-      const next = { version: (state.avatars[petId]?.version ?? 0) + 1, objectId };
+      const next = { version: (state.avatars[petId]?.version ?? 0) + 1, objectId, focus: focus === null ? null : { x: focus.x, y: focus.y } };
       state.avatars[petId] = next;
       return copy(next);
     },
     async clearAvatar(petId) {
       const current = state.avatars[petId];
-      if (current !== undefined) state.avatars[petId] = { version: current.version, objectId: null };
+      if (current !== undefined) state.avatars[petId] = { version: current.version, objectId: null, focus: null };
     },
     async raiseAvatarVersion(petId, version) {
       if (!state.pets.some((p) => p.id === petId)) return;
-      const current = state.avatars[petId] ?? { version: 0, objectId: null };
-      if (version > current.version) state.avatars[petId] = { version, objectId: current.objectId };
+      const current = state.avatars[petId] ?? { version: 0, objectId: null, focus: null };
+      if (version > current.version) state.avatars[petId] = { version, objectId: current.objectId, focus: current.focus };
     },
     ...memoryOwnershipOps(state),
   };
@@ -1086,6 +1126,173 @@ function adminSessionRepository(state: MemoryState): AdminSessionRepositoryPort 
       state.adminSessions = all().filter((s) => s.adminId !== adminId);
       return before - state.adminSessions.length;
     },
+    async revokeOthers(adminId, keepTokenHash, revokedAt) {
+      let changed = 0;
+      state.adminSessions = all().map((s) => {
+        if (s.adminId !== adminId || s.revokedAt !== null || s.tokenHash === keepTokenHash) return s;
+        changed += 1;
+        return { ...s, revokedAt };
+      });
+      return changed;
+    },
+  };
+}
+
+/** `admin_credentials`, sus sesiones e intentos (feature 021, Bloque O): paridad con SQLite/PostgreSQL; único por `admin_id` y por usuario en minúsculas; escrituras compare-and-set. */
+function memoryAdminCredentialRepository(state: MemoryState): AdminCredentialRepositoryPort {
+  const rows = (): AdminCredentialRecord[] => (state.adminCredentials ??= []);
+  const sessions = (): AdminSessionRecord[] => (state.adminCredentialSessions ??= []);
+  const attempts = (): Array<{ usernameLower: string; failedAt: string }> => (state.adminCredentialAttempts ??= []);
+  return {
+    async insertIfAbsent(record) {
+      if (rows().some((r) => r.adminId === record.adminId || r.usernameLower === record.usernameLower)) return false;
+      rows().push(copy(record));
+      return true;
+    },
+    async findByUsernameLower(usernameLower) {
+      return copy(rows().find((r) => r.usernameLower === usernameLower) ?? null);
+    },
+    async findByAdminId(adminId) {
+      return copy(rows().find((r) => r.adminId === adminId) ?? null);
+    },
+    async list(limit) {
+      return copy([...rows()].sort((a, b) => (a.createdAt === b.createdAt ? a.adminId.localeCompare(b.adminId) : a.createdAt.localeCompare(b.createdAt))).slice(0, limit));
+    },
+    async findPersonId(adminId) {
+      return rows().find((r) => r.adminId === adminId)?.personId ?? null;
+    },
+    async replacePassword(adminId, expectedHash, next) {
+      const index = rows().findIndex((r) => r.adminId === adminId && r.passwordHash === expectedHash);
+      if (index < 0) return false;
+      rows()[index] = { ...rows()[index]!, passwordHash: next.passwordHash, mustChangePassword: next.mustChangePassword, passwordChangedAt: next.passwordChangedAt, updatedAt: next.updatedAt };
+      return true;
+    },
+    async setStatus(adminId, status, updatedAt) {
+      const index = rows().findIndex((r) => r.adminId === adminId);
+      if (index < 0) return false;
+      rows()[index] = { ...rows()[index]!, status, updatedAt };
+      return true;
+    },
+    async anonymizeDisabledBefore(disabledBefore, now, onlyAdminId, excludeAdminIds) {
+      const retired: Array<{ adminId: string; formerUsernameLower: string }> = [];
+      rows().forEach((row, index) => {
+        if (onlyAdminId !== undefined && row.adminId !== onlyAdminId) return;
+        if (excludeAdminIds?.includes(row.adminId) === true) return;
+        if (row.status !== 'DISABLED' || row.updatedAt >= disabledBefore || row.passwordHash === NO_PASSWORD_SENTINEL) return;
+        const alias = `retirado-${row.adminId}`;
+        retired.push({ adminId: row.adminId, formerUsernameLower: row.usernameLower });
+        rows()[index] = { ...row, username: alias, usernameLower: alias, passwordHash: NO_PASSWORD_SENTINEL, personId: null, updatedAt: now };
+      });
+      return retired;
+    },
+    async insertSession(record) {
+      if (record.tokenHash.length !== 64) throw new Error('admin_credential_sessions: hash incoherente');
+      if (sessions().some((s) => s.tokenHash === record.tokenHash)) throw new Error('admin_credential_sessions: identificador duplicado');
+      sessions().push(copy(record));
+    },
+    async findSessionByTokenHash(tokenHash) {
+      return copy(sessions().find((s) => s.tokenHash === tokenHash) ?? null);
+    },
+    async touchSession(tokenHash, lastActivityAt) {
+      const index = sessions().findIndex((s) => s.tokenHash === tokenHash && s.revokedAt === null);
+      if (index >= 0) sessions()[index] = { ...sessions()[index]!, lastActivityAt };
+    },
+    async revokeSession(tokenHash, revokedAt) {
+      const index = sessions().findIndex((s) => s.tokenHash === tokenHash && s.revokedAt === null);
+      if (index < 0) return false;
+      sessions()[index] = { ...sessions()[index]!, revokedAt };
+      return true;
+    },
+    async revokeOtherSessions(adminId, keepTokenHash, revokedAt) {
+      let changed = 0;
+      state.adminCredentialSessions = sessions().map((s) => {
+        if (s.adminId !== adminId || s.revokedAt !== null || s.tokenHash === keepTokenHash) return s;
+        changed += 1;
+        return { ...s, revokedAt };
+      });
+      return changed;
+    },
+    async purgeSessionsCreatedBefore(cutoff) {
+      const before = sessions().length;
+      state.adminCredentialSessions = sessions().filter((s) => s.createdAt > cutoff);
+      return before - state.adminCredentialSessions.length;
+    },
+    async deleteSessionsByAdminId(adminId) {
+      const before = sessions().length;
+      state.adminCredentialSessions = sessions().filter((s) => s.adminId !== adminId);
+      return before - state.adminCredentialSessions.length;
+    },
+    async listFailures(usernameLower) {
+      return attempts().filter((a) => a.usernameLower === usernameLower).map((a) => a.failedAt).sort();
+    },
+    async replaceFailures(usernameLower, next) {
+      state.adminCredentialAttempts = [...attempts().filter((a) => a.usernameLower !== usernameLower), ...next.map((failedAt) => ({ usernameLower, failedAt }))];
+    },
+    async purgeFailuresBefore(cutoff) {
+      const before = attempts().length;
+      state.adminCredentialAttempts = attempts().filter((a) => a.failedAt >= cutoff);
+      return before - state.adminCredentialAttempts.length;
+    },
+  };
+}
+
+/** `admin_profiles` (feature 021, Bloque I-bis): una fila por administrador; `replace` es compare-and-set por `version` y la sube en uno. */
+function memoryAdminProfileRepository(state: MemoryState): AdminProfileRepositoryPort {
+  const rows = (): AdminProfileRecord[] => (state.adminProfiles ??= []);
+  const find = async (adminId: string): Promise<AdminProfileRecord | null> => copy(rows().find((r) => r.adminId === adminId) ?? null);
+  return {
+    find,
+    findForUpdate: find,
+    async insertIfAbsent(record) {
+      if (rows().some((r) => r.adminId === record.adminId)) return false;
+      rows().push(copy(record));
+      return true;
+    },
+    async deleteByAdminId(adminId) {
+      const index = rows().findIndex((r) => r.adminId === adminId);
+      if (index < 0) return false;
+      rows().splice(index, 1);
+      return true;
+    },
+    async replace(next, expectedVersion) {
+      const index = rows().findIndex((r) => r.adminId === next.adminId && r.version === expectedVersion);
+      if (index < 0) return false;
+      rows()[index] = { ...copy(next), version: expectedVersion + 1 };
+      return true;
+    },
+  };
+}
+
+/** `admin_notification_reads` (feature 021, Bloque P): PK `(adminId, eventKey)`; `markRead` es idempotente (la primera lectura gana) y el listado sigue el orden de SQL (evento mas reciente primero, desempate por clave). */
+function memoryAdminNotificationReadRepository(state: MemoryState): AdminNotificationReadRepositoryPort {
+  const rows = (): NonNullable<MemoryState['adminNotificationReads']> => (state.adminNotificationReads ??= []);
+  return {
+    async listReadKeys(adminId, sinceEventCreatedAt, limit) {
+      return rows()
+        .filter((r) => r.adminId === adminId && r.eventCreatedAt >= sinceEventCreatedAt)
+        .sort((a, b) => (a.eventCreatedAt === b.eventCreatedAt ? (a.eventKey < b.eventKey ? -1 : a.eventKey > b.eventKey ? 1 : 0) : a.eventCreatedAt < b.eventCreatedAt ? 1 : -1))
+        .slice(0, limit)
+        .map((r) => r.eventKey);
+    },
+    async markRead(adminId, events, readAt) {
+      let marked = 0;
+      for (const event of events) {
+        if (rows().some((r) => r.adminId === adminId && r.eventKey === event.key)) continue;
+        rows().push({ adminId, eventKey: event.key, eventCreatedAt: event.createdAt, readAt });
+        marked += 1;
+      }
+      return marked;
+    },
+    async purgeEventsCreatedBefore(cutoff, limit) {
+      const doomed = rows().filter((r) => r.eventCreatedAt < cutoff).slice(0, limit);
+      state.adminNotificationReads = rows().filter((r) => !doomed.includes(r));
+      return doomed.length;
+    },
+    async deleteByAdminId(adminId) {
+      const before = rows().length;
+      state.adminNotificationReads = rows().filter((r) => r.adminId !== adminId);
+      return before - rows().length;
+    },
   };
 }
 
@@ -1332,6 +1539,9 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     adminFlows: adminFlowRepository(state),
     adminAudit: adminAuditRepository(state),
     adminDelegates: adminDelegateRepository(state),
+    adminCredentials: memoryAdminCredentialRepository(state),
+    adminProfiles: memoryAdminProfileRepository(state),
+    adminNotificationReads: memoryAdminNotificationReadRepository(state),
     registrations: registrationRepository(state),
     adminParameters: adminParameterRepository(state),
     aboutContent: aboutContentRepository(state),

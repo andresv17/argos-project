@@ -1,0 +1,105 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos Pet Health & Biometric Tracker API - delta de la feature 021 (aceptacion de Terminos y Condiciones)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 021 (Bloque L, [GH:#149]): las dos operaciones de alta de cuenta cuyo CUERPO cambia por la
+    casilla de Terminos y Condiciones. Los OpenAPI de 004 y 010 permanecen sin cambio; estas operaciones los reemplazan en cuanto a
+    requestBody (mismos operationId, ruta, respuestas y limites). Errores en application/problem+json (RFC 9457).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-04, [GH:#149], pendiente de firma de Neo Nivel 2): registerUser y chooseGoogleUsername con termsAccepted obligatorio. Orden de validacion: la aceptacion se comprueba ANTES de la existencia del usuario o del correo (422 identico exista o no) y, en Google, ANTES de consumir el estado OAuth USERNAME. Guarda terms_accepted_at (reloj del servidor) y terms_version; sin IP. Cuentas anteriores intactas. El medidor de contrasena es solo de cliente y no cambia el contrato."
+    traceability: [REQ-REG21-001, REQ-REG21-002, REQ-REG21-003, REQ-REG21-005, INV-021-006, EDGE-021-015, EDGE-021-016]
+servers:
+  - url: http://127.0.0.1:3100/api
+    description: Servidor local (prefijo /api)
+tags:
+  - name: auth
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: registerUser
+      summary: "Registra un usuario con declaracion 18+ y aceptacion de Terminos y Condiciones; la cuenta nace PENDING y NO inicia sesion [REQ-REG21-001, REQ-REG21-002]"
+      description: "Sin `termsAccepted: true` responde 422 ERR-REG21-TERMS-REQUIRED con el mismo cuerpo exista o no el usuario o el correo (EDGE-021-015). Guarda `terms_accepted_at` y `terms_version` (valores de servidor). El resto es el de registerUser de 010."
+      x-sdd-change: CHANGED
+      x-sdd-requirements: [REQ-REG21-001, REQ-REG21-002, REQ-REG21-003, EDGE-021-015]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/terms-acceptance.schema.json#/$defs/RegisterUserWithTermsInput' }
+      responses:
+        '201':
+          description: "Solicitud creada: accountStatus PENDING; sin Set-Cookie ni fila de sesion"
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/identity.schema.json#/$defs/AccountStatusView' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422':
+          description: "ERR-REG21-TERMS-REQUIRED (casilla ausente o distinta de `true`; uniforme) o ERR-MEN10-ADULT-DECLARATION-REQUIRED / ERR-SCHEMA-VALIDATION-FAILED / ERR-AUTH-WEAK-PASSWORD del resto del cuerpo"
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /auth/google/username:
+    post:
+      tags: [auth]
+      operationId: chooseGoogleUsername
+      summary: "Primer acceso con Google: elige el username, declara 18+ y acepta Terminos y Condiciones [REQ-REG21-001, REQ-REG21-002, EDGE-021-016]"
+      description: "`termsAccepted` se valida ANTES de consumir el estado USERNAME (argos_oauth): el 422 no consume el estado ni retira la cookie y el reintento con la casilla crea la cuenta. El resto es el de chooseGoogleUsername de 010."
+      x-sdd-change: CHANGED
+      x-sdd-requirements: [REQ-REG21-001, REQ-REG21-002, REQ-REG21-003, EDGE-021-016]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CsrfHeader' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../schemas/terms-acceptance.schema.json#/$defs/GoogleChooseUsernameWithTermsInput' }
+      responses:
+        '201':
+          description: "Cuenta creada en PENDING sin sesion; argos_oauth se retira solo en este caso"
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/identity.schema.json#/$defs/AccountStatusView' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422':
+          description: "ERR-REG21-TERMS-REQUIRED (el estado OAuth sigue valido) o los errores de 010 del resto del cuerpo"
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+
+components:
+  parameters:
+    CsrfHeader:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera anti-CSRF global; si falta, ERR-AUTH-CSRF-REJECTED"
+      schema: { type: string, const: '1' }
+  responses:
+    Problem:
+      description: Error tipado del catalogo incremental de la 021 o de los heredados (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    ProblemDetails:
+      $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails'

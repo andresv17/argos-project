@@ -255,7 +255,7 @@ export class InviteMemberUseCase {
       const open = (await repositories.invitations.listByHousehold(householdId)).filter((i) => i.status === 'INVITED');
       const real = eligible && !open.some((i) => i.inviteeUserId === invitee.id);
       const id = this.deps.ids.nextId();
-      const invitation: InvitationRecord = { invitationId: id, householdId, inviteeUsername: emailInviteLabel(id), inviteeUserId: real ? invitee.id : null, roleOnJoin, invitedByUserId: userId, status: 'INVITED', createdAt: now, respondedAt: null };
+      const invitation: InvitationRecord = { invitationId: id, householdId, inviteeUsername: emailInviteLabel(id), inviteeUserId: real ? invitee.id : null, roleOnJoin, invitedByUserId: userId, status: 'INVITED', createdAt: now, respondedAt: null, inviteChannel: 'EMAIL' };
       await repositories.invitations.save(invitation);
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: null, next: invitation });
       if (real) await notifyHouseholdInvited(this.deps, repositories, invitation, now);
@@ -264,7 +264,7 @@ export class InviteMemberUseCase {
   }
 
   private invitationOf(householdId: string, username: string, inviteeUserId: string | null, roleOnJoin: InviteMemberInput['roleOnJoin'], invitedByUserId: string, now: string): InvitationRecord {
-    return { invitationId: this.deps.ids.nextId(), householdId, inviteeUsername: username, inviteeUserId, roleOnJoin, invitedByUserId, status: 'INVITED', createdAt: now, respondedAt: null };
+    return { invitationId: this.deps.ids.nextId(), householdId, inviteeUsername: username, inviteeUserId, roleOnJoin, invitedByUserId, status: 'INVITED', createdAt: now, respondedAt: null, inviteChannel: 'USERNAME' };
   }
 }
 
@@ -591,8 +591,9 @@ export class GetHouseholdPetsUseCase {
       );
       const pets = [];
       const avatars = await repositories.pets.findAvatarVersions(entries.map((entry) => entry.pet.id));
+      const focuses = await repositories.pets.findAvatarFocuses(entries.map((entry) => entry.pet.id)); // 021 Bloque N
       for (const entry of entries) {
-        const card = buildPetCard(entry.pet, entry.owner, entry.myRole, await repositories.records.listForPet(entry.pet.id), today, avatars.get(entry.pet.id) ?? null);
+        const card = buildPetCard(entry.pet, entry.owner, entry.myRole, await repositories.records.listForPet(entry.pet.id), today, avatars.get(entry.pet.id) ?? null, focuses.get(entry.pet.id) ?? null);
         if (keepsCard(query, card)) pets.push(card);
       }
       return { household: (await repositories.households.findById(householdId))!, pets };

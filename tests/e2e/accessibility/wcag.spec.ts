@@ -69,6 +69,7 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await page.getByLabel('Contraseña (10 a 128, con mayúscula, número y símbolo)').fill('corta');
     await page.getByLabel('Confirmar contraseña').fill('corta');
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Registrarme' }).click();
     await expect(page.getByText('La contraseña debe tener entre 10 y 128 caracteres')).toBeVisible();
     expect([...empty, ...(await accessibilityFindings(page, 'registro-errores'))]).toEqual([]);
@@ -128,7 +129,8 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await member.goto('/households');
     await expect(member.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     const findings = await accessibilityFindings(member, 'hogares-member');
-    await member.getByRole('link', { name: 'Mascotas' }).click();
+    await member.getByRole('link', { name: 'Mascotas', exact: true }).click();
+    await member.getByRole('tab', { name: 'Mis Tipis' }).click(); // 021 (REQ-DEU21-001): la pestaña del Tipi solo existe dentro de «Mis Tipis»
     await member.getByRole('tab', { name: HOUSE }).click();
     await member.getByRole('option', { name: /Argos/ }).click();
     await expect(member.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();

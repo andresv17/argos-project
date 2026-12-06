@@ -54,7 +54,7 @@ const setAdminOAuthCookie = (reply: FastifyReply, token: string, secure: boolean
 const clearAdminOAuthCookie = (reply: FastifyReply, secure: boolean): void => {
   reply.clearCookie(ADMIN_OAUTH_COOKIE, { httpOnly: true, sameSite: 'lax', path: ADMIN_OAUTH_COOKIE_PATH, secure });
 };
-const setAdminSessionCookie = (reply: FastifyReply, token: string, secure: boolean): void => {
+export const setAdminSessionCookie = (reply: FastifyReply, token: string, secure: boolean): void => {
   reply.setCookie(ADMIN_SESSION_COOKIE, token, { httpOnly: true, sameSite: 'strict', path: ADMIN_SESSION_COOKIE_PATH, maxAge: ADMIN_SESSION_MAX_AGE_SECONDS, secure });
 };
 const clearAdminSessionCookie = (reply: FastifyReply, secure: boolean): void => {
@@ -224,23 +224,72 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
   app.get('/api/admin/me', async (request, reply) => {
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
-    return noStore(reply).status(200).send({ adminId: session.adminId, role: session.role, isRoot: session.isRoot });
+    // 021 (#139): nombre visible y versión de la foto de la cuenta vinculada por correo verificado; las claves solo salen si se conocen (la forma de 011 no cambia sin cuenta vinculada).
+    const profile = await useCases.adminGetProfile.execute(session.adminId);
+    return noStore(reply)
+      .status(200)
+      .send({ adminId: session.adminId, role: session.role, isRoot: session.isRoot, ...(profile.displayName === null ? {} : { displayName: profile.displayName }), ...(profile.avatarVersion === null ? {} : { avatarVersion: profile.avatarVersion }) });
   });
+
+  // Foto de perfil del administrador conectado (021, #139): la imagen de SU cuenta vinculada, por proxy de la misma origen y solo con la cookie `argos_admin_session`; el id nunca viene del cliente.
+  app.get<{ Querystring: { v?: unknown } }>('/api/admin/me/avatar', async (request, reply) => {
+    const session = adminSessionOfRequest(request);
+    if (session === undefined) return uniformNotFound(reply);
+    const image = await useCases.adminGetAvatar.execute(session.adminId, request.query.v);
+    return reply
+      .header('cache-control', image.cacheable ? 'private, max-age=300' : 'private, no-cache')
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .type(image.contentType)
+      .send(Buffer.from(image.bytes));
+  });
+
+  // Estado leido de la campana (021, Bloque P, #139; admin-notifications.openapi.yaml 0.1.0). Orden: sesion (404 uniforme, puerta unica) -> origen propio (403, ANTES de leer el cuerpo) -> esquema (422) -> efecto.
+  // El sujeto es SIEMPRE la sesion (INV-021-014); la lectura no renueva ni audita y la escritura audita solo el conteo.
+  app.get('/api/admin/notifications/read-state', async (request, reply) => {
+    const session = adminSessionOfRequest(request);
+    if (session === undefined) return uniformNotFound(reply);
+    return noStore(reply).status(200).send(await useCases.adminGetNotificationReadState.execute(session.adminId));
+  });
+
+  app.put<{ Body: unknown }>(
+    '/api/admin/notifications/read',
+    {
+      onRequest: async (request, reply): Promise<FastifyReply | undefined> => {
+        if (adminSessionOfRequest(request) === undefined) return uniformNotFound(reply);
+        if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+        return undefined;
+      },
+    },
+    async (request, reply) => {
+      const session = adminSessionOfRequest(request)!;
+      return noStore(reply).status(200).send(await useCases.adminMarkNotificationsRead.execute({ adminId: session.adminId, body: jsonBody(request.body) }));
+    },
+  );
 
   // Administradores delegados (011, REQ-ADM11-001..007). Orden: X-Argos-Request (403, hook global) -> sesion (404) -> rol (403, puerta unica, antes del cuerpo) -> origen -> esquema (422) -> efecto.
   // Sin DELETE: la baja es solo `DISABLED` (H-9). Las escrituras con `If-Match` devuelven el delegado y su `ETag`.
   app.get('/api/admin/administrators', async (request, reply) => {
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
-    return noStore(reply).status(200).send(await useCases.adminListDelegates.execute({ actorAdminId: session.adminId }));
+    const page = await useCases.adminListDelegates.execute({ actorAdminId: session.adminId });
+    // 021 (Bloque O): las cuentas con contraseña viajan aparte (`passwordAdmins`); la clave solo sale si hay alguna, de modo que la forma de 011 no cambia sin ellas.
+    const passwordAdmins = await useCases.adminListPasswordAdmins.execute();
+    return noStore(reply).status(200).send(passwordAdmins.length === 0 ? page : { ...page, passwordAdmins });
   });
 
   app.post<{ Body: unknown }>('/api/admin/administrators', async (request, reply) => {
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    const body = jsonBody(request.body);
+    // 021 (Bloque O, DD-21-19): `mode: "PASSWORD"` crea una cuenta con usuario y contraseña temporal (se devuelve UNA vez, `no-store`); sin `mode` rige el alta por correo de 011.
+    if (typeof body === 'object' && body !== null && !Array.isArray(body) && 'mode' in body) {
+      const created = await useCases.adminCreatePasswordAdmin.execute({ actorAdminId: session.adminId, body });
+      return noStore(reply).status(201).send(created);
+    }
     // Respuesta UNIFORME (H-4): el mismo 202 y cuerpo para alta nueva, duplicado, correo raiz y correo de un usuario; sin adminId.
-    await useCases.adminInviteDelegate.execute({ actorAdminId: session.adminId, body: jsonBody(request.body) });
+    await useCases.adminInviteDelegate.execute({ actorAdminId: session.adminId, body });
     return noStore(reply).status(202).send({ accepted: true });
   });
 
@@ -256,6 +305,9 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    // 021 (Bloque O, EDGE-021-029): si el id es una cuenta con contraseña se deshabilita aquí (revoca sus sesiones); si no, sigue el delegado de Google.
+    const password = await useCases.adminSetPasswordAdminStatus.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, to: 'DISABLED' });
+    if (password !== null) return noStore(reply).status(200).send(password);
     const view = await useCases.adminDisableDelegate.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, ifMatch: request.headers['if-match'] });
     return noStore(reply).header('etag', view.etag).status(200).send(view);
   });
@@ -264,6 +316,8 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     const session = adminSessionOfRequest(request);
     if (session === undefined) return uniformNotFound(reply);
     if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    const password = await useCases.adminSetPasswordAdminStatus.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, to: 'ACTIVE' });
+    if (password !== null) return noStore(reply).status(200).send(password);
     const view = await useCases.adminReactivateDelegate.execute({ actorAdminId: session.adminId, adminId: request.params.adminId, ifMatch: request.headers['if-match'], body: jsonBody(request.body) });
     return noStore(reply).header('etag', view.etag).status(200).send(view);
   });

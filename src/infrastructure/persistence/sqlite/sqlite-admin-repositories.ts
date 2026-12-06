@@ -114,6 +114,7 @@ export function adminSessionRepository(db: SqliteDatabase): AdminSessionReposito
   const revoke = db.prepare('UPDATE admin_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL');
   const purge = db.prepare('DELETE FROM admin_sessions WHERE created_at <= ?');
   const removeByAdmin = db.prepare('DELETE FROM admin_sessions WHERE admin_id = ?');
+  const revokeOthers = db.prepare('UPDATE admin_sessions SET revoked_at = ? WHERE admin_id = ? AND revoked_at IS NULL AND token_hash <> ?');
   return {
     async insert(record: AdminSessionRecord) {
       insert.run(record.tokenHash, record.adminId, record.createdAt, record.lastActivityAt, record.revokedAt);
@@ -133,6 +134,9 @@ export function adminSessionRepository(db: SqliteDatabase): AdminSessionReposito
     },
     async deleteByAdminId(adminId) {
       return removeByAdmin.run(adminId).changes;
+    },
+    async revokeOthers(adminId, keepTokenHash, revokedAt) {
+      return revokeOthers.run(revokedAt, adminId, keepTokenHash ?? '').changes;
     },
   };
 }

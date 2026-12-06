@@ -28,7 +28,7 @@ interface DateFieldProps {
 
 const SEGMENT_LABEL: Readonly<Record<SegmentName, string>> = { day: 'Día', month: 'Mes', year: 'Año' };
 const SEGMENT_PLACEHOLDER: Readonly<Record<SegmentName, string>> = { day: 'DD', month: 'MM', year: 'AAAA' };
-const SEGMENT_WIDTH: Readonly<Record<SegmentName, string>> = { day: 'w-10 min-w-0 shrink', month: 'w-10 min-w-0 shrink', year: 'w-12 min-w-0 shrink' };
+const SEGMENT_WIDTH: Readonly<Record<SegmentName, string>> = { day: 'w-11 min-w-11 shrink-0 -mx-0.5', month: 'w-11 min-w-11 shrink-0 -mx-0.5', year: 'w-12 min-w-12 shrink-0' };
 
 const initialSegments = (value: string): DateSegments => parseDateText(value)?.segments ?? EMPTY_SEGMENTS;
 

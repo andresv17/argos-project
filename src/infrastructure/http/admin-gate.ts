@@ -10,6 +10,7 @@
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { AdminProblemError } from '../../domain/admin/admin-problems.ts';
 import { DomainError } from '../../generated/v37/index.ts';
 import { adminRouteAccess } from './admin-role-registry.ts';
 import { setAdminSessionOfRequest } from './admin-session-context.ts';
@@ -18,6 +19,8 @@ import type { UseCases } from './routes/use-cases.ts';
 
 const READ_METHODS = new Set(['GET', 'HEAD']);
 const SESSION_PATH = '/api/admin/session';
+/** Con la contraseña temporal vigente (INV-021-011) solo estas rutas responden 2xx: el cambio de contraseña y el cierre de sesión. */
+const WHILE_PASSWORD_CHANGE_REQUIRED: ReadonlySet<string> = new Set(['POST /api/admin/session/password', 'DELETE /api/admin/session']);
 
 /** `true` si la ruta montada pertenece a `/api/admin/*` y tiene su propio manejador (no el comodín de respaldo). */
 const isOwnAdminRoute = (routeUrl: string | undefined): routeUrl is string => routeUrl !== undefined && routeUrl.startsWith('/api/admin/') && !routeUrl.endsWith('*');
@@ -33,6 +36,7 @@ export function registerAdminGate(app: FastifyInstance, useCases: Pick<UseCases,
     const session = await useCases.adminAuthenticate.execute(adminSessionTokenOf(request), { renew: access === undefined ? false : renew, ...(access === undefined || access.pre_session ? {} : { renewForRole: access.allows }) });
     // Sin sesión o sin acceso (DENIED) y también una ruta montada pero sin declarar: el mismo 404 uniforme (deny-by-default).
     if (session === null || access === undefined) return uniformNotFound(reply);
+    if (session.mustChangePassword && !WHILE_PASSWORD_CHANGE_REQUIRED.has(`${request.method} ${routeUrl}`)) throw new AdminProblemError('ERR-ADM21-PASSWORD-CHANGE-REQUIRED');
     if (!access.allows(session.role)) throw new DomainError('ERR-ADM11-ROLE-NOT-AUTHORIZED');
     setAdminSessionOfRequest(request, session);
     return undefined;

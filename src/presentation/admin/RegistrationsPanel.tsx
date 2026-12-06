@@ -6,6 +6,7 @@
  * @implements REQ-APR9-005, NFR-009-001; SC-009-006, SC-009-008
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { StatusBubble } from './StatusBubble.tsx';
 import {
   decideRegistration,
   fetchPendingCount,
@@ -22,11 +23,13 @@ import {
   DECISION_NOT_FOUND,
   LOAD_FAILED,
   METHOD_LABEL,
+  REGISTRATIONS_EMPTY,
   WARNING_TEXT,
   confirmQuestion,
   decisionDone,
   formatRequestedAt,
   pendingCountText,
+  showPendingSubtitle,
 } from './registrations-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -157,7 +160,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
             <p className="mt-1 text-base font-semibold text-text-muted">No se pudo cargar el contador de pendientes.</p>
           ) : count === null ? (
             <p className="mt-1 text-base font-semibold text-text-muted">Cargando contador…</p>
-          ) : (
+          ) : !showPendingSubtitle({ listReady: listState === 'ready', items: items.length }) ? null : (
             <p data-testid="pending-count" className="mt-1 text-base font-semibold text-text-muted">
               {pendingCountText(count.pending)}
             </p>
@@ -175,22 +178,22 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
         {message?.kind === 'ok' ? message.text : ''}
       </div>
       {message?.kind === 'error' ? (
-        <div role="alert" className="mt-3 text-sm font-medium text-danger">
-          {message.text}
+        <div className="mt-3">
+          <StatusBubble variant="error">{message.text}</StatusBubble>
         </div>
       ) : null}
 
       <div className="mt-4" aria-busy={listState === 'loading' ? 'true' : undefined} onKeyDown={onKeyDown}>
         {listState === 'loading' ? <p className="text-base text-text-primary">Cargando solicitudes…</p> : null}
         {listState === 'error' ? (
-          <div role="alert" className="grid gap-3">
-            <p className="text-sm font-medium text-danger">{LOAD_FAILED}</p>
+          <div className="grid gap-3">
+            <StatusBubble variant="error">{LOAD_FAILED}</StatusBubble>
             <button type="button" className={OUTLINE} onClick={() => void loadFirstPage()}>
               Reintentar
             </button>
           </div>
         ) : null}
-        {listState === 'ready' && items.length === 0 ? <p className="text-base text-text-primary">No hay solicitudes por revisar.</p> : null}
+        {listState === 'ready' && items.length === 0 ? <StatusBubble variant="guide">{REGISTRATIONS_EMPTY}</StatusBubble> : null}
         {listState === 'ready' && items.length > 0 ? (
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-4" aria-label="Solicitudes por fecha de solicitud, de la más antigua a la más reciente">
             {items.map((item, index) => {
@@ -252,8 +255,8 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
               {moreBusy ? 'Cargando…' : 'Cargar más solicitudes'}
             </button>
             {moreError ? (
-              <div role="alert" className="mt-2 text-sm font-medium text-danger">
-                {LOAD_FAILED}
+              <div className="mt-2">
+                <StatusBubble variant="error">{LOAD_FAILED}</StatusBubble>
               </div>
             ) : null}
           </div>

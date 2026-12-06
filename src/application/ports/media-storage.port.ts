@@ -51,9 +51,18 @@ export interface MediaReadUrl {
 
 export type MediaStorageOperation = 'put' | 'get' | 'delete' | 'list' | 'createReadUrl';
 
+/**
+ * Motivo SANEADO del fallo (021, REQ-FOT21-002): `FORBIDDEN` solo cuando el proveedor respondió 403 (permisos IAM); todo lo demás es `OTRO`. Es una constante de dos valores: nunca lleva el mensaje, la ruta
+ * ni el nombre del objeto del error original.
+ */
+export type MediaStorageFailureReason = 'FORBIDDEN' | 'OTRO';
+
 /** El almacenamiento no respondió o falló. Sin datos del objeto ni del SDK. @implements NFR-ALM-002, ERR-MEDIA-STORAGE-UNAVAILABLE */
 export class MediaStorageUnavailableError extends Error {
-  constructor(public readonly operation: MediaStorageOperation) {
+  constructor(
+    public readonly operation: MediaStorageOperation,
+    public readonly reason: MediaStorageFailureReason = 'OTRO',
+  ) {
     super('Almacenamiento de medios no disponible.');
     this.name = 'MediaStorageUnavailableError';
   }

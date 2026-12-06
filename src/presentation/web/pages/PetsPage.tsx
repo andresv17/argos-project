@@ -13,11 +13,11 @@ import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
 import { activeTabToUrl, qrTabPolicy, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
-import { PetCardList, PetFilter } from '../components/PetCards.tsx';
+import { PetCardList, PetFilter, shouldShowSelectPrompt } from '../components/PetCards.tsx';
 import { PetsRailAddButton, nextModeOnAddToggle } from '../components/PetsRailAddButton.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
-import { AvatarEditor } from '../components/AvatarCropper.tsx';
+import { AvatarEditor } from '../components/AvatarFramer.tsx';
 import { PetReferenceNote } from '../components/HouseholdPhoto.tsx';
 import { ClinicalFilesPanel } from '../components/ClinicalFilesPanel.tsx';
 import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
@@ -50,12 +50,17 @@ import {
   type PetCardView,
   type PetDashboardView,
   type PetFilterValue,
+  avatarFocusOf,
   avatarVersionOf,
   canSeeAlerts,
   type HouseholdView,
   type Schemas,
   ownedPetCards,
 } from '../view-model.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
+import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
+import { sessionCache, swrRead } from '../swr-cache.ts';
+import { canReadPetLocation } from '../pet-tips.ts';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
 
@@ -72,6 +77,8 @@ export function PetsPage(): JSX.Element {
   const [species, setSpecies] = useState<PetFilterValue | ''>('');
   const searchText = useDebouncedValue(q);
   const [cards, setCards] = useState<PetCardView[]>([]);
+  // 021 (T3024, REQ-PER21-004): hasta la primera respuesta de las tarjetas se muestra el esqueleto (no el vacío); con datos en memoria (SWR) no hay espera.
+  const [cardsLoaded, setCardsLoaded] = useState(false);
   const [coOwnedPetIds, setCoOwnedPetIds] = useState<ReadonlySet<string>>(new Set());
   const [activePetId, setActivePetId] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<PetDashboardView | null>(null);
@@ -96,38 +103,65 @@ export function PetsPage(): JSX.Element {
       });
   }, [api]);
 
-  const loadCards = useCallback(async (): Promise<void> => {
+  // 021 (T3024, REQ-PER21-001, DD-21-06): las lecturas de tarjetas y ficha pasan por la caché SWR en memoria (clave usuario + ruta). `fresh` (mutaciones y recargas explícitas) invalida y relee sin pintar datos viejos.
+  const userId = user?.id ?? null;
+  const invalidatePets = useCallback((): void => {
+    if (userId !== null) sessionCache.invalidate(userId);
+  }, [userId]);
+  // 021 (T3026, REQ-PER21-003): `options` cambia de identidad al llegar `/households`; leerlo por ref evita relanzar `GET /pets` (lectura duplicada) cuando el contexto elegido no cambió.
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const loadCards = useCallback(async (fresh = false): Promise<void> => {
     const ticket = ++cardsRequest.current;
-    const context = options.find((o) => o.id === contextId)?.context ?? { kind: 'MINE' as const };
-    try {
-      const query: { q?: string; filter?: PetFilterValue } = {};
-      if (searchText.trim() !== '') query.q = searchText.trim();
-      if (species !== '') query.filter = species;
-      const next: PetCardView[] =
-        context.kind === 'MINE'
-          ? ownedPetCards(await unwrap(api.GET('/pets', { params: { query } })))
-          : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query } }))).pets;
-      if (ticket !== cardsRequest.current) return;
-      setCards(next);
-      setActivePetId((current) => (current !== null && next.some((c) => c.profile.id === current) ? current : (next[0]?.profile.id ?? null)));
-    } catch (e) {
-      if (ticket === cardsRequest.current) setError(messageOf(e));
+    const context = optionsRef.current.find((o) => o.id === contextId)?.context ?? { kind: 'MINE' as const };
+    const query: { q?: string; filter?: PetFilterValue } = {};
+    if (searchText.trim() !== '') query.q = searchText.trim();
+    if (species !== '') query.filter = species;
+    if (fresh) invalidatePets();
+    const search = new URLSearchParams(query as Record<string, string>).toString();
+    const resource = context.kind === 'MINE' ? `/pets?${search}` : `/households/${context.householdId}/pets?${search}`;
+    const result = await swrRead<PetCardView[]>({
+      cache: sessionCache,
+      userId,
+      resource,
+      fetcher: async () => {
+        const next: PetCardView[] =
+          context.kind === 'MINE'
+            ? ownedPetCards(await unwrap(api.GET('/pets', { params: { query } })))
+            : (await unwrap(api.GET('/households/{householdId}/pets', { params: { path: { householdId: context.householdId }, query } }))).pets;
+        return next;
+      },
+      onData: (next) => {
+        if (ticket !== cardsRequest.current) return;
+        setCards(next);
+        setCardsLoaded(true);
+        setActivePetId((current) => (current !== null && next.some((c) => c.profile.id === current) ? current : (next[0]?.profile.id ?? null)));
+      },
+    });
+    if (!result.ok && ticket === cardsRequest.current) {
+      setError(messageOf(result.error));
+      setCardsLoaded(true);
     }
-  }, [api, options, contextId, searchText, species]);
+  }, [api, contextId, searchText, species, userId, invalidatePets]);
 
-  const loadDashboard = useCallback(async (): Promise<void> => {
+  const loadDashboard = useCallback(async (fresh = false): Promise<void> => {
     const ticket = ++dashboardRequest.current;
     if (activePetId === null) {
       setDashboard(null);
       return;
     }
-    try {
-      const view = await unwrap(api.GET('/pets/{petId}/dashboard', { params: { path: { petId: activePetId } } }));
-      if (ticket === dashboardRequest.current) setDashboard(view);
-    } catch (e) {
-      if (ticket === dashboardRequest.current) setError(messageOf(e));
-    }
-  }, [api, activePetId]);
+    if (fresh) invalidatePets();
+    const result = await swrRead<PetDashboardView>({
+      cache: sessionCache,
+      userId,
+      resource: `/pets/${activePetId}/dashboard`,
+      fetcher: () => unwrap(api.GET('/pets/{petId}/dashboard', { params: { path: { petId: activePetId } } })),
+      onData: (view) => {
+        if (ticket === dashboardRequest.current) setDashboard(view);
+      },
+    });
+    if (!result.ok && ticket === dashboardRequest.current) setError(messageOf(result.error));
+  }, [api, activePetId, userId, invalidatePets]);
 
   useEffect(() => {
     void loadCards();
@@ -189,8 +223,10 @@ export function PetsPage(): JSX.Element {
   // 019 (feedback de Neo): la ubicación del héroe son los Tipis donde está la mascota (`GET /pets/{petId}/assignments` + nombres de `GET /households`); sin Tipi asignado se muestra «Sin Tipi asignado»; si la consulta falla, no se muestra la etiqueta.
   const [petTipis, setPetTipis] = useState<{ readonly petId: string; readonly names: string | null } | null>(null);
   const dashboardPetId = dashboard?.profile.id ?? null;
+  // 021 (T3061, DD-21-02, EDGE-021-021): la ubicación/Tipi se pide y se pinta para cualquier rol con acceso a la ficha (decisión de Neo, #148 punto 4); los nombres salen de los Tipis de los que el usuario es miembro.
+  const canReadLocation = canReadPetLocation(dashboard?.permissions);
   useEffect(() => {
-    if (dashboardPetId === null || !householdsLoaded) return;
+    if (dashboardPetId === null || !householdsLoaded || !canReadLocation) return;
     let alive = true;
     unwrap(api.GET('/pets/{petId}/assignments', { params: { path: { petId: dashboardPetId } } }))
       .then((assignments) => {
@@ -203,11 +239,12 @@ export function PetsPage(): JSX.Element {
     return () => {
       alive = false;
     };
-  }, [api, dashboardPetId, households, householdsLoaded]);
+  }, [api, dashboardPetId, households, householdsLoaded, canReadLocation]);
 
   const refreshAll = async (): Promise<void> => {
-    await loadCards();
-    await loadDashboard();
+    invalidatePets();
+    await loadCards(true);
+    await loadDashboard(true);
   };
 
   // 014, Bloque D (`[GH:#94]`): «Gestionar en Mis mascotas» conserva la mascota activa, cambia al contexto MINE y mueve el foco al título de la ficha (WCAG 2.4.3).
@@ -303,7 +340,7 @@ export function PetsPage(): JSX.Element {
     setContextId(MINE_CONTEXT_ID);
     setActivePetId(pet.id);
     urlTab.reset();
-    await loadCards();
+    await loadCards(true);
   };
 
   const editPet = async (body: PetFormBody): Promise<void> => {
@@ -337,7 +374,7 @@ export function PetsPage(): JSX.Element {
       setMode('VIEW');
       setActivePetId(null);
       urlTab.reset();
-        await loadCards();
+        await loadCards(true);
     } catch (e) {
       setError(messageOf(e));
     }
@@ -435,12 +472,19 @@ export function PetsPage(): JSX.Element {
         />
         {/* 019 (T2623, REQ-MAS19-003, Q19-02 = 1): la imagen del hogar queda OCULTA en Mascotas (interruptor de presentación). Para reubicarla basta volver a montar aquí el componente
             de imagen del hogar con el mismo contrato; sus módulos no se tocan y Hogares la sigue mostrando (ver ui_blueprint.md V7). */}
-        <div className="grid min-w-0 grid-cols-1 gap-6">
+        {cardsLoaded ? null : (
+          <div className="grid min-w-0 gap-4">
+            <SlowLoadNotice pending />
+            <ListSkeleton />
+          </div>
+        )}
+        <div className={cardsLoaded ? 'grid min-w-0 grid-cols-1 gap-6' : 'hidden'}>
           <section aria-label="Mascotas del contexto" className="flex min-w-0 items-center gap-3">
             <PetCardList
               cards={cards}
               activePetId={activePetId}
               {...(emptyHint === undefined ? {} : { emptyHint })}
+              emptyHighlight={isMine && !filtered}
               onSelect={(id) => {
                 if (id !== activePetId) {
                   urlTab.reset();
@@ -469,14 +513,14 @@ export function PetsPage(): JSX.Element {
               />
             )}
             {notice === null ? null : (
-              <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+              <StatusBubble variant="success">
                 {notice}
-              </p>
+              </StatusBubble>
             )}
             {mode === 'CREATE' ? (
               <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={closeCreate} />
             ) : dashboard === null ? (
-              <p className="text-sm font-semibold text-slate-800">Selecciona una mascota para ver su ficha.</p>
+              shouldShowSelectPrompt(cards.length) ? <p className="text-sm font-semibold text-slate-800">Selecciona una mascota para ver su ficha.</p> : null
             ) : (
               <>
               {consult === undefined ? null : (
@@ -495,7 +539,7 @@ export function PetsPage(): JSX.Element {
                           petId={dashboard.profile.id}
                           allergies={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies}
                           canEdit={dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'}
-                          onSaved={() => void loadDashboard()}
+                          onSaved={() => void loadDashboard(true)}
                         />
                       ),
                     })}
@@ -529,6 +573,7 @@ export function PetsPage(): JSX.Element {
                             petId={dashboard.profile.id}
                             petName={dashboard.profile.name}
                             avatarVersion={avatarVersionOf(dashboard.profile)}
+                            avatarFocus={avatarFocusOf(dashboard.profile)}
                             onChanged={refreshAll}
                           />
                           <PetReferenceNote hasAvatar={avatarVersionOf(dashboard.profile) !== null} />

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental021",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..020 (sin editar)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-04, [GH:#149], delta de la 021 pendiente de firma de Neo): +ERR-REG21-TERMS-REQUIRED (422; casilla de Terminos y Condiciones ausente o distinta de `true`; uniforme exista o no el usuario o el correo, EDGE-021-015). Ningun codigo existente cambia. El estado lo fija solo Neo.",
+    "traceability": ["REQ-REG21-002", "EDGE-021-015", "EDGE-021-016"]
+  },
+  "errors": [
+    {
+      "code": "ERR-REG21-TERMS-REQUIRED",
+      "http_status": 422,
+      "title": "Falta aceptar los Terminos y Condiciones",
+      "detailTemplate": "Para crear la cuenta debes aceptar los Términos y Condiciones.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": ["REQ-REG21-002", "EDGE-021-015"]
+    }
+  ]
+}

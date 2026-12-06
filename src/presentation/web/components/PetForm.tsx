@@ -14,6 +14,9 @@ import { DECEASED_LINKS_NOTICE, LIFE_STATUS_LABEL, REVIVE_CONFIRMATION_TEXT, req
 import { AvatarExternalLink } from './PetAvatar.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FormBody } from '../validation.ts';
+import { StatusBubble } from './StatusBubble.tsx';
+import { InfoTip } from './InfoTip.tsx';
+import { AVATAR_URL_TIP, MICROCHIP_TIP } from '../pet-tips.ts';
 
 /** Cuerpo que sale del formulario: igual que `FormBody` pero con `null` para vaciar un campo anulable en la edición. */
 export type PetFormBody = Record<string, string | number | boolean | null>;
@@ -329,17 +332,20 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
         <TextField id={`${prefix}-deceasedAt`} label="Fecha de fallecimiento" name="deceasedAt" type="date" required value={form.values.deceasedAt ?? ''} onChange={form.onChange} errors={form.errors} />
       ) : null}
       {form.values.lifeStatus === 'DECEASED' && profile !== null ? (
-        <p role="status" className="rounded-2xl border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950 sm:col-span-2">
+        <StatusBubble variant="warning">
           {DECEASED_LINKS_NOTICE}
-        </p>
+        </StatusBubble>
       ) : null}
       {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
-      <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} />
-      <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} />
-      <p id={`${prefix}-avatarUrl-help`} className="-mt-2 text-sm text-text-muted">
-        La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
-      </p>
-      <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
+      <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
+      {/* 021 (#148): campo, ayuda y enlace van en UNA celda de la rejilla; suelta, la ayuda caía bajo Microchip a >= 640 px. */}
+      <div className="grid min-w-0 content-start gap-2">
+        <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
+        <p id={`${prefix}-avatarUrl-help`} className="text-sm text-text-muted">
+          La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
+        </p>
+        <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
+      </div>
       {profile === null ? (
         <SelectField
           id={`${prefix}-baseHouseholdId`}

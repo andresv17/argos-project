@@ -78,6 +78,7 @@ export function identityState(): MemoryState {
     status: 'INVITED' as const,
     createdAt: m.invitedAt!,
     respondedAt: null,
+    inviteChannel: 'USERNAME' as const,
   }));
   state.pets = [...structuredClone(ANA_PETS), structuredClone(ELENA_PET)];
   state.records = structuredClone(raw.entities.records);

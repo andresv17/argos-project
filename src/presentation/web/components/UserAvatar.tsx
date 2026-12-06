@@ -6,13 +6,16 @@
  * @implements REQ-PRF11-001, REQ-PRF11-002, SC-011-057, SC-011-058, EDGE-011-007
  */
 import { useState } from 'react';
+import { objectPositionOf, type AvatarFocusValue } from '../avatar-framing.ts';
 import { petInitials, userAvatarImagePath } from '../view-model.ts';
 
 const SIZE_CLASS = { 32: 'h-8 w-8 text-xs', 40: 'h-10 w-10 text-sm', 64: 'h-16 w-16 text-lg', 96: 'h-24 w-24 text-2xl', 128: 'h-32 w-32 text-4xl' } as const;
 
-export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo = false, wrapImage }: {
+export function UserAvatar({ displayName, avatarVersion, avatarFocus = null, size, initialsAsPseudo = false, wrapImage }: {
   readonly displayName: string;
   readonly avatarVersion: number | null | undefined;
+  /** 021 N (REQ-PRF21-009): punto de encuadre de la foto completa (`null` = centrada). */
+  readonly avatarFocus?: AvatarFocusValue | null;
   readonly size: keyof typeof SIZE_CLASS;
   /**
    * 017 (T2336, NFR-017-004): dentro de un enlace con `aria-label`, las iniciales como TEXTO hacen que axe (`label-content-name-mismatch`, WCAG 2.5.3) vea «A Ana» como texto visible y no lo
@@ -26,7 +29,7 @@ export function UserAvatar({ displayName, avatarVersion, size, initialsAsPseudo 
   const [failedVersion, setFailedVersion] = useState<number | null>(null);
   const version = avatarVersion ?? null;
   const imagePath = userAvatarImagePath(version);
-  const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailedVersion(version)} className="h-full w-full object-cover" />;
+  const image = <img src={imagePath ?? ''} alt="" loading="lazy" onError={() => setFailedVersion(version)} className="h-full w-full object-cover" style={{ objectPosition: objectPositionOf(avatarFocus) }} />;
   return (
     <span {...(wrapImage === undefined ? { 'aria-hidden': true as const } : {})} className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]}`}>
       {imagePath !== null && failedVersion !== version ? (

@@ -978,7 +978,8 @@ describe('T2272 (4) ?pet=<uuid>: PetsPage abre la ficha de esa mascota (REQ-NOT1
       return (byContext[key] ?? []).map(card);
     });
     expect(found).toBe('h-2');
-    expect(calls).toEqual(['mine', 'h-1', 'h-2']);
+    // 021 (T3026, REQ-PER21-003): MINE primero; los Tipis salen a la vez (se consultan todos), pero gana el primero en orden.
+    expect(calls).toEqual(['mine', 'h-1', 'h-2', 'h-3']);
   });
 
   it('[EDGE-016-014] si no aparece en ningún contexto devuelve null (acceso perdido o mascota borrada, sin distinguir causa); un contexto que falla no impide buscar en los demás', async () => {

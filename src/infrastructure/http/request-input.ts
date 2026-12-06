@@ -25,6 +25,15 @@ export function jsonBody(body: unknown): unknown {
   }
 }
 
+/** Cuerpo JSON del reencuadre (021 N): lo que no sea JSON UTF-8 válido llega como `undefined` y el validador del foco lo rechaza con `ERR-PRF21-AVATAR-FOCUS-INVALID` (no con un error de esquema genérico). */
+export function jsonBodyOrUndefined(body: unknown): unknown {
+  try {
+    return jsonBody(body);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Bytes crudos del cuerpo para la importación (vacío si no hay cuerpo). */
 export function rawBody(body: unknown): Uint8Array {
   return body instanceof Uint8Array ? body : new Uint8Array();

@@ -7,6 +7,8 @@
  */
 
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
+import { adminAvatarObjectKey } from '../../domain/media/media-keys.ts';
+import { NO_PASSWORD_SENTINEL } from '../../domain/auth/password-sentinel.ts';
 import {
   ARBITER_AUDIT_RETENTION_DAYS,
   CARE_LOG_MEDICATION_RETENTION_DAYS,
@@ -17,10 +19,14 @@ import {
   OWNERSHIP_TERMINAL_RETENTION_DAYS,
 } from '../../domain/platform/feature-012-limits.ts';
 import { CARE_LINK_AUDIT_RETENTION_DAYS, CARE_LINK_PURGE_BATCH, CARE_LINK_PURGE_DAYS, CO_OWNER_UNRESOLVED_RETENTION_DAYS, INVITEE_SEARCH_IP_RETENTION_DAYS, PROMO_VISITS_RETENTION_DAYS } from '../../domain/platform/feature-015-limits.ts';
+import { adminSessionPurgeCutoff } from '../../domain/auth/admin-session-policy.ts';
+import { loginAttemptsExpiryCutoff } from '../../domain/auth/auth-policies.ts';
 import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
+import { ADMIN_NOTIFICATION_READ_PURGE_BATCH, ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS, ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS, EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
+import { ADMIN_NOTIFICATION_RETENTION_DAYS } from '../../domain/admin/admin-notification-read.ts';
 import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
@@ -94,6 +100,7 @@ async function reconcileObjects(deps: Pick<ApplicationDeps, 'uow' | 'media'>, no
           if (root === 'scenes') return (await r.scenes.findById(ownerId))?.image?.id !== objectId;
           if (root === 'households') return (await r.scenes.findHouseholdPhoto(ownerId))?.objectId !== objectId;
           if (root === 'users') return (await r.users.findAvatar(ownerId))?.objectId !== objectId; // ENM-004-MINOR (011, #78)
+          if (root === 'admins') return (await r.adminProfiles.find(ownerId))?.avatarObjectId !== objectId; // 021 (I-bis, INV-021-013)
           if (folder === 'avatar') return (await r.pets.findAvatar(ownerId))?.objectId !== objectId;
           return (await r.media.findById(ownerId, objectId))?.kind !== (folder === 'photos' ? 'PHOTO' : 'FILE');
         });
@@ -201,9 +208,11 @@ export async function purgeSceneData(deps: Pick<ApplicationDeps, 'uow' | 'clock'
 export interface DelegateMaintenanceResult {
   readonly invitationsPurged: number;
   readonly disabledAnonymized: number;
+  /** 021 (T-RET-1): cuentas con contrasena de `admin_credentials` dadas de baja en la MISMA transaccion. */
+  readonly credentialsAnonymized: number;
 }
 
-const NO_DELEGATE_PURGE: DelegateMaintenanceResult = { invitationsPurged: 0, disabledAnonymized: 0 };
+const NO_DELEGATE_PURGE: DelegateMaintenanceResult = { invitationsPurged: 0, disabledAnonymized: 0, credentialsAnonymized: 0 };
 
 /**
  * Retención por defecto de delegados cuando no se inyecta `adminDelegateRetention` (autorizado por Neo, Nivel 2). Duplica a propósito los valores de
@@ -218,7 +227,7 @@ const DEFAULT_DELEGATE_RETENTION = { invitationTtlHours: 72, expiredInvitationRe
  * registra correos ni identificadores. Nunca lanza: la siguiente pasada lo reintenta.
  * @implements REQ-ADM11-001, INV-ARCH-006
  */
-export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'adminDelegateRetention'>): Promise<DelegateMaintenanceResult> {
+export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'adminDelegateRetention'> & Partial<Pick<ApplicationDeps, 'admin'>>): Promise<DelegateMaintenanceResult> {
   const retention = deps.adminDelegateRetention ?? DEFAULT_DELEGATE_RETENTION;
   try {
     const now = deps.clock.nowIsoTimestamp();
@@ -233,12 +242,83 @@ export async function purgeDelegateData(deps: Pick<ApplicationDeps, 'uow' | 'clo
         if (requests.some((x) => x.resolvedByAdminId === adminId || x.secondApproverAdminId === adminId)) await r.adminIdentities.anonymizeIdentity(adminId);
         else await r.adminIdentities.deleteById(adminId);
       }
+      // 021 (T-RET-1, DD-21-32..35): baja definitiva unificada. Mismo plazo y misma transaccion: las cuentas con contrasena se anonimizan y, para ellas y para los delegados de Google, se borran el
+      // perfil (y se encola la foto) y los intentos del usuario antiguo. Los raices (`ARGOS_ADMIN_EMAILS`, resueltos por su identidad) quedan fuera aunque su fila `DISABLED` este vencida (H-RAMA-02, DD-21-35).
+      const now = deps.clock.nowIsoTimestamp();
+      const rootIdentities = await Promise.all((deps.admin?.allowedEmails ?? []).map((email) => r.adminIdentities.findByEmail(email)));
+      const rootAdminIds = rootIdentities.flatMap((identity) => (identity === null ? [] : [identity.adminId]));
+      const retiredCredentials = await r.adminCredentials.anonymizeDisabledBefore(disabledBefore, now, undefined, rootAdminIds);
+      for (const { adminId, formerUsernameLower } of retiredCredentials) {
+        await r.adminCredentials.replaceFailures(formerUsernameLower, []);
+        await r.adminCredentials.deleteSessionsByAdminId(adminId);
+      }
+      for (const adminId of [...anonymized, ...retiredCredentials.map((c) => c.adminId)]) await eraseAdminProfile(r, adminId, now);
       await releaseExpiredPersonIds(r, deps.clock.nowIsoTimestamp());
-      return { invitationsPurged, disabledAnonymized: anonymized.length };
+      return { invitationsPurged, disabledAnonymized: anonymized.length, credentialsAnonymized: retiredCredentials.length };
     });
   } catch (error) {
     reportMaintenanceFailure('purgeDelegateData', error);
     return NO_DELEGATE_PURGE;
+  }
+}
+
+/**
+ * 021 (T-RET-1, DD-21-34, INV-021-015): borra la fila de `admin_profiles` del administrador dado de baja y ENCOLA el borrado de su foto (cola de claves existente, nunca dentro de la transaccion de
+ * la base: el borrado real lo hace el drenaje). Idempotente: sin perfil no hace nada. Tambien borra, en la misma transaccion, las lecturas de la campana del administrador (`admin_notification_reads`, H-RAMA-03); se hace aunque no tenga perfil.
+ */
+async function eraseAdminProfile(r: Pick<RepositorySet, 'adminProfiles' | 'mediaQueue' | 'adminNotificationReads'>, adminId: string, now: string): Promise<void> {
+  await r.adminNotificationReads.deleteByAdminId(adminId);
+  const profile = await r.adminProfiles.find(adminId);
+  if (profile === null) return;
+  if (profile.avatarObjectId !== null) await r.mediaQueue.enqueue(adminAvatarObjectKey(adminId, profile.avatarObjectId), 'DELETE', now);
+  await r.adminProfiles.deleteByAdminId(adminId);
+}
+
+export type AdminErasureOutcome = 'WOULD_RETIRE' | 'RETIRED' | 'NOT_FOUND' | 'ROOT_PROTECTED' | 'NOT_DISABLED' | 'ALREADY_RETIRED';
+
+/**
+ * 021 (T-RET-2, DD-21-36, DD-21-37): supresion A PETICION de un administrador con contrasena ya `DISABLED`, SIN esperar los 365 dias y SOLO a ese `admin_id`. Reusa la misma baja que la purga programada
+ * (`anonymizeDisabledBefore` con `onlyAdminId`, intentos, sesiones y `eraseAdminProfile`) en UNA transaccion. El usuario raiz (`rootEmails`, resuelto por su identidad) nunca se da de baja por aqui.
+ * `apply = false` (simulacro) solo lee. No exige el acta: eso lo hace el script (la orden de Neo es del operador, no de la capa de aplicacion).
+ * @implements REQ-ADM21-010, INV-021-015, INV-ARCH-006
+ */
+export async function anonymizeAdminOnRequest(
+  deps: Pick<ApplicationDeps, 'uow' | 'clock'>,
+  input: { readonly adminId: string; readonly rootEmails: readonly string[]; readonly apply: boolean },
+): Promise<AdminErasureOutcome> {
+  return deps.uow.runInTransaction(async (r) => {
+    const credential = await r.adminCredentials.findByAdminId(input.adminId);
+    if (credential === null) return 'NOT_FOUND';
+    const rootIdentities = await Promise.all(input.rootEmails.map((email) => r.adminIdentities.findByEmail(email)));
+    if (rootIdentities.some((identity) => identity?.adminId === input.adminId)) return 'ROOT_PROTECTED';
+    if (credential.passwordHash === NO_PASSWORD_SENTINEL) return 'ALREADY_RETIRED';
+    if (credential.status !== 'DISABLED') return 'NOT_DISABLED';
+    if (!input.apply) return 'WOULD_RETIRE';
+    const now = deps.clock.nowIsoTimestamp();
+    const retired = await r.adminCredentials.anonymizeDisabledBefore(shiftIsoTimestamp(now, 1), now, input.adminId);
+    for (const { adminId, formerUsernameLower } of retired) {
+      await r.adminCredentials.replaceFailures(formerUsernameLower, []);
+      await r.adminCredentials.deleteSessionsByAdminId(adminId);
+      await eraseAdminProfile(r, adminId, now);
+    }
+    return retired.length === 1 ? 'RETIRED' : 'NOT_FOUND';
+  });
+}
+
+/**
+ * 021 (Bloque O, H-RAMA-021O-03): retención sin job de `admin_credential_sessions` (vida absoluta vencida, `adminSessionPurgeCutoff`) y `admin_credential_attempts` (fallos fuera de la ventana de bloqueo,
+ * `loginAttemptsExpiryCutoff`). Solo filas caducadas; NO toca `admin_credentials` ni `admin_profiles`. Una transacción, solo conteos, nunca lanza.
+ */
+export async function purgeAdminCredentialData(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<{ readonly sessionsPurged: number; readonly attemptsPurged: number }> {
+  try {
+    const now = deps.clock.nowIsoTimestamp();
+    return await deps.uow.runInTransaction(async (r) => ({
+      sessionsPurged: await r.adminCredentials.purgeSessionsCreatedBefore(adminSessionPurgeCutoff(now)),
+      attemptsPurged: await r.adminCredentials.purgeFailuresBefore(loginAttemptsExpiryCutoff(now)),
+    }));
+  } catch (error) {
+    reportMaintenanceFailure('purgeAdminCredentialData', error);
+    return { sessionsPurged: 0, attemptsPurged: 0 };
   }
 }
 
@@ -333,6 +413,73 @@ export async function purgeOwnershipData(deps: Pick<ApplicationDeps, 'uow' | 'cl
   } catch (error) {
     reportMaintenanceFailure('purgeOwnershipData', error);
     return NO_OWNERSHIP_PURGE;
+  }
+}
+
+/** Conteo de la caducidad de invitaciones de hogar por correo: solo números, nunca identificadores ni correos. */
+export interface EmailInvitationMaintenanceResult {
+  readonly invitationsPurged: number;
+}
+
+/**
+ * Caducidad de 30 días de las invitaciones de hogar POR CORREO sin aceptar (021, D-A, REQ-CAD21-001/002/004; INV-021-002). Borrado duro e inclusivo (`created_at <= ahora − 30 d`) de toda fila `INVITED` de canal
+ * `EMAIL`, con cuenta resuelta o no, para que ninguna fila distinga al correo con cuenta del inerte; reutiliza `CO_OWNER_UNRESOLVED_RETENTION_DAYS`. No toca estados terminales ni el canal `USERNAME`.
+ * BORRA (no solo resuelve) la notificación `HOUSEHOLD_INVITE_RECEIVED` de cada fila caducada por su `dedupe_key`: esa fila liga `actor_user_id` del invitador a una invitación ya inexistente (H-RAMA-T2938-01).
+ * Por LOTES de `EMAIL_INVITATION_PURGE_BATCH`, una UoW con `lock_timeout` corto por lote (nunca una global, patrón de 016) y con presupuesto de tiempo entre lotes (H-RAMA-T2938-02): idempotente y reanudable (un
+ * lote fallido o un presupuesto agotado termina la pasada; la siguiente continúa). Sin identificadores, correos ni hashes en logs ni auditoría (solo el conteo). Nunca lanza.
+ * @implements REQ-CAD21-001, REQ-CAD21-002, REQ-CAD21-004, INV-021-002
+ */
+export async function purgeEmailInvitations(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<EmailInvitationMaintenanceResult> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  const cutoff = shiftIsoTimestamp(startedAt, -CO_OWNER_UNRESOLVED_RETENTION_DAYS * DAY_MS);
+  let invitationsPurged = 0;
+  for (;;) {
+    let batch: number;
+    try {
+      batch = await deps.uow.runInTransaction(
+        async (r) => {
+          const purged = await r.invitations.purgeEmailInvitedBefore(cutoff, EMAIL_INVITATION_PURGE_BATCH);
+          for (const id of purged) await r.notifications.deleteByDedupeKey(`HOUSEHOLD_INVITE_RECEIVED:${id}`);
+          return purged.length;
+        },
+        { lockTimeoutMs: EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS },
+      );
+    } catch (error) {
+      reportMaintenanceFailure('purgeEmailInvitations', error); // sin identificadores; la siguiente pasada reanuda
+      return { invitationsPurged };
+    }
+    invitationsPurged += batch;
+    if (batch < EMAIL_INVITATION_PURGE_BATCH) return { invitationsPurged };
+    if (Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= EMAIL_INVITATION_PURGE_STEP_BUDGET_MS) return { invitationsPurged };
+  }
+}
+
+/** Conteo de la purga de lecturas de la campana de /admin: solo un número. */
+export interface AdminNotificationReadMaintenanceResult {
+  readonly readsPurged: number;
+}
+
+/**
+ * Retención de las lecturas de la campana de /admin (021, T3162, EDGE-021-034, NFR-021-010; sin planificador nuevo): borra `admin_notification_reads` con `event_created_at` ESTRICTAMENTE anterior a
+ * ahora − `ADMIN_NOTIFICATION_RETENTION_DAYS` (90; el borde exacto se conserva, igual que la ventana de lectura). Por LOTES de `ADMIN_NOTIFICATION_READ_PURGE_BATCH`, una UoW con `lock_timeout` corto por lote y
+ * presupuesto de tiempo entre lotes: idempotente y reanudable (un lote fallido o un presupuesto agotado termina la pasada; la siguiente continúa). Solo el conteo, sin identificadores. Nunca lanza.
+ * @implements REQ-ADM21-015, EDGE-021-034, NFR-021-010
+ */
+export async function purgeAdminNotificationReads(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<AdminNotificationReadMaintenanceResult> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  const cutoff = shiftIsoTimestamp(startedAt, -ADMIN_NOTIFICATION_RETENTION_DAYS * DAY_MS);
+  let readsPurged = 0;
+  for (;;) {
+    let batch: number;
+    try {
+      batch = await deps.uow.runInTransaction((r) => r.adminNotificationReads.purgeEventsCreatedBefore(cutoff, ADMIN_NOTIFICATION_READ_PURGE_BATCH), { lockTimeoutMs: ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS });
+    } catch (error) {
+      reportMaintenanceFailure('purgeAdminNotificationReads', error); // sin identificadores; la siguiente pasada reanuda
+      return { readsPurged };
+    }
+    readsPurged += batch;
+    if (batch < ADMIN_NOTIFICATION_READ_PURGE_BATCH) return { readsPurged };
+    if (Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS) return { readsPurged };
   }
 }
 
@@ -457,7 +604,7 @@ const logEmergencyMaintenanceFailure = (error: unknown): null => {
 };
 
 export async function runMaintenance(
-  deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'media' | 'adminDelegateRetention'>,
+  deps: Pick<ApplicationDeps, 'uow' | 'clock' | 'media' | 'adminDelegateRetention'> & Partial<Pick<ApplicationDeps, 'admin'>>,
   onMediaQueue?: (result: MediaQueueResult) => void,
 ): Promise<MaintenanceCounts> {
   // Bloque B (#23) ANTES de la cola de medios: contadores por IP (25 h), vencimiento de disputas (60 d), evidencia vencida (365 d desde `closed_at`: filas físicas + claves a la cola en una unidad, SC-012-118)
@@ -473,7 +620,10 @@ export async function runMaintenance(
   await purgeSceneData(deps);
   await purgeSceneEmailQuota(deps); // 017 (AD-17-30, opcion A): ventanas vencidas de la cuota por correo
   await purgeDelegateData(deps);
+  await purgeAdminCredentialData(deps); // 021 (H-RAMA-021O-03): sesiones e intentos caducados del acceso con contrasena
   await purgeOwnershipData(deps);
+  await purgeAdminNotificationReads(deps); // 021 (T3162): lecturas de la campana de /admin con evento de mas de 90 dias; solo conteo
+  await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);

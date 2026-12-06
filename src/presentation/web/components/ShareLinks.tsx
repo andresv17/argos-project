@@ -23,6 +23,7 @@ import { PetSubsetSelector, type SubsetPet } from './PetSubsetSelector.tsx';
 import { HOUSEHOLD_LINK_NOTICE } from '../role-help.ts';
 import { createShareApi, NEUTRAL_SCOPE_LABEL, ShareApiError, type PetsShareLinkList, type PetsShareLinkView, type ShareApi, type ShareLinkList, type ShareLinkView, type ShareScopeName } from '../share-api.ts';
 import { expiryText, formatCalendarDate, SHARE_INTRO, SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 const EXPIRY_CHOICES = [
   { days: 1, label: '1 día' },
@@ -269,20 +270,23 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
         Compartir con mi veterinario
       </h3>
       {error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error}
-        </p>
+        </StatusBubble>
       )}
       {notice === null ? null : (
-        <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <StatusBubble variant="success">
           {notice}
-        </p>
+        </StatusBubble>
       )}
       {created !== null ? (
-        <div role="status" className="grid min-w-0 gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
-          <h4 id="share-created-title" ref={focusOnMount} tabIndex={-1} className="text-sm font-semibold text-slate-900">
-            Enlace creado
-          </h4>
+        <div className="grid min-w-0 gap-2 rounded-xl border border-forest/20 bg-lime/30 p-3 text-forest">
+          {/* 021 (#137): el resultado se anuncia con el catálogo (StatusBubble éxito, role=status); el título «Enlace creado» recibe el foco al montarse. */}
+          <StatusBubble variant="success">
+            <h4 id="share-created-title" ref={focusOnMount} tabIndex={-1} className="text-sm font-semibold">
+              Enlace creado
+            </h4>
+          </StatusBubble>
           <label htmlFor="share-created-url" className="sr-only">
             Enlace para tu veterinario
           </label>
@@ -293,7 +297,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
               {copyStatus === 'COPIED' ? 'Enlace copiado' : copyStatus === 'FAILED' ? 'No se pudo copiar. Selecciona el texto y cópialo.' : ''}
             </p>
           </div>
-          <p className="text-sm font-semibold text-red-900">Este enlace no se vuelve a mostrar. Cópialo ahora.</p>
+          <StatusBubble variant="warning">Este enlace no se vuelve a mostrar. Cópialo ahora.</StatusBubble>
           <p className="text-sm text-slate-900">
             {`Alcance: ${created.scopeLabel} · ${expiryLabelFrom(created.expiresAt)} · Microchip: ${created.includeMicrochip ? 'incluido' : 'no incluido'} · Archivos clínicos: ${created.includeClinicalFiles ? 'incluidos' : 'no incluidos'}`}
           </p>
@@ -412,7 +416,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
       )}
       <h4 className="text-sm font-semibold text-slate-900">Enlaces compartidos</h4>
       {(list === null || list.items.length === 0) && (petsList === undefined || petsList === null || petsList.items.length === 0) ? (
-        <p className="text-sm text-slate-800">Todavía no has compartido nada. Crea un enlace para que tu veterinario vea el resumen sin cuenta.</p>
+        <StatusBubble variant="guide">Todavía no has compartido nada. Crea un enlace para que tu veterinario vea el resumen sin cuenta.</StatusBubble>
       ) : (
         <>
           <p className="text-sm text-text-muted tabular-nums">{`${(petsList ?? list)?.activeCount ?? 0} de ${(petsList ?? list)?.maxActiveLinks ?? 20} enlaces activos`}</p>

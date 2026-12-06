@@ -8,7 +8,6 @@ import {
   cancelSoloArbitration,
   enableSoloArbitration,
   executeSoloArbitration,
-  generatePersonId,
   getSoloArbitration,
   listAdministratorPersons,
   parseAssignment,
@@ -159,14 +158,6 @@ describe('T2078 mapeo de estados HTTP', () => {
   it('[REQ-ADM15-003] un fallo de red es FAILED y nunca lanza', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('red caída'))));
     expect(await getSoloArbitration(DISPUTE)).toEqual({ kind: 'FAILED' });
-  });
-});
-
-describe('T2078 «Generar» identificador de persona', () => {
-  it('[INV-ADM15-006] produce 24 caracteres base64url y no repite valor', () => {
-    const first = generatePersonId();
-    expect(first).toMatch(/^[A-Za-z0-9_-]{24}$/);
-    expect(generatePersonId()).not.toBe(first);
   });
 });
 

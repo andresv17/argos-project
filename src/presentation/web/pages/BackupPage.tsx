@@ -14,6 +14,7 @@ import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero, SECTION_LABEL } from '
 import { ApiProblem, attachmentFileName, type ApiClient, CSRF_PARAMS, catalogProblem, problemMessage, unwrap, type ProblemDetails } from '../api.ts';
 import { useSession } from '../session.tsx';
 import { plural, type Schemas } from '../view-model.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 type ImportBackupResult = Schemas['ImportBackupResult'];
 
@@ -335,9 +336,9 @@ export function BackupPage(): JSX.Element {
             <Icon name="lock" className="h-4 w-4" />
           </button>
           {result === null ? null : (
-            <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <StatusBubble variant="success">
               {result}
-            </p>
+            </StatusBubble>
           )}
           <FormError message={error} />
         </section>

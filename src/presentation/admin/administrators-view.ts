@@ -12,6 +12,10 @@ export interface SelfView {
   readonly delegateId: string;
   readonly role: PlatformRole;
   readonly isRoot: boolean;
+  /** 021 (#139): nombre visible de la cuenta de usuario vinculada por correo verificado; ausente = no se conoce. */
+  readonly displayName?: string;
+  /** 021 (#139): versión de la foto de esa cuenta; ausente = sin foto. */
+  readonly avatarVersion?: number;
 }
 export interface DelegateView {
   readonly delegateId: string;

@@ -9,11 +9,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
 import { AdministratorsPanel } from './AdministratorsPanel.tsx';
+import { AdminLoginForm } from './AdminLoginForm.tsx';
+import { ChangePasswordForm } from './ChangePasswordForm.tsx';
+import { ProfilePanel } from './ProfilePanel.tsx';
+import { PASSWORD_CHANGE_REQUIRED_CODE } from './admin-password-api.ts';
 import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
-import { canSeeParameters, type PlatformRole, type SelfView } from './administrators-view.ts';
+import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
-import { useAdminSection, visibleSections, type AdminSectionId } from './admin-sections.ts';
+import { navSections, useAdminSection, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
 import { SuggestionsPlaceholder } from './SuggestionsPlaceholder.tsx';
 import { BRAND_NAME } from './brand.ts';
@@ -22,14 +26,14 @@ import { ParametersPanel } from './ParametersPanel.tsx';
 import { PromoPanel } from './PromoPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
 import { SessionExpiryNotice } from './SessionExpiryNotice.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
+import { NotificationBell } from './NotificationBell.tsx';
+import { AdminProfileBadge } from './AdminProfileBadge.tsx';
 
 const SESSION_PATH = '/api/admin/session';
 const GOOGLE_START_PATH = '/api/admin/auth/google/start';
 
-type View = 'checking' | 'anonymous' | 'authenticated';
-
-/** Iniciales del avatar (draft 12): una por rol, sin transformar texto por código (REQ-VIS19-004). */
-const ROLE_INITIALS: Readonly<Record<PlatformRole, string>> = { SUPER_ADMIN: 'SA', OPERATOR: 'OP', SUPPORT: 'SO' };
+type View = 'checking' | 'anonymous' | 'must-change' | 'authenticated';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
@@ -38,10 +42,14 @@ interface SessionInfo {
   readonly expiresAt: string | null;
 }
 
-/** `null` = sin sesión. `viewerId` y `expiresAt` solo alimentan el editor de parámetros (autor «Tú») y el aviso de caducidad; nunca se pintan. */
-async function readSession(): Promise<SessionInfo | null> {
+/** `null` = sin sesión; `'must-change'` = sesión por contraseña temporal (403 con el código del cambio obligatorio, INV-021-011). `viewerId` y `expiresAt` solo alimentan el editor de parámetros (autor «Tú») y el aviso de caducidad; nunca se pintan. */
+async function readSession(): Promise<SessionInfo | 'must-change' | null> {
   try {
     const response = await fetch(SESSION_PATH, { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+      return body?.code === PASSWORD_CHANGE_REQUIRED_CODE ? 'must-change' : null;
+    }
     if (response.status !== 200) return null;
     const body = (await response.json()) as { authenticated?: unknown; adminId?: unknown; expiresAt?: unknown };
     if (body.authenticated !== true) return null;
@@ -62,7 +70,7 @@ function SkipLink(): JSX.Element {
   );
 }
 
-function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTMLHeadingElement> }): JSX.Element {
+function AccessScreen({ headingRef, onEntered }: { readonly headingRef: React.RefObject<HTMLHeadingElement>; readonly onEntered: () => void }): JSX.Element {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,#FFFFFF_0%,#FCF8F3_100%)] px-4">
       <SkipLink />
@@ -77,15 +85,37 @@ function AccessScreen({ headingRef }: { readonly headingRef: React.RefObject<HTM
           </h1>
           <BetaBadge className="mb-3" />
           <p className="text-sm font-semibold tracking-wide text-forest">Administración</p>
-          <p className="mt-6 text-base leading-relaxed text-text-primary">Este acceso es solo para el equipo administrador. Entra con la cuenta de Google autorizada.</p>
+          <p className="mt-6 text-base leading-relaxed text-text-primary">Este acceso es solo para el equipo administrador.</p>
+          <div className="w-full">
+            <AdminLoginForm onEntered={onEntered} />
+          </div>
+          <p aria-hidden="true" className="my-6 w-full border-t border-hairline pt-4 text-sm text-text-muted">o</p>
           <a
             href={GOOGLE_START_PATH}
-            className={`mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-forest hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
+            className={`inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-midnight bg-white px-5 text-sm font-semibold text-midnight transition-colors hover:bg-admin-meadow motion-reduce:transition-none ${FOCUS_RING}`}
           >
             <img src="/ui/google.svg" alt="" aria-hidden="true" width={24} height={24} className="h-6 w-6 rounded-full bg-white p-1" />
             Entrar con Google
           </a>
-          <p className="mt-8 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar con Google.</p>
+          <p className="mt-6 text-sm text-text-muted">Si tu sesión terminó, vuelve a entrar.</p>
+        </section>
+      </main>
+      <AdminFooter />
+    </div>
+  );
+}
+
+/** Cambio obligatorio de la contraseña temporal (021, REQ-ADM21-012, INV-021-011): mientras dure, el portal no se monta; solo se puede cambiar la contraseña o cerrar sesión. */
+function MustChangeScreen({ headingRef, onDone, onSignOut, onSessionLost }: { readonly headingRef: React.RefObject<HTMLHeadingElement>; readonly onDone: () => void; readonly onSignOut: () => void; readonly onSessionLost: () => void }): JSX.Element {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-admin-cream px-4">
+      <SkipLink />
+      <main id="main-content" className="w-full max-w-[480px] py-8">
+        <section className="rounded-[32px] border border-white/80 bg-white p-6 shadow-[0_8px_32px_0_rgba(18,22,35,0.05)] md:p-10">
+          <h1 ref={headingRef} tabIndex={-1} className="mb-6 flex w-full justify-center focus:outline-none">
+            <img src="/brand/tipi-logo-horizontal.svg" alt={BRAND_NAME} width={266} height={150} className="h-14 w-auto max-w-full" />
+          </h1>
+          <ChangePasswordForm mode="forced" onDone={onDone} onSignOut={onSignOut} onSessionLost={onSessionLost} />
         </section>
       </main>
       <AdminFooter />
@@ -105,8 +135,8 @@ function AdminFooter(): JSX.Element {
 }
 
 /** Monta solo la sección activa; cada panel conserva su lógica y su autorización en el servidor. */
-export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void }): JSX.Element | null {
-  const { active, self, viewerId, onSessionLost, selfResolved = true } = props;
+export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void; readonly onProfileChanged?: () => void }): JSX.Element | null {
+  const { active, self, viewerId, onSessionLost, onProfileChanged, selfResolved = true } = props;
   switch (active) {
     case 'solicitudes':
       return (
@@ -127,6 +157,8 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
       return <LegalReferencePanel />;
     case 'acerca-de':
       return canSeeParameters(self) ? <AboutPanel onSessionLost={onSessionLost} /> : null;
+    case 'mi-perfil':
+      return <ProfilePanel onSessionLost={onSessionLost} {...(onProfileChanged === undefined ? {} : { onProfileChanged })} />;
   }
 }
 
@@ -158,6 +190,13 @@ function Shell(props: {
       alive = false;
     };
   }, []);
+  // 021 I-bis: tras guardar el nombre o cambiar la foto en «Mi perfil», la cabecera relee `/me` (avatar y nombre); sin tocar `selfResolved`.
+  const refreshSelf = useCallback((): void => {
+    void fetchSelf().then((result) => {
+      if (result.kind === 'OK') setSelf(result.value);
+      else if (result.kind === 'SESSION_LOST') lostRef.current();
+    });
+  }, []);
   // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un valor de la URL.
   useEffect(() => {
     if (active === null || !consumeUserNav()) return;
@@ -185,39 +224,42 @@ function Shell(props: {
       <SkipLink />
       {/* 019 (draft 12, D-A y D-C de Neo): ADM-BARRAS (a), de Neo: DOS barras midnight. Esta cabecera (puede ser sticky) lleva el logo Tipi (imagen crema), el avatar y «Cerrar sesión»; la barra de secciones (NAV-STICKY (a): NO sticky) va dentro de main. */}
       <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
-        <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6 lg:min-h-20">
-          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-8 w-auto shrink-0" />
+        {/* 021 (H1 de /sati): a 320 px la cabecera se compacta (márgenes, separaciones, logo y avatar menores) y, si aun así no cabe, la fila envuelve; desde `sm` vuelve a la medida de escritorio. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-2.5 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-6 lg:min-h-20">
+          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-6 w-auto shrink-0 sm:h-8" />
           <BetaBadge tone="dark" />
-          {/* Draft 12: avatar circular forest con las iniciales del rol de la sesión (la sesión no trae nombre ni correo); «AD» si el perfil aún no llega. Decorativo. */}
-          <span aria-hidden="true" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white">
-            {self === null ? 'AD' : ROLE_INITIALS[self.role]}
+          <span className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
+            {/* 021 (T3043, REQ-ADM21-003): centro de notificaciones derivado de /api/admin/registrations y /api/admin/disputes; sin sondeo. */}
+            <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goTo} onSessionLost={onSessionLost} />
+            {/* 021 (#139, decisión de Neo 2026-12-04): perfil del administrador conectado: foto o iniciales de su nombre, nombre real y rol debajo. Sin subida de imagen. */}
+            <AdminProfileBadge self={self} active={active === 'mi-perfil'} onOpen={() => goTo('mi-perfil')} />
           </span>
           <button
             ref={buttonRef}
             type="button"
             aria-disabled={signingOut ? 'true' : undefined}
             onClick={onSignOut}
-            className={`inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
+            className={`ml-auto inline-flex min-h-12 shrink-0 items-center sm:ml-0 justify-center rounded-full border border-white/30 bg-white/10 px-2.5 text-sm sm:px-5 font-semibold text-white hover:bg-white/20 ${signingOut ? 'opacity-70' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`}
           >
             {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>
         </div>
       </header>
       <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
-        {/* Barra de secciones (las 7 reales, en el mismo orden): midnight, NO sticky. */}
+        {/* Barra de secciones (sin «Mi perfil», que se abre desde la cabecera): midnight, NO sticky. */}
         <div className="mb-8 rounded-2xl bg-midnight px-2 shadow-2xl sm:px-4">
-          <AdminNav sections={visibleSections(self)} active={active} onNavigate={goTo} />
+          <AdminNav sections={navSections(self)} active={active} onNavigate={goTo} />
         </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
-          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} /> : null}
+          {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} onProfileChanged={refreshSelf} /> : null}
         </div>
         <p className="mt-4 max-w-3xl text-sm text-text-muted">Tu sesión dura 30 minutos como máximo y se cierra sola tras 10 minutos sin actividad.</p>
         {error ? (
-          <div role="alert" className="mt-4 max-w-3xl text-sm font-medium text-danger">
-            No se pudo cerrar la sesión. Inténtalo de nuevo.
+          <div className="mt-4 max-w-3xl">
+            <StatusBubble variant="error">No se pudo cerrar la sesión. Inténtalo de nuevo.</StatusBubble>
           </div>
         ) : null}
       </main>
@@ -239,6 +281,10 @@ export function AdminPortal(): JSX.Element {
 
   const refresh = useCallback(async (): Promise<void> => {
     const info = await readSession();
+    if (info === 'must-change') {
+      setView('must-change');
+      return;
+    }
     if (info !== null) setSession((current) => (current.viewerId === info.viewerId && current.expiresAt === info.expiresAt ? current : info));
     setView(info !== null ? 'authenticated' : 'anonymous');
   }, []);
@@ -294,7 +340,8 @@ export function AdminPortal(): JSX.Element {
         {view === 'checking' ? 'Comprobando sesión…' : announcement}
       </div>
       {view === 'checking' ? <main aria-busy="true" className="min-h-screen bg-admin-cream" /> : null}
-      {view === 'anonymous' ? <AccessScreen headingRef={headingRef} /> : null}
+      {view === 'anonymous' ? <AccessScreen headingRef={headingRef} onEntered={() => void refresh()} /> : null}
+      {view === 'must-change' ? <MustChangeScreen headingRef={headingRef} onDone={() => void refresh()} onSignOut={() => void signOut()} onSessionLost={() => void refresh()} /> : null}
       {view === 'authenticated' ? <Shell signingOut={signingOut} error={closeError} onSignOut={() => void signOut()} onSessionLost={() => void refresh()} session={session} buttonRef={buttonRef} /> : null}
     </>
   );

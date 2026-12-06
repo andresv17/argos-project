@@ -11,7 +11,18 @@
  * Salida SIN VALORES: solo contadores y UUID (`procesadas, ya_saneadas, saneadas|a_sanear, ilegibles, omitidas_por_cambio, ausentes, errores_de_almacenamiento`); JAMÁS EXIF, coordenadas, nombres de archivo ni bytes. Las
  * imágenes ilegibles/animadas NO se tocan ni se borran: se listan (alcance + id) para decisión de Neo.
  *
- * @implements NFR-020-003, INV-020-003
+ * Feature 021 (Bloque C, D3; REQ-FOT21-002, REQ-FOT21-004, REQ-SAN21-002, INV-021-001, INV-021-003): cada `errores_de_almacenamiento` se clasifica SOLO en `FORBIDDEN` (el proveedor respondió 403: permisos IAM del bucket) u
+ * `OTRO` (todo lo demás), con los contadores `almacenamiento_forbidden` y `almacenamiento_otro` cuya suma es exactamente `errores_de_almacenamiento`. Lo que no es un error de almacenamiento va a `otros_errores`. La clasificación sale de un
+ * motivo de dos valores que fija el adaptador; JAMÁS se imprime mensaje del proveedor, ruta ni nombre de objeto. Al final se imprime el acta en Markdown (`formatActa`) con TODOS los contadores y solo UUID de las ilegibles.
+ *
+ * Orden de escritura del `apply` (F-21-07; cada imagen es una unidad independiente, sin transacción larga):
+ *   - foto de mascota y de perfil: se escribe un objeto NUEVO (cola INTENT), se intercambia con `replaceAvatar` en una transacción con candado, se encola el borrado del anterior (cola DELETE) y se purga tras el COMMIT;
+ *   - foto de hogar y de álbum: `put` sobre la MISMA clave y actualización de `size_bytes` en una transacción; si la transacción falla se restaura el original (H-02).
+ * Reanudación (EDGE-021-013): el `apply` es idempotente por punto fijo (una imagen ya saneada da `CLEAN` y no se reescribe). Tras una interrupción basta relanzar el comando; o continuar con `--scope <alcance> --after <id>`
+ * desde el último id impreso por alcance. El segundo dry-run posterior debe dar `a_sanear = 0` (REQ-FOT21-006). Un dry-run con 0 `errores_de_almacenamiento` es obligatorio antes de cualquier `apply` (REQ-FOT21-004, D-C).
+ * Este script NO se ejecuta contra producción desde local (EDGE-021-010): solo el workflow «Sanear fotos guardadas» bajo orden de Neo y acta en disco (INV-021-001).
+ *
+ * @implements NFR-020-003, INV-020-003, REQ-FOT21-002, REQ-FOT21-004, REQ-SAN21-002, INV-021-001, INV-021-003
  */
 
 import { randomUUID } from 'node:crypto';
@@ -93,6 +104,9 @@ export interface SanitizeCounters {
   omitidas_por_cambio: number;
   ausentes: number;
   errores_de_almacenamiento: number;
+  /** Desglose de `errores_de_almacenamiento` (021): 403 del proveedor. `almacenamiento_forbidden + almacenamiento_otro === errores_de_almacenamiento`. */
+  almacenamiento_forbidden: number;
+  almacenamiento_otro: number;
   otros_errores: number;
 }
 export interface UnreadableEntry {
@@ -110,7 +124,7 @@ export interface SanitizeRunner {
   execute(target: StoredMediaTarget, options: { readonly dryRun: boolean }): Promise<{ readonly outcome: string; readonly savedBytes: number }>;
 }
 
-const zero = (): SanitizeCounters => ({ procesadas: 0, ya_saneadas: 0, saneadas: 0, a_sanear: 0, ilegibles: 0, omitidas_por_cambio: 0, ausentes: 0, errores_de_almacenamiento: 0, otros_errores: 0 });
+const zero = (): SanitizeCounters => ({ procesadas: 0, ya_saneadas: 0, saneadas: 0, a_sanear: 0, ilegibles: 0, omitidas_por_cambio: 0, ausentes: 0, errores_de_almacenamiento: 0, almacenamiento_forbidden: 0, almacenamiento_otro: 0, otros_errores: 0 });
 
 /** Recorre los alcances por lotes. Nunca lanza por una imagen: la cuenta por código y sigue. `log` recibe solo líneas de contadores/UUID. */
 export async function runSanitization(
@@ -141,8 +155,12 @@ export async function runSanitization(
           else counters.ausentes += 1;
         } catch (error) {
           const code = (error as { code?: unknown } | null)?.code;
-          if (code === 'ERR-MEDIA-STORAGE-UNAVAILABLE') counters.errores_de_almacenamiento += 1;
-          else counters.otros_errores += 1;
+          if (code === 'ERR-MEDIA-STORAGE-UNAVAILABLE') {
+            counters.errores_de_almacenamiento += 1;
+            // 021: solo dos categorias; cualquier valor distinto de FORBIDDEN es OTRO (nunca se lee ni se imprime el mensaje del error).
+            if ((error as { storageReason?: unknown }).storageReason === 'FORBIDDEN') counters.almacenamiento_forbidden += 1;
+            else counters.almacenamiento_otro += 1;
+          } else counters.otros_errores += 1;
         }
         cursor = target.cursor;
         lastIds[scope] = target.cursor;
@@ -186,6 +204,19 @@ export function formatReport(report: SanitizeReport, dryRun: boolean): string[] 
   return lines;
 }
 
+/**
+ * Acta en Markdown (021, REQ-FOT21-002, INV-021-003): TODOS los contadores del script (incluidos `otros_errores` y el desglose FORBIDDEN/OTRO) y las ilegibles por alcance + UUID. Nunca EXIF, coordenadas, nombres de archivo, rutas ni URL.
+ * El humano la pega en `claude/acta-021-D3-dryrun.md` o `acta-021-D3-final.md`.
+ */
+export function formatActa(report: SanitizeReport, dryRun: boolean): string[] {
+  const lines = [`# Acta de saneo de fotos guardadas (${dryRun ? 'dry-run: no se escribio nada' : 'apply'})`, '', '| Contador | Valor |', '|---|---|'];
+  for (const [name, value] of Object.entries(report.counters)) lines.push(`| ${name} | ${String(value)} |`);
+  lines.push('', '## Imagenes ilegibles o animadas (no se tocan; alcance + id)', '');
+  if (report.unreadable.length === 0) lines.push('Ninguna.');
+  for (const entry of report.unreadable) lines.push(`- ${entry.scope} ${entry.id}`);
+  return lines;
+}
+
 export async function main(argv: readonly string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const parsed = parseArgs(argv);
   if (!parsed.ok) {
@@ -216,6 +247,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
     };
     const report = await runSanitization(postgresCatalog(pool), new SanitizeStoredMediaUseCase(deps), parsed.options);
     for (const line of formatReport(report, parsed.options.dryRun)) console.log(line);
+    for (const line of formatActa(report, parsed.options.dryRun)) console.log(line);
     return report.counters.errores_de_almacenamiento + report.counters.otros_errores > 0 ? 1 : 0;
   } catch {
     console.error('sanitize-stored-images: FALLO (no se pudo ejecutar el saneo)');

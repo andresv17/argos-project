@@ -11,6 +11,7 @@ import { useDialogFocus } from '../dialog-focus.ts';
 import { consentBody, consentStep, noticeSectionsFor, NOTICE_INTRO, NOTICE_SECTIONS, NOTICE_TITLE, type ConsentStep, type NoticeSection } from '../scene-notice.ts';
 import { sceneProblemMessage } from '../scene-view.ts';
 import { Button } from './Field.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface SceneConsentViewProps {
   readonly idPrefix: string;
@@ -49,9 +50,9 @@ export function SceneConsentView({ idPrefix, step, accepted, busy, confirmRevoke
         {step === 'GRANTED' ? 'Consentimiento para la escena' : NOTICE_TITLE}
       </Title>
       {error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error}
-        </p>
+        </StatusBubble>
       )}
       {step === 'GRANTED' ? (
         <>
@@ -82,9 +83,7 @@ export function SceneConsentView({ idPrefix, step, accepted, busy, confirmRevoke
         <>
           {step === 'OUTDATED' ? (
             <>
-              <p role="status" className="max-w-prose rounded-xl border border-slate-400 bg-meadow px-3 py-2 text-sm font-semibold text-slate-900">
-                El aviso cambió desde la última vez. Recarga la página para leer la versión vigente y vuelve a dar tu consentimiento.
-              </p>
+              <StatusBubble variant="warning">El aviso cambió desde la última vez. Recarga la página para leer la versión vigente y vuelve a dar tu consentimiento.</StatusBubble>
               <div>
                 <Button onClick={onReload}>Recargar la página</Button>
               </div>

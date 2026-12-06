@@ -136,13 +136,11 @@ describe('T2901 WebP (Q-S3: sin orientación)', () => {
 describe('T2901 foto de perfil (011) adopta el saneador', () => {
   it('sanitizeUserAvatar conserva la orientación y quita el resto', () => {
     const base = jpegWithExif({ orientation: 6 });
-    const verdict = sanitizeUserAvatar(bytesOf([...base]));
-    // el fixture es 8x8: por debajo del mínimo de 64 px; se comprueba el rechazo y la ruta con un SOF de 64x64.
-    expect(verdict.ok).toBe(false);
-    const big = Uint8Array.from(base);
-    const sof = indexOfSub(big, [0xff, 0xc0]);
-    big.set([0, 64, 0, 64], sof + 5);
-    const ok = sanitizeUserAvatar(big);
+    // 021 N: el fixture pasó a 64x64 (el mínimo del avatar completo); se comprueba el rechazo con un SOF de 8x8 (< 64 px) y la ruta válida con el fixture.
+    const small = Uint8Array.from(base);
+    small.set([0, 8, 0, 8], indexOfSub(small, [0xff, 0xc0]) + 5);
+    expect(sanitizeUserAvatar(small).ok).toBe(false);
+    const ok = sanitizeUserAvatar(bytesOf([...base]));
     expect(ok.ok).toBe(true);
     if (!ok.ok) return;
     expect(readOrientation('image/jpeg', ok.bytes)).toBe(6);

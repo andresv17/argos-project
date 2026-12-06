@@ -15,9 +15,9 @@ describe('t2791 InfoTip', () => {
     expect(html).toContain('type="button"');
     expect(html).not.toContain('role="note"');
     expect(html).not.toContain('aria-describedby');
-    // F1 (Neo): icono pequeño (24 px) con zona de toque de 48 px por pseudo-elemento, sin saltar de línea.
-    expect(html).toContain('h-6 w-6');
-    expect(html).toContain('before:-inset-3');
+    // F1 (Neo): icono pequeño (16 px) sin saltar de línea; 021 (REQ-DEU21-002): el botón mide 44 px con su propia caja y un margen negativo conserva la huella de 24 px (antes pseudo-elemento de 48 px, que no cuenta en la caja medida).
+    expect(html).toContain('h-11 w-11');
+    expect(html).toContain('-m-2.5');
     expect(html).not.toContain('min-h-12');
     expect(html).toContain('width="16"');
     expect(readFileSync('src/presentation/web/pages/SolicitudesPage.tsx', 'utf8')).not.toMatch(/flex flex-wrap items-center gap-1">\s*<h2/);

@@ -4,7 +4,7 @@
  * contraseña nueva (INV-AUTH2-001) con confirmación y correo opcional; el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
- * @implements REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
+ * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { BackLink } from '../components/BackNav.tsx';
@@ -14,10 +14,12 @@ import { ACCOUNT_STATUS_ROUTE } from '../account-status.ts';
 import { AppVersion } from '../components/AppVersion.tsx';
 import { PublicStatsBlock } from '../components/PublicStatsBlock.tsx';
 import { usePublicStats } from '../use-public-stats.ts';
+import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter.tsx';
 import { CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 import { useSession } from '../session.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
@@ -160,12 +162,10 @@ function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
 /** E3 (015, acta de /sati): aviso de sesión vencida entre el título y el formulario; icono + texto, sin cierre ni autocierre (WCAG 2.2.1). */
 function ExpiredNotice(): JSX.Element {
   return (
-    <div id="login-notice" role="status" className="mb-4 flex items-start gap-3 rounded-2xl border-l-4 border-terracota bg-meadow px-4 py-3 text-base font-medium text-text-primary">
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 h-6 w-6 shrink-0">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-      <p>Tu sesión venció. Vuelve a entrar.</p>
+    <div className="mb-4">
+      <StatusBubble variant="warning" id="login-notice">
+        Tu sesión venció. Vuelve a entrar.
+      </StatusBubble>
     </div>
   );
 }
@@ -233,22 +233,75 @@ export function shouldFocusAdultCheckbox(schemaErrors: FieldErrors, adult: boole
   return !adult && Object.keys(schemaErrors).length === 0;
 }
 
+/** Texto de la casilla de Términos sin marcar (REQ-REG21-001): igual al detalle de `ERR-REG21-TERMS-REQUIRED`; el servidor repite la exigencia. */
+export const TERMS_REQUIRED_MESSAGE = 'Para crear la cuenta debes aceptar los Términos y Condiciones.';
+
+/** Una casilla de Términos ya marcada no conserva su error ni `aria-invalid` hasta el siguiente envío. */
+export function termsErrorsFor(errors: FieldErrors, accepted: boolean): FieldErrors {
+  if (!accepted || errors['termsAccepted'] === undefined) return errors;
+  const { termsAccepted: _resolved, ...rest } = errors;
+  return rest;
+}
+
+/** Primera casilla que falta (18+ antes que Términos, igual que el servidor); solo si no hay otros campos inválidos, para no alterar el foco de los demás. */
+export function firstMissingCheckbox(schemaErrors: FieldErrors, adult: boolean, terms: boolean): 'adult' | 'terms' | null {
+  if (Object.keys(schemaErrors).length > 0) return null;
+  if (!adult) return 'adult';
+  return terms ? null : 'terms';
+}
+
+/**
+ * Casilla obligatoria de Términos y Condiciones (021, REQ-REG21-001): enlaces a `/terminos` y `/privacidad` en una pestaña nueva y con `rel="noopener"`, fuera de la etiqueta.
+ * La versión aceptada la fija el servidor; aquí solo viaja `termsAccepted: true`.
+ */
+export function TermsAcceptanceField({ id, checked, onChange, errors }: { readonly id: string; readonly checked: boolean; readonly onChange: (checked: boolean) => void; readonly errors: FieldErrors }): JSX.Element {
+  const link = 'font-semibold text-primary underline';
+  return (
+    <CheckboxField
+      id={id}
+      label="Acepto los Términos y Condiciones y la Política de privacidad"
+      name="termsAccepted"
+      required
+      checked={checked}
+      onChange={(_name, value) => onChange(value)}
+      errors={termsErrorsFor(errors, checked)}
+      hint={
+        <>
+          Lee los{' '}
+          <a href="/terminos" target="_blank" rel="noopener" className={link}>
+            Términos y Condiciones
+          </a>{' '}
+          y la{' '}
+          <a href="/privacidad" target="_blank" rel="noopener" className={link}>
+            Política de privacidad
+          </a>
+          .
+        </>
+      }
+    />
+  );
+}
+
 export function RegisterPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
   // 010 (REQ-MEN10-001, REQ-MEN10-003): solo la casilla «Soy mayor de edad (18+)»; ni fecha de nacimiento ni documento. La versión del texto la fija el servidor.
   const [adult, setAdult] = useState(false);
+  // 021 (REQ-REG21-001): casilla de Términos y Condiciones; la versión aceptada la fija el servidor.
+  const [terms, setTerms] = useState(false);
   const form = useContractForm({
     schema: 'RegisterUserInput',
     initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '' },
-    extraErrors: () => (adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }),
+    extraErrors: () => ({ ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) }),
     send: async (body) => {
-      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true } as Schemas['RegisterUserInput']);
+      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true } as Schemas['RegisterUserInput']);
       navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
     },
   });
   const onSubmit = (e: FormEvent): void => {
-    if (shouldFocusAdultCheckbox(validateInput('RegisterUserInput', formValues(form.values, [], [])), adult)) document.getElementById('register-adultDeclaration')?.focus();
+    const missing = firstMissingCheckbox(validateInput('RegisterUserInput', formValues(form.values, [], [])), adult, terms);
+    if (missing === 'adult') document.getElementById('register-adultDeclaration')?.focus();
+    else if (missing === 'terms') document.getElementById('register-termsAccepted')?.focus();
     void form.onSubmit(e);
   };
   return (
@@ -260,8 +313,10 @@ export function RegisterPage(): JSX.Element {
         </div>
         <TextField auth="register" id="register-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
+        <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
+        <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme

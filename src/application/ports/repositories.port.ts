@@ -8,7 +8,7 @@
  */
 
 import type { AccountStatus } from '../../domain/account/account-status.ts';
-import type { MediaKind } from '../../domain/media/index.ts';
+import type { AvatarFocus, MediaKind } from '../../domain/media/index.ts';
 import type { ShareLinkAuditRepositoryPort, ShareLinkPetRepositoryPort, ShareLinkRepositoryPort } from './share-link.port.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import type { Household, HouseholdInvitation, UserSelfProfile } from '../../generated/index.ts';
@@ -29,6 +29,9 @@ import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
+import type { AdminCredentialRepositoryPort } from './admin-credential.port.ts';
+import type { AdminProfileRepositoryPort } from './admin-profile.port.ts';
+import type { AdminNotificationReadRepositoryPort } from './admin-notification-read.port.ts';
 import type { AdminAuditRepositoryPort, AdminDelegateRepositoryPort, AdminFlowStateRepositoryPort, AdminIdentityRepositoryPort, AdminParameterRepositoryPort, AdminSessionRepositoryPort, RegistrationDecisionRepositoryPort } from './admin.port.ts';
 
 /** Usuario persistido: perfil propio (con correo, idioma y zona horaria) más el hash de su contraseña (INV-AUTH-003: nunca en claro). */
@@ -50,6 +53,12 @@ export interface UserAccount extends UserSelfProfile {
    */
   readonly adultDeclaredAt?: string;
   readonly adultNoticeVersion?: string;
+  /**
+   * Aceptación de Términos y Condiciones (021, #149, REQ-REG21-003): instante (reloj del servidor) y versión SemVer del paquete legal (valor del servidor). Ambos presentes o ambos ausentes
+   * (CHECK de par); ausentes = cuenta anterior a 021 (sin relleno retroactivo). Solo `insert` los fija; `update` NUNCA los modifica. Sin IP ni agente de usuario.
+   */
+  readonly termsAcceptedAt?: string;
+  readonly termsVersion?: string;
   /**
    * Teléfono E.164 de la cuenta (012, Bloque D, REQ-QR12-001): columna propia de `users` (NO vive en `users.data`); ausente = sin teléfono. `insert` y `update` NUNCA lo modifican: solo `setPhone`.
    * Solo la cuenta titular lo ve; no entra en `toSelfProfile` ni en ninguna vista.
@@ -104,9 +113,11 @@ export interface UserRepositoryPort {
    */
   findAvatar(userId: string): Promise<AvatarState | null>;
   /** Cambia la foto: `avatar_version = avatar_version + 1` y `avatar_object_id = :objectId` en una sola sentencia y devuelve el estado nuevo (la versión solo crece). Falla si el usuario no existe. */
-  replaceAvatar(userId: string, objectId: string): Promise<AvatarState>;
-  /** Quita la foto: `avatar_object_id = NULL`; `avatar_version` NO cambia ni se reinicia. */
+  replaceAvatar(userId: string, objectId: string, focus: AvatarFocus | null): Promise<AvatarState>;
+  /** Quita la foto: `avatar_object_id = NULL` y el foco `NULL`; `avatar_version` NO cambia ni se reinicia. */
   clearAvatar(userId: string): Promise<void>;
+  /** 021 Bloque N (REQ-PRF21-007): fija SOLO el foco (`avatar_focus_x/y`) sin tocar versión ni objeto y devuelve el estado; `null` si el usuario no existe o no tiene foto. */
+  setAvatarFocus(userId: string, focus: AvatarFocus): Promise<AvatarState | null>;
   /** Fija o borra (`null`) el teléfono E.164 ya normalizado por el dominio (012, REQ-QR12-001). Falla si el usuario no existe. */
   setPhone(userId: string, phone: string | null): Promise<void>;
   /**
@@ -192,7 +203,13 @@ export interface RateLimitRepositoryPort {
 /** Invitación a un hogar (REQ-HOUSE2-001): `inviteeUserId` nulo es una invitación inerte (el username no existía). */
 export interface InvitationRecord extends HouseholdInvitation {
   readonly inviteeUserId: string | null;
+  /**
+   * Origen de la invitación (021, REQ-CAD21-001, EDGE-021-014): campo explícito, no la etiqueta de texto `por correo …`. `EMAIL` caduca a los 30 días si sigue INVITED; `USERNAME` no caduca.
+   */
+  readonly inviteChannel: InviteChannel;
 }
+
+export type InviteChannel = 'EMAIL' | 'USERNAME';
 
 export interface InvitationRepositoryPort {
   /** La invitación INVITED del hogar para ese username (sin distinguir mayúsculas, REQ-LOG-002), o null. */
@@ -205,6 +222,11 @@ export interface InvitationRepositoryPort {
   /** Borra las invitaciones emitidas o recibidas por el usuario. */
   deleteForUser(userId: string): Promise<void>;
   deleteForHousehold(householdId: string): Promise<void>;
+  /**
+   * Caducidad (021, REQ-CAD21-001/002): borrado duro de toda invitación `INVITED` de canal `EMAIL` (con cuenta resuelta o no) con `createdAt <= cutoffInclusive`. No toca estados terminales ni el canal `USERNAME`.
+   * Borra como mucho `limit` filas (un lote; el llamador abre una UoW por lote y repite mientras devuelva `limit`). Devuelve los ids borrados (solo para borrar sus notificaciones; nunca se registran).
+   */
+  purgeEmailInvitedBefore(cutoffInclusive: string, limit: number): Promise<string[]>;
 }
 
 export interface PetRepositoryPort {
@@ -230,9 +252,13 @@ export interface PetRepositoryPort {
    * Cambia el avatar: `avatar_version = avatar_version + 1` y `avatar_object_id = :objectId` en una sola sentencia y devuelve el estado nuevo
    * (INV-AVA-001: la versión solo crece). Falla si la mascota no existe.
    */
-  replaceAvatar(petId: string, objectId: string): Promise<AvatarState>;
-  /** Quita el avatar: `avatar_object_id = NULL`; `avatar_version` NO cambia ni se reinicia (INV-AVA-001). */
+  replaceAvatar(petId: string, objectId: string, focus: AvatarFocus | null): Promise<AvatarState>;
+  /** Quita el avatar: `avatar_object_id = NULL` y el foco `NULL`; `avatar_version` NO cambia ni se reinicia (INV-AVA-001). */
   clearAvatar(petId: string): Promise<void>;
+  /** 021 Bloque N (REQ-PRF21-007): fija SOLO el foco sin tocar versión ni objeto y devuelve el estado; `null` si la mascota no existe o no tiene avatar. */
+  setAvatarFocus(petId: string, focus: AvatarFocus): Promise<AvatarState | null>;
+  /** 021 Bloque N: `avatarFocus` de la API de cada mascota con avatar en UNA lectura (`null` si no hay avatar o es anterior a 021). */
+  findAvatarFocuses(petIds: readonly string[]): Promise<ReadonlyMap<string, AvatarFocus | null>>;
   /**
    * Lleva `avatar_version` a `max(actual, version)` sin tocar `avatar_object_id`: la importación por reemplazo recrea la fila de la mascota y debe
    * conservar la versión de la existente con el mismo `id` para que la caché `?v=` no sirva una imagen antigua (REQ-IMP-001, INV-AVA-001).
@@ -269,6 +295,8 @@ export interface OwnershipState {
 export interface AvatarState {
   readonly version: number;
   readonly objectId: string | null;
+  /** 021 Bloque N: punto de encuadre; `null` = centrado (fotos anteriores a 021 y sin foco). */
+  readonly focus: AvatarFocus | null;
 }
 
 /** Metadatos de un archivo o foto (`pet_media`, REQ-GCS-005): sin clave de objeto, sin hash y sin autoría; la clave se deriva (INV-ARC-003). */
@@ -453,6 +481,12 @@ export interface RepositorySet {
   readonly adminAudit: AdminAuditRepositoryPort;
   /** Administradores delegados y sus roles de plataforma (feature 011, REQ-ADM11-001..007). */
   readonly adminDelegates: AdminDelegateRepositoryPort;
+  /** Acceso de administrador con usuario y contraseña (feature 021, Bloque O): credenciales, sesiones y fallos propios, sin clave foránea. */
+  readonly adminCredentials: AdminCredentialRepositoryPort;
+  /** Perfil propio del administrador (feature 021, Bloque I-bis): nombre, preferencias y foto. */
+  readonly adminProfiles: AdminProfileRepositoryPort;
+  /** Estado «leido» persistente de la campana de /admin por administrador (feature 021, Bloque P): solo claves leidas, sin clave foranea. */
+  readonly adminNotificationReads: AdminNotificationReadRepositoryPort;
   /** Decisión atómica de aprobación de cuentas (feature 009, T1247, REQ-APR9-003). */
   readonly registrations: RegistrationDecisionRepositoryPort;
   /** Edición de parámetros de plataforma desde `/admin` (feature 009, Fase 5a, T1264, REQ-CFG9-007). */

@@ -26,10 +26,10 @@ describe('t2775 eliminar foto de la cuenta', () => {
     expect(view({ removeLabel: REMOVE_AVATAR_COPY.button })).not.toContain('alertdialog');
   });
   it('«Mi cuenta» usa el modo de confirmación y la API DELETE /account/avatar; los errores usan userAvatarProblemMessage', () => {
-    const cropper = readFileSync('src/presentation/web/components/AvatarCropper.tsx', 'utf8');
+    const cropper = readFileSync('src/presentation/web/components/AvatarFramer.tsx', 'utf8'); // 021 N: el contenedor vive en el encuadrador
     expect(cropper).toMatch(/<AvatarEditorCore[\s\S]*?confirmRemove/);
     expect(readFileSync('src/presentation/web/user-avatar-api.ts', 'utf8')).toContain("send('DELETE', '/account/avatar')");
     expect(cropper).toContain('userAvatarProblemMessage');
-    expect(userAvatarProblemMessage('ERR-MEDIA-TOO-LARGE')).toContain('512 KB');
+    expect(userAvatarProblemMessage('ERR-MEDIA-TOO-LARGE')).toContain('2 MB');
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Bloque «Para qué sirve el Modo cuidador» (feature 017, Bloque I, T2443; REQ-CUI17-003; acta `/sati` T2440 §4.1): finalidad visible al inicio, sin acción previa ni tooltip, con el mismo párrafo central en
- * Tipis y en la ficha y una frase final según el rol. Las notas de pie (hora de Bogotá, límites, sin recordatorios) entran como hijos. Sin «solo lectura» (EDGE-012-049).
+ * Tipis y en la ficha y una frase final según el rol. Las notas de pie (límites, sin recordatorios) entran como hijos. Sin «solo lectura» (EDGE-012-049).
  *
  * @implements REQ-CUI17-003, REQ-CUI17-004
  */

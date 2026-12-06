@@ -143,7 +143,7 @@ describe('hogares (T424, REQ-PG-002, INV-HOUSE-003, INV-HOUSE2-001)', () => {
   });
 });
 
-const INV_COLS = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at';
+const INV_COLS = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at, invite_channel';
 const INVITATION: InvitationRecord = {
   invitationId: 'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
   householdId: HOUSEHOLD.id,
@@ -154,6 +154,7 @@ const INVITATION: InvitationRecord = {
   status: 'INVITED',
   createdAt: '2026-02-03T10:00:00.000Z',
   respondedAt: null,
+  inviteChannel: 'USERNAME',
 };
 const invRow = (i: InvitationRecord = INVITATION) => ({
   id: i.invitationId,
@@ -165,10 +166,11 @@ const invRow = (i: InvitationRecord = INVITATION) => ({
   status: i.status,
   created_at: i.createdAt,
   responded_at: i.respondedAt,
+  invite_channel: i.inviteChannel,
 });
 
 describe('invitaciones (T424, REQ-PG-002, INV-HOUSE-003)', () => {
-  it('findOpen: 9 columnas en orden, status INVITED literal, hogar y username como parámetros', async () => {
+  it('findOpen: 10 columnas en orden, status INVITED literal, hogar y username como parámetros', async () => {
     const { client, r } = await repos({ rows: [invRow()] }, { rows: [] });
     expect(await r.invitations.findOpen(HOUSEHOLD.id, 'carlos')).toEqual(INVITATION);
     expect(await r.invitations.findOpen(HOUSEHOLD.id, HOSTILE)).toBeNull();
@@ -192,12 +194,12 @@ describe('invitaciones (T424, REQ-PG-002, INV-HOUSE-003)', () => {
     ]);
   });
 
-  it('save: UPSERT por id con las 9 columnas en orden; una segunda INVITED del mismo par viola el índice único parcial (23505) y se propaga', async () => {
+  it('save: UPSERT por id con las 10 columnas en orden; una segunda INVITED del mismo par viola el índice único parcial (23505) y se propaga', async () => {
     const violation = Object.assign(new Error('duplicate key value violates unique constraint "household_invitations_one_open"'), { code: '23505' });
     const { client, r } = await repos({ rowCount: 1 }, { error: violation });
     await r.invitations.save(INVITATION);
     expect(client.calls[0]!.sql).toBe(
-      `INSERT INTO household_invitations (${INV_COLS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO UPDATE SET household_id = EXCLUDED.household_id, invitee_username = EXCLUDED.invitee_username, invitee_user_id = EXCLUDED.invitee_user_id, invited_by_user_id = EXCLUDED.invited_by_user_id, role_on_join = EXCLUDED.role_on_join, status = EXCLUDED.status, created_at = EXCLUDED.created_at, responded_at = EXCLUDED.responded_at`,
+      `INSERT INTO household_invitations (${INV_COLS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (id) DO UPDATE SET household_id = EXCLUDED.household_id, invitee_username = EXCLUDED.invitee_username, invitee_user_id = EXCLUDED.invitee_user_id, invited_by_user_id = EXCLUDED.invited_by_user_id, role_on_join = EXCLUDED.role_on_join, status = EXCLUDED.status, created_at = EXCLUDED.created_at, responded_at = EXCLUDED.responded_at, invite_channel = EXCLUDED.invite_channel`,
     );
     expect(client.calls[0]!.values).toEqual([
       INVITATION.invitationId,
@@ -209,6 +211,7 @@ describe('invitaciones (T424, REQ-PG-002, INV-HOUSE-003)', () => {
       'INVITED',
       INVITATION.createdAt,
       null,
+      'USERNAME',
     ]);
     await expect(r.invitations.save({ ...INVITATION, invitationId: 'dddddddd-dddd-4ddd-8ddd-dddddddddd02' })).rejects.toBe(violation);
     expectParametrized(client.calls);
@@ -296,12 +299,12 @@ describe('auditoría (T424, REQ-AUD-001, INV-AUD-001)', () => {
 });
 
 describe('fábrica compuesta createPostgresRepositories (T424, REQ-PG-002, INV-ARCH-005)', () => {
-  it('devuelve las 44 claves de RepositorySet (sceneEmailQuota de la cuota por correo de 017 T2421, notifications de la bandeja de 016 T2222, promoVisits del contador de visitas de 015 T2093, careLinks, careLinkOptIns y careLinkAudit del enlace temporal de 015 T2055, coOwnerUnresolved de 015 T2033, shareLinkPets del alcance PETS de 012 T1695, emergencyCards y emergencyConsents de la ficha QR de 012 T1675, careRoutines, careLog y caregiverAccess del Modo Cuidador de 012 T1652/T1654, ipRateEvents y disputeEvidence de T1635/T1640/T1641, coOwners y ownerRequests de T1616, adminDelegates de T1527, aboutContent de T1430, adminParameters de T1264, registrations de T1247, adminIdentities, adminSessions, adminFlows y adminAudit de T1233, authIdentities y oauthFlows de T1117, 11 de la 002 más media y mediaQueue de T575, shareLinks y shareAudit de T766, y scenes y sceneConsents nulos de T828), todas sobre el mismo cliente de la transacción', async () => {
+  it('devuelve las 47 claves de RepositorySet (adminNotificationReads de 021 P, adminCredentials y adminProfiles de 021 O e I-bis, sceneEmailQuota de la cuota por correo de 017 T2421, notifications de la bandeja de 016 T2222, promoVisits del contador de visitas de 015 T2093, careLinks, careLinkOptIns y careLinkAudit del enlace temporal de 015 T2055, coOwnerUnresolved de 015 T2033, shareLinkPets del alcance PETS de 012 T1695, emergencyCards y emergencyConsents de la ficha QR de 012 T1675, careRoutines, careLog y caregiverAccess del Modo Cuidador de 012 T1652/T1654, ipRateEvents y disputeEvidence de T1635/T1640/T1641, coOwners y ownerRequests de T1616, adminDelegates de T1527, aboutContent de T1430, adminParameters de T1264, registrations de T1247, adminIdentities, adminSessions, adminFlows y adminAudit de T1233, authIdentities y oauthFlows de T1117, 11 de la 002 más media y mediaQueue de T575, shareLinks y shareAudit de T766, y scenes y sceneConsents nulos de T828), todas sobre el mismo cliente de la transacción', async () => {
     const client = fakeClient({ rows: [] });
     const { createPostgresRepositories } = await load();
     const set = createPostgresRepositories(client);
     expect(Object.keys(set).sort()).toEqual(
-      ['aboutContent', 'adminAudit', 'adminDelegates', 'adminFlows', 'adminIdentities', 'adminParameters', 'adminSessions', 'assignments', 'auditLog', 'authIdentities', 'careLinkAudit', 'careLinkOptIns', 'careLinks', 'careLog', 'careRoutines', 'caregiverAccess', 'coOwnerUnresolved', 'coOwners', 'confirmationTokens', 'disputeEvidence', 'emergencyCards', 'emergencyConsents', 'households', 'invitations', 'ipRateEvents', 'loginAttempts', 'media', 'mediaQueue', 'notifications', 'oauthFlows', 'ownerRequests', 'pets', 'promoVisits', 'rateLimits', 'records', 'registrations', 'sceneConsents', 'sceneEmailQuota', 'scenes', 'sessions', 'shareAudit', 'shareLinkPets', 'shareLinks', 'users'],
+      ['aboutContent', 'adminAudit', 'adminCredentials', 'adminDelegates', 'adminFlows', 'adminIdentities', 'adminNotificationReads', 'adminParameters', 'adminProfiles', 'adminSessions', 'assignments', 'auditLog', 'authIdentities', 'careLinkAudit', 'careLinkOptIns', 'careLinks', 'careLog', 'careRoutines', 'caregiverAccess', 'coOwnerUnresolved', 'coOwners', 'confirmationTokens', 'disputeEvidence', 'emergencyCards', 'emergencyConsents', 'households', 'invitations', 'ipRateEvents', 'loginAttempts', 'media', 'mediaQueue', 'notifications', 'oauthFlows', 'ownerRequests', 'pets', 'promoVisits', 'rateLimits', 'records', 'registrations', 'sceneConsents', 'sceneEmailQuota', 'scenes', 'sessions', 'shareAudit', 'shareLinkPets', 'shareLinks', 'users'],
     );
     for (const port of Object.values(set)) expect(typeof port).toBe('object');
     await (set['users'] as { findById(id: string): Promise<unknown> }).findById('u');

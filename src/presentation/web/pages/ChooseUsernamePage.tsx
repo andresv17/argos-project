@@ -4,7 +4,7 @@
  * Con sesión iniciada vuelve a `/` (la ruta de retorno del *callback*). Sin flujo activo la pantalla es idéntica y el envío falla con el mensaje neutro del catálogo: no revela
  * correo, `sub` ni estado del flujo. El foco entra en el encabezado al abrir la pantalla (WCAG 2.4.3); sin `localStorage`.
  *
- * @implements REQ-MEN10-001, EDGE-010-010, REQ-SSO8-003, REQ-SSO8-004, NFR-008-002, EDGE-008-006, ERR-AUTH-GOOGLE-FAILED, ERR-AUTH-USERNAME-TAKEN
+ * @implements REQ-REG21-001, REQ-MEN10-001, EDGE-010-010, REQ-SSO8-003, REQ-SSO8-004, NFR-008-002, EDGE-008-006, ERR-AUTH-GOOGLE-FAILED, ERR-AUTH-USERNAME-TAKEN
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { chooseUsernameFeedback } from '../google-login.ts';
 import { useSession } from '../session.tsx';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
-import { ADULT_DECLARATION_REQUIRED_MESSAGE, AuthLayout, adultErrorsFor } from './AuthPages.tsx';
+import { ADULT_DECLARATION_REQUIRED_MESSAGE, AuthLayout, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
 
 interface ChooseUsernameViewProps {
   readonly values: Readonly<Record<string, string>>;
@@ -29,18 +29,22 @@ interface ChooseUsernameViewProps {
   /** Casilla «Soy mayor de edad (18+)» (010, REQ-MEN10-001): se exige antes de crear la cuenta PENDING. */
   readonly adult?: boolean;
   readonly onAdultChange?: (checked: boolean) => void;
+  /** Casilla de Términos y Condiciones (021, REQ-REG21-001): se exige antes de crear la cuenta PENDING; la versión aceptada la fija el servidor. */
+  readonly terms?: boolean;
+  readonly onTermsChange?: (checked: boolean) => void;
   readonly onChange: (name: string, value: string) => void;
   readonly onSubmit: (event: FormEvent) => void;
 }
 
 /** Presentación pura de la pantalla (render estático en las pruebas). */
-export function ChooseUsernameView({ values, errors, message, restart, busy, announcement = '', adult = false, onAdultChange = () => undefined, onChange, onSubmit, titleRef }: ChooseUsernameViewProps & { readonly titleRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
+export function ChooseUsernameView({ values, errors, message, restart, busy, announcement = '', adult = false, onAdultChange = () => undefined, terms = false, onTermsChange = () => undefined, onChange, onSubmit, titleRef }: ChooseUsernameViewProps & { readonly titleRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
   return (
     <AuthLayout title="Elige tu usuario" titleId="choose-username-title" back={{ to: '/login', label: 'Volver al acceso' }} {...(titleRef === undefined ? {} : { titleRef })}>
       <p className="mb-3 text-sm text-slate-800">Es el nombre con el que te encontrarán en Tipi. Podrás cambiar tu nombre visible más adelante.</p>
       <form noValidate aria-labelledby="choose-username-title" onSubmit={onSubmit} className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-glass">
         <TextField id="choose-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" required value={values['username'] ?? ''} onChange={onChange} errors={errors} />
         <CheckboxField id="choose-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => onAdultChange(checked)} errors={adultErrorsFor(errors, adult)} />
+        <TermsAcceptanceField id="choose-termsAccepted" checked={terms} onChange={onTermsChange} errors={errors} />
         <FormError message={message} />
         <p id="choose-username-announce" aria-live="assertive" aria-atomic="true" className="sr-only">
           {announcement}
@@ -64,6 +68,7 @@ export function ChooseUsernamePage(): JSX.Element {
   const [restart, setRestart] = useState(false);
   const [busy, setBusy] = useState(false);
   const [adult, setAdult] = useState(false);
+  const [terms, setTerms] = useState(false);
   /** Cuenta de peticiones de foco al campo con error (H-T1122-S1): el efecto actúa tras el render, cuando el campo ya muestra `aria-describedby`. */
   const [errorFocus, setErrorFocus] = useState(0);
 
@@ -94,15 +99,16 @@ export function ChooseUsernamePage(): JSX.Element {
     setAnnouncement('');
     const body = formValues(values, [], []);
     // 010 (REQ-MEN10-001): la casilla no forma parte del esquema 004 (cuerpo cerrado); se exige aparte y se envía solo si está marcada.
-    const clientErrors: FieldErrors = { ...validateInput('GoogleChooseUsernameInput', body), ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }) };
+    const clientErrors: FieldErrors = { ...validateInput('GoogleChooseUsernameInput', body), ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) };
     setErrors(clientErrors);
     setMessage(null);
     if (clientErrors['username'] !== undefined) setErrorFocus((n) => n + 1);
     else if (clientErrors['adultDeclaration'] !== undefined) document.getElementById('choose-adultDeclaration')?.focus();
+    else if (clientErrors['termsAccepted'] !== undefined) document.getElementById('choose-termsAccepted')?.focus();
     if (Object.keys(clientErrors).length > 0) return;
     setBusy(true);
     session
-      .chooseGoogleUsername({ ...(body as Schemas['GoogleChooseUsernameInput']), adultDeclaration: true } as Schemas['GoogleChooseUsernameInput'])
+      .chooseGoogleUsername({ ...(body as Schemas['GoogleChooseUsernameInput']), adultDeclaration: true, termsAccepted: true } as Schemas['GoogleChooseUsernameInput'])
       .then((pending) => navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true }))
       .catch((error: unknown) => {
         const feedback = chooseUsernameFeedback(error instanceof ApiProblem ? error.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED'));
@@ -114,5 +120,5 @@ export function ChooseUsernamePage(): JSX.Element {
       .finally(() => setBusy(false));
   };
 
-  return <ChooseUsernameView values={values} errors={errors} message={message} restart={restart} busy={busy} announcement={announcement} adult={adult} onAdultChange={setAdult} onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))} onSubmit={onSubmit} titleRef={titleRef} />;
+  return <ChooseUsernameView values={values} errors={errors} message={message} restart={restart} busy={busy} announcement={announcement} adult={adult} onAdultChange={setAdult} terms={terms} onTermsChange={setTerms} onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))} onSubmit={onSubmit} titleRef={titleRef} />;
 }

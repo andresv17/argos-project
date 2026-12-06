@@ -31,6 +31,7 @@ import {
   parseRegisterUserInput,
 } from '../../domain/auth/auth-policies.ts';
 import { ADULT_NOTICE_VERSION, requireAdultDeclaration } from '../../domain/auth/adult-declaration.ts';
+import { TERMS_VERSION, requireTermsAcceptance } from '../../domain/auth/terms-acceptance.ts';
 import { authMethodsOf, hasPassword, type AuthMethods } from '../../domain/auth/password-sentinel.ts';
 import { assertAuthenticated, logout, openSession, renewSession, sessionExpiries, type SessionRecord } from '../../domain/auth/session-policy.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
@@ -107,7 +108,8 @@ export class RegisterUserUseCase {
 
   async execute(input: unknown): Promise<AccountStatusResult> {
     // 010 (REQ-MEN10-001, INV-MEN10-001): la declaración 18+ se exige ANTES del esquema y de cualquier consulta de existencia; el rechazo es uniforme.
-    const valid = parseRegisterUserInput(requireAdultDeclaration(input));
+    // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
+    const valid = parseRegisterUserInput(requireTermsAcceptance(requireAdultDeclaration(input)));
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
       const existing = await repositories.users.findByUsername(valid.username);
@@ -124,6 +126,8 @@ export class RegisterUserUseCase {
         accountStatus: INITIAL_ACCOUNT_STATUS,
         adultDeclaredAt: now,
         adultNoticeVersion: ADULT_NOTICE_VERSION,
+        termsAcceptedAt: now,
+        termsVersion: TERMS_VERSION,
       };
       // Carrera entre dos altas del mismo username (INV-LOG-001): la base es la última defensa y su violación es ERR-AUTH-USERNAME-TAKEN, no un 500.
       await mapUsernameViolation(() => repositories.users.insert(account));

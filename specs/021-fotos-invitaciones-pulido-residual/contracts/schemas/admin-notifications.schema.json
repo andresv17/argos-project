@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/admin-notifications.schema.json",
+  "title": "AdminNotificationsSchema",
+  "description": "Estado 'leido' persistente de la campana de /admin [GH:#139, REQ-ADM21-015, INV-021-014, EDGE-021-033, EDGE-021-034, EDGE-021-035, NFR-021-010]. Esquemas INCREMENTALES de la feature 021; no editan ningun contrato de 009, 011 ni 015. Solo se persiste QUE eventos leyo el administrador de la sesion; los eventos (solicitudes de registro y disputas) siguen saliendo de sus fuentes. Ninguna forma lleva `adminId`: el sujeto es SIEMPRE el administrador de la sesion. Sin PII: la clave contiene solo el id opaco de la solicitud o disputa. Retencion de 90 dias por `createdAt` del evento (DD-21-28).",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.1.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Architect T3155, [GH:#139], delta 021-quinquies): +AdminNotificationEventKey, +AdminNotificationReadState, +AdminNotificationReadEvent, +AdminNotificationsMarkReadInput, +AdminNotificationsMarkReadResult. Aprobacion firmada por Neo.",
+    "traceability": ["REQ-ADM21-015", "INV-021-014", "EDGE-021-033", "EDGE-021-034", "EDGE-021-035", "NFR-021-010", "T3155"]
+  },
+  "$defs": {
+    "AdminNotificationEventKey": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80,
+      "pattern": "^(?:REGISTRATION|DISPUTE):[A-Za-z0-9_-]+$",
+      "description": "Clave del evento: `REGISTRATION:<id>` o `DISPUTE:<id>` con id opaco de la solicitud o disputa. Prefijo desconocido o forma invalida = 422 ERR-SCHEMA-VALIDATION-FAILED. Sin correo, nombre ni IP"
+    },
+    "AdminNotificationReadState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["readKeys"],
+      "properties": {
+        "readKeys": {
+          "type": "array",
+          "maxItems": 500,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/AdminNotificationEventKey" },
+          "description": "Claves leidas SOLO por el administrador de la sesion y dentro de la ventana de retencion de 90 dias; como mucho 500. Fila ausente = no leido. Nunca incluye `adminId` ni `readAt`"
+        }
+      },
+      "description": "[REQ-ADM21-015] Estado de lectura propio. Sin filas, 200 con `readKeys` vacio (nunca 404)"
+    },
+    "AdminNotificationReadEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "createdAt"],
+      "properties": {
+        "key": { "$ref": "#/$defs/AdminNotificationEventKey" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Instante UTC (ISO-8601) en que nacio el evento; base de la retencion de 90 dias. El instante de lectura (`read_at`) lo fija el servidor" }
+      }
+    },
+    "AdminNotificationsMarkReadInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/AdminNotificationReadEvent" },
+          "description": "1..200 eventos por peticion; las claves no pueden repetirse dentro del lote (el esquema no expresa unicidad por campo: la comprueba el servidor y responde 422). Mas de 200 = 422; el cliente parte 'Marcar todo' en lotes de <= 200 (EDGE-021-035)"
+        }
+      },
+      "description": "[REQ-ADM21-015] Cuerpo de PUT /admin/notifications/read. Cualquier propiedad extra, incluido `adminId`, es 422 (INV-021-014)"
+    },
+    "AdminNotificationsMarkReadResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["marked"],
+      "properties": {
+        "marked": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Claves que pasaron a leidas en esta peticion; 0 si todas ya lo estaban (idempotente: la primera lectura gana y `read_at` no se reescribe)" }
+      }
+    }
+  }
+}

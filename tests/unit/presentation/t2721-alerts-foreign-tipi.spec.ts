@@ -72,6 +72,12 @@ describe('[REQ-UXM20-009][INV-020-002] cliente: matriz de vistas por rol', () =>
     expect(householdAlertsText([readable, hidden])).toBe('Alertas: 2 vencidas · 0 próximas');
     expect(householdAlertsText([{ ...hidden, myRole: 'CAREGIVER' }])).toBe('Ninguna mascota requiere atención');
   });
+  it('[REQ-DEU21-003] una fila sin `myRole` (undefined) NO es legible: ni cuenta ni dice «Ninguna mascota requiere atención»', () => {
+    const noRole = { profile: { lifeStatus: 'ALIVE' } as never, alertsSummary: { overdueCount: 3, dueSoonCount: 1, upToDateCount: 0, totalActiveAlerts: 4 } };
+    expect(householdAlertsText([noRole])).toBeNull();
+    const readable = { ...card('a', 'A', { role: 'ADMIN' }), alertsSummary: { overdueCount: 2, dueSoonCount: 0, upToDateCount: 0, totalActiveAlerts: 2 } };
+    expect(householdAlertsText([readable, noRole])).toBe('Alertas: 2 vencidas · 0 próximas');
+  });
   it('alergias críticas: la ficha de consulta no monta el bloque sin READ_ALERTS (el servidor entrega [] y «No hay alergias críticas» sería falso consuelo)', () => {
     expect(readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8')).toMatch(/consult === undefined \|\| !canSeeAlerts\(dashboard\.myRole\)/);
   });

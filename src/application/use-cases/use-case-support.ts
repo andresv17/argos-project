@@ -8,6 +8,7 @@
  * @implements REQ-COV18-001, REQ-COV18-002, REQ-COV18-003, SC-018-006, INV-ACC-001, INV-ACC-002, INV-PET-003, INV-ARCH-001, INV-ARCH-002, INV-ARCH-004, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, REQ-FAL7-004, REQ-FAL7-007, EDGE-007-019
  */
 
+import type { AvatarFocus } from '../../domain/media/avatar-focus.ts';
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
 import type { SceneProviderDriver, SceneProviderSelection } from '../../domain/scene/provider-parameters.ts';
 import { computedAgeOf, normalizePetProfile, type PetProfile } from '../../domain/pet/pet-invariants.ts';
@@ -58,7 +59,7 @@ import type { UnitOfWorkPort } from '../ports/unit-of-work.port.ts';
 export type PetCardView = Omit<components['schemas']['PetCardView'], 'profile'> & { profile: PetProfileView };
 
 /** Perfil de la API 3.1.0: el de dominio más `avatarVersion` (solo lectura; `avatar_version` si hay avatar y `null` si no, REQ-AVA-001). */
-export type PetProfileView = PetProfile & { readonly avatarVersion: number | null };
+export type PetProfileView = PetProfile & { readonly avatarVersion: number | null; /** 021 Bloque N: punto de encuadre (solo lectura; `null` = centrado o sin avatar). */ readonly avatarFocus: AvatarFocus | null };
 
 /** Topes de medios que entrega la composición desde `ARGOS_MEDIA_*` (REQ-ARC-001, REQ-ARC-003, REQ-ARC-005). */
 export interface MediaLimits {
@@ -486,13 +487,13 @@ export function sanitaryAlertViewFor(role: RbacRole, deceased: boolean, records:
   };
 }
 
-export function buildPetCard(pet: PetProfile, owner: OwnerTag, role: RbacRole, records: PetRecordCollections, today: string, avatarVersion: number | null = null): PetCardView {
+export function buildPetCard(pet: PetProfile, owner: OwnerTag, role: RbacRole, records: PetRecordCollections, today: string, avatarVersion: number | null = null, avatarFocus: AvatarFocus | null = null): PetCardView {
   const weights = computeWeightEvolutionSeries(records.weights);
   const deceased = pet.lifeStatus === 'DECEASED';
   // REQ-FAL7-004: sin alertas ni conteo en `alertsSummary`/`globalAlertStatus` (valor neutro `null`: el cliente rotula «Sin alertas: mascota fallecida», EDGE-007-019).
   const { alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today);
   return {
-    profile: { ...normalizePetProfile(withoutBiography(pet)), avatarVersion }, // REQ-BIO8-002: la biografía solo viaja en la ficha
+    profile: { ...normalizePetProfile(withoutBiography(pet)), avatarVersion, avatarFocus }, // REQ-BIO8-002: la biografía solo viaja en la ficha
     owner,
     myRole: role,
     permissions: petPermissionsFor(role),

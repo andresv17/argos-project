@@ -89,6 +89,8 @@ export interface ConcurrentEngine {
   asClientB<T>(call: (deps: ApplicationDeps) => Promise<T>): ClientB<T>;
   /** Filas de auditoría de la entidad: [mutationType, entityType], en orden. */
   audit(entityId: string): Promise<string[][]>;
+  /** Sentencia SQL cruda (solo PostgreSQL): siembra de pruebas de carrera sin pasar por los repositorios (T2073). */
+  raw?(sql: string, params: unknown[]): Promise<void>;
   dispose(): Promise<void>;
 }
 
@@ -173,6 +175,9 @@ export async function createPostgresConcurrentEngine(): Promise<ConcurrentEngine
     },
     audit: async (entityId) =>
       (await pool.query('SELECT mutation_type, entity_type FROM audit_log WHERE entity_id = $1 ORDER BY timestamp, id', [entityId])).rows.map((r) => [String(r['mutation_type']), String(r['entity_type'])]),
+    async raw(sql, params) {
+      await pool.query(sql, params);
+    },
     async dispose() {
       await closePool(pool);
       await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);

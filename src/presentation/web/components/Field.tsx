@@ -7,6 +7,7 @@ import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { FORM_ERROR_KEY, type FieldErrors } from '../validation.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 interface FieldProps {
   readonly id: string;
@@ -26,6 +27,8 @@ interface FieldProps {
   readonly icon?: IconName;
   /** Draft 3 (019, T2641): `dark` = campo sobre tarjeta oscura (forest): etiqueta y texto claros, fondo `white/10`. */
   readonly tone?: 'dark';
+  /** 021 (T3058): ayuda junto a la etiqueta (p. ej. un `InfoTip`); sin él el DOM no cambia. */
+  readonly labelAddon?: ReactNode;
 }
 
 const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
@@ -36,16 +39,26 @@ const AUTH_INPUT = {
 const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
 
-export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone }: FieldProps): JSX.Element {
+export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone, labelAddon }: FieldProps): JSX.Element {
   if (type === 'date') return <DateField id={id} label={label} name={name} value={value} onChange={onChange} errors={errors} required={required} />;
   const error = errors[name];
   const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </label>
+      {labelAddon === undefined ? (
+        <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
+          {label}
+          {required ? <span aria-hidden="true"> *</span> : null}
+        </label>
+      ) : (
+        <div className="flex items-center gap-3">
+          <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
+            {label}
+            {required ? <span aria-hidden="true"> *</span> : null}
+          </label>
+          {labelAddon}
+        </div>
+      )}
       <div className="group relative">
       {auth !== undefined && icon !== undefined ? <Icon name={icon} className={AUTH_ICON} /> : null}
       <input
@@ -78,7 +91,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
  *
  * @implements REQ-UI-004, REQ-MEN10-001
  */
-export function CheckboxField({ id, label, name, checked, onChange, errors, required = false }: {
+export function CheckboxField({ id, label, name, checked, onChange, errors, required = false, hint }: {
   readonly id: string;
   readonly label: string;
   readonly name: string;
@@ -86,9 +99,13 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
   readonly onChange: (name: string, checked: boolean) => void;
   readonly errors: FieldErrors;
   readonly required?: boolean;
+  /** Texto de apoyo FUERA de la etiqueta (p. ej. enlaces a los textos legales, 021 #149): un enlace dentro de la etiqueta competiría con la casilla. El input lo describe por `aria-describedby`. */
+  readonly hint?: ReactNode;
 }): JSX.Element {
   const error = errors[name];
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId].filter((x): x is string => x !== null).join(' ');
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-sm font-semibold text-slate-800">
@@ -99,7 +116,7 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
           checked={checked}
           required={required}
           aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={error === undefined ? undefined : errorId}
+          aria-describedby={describedBy === '' ? undefined : describedBy}
           onChange={(e) => onChange(name, e.target.checked)}
           className="h-6 w-6 shrink-0 rounded border-border-strong accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         />
@@ -108,6 +125,11 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
           {required ? <span aria-hidden="true"> *</span> : null}
         </span>
       </label>
+      {hint === undefined ? null : (
+        <p id={hintId} className="text-sm text-slate-800">
+          {hint}
+        </p>
+      )}
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-sm text-red-800">
           {error}
@@ -232,9 +254,9 @@ export function FormError({ errors, message }: { readonly errors?: FieldErrors; 
   const text = message ?? errors?.[FORM_ERROR_KEY] ?? null;
   if (text === null || text === undefined) return null;
   return (
-    <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+    <StatusBubble variant="error">
       {text}
-    </p>
+    </StatusBubble>
   );
 }
 

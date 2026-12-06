@@ -74,11 +74,11 @@ async function failure(promise: Promise<unknown>): Promise<DomainError> {
 describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
   it('[REQ-AUTH2-001][REQ-APR9-001][INV-ARCH-002] registra con el username exacto, guarda solo el hash, deja la cuenta PENDING y NO abre sesión (solo devuelve el estado)', async () => {
     const { deps, uow, hasher } = createHarness();
-    const result = await new RegisterUserUseCase(deps).execute({ username: 'sofia.m', displayName: 'Sofía', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', adultDeclaration: true });
+    const result = await new RegisterUserUseCase(deps).execute({ username: 'sofia.m', displayName: 'Sofía', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', adultDeclaration: true, termsAccepted: true });
     const sofia = { id: generatedId(1), username: 'sofia.m', displayName: 'Sofía', createdAt: NOW };
     expect(result).toEqual({ accountStatus: 'PENDING' });
     const state = uow.snapshot();
-    expect(state.users.find((u) => u.id === sofia.id)).toEqual({ ...sofia, email: null, preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: `${FAKE_HASH_PREFIX}Clave2026x!`, accountStatus: 'PENDING', adultDeclaredAt: NOW, adultNoticeVersion: '0.1.0' });
+    expect(state.users.find((u) => u.id === sofia.id)).toEqual({ ...sofia, email: null, preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: `${FAKE_HASH_PREFIX}Clave2026x!`, accountStatus: 'PENDING', adultDeclaredAt: NOW, adultNoticeVersion: '0.1.0', termsAcceptedAt: NOW, termsVersion: '0.1.0' });
     expect(state.sessions).toEqual(canonicalState().sessions);
     expect(hasher.calls).toEqual([{ method: 'hash', plain: 'Clave2026x!', hash: null }]);
   });
@@ -87,18 +87,18 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     const { deps, uow } = createHarness();
     const register = new RegisterUserUseCase(deps);
     const password = { password: 'Clave2026x!', confirmPassword: 'Clave2026x!' };
-    expect(await outcome(register.execute({ username: 'andres', displayName: 'Otro', ...password, adultDeclaration: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
-    expect(await outcome(register.execute({ username: edge('EDGE-010-').payload.username, displayName: 'Otro', ...password, adultDeclaration: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
-    expect(await outcome(register.execute({ username: ' andres ', displayName: 'Otro', ...password, adultDeclaration: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@username');
+    expect(await outcome(register.execute({ username: 'andres', displayName: 'Otro', ...password, adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
+    expect(await outcome(register.execute({ username: edge('EDGE-010-').payload.username, displayName: 'Otro', ...password, adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
+    expect(await outcome(register.execute({ username: ' andres ', displayName: 'Otro', ...password, adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@username');
     expect(uow.snapshot()).toEqual(canonicalState());
   });
 
   it('[REQ-AUTH2-001] contraseña débil da ERR-AUTH-WEAK-PASSWORD; contraseña ausente o confirmación distinta, ERR-SCHEMA-VALIDATION-FAILED', async () => {
     const { deps, uow, hasher } = createHarness();
     const register = new RegisterUserUseCase(deps);
-    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'sindigitos', confirmPassword: 'sindigitos', adultDeclaration: true }))).toBe('ERR-AUTH-WEAK-PASSWORD@password');
-    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', adultDeclaration: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@password');
-    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'Clave2026x!', confirmPassword: 'Clave2026y!', adultDeclaration: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@confirmPassword');
+    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'sindigitos', confirmPassword: 'sindigitos', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-WEAK-PASSWORD@password');
+    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@password');
+    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'Clave2026x!', confirmPassword: 'Clave2026y!', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@confirmPassword');
     expect([uow.snapshot(), hasher.calls]).toEqual([canonicalState(), []]);
   });
 
@@ -225,7 +225,7 @@ describe('mascotas (src/application/use-cases/pet-use-cases.ts)', () => {
   it('[REQ-PET-001][INV-ARCH-001][INV-ARCH-002] registra una 6.ª mascota sin cupo (EDGE-001) con id, dueño y fechas de los puertos', async () => {
     const { deps, uow } = createHarness();
     const pet = await new RegisterPetUseCase(deps).execute(ANDRES, ROCKY);
-    expect(pet).toEqual({ ...ROCKY, id: generatedId(1), ownerUserId: ANDRES, speciesOther: null, birthDateIsEstimate: false, neutered: null, microchipId: null, avatarUrl: null, breedCode: null, avatarVersion: null, lifeStatus: 'ALIVE', deceasedAt: null, version: 1, createdAt: NOW, updatedAt: NOW });
+    expect(pet).toEqual({ ...ROCKY, id: generatedId(1), ownerUserId: ANDRES, speciesOther: null, birthDateIsEstimate: false, neutered: null, microchipId: null, avatarUrl: null, breedCode: null, avatarVersion: null, avatarFocus: null, lifeStatus: 'ALIVE', deceasedAt: null, version: 1, createdAt: NOW, updatedAt: NOW });
     expect(uow.snapshot().pets.filter((p) => p.ownerUserId === ANDRES).length).toBe(6);
   });
 
@@ -240,7 +240,7 @@ describe('mascotas (src/application/use-cases/pet-use-cases.ts)', () => {
   it('[REQ-PET-001][INV-ACC-002][ERR-ACC-FORBIDDEN][ERR-PET-NOT-FOUND] solo el dueño edita: María (hogar ACTIVE) recibe 403; Carlos, Lucía y una mascota inexistente, 404', async () => {
     const { deps, uow } = createHarness();
     const update = petUpdater(deps);
-    expect(await update.execute(ANDRES, ARGOS.id, { name: 'Argos Magno' })).toEqual({ ...ARGOS, breedCode: null, avatarVersion: null, lifeStatus: 'ALIVE', deceasedAt: null, biography: null, version: 2, name: 'Argos Magno', updatedAt: NOW });
+    expect(await update.execute(ANDRES, ARGOS.id, { name: 'Argos Magno' })).toEqual({ ...ARGOS, breedCode: null, avatarVersion: null, avatarFocus: null, lifeStatus: 'ALIVE', deceasedAt: null, biography: null, version: 2, name: 'Argos Magno', updatedAt: NOW });
     expect(uow.snapshot().pets.find((p) => p.id === ARGOS.id)!.name).toBe('Argos Magno');
     expect(
       await Promise.all([
@@ -355,7 +355,7 @@ describe('mascotas (src/application/use-cases/pet-use-cases.ts)', () => {
     expect(view.vaccinations.map((v) => [v.record.id, v.alert!.status, v.alert!.daysRemaining])).toEqual([[r.vaccinations[0]!.id, 'DUE_SOON', 7]]);
     // 3.1.0 (REQ-SIN-001) y 017 (REQ-PAR17-004): la ficha lee los parámetros anteriores a la 004 con symptomType y severity nulos y los anteriores a 017 con occurredTime nulo.
     expect([view.bodyMeasurements, view.dewormings, view.medicalVisits, view.customParameters]).toEqual([r.bodyMeasurements.map(rev), [], [], r.customParameters.map((c) => ({ ...c, symptomType: null, severity: null, occurredTime: null, revision: 0 }))]);
-    expect([view.profile, view.computedAge, view.alertsSummary.totalActiveAlerts]).toEqual([{ ...ARGOS, breedCode: null, avatarVersion: null, criticalAllergies: [], lifeStatus: 'ALIVE', deceasedAt: null, biography: null, version: 1 }, { years: 4, months: 5, totalDays: 1640 }, 1]);
+    expect([view.profile, view.computedAge, view.alertsSummary.totalActiveAlerts]).toEqual([{ ...ARGOS, breedCode: null, avatarVersion: null, avatarFocus: null, criticalAllergies: [], lifeStatus: 'ALIVE', deceasedAt: null, biography: null, version: 1 }, { years: 4, months: 5, totalDays: 1640 }, 1]);
   });
 });
 

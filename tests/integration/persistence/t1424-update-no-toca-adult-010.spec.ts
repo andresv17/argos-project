@@ -13,7 +13,7 @@ import { ENGINE_NAMES, HAS_POSTGRES, openEngine, stateWith, type EngineName, typ
 
 const NOW = '2026-11-05T12:00:00.000Z';
 const PASSWORD = 'Clave2026x!';
-const BODY = { username: 'solicitante.t1424', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD, adultDeclaration: true };
+const BODY = { username: 'solicitante.t1424', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD, adultDeclaration: true, termsAccepted: true };
 const FORGED_AT = '2020-01-01T00:00:00.000Z';
 const FORGED_VERSION = '9.9.9';
 

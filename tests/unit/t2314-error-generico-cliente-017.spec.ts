@@ -171,6 +171,6 @@ describe('[INV-BUG17-003] los demas traductores de la SPA (AD-17-02: traductor u
   it('los textos propios existentes se conservan (controles verdes)', () => {
     expect(sceneProblemMessage('ERR-SCENE-QUOTA-EXCEEDED')).toBe('Agotaste tus generaciones del período. Se renuevan cuando termine. Conservamos tu última imagen.');
     expect(mediaProblemMessage('ERR-MEDIA-QUOTA-EXCEEDED')).toBe('Se alcanzó el límite de almacenamiento de archivos de tus mascotas.');
-    expect(userAvatarProblemMessage('ERR-MEDIA-TOO-LARGE')).toContain('512 KB');
+    expect(userAvatarProblemMessage('ERR-MEDIA-TOO-LARGE')).toContain('2 MB');
   });
 });

@@ -24,16 +24,16 @@ const put = (cookie: string, bytes: Uint8Array = JPEG(1024), headers: Record<str
 const avatarKeys = (storage: ControlledStorage) => storage.keys(`pets/${ARGOS.id}/avatar/`);
 
 describe('T583 PUT /pets/{petId}/avatar (REQ-AVA-001, INV-AVA-001)', () => {
-  it('[SC-ALM-016] JPEG, PNG y WebP de hasta 512 KiB: avatarVersion 1, 2 y 3; solo queda referenciado el último objeto y los anteriores se borran', async () => {
+  it('[SC-ALM-016] JPEG, PNG y WebP de hasta 2 MiB: avatarVersion 1, 2 y 3; solo queda referenciado el último objeto y los anteriores se borran', async () => {
     const { storage, cookie } = await createAvatarApi();
     const first = await put(cookie, JPEG(1024));
-    expect([first.status, first.json]).toEqual([200, { avatarVersion: 1 }]);
+    expect([first.status, first.json]).toEqual([200, { avatarVersion: 1, avatarFocus: null }]);
     const firstKeys = await avatarKeys(storage);
     expect(firstKeys).toHaveLength(1);
     expect(firstKeys[0]).toMatch(new RegExp(`^pets/${ARGOS.id}/avatar/[0-9a-f-]{36}$`));
     const second = await put(cookie, PNG(2048), { 'content-type': 'image/png' });
     const third = await put(cookie, WEBP(512), { 'content-type': 'image/webp' });
-    expect([second.json, third.json]).toEqual([{ avatarVersion: 2 }, { avatarVersion: 3 }]);
+    expect([second.json, third.json]).toEqual([{ avatarVersion: 2, avatarFocus: null }, { avatarVersion: 3, avatarFocus: null }]);
     const keys = await avatarKeys(storage);
     const row = api.db.prepare('SELECT avatar_version, avatar_object_id FROM pets WHERE id = ?').get(ARGOS.id) as { avatar_version: number; avatar_object_id: string };
     expect([keys, row.avatar_version]).toEqual([[`pets/${ARGOS.id}/avatar/${row.avatar_object_id}`], 3]);
@@ -47,14 +47,14 @@ describe('T583 PUT /pets/{petId}/avatar (REQ-AVA-001, INV-AVA-001)', () => {
     await put(cookie);
     const deleted = await api.call('DELETE', AVATAR, { cookie });
     const again = await put(cookie);
-    expect([deleted.status, again.json, (await avatarKeys(storage)).length]).toEqual([204, { avatarVersion: 3 }, 1]);
+    expect([deleted.status, again.json, (await avatarKeys(storage)).length]).toEqual([204, { avatarVersion: 3, avatarFocus: null }, 1]);
   });
 
-  it('[SC-ALM-016] un archivo de 600 KiB es 413, el de 524 288 bytes se acepta, el de 524 289 es 413; SVG, PDF y vacío son 415; el servidor no valida dimensiones', async () => {
+  it('[SC-ALM-016] un archivo de 3 MiB es 413, el de 2 097 152 bytes (2 MiB, 021 N) se acepta, el de 2 097 153 es 413; SVG, PDF y vacío son 415', async () => {
     const { cookie, storage } = await createAvatarApi();
-    const big = await put(cookie, JPEG(600 * 1024));
-    const over = await put(cookie, JPEG(524_289));
-    const exact = await put(cookie, JPEG(524_288));
+    const big = await put(cookie, JPEG(3 * 1024 * 1024));
+    const over = await put(cookie, JPEG(2_097_153));
+    const exact = await put(cookie, JPEG(2_097_152));
     const svg = await put(cookie, text('<svg xmlns="http://www.w3.org/2000/svg"/>'), { 'content-type': 'image/svg+xml' });
     const pdf = await put(cookie, PDF(), { 'content-type': 'application/pdf' });
     const empty = await api.call('PUT', AVATAR, { cookie, headers: image });
@@ -140,7 +140,7 @@ describe('T583 consistencia del avatar (SC-ALM-027, INV-AVA-001)', () => {
     const { cookie, storage } = await createAvatarApi();
     const [patch, avatar] = await Promise.all([api.call('PATCH', `/api/pets/${ARGOS.id}`, { cookie, body: { name: 'Argos Nuevo' } }), put(cookie)]);
     const row = api.db.prepare('SELECT avatar_version, avatar_object_id FROM pets WHERE id = ?').get(ARGOS.id) as { avatar_version: number; avatar_object_id: string };
-    expect([patch.status, avatar.json, row.avatar_version, `pets/${ARGOS.id}/avatar/${row.avatar_object_id}`]).toEqual([200, { avatarVersion: 1 }, 1, (await avatarKeys(storage))[0]]);
+    expect([patch.status, avatar.json, row.avatar_version, `pets/${ARGOS.id}/avatar/${row.avatar_object_id}`]).toEqual([200, { avatarVersion: 1, avatarFocus: null }, 1, (await avatarKeys(storage))[0]]);
   });
 
   it('[SC-ALM-027] una secuencia pseudoaleatoria de 60 PUT y DELETE nunca repite una versión y a lo sumo un objeto queda referenciado', async () => {
@@ -172,7 +172,7 @@ describe('T583 consistencia del avatar (SC-ALM-027, INV-AVA-001)', () => {
     const fresh = await put(cookie);
     const newKey = (await avatarKeys(storage)).find((k) => k.includes('/avatar/') && api.db.prepare('SELECT 1 FROM media_deletion_queue WHERE object_key = ?').get(k) === undefined)!;
     await runMediaQueueMaintenance(api.deps);
-    expect([fresh.json, await avatarKeys(storage), api.db.prepare('SELECT count(*) FROM media_deletion_queue').pluck().get()]).toEqual([{ avatarVersion: 2 }, [newKey], 0]);
+    expect([fresh.json, await avatarKeys(storage), api.db.prepare('SELECT count(*) FROM media_deletion_queue').pluck().get()]).toEqual([{ avatarVersion: 2, avatarFocus: null }, [newKey], 0]);
     expect((await api.call('GET', `${AVATAR}?v=2`, { cookie })).status).toBe(200);
   });
 

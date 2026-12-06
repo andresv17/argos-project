@@ -25,13 +25,19 @@ export async function locatePetContext(
   options: readonly ContextOption[],
   loadCards: (context: ViewContext) => Promise<readonly { readonly profile: { readonly id: string } }[]>,
 ): Promise<string | null> {
-  for (const option of options) {
-    try {
-      const cards = await loadCards(option.context);
-      if (cards.some((card) => card.profile.id === petId)) return option.id;
-    } catch {
-      // Un contexto que no carga no impide buscar en los demás.
-    }
+  // 021 (T3026, REQ-PER21-003): «Mis mascotas» (primera opción) se consulta sola y, si la mascota está allí, no se pregunta por ningún Tipi; si no, las lecturas de los Tipis salen a la vez (antes una tras otra)
+  // y el resultado sigue siendo el primer contexto, en el orden de las opciones, que la contiene. Un contexto que no carga no impide buscar en los demás.
+  const [first, ...rest] = options;
+  if (first === undefined) return null;
+  try {
+    if ((await loadCards(first.context)).some((card) => card.profile.id === petId)) return first.id;
+  } catch {
+    // sigue con los demás contextos
+  }
+  const settled = await Promise.allSettled(rest.map((option) => loadCards(option.context)));
+  for (const [index, option] of rest.entries()) {
+    const outcome = settled[index];
+    if (outcome?.status === 'fulfilled' && outcome.value.some((card) => card.profile.id === petId)) return option.id;
   }
   return null;
 }

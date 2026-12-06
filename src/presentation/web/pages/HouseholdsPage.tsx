@@ -69,6 +69,10 @@ import {
   type MemberAction,
   type Schemas,
 } from '../view-model.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
+import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
+import { sessionCache, swrRead } from '../swr-cache.ts';
+import { showListSkeleton } from '../pets-load.ts';
 
 type InvitationView = Schemas['InvitationView'];
 
@@ -398,22 +402,28 @@ const PANEL = 'grid min-w-0 gap-3 rounded-block border border-white bg-white/60 
 
 /** «Mis mascotas» propias para los selectores de 017: se leen una vez; `null` mientras cargan y `failed` si la lectura falla (no bloquea nada). */
 function useOwnedPets(): { readonly pets: readonly PetCardView[] | null; readonly failed: boolean } {
-  const { api } = useSession();
+  const { api, user } = useSession();
   const [pets, setPets] = useState<readonly PetCardView[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const userId = user?.id ?? null;
   useEffect(() => {
     let alive = true;
-    unwrap(api.GET('/pets', { params: { query: {} } }))
-      .then((cards) => {
-        if (alive) setPets(ownedPetCards(cards));
-      })
-      .catch(() => {
-        if (alive) setFailed(true);
-      });
+    // 021 (T3026, REQ-PER21-001/003): mismo recurso (`/pets?`) y misma forma que las tarjetas de «Mis mascotas»: al venir de Mascotas se pinta al instante y se revalida.
+    void swrRead<PetCardView[]>({
+      cache: sessionCache,
+      userId,
+      resource: '/pets?',
+      fetcher: async () => ownedPetCards(await unwrap(api.GET('/pets', { params: { query: {} } }))),
+      onData: (cards) => {
+        if (alive) setPets(cards);
+      },
+    }).then((result) => {
+      if (alive && !result.ok) setFailed(true);
+    });
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [api, userId]);
   return { pets, failed };
 }
 
@@ -601,7 +611,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
             {pets === null ? (
               <p role="status" className="text-sm text-slate-800">Cargando mascotas…</p>
             ) : failed ? (
-              <p role="alert" className="text-sm font-semibold text-red-900">No pudimos cargar las mascotas. Recarga la página para intentarlo de nuevo.</p>
+              <StatusBubble variant="error">No pudimos cargar las mascotas. Recarga la página para intentarlo de nuevo.</StatusBubble>
             ) : pets.length === 0 ? (
               <p className="text-sm text-slate-800">Este Tipi aún no tiene mascotas asignadas. Quien sea dueño puede asignarlas desde «Editar» en la ficha de la mascota.</p>
             ) : tab === 'album' ? (
@@ -652,6 +662,7 @@ export function HouseholdsPage(): JSX.Element {
   const invitationsState = usePendingRequests();
   const [households, setHouseholds] = useState<HouseholdView[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [invitations, setInvitations] = useState<InvitationView[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -678,17 +689,31 @@ export function HouseholdsPage(): JSX.Element {
   const [selectedPetIds, setSelectedPetIds] = useState<string[]>([]);
   const [createFailedWithPets, setCreateFailedWithPets] = useState(false);
 
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      const [h, i] = await Promise.all([unwrap(api.GET('/households')), unwrap(api.GET('/invitations'))]);
-      setHouseholds(orderHouseholds(h));
-      setLoaded(true);
-      setInvitations(i);
-      invitationsState.refresh();
-    } catch (e) {
-      setError(messageOf(e));
+  // 021 (T3024, REQ-PER21-001, DD-21-06): la lista de Tipis e invitaciones pasa por la caché SWR en memoria (clave usuario + recurso); toda recarga tras una acción (`fresh`) invalida y relee.
+  const userId = user?.id ?? null;
+  const load = useCallback(async (fresh = false): Promise<void> => {
+    if (fresh && userId !== null) sessionCache.invalidate(userId);
+    const result = await swrRead<{ readonly h: HouseholdView[]; readonly i: InvitationView[] }>({
+      cache: sessionCache,
+      userId,
+      resource: '/households+invitations',
+      fetcher: async () => {
+        const [h, i] = await Promise.all([unwrap(api.GET('/households')), unwrap(api.GET('/invitations'))]);
+        return { h, i };
+      },
+      onData: ({ h, i }) => {
+        setHouseholds(orderHouseholds(h));
+        setLoaded(true);
+        setLoadFailed(false);
+        setInvitations(i);
+      },
+    });
+    if (result.ok) invitationsState.refresh();
+    else {
+      setError(messageOf(result.error));
+      setLoadFailed(true);
     }
-  }, [api, invitationsState]);
+  }, [api, invitationsState, userId]);
 
   useEffect(() => {
     void load();
@@ -708,7 +733,7 @@ export function HouseholdsPage(): JSX.Element {
     setError(null);
     try {
       await action();
-      await load();
+      await load(true);
     } catch (e) {
       setError(messageOf(e));
     }
@@ -729,7 +754,7 @@ export function HouseholdsPage(): JSX.Element {
         throw e;
       }
       setSelectedPetIds([]);
-      await load();
+      await load(true);
       setNotice(`Tipi «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
@@ -770,9 +795,9 @@ export function HouseholdsPage(): JSX.Element {
       <PortalHero heading={<h1 className={HERO_TITLE}>Tipis</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
-        <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <StatusBubble variant="success">
           {notice}
-        </p>
+        </StatusBubble>
       )}
       <div className="grid min-w-0 gap-8 lg:grid-cols-12">
         <div className="grid min-w-0 content-start gap-8 lg:col-span-4">
@@ -821,7 +846,13 @@ export function HouseholdsPage(): JSX.Element {
           </form>
         </div>
         <div className="grid min-w-0 content-start gap-8 lg:col-span-8">
-          {households.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no perteneces a ningún Tipi.</p> : null}
+          {showListSkeleton(loaded, loadFailed) ? (
+            <div className="grid min-w-0 gap-4">
+              <SlowLoadNotice pending />
+              <ListSkeleton />
+            </div>
+          ) : null}
+          {loaded && households.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no perteneces a ningún Tipi.</p> : null}
           {/* Sin hogares (N2-15 = B): la escena del propietario se gestiona aquí, con el retiro de consentimiento; se oculta sola si está vacía (SC-ESC6-109). */}
           {ownerSceneVisible(loaded, households.length) ? <HomeScene scope={{ kind: 'OWNER' }} idPrefix="escena-mine" headingLevel={2} /> : null}
           {households.length > 1 ? (
@@ -856,7 +887,7 @@ export function HouseholdsPage(): JSX.Element {
                   onChangeRole={onChangeRole(current.household.id)}
                   onTransferOwnership={(userId) => setPendingTransfer({ householdId: current.household.id, userId })}
                   sentInvitations={current.isHouseholdOwner ? <HouseholdSentInvitations householdId={current.household.id} refreshKey={sentVersion} /> : current.myRole === 'ADMIN' ? <HouseholdSentInvitations householdId={current.household.id} /> : null}
-                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={load} onSent={() => setSentVersion((n) => n + 1)} /> : null}
+                  inviteForm={current.isHouseholdOwner ? <InviteForm householdId={current.household.id} onInvited={() => load(true)} onSent={() => setSentVersion((n) => n + 1)} /> : null}
                 />
               </HouseholdDetail>
               {petsNotice?.householdId === current.household.id ? (

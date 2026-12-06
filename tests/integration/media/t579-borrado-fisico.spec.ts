@@ -28,7 +28,7 @@ async function seedSix(e: MediaEngine): Promise<string[]> {
   for (let n = 0; n < 2; n += 1) keys.push(`pets/${ARGOS.id}/photos/${(await upload(e, 'PHOTO', PNG(32 + n))).id}`);
   const avatarKey = `pets/${ARGOS.id}/avatar/${AVATAR_ID}`;
   await e.storage.put(avatarKey, JPEG(), 'image/jpeg');
-  await e.run((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_ID).then(() => undefined));
+  await e.run((r) => r.pets.replaceAvatar(ARGOS.id, AVATAR_ID, null).then(() => undefined));
   e.storage.operations.length = 0;
   return [...keys, avatarKey];
 }
@@ -125,7 +125,7 @@ describe('T579 cascada de la mascota (SC-ALM-015, REQ-ACC-002)', () => {
       await seedSix(e);
       const failing = { ...e.deps, auditLog: { append: async () => Promise.reject(new Error('fallo de auditoría')), pseudonymizeUser: async () => undefined } };
       await expect(new DeletePetUseCase(failing).execute(ANDRES, ARGOS.id)).rejects.toThrow('fallo de auditoría');
-      expect([(await e.storage.keys()).length, await e.queue(), (await e.mediaRows()).length, await e.avatar()]).toEqual([6, [], 5, { version: 1, objectId: AVATAR_ID }]);
+      expect([(await e.storage.keys()).length, await e.queue(), (await e.mediaRows()).length, await e.avatar()]).toEqual([6, [], 5, { version: 1, objectId: AVATAR_ID, focus: null }]);
     });
   });
 

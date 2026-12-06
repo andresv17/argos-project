@@ -158,3 +158,17 @@ describe('RAMA-01 exclusión de los callbacks de Google en Cloud Logging (terraf
     expect(filters.some((f) => f.includes('httpRequest.requestUrl:\\"/api/admin/auth/google/callback\\"'))).toBe(true);
   });
 });
+
+describe('redacción de credenciales de administrador (021, H-RAMA-021O-01)', () => {
+  it('redacta temporaryPassword, currentPassword, newPassword y sessionToken en cualquier registro', async () => {
+    const secrets = { temporaryPassword: 'Qm7-temp-SECRETO', currentPassword: 'actual-SECRETO', newPassword: 'nueva-SECRETO', sessionToken: 'sess-SECRETO' };
+    const entries = await capture(undefined, (log) => {
+      log.info({ ...secrets, anidado: { ...secrets } }, 'acceso admin');
+    });
+    const entry = entries.find((e) => e['message'] === 'acceso admin');
+    expect(entry).toMatchObject({ message: 'acceso admin' });
+    const text = JSON.stringify(entry);
+    expect(text).not.toContain('SECRETO');
+    for (const key of Object.keys(secrets)) expect((entry as Record<string, unknown>)[key]).toBe('[REDACTED]');
+  });
+});

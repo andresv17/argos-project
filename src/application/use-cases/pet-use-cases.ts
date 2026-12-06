@@ -116,7 +116,7 @@ export class RegisterPetUseCase {
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'PET', entityId: pet.id, previous: null, next: auditPetView(pet) });
         const baseHouseholdId = baseHouseholdIdOf(input);
         if (baseHouseholdId !== undefined) await assignOwnedPetToHousehold(this.deps, repositories, userId, pet, baseHouseholdId);
-        return { ...pet, avatarVersion: null }; // una mascota nueva no tiene avatar
+        return { ...pet, avatarVersion: null, avatarFocus: null }; // una mascota nueva no tiene avatar
       }),
     );
   }
@@ -161,7 +161,7 @@ export class UpdatePetUseCase {
         if (updated.lifeStatus === 'DECEASED' && pet.lifeStatus !== 'DECEASED') await revokeCareLinksOfDeceasedPet(repositories, petId, this.deps.clock.nowIsoTimestamp());
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'PET', entityId: petId, previous: auditPetView(pet), next: auditPetView(updated) });
         // `pets.save` no toca el avatar (INV-AVA-001); la respuesta lo refleja leyendo su versión actual.
-        return { ...updated, biography: updated.biography ?? null, avatarVersion: (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null };
+        return { ...updated, biography: updated.biography ?? null, avatarVersion: (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null, avatarFocus: (await repositories.pets.findAvatarFocuses([petId])).get(petId) ?? null };
       }),
     );
   }
@@ -217,9 +217,10 @@ export class ListMyPetsUseCase {
       const owners = await publicProfilesById(repositories, visible.map((v) => v.pet.ownerUserId));
       const pets = sortPetsForListing(visible.map((v) => v.pet).filter((pet) => matchesPetListFilter(pet, filter)));
       const avatars = await repositories.pets.findAvatarVersions(pets.map((pet) => pet.id)); // una sola lectura (sin N+1)
+      const focuses = await repositories.pets.findAvatarFocuses(pets.map((pet) => pet.id)); // 021 Bloque N: otra lectura, sin N+1
       const cards: PetCardView[] = [];
       for (const pet of pets) {
-        const card = buildPetCard(pet, ownerTag(owners.get(pet.ownerUserId)!, null), roleOf.get(pet.id)!, await repositories.records.listForPet(pet.id), today, avatars.get(pet.id) ?? null);
+        const card = buildPetCard(pet, ownerTag(owners.get(pet.ownerUserId)!, null), roleOf.get(pet.id)!, await repositories.records.listForPet(pet.id), today, avatars.get(pet.id) ?? null, focuses.get(pet.id) ?? null);
         if (keepsCard(query, card)) cards.push(card);
       }
       return cards;
@@ -238,13 +239,14 @@ export class GetPetDashboardUseCase {
       const owner = (await publicProfilesById(repositories, [pet.ownerUserId])).get(pet.ownerUserId)!;
       const records = await repositories.records.listForPet(petId);
       const avatarVersion = (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null;
+      const avatarFocus = (await repositories.pets.findAvatarFocuses([petId])).get(petId) ?? null;
       // 012 (anexo §1) + MIN-01/H-INV-01 (018): las alergias criticas son dato sanitario; sin READ_ALERTS (solo READER) se devuelve [] (esquema APPROVED 0..5) y ni se lee.
       const criticalAllergies = can(role, 'READ_ALERTS') ? await repositories.emergencyCards.findAllergies(petId) : [];
       const deceased = pet.lifeStatus === 'DECEASED';
       const { currentVaccinations, supersededVaccinations, currentDewormings, supersededDewormings, alertsSummary } = sanitaryAlertViewFor(role, deceased, records, today); // AD-17-01: unico helper, neutro sin READ_ALERTS
       return {
         // REQ-BIO8-002: la ficha expone la biografía (null si no hay); la tarjeta del listado, el resumen veterinario y la escena no la llevan.
-        profile: { ...normalizePetProfile(pet), biography: pet.biography ?? null, avatarVersion, criticalAllergies },
+        profile: { ...normalizePetProfile(pet), biography: pet.biography ?? null, avatarVersion, avatarFocus, criticalAllergies },
         owner: ownerTag(owner, null),
         myRole: role,
         permissions: petPermissionsFor(role),

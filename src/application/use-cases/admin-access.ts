@@ -7,7 +7,8 @@
  */
 
 import { isRootEmail, toDelegate } from '../../domain/admin/delegate-rules.ts';
-import { SUPER_ADMIN, type PlatformRole } from '../../domain/admin/platform-role.ts';
+import { parseAdminCredentialStatus } from '../../domain/admin/admin-credential.ts';
+import { parsePlatformRole, SUPER_ADMIN, type PlatformRole } from '../../domain/admin/platform-role.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 
 export interface AdminAccess {
@@ -20,11 +21,20 @@ export interface AdminAccess {
 /** Acceso vigente del administrador `adminId`, o `null` si no tiene ninguno. */
 export async function resolveAdminAccess(repositories: RepositorySet, rootEmails: readonly string[], adminId: string): Promise<AdminAccess | null> {
   const identity = await repositories.adminIdentities.findById(adminId);
-  if (identity === null) return null;
+  // 021 (Bloque O, DD-21-25): quien no tiene identidad de Google puede tener una cuenta con contraseña (tabla propia); su rol sale de esa fila y solo vale si está `ACTIVE`.
+  if (identity === null) return resolveCredentialAccess(repositories, adminId);
   if (isRootEmail(identity.email, rootEmails)) return { adminId, role: SUPER_ADMIN, isRoot: true };
   const row = await repositories.adminDelegates.findById(adminId);
   if (row === null) return null;
   const delegate = toDelegate(row);
   if (delegate === null || delegate.status !== 'ACTIVE' || delegate.providerSubject !== identity.providerSubject || delegate.email !== identity.email) return null;
   return { adminId, role: delegate.role, isRoot: false };
+}
+
+/** Acceso de una cuenta con usuario y contraseña (feature 021, Bloque O): fila `ACTIVE` con rol conocido; cualquier otro caso = sin acceso (falla cerrada). Nunca es la raíz (esa tiene identidad de Google). */
+async function resolveCredentialAccess(repositories: RepositorySet, adminId: string): Promise<AdminAccess | null> {
+  const row = await repositories.adminCredentials.findByAdminId(adminId);
+  if (row === null || parseAdminCredentialStatus(row.status) !== 'ACTIVE') return null;
+  const role = parsePlatformRole(row.role);
+  return role === null ? null : { adminId, role, isRoot: false };
 }

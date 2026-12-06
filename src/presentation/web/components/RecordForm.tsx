@@ -4,7 +4,7 @@
  *
  * @implements REQ-UI-002, REQ-UI-004, REQ-SIN-001, REQ-SIN-003, INV-SIN-002, REQ-CAN-001, SC-005-012
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { FormError, SelectField, TextField } from './Field.tsx';
 import { FormActions, cancelForm } from './FormActions.tsx';
 import { SymptomLegend } from './SymptomLegend.tsx';
@@ -24,10 +24,12 @@ import {
   isSymptomType,
   symptomTypeOptions,
   syncSymptomTitle,
+  clearAutoSymptomTitle,
 } from '../symptoms.ts';
 import type { FormBody } from '../validation.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import type { Species } from '../view-model.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 /** Valores de un síntoma al elegir la categoría: primer tipo ofrecido para la especie, intensidad «Leve» y `title` con el rótulo del tipo. */
 function symptomDefaults(species: Species, given: Readonly<Record<string, string>>): Record<string, string> {
@@ -67,6 +69,8 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
   // 020 (T2793/T2794): zona en que se anota la hora del síntoma; por defecto la del navegador (o la guardada del registro al editar).
   const [zone, setZone] = useState<string>(() => (isKnownTimeZone(givenZone) ? givenZone : browserTimeZone().zone));
   const isParameters = spec.id === 'customParameters';
+  // 021 (T3049, DD-21-10): marca de edición manual del título; un título inicial (edición de un registro) se conserva siempre.
+  const titleEdited = useRef((given['title'] ?? '') !== '');
   const initial = {
     ...initialRecordValues(spec),
     ...(isParameters && given['category'] === 'SYMPTOM' ? symptomDefaults(species, given) : {}),
@@ -95,10 +99,13 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
   const change = (name: string, value: string): void => {
     form.onChange(name, value);
     if (!isParameters) return;
+    if (name === 'title') titleEdited.current = value !== '';
     if (name === 'category') {
       const typed = form.values['title'] ?? '';
+      const leaving = form.values['category'] === 'SYMPTOM' && value !== 'SYMPTOM';
       const defaults = value === 'SYMPTOM' ? symptomDefaults(species, typed === '' ? {} : { title: typed }) : NO_SYMPTOM_FIELDS;
       for (const [key, next] of Object.entries(defaults)) form.onChange(key, next);
+      if (leaving) form.onChange('title', clearAutoSymptomTitle(typed, titleEdited.current));
     }
     if (name === 'symptomType' && isSymptomType(value) && type !== null) form.onChange('title', syncSymptomTitle(type, value, form.values['title'] ?? ''));
   };
@@ -185,9 +192,9 @@ export function RecordForm({ spec, onSubmit, onCancel, species = 'CANINE', initi
       </div>
       <FormActions busy={form.busy} {...(onCancel === undefined ? {} : { onCancel: () => cancelForm(form.busy, onCancel) })}>
         {saved ? (
-          <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          <StatusBubble variant="success">
             Registro guardado.
-          </p>
+          </StatusBubble>
         ) : null}
       </FormActions>
     </form>

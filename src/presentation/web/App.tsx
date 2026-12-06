@@ -5,12 +5,12 @@
  * @implements REQ-SOL16-001, REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
  */
 import type { ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
 import { ACCOUNT_STATUS_ROUTE } from './account-status.ts';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
-import { AboutRoute } from './pages/AboutRoute.tsx';
+import { AboutBySession } from './pages/AboutRoute.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { CareLinkPage } from './pages/CareLinkPage.tsx';
 import { EmergencyPublicPage } from './pages/EmergencyPublicPage.tsx';
@@ -90,15 +90,20 @@ export function App({ api }: { readonly api: ApiClient }): JSX.Element {
       <Route path="/c/*" element={<CareLinkPage />} />
       <Route path="/privacidad" element={<PrivacyPolicyPage />} />
       <Route path="/terminos" element={<TermsPage />} />
-      <Route path="/acerca-de" element={<AboutRoute api={api} />} />
-      <Route
-        path="*"
-        element={
-          <SessionProvider api={api}>
-            <AppRoutes />
-          </SessionProvider>
-        }
-      />
+      {/* 021 (T3032, REQ-PER21-006): `/acerca-de` y el resto de la app comparten UNA sola sesión (ruta de diseño): ir y volver no remonta el proveedor ni repite la lectura de la sesión, así la cabecera persiste.
+          `/acerca-de` sigue pública: sin sesión, caducada o sin verificar muestra la versión pública (EDGE-010-004), sin `Guard`. */}
+      <Route element={<SessionLayout api={api} />}>
+        <Route path="/acerca-de" element={<AboutBySession />} />
+        <Route path="*" element={<AppRoutes />} />
+      </Route>
     </Routes>
+  );
+}
+
+function SessionLayout({ api }: { readonly api: ApiClient }): JSX.Element {
+  return (
+    <SessionProvider api={api}>
+      <Outlet />
+    </SessionProvider>
   );
 }

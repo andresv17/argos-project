@@ -42,15 +42,16 @@ describe('T2667 acceso Google admin [REQ-ADM19-001]', () => {
 });
 
 describe('T2667 secciones y barra [REQ-ADM19-001]', () => {
-  it('[REQ-ADM19-001] siete secciones reales; sin pestanas de muestra de los drafts', () => {
-    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de']);
+  it('[REQ-ADM19-001] ocho secciones reales (siete + «Mi perfil», 021 I-bis); sin pestanas de muestra de los drafts', () => {
+    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de', 'Mi perfil']);
     const nav = read('AdminNav.tsx') + read('admin-sections.ts');
     for (const sample of ['Disputas</', 'Escenas</', 'Cuentas</', 'Estadísticas</']) expect(nav).not.toContain(sample);
   });
   it('[REQ-ADM19-001] «Cerrar sesión» visible y avatar con iniciales por rol', () => {
     const portal = read('AdminPortal.tsx');
     expect(portal).toContain("'Cerrar sesión'");
-    expect(portal).toContain("SUPER_ADMIN: 'SA'");
+    expect(portal).toContain('<AdminProfileBadge');
+    expect(read('AdminProfileBadge.tsx')).toContain("SUPER_ADMIN: 'SA'"); // 021 (#139): iniciales del nombre; las del rol solo sin nombre
   });
 });
 

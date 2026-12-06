@@ -21,14 +21,14 @@ const le32 = (b: Uint8Array, at: number): number => (b[at]! | (b[at + 1]! << 8) 
 const le24 = (b: Uint8Array, at: number): number => b[at]! | (b[at + 1]! << 8) | (b[at + 2]! << 16);
 const MAX_STEPS = 4096;
 
-interface Dimension {
+export interface ImageDimension {
   readonly width: number;
   readonly height: number;
 }
 
 /** Todas las cabeceras de dimensiones declaradas en una imagen YA saneada; `null` si no se pueden recorrer. */
-function declaredDimensions(mime: StrippableMime, b: Uint8Array): Dimension[] | null {
-  const found: Dimension[] = [];
+export function declaredDimensions(mime: StrippableMime, b: Uint8Array): ImageDimension[] | null {
+  const found: ImageDimension[] = [];
   if (mime === 'image/png') {
     const d = readImageDimensions(mime, b);
     return d === null ? null : [d];
@@ -71,7 +71,7 @@ function declaredDimensions(mime: StrippableMime, b: Uint8Array): Dimension[] | 
 }
 
 /** Cuadrada, dentro de `[min, max]` y la misma en TODAS las cabeceras declaradas. */
-function allSquareInRange(dimensions: readonly Dimension[]): boolean {
+function allSquareInRange(dimensions: readonly ImageDimension[]): boolean {
   const first = dimensions[0];
   if (first === undefined) return false;
   return dimensions.every((d) => d.width === d.height && d.width === first.width && d.width >= USER_AVATAR_MIN_SIDE && d.width <= USER_AVATAR_MAX_SIDE);

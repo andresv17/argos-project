@@ -72,6 +72,48 @@ describe('PATCH /households/{id}/members/{userId} y POST /households/{id}/owners
   });
 });
 
+describe('GET /pets/{petId}/assignments: lectura para todo rol con acceso a la ficha (021, #148 punto 4)', () => {
+  it.each(['READER', 'CAREGIVER'] as const)('[REQ-HOUSE2-003][INV-ACC2-001] un %s miembro del Tipi asignado recibe 200 con SOLO sus Tipis; el Tipi ajeno del dueño no se filtra', async (role) => {
+    api = await createApi();
+    const andres = await api.login('andres');
+    const pet = await newPet(andres);
+    const mine = await newHousehold(andres, 'Tipi compartido');
+    const foreign = await newHousehold(andres, 'Tipi solo del dueño');
+    await inviteAndAccept(mine, andres, 'maria.v', role);
+    await api.call('PUT', `/api/pets/${pet}/assignments/${mine}`, { cookie: andres });
+    await api.call('PUT', `/api/pets/${pet}/assignments/${foreign}`, { cookie: andres });
+    const r = await api.call('GET', `/api/pets/${pet}/assignments`, { cookie: await api.login('maria.v') });
+    expect([r.status, assignedIds(r.json), r.text.includes(foreign)]).toEqual([200, [mine], false]);
+  });
+
+  it('[REQ-HOUSE2-003] el dueño sigue viendo todas sus asignaciones', async () => {
+    api = await createApi();
+    const andres = await api.login('andres');
+    const pet = await newPet(andres);
+    const a = await newHousehold(andres, 'A');
+    const b = await newHousehold(andres, 'B');
+    await api.call('PUT', `/api/pets/${pet}/assignments/${a}`, { cookie: andres });
+    await api.call('PUT', `/api/pets/${pet}/assignments/${b}`, { cookie: andres });
+    const r = await api.call('GET', `/api/pets/${pet}/assignments`, { cookie: andres });
+    expect([r.status, assignedIds(r.json)]).toEqual([200, [a, b].sort()]);
+  });
+
+  it('[REQ-HOUSE2-003][ERR-ACC-FORBIDDEN][ERR-PET-NOT-FOUND] escribir sigue siendo solo del dueño (lector: PUT y DELETE 403) y quien no ve la mascota recibe 404 al leer', async () => {
+    api = await createApi();
+    const andres = await api.login('andres');
+    const pet = await newPet(andres);
+    const hid = await newHousehold(andres);
+    const spare = await newHousehold(andres, 'Reserva');
+    await inviteAndAccept(hid, andres, 'maria.v', 'READER');
+    await api.call('PUT', `/api/pets/${pet}/assignments/${hid}`, { cookie: andres });
+    const maria = await api.login('maria.v');
+    const put = await api.call('PUT', `/api/pets/${pet}/assignments/${spare}`, { cookie: maria });
+    const del = await api.call('DELETE', `/api/pets/${pet}/assignments/${hid}`, { cookie: maria });
+    const stranger = await api.call('GET', `/api/pets/${pet}/assignments`, { cookie: await api.login('lucia.r') });
+    expect([problemOf(put).status, problemOf(del).status, problemOf(stranger).status]).toEqual([403, 403, 404]);
+  });
+});
+
 describe('POST /pets/{petId}/ownership-transfer: orden de la frontera y resultado', () => {
   it('[REQ-OWN-001][ERR-PET-NOT-FOUND] quien no ve la mascota recibe 404 aunque el cuerpo sea inválido (el acceso va antes que el 422)', async () => {
     api = await createApi();

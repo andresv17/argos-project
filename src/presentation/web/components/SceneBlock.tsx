@@ -44,6 +44,7 @@ import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { SceneAllowancesPanel } from './SceneAllowancesPanel.tsx';
 import { SectionPurpose } from './SectionPurpose.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface SceneBlockViewProps {
   /** Prefijo de los ids: evita ids repetidos si hay varios bloques en la página (WCAG 4.1.1). */
@@ -126,14 +127,14 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
             </div>
           ) : null}
           {error === null ? null : (
-            <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+            <StatusBubble variant="error">
               {error}
-            </p>
+            </StatusBubble>
           )}
           {view?.status === 'failed' ? (
-            <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+            <StatusBubble variant="error">
               {sceneFailureText(view.lastError)}
-            </p>
+            </StatusBubble>
           ) : null}
           {view === null ? null : (
             <>
@@ -141,7 +142,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
                 <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen.</p>
               ) : null}
               {view.stale ? (
-                <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{SCENE_STALE_TEXT}</p>
+                <StatusBubble variant="warning">{SCENE_STALE_TEXT}</StatusBubble>
               ) : null}
               {pendingMessage === null ? null : (
                 <div role="group" aria-label={pendingMessage.ariaLabel} className="grid gap-1">

@@ -73,13 +73,13 @@ describe('T2057 vigencia y fechas en hora de Bogotá (MAG-E-05, NFR-015-004)', (
   it('72 h es el defecto y «Vence el {día} {dd mmm} a las {HH:MM}» se calcula en Bogotá', () => {
     expect(v.CARE_LINK_DEFAULT_TTL).toBe(72);
     expect(v.CARE_LINK_TTL_OPTIONS.map((o) => o.hours)).toEqual([24, 48, 72, 168]);
-    expect(v.expiryPreviewText(now, 72)).toBe('Vence el miércoles 2 dic a las 10:00 (hora de Bogotá).');
-    expect(v.expiryPreviewText(now, 24)).toBe('Vence el lunes 30 nov a las 10:00 (hora de Bogotá).');
-    expect(v.expiryPreviewText(now, 168)).toBe('Vence el domingo 6 dic a las 10:00 (hora de Bogotá).');
+    expect(v.expiryPreviewText(now, 72)).toBe('Vence el miércoles 2 dic a las 10:00.');
+    expect(v.expiryPreviewText(now, 24)).toBe('Vence el lunes 30 nov a las 10:00.');
+    expect(v.expiryPreviewText(now, 168)).toBe('Vence el domingo 6 dic a las 10:00.');
   });
   it('cruza el día civil de Bogotá (UTC-5 fijo): las 23:30 locales son las 04:30 UTC del día siguiente', () => {
     expect(bogotaMoment(Date.parse('2026-12-01T04:30:00.000Z'))).toEqual({ weekday: 'lunes', day: 30, month: 'nov', time: '23:30' });
-    expect(v.expiryText('2026-12-02T15:00:00.000Z')).toBe('Vence el miércoles 2 dic a las 10:00 (hora de Bogotá).');
+    expect(v.expiryText('2026-12-02T15:00:00.000Z')).toBe('Vence el miércoles 2 dic a las 10:00.');
   });
   it('la fila de la lista dice cuándo se creó y cuándo vence, venció o se revocó', () => {
     expect(v.careLinkRowText(link())).toEqual({ created: 'Creado el 29 nov a las 10:35', end: 'Vence el miércoles 2 dic a las 10:00' });
@@ -108,7 +108,7 @@ describe('T2057 diálogo de creación (REQ-ENL15-001, MAG-E-05..07, D6A)', () =>
     for (const label of ['24 horas', '48 horas', '72 horas (recomendado)', '7 días (máximo)']) expect(html).toContain(label);
     expect(html.match(/checked=""/g)).toHaveLength(1);
     expect(html).toMatch(/id="care-link-ttl-72"[^>]*checked=""|checked=""[^>]*id="care-link-ttl-72"/);
-    expect(html).toContain('Vence el miércoles 2 dic a las 10:00 (hora de Bogotá).');
+    expect(html).toContain('Vence el miércoles 2 dic a las 10:00.');
     expect(html).toContain('Quien tenga el enlace verá el título y las instrucciones de las rutinas, incluido el nombre de los medicamentos.');
     expect(html).toContain('Revisa las instrucciones de tus rutinas: no incluyas diagnósticos ni datos clínicos.');
     expect(html).toContain('El enlace no muestra las alergias críticas de Luna. Si la persona debe conocerlas, díselas aparte.');
@@ -145,7 +145,7 @@ describe('T2057 resultado de la creación: token una sola vez (INV-ENL15-010)', 
     expect(html).toContain('https://argos.test/c/#TOKEN');
     expect(html).toContain('Copiar enlace');
     expect(html).toContain('Listo');
-    expect(html).toContain('Vence el miércoles 2 dic a las 10:00 (hora de Bogotá).');
+    expect(html).toContain('Vence el miércoles 2 dic a las 10:00.');
     expect(html).toContain('Quien lo abra podrá ver las rutinas de hoy de Luna y marcarlas como hechas.');
     expect(html).not.toContain('Aún no copiaste el enlace');
   });
@@ -291,7 +291,7 @@ describe('T2057 vencidas y trazas (D5A, REQ-ENL15-004)', () => {
   });
   it('«Nombre (enlace temporal)» se presenta tal como lo entrega el servidor, en el conflicto de doble toma', () => {
     const text = conflictText({ performedByDisplayName: 'María (enlace temporal)', performedAt: '2026-11-26T13:30:00.000Z', status: 'DONE' });
-    expect(text).toBe('Ya la registró María (enlace temporal) a las 08:30 (hora de Bogotá) como hecha. Revisa el registro antes de darla de nuevo.');
+    expect(text).toBe('Ya la registró María (enlace temporal) a las 08:30 como hecha. Revisa el registro antes de darla de nuevo.');
   });
   it('el panel solo existe para titulares (canManageRoutines) y sigue a las rutinas', () => {
     const source = read('src/presentation/web/components/CarePanel.tsx');

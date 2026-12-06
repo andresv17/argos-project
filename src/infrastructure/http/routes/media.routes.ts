@@ -15,10 +15,10 @@
 import { Transform, pipeline, type Readable } from 'node:stream';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DomainError as DomainErrorV31 } from '../../../generated/v31/index.ts';
-import { AVATAR_MAX_BYTES } from '../../../domain/media/index.ts';
+import { AVATAR_FULL_MAX_BYTES, AvatarProblemError, parseAvatarFocusBody, parseAvatarFocusQuery } from '../../../domain/media/index.ts';
 import type { MediaServices } from '../../../application/use-cases/use-case-support.ts';
 import { MEDIA_UPLOAD_BODY_IDLE_MS } from '../../config/app-config.ts';
-import { rawBody } from '../request-input.ts';
+import { jsonBodyOrUndefined, rawBody } from '../request-input.ts';
 import { requireSession, requireSessionPassiveRenewal } from '../plugins/session-auth.ts';
 import type { RouteContext } from './use-cases.ts';
 
@@ -119,10 +119,27 @@ export function registerMediaRoutes(app: FastifyInstance, { useCases }: RouteCon
     return reply.status(204).send();
   });
 
-  // Avatar (REQ-AVA-001): cuerpo crudo JPEG/PNG/WebP de hasta 512 KiB; el tipo lo decide la firma, no el Content-Type.
-  app.put<PetParams>('/api/pets/:petId/avatar', { onRequest, bodyLimit: AVATAR_MAX_BYTES + 1, preParsing: limiter }, async (request) =>
-    useCases.putAvatar.execute(request.userId, request.params.petId, rawBody(request.body)),
+  // Avatar (REQ-AVA-001, 021 Bloque N): cuerpo crudo JPEG/PNG/WebP de la imagen COMPLETA, hasta 2 MiB; el tipo lo decide la firma, no el Content-Type.
+  // `?focusX=&focusY=` opcional (ambos o ninguno): se valida ANTES de leer el cuerpo (422 `ERR-PRF21-AVATAR-FOCUS-INVALID`, REQ-PRF21-007, EDGE-021-022).
+  const focusGuard = async (request: FastifyRequest<{ Querystring: { focusX?: unknown; focusY?: unknown } }>): Promise<void> => {
+    if (!parseAvatarFocusQuery(request.query.focusX, request.query.focusY).ok) throw new AvatarProblemError('ERR-PRF21-AVATAR-FOCUS-INVALID');
+  };
+  app.put<PetParams & { Querystring: { focusX?: unknown; focusY?: unknown } }>(
+    '/api/pets/:petId/avatar',
+    { onRequest: [onRequest, focusGuard], bodyLimit: AVATAR_FULL_MAX_BYTES + 1, preParsing: limiter },
+    async (request) => {
+      const parsed = parseAvatarFocusQuery(request.query.focusX, request.query.focusY);
+      return useCases.putAvatar.execute(request.userId, request.params.petId, rawBody(request.body), parsed.ok ? parsed.focus : null);
+    },
   );
+
+  // Reencuadre sin volver a subir (REQ-PRF21-007): no cambia `avatarVersion`, objeto ni cola. Cuerpo JSON `{x, y}` enteros 0..100.
+  app.patch<PetParams & { Body: unknown }>('/api/pets/:petId/avatar/focus', { onRequest }, async (request, reply) => {
+    const focus = parseAvatarFocusBody(jsonBodyOrUndefined(request.body));
+    if (focus === null) throw new AvatarProblemError('ERR-PRF21-AVATAR-FOCUS-INVALID');
+    reply.header('cache-control', 'no-store');
+    return useCases.patchAvatarFocus.execute(request.userId, request.params.petId, focus);
+  });
 
   app.get<PetParams & { Querystring: { v?: unknown } }>('/api/pets/:petId/avatar', { onRequest }, async (request, reply) => {
     const image = await useCases.getAvatar.execute(request.userId, request.params.petId, request.query.v);

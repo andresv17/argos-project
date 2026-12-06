@@ -1,0 +1,59 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>021-bis K · Pulido UX en Mascotas (prototipo Sati)</title>
+<link rel="stylesheet" href="../prototipos-021-base.css">
+<style>
+.pane{background:#fff;border-radius:14px;padding:16px;min-height:300px}
+.rail{display:flex;gap:12px;align-items:center;margin-bottom:16px;overflow:auto;padding:4px}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--forest);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+/* + en verde acento (lime, mismo token que variant=accent). Borde forest: el lime solo contra crema da 1,05:1 (falla 3:1 no textual). */
+.plus{width:48px;height:48px;border-radius:50%;border:2px solid var(--forest);background:var(--lime);color:var(--forest);display:inline-grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 2px 6px rgba(31,61,54,.25)}
+.plus:hover{background:#fff}
+.empty{border:2px solid var(--forest);background:var(--accent-soft);border-radius:18px;padding:20px;display:flex;gap:16px;align-items:flex-start;max-width:72ch}
+.empty .ic{width:48px;height:48px;border-radius:50%;background:var(--lime);border:2px solid var(--forest);display:grid;place-items:center;flex:none;color:var(--forest)}
+.empty p{margin:0}.empty .h{font-weight:700;font-size:1.05rem;display:block;margin-bottom:2px}
+.pet{display:flex;gap:12px;align-items:center;border:1px solid var(--hair);border-radius:12px;padding:10px;margin:8px 0}
+.loc{display:inline-flex;gap:4px;align-items:center;font-size:.85rem;color:var(--forest);background:var(--clay);border-radius:999px;padding:2px 10px;margin-top:2px}
+.tl{font-size:.85rem;color:var(--muted)}
+.pick{color:var(--muted)}
+.field{margin:14px 0;max-width:420px}.field label{display:flex;align-items:center;gap:6px;font-weight:600}
+.field input{width:100%;min-height:48px;border:2px solid #64748b;border-radius:10px;padding:0 12px;font:inherit}
+.tipwrap{position:relative;display:inline-block}
+.tipbtn{width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--forest);cursor:pointer;display:grid;place-items:center;margin:-12px 0}
+.tipbtn span{width:24px;height:24px;border-radius:50%;border:2px solid var(--forest);display:grid;place-items:center;font-weight:700;font-size:.8rem}
+.tip{position:absolute;z-index:5;left:0;top:44px;width:min(300px,78vw);background:var(--midnight);color:#fff;border-radius:12px;padding:10px 12px;font-size:.875rem;font-weight:400;line-height:1.4}
+.tip[hidden]{display:none}
+.state-note{margin:0 0 10px}
+</style></head><body><div class="doc">
+<h1>Bloque K · Pulido UX en Mascotas (T3053, #148)</h1>
+<p class="note">Estado vacío destacado, botón «+» en verde acento (lime #C5F35A con texto/ícono forest, el mismo token que <code>Button variant="accent"</code> de «Ver vista previa del resumen») y tooltips de «URL del avatar» y «Microchip» (patrón <code>InfoTip</code>: hover, foco, Esc, <code>aria-describedby</code>, 48 px). Ubicación/Tipi visibles en mascotas de otros Tipis solo con permiso de lectura.</p>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<div class="bar" id="states" role="group" aria-label="Estado"><button data-s="empty" aria-pressed="false">Vacío (primer ingreso)</button><button data-s="loading" aria-pressed="false">Carga</button><button data-s="pets" aria-pressed="true">Con mascotas (propios)</button><button data-s="other" aria-pressed="false">Otro Tipi (con permiso)</button><button data-s="other-np" aria-pressed="false">Otro Tipi (sin permiso)</button><button data-s="error" aria-pressed="false">Error</button><button data-s="form" aria-pressed="false">Formulario con tooltips</button></div>
+<div class="viewport" data-w="1280"><div class="pane" id="pane"></div></div>
+<script src="../prototipos-021-base.js"></script>
+<script>
+(function(){var pane=document.getElementById('pane');
+var plus='<button class="plus" type="button" aria-label="Nueva mascota"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
+var pin='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>';
+var av=function(l,c){return '<div class="avatar" role="listitem" aria-label="'+l+'" style="background:'+(c||'')+'">'+l[0]+'</div>'};
+var pets=function(loc){return '<div class="pet"><div class="avatar" aria-hidden="true">M</div><div><strong>Milo</strong><br><span class="tl">Perro · 4 años</span>'+(loc?'<br><span class="loc">'+pin+' Casa de la abuela · Tipi Familia</span>':'')+'</div></div><div class="pet"><div class="avatar" aria-hidden="true" style="background:#2F5248">L</div><div><strong>Luna</strong><br><span class="tl">Gato · 2 años</span>'+(loc?'<br><span class="loc">'+pin+' Finca · Tipi Familia</span>':'')+'</div></div>'};
+function tip(id,label,text,type){return '<div class="field"><label for="'+id+'">'+label+' <span class="tipwrap"><button type="button" class="tipbtn" aria-label="Qué es «'+label+'»" aria-describedby="'+id+'-tip" aria-expanded="false" data-tip="'+id+'-tip"><span aria-hidden="true">i</span></button><span class="tip" role="tooltip" id="'+id+'-tip" hidden>'+text+'</span></span></label><input id="'+id+'" '+(type||'')+'></div>'}
+var V={
+empty:'<div class="rail">'+plus+'</div><div class="empty" role="status"><div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div><p><span class="h">Aún no tienes mascotas</span>No hay mascotas en este contexto. Usa «Nueva mascota» para añadir la primera.</p></div><p class="note">«Selecciona una mascota para ver su ficha.» no se muestra (cards.length === 0).</p>',
+loading:'<div class="rail"><div class="avatar" style="background:#C9C2AE"></div>'+plus+'</div><p class="tl" role="status">Cargando tus mascotas…</p>',
+pets:'<div class="rail" role="list">'+av('Milo')+av('Luna','#2F5248')+plus+'</div><p class="pick">Selecciona una mascota para ver su ficha.</p>'+pets(true),
+other:'<p class="state-note"><strong>Tipi «Vecinos»</strong> · tu rol: lectura de ubicación</p><div class="rail" role="list">'+av('Rex','#2F5248')+'</div>'+pets(true),
+'other-np':'<p class="state-note"><strong>Tipi «Vecinos»</strong> · sin permiso para ver ubicación</p><div class="rail" role="list">'+av('Rex','#2F5248')+'</div>'+pets(false)+'<p class="note">Sin permiso: no se renderiza el pin ni viaja en el payload (REQ-PRF21-004).</p>',
+error:'<div style="background:#FEF2F2;border:2px solid #B91C1C;color:#7F1D1D;border-radius:14px;padding:10px 14px" role="alert">No pudimos cargar tus mascotas. <button class="btn btn-primary" type="button" style="margin-left:8px">Reintentar</button></div>',
+form:'<h2 style="margin-top:0">Nueva mascota</h2>'+tip('avatar','URL del avatar','Enlace externo opcional a una foto. Se guarda como enlace: no se muestra como imagen directa. Para usar una foto tuya, súbela con «Cambiar foto».','type="url" placeholder="https://"')+tip('chip','Microchip','Número de 15 dígitos del chip de tu mascota. Lo encuentras en su carné de vacunación o lo lee el veterinario con un lector. En Tipi sirve para identificarla si se pierde.','inputmode="numeric" maxlength="15"')+'<p class="note">Textos de tooltip son propuesta (REQ-PRF21-003 pide «en esencia» el texto del Issue). Esc cierra; el clic/toque lo fija (lección H-1 de T3078).</p>'};
+function set(s){pane.innerHTML=V[s];document.querySelectorAll('#states button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.s===s))})}
+document.getElementById('states').addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(b)set(b.dataset.s)});
+var pinned=null;function hideAll(){document.querySelectorAll('.tip').forEach(function(t){t.hidden=true});document.querySelectorAll('[data-tip]').forEach(function(b){b.setAttribute('aria-expanded','false')})}
+function show(b){hideAll();document.getElementById(b.dataset.tip).hidden=false;b.setAttribute('aria-expanded','true')}
+pane.addEventListener('mouseover',function(e){var b=e.target.closest('[data-tip]');if(b)show(b)});
+pane.addEventListener('mouseout',function(e){var b=e.target.closest('[data-tip]');if(b&&pinned!==b)hideAll()});
+pane.addEventListener('focusin',function(e){var b=e.target.closest('[data-tip]');if(b)show(b)});
+pane.addEventListener('focusout',function(e){if(e.target.closest('[data-tip]')&&pinned!==e.target)hideAll()});
+pane.addEventListener('click',function(e){var b=e.target.closest('[data-tip]');if(!b)return;if(pinned===b){pinned=null;hideAll()}else{pinned=b;show(b)}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){pinned=null;hideAll()}});
+set('pets');})();
+</script></div></body></html>

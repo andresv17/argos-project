@@ -161,7 +161,7 @@ test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, 
     await selectPet(page);
     await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
     await page.locator('#avatar-file').setInputFiles({ name: 'ancha.png', mimeType: 'image/png', buffer: (await makeImage(page, 'image/png', 400, 200))! });
-    const preview = page.getByRole('img', { name: /Vista previa circular/ });
+    const preview = page.getByRole('group', { name: /Vista previa circular/ });
     await expect(preview).toBeVisible();
     await expect(page.getByRole('button', { name: 'Usar esta foto' })).toBeVisible();
     const findings: string[] = [];

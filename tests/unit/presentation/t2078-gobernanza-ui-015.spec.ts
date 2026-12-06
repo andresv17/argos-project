@@ -12,7 +12,6 @@ import { AdminNav } from '../../../src/presentation/admin/AdminNav.tsx';
 import { ActiveSection } from '../../../src/presentation/admin/AdminPortal.tsx';
 import { AdministratorsView, type AdministratorsViewProps } from '../../../src/presentation/admin/AdministratorsPanel.tsx';
 import { DisputesPanel } from '../../../src/presentation/admin/DisputesPanel.tsx';
-import { PersonIdView, type PersonIdViewProps } from '../../../src/presentation/admin/PersonIdEditor.tsx';
 import { SoloArbitrationView, SoloIndicator, type SoloViewProps } from '../../../src/presentation/admin/SoloArbitrationPanel.tsx';
 import { ADMIN_SECTIONS, visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
 import type { DelegateView, SelfView } from '../../../src/presentation/admin/administrators-view.ts';
@@ -170,7 +169,7 @@ describe('T2078 panel «Arbitraje por administrador único»', () => {
   });
 
   it('[D6][WCAG] ninguna fuente nueva usa aria-live y los objetivos táctiles son de 48 px', () => {
-    for (const file of ['SoloArbitrationPanel.tsx', 'PersonIdEditor.tsx', 'AbsenceParameterEditor.tsx']) {
+    for (const file of ['SoloArbitrationPanel.tsx', 'AbsenceParameterEditor.tsx']) {
       const source = readFileSync(`src/presentation/admin/${file}`, 'utf8');
       expect(source, file).not.toContain('aria-live');
       expect(source, file).toContain('min-h-12');
@@ -203,7 +202,7 @@ describe('T2078 lista de disputas: nada nuevo para quien no es raíz (INV-ADM15-
   });
 
   it('[INV-ADM15-002] la navegación no gana ninguna sección (D9 = A) para ningún rol', () => {
-    expect(ADMIN_SECTIONS.map((s) => s.id)).toEqual(['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de']); // 015 T2095: «Visitas y QR» es de Bloque G, no de gobernanza
+    expect(ADMIN_SECTIONS.map((s) => s.id)).toEqual(['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de', 'mi-perfil']); // 021 I-bis: «Mi perfil» es propio de la persona, no de gobernanza; 015 T2095: «Visitas y QR» es de Bloque G, no de gobernanza
     const root: SelfView = { delegateId: ID, role: 'SUPER_ADMIN', isRoot: true };
     const nav = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(root), active: 'solicitudes', onNavigate: noop }));
     expect(nav).not.toMatch(/Gobernanza|Arbitraje|Identificador/);
@@ -217,79 +216,8 @@ describe('T2078 lista de disputas: nada nuevo para quien no es raíz (INV-ADM15-
   });
 });
 
-describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
-  const personProps = (over: Partial<PersonIdViewProps> = {}): PersonIdViewProps => ({
-    idSuffix: ID,
-    label: 'tu cuenta',
-    person: { delegateId: ID, hasPersonId: false, personIdMasked: null },
-    open: false,
-    draft: '',
-    reason: '',
-    busy: false,
-    message: null,
-    revealed: null,
-    onOpen: noop,
-    onDraft: noop,
-    onReason: noop,
-    onGenerate: noop,
-    onSave: noop,
-    onCancel: noop,
-    onDismiss: noop,
-    ...over,
-  });
-  const renderPerson = (over: Partial<PersonIdViewProps> = {}): string => renderToStaticMarkup(h(PersonIdView, personProps(over)));
-
-  it('[REQ-ADM15-002] sin asignar ofrece «Asignar identificador» con nombre accesible que empieza por el texto visible', () => {
-    const html = renderPerson();
-    expect(text(html)).toContain('Identificador de persona');
-    expect(text(html)).toContain('Sin asignar');
-    expect(html).toContain('aria-label="Asignar identificador de tu cuenta"');
-    expect(html).not.toContain('Generar');
-  });
-
-  it('[INV-ADM15-006] asignado muestra solo la máscara que dio el servidor (o «Asignado» sin fragmento) y ofrece «Cambiar identificador»', () => {
-    const masked = renderPerson({ person: { delegateId: ID, hasPersonId: true, personIdMasked: 'abc…xyz' } });
-    expect(text(masked)).toContain('Asignado (abc…xyz)');
-    expect(masked).toContain('aria-label="Cambiar identificador de tu cuenta"');
-    const short = renderPerson({ person: { delegateId: ID, hasPersonId: true, personIdMasked: null } });
-    expect(text(short)).toContain('Asignado');
-    expect(text(short)).not.toContain('(');
-  });
-
-  it('[REQ-ADM15-002] la confirmación en línea trae contexto, campo monoespaciado de 64, ayuda, «Generar», guardar y cancelar; el motivo solo si ya había valor', () => {
-    const first = renderPerson({ open: true, draft: 'abcdefgh' });
-    const plain = text(first);
-    expect(plain).toContain('El identificador representa a una persona verificada fuera del portal, no a una cuenta. Dos cuentas no pueden compartirlo.');
-    expect(plain).toContain('De 8 a 64 caracteres: letras, números, guion y guion bajo.');
-    expect(plain).toContain('Generar');
-    expect(plain).toContain('Guardar identificador');
-    expect(plain).toContain('Cancelar');
-    expect(first).toContain('maxLength="64"');
-    expect(first).toContain('autoComplete="off"');
-    expect(first).toContain('role="group"');
-    expect(first).not.toContain('role="dialog"');
-    expect(plain).not.toContain('Motivo del cambio');
-    const change = renderPerson({ open: true, person: { delegateId: ID, hasPersonId: true, personIdMasked: null } });
-    expect(text(change)).toContain('Motivo del cambio (obligatorio)');
-  });
-
-  it('[INV-ADM15-006] el valor completo aparece solo en el aviso de «guardado» con la advertencia de una sola vez; sin él no hay rastro del valor', () => {
-    const shown = renderPerson({ revealed: 'ABCDEFGHIJKLMNOPQRSTUVWX', message: { kind: 'ok', text: 'Identificador asignado.' }, person: { delegateId: ID, hasPersonId: true, personIdMasked: 'ABC…VWX' } });
-    expect(text(shown)).toContain('Valor guardado: ABCDEFGHIJKLMNOPQRSTUVWX');
-    expect(text(shown)).toContain('Se muestra una sola vez. Anótalo ahora: después solo verás una versión enmascarada.');
-    expect(text(shown)).toContain('Entendido');
-    expect(shown).toMatch(/role="status"[^>]*>Identificador asignado\./);
-    const later = renderPerson({ person: { delegateId: ID, hasPersonId: true, personIdMasked: 'ABC…VWX' } });
-    expect(later).not.toContain('ABCDEFGHIJKLMNOPQRSTUVWX');
-    expect(later).not.toContain('person-id-revealed');
-  });
-
-  it('[REQ-ADM15-002] los errores del acta salen en una alerta enlazada al campo', () => {
-    const html = renderPerson({ open: true, draft: 'abc', message: { kind: 'error', text: 'El identificador debe tener de 8 a 64 caracteres: letras, números, guion y guion bajo.' } });
-    expect(html).toContain('aria-invalid="true"');
-    expect(html).toMatch(/<p id="pid-error-[^"]+" role="alert"[^>]*>El identificador debe tener de 8 a 64 caracteres/);
-  });
-
+// Ajuste de Neo 2026-12-05: el bloque «Identificador de persona» salió de la UI de /admin (ver ux-admin-ajustes-neo-021.spec.ts); queda la prueba de que la vista de 011 no cambia.
+describe('T2078 vista de administradores sin bloques de persona', () => {
   const SELF_ROOT: SelfView = { delegateId: ID, role: 'SUPER_ADMIN', isRoot: true };
   const row: DelegateView = {
     delegateId: '22222222-2222-4222-8222-222222222222',
@@ -331,14 +259,6 @@ describe('T2078 identificador de persona en #perfiles (solo raíz)', () => {
     const delegated = renderToStaticMarkup(h(AdministratorsView, adminProps({ delegateId: ID, role: 'SUPER_ADMIN', isRoot: false })));
     expect(delegated).not.toContain('Identificador de persona');
     expect(renderToStaticMarkup(h(AdministratorsView, adminProps(SELF_ROOT)))).not.toContain('Identificador de persona');
-  });
-
-  it('[REQ-ADM15-002] con los bloques de la raíz: el propio arriba y uno por fila con identidad; la fila propia no se duplica', () => {
-    const block = (id: string, label: string): JSX.Element => h('p', { 'data-block': id }, `bloque ${label}`);
-    const html = renderToStaticMarkup(h(AdministratorsView, adminProps(SELF_ROOT, { items: [row, { ...row, delegateId: ID, email: 'raiz@example.com' }], ownPersonBlock: block(ID, 'propio'), personBlock: (id, label) => (id === row.delegateId ? block(id, label) : block('otro', 'no debería')) })));
-    expect(html.match(/bloque propio/g)).toHaveLength(1);
-    expect(html).toContain('bloque persona@example.com');
-    expect(html).not.toContain('bloque raiz@example.com');
   });
 });
 

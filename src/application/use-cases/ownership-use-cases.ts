@@ -67,7 +67,8 @@ export class TransferPetOwnershipUseCase {
       for (const assignment of before.filter((a) => !kept.has(a.householdId))) await recordAssignmentRemoved(this.deps, repositories, actorUserId, assignment);
       // La respuesta lleva `avatarVersion` (REQ-AVA-001); la transferencia no toca el avatar (`pets.save` no lo modifica).
       const avatarVersion = (await repositories.pets.findAvatarVersions([petId])).get(petId) ?? null;
-      return { pet: { ...transferred, avatarVersion }, prunedAssignments: pruned };
+      const avatarFocus = (await repositories.pets.findAvatarFocuses([petId])).get(petId) ?? null;
+      return { pet: { ...transferred, avatarVersion, avatarFocus }, prunedAssignments: pruned };
     });
   }
 }

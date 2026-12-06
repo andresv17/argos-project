@@ -181,21 +181,14 @@ export const DISPUTES_LOAD_FAILED = 'No pudimos cargar las disputas. Vuelve a in
 // ---------------------------------------------------------------------------------------------------------------------------------------------------- Identificador de persona
 export const PERSON_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 export const PERSON_ID_HEADING = 'Identificador de persona';
-export const PERSON_ID_CONTEXT = 'El identificador representa a una persona verificada fuera del portal, no a una cuenta. Dos cuentas no pueden compartirlo.';
-export const PERSON_ID_HELP = 'De 8 a 64 caracteres: letras, números, guion y guion bajo.';
+export const PERSON_ID_TIP = 'Código interno que identifica a esta persona en el registro de auditoría. No es su correo ni su nombre.';
 export const PERSON_ID_INVALID = 'El identificador debe tener de 8 a 64 caracteres: letras, números, guion y guion bajo.';
 export const PERSON_ID_TAKEN = 'No se pudo asignar ese identificador de persona. Elige otro.';
-export const PERSON_ID_GENERATED = 'Identificador generado. Revisa el valor y guarda.';
-export const PERSON_ID_SAVED = 'Identificador asignado.';
-export const PERSON_ID_ONCE = 'Se muestra una sola vez. Anótalo ahora: después solo verás una versión enmascarada.';
-export const PERSON_ID_REASON_LABEL = 'Motivo del cambio (obligatorio)';
-export const PERSON_ID_REASON_REQUIRED = 'Escribe el motivo del cambio (obligatorio, hasta 500 caracteres).';
 export const PERSON_ID_FAILED = 'No pudimos guardar el identificador. Vuelve a intentarlo.';
 export const PERSON_LIST_FAILED = 'No pudimos cargar los identificadores de persona. Vuelve a intentarlo.';
 
 export const isValidPersonId = (value: string): boolean => PERSON_ID_PATTERN.test(value);
 export const personStatusText = (person: PersonView | null): string => (person !== null && person.hasPersonId ? (person.personIdMasked === null ? 'Asignado' : `Asignado (${person.personIdMasked})`) : 'Sin asignar');
-export const personActionLabel = (hasPersonId: boolean): string => (hasPersonId ? 'Cambiar identificador' : 'Asignar identificador');
 
 export function personFailureText(outcome: GovOutcome<unknown>): string {
   switch (outcome.kind) {

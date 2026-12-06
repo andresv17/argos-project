@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { coverageThresholds } from '../../vitest.thresholds';
 
 /**
  * Feature 018, trazabilidad estricta (T2501): pruebas estáticas de la configuración de cobertura (Bloque C), del módulo
@@ -15,7 +16,7 @@ const walk = (dir: string): string[] =>
     return statSync(join(ROOT, rel)).isDirectory() ? walk(rel) : [rel];
   });
 
-describe('cobertura de ramas 95 % (Bloque C)', () => {
+describe('cobertura de ramas 95 % local y 92 % en CI (Bloque C, dispensa T3081 / DD-21-11)', () => {
   const vite = read('vite.config.ts');
   const coverage = vite.slice(vite.indexOf('coverage:'));
 
@@ -24,10 +25,14 @@ describe('cobertura de ramas 95 % (Bloque C)', () => {
     expect(coverage).toMatch(/include:\s*\['src\/domain\/\*\*',\s*'src\/application\/\*\*'\]/);
   });
 
-  it('[REQ-COV18-002][SC-018-006] el umbral de ramas es 95 directo, sin variante por entorno, y no se excluye código funcional', () => {
-    expect(coverage).toMatch(/thresholds:\s*\{\s*lines:\s*95,\s*branches:\s*95\s*\}/);
+  it('[REQ-COV18-002][SC-018-006] el umbral efectivo de ramas es 95 local y 92 con GITHUB_ACTIONS=true (dispensa T3081, DD-21-11), y no se excluye código funcional', () => {
+    expect(coverage).toMatch(/thresholds:\s*coverageThresholds\(process\.env\)/);
+    expect(coverageThresholds({}).branches).toBe(95);
+    expect(coverageThresholds({ GITHUB_ACTIONS: 'false' }).branches).toBe(95);
+    expect(coverageThresholds({ GITHUB_ACTIONS: 'true' }).branches).toBe(92);
+    expect(coverageThresholds({}).lines).toBe(95);
+    expect(coverageThresholds({ GITHUB_ACTIONS: 'true' }).lines).toBe(92);
     expect(coverage).toMatch(/exclude:\s*\['src\/application\/ports\/\*\*'\]/);
-    expect(coverage).not.toMatch(/branches:\s*(90|92)\b/);
     expect(coverage).not.toMatch(/process\.env\.GITHUB_ACTIONS\s*\?/);
   });
 

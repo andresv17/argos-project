@@ -6,6 +6,7 @@
  *
  * @implements REQ-ARC-001, REQ-ARC-003, REQ-ALB-001, REQ-AVA-001, INV-AUTH-007
  */
+import type { AvatarFocusValue } from './avatar-framing.ts';
 import { notifyActivity } from './activity.ts';
 
 /*
@@ -42,6 +43,8 @@ export interface AlbumLimits {
 }
 export interface AvatarVersionResult {
   readonly avatarVersion: number;
+  /** 021 N: punto de encuadre devuelto por `putAvatar` y `patchAvatarFocus` (`null` = centrado). */
+  readonly avatarFocus?: AvatarFocusValue | null;
 }
 
 export const UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
@@ -65,7 +68,10 @@ export interface MediaApi {
   access(petId: string, mediaId: string, options?: { readonly renewal?: boolean }): Promise<MediaAccess>;
   upload(petId: string, kind: MediaKind, blob: Blob, filename: string): Promise<MediaItem>;
   remove(petId: string, mediaId: string): Promise<void>;
-  putAvatar(petId: string, blob: Blob): Promise<AvatarVersionResult>;
+  /** `PUT /pets/{petId}/avatar` con la imagen COMPLETA y, opcional, su foco (`?focusX=&focusY=`, ambos o ninguno; 021 N). */
+  putAvatar(petId: string, blob: Blob, focus?: AvatarFocusValue | null): Promise<AvatarVersionResult>;
+  /** `PATCH /pets/{petId}/avatar/focus`: reencuadra sin volver a subir la foto (misma `avatarVersion`; 021 N). */
+  patchAvatarFocus(petId: string, focus: AvatarFocusValue): Promise<AvatarVersionResult>;
   deleteAvatar(petId: string): Promise<void>;
 }
 
@@ -112,8 +118,13 @@ export function createMediaApi(fetchImpl: typeof fetch = (...args) => fetch(...a
     async remove(petId, mediaId) {
       await send(`/pets/${petId}/media/${mediaId}`, 'DELETE');
     },
-    async putAvatar(petId, blob) {
-      return json<AvatarVersionResult>(await send(`/pets/${petId}/avatar`, 'PUT', { 'Content-Type': blob.type }, blob));
+    async putAvatar(petId, blob, focus) {
+      const query = focus === undefined || focus === null ? '' : `?focusX=${focus.x}&focusY=${focus.y}`;
+      return json<AvatarVersionResult>(await send(`/pets/${petId}/avatar${query}`, 'PUT', { 'Content-Type': blob.type }, blob));
+    },
+    async patchAvatarFocus(petId, focus) {
+      const body = new Blob([JSON.stringify({ x: focus.x, y: focus.y })], { type: 'application/json' });
+      return json<AvatarVersionResult>(await send(`/pets/${petId}/avatar/focus`, 'PATCH', { 'Content-Type': 'application/json' }, body));
     },
     async deleteAvatar(petId) {
       await send(`/pets/${petId}/avatar`, 'DELETE');

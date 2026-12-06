@@ -19,6 +19,8 @@
 import { constantTimeEqual, generateOneTimeToken, hashOneTimeToken, isWellFormedOneTimeToken, issueOneTimeToken } from '../../domain/auth/one-time-token.ts';
 import { adminSessionExpiry, adminSessionPurgeCutoff, adminSessionStateAt } from '../../domain/auth/admin-session-policy.ts';
 import { hashSessionToken } from '../../domain/auth/session-policy.ts';
+import { parseAdminCredentialStatus } from '../../domain/admin/admin-credential.ts';
+import { generatePersonId } from '../../domain/admin/person-id.ts';
 import { isInvitationExpired, toDelegate, type Delegate } from '../../domain/admin/delegate-rules.ts';
 import type { PlatformRole } from '../../domain/admin/platform-role.ts';
 import { DomainError } from '../../generated/index.ts';
@@ -129,13 +131,18 @@ export class CompleteAdminGoogleLoginUseCase {
     }
   }
 
+  /** `person_id` por defecto de la identidad que se CREA (decisión de Neo 2026-12-04, REQ-ADM15-002): el generador CSPRNG de dominio con la entropía de administración; nadie lo genera a mano. */
+  private newPersonId(): string {
+    return generatePersonId(requireAdmin(this.deps).entropy);
+  }
+
   /** `adminId` de la identidad anclada, o `null` si el `sub` o el correo ya pertenecen a otra identidad (EDGE-009-047). Crea el ancla solo en el primer acceso verificado. */
   private async resolveIdentity(repositories: RepositorySet, sub: string, email: string, now: string): Promise<string | null> {
     const bySubject = await repositories.adminIdentities.findBySubject('GOOGLE', sub);
     if (bySubject !== null) return bySubject.email === email ? bySubject.adminId : null;
     if ((await repositories.adminIdentities.findByEmail(email)) !== null) return null;
     const adminId = this.deps.ids.nextId();
-    if (await repositories.adminIdentities.insertIfAbsent({ adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now })) return adminId;
+    if (await repositories.adminIdentities.insertIfAbsent({ adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now, personId: this.newPersonId() })) return adminId;
     // Carrera: otro acceso anclaba la misma identidad a la vez; se recupera la ganadora solo si es coherente.
     const winner = await repositories.adminIdentities.findBySubject('GOOGLE', sub);
     return winner !== null && winner.email === email ? winner.adminId : null;
@@ -205,7 +212,7 @@ export class CompleteAdminGoogleLoginUseCase {
     } catch {
       return false;
     }
-    return repositories.adminIdentities.insertIfAbsent({ adminId: delegate.adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now });
+    return repositories.adminIdentities.insertIfAbsent({ adminId: delegate.adminId, provider: 'GOOGLE', providerSubject: sub, email, createdAt: now, personId: this.newPersonId() });
   }
 }
 
@@ -222,6 +229,10 @@ export interface AdminSessionInfo {
   readonly idleExpiresAt: string;
   readonly role: PlatformRole;
   readonly isRoot: boolean;
+  /** Origen de la sesión (021, Bloque O): `GOOGLE` (`admin_sessions`) o `PASSWORD` (`admin_credential_sessions`); ambos usan la misma cookie. */
+  readonly origin: 'GOOGLE' | 'PASSWORD';
+  /** `true` con la contraseña temporal vigente (INV-021-011): la puerta única solo deja pasar el cambio de contraseña y el cierre de sesión. */
+  readonly mustChangePassword: boolean;
 }
 
 /**
@@ -231,18 +242,31 @@ export interface AdminSessionInfo {
  */
 async function resolveActiveSession(deps: ApplicationDeps, repositories: RepositorySet, sessionToken: string | null, now: string, renew: boolean, renewForRole?: (role: PlatformRole) => boolean): Promise<AdminSessionInfo | null> {
   const tokenHash = hashSessionToken(sessionToken ?? '');
-  const session = await repositories.adminSessions.findByTokenHash(tokenHash);
+  // Dos lecturas por hash, siempre en el mismo orden cuando no hay sesión válida (EDGE-009-008): primero Google y, si no está, la sesión por contraseña (021, Bloque O).
+  let origin: 'GOOGLE' | 'PASSWORD' = 'GOOGLE';
+  let session = await repositories.adminSessions.findByTokenHash(tokenHash);
+  if (session === null) {
+    origin = 'PASSWORD';
+    session = await repositories.adminCredentials.findSessionByTokenHash(tokenHash);
+  }
   if (session === null || sessionToken === null || adminSessionStateAt(session, now) !== 'ACTIVE') return null;
+  const revoke = (): Promise<boolean> => (origin === 'GOOGLE' ? repositories.adminSessions.revoke(tokenHash, now) : repositories.adminCredentials.revokeSession(tokenHash, now));
+  // Una sesión por contraseña exige la cuenta `ACTIVE` (deshabilitar corta en la petición siguiente, EDGE-021-029), también para el raíz con credencial.
+  const credential = origin === 'PASSWORD' ? await repositories.adminCredentials.findByAdminId(session.adminId) : null;
+  if (origin === 'PASSWORD' && (credential === null || parseAdminCredentialStatus(credential.status) !== 'ACTIVE')) {
+    await revoke();
+    return null;
+  }
   const access = deps.admin === undefined ? null : await resolveAdminAccess(repositories, deps.admin.allowedEmails, session.adminId);
   if (access === null) {
-    await repositories.adminSessions.revoke(tokenHash, now);
+    await revoke();
     return null;
   }
   // La inactividad se renueva solo si la ruta alcanza al rol: un 403 de rol no mantiene viva la sesión (O1, /trinity).
   const doRenew = renew && (renewForRole === undefined || renewForRole(access.role));
   const current = doRenew ? { ...session, lastActivityAt: now } : session;
-  if (doRenew) await repositories.adminSessions.touch(tokenHash, now);
-  return { adminId: session.adminId, ...adminSessionExpiry(current), role: access.role, isRoot: access.isRoot };
+  if (doRenew) await (origin === 'GOOGLE' ? repositories.adminSessions.touch(tokenHash, now) : repositories.adminCredentials.touchSession(tokenHash, now));
+  return { adminId: session.adminId, ...adminSessionExpiry(current), role: access.role, isRoot: access.isRoot, origin, mustChangePassword: credential?.mustChangePassword ?? false };
 }
 
 /** @implements REQ-ADM9-001, REQ-ADM9-002, INV-ADM9-002, EDGE-009-008, EDGE-009-047 */
@@ -266,7 +290,9 @@ export class EndAdminSessionUseCase {
     return this.deps.uow.runInTransaction(async (repositories) => {
       const session = await resolveActiveSession(this.deps, repositories, sessionToken, now, false);
       if (session === null) return false;
-      if (!(await repositories.adminSessions.revoke(hashSessionToken(sessionToken!), now))) return false;
+      const hash = hashSessionToken(sessionToken!);
+      const revoked = session.origin === 'GOOGLE' ? await repositories.adminSessions.revoke(hash, now) : await repositories.adminCredentials.revokeSession(hash, now);
+      if (!revoked) return false;
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: session.adminId, action: ADMIN_AUDIT_ACTIONS.sessionEnd, objectRef: null, occurredAt: now });
       return true;
     });

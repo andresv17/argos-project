@@ -75,7 +75,7 @@ describe('pantalla «Elige tu usuario» (T1122, REQ-SSO8-003)', () => {
     const feedback = chooseUsernameFeedback(catalogProblem('ERR-AUTH-GOOGLE-FAILED'));
     expect(feedback).toEqual({ errors: {}, message: msg('ERR-AUTH-GOOGLE-FAILED'), restart: true });
     const markup = view({ message: feedback.message, restart: feedback.restart });
-    expect(markup).toMatch(/<p role="alert"[^>]*>No se pudo completar el acceso con Google\. Vuelve a intentarlo desde la pantalla de acceso\.<\/p>/);
+    expect(markup).toMatch(/<div role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)No se pudo completar el acceso con Google\. Vuelve a intentarlo desde la pantalla de acceso\.<\/div>/);
     expect(markup).not.toMatch(/ERR-|\b400\b|problem|urn:argos|INV-/i);
   });
 

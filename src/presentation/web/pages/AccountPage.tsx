@@ -18,7 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { UserAvatarEditor } from '../components/AvatarCropper.tsx';
+import { UserAvatarEditor } from '../components/AvatarFramer.tsx';
 import { Button, FormError, PasswordField, SelectField, TextField } from '../components/Field.tsx';
 import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
@@ -41,6 +41,7 @@ import { useUserAvatar } from './AppShell.tsx';
 import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
 import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
@@ -73,16 +74,16 @@ function DangerHeading({ children }: { readonly children: JSX.Element }): JSX.El
 function SavedNotice({ text }: { readonly text: string | null }): JSX.Element | null {
   if (text === null) return null;
   return (
-    <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+    <StatusBubble variant="success">
       {text}
-    </p>
+    </StatusBubble>
   );
 }
 
-/** Panel «Foto de perfil»: la foto actual (o iniciales), elegir y recortar una foto nueva, reemplazar y quitar. Quitar la foto devuelve las iniciales; no hay fotos de fuentes externas. */
+/** Panel «Foto de perfil»: la foto actual (o iniciales), elegir y encuadrar una foto nueva, reemplazar y quitar. Quitar la foto devuelve las iniciales; no hay fotos de fuentes externas. */
 function AvatarSection(): JSX.Element {
   const { user } = useSession();
-  const { avatarVersion, setAvatarVersion } = useUserAvatar();
+  const { avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus } = useUserAvatar();
   const api = useMemo(() => createUserAvatarApi(), []);
   const titleRef = useRef<HTMLHeadingElement>(null);
   return (
@@ -93,7 +94,7 @@ function AvatarSection(): JSX.Element {
       <div className="flex items-center gap-4">
         <div className="relative shrink-0">
         <span className="inline-flex rounded-full border-4 border-white shadow-md">
-        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} size={128}
+        <UserAvatar displayName={user?.displayName ?? ''} avatarVersion={avatarVersion} avatarFocus={avatarFocus} size={128}
           wrapImage={({ imagePath, image }) => (
             <ImageLightbox
               idPrefix="account-avatar-lightbox"
@@ -115,9 +116,17 @@ function AvatarSection(): JSX.Element {
         </button>
         </div>
         <span className="sr-only">{avatarVersion === null ? 'Sin foto: se muestran tus iniciales.' : 'Tienes una foto de perfil.'}</span>
-        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y recórtala; con «Eliminar foto» vuelven tus iniciales.</p>
+        <p className="max-w-prose text-sm text-text-muted">Solo tú ves esta foto. Sube una imagen y elige qué parte se ve en el círculo; al pulsar la foto se ve completa. Con «Eliminar foto» vuelven tus iniciales.</p>
       </div>
-      <UserAvatarEditor api={api} avatarVersion={avatarVersion} onChanged={setAvatarVersion} />
+      <UserAvatarEditor
+        api={api}
+        avatarVersion={avatarVersion}
+        avatarFocus={avatarFocus}
+        onChanged={(version, focus) => {
+          setAvatarVersion(version);
+          setAvatarFocus(focus);
+        }}
+      />
     </section>
   );
 }
@@ -244,9 +253,7 @@ function DangerZone(): JSX.Element {
         </div>
         <FormError message={exportError} />
         {token === null ? null : (
-          <p role="status" className="text-sm font-semibold">
-            Respaldo descargado. Ya puedes confirmar la eliminación.
-          </p>
+          <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación.</StatusBubble>
         )}
       </div>
       <form noValidate aria-label="Eliminar cuenta" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
@@ -315,9 +322,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
           </Button>
         </div>
         {reauthMessage === null ? null : (
-          <p role="alert" className="rounded-2xl border border-danger bg-white px-4 py-3 text-sm text-red-900">
-            {reauthMessage}
-          </p>
+          <StatusBubble variant="error">{reauthMessage}</StatusBubble>
         )}
       </div>
       <div className="grid gap-2">
@@ -329,9 +334,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
         </div>
         <FormError message={backupError} />
         {backupReady ? (
-          <p role="status" className="text-sm font-semibold">
-            Respaldo descargado. Ya puedes confirmar la eliminación.
-          </p>
+          <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación.</StatusBubble>
         ) : null}
       </div>
       <form noValidate aria-label="Eliminar cuenta con Google" onSubmit={onSubmit} className="grid gap-3">

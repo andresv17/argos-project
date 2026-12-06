@@ -16,6 +16,7 @@ import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { fetchParameterCatalog, resetSceneQuota, updateParameter, type ImagesFit, type ParameterKey, type ParameterView } from './parameters-api.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 import {
   ALBUM_HEADING,
   BLOCKS_INTERNAL_NOTE,
@@ -72,11 +73,11 @@ function ValueTiles({ value, fallback }: { readonly value: string; readonly fall
   return (
     <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
       <p className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-text-muted">
-        Valor vigente:
+        Valor vigente:{' '}
         <span className="mt-1 block break-words text-2xl font-bold text-text-primary">{value}</span>
       </p>
       <p className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-text-muted">
-        Valor por defecto:
+        Valor por defecto:{' '}
         <span className="mt-1 block break-words text-2xl font-semibold text-text-muted">{fallback}</span>
       </p>
     </div>
@@ -244,9 +245,11 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const inline = (scope: Scope): JSX.Element | null => {
     if (message === null || message.scope !== scope) return null;
     return message.kind === 'error' ? (
-      <p role="alert" id={`msg-${scope}`} className="mt-3 text-sm font-medium text-danger">
-        {message.text}
-      </p>
+      <div className="mt-3">
+        <StatusBubble variant="error" id={`msg-${scope}`}>
+          {message.text}
+        </StatusBubble>
+      </div>
     ) : (
       <p className="mt-3 text-sm font-medium text-text-primary">{message.text}</p>
     );
@@ -290,9 +293,9 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const summary = (id: PlatformBlockId): string => platformBlockSummary(id, params, others.length);
 
   return (
-    <section aria-labelledby="parameters-heading" className="mt-6 grid max-w-3xl lg:max-w-none gap-4 lg:gap-6">
+    <section aria-labelledby="parameters-heading" className="mt-6 grid grid-cols-[minmax(0,1fr)] max-w-3xl lg:max-w-none gap-4 lg:gap-6">
       <div className="grid gap-1">
-        <h2 id="parameters-heading" className="break-words font-display text-4xl text-midnight">
+        <h2 id="parameters-heading" className="[overflow-wrap:anywhere] font-display text-4xl text-midnight">
           {PARAMETERS_TITLE}
         </h2>
         <p className="text-sm text-text-muted">{PROPAGATION_NOTICE}.</p>

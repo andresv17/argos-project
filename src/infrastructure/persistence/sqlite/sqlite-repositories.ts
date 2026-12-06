@@ -32,6 +32,8 @@ import { orderPetsForSummary } from '../../../domain/summary/clinical-summary.ts
 import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
 import { sqliteSceneConsentRepository, sqliteSceneRepository } from './sqlite-scene-repositories.ts';
+import { adminCredentialRepository, adminProfileRepository } from './sqlite-admin-credential-repository.ts';
+import { adminNotificationReadRepository } from './sqlite-admin-notification-read-repository.ts';
 import { aboutContentRepository, adminAuditRepository, adminDelegateRepository, adminFlowRepository, adminIdentityRepository, adminParameterRepository, adminSessionRepository, registrationRepository } from './sqlite-admin-repositories.ts';
 import type {
   AuditLogRepositoryPort,
@@ -80,6 +82,7 @@ import { sqliteCareLinkAuditRepository, sqliteCareLinkRepository, sqliteCareLink
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
 import { sqliteCoOwnerRepository, sqliteCoOwnerUnresolvedRepository, sqliteOwnerRequestRepository, sqliteOwnershipOps } from './sqlite-ownership-repositories.ts';
+import { focusFromColumns } from '../../../domain/media/avatar-focus.ts';
 import type Database from 'better-sqlite3';
 import type { SqliteDatabase } from './sqlite-database.ts';
 
@@ -195,6 +198,8 @@ interface UserRow {
   readonly email_verified_at: string | null;
   readonly adult_declared_at: string | null;
   readonly adult_notice_version: string | null;
+  readonly terms_accepted_at: string | null;
+  readonly terms_version: string | null;
   readonly account_status: string;
   /** Teléfono E.164 (012 #32, columna propia; no vive en `data`). */
   readonly phone: string | null;
@@ -217,6 +222,7 @@ interface InvitationRow {
   readonly status: string;
   readonly created_at: string;
   readonly responded_at: string | null;
+  readonly invite_channel: string;
 }
 interface AssignmentRow {
   readonly pet_id: string;
@@ -268,7 +274,7 @@ interface MembershipRow {
 
 /** @implements INV-ARCH-004, INV-AUTH-003, REQ-ACC-001, REQ-ACC-002, ERR-INTERNAL-UNEXPECTED */
 function userRepository(db: SqliteDatabase): UserRepositoryPort {
-  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, account_status, preferred_language, timezone, phone, data FROM users';
+  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, account_status, preferred_language, timezone, phone, data FROM users';
   const byId = db.prepare<[string], UserRow>(`${select} WHERE id = ?`);
   const byUsername = db.prepare<[string], UserRow>(`${select} WHERE lower(username) = lower(?)`);
   // substr y no LIKE: el `_` del username no debe actuar como comodín (REQ-INV8-001).
@@ -278,14 +284,19 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const byIds = db.prepare<[string], UserRow>(`${select} WHERE id IN (SELECT value FROM json_each(?))`);
   const verifiedByEmail = db.prepare<[string], UserRow>(`${select} WHERE lower(email) = lower(?) AND email_verified_at IS NOT NULL LIMIT 1`);
   const releaseEmail = db.prepare('UPDATE users SET email = NULL WHERE lower(email) = lower(?) AND email_verified_at IS NULL');
-  const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
   // Foto de perfil (011, #78): columnas propias de `users`, fuera de `data`.
-  type UserAvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null };
-  const avatarOf = db.prepare<[string], UserAvatarRow>('SELECT avatar_version, avatar_object_id FROM users WHERE id = ?');
-  const bumpAvatar = db.prepare<[string, string], UserAvatarRow>('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = ? WHERE id = ? RETURNING avatar_version, avatar_object_id');
-  const dropAvatar = db.prepare('UPDATE users SET avatar_object_id = NULL WHERE id = ?');
+  type UserAvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null; readonly avatar_focus_x: number | null; readonly avatar_focus_y: number | null };
+  const avatarOf = db.prepare<[string], UserAvatarRow>('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM users WHERE id = ?');
+  const bumpAvatar = db.prepare<[string, number | null, number | null, string], UserAvatarRow>(
+    'UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = ?, avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
+  const dropAvatar = db.prepare('UPDATE users SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = ?');
+  const focusAvatar = db.prepare<[number, number, string], UserAvatarRow>(
+    'UPDATE users SET avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
   const writePhone = db.prepare('UPDATE users SET phone = ? WHERE id = ?');
   const references = db.prepare<[string, string, string, string, string, string, string, string, string, string, string], { readonly n: number }>(
     `SELECT (SELECT COUNT(*) FROM users WHERE id = ?)
@@ -314,11 +325,13 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
       ...(row.account_status === 'ACTIVE' ? {} : { accountStatus: accountStatusOf(row.account_status, row.id) }),
       ...(row.adult_declared_at === null ? {} : { adultDeclaredAt: row.adult_declared_at }),
       ...(row.adult_notice_version === null ? {} : { adultNoticeVersion: row.adult_notice_version }),
+      ...(row.terms_accepted_at === null || row.terms_accepted_at === undefined ? {} : { termsAcceptedAt: row.terms_accepted_at }),
+      ...(row.terms_version === null || row.terms_version === undefined ? {} : { termsVersion: row.terms_version }),
       ...(row.phone === null || row.phone === undefined ? {} : { phone: row.phone }),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -357,7 +370,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async insert(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
-      insert.run(user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null);
+      insert.run(user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null, user.termsAcceptedAt ?? null, user.termsVersion ?? null);
     },
     async update(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
@@ -370,16 +383,20 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async findAvatar(userId) {
       const row = avatarOf.get(userId);
-      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id };
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
-    async replaceAvatar(userId, objectId) {
-      // Una sola sentencia: la versión solo crece. Sin fila afectada, el usuario no existe.
-      const row = bumpAvatar.get(objectId, userId);
+    async replaceAvatar(userId, objectId, focus) {
+      // Una sola sentencia: la versión solo crece y el foco nuevo (o NULL) entra en la misma. Sin fila afectada, el usuario no existe.
+      const row = bumpAvatar.get(objectId, focus?.x ?? null, focus?.y ?? null, userId);
       if (row === undefined) throw new Error('FOREIGN KEY constraint failed: users');
-      return { version: row.avatar_version, objectId: row.avatar_object_id };
+      return { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async clearAvatar(userId) {
       dropAvatar.run(userId);
+    },
+    async setAvatarFocus(userId, focus) {
+      const row = focusAvatar.get(focus.x, focus.y, userId);
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async setPhone(userId, phone) {
       if (writePhone.run(phone, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
@@ -487,11 +504,18 @@ function petRepository(db: SqliteDatabase): PetRepositoryPort {
   );
   // INV-PET-005: ON DELETE CASCADE borra en la misma sentencia los registros de los 6 módulos.
   const remove = db.prepare('DELETE FROM pets WHERE id = ?');
-  type AvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null };
-  const avatarOf = db.prepare<[string], AvatarRow>('SELECT avatar_version, avatar_object_id FROM pets WHERE id = ?');
-  const avatarVersions = db.prepare<[string], { id: string; avatar_version: number; avatar_object_id: string | null }>('SELECT id, avatar_version, avatar_object_id FROM pets WHERE id IN (SELECT value FROM json_each(?))');
-  const bumpAvatar = db.prepare<[string, string], AvatarRow>('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = ? WHERE id = ? RETURNING avatar_version, avatar_object_id');
-  const dropAvatar = db.prepare('UPDATE pets SET avatar_object_id = NULL WHERE id = ?');
+  type AvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null; readonly avatar_focus_x: number | null; readonly avatar_focus_y: number | null };
+  const avatarOf = db.prepare<[string], AvatarRow>('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = ?');
+  const avatarVersions = db.prepare<[string], { id: string; avatar_version: number; avatar_object_id: string | null; avatar_focus_x: number | null; avatar_focus_y: number | null }>(
+    'SELECT id, avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id IN (SELECT value FROM json_each(?))',
+  );
+  const bumpAvatar = db.prepare<[string, number | null, number | null, string], AvatarRow>(
+    'UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = ?, avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
+  const dropAvatar = db.prepare('UPDATE pets SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = ?');
+  const focusAvatar = db.prepare<[number, number, string], AvatarRow>(
+    'UPDATE pets SET avatar_focus_x = ?, avatar_focus_y = ? WHERE id = ? AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y',
+  );
   const raiseAvatar = db.prepare('UPDATE pets SET avatar_version = ? WHERE id = ? AND avatar_version < ?');
   const toPet = (row: PetRow): PetProfile => {
     const stored = decode(
@@ -554,18 +578,26 @@ function petRepository(db: SqliteDatabase): PetRepositoryPort {
       const rows = avatarVersions.all(list(petIds));
       return new Map(rows.map((row) => [row.id, row.avatar_object_id === null ? null : row.avatar_version] as const));
     },
+    async findAvatarFocuses(petIds) {
+      const rows = avatarVersions.all(list(petIds));
+      return new Map(rows.map((row) => [row.id, row.avatar_object_id === null ? null : focusFromColumns(row.avatar_focus_x, row.avatar_focus_y)] as const));
+    },
     async findAvatar(petId) {
       const row = avatarOf.get(petId);
-      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id };
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
-    async replaceAvatar(petId, objectId) {
-      // Una sola sentencia: la versión solo crece (INV-AVA-001). Sin fila afectada, la mascota no existe.
-      const row = bumpAvatar.get(objectId, petId);
+    async replaceAvatar(petId, objectId, focus) {
+      // Una sola sentencia: la versión solo crece (INV-AVA-001) y el foco nuevo (o NULL) entra en la misma. Sin fila afectada, la mascota no existe.
+      const row = bumpAvatar.get(objectId, focus?.x ?? null, focus?.y ?? null, petId);
       if (row === undefined) throw new Error('FOREIGN KEY constraint failed: pets');
-      return { version: row.avatar_version, objectId: row.avatar_object_id };
+      return { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async clearAvatar(petId) {
       dropAvatar.run(petId);
+    },
+    async setAvatarFocus(petId, focus) {
+      const row = focusAvatar.get(focus.x, focus.y, petId);
+      return row === undefined ? null : { version: row.avatar_version, objectId: row.avatar_object_id, focus: focusFromColumns(row.avatar_focus_x, row.avatar_focus_y) };
     },
     async raiseAvatarVersion(petId, version) {
       raiseAvatar.run(version, petId, version);
@@ -1149,17 +1181,20 @@ function rateLimitRepository(db: SqliteDatabase): RateLimitRepositoryPort {
 
 /** @implements REQ-HOUSE2-001, INV-HOUSE-003, ERR-INTERNAL-UNEXPECTED */
 function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
-  const columns = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at';
+  const columns = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at, invite_channel';
   const open = db.prepare<[string, string], InvitationRow>(`SELECT ${columns} FROM household_invitations WHERE household_id = ? AND lower(invitee_username) = lower(?) AND status = 'INVITED'`);
   const ofHousehold = db.prepare<[string], InvitationRow>(`SELECT ${columns} FROM household_invitations WHERE household_id = ?`);
   const openForUser = db.prepare<[string], InvitationRow>(
     `SELECT ${columns} FROM household_invitations WHERE invitee_user_id = ? AND status = 'INVITED' ORDER BY created_at ASC, household_id ASC`,
   );
   const upsert = db.prepare(
-    `INSERT INTO household_invitations (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO household_invitations (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET household_id = excluded.household_id, invitee_username = excluded.invitee_username,
        invitee_user_id = excluded.invitee_user_id, invited_by_user_id = excluded.invited_by_user_id, role_on_join = excluded.role_on_join,
-       status = excluded.status, created_at = excluded.created_at, responded_at = excluded.responded_at`,
+       status = excluded.status, created_at = excluded.created_at, responded_at = excluded.responded_at, invite_channel = excluded.invite_channel`,
+  );
+  const expiredEmail = db.prepare<[string, number], { id: string }>(
+    "DELETE FROM household_invitations WHERE id IN (SELECT id FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at <= ? ORDER BY created_at ASC, id ASC LIMIT ?) RETURNING id",
   );
   const removeForUser = db.prepare('DELETE FROM household_invitations WHERE invited_by_user_id = ? OR invitee_user_id = ?');
   const removeForHousehold = db.prepare('DELETE FROM household_invitations WHERE household_id = ?');
@@ -1173,6 +1208,7 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
     status: row.status as InvitationRecord['status'],
     createdAt: row.created_at,
     respondedAt: row.responded_at,
+    inviteChannel: row.invite_channel as InvitationRecord['inviteChannel'],
   });
   return {
     async findOpen(householdId, inviteeUsername) {
@@ -1190,6 +1226,7 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
         invitation.status,
         invitation.createdAt,
         invitation.respondedAt,
+        invitation.inviteChannel,
       );
     },
     async listOpenForUser(userId) {
@@ -1203,6 +1240,9 @@ function invitationRepository(db: SqliteDatabase): InvitationRepositoryPort {
     },
     async deleteForHousehold(householdId) {
       removeForHousehold.run(householdId);
+    },
+    async purgeEmailInvitedBefore(cutoffInclusive, limit) {
+      return expiredEmail.all(cutoffInclusive, limit).map((row) => row.id);
     },
   };
 }
@@ -1380,6 +1420,9 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     adminSessions: adminSessionRepository(db),
     adminFlows: adminFlowRepository(db),
     adminAudit: adminAuditRepository(db),
+    adminCredentials: adminCredentialRepository(db),
+    adminProfiles: adminProfileRepository(db),
+    adminNotificationReads: adminNotificationReadRepository(db),
     adminDelegates: adminDelegateRepository(db),
     registrations: registrationRepository(db),
     adminParameters: adminParameterRepository(db),

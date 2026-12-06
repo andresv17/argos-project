@@ -9,6 +9,7 @@ import { Button } from './Field.tsx';
 import { EmergencyApiError, createEmergencyApi, emergencyProblemMessage, type CriticalAllergiesView, type EmergencyApi } from '../emergency-api.ts';
 import { EMERGENCY_TEXTS, EMERGENCY_UI } from '../emergency-texts.ts';
 import { allergiesFromText, allergiesToText } from '../emergency-view.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface CriticalAllergiesEditorViewProps {
   readonly text: string;
@@ -36,9 +37,7 @@ export function CriticalAllergiesEditorView({ text, busy, error, saved, onText, 
         </Heading>
       )}
       {unavailable ? (
-        <p role="status" className="max-w-prose rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900">
-          {EMERGENCY_UI.allergiesUnavailable}
-        </p>
+        <StatusBubble variant="warning">{EMERGENCY_UI.allergiesUnavailable}</StatusBubble>
       ) : null}
       <form
         noValidate
@@ -66,18 +65,18 @@ export function CriticalAllergiesEditorView({ text, busy, error, saved, onText, 
           className="min-h-12 rounded-2xl border border-slate-400 p-3 text-base"
         />
         {error === null ? null : (
-          <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+          <StatusBubble variant="error">
             {error}
-          </p>
+          </StatusBubble>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy || unavailable}>
             Guardar
           </Button>
           {saved === null ? null : (
-            <p role="status" className="rounded-2xl border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <StatusBubble variant="success">
               {saved}
-            </p>
+            </StatusBubble>
           )}
         </div>
       </form>

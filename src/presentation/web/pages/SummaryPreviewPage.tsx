@@ -10,6 +10,7 @@ import { BackButton } from '../components/BackNav.tsx';
 import { SharedSummaryDocument } from '../components/SharedSummary.tsx';
 import { createShareApi, previewAvatarPath, ShareApiError, type ShareApi, type ShareRef, type SharedSummaryViewModel } from '../share-api.ts';
 import { shareProblemMessage } from '../share-view.ts';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 
 export function SummaryPreviewPage({ api }: { readonly api?: ShareApi }): JSX.Element {
   const { petId, householdId } = useParams();
@@ -35,9 +36,7 @@ export function SummaryPreviewPage({ api }: { readonly api?: ShareApi }): JSX.El
         <BackButton onClick={() => navigate(-1)}>Volver</BackButton>
       </div>
       {error !== null ? (
-        <p role="alert" className="text-sm text-red-900">
-          {error}
-        </p>
+        <StatusBubble variant="error">{error}</StatusBubble>
       ) : view === null ? (
         <p role="status" className="text-sm text-slate-800">
           Cargando…

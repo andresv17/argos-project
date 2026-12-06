@@ -9,3 +9,6 @@ export * from './media-keys.ts';
 export * from './media-limits.ts';
 export * from './album-limit.ts';
 export * from './user-avatar-limits.ts';
+export * from './avatar-full-limits.ts';
+export * from './avatar-focus.ts';
+export * from './avatar-problems.ts';

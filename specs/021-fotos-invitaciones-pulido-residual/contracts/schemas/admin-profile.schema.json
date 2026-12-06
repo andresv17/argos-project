@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://argos.local/contracts/schemas/admin-profile.schema.json",
+  "title": "AdminProfileSchema",
+  "description": "Perfil propio del administrador de /admin [GH:#139, REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, INV-021-012, INV-021-013, EDGE-021-031, EDGE-021-032]. Esquemas INCREMENTALES de la feature 021; no editan ningun contrato de 009, 011 ni 015. El administrador entra con Google (admin_identities / admin_delegates) o con usuario y contrasena (contrato `admin-credentials`, que define el cambio de contrasena); este esquema no incluye ningun dato de contrasena.",
+  "x-sdd-metadata": {
+    "version": "0.2.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "change_note": "0.2.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Keymaker T3131, [GH:#139]): reconciliacion con el codigo: AdminProfileView.email opcional (cuenta solo con contrasena) y +authMethods; +AdminAvatarResult; +RevokeOtherSessionsResult; la descripcion ya no dice que no existe contrasena. 0.1.0 DRAFT (Architect 2026-12-04, [GH:#139], delta 021-ter): +AdminDisplayName, +AdminProfilePreferences, +AdminProfileView, +AdminProfileUpdateInput. Aprobacion firmada por Neo.",
+    "traceability": ["REQ-ADM21-005", "REQ-ADM21-006", "REQ-ADM21-007", "INV-021-012", "INV-021-013", "EDGE-021-031", "EDGE-021-032"]
+  },
+  "$defs": {
+    "AdminDisplayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\u0000-\\u001F\\u007F<>]+$",
+      "description": "Nombre visible del administrador; solo lo ve el propio administrador (INV-021-012). Sin caracteres de control ni `<` `>`. Nunca entra en la auditoria ni en los registros. Se recorta (trim) en el servidor antes de validar"
+    },
+    "AdminPlatformRole": { "type": "string", "enum": ["SUPER_ADMIN", "OPERATOR", "SUPPORT"], "readOnly": true },
+    "AdminProfilePreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "timeZone", "notifyPendingRegistrations", "notifyOpenDisputes"],
+      "properties": {
+        "language": { "type": "string", "const": "es", "description": "Unico idioma vigente; el campo reserva la extension sin cambiar el contrato" },
+        "timeZone": { "type": ["string", "null"], "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}$", "description": "Zona IANA o null (usa la del navegador). El servidor valida contra Intl y rechaza lo desconocido" },
+        "notifyPendingRegistrations": { "type": "boolean", "description": "Mostrar solicitudes pendientes en el centro de notificaciones de /admin (REQ-ADM21-003)" },
+        "notifyOpenDisputes": { "type": "boolean", "description": "Mostrar disputas abiertas en el centro de notificaciones de /admin" }
+      }
+    },
+    "AdminProfileView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayName", "role", "isRoot", "avatarVersion", "preferences", "authMethods"],
+      "properties": {
+        "displayName": { "oneOf": [{ "$ref": "#/$defs/AdminDisplayName" }, { "type": "null" }], "description": "null = sin nombre guardado; la interfaz cae al correo" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254, "readOnly": true, "description": "Correo de la identidad de Google; solo lectura (lo fija el acceso verificado). Ausente en una cuenta solo con contrasena" },
+        "role": { "$ref": "#/$defs/AdminPlatformRole" },
+        "isRoot": { "type": "boolean", "readOnly": true },
+        "avatarVersion": { "type": ["integer", "null"], "minimum": 1, "description": "Version de la foto o null sin foto; la clave del objeto nunca sale (INV-021-013)" },
+        "preferences": { "$ref": "#/$defs/AdminProfilePreferences" },
+        "authMethods": { "$ref": "#/$defs/AdminAuthMethods" }
+      },
+      "description": "[REQ-ADM21-005] Sin fila de perfil devuelve valores por defecto (displayName null, avatarVersion null, notificaciones activas) y 200, nunca 404 (EDGE-021-031). Nunca incluye `adminId`"
+    },
+    "AdminAuthMethods": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["google", "password"],
+      "readOnly": true,
+      "properties": {
+        "google": { "type": "boolean", "description": "La cuenta tiene identidad de Google" },
+        "password": { "type": "boolean", "description": "La cuenta tiene credencial de usuario y contrasena; la interfaz ofrece Cambiar contrasena solo si es true (DD-21-16, DD-21-23)" }
+      }
+    },
+    "AdminAvatarResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["avatarVersion"],
+      "properties": { "avatarVersion": { "type": "integer", "minimum": 1, "description": "Version de la foto recien guardada; la clave del objeto nunca sale (INV-021-013)" } }
+    },
+    "RevokeOtherSessionsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revoked"],
+      "properties": { "revoked": { "type": "integer", "minimum": 0, "description": "Sesiones revocadas del mismo administrador; la actual se conserva; 0 si no hay otras (idempotente)" } }
+    },
+    "AdminProfileUpdateInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "displayName": { "oneOf": [{ "$ref": "#/$defs/AdminDisplayName" }, { "type": "null" }] },
+        "preferences": { "$ref": "#/$defs/AdminProfilePreferences" }
+      },
+      "description": "[REQ-ADM21-005] Reemplazo parcial a nivel de campo raiz. No acepta `adminId`, `email`, `role` ni `avatarVersion` (additionalProperties false); el sujeto es siempre el de la sesion (INV-021-012)"
+    }
+  }
+}

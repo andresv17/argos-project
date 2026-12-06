@@ -31,6 +31,7 @@ import { browserScheduler } from '../browser-scheduler.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto } from '../photo-reexport.ts';
 import { planAlbumBatch } from '../album-batch.ts';
 import { createUploadQueue, UPLOAD_COPY, uploadButtonLabel, type UploadEntry, type UploadQueue } from '../upload-queue.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface PhotoAlbumViewProps {
   readonly petName: string;
@@ -145,7 +146,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
         </div>
       ) : null}
       {batchNotice === null ? null : (
-        <p role="status" className="rounded-2xl border border-forest/20 bg-lime/30 px-4 py-3 text-sm font-semibold text-forest">{batchNotice}</p>
+        <StatusBubble variant="success">{batchNotice}</StatusBubble>
       )}
       {uploadList === null ? null : <UploadListView idPrefix={idPrefix} headingLevel={headingLevel === 1 ? 2 : 5} {...(uploadHeadingRef === undefined ? {} : { headingRef: uploadHeadingRef })} {...uploadList} />}
       {status === 'LOADING' ? (
@@ -154,9 +155,9 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
         </p>
       ) : null}
       {status === 'ERROR' || error !== null ? (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error ?? 'No se pudo cargar el álbum.'}
-        </p>
+        </StatusBubble>
       ) : null}
       {status === 'READY' && items.length === 0 ? (
         <div className="mx-auto grid max-w-md justify-items-center gap-3 py-8 text-center">

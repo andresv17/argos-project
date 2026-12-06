@@ -1,0 +1,94 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 021 (campana de /admin con estado leido persistente, [GH:#139])
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 021 (Bloque P, T3155; anexo admin-notifications-annex.md; enmienda E-021-01 aprobada por Neo el 2026-12-05). Declara solo el ESTADO DE LECTURA de la
+    campana de /admin: que eventos (solicitudes de registro pendientes y disputas abiertas, claves `REGISTRATION:<id>` y `DISPUTE:<id>`) leyo el administrador de la sesion. Los eventos siguen
+    saliendo de sus fuentes ya existentes en /api/admin/*; no hay tabla ni endpoint de eventos. El sujeto es SIEMPRE el administrador de la sesion `argos_admin_session` (INV-021-014): ninguna
+    ruta, consulta ni cuerpo admite otro id, y ninguna respuesta lleva `adminId`; un administrador no lee ni escribe la lectura de otro. Retencion de 90 dias por la fecha de nacimiento del evento
+    (la purga por lotes usa el planificador existente; fuera de la ventana la clave deja de devolverse). Sin errores nuevos: 404 uniforme (sin cookie de administracion o con `argos_session`,
+    EDGE-021-030), 403 ERR-AUTH-CSRF-REJECTED y 422 ERR-SCHEMA-VALIDATION-FAILED. Limitador por administrador de las rutas de admin ya existente; sin limite propio.
+    La matriz de roles de estas operaciones esta en `x-sdd-role-matrix` y se compara con admin-role-registry.ts (prueba meta T1525).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; redaccion Architect T3155, [GH:#139], delta 021-quinquies): +getAdminNotificationReadState (GET /admin/notifications/read-state), +markAdminNotificationsRead (PUT /admin/notifications/read). Aditivo: ningun contrato APPROVED/LOCKED cambia; sin codigos de error nuevos. Aprobacion firmada por Neo."
+    traceability: [REQ-ADM21-015, INV-021-014, EDGE-021-033, EDGE-021-034, EDGE-021-035, NFR-021-010, T3155]
+  x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+  x-sdd-role-matrix:
+    SUPER_ADMIN_ONLY_NOTE: "SUPER_ADMIN esta incluido en TODAS las operaciones. La columna 'roles' lista el conjunto completo autorizado."
+    operations:
+      - { method: GET, path: /api/admin/notifications/read-state, operationId: getAdminNotificationReadState, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021", note: "solo lo propio" }
+      - { method: PUT, path: /api/admin/notifications/read, operationId: markAdminNotificationsRead, roles: [SUPER_ADMIN, OPERATOR, SUPPORT], source: "021", note: "solo lo propio" }
+servers:
+  - url: http://127.0.0.1:3100/api
+    description: Servidor local (prefijo /api)
+security:
+  - adminSessionCookie: []
+paths:
+  /admin/notifications/read-state:
+    get:
+      operationId: getAdminNotificationReadState
+      summary: "Claves de evento que el administrador de la sesion ya leyo [REQ-ADM21-015]"
+      description: >
+        Devuelve como mucho 500 claves leidas por el administrador DE LA SESION dentro de la ventana de 90 dias; sin filas, 200 con lista vacia. Lectura: no renueva la sesion ni audita.
+        `Cache-Control: no-store`. Si la lectura falla, la campana conserva el estado en memoria y avisa (EDGE-021-033).
+      x-sdd-requirements: [REQ-ADM21-015, INV-021-014, EDGE-021-033, EDGE-021-034]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      responses:
+        '200':
+          description: Claves leidas propias.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/admin-notifications.schema.json#/$defs/AdminNotificationReadState' }
+        '404': { $ref: '#/components/responses/Uniform404' }
+  /admin/notifications/read:
+    put:
+      operationId: markAdminNotificationsRead
+      summary: "Marca como leidos hasta 200 eventos del administrador de la sesion [REQ-ADM21-015]"
+      description: >
+        Orden (admin-gate.ts): origen propio y cabecera `X-Argos-Request` (403 ERR-AUTH-CSRF-REJECTED, hook global previo a la sesion), sesion (404 uniforme), forma del cuerpo (422 ERR-SCHEMA-VALIDATION-FAILED: cuerpo no objeto o vacio, propiedad
+        sobrante como `adminId`, claves duplicadas, prefijo desconocido, clave mal formada o mas de 200 eventos). Idempotente: `INSERT ... ON CONFLICT DO NOTHING`; la primera lectura gana y
+        `read_at` no se reescribe; `marked` cuenta solo las claves nuevas. Un lote parcial fallido no revierte los anteriores (EDGE-021-035). La auditoria guarda solo el conteo, nunca las
+        claves (INV-021-014).
+      x-sdd-requirements: [REQ-ADM21-015, INV-021-014, EDGE-021-033, EDGE-021-035]
+      x-sdd-roles: [SUPER_ADMIN, OPERATOR, SUPPORT]
+      x-sdd-error-order: [ERR-AUTH-CSRF-REJECTED, ERR-SCHEMA-VALIDATION-FAILED]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'https://argos.local/contracts/schemas/admin-notifications.schema.json#/$defs/AdminNotificationsMarkReadInput' }
+      responses:
+        '200':
+          description: Conteo de claves marcadas en esta peticion (0 si ya estaban leidas).
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/admin-notifications.schema.json#/$defs/AdminNotificationsMarkReadResult' }
+        '403': { description: "ERR-AUTH-CSRF-REJECTED (origen ajeno o sin X-Argos-Request)" }
+        '404': { $ref: '#/components/responses/Uniform404' }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (cuerpo no objeto o vacio, propiedad sobrante incluido adminId, claves duplicadas, prefijo desconocido, clave mal formada o mas de 200 eventos)" }
+components:
+  securitySchemes:
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_admin_session
+  responses:
+    Uniform404:
+      description: 404 uniforme sin sesion de administracion (o con `argos_session`, EDGE-021-030); mismo cuerpo que en 009 y 011
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    ProblemDetails:
+      $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails'

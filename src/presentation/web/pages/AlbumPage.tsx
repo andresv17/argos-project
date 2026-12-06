@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PhotoAlbum } from '../components/PhotoAlbum.tsx';
+import { StatusBubble } from '../components/StatusBubble.tsx';
 import { unwrap } from '../api.ts';
 import { useSession } from '../session.tsx';
 
@@ -27,7 +28,7 @@ export function AlbumPage(): JSX.Element {
     );
   }, [api, petId]);
 
-  if (missing) return <p role="alert" className="text-sm text-red-900">No encontramos esa mascota.</p>;
+  if (missing) return <StatusBubble variant="error">No encontramos esa mascota.</StatusBubble>;
   if (name === null) return <p role="status" className="text-sm text-slate-800">Cargando…</p>;
   return <PhotoAlbum petId={petId} petName={name} canUpload={permissions.canUpload} canDelete={permissions.canDelete} />;
 }

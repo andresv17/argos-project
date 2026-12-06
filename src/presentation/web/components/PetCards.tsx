@@ -22,6 +22,7 @@ import {
   type AlertTone,
   type PetCardView,
   type PetFilterValue,
+  avatarFocusOf,
   avatarVersionOf,
   deceasedBadgeText,
   livedText,
@@ -76,14 +77,30 @@ export function compactAlertsText(summary: { readonly overdueCount: number; read
   return total === 0 ? '✓' : String(total);
 }
 
-export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
+/** «Selecciona una mascota para ver su ficha.» solo tiene sentido si hay mascotas que seleccionar (REQ-PRF21-002). */
+export const shouldShowSelectPrompt = (cardCount: number): boolean => cardCount > 0;
+
+export function PetCardList({ cards, activePetId, onSelect, emptyHint, emptyHighlight = false }: {
   readonly cards: readonly PetCardView[];
   readonly activePetId: string | null;
   readonly onSelect: (petId: string) => void;
   /** Segunda línea del estado vacío (depende del contexto); sin ella solo se muestra la primera. */
   readonly emptyHint?: string;
+  /** 021 (T3056, REQ-PRF21-001): primer ingreso sin mascotas en «Mis mascotas»: estado vacío destacado (borde forest de 2 px, fondo accent-soft). */
+  readonly emptyHighlight?: boolean;
 }): JSX.Element {
   const refs = useRef<Array<HTMLLIElement | null>>([]);
+  if (cards.length === 0 && emptyHighlight) {
+    return (
+      <div role="status" className="flex min-w-0 max-w-prose items-start rounded-2xl border-2 border-forest bg-accent-soft p-5 text-sm text-text-primary">
+        <p className="min-w-0">
+          <span className="mb-0.5 block text-base font-semibold">Aún no tienes mascotas</span>
+          <span className="font-semibold">No hay mascotas en este contexto.</span>
+          {emptyHint === undefined ? null : <span className="block">{emptyHint}</span>}
+        </p>
+      </div>
+    );
+  }
   if (cards.length === 0) {
     return (
       <div className="text-sm text-slate-800">
@@ -132,7 +149,7 @@ export function PetCardList({ cards, activePetId, onSelect, emptyHint }: {
             }`}
           >
             <span aria-hidden="true" className={`inline-flex rounded-full ${selected ? 'ring-2 ring-lime/50' : 'grayscale'}`}>
-              <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
+              <PetAvatar name={card.profile.name} petId={card.profile.id} avatarVersion={avatarVersionOf(card.profile)} avatarFocus={avatarFocusOf(card.profile)} colorToken={card.owner.colorToken} size={32} />
             </span>
             <span className="grid min-w-0 text-left">
               <span className={`max-w-[7rem] truncate text-sm md:max-w-[10rem] ${selected ? 'font-bold' : 'font-semibold'}`}>{card.profile.name}</span>

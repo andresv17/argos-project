@@ -66,15 +66,20 @@ describe('asignación de mascotas a hogares por HTTP (REQ-HOUSE2-003, SC-017)', 
     expect([problemOf(r), assignedHouseholds(list.json)]).toEqual([{ status: 403, code: 'ERR-ACC-FORBIDDEN' }, []]);
   });
 
-  it('[REQ-HOUSE2-003][INV-OWN2-001] solo el Propietario Legal lista las asignaciones; una miembro ACTIVE que ve la mascota recibe 403', async () => {
+  it('[REQ-HOUSE2-003][INV-OWN2-001][REQ-PRF21-011] la lectura es de todo rol con acceso, filtrada a Tipis ACTIVE (200); asignar y desasignar siguen siendo solo del Propietario Legal (403 para una miembro ACTIVE)', async () => {
     api = await createApi();
     const andres = await api.login('andres');
     const pet = await newPet(andres);
     const hid = await newHousehold(andres);
     await inviteAndAccept(hid, andres, 'maria.v', 'READER');
     await api.call('PUT', `/api/pets/${pet}/assignments/${hid}`, { cookie: andres });
-    const list = await api.call('GET', `/api/pets/${pet}/assignments`, { cookie: await api.login('maria.v') });
-    expect(problemOf(list)).toEqual({ status: 403, code: 'ERR-ACC-FORBIDDEN' });
+    const maria = await api.login('maria.v');
+    const list = await api.call('GET', `/api/pets/${pet}/assignments`, { cookie: maria });
+    const put = await api.call('PUT', `/api/pets/${pet}/assignments/${hid}`, { cookie: maria });
+    const del = await api.call('DELETE', `/api/pets/${pet}/assignments/${hid}`, { cookie: maria });
+    expect(list.status).toBe(200);
+    expect(assignedHouseholds(list.json)).toEqual([hid]);
+    expect([problemOf(put), problemOf(del)]).toEqual([{ status: 403, code: 'ERR-ACC-FORBIDDEN' }, { status: 403, code: 'ERR-ACC-FORBIDDEN' }]);
   });
 
   it('[REQ-HOUSE2-003] abandonar H1: maria.v deja el hogar (204) y se retira la asignación de Luna, su mascota, a H1', async () => {

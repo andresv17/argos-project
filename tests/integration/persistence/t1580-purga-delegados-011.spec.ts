@@ -130,7 +130,7 @@ for (const factory of FACTORIES) {
         active(6),
       ]);
       const result = await purgeDelegateData({ uow: e.uow, clock: clock(), adminDelegateRetention: RETENTION });
-      expect(result).toEqual({ invitationsPurged: 2, disabledAnonymized: 0 });
+      expect(result).toEqual({ invitationsPurged: 2, disabledAnonymized: 0, credentialsAnonymized: 0 });
       const present = await Promise.all([1, 2, 3, 4, 5, 6].map(async (n) => (await get(e, n)) !== null));
       expect(present).toEqual([false, true, true, true, false, true]);
     });
@@ -138,7 +138,7 @@ for (const factory of FACTORIES) {
     it('[D-1] anonimiza correo y sub de la baja con más de 365 días, conserva admin_id y retira su identidad; no toca bajas recientes ni ACTIVE', async () => {
       const e = await boot([disabled(1, at(-366 * DAY)), disabled(2, at(-365 * DAY)), disabled(3, at(-364 * DAY)), active(4)]);
       const result = await purgeDelegateData({ uow: e.uow, clock: clock(), adminDelegateRetention: RETENTION });
-      expect(result).toEqual({ invitationsPurged: 0, disabledAnonymized: 1 });
+      expect(result).toEqual({ invitationsPurged: 0, disabledAnonymized: 1, credentialsAnonymized: 0 });
       const old = (await get(e, 1))!;
       expect(old.adminId).toBe(id(1));
       expect(old.status).toBe('DISABLED');
@@ -179,7 +179,7 @@ for (const factory of FACTORIES) {
         return purgeDelegateData({ uow: e.uow, clock: c, adminDelegateRetention: RETENTION });
       };
       const personOf = (n: number) => e.uow.runInTransaction((r) => r.adminIdentities.findPersonId(id(n)));
-      expect(await run(0)).toEqual({ invitationsPurged: 0, disabledAnonymized: 3 }); // la pasada NO se revierte por la FK RESTRICT
+      expect(await run(0)).toEqual({ invitationsPurged: 0, disabledAnonymized: 3, credentialsAnonymized: 0 }); // la pasada NO se revierte por la FK RESTRICT
       // Con expediente: identidad conservada y anonimizada (vínculo intacto); sin expediente: retirada.
       const kept = (await identity(e, 1))!;
       expect(kept.email).toBe(`anon-${id(1)}@anonimizado.invalid`);
@@ -217,7 +217,7 @@ for (const factory of FACTORIES) {
     it('sin retencion inyectada aplica los defectos (72 h, 30 d, 365 d): purga y anonimiza igual que con RETENTION; la inyectada gana', async () => {
       const rows = (): AdminDelegateRecord[] => [invited(1, invitedAtExpiredDaysAgo(31)), invited(2, invitedAtExpiredDaysAgo(29)), disabled(3, at(-366 * DAY)), disabled(4, at(-364 * DAY)), active(5)];
       const e = await boot(rows());
-      expect(await purgeDelegateData({ uow: e.uow, clock: clock() })).toEqual({ invitationsPurged: 1, disabledAnonymized: 1 });
+      expect(await purgeDelegateData({ uow: e.uow, clock: clock() })).toEqual({ invitationsPurged: 1, disabledAnonymized: 1, credentialsAnonymized: 0 });
       expect(await get(e, 1)).toBeNull();
       expect((await get(e, 2))?.adminId).toBe(id(2));
       expect((await get(e, 3))!.providerSubject).toBeNull();
@@ -225,7 +225,7 @@ for (const factory of FACTORIES) {
       expect((await get(e, 5))!.providerSubject).toBe('sub-activo-5');
       const e2 = await boot(rows());
       const strict = { invitationTtlHours: 72, expiredInvitationRetentionDays: 1000, disabledRetentionDays: 1000 };
-      expect(await purgeDelegateData({ uow: e2.uow, clock: clock(), adminDelegateRetention: strict })).toEqual({ invitationsPurged: 0, disabledAnonymized: 0 });
+      expect(await purgeDelegateData({ uow: e2.uow, clock: clock(), adminDelegateRetention: strict })).toEqual({ invitationsPurged: 0, disabledAnonymized: 0, credentialsAnonymized: 0 });
     });
 
     it('fail-safe: si el almacenamiento falla no lanza ni filtra correos', async () => {
@@ -235,7 +235,7 @@ for (const factory of FACTORIES) {
           throw new Error('baja.1@example.test');
         },
       } as UnitOfWorkPort;
-      await expect(purgeDelegateData({ uow: failing, clock: clock(), adminDelegateRetention: RETENTION })).resolves.toEqual({ invitationsPurged: 0, disabledAnonymized: 0 });
+      await expect(purgeDelegateData({ uow: failing, clock: clock(), adminDelegateRetention: RETENTION })).resolves.toEqual({ invitationsPurged: 0, disabledAnonymized: 0, credentialsAnonymized: 0 });
     });
   });
 }

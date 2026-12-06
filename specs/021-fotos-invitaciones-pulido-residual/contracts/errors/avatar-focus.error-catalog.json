@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental021AvatarFocus",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..020 y error-catalog.json de 021 (sin editar)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-04, [GH:#148] punto 5): +ERR-PRF21-AVATAR-FOCUS-INVALID (422; foco fuera de 0..100, no entero, parcial o con propiedades desconocidas) y +ERR-PRF21-AVATAR-IMAGE-INVALID (422; imagen de AVATAR DE MASCOTA corrupta o fuera de los limites de imagen completa; la cuenta conserva ERR-PRF11-AVATAR-INVALID-IMAGE de 011 con la misma regla nueva). 413 y 415 reutilizan ERR-MEDIA-TOO-LARGE y ERR-MEDIA-TYPE-NOT-ALLOWED. Ningun codigo existente cambia. El estado lo fija solo Neo.",
+    "traceability": ["REQ-PRF21-007", "REQ-PRF21-008", "EDGE-021-022", "EDGE-021-023"]
+  },
+  "errors": [
+    {
+      "code": "ERR-PRF21-AVATAR-FOCUS-INVALID",
+      "http_status": 422,
+      "title": "Punto de encuadre no valido",
+      "detailTemplate": "El punto de encuadre debe tener dos valores enteros entre 0 y 100.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": ["REQ-PRF21-007", "EDGE-021-022"]
+    },
+    {
+      "code": "ERR-PRF21-AVATAR-IMAGE-INVALID",
+      "http_status": 422,
+      "title": "La foto no se puede usar",
+      "detailTemplate": "La foto está dañada o es demasiado grande en píxeles. Prueba con otra imagen.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": ["REQ-PRF21-008", "EDGE-021-023"]
+    }
+  ]
+}

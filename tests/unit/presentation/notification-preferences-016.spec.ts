@@ -147,7 +147,7 @@ describe('T2251 (5) carga, error de carga y región de estado (acta §3, §4.1)'
   it('[acta §4.1][H-16-12] GET fallido: role="alert" con el texto exacto, botón «Reintentar» y ninguna casilla', () => {
     const markup = view({ preferences: null, loadFailed: true });
     expect(compMod().PREF_LOAD_ERROR).toBe('No pudimos cargar tus ajustes de avisos. No cambió nada.');
-    expect(markup).toMatch(/<[a-z]+[^>]*role="alert"[^>]*>[^<]*No pudimos cargar tus ajustes de avisos\. No cambió nada\./);
+    expect(markup).toMatch(/<[a-z]+[^>]*role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)?[^<]*No pudimos cargar tus ajustes de avisos\. No cambió nada\./);
     expect(markup).toMatch(/<button[^>]*>Reintentar<\/button>/);
     expect(markup).not.toContain('type="checkbox"');
   });

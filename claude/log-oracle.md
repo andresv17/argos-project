@@ -1501,3 +1501,99 @@ Veredicto NO CUMPLE: 1 ALTA (T2322 rompe 3 pruebas de aislamiento 009: t1235 A10
 
 ## 2026-12-01 Oracle: T2476 re-cierre Feature 017 (HEAD b1d6f8f)
 - CUMPLE: traza estricta 181/181 rc=0 (2 EXCLUDED); tsc 0; test:gate rc=0 (756 archivos/11331 tests, 0 fallos); oraculos 894/0; ci-ready 4/4. v0.17.0, cron */15 sin apply, T2393 [x] intacto, T2475/T2476 sin [x]. Acta claude/oracle-017-T2476-recierre-feature-2026-12-01.md. Pendientes Neo: T2475, T2394, T2395, T2396.
+- 2026-12-02 oracle: acta bloque A 018 emitida (CUMPLE CON ESCALADA); solo lectura, sin [x].
+- 2026-12-02 Oracle: revalidación corta Bloque B 018 CUMPLE; acta oracle-018-bloque-B-revalidacion-2026-12-02.md
+
+## 2026-12-02 T2593/T2594
+Gates 4/4 verdes (tsc 0, oraculos 0 debiles, traza 39/39 con 18 excluidos, ci-ready 4/4). Veredicto CUMPLE CON ESCALADA: el log de test gate de cierre muestra 3 fallos (timeouts) sin EXIT ni cobertura. Actas: oracle-018-T2593-cierre-final-2026-12-02.md, 018-T2594-reporte-final-2026-12-02.md.
+
+## 2026-12-02 Oracle: bloque A 019 T2604/T2605/T2606/T2610 (HEAD 65e554c)
+- CUMPLE: tsc 0; oraculos 937 archivos/0 debiles rc=0; traza --feature 019 rc=0 (6/37 informativo, 31/31 spec->tasks); 017/018 regresion CUMPLE; vitest t1407 14/14. Commits solo tocan verify-traceability.sh, public/brand/*-crema.svg (2), claude/ (36 PNG + baseline.ts + resultado.txt + 3 informes). Sin cambios en src/, specs/, contratos. Solo T2600/T2601 [x]. Rect #1F3D36 ausente en 4 *-crema; permanece en tipi-icono-app.svg (esperado). resultado.txt coincide con informe T2610. 0 CRIT/ALTA/MEDIA.
+
+## 2026-12-02 Oracle: T2603 validación forense ui_blueprint.md v3.0 (019)
+- CUMPLE CON ESCALADA: 14/14 IDs de drafts del inbox presentes en V12 (ui_blueprint.md:125-138); Parte II identica a claude/archivo/ui_blueprint-v2.5.md salvo el titulo (L206); sin cambios en src/, specs/, contratos; solo T2600/T2601 [x] (tasks.md:31-32). Contrastes con codigo real (AppShell.tsx 5 enlaces, PetCards.tsx:107, HouseholdsPage L597/L765, admin-sections.ts 7 secciones, 0 "uppercase" en src) coinciden. 0 CRIT/ALTA/MEDIA; 2 BAJA; 3 INFO. Solo lectura, sin [x], sin commit.
+
+## 2026-12-02 Oracle: T2619 auditoria forense bloque A 019 (HEAD fc69e3a)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 938 archivos/0 debiles rc=0; traza --feature 019 rc=0 (7/37 informativo); vitest 20 archivos/298 tests verdes (+ t2618 12/12; los e2e del diff no se ejecutan en etapa 1). Tipografia Inter 400/600 + Tipi Display 800 locales, sin CDN; 0 uppercase/capitalize; "Argos" visible = 0; Volver unico; tests actualizados solo cambian capitalizacion/flecha/lime (sin debilitar). 0 CRIT/ALTA/MEDIA; 2 BAJA (media-view.ts:26 "Historial / Archivos" espejo del catalogo LOCKED; AboutPanel/t1921 regex acotada INFO); INFO varios. [x] solo firmas de Neo (T2600,T2601,T2604,T2605,T2606,T2610). Sin commit, sin push, sin tocar src/generated.
+
+## 2026-12-02 Oracle: T2613 auditoria forense bloque B 019 (commit 59a385a sobre fc69e3a)
+- CUMPLE CON ESCALADA: tsc 0; oraculos 938/0 debiles; traza --feature 019 CUMPLE (7/37 informativo); vitest dirigido 172 archivos/2269 tests verdes (e2e no se ejecutan en etapa 1). Barra midnight sticky con 5 enlaces reales + contadores + skip-link, sin barra inferior ni engranaje; ProfileMenu D19-01=a solo Perfil/Cerrar sesion con Esc/flechas/clic fuera; wordmark "tipi" sin "Argos"; admin con dos barras oscuras (cabecera sticky + AdminNav no sticky): aceptable, BAJA/INFO. Tests cambian solo lo estructural. Sin [x] nuevos de agentes (T2613 sigue [ ]), sin tocar specs/src/generated. 0 CRIT/ALTA/MEDIA. Sin commit, sin push.
+
+## 2026-12-02 Oracle: T2628 auditoria forense bloque B 019 (HEAD 51492b1)
+- CUMPLE CON ESCALADA: tsc 0; vitest presentation 166 archivos/2113 tests; oraculos 939/0 debiles; traza --feature 019 CUMPLE (9/37 informativo); t1407 y t1810 28/28 verdes. Sin [x] nuevos de agentes (T2620..T2628 sin marcar), HomeScene/HomeSceneImage/scene-api/scene-view intactos y Hogares los usa (HouseholdsPage:597,765), sin Apple, cifras solo en /login (AuthPages:190), logo SVG como imagen, tipi-login.jpg commiteado (13be616), 0 uppercase/text-transform, sin cambios en src/generated ni contratos. Fixtures legales difieren solo en Volver (T2617) y logo (D-A). 0 CRIT/ALTA/MEDIA/BAJA, 2 INFO (campana crema y selector no aplicados por resolucion de Neo). Sin [x], sin commit, sin push.
+
+## 2026-12-02 Oracle: T2653 auditoria forense bloque C 019 (HEAD ad7871a)
+- CUMPLE: tsc 0; vitest presentation 167 archivos/2124 tests verdes; oraculos 940/0 debiles; traza --feature 019 CUMPLE (9/37 informativo). Sin [x] nuevos (tasks.md sin diff; ultimo [x] T2619; T2692 abierto). HomeScene/HomeSceneImage/scene-view intactos (0 borrados), solo HouseholdsPage los usa. Texto plano de terminos y privacidad identico (md5 base vs HEAD), fixtures solo clases; tests/ sin lineas eliminadas (solo t2651 nuevo). 0 uppercase/Apple; logo como <img> SVG. Sin src/generated ni contratos. Sin [x], sin commits.
+
+## 2026-12-02 Oracle: T2669 auditoria forense bloque D 019 (HEAD 3a003f8)
+- CUMPLE: tsc 0; oraculos 941/0 debiles; traza --feature 019 CUMPLE (10/37 informativo); vitest presentation + archivos que importan admin 181 archivos/2490 tests verdes (2 skipped). Sin [x] nuevos (tasks.md sin diff en el rango; ultimo [x] T2619, T2692 abierto). admin-sections.ts intacto (7 secciones); header sticky + barra de secciones dentro de main sin sticky; 0 uppercase/text-transform; tests: solo se anade t2667 (0 modificados, t2461 intacto); sin src/generated ni contratos. 0 hallazgos relevantes; INFO: avatar "AD" decorativo, public/ui/google.svg nuevo. Sin [x]/commits.
+
+## 2026-12-02 Oracle: T2691 auditoria forense de cierre Feature 019 (HEAD 8f96dc4, etapa 2)
+- CUMPLE CON ESCALADA. test-gate-final.log: EXIT=0, 804 archivos/11728 pasan/639 omitidas/0 fallos, cobertura S 98.83 B 95.09 F 99.42 L 98.83; tsc 0; oraculos 942/0; traza estricta y normal 019 rc=0 (30/30, 7 EXCLUDED). Gate inicio 19:27, ultimo commit de codigo 19:26 (8f96dc4): cubre HEAD. No se repitio test:gate.
+- axe/responsive del cierre (18:02-18:07) eran previos a 43 archivos de src/presentation cambiados despues (feedback A-D). Reejecutado en HEAD (claude/evidencia-019-oracle-axe/): web 25 pantallas y admin 8: axe serias/criticas 0, foco 0 sin indicador, desborde 0.
+- Exclusiones: NFR-019-001/002, SC-019-001, SC-019-007 legitimas de proceso; REQ-VER19-001/002 y SC-019-006 ocultan verificacion real (script en claude/, no en tests/): MEDIA, trazar.
+- tasks.md: ultimo [x] T2619 (Neo); sin [x] de agentes; T2692 abierto. Sin diff en src/generated ni contratos desde c37fee0. Sin commits.
+
+## 2026-12-03 Oracle: Fase 0 020 T2705 (5ca92ee) y T2709 (c54b11e)
+- CUMPLE CON ESCALADA: tsc 0; vitest dirigido 3 archivos/11 tests verdes; oraculos 945/0 debiles; traza 020 CUMPLE (14/85 informativo), 019 CUMPLE 30/30, 018 CUMPLE 39/39. specs/ sin diff desde 3627fbe (contratos intactos); solo T2704 [x]. v42 reproducible (test de idempotencia + guarda contra v41). Oraculos con codigo/status/body reales.
+- Hallazgos: error-catalog.json:6 status DRAFT pese a firma T2704 (INFO, decide Neo); T2706 abierto bloquea T2710/T2730/T2850 (no T2711+ de codigo salvo dep. T2710). Sin [x], sin commit.
+
+## 2026-12-03 Oracle: T2706 linea base 020 (solo lectura)
+- CUMPLE: 78 PNG = 26 pantallas x 320/640/1024; INDICE (78 filas) coincide 1:1 con archivos; resultado.txt 78 CAP, overflowX=0.
+- 14 ERR son 401/404 de recursos (sesion ausente en login/acerca-de, /admin 404 en sim), sin pageerror ni fallos de suite (INFO).
+- Sin secretos en INDICE/capturas.ts/resultado.txt (solo PHONE_HMAC_KEY via env, sin valor). Puertos 3500/5500/3600/5600, sin 3100/5173/produccion. Sin cambios en src; cambios sin commitear en specs (DRAFT->APPROVED, T2705/T2709 [x]) no son de T2706.
+
+## 2026-12-03 Oracle: T2724 bloque A 020 (0f7f95e..7ae5330)
+- NO CUMPLE (1 fallo MEDIA corregible): tsc 0; oraculos 954/0 debiles; traza 020 y 019 CUMPLE; vitest dirigido 7 archivos/84 pasan, 1 falla: tests/integration/gates/verify-ci-ready.spec.ts:145 porque tests/unit/presentation/t2721-alerts-foreign-tipi.spec.ts:3 lee claude/diag-020-T2720-alertas-tipi.md (sin seguimiento; en CI no existe).
+- Sin tocar contratos ni 017 ni schemas; generated solo via script (7ae5330, cabecera); [x] solo T2700..T2705, T2709; expectativas de tests modificados justificadas (NO_PETS, insignia neutra, miniatura por ruta propia), sin aflojar oraculos. Sin commits.
+
+## 2026-12-03 — Revalidación corta T2724 (fix ed48413)
+- ed48413 cambia solo la línea 3 de t2721-alerts-foreign-tipi.spec.ts (comentario, sin ruta no versionada).
+- tsc 0; vitest verify-ci-ready + t2721: 2 files / 28 tests OK; verify-oracles CUMPLE (0 débiles); verify-traceability --feature 020 CUMPLE.
+- git status: sin versionados fuera de lo esperado (solo claude/ y .claude/settings.json); sin [x] nuevos en tasks.md. Veredicto: CUMPLE.
+
+## 2026-12-03 Oracle: T2742 bloque E 020 (f6cb3b2..a94ac07)
+- CUMPLE CON ESCALADA: tsc 0; vitest dirigido 8 archivos/39 verdes; presentation 184 archivos/2210 verdes; oraculos 961/0 debiles; traza 020 y 019 CUMPLE. Sin diff en specs/ ni src/generated; sin [x] nuevos.
+- Tests modificados (t2618 radios por var CSS, t2734/t2739 md->lg, t2733 clase, fixtures legal-013 shrink-0): justificados, sin debilitar. No existe t2740 spec (T2740 = barrido/evidencia).
+- MEDIA higiene: a94ac07 versiono claude/evidencia-020-E/sati/ (PNG ~25, ~7 MB). claude/ SI esta versionado (1627 archivos, 147 de evidencia-020-E). Sin commits.
+
+## 2026-12-03 — T2760 validacion bloque B (feature 020)
+- Gates etapa 1: tsc 0 errores; vitest dirigido 9 archivos/56 tests OK (t2751-t2757, t2712b, public-route-012, emergency-routes-012); verify-oracles CUMPLE (0 debiles/969); traceability 020 y 019 CUMPLE.
+- 012 modificadas: solo se amplia con photoUrl (null) en SC-012-051; sin contracts/src/generated tocados; sin [x] nuevos en tasks.md.
+- Higiene: 27 PNG nuevos en claude/evidencia-020-B/{base,final} versionados (evidencia, no codigo). Veredicto: CUMPLE.
+
+## 2026-12-03 — Validacion bloques C (T2784) y D (T2800), rango c6f3c0e..HEAD (etapa 1)
+- Gates: tsc OK; vitest presentation 210 archivos / 2345 tests OK; verify-oracles CUMPLE (996 archivos, 0 debiles); traceability 020 (28/86 trazados) y 019 (30/30) CUMPLE.
+- Contratos: solo backup-envelope-v35 (APPROVED por Neo en fbaa1de); src/generated regenerado por script, compile-contracts sin diff. [x] nuevos: solo T2708 y T2900, firmados por Neo (fbaa1de).
+- Pruebas: no debilitadas (cambios acompanan cambios de producto). BAJA: roles-ayuda-008 e2e hace ademas page.goto(?pet=) en openLuna (no solo clic); wcag.spec.ts:132 sin clic previo en Mis Tipis.
+- A11y: InfoTip/ShareSoonTip botones nativos con aria-expanded; TimeZoneSelect combobox con onKeyDown: OK.
+
+## 2026-12-03 Oracle: T2801 (5400e78) y T2901..T2906 (7604118..2855ff9), etapa 1
+- CUMPLE: tsc 0; presentation 210 archivos/2345 OK; dirigido saneo/medios/backup/zona 33 archivos/531 OK (11 omitidos); oraculos 998/0 debiles; traza 020 y 019 CUMPLE.
+- specs/ y src/generated sin diff en el rango (415 ERR-MEDIA-TYPE-NOT-ALLOWED ya existia; contrato 004 intacto, solo claude/enmienda-004-AVA-SANEO.md). Sin artefactos de --apply; script dry-run por defecto y exige --confirm-irreversible. Harness: contenedores validos minimos solo conservan tamano; media-004 endurece (415 en PHOTO + FILE intacto). Orientacion: tests JPEG/PNG conservan, WebP sin orientacion. Sin [x], sin commits.
+
+## 2026-12-03 — T2823 validacion bloque F (cf25c0f..HEAD) — CUMPLE
+- Gates etapa 1: tsc 0 errores; vitest tests/unit/presentation 216 archivos / 2360 tests OK; verify-oracles 0 debiles (1006); traceability 020 CUMPLE (31/86), 019 CUMPLE (30/30); pureza 0.
+- Verificado en disco: a5fb955 sella solo `por correo xxxxxxxx` (co-ownership/invitations-sent/owner-request); b504225 409 solo si cambia vigencia (record-use-cases.ts:237-244), borrado SUPERSEDED sigue 409 (:284); 165b873 preventScroll en CoOwners; 82f3e14 sin scrollTo, minHeight en panel.
+- Sin [x] nuevos, sin cambios en contracts ni src/generated. Sin hallazgos CRIT/ALTA/MEDIA.
+
+## 2026-12-03 — Revalidación corta bloque F (165b873..0771862) — CUMPLE
+- Gates etapa 1: tsc 0; presentation 216 archivos/2362 tests OK; verify-oracles 0 débiles (1006); traza 020 y 019 CUMPLE; pureza 0. Sin test:gate ni e2e.
+- PetDashboard: padding solo por la diferencia faltante (wanted-natural), se retira al subir/si sobra contenido; listener scroll y ResizeObserver con cleanup (disconnect). «Pasar el principal» solo isPrincipal y coOwnersActive>0, con aria-label. «Sin Tipi asignado» solo si la consulta responde (names null en error).
+- t1617: umbral 4->2 por filas del panel a mosaicos de borde blanco aprobado; las demás aserciones (no border-border sin sufijo) intactas; se añadieron aserciones. Sin [x], specs ni src/generated tocados.
+- 2026-12-03 /oracle T2855: cierre 020 CUMPLE (tsc, oracles, traz 020 estricta 74/74 y 019, gate EXIT=0); acta claude/acta-cierre-020.md. Sin [x].
+
+## 2026-12-04 — Acta T2926 (Bloque A, 021)
+- Veredicto: CUMPLE (etapa 1). 0 CRIT/ALTA/MEDIA. tsc 0; vitest presentation 217 archivos, 2367 tests pass, 3 skipped; t2921 8/8; verify-oracles 1008 archivos, 0 débiles; verify-traceability --feature 021 CUMPLE (52/52 spec->tasks, pureza 0).
+- Commits auditados: 0fa10db (T2910, T2916), 0572228 (T2921..T2924). Sin [x] de agentes, sin cambios en specs/contratos APPROVED/LOCKED, sin Bloque C.
+- INFO: governance-view.ts conserva «(hora de Bogotá)» (admin, fuera de alcance). Co-Authored-By presente.
+- Neo validó en navegador T2927 OK (2026-12-04).
+
+## 2026-12-04 — Actas Bloques B y C (021)
+- Oracle B (T2939, 64401d4): CUMPLE. tsc 0; vitest 199 pass / 19 omit / 0 fail; oráculos 0 débiles; trazabilidad 021 CUMPLE. PG omitida sin TEST_DATABASE_URL.
+- Oracle C (T2962, 066ddb9): CUMPLE. tsc 0; t2953 13/13; suites vecinos 29/29; log-redaction 22/22; oráculos 0; trazabilidad CUMPLE. Sin ejecución contra producción.
+- Trinity T2938 (B): CUMPLE. Semgrep 0.
+- Rama T2938 (B): CUMPLE CON ESCALADA (MEDIA: notificación con actor 30 d; purga sin lotes; lock PG 0046).
+
+## 2026-12-04 — Oracle B (correcciones) y F (T2999)
+- CUMPLE CON ESCALADA. Sin CRIT/ALTA. MEDIA de gobernanza: lotes y presupuesto (H-02) contradicen recorte D-E n.º 3 de spec/T2933; requiere ratificación de Neo. BAJA: e2e WCAG y 44 px sin navegador (Chromium no instalado).

@@ -174,13 +174,3 @@ export const setAdministratorPersonId = (delegateId: string, personId: string, r
   withStepUp('set_person_id', delegateId, (stepUpGrantId) =>
     call(`/administrators/${encodeURIComponent(delegateId)}/person-id`, { method: 'PUT', body: { personId, stepUpGrantId, ...(reason === null ? {} : { reason }) } }, parseAssignment),
   );
-
-/** 24 caracteres base64url (18 bytes de entropía, 144 bits) para el botón «Generar»; el valor solo vive en el campo del formulario hasta guardar. */
-export function generatePersonId(): string {
-  const bytes = new Uint8Array(18);
-  // nosemgrep: tests.security.sast-rules.argos-no-entropy-outside-adapters — CSPRNG del navegador para el botón «Generar» (el valor lo valida y normaliza el servidor)
-  crypto.getRandomValues(bytes);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}

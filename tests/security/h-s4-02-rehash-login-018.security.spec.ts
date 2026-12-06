@@ -18,7 +18,7 @@ describe('H-S4-02: rehash-on-login a N=32768', () => {
   it('un hash N=16384 verifica, y tras un login correcto queda guardado con N=32768 (el fallido no lo cambia)', async () => {
     api = await createScryptApi();
     const password = 'Sofia2026x!';
-    await api.call('POST', '/api/auth/register', { adultDeclaration: true, username: 'sofia', password, confirmPassword: password, displayName: 'Sofía' });
+    await api.call('POST', '/api/auth/register', { adultDeclaration: true, termsAccepted: true, username: 'sofia', password, confirmPassword: password, displayName: 'Sofía' });
     await api.activate('sofia');
     const legacy = await new ScryptPasswordHasherAdapter({ N: 16384, r: 8, p: 1 }).hash(password);
     const storedHash = async (): Promise<string> => api!.deps.uow.runInTransaction(async (repositories) => (await repositories.users.findByUsername('sofia'))!.passwordHash!);

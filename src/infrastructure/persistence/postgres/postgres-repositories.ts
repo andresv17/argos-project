@@ -30,6 +30,8 @@ import {
 // 3.1.0 (feature 004): el `username` admite mayúsculas (REQ-LOG-002); el top-level generado sigue en 3.0.0.
 import { validateUserPublicProfile } from '../../../generated/v31/index.ts';
 import { authIdentityRepository, oauthFlowRepository } from './postgres-auth-repositories.ts';
+import { adminCredentialRepository, adminProfileRepository } from './postgres-admin-credential-repository.ts';
+import { adminNotificationReadRepository } from './postgres-admin-notification-read-repository.ts';
 import { aboutContentRepository, adminAuditRepository, adminDelegateRepository, adminFlowRepository, adminIdentityRepository, adminParameterRepository, adminSessionRepository, registrationRepository } from './postgres-admin-repositories.ts';
 import { isStoredPetProfile, type LifeStatus, type PetProfile, type PetRecordCollections } from '../../../domain/pet/pet-invariants.ts';
 import type {
@@ -69,6 +71,7 @@ import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from 
 import { STORED_RECORD_CHECKS, type RecordModule, type RecordOf } from '../../../domain/records/record-invariants.ts';
 import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-sorter.ts';
 import { weightKgToGrams } from '../../../domain/records/weight-limits.ts';
+import { focusFromColumns } from '../../../domain/media/avatar-focus.ts';
 
 type Check<T> = (value: unknown) => value is T;
 type Row = Record<string, unknown>;
@@ -98,7 +101,7 @@ const isStringArray: Check<string[]> = (value): value is string[] => Array.isArr
 /** COUNT(*) llega como bigint en texto. */
 const count = (row: Row | undefined): number => Number(row?.['n'] ?? 0);
 
-const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, account_status, preferred_language, timezone, phone, data FROM users';
+const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, account_status, preferred_language, timezone, phone, data FROM users';
 /** `$1` se reutiliza en las 11 subconsultas: un solo parámetro posicional. */
 const COUNT_REFERENCES =
   'SELECT (SELECT COUNT(*) FROM users WHERE id = $1)' +
@@ -126,6 +129,8 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     const status = row['account_status'];
     const adultAt = row['adult_declared_at'];
     const adultVersion = row['adult_notice_version'];
+    const termsAt = row['terms_accepted_at'];
+    const termsVersion = row['terms_version'];
     return {
       ...profile,
       email: row['email'] as string | null,
@@ -136,11 +141,13 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       ...(status === 'ACTIVE' ? {} : { accountStatus: accountStatusOf(status, id) }),
       ...(adultAt === null || adultAt === undefined ? {} : { adultDeclaredAt: String(adultAt) }),
       ...(adultVersion === null || adultVersion === undefined ? {} : { adultNoticeVersion: String(adultVersion) }),
+      ...(termsAt === null || termsAt === undefined ? {} : { termsAcceptedAt: String(termsAt) }),
+      ...(termsVersion === null || termsVersion === undefined ? {} : { termsVersion: String(termsVersion) }),
       ...(row['phone'] === null || row['phone'] === undefined ? {} : { phone: String(row['phone']) }),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -185,8 +192,8 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     async insert(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
       await client.query(
-        'INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11)',
-        [user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null],
+        'INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
+        [user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null, user.termsAcceptedAt ?? null, user.termsVersion ?? null],
       );
     },
     async update(user) {
@@ -201,17 +208,22 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       await client.query('DELETE FROM users WHERE id = $1', [userId]);
     },
     async findAvatar(userId) {
-      const { rows } = await client.query('SELECT avatar_version, avatar_object_id FROM users WHERE id = $1', [userId]);
-      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null };
+      const { rows } = await client.query('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM users WHERE id = $1', [userId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
-    async replaceAvatar(userId, objectId) {
+    async replaceAvatar(userId, objectId, focus) {
       // Una sola sentencia: la versión solo crece. Sin fila afectada, el usuario no existe.
-      const { rows } = await client.query('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = $1 WHERE id = $2 RETURNING avatar_version, avatar_object_id', [objectId, userId]);
+      const { rows } = await client.query('UPDATE users SET avatar_version = avatar_version + 1, avatar_object_id = $1, avatar_focus_x = $2, avatar_focus_y = $3 WHERE id = $4 RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [objectId, focus?.x ?? null, focus?.y ?? null, userId]);
       if (rows[0] === undefined) throw new Error('FOREIGN KEY constraint failed: users');
-      return { version: Number(rows[0]['avatar_version']), objectId: rows[0]['avatar_object_id'] as string };
+      return { ...{ version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) }, objectId: rows[0]['avatar_object_id'] as string };
     },
     async clearAvatar(userId) {
-      await client.query('UPDATE users SET avatar_object_id = NULL WHERE id = $1', [userId]);
+      await client.query('UPDATE users SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = $1', [userId]);
+    },
+    async setAvatarFocus(userId, focus) {
+      // Solo las dos columnas del foco; exige foto vigente. Sin versión nueva ni cambio de objeto.
+      const { rows } = await client.query('UPDATE users SET avatar_focus_x = $1, avatar_focus_y = $2 WHERE id = $3 AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [focus.x, focus.y, userId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
     async setPhone(userId, phone) {
       const result = await client.query('UPDATE users SET phone = $1 WHERE id = $2', [phone, userId]);
@@ -459,18 +471,27 @@ function petRepository(client: PoolClientLike): PetRepositoryPort {
       const { rows } = await client.query('SELECT id, avatar_version, avatar_object_id FROM pets WHERE id = ANY($1::text[])', [[...petIds]]);
       return new Map(rows.map((row) => [String(row['id']), row['avatar_object_id'] === null ? null : Number(row['avatar_version'])] as const));
     },
-    async findAvatar(petId) {
-      const { rows } = await client.query('SELECT avatar_version, avatar_object_id FROM pets WHERE id = $1', [petId]);
-      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null };
+    async findAvatarFocuses(petIds) {
+      const { rows } = await client.query('SELECT id, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = ANY($1::text[])', [[...petIds]]);
+      return new Map(rows.map((row) => [String(row['id']), row['avatar_object_id'] === null ? null : focusFromColumns(row['avatar_focus_x'] as number | null, row['avatar_focus_y'] as number | null)] as const));
     },
-    async replaceAvatar(petId, objectId) {
+    async findAvatar(petId) {
+      const { rows } = await client.query('SELECT avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y FROM pets WHERE id = $1', [petId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
+    },
+    async replaceAvatar(petId, objectId, focus) {
       // Una sola sentencia: la versión solo crece (INV-AVA-001). Sin fila afectada, la mascota no existe.
-      const { rows } = await client.query('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = $1 WHERE id = $2 RETURNING avatar_version, avatar_object_id', [objectId, petId]);
+      const { rows } = await client.query('UPDATE pets SET avatar_version = avatar_version + 1, avatar_object_id = $1, avatar_focus_x = $2, avatar_focus_y = $3 WHERE id = $4 RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [objectId, focus?.x ?? null, focus?.y ?? null, petId]);
       if (rows[0] === undefined) throw new Error('FOREIGN KEY constraint failed: pets');
-      return { version: Number(rows[0]['avatar_version']), objectId: rows[0]['avatar_object_id'] as string };
+      return { ...{ version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) }, objectId: rows[0]['avatar_object_id'] as string };
     },
     async clearAvatar(petId) {
-      await client.query('UPDATE pets SET avatar_object_id = NULL WHERE id = $1', [petId]);
+      await client.query('UPDATE pets SET avatar_object_id = NULL, avatar_focus_x = NULL, avatar_focus_y = NULL WHERE id = $1', [petId]);
+    },
+    async setAvatarFocus(petId, focus) {
+      // Solo las dos columnas del foco; exige foto vigente. Sin versión nueva ni cambio de objeto.
+      const { rows } = await client.query('UPDATE pets SET avatar_focus_x = $1, avatar_focus_y = $2 WHERE id = $3 AND avatar_object_id IS NOT NULL RETURNING avatar_version, avatar_object_id, avatar_focus_x, avatar_focus_y', [focus.x, focus.y, petId]);
+      return rows[0] === undefined ? null : { version: Number(rows[0]['avatar_version']), objectId: (rows[0]['avatar_object_id'] as string | null) ?? null, focus: focusFromColumns(rows[0]['avatar_focus_x'] as number | null, rows[0]['avatar_focus_y'] as number | null) };
     },
     async raiseAvatarVersion(petId, version) {
       await client.query('UPDATE pets SET avatar_version = $1 WHERE id = $2 AND avatar_version < $1', [version, petId]);
@@ -680,7 +701,7 @@ export function createPostgresRepositoriesPart1(client: PoolClientLike): Postgre
 }
 
 const MEMBERSHIP_COLUMNS = 'membership_id, household_id, user_id, status, first_joined_at, data';
-const INVITATION_COLUMNS = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at';
+const INVITATION_COLUMNS = 'id, household_id, invitee_username, invitee_user_id, invited_by_user_id, role_on_join, status, created_at, responded_at, invite_channel';
 const ASSIGNMENT_COLUMNS = 'pet_id, household_id, assigned_by_user_id, assigned_at';
 
 /** @implements INV-ARCH-004, INV-HOUSE-003, INV-HOUSE2-001, ERR-INTERNAL-UNEXPECTED */
@@ -763,6 +784,7 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     status: row['status'] as InvitationRecord['status'],
     createdAt: row['created_at'] as string,
     respondedAt: row['responded_at'] as string | null,
+    inviteChannel: row['invite_channel'] as InvitationRecord['inviteChannel'],
   });
   return {
     async findOpen(householdId, inviteeUsername) {
@@ -775,10 +797,10 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     async save(invitation) {
       // INV-HOUSE-003: household_invitations_one_open (hogar, LOWER(invitee_username)) rechaza una segunda INVITED con 23505 (REQ-LOG-002).
       await client.query(
-        `INSERT INTO household_invitations (${INVITATION_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `INSERT INTO household_invitations (${INVITATION_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (id) DO UPDATE SET household_id = EXCLUDED.household_id, invitee_username = EXCLUDED.invitee_username,
            invitee_user_id = EXCLUDED.invitee_user_id, invited_by_user_id = EXCLUDED.invited_by_user_id, role_on_join = EXCLUDED.role_on_join,
-           status = EXCLUDED.status, created_at = EXCLUDED.created_at, responded_at = EXCLUDED.responded_at`,
+           status = EXCLUDED.status, created_at = EXCLUDED.created_at, responded_at = EXCLUDED.responded_at, invite_channel = EXCLUDED.invite_channel`,
         [
           invitation.invitationId,
           invitation.householdId,
@@ -789,6 +811,7 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
           invitation.status,
           invitation.createdAt,
           invitation.respondedAt,
+          invitation.inviteChannel,
         ],
       );
     },
@@ -808,6 +831,13 @@ function invitationRepository(client: PoolClientLike): InvitationRepositoryPort 
     },
     async deleteForHousehold(householdId) {
       await client.query('DELETE FROM household_invitations WHERE household_id = $1', [householdId]);
+    },
+    async purgeEmailInvitedBefore(cutoffInclusive, limit) {
+      const { rows } = await client.query(
+        "DELETE FROM household_invitations WHERE id IN (SELECT id FROM household_invitations WHERE invite_channel = 'EMAIL' AND status = 'INVITED' AND created_at::timestamptz <= $1::timestamptz ORDER BY created_at ASC, id ASC LIMIT $2) RETURNING id",
+        [cutoffInclusive, limit],
+      );
+      return rows.map((row) => row['id'] as string);
     },
   };
 }
@@ -915,6 +945,9 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     adminSessions: adminSessionRepository(client),
     adminFlows: adminFlowRepository(client),
     adminAudit: adminAuditRepository(client),
+    adminCredentials: adminCredentialRepository(client),
+    adminProfiles: adminProfileRepository(client),
+    adminNotificationReads: adminNotificationReadRepository(client),
     adminDelegates: adminDelegateRepository(client),
     registrations: registrationRepository(client),
     adminParameters: adminParameterRepository(client),

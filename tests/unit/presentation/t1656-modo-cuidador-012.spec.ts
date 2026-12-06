@@ -7,7 +7,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CareApiError, careProblemMessage, createCareApi, type MyCareAccessView } from '../../../src/presentation/web/care-api.ts';
-import { CARE_LIMITS_NOTICE, CARE_UNDO_MINUTES, REVERT_FORBIDDEN_TEXT, TIMEZONE_INLINE, canOfferRevert, DOSE_DISCLAIMER, DOUBLE_DOSE_WARNING, bogotaTimeOf, conflictText, groupByTime, levelDescription, parseTimes } from '../../../src/presentation/web/care-view.ts';
+import { CARE_LIMITS_NOTICE, CARE_UNDO_MINUTES, REVERT_FORBIDDEN_TEXT, canOfferRevert, DOSE_DISCLAIMER, DOUBLE_DOSE_WARNING, bogotaTimeOf, conflictText, groupByTime, levelDescription, parseTimes } from '../../../src/presentation/web/care-view.ts';
 import { CarePanel } from '../../../src/presentation/web/components/CarePanel.tsx';
 import { PetDashboard } from '../../../src/presentation/web/components/PetDashboard.tsx';
 import { dashboardAs } from './rebanada6-fixtures.ts';
@@ -49,12 +49,12 @@ describe('T1656 cliente del Modo cuidador', () => {
     expect(more[0]?.init.body).toBe('{"reason":"me equivoqué"}');
   });
 
-  it('[REQ-CAR12-003] el 409 trae el autor, la hora y el estado; el texto los muestra en hora de Bogotá', async () => {
+  it('[REQ-CAR12-003] el 409 trae el autor, la hora y el estado; el texto los muestra sin rotular la zona (D1, REQ-CUI21-004)', async () => {
     const existing = { performedByDisplayName: 'María', performedAt: '2026-11-26T13:30:00.000Z', status: 'DONE' };
     const error = await createCareApi(fakeFetch(409, { code: 'ERR-CAR12-ALREADY-LOGGED', existing })).logEntry(PET, { routineId: 'r1', occurrenceDate: '2026-11-26', occurrenceTime: '08:00', status: 'DONE' }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(CareApiError);
     expect((error as CareApiError).existing).toEqual(existing);
-    expect(conflictText((error as CareApiError).existing)).toBe('Ya la registró María a las 08:30 (hora de Bogotá) como hecha. Revisa el registro antes de darla de nuevo.');
+    expect(conflictText((error as CareApiError).existing)).toBe('Ya la registró María a las 08:30 como hecha. Revisa el registro antes de darla de nuevo.');
     expect(bogotaTimeOf('2026-11-26T13:30:00.000Z')).toBe('08:30');
   });
 
@@ -130,7 +130,9 @@ describe('T1658 reglas de presentación corregidas', () => {
     expect(REVERT_FORBIDDEN_TEXT.toLowerCase()).not.toContain('nivel');
   });
 
-  it('[B-1 sati] «Bogotá» conserva su mayúscula dentro de la frase', () => {
-    expect(TIMEZONE_INLINE).toBe('hora de Bogotá');
+  it('[REQ-CUI21-004] el rótulo «hora de Bogotá» ya no existe en los textos de cuidado (Q21-05: solo el rótulo; la hora de pared no cambia)', () => {
+    const text = conflictText({ performedByDisplayName: 'María', performedAt: '2026-11-28T13:30:00.000Z', status: 'DONE' });
+    expect(text).not.toMatch(/bogot/i);
+    expect(text).toContain('08:30');
   });
 });

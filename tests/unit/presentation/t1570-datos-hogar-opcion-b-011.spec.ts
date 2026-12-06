@@ -23,6 +23,7 @@ const card = (id: string, owner: string, species: string, over: Record<string, u
   computedAge: { years: 3, months: 2 },
   latestWeightKg: 12.4,
   alertsSummary: { overdueCount: 1, dueSoonCount: 2, upToDateCount: 0 },
+  myRole: 'OWNER', // 021 (REQ-DEU21-003): la tarjeta de `GET /households/{id}/pets` siempre trae el rol; sin rol la frase de alertas se oculta
   ...Object.fromEntries(Object.entries(over).filter(([k]) => k !== 'profile')),
 });
 const PETS = [

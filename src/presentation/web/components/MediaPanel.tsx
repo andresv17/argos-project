@@ -17,6 +17,7 @@ import { createAccessRenewer, type Scheduler } from '../access-renewer.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { albumPageCount, ALBUM_PAGE_SIZE, FILE_ACCEPT, formatBytes, mediaProblemMessage, PHOTO_ACCEPT } from '../media-view.ts';
 import { browserPhotoPort, PhotoReexportError, reexportPhoto, type UploadPayload } from '../photo-reexport.ts';
+import { StatusBubble } from './StatusBubble.tsx';
 
 export interface ViewerState {
   readonly item: MediaItem;
@@ -72,9 +73,7 @@ export function Viewer({ viewer, onClose }: { readonly viewer: ViewerState; read
         </p>
       ) : null}
       {status === 'ERROR' ? (
-        <p role="alert" className="text-sm text-red-900">
-          No se pudo abrir el archivo. Cierra el visor e inténtalo de nuevo.
-        </p>
+        <StatusBubble variant="error">No se pudo abrir el archivo. Cierra el visor e inténtalo de nuevo.</StatusBubble>
       ) : null}
       {url !== null && !isPdf ? <img src={url} alt={item.originalName} decoding="async" className="max-h-[70vh] w-full rounded-xl object-contain" /> : null}
       {url !== null && isPdf ? <iframe title={`PDF ${item.originalName}`} src={url} className="hidden h-[70vh] w-full rounded-xl border border-slate-200 sm:block" /> : null}
@@ -96,9 +95,9 @@ export function MediaPanelView(props: MediaPanelViewProps): JSX.Element {
         Archivos
       </h3>
       {error === null ? null : (
-        <p role="alert" className="rounded-2xl border border-danger bg-red-50 px-4 py-3 text-sm text-red-900">
+        <StatusBubble variant="error">
           {error}
-        </p>
+        </StatusBubble>
       )}
       {canUpload ? (
         <div className="flex flex-wrap items-end gap-3">
