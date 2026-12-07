@@ -276,7 +276,7 @@ describe('mensajes del borrado con Google (texto literal del contrato 009)', () 
     const households = [{ householdId: 'b0000000-0000-4000-8000-000000000001', name: 'Casa Norte', activeMembers: 2, sharedPets: 3 }];
     const feedback = deletionFeedback(new DeletionApiError(HOUSEHOLDS_ACTIVE_CODE, 409, households));
     // 013 Q13-05: el catálogo de servidor sigue diciendo «hogares» (DEUDA-013-HOGAR-COPY-SERVIDOR); la copia local dice «Manadas». Se compara con esa única sustitución.
-    expect(feedback.message).toBe(contractText(HOUSEHOLDS_ACTIVE_CODE).replace(/elimina esos hogares/, 'elimínalos').replace(/hogares/g, 'manadas'));
+    expect(feedback.message).toBe(contractText(HOUSEHOLDS_ACTIVE_CODE).replace(/elimina esos hogares/, 'elimínalas').replace(/hogares/g, 'manadas'));
     expect(feedback.households).toEqual(households);
     expect(feedback.reauthMessage).toBeNull();
   });

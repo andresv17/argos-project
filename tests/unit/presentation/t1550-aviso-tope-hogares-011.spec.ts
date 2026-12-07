@@ -22,4 +22,9 @@ describe('T1550 aviso del tope de hogares en la interfaz', () => {
   it('[INV-HOG11-001] el texto del aviso no escribe la cifra', () => {
     expect(HOUSEHOLD_LIMIT_NOTICE).not.toMatch(/\d/);
   });
+
+  it('[T3248-A2] concordancia de género: «Sal de alguna antes de crear otra» (Manada es femenino)', () => {
+    expect(HOUSEHOLD_LIMIT_NOTICE).toContain('Sal de alguna antes de crear otra o de aceptar una invitación.');
+    expect(HOUSEHOLD_LIMIT_NOTICE).not.toMatch(/alguno|otro/);
+  });
 });
