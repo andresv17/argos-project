@@ -85,7 +85,7 @@ async function openTipisMain(page: Page): Promise<void> {
   await page.goto('/households');
   await page.getByRole('heading', { level: 1, name: 'Manadas' }).waitFor();
   await page.getByRole('form', { name: 'Crear Manada' }).waitFor();
-  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
+  const nav = page.getByRole('navigation', { name: 'Mis Manadas' });
   if (await nav.count() > 0) await nav.getByRole('button', { name: TIPI_MAIN }).click();
 }
 async function openTab(page: Page, name: 'Miembros' | 'Mascotas'): Promise<void> {
@@ -107,13 +107,13 @@ test('[REQ-MPT17-001] «Mis mascotas» muestra solo mascotas propias (Beto: Rock
   await expect(ana.getByRole('listbox', { name: 'Mascotas' }).getByRole('option')).toHaveCount(3);
 });
 
-test('[REQ-MPT17-002] las manadas salen con el principal primero y el resto alfabetico (selector de contexto y «Mis tipis»)', async () => {
+test('[REQ-MPT17-002] las manadas salen con el principal primero y el resto alfabetico (selector de contexto y «Mis Manadas»)', async () => {
   await ana.goto('/');
   const tabs = ana.getByRole('tablist', { name: 'Contexto de mascotas' }).getByRole('tab');
   await expect(tabs).toHaveText(['Mis mascotas', TIPI_MAIN, 'Alfa']);
   await ana.goto('/households');
   await ana.getByRole('heading', { level: 1, name: 'Manadas' }).waitFor();
-  await expect(ana.getByRole('navigation', { name: 'Mis tipis' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa']);
+  await expect(ana.getByRole('navigation', { name: 'Mis Manadas' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa']);
 });
 
 test('[REQ-MPT17-003] crear una Manada con mascotas propias: se crea y solo quedan asignadas las marcadas', async () => {
@@ -125,11 +125,11 @@ test('[REQ-MPT17-003] crear una Manada con mascotas propias: se crea y solo qued
   await form.getByRole('checkbox', { name: /Mishi/ }).check();
   await form.getByRole('checkbox', { name: new RegExp(LONG) }).check();
   await form.getByRole('button', { name: 'Crear Manada' }).click();
-  await expect(ana.getByRole('navigation', { name: 'Mis tipis' }).getByRole('button', { name: 'Beta Con Mascotas' })).toBeVisible({ timeout: 15_000 });
+  await expect(ana.getByRole('navigation', { name: 'Mis Manadas' }).getByRole('button', { name: 'Beta Con Mascotas' })).toBeVisible({ timeout: 15_000 });
   const betaId = await householdIdByName(anaCtx.request, 'Beta Con Mascotas');
   const pets = await apiCall<{ pets: Array<{ profile: { name: string } }> }>(anaCtx.request, 'GET', `/households/${betaId}/pets`);
   expect(pets.body.pets.map((p) => p.profile.name).sort()).toEqual([LONG, 'Mishi'].sort());
-  await expect(ana.getByRole('navigation', { name: 'Mis tipis' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa', 'Beta Con Mascotas']);
+  await expect(ana.getByRole('navigation', { name: 'Mis Manadas' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa', 'Beta Con Mascotas']);
 });
 
 test('[REQ-MPT17-005] «Miembros» a 320/1024/1280: sin scroll horizontal y con las medidas de sati §6 (acciones, invitar, objetivos de 48 px, separadores)', async () => {

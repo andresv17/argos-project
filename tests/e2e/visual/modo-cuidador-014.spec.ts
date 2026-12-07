@@ -59,7 +59,7 @@ test.afterAll(async () => {
 async function open(page: Page, width: number, house: string): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
-  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
+  const nav = page.getByRole('navigation', { name: 'Mis Manadas' });
   // La Manada elegido se confirma por su encabezado y se reintenta el clic: la lista puede terminar de cargar despues del primero y volver a la Manada inicial.
   await expect(async () => {
     if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();

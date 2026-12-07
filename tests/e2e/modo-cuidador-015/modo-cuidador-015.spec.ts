@@ -57,7 +57,7 @@ async function openFicha(page: Page, width: number, petName: string): Promise<Lo
 async function openHogar(page: Page, width: number, house: string): Promise<Locator> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
-  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
+  const nav = page.getByRole('navigation', { name: 'Mis Manadas' });
   if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
   await page.getByRole('tab', { name: 'Modo cuidador' }).click();
   const panel = page.getByRole('region', { name: 'Modo cuidador' });

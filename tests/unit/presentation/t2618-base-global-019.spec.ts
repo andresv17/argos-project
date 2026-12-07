@@ -80,7 +80,7 @@ describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
     expect([WEB_BRAND, ADMIN_BRAND]).toEqual(['Tipi', 'Tipi']);
   });
 
-  it('[EDGE-019-003] [REQ-VIS19-004] «Modo cuidador», «Mis tipis» e «Historial / archivos» en tipo frase; «Tipi» y «QR» se respetan', () => {
+  it('[EDGE-019-003] [REQ-VIS19-004] «Modo cuidador», «Mis Manadas» e «Historial / archivos» en tipo frase; «Tipi» y «QR» se respetan', () => {
     const text = SOURCES.map((f) => readFileSync(f, 'utf8')).join('\n');
     // 020 (F6): «Mis Manadas» es el rótulo pedido por Neo para el botón de Mascotas; solo se admite su constante única.
     expect(text.replace("TIPIS_TAB_LABEL = 'Mis Manadas'", '')).not.toMatch(/Modo Cuidador|Mis Manadas|Ir a Propietarios/);

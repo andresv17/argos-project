@@ -91,3 +91,11 @@ describe('T3241 barrido SC-022-005: ningun «Tipi» funcional en texto visible',
     expect(readFileSync('src/presentation/web/pages/AboutPage.tsx', 'utf8')).toContain('Acerca de Tipi');
   });
 });
+
+describe('T3241 nav «Mis Manadas» de /households (orden de Neo 2026-12-07)', () => {
+  it('[REQ-MAN22-001] el nav de la lista usa TIPIS_TAB_LABEL («Mis Manadas», de terms.ts) y no el literal «Mis tipis»', () => {
+    const src = readFileSync('src/presentation/web/pages/HouseholdsPage.tsx', 'utf8');
+    expect(src).not.toMatch(/aria-label="Mis tipis"/);
+    expect(src).toContain('<nav aria-label={TIPIS_TAB_LABEL}>');
+  });
+});
