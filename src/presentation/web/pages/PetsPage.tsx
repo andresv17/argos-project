@@ -24,6 +24,8 @@ import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
 import { createCoOwnershipApi, type OwnershipView } from '../co-ownership-api.ts';
 import { eligibleSharePets, loadCoOwnedPetIds } from '../share-eligible-pets.ts';
 import { createChipApi } from '../chip-api.ts';
+import { createMediaApi } from '../media-api.ts';
+import { createPetWithPhoto, photoUploadFailedNotice } from '../pet-photo-create.ts';
 import { ChipRegisteredDialog, MyChipRequests } from '../components/ChipRegisteredDialog.tsx';
 import { activeOwnerCount, hasMultipleActiveOwners } from '../co-ownership-gating.ts';
 import { CarePanel } from '../components/CarePanel.tsx';
@@ -85,6 +87,8 @@ export function PetsPage(): JSX.Element {
   const [mode, setMode] = useState<Mode>('VIEW');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 022 (#154, EDGE-022-001): aviso de Advertencia ligado a la mascota recien creada cuya foto no se guardo; solo se ve en su ficha.
+  const [photoWarning, setPhotoWarning] = useState<{ readonly petId: string; readonly text: string } | null>(null);
   // H-K1: número de propietarios ACTIVE de la mascota abierta (solo se consulta al propietario); `null` mientras se desconoce.
   const [ownerInfo, setOwnerInfo] = useState<{ readonly petId: string; readonly count: number } | null>(null);
   const cardsRequest = useRef(0);
@@ -329,17 +333,26 @@ export function PetsPage(): JSX.Element {
     setChipDialog(typeof value === 'string' ? value : '');
   };
 
-  const createPet = async (body: PetFormBody): Promise<void> => {
-    const pet = await unwrap(api.POST('/pets', { params: CSRF_PARAMS, body: body as unknown as Schemas['CreatePetInput'] })).catch((e: unknown) => {
-      if (!isMicrochipRegistered(e)) throw e;
-      askAboutChip(body);
-      return null;
+  // 022 (#154, AD-22-02): crear (POST /pets) y luego subir la foto retenida (PUT /pets/{id}/avatar). Si la subida falla la mascota ya existe: se avisa y el reintento es desde la ficha (EDGE-022-001).
+  const mediaApi = useMemo(() => createMediaApi(), []);
+  const createPet = async (body: PetFormBody, photo?: Blob): Promise<void> => {
+    const created = await createPetWithPhoto({
+      photo,
+      putAvatar: (petId, blob) => mediaApi.putAvatar(petId, blob),
+      create: () =>
+        unwrap(api.POST('/pets', { params: CSRF_PARAMS, body: body as unknown as Schemas['CreatePetInput'] })).catch((e: unknown) => {
+          if (!isMicrochipRegistered(e)) throw e;
+          askAboutChip(body);
+          return null;
+        }),
     });
-    if (pet === null) return;
+    if (created === null) return;
+    const { pet, photoFailed } = created;
     setMode('VIEW');
     setContextId(MINE_CONTEXT_ID);
     setActivePetId(pet.id);
     urlTab.reset();
+    setPhotoWarning(photoFailed ? { petId: pet.id, text: photoUploadFailedNotice(pet.name) } : null);
     await loadCards(true);
   };
 
@@ -517,6 +530,11 @@ export function PetsPage(): JSX.Element {
                 {notice}
               </StatusBubble>
             )}
+            {photoWarning !== null && mode === 'VIEW' && dashboard?.profile.id === photoWarning.petId ? (
+              <StatusBubble variant="warning">
+                {photoWarning.text}
+              </StatusBubble>
+            ) : null}
             {mode === 'CREATE' ? (
               <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={closeCreate} />
             ) : dashboard === null ? (
