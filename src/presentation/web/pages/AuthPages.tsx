@@ -62,7 +62,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
           <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-lime/10 blur-[100px]" />
         </div>
         <div className="relative flex w-full flex-col bg-white p-8 lg:w-1/2 lg:p-20">
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
+          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-start pt-8 lg:pt-12">
             {back === undefined ? null : (
               <div className="mb-6">
                 <BackLink to={back.to}>{back.label}</BackLink>
