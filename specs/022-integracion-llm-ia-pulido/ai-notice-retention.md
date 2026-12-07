@@ -90,9 +90,9 @@ Mismo bloque «Entrenamiento», «Registros del proveedor» y «Dónde se proces
 | Proveedor (Google, Vertex AI) | preguntas/resúmenes enviados; registro de abuso | **hasta 90 días** en la misma región (`us-central1`) por el registro de abuso; ARGOS no controla su borrado; `[A CONFIRMAR]` si puede desactivarse y la caché | **No** (fuera del control de Tipi) | el derecho al olvido no alcanza a la copia del proveedor dentro de ese plazo | INV-022-010, T3203 C2; **N-4/H-05 abierto hasta cita completa** |
 | **Copias de la base de datos (`pg_dump` en GCS, respaldos del proveedor de BD)** | puede contener los datos anteriores hasta rotar | **`[H-08 PENDIENTE]`** (plazo de rotación de `dumps/` y de los respaldos de Neon sin fijar para 022) | **`[H-08 PENDIENTE]`** | por definir (`/rama` + `/link`) | H-08 |
 | **Registros de la aplicación (Cloud Run / Cloud Logging)** | el diseño prohíbe texto de preguntas/respuestas y sugerencias en registros | **`[H-08 PENDIENTE]`** plazo de registros | n/a si se cumple la prohibición | prueba de T3272 ya cubre el texto del asistente; falta para sugerencias | H-08 |
-| **Exportación de datos del usuario** | si incluye `suggestions`/`ai_consents` | **`[H-08 PENDIENTE]`** (¿entran en la exportación?) | n/a | por definir | H-08 |
+| **Exportación de datos del usuario** (`POST /api/backup/export`, sobre `3.5.0`) | mascotas del usuario y sus 6 colecciones clínicas (`RECORD_MODULES`); **NO incluye sugerencias, consentimiento (`ai_consents`) ni contadores (`ai_usage`)** (orden de Neo, 2026-12-07) | n/a (descarga; sin plazo en servidor) | n/a | verificado en código: `backup-use-cases.ts:202-259` y `record-invariants.ts:222-273`; `grep` de `suggest\|assistant\|ai_usage\|ai_consent` en `backup-use-cases.ts`, `backup.routes.ts` y `domain/backup/*.ts` = 0 resultados (`claude/rama-022-H08-copias-logs.md` §2). Ampliarla exigiría nueva versión del sobre | H-08 (parte exportación CERRADA por orden de Neo) |
 
-### 3.2 Texto de copias del aviso (aprobado por Neo, salvo la línea de copias de seguridad que depende de H-08)
+### 3.2 Texto de copias del aviso (aprobado por Neo, salvo copias de seguridad y registros técnicos: BORRADOR `[PENDIENTE /link V1/V4]`)
 
 > **Cuánto tiempo se conservan tus datos**
 >
@@ -100,10 +100,14 @@ Mismo bloque «Entrenamiento», «Registros del proveedor» y «Dónde se proces
 > - **Tu consentimiento:** se guarda mientras tengas cuenta y se borra al eliminarla. Puedes retirarlo cuando quieras desde este mismo panel.
 > - **Tus sugerencias** (solo si las envías): se conservan 12 meses y se borran al cumplirse el plazo o cuando eliminas tu cuenta. Si una sugerencia ya se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.
 > - **En Google:** durante el procesamiento, Google puede conservar una copia técnica hasta 90 días con fines de detección de abusos, dentro de la misma región (regla de hasta 90 días de abuso, aprobada por Neo). Tipi no puede borrarla antes; no se usa para entrenar sus modelos sin permiso previo.
-> - **Copias de seguridad:** `[H-08 PENDIENTE: «Las copias de seguridad que contengan estos datos se sobrescriben en un plazo de X días.»]`
-> - **Eliminar tu cuenta** borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo de arriba).
+> - **Copias de seguridad:** `[BORRADOR — PENDIENTE /link V1/V4 — NO PUBLICAR EN PRODUCCIÓN]` «Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días.» (base: regla Terraform `terraform/buckets.tf:20-28`, `age = 14`; sin confirmar en el bucket real, V1/V2).
+- **Registros técnicos:** `[BORRADOR — PENDIENTE /link V1/V4 — NO PUBLICAR EN PRODUCCIÓN]` «Tipi conserva registros técnicos de funcionamiento durante 30 días. Los registros no contienen el texto de tus preguntas ni de tus sugerencias.» (base: `terraform/logging.tf:152-156`, `retention_days = 30`; valor real de `_Default` sin confirmar, V4; `_Required` V5). La segunda frase es afirmación de diseño (INV-022-004) y la redacción de `SENSITIVE_FIELDS` para rutas del asistente está sin revisar (V8).
+- **Historial de recuperación de la base de datos (Neon):** `[PENDIENTE /link V3/V7]` plazo real (el documento dice 6 h, `specs/003-cloud-gcp/plan.md:119`; solo documental). No se afirma ningún plazo.
+- **Eliminar tu cuenta** borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo de arriba).
 
-Condición: la frase de copias de seguridad **no se publica** hasta cerrar H-08; sin ella el aviso no debe afirmar que el borrado es total.
+- **Descarga de tus datos:** «La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros. No incluye tus sugerencias, tu consentimiento ni tus contadores de uso.» (verificado en código; orden de Neo, 2026-12-07).
+
+**Prohibición de publicar (orden de Neo, 2026-12-07):** los plazos de **14 días** (respaldos en GCS) y **30 días** (registros de Cloud Logging) están en **BORRADOR** y **NO se publican en producción** hasta que `/link` confirme en vivo el lifecycle del bucket, la retención de `_Default` y el plan de Neon (T3275, V1/V4, y V3/V5 para el historial y `_Required`). Hasta entonces el aviso no debe afirmar que el borrado es total ni citar «14 días» ni «30 días». No usar «borrado total» ni «no guardamos copias» (no verificadas). Solo se afirma lo verificado en código/Terraform; lo demás queda `[PENDIENTE]`. Fuente: `claude/rama-022-H08-copias-logs.md` §5.
 
 ### 3.3 Prueba local de la tarea (según tasks.md)
 
