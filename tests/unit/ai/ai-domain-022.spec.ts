@@ -153,3 +153,15 @@ describe('T3264 salida con esquema cerrado [REQ-IAD22-009, INV-022-007, INV-022-
     expect(ASSISTANT_SYSTEM_PROMPT).toMatch(/no sustituye al veterinario/i);
   });
 });
+
+describe('T3268 aritmetica de dias civiles (sin Date) [REQ-IAD22-007]', () => {
+  it('desplaza dias a traves de meses, anos y bisiestos', async () => {
+    const { shiftIsoDate } = await import('../../../src/domain/ai/ai-days.ts');
+    expect(shiftIsoDate('2026-12-07', -35)).toBe('2026-11-02');
+    expect(shiftIsoDate('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftIsoDate('2028-03-01', -1)).toBe('2028-02-29');
+    expect(shiftIsoDate('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftIsoDate('2026-01-01', -1)).toBe('2025-12-31');
+    expect(shiftIsoDate('2026-12-07', 0)).toBe('2026-12-07');
+  });
+});

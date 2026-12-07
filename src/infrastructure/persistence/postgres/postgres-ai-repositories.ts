@@ -1,0 +1,55 @@
+/**
+ * Repositorios PostgreSQL del asistente de IA (022, T3268; migraciones 0052 `ai_usage` y 0053 `ai_consents`), con paridad con SQLite (0056/0057) y memoria. SQL parametrizado `$n` sin interpolacion;
+ * el consumo es `INSERT ... ON CONFLICT DO NOTHING` y `UPDATE ... WHERE count < max` (bloqueo de fila, atomico bajo concurrencia). SOLO contadores y costo: nunca texto (INV-022-004).
+ *
+ * @implements REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-004, INV-022-009, REQ-PG-002, INV-ARCH-005
+ */
+import type { AiConsentRepository, AiUsageRepository } from '../../../application/ports/ai-usage.port.ts';
+import type { PoolClientLike } from './postgres-database.ts';
+
+export function postgresAiUsageRepository(client: PoolClientLike): AiUsageRepository {
+  const ensure = (scope: string, subject: string, day: string, kind: string): Promise<unknown> =>
+    client.query('INSERT INTO ai_usage (scope, subject_key, day, kind, count, cost_micros) VALUES ($1, $2, $3, $4, 0, 0) ON CONFLICT (scope, subject_key, day, kind) DO NOTHING', [scope, subject, day, kind]);
+  return {
+    async used(k) {
+      const { rows } = await client.query('SELECT count FROM ai_usage WHERE scope = $1 AND subject_key = $2 AND day = $3 AND kind = $4', [k.scope, k.subjectKey, k.day, k.kind]);
+      return rows[0] === undefined ? 0 : Number(rows[0]['count']);
+    },
+    async consume(k, max) {
+      await ensure(k.scope, k.subjectKey, k.day, k.kind);
+      const result = await client.query('UPDATE ai_usage SET count = count + 1 WHERE scope = $1 AND subject_key = $2 AND day = $3 AND kind = $4 AND count < $5', [k.scope, k.subjectKey, k.day, k.kind, max]);
+      return (result.rowCount ?? 0) === 1;
+    },
+    async release(k) {
+      await client.query('UPDATE ai_usage SET count = count - 1 WHERE scope = $1 AND subject_key = $2 AND day = $3 AND kind = $4 AND count > 0', [k.scope, k.subjectKey, k.day, k.kind]);
+    },
+    async addCost(fn, day, micros) {
+      await ensure('COST', fn, day, 'CALL');
+      await client.query("UPDATE ai_usage SET count = count + 1, cost_micros = cost_micros + $1 WHERE scope = 'COST' AND subject_key = $2 AND day = $3 AND kind = 'CALL'", [Math.max(Math.floor(micros), 0), fn, day]);
+    },
+    async costOfMonth(m) {
+      const { rows } = await client.query("SELECT COALESCE(SUM(cost_micros), 0) AS total FROM ai_usage WHERE scope = 'COST' AND day >= $1 AND day < $2", [`${m}-01`, `${m}-32`]);
+      return Number(rows[0]?.['total'] ?? 0);
+    },
+    async deleteOwner(userId) {
+      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = $1", [userId]);
+      return result.rowCount ?? 0;
+    },
+    async purgeBefore(day) {
+      const result = await client.query('DELETE FROM ai_usage WHERE day < $1', [day]);
+      return result.rowCount ?? 0;
+    },
+  };
+}
+
+export function postgresAiConsentRepository(client: PoolClientLike): AiConsentRepository {
+  return {
+    async find(userId, purpose, noticeVersion) {
+      const { rows } = await client.query('SELECT granted_at FROM ai_consents WHERE user_id = $1 AND purpose = $2 AND notice_version = $3', [userId, purpose, noticeVersion]);
+      return rows[0] === undefined ? null : { grantedAt: String(rows[0]['granted_at']) };
+    },
+    async grant(userId, purpose, noticeVersion, grantedAt) {
+      await client.query('INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, purpose, notice_version) DO NOTHING', [userId, purpose, noticeVersion, grantedAt]);
+    },
+  };
+}

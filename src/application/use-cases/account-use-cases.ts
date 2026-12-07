@@ -294,6 +294,8 @@ export async function eraseAccountInTransaction(
   if (deps.sceneQuotaKey !== undefined && (account.email ?? '').trim() === '') {
     await repositories.sceneEmailQuota.deleteByKey(deps.sceneQuotaKey.derive(sceneQuotaKeyInput({ userId, email: null })));
   }
+  // 022 (T3268, INV-022-009, EDGE-022-006): `ai_usage` OWNER no tiene FK (clave de texto): se borra de forma explicita ANTES de la cuenta; `ai_consents` cae por la cascada de la FK.
+  await repositories.aiUsage.deleteOwner(userId);
   await repositories.users.delete(userId);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {

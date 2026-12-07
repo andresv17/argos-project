@@ -16,6 +16,8 @@ export const AI_REFUSAL_CAP_FACTOR = 3;
 export const AI_SUMMARY_MAX_CHARS = 12_000;
 export const AI_SUMMARY_MAX_ITEMS_PER_LIST = 12;
 export const AI_ANSWER_MAX_CHARS = 4000;
+/** Retencion de `ai_usage` (REQ-IAD22-007, D22-14): 35 dias; el mantenimiento borra lo anterior. */
+export const AI_USAGE_RETENTION_DAYS = 35;
 /** Dia civil de la cuota (D22-09). */
 export const AI_QUOTA_DAY_TIMEZONE = 'America/Bogota';
 

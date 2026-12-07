@@ -1,0 +1,186 @@
+/**
+ * T3268 (022, Bloque E, #27): migraciones ADITIVAS `0052_ai_usage`/`0053_ai_consents` (PostgreSQL) y `0056_ai_usage`/`0057_ai_consents` (SQLite) y repositorios `aiUsage`/`aiConsents` con el mismo
+ * comportamiento en memoria, SQLite y PostgreSQL (este ultimo solo con `TEST_DATABASE_URL`; sin ella se OMITE y no cuenta como verde: paridad PG declarada). Consumo atomico por usuario/dia, global y
+ * rechazos, costo USD por funcion, borrado explicito del OWNER al eliminar la cuenta, retencion de 35 dias y `ai_consents` con FK a la cuenta y `ON DELETE CASCADE`.
+ *
+ * @implements REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, INV-022-004, INV-022-009, EDGE-022-006, EDGE-022-013
+ */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { UnitOfWorkPort } from '../../../src/application/ports/unit-of-work.port.ts';
+import { InMemoryUnitOfWork } from '../../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
+import { DEFAULT_MIGRATIONS_DIR, IN_MEMORY_DATABASE, openSqliteDatabase } from '../../../src/infrastructure/persistence/sqlite/sqlite-database.ts';
+import { SqliteUnitOfWork } from '../../../src/infrastructure/persistence/sqlite/sqlite-unit-of-work.ts';
+import { canonicalState, fixtures } from '../../fixtures/application-harness.ts';
+import { createPostgresConcurrentEngine, TEST_DATABASE_URL } from '../../fixtures/concurrent-engines.ts';
+
+const PG_DIR = new URL('../../../src/infrastructure/persistence/postgres/migrations/', import.meta.url);
+const code = (sql: string): string => sql.replace(/--[^\n]*/g, '');
+const U1 = fixtures.users[0].id as string;
+const U2 = fixtures.users[1].id as string;
+const D = '2026-12-07';
+const key = (over: Record<string, string> = {}) => ({ scope: 'OWNER' as const, subjectKey: U1, day: D, kind: 'CALL' as const, ...over });
+const T0 = '2026-12-07T10:00:00.000Z';
+
+describe('migraciones de la IA: aditivas, numeracion reservada y forma [REQ-IAD22-007]', () => {
+  const files: ReadonlyArray<readonly [string, string, RegExp]> = [
+    ['sqlite 0056', join(DEFAULT_MIGRATIONS_DIR, '0056_ai_usage.sql'), /ai_usage/],
+    ['sqlite 0057', join(DEFAULT_MIGRATIONS_DIR, '0057_ai_consents.sql'), /ai_consents/],
+    ['postgres 0052', fileURLToPath(new URL('0052_ai_usage.sql', PG_DIR)), /ai_usage/],
+    ['postgres 0053', fileURLToPath(new URL('0053_ai_consents.sql', PG_DIR)), /ai_consents/],
+  ];
+  it.each(files)('%s: solo CREATE (tabla e indice), sin ALTER/UPDATE/DROP/DELETE', (_n, path, table) => {
+    const sql = code(readFileSync(path, 'utf8')).replace(/ON DELETE CASCADE/g, '');
+    expect(sql).toMatch(table);
+    expect(sql.match(/\bCREATE TABLE\b/g)).toHaveLength(1);
+    for (const forbidden of [/\bALTER\b/i, /\bUPDATE\b/i, /\bDROP\b/i, /\bDELETE\b/i]) expect(sql).not.toMatch(forbidden);
+  });
+  it('numeracion libre y sin huecos: SQLite termina en 0057 y PostgreSQL en 0053', () => {
+    const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
+    const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
+    for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
+    expect(sqlite.slice(-2)).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
+    expect(pg.slice(-2)).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
+  });
+  it('[INV-022-009] ai_consents lleva FK a la cuenta con ON DELETE CASCADE; ai_usage no tiene FK (clave OWNER en texto)', () => {
+    for (const p of [join(DEFAULT_MIGRATIONS_DIR, '0057_ai_consents.sql'), fileURLToPath(new URL('0053_ai_consents.sql', PG_DIR))]) {
+      expect(code(readFileSync(p, 'utf8'))).toMatch(/REFERENCES users \(id\) ON DELETE CASCADE/);
+    }
+    for (const p of [join(DEFAULT_MIGRATIONS_DIR, '0056_ai_usage.sql'), fileURLToPath(new URL('0052_ai_usage.sql', PG_DIR))]) expect(code(readFileSync(p, 'utf8'))).not.toMatch(/REFERENCES/);
+  });
+  it('CHECK de SQLite: ambito, tipo y propositos cerrados; PK unica', () => {
+    const db = openSqliteDatabase(IN_MEMORY_DATABASE);
+    const ins = (scope: string, kind: string) => db.prepare("INSERT INTO ai_usage (scope, subject_key, day, kind, count, cost_micros) VALUES (?, 'x', '2026-12-07', ?, 1, 0)").run(scope, kind);
+    expect(() => ins('OTRO', 'CALL')).toThrow(/CHECK/);
+    expect(() => ins('OWNER', 'OTRO')).toThrow(/CHECK/);
+    expect(ins('OWNER', 'CALL').changes).toBe(1);
+    expect(() => ins('OWNER', 'CALL')).toThrow(/UNIQUE|PRIMARY/);
+    expect(ins('OWNER', 'REFUSAL').changes).toBe(1);
+    expect(() => db.prepare("INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) VALUES ('no-existe', 'ASSISTANT', 'v1', 'x')").run()).toThrow(/FOREIGN KEY/);
+    db.close();
+  });
+});
+
+interface Engine { readonly uow: UnitOfWorkPort; dispose(): Promise<void> }
+const engines: Engine[] = [];
+afterEach(async () => {
+  for (const e of engines.splice(0)) await e.dispose();
+});
+const FACTORIES: ReadonlyArray<{ name: string; make: () => Promise<Engine>; skip?: boolean }> = [
+  { name: 'memoria', make: async () => ({ uow: new InMemoryUnitOfWork(canonicalState()), dispose: async () => {} }) },
+  { name: 'SQLite', make: async () => ({ uow: new SqliteUnitOfWork(openSqliteDatabase(IN_MEMORY_DATABASE)), dispose: async () => {} }) },
+  { name: 'PostgreSQL', skip: TEST_DATABASE_URL === undefined, make: async () => ((e) => ({ uow: e.uowA, dispose: () => e.dispose() }))(await createPostgresConcurrentEngine()) },
+];
+
+for (const factory of FACTORIES) {
+  describe.skipIf(factory.skip === true)(`repositorios aiUsage y aiConsents (${factory.name})`, { timeout: 60_000 }, () => {
+    const boot = async (): Promise<UnitOfWorkPort> => {
+      const engine = await factory.make();
+      engines.push(engine);
+      await engine.uow.runInTransaction(async (r) => {
+        for (const u of fixtures.users.slice(0, 2)) {
+          if ((await r.users.findById(u.id)) === null) await r.users.insert({ ...u, email: null, preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: 'h' });
+        }
+      });
+      return engine.uow;
+    };
+
+    it('[REQ-IAD22-004] consume sube hasta el tope y se detiene; used refleja el contador; release devuelve una unidad sin bajar de 0', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        expect(await r.aiUsage.used(key())).toBe(0);
+        for (let i = 0; i < 3; i += 1) expect(await r.aiUsage.consume(key(), 3)).toBe(true);
+        expect(await r.aiUsage.consume(key(), 3)).toBe(false);
+        expect(await r.aiUsage.used(key())).toBe(3);
+        await r.aiUsage.release(key());
+        expect(await r.aiUsage.used(key())).toBe(2);
+        await r.aiUsage.release(key(key({ subjectKey: U2 })));
+        expect(await r.aiUsage.used(key({ subjectKey: U2 }))).toBe(0);
+      });
+    });
+
+    it('[REQ-IAD22-004][EDGE-022-013] carrera concurrente del tope: 40 consumos en paralelo con tope 20 => exactamente 20 verdaderos (usuario y global)', async () => {
+      const uow = await boot();
+      const results = await Promise.all(Array.from({ length: 40 }, () => uow.runInTransaction(async (r) => (await r.aiUsage.consume(key(), 20)) && (await r.aiUsage.consume({ scope: 'GLOBAL', subjectKey: '', day: D, kind: 'CALL' }, 150)))));
+      expect(results.filter(Boolean)).toHaveLength(20);
+      await uow.runInTransaction(async (r) => {
+        expect(await r.aiUsage.used(key())).toBe(20);
+        expect(await r.aiUsage.used({ scope: 'GLOBAL', subjectKey: '', day: D, kind: 'CALL' })).toBe(20);
+      });
+    });
+
+    it('[REQ-IAD22-010] los rechazos se cuentan aparte (kind REFUSAL) del consumo de preguntas, por usuario y dia', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        expect(await r.aiUsage.consume(key({ kind: 'REFUSAL' }), 60)).toBe(true);
+        expect(await r.aiUsage.used(key({ kind: 'REFUSAL' }))).toBe(1);
+        expect(await r.aiUsage.used(key())).toBe(0);
+        expect(await r.aiUsage.used(key({ kind: 'REFUSAL', day: '2026-12-08' }))).toBe(0);
+      });
+    });
+
+    it('[REQ-IAD22-011] el costo estimado se suma por funcion y el total del mes agrupa todas las funciones y excluye otros meses', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        await r.aiUsage.addCost('ASSISTANT', D, 1500);
+        await r.aiUsage.addCost('ASSISTANT', D, 500);
+        await r.aiUsage.addCost('SUGGESTIONS', '2026-12-01', 300);
+        await r.aiUsage.addCost('ASSISTANT', '2026-11-30', 9999);
+        expect(await r.aiUsage.costOfMonth('2026-12')).toBe(2300);
+        expect(await r.aiUsage.costOfMonth('2026-11')).toBe(9999);
+        expect(await r.aiUsage.costOfMonth('2027-01')).toBe(0);
+      });
+    });
+
+    it('[INV-022-009][EDGE-022-006] eliminar la cuenta borra explicitamente su ai_usage OWNER y, por cascada, su ai_consents; lo ajeno y GLOBAL/COST quedan', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        await r.aiUsage.consume(key(), 20);
+        await r.aiUsage.consume(key({ kind: 'REFUSAL' }), 60);
+        await r.aiUsage.consume(key({ subjectKey: U2 }), 20);
+        await r.aiUsage.consume({ scope: 'GLOBAL', subjectKey: '', day: D, kind: 'CALL' }, 150);
+        await r.aiUsage.addCost('ASSISTANT', D, 100);
+        await r.aiConsents.grant(U1, 'ASSISTANT', 'v1', T0);
+        await r.aiConsents.grant(U1, 'SUGGESTIONS', 'v1', T0);
+        await r.aiConsents.grant(U2, 'ASSISTANT', 'v1', T0);
+        expect(await r.aiUsage.deleteOwner(U1)).toBe(2);
+        await r.users.delete(U1);
+        expect(await r.aiUsage.used(key())).toBe(0);
+        expect(await r.aiUsage.used(key({ kind: 'REFUSAL' }))).toBe(0);
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v1')).toBeNull();
+        expect(await r.aiConsents.find(U1, 'SUGGESTIONS', 'v1')).toBeNull();
+        expect(await r.aiConsents.find(U2, 'ASSISTANT', 'v1')).toEqual({ grantedAt: T0 });
+        expect(await r.aiUsage.used(key({ subjectKey: U2 }))).toBe(1);
+        expect(await r.aiUsage.used({ scope: 'GLOBAL', subjectKey: '', day: D, kind: 'CALL' })).toBe(1);
+        expect(await r.aiUsage.costOfMonth('2026-12')).toBe(100);
+      });
+    });
+
+    it('[REQ-IAD22-007] retencion de 35 dias: purgeBefore borra los dias anteriores al corte de cualquier ambito y deja el resto', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        await r.aiUsage.consume(key({ day: '2026-10-30' }), 20);
+        await r.aiUsage.consume({ scope: 'GLOBAL', subjectKey: '', day: '2026-11-01', kind: 'CALL' }, 150);
+        await r.aiUsage.addCost('ASSISTANT', '2026-11-02', 10);
+        await r.aiUsage.consume(key({ day: '2026-11-03' }), 20);
+        expect(await r.aiUsage.purgeBefore('2026-11-03')).toBe(3);
+        expect(await r.aiUsage.used(key({ day: '2026-11-03' }))).toBe(1);
+      });
+    });
+
+    it('[REQ-IAD22-012] consentimiento por usuario, proposito y version: idempotente (conserva el primer instante) y una version nueva no hereda la anterior', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v1')).toBeNull();
+        await r.aiConsents.grant(U1, 'ASSISTANT', 'v1', T0);
+        await r.aiConsents.grant(U1, 'ASSISTANT', 'v1', '2026-12-08T00:00:00.000Z');
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v1')).toEqual({ grantedAt: T0 });
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v2')).toBeNull();
+        expect(await r.aiConsents.find(U1, 'SUGGESTIONS', 'v1')).toBeNull();
+        expect(await r.aiConsents.find(U2, 'ASSISTANT', 'v1')).toBeNull();
+      });
+    });
+  });
+}

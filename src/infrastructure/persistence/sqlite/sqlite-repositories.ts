@@ -31,6 +31,7 @@ import { validateUserPublicProfile, type AuditEntry } from '../../../generated/v
 import { orderPetsForSummary } from '../../../domain/summary/clinical-summary.ts';
 import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
+import { sqliteAiConsentRepository, sqliteAiUsageRepository } from './sqlite-ai-repositories.ts';
 import { sqliteSceneConsentRepository, sqliteSceneRepository } from './sqlite-scene-repositories.ts';
 import { adminCredentialRepository, adminProfileRepository } from './sqlite-admin-credential-repository.ts';
 import { adminNotificationReadRepository } from './sqlite-admin-notification-read-repository.ts';
@@ -1414,6 +1415,8 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     scenes: sqliteSceneRepository(db),
     sceneConsents: sqliteSceneConsentRepository(db),
     sceneEmailQuota: sqliteSceneEmailQuotaRepository(db),
+    aiUsage: sqliteAiUsageRepository(db),
+    aiConsents: sqliteAiConsentRepository(db),
     authIdentities: authIdentityRepository(db),
     oauthFlows: oauthFlowRepository(db),
     adminIdentities: adminIdentityRepository(db),
