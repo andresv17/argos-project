@@ -48,6 +48,7 @@ const invalid = (field: string, detail: string): DomainError => new DomainError(
 
 const IF_MATCH = /^"[A-Za-z0-9_-]{8,64}"$/;
 const ABSENT = 'ABSENT';
+const AI_ENABLED_KEY = 'ai.owner.enabled';
 
 export interface AdminParameterView {
   readonly key: AdminParameterKey;
@@ -142,6 +143,8 @@ export class UpdateAdminParameterUseCase {
       const current = await repositories.adminParameters.find(spec.key);
       // El detalle del 412 no incluye el valor vigente (EDGE-009-016).
       if (parameterEtag(spec.key, current) !== ifMatch) throw new DomainError('ERR-ADMIN-PARAMETER-PRECONDITION-FAILED');
+      // 022 (T3271, decision 4 de Neo): encender el asistente con el driver REAL exige modelo y tope USD fijados; falla cerrado (422) sin escribir. Con `fake` se permite; apagar siempre.
+      if (spec.key === AI_ENABLED_KEY && value === 'true' && this.deps.ai?.realDriver === true) await this.assertAiRealReady(repositories);
       // D9-29: un solo selector; la region se deriva del modelo y no se guarda. Una clave, una auditoria.
       if (COST_KEYS.has(spec.key)) {
         await this.assertDriverModel(repositories, spec.key, value);
@@ -163,6 +166,14 @@ export class UpdateAdminParameterUseCase {
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action: ADMIN_AUDIT_ACTIONS.parameterUpdate, objectRef: spec.key, occurredAt: now, ...(metadata === undefined ? {} : { metadata }) });
       return viewOf(spec, { value, updatedAt: now }, input.adminId, driversOf(this.deps));
     });
+  }
+
+  /** Modelo y tope USD efectivos (fila valida): sin ellos el driver real no puede encenderse (T3275). Sin detalle de valores en el error. */
+  private async assertAiRealReady(repositories: RepositorySet): Promise<void> {
+    for (const key of ['ai.model', 'ai.monthly_usd_cap'] as const) {
+      const raw = (await repositories.adminParameters.find(key))?.value ?? null;
+      if (raw === null || !ADMIN_PARAMETER_CATALOG[key].isEffective(raw)) throw invalid('value', 'Fija el modelo y el tope mensual en USD antes de encender el asistente con el proveedor real.');
+    }
   }
 
   /** Proveedor efectivo: fila valida o defecto del despliegue (o `vertex`, defecto de codigo, sin enrutador). */

@@ -45,8 +45,8 @@ describe('T2073 GET /api/admin/parameters: la clave del catálogo (REQ-ADM15-001
     const r = await g.call(g.root, 'GET', PATHS.parameters);
     expect(r.status).toBe(200);
     const items = (r.json as { items: View[] }).items;
-    expect(items.at(-3)!.key).toBe(ABSENCE_KEY); // 015 Bloque G (D-G1): le siguen public.stats_threshold y public.promo_sources (antes at(-1))
-    expect(items.at(-3)).toMatchObject({ valueType: 'INTEGER', default: '30', value: '30', writable: true, constraints: { min: 14, max: 180 } });
+    expect(items.at(-12)!.key).toBe(ABSENCE_KEY); // 022 (T3271): le siguen las 9 claves ai.*; 015 Bloque G (D-G1): le siguen public.stats_threshold y public.promo_sources (antes at(-1))
+    expect(items.at(-12)).toMatchObject({ valueType: 'INTEGER', default: '30', value: '30', writable: true, constraints: { min: 14, max: 180 } });
   });
 });
 

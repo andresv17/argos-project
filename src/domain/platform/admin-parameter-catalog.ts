@@ -19,6 +19,9 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
+import { AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT } from '../ai/ai-parameters.ts';
+import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
+import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
 import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
 import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
@@ -26,6 +29,19 @@ import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_
 export const SCENE_ENABLED_KEY = 'scene.enabled' as const;
 export const SCENE_PROMPT_BLOCKS_KEY = 'scene.prompt.blocks' as const;
 export { PROMPT_BLOCK_MAX_LENGTH };
+
+/** Claves `ai.*` del panel «Asistente IA» (022, T3271), en el orden de la enmienda 1.8.0. */
+export const AI_ADMIN_KEYS = [
+  'ai.owner.enabled',
+  'ai.owner.daily_quota',
+  'ai.global_daily_cap',
+  'ai.model',
+  'ai.embedding_model',
+  'ai.monthly_usd_cap',
+  'ai.usd_alert_threshold',
+  'ai.cost_input_micro_usd_per_mtok',
+  'ai.cost_output_micro_usd_per_mtok',
+] as const;
 
 /** Orden FIJO del catalogo (el de la respuesta de `listAdminParameters`). */
 export const ADMIN_PARAMETER_KEYS = [
@@ -38,6 +54,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ABSENCE_MIN_INACTIVE_DAYS_KEY,
   PUBLIC_STATS_THRESHOLD_KEY,
   PROMO_SOURCES_KEY,
+  // Feature 022 (T3271, enmienda admin 1.8.0 aprobada por Neo): asistente de IA. `ai.max_output_tokens` queda FUERA del panel (decision 3).
+  ...AI_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -76,6 +94,31 @@ const absenceSpec = PARAMETER_CATALOG[ABSENCE_MIN_INACTIVE_DAYS_KEY];
 /** Entero estricto de 2 o 3 cifras sin ceros a la izquierda ni signo (T2074, TRI-F-31); el rango se comprueba aparte. */
 const isAbsenceDays = (raw: string): boolean => /^[1-9][0-9]{1,2}$/.test(raw) && Number(raw) >= absenceSpec.min && Number(raw) <= absenceSpec.max;
 const isBooleanText = (raw: string): boolean => raw === 'true' || raw === 'false';
+
+/** Entero canonico sin ceros a la izquierda ni signo, dentro de `[min, max]` (`0` solo si `min` es 0). */
+const canonicalInRange = (min: number, max: number) => (raw: string): boolean => /^(0|[1-9][0-9]{0,15})$/.test(raw) && Number(raw) >= min && Number(raw) <= max;
+const AI_COST_MAX = 1_000_000_000;
+const AI_EMBEDDING_PATTERN = /^[a-z0-9][a-z0-9._-]{2,80}$/;
+
+function aiInteger(key: (typeof AI_ADMIN_KEYS)[number], defaultValue: string, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue, constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+
+/** Claves `ai.*` (022, T3271). Defectos del codigo (D22-09); modelo, embedding y tope USD nacen SIN FIJAR (valor vacio = «sin fijar», lo decide Neo, D22-10); el interruptor nace APAGADO (INV-022-005). */
+const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.enabled': { key: 'ai.owner.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente de IA del dueño', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'ai.owner.daily_quota': aiInteger('ai.owner.daily_quota', String(AI_OWNER_DAILY_QUOTA_DEFAULT), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max, 'Preguntas al asistente por usuario y día'),
+  'ai.global_daily_cap': aiInteger('ai.global_daily_cap', String(AI_GLOBAL_DAILY_CAP_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por día'),
+  'ai.model': { key: 'ai.model', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Modelo del asistente de IA', isCanonical: isSafeAiModel, isEffective: isSafeAiModel },
+  'ai.embedding_model': { key: 'ai.embedding_model', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Modelo de embeddings de las sugerencias', isCanonical: (raw) => AI_EMBEDDING_PATTERN.test(raw), isEffective: (raw) => AI_EMBEDDING_PATTERN.test(raw) },
+  // Decision 5 (Neo): USD ENTEROS; el dominio lo convierte a micro-USD.
+  'ai.monthly_usd_cap': aiInteger('ai.monthly_usd_cap', '', 1, AI_MONTHLY_USD_CAP_MAX, 'Tope mensual de gasto del asistente de IA en USD'),
+  'ai.usd_alert_threshold': aiInteger('ai.usd_alert_threshold', String(AI_USD_ALERT_DEFAULT_PERCENT), 1, 100, 'Porcentaje del tope USD que dispara la alerta'),
+  // Decision 2 (Neo): tarifas editables.
+  'ai.cost_input_micro_usd_per_mtok': aiInteger('ai.cost_input_micro_usd_per_mtok', '0', 0, AI_COST_MAX, 'Tarifa estimada de entrada (micro-USD por millón de tokens)'),
+  'ai.cost_output_micro_usd_per_mtok': aiInteger('ai.cost_output_micro_usd_per_mtok', '0', 0, AI_COST_MAX, 'Tarifa estimada de salida (micro-USD por millón de tokens)'),
+};
 
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
   [ALBUM_MAX_PHOTOS_PER_PET_KEY]: {
@@ -174,8 +217,8 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
     isCanonical: (raw) => parsePromoSources(raw) !== null,
     isEffective: (raw) => parsePromoSources(raw) !== null,
   },
+  ...AI_SPECS,
 };
-
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 
 /** Valor efectivo y su origen para una fila cruda (`null` = fila ausente). */
