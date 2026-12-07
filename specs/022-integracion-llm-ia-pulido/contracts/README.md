@@ -1,4 +1,6 @@
 # Contratos de la Feature 022 (por redactar, tras las decisiones de Neo)
+**Redactado:** `openapi/about-cache.openapi.yaml` 0.1.0 `DRAFT` (2026-12-07, orden de Neo): enmienda aditiva de `GET /api/about` (ETag sha256, `Cache-Control: no-cache`, `304` con `If-None-Match`) sobre `010/about.openapi.yaml` (no se edita; el 200 no cambia); compilaría a `v44` al aprobarse.
+
 No hay contratos escritos todavía: su forma depende de D22-05, D22-07 y D22-16 (ya aprobadas; D22-06 diferida con el Bloque G). Cada uno nace `DRAFT` por tarea `[CONTRACT]` de `/architect` y solo Neo lo pasa a `APPROVED`. Nada de esto toca `specs/001..021/contracts/**` ni `src/generated/**`.
 
 | Contrato | Tarea | Contenido previsto |
