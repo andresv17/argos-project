@@ -203,6 +203,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
   const [restoreFocus, setRestoreFocus] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const fileInput = (): HTMLElement | null => (idPrefix === undefined ? document.getElementById('avatar-file') : document.getElementById(`${idPrefix}-file`));
   const size: ImageSize | null = bitmap === null ? null : { width: bitmap.width, height: bitmap.height };
 
   useEffect(() => {
@@ -216,7 +217,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
   // 2.4.3: al cerrar el editor o quitar la foto los botones se desmontan; el foco vuelve al selector de archivo (o al título del panel, con tabindex -1).
   useEffect(() => {
     if (!restoreFocus || busy) return;
-    const target = document.getElementById(`${idPrefix ?? 'avatar'}-file`) ?? document.getElementById('avatar-title');
+    const target = fileInput() ?? document.getElementById('avatar-title');
     if (target !== null && target.tabIndex < 0 && target.getAttribute('tabindex') === null) target.setAttribute('tabindex', '-1');
     target?.focus();
     setRestoreFocus(false);
@@ -227,7 +228,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
     setCrop(null);
   }, []);
   const cancel = (): void => {
-    const input = document.getElementById(`${idPrefix ?? 'avatar'}-file`);
+    const input = fileInput();
     if (input instanceof HTMLInputElement) input.value = '';
     reset();
     setStatus('');
