@@ -5,10 +5,11 @@
  * @implements REQ-MPT17-004, REQ-CON14-001, REQ-CON14-004, EDGE-014-007
  */
 import { RING } from './RegistroPanel.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Copy del aviso de consulta (017, REQ-MPT17-004, acta /sati T2330 §2): fuente unica. A = titular (con el boton «Gestionar en Mis mascotas»); B = sin enlace. */
 export const CONSULT_BANNER_COPY = {
-  intro: (petName: string, contextLabel: string): string => `Estás en modo consulta de tus Tipis. Ves a ${petName} desde ${contextLabel}.`,
+  intro: (petName: string, contextLabel: string): string => `Estás en modo consulta de tus ${HP.p}. Ves a ${petName} desde ${contextLabel}.`,
   withManage: 'Para editar su perfil o registrar datos, usa «Gestionar en Mis mascotas».',
   withoutManage: 'Desde aquí solo puedes consultar su ficha.',
 } as const;

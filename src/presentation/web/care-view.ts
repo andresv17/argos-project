@@ -6,6 +6,7 @@
 import { MAX_ROUTINES_PER_PET, MAX_ROUTINE_ROWS_PER_PET } from './care-limits.ts';
 import { BRAND_NAME } from './brand.ts';
 import type { CareKind, CareOccurrenceView, CareRoutineView, CaregiverLevel, ConflictInfo, DoseUnit, MyCareAccessView, OccurrenceState } from './care-api.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 /** Avisos de límites de producto (REQ-CAR12-008): sin consejo clínico (literal del contrato) y sin recordatorios. */
 export const CARE_LIMITS_NOTICE = 'Las instrucciones las define el propietario; ante dudas consulta al veterinario';
@@ -94,11 +95,11 @@ export const routineLimitErrorText = (activeCount: number): string => (activeCou
 
 /* ---- Copy del acceso del cuidador (015, REQ-CUI15-002): sin jerga ---- */
 /** T2819 (REQ-CLI20-008): título de la tarjeta superior; «Qué puede hacer cada cuidador» pasa a subtítulo. */
-export const CARE_ACCESS_TITLE = 'Cuidadores registrados en tu tipi';
+export const CARE_ACCESS_TITLE = `Cuidadores registrados en tu ${HP.s}`;
 export const CARE_ACCESS_SUBTITLE = 'Qué puede hacer cada cuidador';
 /** Texto del InfoTip junto al aviso de acceso (aprobado por Neo en T2704). */
-export const CARE_ACCESS_INFOTIP = 'El cuidador debe tener cuenta creada en la plataforma y haber sido agregado antes al Tipi con rol Cuidador.';
-export const CARE_ACCESS_REQUIREMENT = 'Para dar acceso, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.';
+export const CARE_ACCESS_INFOTIP = `El cuidador debe tener cuenta creada en la plataforma y haber sido agregado antes ${HP.al} con rol Cuidador.`;
+export const CARE_ACCESS_REQUIREMENT = `Para dar acceso, el cuidador debe ser miembro activo de ${HP.una} con rol Cuidador y tener esta mascota asignada.`;
 export const CARE_LEVEL_LINES: readonly string[] = [
   'Ver: la persona ve las rutinas y lo ya registrado.',
   'Registrar: además puede marcar tomas y comidas como hechas.',
@@ -138,7 +139,7 @@ export const CARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
 export const CARE_PURPOSE_BODY =
   'El Modo cuidador sirve para cuidar juntos a una mascota. Aquí ves qué hay que hacer hoy (medicinas, comidas, paseos y otras tareas), marcas lo que ya se hizo y revisas lo que pasó antes. Así, cuando varias personas cuidan a la misma mascota, todas saben qué falta y qué ya está hecho.';
 export const CARE_PURPOSE_TIPI =
-  'Aquí ves las mascotas de este Tipi. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.';
+  `Aquí ves las mascotas de ${HP.esta}. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.`;
 export const CARE_PURPOSE_OWNER = 'Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.';
 export const CARE_PURPOSE_CAREGIVER = 'Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.';
 export const HCARE_BLOCK_FILTER_LINE = 'Elige de qué mascotas quieres ver los pendientes y el historial.';
@@ -150,11 +151,11 @@ export const careBlockRoutinesLine = (petName: string): string => `Crea, cambia 
 export const HCARE_TITLE = 'Modo cuidador';
 
 /** Descripcion bajo el titulo de Modo cuidador del Tipi (T2363, REQ-UXC17-001; copy del acta sati T2360 §1; sin «solo lectura», EDGE-012-049). */
-export const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
+export const HCARE_INTRO = `Revisa las rutinas de cuidado de hoy de las mascotas de ${HP.esta} y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.`;
 export const HCARE_LOADING = 'Cargando pendientes…';
-export const HCARE_NO_PETS = 'Este Tipi aún no tiene mascotas. Agrega una desde Mascotas.';
-export const HCARE_NO_ROUTINES = 'Las mascotas de este Tipi aún no tienen rutinas de cuidado.';
-export const HCARE_NO_ACCESS = 'No hay pendientes de cuidado para ti en este Tipi hoy. Si cuidas una mascota, su propietario puede darte acceso.';
+export const HCARE_NO_PETS = `${HP.Esta} aún no tiene mascotas. Agrega una desde Mascotas.`;
+export const HCARE_NO_ROUTINES = `Las mascotas de ${HP.esta} aún no tienen rutinas de cuidado.`;
+export const HCARE_NO_ACCESS = `No hay pendientes de cuidado para ti en ${HP.esta} hoy. Si cuidas una mascota, su propietario puede darte acceso.`;
 export const HCARE_NONE_TODAY = 'Sin pendientes hoy.';
 export const HCARE_ALL_DONE = 'Todo al día por hoy.';
 export const HCARE_NO_NEXT = 'Sin rutinas programadas en los próximos 7 días.';

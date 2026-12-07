@@ -17,6 +17,7 @@ import { BRAND_NAME } from '../brand.ts';
 import { NEUTRAL_SCOPE_LABEL, type ClinicalPetView, type ShareScopeName, type SharedSummaryViewModel } from '../share-api.ts';
 import { SEVERITY_LABEL, SYMPTOM_TYPE_LABEL } from '../symptoms.ts';
 import { decimalEs, DEWORMING_TYPE_LABEL, formatCalendarDate, formatUtcStamp, labelOf, PARAMETER_CATEGORY_LABEL, SEX_LABEL, SPECIES_LABEL } from '../share-view.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 export type { SharedSummaryViewModel };
 export { formatUtcStamp };
@@ -348,7 +349,7 @@ export function summaryHeading(scope: ShareScopeName, pets: ReadonlyArray<{ read
     case 'HOUSEHOLD':
       return {
         multi: true,
-        title: `Resumen clínico · Tipi compartido · ${pets.length} mascotas`,
+        title: `Resumen clínico · ${HP.s} compartida · ${pets.length} mascotas`,
       };
     case 'PETS':
       return {

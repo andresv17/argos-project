@@ -7,6 +7,7 @@
  */
 import type { Notification, NotificationParams, NotificationsApi } from './notifications-api.ts';
 import { resolveNotificationTarget } from './notification-routes.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 export type NotificationItem = Notification;
 
@@ -163,7 +164,7 @@ export function notificationText(type: string, params: Readonly<Record<string, s
     case 'CO_OWNER_INVITE_RECEIVED':
       return 'Te invitaron a ser co-propietario de una mascota.';
     case 'HOUSEHOLD_INVITE_RECEIVED':
-      return 'Te invitaron a un Tipi.';
+      return `Te invitaron a ${HP.una}.`;
     case 'OWNER_REQUEST_PENDING':
       return who === undefined || params['petName'] === undefined ? `Hay una solicitud sobre ${pet} que falta aprobar.` : `${who} pidió un cambio en ${pet}. Falta tu aprobación.`;
     case 'OWNER_REQUEST_DECIDED':
@@ -199,7 +200,7 @@ export function notificationText(type: string, params: Readonly<Record<string, s
     case 'INVITE_ACCEPTED':
       return params['petName'] === undefined ? `${actor} aceptó tu invitación.` : `${actor} aceptó tu invitación a ${pet}.`;
     case 'MEMBER_LEFT':
-      return params['petName'] === undefined ? `${actor} dejó el Tipi.` : `${actor} dejó ${pet}.`;
+      return params['petName'] === undefined ? `${actor} dejó ${HP.la}.` : `${actor} dejó ${pet}.`;
     case 'VACCINE_DUE_SOON':
       return when === '' ? `La vacuna de ${pet} vence pronto.` : `La vacuna de ${pet} vence ${when}.`;
     case 'DEWORMING_DUE_SOON':

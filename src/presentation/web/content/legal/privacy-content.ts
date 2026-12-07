@@ -5,6 +5,7 @@
  * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003
  */
 import type { LegalDocumentContent } from './legal-segments.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../../terms.ts';
 
 export const PRIVACY_CONTENT: LegalDocumentContent = {
   title: 'Política de privacidad de Tipi',
@@ -26,7 +27,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Tipi es una herramienta de registro personal para llevar la salud y los datos biométricos de tus mascotas: fichas, registros clínicos, archivos, fotos y, de forma opcional, una escena del Tipi en pixel art generada con inteligencia artificial. Es informativa y no sustituye la consulta, el diagnóstico ni el tratamiento de un veterinario.',
+            `Tipi es una herramienta de registro personal para llevar la salud y los datos biométricos de tus mascotas: fichas, registros clínicos, archivos, fotos y, de forma opcional, una escena ${HP.del} en pixel art generada con inteligencia artificial. Es informativa y no sustituye la consulta, el diagnóstico ni el tratamiento de un veterinario.`,
           ],
         },
       ],
@@ -42,8 +43,8 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
               ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo si lo indicas, idioma y zona horaria. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta.',
             ],
             [
-              { strong: 'Mascotas y Tipi' },
-              ': fichas, registros de salud, archivos y fotos que subes tú, y la composición de tu Tipi y de sus miembros.',
+              { strong: `Mascotas y ${HP.s}` },
+              `: fichas, registros de salud, archivos y fotos que subes tú, y la composición de tu ${HP.s} y de sus miembros.`,
             ],
             [
               { strong: 'Registros técnicos y de auditoría' },
@@ -84,7 +85,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '6. Inteligencia artificial: la escena del Tipi (opcional)',
+      heading: `6. Inteligencia artificial: la escena ${HP.del} (opcional)`,
       blocks: [
         {
           kind: 'p',
@@ -132,9 +133,9 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           ordered: true,
           items: [
             [
-              'la foto de tu Tipi, si la subiste y consentiste, ',
+              `la foto de tu ${HP.s}, si la subiste y consentiste, `,
               { strong: 'solo cuando la escena se genera desde cero' },
-              ' (primera generación, cambio de la foto del Tipi o regeneración completa); en los cambios parciales (incrementales) no se vuelve a enviar;',
+              ` (primera generación, cambio de la foto ${HP.del} o regeneración completa); en los cambios parciales (incrementales) no se vuelve a enviar;`,
             ],
             ['la foto de cada mascota de la que eres Propietario Legal, si consentiste y cuando la escena incluye o conserva a la mascota;'],
             ['la imagen de la escena anterior, cuando solo se cambian algunas mascotas;'],
@@ -158,7 +159,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           kind: 'p',
           segments: [
             { strong: 'No subas fotos con personas' },
-            ': Tipi no detecta personas, y las fotos pueden mostrar a alguien sin que lo notes, en especial menores. La imagen del Tipi la ven todos los miembros activos del Tipi.',
+            `: Tipi no detecta personas, y las fotos pueden mostrar a alguien sin que lo notes, en especial menores. La imagen ${HP.del} la ven todos los miembros activos ${HP.del}.`,
           ],
         },
         {
@@ -174,7 +175,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           kind: 'p',
           segments: [
             { strong: 'Sin respaldo' },
-            ': la foto del Tipi y las escenas generadas no se incluyen en el respaldo de la cuenta ni se restauran al importarlo. Tampoco se incluyen las imágenes de las mascotas ni los archivos clínicos; el respaldo solo lleva, si la escribiste en la ficha, la dirección (URL) del avatar de cada mascota, no la imagen.',
+            `: la foto ${HP.del} y las escenas generadas no se incluyen en el respaldo de la cuenta ni se restauran al importarlo. Tampoco se incluyen las imágenes de las mascotas ni los archivos clínicos; el respaldo solo lleva, si la escribiste en la ficha, la dirección (URL) del avatar de cada mascota, no la imagen.`,
           ],
         },
       ],
@@ -243,7 +244,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
               { strong: 'eliminar tu cuenta y tus datos' },
               ' desde la sección «Cuenta» (',
               { code: '/cuenta' },
-              ', zona de peligro). Si tu cuenta usa contraseña, debes confirmar con tu contraseña, escribir la frase de confirmación y haber descargado antes el respaldo de la cuenta. Si tu cuenta se creó con Google (sin contraseña), confirmas de nuevo con Google y escribes la frase de confirmación; descargar el respaldo es opcional. La eliminación borra tu cuenta, tus mascotas con sus registros, tus archivos, fotos y avatares y tus sesiones. Si eres propietario de un Tipi y su único miembro activo, el Tipi se elimina con la cuenta. La eliminación se bloquea mientras seas propietario de un Tipi con otros miembros activos o tengas mascotas asignadas a un Tipi con otros miembros activos: antes debes transferirlas o desasignarlas.',
+              `, zona de peligro). Si tu cuenta usa contraseña, debes confirmar con tu contraseña, escribir la frase de confirmación y haber descargado antes el respaldo de la cuenta. Si tu cuenta se creó con Google (sin contraseña), confirmas de nuevo con Google y escribes la frase de confirmación; descargar el respaldo es opcional. La eliminación borra tu cuenta, tus mascotas con sus registros, tus archivos, fotos y avatares y tus sesiones. Si eres propietario de ${HP.una} y su único miembro activo, ${HP.la} se elimina con la cuenta. La eliminación se bloquea mientras seas propietario de ${HP.una} con otros miembros activos o tengas mascotas asignadas a ${HP.una} con otros miembros activos: antes debes transferirlas o desasignarlas.`,
             ],
             [
               'Restos técnicos pueden permanecer en respaldos internos temporales con retención acotada que se purgan automáticamente (plazos concretos: pendiente de validación legal; no se publican cifras).',

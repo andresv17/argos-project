@@ -5,6 +5,7 @@
  * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003
  */
 import type { LegalDocumentContent } from './legal-segments.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../../terms.ts';
 
 export const TERMS_CONTENT: LegalDocumentContent = {
   title: 'Términos de uso de Tipi',
@@ -72,11 +73,11 @@ export const TERMS_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '6. Tipis compartidos',
+      heading: `6. ${HP.p} compartidas`,
       blocks: [
         {
           kind: 'p',
-          segments: ['Si compartes un Tipi, los demás miembros pueden ver lo que su rol permite, incluida la imagen del Tipi. Eres responsable de a quién invitas.'],
+          segments: [`Si compartes ${HP.una}, los demás miembros pueden ver lo que su rol permite, incluida la imagen ${HP.del}. Eres responsable de a quién invitas.`],
         },
       ],
     },

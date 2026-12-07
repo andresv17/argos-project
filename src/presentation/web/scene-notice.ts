@@ -11,14 +11,15 @@
  * @implements REQ-ESC6-021, REQ-ESC6-023, REQ-ESC6-025, REQ-ESC6-026, EDGE-ESC6-018, EDGE-ESC6-023, SC-ESC6-033, SC-ESC6-036, SC-ESC6-040, SC-ESC6-067
  */
 import type { GrantSceneConsentBody, SceneViewData } from './scene-api.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 /** Igual a `SCENE_NOTICE_VERSION` del servidor: subió a '2' con el aviso final (T950) y a '3' con la biografía enviada (T964, enmienda 2026-11-24). */
 export const NOTICE_VERSION = '3';
 export const NOTICE_PROVIDER_ID = 'vertex-gemini-image';
 /** Igual a `SCENE_GLOBAL_NOTICE_VERSION` del servidor (D9-27 (5)): variante del aviso mientras la región efectiva es `global`; pide reconsentir solo entonces. */
 export const NOTICE_GLOBAL_VERSION = '3-global';
-export const NOTICE_TITLE = 'Crear la imagen de tu Tipi con inteligencia artificial';
-export const NOTICE_INTRO = 'Para dibujar tu Tipi y tus mascotas en pixel art, enviamos imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.';
+export const NOTICE_TITLE = `Crear la imagen de tu ${HP.s} con inteligencia artificial`;
+export const NOTICE_INTRO = `Para dibujar tu ${HP.s} y tus mascotas en pixel art, enviamos imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.`;
 
 export interface NoticeSection {
   readonly title: string;
@@ -58,7 +59,7 @@ export const NOTICE_SECTIONS: readonly NoticeSection[] = [
     title: '5. No subas fotos con personas',
     paragraphs: [
       'Las fotos del hogar y de las mascotas pueden mostrar personas sin que lo notes, como personas fortuitas al fondo. Tipi no detecta personas: no subas fotos donde aparezca alguien, en especial menores.',
-      'La imagen de tu Tipi la verán todos sus miembros activos. Si el dueño de una mascota no consintió, esa mascota aparece sin su foto.',
+      `La imagen de tu ${HP.s} la verán todos sus miembros activos. Si el dueño de una mascota no consintió, esa mascota aparece sin su foto.`,
     ],
   },
   {

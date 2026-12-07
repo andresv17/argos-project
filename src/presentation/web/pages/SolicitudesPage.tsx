@@ -30,6 +30,7 @@ import { useSession } from '../session.tsx';
 import { countPendingRequests, OPEN_OWNER_REQUEST_STATUSES, type Schemas } from '../view-model.ts';
 import { usePendingRequests } from './AppShell.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 type InvitationView = Schemas['InvitationView'];
 
@@ -42,13 +43,13 @@ export type GroupState<T> = { readonly kind: 'loading' } | { readonly kind: 'err
 const GROUP_TITLE: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'Aprobaciones y solicitudes de propiedad',
   'co-propiedad': 'Invitaciones de co-propiedad recibidas',
-  tipi: 'Invitaciones de Tipi recibidas',
+  tipi: `Invitaciones de ${HP.s} recibidas`,
   disputas: 'Reclamaciones y disputas',
 };
 const GROUP_SUBTITLE: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'Solicitudes para transferir o asignar propietarios',
   'co-propiedad': 'Invitaciones para compartir el cuidado',
-  tipi: 'Invitaciones para unirte a un Tipi de otra persona',
+  tipi: `Invitaciones para unirte a ${HP.una} de otra persona`,
   disputas: 'Casos abiertos de microchips o propiedad',
 };
 const GROUP_ICON: Readonly<Record<SolicitudGroupId, { readonly icon: IconName; readonly tone: string }>> = {
@@ -60,13 +61,13 @@ const GROUP_ICON: Readonly<Record<SolicitudGroupId, { readonly icon: IconName; r
 const GROUP_NOUN: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'las aprobaciones',
   'co-propiedad': 'las invitaciones de co-propiedad',
-  tipi: 'las invitaciones de Tipi',
+  tipi: `las invitaciones de ${HP.s}`,
   disputas: 'las reclamaciones y disputas',
 };
 const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'No tienes aprobaciones ni solicitudes de propiedad pendientes.',
   'co-propiedad': 'No tienes invitaciones de co-propiedad pendientes.',
-  tipi: 'No tienes invitaciones de Tipi pendientes.',
+  tipi: `No tienes invitaciones de ${HP.s} pendientes.`,
   disputas: 'No tienes reclamaciones ni disputas de microchip.',
 };
 
@@ -77,7 +78,7 @@ const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
 export const GROUP_TIP: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.',
   'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.',
-  tipi: 'Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.',
+  tipi: `${HP.Una} es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.`,
   disputas: 'Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.',
 };
 
@@ -87,7 +88,7 @@ function EmptyLink({ id }: { readonly id: SolicitudGroupId }): JSX.Element | nul
   if (id === 'disputas') return null;
   return id === 'tipi' ? (
     <Link to="/households" className={LINK_CLASS}>
-      Ver mis Tipis
+      Ver mis {HP.p}
     </Link>
   ) : (
     <Link to="/" className={LINK_CLASS}>

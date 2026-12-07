@@ -14,6 +14,7 @@ import { HOUSEHOLD_LIMIT_NOTICE } from '../household-limit.ts';
 import type { Schemas } from '../view-model.ts';
 import { Button } from './Field.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Fila de solicitud en el formato del draft 8 (019 feedback F1): círculo con icono, texto a la izquierda y acciones a la derecha. */
 const ROW_CLASS = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-black/[0.03] bg-clay/50 p-5 sm:flex-row sm:items-center sm:justify-between';
@@ -167,7 +168,7 @@ export function TipiInvitationRows({
           {HOUSEHOLD_LIMIT_NOTICE}
         </p>
       ) : null}
-      <ul className="grid min-w-0 gap-2" aria-label="Invitaciones de Tipi recibidas">
+      <ul className="grid min-w-0 gap-2" aria-label={`Invitaciones de ${HP.s} recibidas`}>
         {invitations.map((inv) => (
           <li key={inv.household.id} className={ROW_CLASS}>
             <div className="flex min-w-0 items-center gap-4">
@@ -177,10 +178,10 @@ export function TipiInvitationRows({
               </p>
             </div>
             <div className={ACTIONS_CLASS}>
-              <Button disabled={atLimit || busy} ariaLabel={`Aceptar la invitación al Tipi ${inv.household.name}`} {...(atLimit ? { describedBy: 'invitations-limit-notice' } : {})} onClick={() => onAccept(inv.household.id)}>
+              <Button disabled={atLimit || busy} ariaLabel={`Aceptar la invitación ${HP.al} ${inv.household.name}`} {...(atLimit ? { describedBy: 'invitations-limit-notice' } : {})} onClick={() => onAccept(inv.household.id)}>
                 Aceptar
               </Button>
-              <Button variant="secondary" disabled={busy} ariaLabel={`Rechazar la invitación al Tipi ${inv.household.name}`} onClick={() => onDecline(inv.household.id)}>
+              <Button variant="secondary" disabled={busy} ariaLabel={`Rechazar la invitación ${HP.al} ${inv.household.name}`} onClick={() => onDecline(inv.household.id)}>
                 Rechazar
               </Button>
             </div>
