@@ -17,6 +17,8 @@ Migraciones aditivas por motor (PG `0052`, `0053`; SQLite `0056`, `0057`). Sin c
 `id`, `name`, `message` (≤ 600), `photo_object_id` (medios, prefijo `suggestions/`), `position`, `active`, `created_at`. Cabecera: foto `EquipoCompleto` y texto en parámetros (`suggestions.header_text`) y en el mismo almacén de medios.
 
 ## Parámetros de catálogo (plataforma)
+(La cuota de IA es por usuario y día, no por mascota ni por ubicación; el selector de Manada no añade tablas ni columnas y no persiste la mascota elegida ni el texto.)
+
 `ai.owner.enabled`, `ai.vet.enabled`, `ai.owner.daily_quota`, `ai.vet.daily_quota`, `ai.global_daily_cap`, `ai.model`, `ai.embedding_model`, `ai.max_output_tokens`, `suggestions.enabled`, `suggestions.daily_limit`, `suggestions.pending_cap`, `suggestions.header_text` (AD-22-10).
 
 ## Sin datos persistentes
