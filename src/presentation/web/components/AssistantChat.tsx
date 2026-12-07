@@ -33,28 +33,33 @@ import {
   WITHDRAW_CONFIRM_YES,
   WITHDRAW_FAILED,
   YOU_LABEL,
-  askErrorView,
   disabledTexts,
   panelHeading,
   placeholderQuestion,
-  QUESTION_INVALID_TEXT,
   questionHint,
   questionLabel,
   quotaExhaustedTexts,
   quotaLine,
   refusalTexts,
-  trimTurns,
-  validateDraft,
   type AskErrorView,
   type AssistantScope,
   type Turn,
 } from '../assistant-view.ts';
+import { askOnce, conversationFor, emptyConversation, type Conversation } from '../assistant-session.ts';
 import { useDialogFocus } from '../dialog-focus.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 
 export type AssistantPhase = 'LOADING' | 'LOAD_ERROR' | 'DISABLED' | 'NOTICE' | 'CHAT';
 const RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+
+/** Selector de la Manada: solo las mascotas con lectura clínica; `goneName` anuncia que la elegida dejó de ser accesible (EDGE-022-017). */
+export interface HerdSelectorProps {
+  readonly pets: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  readonly selectedId: string;
+  readonly onSelect: (id: string) => void;
+  readonly goneName: string | null;
+}
 
 export interface AssistantChatViewProps {
   readonly idPrefix: string;
@@ -77,9 +82,9 @@ export interface AssistantChatViewProps {
   readonly emptyLog: string | null;
   /** `false`: no se puede escribir todavía (Manada sin mascota elegida o sin mascotas elegibles). */
   readonly canWrite: boolean;
-  /** Manada: selector nativo de UNA mascota (se dibuja bajo el aviso fijo). */
-  readonly selector?: ReactNode;
-  /** Manada sin mascotas elegibles: bloque con la explicación (en gris) en lugar del chat. */
+  /** Manada (T3279): selector NATIVO de UNA mascota bajo el aviso fijo; `undefined` en la ficha. */
+  readonly herd?: HerdSelectorProps;
+  /** Manada sin mascotas elegibles: bloque con la explicación en gris y selector, campo y «Enviar» inactivos. */
   readonly noEligible?: boolean;
   readonly textareaRef: RefObject<HTMLTextAreaElement>;
   readonly onDraft: (value: string) => void;
@@ -189,7 +194,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
   const noticePhase = phase === 'NOTICE';
   const fieldDisabled = noticePhase || pending || !canWrite || exhausted;
   const hint = noticePhase ? CONSENT_REASON : exhausted ? exhaustedTexts.hint : !canWrite ? (props.noEligible === true ? HERD_TEXT.noEligibleQuestionHint : questionHint(null)) : questionHint(petName);
-  const logLine = noticePhase ? EMPTY_BEFORE_CONSENT : turns.length === 0 ? props.emptyLog : null;
+  const logLine = props.noEligible === true ? null : noticePhase ? EMPTY_BEFORE_CONSENT : turns.length === 0 ? props.emptyLog : null;
 
   return (
     <section aria-labelledby={headingId} className="grid min-w-0 gap-4">
@@ -199,7 +204,37 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
         <span>{ASSISTANT_DISCLAIMER}</span>
       </p>
 
-      {props.selector}
+      {props.herd === undefined ? null : (
+        <div className="grid gap-1">
+          <label htmlFor={`${id}-select`} className="text-sm font-semibold text-slate-800">
+            {HERD_TEXT.selectLabel}
+          </label>
+          <select
+            id={`${id}-select`}
+            value={props.herd.selectedId}
+            disabled={props.noEligible === true || exhausted}
+            aria-describedby={`${id}-select-hint`}
+            onChange={(event) => props.herd?.onSelect(event.target.value)}
+            className={`min-h-[48px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
+          >
+            <option value="">{HERD_TEXT.selectPlaceholder}</option>
+            {props.herd.pets.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <p id={`${id}-select-hint`} className="text-xs text-text-muted">
+            {props.noEligible === true ? HERD_TEXT.noEligibleSelectHint : HERD_TEXT.selectHint}
+          </p>
+        </div>
+      )}
+      {props.herd?.goneName === null || props.herd === undefined ? null : (
+        <StatusBubble variant="error">
+          <span className="block font-semibold">{HERD_TEXT.goneTitle(props.herd.goneName)}</span>
+          <span className="block">{HERD_TEXT.goneBody}</span>
+        </StatusBubble>
+      )}
 
       {props.noEligible === true ? (
         <div id={`${id}-none`} className="flex gap-3 rounded-block border border-slate-300 bg-slate-100 p-4 text-sm text-slate-800">
@@ -264,56 +299,54 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
         </StatusBubble>
       ) : null}
 
-      {props.noEligible === true ? null : (
-        <form
-          className="grid gap-3"
-          aria-label={`Hacer una pregunta${petName === null ? '' : ` sobre ${petName}`}`}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!fieldDisabled) props.onSubmit();
-          }}
-        >
-          <div className="grid gap-1">
-            <label htmlFor={questionId} className="text-sm font-semibold text-slate-800">
-              {questionLabel(petName)}
-            </label>
-            <textarea
-              id={questionId}
-              ref={props.textareaRef}
-              rows={3}
-              maxLength={500}
-              value={draft}
-              disabled={fieldDisabled}
-              aria-describedby={`${hintId} ${quotaId}`}
-              {...(fieldError === null ? {} : { 'aria-invalid': true })}
-              placeholder={placeholderQuestion()}
-              onChange={(event) => props.onDraft(event.target.value)}
-              className={`min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
-            />
-            <p id={hintId} className="text-xs text-text-muted">
-              {hint}
-            </p>
-            {fieldError === null ? null : <StatusBubble variant="error">{fieldError}</StatusBubble>}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={fieldDisabled}>
-              {ASSISTANT_SEND}
+      <form
+        className="grid gap-3"
+        aria-label={`Hacer una pregunta${petName === null ? '' : ` sobre ${petName}`}`}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!fieldDisabled) props.onSubmit();
+        }}
+      >
+        <div className="grid gap-1">
+          <label htmlFor={questionId} className="text-sm font-semibold text-slate-800">
+            {questionLabel(petName)}
+          </label>
+          <textarea
+            id={questionId}
+            ref={props.textareaRef}
+            rows={3}
+            maxLength={500}
+            value={draft}
+            disabled={fieldDisabled}
+            aria-describedby={props.noEligible === true ? hintId : `${hintId} ${quotaId}`}
+            {...(fieldError === null ? {} : { 'aria-invalid': true })}
+            placeholder={placeholderQuestion()}
+            onChange={(event) => props.onDraft(event.target.value)}
+            className={`min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
+          />
+          <p id={hintId} className="text-xs text-text-muted">
+            {hint}
+          </p>
+          {fieldError === null ? null : <StatusBubble variant="error">{fieldError}</StatusBubble>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={fieldDisabled}>
+            {ASSISTANT_SEND}
+          </Button>
+          {failure?.retry === true ? (
+            <Button variant="secondary" onClick={props.onRetry} disabled={pending}>
+              {ASSISTANT_RETRY}
             </Button>
-            {failure?.retry === true ? (
-              <Button variant="secondary" onClick={props.onRetry} disabled={pending}>
-                {ASSISTANT_RETRY}
-              </Button>
-            ) : null}
-          </div>
-          {noticePhase ? null : (
-            <p id={quotaId} className="text-sm text-text-muted">
-              {quotaLine(quota.remaining, quota.dailyLimit)}
-            </p>
-          )}
-        </form>
-      )}
+          ) : null}
+        </div>
+        {noticePhase || props.noEligible === true ? null : (
+          <p id={quotaId} className="text-sm text-text-muted">
+            {quotaLine(quota.remaining, quota.dailyLimit)}
+          </p>
+        )}
+      </form>
 
-      {noticePhase ? null : (
+      {noticePhase || props.noEligible === true ? null : (
         <div className="grid gap-3">
           <RetentionDetails id={id} />
           {props.confirmWithdraw ? (
@@ -367,7 +400,7 @@ export interface AssistantChatProps {
   readonly headingLevel?: 3 | 4;
   /** Mascota de la conversación (`null` = Manada sin elegir); cambiar de mascota descarta los turnos (REQ-IAD22-014). */
   readonly pet: { readonly id: string; readonly name: string } | null;
-  readonly selector?: ReactNode;
+  readonly herd?: HerdSelectorProps;
   readonly noEligible?: boolean;
   /** Texto de la primera línea del registro al elegir/cambiar de mascota (Manada). */
   readonly emptyLog?: string | null;
@@ -376,22 +409,13 @@ export interface AssistantChatProps {
   readonly api?: AssistantApi;
 }
 
-interface Conversation {
-  readonly petId: string | null;
-  readonly turns: readonly Turn[];
-  readonly draft: string;
-  readonly failure: AskErrorView | null;
-  readonly fieldError: string | null;
-}
-const EMPTY = (petId: string | null): Conversation => ({ petId, turns: [], draft: '', failure: null, fieldError: null });
-
 /** Contenedor: estado del servidor + conversación en memoria. La conversación se deriva por `petId`: con otra mascota se ve vacía aunque el estado aún guarde la anterior. */
-export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, selector, noEligible, emptyLog, onPetGone, api: injected }: AssistantChatProps): JSX.Element {
+export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, noEligible, emptyLog, onPetGone, api: injected }: AssistantChatProps): JSX.Element {
   const api = useMemo(() => injected ?? createAssistantApi(), [injected]);
   const [phase, setPhase] = useState<AssistantPhase>('LOADING');
   const [status, setStatus] = useState<AssistantStatusData | null>(null);
   const [noticeOutdated, setNoticeOutdated] = useState(false);
-  const [conv, setConv] = useState<Conversation>(EMPTY(pet?.id ?? null));
+  const [conv, setConv] = useState<Conversation>(emptyConversation(pet?.id ?? null));
   const [pending, setPending] = useState(false);
   const [consentBusy, setConsentBusy] = useState(false);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
@@ -425,40 +449,30 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, selector
     }
   });
 
-  const mine = conv.petId === (pet?.id ?? null) ? conv : EMPTY(pet?.id ?? null);
+  const mine = conversationFor(conv, pet?.id ?? null);
   const quota = status === null ? { dailyLimit: 0, remaining: 0 } : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining };
 
-  const submit = async (override?: string): Promise<void> => {
+  const submit = async (): Promise<void> => {
     if (pet === null || pending) return;
-    const check = validateDraft(override ?? mine.draft);
-    if (!check.ok) {
-      setConv({ ...mine, fieldError: QUESTION_INVALID_TEXT });
-      return;
-    }
-    const sentFor = pet.id;
     setConv({ ...mine, failure: null, fieldError: null });
     setPending(true);
     try {
-      const answer = await api.ask(sentFor, check.question, trimTurns(mine.turns));
-      if (currentPet.current !== sentFor) return; // se cambió de mascota mientras respondía: nada cruza (REQ-IAD22-014)
-      setConv({ petId: sentFor, turns: [...mine.turns, { question: check.question, answer: answer.answer, refused: answer.refused }], draft: '', failure: null, fieldError: null });
-      setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: answer.remainingQuota } }));
-      focusField.current = true;
-    } catch (error) {
-      if (currentPet.current !== sentFor) return;
-      const err = error instanceof AssistantApiError ? error : new AssistantApiError('ERR-INTERNAL-UNEXPECTED', 0);
-      const failure = askErrorView({ code: err.code, status: err.status, ...(err.scope === undefined ? {} : { scope: err.scope }) }, pet.name, scope, quota.dailyLimit);
-      if (failure.kind === 'PET_GONE') {
-        setConv(EMPTY(null));
-        onPetGone?.(sentFor);
+      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, currentPetId: () => currentPet.current });
+      if (out.kind === 'STALE') return; // se cambió de mascota mientras respondía: nada cruza (REQ-IAD22-014)
+      setConv(out.conv);
+      if (out.kind === 'ANSWERED') {
+        setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: out.remaining } }));
+        focusField.current = true;
         return;
       }
-      setConv({ ...mine, failure, fieldError: failure.kind === 'QUESTION' ? failure.body : null });
-      if (failure.kind === 'DISABLED') setPhase('DISABLED');
-      else if (failure.kind === 'CONSENT') setPhase('NOTICE');
-      else if (failure.kind === 'NOTICE_OUTDATED') setNoticeOutdated(true);
-      else if (failure.kind === 'QUOTA') setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: 0 } }));
-      focusField.current = failure.retry;
+      if (out.kind === 'INVALID') return;
+      const kind = out.failure.kind;
+      if (kind === 'PET_GONE') onPetGone?.(pet.id);
+      else if (kind === 'DISABLED') setPhase('DISABLED');
+      else if (kind === 'CONSENT') setPhase('NOTICE');
+      else if (kind === 'NOTICE_OUTDATED') setNoticeOutdated(true);
+      else if (kind === 'QUOTA') setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: 0 } }));
+      focusField.current = out.failure.retry;
     } finally {
       setPending(false);
     }
@@ -487,7 +501,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, selector
     try {
       await api.withdrawConsent();
       setConfirmWithdraw(false);
-      setConv(EMPTY(pet?.id ?? null));
+      setConv(emptyConversation(pet?.id ?? null));
       applyStatus(await api.status());
     } catch {
       setWithdrawError(WITHDRAW_FAILED);
@@ -516,7 +530,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, selector
       withdrawError={withdrawError}
       emptyLog={greeting}
       canWrite={pet !== null && noEligible !== true}
-      {...(selector === undefined ? {} : { selector })}
+      {...(herd === undefined ? {} : { herd })}
       {...(noEligible === undefined ? {} : { noEligible })}
       textareaRef={textareaRef}
       onDraft={(draft) => setConv({ ...mine, draft, fieldError: null })}

@@ -16,6 +16,7 @@ import { SentInvitations, sentHouseholdInvitationsSource } from '../components/S
 import { INVITEE_NEUTRAL_INVITE_NOTICE } from '../invitee-search.ts';
 import { INVITE_EMAIL_INVALID_MESSAGE, householdInviteBody, isEmailTarget, isValidInviteEmail } from '../invite-target.ts';
 import { searchHouseholdInvitees } from '../invitee-search-adapters.ts';
+import { AssistantHerdPanel } from '../components/AssistantHerdPanel.tsx';
 import { HomeScene } from '../components/HomeScene.tsx';
 import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
@@ -653,7 +654,13 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
           )
         ) : null}
         {tab === 'cuidador' ? <HouseholdCarePanel key={id} householdId={id} petCount={pets === null ? null : pets.length} /> : null}
-        {tab === 'escena' ? <HomeScene scope={{ kind: 'HOUSEHOLD', householdId: id }} idPrefix={`escena-${view.household.id}`} headingLevel={4} /> : null}
+        {tab === 'escena' ? (
+          // 022 (T3279, D22-05): el asistente va junto a «Escena» (a 1024 px o más, en dos columnas; por debajo, debajo). Se monta con las mascotas ya cargadas; el selector filtra por lectura clínica.
+          <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+            <HomeScene scope={{ kind: 'HOUSEHOLD', householdId: id }} idPrefix={`escena-${view.household.id}`} headingLevel={4} />
+            {pets !== null && !failed ? <AssistantHerdPanel key={id} idPrefix={`asistente-${view.household.id}`} pets={pets} headingLevel={4} /> : null}
+          </div>
+        ) : null}
       </div>
     </section>
   );

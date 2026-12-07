@@ -55,8 +55,8 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
     expect(html).toMatch(/role="group"[^>]*aria-labelledby="as-notice-title"/);
   });
   it('campo y «Enviar pregunta» inactivos con la razón visible; mensaje vacío del prototipo', () => {
-    expect(html).toMatch(/<textarea[^>]*disabled/);
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Enviar pregunta<\/button>/);
+    expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
+    expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*>Enviar pregunta<\/button>/);
     expect(html).toContain('Acepta el aviso de arriba para poder escribir.');
     expect(html).toContain('Aún no hay mensajes. Cuando aceptes el aviso, puedes empezar.');
   });
@@ -94,8 +94,8 @@ describe('T3270 estados 2 y 3: procesando y conversación', () => {
   it('procesando: campo y botón bloqueados y aviso de estado «El asistente está preparando la respuesta…»', () => {
     const html = render({ pending: true, turns: [] });
     expect(html).toContain('El asistente está preparando la respuesta…');
-    expect(html).toMatch(/<textarea[^>]*disabled/);
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Enviar pregunta<\/button>/);
+    expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
+    expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*>Enviar pregunta<\/button>/);
   });
   it('cuota restante visible y asociada al campo', () => {
     const html = render();
@@ -123,7 +123,7 @@ describe('T3270 estado 5: cuota agotada', () => {
     expect(html).toContain('Hoy ya has hecho todas tus preguntas');
     expect(html).toContain('el historial de Luna sigue a tu disposición en «Historial / archivos»');
     expect(html).toContain('Están al día.');
-    expect(html).toMatch(/<textarea[^>]*disabled/);
+    expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).toContain('Vuelve mañana a partir de las 00:00 para hacer otra pregunta.');
     expect(html).toContain('Te quedan 0 de 10 preguntas hoy.');
   });
