@@ -8,7 +8,8 @@
 import { RECORD_MODULES, type RecordModule } from './records.ts';
 
 /** Subpestaña de «Registro»: un módulo clínico o el historial de archivos (`RECORD_MODULES` no cambia). */
-export type RecordSubTab = RecordModule | 'history';
+/** 022 (T3270): `assistant` es la pestaña «Asistente» de IA, junto a «Historial / archivos». */
+export type RecordSubTab = RecordModule | 'history' | 'assistant';
 /** Pestaña principal de la ficha. Ningún módulo clínico es una pestaña principal (INV-REG14-001). */
 export type PetSection = 'registro' | 'share' | 'owners' | 'care' | 'album' | 'qr';
 /** Valor que la página guarda (`useState<ActiveTab>('weights')`): subpestaña de registro o sección auxiliar. */
@@ -23,6 +24,8 @@ export interface SectionFlags {
   /** 020 (T2751, REQ-QRF20-001): pestaña «QR» tras «Álbum»; ausente = sin pestaña (los tests y vistas anteriores no cambian). */
   readonly showQr?: boolean | undefined;
   readonly showHistory: boolean;
+  /** 022 (T3270, REQ-IAD22-001): pestaña «Asistente» tras «Historial / archivos»; ausente = sin pestaña (la ficha anterior no cambia). */
+  readonly showAssistant?: boolean | undefined;
   readonly editing: boolean;
 }
 
@@ -35,6 +38,7 @@ export const SECTION_LABEL: Readonly<Record<PetSection, string>> = {
   qr: 'QR',
 };
 export const HISTORY_LABEL = 'Historial / archivos';
+export const ASSISTANT_LABEL = 'Asistente';
 
 const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album', 'qr'];
 
@@ -55,7 +59,7 @@ export function visibleSections(flags: SectionFlags): readonly PetSection[] {
 }
 
 export function visibleSubTabs(flags: SectionFlags): ReadonlyArray<{ readonly id: RecordSubTab; readonly label: string }> {
-  return [...RECORD_MODULES.map((m) => ({ id: m.id as RecordSubTab, label: m.tabLabel })), ...(!flags.editing && flags.showHistory ? [{ id: 'history' as const, label: HISTORY_LABEL }] : [])];
+  return [...RECORD_MODULES.map((m) => ({ id: m.id as RecordSubTab, label: m.tabLabel })), ...(!flags.editing && flags.showHistory ? [{ id: 'history' as const, label: HISTORY_LABEL }] : []), ...(!flags.editing && flags.showAssistant === true ? [{ id: 'assistant' as const, label: ASSISTANT_LABEL }] : [])];
 }
 
 /** Sección y subpestaña activas; lo no visible (p. ej. `'care'` sin ranura o `'history'` sin `mediaSlot`) cae a Registro / Peso, como hasta ahora. */
@@ -76,6 +80,7 @@ const URL_SUB_TO_MODULE: Readonly<Record<string, RecordSubTab>> = {
   consultas: 'visits',
   parametros: 'customParameters',
   historial: 'history',
+  asistente: 'assistant',
 };
 
 /** `ActiveTab` que `PetDashboard` espera a partir del estado de la URL (ya validado contra la lista cerrada). */

@@ -109,7 +109,7 @@ const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glas
 
 const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, assistantSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -134,6 +134,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly transferSlot?: ReactNode;
   /** Panel de archivos clínicos (T581); no se muestra mientras se edita el perfil. */
   readonly mediaSlot?: ReactNode;
+  /** 022 (T3270, REQ-IAD22-001): pestaña «Asistente» tras «Historial / archivos»; ausente = sin pestaña. */
+  readonly assistantSlot?: ReactNode;
   /** REQ-PET11-002: álbum de fotos de la mascota (`PhotoAlbum`); la página lo pasa a quien puede leer la mascota. Sin él no hay pestaña «Álbum». */
   readonly albumSlot?: ReactNode;
   /** REQ-PET11-001: panel de enlaces para el veterinario (`ShareLinksPanel`); la página lo pasa solo al propietario o administrador de la mascota. Sin él no hay pestaña «Compartir». */
@@ -162,6 +164,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   const consulting = consult !== undefined && !consult.showProfileActions;
   const flags: SectionFlags = {
     showHistory: mediaSlot !== undefined,
+    showAssistant: assistantSlot !== undefined,
     showAlbum: !consulting && albumSlot !== undefined,
     showShare: !consulting && shareSlot !== undefined,
     showQr: !consulting && qrSlot !== undefined,
@@ -423,6 +426,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
             onAddRecord={onAddRecord}
             recordActions={recordActions}
             mediaSlot={mediaSlot}
+            assistantSlot={assistantSlot}
             frozenOpen={frozenOpen}
             rerender={rerender}
             readOnly={consult?.readOnlyRegistro === true}
@@ -438,6 +442,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
             onAddRecord={onAddRecord}
             recordActions={recordActions}
             mediaSlot={mediaSlot}
+            assistantSlot={assistantSlot}
             frozenOpen={frozenOpen}
             rerender={rerender}
           />

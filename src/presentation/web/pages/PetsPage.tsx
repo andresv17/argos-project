@@ -19,6 +19,7 @@ import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
 import { AvatarEditor } from '../components/AvatarFramer.tsx';
 import { PetReferenceNote } from '../components/HouseholdPhoto.tsx';
+import { AssistantChat } from '../components/AssistantChat.tsx';
 import { ClinicalFilesPanel } from '../components/ClinicalFilesPanel.tsx';
 import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
 import { createCoOwnershipApi, type OwnershipView } from '../co-ownership-api.ts';
@@ -609,6 +610,12 @@ export function PetsPage(): JSX.Element {
                     canDelete={dashboard.permissions.deleteHealthEvents && consult?.readOnlyRegistro !== true}
                   />
                 }
+                {...(canSeeAlerts(dashboard.myRole)
+                  ? {
+                      // 022 (T3270): «Asistente» junto a «Historial / archivos»; solo con lectura clínica (el READER no la tiene). Apagado, el panel se pinta en gris.
+                      assistantSlot: <AssistantChat key={`assistant-${dashboard.profile.id}`} idPrefix={`asistente-${dashboard.profile.id}`} scope="PET" pet={{ id: dashboard.profile.id, name: dashboard.profile.name }} />,
+                    }
+                  : {})}
                 albumSlot={
                   consult !== undefined ? undefined : (
                   <PhotoAlbum
