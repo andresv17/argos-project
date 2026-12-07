@@ -1,0 +1,69 @@
+/**
+ * Parametros de catalogo del asistente de IA (022, T3267; AD-22-10, D22-09, D22-10): claves `ai.*` en `platform_parameters`, interpretadas aqui con el defecto del codigo. Fila ausente o
+ * ilegible = defecto (INV-CFG9-003), nunca un error. Lo que decide Neo NO tiene valor inicial: `ai.model`, `ai.embedding_model` y `ai.monthly_usd_cap` valen `null` (sin fijar) y la
+ * tarifa estimada vale 0; el adaptador real falla cerrado sin modelo valido. El interruptor `ai.owner.enabled` nace APAGADO. PURO: sin E/S ni reloj. `ai.vet.*` se anade en el Bloque G (T3383).
+ *
+ * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, INV-CFG9-003
+ */
+import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from './ai-limits.ts';
+import { isSafeAiModel } from './ai-provider.ts';
+
+export const AI_PARAMETER_KEYS = [
+  'ai.owner.enabled',
+  'ai.owner.daily_quota',
+  'ai.global_daily_cap',
+  'ai.monthly_usd_cap',
+  'ai.usd_alert_threshold',
+  'ai.model',
+  'ai.embedding_model',
+  'ai.max_output_tokens',
+  'ai.cost_input_micro_usd_per_mtok',
+  'ai.cost_output_micro_usd_per_mtok',
+] as const;
+export type AiParameterKey = (typeof AI_PARAMETER_KEYS)[number];
+
+export interface AiParameters {
+  readonly enabled: boolean;
+  readonly dailyQuota: number;
+  readonly globalDailyCap: number;
+  /** Tope mensual en micro-USD; `null` = sin fijar (Neo, T3275). */
+  readonly monthlyUsdCapMicros: number | null;
+  readonly usdAlertThresholdPercent: number;
+  readonly model: string | null;
+  readonly embeddingModel: string | null;
+  readonly maxOutputTokens: number;
+  readonly costInputMicrosPerMillion: number;
+  readonly costOutputMicrosPerMillion: number;
+}
+
+export const AI_DAILY_QUOTA_RANGE = { min: 1, max: 1000 } as const;
+export const AI_GLOBAL_CAP_RANGE = { min: 1, max: 100_000 } as const;
+export const AI_MAX_OUTPUT_TOKENS_RANGE = { min: 16, max: 2048 } as const;
+export const AI_MONTHLY_USD_CAP_MAX = 100_000;
+export const AI_USD_ALERT_DEFAULT_PERCENT = 80;
+const MICROS_PER_USD = 1_000_000;
+const CANONICAL_INTEGER = /^(0|[1-9][0-9]{0,15})$/;
+
+const int = (raw: string | null | undefined, min: number, max: number): number | null => {
+  if (typeof raw !== 'string' || !CANONICAL_INTEGER.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= min && n <= max ? n : null;
+};
+
+export function interpretAiParameters(read: (key: AiParameterKey) => string | null | undefined): AiParameters {
+  const usd = int(read('ai.monthly_usd_cap'), 1, AI_MONTHLY_USD_CAP_MAX);
+  const model = read('ai.model');
+  const embedding = read('ai.embedding_model');
+  return {
+    enabled: read('ai.owner.enabled') === 'true',
+    dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,
+    globalDailyCap: int(read('ai.global_daily_cap'), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max) ?? AI_GLOBAL_DAILY_CAP_DEFAULT,
+    monthlyUsdCapMicros: usd === null ? null : usd * MICROS_PER_USD,
+    usdAlertThresholdPercent: int(read('ai.usd_alert_threshold'), 1, 100) ?? AI_USD_ALERT_DEFAULT_PERCENT,
+    model: typeof model === 'string' && isSafeAiModel(model) ? model : null,
+    embeddingModel: typeof embedding === 'string' && /^[a-z0-9][a-z0-9._-]{2,80}$/.test(embedding) ? embedding : null,
+    maxOutputTokens: int(read('ai.max_output_tokens'), AI_MAX_OUTPUT_TOKENS_RANGE.min, AI_MAX_OUTPUT_TOKENS_RANGE.max) ?? AI_ANSWER_MAX_OUTPUT_TOKENS,
+    costInputMicrosPerMillion: int(read('ai.cost_input_micro_usd_per_mtok'), 0, 1_000_000_000) ?? 0,
+    costOutputMicrosPerMillion: int(read('ai.cost_output_micro_usd_per_mtok'), 0, 1_000_000_000) ?? 0,
+  };
+}
