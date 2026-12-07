@@ -1,7 +1,7 @@
 # Feature Specification: Integración LLM e IA y pulido (Feature 022)
 
 **Feature Branch**: `022-integracion-llm-ia-pulido` (a crear localmente desde `main` @ `0594d21` por `/morpheus`; la 021 cerró al 100 %, 221 `[x]`)
-**Created**: 2026-12-07 · **Ajustado**: 2026-12-07 con las decisiones de Neo D22-01..D22-16 (Nivel 2, ver «Validación Nivel 2»); la firma `APPROVED` sigue pendiente (T3207)
+**Created**: 2026-12-07 · **Ajustado**: 2026-12-07 con las decisiones de Neo D22-01..D22-16 (Nivel 2, ver «Validación Nivel 2»); firma `APPROVED` de Neo (Nivel 2) registrada el 2026-12-07 en T3207
 **Status**: `APPROVED`
 **Aprobación**: Aprobado por Neo (Nivel 2) el 2026-12-07 — firma de T3207
 **Input**: `claude/inbox-feature-022.md` (versión REVISADA por Neo, 251 líneas, 7 requerimientos), tratado como el prompt funcional de Neo. Lectura de apoyo: `CLAUDE.md`, `claude/entorno-y-lecciones.md`, `claude/registro-proceso-argos.md`, `claude/log-architect.md`, `specs/021-*`, `specs/005-album-archivos-clinicos` (`ClinicalSummary`, enlace veterinario), `specs/008-sso-portal-roles` (portal `/admin` y roles).
@@ -56,7 +56,7 @@ Neo (Nivel 2) **aceptó las recomendaciones de `/architect` en D22-01..D22-13** 
 
 ### Segunda tanda de decisiones de Neo (Nivel 2, aprobadas 2026-12-07)
 
-Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la firma sigue siendo T3207):
+Aplicadas por `/architect` en una sola pasada; no cambian el estado `APPROVED` (firmado por Neo en T3207, 2026-12-07):
 1. **D22-10**: modelo Flash-Lite 3.1, región `us-central1`; disponibilidad por verificar con `/link` en T3203/T3271 (sin ejecutar nada aún).
 2. **Topes**: **150 consultas/día globales** del asistente y **tope en USD con alerta y corte** (T3268). El veterinario (diferido) y las sugerencias (F2) **cuentan** en el tope USD.
 3. **H-03**: F2 **sin barrido automático**; el administrador clasifica a mano. Se elimina T3332 y el botón «Reclasificar»; INV-022-006 y REQ-SUG22-004 reescritos.
@@ -169,7 +169,7 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **INV-022-007**: la salida del LLM es texto no confiable.
 - **INV-022-008** (medible, D22-14): a los 12 meses de `created_at` ninguna sugerencia (texto ni vector) persiste tras la siguiente ejecución del barrido diario de mantenimiento (plazo de borrado máximo propuesto: 24 h tras el vencimiento; lo valida `/rama` en T3205), y ningún grupo sin autores existe tras cada borrado (consulta que devuelve 0 filas, PG y SQLite).
 - **INV-022-009** (medible, D22-14): tras eliminar una cuenta, 0 filas con su `user_id` o `subject_key` en `suggestions`, `ai_consents` y `ai_usage` (scope OWNER), y 0 grupos huérfanos, en la misma transacción o a lo sumo en el siguiente barrido (verificado por prueba sin residuos en PG y SQLite).
-- **INV-022-010** (proveedor, **a confirmar**): ningún texto de usuario se usa para entrenar modelos del proveedor y la retención de solicitudes/respuestas y los registros de abuso del proveedor son condición del uso del proveedor; **no se afirma** hasta que T3203 aporte cita documental fechada con fuente (pendiente de Neo); el aviso (T3281) enuncia el estado confirmado, no el supuesto.
+- **INV-022-010** (proveedor, **parcialmente confirmado**; cita de `/merovingian` 2026-12-07 en `claude/merovingian-022-T3203-cita.md`): según la documentación oficial de Google Cloud consultada el 2026-12-07, Google no usa los datos del cliente para entrenar ni ajustar modelos de IA **sin su permiso previo o instrucción previa** (docs.cloud.google.com, «Gemini Enterprise Agent Platform and zero data retention»). Para los modelos Google no designados Frontier, los prompts y respuestas pueden registrarse para monitoreo de abuso y conservarse **hasta 90 días en la misma región o multirregión** (docs.cloud.google.com, «Abuse monitoring»; clasificación del modelo por exclusión, pues la página no nombra Flash-Lite 3.1). Las solicitudes a `us-central1` se procesan dentro de Estados Unidos y los datos en reposo permanecen en la ubicación elegida (docs.cloud.google.com, «Data residency»); el endpoint `global` no ofrece garantía de residencia y no debe usarse si se cita residencia. **A confirmar (T3203 y prueba de `/link` pendientes)**: (i) si el registro de abuso puede desactivarse o si ARGOS está exenta; (ii) ubicación de la caché implícita; (iii) la contradicción de documentación sobre Flash-Lite 3.1 en `us-central1` (página del modelo: multirregión `us`; página de ubicaciones: Iowa); (iv) embeddings (D22-02) en `us-central1`; (v) cobertura de `roles/aiplatform.user`. El aviso (T3281) enuncia solo lo confirmado, no los puntos a confirmar.
 
 ## Casos límite (EDGE)
 - **EDGE-022-001**: la mascota se crea y la foto falla (red, tipo, tamaño): la mascota permanece; aviso y reintento.
