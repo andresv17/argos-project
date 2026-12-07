@@ -11,7 +11,7 @@ import { SHARE_MULTI_PET_NOTICE, ShareMultiPetNotice } from '../../../src/presen
 
 describe('T2752 aviso de Compartir [REQ-QRF20-003]', () => {
   it('[REQ-QRF20-003] el texto es exactamente el fijado por la spec', () => {
-    expect(SHARE_MULTI_PET_NOTICE).toBe('Si quieres compartir la información de varias de tus mascotas, puedes hacerlo desde tu Tipi.');
+    expect(SHARE_MULTI_PET_NOTICE).toBe('Si quieres compartir la información de varias de tus mascotas, puedes hacerlo desde tu Manada.');
   });
   it('[REQ-QRF20-003] se dibuja visible (parrafo, sin hidden ni sr-only)', () => {
     const markup = renderToStaticMarkup(h(ShareMultiPetNotice));

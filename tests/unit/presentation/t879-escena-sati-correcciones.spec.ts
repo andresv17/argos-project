@@ -32,11 +32,11 @@ function block(overrides: Record<string, unknown> = {}): string {
 
 describe('T879 H-S1 jerarquía de encabezados (WCAG 1.3.1)', () => {
   it('por defecto (Mis mascotas): h2 → h3 → h4; dentro de la tarjeta del hogar (h3): h4 → h5 → h6', () => {
-    expect(block()).toMatch(/<h2[^>]*>Mi Tipi<\/h2>/);
+    expect(block()).toMatch(/<h2[^>]*>Mi Manada<\/h2>/);
     expect(consent()).toMatch(/<h3[^>]*>/);
     expect(consent()).toMatch(/<h4[^>]*>1\./);
     expect(photo()).toMatch(/<h3[^>]*>\s*Foto del Hogar/);
-    expect(block({ headingLevel: 4 })).toMatch(/<h4[^>]*>Mi Tipi<\/h4>/);
+    expect(block({ headingLevel: 4 })).toMatch(/<h4[^>]*>Mi Manada<\/h4>/);
     const c = consent({ headingLevel: 5 });
     expect(c).toMatch(/<h5[^>]*>Crear la imagen/);
     expect(c).toMatch(/<h6[^>]*>1\./);

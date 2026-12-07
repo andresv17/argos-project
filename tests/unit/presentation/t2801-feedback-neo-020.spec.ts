@@ -30,43 +30,43 @@ describe('F5: textos de ayuda de Solicitudes (versiones de sati)', () => {
     const { GROUP_TIP } = await import('../../../src/presentation/web/pages/SolicitudesPage.tsx');
     expect(GROUP_TIP.aprobaciones).toBe('Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.');
     expect(GROUP_TIP['co-propiedad']).toBe('Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.');
-    expect(GROUP_TIP.tipi).toBe('Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.');
+    expect(GROUP_TIP.tipi).toBe('Una Manada es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.');
     expect(GROUP_TIP.disputas).toBe('Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.');
   });
 });
 
-describe('F6: «Gestionar Tipis» en la cabecera y botón «Mis Tipis» en Mascotas', () => {
+describe('F6: «Gestionar Manadas» en la cabecera y botón «Mis Manadas» en Mascotas', () => {
   const withId = (v: HouseholdView, id: string, name: string, owner: boolean): HouseholdView => ({ ...v, household: { ...v.household, id, name }, isHouseholdOwner: owner });
   const own = withId(household('OWNER'), 'h-own', 'Zeta', true);
   const joinedA = withId(household('CAREGIVER'), 'h-a', 'Alfa', false);
   const joinedB = withId(household('READER'), 'h-b', 'Beta', false);
 
-  it('la cabecera dice «Gestionar Tipis» conservando la insignia y la ruta /households', () => {
+  it('la cabecera dice «Gestionar Manadas» conservando la insignia y la ruta /households', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/'] }, h(ShellHeader, { displayName: 'Ana', pendingRequests: 0, householdCount: 2, onLogout: () => undefined } as never)));
-    expect(html).toContain('Gestionar Tipis');
+    expect(html).toContain('Gestionar Manadas');
     expect(html).toContain('data-household-count="2"');
     expect(html).toContain('href="/households"');
-    expect(html).not.toMatch(/<\/svg>Tipis</);
+    expect(html).not.toMatch(/<\/svg>Manadas</);
   });
-  it('sin Tipis solo hay «Mis mascotas»; con Tipis se añade UN botón «Mis Tipis» y ningún Tipi suelto', () => {
+  it('sin Manadas solo hay «Mis mascotas»; con Manadas se añade UN botón «Mis Manadas» y ninguna Manada suelto', () => {
     expect(petsTabOptions([]).map((o) => o.label)).toEqual(['Mis mascotas']);
-    expect(petsTabOptions([own, joinedA]).map((o) => o.label)).toEqual(['Mis mascotas', 'Mis Tipis']);
+    expect(petsTabOptions([own, joinedA]).map((o) => o.label)).toEqual(['Mis mascotas', 'Mis Manadas']);
     expect(petsTabOptions([own, joinedA]).map((o) => o.id)).toEqual([MINE_CONTEXT_ID, TIPIS_TAB_ID]);
   });
-  it('Tipis del selector: propios primero y luego unidos, cada grupo por nombre; con dos Tipis el segundo es elegible', () => {
+  it('Manadas del selector: propios primero y luego unidos, cada grupo por nombre; con dos Manadas el segundo es elegible', () => {
     const opts = tipiSelectorOptions([joinedB, own, joinedA]);
     expect(opts.map((o) => o.label)).toEqual(['Zeta', 'Alfa', 'Beta']);
     expect(opts.map((o) => o.id)).toEqual(['h-own', 'h-a', 'h-b']);
   });
-  it('el selector de Tipis reutiliza ContextSelector (tablist con un botón por Tipi, el activo seleccionado) y no hay enlace «Abrir» a Gestionar', () => {
-    const html = renderToStaticMarkup(h(ContextSelector, { label: 'Tus Tipis', options: tipiSelectorOptions([own, joinedA]), activeId: 'h-a', onSelect: () => undefined }));
-    expect(html).toContain('aria-label="Tus Tipis"');
+  it('el selector de manadas reutiliza ContextSelector (tablist con un botón por Tipi, el activo seleccionado) y no hay enlace «Abrir» a Gestionar', () => {
+    const html = renderToStaticMarkup(h(ContextSelector, { label: 'Tus Manadas', options: tipiSelectorOptions([own, joinedA]), activeId: 'h-a', onSelect: () => undefined }));
+    expect(html).toContain('aria-label="Tus Manadas"');
     expect(html).toMatch(/id="context-tab-h-own"[^>]*aria-selected="false"/);
     expect(html).toMatch(/id="context-tab-h-a"[^>]*aria-selected="true"/);
     expect(html).not.toContain('Abrir');
     expect(html).not.toContain('/households');
   });
-  it('/households acepta ?tipi= para abrir ese Tipi y PetsPage cablea «Mis Tipis» con selector de Tipi en el formato normal (sin redirigir)', () => {
+  it('/households acepta ?tipi= para abrir esa Manada y PetsPage cablea «Mis Manadas» con selector de Tipi en el formato normal (sin redirigir)', () => {
     expect(src('pages/HouseholdsPage.tsx')).toMatch(/searchParams\.get\('tipi'\)/);
     const p = src('pages/PetsPage.tsx');
     expect(p).toContain('petsTabOptions(');

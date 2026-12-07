@@ -234,8 +234,8 @@ test('[SC-017-030][REQ-UXC17-005][REQ-UXC17-006] descripciones homogeneas arriba
   const scene = userPage.getByRole('region', { name: 'Para qué sirve la escena' });
   await expect(scene).toBeVisible({ timeout: 20_000 });
   await expect(scene).toContainText('Para crearla enviamos imágenes a un servicio de inteligencia artificial de terceros');
-  const mine = userPage.getByRole('region', { name: 'Mi Tipi' });
-  expect((await scene.boundingBox())!.y, 'la descripcion va antes de «Mi Tipi»').toBeLessThan((await mine.boundingBox())!.y);
+  const mine = userPage.getByRole('region', { name: 'Mi Manada' });
+  expect((await scene.boundingBox())!.y, 'la descripcion va antes de «Mi Manada»').toBeLessThan((await mine.boundingBox())!.y);
 });
 
 test('[SC-017-031][REQ-PRF17-004..006][EDGE-017-030] Mi perfil: tres grupos sin «Legal y acerca de»; ?tab=legal normaliza a Datos con replace', async () => {

@@ -19,11 +19,11 @@ import { HOUSEHOLD_ID, sceneView } from './escena-fixtures.ts';
  * @implements REQ-UXC17-001, SC-017-009
  */
 const noop = (): void => undefined;
-const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
+const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de esta Manada y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
 const SHARE_PET = 'Compartir sirve para que tu veterinario consulte la información de Argos sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
-const SHARE_HOUSEHOLD = 'Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
-const SCENE_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
-const SCENE_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
+const SHARE_HOUSEHOLD = 'Compartir sirve para que tu veterinario consulte las mascotas de esta Manada que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
+const SCENE_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de esta Manada, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
+const SCENE_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de esta Manada, creada con inteligencia artificial.';
 const read = (path: string): string => readFileSync(path, 'utf8');
 const exported = (mod: unknown, name: string): unknown => (mod as Record<string, unknown>)[name];
 
@@ -71,7 +71,7 @@ describe('T2361 (6) las descripciones se pintan en las superficies (REQ-UXC17-00
     expect(markup).not.toMatch(/<[^>]*aria-live[^>]*>[^<]*El Modo cuidador sirve/);
   });
 
-  it('[C1] Compartir: la ficha muestra SHARE_INTRO con el nombre de la mascota y el Tipi (alcance hogar) la variante del Tipi', () => {
+  it('[C1] Compartir: la ficha muestra SHARE_INTRO con el nombre de la mascota y la Manada (alcance hogar) la variante de la Manada', () => {
     expect(renderToStaticMarkup(h(ShareLinksView, shareProps({})))).toContain(SHARE_PET);
     const household = renderToStaticMarkup(h(ShareLinksView, shareProps({ scope: 'HOUSEHOLD', household: { petCount: 2 }, hideScopeChoice: true, petName: 'Casa Vallejo' })));
     expect(household).toContain(SHARE_HOUSEHOLD);

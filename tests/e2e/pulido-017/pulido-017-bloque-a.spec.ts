@@ -1,7 +1,7 @@
 /**
  * T2317 [GH:#119] (Feature 017, Bloque A): e2e dirigido de quickstart §A contra la API y la SPA reales, con dos cuentas en contextos separados (`ana` propietaria, `beto` READER).
- * Cubre: (1) §A.1 cuenta con escena habilitada y cuota «10 de 10»: «Crear imagen» genera y la cuota queda «9 de 10» (SC-017-001); (2) §A.2 `beto` (READER del Tipi destino) no ve alertas
- * del Tipi origen: ni en Tipis (Resumen y Mascotas), ni en `GET /api/pets`, ni en la ficha por API, ni en notificaciones; `ana` sigue viendo sus alertas (control, sin sobre-filtrado)
+ * Cubre: (1) §A.1 cuenta con escena habilitada y cuota «10 de 10»: «Crear imagen» genera y la cuota queda «9 de 10» (SC-017-001); (2) §A.2 `beto` (READER de la Manada destino) no ve alertas
+ * de la Manada origen: ni en manadas (Resumen y Mascotas), ni en `GET /api/pets`, ni en la ficha por API, ni en notificaciones; `ana` sigue viendo sus alertas (control, sin sobre-filtrado)
  * (SC-017-002); (3) §A.3 error previsible (Tipi eliminado en otra sesion, 404): la interfaz muestra el texto del catalogo y no el generico (SC-017-003).
  * Puertos aislados con `E2E_API_PORT` y `E2E_WEB_PORT`; cuentas sembradas de fixtures de test sobre la base SQLite temporal de `playwright.config.ts`.
  *
@@ -60,7 +60,7 @@ test.describe('017 Bloque A: recorrido quickstart §A', () => {
 
     await anaPage.goto('/households');
     await anaPage.getByRole('tab', { name: 'Escena' }).click();
-    const block = anaPage.getByRole('region', { name: 'Mi Tipi' });
+    const block = anaPage.getByRole('region', { name: 'Mi Manada' });
     await expect(block.getByText(/Generaciones restantes del período: 10 de 10\./)).toBeVisible();
     await block.getByRole('button', { name: 'Crear imagen' }).click();
     await expect(block.getByText(/Generaciones restantes del período: 9 de 10\./)).toBeVisible({ timeout: 30_000 });
@@ -70,7 +70,7 @@ test.describe('017 Bloque A: recorrido quickstart §A', () => {
     expect(typeof after.body.imageTag).toBe('string');
   });
 
-  test('[SC-017-002][INV-BUG17-001] §A.2 el READER no ve alertas del Tipi origen (Tipis, API y notificaciones); la propietaria si', async () => {
+  test('[SC-017-002][INV-BUG17-001] §A.2 el READER no ve alertas de la Manada origen (Manadas, API y notificaciones); la propietaria si', async () => {
     petId = await createPetViaApi(ana.request, 'Pelusa', 'CANINE');
     const vaccine = await apiCall(ana.request, 'POST', `/pets/${petId}/records/vaccinations`, { vaccineName: 'Rabia', appliedAt: isoDateFromToday(-40), nextBoosterAt: isoDateFromToday(-5) });
     expect(vaccine.status).toBe(201);
@@ -88,9 +88,9 @@ test.describe('017 Bloque A: recorrido quickstart §A', () => {
     await expect(anaRow).toBeVisible();
     await expect(anaRow.getByText(/1 vencida/)).toBeVisible();
 
-    // READER por interfaz: la mascota aparece (sin sobre-filtrado) pero sin alertas ni vencidas en el Tipi.
+    // READER por interfaz: la mascota aparece (sin sobre-filtrado) pero sin alertas ni vencidas en la Manada.
     await betoPage.goto('/households');
-    await expect(betoPage.getByRole('heading', { name: 'Tipis' })).toBeVisible();
+    await expect(betoPage.getByRole('heading', { name: 'Manadas' })).toBeVisible();
     await betoPage.getByRole('tab', { name: 'Resumen' }).click();
     await expect(betoPage.getByText('Ninguna mascota requiere atención')).toBeVisible();
     await expect(betoPage.getByText(/Alertas: /)).toHaveCount(0);
@@ -125,10 +125,10 @@ test.describe('017 Bloque A: recorrido quickstart §A', () => {
     const ephemeral = await householdIdByName(ana.request, 'Tipi Efimero 17');
     await anaPage.goto('/households');
     await anaPage.getByRole('button', { name: 'Tipi Efimero 17' }).click();
-    await expect(anaPage.getByRole('button', { name: 'Eliminar Tipi' })).toBeVisible();
+    await expect(anaPage.getByRole('button', { name: 'Eliminar Manada' })).toBeVisible();
     // Otra sesion (misma cuenta) lo elimina mientras la pantalla sigue abierta.
     expect((await apiCall(ana.request, 'DELETE', `/households/${ephemeral}`)).status).toBeLessThan(300);
-    await anaPage.getByRole('button', { name: 'Eliminar Tipi' }).click();
+    await anaPage.getByRole('button', { name: 'Eliminar Manada' }).click();
     await anaPage.getByRole('button', { name: 'Confirmar eliminación' }).click();
     const alert = anaPage.getByRole('alert').filter({ hasText: /\S/ }).first();
     await expect(alert).toBeVisible();

@@ -116,21 +116,21 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
     await expect(member.locator('[data-pending-requests]')).toHaveAttribute('data-pending-requests', '1');
     await expect(member.getByRole('link', { name: 'Ver invitaciones' })).toBeVisible();
     const invitadoFindings = await accessibilityFindings(member, 'hogares-invitado');
-    // 016 (T2213): las invitaciones de Tipi se ven y se resuelven en `/solicitudes#tipi`.
+    // 016 (T2213): las invitaciones de Manada se ven y se resuelven en `/solicitudes#tipi`.
     await member.goto('/solicitudes#tipi');
-    await expect(member.getByRole('heading', { name: 'Invitaciones de Tipi recibidas', level: 2 })).toBeVisible();
+    await expect(member.getByRole('heading', { name: 'Invitaciones de Manada recibidas', level: 2 })).toBeVisible();
     expect([...ownerFindings, ...invitadoFindings, ...(await accessibilityFindings(member, 'solicitudes-invitado'))]).toEqual([]);
   });
 
   test('[REQ-UI-004][REQ-UI-007] contexto de hogar: tarjetas con dueño y color, ficha ajena de solo lectura y hogares del MEMBER', async () => {
     await member.goto('/solicitudes#tipi');
-    await member.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await member.getByRole('button', { name: `Aceptar la invitación a la Manada ${HOUSE}` }).click();
     await expect(member.locator('[data-pending-requests]')).toHaveCount(0); // 016: con 0 pendientes la insignia no se pinta
     await member.goto('/households');
     await expect(member.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     const findings = await accessibilityFindings(member, 'hogares-member');
     await member.getByRole('link', { name: 'Mascotas', exact: true }).click();
-    await member.getByRole('tab', { name: 'Mis Tipis' }).click(); // 021 (REQ-DEU21-001): la pestaña del Tipi solo existe dentro de «Mis Tipis»
+    await member.getByRole('tab', { name: 'Mis Manadas' }).click(); // 021 (REQ-DEU21-001): la pestaña de la Manada solo existe dentro de «Mis Manadas»
     await member.getByRole('tab', { name: HOUSE }).click();
     await member.getByRole('option', { name: /Argos/ }).click();
     await expect(member.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();
@@ -162,7 +162,7 @@ test.describe('axe-core a 320, 1024 y 1280 px (tests/e2e/accessibility)', () => 
 test.describe('axe-core a 320, 768, 1024 y 1280 px (Rebanada 6, T285)', () => {
   const screens: ReadonlyArray<readonly [string, string]> = [
     ['/', 'mascotas'],
-    ['/households', 'Tipis'],
+    ['/households', 'Manadas'],
     ['/backup', 'respaldo'],
   ];
 

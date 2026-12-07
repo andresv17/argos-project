@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { apiCall, createPetViaApi, householdIdByName, isoDateFromToday, registerViaApi, VIEWPORT_WIDTHS } from './e2e-support.ts';
 
 /**
- * T1937 (Feature 014, Bloque C, `[GH:#93]`): recorrido de la pestana «Modo cuidador» del Tipi a 320, 1024 y 1280 px. Titular (Ana), cuidador BASIC_LOG (Bruno), cuidador VIEW_ONLY (Carla) y READER (Dario):
+ * T1937 (Feature 014, Bloque C, `[GH:#93]`): recorrido de la pestana «Modo cuidador» de la Manada a 320, 1024 y 1280 px. Titular (Ana), cuidador BASIC_LOG (Bruno), cuidador VIEW_ONLY (Carla) y READER (Dario):
  * sin scroll horizontal, filtro solo con 2+ mascotas, botones solo con BASIC_LOG/titular, proxima rutina, estados vacios y «Actualizar».
  * @implements REQ-CUI14-001, REQ-CUI14-002, REQ-CUI14-003, REQ-CUI14-004, NFR-014-002, SC-014-004
  */
@@ -60,7 +60,7 @@ async function open(page: Page, width: number, house: string): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
   const nav = page.getByRole('navigation', { name: 'Mis tipis' });
-  // El Tipi elegido se confirma por su encabezado y se reintenta el clic: la lista puede terminar de cargar despues del primero y volver al Tipi inicial.
+  // La Manada elegido se confirma por su encabezado y se reintenta el clic: la lista puede terminar de cargar despues del primero y volver a la Manada inicial.
   await expect(async () => {
     if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
     await expect(page.getByRole('heading', { name: house, level: 2, exact: true })).toBeVisible({ timeout: 2_000 });

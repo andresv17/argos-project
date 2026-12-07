@@ -42,7 +42,7 @@ async function waitForImage(request: APIRequestContext, householdId: string): Pr
 /** Abre la ficha de Luna dentro del hogar, como lo haría la persona en su navegador. */
 async function openLuna(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
+  await page.getByRole('tab', { name: 'Mis Manadas' }).click();
   await page.getByRole('tab', { name: HOUSE }).click();
   await page.getByRole('option', { name: /Luna/ }).click();
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
@@ -70,7 +70,7 @@ test.describe.serial('biografía de la mascota (Feature 008)', () => {
     expect((await apiCall(owner.request, 'POST', `/households/${householdId}/invitations`, { username: `bio.dario.${tag}`, roleOnJoin: 'READER' })).status).toBe(202);
     // 016 (T2213): la invitación de Tipi se acepta en `/solicitudes#tipi`; después se verifica el hogar en `/households`.
     await readerPage.goto('/solicitudes#tipi');
-    await readerPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await readerPage.getByRole('button', { name: `Aceptar la invitación a la Manada ${HOUSE}` }).click();
     await readerPage.goto('/households');
     await expect(readerPage.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     // Escena con imagen vigente ANTES de tocar la biografía: es la referencia contra la que se compara (REQ-BIO8-003).

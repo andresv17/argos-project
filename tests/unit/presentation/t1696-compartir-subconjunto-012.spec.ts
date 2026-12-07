@@ -76,7 +76,7 @@ describe('T1696 «Todas» (hogar dinámico) frente a «Solo algunas» (PETS est�
   it('[D12-19] en el hogar se ofrecen las dos opciones; «Todas» muestra el aviso dinámico de 011 y NO el selector, «Solo algunas» el selector y el aviso estático con la salida de una mascota', () => {
     const all = render({ allPets: true });
     expect(all).toContain('name="petsMode"');
-    expect(all).toContain('Incluye todas las mascotas asignadas a este Tipi mientras esté activo');
+    expect(all).toContain('Incluye todas las mascotas asignadas a esta Manada mientras esté activo');
     expect(all).not.toContain('data-pet-subset');
     const some = render({ allPets: false });
     expect(some).toContain('data-pet-subset');
@@ -104,7 +104,7 @@ describe('T1696 aviso previo de la revocación entera y «Retirar mi mascota» p
     expect(markup).toContain('Retirar a Kira');
     expect(markup).toContain('Revocar enlace');
     expect(markup.indexOf('Retirar a Argos')).toBeLessThan(markup.indexOf('Revocar enlace'));
-    expect(markup).toContain('Cuenta los enlaces de todo el Tipi');
+    expect(markup).toContain('Cuenta los enlaces de toda la Manada');
     expect(markup).toContain(PETS_THIRD_PARTY_NOTICE);
   });
 
@@ -125,11 +125,11 @@ describe('T1696 aviso previo de la revocación entera y «Retirar mi mascota» p
 describe('T1696 el cliente tolera un scope desconocido (annex §8.3, MEDIA-1): rótulo neutro, jamás «Hogar compartido» ni mascota única', () => {
   it('[§8.3] scopeText, summaryHeading y base tienen caso neutro', () => {
     expect(scopeText({ scope: 'FUTURE' as never }, { petName: 'Luna' })).toBe(NEUTRAL_SCOPE_LABEL);
-    expect(scopeText({ scope: 'HOUSEHOLD' }, { petName: 'Luna' })).toBe('Tipi compartido');
+    expect(scopeText({ scope: 'HOUSEHOLD' }, { petName: 'Luna' })).toBe('Manada compartida');
     expect(scopeText({ scope: 'PET' }, { petName: 'Luna' })).toBe('Luna');
-    expect(scopeText({ scope: 'PETS' }, { petName: 'Luna' })).not.toBe('Tipi compartido');
+    expect(scopeText({ scope: 'PETS' }, { petName: 'Luna' })).not.toBe('Manada compartida');
     const pets = [{ profile: { name: 'Argos' } }, { profile: { name: 'Kira' } }];
-    expect(summaryHeading('FUTURE' as never, pets).title).not.toContain('Tipi compartido');
+    expect(summaryHeading('FUTURE' as never, pets).title).not.toContain('Manada compartida');
     expect(summaryHeading('FUTURE' as never, pets).title).toContain(NEUTRAL_SCOPE_LABEL);
     expect(summaryHeading('PETS', pets).title).toBe('Resumen clínico · 2 mascotas');
     expect(summaryHeading('PET', pets).multi).toBe(false);

@@ -15,12 +15,12 @@ const HOUSE = 'Casa Roles';
 const PASSWORD = 'RolClave2026!';
 const CAREGIVER_HELP = 'Puede registrar pesos, medidas, eventos sanitarios y subir archivos y fotos. No puede editar el perfil de la mascota, invitar personas ni crear enlaces para el veterinario.';
 const READER_HELP = 'Solo puede consultar. No puede registrar ni editar nada.';
-const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. El enlace incluye solo las mascotas de ese Tipi que sean tuyas.';
+const LINK_NOTICE = 'Para compartir más de una mascota en un mismo enlace, agrúpalas en una Manada. El enlace incluye solo las mascotas de esa Manada que sean tuyas.';
 
 async function openLuna(page: Page, petId: string): Promise<void> {
   await page.goto('/');
-  // 020 (F6): los Tipis ya no son pestañas sueltas; se entra por «Mis Tipis» (selector de Tipi con la vista normal) y la ficha de Luna dentro del Tipi se abre por el enlace profundo `?pet=` (REQ-NOT16-009).
-  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
+  // 020 (F6): las manadas ya no son pestañas sueltas; se entra por «Mis Manadas» (selector de Tipi con la vista normal) y la ficha de Luna dentro de la Manada se abre por el enlace profundo `?pet=` (REQ-NOT16-009).
+  await page.getByRole('tab', { name: 'Mis Manadas' }).click();
   await expect(page.getByRole('tab', { name: HOUSE, exact: true })).toBeVisible();
   await page.goto(`/?pet=${petId}`);
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
@@ -62,7 +62,7 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
     for (const page of [caregiverPage, readerPage]) {
       // 016 (T2213): la invitación de Tipi se acepta en `/solicitudes#tipi`; después se verifica el hogar en `/households`.
       await page.goto('/solicitudes#tipi');
-      await page.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+      await page.getByRole('button', { name: `Aceptar la invitación a la Manada ${HOUSE}` }).click();
       await page.goto('/households');
       await expect(page.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
     }
@@ -126,13 +126,13 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
       await expect(c.page.getByRole('region', { name: 'Compartir con mi veterinario' }), `${c.name}: panel de enlaces`).toHaveCount(0);
       await expect(c.page.getByText('Compartir con mi veterinario'), `${c.name}: título del panel`).toHaveCount(0);
       await expect(c.page.locator('[data-share-household-hint]'), `${c.name}: aviso de Tipi (marcador)`).toHaveCount(0);
-      await expect(c.page.getByText('agrúpalas en un Tipi'), `${c.name}: aviso de Tipi (texto)`).toHaveCount(0);
+      await expect(c.page.getByText('agrúpalas en una Manada'), `${c.name}: aviso de Tipi (texto)`).toHaveCount(0);
       await expect(c.page.getByText(LINK_NOTICE), `${c.name}: aviso de Tipi (frase completa)`).toHaveCount(0);
 
       // Su propia ayuda de rol sí aparece en la pantalla de hogares.
       await c.page.goto('/households');
       await expect(c.page.locator(`[data-role-help="${c.role}"]`, { hasText: c.help })).toHaveCount(1);
-      await expect(c.page.getByText('agrúpalas en un Tipi')).toHaveCount(0);
+      await expect(c.page.getByText('agrúpalas en una Manada')).toHaveCount(0);
     }
   });
 });

@@ -9,7 +9,7 @@ import { SCENE_BLOCK_CODES, SCENE_BLOCK_TITLE, sceneAllowanceRows, sceneBlockBod
 import type { AllowanceWindow, SceneAllowances } from '../../../src/presentation/web/scene-api.ts';
 
 /**
- * T2442 (Feature 017, Bloque I, sin punto B; PRUEBAS ROJAS hasta T2443; `/keymaker`): Modo cuidador (finalidad y bloques, Tipis y ficha) y Escena (disponibilidad directa, sin cupo global, sin
+ * T2442 (Feature 017, Bloque I, sin punto B; PRUEBAS ROJAS hasta T2443; `/keymaker`): Modo cuidador (finalidad y bloques, Manadas y ficha) y Escena (disponibilidad directa, sin cupo global, sin
  * «Generaciones tuyas», mensaje de bloqueo global sin cifras). Diseno vinculante: `claude/sati-017-T2440-2026-12-01.md` §4 y §5, `H-17-I3`, `H-17-I4`, `AD-17-42`, REQ-CUI17-003..005, REQ-ESC17-001..003,
  * EDGE-017-025, EDGE-017-026, SC-017-026, SC-017-027.
  * Contrato fijado para T2443:
@@ -49,12 +49,12 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
   it('[4] constantes de copy del acta §4.1: titulo, parrafo central y las tres frases finales', () => {
     expect(careMod['CARE_PURPOSE_TITLE']).toBe('Para qué sirve el Modo cuidador');
     expect(careMod['CARE_PURPOSE_BODY']).toBe(BODY);
-    expect(careMod['CARE_PURPOSE_TIPI']).toBe('Aquí ves las mascotas de este Tipi. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.');
+    expect(careMod['CARE_PURPOSE_TIPI']).toBe('Aquí ves las mascotas de esta Manada. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.');
     expect(careMod['CARE_PURPOSE_OWNER']).toBe('Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.');
     expect(careMod['CARE_PURPOSE_CAREGIVER']).toBe('Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.');
   });
 
-  it('[REQ-CUI17-004] [4] Tipis: la finalidad esta visible al montar (h3 + parrafo central), no en tooltip ni <details>, y no dice «solo lectura»', () => {
+  it('[REQ-CUI17-004] [4] Manadas: la finalidad esta visible al montar (h3 + parrafo central), no en tooltip ni <details>, y no dice «solo lectura»', () => {
     const html = tipi();
     expect(h3s(html)).toContain('Para qué sirve el Modo cuidador');
     expect(html).toContain(BODY);
@@ -63,12 +63,12 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
     expect(html).not.toMatch(/[Ss]olo lectura/);
   });
 
-  it('[4] Tipis: bloques h3 en orden finalidad -> Mascotas que ver -> Pendientes de hoy -> Historial de rutinas', () => {
+  it('[4] Manadas: bloques h3 en orden finalidad -> Mascotas que ver -> Pendientes de hoy -> Historial de rutinas', () => {
     const titles = h3s(tipi());
     expect(titles).toEqual(['Para qué sirve el Modo cuidador', 'Mascotas que ver', 'Pendientes de hoy', 'Historial de rutinas']);
   });
 
-  it('[4] Tipis: con una sola mascota el bloque «Mascotas que ver» no se pinta; con dos, contiene el fieldset de filtro, «Ver todas» y «Actualizar»', () => {
+  it('[4] Manadas: con una sola mascota el bloque «Mascotas que ver» no se pinta; con dos, contiene el fieldset de filtro, «Ver todas» y «Actualizar»', () => {
     expect(h3s(tipi(1))).not.toContain('Mascotas que ver');
     const html = tipi(2);
     const block = /<section[^>]*aria-labelledby="hcare-block-filter-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
@@ -78,7 +78,7 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
     expect(html).toContain('Actualizar');
   });
 
-  it('[4] Tipis: «Pendientes de hoy» tiene su linea de proposito y las secciones por mascota viven dentro', () => {
+  it('[4] Manadas: «Pendientes de hoy» tiene su linea de proposito y las secciones por mascota viven dentro', () => {
     const html = tipi(2);
     const block = /<section[^>]*aria-labelledby="hcare-block-today-title"[\s\S]*?(?=<section[^>]*aria-labelledby="hcare-history-title")/.exec(html)?.[0] ?? '';
     expect(block).toContain('Lo que toca hoy, por mascota.');
@@ -86,7 +86,7 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
     expect(block).toContain('Max');
   });
 
-  it('[4] Tipis: las notas (hora de Bogota, limites, sin recordatorios) viven dentro del bloque de finalidad', () => {
+  it('[4] Manadas: las notas (hora de Bogota, limites, sin recordatorios) viven dentro del bloque de finalidad', () => {
     const html = tipi();
     const block = /<section[^>]*aria-labelledby="hcare-purpose-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
     expect(block).not.toContain('Hora de Bogotá · '); // T2818

@@ -1,6 +1,6 @@
 /**
  * T2324 [GH:#121] (Feature 017, Bloque B): e2e dirigido de quickstart §B contra la API y la SPA reales (puertos aislados con `E2E_API_PORT` / `E2E_WEB_PORT`, cuentas sembradas).
- * Cubre: (1) recargar (F5) en cada pestaña de la ficha, de Tipis y de `/admin` conserva pestaña y subsección; (2) `?tab=zzz`, `?sub=zzz` y pestaña sin permiso (READER en `?tab=compartir`) caen al defecto sin error y la URL se normaliza;
+ * Cubre: (1) recargar (F5) en cada pestaña de la ficha, de manadas y de `/admin` conserva pestaña y subsección; (2) `?tab=zzz`, `?sub=zzz` y pestaña sin permiso (READER en `?tab=compartir`) caen al defecto sin error y la URL se normaliza;
  * (3) Atrás/Adelante; (4) limitación D-1 (`?pet` de un solo uso: tras F5 vuelve la primera mascota; sin aserción que la contradiga); (5) BAJA-3 de oracle: en edición la URL conserva `?tab=compartir` mientras la interfaz muestra Registro.
  *
  * @implements REQ-TAB17-001, REQ-TAB17-002, REQ-TAB17-003, EDGE-017-001, SC-017-004
@@ -122,9 +122,9 @@ test.describe('017 Bloque B: recorrido quickstart §B (estado de pestanas en la 
     expect(new URL(anaPage.url()).searchParams.has('pet')).toBe(false);
   });
 
-  test('[REQ-TAB17-001] Tipis: cada pestana sobrevive a F5; defecto Miembros sin parametro; valor invalido y Atras/Adelante', async () => {
+  test('[REQ-TAB17-001] Manadas: cada pestana sobrevive a F5; defecto Miembros sin parametro; valor invalido y Atras/Adelante', async () => {
     await anaPage.goto('/households');
-    await expect(anaPage.getByRole('heading', { name: 'Tipis' })).toBeVisible();
+    await expect(anaPage.getByRole('heading', { name: 'Manadas' })).toBeVisible();
     const tabs: Array<[string, string]> = [['Resumen', 'resumen'], ['Mascotas', 'mascotas'], ['Compartir', 'compartir'], ['Modo cuidador', 'cuidador'], ['Álbum', 'album'], ['Escena', 'escena']];
     for (const [label, tab] of tabs) {
       await anaPage.getByRole('tab', { name: label, exact: true }).click();

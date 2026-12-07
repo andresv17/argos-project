@@ -45,9 +45,9 @@ const isDisabled = (button: string): boolean => /\sdisabled(=|\s|>)/.test(attrs(
 
 describe('T875 textos y reglas puras (REQ-ESC6-005, REQ-ESC6-019)', () => {
   it('[SC-ESC6-029] texto alternativo con el número de mascotas, singular y plural', () => {
-    expect(sceneAltText(3)).toBe('Escena del Tipi en pixel art con 3 mascotas');
-    expect(sceneAltText(1)).toBe('Escena del Tipi en pixel art con 1 mascota');
-    expect(sceneAltText(0)).toBe('Escena del Tipi en pixel art sin mascotas');
+    expect(sceneAltText(3)).toBe('Escena de la Manada en pixel art con 3 mascotas');
+    expect(sceneAltText(1)).toBe('Escena de la Manada en pixel art con 1 mascota');
+    expect(sceneAltText(0)).toBe('Escena de la Manada en pixel art sin mascotas');
   });
 
   it('[SC-ESC6-029][REQ-ESC6-005] aviso neutral de cambios pendientes (T1053, 007) y «Se muestran N de M mascotas» solo si M > N', () => {
@@ -92,8 +92,8 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
   it('[SC-ESC6-029] imagen con alt de N mascotas, cambios y cuota, región aria-live y sin URL firmada ni parámetros X-Goog en el DOM', () => {
     const html = render(sceneView({ pending: 2, actions: { canUpdate: true, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: null }, status: 'outdated', stale: true }));
     expect(html).toContain(`src="/api/households/${HOUSEHOLD_ID}/scene/image?v=${IMAGE_TAG}"`);
-    expect(html).toContain('alt="Escena del Tipi en pixel art con 3 mascotas"');
-    expect(html).toContain('Hubo cambios en tu Tipi o en tus mascotas. Puedes volver a generarlo para ver los cambios.');
+    expect(html).toContain('alt="Escena de la Manada en pixel art con 3 mascotas"');
+    expect(html).toContain('Hubo cambios en tu Manada o en tus mascotas. Puedes volver a generarlo para ver los cambios.');
     expect(html).toContain('Generaciones restantes del período: 7 de 10. Se renuevan el 1 de diciembre.');
     expect(html).toMatch(/aria-live="polite"/);
     expect(html).toMatch(/role="status"/);
@@ -123,8 +123,8 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
     expect(button).not.toBe('');
     expect(isDisabled(button)).toBe(false);
     expect(button).not.toContain('border-primary');
-    // 017 (T2352): el disparador del `ImageLightbox` («Ampliar la imagen de Mi Tipi») no es una acción de generación.
-    expect(html.match(/<button\b(?![^>]*aria-label="Ampliar la imagen de Mi Tipi")/g)).toHaveLength(1);
+    // 017 (T2352): el disparador del `ImageLightbox` («Ampliar la imagen de Mi Manada») no es una acción de generación.
+    expect(html.match(/<button\b(?![^>]*aria-label="Ampliar la imagen de Mi Manada")/g)).toHaveLength(1);
   });
 
   it('[REQ-ESC6-019] failed muestra el mensaje estable y «Reintentar»; la cuota agotada conserva la imagen y dice cuándo se reinicia', () => {
@@ -204,7 +204,7 @@ describe('T875 escena OWNER vacía (REQ-ESC6-019; SC-ESC6-109)', () => {
 
   it('[SC-ESC6-109] el contenedor OWNER no pinta nada mientras carga (0 elementos) y el de HOUSEHOLD sí pinta el bloque', () => {
     expect(renderToStaticMarkup(h(SceneBlock, { scope: owner, idPrefix: 'escena-mine' }))).toBe('');
-    expect(renderToStaticMarkup(h(SceneBlock, { scope: { kind: 'HOUSEHOLD', householdId: HOUSEHOLD_ID }, idPrefix: 'escena-h' }))).toContain('Mi Tipi');
+    expect(renderToStaticMarkup(h(SceneBlock, { scope: { kind: 'HOUSEHOLD', householdId: HOUSEHOLD_ID }, idPrefix: 'escena-h' }))).toContain('Mi Manada');
   });
 });
 

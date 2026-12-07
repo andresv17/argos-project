@@ -82,7 +82,7 @@ const nav = (html: string): string => /<nav aria-label="Principal"[\s\S]*?<\/nav
 describe('T2211 (1) conteo único (REQ-SOL16-003, SC-016-002)', () => {
   const count = (vm as unknown as { countPendingRequests?: (s: { tipiInvitations: readonly unknown[]; coOwnerInvitations: readonly unknown[]; ownerRequests: readonly { canVote: boolean; status: string }[] }) => number }).countPendingRequests;
 
-  it('[REQ-SOL16-003] countPendingRequests suma invitaciones de Tipi, invitaciones de co-propiedad y solicitudes con canVote PENDING/UNDER_REVIEW', () => {
+  it('[REQ-SOL16-003] countPendingRequests suma invitaciones de Manada, invitaciones de co-propiedad y solicitudes con canVote PENDING/UNDER_REVIEW', () => {
     expect(typeof count).toBe('function');
     expect(count!({ tipiInvitations: [1, 2], coOwnerInvitations: [1], ownerRequests: [{ canVote: true, status: 'PENDING' }, { canVote: true, status: 'UNDER_REVIEW' }] })).toBe(5);
   });
@@ -102,11 +102,11 @@ describe('T2211 (1) conteo único (REQ-SOL16-003, SC-016-002)', () => {
 });
 
 describe('T2211 (6) insignias y navegación (REQ-SOL16-003, SC-016-002, acta §1 y §2)', () => {
-  it('[REQ-SOL16-003] quinto NavLink en el mismo nav, en el orden Mascotas, Solicitudes, Tipis, Respaldo, Acerca de, hacia /solicitudes', () => {
+  it('[REQ-SOL16-003] quinto NavLink en el mismo nav, en el orden Mascotas, Solicitudes, Manadas, Respaldo, Acerca de, hacia /solicitudes', () => {
     const n = nav(header(0));
     const labels = [...n.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)].map((m) => m[1]);
     expect(labels).toEqual(['/', '/solicitudes', '/households', '/backup', '/acerca-de']);
-    const positions = ['Mascotas', 'Solicitudes', 'Tipis', 'Respaldo', 'Acerca de'].map((t) => n.indexOf(t));
+    const positions = ['Mascotas', 'Solicitudes', 'Manadas', 'Respaldo', 'Acerca de'].map((t) => n.indexOf(t));
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(positions.every((p) => p >= 0)).toBe(true);
   });
@@ -122,7 +122,7 @@ describe('T2211 (6) insignias y navegación (REQ-SOL16-003, SC-016-002, acta §1
     expect(muchos).toContain('más de 99 pendientes');
   });
 
-  it('[REQ-SOL16-003] se elimina la insignia ámbar data-pending-invitations de «Tipis»; data-household-count se conserva', () => {
+  it('[REQ-SOL16-003] se elimina la insignia ámbar data-pending-invitations de «Manadas»; data-household-count se conserva', () => {
     const html = header(3, '/households');
     expect(html).not.toContain('data-pending-invitations');
     expect(html).toContain('data-household-count');
@@ -141,7 +141,7 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
     for (const [id, title] of [
       ['aprobaciones', 'Aprobaciones y solicitudes de propiedad'],
       ['co-propiedad', 'Invitaciones de co-propiedad recibidas'],
-      ['tipi', 'Invitaciones de Tipi recibidas'],
+      ['tipi', 'Invitaciones de Manada recibidas'],
       ['disputas', 'Reclamaciones y disputas'],
     ] as const) {
       const sec = section(html, id);
@@ -176,13 +176,13 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
     const html = view();
     expect(section(html, 'co-propiedad')).toContain('aria-label="Aceptar la invitación para Luna"');
     expect(section(html, 'co-propiedad')).toContain('aria-label="Rechazar la invitación para Luna"');
-    expect(section(html, 'tipi')).toContain('aria-label="Aceptar la invitación al Tipi Casa"');
-    expect(section(html, 'tipi')).toContain('aria-label="Rechazar la invitación al Tipi Casa"');
+    expect(section(html, 'tipi')).toContain('aria-label="Aceptar la invitación a la Manada Casa"');
+    expect(section(html, 'tipi')).toContain('aria-label="Rechazar la invitación a la Manada Casa"');
     // 020 (T2792): el botón de ayuda (InfoTip) no es una acción sobre la solicitud.
     expect(section(html, 'disputas').replace(/<button[^>]*aria-label="Ayuda: [^>]*>[\s\S]*?<\/button>/g, '')).not.toContain('<button');
   });
 
-  it('[REQ-SOL16-001][EDGE-011-016] en el tope de Tipis «Aceptar» de Tipi queda deshabilitado con aria-describedby hacia el aviso, que existe', () => {
+  it('[REQ-SOL16-001][EDGE-011-016] en el tope de manadas «Aceptar» de Tipi queda deshabilitado con aria-describedby hacia el aviso, que existe', () => {
     const sec = section(view({ atLimit: true }), 'tipi');
     const button = /<button[^>]*disabled=""[^>]*>/.exec(sec)?.[0] ?? '';
     const ref = /aria-describedby="([^"]+)"/.exec(button)?.[1];
@@ -194,8 +194,8 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
     const vacio = view({ aprobaciones: ready([]), coPropiedad: ready([]), tipi: ready([]), disputas: ready([]) });
     expect(section(vacio, 'aprobaciones')).toContain('No tienes aprobaciones ni solicitudes de propiedad pendientes.');
     expect(section(vacio, 'co-propiedad')).toContain('No tienes invitaciones de co-propiedad pendientes.');
-    expect(section(vacio, 'tipi')).toContain('No tienes invitaciones de Tipi pendientes.');
-    expect(section(vacio, 'tipi')).toMatch(/<a [^>]*href="\/households"[^>]*>Ver mis Tipis<\/a>/);
+    expect(section(vacio, 'tipi')).toContain('No tienes invitaciones de Manada pendientes.');
+    expect(section(vacio, 'tipi')).toMatch(/<a [^>]*href="\/households"[^>]*>Ver mis Manadas<\/a>/);
     expect(section(vacio, 'disputas')).toContain('No tienes reclamaciones ni disputas de microchip.');
     expect(vacio).toContain('No tienes solicitudes pendientes.');
     expect(vacio).toMatch(/<a [^>]*href="\/"[^>]*>Ver mis mascotas<\/a>/);
@@ -211,7 +211,7 @@ describe('T2211 (1)(2) SolicitudesPage: cuatro grupos, anclas y foco (REQ-SOL16-
   it('[REQ-SOL16-002] un grupo con error no tumba la página: role=alert con «Reintentar» y mensaje por grupo', () => {
     const html = view({ tipi: { kind: 'error' } });
     const sec = section(html, 'tipi');
-    expect(sec).toMatch(/<div role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)No pudimos cargar las invitaciones de Tipi\. Tus datos siguen intactos\.<\/div>/);
+    expect(sec).toMatch(/<div role="alert"[^>]*>(?:<svg[\s\S]*?<\/svg><div[^>]*><span[^>]*>[^<]*<\/span>)No pudimos cargar las invitaciones de Manada\. Tus datos siguen intactos\.<\/div>/);
     expect(sec).toContain('>Reintentar<');
     expect(section(html, 'co-propiedad')).toContain('aria-label="Aceptar la invitación para Luna"');
   });
@@ -289,9 +289,9 @@ describe('T2211 (3) tarjetas movidas a componentes compartidos y enlaces (REQ-SO
   it('[REQ-SOL16-003] HouseholdsPage enlaza a /solicitudes#tipi solo si hay invitaciones y deja de pintar la lista', () => {
     expect(typeof households.TipiInvitationsNotice).toBe('function');
     const uno = inRouter(h(households.TipiInvitationsNotice as never, { count: 1 } as never), '/households');
-    expect(uno).toContain('Tienes 1 invitación pendiente de Tipi.');
+    expect(uno).toContain('Tienes 1 invitación pendiente de Manada.');
     expect(uno).toMatch(/<a [^>]*href="\/solicitudes#tipi"[^>]*>Ver invitaciones<\/a>/);
-    expect(inRouter(h(households.TipiInvitationsNotice as never, { count: 3 } as never), '/households')).toContain('Tienes 3 invitaciones pendientes de Tipi.');
+    expect(inRouter(h(households.TipiInvitationsNotice as never, { count: 3 } as never), '/households')).toContain('Tienes 3 invitaciones pendientes de Manada.');
     expect(inRouter(h(households.TipiInvitationsNotice as never, { count: 0 } as never), '/households')).toBe('');
     const src = read('src/presentation/web/pages/HouseholdsPage.tsx');
     expect(src).not.toContain('export function InvitationList');

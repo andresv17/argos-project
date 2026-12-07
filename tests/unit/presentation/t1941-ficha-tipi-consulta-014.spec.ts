@@ -1,5 +1,5 @@
 /**
- * T1941 (014, Bloque D, `[GH:#94]`): pruebas ROJAS de la ficha del Tipi en modo consulta. Acta `.specify/memory/audits/sati-014-bloqueD-2026-11-29.md` (CC-D1..CC-D6, §8).
+ * T1941 (014, Bloque D, `[GH:#94]`): pruebas ROJAS de la ficha de la Manada en modo consulta. Acta `.specify/memory/audits/sati-014-bloqueD-2026-11-29.md` (CC-D1..CC-D6, §8).
  * REQ-CON14-001..005, INV-CON14-001, EDGE-014-007, EDGE-014-008, SC-014-005.
  *
  * Contrato que fijan estas pruebas para T1942/T1943 (nombres a respetar o a renegociar con /architect):
@@ -172,7 +172,7 @@ describe('T1941 (3) «Mis mascotas» conserva las cinco pestañas (SC-014-005, R
 });
 
 describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001)', () => {
-  it('Tipis > Compartir, Tipis > Modo cuidador y Tipis > Álbum existen como pestañas del Tipi', () => {
+  it('Manadas > Compartir, Manadas > Modo cuidador y manadas > Álbum existen como pestañas de la Manada', () => {
     const labels = HOUSEHOLD_TABS.map((t) => t.label);
     for (const destino of ['Compartir', 'Modo cuidador', 'Álbum']) expect(labels).toContain(destino);
   });
@@ -184,7 +184,7 @@ describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001
     expect(PAGE).toMatch(/CriticalAllergiesEditor[^\n]*petId=\{dashboard\.profile\.id\}/);
     expect(PAGE).toMatch(/qrSlot:/);
   });
-  it('[REQ-CON14-005] ficha del Tipi: bloque «Alergias críticas» `h3#allergies-title`, lista de lectura y sin QR', async () => {
+  it('[REQ-CON14-005] ficha de la Manada: bloque «Alergias críticas» `h3#allergies-title`, lista de lectura y sin QR', async () => {
     const mod = (await import('../../../src/presentation/web/components/CriticalAllergiesBlock.tsx')) as unknown as { CriticalAllergiesBlock: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.CriticalAllergiesBlock, { petId: 'p1', allergies: ['Penicilina', '<b>x</b>'], canEdit: false }));
     expect(markup).toMatch(/<h3[^>]*id="allergies-title"[^>]*>\s*Alergias críticas/);
@@ -220,18 +220,18 @@ describe('T1941 (5) mascota propia en el contexto Tipi (EDGE-014-007, CC-D1, CC-
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: 'Argos', contextLabel: 'Casa Norte', manageLink: true, onManage: noop }));
     expect(markup).toContain('aria-label="Vista de consulta"');
     expect(markup).toContain('Consultar');
-    expect(markup).toContain('Estás en modo consulta de tus Tipis. Ves a Argos desde Casa Norte. Para editar su perfil o registrar datos, usa «Gestionar en Mis mascotas».'); // 017 T2331 (REQ-MPT17-004, acta sati T2330 §2)
+    expect(markup).toContain('Estás en modo consulta de tus Manadas. Ves a Argos desde Casa Norte. Para editar su perfil o registrar datos, usa «Gestionar en Mis mascotas».'); // 017 T2331 (REQ-MPT17-004, acta sati T2330 §2)
     expect(markup).toMatch(/<button[^>]*type="button"[^>]*>\s*Gestionar en Mis mascotas\s*<\/button>/);
     expect(markup).not.toContain('solo lectura');
   });
   it('ConsultBanner variante B (ADMIN, CAREGIVER, MEMBER, READER): sin enlace muerto a Mis mascotas', async () => {
     const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: 'Argos', contextLabel: 'Casa Norte', manageLink: false, onManage: noop }));
-    expect(markup).toContain('Estás en modo consulta de tus Tipis. Ves a Argos desde Casa Norte. Desde aquí solo puedes consultar su ficha.'); // 017 T2331 (variante B)
+    expect(markup).toContain('Estás en modo consulta de tus Manadas. Ves a Argos desde Casa Norte. Desde aquí solo puedes consultar su ficha.'); // 017 T2331 (variante B)
     expect(markup).not.toContain('Gestionar en Mis mascotas');
     expect(markup).not.toContain('<button');
   });
-  it('ConsultBanner escapa el nombre de la mascota y del Tipi (texto de React, nunca HTML)', async () => {
+  it('ConsultBanner escapa el nombre de la mascota y de la Manada (texto de React, nunca HTML)', async () => {
     const mod = (await import('../../../src/presentation/web/components/ConsultBanner.tsx')) as unknown as { ConsultBanner: (p: Record<string, unknown>) => JSX.Element };
     const markup = renderToStaticMarkup(h(mod.ConsultBanner, { petName: '<i>A</i>', contextLabel: '<b>T</b>', manageLink: false, onManage: noop }));
     expect(markup).not.toContain('<i>');
@@ -252,7 +252,7 @@ describe('T1941 (5) mascota propia en el contexto Tipi (EDGE-014-007, CC-D1, CC-
 
 describe('T1941 (6) Tipi sin mascotas: emptyHint intacto (EDGE-014-008, H-D3)', () => {
   it('conserva literalmente los dos copys de PetsPage', () => {
-    expect(PAGE).toContain("'Quien sea dueño puede asignar mascotas al Tipi desde Editar.'");
+    expect(PAGE).toContain('`Quien sea dueño puede asignar mascotas ${HP.al} desde Editar.`');
     expect(PAGE).toContain("'Usa «Nueva mascota» para añadir la primera.'");
     expect(PAGE).toContain('Selecciona una mascota para ver su ficha.');
   });

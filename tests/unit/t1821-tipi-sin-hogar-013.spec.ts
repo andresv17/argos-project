@@ -117,10 +117,10 @@ describe('T1821 INV-TIP13-001 acotado: navegación, títulos de entidad y encabe
     expect(scanEntityTitles()).toEqual([]);
   });
 
-  it('[REQ-TIP13-002][REQ-TIP13-003] las vistas de entidad conservan los títulos nuevos «Tipis» y «Mi Tipi»', () => {
-    expect(visibleText('web/pages/HouseholdsPage.tsx')).toMatch(/<h1[^>]*>Tipis<\/h1>/);
-    expect(visibleText('web/components/HomeSceneImage.tsx')).toMatch(/Mi Tipi/);
-    expect(visibleText('web/components/SceneBlock.tsx')).toMatch(/Mi Tipi/);
+  it('[REQ-TIP13-002][REQ-TIP13-003] las vistas de entidad conservan los títulos nuevos «Manadas» y «Mi Manada»', () => {
+    expect(visibleText('web/pages/HouseholdsPage.tsx')).toMatch(/<h1[^>]*>\{HP\.p\}<\/h1>/);
+    expect(visibleText('web/components/HomeSceneImage.tsx')).toMatch(/Mi \{HP\.s\}/);
+    expect(visibleText('web/components/SceneBlock.tsx')).toMatch(/Mi \{HP\.s\}/);
   });
 });
 

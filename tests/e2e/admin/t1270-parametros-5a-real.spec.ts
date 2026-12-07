@@ -280,7 +280,7 @@ test('[REQ-CFG9-003][SC-009-021] deshabilitar escenas: caja gris, imagen vigente
 
   // Interfaz de usuarios: caja gris, imagen visible y botón deshabilitado.
   await b.page.goto('/households');
-  const block = b.page.getByRole('region', { name: 'Mi Tipi' });
+  const block = b.page.getByRole('region', { name: 'Mi Manada' });
   await expect(block.getByText('Función deshabilitada')).toBeVisible();
   await expect(block.getByRole('img').first()).toBeVisible();
   for (const button of await block.getByRole('button', { name: /Crear imagen|Regenerar imagen|Reintentar/ }).all()) await expect(button).toBeDisabled();
@@ -338,7 +338,7 @@ test('[REQ-CFG9-006][SC-009-026] el reinicio deja a cero la cuota de la cuenta a
 
   expect((await ownerScene(a)).quota.remaining, 'la cuenta administradora vuelve a su cuota completa').toBe(maxRemaining);
   expect((await ownerScene(b)).quota.remaining, 'cuenta ajena intacta').toBe(remainingB);
-  expect((await apiCall<SceneBody>(c.request, 'GET', `${base}/scene`)).body.quota.remaining, 'escena de Tipi compartido intacta').toBe(remainingC);
+  expect((await apiCall<SceneBody>(c.request, 'GET', `${base}/scene`)).body.quota.remaining, 'escena de Manada compartida intacta').toBe(remainingC);
 
   // Idempotente: un segundo reinicio no falla (EDGE-009-022) y no cambia a nadie.
   await adminPage.getByRole('button', { name: 'Reiniciar cuota de escenas' }).click();

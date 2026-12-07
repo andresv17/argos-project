@@ -370,7 +370,7 @@ describe('T2272 (3b) copy de los 24 tipos (acta §3.7; INV-NOT16-001, Q16-08 = B
   const q = { actorLabel: 'ana' };
   const exact: Array<[string, Record<string, string>, string]> = [
     ['CO_OWNER_INVITE_RECEIVED', {}, 'Te invitaron a ser co-propietario de una mascota.'],
-    ['HOUSEHOLD_INVITE_RECEIVED', {}, 'Te invitaron a un Tipi.'],
+    ['HOUSEHOLD_INVITE_RECEIVED', {}, 'Te invitaron a una Manada.'],
     ['OWNER_REQUEST_PENDING', { ...m, ...q }, 'ana pidió un cambio en Luna. Falta tu aprobación.'],
     ['OWNER_REQUEST_PENDING', m, 'Hay una solicitud sobre Luna que falta aprobar.'],
     ['OWNER_REQUEST_DECIDED', m, 'Se resolvió la solicitud sobre Luna.'],
@@ -389,7 +389,7 @@ describe('T2272 (3b) copy de los 24 tipos (acta §3.7; INV-NOT16-001, Q16-08 = B
     ['INVITE_ACCEPTED', { ...m, ...q }, 'ana aceptó tu invitación a Luna.'],
     ['INVITE_ACCEPTED', q, 'ana aceptó tu invitación.'],
     ['MEMBER_LEFT', { ...m, ...q }, 'ana dejó Luna.'],
-    ['MEMBER_LEFT', q, 'ana dejó el Tipi.'],
+    ['MEMBER_LEFT', q, 'ana dejó la Manada.'],
   ];
   it.each(exact)('[%s] %j -> «%s»', (type, params, expected) => {
     expect(L('notificationText')(type, params)).toBe(expected);
@@ -978,7 +978,7 @@ describe('T2272 (4) ?pet=<uuid>: PetsPage abre la ficha de esa mascota (REQ-NOT1
       return (byContext[key] ?? []).map(card);
     });
     expect(found).toBe('h-2');
-    // 021 (T3026, REQ-PER21-003): MINE primero; los Tipis salen a la vez (se consultan todos), pero gana el primero en orden.
+    // 021 (T3026, REQ-PER21-003): MINE primero; las manadas salen a la vez (se consultan todos), pero gana el primero en orden.
     expect(calls).toEqual(['mine', 'h-1', 'h-2', 'h-3']);
   });
 

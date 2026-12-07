@@ -29,13 +29,13 @@ describe('T1702 la restricción de 011 en Hogares («sin subconjunto») queda si
     const page = readFileSync('src/presentation/web/pages/HouseholdsPage.tsx', 'utf8');
     expect(page).toMatch(/<ShareLinksPanel[^>]*householdPets=/);
     const panel = readFileSync('src/presentation/web/components/ShareLinks.tsx', 'utf8');
-    expect(panel).not.toMatch(/todas las mascotas elegibles del Tipi \(sin subconjunto\)/);
+    expect(panel).not.toMatch(/todas las mascotas elegibles de la Manada \(sin subconjunto\)/);
     expect(panel).toContain('D12-19');
   });
 
   it('[D12-19] el aviso de alcance dinámico de 011 se conserva para «Todas» y el hogar ofrece además «Solo algunas»', () => {
     const markup = render({ allPets: true });
-    expect(markup).toContain('Incluye todas las mascotas asignadas a este Tipi mientras esté activo');
+    expect(markup).toContain('Incluye todas las mascotas asignadas a esta Manada mientras esté activo');
     expect(markup).toContain('Solo algunas mascotas');
   });
 });

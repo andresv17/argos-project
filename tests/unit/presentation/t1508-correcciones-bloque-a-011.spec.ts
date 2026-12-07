@@ -36,9 +36,9 @@ describe('T1508 K-1 el enlace de hogar no revela el conteo de mascotas del cread
   it('[EDGE-011-014] la fila de un enlace HOUSEHOLD dice «Hogar compartido» sin «mascotas»; el formulario conserva «Todo el hogar (N mascotas)»', () => {
     const markup = share({ list: { items: [hhLink], activeCount: 1, maxActiveLinks: 20 } } as never);
     const row = markup.slice(markup.indexOf('<li'), markup.lastIndexOf('</li>'));
-    expect(row).toContain('Tipi compartido');
+    expect(row).toContain('Manada compartida');
     expect(row).not.toContain('mascotas');
-    expect(share({ scope: 'PET', household: { petCount: 3 } })).toContain('Todo el Tipi (3 mascotas)');
+    expect(share({ scope: 'PET', household: { petCount: 3 } })).toContain('Toda la Manada (3 mascotas)');
   });
 });
 
@@ -77,6 +77,6 @@ describe('T1508 K-4 RBAC de la pestaña Compartir', () => {
   it('[REQ-HOG11-005] un ADMIN sin mascota propia no lo ve y recibe la guía para asignar una', () => {
     const markup = detail('ADMIN', false, [pet('u-other')]);
     expect(markup).not.toContain(PANEL_MARK);
-    expect(markup).toContain('asigna al Tipi al menos una mascota tuya');
+    expect(markup).toContain('asigna a la Manada al menos una mascota tuya');
   });
 });
