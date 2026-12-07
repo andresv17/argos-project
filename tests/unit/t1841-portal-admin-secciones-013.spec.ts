@@ -90,11 +90,16 @@ describe('T1841 solo el panel activo montado (REQ-ADM13-001)', () => {
 describe('T1841 foco y fuentes del portal (REQ-ADM13-004, EDGE-013-003)', () => {
   const portal = src('src/presentation/admin/AdminPortal.tsx');
   const sections = src('src/presentation/admin/admin-sections.ts');
-  it('[REQ-ADM13-004][EDGE-013-003] el foco al h2 solo tras acción del usuario (bandera), no en la carga inicial', () => {
+  it('[REQ-ADM13-004][EDGE-013-003][REQ-PUL22-002] la sección se anuncia en una región live sr-only sin mover el foco (WCAG 4.1.3)', () => {
     expect(sections).toMatch(/useUrlTabState/);
-    expect(portal + sections).toMatch(/userNavRef|userInitiated/);
-    // 022 (T3233, REQ-PUL22-002): superado; el portal ya no enfoca el h2 por programa (cuadro azul tras el clic); el anillo queda solo con :focus-visible.
-    expect(portal).not.toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)/);
+    expect(sections).toMatch(/export function sectionLabel/);
+    // Región siempre montada, cortés y atómica; sin role alert/status (duplicaría «Cargando…»).
+    expect(portal).toMatch(/<div aria-live="polite" aria-atomic="true" className="sr-only" data-testid="admin-section-announcer">\{announce\}<\/div>/);
+    // Solo anuncia cuando cambia la sección ya vista (no carga inicial ni corrección de URL).
+    expect(portal).toMatch(/seenActive\.current !== null && seenActive\.current !== active/);
+    expect(portal).toMatch(/`Sección \$\{sectionLabel\(active\)\}`/);
+    // Sin foco programático (REQ-PUL22-002).
+    expect(portal).not.toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)|querySelector\('h2'\)|sectionRef\.current\??\.[^;]*focus/);
   });
   it('[REQ-ADM13-004] Shell conserva SessionExpiryNotice, fetchSelf, onSessionLost y aviso de duración', () => {
     for (const k of ['<SessionExpiryNotice', 'fetchSelf()', 'onSessionLost', 'Tu sesión dura 30 minutos', 'Cerrar sesión']) expect(portal).toContain(k);

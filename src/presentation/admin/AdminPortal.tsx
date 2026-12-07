@@ -17,7 +17,7 @@ import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
 import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
-import { navSections, useAdminSection, type AdminSectionId } from './admin-sections.ts';
+import { navSections, sectionLabel, useAdminSection, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
 import { SuggestionsPlaceholder } from './SuggestionsPlaceholder.tsx';
 import { BRAND_NAME } from './brand.ts';
@@ -176,6 +176,15 @@ function Shell(props: {
   const [selfResolved, setSelfResolved] = useState(false);
   const { active, pending, select } = useAdminSection(self, selfResolved);
   const sectionRef = useRef<HTMLDivElement>(null);
+  // 022 (MEDIA-1 T3237, WCAG 4.1.3): anuncio de la sección en región live sin mover el foco.
+  const [announce, setAnnounce] = useState('');
+  const seenActive = useRef<AdminSectionId | null>(null);
+  useEffect(() => {
+    if (active === null) return;
+    // Solo cambios posteriores al primero (no carga inicial ni corrección de URL); cubre clic, teclado y Atrás/Adelante.
+    if (seenActive.current !== null && seenActive.current !== active) setAnnounce(`Sección ${sectionLabel(active)}`);
+    seenActive.current = active;
+  }, [active]);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
   useEffect(() => {
@@ -234,6 +243,7 @@ function Shell(props: {
         </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
+        <div aria-live="polite" aria-atomic="true" className="sr-only" data-testid="admin-section-announcer">{announce}</div>
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
           {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} onProfileChanged={refreshSelf} /> : null}

@@ -31,6 +31,11 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'mi-perfil', label: 'Mi perfil', visible: ALWAYS },
 ];
 
+/** Nombre visible de una sección (para anunciarla a tecnología de apoyo). */
+export function sectionLabel(id: AdminSectionId): string {
+  return ADMIN_SECTIONS.find((section) => section.id === id)?.label ?? id;
+}
+
 export function visibleSections(self: SelfView | null): readonly AdminSection[] {
   return ADMIN_SECTIONS.filter((section) => section.visible(self));
 }
