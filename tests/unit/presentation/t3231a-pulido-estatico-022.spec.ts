@@ -10,19 +10,29 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string): string => readFileSync(p, 'utf8');
 const code = (p: string): string => read(p).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 
-describe('t3231a REQ-PUL22-001 columna del formulario arriba', () => {
+describe('t3231a REQ-PUL22-001 columna IZQUIERDA con el texto a la misma altura superior', () => {
   const auth = code('src/presentation/web/pages/AuthPages.tsx');
-  const column = auth.slice(auth.indexOf('relative flex w-full flex-col bg-white'));
-  const inner = column.slice(0, column.indexOf('\n', column.indexOf('mx-auto flex w-full max-w-md')));
-  it('el contenedor interno del formulario arranca arriba (justify-start) con relleno superior fijo', () => {
-    expect(inner).toContain('justify-start');
-    expect(inner).toMatch(/\bpt-\d+/);
+  const dark = auth.slice(auth.indexOf('relative z-10 flex w-full flex-col'));
+  const darkRoot = dark.slice(0, dark.indexOf('\n'));
+  const mid = dark.slice(dark.indexOf('<div className="mt-24 space-y-6'), dark.indexOf('\n', dark.indexOf('<div className="mt-24 space-y-6')));
+  const asideRow = dark.slice(dark.indexOf('{aside}') - 80, dark.indexOf('{aside}') + 8);
+  it('la mitad oscura arranca arriba (justify-start) y no reparte con justify-between segun el hijo opcional aside', () => {
+    expect(darkRoot).toContain('justify-start');
+    expect(darkRoot).not.toContain('justify-between');
   });
-  it('no se centra en vertical (justify-center) en ese contenedor', () => {
-    expect(inner).not.toContain('justify-center');
+  it('el bloque del titular tiene margen superior fijo (mt-*) identico en Registro e Iniciar sesion', () => {
+    expect(mid).toMatch(/\bmt-\d+/);
   });
-  it('el mismo AuthLayout sirve a Registro e Iniciar sesión (una sola columna de formulario)', () => {
-    expect(auth.match(/relative flex w-full flex-col bg-white/g)?.length).toBe(1);
+  it('el aside (solo Login) se ancla abajo con mt-auto y no afecta la posicion del titular', () => {
+    expect(asideRow).toContain('mt-auto');
+  });
+  it('el mismo AuthLayout sirve a ambas pantallas (una sola mitad oscura)', () => {
+    expect(auth.match(/relative z-10 flex w-full flex-col/g)?.length).toBe(1);
+  });
+  it('la columna del formulario conserva su centrado original (Neo no pidio cambiarla)', () => {
+    const col = auth.slice(auth.indexOf('relative flex w-full flex-col bg-white'));
+    const inner = col.slice(0, col.indexOf('\n', col.indexOf('mx-auto flex w-full max-w-md')));
+    expect(inner).toContain('justify-center');
   });
 });
 
