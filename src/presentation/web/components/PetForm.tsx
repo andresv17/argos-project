@@ -18,6 +18,7 @@ import type { FormBody } from '../validation.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import { AVATAR_URL_TIP, MICROCHIP_TIP } from '../pet-tips.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Cuerpo que sale del formulario: igual que `FormBody` pero con `null` para vaciar un campo anulable en la edición. */
 export type PetFormBody = Record<string, string | number | boolean | null>;
@@ -358,10 +359,10 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
       {profile === null ? (
         <SelectField
           id={`${prefix}-baseHouseholdId`}
-          label="Tipi base (opcional)"
+          label={`${HP.s} base (opcional)`}
           name="baseHouseholdId"
           value={form.values.baseHouseholdId ?? ''}
-          options={[{ value: '', label: 'Sin Tipi base' }, ...households.map((h) => ({ value: h.id, label: h.name }))]}
+          options={[{ value: '', label: `Sin ${HP.s} base` }, ...households.map((h) => ({ value: h.id, label: h.name }))]}
           onChange={form.onChange}
           errors={form.errors}
         />

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createMediaApi, type MediaItem } from '../media-api.ts';
 import { loadHouseholdAlbum, loadMorePhotos, type AlbumPetRef, type PetAlbumGroup } from '../household-album.ts';
 import { PhotoAlbumView } from './PhotoAlbum.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 const noop = (): void => undefined;
 
@@ -25,7 +26,7 @@ export interface HouseholdAlbumViewProps {
 
 export function HouseholdAlbumView({ householdName, groups, urls, onMore, onImageError, onResolveUrl }: HouseholdAlbumViewProps): JSX.Element {
   const visible = groups.filter((group) => group.status !== 'HIDDEN');
-  if (visible.length === 0) return <p className="text-sm text-slate-800">Aún no hay fotos en este Tipi.</p>;
+  if (visible.length === 0) return <p className="text-sm text-slate-800">Aún no hay fotos en {HP.esta}.</p>;
   return (
     <ul aria-label={`Álbum de ${householdName}`} className="grid min-w-0 gap-6">
       {visible.map((group) => (

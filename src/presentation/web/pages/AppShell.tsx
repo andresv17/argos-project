@@ -28,6 +28,7 @@ import { BetaBadge } from '../components/BetaBadge.tsx';
 import { useSession } from '../session.tsx';
 import { countPendingRequests, pendingRequestsBadgeText, pendingRequestsSrLabel, tipisLabel } from '../view-model.ts';
 import { StatusBubble } from '../components/StatusBubble.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Pendientes de la persona (una sola cifra, `countPendingRequests`), número de Tipis y recarga tras una acción (`/solicitudes`, `/households`). */
 interface PendingRequestsState {
@@ -113,7 +114,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           {({ isActive }) => (
             <>
               <Icon name="home-smile" className={iconClass({ isActive })} />
-              Gestionar Tipis
+              Gestionar {HP.p}
               <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
                 <span aria-hidden="true">{tipisLabel(householdCount)}</span>
                 <span className="sr-only">{tipisLabel(householdCount)}</span>

@@ -1,3 +1,4 @@
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 /**
  * Logica pura del selector de mascotas propias al crear o editar un Tipi (Feature 017, T2333; acta /sati T2330 §3). Sin React ni red.
  * El tope 20 es el `maxItems` de la PETICION (AD-17-04), no un limite de producto; el servidor valida igualmente todo o nada (INV-MPT17-001).
@@ -7,9 +8,9 @@
 export const PETS_REQUEST_CAP = 20;
 
 /** Nota fija bajo el error de servidor cuando se pidieron mascotas (acta §3.3). */
-export const PETS_NOT_CREATED_NOTE = 'No se creó el Tipi ni se asignó ninguna mascota.';
+export const PETS_NOT_CREATED_NOTE = `No se creó ${HP.la} ni se asignó ninguna mascota.`;
 /** Nota equivalente al EDITAR: el lote es atomico, no se asigno ninguna. */
-export const PETS_NOT_ASSIGNED_NOTE = 'No se asignó ninguna mascota al Tipi.';
+export const PETS_NOT_ASSIGNED_NOTE = `No se asignó ninguna mascota ${HP.al}.`;
 
 /** Contador del selector (`role="status"`, acta §3.2). */
 export function selectedCountText(n: number): string {

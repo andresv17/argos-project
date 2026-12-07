@@ -1,3 +1,4 @@
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 /**
  * Mensajes humanos de error de esquema (T293, REQ-UI-005, REQ-UI2-006, INV-ARCH-003; decisiones D1 y D2 del hallazgo 6-A).
  * Solo presentación: el código del error sigue siendo el del catálogo; aquí solo se redacta el texto visible para
@@ -25,7 +26,7 @@ const FIELD_PHRASE: Readonly<Record<string, string>> = {
   biography: 'la biografía',
   sex: 'el sexo',
   avatarUrl: 'la URL del avatar',
-  baseHouseholdId: 'el Tipi base',
+  baseHouseholdId: `el ${HP.s} base`,
   roleOnJoin: 'el rol al unirse',
   preferredLanguage: 'el idioma',
   timezone: 'la zona horaria',

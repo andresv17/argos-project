@@ -9,6 +9,7 @@ import type { components, paths } from '../../generated/api/openapi-types.ts';
 import { parseAvatarFocus, type AvatarFocusValue } from './avatar-framing.ts';
 import { principalHouseholdId } from './scene-view.ts';
 import { STATE_ALERT_001 } from '../../generated/machines/sanitary-alert.machine.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 export type Schemas = components['schemas'];
 export type PetCardView = Schemas['PetCardView'];
@@ -438,7 +439,7 @@ export function contextOptions(households: readonly HouseholdView[]): ContextOpt
 
 /** Id de la pestaña-botón «botón de Tipis» del selector de Mascotas (020, F6): no es un contexto de mascotas, abre las tarjetas de Tipis. */
 export const TIPIS_TAB_ID = 'tipis';
-export const TIPIS_TAB_LABEL = 'Mis Tipis';
+export const TIPIS_TAB_LABEL = `Mis ${HP.p}`;
 
 /**
  * Pestañas visibles del selector de Mascotas (020, F6): «Mis mascotas» y, solo si hay al menos un Tipi, UN botón «botón de Tipis». Ese botón muestra la vista de mascotas de siempre con un selector
@@ -505,7 +506,7 @@ export type MemberAction = 'REMOVE' | 'CANCEL_INVITATION' | 'LEAVE';
 export const MEMBER_ACTION_LABEL: Readonly<Record<MemberAction, string>> = {
   REMOVE: 'Retirar',
   CANCEL_INVITATION: 'Cancelar invitación',
-  LEAVE: 'Abandonar Tipi',
+  LEAVE: `Abandonar ${HP.s}`,
 };
 
 /**
@@ -606,7 +607,7 @@ export function invitationsLabel(count: number): string {
 
 /** Contador visible de Tipis con singular correcto (REQ-NAV14-002): «0 Tipis», «1 Tipi», «N Tipis». */
 export function tipisLabel(count: number): string {
-  return count === 1 ? '1 Tipi' : `${count} Tipis`;
+  return count === 1 ? `1 ${HP.s}` : `${count} ${HP.p}`;
 }
 
 /** Estados de una solicitud de propiedad que aún esperan decisión (misma regla que usa `/solicitudes`). */

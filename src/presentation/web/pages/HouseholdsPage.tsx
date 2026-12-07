@@ -73,6 +73,7 @@ import { StatusBubble } from '../components/StatusBubble.tsx';
 import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
 import { sessionCache, swrRead } from '../swr-cache.ts';
 import { showListSkeleton } from '../pets-load.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 type InvitationView = Schemas['InvitationView'];
 
@@ -83,7 +84,7 @@ const messageOf = (error: unknown): string => problemMessage(error instanceof Ap
 /** Aviso previo a transferir el hogar: el anterior propietario conserva ADMIN (INV-HOUSE2-001). */
 export function transferHouseholdText(view: HouseholdView, targetUserId: string): string {
   const target = view.members.find((m) => m.membership.userId === targetUserId)?.membership.displayName ?? 'el miembro elegido';
-  return `¿Transferir la propiedad del Tipi ${view.household.name} a ${target}? Conservarás el rol de Administrador.`;
+  return `¿Transferir la propiedad ${HP.del} ${view.household.name} a ${target}? Conservarás el rol de Administrador.`;
 }
 
 /** Aviso de invitaciones de Tipi pendientes (016, T2213): las tarjetas viven en `/solicitudes#tipi`; sin invitaciones no pinta nada (sin UI muerta) y no añade región live. @implements REQ-SOL16-003 */
@@ -92,13 +93,13 @@ export function TipiInvitationsNotice({ count }: { readonly count: number }): JS
   return (
     <div className={`${GLASS_CARD} relative min-w-0 overflow-hidden rounded-panel p-card sm:p-8`}>
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h2 className={SECTION_LABEL}>Invitaciones de Tipi</h2>
+        <h2 className={SECTION_LABEL}>Invitaciones de {HP.s}</h2>
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-800">
           <Icon name="inbox" className="h-6 w-6" />
         </span>
       </div>
       <div className="grid min-w-0 gap-1 rounded-2xl border border-white/80 bg-white/60 px-4 py-3 text-sm text-midnight transition hover:border-forest/20">
-        <p className="min-w-0 break-words">{`Tienes ${invitationsLabel(count)} de Tipi.`}</p>
+        <p className="min-w-0 break-words">{`Tienes ${invitationsLabel(count)} de ${HP.s}.`}</p>
         <Link to="/solicitudes#tipi" className="inline-flex min-h-12 items-center font-semibold text-forest underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
           Ver invitaciones
         </Link>
@@ -140,9 +141,9 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
             <button
               type="button"
               onClick={onDelete}
-              title="Eliminar Tipi"
+              title={`Eliminar ${HP.s}`}
               className="peer h-12 w-12 rounded-2xl bg-red-50 text-[0px] text-red-700 shadow-sm transition-all hover:bg-red-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
-            >Eliminar Tipi</button>
+            >Eliminar {HP.s}</button>
             <Icon name="trash" className="pointer-events-none absolute inset-0 m-auto h-5 w-5 text-red-700 peer-hover:text-white" />
           </span>
         ) : null}
@@ -344,7 +345,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
     if (tab !== undefined) onSelect(tab.key);
   };
   return (
-    <div role="tablist" aria-label="Secciones del Tipi" className="mb-5 flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
+    <div role="tablist" aria-label={`Secciones ${HP.del}`} className="mb-5 flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
       {HOUSEHOLD_TABS.map((tab, index) => {
         const selected = tab.key === active;
         return (
@@ -453,7 +454,7 @@ export function AssignMyPetsPanel({ householdId, owned, ownedFailed, assignedIds
   const headingRef = useRef<HTMLHeadingElement>(null);
   const candidates = owned === null ? null : owned.filter((p) => !assignedIds.has(p.profile.id));
   if (owned !== null && owned.length > 0 && candidates !== null && candidates.length === 0 && done === '') {
-    return <p className="text-sm text-slate-800">Todas tus mascotas ya están en este Tipi.</p>;
+    return <p className="text-sm text-slate-800">Todas tus mascotas ya están en {HP.esta}.</p>;
   }
   const submit = async (): Promise<void> => {
     setBusy(true);
@@ -461,7 +462,7 @@ export function AssignMyPetsPanel({ householdId, owned, ownedFailed, assignedIds
     setDone('');
     try {
       await putPetAssignments(api, householdId, selected);
-      setDone(selected.length === 1 ? '1 mascota asignada a este Tipi.' : `${selected.length} mascotas asignadas a este Tipi.`);
+      setDone(selected.length === 1 ? `1 mascota asignada a ${HP.esta}.` : `${selected.length} mascotas asignadas a ${HP.esta}.`);
       setSelected([]);
       onAssigned();
       headingRef.current?.focus();
@@ -481,13 +482,13 @@ export function AssignMyPetsPanel({ householdId, owned, ownedFailed, assignedIds
         failed={ownedFailed}
         selected={selected}
         onToggle={(id) => setSelected((cur) => toggleSelected(cur, id, PETS_REQUEST_CAP))}
-        legend="Asignar mis mascotas a este Tipi"
+        legend={`Asignar mis mascotas a ${HP.esta}`}
         idPrefix={`assign-${householdId}`}
       />
       {candidates === null || candidates.length === 0 ? null : (
         <div>
           <Button disabled={busy || selected.length === 0} describedBy={`assign-${householdId}-count`} onClick={() => void submit()}>
-            Asignar al Tipi
+            Asignar {HP.al}
           </Button>
         </div>
       )}
@@ -578,8 +579,8 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
         <h3 className="sr-only">{label}</h3>
         {tab === 'resumen' ? (
           <div className={PANEL}>
-            <section aria-label="Tipi" className="grid gap-1 text-sm">
-              <h4 className="font-semibold">Tipi</h4>
+            <section aria-label={HP.s} className="grid gap-1 text-sm">
+              <h4 className="font-semibold">{HP.s}</h4>
               {createdText === null ? null : <p>Creado el {createdText}</p>}
               {ownerName === null ? null : <p>Propietario: {ownerName}</p>}
               <p>
@@ -613,7 +614,7 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
             ) : failed ? (
               <StatusBubble variant="error">No pudimos cargar las mascotas. Recarga la página para intentarlo de nuevo.</StatusBubble>
             ) : pets.length === 0 ? (
-              <p className="text-sm text-slate-800">Este Tipi aún no tiene mascotas asignadas. Quien sea dueño puede asignarlas desde «Editar» en la ficha de la mascota.</p>
+              <p className="text-sm text-slate-800">{HP.Esta} aún no tiene mascotas asignadas. Quien sea dueño puede asignarlas desde «Editar» en la ficha de la mascota.</p>
             ) : tab === 'album' ? (
               <HouseholdAlbum householdName={view.household.name} pets={pets.map((pet) => ({ id: pet.profile.id, name: pet.profile.name }))} />
             ) : (
@@ -645,8 +646,8 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
               {pets === null
                 ? 'Cargando…'
                 : !canShare
-                  ? 'Solo el propietario o un Administrador del Tipi puede crear enlaces para el veterinario.'
-                  : 'Para compartir con tu veterinario, asigna al Tipi al menos una mascota tuya.'}
+                  ? `Solo el propietario o un Administrador ${HP.del} puede crear enlaces para el veterinario.`
+                  : `Para compartir con tu veterinario, asigna ${HP.al} al menos una mascota tuya.`}
             </p>
           )
         ) : null}
@@ -755,7 +756,7 @@ export function HouseholdsPage(): JSX.Element {
       }
       setSelectedPetIds([]);
       await load(true);
-      setNotice(`Tipi «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
+      setNotice(`${HP.s} «${created.household.name}» creada. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
 
@@ -782,7 +783,7 @@ export function HouseholdsPage(): JSX.Element {
     setNotice(null);
     void run(async () => {
       await unwrap(api.POST('/households/{householdId}/ownership-transfer', { params: { ...CSRF_PARAMS, path: { householdId } }, body: { targetUserId: userId } }));
-      setNotice('Propiedad del Tipi transferida. Conservas el rol de Administrador.');
+      setNotice(`Propiedad ${HP.del} transferida. Conservas el rol de Administrador.`);
     });
   };
 
@@ -792,7 +793,7 @@ export function HouseholdsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-4">
       <BackLink to="/">Volver a Mascotas</BackLink>
-      <PortalHero heading={<h1 className={HERO_TITLE}>Tipis</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
+      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
         <StatusBubble variant="success">
@@ -804,7 +805,7 @@ export function HouseholdsPage(): JSX.Element {
           <TipiInvitationsNotice count={invitations.length} />
           <form
             noValidate
-            aria-label="Crear Tipi"
+            aria-label={`Crear ${HP.s}`}
             onSubmit={(e) => {
               setNotice(null);
               createdByUser.current = true;
@@ -817,9 +818,9 @@ export function HouseholdsPage(): JSX.Element {
               <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lime">
                 <Icon name="plus-circle" className="h-7 w-7" />
               </span>
-              <h2 className="font-display text-2xl tracking-tight">Crear un Tipi</h2>
+              <h2 className="font-display text-2xl tracking-tight">Crear {HP.una}</h2>
             </div>
-            <TextField tone="dark" id="household-name" label="Nombre del nuevo Tipi" name="name" required value={createForm.values.name ?? ''} onChange={createForm.onChange} errors={createForm.errors} />
+            <TextField tone="dark" id="household-name" label={`Nombre ${HP.delNueva}`} name="name" required value={createForm.values.name ?? ''} onChange={createForm.onChange} errors={createForm.errors} />
             <TipiPetsSelector
               tone="dark"
               pets={owned.pets}
@@ -836,7 +837,7 @@ export function HouseholdsPage(): JSX.Element {
             <div>
               <Button variant="accent" type="submit" disabled={createForm.busy || householdLimitReached(households.length)} {...(householdLimitReached(households.length) ? { describedBy: 'household-limit-notice' } : {})}>
                 <span className="inline-flex items-center gap-2">
-                  Crear Tipi
+                  Crear {HP.s}
                   <Icon name="arrow-right" className="h-4 w-4" />
                 </span>
               </Button>
@@ -852,7 +853,7 @@ export function HouseholdsPage(): JSX.Element {
               <ListSkeleton />
             </div>
           ) : null}
-          {loaded && households.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no perteneces a ningún Tipi.</p> : null}
+          {loaded && households.length === 0 ? <p className="text-sm font-semibold text-slate-800">Aún no perteneces a {HP.ninguna}.</p> : null}
           {/* Sin hogares (N2-15 = B): la escena del propietario se gestiona aquí, con el retiro de consentimiento; se oculta sola si está vacía (SC-ESC6-109). */}
           {ownerSceneVisible(loaded, households.length) ? <HomeScene scope={{ kind: 'OWNER' }} idPrefix="escena-mine" headingLevel={2} /> : null}
           {households.length > 1 ? (
@@ -920,7 +921,7 @@ export function HouseholdsPage(): JSX.Element {
               {pendingDelete === current.household.id ? (
                 <div role="alertdialog" aria-labelledby={`delete-${current.household.id}`} className="rounded-2xl border-2 border-danger bg-red-50 p-4">
                   <p id={`delete-${current.household.id}`} className="text-sm text-red-900">
-                    ¿Eliminar el Tipi {current.household.name}? Las mascotas no se borran; dejan de compartirse.
+                    ¿Eliminar {HP.la} {current.household.name}? Las mascotas no se borran; dejan de compartirse.
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button

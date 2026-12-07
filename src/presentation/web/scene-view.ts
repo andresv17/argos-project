@@ -11,6 +11,7 @@ import { mediaProblemMessage, uploadDateText } from './media-view.ts';
 import type { SceneErrorCode, SceneScope, SceneViewData } from './scene-api.ts';
 import { SCENE_BLOCK_FALLBACK, isSceneBlockCode } from './scene-allowances-view.ts';
 import type { HouseholdView } from './view-model.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 /** Intervalo del sondeo mientras `generating` (constante del cliente, no variable del servidor, H-MIF-006-06). */
 export const ARGOS_SCENE_POLL_SECONDS = 3;
@@ -23,16 +24,16 @@ export const SCENE_AI_LABEL = 'Imagen generada con inteligencia artificial';
 
 /** Descripción de la escena (J3, REQ-UXC17-005; acta sati Bloque J §4.2), arriba en `SectionPurpose`: con cupo visible remite al cupo; sin cupo (blockedReason = ROLE) omite la frase final. La frase de terceros se muestra siempre (D-J5 = mantener). */
 export const SCENE_PURPOSE_TITLE = 'Para qué sirve la escena';
-export const SCENE_INTRO = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
-export const SCENE_INTRO_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
+export const SCENE_INTRO = `La escena es una ilustración en pixel art de las mascotas de ${HP.esta}, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.`;
+export const SCENE_INTRO_NO_QUOTA = `La escena es una ilustración en pixel art de las mascotas de ${HP.esta}, creada con inteligencia artificial.`;
 /** 020 (T2716, REQ-UXM20-005): sugerencia literal en «Para qué sirve la escena». */
 export const SCENE_PETS_SUGGESTION = 'Te sugerimos cargar las fotos de tus mascotas antes de generarla.';
 /** 020 (T2716, REQ-UXM20-005): motivo visible del botón deshabilitado sin mascotas (`blockedReason = NO_PETS`); mismo texto del catálogo `ERR-SCENE-NO-PETS`. */
-export const SCENE_NO_PETS_TEXT = 'Agrega al menos una mascota a este Tipi antes de generar la escena.';
+export const SCENE_NO_PETS_TEXT = `Agrega al menos una mascota a ${HP.esta} antes de generar la escena.`;
 export const SCENE_THIRD_PARTY_SENTENCE = 'Para crearla enviamos imágenes a un servicio de inteligencia artificial de terceros; antes de la primera vez te lo explicamos.';
 
 /** Texto alternativo de la imagen: cuántas mascotas hay en la escena (WCAG 1.1.1). */
-export const sceneAltText = (shown: number): string => (shown === 0 ? 'Escena del Tipi en pixel art sin mascotas' : `Escena del Tipi en pixel art con ${petsWord(shown)}`);
+export const sceneAltText = (shown: number): string => (shown === 0 ? `Escena ${HP.del} en pixel art sin mascotas` : `Escena ${HP.del} en pixel art con ${petsWord(shown)}`);
 
 /** Línea de cuota propia «R de M» con fecha de renovación (REQ-UX8-001; D9-28 (4)). 017 (AD-17-33): texto NEUTRO por período (DAY/WEEK/MONTH son configurables), sin «este mes» fijo. Sin cifras de cuota global ni de costo. */
 const sceneQuotaText = (quota: SceneViewData['quota']): string => {
@@ -54,7 +55,7 @@ export interface ScenePendingMessage {
   readonly ariaLabel: string;
 }
 
-const PENDING_CHANGES_TEXT = 'Hubo cambios en tu Tipi o en tus mascotas.';
+const PENDING_CHANGES_TEXT = `Hubo cambios en tu ${HP.s} o en tus mascotas.`;
 const PENDING_INVITE_TEXT = 'Puedes volver a generarlo para ver los cambios.';
 
 /** Zona en que se dice el día de renovación (`APP_TIMEZONE`, America/Bogota; la cuota reinicia el día 1 a las 00:00 allí, REQ-ESC6-011). */

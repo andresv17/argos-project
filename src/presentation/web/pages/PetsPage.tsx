@@ -63,6 +63,7 @@ import { StatusBubble } from '../components/StatusBubble.tsx';
 import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
 import { sessionCache, swrRead } from '../swr-cache.ts';
 import { canReadPetLocation } from '../pet-tips.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
 
@@ -419,7 +420,7 @@ export function PetsPage(): JSX.Element {
 
   const isMine = contextId === MINE_CONTEXT_ID;
   const filtered = q.trim() !== '' || species !== '';
-  const emptyHint = filtered ? undefined : isMine ? 'Usa «Nueva mascota» para añadir la primera.' : 'Quien sea dueño puede asignar mascotas al Tipi desde Editar.';
+  const emptyHint = filtered ? undefined : isMine ? 'Usa «Nueva mascota» para añadir la primera.' : `Quien sea dueño puede asignar mascotas ${HP.al} desde Editar.`;
   // «Compartir con mi veterinario» (REQ-VET-001, D5-19): el alcance hogar se ofrece solo si el contexto activo es un hogar donde soy propietario o ADMIN y poseo mascotas en él.
   // MEDIA-1 (annex §4, §5.3): elegibles = principales propias + co-poseídas ACTIVE (mismo criterio que el servidor).
   const sharePets = user === null ? [] : eligibleSharePets(cards, user.id, coOwnedPetIds);
@@ -473,7 +474,7 @@ export function PetsPage(): JSX.Element {
       <OwnershipInbox />
       <MyChipRequests api={chipApi} />
       <ContextSelector options={petsTabOptions(households)} activeId={isMine ? MINE_CONTEXT_ID : TIPIS_TAB_ID} onSelect={onSelectContext} />
-      {!isMine && <ContextSelector label="Tus Tipis" options={tipiSelectorOptions(households)} activeId={contextId} onSelect={onSelectContext} />}
+      {!isMine && <ContextSelector label={`Tus ${HP.p}`} options={tipiSelectorOptions(households)} activeId={contextId} onSelect={onSelectContext} />}
       <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${isMine ? MINE_CONTEXT_ID : contextId}`} className="grid min-w-0 grid-cols-1 gap-4">
         <PetFilter
           q={q}
@@ -547,7 +548,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? 'Sin Tipi asignado' : petTipis.names) : ''}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? `Sin ${HP.s} asignada` : petTipis.names) : ''}
                 {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
