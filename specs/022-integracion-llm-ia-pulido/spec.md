@@ -40,6 +40,15 @@ Orden de entrega propuesto (por prioridad y dependencia): **A → B → C → D 
 | **D22-12** | Fotos del equipo (`FotosSugerencias/`) | Neo las carga desde `/admin` (Gestión de operadores/cabecera); la carpeta no se versiona ni se borra sin su autorización. | Aprobar. |
 | **D22-13** | Textos con «Tipi» ya persistidos (notificaciones históricas) | **A** Solo cambian los textos nuevos; **B** migración de datos. | **A** (sin migración de datos, sin riesgo). |
 
+### Validación Nivel 2 de Neo (2026-12-07) — D22-01..D22-13
+
+Neo (Nivel 2) **aceptó las recomendaciones de `/architect` en D22-01..D22-13** (la firma `APPROVED` de la spec sigue siendo T3207; este registro no cambia el estado). Órdenes adicionales de Neo:
+1. **Costo máximo inicial: US$ 5/mes**, sujeto a la estimación de `/merovingian` en T3203 antes de activar el driver real (T3275).
+2. **Asistente de #27: una sola mascota por consulta** (la variante junto a «Escena» / multi-mascota queda fuera).
+3. **Orden de diferimiento si falta capacidad**: F3 de #34, asistente junto a Escena, rol veterinario con cuenta y Bloque G (#28 completo). **Núcleo de 022 = A..E + F1 + F2.**
+
+**Diferido (no se entrega en 022)**: Bloque G (#28, veterinario por enlace + asistente); F3 (adjunto de captura en #34); D22-05 B (asistente junto a «Escena»); D22-06 B (rol `VETERINARIAN` con cuenta); D22-02 B (`pgvector`); D22-03 B/C (RAG con vectores). F2 pasa a 023 solo si la capacidad se agota (F1 queda íntegro).
+
 ## Hallazgos de lectura de disco (hechos verificados en `0594d21`)
 - **F-22-01 (#157):** el mensaje «No se pudo cargar tu perfil. Inténtalo de nuevo.» es `PROFILE_LOAD_FAILED` (`src/presentation/admin/profile-panel-view.ts`) y `ProfilePanel.tsx` lo muestra para **cualquier** resultado de `getOwnProfile()` distinto de `OK`, `SESSION_LOST` y `PASSWORD_CHANGE_REQUIRED` (red, `403`, `404` con problema, `5xx`, cuerpo no interpretable). El servidor responde `GET /api/admin/profile` (`admin-profile.routes.ts`). La **causa raíz no está identificada**; hipótesis a descartar en T3210: **H1** migraciones PG `0050` (`admin_profiles`) o `0049` sin aplicar en el entorno donde falla (500); **H2** sesión de administrador legada sin `adminId`/identidad (404 con problema); **H3** `ETag` o cuerpo que `parseOwnProfile` rechaza; **H4** cabecera/caché (`no-store`, `Vary`) o CSP del entorno publicado.
 - **F-22-02 (#27, #28):** `ClinicalSummary` es un *read-model* determinista y versionado (`summaryVersion 1.0.0`, `buildClinicalSummary`), sin fotos, credenciales, identificadores ni datos del dueño (REQ-SUM-003, INV-005-004). El enlace veterinario es por capacidad: token de ≥ 256 bits, vista de solo lectura, `404` uniforme, `429` por IP (`PN-11`: una IP compartida ya limitada también bloquea un token válido).
