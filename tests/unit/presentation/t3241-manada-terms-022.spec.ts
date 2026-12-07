@@ -30,7 +30,7 @@ describe('T3241 terms.ts: fuente unica y paridad [REQ-MAN22-001, REQ-MAN22-004]'
     expect(p).toMatchObject({
       s: 'Manada', p: 'Manadas', sl: 'manada', pl: 'manadas',
       una: 'una Manada', Una: 'Una Manada', la: 'la Manada', La: 'La Manada', esta: 'esta Manada', Esta: 'Esta Manada', esa: 'esa Manada',
-      del: 'de la Manada', al: 'a la Manada', ninguna: 'ninguna Manada', otra: 'otra Manada', nueva: 'nueva Manada', misma: 'misma Manada', ultima: 'última Manada',
+      del: 'de la Manada', al: 'a la Manada', ninguna: 'ninguna Manada', otra: 'otra Manada', nueva: 'nueva Manada', delNueva: 'de la nueva Manada', misma: 'misma Manada', ultima: 'última Manada',
       toda: 'toda la Manada', Toda: 'Toda la Manada',
     });
   });
