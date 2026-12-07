@@ -4798,3 +4798,32 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - profile-api.ts: FAILED conserva `status` (number|null) y `cause` (NETWORK, SERVER_ERROR, HTTP_ERROR, NOT_FOUND_PROBLEM, ETAG_INVALID, BODY_INVALID). ProfilePanel muestra «(CAUSA status)» junto al mensaje intacto.
 - t3140 línea 103: toEqual({kind:'FAILED'}) -> toMatchObject con cause ETAG_INVALID (superado por REQ-BUG22-002).
 - Gates etapa 1: tsc, vitest (4 suites, 107 verdes), verify-oracles, verify-traceability 022: todos verdes. Sin contratos ni servidor tocados.
+
+## 2026-12-07 — Versionado prueba t3211 (022)
+- Commit local 060604b: solo tests/unit/presentation/t3211-perfil-admin-diagnostico-022.spec.ts (faltaba en 04de021). Vitest: 18/18 verdes. Sin push, sin tocar src/specs.
+
+## 2026-12-07 — T3213 [TEST] (022, Bloque A, #157)
+- Nueva spec `tests/unit/presentation/t3213-perfil-admin-carga-fallos-022.spec.ts` (17 pruebas): ProfilePanel real con mini-runtime de hooks (sin jsdom, patrón t1842). Cubre 200, 401, 404 plano, 403 PASSWORD-CHANGE-REQUIRED (-> onSessionLost), 403 otros, 404 problem+json, 500/503, red, ETag/cuerpo inválidos (-> ERROR + causa) y «Reintentar».
+- Ya cumplía: sin cambios en src/. Mutación (quitar PASSWORD_CHANGE_REQUIRED del ruteo; quitar LOADING en retry) falla 2 pruebas; código restaurado.
+- Gates etapa 1 verdes. Sin push, sin [x].
+
+## 2026-12-07 — T3214 gate Bloque A (#157, etapa 1)
+tsc OK; vitest 5 archivos/124 tests OK; verify-oracles CUMPLE (0 débiles); traceability --feature 022 CUMPLE; PG OMITIDA (sin TEST_DATABASE_URL). Evidencia: claude/gate-022-T3214-bloqueA.md. Sin commit, sin [x].
+
+## 2026-12-07 — T3220 inventario Bloque B (#154)
+Nota claude/diag-022-T3220-foto-creacion.md. tsc OK; vitest t530/t586/t2775 13 tests OK. T3221 [DESIGN] /sati abierta -> T3222..T3224 bloqueadas. Sin [x], sin push.
+
+## 2026-12-07 — T3222/T3223/T3224 selector opcional de foto al crear mascota (022, #154)
+- T3222 rojo (cfaaa48): t3222a (vista), t3222b (AvatarEditorCore con validateBeforeCrop, mini-runtime), t3222c (createPetWithPhoto + cableado). 20 rojas por aserción, 6 guardas verdes.
+- T3223 (13a0156 + fix): pet-photo-create.ts, PetPhotoPicker.tsx, AvatarCropper (idPrefix, validateBeforeCrop, onFileAccepted, aria-invalid), PetForm (2.º arg onSubmit). t3014: excepción WHY.A para PetPhotoPicker (región sr-only).
+- T3224: PetsPage createPet -> createPetWithPhoto; aviso de Advertencia ligado a la mascota creada. tests/unit/presentation 247 archivos / 2758 verdes; tsc, verify-oracles y traceability 022 CUMPLE. Sin [x], sin push.
+
+## 2026-12-07 — Bloque C (022, #155) T3230..T3236
+- T3230 nota claude/diag-022-T3230-pulido.md; T3231 rojas (e682e3b, 12 rojas por aserción). T3232 AuthPages columna form justify-start pt-8/lg:pt-12 (b1b7858; SUPUESTO: "columna izquierda" = la del formulario). T3233 AdminPortal sin foco programático del h2, anillo focus-visible (966b197; t1841 línea 96 actualizada). T3234 sin icono notes (37ddfc3).
+- T3235 about-cache.ts + AboutPage SWR; GET /api/about ETag sha256 + no-cache + 304. Contrato about.openapi no documenta las cabeceras (no se tocó contracts/). Admin es otra entrada (bundle aparte): su edición se refleja por revalidación.
+- T3236 gate: tsc, vitest unit 534 archivos verdes, verify-oracles, traceability 022 OK. Sin [x], sin push, sin test:gate.
+
+## 2026-12-07 — Correccion ALTA-1 oracle T3237 (REQ-PUL22-001, #155) — f8218be
+- Mitad oscura de AuthLayout: justify-between -> justify-start; titular con mt-24; aside con mt-auto pt-8 (titular fijo aunque Registro no pase aside).
+- Revertido T3232 en la columna del formulario (justify-center original): la correccion izquierda lo hace innecesario y Neo no pidio cambiarlo.
+- t3231a reescrita (4 rojas sobre el codigo previo, verde tras el cambio). Gates etapa 1 verdes. Sin push, sin [x].

@@ -4656,3 +4656,51 @@
 - 2026-12-07 architect: INV-022-010 integrada (T3203 parcial), tasks.md APPROVED; commit 06569f7 local; traceability 022 CUMPLE
 - 2026-12-07 morpheus: F022 06569f7 INV-022-010 parcial.
 - 2026-12-07 keymaker: T3212 (022) profile-api FAILED con status+cause y diagnóstico en ProfilePanel; gates etapa 1 verdes; commit local.
+- 2026-12-07 morpheus: T3212 04de021 verde; oracle T3212.
+- 2026-12-07 oracle: T3212 CUMPLE CON ESCALADA (gates verdes; no corrige causa raíz; t3211 spec sin commit). Acta claude/acta-022-T3212-oracle.md
+- 2026-12-07 morpheus: oracle T3212 CUMPLE CON ESCALADA; t3211 sin versionar.
+- 2026-12-07 keymaker: commit 060604b versiona t3211 spec (18 verdes); sin push.
+- 2026-12-07 morpheus: t3211 versionada 060604b.
+- 2026-12-07 morpheus: decisiones Neo 1..4; despacho T3213 y verificacion Flash-Lite.
+- 2026-12-07 link: T3203 prueba us-central1 gemini-3.1-flash-lite -> HTTP 404 NOT_FOUND; conclusión NO CONCLUYENTE (inclinación NO). Informe claude/link-022-T3203-flash-lite-us-central1.md
+- 2026-12-07 morpheus: Flash-Lite us-central1 NO CONCLUYENTE (404; llamada en proyecto prod, error mio al permitir fallback).
+- 2026-12-07 keymaker: T3213 pruebas ProfilePanel/profile-api (17) en verde, sin cambio de código; commit local b7f35bb; T3213 sin marcar [x].
+- 2026-12-07 morpheus: T3213 b7f35bb; despacho oracle T3213.
+- 2026-12-07 oracle: T3213 CUMPLE (b7f35bb; gates etapa 1 verdes; acta-022-T3213-oracle.md); T3213 sin marcar [x], pendiente Neo.
+- 2026-12-07 morpheus: oracle T3213 CUMPLE; despacho T3214.
+- 2026-12-07 keymaker: T3214 gate Bloque A etapa 1 VERDE (tsc, vitest 124, oracles, traceability); PG OMITIDA. claude/gate-022-T3214-bloqueA.md
+- 2026-12-07 morpheus: T3214 verde; PG local via link.
+- 2026-12-07 link: T3214 PG local BLOQUEADA (docker daemon no operativo); nada levantado ni borrado. claude/link-022-T3214-pg-local.md
+- 2026-12-07 morpheus: PG local bloqueada (docker daemon apagado); Neo debe iniciar Docker.
+- 2026-12-07 morpheus: docker OK; relanzo PG local T3214.
+- 2026-12-07 [link] T3214: PG local postgres:16 efímero; t3158+t3131+t1264 = 48 passed/0 skip/0 fail; sin suite PG de perfil (H-LINK-T3214-01); contenedor eliminado. Informe claude/link-022-T3214-pg-local.md
+- 2026-12-07 morpheus: PG local 48/48; oracle T3215.
+- 2026-12-07 [oracle] T3215: CUMPLE CON ESCALADA (gates etapa 1 verdes; REQ-BUG22-001/002 abiertos hasta lectura de prod; hueco PG aceptable). Acta claude/acta-022-T3215-oracle.md
+- 2026-12-07 morpheus: oracle T3215 CUMPLE CON ESCALADA; pendiente lectura prod Neo.
+- 2026-12-07 morpheus: Neo aprueba lectura prod y [x] T3213/T3214; despacho.
+- 2026-12-07 architect: T3213/T3214 [x] por orden de Neo; commit dfad0f6; traceability 022 CUMPLE; sin push.
+- 2026-12-07 morpheus: gh sync dry-run; no ejecutado (5 issues sin avance).
+- 2026-12-07 keymaker: T3220 inventario hecho (diag-022-T3220-foto-creacion.md); T3221 /sati abierta bloquea T3222+.
+- 2026-12-07 [link] #157 lectura prod solo lectura: H1 DESCARTADA (0049/0050 presentes en Neon, 51 versiones); Cloud Run 72h: 6x 200 en /api/admin/profile el 2026-12-06T01:16-01:17Z, 0x 42P01/PROFILE_LOAD_FAILED. Sesión admin PENDIENTE; T3216 no redactado. Informe claude/link-022-157-prod-lectura-solo-lectura.md
+- 2026-12-07 morpheus: T3220 0b26ac4; despacho sati T3221.
+- 2026-12-07 morpheus: prod #157: H1 descartada (Neon 0049/0050 presentes; 0 errores 42P01 72h).
+- 2026-12-07 sati: T3221 prototipo selector de foto al crear (claude/prototipos/022-154-selector-foto-creacion.html); axe 0 violaciones 320/1024/1280; espera aprobación de Neo (T3222 bloqueada).
+- 2026-12-07 morpheus: T3221 prototipo sati listo; espera Neo.
+- 2026-12-07 morpheus: T3221 aprobada por Neo; arranca T3222.
+- 2026-12-07 architect: T3221 [x] por orden de Neo; gate 022 CUMPLE; commit ed197bf local.
+- 2026-12-07 morpheus: T3221 [x] ed197bf.
+- 2026-12-07 keymaker: T3222 rojo (cfaaa48), T3223 y T3224 implementados en verde (commits locales); pendiente T3225 gate y prueba manual de Neo. Sin [x].
+- 2026-12-07 morpheus: Bloque B impl verde; oracle T3225.
+- 2026-12-07 oracle: T3225 bloque B (#154) CUMPLE (gates etapa 1 verdes); acta claude/acta-022-T3225-oracle.md; manual pendiente de Neo.
+- 2026-12-07 morpheus: oracle T3225 bloque B CUMPLE; pendiente prueba manual Neo.
+- 2026-12-07 morpheus: Bloque B cerrado por Neo; sync #157; arranca Bloque C.
+- 2026-12-07 architect: cierre Bloque B #154, T3222..T3227 [x] por Neo, BAJA-1 en spec; commit f1b9f2a; traceability CUMPLE.
+- 2026-12-07 morpheus: gh sync no ejecutado; script mueve todos los issues; requiere decision Neo.
+- 2026-12-07 morpheus: f1b9f2a Bloque B cerrado en disco; sync GH pendiente Neo.
+- 2026-12-07 keymaker: Bloque C 022 (#155) T3230..T3236 hechas, commits e682e3b..HEAD; pendiente /oracle T3237 y revisión visual de Neo.
+- 2026-12-07 morpheus: Bloque C impl; oracle T3237.
+- 2026-12-07 oracle: T3237 Bloque C CUMPLE CON ESCALADA; ALTA-1 PUL22-001 (columna equivocada), MEDIA-1 foco admin, escalada contrato about; acta-022-T3237-oracle.md.
+- 2026-12-07 morpheus: oracle T3237 NO CUMPLE (ALTA-1); keymaker corrige; sati MEDIA-1.
+- 2026-12-07 sati: T3233 foco admin -> opción (c) live region sr-only; claude/sati-022-T3233-admin-foco.md.
+- 2026-12-07 morpheus: sati (c) aria-live; keymaker MEDIA-1 en paralelo.
+- 2026-12-07 keymaker: ALTA-1 (T3237) corregida en f8218be: columna izquierda anclada arriba (justify-start, mt-24), formulario revertido a justify-center; gates etapa 1 verdes; MEDIA-1 sin tocar.
