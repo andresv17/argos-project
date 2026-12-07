@@ -4,7 +4,7 @@ info:
   title: Argos API - delta de la feature 022 (asistente de IA del dueno, #27)
   version: 0.1.0
   description: >
-    Documento INCREMENTAL de la feature 022 (DRAFT 0.1.0, Architect 2026-12-07, T3261; compila a v44 cuando Neo lo apruebe, T3262). Contrato `ai-assistant` del Bloque E: el dueno
+    Documento INCREMENTAL de la feature 022 (APPROVED 0.1.0, aprobado por Neo 2026-12-07, T3262; redactado por Architect, T3261; compila a v44 en T3263). Contrato `ai-assistant` del Bloque E: el dueno
     conversa en lenguaje natural sobre UNA mascota por consulta (D22-05: ficha de la mascota y vista de Manada junto a Escena, con selector de una mascota; el contexto conjunto fue descartado por Neo,
     asi que cada peticion lleva un unico petId y un unico ClinicalSummary y NO hay contrato distinto para la Manada). Al modelo viaja solo el resumen clinico acotado, sin identificadores ni datos del dueno
     (D22-08, INV-022-001, INV-022-002); no se persiste el texto de preguntas ni respuestas, solo contadores (INV-022-004). Cuotas iniciales D22-09: 20 preguntas/dia/usuario y 150 consultas/dia globales
@@ -13,10 +13,11 @@ info:
     Los ERR-AI-* se publican en x-sdd-error-catalog (se trasladan a un error-catalog.json incremental al compilar, T3263).
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
+    approval: "aprobado por Neo 2026-12-07 (T3262), derivadas a..g aprobadas"
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-07, T3261): +4 operaciones (askPetAssistant, getAssistantStatus, getAssistantConsent, grantAssistantConsent), esquemas cerrados, 6 codigos ERR-AI-* y x-sdd-role-matrix. El estado lo fija solo Neo; pasa a APPROVED tras T3262. DERIVADAS para revision de Neo: ver x-sdd-derived."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-07, T3261): +4 operaciones (askPetAssistant, getAssistantStatus, getAssistantConsent, grantAssistantConsent), esquemas cerrados, 6 codigos ERR-AI-* y x-sdd-role-matrix. El estado lo fija solo Neo: APPROVED por Neo 2026-12-07 (T3262), derivadas a..g aprobadas (ver x-sdd-derived)."
     traceability: [REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-008, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-001, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-003, EDGE-022-004, EDGE-022-005, EDGE-022-006, EDGE-022-009, EDGE-022-016, EDGE-022-017]
   x-sdd-derived:
     - "(a) Interpretacion de la matriz de roles: 'dueno' = OWNER principal, 'co-propietario' = OWNER no principal, 'cuidador' = CAREGIVER y 'administrador' = ADMIN de hogar (rol de hogar de 012). El READER no figura en la lista de Neo y se rechaza con 403. Un administrador de la PLATAFORMA (sesion /api/admin) no es sesion de usuario: 401."
