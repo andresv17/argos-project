@@ -1,0 +1,344 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (asistente de IA del dueno, #27)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (DRAFT 0.1.0, Architect 2026-12-07, T3261; compila a v44 cuando Neo lo apruebe, T3262). Contrato `ai-assistant` del Bloque E: el dueno
+    conversa en lenguaje natural sobre UNA mascota por consulta (D22-05: ficha de la mascota y vista de Manada junto a Escena, con selector de una mascota; el contexto conjunto fue descartado por Neo,
+    asi que cada peticion lleva un unico petId y un unico ClinicalSummary y NO hay contrato distinto para la Manada). Al modelo viaja solo el resumen clinico acotado, sin identificadores ni datos del dueno
+    (D22-08, INV-022-001, INV-022-002); no se persiste el texto de preguntas ni respuestas, solo contadores (INV-022-004). Cuotas iniciales D22-09: 20 preguntas/dia/usuario y 150 consultas/dia globales
+    (dia civil America/Bogota), pregunta <= 500 caracteres, salida <= 512 tokens, <= 6 turnos previos en memoria del cliente; todos parametrizables en /admin. El modelo y la region son parametros de
+    catalogo (D22-10): NINGUN identificador de modelo ni de region aparece en este contrato. Los esquemas son cerrados (additionalProperties: false). Implementacion posterior a la firma de Neo (T3262).
+    Los ERR-AI-* se publican en x-sdd-error-catalog (se trasladan a un error-catalog.json incremental al compilar, T3263).
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-07, T3261): +4 operaciones (askPetAssistant, getAssistantStatus, getAssistantConsent, grantAssistantConsent), esquemas cerrados, 6 codigos ERR-AI-* y x-sdd-role-matrix. El estado lo fija solo Neo; pasa a APPROVED tras T3262. DERIVADAS para revision de Neo: ver x-sdd-derived."
+    traceability: [REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-008, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-001, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-003, EDGE-022-004, EDGE-022-005, EDGE-022-006, EDGE-022-009, EDGE-022-016, EDGE-022-017]
+  x-sdd-derived:
+    - "(a) Interpretacion de la matriz de roles: 'dueno' = OWNER principal, 'co-propietario' = OWNER no principal, 'cuidador' = CAREGIVER y 'administrador' = ADMIN de hogar (rol de hogar de 012). El READER no figura en la lista de Neo y se rechaza con 403. Un administrador de la PLATAFORMA (sesion /api/admin) no es sesion de usuario: 401."
+    - "(b) 404 vs 403: sin relacion con la mascota (inexistente, ajena, OWNER degradado, hogar abandonado, EDGE-022-003/016/017) = 404 uniforme ERR-PET-NOT-FOUND; miembro activo del hogar sin permiso de lectura clinica (READER) = 403 ERR-ACC-FORBIDDEN."
+    - "(c) Funcion apagada (ai.owner.enabled = false): POST de pregunta y ambos de consentimiento = 404 uniforme con ERR-AI-DISABLED; GET /api/assistant/status NO responde 404 sino 200 con enabled=false para que la interfaz pinte la funcion deshabilitada en gris (REQ-IAD22-005)."
+    - "(d) Orden de comprobaciones de la pregunta: 401 sesion -> 403 ERR-AUTH-CSRF-REJECTED -> 404 ERR-AI-DISABLED -> 404/403 acceso a la mascota -> 422 forma (ERR-SCHEMA-VALIDATION-FAILED) / ERR-AI-QUESTION-INVALID -> 403 ERR-AI-CONSENT-REQUIRED -> 429 cuota o IP -> llamada al proveedor -> 503 ERR-AI-UNAVAILABLE. El rechazo de dominio (refused=true) es un 200 que no consume cuota de preguntas (REQ-IAD22-003/010)."
+    - "(e) Version de aviso desactualizada en POST consent: 400 con el codigo adicional ERR-AI-NOTICE-OUTDATED (README 022: 400 si la version no es la vigente), precedente ERR-SCENE-NOTICE-OUTDATED; es el unico codigo fuera de la lista de T3261."
+    - "(f) turns (<= 6 pares pregunta/respuesta) es opcional y solo viaja desde la memoria del cliente (D22-09); el cliente lo reinicia al cambiar de mascota (REQ-IAD22-014). Se admite por T3261 aunque el encargo resuma el cuerpo como {question}."
+    - "(g) GET status expone el tope global solo como indicador (globalCapReached) y su tope numerico configurado, nunca el consumo exacto de otros usuarios."
+  x-sdd-constants:
+    note: "Valores iniciales de D22-09; viven solo en el catalogo de parametros de /admin (no se repiten fuera de este bloque). El identificador de modelo y la region NO se fijan aqui (D22-10)."
+    AI_QUESTION_MAX_CHARS: 500
+    AI_ANSWER_MAX_OUTPUT_TOKENS: 512
+    AI_CONVERSATION_MAX_TURNS: 6
+    AI_OWNER_DAILY_QUOTA_PER_USER: 20
+    AI_GLOBAL_DAILY_CAP: 150
+    AI_QUOTA_DAY_TIMEZONE: America/Bogota
+    AI_CONSENT_PURPOSE: ASSISTANT
+  x-sdd-role-matrix:
+    note: "Politica deny-by-default. Roles de hogar de 012 (REQ-OWN12-005). La autorizacion se resuelve desde BD en cada peticion. Sin relacion con la mascota = 404 uniforme; relacion sin permiso = 403 ERR-ACC-FORBIDDEN."
+    roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER]
+    operations:
+      - { method: POST, path: "/api/pets/{petId}/assistant", operationId: askPetAssistant,        roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER], denied: { READER: "403 ERR-ACC-FORBIDDEN", no_relation: "404 ERR-PET-NOT-FOUND" }, note: "lectura clinica de la mascota; CAREGIVER la conserva con VIEW_ONLY o BASIC_LOG (D12-10); el rol efectivo se revalida en cada pregunta (EDGE-022-016)" }
+      - { method: GET,  path: /api/assistant/status,        operationId: getAssistantStatus,       roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER], note: "cualquier sesion de usuario; no depende de una mascota" }
+      - { method: GET,  path: /api/assistant/consent,       operationId: getAssistantConsent,      roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER], note: "el consentimiento es por usuario y version, no por mascota ni por ubicacion (INV-022-005)" }
+      - { method: POST, path: /api/assistant/consent,       operationId: grantAssistantConsent,    roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER], note: "mismo alcance que GET; el READER puede aceptar el aviso pero no preguntar" }
+    platform_admin_session: "Las sesiones de /api/admin no autorizan estas rutas: 401."
+    unknown_operation: "Una operacion /api/assistant/* o /api/pets/{petId}/assistant ausente de esta matriz = rechazada. Una nueva operacion exige enmienda de la matriz."
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND, ERR-RATE-LIMITED, ERR-INTERNAL-UNEXPECTED]
+    errors:
+      ERR-AI-DISABLED:
+        type: urn:argos:error:ERR-AI-DISABLED
+        status: 404
+        title: Funcion no disponible
+        detailTemplate: "No encontramos lo que buscas."
+        requirementRef: REQ-IAD22-005
+        note: "404 UNIFORME: idéntico en cuerpo a una ruta inexistente; no revela que existe un interruptor. La interfaz se entera del apagado por GET /api/assistant/status (enabled=false)."
+      ERR-AI-QUOTA-EXCEEDED:
+        type: urn:argos:error:ERR-AI-QUOTA-EXCEEDED
+        status: 429
+        title: Cuota de consultas agotada
+        detailTemplate: "Por hoy ya usaste todas tus consultas con el asistente. Vuelve a preguntar mañana a partir de las {resetsAtLocal} (hora de Bogotá); la manada te espera."
+        globalDetailTemplate: "El asistente ya atendió todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las {resetsAtLocal} (hora de Bogotá)."
+        requirementRef: REQ-IAD22-004, REQ-IAD22-011
+        extensions: "scope (USER | GLOBAL) y resetsAt (date-time) en el ProblemDetails; sin consumo exacto de terceros. Mensajes del equipo, sin jerga tecnica."
+      ERR-AI-UNAVAILABLE:
+        type: urn:argos:error:ERR-AI-UNAVAILABLE
+        status: 503
+        title: Asistente no disponible
+        detailTemplate: "El asistente no puede responder ahora mismo. Tu pregunta no gastó tu cuota; inténtalo de nuevo en un rato."
+        requirementRef: REQ-IAD22-008, INV-022-006, EDGE-022-005
+        note: "Proveedor caido, lento, sin cuota de proyecto o tope USD alcanzado: fallo cerrado sin detalle del proveedor, sin reintento automatico y sin consumir la cuota del usuario."
+      ERR-AI-CONSENT-REQUIRED:
+        type: urn:argos:error:ERR-AI-CONSENT-REQUIRED
+        status: 403
+        title: Consentimiento requerido
+        detailTemplate: "Antes de preguntar, acepta el aviso sobre el proveedor de inteligencia artificial que responde por nosotros."
+        requirementRef: REQ-IAD22-006, REQ-IAD22-012
+        note: "0 llamadas al proveedor. Tambien cuando el consentimiento guardado es de una version anterior a la vigente."
+      ERR-AI-QUESTION-INVALID:
+        type: urn:argos:error:ERR-AI-QUESTION-INVALID
+        status: 422
+        title: Pregunta no valida
+        detailTemplate: "Escribe una pregunta de hasta 500 caracteres para el asistente."
+        requirementRef: REQ-IAD22-004
+        note: "Vacia o solo espacios, mas de 500 caracteres o caracteres de control. No consume cuota ni llama al proveedor. Una forma de cuerpo incorrecta (propiedad extra, turns > 6) usa el ERR-SCHEMA-VALIDATION-FAILED heredado."
+      ERR-AI-NOTICE-OUTDATED:
+        type: urn:argos:error:ERR-AI-NOTICE-OUTDATED
+        status: 400
+        title: Aviso desactualizado
+        detailTemplate: "El aviso cambió mientras lo leías. Vuelve a abrirlo para aceptar la versión vigente."
+        requirementRef: REQ-IAD22-012
+        note: "Derivada (e): POST consent con una noticeVersion que no es la vigente."
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: assistant
+paths:
+  /pets/{petId}/assistant:
+    post:
+      tags: [assistant]
+      operationId: askPetAssistant
+      summary: "Pregunta al asistente sobre UNA mascota (un turno) [REQ-IAD22-001, REQ-IAD22-013]"
+      description: >
+        Un turno de conversacion sobre la mascota petId. Fuente unica: el ClinicalSummary acotado de esa mascota; al modelo no viajan identificadores, nombre del dueno ni datos de otras mascotas
+        (INV-022-001/002). La pregunta y el texto libre del resumen son datos no confiables (REQ-IAD22-009). Fuera de dominio = 200 con refused=true, sin consumir cuota de preguntas (REQ-IAD22-003/010; tiene tope
+        propio de rechazos). No se persisten preguntas ni respuestas (INV-022-004). Mutante: exige X-Argos-Request. Misma operacion desde la ficha y desde el selector de la Manada (REQ-IAD22-013).
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-013, REQ-IAD22-014]
+      parameters:
+        - { $ref: '#/components/parameters/PetId' }
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistantAskRequest' }
+      responses:
+        '200':
+          description: "Respuesta del asistente o rechazo amable de dominio (refused=true). remainingQuota es la cuota restante del usuario tras el turno."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantAnswer' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request), ERR-ACC-FORBIDDEN (miembro sin lectura clinica) o ERR-AI-CONSENT-REQUIRED (sin consentimiento vigente)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '404':
+          description: "404 uniforme: mascota inexistente, ajena, degradada o de hogar abandonado (ERR-PET-NOT-FOUND), o funcion apagada (ERR-AI-DISABLED); mismo cuerpo y tiempo (EDGE-022-016/017)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '422':
+          description: "ERR-AI-QUESTION-INVALID o ERR-SCHEMA-VALIDATION-FAILED (forma del cuerpo)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '429':
+          description: "ERR-AI-QUOTA-EXCEEDED (usuario o tope global; scope y resetsAt) o ERR-RATE-LIMITED (limite por IP)"
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/QuotaProblem' }
+        '503':
+          description: "ERR-AI-UNAVAILABLE (sin consumo de cuota)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  /assistant/status:
+    get:
+      tags: [assistant]
+      operationId: getAssistantStatus
+      summary: "Estado del asistente para el usuario: interruptor, cuota y tope global [REQ-IAD22-004, REQ-IAD22-005]"
+      description: "Lectura sin efectos. Apagado responde 200 con enabled=false (derivada c) para que la interfaz muestre la funcion deshabilitada en gris con el patron de la escena. Sin llamada al proveedor."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, EDGE-022-009]
+      responses:
+        '200':
+          description: Estado vigente (cache de parametros <= 60 s, EDGE-022-009)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantStatus' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /assistant/consent:
+    get:
+      tags: [assistant]
+      operationId: getAssistantConsent
+      summary: "Lee el consentimiento del aviso de proveedor [REQ-IAD22-006, REQ-IAD22-012]"
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-006, REQ-IAD22-012]
+      responses:
+        '200':
+          description: "Estado para la version de aviso vigente: granted=false y grantedAt=null si nunca acepto o acepto una version anterior"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantConsent' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: "ERR-AI-DISABLED uniforme con la funcion apagada"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    post:
+      tags: [assistant]
+      operationId: grantAssistantConsent
+      summary: "Acepta el aviso de proveedor de la version vigente [REQ-IAD22-006, REQ-IAD22-012]"
+      description: "Idempotente: repetir la aceptacion de la misma version devuelve la misma forma con el grantedAt original. Mutante: exige X-Argos-Request."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-006, REQ-IAD22-012]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistantConsentGrant' }
+      responses:
+        '200':
+          description: "Consentimiento registrado (o ya vigente) para la version indicada"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantConsent' }
+        '400':
+          description: "ERR-AI-NOTICE-OUTDATED: noticeVersion no es la vigente"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '404':
+          description: "ERR-AI-DISABLED uniforme con la funcion apagada"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '422':
+          description: "ERR-SCHEMA-VALIDATION-FAILED (cuerpo con forma incorrecta)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_session
+  parameters:
+    PetId:
+      name: petId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ArgosRequest:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED."
+      schema: { type: string, minLength: 1 }
+  responses:
+    Unauthenticated:
+      description: "401 sin sesion de usuario valida (incluye sesiones de /api/admin); ERR-AUTH-UNAUTHENTICATED heredado"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  schemas:
+    AssistantTurn:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 500 }
+        answer: { type: string, minLength: 1, maxLength: 4000 }
+    AssistantAskRequest:
+      type: object
+      additionalProperties: false
+      required: [question]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: "Pregunta del dueno (AI_QUESTION_MAX_CHARS = 500). Vacia o solo espacios = ERR-AI-QUESTION-INVALID."
+        turns:
+          type: array
+          maxItems: 6
+          description: "Turnos previos de ESTA mascota, solo de la memoria del cliente (<= 6); el cliente los reinicia al cambiar de mascota (REQ-IAD22-014). Nunca se persisten."
+          items: { $ref: '#/components/schemas/AssistantTurn' }
+    AssistantAnswer:
+      type: object
+      additionalProperties: false
+      required: [answer, refused, remainingQuota]
+      properties:
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: "Texto de la respuesta (salida del modelo acotada a 512 tokens) o el rechazo amable con el tono del equipo cuando refused=true. Texto plano, sin HTML ni Markdown interpretado."
+        refused:
+          type: boolean
+          description: "true = consulta ajena a la mascota (fuera de dominio) o rechazada por la guardia; no consume cuota de preguntas (REQ-IAD22-003/010)."
+        remainingQuota:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: "Preguntas que le quedan hoy al usuario (dia civil America/Bogota)."
+    AssistantStatus:
+      type: object
+      additionalProperties: false
+      required: [enabled, consentRequired, noticeVersion, quota, globalCapReached, limits]
+      properties:
+        enabled: { type: boolean, description: "Interruptor ai.owner.enabled; false = la interfaz muestra la funcion deshabilitada en gris." }
+        consentRequired: { type: boolean, description: "true si falta el consentimiento de la version vigente del aviso." }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Version vigente del aviso de proveedor." }
+        quota:
+          type: object
+          additionalProperties: false
+          required: [dailyLimit, remaining, resetsAt]
+          properties:
+            dailyLimit: { type: integer, minimum: 0, maximum: 1000 }
+            remaining: { type: integer, minimum: 0, maximum: 1000 }
+            resetsAt: { type: string, format: date-time, description: "Proximo reinicio (medianoche civil America/Bogota)." }
+        globalCapReached: { type: boolean, description: "true si el tope global diario esta agotado (derivada g): solo indicador, sin consumo ajeno." }
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxQuestionChars, maxOutputTokens, maxTurns]
+          properties:
+            maxQuestionChars: { type: integer, const: 500 }
+            maxOutputTokens: { type: integer, const: 512 }
+            maxTurns: { type: integer, const: 6 }
+    AssistantConsent:
+      type: object
+      additionalProperties: false
+      required: [purpose, noticeVersion, granted, grantedAt]
+      properties:
+        purpose: { type: string, const: ASSISTANT }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64 }
+        granted: { type: boolean }
+        grantedAt:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+          description: "Instante de la aceptacion de ESTA version; null si no la ha aceptado."
+    AssistantConsentGrant:
+      type: object
+      additionalProperties: false
+      required: [noticeVersion]
+      properties:
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Debe ser la version vigente; otra = 400 ERR-AI-NOTICE-OUTDATED." }
+    QuotaProblem:
+      description: "ProblemDetails de 429: ERR-AI-QUOTA-EXCEEDED lleva scope y resetsAt; ERR-RATE-LIMITED (IP) usa el ProblemDetails comun."
+      allOf:
+        - { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        - type: object
+          properties:
+            scope: { type: string, enum: [USER, GLOBAL] }
+            resetsAt: { type: string, format: date-time }
