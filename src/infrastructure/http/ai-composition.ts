@@ -1,0 +1,40 @@
+/**
+ * Composicion del asistente de IA (022, T3269): `fake` (defecto) o el adaptador Vertex AI REST. El modelo y la tarifa estimada se relen de las filas `ai.*` con cache de <= 60 s por instancia (un fallo
+ * de lectura falla cerrado: sin modelo valido el adaptador real no llama). Region unica `us-central1` (lista cerrada del dominio).
+ *
+ * @implements REQ-IAD22-008, NFR-022-006, D22-10, D22-11
+ */
+import type { PlatformParameterRepositoryPort } from '../../application/ports/platform-parameter.port.ts';
+import type { AiServices } from '../../application/use-cases/use-case-support.ts';
+import { AI_NOTICE_VERSION } from '../../domain/ai/ai-notice.ts';
+import { interpretAiParameters, AI_PARAMETER_KEYS, type AiParameters } from '../../domain/ai/ai-parameters.ts';
+import { AI_VERTEX_LOCATION } from '../../domain/ai/ai-provider.ts';
+import { FakeAiAssistant } from '../adapters/fake-ai-assistant.adapter.ts';
+import { VertexAiAssistant } from '../adapters/vertex-ai-assistant.adapter.ts';
+import type { AiConfig } from '../config/ai-config.ts';
+
+const CACHE_TTL_MS = 60_000;
+
+export function composeAiServices(config: AiConfig, parameters: PlatformParameterRepositoryPort, now: () => number = () => 0): AiServices {
+  if (config.driver === 'fake') return { assistant: new FakeAiAssistant(), realDriver: false, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
+  let cached: { readonly at: number; readonly value: AiParameters } | null = null;
+  const read = async (): Promise<AiParameters> => {
+    const t = now();
+    if (cached !== null && t - cached.at >= 0 && t - cached.at < CACHE_TTL_MS) return cached.value;
+    const rows = new Map<string, string | null>();
+    for (const key of AI_PARAMETER_KEYS) rows.set(key, await parameters.findValue(key));
+    const value = interpretAiParameters((key) => rows.get(key));
+    cached = { at: t, value };
+    return value;
+  };
+  const assistant = new VertexAiAssistant({
+    projectId: config.projectId ?? '',
+    timeoutSeconds: config.timeoutSeconds,
+    getParameters: async () => ({ model: (await read()).model, location: AI_VERTEX_LOCATION }),
+    getRates: async () => {
+      const p = await read();
+      return { inputMicrosPerMillion: p.costInputMicrosPerMillion, outputMicrosPerMillion: p.costOutputMicrosPerMillion };
+    },
+  });
+  return { assistant, realDriver: true, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
+}
