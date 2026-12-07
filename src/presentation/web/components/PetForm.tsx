@@ -12,6 +12,7 @@ import { PetAssignments } from './PetAssignments.tsx';
 import { BREEDS } from '../../../generated/catalogs/index.ts';
 import { DECEASED_LINKS_NOTICE, LIFE_STATUS_LABEL, REVIVE_CONFIRMATION_TEXT, requiresReviveConfirmation, SEX_LABEL, SPECIES_LABEL, type PetProfile, type Species } from '../view-model.ts';
 import { AvatarExternalLink } from './PetAvatar.tsx';
+import { PetPhotoPicker } from './PetPhotoPicker.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import type { FormBody } from '../validation.ts';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -184,7 +185,8 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
   readonly profile: PetProfile | null;
   readonly households?: readonly HouseholdChoice[];
   readonly canAssign?: boolean;
-  readonly onSubmit: (body: PetFormBody) => Promise<void>;
+  /** 022 (#154): en el alta, `photo` es el recorte retenido (si lo hay); viaja aparte para no ensanchar `PetFormBody`. */
+  readonly onSubmit: (body: PetFormBody, photo?: Blob) => Promise<void>;
   readonly onCancel: () => void;
 }): JSX.Element {
   // En el alta, `baseHouseholdId` vacío no se envía (formValues omite los vacíos). En edición no existe ese campo (UpdatePetInput).
@@ -193,6 +195,7 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
   const [asking, setAsking] = useState(false);
   const confirmed = useRef(false);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const photo = useRef<Blob | null>(null);
   const form = useContractForm({
     schema: profile === null ? 'CreatePetInput' : 'UpdatePetInput',
     initial,
@@ -203,7 +206,8 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
         return;
       }
       try {
-        await onSubmit(petFormBody(profile, body));
+        const retained = profile === null ? photo.current : null;
+        await (retained === null ? onSubmit(petFormBody(profile, body)) : onSubmit(petFormBody(profile, body), retained));
       } finally {
         confirmed.current = false;
       }
@@ -338,6 +342,11 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
       ) : null}
       {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
       <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
+      {profile === null ? (
+        <div className="min-w-0 sm:col-span-2">
+          <PetPhotoPicker idPrefix={`${prefix}-photo`} onPhoto={(blob) => { photo.current = blob; }} />
+        </div>
+      ) : null}
       {/* 021 (#148): campo, ayuda y enlace van en UNA celda de la rejilla; suelta, la ayuda caía bajo Microchip a >= 640 px. */}
       <div className="grid min-w-0 content-start gap-2">
         <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
