@@ -21,6 +21,16 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'care.absence_min_inactive_days': 'Días de inactividad para una disputa por ausencia',
   'public.stats_threshold': 'Mínimo de cuentas para mostrar las cifras públicas',
   'public.promo_sources': 'Fuentes permitidas para las visitas por QR',
+  // 022 (T3271): el panel «Asistente IA» tiene sus propios rótulos; aquí solo para el tipo exhaustivo.
+  'ai.owner.enabled': 'Asistente de IA',
+  'ai.owner.daily_quota': 'Preguntas por persona y día',
+  'ai.global_daily_cap': 'Consultas de toda la plataforma por día',
+  'ai.model': 'Modelo del asistente',
+  'ai.embedding_model': 'Modelo de embeddings',
+  'ai.monthly_usd_cap': 'Tope mensual de gasto',
+  'ai.usd_alert_threshold': 'Alerta de gasto',
+  'ai.cost_input_micro_usd_per_mtok': 'Tarifa estimada de entrada',
+  'ai.cost_output_micro_usd_per_mtok': 'Tarifa estimada de salida',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

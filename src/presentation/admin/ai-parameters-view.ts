@@ -1,0 +1,97 @@
+/**
+ * Textos y reglas del panel «Asistente IA» de /admin → Parámetros (022, T3271; enmienda admin 1.8.0 aprobada por Neo). Sin identificadores ni correos. Las validaciones previas al envío espejan las
+ * del servidor (que sigue siendo la autoridad): enteros canónicos dentro del rango que informa el servidor, tope mensual en DÓLARES ENTEROS (decisión 5), modelo con el patrón de código
+ * `gemini-*` sin «..» (D22-10, anti-SSRF) y embeddings con el suyo. Modelo, embeddings y tope vacíos se muestran como «Sin fijar» (los decide Neo).
+ *
+ * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001
+ */
+import type { ParameterConstraints, ParameterKey, ParameterView } from './parameters-api.ts';
+
+export const AI_KEYS = [
+  'ai.owner.enabled',
+  'ai.owner.daily_quota',
+  'ai.global_daily_cap',
+  'ai.model',
+  'ai.embedding_model',
+  'ai.monthly_usd_cap',
+  'ai.usd_alert_threshold',
+  'ai.cost_input_micro_usd_per_mtok',
+  'ai.cost_output_micro_usd_per_mtok',
+] as const satisfies readonly ParameterKey[];
+export type AiKey = (typeof AI_KEYS)[number];
+export const isAiKey = (key: string): key is AiKey => (AI_KEYS as readonly string[]).includes(key);
+
+export const AI_CARD_TITLE = 'Asistente IA';
+export const AI_CARD_PURPOSE = 'Interruptor, cupos, gasto y modelo del asistente de la ficha y de la Manada. Los cambios se aplican de inmediato en el portal.';
+export const AI_ENABLED_TEXT = 'Asistente habilitado';
+export const AI_DISABLED_TEXT = 'Asistente deshabilitado';
+export const AI_TOGGLE_HINT_OFF = 'Mientras esté deshabilitado las personas ven el asistente en gris y no se hace ninguna llamada al proveedor.';
+export const AI_TOGGLE_HINT_ON = 'Las personas con consentimiento vigente podrán preguntar, dentro de sus cupos y del tope de gasto.';
+export const AI_TOGGLE_BLOCKED = 'No se pudo habilitar: con el proveedor real hay que fijar antes el modelo y el tope mensual en dólares.';
+export const AI_SAVED_SUFFIX = 'guardado.';
+export const AI_UNSET = 'Sin fijar';
+
+interface FieldText {
+  readonly heading: string;
+  readonly label: string;
+  readonly help: string;
+  readonly kind: 'integer' | 'model' | 'embedding';
+}
+
+export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, FieldText>> = {
+  'ai.owner.daily_quota': { heading: 'Preguntas por persona y día', label: 'Preguntas por persona al día', help: 'Cada persona puede hacer hasta este número de preguntas por día (día civil de Bogotá).', kind: 'integer' },
+  'ai.global_daily_cap': { heading: 'Consultas de toda la plataforma por día', label: 'Consultas globales al día', help: 'Tope diario sumando a todas las personas; al agotarse el asistente descansa hasta el día siguiente.', kind: 'integer' },
+  'ai.model': { heading: 'Modelo del asistente', label: 'Modelo (por ejemplo gemini-…)', help: 'Identificador del modelo del proveedor. Sin fijar, el proveedor real no puede encenderse.', kind: 'model' },
+  'ai.embedding_model': { heading: 'Modelo de embeddings', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
+  'ai.monthly_usd_cap': { heading: 'Tope mensual de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
+  'ai.usd_alert_threshold': { heading: 'Alerta de gasto', label: 'Alerta al llegar a este porcentaje del tope', help: 'Se avisa cuando el gasto estimado alcanza este porcentaje del tope mensual.', kind: 'integer' },
+  'ai.cost_input_micro_usd_per_mtok': { heading: 'Tarifa estimada de entrada', label: 'Tarifa de entrada (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
+  'ai.cost_output_micro_usd_per_mtok': { heading: 'Tarifa estimada de salida', label: 'Tarifa de salida (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
+};
+
+export const AI_FIELD_KEYS = Object.keys(AI_FIELD) as ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>>;
+
+export const AI_KEY_LABEL: Readonly<Record<AiKey, string>> = {
+  'ai.owner.enabled': 'Asistente de IA',
+  'ai.owner.daily_quota': AI_FIELD['ai.owner.daily_quota'].heading,
+  'ai.global_daily_cap': AI_FIELD['ai.global_daily_cap'].heading,
+  'ai.model': AI_FIELD['ai.model'].heading,
+  'ai.embedding_model': AI_FIELD['ai.embedding_model'].heading,
+  'ai.monthly_usd_cap': AI_FIELD['ai.monthly_usd_cap'].heading,
+  'ai.usd_alert_threshold': AI_FIELD['ai.usd_alert_threshold'].heading,
+  'ai.cost_input_micro_usd_per_mtok': AI_FIELD['ai.cost_input_micro_usd_per_mtok'].heading,
+  'ai.cost_output_micro_usd_per_mtok': AI_FIELD['ai.cost_output_micro_usd_per_mtok'].heading,
+};
+
+/** Patrón de código del modelo (espejo de `AI_MODEL_PATTERN`; el servidor es la autoridad). */
+const MODEL = /^gemini-[a-z0-9][a-z0-9.-]{1,60}$/;
+const EMBEDDING = /^[a-z0-9][a-z0-9._-]{2,80}$/;
+const INTEGER = /^(0|[1-9][0-9]{0,15})$/;
+
+export type AiFieldCheck = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly message: string };
+
+export function validateAiField(key: Exclude<AiKey, 'ai.owner.enabled'>, raw: string, constraints: ParameterConstraints): AiFieldCheck {
+  const kind = AI_FIELD[key].kind;
+  if (kind === 'model') return MODEL.test(raw) && !raw.includes('..') ? { ok: true, value: raw } : { ok: false, message: 'Escribe un identificador de modelo que empiece por «gemini-», en minúsculas y sin espacios.' };
+  if (kind === 'embedding') return EMBEDDING.test(raw) ? { ok: true, value: raw } : { ok: false, message: 'Escribe un identificador en minúsculas, de 3 a 81 caracteres, sin espacios.' };
+  const min = constraints.min ?? 0;
+  const max = constraints.max ?? 0;
+  const usd = key === 'ai.monthly_usd_cap';
+  const message = usd ? `Escribe una cantidad de dólares enteros entre ${min} y ${max}, sin decimales ni símbolos.` : `Escribe un número entero entre ${min} y ${max}, sin espacios.`;
+  return INTEGER.test(raw) && Number(raw) >= min && Number(raw) <= max ? { ok: true, value: raw } : { ok: false, message };
+}
+
+/** Valor para mostrar: vacío = «Sin fijar»; el tope se muestra en dólares. */
+export function aiDisplayValue(param: ParameterView): string {
+  if (param.value === '') return AI_UNSET;
+  return param.key === 'ai.monthly_usd_cap' ? `${param.value} USD` : param.value;
+}
+
+export function aiSummary(params: readonly ParameterView[]): string {
+  const by = (key: AiKey): ParameterView | undefined => params.find((p) => p.key === key);
+  const enabled = by('ai.owner.enabled');
+  if (enabled === undefined) return 'Sin datos.';
+  const quota = by('ai.owner.daily_quota');
+  const cap = by('ai.monthly_usd_cap');
+  return `${enabled.value === 'true' ? AI_ENABLED_TEXT.toLowerCase() : AI_DISABLED_TEXT.toLowerCase()} · ${quota === undefined ? '' : `${quota.value} preguntas por persona al día · `}tope mensual ${cap === undefined ? AI_UNSET.toLowerCase() : aiDisplayValue(cap).toLowerCase()}.`;
+}

@@ -41,7 +41,10 @@ const prompt = { ...ALBUM, key: 'scene.prompt.blocks', valueType: 'JSON_BLOCKS',
 const absence = { ...ALBUM, key: 'care.absence_min_inactive_days', value: '30', default: '30', constraints: { min: 14, max: 180 }, writable: true, lastEditedAt: null, lastEditedBy: null };
 const statsThreshold = { ...ALBUM, key: 'public.stats_threshold', value: '50', default: '50', constraints: { min: 10, max: 10000 }, writable: true, lastEditedAt: null, lastEditedBy: null };
 const promoSources = { ...ALBUM, key: 'public.promo_sources', valueType: 'STRING', value: 'instagram,facebook,whatsapp,folleto,veterinaria', default: 'instagram,facebook,whatsapp,folleto,veterinaria', constraints: {}, writable: true, lastEditedAt: null, lastEditedBy: null };
-const CATALOG = { items: [ALBUM, ENABLED, quota, model, driver, prompt, absence, statsThreshold, promoSources] };
+// 022 (T3271): las 9 claves ai.* cierran el catalogo (18 claves).
+const AI_KEYS = ['ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'];
+const aiItems = AI_KEYS.map((key) => ({ ...ALBUM, key, valueType: key === 'ai.owner.enabled' ? 'BOOLEAN' : key === 'ai.model' || key === 'ai.embedding_model' ? 'STRING' : 'INTEGER', value: '1', default: '1', constraints: {}, lastEditedAt: null, lastEditedBy: null }));
+const CATALOG = { items: [ALBUM, ENABLED, quota, model, driver, prompt, absence, statsThreshold, promoSources, ...aiItems] };
 
 const json = (body: unknown, status = 200, type = 'application/json'): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': type } });
 function stubFetch(response: Response): ReturnType<typeof vi.fn> {
@@ -54,7 +57,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('forma de las respuestas (T1269)', () => {
   it('[REQ-CFG9-001] el catálogo trae las nueve claves (D9-29: sin región; T1314: proveedor; 015: umbral de ausencia, umbral de métricas públicas y fuentes de visitas) y cada vista conserva solo los campos del contrato', () => {
     const parsed = parseParameterCatalog({ items: CATALOG.items.map((i) => ({ ...i })) });
-    expect(parsed?.map((p) => p.key)).toEqual(['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources']);
+    expect(parsed?.map((p) => p.key)).toEqual(['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', ...AI_KEYS]);
     expect(parseParameterView({ ...ALBUM, extra: 'x' })).toEqual(ALBUM);
     expect(parseParameterCatalog({ items: [ALBUM] })).toBeNull();
     expect(parseParameterCatalog(null)).toBeNull();
@@ -199,7 +202,7 @@ describe('T1307 sceneImagesFit en el cliente (contrato 1.5.0)', () => {
     const out = await fetchParameterCatalog();
     expect(out.kind).toBe('OK');
     if (out.kind === 'OK') {
-      expect(out.value.params).toHaveLength(9);
+      expect(out.value.params).toHaveLength(18);
       expect(out.value.imagesFit).toEqual(FIT);
     }
   });
