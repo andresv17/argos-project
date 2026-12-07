@@ -4783,3 +4783,18 @@ D-1 (330->320 px, harness desborde-320.ts), C-1, C-2, D-2 (TimeZoneSelect en Mi 
 - Rojo: caso BAJA-1 en t3158 (memory+sqlite) falla sin el fix. Fix: parseAdminNotificationsMarkRead(body, latestCreatedAt); el caso de uso pasa now+5min (ADMIN_NOTIFICATION_FUTURE_SKEW_MS) via shiftIsoTimestamp; createdAt posterior -> 422 ERR-SCHEMA-VALIDATION-FAILED.
 - Gates: tsc OK; vitest t3158/t3162/t3160 42 pass, 11 skip (PG sin TEST_DATABASE_URL); oracles 0 debiles; trazabilidad 021 CUMPLE; pureza 0.
 - Nota para /architect: la descripcion del contrato admin-notifications debe mencionar el tope now+5min en createdAt (contrato no tocado).
+
+## 2026-12-07 — T3210 diagnóstico perfil admin (#157), solo lectura
+- TEST_DATABASE_URL vacía: PG real no ejecutable. Repro memory+sqlite: GET /api/admin/profile 200 válido, parseOwnProfile OK, ETag OK; suites t3134/t3140/t3143 59 pass. Sonda temporal en tests/ borrada.
+- H1..H4 descartadas localmente; H1 además contra CI (deploy 47591760892 aplicó 0049..0051 en Neon). Causa raíz NO identificada; sin plan T3216 aún; requiere comprobación solo lectura en producción (Neo).
+- Evidencia: claude/diag-022-T3210-perfil-admin.md. Sin cambios en src/tests, sin commit.
+
+## 2026-12-07 — T3211 prueba roja de diagnóstico del perfil admin (#157)
+- Creada tests/unit/presentation/t3211-perfil-admin-diagnostico-022.spec.ts (solo prueba; sin cambios en src/, specs ni contratos; sin commit).
+- Parte 1 (caracterización) 9 verdes: 5xx/503/red/404 problem+json/ETag débil/sin ETag/cuerpo inválido/no JSON -> FAILED; 404 plano -> SESSION_LOST; 200 válido -> OK. Parte 2 9 rojas por aserción: FAILED no conserva `status` ni `cause`.
+- No existe caso que falle por causa de servidor (T3210: no reproducible en memory/SQLite; PG sin TEST_DATABASE_URL). Rojo = solo diagnóstico REQ-BUG22-002. tsc OK. Siguiente: T3212 (añadir status+cause a FAILED).
+
+## 2026-12-07 — T3212 (022, Bloque A, REQ-BUG22-002)
+- profile-api.ts: FAILED conserva `status` (number|null) y `cause` (NETWORK, SERVER_ERROR, HTTP_ERROR, NOT_FOUND_PROBLEM, ETAG_INVALID, BODY_INVALID). ProfilePanel muestra «(CAUSA status)» junto al mensaje intacto.
+- t3140 línea 103: toEqual({kind:'FAILED'}) -> toMatchObject con cause ETAG_INVALID (superado por REQ-BUG22-002).
+- Gates etapa 1: tsc, vitest (4 suites, 107 verdes), verify-oracles, verify-traceability 022: todos verdes. Sin contratos ni servidor tocados.

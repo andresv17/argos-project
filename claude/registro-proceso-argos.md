@@ -4607,3 +4607,52 @@
 - 2026-12-05 keymaker: fix AvatarFramer sin setTimeout propio (useDebouncedValue); presentation 2553/2553 verde
 - 2026-12-05 keymaker: AvatarFramer 0b4069e. Despacho keymaker BAJA-1 createdAt.
 - 2026-12-05 keymaker: BAJA-1 createdAt tope now+5min (422) en t3158; gates verdes; PG pendiente /link. Nota contrato a architect.
+- 2026-12-06 morpheus: cierre 021 en main: tasks.md 221 [x] / 0 [ ], Linked PR #153. Commit solo tasks.md; push a main por orden Neo.
+- 2026-12-06 morpheus: actas D3 dryrun y final escritas desde runs verificados (locales, no commit). Autorizacion y diag gsutil no existen en disco.
+- 2026-12-06 morpheus: actas autorizacion y diag gsutil redactadas (constancia, no firma). Projects verificado: #137..#150 Done; PR #153 MERGED.
+- 2026-12-06 morpheus: CIERRE sesion. Feature 021 cerrada 100 % (main 0594d21). Handover claude/handover-morpheus-2026-12-06.md.
+- 2026-12-06 morpheus: cierre final: autorizacion firmada, 41/39 explicada por Neo. Sin rondas nuevas.
+- 2026-12-07 morpheus: inicio sesion. Estado leido en disco; 021 cerrada, sin feature nueva iniciada.
+- 2026-12-07 morpheus: Feature 022 arranca; inbox leido (7 items); despacho architect para spec/plan/tasks.
+- 2026-12-07 morpheus: F022 en pausa. Architect cancelado por Neo para mejorar requerimientos; sin archivos generados.
+- 2026-12-07 morpheus: inbox 022 v2 listo; reinicio architect F022.
+- 2026-12-07 trinity: revisión SAST de diseño F022 (0 CRIT/4 ALTA/6 MEDIA/3 BAJA), sin cambios de código.
+- 2026-12-07 architect: Feature 022 definida (spec/plan/tasks DRAFT, 100 tareas, 7 bloques con [GH:#N]); D22-01..D22-13 pendientes de Neo; feature.json -> 022.
+- 2026-12-07 morpheus: F022 architect DRAFT en d86a5c8; esperando D22-01..13 de Neo.
+- 2026-12-07 morpheus: rama 022 creada; main=0594d21; T3201 commit local; verify 022 con 8 huerfanos.
+- 2026-12-07 /architect: spec 022 registra validación D22 de Neo; tasks.md sin huérfanos (86/86 CUMPLE); commit local.
+- 2026-12-07 morpheus: F022 verify CUMPLE (1ae968d); despacho mouse T3202.
+2026-12-07 mifune: T3206 KISS F022 -> claude/mifune-022-T3206-kiss.md (G fuera del nucleo; 2 contratos; sin cambios en specs/src; sin commit)
+- 2026-12-07 merovingian: T3203 en REVIEW. Acta claude/merovingian-022-T3203-costo.md (precios oficiales, tope $5 no cumplido con 500/día, región y permiso de embeddings sin confirmar). Neo decide D22-10 y tope.
+- 2026-12-07 rama: T3205 datos Feature 022 (retención/cascada/olvido/proveedor/no persistencia): NO CUMPLE en diseño (0 CRIT, 4 ALTA, 8 MEDIA, 2 BAJA, 2 INFO); decisiones D22-14..16 a Neo. Informe claude/rama-022-T3205-datos.md. Sin commit ni [x].
+- 2026-12-07 morpheus: D22-05 ajustado por Neo (asistente en Manada); mouse T3202 detenido para re-validar una vez.
+- 2026-12-07 morpheus: T3203 merovingian: $5/mes no cuadra con 500/dia; decision Neo pendiente (modelo, region, tope).
+- 2026-12-07 morpheus: mifune T3206 listo (13 hallazgos); pendiente decision Neo sobre H-03/H-04/H-12.
+- 2026-12-07 keymaker: T3210 diagnóstico en claude/diag-022-T3210-perfil-admin.md (H1..H4 descartadas localmente; no reproduce en memory/sqlite; PG sin TEST_DATABASE_URL; causa raíz no identificada; requiere verificación solo lectura en producción). Sin cambios en src/tests.
+- 2026-12-07 morpheus: T3210 keymaker: causa raiz no identificada; decision Neo sobre lectura en produccion.
+- 2026-12-07 architect: D22-05 ajustado (asistente en Manada, selector de una mascota; T3278..T3280, REQ-IAD22-013/014); traza 89/89 CUMPLE; contexto conjunto pendiente de Neo.
+- 2026-12-07 morpheus: rama T3205 NO CUMPLE (4 ALTA); escalado a Neo D22-14..16; T3207 bloqueada.
+- 2026-12-07 morpheus: D22-05 aplicado (b2be4fd). Mouse en espera de decisiones Neo para una sola validacion.
+- 2026-12-07 morpheus: decisiones 1..11 aprobadas; evaluacion dojo/zion registrada; architect aplica; link lectura #157.
+- 2026-12-07 link: lectura prod #157 (T3210): 0 peticiones a /api/admin/profile en 24h, 6x200 el 06-12 01:16Z, 0 42P01; Neon y sesion admin PENDIENTES; informe claude/link-022-T3210-prod-lectura.md.
+- 2026-12-07 morpheus: link prod #157: sin errores en logs 7d; Neon pendiente (Neo).
+- 2026-12-07 architect: decisiones Neo D22-10/14/15/16, H-01/03/04/12 aplicadas en specs/022 (commit local 46f2432); 91/91 CUMPLE; T3332 retirada, G diferido, +T3281.
+- 2026-12-07 morpheus: spec F022 46f2432 (decisiones 1..11); despacho mouse unica y rama corta.
+- 2026-12-07 rama: revalidación T3205 (solo ALTA H-01..H-05, MEDIA H-04/06/07): H-01/02/03 CERRADAS, H-05 ABIERTA (no entrenamiento/retención proveedor), H-04 PARCIAL; 5 huecos MEDIA nuevos (N-1..N-5). Informe claude/rama-022-T3205-revalidacion.md. Sin commit.
+- 2026-12-07 morpheus: rama revalidacion: 5 ALTA cerradas, H-05 abierta, N-1..N-7; architect pasada final tras mouse.
+- 2026-12-07 mouse: T3202 revalidación 022 BLOCKED (ALTA VER22-001 huérfano; MEDIA consentimiento sin endpoint en contracts); gate automático CUMPLE; informe claude/mouse-022-T3202.md; sin commit.
+- 2026-12-07 morpheus: mouse T3202 BLOCKED (D-01, D-02 ALTA); pasada architect unica.
+- 2026-12-07 /architect: correcciones 022 (mouse D-01..07, rama N-1..4,6,7) commit 6a2b247; verify 022 CUMPLE; pendiente Neo: T3203 cita, N-5 almacenamiento
+- 2026-12-07 morpheus: F022 6a2b247; despacho mouse revalidacion corta.
+- 2026-12-07 mouse: revalidacion corta T3202 sobre 6a2b247: PASS estructural (D-01..D-07 corregidos, sin defectos nuevos; CUMPLE 93/93). Informe claude/mouse-022-T3202-revalidacion.md. Sin commit.
+- 2026-12-07 morpheus: F022 PASS estructural (6a2b247); pendiente decision Neo y firma T3207.
+- 2026-12-07 morpheus: T3207 firmada por Neo; Bloque A arranca; cita T3203 en curso.
+- 2026-12-07 /architect: 022 APPROVED (spec/plan) por firma de Neo T3207; T3207 [x]; GH:#28 retirado de spec; gate CUMPLE; commit local.
+- 2026-12-07 morpheus: F022 APPROVED af441eb.
+- 2026-12-07 keymaker: T3211 rojo escrito (t3211-perfil-admin-diagnostico-022.spec.ts): 9 verdes caracterizacion, 9 rojas (FAILED sin status/cause); sin rojo de servidor; sin commit.
+- 2026-12-07 morpheus: T3211 roja; despacho T3212.
+- 2026-12-07 merovingian: T3203 cita INV-022-010 PARCIAL: no-entrenamiento y 90 d abuso (por exclusión), us-central1 contradictorio (modelo: us/eu/global; ubicaciones: Iowa). Acta claude/merovingian-022-T3203-cita.md; sin commit.
+- 2026-12-07 morpheus: cita INV-022-010 parcial; (d) region Flash-Lite a confirmar.
+- 2026-12-07 architect: INV-022-010 integrada (T3203 parcial), tasks.md APPROVED; commit 06569f7 local; traceability 022 CUMPLE
+- 2026-12-07 morpheus: F022 06569f7 INV-022-010 parcial.
+- 2026-12-07 keymaker: T3212 (022) profile-api FAILED con status+cause y diagnóstico en ProfilePanel; gates etapa 1 verdes; commit local.

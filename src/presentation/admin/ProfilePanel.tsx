@@ -44,6 +44,8 @@ export type PanelState = 'LOADING' | 'ERROR' | 'READY';
 
 export interface ProfilePanelViewProps {
   readonly state: PanelState;
+  /** Código de causa de la carga fallida (022, T3212): estable, sin datos personales. */
+  readonly loadDiagnostic?: string | null;
   readonly profile: OwnProfile | null;
   readonly draft: ProfileDraft;
   readonly fieldErrors: ProfileFieldErrors;
@@ -115,7 +117,7 @@ function SaveBar({ busy, notice }: { readonly busy: boolean; readonly notice: Pa
 }
 
 export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
-  const { state, profile, draft, fieldErrors, busy, tab = 'datos', onTab } = props;
+  const { state, loadDiagnostic = null, profile, draft, fieldErrors, busy, tab = 'datos', onTab } = props;
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     const to = nextProfileTab(event.key, tab);
     if (to === null) return;
@@ -131,7 +133,7 @@ export function ProfilePanelView(props: ProfilePanelViewProps): JSX.Element {
       {state === 'LOADING' ? <StatusBubble variant="guide">Cargando tu perfil…</StatusBubble> : null}
       {state === 'ERROR' ? (
         <div className="grid gap-3">
-          <StatusBubble variant="error">{PROFILE_LOAD_FAILED}</StatusBubble>
+          <StatusBubble variant="error">{loadDiagnostic === null ? PROFILE_LOAD_FAILED : `${PROFILE_LOAD_FAILED} (${loadDiagnostic})`}</StatusBubble>
           <div>
             <button type="button" className={OUTLINE_BUTTON} onClick={props.onRetry}>
               Reintentar
@@ -319,6 +321,7 @@ export function CurrentPhoto({ profile }: { readonly profile: OwnProfile }): JSX
 
 export function ProfilePanel({ onSessionLost, onProfileChanged }: { readonly onSessionLost: () => void; readonly onProfileChanged?: () => void }): JSX.Element {
   const [state, setState] = useState<PanelState>('LOADING');
+  const [loadDiagnostic, setLoadDiagnostic] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<ProfileSnapshot | null>(null);
   const [draft, setDraft] = useState<ProfileDraft>(EMPTY_DRAFT);
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
@@ -357,7 +360,10 @@ export function ProfilePanel({ onSessionLost, onProfileChanged }: { readonly onS
       return true;
     }
     if (result.kind === 'SESSION_LOST' || result.kind === 'PASSWORD_CHANGE_REQUIRED') lostRef.current();
-    else setState('ERROR');
+    else {
+      setLoadDiagnostic(result.kind === 'FAILED' ? `${result.cause}${result.status === null ? '' : ` ${String(result.status)}`}` : result.kind);
+      setState('ERROR');
+    }
     return false;
   }, []);
   useEffect(() => {
@@ -434,6 +440,7 @@ export function ProfilePanel({ onSessionLost, onProfileChanged }: { readonly onS
   return (
     <ProfilePanelView
       state={state}
+      loadDiagnostic={loadDiagnostic}
       profile={profile}
       draft={draft}
       fieldErrors={fieldErrors}

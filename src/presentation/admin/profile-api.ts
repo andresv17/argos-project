@@ -20,7 +20,16 @@ export type ProfileOutcome<T> =
   | { readonly kind: 'TOO_LARGE' }
   | { readonly kind: 'WRONG_TYPE' }
   | { readonly kind: 'RATE_LIMITED' }
-  | { readonly kind: 'FAILED' };
+  | { readonly kind: 'FAILED'; readonly status: number | null; readonly cause: string };
+
+/** Diagnóstico (022, T3212; REQ-BUG22-002): `cause` es un código estable en mayúsculas, sin texto del servidor ni datos personales. */
+const failed = (status: number | null, cause: string): { readonly kind: 'FAILED'; readonly status: number | null; readonly cause: string } => ({ kind: 'FAILED', status, cause });
+
+class CauseError extends Error {
+  constructor(readonly cause: string) {
+    super(cause);
+  }
+}
 
 export interface ProfileSnapshot {
   readonly profile: OwnProfile;
@@ -44,7 +53,7 @@ async function problemCode(response: Response): Promise<string | null> {
 async function failureOf<T>(response: Response): Promise<ProfileOutcome<T>> {
   const isProblem = (response.headers.get('content-type') ?? '').startsWith('application/problem+json');
   if (response.status === 401) return { kind: 'SESSION_LOST' };
-  if (response.status === 404) return isProblem ? { kind: 'FAILED' } : { kind: 'SESSION_LOST' };
+  if (response.status === 404) return isProblem ? failed(404, 'NOT_FOUND_PROBLEM') : { kind: 'SESSION_LOST' };
   if (response.status === 403) return isProblem && (await problemCode(response)) === 'ERR-ADM21-PASSWORD-CHANGE-REQUIRED' ? { kind: 'PASSWORD_CHANGE_REQUIRED' } : { kind: 'FORBIDDEN' };
   if (response.status === 412) return { kind: 'STALE' };
   if (response.status === 428) return { kind: 'PRECONDITION_REQUIRED' };
@@ -52,7 +61,7 @@ async function failureOf<T>(response: Response): Promise<ProfileOutcome<T>> {
   if (response.status === 415) return { kind: 'WRONG_TYPE' };
   if (response.status === 422) return { kind: 'INVALID' };
   if (response.status === 429) return { kind: 'RATE_LIMITED' };
-  return { kind: 'FAILED' };
+  return failed(response.status, response.status >= 500 ? 'SERVER_ERROR' : 'HTTP_ERROR');
 }
 
 async function send<T>(path: string, init: { readonly method: 'GET' | 'PUT' | 'POST' | 'DELETE'; readonly headers?: Record<string, string>; readonly body?: BodyInit }, parse: (response: Response) => Promise<T | null>): Promise<ProfileOutcome<T>> {
@@ -64,19 +73,24 @@ async function send<T>(path: string, init: { readonly method: 'GET' | 'PUT' | 'P
       ...(init.body === undefined ? {} : { body: init.body }),
     });
     if (response.status === 200 || response.status === 204) {
-      const value = await parse(response);
-      return value === null ? { kind: 'FAILED' } : { kind: 'OK', value };
+      try {
+        const value = await parse(response);
+        return value === null ? failed(response.status, 'BODY_INVALID') : { kind: 'OK', value };
+      } catch (error) {
+        return failed(response.status, error instanceof CauseError ? error.cause : 'BODY_INVALID');
+      }
     }
     return await failureOf<T>(response);
   } catch {
-    return { kind: 'FAILED' };
+    return failed(null, 'NETWORK');
   }
 }
 
 async function snapshotOf(response: Response): Promise<ProfileSnapshot | null> {
   const etag = response.headers.get('etag');
+  if (etag === null || !ETAG.test(etag)) throw new CauseError('ETAG_INVALID');
   const profile = parseOwnProfile(await response.json());
-  return profile === null || etag === null || !ETAG.test(etag) ? null : { profile, etag };
+  return profile === null ? null : { profile, etag };
 }
 
 export const getOwnProfile = (): Promise<ProfileOutcome<ProfileSnapshot>> => send('/profile', { method: 'GET' }, snapshotOf);
