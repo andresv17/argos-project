@@ -30,6 +30,8 @@ export interface TabFlags {
   /** 020 (T2751): pestaña «QR» (`?tab=qr`) tras «Álbum». */
   readonly showQr?: boolean | undefined;
   readonly showHistory: boolean;
+  /** 022 (T3270): subsección «Asistente» (`?sub=asistente`) tras «Historial / archivos». */
+  readonly showAssistant?: boolean | undefined;
   readonly editing: boolean;
 }
 export interface TabLocation {
@@ -75,7 +77,7 @@ const MAX_PET_FILTER_VALUES = 20;
 
 /** Listas cerradas por pantalla (acta sati T2320 §2). Las claves internas no se exponen en la URL. */
 export const PET_TABS = ['registro', 'compartir', 'propietarios', 'cuidador', 'album', 'qr'] as const;
-export const PET_SUBS = ['peso', 'medidas', 'vacunas', 'desparasitacion', 'consultas', 'parametros', 'historial'] as const;
+export const PET_SUBS = ['peso', 'medidas', 'vacunas', 'desparasitacion', 'consultas', 'parametros', 'historial', 'asistente'] as const;
 export const HOUSEHOLD_TABS = ['resumen', 'miembros', 'mascotas', 'compartir', 'cuidador', 'album', 'escena'] as const;
 /** Mi perfil (`/cuenta`, T2372, AD-17-08; J4: 3 grupos): solo `tab`, sin `sub`. `?tab=legal` (retirado) cae en la normalización de valor desconocido y termina en Datos con `replace`; `#notificaciones` sin `?tab=` válido abre Preferencias (ancla de 016). */
 export const ACCOUNT_TABS = ['datos', 'seguridad', 'preferencias'] as const;
@@ -90,7 +92,7 @@ export function petAllowance(flags: TabFlags): TabAllowance {
   if (aux(flags.showCare)) tabs.push('cuidador');
   if (aux(flags.showAlbum)) tabs.push('album');
   if (aux(flags.showQr === true)) tabs.push('qr');
-  const subs = PET_SUBS.filter((s) => s !== 'historial' || aux(flags.showHistory));
+  const subs = PET_SUBS.filter((s) => (s !== 'historial' || aux(flags.showHistory)) && (s !== 'asistente' || aux(flags.showAssistant === true)));
   return { tabs, subs };
 }
 

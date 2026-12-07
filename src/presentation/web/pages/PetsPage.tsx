@@ -438,6 +438,7 @@ export function PetsPage(): JSX.Element {
     dashboard !== null && dashboard.profile.id === activePetId
       ? petAllowance({
           showHistory: true,
+          showAssistant: canSeeAlerts(dashboard.myRole), // 022 (T3270): misma regla que la ranura `assistantSlot`
           showAlbum: owned,
           showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
           showQr: owned && qrTabPolicy(dashboard.myRole).showTab,

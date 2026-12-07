@@ -64,3 +64,15 @@ describe('T3270 cableado en PetsPage', () => {
     expect(src.slice(at, at + 260)).toMatch(/key=\{`assistant-\$\{dashboard\.profile\.id\}`\}.*scope="PET"/s);
   });
 });
+
+describe('T3270 URL: `?sub=asistente` en la lista cerrada de la ficha', () => {
+  it('la subsección «asistente» solo existe con showAssistant (y fuera de la edición); la lista de siempre no cambia', async () => {
+    const { PET_SUBS, petAllowance } = await import('../../../src/presentation/web/use-url-tab-state.ts');
+    const f = { showShare: false, showOwners: false, showCare: false, showAlbum: false, showHistory: true, editing: false };
+    expect(PET_SUBS).toContain('asistente');
+    expect(petAllowance({ ...f, showAssistant: true }).subs).toContain('asistente');
+    expect(petAllowance(f).subs).not.toContain('asistente');
+    expect(petAllowance({ ...f, showAssistant: true, editing: true }).subs).not.toContain('asistente');
+    expect(petAllowance(f).subs).toEqual(['peso', 'medidas', 'vacunas', 'desparasitacion', 'consultas', 'parametros', 'historial']);
+  });
+});
