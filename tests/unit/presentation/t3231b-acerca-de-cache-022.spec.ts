@@ -24,7 +24,7 @@ describe('t3231b about-cache [REQ-PUL22-004]', () => {
     expect(seen).toEqual([['viejo', 'network']]);
     seen.length = 0;
     let release!: (v: typeof B) => void;
-    const pending = readAboutSwr({ cache, fetcher: () => new Promise((r) => (release = r)), onData: (v, from) => seen.push([v.bodyMarkdown, from]) });
+    const pending = readAboutSwr({ cache, fetcher: () => new Promise<typeof B>((r) => (release = r)), onData: (v, from) => seen.push([v.bodyMarkdown, from]) });
     expect(seen).toEqual([['viejo', 'cache']]);
     release(B);
     await pending;

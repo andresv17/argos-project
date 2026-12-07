@@ -10,6 +10,7 @@
  * @implements REQ-ACE10-001, REQ-ACE10-002, REQ-ACE10-003, REQ-ACE10-004, INV-ACE10-001, EDGE-010-004, EDGE-010-006, EDGE-010-011
  */
 
+import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MediaServices } from '../../../application/use-cases/use-case-support.ts';
 import { DomainError } from '../../../generated/index.ts';
@@ -28,7 +29,15 @@ const adminOf = new WeakMap<FastifyRequest, string>();
 
 /** @implements REQ-ACE10-001, EDGE-010-004, INV-ACE10-001 */
 export function registerPublicAboutRoutes(app: FastifyInstance, { useCases }: RouteContext): void {
-  app.get('/api/about', async (_request, reply) => reply.status(200).send(await useCases.getPublicAbout.execute()));
+  // 022 (T3235, REQ-PUL22-004): `ETag` fuerte del cuerpo público y `no-cache` (se guarda, pero siempre se revalida); `If-None-Match` vigente = 304 sin cuerpo. Sin cookies.
+  app.get('/api/about', async (request, reply) => {
+    const body = JSON.stringify(await useCases.getPublicAbout.execute());
+    const etag = `"${createHash('sha256').update(body).digest('base64url').slice(0, 27)}"`;
+    reply.header('etag', etag).header('cache-control', 'no-cache');
+    const match = request.headers['if-none-match'];
+    if (typeof match === 'string' && match.split(',').some((candidate) => candidate.trim().replace(/^W\//, '') === etag)) return reply.status(304).send();
+    return reply.status(200).header('content-type', 'application/json; charset=utf-8').send(body);
+  });
 
   app.get('/api/about/photo', async (_request, reply) => {
     const photo = await useCases.getPublicAboutPhoto.execute();
