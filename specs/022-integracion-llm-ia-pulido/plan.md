@@ -1,6 +1,8 @@
 # Implementation Plan: Integración LLM e IA y pulido (Feature 022)
 
-**Estado**: `DRAFT` (no `APPROVED` hasta la firma de Neo, Nivel 2, T3207) · **Spec**: `spec.md` · **Tasks**: `tasks.md` · **Input**: `claude/inbox-feature-022.md` (versión REVISADA por Neo)
+**Estado**: `APPROVED`
+**Aprobación**: Aprobado por Neo (Nivel 2) el 2026-12-07 — firma de T3207
+**Referencias**: **Spec**: `spec.md` · **Tasks**: `tasks.md` · **Input**: `claude/inbox-feature-022.md` (versión REVISADA por Neo)
 
 ## Resumen técnico
 Tres familias de trabajo, ordenadas por riesgo y valor:

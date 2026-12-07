@@ -2,7 +2,8 @@
 
 **Feature Branch**: `022-integracion-llm-ia-pulido` (a crear localmente desde `main` @ `0594d21` por `/morpheus`; la 021 cerró al 100 %, 221 `[x]`)
 **Created**: 2026-12-07 · **Ajustado**: 2026-12-07 con las decisiones de Neo D22-01..D22-16 (Nivel 2, ver «Validación Nivel 2»); la firma `APPROVED` sigue pendiente (T3207)
-**Status**: `DRAFT` (propuesta de `/architect`; solo Neo, Nivel 2, la pasa a `APPROVED`)
+**Status**: `APPROVED`
+**Aprobación**: Aprobado por Neo (Nivel 2) el 2026-12-07 — firma de T3207
 **Input**: `claude/inbox-feature-022.md` (versión REVISADA por Neo, 251 líneas, 7 requerimientos), tratado como el prompt funcional de Neo. Lectura de apoyo: `CLAUDE.md`, `claude/entorno-y-lecciones.md`, `claude/registro-proceso-argos.md`, `claude/log-architect.md`, `specs/021-*`, `specs/005-album-archivos-clinicos` (`ClinicalSummary`, enlace veterinario), `specs/008-sso-portal-roles` (portal `/admin` y roles).
 
 > Regla de redacción: la spec **no inventa decisiones de producto ni autoriza dependencias de Nivel 2**. Todo lo que el inbox deja `por definir` o `needs-decision` queda como **propuesta numerada `D22-NN`** con una recomendación; ninguna se considera aprobada hasta que Neo responda. Las decisiones de arquitectura que sí son de `/architect` (reversibles, sin dependencia nueva) van en `plan.md` como `AD-22-NN`.
@@ -17,7 +18,7 @@
 | [GH:#151] | P2 | D — «Manada» en lugar de «Tipi» funcional | `MAN22` | ninguno (los contratos LOCKED conservan «Tipi» en descripciones) |
 | [GH:#27] | P1 | E — Asistente IA del dueño | `IAD22` | `ai-assistant` 0.1.0 (DRAFT) |
 | [GH:#34] | P2 | F — Sugerencias con clasificación IA | `SUG22` | `suggestions` 0.1.0 (DRAFT) |
-| [GH:#28] | P2 | G — Veterinario por enlace + asistente IA (**DIFERIDO**, decisión de Neo 2026-12-07) | `VET22` | `ai-assistant` 0.2.0 (diferido, fuera del núcleo) |
+| #28 | P2 | G — Veterinario por enlace + asistente IA (**DIFERIDO**, decisión de Neo 2026-12-07) | `VET22` | `ai-assistant` 0.2.0 (diferido, fuera del núcleo) |
 | (todos) | — | Cierre | `VER22` | — |
 
 Orden de entrega propuesto (por prioridad y dependencia): **A → B → C → D → E → F** (G diferido por Neo). A es un hotfix independiente; F2 (IA) depende de la decisión de proveedor de E.
@@ -141,7 +142,7 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **REQ-SUG22-011** (activos): fotos de cabecera y operadores en el almacenamiento de medios (prefijo propio), con el saneo de imágenes existente; los binarios no se versionan (D22-12).
 - **Aceptación**: SC-022-007 y SC-022-008 (sugerencia enviada, operador, agrupación y `/admin`; sin datos personales hacia el proveedor).
 
-### US-022-G — [GH:#28] Veterinario por enlace + asistente IA (P2, **DIFERIDA: fuera de 022 por decisión de Neo, 2026-12-07**; se registra para una feature posterior, no se implementa ni se tasa en el núcleo)
+### US-022-G — Veterinario por enlace + asistente IA (P2, **DIFERIDA: fuera de 022 por decisión de Neo, 2026-12-07**; se registra para una feature posterior, no se implementa ni se tasa en el núcleo)
 - **REQ-VET22-001**: la vista por enlace con token (005) de una o varias mascotas incluye el asistente con las **mismas reglas** que #27 (cuotas, dominio, costo), en modo solo lectura y sin cuenta (D22-06 A).
 - **REQ-VET22-002**: aislamiento estricto: el asistente solo ve el `ClinicalSummary` de las mascotas del token (`petIds`); token inválido, vencido o revocado → `404` uniforme (INV-022-002).
 - **REQ-VET22-003**: interruptor **independiente** `ai.vet.enabled` en `/admin`; apagado, la sección **no se muestra** en el enlace (D22-06 a) y la API responde `404` uniforme.
