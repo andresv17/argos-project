@@ -93,7 +93,8 @@ describe('T1841 foco y fuentes del portal (REQ-ADM13-004, EDGE-013-003)', () => 
   it('[REQ-ADM13-004][EDGE-013-003] el foco al h2 solo tras acción del usuario (bandera), no en la carga inicial', () => {
     expect(sections).toMatch(/useUrlTabState/);
     expect(portal + sections).toMatch(/userNavRef|userInitiated/);
-    expect(portal).toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)/);
+    // 022 (T3233, REQ-PUL22-002): superado; el portal ya no enfoca el h2 por programa (cuadro azul tras el clic); el anillo queda solo con :focus-visible.
+    expect(portal).not.toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)/);
   });
   it('[REQ-ADM13-004] Shell conserva SessionExpiryNotice, fetchSelf, onSessionLost y aviso de duración', () => {
     for (const k of ['<SessionExpiryNotice', 'fetchSelf()', 'onSessionLost', 'Tu sesión dura 30 minutos', 'Cerrar sesión']) expect(portal).toContain(k);

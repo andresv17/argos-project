@@ -295,7 +295,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   return (
     <section aria-labelledby="parameters-heading" className="mt-6 grid grid-cols-[minmax(0,1fr)] max-w-3xl lg:max-w-none gap-4 lg:gap-6">
       <div className="grid gap-1">
-        <h2 id="parameters-heading" className="[overflow-wrap:anywhere] font-display text-4xl text-midnight">
+        <h2 id="parameters-heading" className="[overflow-wrap:anywhere] font-display text-4xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
           {PARAMETERS_TITLE}
         </h2>
         <p className="text-sm text-text-muted">{PROPAGATION_NOTICE}.</p>

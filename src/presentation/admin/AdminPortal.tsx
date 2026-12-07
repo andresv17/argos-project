@@ -174,7 +174,7 @@ function Shell(props: {
   // T1528: rol efectivo solo para ocultar lo no autorizado (comodidad); el servidor autoriza cada operación. Sin respuesta, no se oculta nada salvo el panel de delegados.
   const [self, setSelf] = useState<SelfView | null>(null);
   const [selfResolved, setSelfResolved] = useState(false);
-  const { active, pending, consumeUserNav, markUserNav, select } = useAdminSection(self, selfResolved);
+  const { active, pending, select } = useAdminSection(self, selfResolved);
   const sectionRef = useRef<HTMLDivElement>(null);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
@@ -197,27 +197,9 @@ function Shell(props: {
       else if (result.kind === 'SESSION_LOST') lostRef.current();
     });
   }, []);
-  // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un valor de la URL.
-  useEffect(() => {
-    if (active === null || !consumeUserNav()) return;
-    const heading = sectionRef.current?.querySelector('h2');
-    if (heading instanceof HTMLElement) {
-      heading.tabIndex = -1;
-      heading.focus();
-    }
-  }, [active, consumeUserNav]);
+  // 022 (T3233, REQ-PUL22-002): sin foco programático en el h2 de la sección (dejaba un cuadro azul tras el clic); el anillo del h2 queda solo con `:focus-visible` (teclado).
   const goTo = (id: AdminSectionId): void => {
-    markUserNav();
-    if (id === active) {
-      const heading = sectionRef.current?.querySelector('h2');
-      if (heading instanceof HTMLElement) {
-        heading.tabIndex = -1;
-        heading.focus();
-      }
-      consumeUserNav();
-      return;
-    }
-    select(id);
+    if (id !== active) select(id);
   };
   return (
     <div className="min-h-screen bg-admin-cream">
