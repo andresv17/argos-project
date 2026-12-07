@@ -85,8 +85,8 @@ describe('T291 transferencias y cambio de rol', () => {
     expect(petTransferCandidates([casa], new Set(), ME)).toEqual([]);
     expect([petTransferNotice('Argos', 0), petTransferNotice('Argos', 1), petTransferNotice('Argos', 2)]).toEqual([
       'Propiedad de Argos transferida.',
-      'Propiedad de Argos transferida. Se retiró 1 asignación a manadas donde el nuevo dueño no es miembro.',
-      'Propiedad de Argos transferida. Se retiró 2 asignaciones a manadas donde el nuevo dueño no es miembro.',
+      'Propiedad de Argos transferida. Se retiró 1 asignación de las manadas donde el nuevo dueño no es miembro.',
+      'Propiedad de Argos transferida. Se retiró 2 asignaciones de las manadas donde el nuevo dueño no es miembro.',
     ]);
   });
 

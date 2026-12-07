@@ -1,6 +1,6 @@
 /**
  * T2256 [GH:#96] (Feature 016, Bloque E): e2e dirigido de Preferencias de notificación contra la API y la SPA reales, con dos cuentas (`ana`, autora, y `beto`, cotitular) en contextos separados.
- * `beto` apaga «Actividad de co-propietarios y Manada» desde Mi cuenta -> Notificaciones; `ana` crea una vacuna y `beto` NO recibe RECORD_CREATED (SC-016-016); al reactivar, el aviso perdido NO se
+ * `beto` apaga «Actividad de co-propietarios y de la Manada» desde Mi cuenta -> Notificaciones; `ana` crea una vacuna y `beto` NO recibe RECORD_CREATED (SC-016-016); al reactivar, el aviso perdido NO se
  * rellena y un evento nuevo sí llega (SC-016-017); «Acción requerida» no tiene control (sin `disabled`, «Siempre activa») y el `PUT` con `actionRequired=false` da 422 (SC-016-018). Recorrido de
  * layout de la sección a 320, 1024 y 1280 px: sin scroll horizontal y objetivos >= 48 px. Puertos aislados con `E2E_API_PORT` y `E2E_WEB_PORT`.
  *
@@ -57,13 +57,13 @@ test.describe('notificaciones 016 Bloque E: preferencias (T2256)', () => {
   test('[SC-016-016][SC-016-017] apagar Actividad: no llega; reactivar: no hay relleno y lo nuevo sí llega', async () => {
     const page = await beto.newPage();
     await page.goto('/cuenta#notificaciones');
-    const activity = page.getByRole('checkbox', { name: 'Actividad de co-propietarios y Manada' });
+    const activity = page.getByRole('checkbox', { name: 'Actividad de co-propietarios y de la Manada' });
     await expect(activity).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Modo cuidador' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Salud y QR' })).toBeChecked();
 
     await activity.uncheck();
-    await expect(page.getByRole('status').filter({ hasText: 'Actividad de co-propietarios y Manada: guardado.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Actividad de co-propietarios y de la Manada: guardado.' })).toBeVisible();
     expect((await apiCall<{ activity: boolean }>(beto.request, 'GET', '/notifications/preferences')).body.activity).toBe(false);
 
     const before = (await inbox(beto.request)).filter((n) => n.type === 'RECORD_CREATED').length;
@@ -73,7 +73,7 @@ test.describe('notificaciones 016 Bloque E: preferencias (T2256)', () => {
     expect((await inbox(beto.request)).filter((n) => n.type === 'RECORD_CREATED')).toHaveLength(before);
 
     await activity.check();
-    await expect(page.getByRole('status').filter({ hasText: 'Actividad de co-propietarios y Manada: guardado.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Actividad de co-propietarios y de la Manada: guardado.' })).toBeVisible();
     await page.waitForTimeout(1500);
     expect((await inbox(beto.request)).filter((n) => n.type === 'RECORD_CREATED'), 'reactivar no rellena').toHaveLength(before);
 
@@ -107,7 +107,7 @@ test.describe('notificaciones 016 Bloque E: preferencias (T2256)', () => {
       await page.goto('/cuenta#notificaciones');
       await expect(page.getByRole('checkbox', { name: 'Modo cuidador' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'scroll horizontal').toBe(true);
-      for (const name of ['Modo cuidador', 'Actividad de co-propietarios y Manada', 'Salud y QR']) {
+      for (const name of ['Modo cuidador', 'Actividad de co-propietarios y de la Manada', 'Salud y QR']) {
         const label = page.locator('label', { has: page.getByRole('checkbox', { name }) });
         const box = await label.boundingBox();
         expect(box!.height, `${name} alto`).toBeGreaterThanOrEqual(48);

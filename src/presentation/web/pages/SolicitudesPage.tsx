@@ -78,7 +78,7 @@ const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
 export const GROUP_TIP: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.',
   'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.',
-  tipi: `${HP.Una} es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.`,
+  tipi: `${HP.Una} es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a una; al aceptar, verás las mascotas que te asignen según tu rol.`,
   disputas: 'Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.',
 };
 

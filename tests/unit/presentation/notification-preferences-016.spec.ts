@@ -36,7 +36,7 @@ type NotificationApiError = NotificationApiErrorType;
  */
 type Prefs = { caregiver: boolean; activity: boolean; healthQr: boolean };
 const ALL_ON: Prefs = { caregiver: true, activity: true, healthQr: true };
-const NAMES = { caregiver: 'Modo cuidador', activity: 'Actividad de co-propietarios y Manada', healthQr: 'Salud y QR' } as const;
+const NAMES = { caregiver: 'Modo cuidador', activity: 'Actividad de co-propietarios y de la Manada', healthQr: 'Salud y QR' } as const;
 const KEYS = Object.keys(NAMES) as Array<keyof Prefs>;
 const noop = (): void => undefined;
 const read = (path: string): string => readFileSync(path, 'utf8');

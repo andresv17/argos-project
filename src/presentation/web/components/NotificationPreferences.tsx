@@ -35,7 +35,7 @@ const ROWS: ReadonlyArray<{ readonly key: PreferenceKey; readonly label: string;
   },
   {
     key: 'activity',
-    label: `Actividad de co-propietarios y ${HP.s}`,
+    label: `Actividad de co-propietarios y ${HP.del}`,
     description: `Avisos de lo que hacen otras personas: registros nuevos en tus mascotas, fotos en el álbum, cambios en la escena ${HP.del}, invitaciones aceptadas, personas que salen y decisiones sobre tus solicitudes.`,
   },
   {

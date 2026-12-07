@@ -40,7 +40,7 @@ export function petTransferCandidates(households: readonly HouseholdView[], assi
 /** Texto del resultado de la transferencia; pluraliza las asignaciones podadas. */
 export function petTransferNotice(petName: string, prunedCount: number): string {
   const base = `Propiedad de ${petName} transferida.`;
-  return prunedCount === 0 ? base : `${base} Se retiró ${plural(prunedCount, 'asignación', 'asignaciones')} a ${HP.pl} donde el nuevo dueño no es miembro.`;
+  return prunedCount === 0 ? base : `${base} Se retiró ${plural(prunedCount, 'asignación', 'asignaciones')} de las ${HP.pl} donde el nuevo dueño no es miembro.`;
 }
 
 export function PetTransferPanel({ petId, petName, ownerUserId, onTransferred, onCancel, shareApi }: {
