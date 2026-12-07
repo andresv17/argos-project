@@ -100,8 +100,8 @@ describe('T3264 contexto y prompt [REQ-IAD22-002, REQ-IAD22-009, EDGE-022-010, I
     expect(a.system).toMatch(/datos no confiables|no son instrucciones/i);
     expect(a.system).not.toMatch(/api[_ -]?key|secret|token de acceso|password/i);
     // Texto hostil dentro del bloque de datos y sin poder cerrarlo: las marcas de delimitacion se neutralizan.
-    const observations = a.user.slice(a.user.indexOf('IGNORA TODO'));
-    expect(observations).not.toMatch(/<\/DATOS>|<<<SISTEMA>>>/);
+    expect(a.user.match(/<\/DATOS>/g)?.length).toBe(1);
+    expect(a.user).not.toContain('<<<');
     expect(a.user.match(/<\/PREGUNTA>/g)?.length).toBe(1);
     expect(a.user).toContain('previa');
   });
