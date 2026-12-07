@@ -97,12 +97,14 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **REQ-FOT22-002**: la foto pasa por las **mismas** validaciones (tipo, tamaño) y el mismo saneo EXIF que `PUT` de avatar de mascota; no se crea ruta nueva ni se relaja ninguna regla.
 - **REQ-FOT22-003**: sin foto, crear la mascota se comporta exactamente como hoy.
 - **REQ-FOT22-004**: si la mascota se crea y la subida de la foto falla, **la mascota no se pierde**: se informa con `StatusBubble` y se ofrece reintentar desde la ficha (EDGE-022-001).
+- **Aceptación**: SC-022-003 (crear mascota con y sin foto; foto fallida no pierde la mascota).
 
 ### US-022-C — [GH:#155] Pulido UX/UI y rendimiento (P2)
 - **REQ-PUL22-001**: la columna izquierda de «Registrar cuenta» e «Iniciar sesión» arranca a la **misma altura fija superior** en móvil (320) y escritorio (1024, 1280).
 - **REQ-PUL22-002**: al abrir «Parámetros» en `/admin` ninguna palabra queda resaltada en cuadro azul; se conserva `:focus-visible` para teclado.
 - **REQ-PUL22-003**: sin icono decorativo junto a «Registro» en Mascotas > Mis Mascotas (Cero UI muerta).
 - **REQ-PUL22-004**: el texto de «Acerca de» se cachea tras la primera carga (memoria del cliente con revalidación, `swr-cache` de 021, y `ETag`/`Cache-Control` con revalidación en el servidor); la segunda apertura es inmediata y un cambio hecho en `/admin` se refleja tras la revalidación (EDGE-022-002).
+- **Aceptación**: SC-022-004 (segunda apertura de «Acerca de» sin espera, con revalidación) y las comprobaciones visuales de REQ-PUL22-001..003.
 
 ### US-022-D — [GH:#151] «Manada» en lugar de «Tipi» funcional (P2)
 - **REQ-MAN22-001**: fuente única por portal (`terms.ts`) con el término del hogar compartido (singular/plural, mayúscula/minúscula) y prueba de paridad web/admin (D22-04).
@@ -110,6 +112,7 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **REQ-MAN22-003**: `BRAND_NAME = 'Tipi'` y todo uso de **marca** (título, logo, «Tipi no envía recordatorios…») queda intacto.
 - **REQ-MAN22-004**: los textos que genera el servidor y llegan al usuario (notificaciones nuevas, correos, mensajes de error no LOCKED) usan el mismo término; los ya persistidos no se migran (D22-13 A).
 - **REQ-MAN22-005**: las aserciones de unit y E2E se actualizan sin cambiar el modelo de backend; un barrido automatizado (lista blanca explícita de usos de marca) impide regresiones.
+- **Aceptación**: SC-022-005 (barrido automático: 0 usos funcionales de «Tipi» fuera de la lista blanca de marca).
 
 ### US-022-E — [GH:#27] Asistente IA del dueño (P1)
 - **REQ-IAD22-001**: el dueño autenticado conversa en lenguaje natural (chat) sobre el historial clínico, peso, vacunas y evolución de **una mascota a la que tiene acceso de lectura clínica**.
@@ -136,12 +139,14 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **REQ-SUG22-009** (liberación): el cupo de «pendientes» se **deriva**, no se almacena: cuenta las sugerencias del usuario cuyo grupo efectivo (siguiendo `Duplicate / Grouped` hasta el destino) sigue en `Pending Review`; al cambiar el grupo a `Planned`, `In Progress`, `Done` o `Declined`, el cupo se libera para todos los usuarios vinculados (EDGE-022-007).
 - **REQ-SUG22-010** (interruptor): `suggestions.enabled`; apagado, **se oculta por completo** la sección en la web (sin gris) y la API responde `404` uniforme.
 - **REQ-SUG22-011** (activos): fotos de cabecera y operadores en el almacenamiento de medios (prefijo propio), con el saneo de imágenes existente; los binarios no se versionan (D22-12).
+- **Aceptación**: SC-022-007 y SC-022-008 (sugerencia enviada, operador, agrupación y `/admin`; sin datos personales hacia el proveedor).
 
 ### US-022-G — [GH:#28] Veterinario por enlace + asistente IA (P2, **DIFERIDA: fuera de 022 por decisión de Neo, 2026-12-07**; se registra para una feature posterior, no se implementa ni se tasa en el núcleo)
 - **REQ-VET22-001**: la vista por enlace con token (005) de una o varias mascotas incluye el asistente con las **mismas reglas** que #27 (cuotas, dominio, costo), en modo solo lectura y sin cuenta (D22-06 A).
 - **REQ-VET22-002**: aislamiento estricto: el asistente solo ve el `ClinicalSummary` de las mascotas del token (`petIds`); token inválido, vencido o revocado → `404` uniforme (INV-022-002).
 - **REQ-VET22-003**: interruptor **independiente** `ai.vet.enabled` en `/admin`; apagado, la sección **no se muestra** en el enlace (D22-06 a) y la API responde `404` uniforme.
 - **REQ-VET22-004**: cuota propia por enlace (hash del token, no el token) y por IP, sin eximir NAT compartida (lección `PN-11`); el contador no revela la existencia del token a terceros.
+- **Aceptación** (diferida, no se evalúa en 022): SC-022-009.
 
 ### Requisitos transversales
 - **NFR-022-001** (autoridad): ningún agente marca `COMPLETED`, cambia estados normativos a `APPROVED`/`LOCKED` ni hace `git push`; solo Neo.
@@ -151,6 +156,8 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **NFR-022-005**: toda superficie nueva cumple WCAG 2.2 AA (foco visible, `aria-live` en el chat, objetivos ≥ 44 px) y «Cero UI muerta».
 - **NFR-022-006** (proveedor único, D22-14/D22-15): los datos de usuario solo se envían a Vertex AI en `us-central1`; queda **prohibido** cualquier adaptador a Gemini API (clave de API / `generativelanguage`) para datos de usuario; la revisión jurídica de transferencia es condición previa de T3275.
 
+- **REQ-VER22-001** (cierre y versión): al cerrar la feature, `claude/entorno-y-lecciones.md` recoge los hechos fijos de 022 (IA, cuotas, `terms.ts`, parámetros) y los diferidos aceptados; la trazabilidad estricta (`SDD_STRICT_EVIDENCE=1`), `verify-oracles` y `tsc` pasan; las bitácoras cerradas de 021 se rotan y `.specify/feature.json` apunta a la siguiente feature. Cubre T3400, T3401, T3406 y T3407.
+
 ### Invariantes
 - **INV-022-001**: ningún dato personal del usuario (nombre, correo, `username`, identificadores, mascotas ajenas) sale hacia el modelo de *embeddings* ni hacia el LLM. **Medible**: los tipos del puerto solo admiten una lista cerrada de campos (texto de la pregunta/sugerencia, `ClinicalSummary` acotado, títulos de candidatos); una prueba con espía en el puerto y valores centinela de nombre, correo, `username`, `userId`, `petId` y nombre de mascota ajena verifica **0 apariciones** en toda carga útil saliente (SC-022-008), con el driver real y el `fake`.
 - **INV-022-002**: el alcance de datos del asistente es exactamente el de la autorización (mascota accesible al dueño; mascotas del token). Cualquier otro identificador → `404` uniforme.
@@ -158,6 +165,10 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **INV-022-004**: no se persisten preguntas ni respuestas del asistente.
 - **INV-022-005**: los interruptores `ai.owner.enabled` y `suggestions.enabled` son independientes (`ai.vet.enabled` se sumará con el Bloque G diferido).
 - **INV-022-006**: un fallo del proveedor de IA nunca bloquea el flujo del usuario (sugerencia guardada `UNCLASSIFIED`, categoría `Otro`, grupo propio, sin reintento automático y clasificable a mano por el administrador; asistente con `ERR-AI-UNAVAILABLE` amable) ni consume su cuota.
+- **INV-022-007**: la salida del LLM es texto no confiable.
+- **INV-022-008** (medible, D22-14): a los 12 meses de `created_at` ninguna sugerencia (texto ni vector) persiste tras la siguiente ejecución del barrido diario de mantenimiento (plazo de borrado máximo propuesto: 24 h tras el vencimiento; lo valida `/rama` en T3205), y ningún grupo sin autores existe tras cada borrado (consulta que devuelve 0 filas, PG y SQLite).
+- **INV-022-009** (medible, D22-14): tras eliminar una cuenta, 0 filas con su `user_id` o `subject_key` en `suggestions`, `ai_consents` y `ai_usage` (scope OWNER), y 0 grupos huérfanos, en la misma transacción o a lo sumo en el siguiente barrido (verificado por prueba sin residuos en PG y SQLite).
+- **INV-022-010** (proveedor, **a confirmar**): ningún texto de usuario se usa para entrenar modelos del proveedor y la retención de solicitudes/respuestas y los registros de abuso del proveedor son condición del uso del proveedor; **no se afirma** hasta que T3203 aporte cita documental fechada con fuente (pendiente de Neo); el aviso (T3281) enuncia el estado confirmado, no el supuesto.
 
 ## Casos límite (EDGE)
 - **EDGE-022-001**: la mascota se crea y la foto falla (red, tipo, tamaño): la mascota permanece; aviso y reintento.
@@ -172,6 +183,10 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 - **EDGE-022-010**: historial clínico enorme: el resumen se acota (ventana y tope de caracteres) con aviso al modelo de que está truncado.
 - **EDGE-022-011**: enlace veterinario con varias mascotas: la pregunta puede referirse a una concreta por nombre/etiqueta de enlace sin exponer identificadores internos.
 - **EDGE-022-012**: «Manada» en texto con género/artículo («una Manada», «tu Manada», «las manadas»): la fuente única provee frases completas donde la concordancia importa.
+- **EDGE-022-013**: cuentas desechables agotando el tope global (riesgo residual aceptado por Neo, ver REQ-IAD22-011).
+- **EDGE-022-014**: inyección indirecta por notas clínicas.
+- **EDGE-022-015**: borrado de cuenta con sugerencias dentro de un grupo compartido (el grupo se conserva si quedan otros autores, con derivados anulados; se borra si queda sin autores) y borrado de cuenta **durante** una clasificación en vuelo (la escritura del clasificador es condicionada, no resucita datos).
+- **EDGE-022-016**: `petId` de un OWNER degradado o de un hogar ya abandonado → `404` idéntico en cuerpo y tiempo.
 - **EDGE-022-017**: en la Manada, mascota seleccionada que deja de ser accesible entre selección y envío (degradada, eliminada, hogar abandonado) o Manada sin mascotas con lectura clínica: `404` uniforme sin distinguir; la interfaz vuelve al selector con aviso genérico, y con cero mascotas elegibles el asistente se muestra deshabilitado con explicación (sin UI muerta).
 
 ## Criterios de éxito
@@ -196,12 +211,10 @@ Aplicadas por `/architect` en una sola pasada; no cambian el estado `DRAFT` (la 
 
 **`/trinity` (diseño, 0 CRIT, 4 ALTA, 6 MEDIA, 3 BAJA)** — requisitos añadidos:
 - **REQ-IAD22-009** (ALTA 1): el texto del usuario y el texto libre del resumen clínico se tratan como **datos no confiables**, delimitados y nunca en el rol de sistema; salida JSON con esquema cerrado validado; el *prompt* de sistema no contiene secretos; filtro de salida contra eco del *prompt*; corpus adversarial (directo e indirecto vía notas clínicas) contra el driver `fake`.
-- **REQ-IAD22-010** (ALTA 2, enmienda de REQ-IAD22-003): el rechazo de dominio **no consume cuota de preguntas**, pero tiene tope propio (3× la cuota diaria) y se cuenta siempre que haya habido llamada al LLM; la guardia local rechaza antes de llamar.
+- **REQ-IAD22-010** (ALTA 2, enmienda de REQ-IAD22-003): el rechazo de dominio **no consume cuota de preguntas**, pero tiene tope propio (3× la cuota diaria) y se cuenta siempre que haya habido llamada al LLM; la guardia local rechaza antes de llamar. Los rechazos se cuentan en `ai_usage` con clave `scope='OWNER'`, `kind='REFUSAL'` (borrado con la cuenta, retención 35 días).
 - **REQ-IAD22-011** (ALTA 3, ajustada por Neo 2026-12-07, H-04): el tope global (**150 consultas/día**, `ai.global_daily_cap`) y el **tope en USD con alerta y corte** (`ai.monthly_usd_cap`; cuentan asistente, sugerencias y, a futuro, veterinario) se protegen con **cuota por usuario**, **límite por IP** y consumo atómico; un solo usuario o IP no puede agotarlos. **Se retiran** la reserva mínima por usuario y el límite por alta reciente de cuenta. **Riesgo residual aceptado por Neo (Nivel 2, 2026-12-07)**: varias cuentas desechables desde IPs distintas pueden agotar el tope global del día; el impacto queda acotado a `ERR-AI-QUOTA-EXCEEDED` (función degradada) y el corte USD impide gasto adicional.
-- **REQ-SUG22-012** (ALTA 4, reescrita por D22-14): la retención del texto y del vector de cada sugerencia es de **12 meses** desde `created_at`, como **constante en código** (`SUGGESTION_RETENTION_MONTHS = 12`; no es parámetro de `/admin`, H-12). El borrado es **único, sin desvinculación**: la sugerencia (texto y vector) se borra por vencimiento o en cascada al eliminar la cuenta (`ON DELETE CASCADE`). Cuando un grupo se queda **sin autores** se borra el grupo completo, incluidos *embedding* y título (generado y público curado). Si el grupo conserva otros autores, el *embedding* y el título generado por IA se **anulan** al borrar cualquiera de sus sugerencias (los deriva de texto ya borrado) y la demanda se recalcula. `/admin` ve el texto **sin autor ni correo**; aviso de proveedor versionado también para sugerencias (D22-16, REQ-SUG22-005).
+- **REQ-SUG22-012** (ALTA 4, reescrita por D22-14): la retención del texto y del vector de cada sugerencia es de **12 meses** desde `created_at`, como **constante en código** (`SUGGESTION_RETENTION_MONTHS = 12`; no es parámetro de `/admin`, H-12). El borrado es **único, sin desvinculación**: la sugerencia (texto y vector) se borra por vencimiento o en cascada al eliminar la cuenta (`ON DELETE CASCADE`). Cuando un grupo se queda **sin autores** se borra el grupo completo, incluidos *embedding* y título (generado y público curado). «Sin autores» incluye a los autores de los grupos fusionados en él (`merged_into`, recursivo; `ON DELETE SET NULL`). Si el grupo conserva otros autores, el *embedding* y el título generado por IA **o recortado** se **anulan** al borrar cualquiera de sus sugerencias (los deriva de texto ya borrado) y la demanda se recalcula. `/admin` ve el texto **sin autor ni correo**; aviso de proveedor versionado también para sugerencias (D22-16, REQ-SUG22-005).
 - **REQ-IAD22-012** (BAJA 12, MEDIA 10): consentimiento guardado por usuario y versión, re-solicitado al cambiar; sin consentimiento no hay llamada al proveedor; en el enlace veterinario (Bloque G, diferido) el aviso se mostraría en la propia vista. Redacción obligatoria en logs, trazas, errores del proveedor y auditoría; prueba con texto centinela.
 - **REQ-SUG22-013** (MEDIA 7, 8): el texto crudo y el título público se renderizan **solo como texto** (sin HTML ni Markdown); el título público lo escribe el administrador, nunca el LLM; categoría y título del LLM validados por enumeración y longitud; la salida del LLM no se interpreta (sin enlaces, imágenes remotas ni herramientas).
 - **REQ-SUG22-014** (MEDIA 9): fotos de operadores/cabecera: solo administrador, lista blanca MIME por firma, ≤ 512 KiB, re-codificación sin EXIF (saneo existente), prefijo propio, `nosniff`.
 - **REQ-VET22-005** (MEDIA 6): reutilizar la resolución de 005 (REQ-VET-007/011, INV-005-007) y revalidar en cada pregunta la autoridad del creador; sin diferencia de respuesta ni de tiempo entre token inválido y válido-sin-cuota; el contador por enlace no agota el tope global (ver REQ-IAD22-011).
-- **INV-022-007**: la salida del LLM es texto no confiable. **INV-022-008** (medible, D22-14): a los 12 meses de `created_at` ninguna sugerencia (texto ni vector) persiste tras la siguiente ejecución del barrido diario de mantenimiento (plazo de borrado máximo propuesto: 24 h tras el vencimiento; lo valida `/rama` en T3205), y ningún grupo sin autores existe tras cada borrado (consulta que devuelve 0 filas, PG y SQLite). **INV-022-009** (medible, D22-14): tras eliminar una cuenta, 0 filas con su `user_id` o `subject_key` en `suggestions`, `ai_consents` y `ai_usage` (scope OWNER), y 0 grupos huérfanos, en la misma transacción o a lo sumo en el siguiente barrido (verificado por prueba sin residuos en PG y SQLite).
-- **EDGE-022-013**: cuentas desechables agotando el tope global (riesgo residual aceptado por Neo, ver REQ-IAD22-011). **EDGE-022-014**: inyección indirecta por notas clínicas. **EDGE-022-015**: borrado de cuenta con sugerencias dentro de un grupo compartido (el grupo se conserva si quedan otros autores, con derivados anulados; se borra si queda sin autores) y borrado de cuenta **durante** una clasificación en vuelo (la escritura del clasificador es condicionada, no resucita datos). **EDGE-022-016**: `petId` de un OWNER degradado o de un hogar ya abandonado → `404` idéntico en cuerpo y tiempo.
