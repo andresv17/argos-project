@@ -1,25 +1,36 @@
 # Data Model — Feature 022
-Migraciones aditivas por motor (PG `0052`, `0053`; SQLite `0056`, `0057`). Sin cambios a tablas existentes. Todo propuesto hasta la firma de Neo.
+Migraciones aditivas por motor (PG `0052`, `0053`; SQLite `0056`, `0057`). Sin cambios a tablas existentes. Todo propuesto hasta la firma de Neo. Decisiones de Neo (2026-12-07) incorporadas: D22-14 (retención y borrado), D22-16 (consentimiento por propósito), topes de costo, F2 sin barrido de reintento, operadores = texto de cara al usuario, Bloque G diferido (sin `ai.vet.*` ni scope `VET`).
 
-## `ai_usage` (E, G) — solo contadores, nunca texto (INV-022-004)
-`scope TEXT CHECK IN ('OWNER','VET')`, `subject_key TEXT` (OWNER: `user_id`; VET: hash SHA-256 del token, nunca el token), `day DATE` (día civil `America/Bogota`), `count INTEGER NOT NULL`, PK `(scope, subject_key, day)`. Más una fila global `scope='GLOBAL'`, `subject_key=''`. Consumo atómico (`INSERT … ON CONFLICT … DO UPDATE … WHERE count < tope`). Retención 35 días (barrido).
+## `ai_usage` (E) — solo contadores y costo, nunca texto (INV-022-004)
+`scope TEXT CHECK IN ('OWNER','GLOBAL','COST')`, `subject_key TEXT` (OWNER: `user_id`; GLOBAL: `''`; COST: función `ASSISTANT|SUGGESTIONS`, y `VET` cuando se retome el Bloque G), `day DATE` (día civil `America/Bogota`), `count INTEGER NOT NULL`, `cost_micros INTEGER NOT NULL DEFAULT 0` (costo estimado en micro-USD, solo filas `COST`), PK `(scope, subject_key, day)`. Fila global `GLOBAL` = tope de **150 consultas/día**; filas `COST` = tope en USD (`ai.monthly_usd_cap`, alerta y corte; asistente y sugerencias cuentan, veterinario también cuando exista). Consumo atómico (`INSERT … ON CONFLICT … DO UPDATE … WHERE count < tope`). Sin FK (la clave OWNER es texto): **borrado explícito de las filas OWNER del usuario al eliminar la cuenta** (INV-022-009). Retención 35 días (barrido).
 
-## `ai_consents` (E)
-`user_id`, `notice_version`, `granted_at`; PK `(user_id, notice_version)`. Reutiliza el patrón de consentimiento de escena; sin datos de la mascota.
+## `ai_consents` (E, F2)
+`user_id` (**FK a la cuenta, `ON DELETE CASCADE`**), `purpose TEXT CHECK IN ('ASSISTANT','SUGGESTIONS')` (D22-16), `notice_version`, `granted_at`; PK `(user_id, purpose, notice_version)`. Reutiliza el patrón de consentimiento de escena; sin datos de la mascota.
 
 ## `suggestion_groups` (F)
-`id`, `status` (6 valores cerrados), `priority` (`P0..P3` o NULL), `category` (5 valores), `title` (generado por IA o recortado; solo `/admin`), `public_title` (curado; NULL = no público), `merged_into` (FK propia o NULL), `embedding` (`REAL[]` PG / JSON `TEXT` SQLite, NULL si no se pudo calcular), `classification_status` (`DONE|PENDING|FAILED`), `classification_attempts`, `created_at`, `updated_at`. Índice por `status`.
+`id`, `status` (6 valores cerrados), `priority` (`P0..P3` o NULL), `category` (5 valores), `title` (generado por IA o recortado; solo `/admin`), `public_title` (curado; NULL = no público), `merged_into` (FK propia o NULL), `embedding` (`REAL[]` PG / JSON `TEXT` SQLite, NULL si no se pudo calcular o se anuló), `classification_status` (`DONE|UNCLASSIFIED`; sin intentos ni reintento automático, H-03: el administrador clasifica a mano), `created_at`, `updated_at`. Índice por `status`. **Un grupo sin sugerencias vinculadas se borra** (con `embedding`, `title` y `public_title`); si conserva otros autores, `embedding` y `title` generado se anulan al borrarse una de sus sugerencias (D22-14, REQ-SUG22-012).
 
 ## `suggestions` (F)
-`id`, `user_id` (FK; `ON DELETE CASCADE` para el derecho al olvido), `group_id` (FK), `body` (texto, ≤ 1 000 caracteres; **dato personal indirecto**: solo `/admin` y propio usuario), `operator_id`, `created_at`. Índices `(user_id, created_at)` y `group_id`. Demanda del grupo = `COUNT(DISTINCT user_id)` de sus sugerencias y de las de grupos fusionados en él.
+`id`, `user_id` (FK; `ON DELETE CASCADE`: el borrado de la cuenta borra la sugerencia y su texto, sin desvinculación), `group_id` (FK), `body` (texto, ≤ 1 000 caracteres; **dato personal indirecto**: solo `/admin` sin autor ni correo y el propio usuario), `created_at`. **Sin `operator_id`**: la BD no asocia al usuario con el personaje de presentación mostrado. Índices `(user_id, created_at)` y `group_id`. Retención **12 meses** desde `created_at`, constante `SUGGESTION_RETENTION_MONTHS = 12` en código (no parámetro de `/admin`, H-12). Demanda del grupo = `COUNT(DISTINCT user_id)` de sus sugerencias y de las de grupos fusionados en él.
 
-## `suggestion_operators` (F)
-`id`, `name`, `message` (≤ 600), `photo_object_id` (medios, prefijo `suggestions/`), `position`, `active`, `created_at`. Cabecera: foto `EquipoCompleto` y texto en parámetros (`suggestions.header_text`) y en el mismo almacén de medios.
+## `suggestion_operators` (F) — personajes de presentación
+`id`, `name` (nombre de presentación configurable), `message` (≤ 600), `photo_object_id` (medios, prefijo `suggestions/`), `position`, `active`, `created_at`. **Texto de cara al usuario, no personas reales**: sin identidad, correo ni dato personal de ningún operador. Cabecera: foto `EquipoCompleto` y texto en parámetros (`suggestions.header_text`) y en el mismo almacén de medios.
+
+## Matriz de retención por tabla (D22-14; definitiva en T3281, valida `/rama` en T3205)
+| Tabla | Dato | Retención | Borrado con la cuenta | Mecanismo |
+|---|---|---|---|---|
+| `ai_usage` OWNER | contadores por usuario/día | 35 días | sí, **explícito** (sin FK) | borrado en la transacción de baja de cuenta + barrido de 35 días |
+| `ai_usage` GLOBAL/COST | contadores y costo agregado, sin dato personal | 35 días | no aplica | barrido de 35 días |
+| `ai_consents` | versión y fecha de consentimiento | mientras exista la cuenta | sí | `ON DELETE CASCADE` |
+| `suggestions` | texto (`body`) | 12 meses (constante) | sí | `ON DELETE CASCADE` + barrido diario de mantenimiento (plazo ≤ 24 h) |
+| `suggestion_groups` | `embedding`, `title`, `public_title`, estado | hasta quedarse sin autores | sí, si queda sin autores | borrado del grupo; derivados anulados si continúa |
+| `suggestion_operators` | nombre de presentación, mensaje, foto | indefinida (sin dato personal) | no aplica | gestión en `/admin` |
+| Asistente (preguntas/respuestas) | **no se persiste** | 0 | no aplica | INV-022-004 (sin tabla, sin web storage, sin logs) |
 
 ## Parámetros de catálogo (plataforma)
 (La cuota de IA es por usuario y día, no por mascota ni por ubicación; el selector de Manada no añade tablas ni columnas y no persiste la mascota elegida ni el texto.)
 
-`ai.owner.enabled`, `ai.vet.enabled`, `ai.owner.daily_quota`, `ai.vet.daily_quota`, `ai.global_daily_cap`, `ai.model`, `ai.embedding_model`, `ai.max_output_tokens`, `suggestions.enabled`, `suggestions.daily_limit`, `suggestions.pending_cap`, `suggestions.header_text` (AD-22-10).
+`ai.owner.enabled`, `ai.owner.daily_quota`, `ai.global_daily_cap` (inicial 150), `ai.monthly_usd_cap`, `ai.usd_alert_threshold`, `ai.model` (inicial Flash-Lite 3.1), `ai.embedding_model`, `ai.max_output_tokens`, `suggestions.enabled`, `suggestions.daily_limit`, `suggestions.pending_cap`, `suggestions.header_text` (AD-22-10). Sin `ai.vet.*` (Bloque G diferido). La retención de sugerencias **no** es parámetro.
 
 ## Sin datos persistentes
 #157, #154 (usa avatar existente), #155 (caché solo en memoria y cabeceras HTTP), #151 (copy y constantes).
