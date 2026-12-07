@@ -55,6 +55,12 @@ describe('T3270 cliente del asistente', () => {
     expect(initOf(spy)).toMatchObject({ url: '/api/assistant/consent', method: 'POST', body: '{"noticeVersion":"assistant-1"}' });
   });
 
+  it('retiro (ai-assistant 0.2.0 DRAFT): POST /api/assistant/consent/withdraw con { noticeVersion } y la misma forma AssistantConsent', async () => {
+    const { a, spy } = api(json({ purpose: 'ASSISTANT', noticeVersion: 'assistant-1', granted: false, grantedAt: null }));
+    expect((await a.withdrawConsent('assistant-1')).granted).toBe(false);
+    expect(initOf(spy)).toMatchObject({ url: '/api/assistant/consent/withdraw', method: 'POST', headers: { 'X-Argos-Request': '1' }, body: '{"noticeVersion":"assistant-1"}' });
+  });
+
   it('errores: solo code y status (y scope en el 429 de cuota); nunca el detalle del servidor', async () => {
     const { a } = api(json({ code: 'ERR-AI-QUOTA-EXCEEDED', detail: 'texto del servidor con datos', scope: 'GLOBAL', resetsAt: '2026-12-08T05:00:00.000Z' }, 429));
     const err = await a.ask(PET, 'x', []).catch((e: unknown) => e);

@@ -499,7 +499,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
     setConsentBusy(true);
     setWithdrawError(null);
     try {
-      await api.withdrawConsent();
+      await api.withdrawConsent(status?.noticeVersion ?? ASSISTANT_NOTICE_VERSION);
       setConfirmWithdraw(false);
       setConv(emptyConversation(pet?.id ?? null));
       applyStatus(await api.status());

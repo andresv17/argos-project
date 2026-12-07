@@ -48,8 +48,8 @@ export interface AssistantApi {
   status(): Promise<AssistantStatusData>;
   getConsent(): Promise<AssistantConsentData>;
   grantConsent(noticeVersion: string): Promise<AssistantConsentData>;
-  /** Retira el consentimiento del aviso vigente (decisión 8 de Neo: en el propio panel). */
-  withdrawConsent(): Promise<void>;
+  /** Retira el consentimiento del aviso (decisión 8 de Neo: en el propio panel). Contrato `ai-assistant` 0.2.0 (DRAFT): `POST /api/assistant/consent/withdraw`; el servidor aún no lo implementa. */
+  withdrawConsent(noticeVersion: string): Promise<AssistantConsentData>;
   /** Un turno sobre UNA mascota; `turns` viaja solo si hay (memoria del cliente, REQ-IAD22-014). */
   ask(petId: string, question: string, turns: readonly AssistantTurnBody[]): Promise<AssistantAnswerData>;
 }
@@ -130,8 +130,8 @@ export function createAssistantApi(fetchImpl: typeof fetch = (...args) => fetch(
     async grantConsent(noticeVersion) {
       return read(await send('/assistant/consent', 'POST', { noticeVersion }), parseConsent);
     },
-    async withdrawConsent() {
-      await send('/assistant/consent', 'DELETE');
+    async withdrawConsent(noticeVersion) {
+      return read(await send('/assistant/consent/withdraw', 'POST', { noticeVersion }), parseConsent);
     },
     async ask(petId, question, turns) {
       return read(await send(`/pets/${encodeURIComponent(petId)}/assistant`, 'POST', turns.length === 0 ? { question } : { question, turns }), parseAnswer);
