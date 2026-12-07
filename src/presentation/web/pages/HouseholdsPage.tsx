@@ -793,7 +793,7 @@ export function HouseholdsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-4">
       <BackLink to="/">Volver a Mascotas</BackLink>
-      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
+      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Las manadas son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
         <StatusBubble variant="success">
