@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PublicHeader } from '../components/PublicHeader.tsx';
+import { SharedAssistant } from '../components/SharedAssistant.tsx';
 import { SharedSummaryDocument, SharedUnavailable } from '../components/SharedSummary.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { createShareApi, ShareApiError, sharedAvatarPath, type ShareApi, type SharedSummaryViewModel } from '../share-api.ts';
@@ -48,6 +49,7 @@ export function SharedPage({ api }: { readonly api?: ShareApi }): JSX.Element {
           Cargando…
         </p>
       ) : state.kind === 'READY' ? (
+        <>
         <SharedSummaryDocument
           view={state.view}
           mode="PUBLIC"
@@ -57,6 +59,8 @@ export function SharedPage({ api }: { readonly api?: ShareApi }): JSX.Element {
             return petId === undefined ? null : sharedAvatarPath(token, petId);
           }}
         />
+        <SharedAssistant token={token} />
+        </>
       ) : state.kind === 'ERROR' ? (
         <div className="p-4">
           <StatusBubble variant="error">No se pudo cargar el resumen. Recarga la página; si el problema sigue, pide un enlace nuevo.</StatusBubble>
