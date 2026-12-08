@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AdminCard } from './AdminCard.tsx';
+import { AiField } from './AiParametersPanel.tsx';
 import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -174,6 +175,14 @@ export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onS
           return param === undefined || !param.writable ? null : <SuggestionsField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
         })}
       </ParamGroup>
+      {(() => {
+        const embedding = params.find((p) => p.key === 'ai.embedding_model');
+        return embedding === undefined || !embedding.writable ? null : (
+          <ParamGroup idBase="sug-block-grouping" title="Modelo" summary="Modelo de embeddings con el que se agrupan las sugerencias.">
+            <AiField param={embedding} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+          </ParamGroup>
+        );
+      })()}
     </AdminCard>
   );
 }

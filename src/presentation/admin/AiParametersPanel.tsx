@@ -48,7 +48,7 @@ interface CardProps {
 }
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 
-function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<CardProps, 'onSaved' | 'onPrecondition' | 'onSessionLost'> & { readonly param: ParameterView }): JSX.Element {
+export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<CardProps, 'onSaved' | 'onPrecondition' | 'onSessionLost'> & { readonly param: ParameterView }): JSX.Element {
   const key = param.key as Exclude<AiKey, 'ai.owner.enabled'>;
   const text = AI_FIELD[key];
   const options = aiOptionsFor(key);

@@ -115,9 +115,10 @@ export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly 
   return list.length > 0 ? list : undefined;
 };
 
+/** `ai.embedding_model` se edita en la tarjeta «Sugerencias» (bloque «Modelo»); la clave y el contrato no cambian. */
 /** Grupos de la tarjeta unificada (mismo patrón de bloques que «Generación de escenas»). */
 export const AI_GROUPS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly summary: string; readonly keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> }> = [
   { id: 'quotas', title: 'Cupos', summary: 'Preguntas por persona y tope diario de la plataforma.', keys: ['ai.owner.daily_quota', 'ai.global_daily_cap'] },
-  { id: 'models', title: 'Modelos', summary: 'Modelo del asistente y modelo de embeddings.', keys: ['ai.model', 'ai.embedding_model'] },
+  { id: 'models', title: 'Modelo', summary: 'Modelo del asistente.', keys: ['ai.model'] },
   { id: 'spend', title: 'Gasto', summary: 'Tope mensual, alerta y tarifas estimadas.', keys: ['ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] },
 ];

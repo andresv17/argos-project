@@ -45,9 +45,9 @@ describe('T3271 tarjeta «Asistente IA»', () => {
 
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
     const html = render();
-    for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled')) expect(html, key).toContain(`data-testid="param-${key}"`);
-    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(8); // el modelo es selector
-    expect((html.match(/<label /g) ?? []).length).toBe(8);
+    for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled' && k !== 'ai.embedding_model')) expect(html, key).toContain(`data-testid="param-${key}"`);
+    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(7); // el modelo es selector; embeddings pasó a Sugerencias
+    expect((html.match(/<label /g) ?? []).length).toBe(7);
   });
 
   it('[decision 5] el tope mensual se pide en dolares enteros y «Sin fijar» aparece para modelo, embeddings y tope vacios', () => {
@@ -120,7 +120,7 @@ describe('selector de modelos (orden de Neo; candidatos NO VERIFICADOS hasta T32
     for (const o of AI_MODEL_OPTIONS) expect(html).toContain(`${o} — NO VERIFICADO`);
     expect(html).toContain('Opciones pendientes de verificación en Vertex AI (us-central1).');
     expect(html).toMatch(/<option value="gemini-2\.5-flash-lite" selected="">/);
-    expect(html).toMatch(/<input[^>]*id="ai-ai-embedding-model-input"/);
+    expect(html).not.toContain('param-ai.embedding_model');
   });
 });
 

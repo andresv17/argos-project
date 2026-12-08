@@ -13,9 +13,9 @@ import { AccordionBlock } from './AccordionBlock.tsx';
 import { ADMIN_CARDS_GRID, AdminCard } from './AdminCard.tsx';
 import { AbsenceParameterEditor } from './AbsenceParameterEditor.tsx';
 import { AiParametersCard } from './AiParametersPanel.tsx';
-import { isAiKey } from './ai-parameters-view.ts';
+import { AI_CARD_TITLE, isAiKey } from './ai-parameters-view.ts';
 import { SuggestionsParametersCard } from './SuggestionsParametersPanel.tsx';
-import { isSuggestionsKey } from './suggestions-parameters-view.ts';
+import { SUGGESTIONS_CARD_TITLE, isSuggestionsKey } from './suggestions-parameters-view.ts';
 import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
@@ -313,6 +313,16 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
           <a href="#limits-heading" className={anchorClass} onClick={jump('limits-heading')}>
             Límites de escenas
           </a>
+          {params.some((p) => isAiKey(p.key)) ? (
+            <a href="#ai-heading" className={anchorClass} onClick={jump('ai-heading')}>
+              {AI_CARD_TITLE}
+            </a>
+          ) : null}
+          {params.some((p) => isSuggestionsKey(p.key)) ? (
+            <a href="#suggestions-heading" className={anchorClass} onClick={jump('suggestions-heading')}>
+              {SUGGESTIONS_CARD_TITLE}
+            </a>
+          ) : null}
           {blocks !== undefined ? (
             <a href="#blocks-heading" className={anchorClass} onClick={jump('blocks-heading')}>
               {BLOCKS_HEADING}

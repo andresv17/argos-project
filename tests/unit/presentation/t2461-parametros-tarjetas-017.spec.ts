@@ -99,6 +99,10 @@ describe('T2461 (b) acordeones de la tarjeta de plataforma (REQ-ADM17-009, EDGE-
     for (const id of ['par-block-album', 'par-block-scene', 'par-block-accounts', 'par-block-others']) expect(src).toContain(`idBase="${id}"`);
     expect(src).toContain('aria-label="En esta pantalla"');
     expect(src).toContain("jump('platform-heading')");
+    expect(src).toContain("jump('ai-heading')"); // 022: Asistente IA y Sugerencias en el menú, tras «Límites de escenas»
+    expect(src).toContain("jump('suggestions-heading')");
+    expect(src.indexOf("jump('limits-heading')")).toBeLessThan(src.indexOf("jump('ai-heading')"));
+    expect(src.indexOf("jump('ai-heading')")).toBeLessThan(src.indexOf("jump('suggestions-heading')"));
     expect(src).not.toContain('LIM_UNSAVED');
     expect(src).not.toContain('unsavedText');
   });

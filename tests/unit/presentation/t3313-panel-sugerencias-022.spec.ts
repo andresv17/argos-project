@@ -95,6 +95,7 @@ const PARAMS: readonly ParameterView[] = [
   base('suggestions.daily_limit', 'INTEGER', '2', '2', { min: 1, max: 20 }),
   base('suggestions.pending_cap', 'INTEGER', '5', '5', { min: 1, max: 50 }),
   base('suggestions.header_text', 'STRING', '', ''),
+  base('ai.embedding_model', 'STRING', '', ''),
 ];
 const card = (params: readonly ParameterView[] = PARAMS): string => renderToStaticMarkup(h(SuggestionsParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
@@ -130,3 +131,15 @@ describe('T3312 tarjeta «Sugerencias» de Parametros', () => {
     expect(validateSuggestionsField('suggestions.header_text', 'a\u0007b', {}).ok).toBe(false);
   });
 });
+
+describe('«Modelo de embeddings» vive en el bloque Modelo de Sugerencias (orden de Neo)', () => {
+  it('campo con su etiqueta y ayuda exactas, clave ai.embedding_model, texto libre mientras la lista esté pendiente', () => {
+    const html = card();
+    expect(html).toContain('data-testid="param-ai.embedding_model"');
+    expect(html).toContain('Modelo de embeddings');
+    expect(html).toContain('Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.');
+    expect(html).toMatch(/<input[^>]*id="ai-ai-embedding-model-input"/);
+    expect(html).toContain('Modelo');
+  });
+});
+
