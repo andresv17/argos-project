@@ -10,13 +10,14 @@ import { AI_NOTICE_VERSION } from '../../domain/ai/ai-notice.ts';
 import { interpretAiParameters, AI_PARAMETER_KEYS, type AiParameters } from '../../domain/ai/ai-parameters.ts';
 import { AI_VERTEX_LOCATION } from '../../domain/ai/ai-provider.ts';
 import { FakeAiAssistant } from '../adapters/fake-ai-assistant.adapter.ts';
+import { FakeEmbedding } from '../adapters/fake-embedding.adapter.ts';
 import { VertexAiAssistant } from '../adapters/vertex-ai-assistant.adapter.ts';
 import type { AiConfig } from '../config/ai-config.ts';
 
 const CACHE_TTL_MS = 60_000;
 
 export function composeAiServices(config: AiConfig, parameters: PlatformParameterRepositoryPort, now: () => number = () => 0): AiServices {
-  if (config.driver === 'fake') return { assistant: new FakeAiAssistant(), realDriver: false, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
+  if (config.driver === 'fake') return { assistant: new FakeAiAssistant(), embedding: new FakeEmbedding(), realDriver: false, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
   let cached: { readonly at: number; readonly value: AiParameters } | null = null;
   const read = async (): Promise<AiParameters> => {
     const t = now();

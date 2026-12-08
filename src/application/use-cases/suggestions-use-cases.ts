@@ -21,6 +21,7 @@ import { ensureDefaultOperators, signedPhotoUrl } from './admin-suggestion-opera
 import { decodeCursor, encodeCursor, intIn } from './admin-suggestions-use-cases.ts';
 import { effectiveGroupId } from '../../domain/suggestions/suggestion-groups.ts';
 import type { SuggestionStatus } from '../../domain/suggestions/suggestion-groups.ts';
+import { classifySuggestion } from './suggestion-classifier.ts';
 import { loadGroupClosure, submitSuggestionCore } from './suggestion-core.ts';
 
 /** Funcion apagada: la ruta lo traduce al 404 uniforme del servidor (sin cuerpo propio). */
@@ -141,11 +142,13 @@ export class CreateSuggestionUseCase {
       newId: () => deps.ids.nextId(),
       random: unit,
     });
+    // 4) F2: clasificacion sincrona con presupuesto; cualquier fallo deja la sugerencia sin analizar (nunca rompe el envio).
+    const analysis = await classifySuggestion(deps, { suggestionId: result.suggestionId, userId, text: checked.text, groupId: result.groupId }).then((o) => (o === 'ANALYZED' ? ('ANALYZED' as const) : ('NOT_ANALYZED' as const)), () => 'NOT_ANALYZED' as const);
     return {
       id: result.suggestionId,
       createdAt: result.createdAt,
       operator: { name: result.operator.name, photoUrl: await signedPhotoUrl(deps, result.operator.photoObjectId), message: result.operator.message },
-      analysis: 'NOT_ANALYZED',
+      analysis,
       dailyRemaining: result.dailyRemaining,
       pendingRemaining: result.pendingRemaining,
     };

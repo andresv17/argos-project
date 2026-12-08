@@ -9,6 +9,7 @@
  */
 
 import type { AiAssistantPort } from '../ports/ai-assistant.port.ts';
+import type { EmbeddingPort } from '../ports/embedding.port.ts';
 import type { AvatarFocus } from '../../domain/media/avatar-focus.ts';
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
 import type { SceneProviderDriver, SceneProviderSelection } from '../../domain/scene/provider-parameters.ts';
@@ -115,6 +116,8 @@ export interface SceneImageTools {
  */
 export interface AiServices {
   readonly assistant: AiAssistantPort;
+  /** Embeddings de Sugerencias (F2): solo existe el `fake`; sin puerto (driver real inactivo) el clasificador deja la sugerencia `UNCLASSIFIED`. */
+  readonly embedding?: EmbeddingPort | undefined;
   readonly realDriver: boolean;
   readonly noticeVersion: string;
   /** Plazo de la llamada al proveedor, en segundos. */

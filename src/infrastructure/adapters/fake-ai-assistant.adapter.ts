@@ -40,6 +40,15 @@ export class FakeAiAssistant implements AiAssistantPort {
       return forced;
     }
     if (request.signal.aborted) return { ok: false };
+    const suggestion = /<SUGERENCIA>\n([\s\S]*?)\n<\/SUGERENCIA>/.exec(request.user)?.[1];
+    if (suggestion !== undefined) {
+      // Clasificador de Sugerencias (F2): determinista; primer candidato si existe, si no grupo nuevo.
+      if (suggestion.includes('FALLO-PROVEEDOR')) return { ok: false };
+      if (suggestion.includes('RESPUESTA-INVALIDA')) return { ok: true, text: 'esto no es JSON', costMicros: FIXED_COST_MICROS };
+      const first = /^- ([^:\n]+):/m.exec(request.user)?.[1] ?? null;
+      const category = /error|falla|bug/i.test(suggestion) ? 'Error / Falla' : /seguridad|privacidad/i.test(suggestion) ? 'Seguridad / Privacidad' : /bot[oó]n|pantalla|dise[ñn]o|color/i.test(suggestion) ? 'Mejora UX/UI' : /funci[oó]n|agrega|nuevo|nueva/i.test(suggestion) ? 'Nueva funcionalidad' : 'Otro';
+      return { ok: true, text: JSON.stringify({ category, groupId: first, title: suggestion.replace(/\s+/g, ' ').slice(0, 60) }), costMicros: FIXED_COST_MICROS };
+    }
     const question = /<PREGUNTA>\n([\s\S]*?)\n<\/PREGUNTA>/.exec(request.user)?.[1] ?? '';
     const json = (answer: string, refused: boolean): AssistantModelResult => ({ ok: true, text: JSON.stringify({ answer, refused }), costMicros: FIXED_COST_MICROS });
     if (question.includes('FALLO-PROVEEDOR')) return { ok: false };
