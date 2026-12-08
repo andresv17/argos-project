@@ -98,13 +98,17 @@ export function aiSummary(params: readonly ParameterView[]): string {
 
 /**
  * Listas cerradas de los selectores de `ai.model` y `ai.embedding_model` (orden de Neo, #27).
- * PENDIENTE: `/architect` entrega la lista y el defecto; no se inventan modelos. Mientras la lista esté
- * vacía, el campo sigue siendo de texto libre con su validación de patrón.
+ * NO VERIFICADO: los tres modelos son los candidatos de la spec y siguen pendientes de verificación en Vertex AI (us-central1) hasta T3275; el defecto es el candidato de bajo costo de la familia 2.5.
+ * PENDIENTE (Model Garden): no hay identificador de embeddings en la spec ni en el código; mientras la lista esté vacía el campo sigue siendo de texto libre con su validación de patrón.
  */
-export const AI_MODEL_OPTIONS: readonly string[] = []; // PENDIENTE (/architect)
-export const AI_MODEL_DEFAULT: string | null = null; // PENDIENTE (/architect)
-export const AI_EMBEDDING_OPTIONS: readonly string[] = []; // PENDIENTE (/architect)
-export const AI_EMBEDDING_DEFAULT: string | null = null; // PENDIENTE (/architect)
+export const AI_MODEL_OPTIONS: readonly string[] = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+export const AI_MODEL_DEFAULT: string | null = 'gemini-2.5-flash-lite';
+export const AI_EMBEDDING_OPTIONS: readonly string[] = []; // PENDIENTE (Model Garden)
+export const AI_EMBEDDING_DEFAULT: string | null = null; // PENDIENTE (Model Garden)
+export const AI_OPTIONS_HELP = 'Opciones pendientes de verificación en Vertex AI (us-central1).';
+export const AI_OPTION_UNVERIFIED = 'NO VERIFICADO';
+
+export const aiDefaultFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): string | null => (key === 'ai.model' ? AI_MODEL_DEFAULT : key === 'ai.embedding_model' ? AI_EMBEDDING_DEFAULT : null);
 
 export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly string[] | undefined => {
   const list = key === 'ai.model' ? AI_MODEL_OPTIONS : key === 'ai.embedding_model' ? AI_EMBEDDING_OPTIONS : [];

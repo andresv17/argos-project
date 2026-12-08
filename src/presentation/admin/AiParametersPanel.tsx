@@ -20,6 +20,9 @@ import {
   AI_FIELD,
   AI_GROUPS,
   aiOptionsFor,
+  aiDefaultFor,
+  AI_OPTIONS_HELP,
+  AI_OPTION_UNVERIFIED,
   AI_SAVED_SUFFIX,
   AI_TOGGLE_BLOCKED,
   AI_TOGGLE_HINT_OFF,
@@ -48,12 +51,14 @@ type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<CardProps, 'onSaved' | 'onPrecondition' | 'onSessionLost'> & { readonly param: ParameterView }): JSX.Element {
   const key = param.key as Exclude<AiKey, 'ai.owner.enabled'>;
   const text = AI_FIELD[key];
-  const [draft, setDraft] = useState(param.value);
+  const options = aiOptionsFor(key);
+  const initial = (value: string): string => (value === '' && options !== undefined ? aiDefaultFor(key) ?? '' : value);
+  const [draft, setDraft] = useState(initial(param.value));
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => setDraft(param.value), [param.value, param.etag]);
+  useEffect(() => setDraft(initial(param.value)), [param.value, param.etag]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (): Promise<void> => {
     if (busy) return;
     setMessage(null);
@@ -86,13 +91,13 @@ function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<CardPro
         idPrefix={`ai-${key.replace(/[^a-z]+/g, '-')}`}
         heading={text.heading}
         label={text.label}
-        help={text.help}
+        help={options === undefined ? text.help : `${text.help} ${AI_OPTIONS_HELP}`}
         draft={draft}
         busy={busy}
         fieldError={fieldError}
         message={message}
         {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
-        {...(aiOptionsFor(key) === undefined ? {} : { options: aiOptionsFor(key) })}
+        {...(options === undefined ? {} : { options, optionSuffix: AI_OPTION_UNVERIFIED })}
         onDraft={(value) => {
           setDraft(value);
           setFieldError(null);

@@ -47,6 +47,8 @@ interface FieldViewProps {
   readonly inputMode?: 'numeric';
   /** Lista cerrada: si llega (no vacía), el campo es un selector nativo en lugar de texto libre. */
   readonly options?: readonly string[] | undefined;
+  /** Sufijo visible de cada opción (p. ej. «NO VERIFICADO»). */
+  readonly optionSuffix?: string | undefined;
   readonly onDraft: (value: string) => void;
   readonly onSubmit: () => void;
   readonly inputRef: React.RefObject<HTMLInputElement>;
@@ -84,7 +86,7 @@ export function PromoFieldView(props: FieldViewProps): JSX.Element {
             {props.options.includes(props.draft) ? null : <option value={props.draft}>{props.draft === '' ? 'Sin fijar' : `${props.draft} (valor actual)`}</option>}
             {props.options.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {props.optionSuffix === undefined ? option : `${option} — ${props.optionSuffix}`}
               </option>
             ))}
           </select>

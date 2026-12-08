@@ -10,7 +10,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AiParametersCard } from '../../../src/presentation/admin/AiParametersPanel.tsx';
-import { AI_KEYS, AI_TOGGLE_BLOCKED, aiDisplayValue, aiSummary, validateAiField } from '../../../src/presentation/admin/ai-parameters-view.ts';
+import { AI_EMBEDDING_DEFAULT, AI_EMBEDDING_OPTIONS, AI_KEYS, AI_MODEL_DEFAULT, AI_MODEL_OPTIONS, AI_TOGGLE_BLOCKED, aiDisplayValue, aiSummary, validateAiField } from '../../../src/presentation/admin/ai-parameters-view.ts';
 import type { ParameterView } from '../../../src/presentation/admin/parameters-api.ts';
 
 const noop = (): void => undefined;
@@ -46,7 +46,7 @@ describe('T3271 tarjeta «Asistente IA»', () => {
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
     const html = render();
     for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled')) expect(html, key).toContain(`data-testid="param-${key}"`);
-    expect((html.match(/<input[^>]*type="text"/g) ?? []).length).toBe(8);
+    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(8); // el modelo es selector
     expect((html.match(/<label /g) ?? []).length).toBe(8);
   });
 
@@ -105,3 +105,30 @@ describe('T3271 integracion en ParametersPanel', () => {
     expect(src).toMatch(/AI_KEYS|isAiKey/);
   });
 });
+
+describe('selector de modelos (orden de Neo; candidatos NO VERIFICADOS hasta T3275)', () => {
+  it('las 3 opciones pasan la validación espejo, el defecto es gemini-2.5-flash-lite y los embeddings siguen pendientes', () => {
+    expect(AI_MODEL_OPTIONS).toEqual(['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+    expect(AI_MODEL_DEFAULT).toBe('gemini-2.5-flash-lite');
+    for (const o of AI_MODEL_OPTIONS) expect(validateAiField('ai.model', o, {}).ok, o).toBe(true);
+    expect(AI_EMBEDDING_OPTIONS).toEqual([]);
+    expect(AI_EMBEDDING_DEFAULT).toBeNull();
+  });
+  it('/admin pinta un <select> con las opciones marcadas NO VERIFICADO, la ayuda y el defecto preseleccionado sin valor guardado', () => {
+    const html = render();
+    expect(html).toMatch(/<select[^>]*id="ai-ai-model-input"/);
+    for (const o of AI_MODEL_OPTIONS) expect(html).toContain(`${o} — NO VERIFICADO`);
+    expect(html).toContain('Opciones pendientes de verificación en Vertex AI (us-central1).');
+    expect(html).toMatch(/<option value="gemini-2\.5-flash-lite" selected="">/);
+    expect(html).toMatch(/<input[^>]*id="ai-ai-embedding-model-input"/);
+  });
+});
+
+describe('bloques plegados por defecto (como «Generación de escenas»)', () => {
+  it('los 4 bloques de la tarjeta inician con aria-expanded="false" y el panel oculto', () => {
+    const html = render();
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(4);
+    expect(html).not.toContain('aria-expanded="true"');
+  });
+});
+
