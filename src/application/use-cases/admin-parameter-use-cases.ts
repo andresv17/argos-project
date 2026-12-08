@@ -124,6 +124,8 @@ export class ListAdminParametersUseCase {
   }
 }
 
+const AI_REAL_READY_KEYS: ReadonlySet<string> = new Set(['ai.model', 'ai.monthly_usd_cap', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok']);
+
 /** @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-007, REQ-ADM9-004, EDGE-009-014, EDGE-009-015, EDGE-009-016 */
 export class UpdateAdminParameterUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -145,6 +147,8 @@ export class UpdateAdminParameterUseCase {
       if (parameterEtag(spec.key, current) !== ifMatch) throw new DomainError('ERR-ADMIN-PARAMETER-PRECONDITION-FAILED');
       // 022 (T3271, decision 4 de Neo): encender el asistente con el driver REAL exige modelo, tope USD y tarifas de entrada/salida > 0 (M-2); falla cerrado (422) sin escribir. Con `fake` se permite; apagar siempre.
       if (spec.key === AI_ENABLED_KEY && value === 'true' && this.deps.ai?.realDriver === true) await this.assertAiRealReady(repositories);
+      // MEDIA-1 (oracle): la misma regla rige MIENTRAS esta encendido; una escritura no puede dejar modelo/tope/tarifas sin fijar (el estado resultante debe seguir listo).
+      else if (AI_REAL_READY_KEYS.has(spec.key) && this.deps.ai?.realDriver === true && (await repositories.adminParameters.find(AI_ENABLED_KEY))?.value === 'true') await this.assertAiRealReady(repositories, { key: spec.key, value });
       // D9-29: un solo selector; la region se deriva del modelo y no se guarda. Una clave, una auditoria.
       if (COST_KEYS.has(spec.key)) {
         await this.assertDriverModel(repositories, spec.key, value);
@@ -169,14 +173,15 @@ export class UpdateAdminParameterUseCase {
   }
 
   /** Modelo, tope USD y tarifas > 0 efectivos (fila valida): sin ellos el driver real no puede encenderse (T3275). Sin detalle de valores en el error. */
-  private async assertAiRealReady(repositories: RepositorySet): Promise<void> {
+  private async assertAiRealReady(repositories: RepositorySet, pending?: { readonly key: string; readonly value: string }): Promise<void> {
+    const read = async (key: string): Promise<string | null> => (pending?.key === key ? pending.value : ((await repositories.adminParameters.find(key))?.value ?? null));
     for (const key of ['ai.model', 'ai.monthly_usd_cap'] as const) {
-      const raw = (await repositories.adminParameters.find(key))?.value ?? null;
+      const raw = await read(key);
       if (raw === null || !ADMIN_PARAMETER_CATALOG[key].isEffective(raw)) throw invalid('value', 'Fija el modelo y el tope mensual en USD antes de encender el asistente con el proveedor real.');
     }
     // M-2 (oracle E servidor): tarifas en 0 hacen el costo estimado 0 y el tope USD nunca corta; con el driver real ambas deben ser > 0.
     for (const key of ['ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] as const) {
-      const raw = (await repositories.adminParameters.find(key))?.value ?? null;
+      const raw = await read(key);
       if (raw === null || !ADMIN_PARAMETER_CATALOG[key].isEffective(raw) || !(Number(raw) > 0)) throw invalid('value', 'Fija las tarifas de entrada y salida (mayores que 0) antes de encender el asistente con el proveedor real.');
     }
   }

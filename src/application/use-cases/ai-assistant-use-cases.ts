@@ -234,9 +234,11 @@ export class AskPetAssistantUseCase {
     return Math.max(params.dailyQuota - used, 0);
   }
 
-  /** Tope USD con corte: gasto del mes >= tope corta; con el driver real y sin tope fijado tambien corta (falla cerrado). */
+  /** Tope USD con corte: gasto del mes >= tope corta; con el driver real y sin tope fijado, o con una tarifa en 0, tambien corta (falla cerrado). */
   private async usdAllows(r: RepositorySet, params: AiParameters, today: string, ai: AiServices): Promise<boolean> {
     if (params.monthlyUsdCapMicros === null) return !ai.realDriver;
+    // MEDIA-1: con el driver real una tarifa 0 = «sin configurar» (el costo estimado seria 0 y el tope nunca cortaria): falla cerrado.
+    if (ai.realDriver && (params.costInputMicrosPerMillion <= 0 || params.costOutputMicrosPerMillion <= 0)) return false;
     return (await r.aiUsage.costOfMonth(monthOf(today))) < params.monthlyUsdCapMicros;
   }
 

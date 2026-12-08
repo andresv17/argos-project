@@ -101,6 +101,34 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
     expect(stored(fake, 'ai.owner.enabled')).toBe('true');
   });
 
+  it('[M-2/MEDIA-1] con driver REAL y enabled=true, bajar tarifa a 0 o dejar modelo/tope vacio o 0 es 422 sin escribir; con fake sigue permitido y apagar siempre se permite', async () => {
+    const real = await boot(true);
+    await put(real, 'ai.model', 'gemini-3.1-flash-lite');
+    await put(real, 'ai.monthly_usd_cap', '25');
+    await put(real, 'ai.cost_input_micro_usd_per_mtok', '100000');
+    await put(real, 'ai.cost_output_micro_usd_per_mtok', '400000');
+    expect((await put(real, 'ai.owner.enabled', 'true')).status).toBe(200);
+    for (const key of ['ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok']) {
+      expect([key, (await put(real, key, '0')).status]).toEqual([key, 422]);
+    }
+    expect(stored(real, 'ai.cost_input_micro_usd_per_mtok')).toBe('100000');
+    expect(stored(real, 'ai.cost_output_micro_usd_per_mtok')).toBe('400000');
+    for (const [key, bad] of [['ai.model', ''], ['ai.monthly_usd_cap', ''], ['ai.monthly_usd_cap', '0']] as const) {
+      expect([key, bad, (await put(real, key, bad)).status]).toEqual([key, bad, 422]);
+    }
+    expect(stored(real, 'ai.model')).toBe('gemini-3.1-flash-lite');
+    expect(stored(real, 'ai.monthly_usd_cap')).toBe('25');
+    // Subir una tarifa sigue permitido; apagar siempre se permite y, apagado, se puede bajar a 0.
+    expect((await put(real, 'ai.cost_input_micro_usd_per_mtok', '200000')).status).toBe(200);
+    expect((await put(real, 'ai.owner.enabled', 'false')).status).toBe(200);
+    expect((await put(real, 'ai.cost_input_micro_usd_per_mtok', '0')).status).toBe(200);
+    await real.a.close();
+    const fake = await boot(false);
+    expect((await put(fake, 'ai.owner.enabled', 'true')).status).toBe(200);
+    expect((await put(fake, 'ai.cost_input_micro_usd_per_mtok', '0')).status).toBe(200);
+    expect((await put(fake, 'ai.cost_output_micro_usd_per_mtok', '0')).status).toBe(200);
+  });
+
   it('[REQ-IAD22-005] efecto inmediato: tras encender, GET /api/assistant/status del portal responde enabled=true', async () => {
     const b = await boot(false);
     await put(b, 'ai.owner.enabled', 'true');

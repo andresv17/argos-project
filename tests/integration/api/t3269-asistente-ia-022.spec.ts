@@ -217,6 +217,20 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
     const closed = await real.ask(real.andres, '¿peso?');
     expect([closed.status, problemOf(closed).code, real.fake.calls.length]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 0]);
   });
+  it('[REQ-IAD22-011/MEDIA-1] con el driver real, tope fijado pero tarifa efectiva 0 (entrada o salida) falla cerrado; con tarifas > 0 y gasto bajo el tope, responde', async () => {
+    const real = await setup({ realDriver: true });
+    await real.setParam('ai.monthly_usd_cap', '25');
+    await real.setParam('ai.cost_input_micro_usd_per_mtok', '100000');
+    await real.consent(real.andres);
+    const outZero = await real.ask(real.andres, '¿peso?');
+    expect([outZero.status, problemOf(outZero).code, real.fake.calls.length]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 0]);
+    await real.setParam('ai.cost_output_micro_usd_per_mtok', '400000');
+    await real.setParam('ai.cost_input_micro_usd_per_mtok', '0');
+    const inZero = await real.ask(real.andres, '¿peso?');
+    expect([inZero.status, real.fake.calls.length]).toEqual([429, 0]);
+    await real.setParam('ai.cost_input_micro_usd_per_mtok', '100000');
+    expect((await real.ask(real.andres, '¿peso?')).status).toBe(200);
+  });
   it('limitador de abuso por usuario (10/min): el exceso es 429 ERR-RATE-LIMITED aunque la cuota diaria alcance', async () => {
     const s = await setup();
     await s.setParam('ai.owner.daily_quota', '1000');
