@@ -103,7 +103,7 @@ for (const factory of FACTORIES) {
         expect(await r.suggestionGroups.find('G1')).toBeNull();
         expect(await r.suggestionGroups.findMany(['G1'])).toEqual([]);
       });
-      expect(await groupIds(uow)).toEqual(['G2'].filter(() => false)); // G2 (sin autores) tambien cae al reconciliar
+      expect(await groupIds(uow)).toEqual(['G2']); // G1 purgado no resucita; G2 no se vio afectado y sigue
     });
 
     it('el barrido es idempotente y sin sugerencias vencidas no toca nada', async () => {

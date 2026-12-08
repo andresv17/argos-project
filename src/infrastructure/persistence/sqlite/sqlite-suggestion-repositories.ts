@@ -39,6 +39,8 @@ export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionG
   const insert = db.prepare(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const update = db.prepare('UPDATE suggestion_groups SET status = ?, priority = ?, category = ?, title = ?, public_title = ?, merged_into = ?, embedding = ?, classification_status = ?, updated_at = ? WHERE id = ?');
   const select = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE id = ?`);
+  const bySource = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE merged_into = ?`);
+  const remove = db.prepare('DELETE FROM suggestion_groups WHERE id = ?');
   const embeddingOf = (e: SuggestionGroupRow['embedding']): string | null => (e === null ? null : JSON.stringify(e));
   return {
     async insert(g) {
@@ -56,6 +58,14 @@ export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionG
       }
       return found;
     },
+    async findMergedInto(ids) {
+      const found: SuggestionGroupRow[] = [];
+      for (const id of new Set(ids)) for (const row of bySource.all(id)) found.push(toGroup(row));
+      return found;
+    },
+    async delete(id) {
+      remove.run(id);
+    },
     async update(g) {
       update.run(g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.updatedAt, g.id);
     },
@@ -66,6 +76,9 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
   const insert = db.prepare('INSERT INTO suggestions (id, user_id, group_id, body, created_at) VALUES (?, ?, ?, ?, ?)');
   const count = db.prepare<[string, string, string], { n: number }>('SELECT COUNT(*) AS n FROM suggestions WHERE user_id = ? AND created_at >= ? AND created_at < ?');
   const groups = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE user_id = ? ORDER BY created_at, id');
+  const expired = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE created_at < ?');
+  const removeExpired = db.prepare('DELETE FROM suggestions WHERE created_at < ?');
+  const inGroup = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = ?');
   return {
     async lockUser() {
       /* BEGIN IMMEDIATE de la unidad de trabajo ya serializa las escrituras */
@@ -78,6 +91,14 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
     },
     async groupIdsOfUser(userId) {
       return groups.all(userId).map((r) => r.group_id);
+    },
+    async deleteCreatedBefore(cutoffIso) {
+      const gone = expired.all(cutoffIso).map((r) => r.group_id);
+      removeExpired.run(cutoffIso);
+      return gone;
+    },
+    async countInGroup(groupId) {
+      return inGroup.get(groupId)?.n ?? 0;
     },
   };
 }

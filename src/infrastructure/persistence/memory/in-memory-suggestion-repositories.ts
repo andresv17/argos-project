@@ -29,6 +29,15 @@ export function memorySuggestionGroupRepository(state: SuggestionMemoryState): S
     async update(row) {
       state.suggestionGroups = rows().map((r) => (r.id === row.id ? row : r));
     },
+    async findMergedInto(ids) {
+      const wanted = new Set(ids);
+      return rows().filter((r) => r.mergedInto !== null && wanted.has(r.mergedInto));
+    },
+    async delete(id) {
+      state.suggestionGroups = rows()
+        .filter((r) => r.id !== id)
+        .map((r) => (r.mergedInto === id ? { ...r, mergedInto: null } : r)); // ON DELETE SET NULL
+    },
   };
 }
 
@@ -48,6 +57,14 @@ export function memorySuggestionRepository(state: SuggestionMemoryState): Sugges
       return rows()
         .filter((r) => r.userId === userId)
         .map((r) => r.groupId);
+    },
+    async deleteCreatedBefore(cutoffIso) {
+      const gone = rows().filter((r) => r.createdAt < cutoffIso);
+      state.suggestions = rows().filter((r) => r.createdAt >= cutoffIso);
+      return gone.map((r) => r.groupId);
+    },
+    async countInGroup(groupId) {
+      return rows().filter((r) => r.groupId === groupId).length;
     },
   };
 }

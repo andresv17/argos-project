@@ -25,6 +25,7 @@ import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
 import { purgeAiUsage } from './ai-maintenance.ts';
+import { purgeExpiredSuggestions } from './suggestion-retention.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
 import { ADMIN_NOTIFICATION_READ_PURGE_BATCH, ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS, ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS, EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
 import { ADMIN_NOTIFICATION_RETENTION_DAYS } from '../../domain/admin/admin-notification-read.ts';
@@ -620,6 +621,7 @@ export async function runMaintenance(
   await purgeShareData(deps);
   await purgeSceneData(deps);
   await purgeAiUsage(deps); // 022 (T3268, REQ-IAD22-007): retencion de 35 dias de ai_usage (solo contadores); solo conteo
+  await purgeExpiredSuggestions(deps); // 022 (T3316, D22-14): retencion de 12 meses de sugerencias y grupos sin autores; nunca lanza
   await purgeSceneEmailQuota(deps); // 017 (AD-17-30, opcion A): ventanas vencidas de la cuota por correo
   await purgeDelegateData(deps);
   await purgeAdminCredentialData(deps); // 021 (H-RAMA-021O-03): sesiones e intentos caducados del acceso con contrasena

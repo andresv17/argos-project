@@ -47,7 +47,12 @@ export interface SuggestionGroupRepository {
   find(id: string): Promise<SuggestionGroupRow | null>;
   /** Filas de los ids existentes (los ausentes se omiten). */
   findMany(ids: readonly string[]): Promise<SuggestionGroupRow[]>;
+  /** Actualiza SOLO si la fila existe: nunca inserta (una clasificacion o fusion en vuelo sobre un grupo ya borrado no lo resucita, EDGE-022-015). */
   update(row: SuggestionGroupRow): Promise<void>;
+  /** Grupos cuyo `mergedInto` esta en `ids` (fuentes fusionadas), para el calculo de autores recursivo. */
+  findMergedInto(ids: readonly string[]): Promise<SuggestionGroupRow[]>;
+  /** Borra el grupo; los que apuntaban a el con `mergedInto` quedan en `null` (`ON DELETE SET NULL`). */
+  delete(id: string): Promise<void>;
 }
 
 export interface SuggestionRepository {
@@ -61,6 +66,10 @@ export interface SuggestionRepository {
   countCreatedBetween(userId: string, fromIso: string, toIso: string): Promise<number>;
   /** `groupId` de CADA sugerencia del usuario (con repeticion): base del cupo de pendientes derivado. */
   groupIdsOfUser(userId: string): Promise<string[]>;
+  /** Retencion (D22-14): borra las sugerencias con `created_at` anterior a `cutoffIso` y devuelve el `groupId` de CADA una borrada (con repeticion). */
+  deleteCreatedBefore(cutoffIso: string): Promise<string[]>;
+  /** Sugerencias propias de un grupo (sin contar las de los grupos fusionados en el). */
+  countInGroup(groupId: string): Promise<number>;
 }
 
 export interface SuggestionOperatorRepository {

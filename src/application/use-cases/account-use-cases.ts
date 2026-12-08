@@ -16,6 +16,7 @@
  * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED
  */
 
+import { reconcileSuggestionGroups } from './suggestion-retention.ts';
 import {
   DomainError,
   validateChangePasswordInput,
@@ -296,7 +297,10 @@ export async function eraseAccountInTransaction(
   }
   // 022 (T3268, INV-022-009, EDGE-022-006): `ai_usage` OWNER no tiene FK (clave de texto): se borra de forma explicita ANTES de la cuenta; `ai_consents` cae por la cascada de la FK.
   await repositories.aiUsage.deleteOwner(userId);
+  // 022 (T3316, D22-14, REQ-SUG22-012): las sugerencias caen por la cascada de la FK; el grupo que se queda SIN autores (los de grupos fusionados cuentan) se borra con su embedding y titulos, en esta transaccion.
+  const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
   await repositories.users.delete(userId);
+  await reconcileSuggestionGroups(repositories, suggestionGroupIds);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {
     throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'La eliminación de la cuenta dejó filas que referencian al usuario; se revierte.');

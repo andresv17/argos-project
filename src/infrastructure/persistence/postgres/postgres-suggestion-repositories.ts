@@ -38,6 +38,14 @@ export function postgresSuggestionGroupRepository(client: PoolClientLike): Sugge
       const { rows } = await client.query(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE id = ANY($1::text[])`, [[...new Set(ids)]]);
       return rows.map(toGroup);
     },
+    async findMergedInto(ids) {
+      if (ids.length === 0) return [];
+      const { rows } = await client.query(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE merged_into = ANY($1::text[])`, [[...new Set(ids)]]);
+      return rows.map(toGroup);
+    },
+    async delete(id) {
+      await client.query('DELETE FROM suggestion_groups WHERE id = $1', [id]);
+    },
     async update(g) {
       await client.query('UPDATE suggestion_groups SET status = $1, priority = $2, category = $3, title = $4, public_title = $5, merged_into = $6, embedding = $7, classification_status = $8, updated_at = $9 WHERE id = $10', [g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, g.embedding === null ? null : JSON.stringify(g.embedding), g.classificationStatus, g.updatedAt, g.id]);
     },
@@ -59,6 +67,14 @@ export function postgresSuggestionRepository(client: PoolClientLike): Suggestion
     async groupIdsOfUser(userId) {
       const { rows } = await client.query('SELECT group_id FROM suggestions WHERE user_id = $1 ORDER BY created_at, id', [userId]);
       return rows.map((r) => r['group_id'] as string);
+    },
+    async deleteCreatedBefore(cutoffIso) {
+      const { rows } = await client.query('DELETE FROM suggestions WHERE created_at < $1 RETURNING group_id', [cutoffIso]);
+      return rows.map((r) => r['group_id'] as string);
+    },
+    async countInGroup(groupId) {
+      const { rows } = await client.query('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = $1', [groupId]);
+      return Number(rows[0]?.['n'] ?? 0);
     },
   };
 }
