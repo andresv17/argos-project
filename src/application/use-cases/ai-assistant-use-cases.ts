@@ -134,6 +134,24 @@ export class GrantAssistantConsentUseCase {
   }
 }
 
+/**
+ * `POST /api/assistant/consent/withdraw` (ai-assistant 0.2.0, opcion B de Neo): retira el consentimiento ASSISTANT del usuario. Idempotente; SIN comprobar `ai.owner.enabled` (200 con la funcion apagada:
+ * retirar es un derecho de privacidad); sin 400 por version (el cuerpo es informativo); responde con la version VIGENTE del aviso. No toca contadores `ai_usage` ni persiste texto.
+ */
+export class WithdrawAssistantConsentUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<AssistantConsent> {
+    const { deps } = this;
+    const ai = requireAi(deps);
+    const body = exactBody(input, ['noticeVersion']);
+    const version = body['noticeVersion'];
+    if (typeof version !== 'string' || version.length < 1 || version.length > 64) throw invalidShape('Se espera noticeVersion.', 'noticeVersion');
+    await deps.uow.runInTransaction(async (r) => r.aiConsents.withdraw(userId, 'ASSISTANT'));
+    return { purpose: 'ASSISTANT', noticeVersion: ai.noticeVersion, granted: false, grantedAt: null } as AssistantConsent;
+  }
+}
+
 interface Prepared {
   readonly params: AiParameters;
   readonly context: ReturnType<typeof buildPetContext>;

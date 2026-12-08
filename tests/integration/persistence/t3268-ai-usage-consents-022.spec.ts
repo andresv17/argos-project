@@ -37,6 +37,13 @@ describe('migraciones de la IA: aditivas, numeracion reservada y forma [REQ-IAD2
     expect(sql.match(/\bCREATE TABLE\b/g)).toHaveLength(1);
     for (const forbidden of [/\bALTER\b/i, /\bUPDATE\b/i, /\bDROP\b/i, /\bDELETE\b/i]) expect(sql).not.toMatch(forbidden);
   });
+  it('[INV-022-009] paridad estatica del retiro (ai-assistant 0.2.0): puerto, memoria, SQLite y PostgreSQL implementan withdraw sobre ai_consents sin migracion nueva', () => {
+    const src = (rel: string): string => readFileSync(fileURLToPath(new URL(`../../../src/${rel}`, import.meta.url)), 'utf8');
+    expect(src('application/ports/ai-usage.port.ts')).toMatch(/withdraw\(userId: string, purpose: AiConsentPurpose\): Promise<void>/);
+    expect(src('infrastructure/persistence/memory/in-memory-ai-repositories.ts')).toMatch(/async withdraw\(userId, purpose\)/);
+    expect(src('infrastructure/persistence/sqlite/sqlite-ai-repositories.ts')).toMatch(/DELETE FROM ai_consents WHERE user_id = \? AND purpose = \?/);
+    expect(src('infrastructure/persistence/postgres/postgres-ai-repositories.ts')).toMatch(/DELETE FROM ai_consents WHERE user_id = \$1 AND purpose = \$2/);
+  });
   it('numeracion libre y sin huecos: SQLite termina en 0057 y PostgreSQL en 0053', () => {
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
@@ -167,6 +174,27 @@ for (const factory of FACTORIES) {
         await r.aiUsage.consume(key({ day: '2026-11-03' }), 20);
         expect(await r.aiUsage.purgeBefore('2026-11-03')).toBe(3);
         expect(await r.aiUsage.used(key({ day: '2026-11-03' }))).toBe(1);
+      });
+    });
+
+    it('[REQ-IAD22-012][INV-022-009] withdraw borra TODAS las versiones del proposito del usuario; es idempotente; no toca otro proposito, otro usuario ni ai_usage', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        await r.aiConsents.grant(U1, 'ASSISTANT', 'v1', T0);
+        await r.aiConsents.grant(U1, 'ASSISTANT', 'v2', T0);
+        await r.aiConsents.grant(U1, 'SUGGESTIONS', 'v1', T0);
+        await r.aiConsents.grant(U2, 'ASSISTANT', 'v1', T0);
+        await r.aiUsage.consume(key(), 20);
+        await r.aiConsents.withdraw(U1, 'ASSISTANT');
+        await r.aiConsents.withdraw(U1, 'ASSISTANT');
+        await r.aiConsents.withdraw('nadie', 'ASSISTANT');
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v1')).toBeNull();
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v2')).toBeNull();
+        expect(await r.aiConsents.find(U1, 'SUGGESTIONS', 'v1')).toEqual({ grantedAt: T0 });
+        expect(await r.aiConsents.find(U2, 'ASSISTANT', 'v1')).toEqual({ grantedAt: T0 });
+        expect(await r.aiUsage.used(key())).toBe(1);
+        await r.aiConsents.grant(U1, 'ASSISTANT', 'v1', '2026-12-09T00:00:00.000Z');
+        expect(await r.aiConsents.find(U1, 'ASSISTANT', 'v1')).toEqual({ grantedAt: '2026-12-09T00:00:00.000Z' });
       });
     });
 

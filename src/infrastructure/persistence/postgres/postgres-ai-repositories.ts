@@ -51,5 +51,8 @@ export function postgresAiConsentRepository(client: PoolClientLike): AiConsentRe
     async grant(userId, purpose, noticeVersion, grantedAt) {
       await client.query('INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, purpose, notice_version) DO NOTHING', [userId, purpose, noticeVersion, grantedAt]);
     },
+    async withdraw(userId, purpose) {
+      await client.query('DELETE FROM ai_consents WHERE user_id = $1 AND purpose = $2', [userId, purpose]);
+    },
   };
 }

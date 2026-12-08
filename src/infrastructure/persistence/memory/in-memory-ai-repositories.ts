@@ -76,5 +76,8 @@ export function memoryAiConsentRepository(state: AiMemoryState): AiConsentReposi
       if (rows().some((r) => r.userId === userId && r.purpose === purpose && r.noticeVersion === noticeVersion)) return;
       state.aiConsents = [...rows(), { userId, purpose, noticeVersion, grantedAt }];
     },
+    async withdraw(userId, purpose) {
+      state.aiConsents = rows().filter((r) => !(r.userId === userId && r.purpose === purpose));
+    },
   };
 }

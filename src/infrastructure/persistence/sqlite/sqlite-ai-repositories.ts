@@ -46,6 +46,7 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
 export function sqliteAiConsentRepository(db: SqliteDatabase): AiConsentRepository {
   const select = db.prepare<[string, string, string], { granted_at: string }>('SELECT granted_at FROM ai_consents WHERE user_id = ? AND purpose = ? AND notice_version = ?');
   const insert = db.prepare('INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, purpose, notice_version) DO NOTHING');
+  const remove = db.prepare('DELETE FROM ai_consents WHERE user_id = ? AND purpose = ?');
   return {
     async find(userId, purpose, noticeVersion) {
       const row = select.get(userId, purpose, noticeVersion);
@@ -53,6 +54,9 @@ export function sqliteAiConsentRepository(db: SqliteDatabase): AiConsentReposito
     },
     async grant(userId, purpose, noticeVersion, grantedAt) {
       insert.run(userId, purpose, noticeVersion, grantedAt);
+    },
+    async withdraw(userId, purpose) {
+      remove.run(userId, purpose);
     },
   };
 }

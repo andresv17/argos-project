@@ -40,4 +40,6 @@ export interface AiConsentRepository {
   find(userId: string, purpose: AiConsentPurpose, noticeVersion: string): Promise<{ readonly grantedAt: string } | null>;
   /** Idempotente: repetir la misma version conserva el primer instante. */
   grant(userId: string, purpose: AiConsentPurpose, noticeVersion: string, grantedAt: string): Promise<void>;
+  /** Retiro (ai-assistant 0.2.0, INV-022-009): borra TODAS las versiones del proposito para el usuario; idempotente; no toca contadores ni otros propositos. */
+  withdraw(userId: string, purpose: AiConsentPurpose): Promise<void>;
 }
