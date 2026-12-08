@@ -66,8 +66,11 @@ describe('T805 package.json test:gate incorpora la 006', () => {
     const before = JSON.parse(git('show', `${BASE}:package.json`)) as Pkg;
     expect(pkg().dependencies).toEqual(before.dependencies);
     expect(pkg().devDependencies).toEqual(before.devDependencies);
-    const { 'test:gate': nowGate, ...restNow } = pkg().scripts;
-    const { 'test:gate': beforeGate, ...restBefore } = before.scripts;
+    // 022 T3281 (control de build del aviso, orden de Neo 2026-12-07): únicos cambios autorizados fuera de test:gate, `verify:notice` (nuevo) y el prefijo de `build`; se fijan EXACTOS.
+    const { 'test:gate': nowGate, 'verify:notice': verifyNotice, build: nowBuild, ...restNow } = pkg().scripts;
+    const { 'test:gate': beforeGate, build: beforeBuild, ...restBefore } = before.scripts;
+    expect(verifyNotice).toBe('node scripts/verify-notice-markers.mjs');
+    expect(nowBuild).toBe(`npm run verify:notice && ${beforeBuild}`);
     expect(restNow).toEqual(restBefore);
     expect(nowGate).not.toBe(beforeGate);
     expect(git('diff', BASE, '--', 'package-lock.json')).toBe('');

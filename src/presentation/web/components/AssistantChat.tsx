@@ -126,7 +126,7 @@ function TurnView({ turn, petName }: { readonly turn: Turn; readonly petName: st
     <>
       <div className="ml-auto grid max-w-[85%] gap-1">
         <span className="text-xs font-semibold text-text-muted">{YOU_LABEL}</span>
-        <p className="whitespace-pre-wrap rounded-block rounded-tr-md bg-primary px-4 py-3 text-sm text-white [overflow-wrap:anywhere]">{turn.question}</p>
+        <p className="whitespace-pre-wrap rounded-block rounded-tr-md bg-primary px-4 py-3 text-sm text-cream [overflow-wrap:anywhere]">{turn.question}</p>
       </div>
       <div className="mr-auto grid max-w-[90%] gap-1">
         <span className="text-xs font-semibold text-text-muted">{ASSISTANT_NAME_LABEL}</span>
