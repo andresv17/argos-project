@@ -37,6 +37,11 @@ export class MemoryMediaStorageAdapter implements MediaStoragePort {
     return found === undefined ? null : { bytes: Uint8Array.from(found.bytes), contentType: found.contentType };
   }
 
+  async contentTypeOf(key: string): Promise<string | null> {
+    assertMediaKey(key);
+    return this.objects.get(key)?.contentType ?? null;
+  }
+
   async delete(key: string): Promise<void> {
     assertMediaKey(key);
     this.objects.delete(key);

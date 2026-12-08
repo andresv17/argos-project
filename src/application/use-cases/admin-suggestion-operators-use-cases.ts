@@ -39,15 +39,15 @@ export interface OperatorView {
 
 /**
  * URL FIRMADA de lectura de un objeto de Sugerencias, o `null` si no hay medios, el objeto no existe o el almacenamiento falla: una foto ausente nunca rompe el envio ni la pantalla (solo se muestra sin foto).
- * El tipo se toma del objeto guardado (ya saneado).
+ * El tipo se toma de los METADATOS del objeto guardado (ya saneado), sin descargar su contenido (MEDIA-1).
  */
 export async function signedPhotoUrl(deps: ApplicationDeps, key: string | null): Promise<string | null> {
   if (key === null || deps.media === undefined) return null;
   try {
-    const object = await deps.media.storage.get(key);
-    if (object === null) return null;
-    const ext = object.contentType === 'image/png' ? 'png' : object.contentType === 'image/webp' ? 'webp' : 'jpg';
-    return (await deps.media.storage.createReadUrl({ key, contentType: object.contentType, filename: `foto.${ext}`, ttlSeconds: deps.media.limits.signedUrlTtlSeconds })).url;
+    const contentType = await deps.media.storage.contentTypeOf(key);
+    if (contentType === null) return null;
+    const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+    return (await deps.media.storage.createReadUrl({ key, contentType, filename: `foto.${ext}`, ttlSeconds: deps.media.limits.signedUrlTtlSeconds })).url;
   } catch {
     return null;
   }
