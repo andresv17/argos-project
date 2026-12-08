@@ -1,6 +1,6 @@
-# Enmienda al contrato de administración 1.10.0 — claves `suggestions.*` en `/admin` (T3304) — DRAFT
+# Enmienda al contrato de administración 1.10.0 — claves `suggestions.*` en `/admin` (T3304) — APPROVED
 
-- **Estado**: `1.10.0 DRAFT`. Pendiente de firma de Neo (Nivel 2). Hasta entonces no se compila ni la integra `/keymaker`; no se toca `src/generated`. No edita `admin.openapi.yaml` 1.7.1 de 009 (intacto).
+- **Estado**: `1.10.0 APPROVED` (firmada por Neo, Nivel 2, 2026-12-08; defectos `suggestions.enabled=false` y `suggestions.header_text` vacío sin cambios). Ya puede compilarse e integrarse por `/keymaker`; no se toca `src/generated`. No edita `admin.openapi.yaml` 1.7.1 de 009 (intacto).
 - Autor: `/architect`, 2026-12-08 · Feature 022, T3304 [CONTRACT] (Dep: T3303, hecho). Referencia de formato: `admin-ai-parameters.amendment.md` (1.9.0 APPROVED).
 - Tipo de cambio propuesto: **MINOR aditivo** (1.9.0 -> 1.10.0 al integrarse): solo se amplía el enum cerrado `AdminParameterKey` y su descripción. Ninguna operación, propiedad ni código de error nuevos; `AdminParameterView`, `AdminParameterConstraints`, `listAdminParameters`, `updateAdminParameter` y `resetAdminSceneQuota` no cambian de forma.
 - **Numeración**: 1.8.0 es la de 011 (administradores delegados, delta disjunto) y 1.9.0 la de `ai.*`; esta es 1.10.0 y es **acumulativa sobre 1.9.0** (el enum final tendría 6 + 9 + 4 = 19 claves). Debe integrarse después de 1.9.0 (T3271).
@@ -28,7 +28,7 @@
         - ai.usd_alert_threshold
         - ai.cost_input_micro_usd_per_mtok
         - ai.cost_output_micro_usd_per_mtok
-        # nuevas (enmienda 022-F; 1.10.0 DRAFT)
+        # nuevas (enmienda 022-F; 1.10.0 APPROVED)
         - suggestions.enabled
         - suggestions.daily_limit
         - suggestions.pending_cap
@@ -60,6 +60,6 @@ Reglas que aplican igual que las demás claves (sin cambio): escritura con `If-M
 
 ## 5. Decisiones pendientes de Neo (Nivel 2)
 
-1. Aprobar la enmienda aditiva MINOR 1.10.0 (DRAFT -> APPROVED).
+1. Aprobar la enmienda aditiva MINOR 1.10.0 (DRAFT -> APPROVED) — FIRMADO por Neo 2026-12-08.
 2. Confirmar defecto `suggestions.enabled = false` (nace apagado, coherente con `ai.owner.enabled`); la spec no fija el defecto.
 3. Confirmar defecto de `suggestions.header_text` vacío con texto por defecto en código.

@@ -4,19 +4,19 @@ info:
   title: Argos API - delta de la feature 022 (claves suggestions.* del catalogo de parametros de /admin, admin 1.10.0)
   version: 1.10.0
   description: >
-    Documento INCREMENTAL de la feature 022 (T3304), DRAFT: enmienda MINOR aditiva 1.9.0 -> 1.10.0 del contrato de administracion
+    Documento INCREMENTAL de la feature 022 (T3304), APPROVED: enmienda MINOR aditiva 1.9.0 -> 1.10.0 del contrato de administracion
     (contracts/admin-suggestions-parameters.amendment.md). Archivo NUEVO; specs/009-aprobacion-admin-correo/contracts/openapi/admin.openapi.yaml 1.7.1 queda INTACTO.
     Solo amplia el enum cerrado AdminParameterKey (+4 claves suggestions.*) y su descripcion; ninguna operacion, propiedad ni codigo de error nuevos.
-    NUMERACION: 011 usa 1.8.0 y admin-ai-parameters.openapi.yaml usa 1.9.0; este delta es 1.10.0 y acumulativo sobre 1.9.0. Hasta la firma de Neo no se compila ni se integra en src/generated.
-  x-sdd-status: DRAFT
+    NUMERACION: 011 usa 1.8.0 y admin-ai-parameters.openapi.yaml usa 1.9.0; este delta es 1.10.0 y acumulativo sobre 1.9.0. Firmado por Neo 2026-12-08; ya puede compilarse e integrarse.
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 1.10.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Neo (Andres Vallejo, Nivel 2) 2026-12-08"
     supersedes: null
     amends: "admin.openapi.yaml 1.7.1 de 009 y admin-ai-parameters.openapi.yaml 1.9.0 (AdminParameterKey y su descripcion; ninguno se edita)"
     change_type: MINOR
-    change_note: "1.10.0 DRAFT (Architect 2026-12-08): AdminParameterKey pasa de 15 a 19 claves (+suggestions.enabled, suggestions.daily_limit, suggestions.pending_cap, suggestions.header_text)."
+    change_note: "1.10.0 APPROVED (Architect 2026-12-08): AdminParameterKey pasa de 15 a 19 claves (+suggestions.enabled, suggestions.daily_limit, suggestions.pending_cap, suggestions.header_text)."
     traceability: [REQ-SUG22-002, REQ-SUG22-008, REQ-SUG22-010, INV-022-005, INV-CFG9-003, REQ-CFG9-001, AD-22-10]
   x-sdd-derived:
     - "(a) Reglas heredadas sin cambio de 009: If-Match (412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED); valor invalido o clave fuera del enum = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir; auditoria parameterUpdate con el autor nunca como userId; 404 uniforme sin sesion de administracion; 403 ERR-AUTH-CSRF-REJECTED antes de resolver la sesion; roles [SUPER_ADMIN, OPERATOR]."
@@ -49,7 +49,7 @@ components:
         - suggestions.pending_cap
         - suggestions.header_text
       description: >
-        [REQ-CFG9-001, REQ-SUG22-002, REQ-SUG22-008, REQ-SUG22-010; 1.10.0 DRAFT] Catalogo CERRADO del codigo. Las seis primeras son las de 009 1.7.1 y las nueve ai.* las de 1.9.0 (sin cambio).
+        [REQ-CFG9-001, REQ-SUG22-002, REQ-SUG22-008, REQ-SUG22-010; 1.10.0 APPROVED] Catalogo CERRADO del codigo. Las seis primeras son las de 009 1.7.1 y las nueve ai.* las de 1.9.0 (sin cambio).
         Claves suggestions.* (todas writable = true):
         suggestions.enabled = BOOLEAN, defecto false (nace APAGADO), allowed [true,false], interruptor de la seccion de sugerencias (independiente de ai.owner.enabled, INV-022-005); apagado, la web la oculta y la API responde 404 uniforme;
         suggestions.daily_limit = INTEGER, defecto 2, 1..20, sugerencias por usuario y dia civil America/Bogota;
