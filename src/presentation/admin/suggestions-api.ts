@@ -242,3 +242,7 @@ function parseCleanup(raw: unknown): CleanupResult | null {
 /** `POST /api/admin/suggestions/cleanup` con `scope: ALL` (la frase la exige el servidor; 422 = `INVALID`). */
 export const cleanupAllSuggestions = (confirmPhrase: string): Promise<SuggestionsOutcome<CleanupResult>> =>
   callWrite(`${BASE}/cleanup`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ confirm: true, scope: 'ALL', confirmPhrase }) }, parseCleanup, [200]);
+
+/** `POST /api/admin/suggestions/cleanup` con `scope: GROUPS` (sin frase: el contrato la prohibe). Un grupo inexistente cuenta 0. */
+export const cleanupGroups = (groupIds: readonly string[]): Promise<SuggestionsOutcome<CleanupResult>> =>
+  callWrite(`${BASE}/cleanup`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ confirm: true, scope: 'GROUPS', groupIds }) }, parseCleanup, [200]);

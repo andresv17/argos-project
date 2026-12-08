@@ -111,4 +111,20 @@ describe('limpieza de sugerencias (suggestions 0.3.0)', () => {
     expect(dump).not.toContain(uidOf('andres'));
     expect(dump).not.toContain(G(1));
   });
+
+  it('eliminar UN grupo (botón de la bandeja): GROUPS con un id borra solo lo suyo sin residuos y audita sin PII; un grupo inexistente cuenta 0', async () => {
+    g = await bootGov();
+    await seed();
+    const one = await g.call(g.root, 'POST', URL, { confirm: true, scope: 'GROUPS', groupIds: [G(1)] });
+    expect([one.status, one.json]).toEqual([200, { scope: 'GROUPS', deletedSuggestions: 1, deletedGroups: 1 }]);
+    expect(count('suggestions')).toBe(3);
+    expect((g.api.db.prepare('SELECT id FROM suggestion_groups ORDER BY id').all() as { id: string }[]).map((x) => x.id)).toEqual([G(2), G(3)]);
+    const none = await g.call(g.root, 'POST', URL, { confirm: true, scope: 'GROUPS', groupIds: [G(1)] });
+    expect([none.status, none.json]).toEqual([200, { scope: 'GROUPS', deletedSuggestions: 0, deletedGroups: 0 }]);
+    const rows = audit();
+    expect(rows.map((x) => JSON.parse(x.metadata!))).toEqual([{ scope: 'GROUPS', deletedSuggestions: 1, deletedGroups: 1 }, { scope: 'GROUPS', deletedSuggestions: 0, deletedGroups: 0 }]);
+    expect(JSON.stringify(rows)).not.toMatch(/PRIVADO|secreto|andres|maria|@/i);
+    expect(JSON.stringify(rows)).not.toContain(G(1));
+  });
 });
+

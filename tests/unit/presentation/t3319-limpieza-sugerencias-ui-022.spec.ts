@@ -8,9 +8,10 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GroupDeleteButton } from '../../../src/presentation/admin/GroupDeleteButton.tsx';
 import { SuggestionsCleanup } from '../../../src/presentation/admin/SuggestionsCleanup.tsx';
 import { aiHelpFor } from '../../../src/presentation/admin/ai-parameters-view.ts';
-import { cleanupAllSuggestions } from '../../../src/presentation/admin/suggestions-api.ts';
+import { cleanupAllSuggestions, cleanupGroups } from '../../../src/presentation/admin/suggestions-api.ts';
 import { CLEANUP_PHRASE, cleanupDone } from '../../../src/presentation/admin/suggestions-view.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -52,6 +53,20 @@ describe('T3319 tarjeta «Limpiar la bandeja»', () => {
     const neo = 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.';
     expect(aiHelpFor('ai.embedding_model', '')).toBe(neo);
     expect(aiHelpFor('ai.embedding_model', 'text-embedding-005')).toBe('Lo usan las sugerencias para agruparlas.');
+  });
+
+  it('botón «Eliminar este grupo»: render, cliente GROUPS de un solo grupo sin frase, y Escape/foco a nivel de código', async () => {
+    const html = renderToStaticMarkup(h(GroupDeleteButton, { groupId: 'g-1', onSessionLost: noop, onDone: noop }));
+    expect(html).toContain('Eliminar este grupo');
+    expect(html).not.toContain('¿Eliminar este grupo y sus sugerencias?');
+    const spy = vi.fn(async () => new Response(JSON.stringify({ scope: 'GROUPS', deletedSuggestions: 1, deletedGroups: 1 }), { status: 200 }));
+    vi.stubGlobal('fetch', spy);
+    expect(await cleanupGroups(['11111111-1111-4111-8111-111111111111'])).toEqual({ kind: 'OK', value: { scope: 'GROUPS', deletedSuggestions: 1, deletedGroups: 1 } });
+    const [, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ confirm: true, scope: 'GROUPS', groupIds: ['11111111-1111-4111-8111-111111111111'] });
+    const src = readFileSync('src/presentation/admin/GroupDeleteButton.tsx', 'utf8');
+    expect(src).toMatch(/e\.key === 'Escape' && !busy && setConfirming\(false\)/);
+    expect(src).toContain('else if (wasConfirming.current) buttonRef.current?.focus();');
   });
 });
 

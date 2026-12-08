@@ -116,3 +116,11 @@ export const CLEANUP_CONFIRM_YES = 'Confirmar vaciado';
 export const CLEANUP_PHRASE_WRONG = `Escribe exactamente ${CLEANUP_PHRASE}.`;
 export const CLEANUP_FAILED = 'No se pudo vaciar la bandeja. Inténtalo de nuevo.';
 export const cleanupDone = (suggestions: number, groups: number): string => `Bandeja vaciada: ${suggestions} ${suggestions === 1 ? 'sugerencia' : 'sugerencias'} y ${groups} ${groups === 1 ? 'grupo' : 'grupos'}.`;
+
+/** Eliminar un grupo de la bandeja (suggestions 0.3.0, `scope: GROUPS`): confirmación en línea sin frase. */
+export const GROUP_DELETE_BUTTON = 'Eliminar este grupo';
+export const GROUP_DELETE_QUESTION = '¿Eliminar este grupo y sus sugerencias?';
+export const GROUP_DELETE_HINT = 'Se borran sus sugerencias y se libera el cupo de las personas. No se puede deshacer.';
+export const GROUP_DELETE_YES = 'Sí, eliminar';
+export const GROUP_DELETE_FAILED = 'No se pudo eliminar el grupo. Inténtalo de nuevo.';
+export const groupDeleted = (suggestions: number): string => `Grupo eliminado: ${suggestions} ${suggestions === 1 ? 'sugerencia' : 'sugerencias'}.`;

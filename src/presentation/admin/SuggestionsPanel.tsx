@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBubble } from './StatusBubble.tsx';
+import { GroupDeleteButton } from './GroupDeleteButton.tsx';
 import { SuggestionsCleanup } from './SuggestionsCleanup.tsx';
 import { SuggestionsTeamPanel } from './SuggestionsTeamPanel.tsx';
 import {
@@ -376,6 +377,9 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
                 <button type="button" className={OUTLINE} aria-expanded={openId === g.id} aria-controls={`detail-${g.id}`} onClick={() => void open(g.id)}>
                   {openId === g.id ? 'Cerrar' : 'Abrir'}
                 </button>
+              </div>
+              <div className="mt-3">
+                <GroupDeleteButton groupId={g.id} onSessionLost={onSessionLost} onDone={() => { setOpenId(null); setDetail(null); refresh(); }} />
               </div>
               {openId === g.id ? (
                 <div id={`detail-${g.id}`}>
