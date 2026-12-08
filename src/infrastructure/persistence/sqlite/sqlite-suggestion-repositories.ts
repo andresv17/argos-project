@@ -96,6 +96,7 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
   const inGroup = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = ?');
   const byId = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE id = ?');
   const byGroup = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE group_id = ? ORDER BY created_at, id');
+  const byUser = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE user_id = ? ORDER BY created_at DESC, id');
   const move = db.prepare('UPDATE suggestions SET group_id = ? WHERE id = ?');
   return {
     async lockUser() {
@@ -109,6 +110,9 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
     },
     async groupIdsOfUser(userId) {
       return groups.all(userId).map((r) => r.group_id);
+    },
+    async listByUser(userId) {
+      return byUser.all(userId).map(toSuggestion);
     },
     async deleteCreatedBefore(cutoffIso) {
       const gone = expired.all(cutoffIso).map((r) => r.group_id);

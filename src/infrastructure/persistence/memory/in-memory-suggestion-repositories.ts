@@ -61,6 +61,11 @@ export function memorySuggestionRepository(state: SuggestionMemoryState): Sugges
         .filter((r) => r.userId === userId)
         .map((r) => r.groupId);
     },
+    async listByUser(userId) {
+      return rows()
+        .filter((r) => r.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+    },
     async deleteCreatedBefore(cutoffIso) {
       const gone = rows().filter((r) => r.createdAt < cutoffIso);
       state.suggestions = rows().filter((r) => r.createdAt >= cutoffIso);

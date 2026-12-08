@@ -122,13 +122,13 @@ export interface AdminListQuery {
   readonly limit?: string | undefined;
 }
 
-const intIn = (raw: string | undefined, min: number, max: number, field: string): number | undefined => {
+export const intIn = (raw: string | undefined, min: number, max: number, field: string): number | undefined => {
   if (raw === undefined) return undefined;
   if (!/^[0-9]{1,6}$/.test(raw) || Number(raw) < min || Number(raw) > max) throw invalidShape('Parametro de consulta fuera de rango.', field);
   return Number(raw);
 };
-const encodeCursor = (offset: number): string => Buffer.from(String(offset), 'utf8').toString('base64url');
-function decodeCursor(raw: string | undefined): number {
+export const encodeCursor = (offset: number): string => Buffer.from(String(offset), 'utf8').toString('base64url');
+export function decodeCursor(raw: string | undefined): number {
   if (raw === undefined) return 0;
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(raw)) throw invalidShape('Cursor invalido.', 'cursor');
   const text = Buffer.from(raw, 'base64url').toString('utf8');

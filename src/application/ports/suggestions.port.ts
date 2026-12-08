@@ -70,6 +70,8 @@ export interface SuggestionRepository {
   groupIdsOfUser(userId: string): Promise<string[]>;
   /** Retencion (D22-14): borra las sugerencias con `created_at` anterior a `cutoffIso` y devuelve el `groupId` de CADA una borrada (con repeticion). */
   deleteCreatedBefore(cutoffIso: string): Promise<string[]>;
+  /** Todas las sugerencias del usuario (`GET /api/suggestions/mine`), mas recientes primero (`createdAt` desc, `id` asc). */
+  listByUser(userId: string): Promise<SuggestionRow[]>;
   /** Una sugerencia por id (o `null`). */
   find(id: string): Promise<SuggestionRow | null>;
   /** Sugerencias cuyo `groupId` esta en `groupIds` (bandeja y detalle de `/admin`; el llamador oculta el autor). */

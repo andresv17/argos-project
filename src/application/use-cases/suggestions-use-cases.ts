@@ -18,6 +18,9 @@ import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 import { SUGGESTIONS_HEADER_PHOTO_KEY } from '../../domain/media/media-keys.ts';
 import { ensureDefaultOperators, signedPhotoUrl } from './admin-suggestion-operators-use-cases.ts';
+import { decodeCursor, encodeCursor, intIn } from './admin-suggestions-use-cases.ts';
+import { effectiveGroupId } from '../../domain/suggestions/suggestion-groups.ts';
+import type { SuggestionStatus } from '../../domain/suggestions/suggestion-groups.ts';
 import { loadGroupClosure, submitSuggestionCore } from './suggestion-core.ts';
 
 /** Funcion apagada: la ruta lo traduce al 404 uniforme del servidor (sin cuerpo propio). */
@@ -172,5 +175,98 @@ export class GetSuggestionsRoadmapUseCase {
       items.sort((a, b) => (a.status === b.status ? a.publicTitle.localeCompare(b.publicTitle, 'es') : a.status === 'In Progress' ? -1 : 1));
       return { items };
     });
+  }
+}
+
+export interface MySuggestionView {
+  readonly id: string;
+  readonly text: string;
+  readonly createdAt: string;
+  readonly status: SuggestionStatus;
+}
+
+/**
+ * `GET /api/suggestions/mine` (derivada (g)): SOLO las del propio usuario, mas recientes primero, con el estado de su grupo EFECTIVO (sigue `mergedInto`); nunca titulo, categoria, prioridad ni grupo.
+ * Paginada por cursor opaco. Funcion apagada = 404 uniforme.
+ */
+export class ListMySuggestionsUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, query: { readonly cursor?: string | undefined; readonly limit?: string | undefined }): Promise<{ items: MySuggestionView[]; nextCursor: string | null }> {
+    const limit = intIn(query.limit, 1, 100, 'limit') ?? 25;
+    const offset = decodeCursor(query.cursor);
+    return this.deps.uow.runInTransaction(async (r) => {
+      await requireEnabled(r);
+      const mine = await r.suggestions.listByUser(userId);
+      const page = mine.slice(offset, offset + limit);
+      const nodes = await loadGroupClosure(r, page.map((s) => s.groupId));
+      const items: MySuggestionView[] = [];
+      for (const s of page) {
+        const effective = effectiveGroupId(s.groupId, nodes);
+        const status = effective === null ? undefined : nodes.get(effective)?.status;
+        if (status !== undefined) items.push({ id: s.id, text: s.body, createdAt: s.createdAt, status });
+      }
+      return { items, nextCursor: offset + limit < mine.length ? encodeCursor(offset + limit) : null };
+    });
+  }
+}
+
+export interface SuggestionsConsentView {
+  readonly purpose: 'SUGGESTIONS';
+  readonly noticeVersion: string;
+  readonly granted: boolean;
+  readonly grantedAt: string | null;
+}
+
+const consentBody = (input: unknown): string => {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw invalidShape('El cuerpo debe ser un objeto.');
+  const body = input as Record<string, unknown>;
+  if (Object.keys(body).some((k) => k !== 'noticeVersion')) throw invalidShape('El cuerpo trae propiedades no admitidas.');
+  const version = body['noticeVersion'];
+  if (typeof version !== 'string' || version.length < 1 || version.length > 64) throw invalidShape('Se espera noticeVersion.', 'noticeVersion');
+  return version;
+};
+
+/** `GET /api/suggestions/consent`: `granted` solo con consentimiento de la version VIGENTE del aviso. Funcion apagada = 404 uniforme. */
+export class GetSuggestionsConsentUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string): Promise<SuggestionsConsentView> {
+    return this.deps.uow.runInTransaction(async (r) => {
+      await requireEnabled(r);
+      const found = await r.aiConsents.find(userId, 'SUGGESTIONS', SUGGESTIONS_NOTICE_VERSION);
+      return { purpose: 'SUGGESTIONS', noticeVersion: SUGGESTIONS_NOTICE_VERSION, granted: found !== null, grantedAt: found?.grantedAt ?? null };
+    });
+  }
+}
+
+/** `POST /api/suggestions/consent`: idempotente; otra version = 400 `ERR-SUG-NOTICE-OUTDATED` (no concede). Funcion apagada = 404 uniforme. */
+export class GrantSuggestionsConsentUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<SuggestionsConsentView> {
+    const { deps } = this;
+    return deps.uow.runInTransaction(async (r) => {
+      await requireEnabled(r);
+      const version = consentBody(input);
+      if (version !== SUGGESTIONS_NOTICE_VERSION) throw new DomainError('ERR-SUG-NOTICE-OUTDATED');
+      await r.aiConsents.grant(userId, 'SUGGESTIONS', version, deps.clock.nowIsoTimestamp());
+      const found = await r.aiConsents.find(userId, 'SUGGESTIONS', version);
+      return { purpose: 'SUGGESTIONS', noticeVersion: version, granted: found !== null, grantedAt: found?.grantedAt ?? null };
+    });
+  }
+}
+
+/**
+ * `POST /api/suggestions/consent/withdraw` (derivada (c)): idempotente; 200 SIEMPRE (tambien con la funcion apagada y sin consentimiento previo); sin 400 por version (el cuerpo es informativo).
+ * Borra solo el proposito SUGGESTIONS; las sugerencias ya guardadas no se tocan.
+ */
+export class WithdrawSuggestionsConsentUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<SuggestionsConsentView> {
+    consentBody(input);
+    await this.deps.uow.runInTransaction((r) => r.aiConsents.withdraw(userId, 'SUGGESTIONS'));
+    return { purpose: 'SUGGESTIONS', noticeVersion: SUGGESTIONS_NOTICE_VERSION, granted: false, grantedAt: null };
   }
 }

@@ -75,6 +75,10 @@ export function postgresSuggestionRepository(client: PoolClientLike): Suggestion
       const { rows } = await client.query('SELECT group_id FROM suggestions WHERE user_id = $1 ORDER BY created_at, id', [userId]);
       return rows.map((r) => r['group_id'] as string);
     },
+    async listByUser(userId) {
+      const { rows } = await client.query('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE user_id = $1 ORDER BY created_at DESC, id', [userId]);
+      return rows.map(toSuggestion);
+    },
     async deleteCreatedBefore(cutoffIso) {
       const { rows } = await client.query('DELETE FROM suggestions WHERE created_at < $1 RETURNING group_id', [cutoffIso]);
       return rows.map((r) => r['group_id'] as string);

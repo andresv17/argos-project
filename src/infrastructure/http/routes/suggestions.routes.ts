@@ -1,5 +1,5 @@
 /**
- * Rutas de Sugerencias de usuarios (022, T3312; contrato `suggestions` 0.1.0): `GET /api/suggestions/config` y `POST /api/suggestions` (la zona publica `roadmap` vive en `suggestions-public.routes.ts`).
+ * Rutas de Sugerencias de usuarios (022, T3312 y T3315; contrato `suggestions` 0.1.0): `GET /api/suggestions/config`, `POST /api/suggestions`, `GET /api/suggestions/mine` y el consentimiento `/api/suggestions/consent[/withdraw]` (la zona publica `roadmap` vive en `suggestions-public.routes.ts`).
  * Sesion de usuario (una sesion de /api/admin es 401), CSRF en la mutacion (guardia global), limitador de abuso ANTES de tocar la base y TODA respuesta con `Cache-Control: no-store`.
  * Funcion apagada = 404 uniforme (text/plain `Not Found`, el mismo cuerpo que el manejador de rutas inexistentes de /api). NO se registran cuerpos (el texto del usuario es dato personal indirecto).
  *
@@ -40,6 +40,11 @@ export function registerSuggestionsRoutes(app: FastifyInstance, { useCases }: Ro
   };
 
   app.get('/api/suggestions/config', { onRequest }, async (request, reply) => guarded(reply, () => useCases.getSuggestionsConfig.execute(request.userId)));
+  app.get<{ Querystring: { cursor?: string; limit?: string } }>('/api/suggestions/mine', { onRequest }, async (request, reply) => guarded(reply, () => useCases.listMySuggestions.execute(request.userId, request.query)));
+  app.get('/api/suggestions/consent', { onRequest }, async (request, reply) => guarded(reply, () => useCases.getSuggestionsConsent.execute(request.userId)));
+  app.post('/api/suggestions/consent', { onRequest }, async (request, reply) => guarded(reply, () => useCases.grantSuggestionsConsent.execute(request.userId, jsonBody(request.body))));
+  // Retirar es un derecho de privacidad: 200 tambien con la funcion apagada (derivada (c)); sin 404.
+  app.post('/api/suggestions/consent/withdraw', { onRequest }, async (request) => useCases.withdrawSuggestionsConsent.execute(request.userId, jsonBody(request.body)));
   app.post('/api/suggestions', { onRequest: [onRequest, sendLimited] }, async (request, reply) =>
     guarded(reply, async () => {
       const created = await useCases.createSuggestion.execute(request.userId, jsonBody(request.body));
