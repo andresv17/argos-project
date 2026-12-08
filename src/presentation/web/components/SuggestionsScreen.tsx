@@ -225,7 +225,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
       <section aria-label={SUGGESTIONS_TITLE} className={CARD}>
         <div className="grid min-w-0 gap-2">
           {config.headerPhotoUrl === null || photoBroken ? null : (
-            <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="mx-auto block h-24 w-full max-w-xs rounded-block object-contain object-center sm:h-28" />
+            <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="mx-auto block aspect-video w-64 max-w-full rounded-block object-cover sm:w-80" />
           )}
           <p data-testid="suggestions-header-text" className="max-w-prose text-base text-midnight/80 [overflow-wrap:anywhere] [hyphens:none] [word-break:normal]">{config.headerText}</p>
         </div>
