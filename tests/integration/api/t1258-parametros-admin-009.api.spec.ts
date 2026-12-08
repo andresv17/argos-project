@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const NOW = '2026-11-23T12:00:00.000Z';
 const KEY = 'album.max_photos_per_pet';
-const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok']; // 022 (T3271): entran las 9 claves ai.*; D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
+const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text']; // 022 (T3312): entran las 4 suggestions.*; 022 (T3271): entran las 9 claves ai.*; D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
 const WRITABLE_5B = ['scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks'];
 const ETAG = /^"[A-Za-z0-9_-]{8,64}"$/;
 

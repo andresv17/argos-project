@@ -31,6 +31,11 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'ai.usd_alert_threshold': 'Alerta de gasto',
   'ai.cost_input_micro_usd_per_mtok': 'Tarifa estimada de entrada',
   'ai.cost_output_micro_usd_per_mtok': 'Tarifa estimada de salida',
+  // 022 (T3312): la gestion de sugerencias tiene su propia vista (T3313); aqui solo para el tipo exhaustivo.
+  'suggestions.enabled': 'Sugerencias habilitadas',
+  'suggestions.daily_limit': 'Sugerencias por persona y día',
+  'suggestions.pending_cap': 'Tope de sugerencias pendientes por grupo',
+  'suggestions.header_text': 'Texto de la cabecera de sugerencias',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

@@ -21,6 +21,7 @@ import {
 } from '../scene/provider-parameters.ts';
 import { AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT } from '../ai/ai-parameters.ts';
 import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
+import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
 import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
@@ -43,6 +44,10 @@ export const AI_ADMIN_KEYS = [
   'ai.cost_output_micro_usd_per_mtok',
 ] as const;
 
+/** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
+export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
+export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
+
 /** Orden FIJO del catalogo (el de la respuesta de `listAdminParameters`). */
 export const ADMIN_PARAMETER_KEYS = [
   ALBUM_MAX_PHOTOS_PER_PET_KEY,
@@ -56,6 +61,8 @@ export const ADMIN_PARAMETER_KEYS = [
   PROMO_SOURCES_KEY,
   // Feature 022 (T3271, enmienda admin 1.8.0 aprobada por Neo): asistente de IA. `ai.max_output_tokens` queda FUERA del panel (decision 3).
   ...AI_ADMIN_KEYS,
+  // Feature 022 (T3312, enmienda admin 1.10.0 APPROVED): sugerencias de los usuarios.
+  ...SUGGESTIONS_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -118,6 +125,24 @@ const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSp
   // Decision 2 (Neo): tarifas editables.
   'ai.cost_input_micro_usd_per_mtok': aiInteger('ai.cost_input_micro_usd_per_mtok', '0', 0, AI_COST_MAX, 'Tarifa estimada de entrada (micro-USD por millón de tokens)'),
   'ai.cost_output_micro_usd_per_mtok': aiInteger('ai.cost_output_micro_usd_per_mtok', '0', 0, AI_COST_MAX, 'Tarifa estimada de salida (micro-USD por millón de tokens)'),
+};
+
+// eslint-disable-next-line no-control-regex
+const HEADER_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+const isHeaderText = (raw: string): boolean => raw.length <= SUGGESTION_HEADER_TEXT_MAX_CHARS && !HEADER_CONTROL.test(raw);
+
+function suggestionInteger(key: (typeof SUGGESTIONS_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+
+/** Claves `suggestions.*` (022, T3312). El interruptor nace APAGADO e independiente de `ai.owner.enabled` (INV-022-005); la cabecera vacia = texto por defecto del codigo. */
+const SUGGESTIONS_SPECS: Readonly<Record<(typeof SUGGESTIONS_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'suggestions.enabled': { key: 'suggestions.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor de la seccion de sugerencias', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'suggestions.daily_limit': suggestionInteger('suggestions.daily_limit', SUGGESTION_DAILY_LIMIT_DEFAULT, 1, 20, 'Sugerencias por usuario y dia'),
+  'suggestions.pending_cap': suggestionInteger('suggestions.pending_cap', SUGGESTION_PENDING_CAP_DEFAULT, 1, 50, 'Tope de sugerencias pendientes por grupo'),
+  // `AdminParameterConstraints` (additionalProperties:false) no declara largo: el limite de 600 lo aplica el servidor.
+  'suggestions.header_text': { key: 'suggestions.header_text', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Texto de la cabecera de sugerencias', isCanonical: isHeaderText, isEffective: isHeaderText },
 };
 
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
@@ -218,6 +243,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
     isEffective: (raw) => parsePromoSources(raw) !== null,
   },
   ...AI_SPECS,
+  ...SUGGESTIONS_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

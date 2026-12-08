@@ -22,8 +22,8 @@ const AI_KEYS = [
 const spec = (key: string) => ADMIN_PARAMETER_CATALOG[key as AdminParameterKey];
 
 describe('T3271 catalogo admin: claves ai.*', () => {
-  it('[REQ-CFG9-001] las 9 claves van al final del catalogo, en el orden de la enmienda, sin ai.max_output_tokens', () => {
-    expect(ADMIN_PARAMETER_KEYS.slice(-AI_KEYS.length)).toEqual(AI_KEYS);
+  it('[REQ-CFG9-001] las 9 claves van tras las de 009/015, en el orden de la enmienda, sin ai.max_output_tokens', () => {
+    expect(ADMIN_PARAMETER_KEYS.slice(9, 9 + AI_KEYS.length)).toEqual(AI_KEYS); // 022 (T3312): le siguen las 4 suggestions.*
     expect(ADMIN_PARAMETER_KEYS as readonly string[]).not.toContain('ai.max_output_tokens');
   });
 
