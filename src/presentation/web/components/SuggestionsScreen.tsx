@@ -32,6 +32,7 @@ import {
   SUGGESTIONS_NOTICE_INTRO,
   SUGGESTIONS_NOTICE_TITLE,
   SUGGESTIONS_NOTICE_VERSION,
+  SUGGESTIONS_TEAM_TITLE,
   SUGGESTIONS_TITLE,
   normalizeHeaderText,
   SUGGESTIONS_WITHDRAW,
@@ -207,6 +208,9 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
     <div className="grid min-w-0 gap-6">
       <section aria-label={SUGGESTIONS_TITLE} className={CARD}>
         <div className="grid min-w-0 gap-2">
+          {config.headerPhotoUrl === null || photoBroken ? null : (
+            <h2 className="mx-auto w-full max-w-[512px] text-center font-display text-xl text-midnight sm:max-w-[640px] sm:text-2xl">{SUGGESTIONS_TEAM_TITLE}</h2>
+          )}
           {config.headerPhotoUrl === null || photoBroken ? null : (
             <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="mx-auto block aspect-video w-full max-w-[512px] rounded-block object-cover sm:max-w-[640px]" />
           )}

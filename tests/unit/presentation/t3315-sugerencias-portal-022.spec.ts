@@ -48,6 +48,7 @@ describe('T3315 pantalla vacía [REQ-SUG22-001, REQ-SUG22-002]', () => {
     expect(html).toContain(CONFIG.headerText);
     expect(html).toContain('src="https://media.example/suggestions/header.jpg?sig=1"');
     expect(html).toContain('alt="Foto del equipo de Tipi"');
+    expect(html).toContain('Nuestro equipo de trabajo');
     expect(html).toContain('Deja tu sugerencia');
     expect(html).toContain('Máximo 1000 caracteres.');
     expect(html).toContain('0 / 1000');

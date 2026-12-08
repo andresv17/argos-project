@@ -14,6 +14,8 @@ export const SUGGESTIONS_NAV_LABEL = 'Deja tu sugerencia';
 export const SUGGESTIONS_ROUTE = '/sugerencias';
 
 export const SUGGESTIONS_TITLE = 'Sugerencias';
+/** Título sobre la foto de cabecera (orden de Neo, #34); solo se muestra con foto. */
+export const SUGGESTIONS_TEAM_TITLE = 'Nuestro equipo de trabajo';
 export const SUGGESTION_LABEL = 'Deja tu sugerencia';
 export const SUGGESTION_HELP = (max: number): string => `Máximo ${max} caracteres.`;
 export const SUGGESTION_SEND = 'Enviar';
