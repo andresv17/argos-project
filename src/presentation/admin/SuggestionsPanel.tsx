@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBubble } from './StatusBubble.tsx';
+import { SuggestionsTeamPanel } from './SuggestionsTeamPanel.tsx';
 import {
   SUGGESTION_CATEGORIES,
   SUGGESTION_PRIORITIES,
@@ -337,6 +338,7 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
   };
 
   return (
+    <>
     <section aria-labelledby="suggestions-heading" data-testid="suggestions-panel" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <h2 id="suggestions-heading" tabIndex={-1} className="break-words font-display text-2xl text-midnight focus:outline-none">
         {SUGGESTIONS_HEADING}
@@ -393,5 +395,7 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
         </div>
       ) : null}
     </section>
+    <SuggestionsTeamPanel onSessionLost={onSessionLost} />
+    </>
   );
 }

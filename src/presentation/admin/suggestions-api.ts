@@ -141,3 +141,89 @@ export const patchGroup = (id: string, patch: GroupPatch): Promise<SuggestionsOu
 export const mergeGroup = (id: string, targetGroupId: string): Promise<SuggestionsOutcome<GroupSummary>> => call(`${BASE}/${encodeURIComponent(id)}/merge`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ targetGroupId }) }, parseGroupSummary);
 export const moveSuggestion = (suggestionId: string, targetGroupId: string): Promise<SuggestionsOutcome<GroupSummary>> =>
   call(`${BASE}/items/${encodeURIComponent(suggestionId)}/move`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ targetGroupId }) }, parseGroupSummary);
+
+/* ---------- Personajes de presentacion («operadores») y cabecera (022, T3314; suggestions 0.1.0/0.2.0) ---------- */
+
+export const OPERATOR_NAME_MAX = 80;
+export const OPERATOR_MESSAGE_MAX = 600;
+export const OPERATOR_POSITION_MAX = 1000;
+/** 512 KiB: el servidor responde 413 por encima; se comprueba antes de subir para no enviar bytes de mas. */
+export const SUGGESTION_PHOTO_MAX_BYTES = 512 * 1024;
+export const SUGGESTION_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+export interface OperatorData {
+  readonly id: string;
+  readonly name: string;
+  readonly message: string;
+  /** URL FIRMADA de lectura (suggestions 0.2.0, D2): vence; no se guarda ni se cachea. */
+  readonly photoUrl: string | null;
+  readonly position: number;
+  readonly active: boolean;
+}
+export interface OperatorDraft {
+  readonly name: string;
+  readonly message: string;
+  readonly position: number;
+  readonly active: boolean;
+}
+export interface HeaderData {
+  readonly headerText: string;
+  readonly headerPhotoUrl: string | null;
+}
+
+export function parseOperator(raw: unknown): OperatorData | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r['id'] !== 'string' || r['id'].length > 64 || typeof r['name'] !== 'string' || r['name'].length > OPERATOR_NAME_MAX || typeof r['message'] !== 'string' || r['message'].length > OPERATOR_MESSAGE_MAX) return null;
+  if (!(r['photoUrl'] === null || (typeof r['photoUrl'] === 'string' && r['photoUrl'].length <= 2048))) return null;
+  if (typeof r['position'] !== 'number' || !Number.isInteger(r['position']) || typeof r['active'] !== 'boolean') return null;
+  return { id: r['id'], name: r['name'], message: r['message'], photoUrl: r['photoUrl'], position: r['position'], active: r['active'] };
+}
+export function parseOperatorList(raw: unknown): readonly OperatorData[] | null {
+  const items = (raw as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items) || items.length > 100) return null;
+  const out: OperatorData[] = [];
+  for (const x of items) {
+    const op = parseOperator(x);
+    if (op === null) return null;
+    out.push(op);
+  }
+  return out;
+}
+export function parseHeader(raw: unknown): HeaderData | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r['headerText'] !== 'string' || r['headerText'].length > 600) return null;
+  if (!(r['headerPhotoUrl'] === null || (typeof r['headerPhotoUrl'] === 'string' && r['headerPhotoUrl'].length <= 2048))) return null;
+  return { headerText: r['headerText'], headerPhotoUrl: r['headerPhotoUrl'] };
+}
+
+/** Como `call`, pero admite 201 (alta) y 204 (baja) ademas de 200; 413 (foto demasiado grande) se informa como `INVALID`. */
+async function callWrite<T>(path: string, init: RequestInit, parse: (body: unknown) => T | null, ok: readonly number[]): Promise<SuggestionsOutcome<T>> {
+  try {
+    const response = await fetch(path, { ...init, credentials: 'same-origin' });
+    if (ok.includes(response.status)) {
+      if (response.status === 204) return { kind: 'OK', value: null as T };
+      const value = parse(await response.json());
+      return value === null ? { kind: 'FAILED' } : { kind: 'OK', value };
+    }
+    if (response.status === 401) return { kind: 'SESSION_LOST' };
+    if (response.status === 403) return { kind: 'FORBIDDEN' };
+    if (response.status === 404) return { kind: 'NOT_FOUND' };
+    if (response.status === 422 || response.status === 413) return { kind: 'INVALID' };
+    return { kind: 'FAILED' };
+  } catch {
+    return { kind: 'FAILED' };
+  }
+}
+
+const GET_HEADERS = { Accept: 'application/json' } as const;
+export const fetchOperators = (): Promise<SuggestionsOutcome<readonly OperatorData[]>> => callWrite(`${BASE}/operators`, { method: 'GET', headers: GET_HEADERS }, parseOperatorList, [200]);
+export const createOperator = (draft: OperatorDraft): Promise<SuggestionsOutcome<OperatorData>> => callWrite(`${BASE}/operators`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(draft) }, parseOperator, [201]);
+export const updateOperator = (id: string, patch: Partial<OperatorDraft>): Promise<SuggestionsOutcome<OperatorData>> =>
+  callWrite(`${BASE}/operators/${encodeURIComponent(id)}`, { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify(patch) }, parseOperator, [200]);
+export const deleteOperator = (id: string): Promise<SuggestionsOutcome<null>> => callWrite(`${BASE}/operators/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Argos-Request': '1' } }, () => null, [204]);
+const photoInit = (file: File): RequestInit => ({ method: 'PUT', headers: { Accept: 'application/json', 'Content-Type': file.type || 'application/octet-stream', 'X-Argos-Request': '1' }, body: file });
+export const putOperatorPhoto = (id: string, file: File): Promise<SuggestionsOutcome<OperatorData>> => callWrite(`${BASE}/operators/${encodeURIComponent(id)}/photo`, photoInit(file), parseOperator, [200]);
+export const fetchHeader = (): Promise<SuggestionsOutcome<HeaderData>> => callWrite(`${BASE}/header`, { method: 'GET', headers: GET_HEADERS }, parseHeader, [200]);
+export const putHeaderPhoto = (file: File): Promise<SuggestionsOutcome<HeaderData>> => callWrite(`${BASE}/header/photo`, photoInit(file), parseHeader, [200]);

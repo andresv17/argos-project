@@ -64,3 +64,43 @@ export function validatePublicTitleDraft(raw: string): PublicTitleCheck {
   if (text === '') return { ok: true, value: null };
   return text.length <= 120 && !CONTROL.test(text) ? { ok: true, value: text } : { ok: false, message: 'Escribe un título de hasta 120 caracteres, sin caracteres de control.' };
 }
+
+/* ---------- Personajes de presentacion y cabecera (022, T3314) ---------- */
+
+export const TEAM_HEADING = 'Personajes y cabecera del botón de sugerencias';
+export const TEAM_PURPOSE = 'Quiénes responden al enviar una sugerencia y la foto de la cabecera. Son personajes de presentación (texto y foto): no representan a nadie real ni se guarda cuál vio cada persona. Debe quedar al menos uno activo.';
+export const TEAM_LOADING = 'Cargando personajes…';
+export const TEAM_LOAD_FAILED = 'No se pudieron cargar los personajes.';
+export const TEAM_SAVE_FAILED = 'No se pudo guardar el cambio. Inténtalo de nuevo.';
+export const TEAM_INVALID = 'El servidor no aceptó ese valor. Revisa los datos (debe quedar al menos un personaje activo) e inténtalo de nuevo.';
+export const TEAM_NOT_FOUND = 'Ese personaje ya no existe. Se recargó la lista.';
+export const TEAM_PHOTO_TOO_BIG = 'La foto pesa más de 512 KiB. Elige una más ligera.';
+export const TEAM_PHOTO_TYPE = 'La foto debe ser JPEG, PNG o WebP.';
+export const TEAM_PHOTO_SAVED = 'Foto guardada.';
+export const TEAM_SAVED = 'Cambios guardados.';
+export const TEAM_DELETED = 'Personaje eliminado.';
+export const TEAM_CREATED = 'Personaje creado.';
+export const TEAM_DELETE_QUESTION = (name: string): string => `¿Eliminar a «${name}»? También se borra su foto. Esta acción no se puede deshacer.`;
+export const HEADER_HEADING = 'Cabecera';
+export const HEADER_TEXT_HELP = 'El texto de la cabecera se edita en Parámetros → Sugerencias. Aquí solo la foto.';
+export const OPERATOR_NAME_LABEL = 'Nombre de presentación (hasta 80 caracteres)';
+export const OPERATOR_MESSAGE_LABEL = 'Mensaje que verá la persona (hasta 600 caracteres)';
+export const OPERATOR_POSITION_LABEL = 'Orden (0 a 1000)';
+export const OPERATOR_ACTIVE_LABEL = 'Activo (puede salir al enviar una sugerencia)';
+
+export type OperatorFormCheck = { readonly ok: true } | { readonly ok: false; readonly message: string };
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+/** Espejo de las reglas del servidor: nombre 1..80, mensaje 1..600, orden entero 0..1000, sin caracteres de control. */
+export function checkOperatorDraft(d: { readonly name: string; readonly message: string; readonly position: string }): OperatorFormCheck {
+  const name = d.name.trim();
+  const message = d.message.trim();
+  if (name.length < 1 || name.length > 80 || CONTROL_CHARS.test(name)) return { ok: false, message: 'El nombre debe tener entre 1 y 80 caracteres, sin caracteres de control.' };
+  if (message.length < 1 || message.length > 600 || CONTROL_CHARS.test(message)) return { ok: false, message: 'El mensaje debe tener entre 1 y 600 caracteres, sin caracteres de control.' };
+  if (!/^[0-9]{1,4}$/.test(d.position) || Number(d.position) > 1000) return { ok: false, message: 'El orden debe ser un número entero entre 0 y 1000.' };
+  return { ok: true };
+}
+export function checkPhotoFile(file: { readonly size: number; readonly type: string }): string | null {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return TEAM_PHOTO_TYPE;
+  return file.size > 512 * 1024 ? TEAM_PHOTO_TOO_BIG : null;
+}
