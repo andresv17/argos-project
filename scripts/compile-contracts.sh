@@ -70,7 +70,7 @@
 # Feature 020 (T2705/T2709): compila contracts/ incremental de la 020 SIN lo que depende de Q20-01 (scene-eligibility, emergency-photo, invite-by-email y los cuatro OpenAPI; el catálogo de 1 código ERR-SCENE-NO-PETS es una LISTA y se normaliza al mapa del generador) a <out>/v42/ (nunca v31, v33..v41, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..017 + 020 (duplicados prohibidos) y toma de 012 solo los esquemas que 020 cita para resolver $ref. Los contratos de origen no se tocan.
 # Feature 021 (T3111, enmienda de NFR-021-005 por H-M021q-02 opción 1): compila contracts/ incremental de la 021 (terms-acceptance, avatar-focus, admin-profile y admin-credentials; errors/*.json) a <out>/v43/ (nunca v31, v33..v42, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + 021 (los catálogos de 020 y 021 son listas; duplicados prohibidos), toma de 004/012/017/020 solo los esquemas que 021 cita para resolver $ref y exige que todo 4xx/5xx cite un ERR-* del catálogo fusionado. Los contratos de origen no se tocan.
 #
-# Feature 022 (T3263, Bloque E, #27): compila el contrato ai-assistant 0.1.0 (APPROVED por Neo, T3262) a <out>/v44/ (nunca v31, v33..v43, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + los ERR-AI-* de info.x-sdd-error-catalog (duplicados prohibidos; `inherited` debe existir en la unión) y rechaza compilar un contrato que no esté APPROVED/LOCKED.
+# Feature 022 (T3263 y T3303, Bloques E y F): compila los contratos ai-assistant 0.1.0 y suggestions 0.1.0 (APPROVED por Neo, T3262 y T3301) a <out>/v44/ (nunca v31, v33..v43, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + los ERR-AI-* de info.x-sdd-error-catalog (duplicados prohibidos; `inherited` debe existir en la unión) y rechaza compilar un contrato que no esté APPROVED/LOCKED.
 #
 # Salida: 0 = compilado; 1 = falta un contrato o falla el generador; 2 = uso inválido o feature desconocida.
 set -euo pipefail
@@ -149,9 +149,10 @@ if [[ "$FEATURE" == "003" ]]; then
     "openapi/ops.openapi.yaml"
   )
 elif [[ "$FEATURE" == "022" ]]; then
-  # T3263: solo ai-assistant 0.1.0 (APPROVED); sus ERR-AI-* viajan en info.x-sdd-error-catalog del OpenAPI.
+  # T3263/T3303: ai-assistant 0.1.0 y suggestions 0.1.0 (APPROVED); sus ERR-* viajan en info.x-sdd-error-catalog del OpenAPI.
   CONTRACT_FILES=(
     "openapi/ai-assistant.openapi.yaml"
+    "openapi/suggestions-0.1.0.openapi.yaml"
   )
 elif [[ "$FEATURE" == "021" ]]; then
   # T3111 (NFR-021-005 enmendado): los cuatro esquemas/OpenAPI incrementales de la 021 y sus catálogos (errors/*.json, se validan todos en la fusión).
@@ -1975,7 +1976,7 @@ JS
 fi
 
 if [[ "$FEATURE" == "022" ]]; then
-  # T3263 (REQ-IAD22-001): compila el contrato ai-assistant 0.1.0 (APPROVED, T3262) a <out>/v44. about-cache (DRAFT) no se compila hasta su aprobación.
+  # T3263/T3303 (REQ-IAD22-001, REQ-SUG22-001): compila ai-assistant 0.1.0 (APPROVED, T3262) y suggestions 0.1.0 (APPROVED, T3301) a <out>/v44. about-cache (DRAFT) no se compila hasta su aprobación.
   OUT_DIR="${OUT_DIR:-src/generated}"
   case "${OUT_DIR%/}" in
     src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/catalogs|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs")
@@ -2048,29 +2049,38 @@ for (const dir of dirs) {
   }
 }
 
-const raw = readFileSync(join(c22, 'openapi/ai-assistant.openapi.yaml'), 'utf8');
-if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die('ai-assistant.openapi.yaml: sin x-sdd-metadata ni traceability');
-let api;
-try {
-  api = parseYaml(raw);
-} catch (e) {
-  die(`ai-assistant.openapi.yaml mal formado: ${e.message}`);
-}
-const meta = api.info?.['x-sdd-metadata'];
-if (!metaOk(meta)) die('ai-assistant.openapi.yaml: x-sdd-metadata inválido');
-if (meta.status !== 'APPROVED' && meta.status !== 'LOCKED') die(`ai-assistant ${meta.version} está ${meta.status}: solo se compila APPROVED o LOCKED (T3262)`);
+// T3303: dos documentos incrementales (ai-assistant 0.1.0 y suggestions 0.1.0), ambos APPROVED/LOCKED. ai-assistant-0.2.0, about-cache y las enmiendas de admin (DRAFT) no se compilan.
+const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml'];
+const loaded = FILES.map((file) => {
+  const raw = readFileSync(join(c22, file), 'utf8');
+  if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${file}: sin x-sdd-metadata ni traceability`);
+  let doc;
+  try {
+    doc = parseYaml(raw);
+  } catch (e) {
+    return die(`${file} mal formado: ${e.message}`);
+  }
+  const m = doc.info?.['x-sdd-metadata'];
+  if (!metaOk(m)) die(`${file}: x-sdd-metadata inválido`);
+  if (m.status !== 'APPROVED' && m.status !== 'LOCKED') die(`${file} ${m.version} está ${m.status}: solo se compila APPROVED o LOCKED`);
+  return { file, api: doc, meta: m };
+});
+const meta = loaded[0].meta;
 
-// Catálogo propio (ERR-AI-*) más los heredados que declara.
-const own = api.info['x-sdd-error-catalog'] ?? die('ai-assistant.openapi.yaml: falta info.x-sdd-error-catalog');
+// Catálogo propio (ERR-AI-*, ERR-SUG-*) más los heredados que declara cada documento.
 const e22 = {};
-for (const [code, entry] of Object.entries(own.errors ?? {})) {
-  if (!CODE_SHAPE.test(code)) die(`código de error con forma inválida: ${code}`);
-  if (code in union || code in e22) die(`código de error de la 022 duplicado: ${code}`);
-  if (!Number.isInteger(entry.status) || typeof entry.title !== 'string' || typeof entry.detailTemplate !== 'string' || typeof entry.requirementRef !== 'string') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
-  e22[code] = { type: entry.type, status: entry.status, title: entry.title, invariantRef: entry.requirementRef.split(',')[0].trim(), detailTemplate: entry.detailTemplate, requirementRef: entry.requirementRef };
+for (const { file, api: doc } of loaded) {
+  const own = doc.info['x-sdd-error-catalog'] ?? die(`${file}: falta info.x-sdd-error-catalog`);
+  const before = Object.keys(e22).length;
+  for (const [code, entry] of Object.entries(own.errors ?? {})) {
+    if (!CODE_SHAPE.test(code)) die(`código de error con forma inválida: ${code}`);
+    if (code in union || code in e22) die(`código de error de la 022 duplicado: ${code}`);
+    if (!Number.isInteger(entry.status) || typeof entry.title !== 'string' || typeof entry.detailTemplate !== 'string' || typeof entry.requirementRef !== 'string') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
+    e22[code] = { type: entry.type, status: entry.status, title: entry.title, invariantRef: entry.requirementRef.split(',')[0].trim(), detailTemplate: entry.detailTemplate, requirementRef: entry.requirementRef };
+  }
+  if (Object.keys(e22).length === before) die(`${file} no declara ningún código de error propio`);
+  for (const code of own.inherited ?? []) if (!(code in union)) die(`${file} hereda ${code}, que no existe en 004..020`);
 }
-if (Object.keys(e22).length === 0) die('la 022 no declara ningún código ERR-AI-*');
-for (const code of own.inherited ?? []) if (!(code in union)) die(`ai-assistant hereda ${code}, que no existe en 004..020`);
 const allCodes = new Set([...Object.keys(union), ...Object.keys(e22)]);
 mkdirSync(join(stage, 'errors'), { recursive: true });
 writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged022', 'x-sdd-metadata': { version: '0.1.0', status: 'DRAFT', traceability: ['REQ-IAD22-001'] }, errors: { ...union, ...e22 } }, null, 2));
@@ -2084,7 +2094,7 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 mkdirSync(join(stage, 'openapi'), { recursive: true });
 const opIds = new Set();
 let errorResponses = 0;
-for (const [route, item] of Object.entries(api.paths ?? {})) {
+for (const { api } of loaded) for (const [route, item] of Object.entries(api.paths ?? {})) {
   for (const [method, op] of Object.entries(item)) {
     if (typeof op !== 'object' || op === null || Array.isArray(op) || !op.responses) continue;
     if (op.operationId) {
@@ -2111,14 +2121,33 @@ const refTargets = (node, out) => {
   }
 };
 const targets = new Set();
-refTargets(api, targets);
+for (const { api } of loaded) refTargets(api, targets);
 for (const target of targets) {
   const [name, pointer = ''] = target.split('#');
   let cur = readJson(join(c4, 'schemas', name));
   for (const seg of pointer.split('/').filter(Boolean)) cur = cur?.[seg];
   if (cur === undefined) die(`$ref no resoluble ${SCHEMA_BASE}${target}`);
 }
-const merged = { openapi: '3.1.0', jsonSchemaDialect: api.jsonSchemaDialect, info: { title: 'Argos API - contratos de la feature 022', version: meta.version, 'x-sdd-metadata': { version: '0.1.0', status: 'DRAFT', traceability: ['REQ-IAD22-001'] } }, servers: api.servers, security: api.security, tags: api.tags, paths: api.paths, components: api.components };
+// Fusión: rutas y nombres de componentes no pueden repetirse salvo que sean idénticos (ArgosRequest, Unauthenticated, sessionCookie).
+const api = loaded[0].api;
+const mergedPaths = {};
+const mergedComponents = {};
+const mergedTags = [];
+for (const { file, api: doc } of loaded) {
+  for (const [route, item] of Object.entries(doc.paths ?? {})) {
+    if (route in mergedPaths) die(`ruta duplicada entre documentos de la 022: ${route} (${file})`);
+    mergedPaths[route] = item;
+  }
+  for (const [kind, group] of Object.entries(doc.components ?? {})) {
+    mergedComponents[kind] ??= {};
+    for (const [name, def] of Object.entries(group)) {
+      if (name in mergedComponents[kind] && JSON.stringify(mergedComponents[kind][name]) !== JSON.stringify(def)) die(`componente ${kind}.${name} difiere entre documentos de la 022 (${file})`);
+      mergedComponents[kind][name] = def;
+    }
+  }
+  for (const tag of doc.tags ?? []) if (!mergedTags.some((t) => t.name === tag.name)) mergedTags.push(tag);
+}
+const merged = { openapi: '3.1.0', jsonSchemaDialect: api.jsonSchemaDialect, info: { title: 'Argos API - contratos de la feature 022', version: meta.version, 'x-sdd-metadata': { version: '0.1.0', status: 'DRAFT', traceability: ['REQ-IAD22-001', 'REQ-SUG22-001'] } }, servers: api.servers, security: api.security, tags: mergedTags, paths: mergedPaths, components: mergedComponents };
 merged.components.parameters ??= {};
 merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'header', required: true, description: 'Marca anti-CSRF común a todas las features.', schema: { type: 'string', const: '1' } };
 writeFileSync(join(stage, 'openapi/feature-022.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));

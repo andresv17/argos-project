@@ -1133,6 +1133,38 @@ export const ERROR_CATALOG = {
     "detailTemplate": "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
     "requirementRef": "REQ-VET-007"
   },
+  "ERR-SUG-DAILY-LIMIT": {
+    "type": "urn:argos:error:ERR-SUG-DAILY-LIMIT",
+    "status": 429,
+    "title": "Limite diario de sugerencias",
+    "invariantRef": "REQ-SUG22-008",
+    "detailTemplate": "Por hoy ya enviaste tus sugerencias. Vuelve mañana a partir de las {resetsAtLocal} (hora de Bogotá); tu opinión nos importa.",
+    "requirementRef": "REQ-SUG22-008, EDGE-022-006"
+  },
+  "ERR-SUG-INVALID": {
+    "type": "urn:argos:error:ERR-SUG-INVALID",
+    "status": 422,
+    "title": "Sugerencia no valida",
+    "invariantRef": "REQ-SUG22-002",
+    "detailTemplate": "Escribe una sugerencia de hasta 1.000 caracteres.",
+    "requirementRef": "REQ-SUG22-002, REQ-SUG22-013, EDGE-022-007"
+  },
+  "ERR-SUG-NOTICE-OUTDATED": {
+    "type": "urn:argos:error:ERR-SUG-NOTICE-OUTDATED",
+    "status": 400,
+    "title": "Aviso desactualizado",
+    "invariantRef": "REQ-SUG22-005",
+    "detailTemplate": "El aviso cambió mientras lo leías. Vuelve a abrirlo para aceptar la versión vigente.",
+    "requirementRef": "REQ-SUG22-005"
+  },
+  "ERR-SUG-PENDING-CAP": {
+    "type": "urn:argos:error:ERR-SUG-PENDING-CAP",
+    "status": 429,
+    "title": "Demasiadas sugerencias pendientes",
+    "invariantRef": "REQ-SUG22-008",
+    "detailTemplate": "Ya tienes varias sugerencias esperando revisión. Cuando el equipo avance con alguna podrás enviar otra.",
+    "requirementRef": "REQ-SUG22-008, REQ-SUG22-009, EDGE-022-007"
+  },
   "ERR-VET12-PETS-EMPTY": {
     "type": "urn:argos:error:ERR-VET12-PETS-EMPTY",
     "status": 422,

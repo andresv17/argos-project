@@ -33,6 +33,14 @@ describe('T3263: compilador de contratos 022 (v44)', () => {
     for (const op of ['askPetAssistant', 'getAssistantStatus', 'getAssistantConsent', 'grantAssistantConsent']) expect(types).toContain(op);
   });
 
+  it('[REQ-SUG22-001] T3303: v44 incluye los cuatro ERR-SUG-* (sin CONSENT-REQUIRED) y las 19 operaciones de suggestions 0.1.0', () => {
+    const codes = readFileSync(join(out, 'v44/errors/error-codes.ts'), 'utf8');
+    for (const c of ['ERR-SUG-DAILY-LIMIT', 'ERR-SUG-PENDING-CAP', 'ERR-SUG-INVALID', 'ERR-SUG-NOTICE-OUTDATED']) expect(codes).toContain(`"${c}"`);
+    expect(codes).not.toContain('ERR-SUG-CONSENT-REQUIRED');
+    const types = readFileSync(join(out, 'v44/api/openapi-types.ts'), 'utf8');
+    for (const op of ['createSuggestion', 'listMySuggestions', 'getSuggestionsConfig', 'getSuggestionsConsent', 'grantSuggestionsConsent', 'withdrawSuggestionsConsent', 'getSuggestionsRoadmap', 'listAdminSuggestionGroups', 'getAdminSuggestionGroup']) expect(types).toContain(op);
+  });
+
   it.each(['src/generated/api', 'src/generated/errors', 'src/generated/v43'])('[REQ-IAD22-001] rechaza --out %s con exit 2', (target) => {
     const r = run('--out', target);
     expect(r.status).toBe(2);
