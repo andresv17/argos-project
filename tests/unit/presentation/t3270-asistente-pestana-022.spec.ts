@@ -20,9 +20,9 @@ const tabs = (markup: string): string[] => [...subTablist(markup).matchAll(/<but
 
 describe('T3270 pestaña «Asistente» (pet-sections)', () => {
   it('va justo tras «Historial / archivos» solo con showAssistant y fuera de la edición', () => {
-    expect(visibleSubTabs(flags({ showAssistant: true })).map((t) => t.label).slice(-2)).toEqual(['Historial / archivos', 'Asistente']);
-    expect(visibleSubTabs(flags()).map((t) => t.label)).not.toContain('Asistente');
-    expect(visibleSubTabs(flags({ showAssistant: true, editing: true })).map((t) => t.label)).not.toContain('Asistente');
+    expect(visibleSubTabs(flags({ showAssistant: true })).map((t) => t.label).slice(-2)).toEqual(['Historial / archivos', 'Asistente IA']);
+    expect(visibleSubTabs(flags()).map((t) => t.label)).not.toContain('Asistente IA');
+    expect(visibleSubTabs(flags({ showAssistant: true, editing: true })).map((t) => t.label)).not.toContain('Asistente IA');
   });
   it('valor de URL «asistente» y vuelta; lo no visible cae a Registro / Peso', () => {
     expect(urlToActiveTab('registro', 'asistente')).toBe('assistant');
@@ -36,7 +36,7 @@ describe('T3270 pestaña «Asistente» (pet-sections)', () => {
 describe('T3270 PetDashboard con assistantSlot', () => {
   const SLOT = h('p', null, 'RANURA-ASISTENTE');
   it('8 pestañas con «Asistente» al final; sin ranura, las 7 de siempre (sin cambio)', () => {
-    expect(tabs(render('weights', { assistantSlot: SLOT })).slice(-2)).toEqual(['Historial / archivos', 'Asistente']);
+    expect(tabs(render('weights', { assistantSlot: SLOT })).slice(-2)).toEqual(['Historial / archivos', 'Asistente IA']);
     expect(tabs(render('weights', { assistantSlot: SLOT }))).toHaveLength(8);
     expect(tabs(render('weights'))).toHaveLength(7);
   });
@@ -50,7 +50,7 @@ describe('T3270 PetDashboard con assistantSlot', () => {
     expect(panel).not.toContain('RANURA-ARCHIVOS');
   });
   it('en edición no hay pestaña «Asistente»', () => {
-    expect(render('weights', { assistantSlot: SLOT, editSlot: h('p', null, 'FORM') })).not.toContain('>Asistente<');
+    expect(render('weights', { assistantSlot: SLOT, editSlot: h('p', null, 'FORM') })).not.toContain('>Asistente IA<');
   });
 });
 

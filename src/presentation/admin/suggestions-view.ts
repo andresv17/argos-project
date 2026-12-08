@@ -82,7 +82,7 @@ export const TEAM_DELETED = 'Personaje eliminado.';
 export const TEAM_CREATED = 'Personaje creado.';
 export const TEAM_DELETE_QUESTION = (name: string): string => `¿Eliminar a «${name}»? También se borra su foto. Esta acción no se puede deshacer.`;
 export const HEADER_HEADING = 'Cabecera';
-export const HEADER_TEXT_HELP = 'El texto de la cabecera se edita en Parámetros → Sugerencias. Aquí solo la foto.';
+export const HEADER_TEXT_HELP = 'Foto y texto de la cabecera del portal de sugerencias. El texto se guarda como parámetro; el cambio se aplica de inmediato.';
 export const OPERATOR_NAME_LABEL = 'Nombre de presentación (hasta 80 caracteres)';
 export const OPERATOR_MESSAGE_LABEL = 'Mensaje que verá la persona (hasta 600 caracteres)';
 export const OPERATOR_POSITION_LABEL = 'Orden (0 a 1000)';

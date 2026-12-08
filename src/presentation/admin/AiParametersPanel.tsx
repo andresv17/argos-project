@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AdminCard } from './AdminCard.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
+import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_INVALID, SAVE_PRECONDITION } from './parameters-view.ts';
@@ -17,7 +18,8 @@ import {
   AI_DISABLED_TEXT,
   AI_ENABLED_TEXT,
   AI_FIELD,
-  AI_FIELD_KEYS,
+  AI_GROUPS,
+  aiOptionsFor,
   AI_SAVED_SUFFIX,
   AI_TOGGLE_BLOCKED,
   AI_TOGGLE_HINT_OFF,
@@ -90,6 +92,7 @@ function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<CardPro
         fieldError={fieldError}
         message={message}
         {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
+        {...(aiOptionsFor(key) === undefined ? {} : { options: aiOptionsFor(key) })}
         onDraft={(value) => {
           setDraft(value);
           setFieldError(null);
@@ -135,6 +138,7 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
   return (
     <AdminCard titleId="ai-heading" icon="settings" title={AI_CARD_TITLE} purpose={AI_CARD_PURPOSE} testId="ai-parameters" onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)}>
       {enabledParam !== undefined ? (
+        <ParamGroup idBase="ai-block-switch" title="Interruptor" summary={enabled ? AI_ENABLED_TEXT : AI_DISABLED_TEXT}>
         <div data-testid="param-ai.owner.enabled" className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
           <h4 className="break-words text-base font-semibold text-text-primary">Interruptor del asistente</h4>
           <p className="mt-1 text-base font-semibold text-text-primary">{enabled ? AI_ENABLED_TEXT : AI_DISABLED_TEXT}</p>
@@ -167,10 +171,17 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
             </div>
           )}
         </div>
+        </ParamGroup>
       ) : null}
-      {AI_FIELD_KEYS.map((key) => {
-        const param = params.find((p) => p.key === key);
-        return param === undefined || !param.writable ? null : <AiField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
+      {AI_GROUPS.map((group) => {
+        const fields = group.keys.map((key) => params.find((p) => p.key === key)).filter((p): p is ParameterView => p !== undefined && p.writable);
+        return fields.length === 0 ? null : (
+          <ParamGroup key={group.id} idBase={`ai-block-${group.id}`} title={group.title} summary={group.summary}>
+            {fields.map((param) => (
+              <AiField key={param.key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+            ))}
+          </ParamGroup>
+        );
       })}
     </AdminCard>
   );

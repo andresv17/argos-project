@@ -1,12 +1,13 @@
 /**
  * Personajes de presentación («operadores») y foto de cabecera de /admin (022, T3314 UI; contrato `suggestions` 0.1.0/0.2.0): alta, edición (nombre, mensaje, orden, activo), borrado con confirmación y
  * foto por personaje; foto de cabecera. Solo nombre de presentación, mensaje y foto: sin identidad real ni correo. Las fotos llegan como URLs FIRMADAS de lectura (vencen: no se guardan). Todo texto
- * se pinta como TEXTO. Los mensajes usan `StatusBubble`; el foco vuelve al control que originó la acción. El texto de la cabecera se edita en Parámetros (clave `suggestions.header_text`).
+ * se pinta como TEXTO. Los mensajes usan `StatusBubble`; el foco vuelve al control que originó la acción. El texto de la cabecera (clave `suggestions.header_text`) se edita aquí mismo con `HeaderTextEditor`.
  *
  * @implements REQ-SUG22-003, REQ-SUG22-011, REQ-SUG22-013, REQ-SUG22-014
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StatusBubble } from "./StatusBubble.tsx";
+import { HeaderTextEditor } from "./HeaderTextEditor.tsx";
 import {
   createOperator,
   deleteOperator,
@@ -484,12 +485,11 @@ export function SuggestionsTeamPanel({
               {HEADER_HEADING}
             </h3>
             <p className="text-sm text-text-muted">{HEADER_TEXT_HELP}</p>
-            <p
-              className="whitespace-pre-wrap break-words text-sm text-text-primary"
-              data-testid="header-text"
-            >
-              {header?.headerText ?? ""}
-            </p>
+            <HeaderTextEditor
+              currentText={header?.headerText ?? ""}
+              onSaved={() => void load()}
+              onSessionLost={onSessionLost}
+            />
             <Thumb
               url={header?.headerPhotoUrl ?? null}
               alt="Foto actual de la cabecera"

@@ -45,6 +45,8 @@ interface FieldViewProps {
   readonly fieldError: string | null;
   readonly message: { readonly kind: 'ok' | 'error'; readonly text: string } | null;
   readonly inputMode?: 'numeric';
+  /** Lista cerrada: si llega (no vacía), el campo es un selector nativo en lugar de texto libre. */
+  readonly options?: readonly string[] | undefined;
   readonly onDraft: (value: string) => void;
   readonly onSubmit: () => void;
   readonly inputRef: React.RefObject<HTMLInputElement>;
@@ -70,20 +72,38 @@ export function PromoFieldView(props: FieldViewProps): JSX.Element {
         <p id={`${idPrefix}-help`} className="text-sm text-text-muted">
           {props.help}
         </p>
-        <input
-          id={`${idPrefix}-input`}
-          ref={props.inputRef}
-          type="text"
-          {...(props.inputMode === undefined ? {} : { inputMode: props.inputMode })}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={props.draft}
-          aria-invalid={fieldError !== null ? 'true' : undefined}
-          aria-describedby={fieldError !== null ? `${idPrefix}-help ${idPrefix}-error` : `${idPrefix}-help`}
-          onChange={(event) => props.onDraft(event.target.value)}
-          className={FIELD}
-        />
+        {props.options !== undefined && props.options.length > 0 ? (
+          <select
+            id={`${idPrefix}-input`}
+            value={props.draft}
+            aria-invalid={fieldError !== null ? 'true' : undefined}
+            aria-describedby={fieldError !== null ? `${idPrefix}-help ${idPrefix}-error` : `${idPrefix}-help`}
+            onChange={(event) => props.onDraft(event.target.value)}
+            className={FIELD}
+          >
+            {props.options.includes(props.draft) ? null : <option value={props.draft}>{props.draft === '' ? 'Sin fijar' : `${props.draft} (valor actual)`}</option>}
+            {props.options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={`${idPrefix}-input`}
+            ref={props.inputRef}
+            type="text"
+            {...(props.inputMode === undefined ? {} : { inputMode: props.inputMode })}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={props.draft}
+            aria-invalid={fieldError !== null ? 'true' : undefined}
+            aria-describedby={fieldError !== null ? `${idPrefix}-help ${idPrefix}-error` : `${idPrefix}-help`}
+            onChange={(event) => props.onDraft(event.target.value)}
+            className={FIELD}
+          />
+        )}
         {fieldError !== null ? (
           <p id={`${idPrefix}-error`} role="alert" className="text-sm font-medium text-danger">
             {fieldError}

@@ -111,10 +111,10 @@ describe('T3312 tarjeta «Sugerencias» de Parametros', () => {
     expect(html).toContain('Sugerencias habilitadas');
     expect(html).toContain('Deshabilitar las sugerencias');
   });
-  it('tres campos etiquetados (cupo diario, pendientes y cabecera) con «Texto por defecto» para la cabecera vacia', () => {
+  it('dos campos de cupos (diario y pendientes) en la tarjeta; el texto de cabecera ya no se edita en Parámetros (vive en la sección Sugerencias)', () => {
     const html = card();
-    for (const id of ['param-suggestions.daily_limit', 'param-suggestions.pending_cap', 'param-suggestions.header_text']) expect(html).toContain(`data-testid="${id}"`);
-    expect(html).toContain('Texto por defecto');
+    for (const id of ['param-suggestions.daily_limit', 'param-suggestions.pending_cap']) expect(html).toContain(`data-testid="${id}"`);
+    expect(html).not.toContain('param-suggestions.header_text');
     expect(html).toContain('Sugerencias por persona al día');
   });
   it('validadores espejo del servidor: enteros dentro del rango canonico y cabecera <= 600 sin control', () => {

@@ -39,7 +39,7 @@ test.describe('asistente de IA con driver fake (022)', () => {
 
   test('[REQ-IAD22-005] apagado (defecto): la pestaña «Asistente» se ve, en gris y sin campo ni botón activos', async () => {
     await page.goto('/');
-    await abrirRegistro(page, 'Asistente');
+    await abrirRegistro(page, 'Asistente IA');
     await expect(page.getByText('El asistente no está disponible por ahora', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Preguntar al asistente' })).toBeDisabled();
     await expect(page.getByRole('textbox', { name: /Tu pregunta/ })).toHaveCount(0);
@@ -48,7 +48,7 @@ test.describe('asistente de IA con driver fake (022)', () => {
   test('[REQ-IAD22-006][REQ-IAD22-001] encendido: sin consentimiento no hay chat; al aceptar el foco pasa al campo y una pregunta recibe respuesta del fake con la cuota restante', async () => {
     setParam('ai.owner.enabled', 'true');
     await page.reload();
-    await abrirRegistro(page, 'Asistente');
+    await abrirRegistro(page, 'Asistente IA');
     await expect(page.getByText('Antes de empezar: aviso de privacidad', { exact: true })).toBeVisible();
     await expect(page.getByText('Estados Unidos (Ohio)')).toBeVisible();
     await expect(page.getByRole('textbox', { name: /Tu pregunta/ })).toBeDisabled();
@@ -93,7 +93,7 @@ test.describe('asistente de IA con driver fake (022)', () => {
 
   test('[REQ-IAD22-013][REQ-IAD22-014] Manada: junto a «Escena», selector nativo de UNA mascota; cambiar de mascota vacía la conversación', async () => {
     await page.goto('/households?tab=escena');
-    await expect(page.getByRole('heading', { name: 'Asistente de la Manada' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Asistente IA de la Manada' })).toBeVisible();
     const select = page.getByLabel('¿Sobre qué mascota quieres preguntar?');
     expect(await select.evaluate((el) => el.tagName)).toBe('SELECT');
     await expect(page.getByRole('textbox', { name: 'Tu pregunta' })).toBeDisabled();

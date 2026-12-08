@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AdminCard } from './AdminCard.tsx';
+import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
@@ -132,6 +133,7 @@ export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onS
   return (
     <AdminCard titleId="suggestions-heading" icon="settings" title={SUGGESTIONS_CARD_TITLE} purpose={SUGGESTIONS_CARD_PURPOSE} testId="suggestions-parameters" onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)}>
       {enabledParam !== undefined ? (
+        <ParamGroup idBase="sug-block-switch" title="Interruptor" summary={enabled ? SUGGESTIONS_ENABLED_TEXT : SUGGESTIONS_DISABLED_TEXT}>
         <div data-testid="param-suggestions.enabled" className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
           <h4 className="break-words text-base font-semibold text-text-primary">Interruptor de sugerencias</h4>
           <p className="mt-1 text-base font-semibold text-text-primary">{enabled ? SUGGESTIONS_ENABLED_TEXT : SUGGESTIONS_DISABLED_TEXT}</p>
@@ -164,11 +166,14 @@ export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onS
             </div>
           )}
         </div>
+        </ParamGroup>
       ) : null}
-      {SUGGESTIONS_FIELD_KEYS.map((key) => {
-        const param = params.find((p) => p.key === key);
-        return param === undefined || !param.writable ? null : <SuggestionsField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
-      })}
+      <ParamGroup idBase="sug-block-quotas" title="Cupos" summary="Sugerencias por persona al día y tope de pendientes.">
+        {SUGGESTIONS_FIELD_KEYS.map((key) => {
+          const param = params.find((p) => p.key === key);
+          return param === undefined || !param.writable ? null : <SuggestionsField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
+        })}
+      </ParamGroup>
     </AdminCard>
   );
 }

@@ -14,8 +14,8 @@ export const SUGGESTIONS_NAV_LABEL = 'Sugerencias';
 export const SUGGESTIONS_ROUTE = '/sugerencias';
 
 export const SUGGESTIONS_TITLE = 'Sugerencias';
-export const SUGGESTION_LABEL = 'Tu sugerencia';
-export const SUGGESTION_HELP = (max: number): string => `Cuéntanos tu idea, un problema que viste o algo que mejorarías. Máximo ${max} caracteres.`;
+export const SUGGESTION_LABEL = 'Deja tu sugerencia';
+export const SUGGESTION_HELP = (max: number): string => `Máximo ${max} caracteres.`;
 export const SUGGESTION_SEND = 'Enviar';
 export const SUGGESTION_RETRY = 'Reintentar';
 export const SUGGESTION_SEND_ANOTHER = 'Enviar otra sugerencia';

@@ -26,7 +26,7 @@ const render = (over: Partial<AssistantChatViewProps> = {}): string => renderToS
 describe('T3279 estado 1: sin mascota seleccionada', () => {
   const html = render();
   it('encabezado «Asistente de la Manada», aviso fijo y selector NATIVO con la pregunta aprobada', () => {
-    expect(html).toContain('Asistente de la Manada');
+    expect(html).toContain('Asistente IA de la Manada');
     expect(html).toContain('no sustituyen al veterinario');
     expect(html).toMatch(/<label for="mn-select"[^>]*>¿Sobre qué mascota quieres preguntar\?<\/label>/);
     expect(html).toMatch(/<select id="mn-select"/);

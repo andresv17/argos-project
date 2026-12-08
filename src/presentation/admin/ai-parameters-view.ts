@@ -95,3 +95,25 @@ export function aiSummary(params: readonly ParameterView[]): string {
   const cap = by('ai.monthly_usd_cap');
   return `${enabled.value === 'true' ? AI_ENABLED_TEXT.toLowerCase() : AI_DISABLED_TEXT.toLowerCase()} · ${quota === undefined ? '' : `${quota.value} preguntas por persona al día · `}tope mensual ${cap === undefined ? AI_UNSET.toLowerCase() : aiDisplayValue(cap).toLowerCase()}.`;
 }
+
+/**
+ * Listas cerradas de los selectores de `ai.model` y `ai.embedding_model` (orden de Neo, #27).
+ * PENDIENTE: `/architect` entrega la lista y el defecto; no se inventan modelos. Mientras la lista esté
+ * vacía, el campo sigue siendo de texto libre con su validación de patrón.
+ */
+export const AI_MODEL_OPTIONS: readonly string[] = []; // PENDIENTE (/architect)
+export const AI_MODEL_DEFAULT: string | null = null; // PENDIENTE (/architect)
+export const AI_EMBEDDING_OPTIONS: readonly string[] = []; // PENDIENTE (/architect)
+export const AI_EMBEDDING_DEFAULT: string | null = null; // PENDIENTE (/architect)
+
+export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly string[] | undefined => {
+  const list = key === 'ai.model' ? AI_MODEL_OPTIONS : key === 'ai.embedding_model' ? AI_EMBEDDING_OPTIONS : [];
+  return list.length > 0 ? list : undefined;
+};
+
+/** Grupos de la tarjeta unificada (mismo patrón de bloques que «Generación de escenas»). */
+export const AI_GROUPS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly summary: string; readonly keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> }> = [
+  { id: 'quotas', title: 'Cupos', summary: 'Preguntas por persona y tope diario de la plataforma.', keys: ['ai.owner.daily_quota', 'ai.global_daily_cap'] },
+  { id: 'models', title: 'Modelos', summary: 'Modelo del asistente y modelo de embeddings.', keys: ['ai.model', 'ai.embedding_model'] },
+  { id: 'spend', title: 'Gasto', summary: 'Tope mensual, alerta y tarifas estimadas.', keys: ['ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] },
+];

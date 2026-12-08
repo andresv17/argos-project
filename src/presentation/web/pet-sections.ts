@@ -38,7 +38,7 @@ export const SECTION_LABEL: Readonly<Record<PetSection, string>> = {
   qr: 'QR',
 };
 export const HISTORY_LABEL = 'Historial / archivos';
-export const ASSISTANT_LABEL = 'Asistente';
+export const ASSISTANT_LABEL = 'Asistente IA';
 
 const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album', 'qr'];
 

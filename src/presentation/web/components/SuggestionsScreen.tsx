@@ -191,7 +191,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
   if (props.phase === 'LOADING') {
     return (
       <section aria-labelledby={`${id}-title`} className={CARD} aria-busy="true">
-        <h2 id={`${id}-title`} className="font-display text-3xl tracking-tight text-midnight">
+        <h2 id={`${id}-title`} className="font-display text-2xl tracking-tight text-midnight">
           {SUGGESTIONS_TITLE}
         </h2>
         <StatusBubble variant="guide">Cargando…</StatusBubble>
@@ -201,7 +201,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
   if (props.phase === 'LOAD_ERROR' || config === null) {
     return (
       <section aria-labelledby={`${id}-title`} className={CARD}>
-        <h2 id={`${id}-title`} className="font-display text-3xl tracking-tight text-midnight">
+        <h2 id={`${id}-title`} className="font-display text-2xl tracking-tight text-midnight">
           {SUGGESTIONS_TITLE}
         </h2>
         <StatusBubble variant="error">{SUGGESTION_LOAD_FAILED}</StatusBubble>
@@ -222,15 +222,12 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
   const describedBy = [`${id}-help`, `${id}-count`, error === null ? null : `${id}-error`, blocked ? `${id}-reason` : null].filter((x): x is string => x !== null).join(' ');
   return (
     <div className="grid min-w-0 gap-6">
-      <section aria-labelledby={`${id}-title`} className={CARD}>
-        <div className="grid min-w-0 gap-3">
-          <h2 id={`${id}-title`} className="font-display text-3xl tracking-tight text-midnight">
-            {SUGGESTIONS_TITLE}
-          </h2>
+      <section aria-label={SUGGESTIONS_TITLE} className={CARD}>
+        <div className="grid min-w-0 gap-2">
           {config.headerPhotoUrl === null || photoBroken ? null : (
-            <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="aspect-video w-full rounded-block object-cover" />
+            <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="mx-auto block h-24 w-full max-w-xs rounded-block object-contain object-center sm:h-28" />
           )}
-          <p className="max-w-prose text-base text-midnight/80">{config.headerText}</p>
+          <p data-testid="suggestions-header-text" className="max-w-prose text-base text-midnight/80 [overflow-wrap:anywhere] [hyphens:none] [word-break:normal]">{config.headerText}</p>
         </div>
 
         {sent === null ? (
@@ -255,14 +252,14 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
                 id={`${id}-text`}
                 ref={props.textareaRef}
                 name="texto"
-                rows={5}
+                rows={3}
                 maxLength={max}
                 value={text}
                 disabled={blocked || props.pending}
                 aria-invalid={error === null ? undefined : true}
                 aria-describedby={describedBy}
                 onChange={(e) => props.onText(e.target.value)}
-                className={`min-h-[140px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
+                className={`min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
               />
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 {error === null ? null : <StatusBubble variant="error" id={`${id}-error`}>{error}</StatusBubble>}

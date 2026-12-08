@@ -60,21 +60,21 @@ test.describe('sugerencias del portal (022)', () => {
     await expect(page.getByText('0 / 1000')).toBeVisible();
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
     await expect(page.getByText('Escribe tu sugerencia antes de enviar.')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Tu sugerencia' })).toBeFocused();
-    await expect(page.getByRole('textbox', { name: 'Tu sugerencia' })).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('[REQ-SUG22-003] envío: confirma un personaje (foco en su nombre), sin «Clasificado como»; «Enviar otra sugerencia» devuelve el foco a la caja', async () => {
-    const box = page.getByRole('textbox', { name: 'Tu sugerencia' });
+    const box = page.getByRole('textbox', { name: 'Deja tu sugerencia' });
     await box.fill('Me gustaría que las alertas de vacunas llegaran también por correo.');
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
     const name = page.locator('h3[tabindex="-1"]');
     await expect(name).toBeFocused();
     await expect(name).toContainText(/Mara|Munchies|Pancho|Mota/);
     await expect(page.getByText('Clasificado como')).toHaveCount(0);
-    await expect(page.getByRole('textbox', { name: 'Tu sugerencia' })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Enviar otra sugerencia' }).click();
-    await expect(page.getByRole('textbox', { name: 'Tu sugerencia' })).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Tus sugerencias' })).toBeVisible();
     await expect(page.getByText('Me gustaría que las alertas de vacunas llegaran también por correo.')).toBeVisible();
     await expect(page.getByText('En revisión')).toBeVisible();
@@ -91,16 +91,16 @@ test.describe('sugerencias del portal (022)', () => {
     await expect(page.getByText('Tus próximas sugerencias se guardarán sin análisis con inteligencia artificial.')).toBeVisible();
     await page.getByRole('button', { name: 'Sí, retirar' }).click();
     await expect(page.getByRole('button', { name: 'Acepto el análisis con inteligencia artificial' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Tu sugerencia' })).toBeEnabled();
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toBeEnabled();
   });
 
   test('[REQ-SUG22-008] límite diario: tras la segunda sugerencia la caja y «Enviar» quedan inactivos con el texto del inbox y su razón', async () => {
-    const box = page.getByRole('textbox', { name: 'Tu sugerencia' });
+    const box = page.getByRole('textbox', { name: 'Deja tu sugerencia' });
     await box.fill('Segunda idea del día.');
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
     await page.getByRole('button', { name: 'Enviar otra sugerencia' }).click();
     await expect(page.getByText('¡Uf! Hoy ya enviaste 2 sugerencias y nuestros operadores se fueron a comerse su pollito. Vuelve mañana para enviarnos más ideas.')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Tu sugerencia' })).toBeDisabled();
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeDisabled();
     await expect(page.getByText('La caja se activa de nuevo mañana.')).toBeVisible();
   });

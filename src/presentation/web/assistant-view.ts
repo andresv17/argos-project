@@ -74,7 +74,7 @@ export const YOU_LABEL = 'Tú';
 export const placeholderQuestion = (): string => 'Por ejemplo: ¿cómo va su peso este año?';
 export const questionLabel = (petName: string | null): string => (petName === null ? 'Tu pregunta' : `Tu pregunta sobre ${petName}`);
 export const questionHint = (petName: string | null): string => (petName === null ? 'Elige una mascota arriba para poder escribir.' : `Máximo 500 caracteres. Solo respondo sobre ${petName}: su historial, peso, vacunas y evolución.`);
-export const panelHeading = (scope: AssistantScope, petName: string | null): string => (scope === 'HERD' ? 'Asistente de la Manada' : `Pregúntale al asistente sobre ${petName ?? 'tu mascota'}`);
+export const panelHeading = (scope: AssistantScope, petName: string | null): string => (scope === 'HERD' ? 'Asistente IA de la Manada' : `Pregúntale al asistente sobre ${petName ?? 'tu mascota'}`);
 
 export function quotaLine(remaining: number, limit: number): string {
   const lead = remaining === 1 ? `Te queda 1 de ${limit} pregunta hoy.` : `Te quedan ${remaining} de ${limit} preguntas hoy.`;

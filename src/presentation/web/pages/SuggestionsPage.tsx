@@ -6,8 +6,8 @@
  */
 import { useNavigate } from 'react-router-dom';
 import { BackLink } from '../components/BackNav.tsx';
-import { Icon } from '../components/icons.tsx';
 import { HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
+import { Icon } from '../components/icons.tsx';
 import { SuggestionsScreen } from '../components/SuggestionsScreen.tsx';
 
 export function SuggestionsPage(): JSX.Element {
@@ -17,6 +17,7 @@ export function SuggestionsPage(): JSX.Element {
       <BackLink to="/">Volver a Mascotas</BackLink>
       <PortalHero
         heading={<h1 className={HERO_TITLE}>Sugerencias</h1>}
+        description="Cuéntanos qué te gustaría ver en Tipi."
         bubble={
           <span className={`${HERO_BUBBLE} inline-flex items-center gap-1.5`}>
             <Icon name="lightbulb" className="h-3.5 w-3.5" />
