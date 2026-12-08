@@ -83,8 +83,8 @@ components:
       name: X-Argos-Request
       in: header
       required: true
-      description: "Cabecera anti-CSRF (ERR-AUTH-CSRF-REJECTED si falta)"
-      schema: { type: string, const: "1" }
+      description: "Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED."
+      schema: { type: string, minLength: 1 }
   schemas:
     CleanupRequest:
       type: object
