@@ -43,6 +43,11 @@ export function postgresSuggestionGroupRepository(client: PoolClientLike): Sugge
       const { rows } = await client.query(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE merged_into = ANY($1::text[])`, [[...new Set(ids)]]);
       return rows.map(toGroup);
     },
+    async listByStatuses(statuses) {
+      if (statuses.length === 0) return [];
+      const { rows } = await client.query(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE status = ANY($1::text[]) ORDER BY created_at, id`, [[...new Set(statuses)]]);
+      return rows.map(toGroup);
+    },
     async delete(id) {
       await client.query('DELETE FROM suggestion_groups WHERE id = $1', [id]);
     },

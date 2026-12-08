@@ -29,7 +29,7 @@ describe('T3310 envio: cupos transaccionales [REQ-SUG22-008, EDGE-022-006]', () 
   it('guarda el texto en un grupo propio Otro/UNCLASSIFIED/Pending Review y devuelve el operador activo del servidor (sin IA)', async () => {
     const { h, base } = await setup();
     const out = await submitSuggestionCore(h.uow, { ...base, text: 'Quiero recordatorios' });
-    expect(out.operator).toEqual({ name: 'Mara', message: 'Hola, soy Mara', photoObjectId: null });
+    expect(out.operator).toEqual({ id: 'op-1', name: 'Mara', message: 'Hola, soy Mara', photoObjectId: null });
     expect([out.dailyRemaining, out.pendingRemaining]).toEqual([1, 4]);
     const snap = h.uow.snapshot();
     expect(snap.suggestions).toHaveLength(1);

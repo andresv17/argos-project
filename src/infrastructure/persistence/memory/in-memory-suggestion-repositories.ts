@@ -33,6 +33,9 @@ export function memorySuggestionGroupRepository(state: SuggestionMemoryState): S
       const wanted = new Set(ids);
       return rows().filter((r) => r.mergedInto !== null && wanted.has(r.mergedInto));
     },
+    async listByStatuses(statuses) {
+      return rows().filter((r) => statuses.includes(r.status));
+    },
     async delete(id) {
       state.suggestionGroups = rows()
         .filter((r) => r.id !== id)

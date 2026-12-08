@@ -1,0 +1,172 @@
+/**
+ * Sugerencias de usuarios (022, Bloque F, #34; T3312): `GET /api/suggestions/config`, `POST /api/suggestions` y `GET /api/suggestions/roadmap` del contrato `suggestions` 0.1.0.
+ * - `suggestions.enabled` se lee de la fila EN CADA peticion (efecto inmediato); apagado = `SuggestionsDisabledError` y la ruta responde el 404 uniforme (text/plain, igual al de una ruta inexistente).
+ *   Es independiente de `ai.owner.enabled` (INV-022-005). La sesion se comprueba ANTES en el borde (401).
+ * - Envio: forma exacta `{text}` (ERR-SCHEMA-VALIDATION-FAILED) -> texto (ERR-SUG-INVALID, sin consumir cupo) -> cupos 429 diferenciados (nucleo `submitSuggestionCore`). En F1 el analisis es
+ *   siempre `NOT_ANALYZED` (la clasificacion con IA es F2). El personaje de presentacion lo elige el servidor y no se persiste (decision 10).
+ * - Zona publica: solo grupos `Planned`/`In Progress` con titulo publico curado y sin fusionar; solo `{publicTitle, category, status}` (nunca texto crudo, demanda, ids ni autor; INV-022-003).
+ *
+ * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003, INV-022-005, INV-022-006
+ */
+import { shiftIsoDate } from '../../domain/ai/ai-days.ts';
+import { SUGGESTION_HEADER_TEXT_MAX_CHARS } from '../../domain/platform/admin-parameter-catalog.ts';
+import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_HEADER_DEFAULT_TEXT, SUGGESTION_PENDING_CAP_DEFAULT, SUGGESTION_TEXT_MAX_CHARS, SUGGESTIONS_NOTICE_VERSION, validateSuggestionText } from '../../domain/suggestions/suggestion-limits.ts';
+import { countPendingForUser, type SuggestionCategory } from '../../domain/suggestions/suggestion-groups.ts';
+import { bogotaDayBounds } from '../../domain/suggestions/suggestion-quota.ts';
+import { DomainError } from '../../generated/v44/index.ts';
+import type { RepositorySet } from '../ports/repositories.port.ts';
+import type { ApplicationDeps } from './use-case-support.ts';
+import { loadGroupClosure, submitSuggestionCore } from './suggestion-core.ts';
+
+/** Funcion apagada: la ruta lo traduce al 404 uniforme del servidor (sin cuerpo propio). */
+export class SuggestionsDisabledError extends Error {
+  constructor() {
+    super('suggestions disabled');
+    this.name = 'SuggestionsDisabledError';
+  }
+}
+
+const BOGOTA_MIDNIGHT_UTC = 'T05:00:00.000Z';
+const invalidShape = (detail: string, field?: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field ?? null);
+const resetsAtOf = (today: string): string => `${shiftIsoDate(today, 1)}${BOGOTA_MIDNIGHT_UTC}`;
+const positiveInt = (raw: string | undefined, fallback: number, min: number, max: number): number => (raw !== undefined && /^[1-9][0-9]{0,3}$/.test(raw) && Number(raw) >= min && Number(raw) <= max ? Number(raw) : fallback);
+
+export interface SuggestionParameters {
+  readonly enabled: boolean;
+  readonly dailyLimit: number;
+  readonly pendingCap: number;
+  readonly headerText: string;
+}
+
+/** Parametros vigentes de las filas EN CADA peticion; fila ausente o ilegible = defecto del codigo (INV-CFG9-003). */
+export async function readSuggestionParameters(r: RepositorySet): Promise<SuggestionParameters> {
+  const raw = async (key: string): Promise<string | undefined> => (await r.adminParameters.find(key))?.value;
+  const header = await raw('suggestions.header_text');
+  return {
+    enabled: (await raw('suggestions.enabled')) === 'true',
+    dailyLimit: positiveInt(await raw('suggestions.daily_limit'), SUGGESTION_DAILY_LIMIT_DEFAULT, 1, 20),
+    pendingCap: positiveInt(await raw('suggestions.pending_cap'), SUGGESTION_PENDING_CAP_DEFAULT, 1, 50),
+    headerText: header !== undefined && header.trim().length > 0 && header.length <= SUGGESTION_HEADER_TEXT_MAX_CHARS ? header : SUGGESTION_HEADER_DEFAULT_TEXT,
+  };
+}
+
+async function requireEnabled(r: RepositorySet): Promise<SuggestionParameters> {
+  const params = await readSuggestionParameters(r);
+  if (!params.enabled) throw new SuggestionsDisabledError();
+  return params;
+}
+
+/** URL de la foto de un personaje (la sirve T3314); `null` si no tiene. */
+export const operatorPhotoUrl = (id: string, photoObjectId: string | null): string | null => (photoObjectId === null ? null : `/api/suggestions/operators/${id}/photo`);
+
+export interface SuggestionsConfig {
+  readonly headerText: string;
+  readonly headerPhotoUrl: string | null;
+  readonly textMaxChars: number;
+  readonly dailyLimit: number;
+  readonly dailyRemaining: number;
+  readonly pendingCap: number;
+  readonly pendingRemaining: number;
+  readonly resetsAt: string;
+  readonly noticeVersion: string;
+}
+
+/** `GET /api/suggestions/config`: cabecera, limites y cupos restantes DEL propio usuario (no revela el consumo de terceros). */
+export class GetSuggestionsConfigUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string): Promise<SuggestionsConfig> {
+    const today = this.deps.clock.todayIsoDate();
+    return this.deps.uow.runInTransaction(async (r) => {
+      const params = await requireEnabled(r);
+      const { fromIso, toIso } = bogotaDayBounds(today);
+      const dailyUsed = await r.suggestions.countCreatedBetween(userId, fromIso, toIso);
+      const groupIds = await r.suggestions.groupIdsOfUser(userId);
+      const pendingUsed = countPendingForUser(groupIds, await loadGroupClosure(r, groupIds));
+      return {
+        headerText: params.headerText,
+        headerPhotoUrl: null,
+        textMaxChars: SUGGESTION_TEXT_MAX_CHARS,
+        dailyLimit: params.dailyLimit,
+        dailyRemaining: Math.max(params.dailyLimit - dailyUsed, 0),
+        pendingCap: params.pendingCap,
+        pendingRemaining: Math.max(params.pendingCap - pendingUsed, 0),
+        resetsAt: resetsAtOf(today),
+        noticeVersion: SUGGESTIONS_NOTICE_VERSION,
+      };
+    });
+  }
+}
+
+export interface CreateSuggestionResponse {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly operator: { readonly name: string; readonly photoUrl: string | null; readonly message: string };
+  readonly analysis: 'ANALYZED' | 'NOT_ANALYZED';
+  readonly dailyRemaining: number;
+  readonly pendingRemaining: number;
+}
+
+/** `POST /api/suggestions`. */
+export class CreateSuggestionUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<CreateSuggestionResponse> {
+    const { deps } = this;
+    // 1) Funcion apagada: 404 uniforme antes de mirar el cuerpo.
+    const params = await deps.uow.runInTransaction((r) => requireEnabled(r));
+    // 2) Forma exacta y texto (sin consumir cupo).
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) throw invalidShape('El cuerpo debe ser un objeto.');
+    const body = input as Record<string, unknown>;
+    if (Object.keys(body).some((k) => k !== 'text')) throw invalidShape('El cuerpo trae propiedades no admitidas.');
+    if (typeof body['text'] !== 'string') throw invalidShape('Se espera el texto de la sugerencia.', 'text');
+    const checked = validateSuggestionText(body['text']);
+    if (!checked.ok) throw new DomainError('ERR-SUG-INVALID');
+    // 3) Cupos y guardado en una sola transaccion con bloqueo por usuario (F1: sin analisis; F2 lo anade con consentimiento).
+    const unit = Number.parseInt(deps.ids.nextId().replace(/-/g, '').slice(0, 8), 16) / 0xffffffff;
+    const result = await submitSuggestionCore(deps.uow, {
+      userId,
+      text: checked.text,
+      now: deps.clock.nowIsoTimestamp(),
+      day: deps.clock.todayIsoDate(),
+      dailyLimit: params.dailyLimit,
+      pendingCap: params.pendingCap,
+      newId: () => deps.ids.nextId(),
+      random: unit,
+    });
+    return {
+      id: result.suggestionId,
+      createdAt: result.createdAt,
+      operator: { name: result.operator.name, photoUrl: operatorPhotoUrl(result.operator.id, result.operator.photoObjectId), message: result.operator.message },
+      analysis: 'NOT_ANALYZED',
+      dailyRemaining: result.dailyRemaining,
+      pendingRemaining: result.pendingRemaining,
+    };
+  }
+}
+
+export interface RoadmapItem {
+  readonly publicTitle: string;
+  readonly category: SuggestionCategory;
+  readonly status: 'Planned' | 'In Progress';
+}
+
+/** `GET /api/suggestions/roadmap` (anonima): «En esto estamos trabajando». Orden: `In Progress` antes que `Planned`, luego titulo. */
+export class GetSuggestionsRoadmapUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(): Promise<{ items: RoadmapItem[] }> {
+    return this.deps.uow.runInTransaction(async (r) => {
+      await requireEnabled(r);
+      const groups = await r.suggestionGroups.listByStatuses(['Planned', 'In Progress']);
+      const items: RoadmapItem[] = [];
+      for (const g of groups) {
+        const title = g.publicTitle?.trim() ?? '';
+        if (g.mergedInto !== null || title.length === 0 || (g.status !== 'Planned' && g.status !== 'In Progress')) continue;
+        items.push({ publicTitle: title, category: g.category, status: g.status });
+      }
+      items.sort((a, b) => (a.status === b.status ? a.publicTitle.localeCompare(b.publicTitle, 'es') : a.status === 'In Progress' ? -1 : 1));
+      return { items };
+    });
+  }
+}

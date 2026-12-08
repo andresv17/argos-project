@@ -46,7 +46,7 @@ export interface SubmitSuggestionResult {
   readonly groupId: string;
   readonly createdAt: string;
   /** Personaje de presentacion elegido (NO se persiste junto a la sugerencia). */
-  readonly operator: { readonly name: string; readonly message: string; readonly photoObjectId: string | null };
+  readonly operator: { readonly id: string; readonly name: string; readonly message: string; readonly photoObjectId: string | null };
   readonly dailyRemaining: number;
   readonly pendingRemaining: number;
 }
@@ -103,7 +103,7 @@ export async function submitSuggestionCore(uow: UnitOfWorkPort, input: SubmitSug
       suggestionId,
       groupId: group.id,
       createdAt: input.now,
-      operator: { name: operator.name, message: operator.message, photoObjectId: operator.photoObjectId },
+      operator: { id: operator.id, name: operator.name, message: operator.message, photoObjectId: operator.photoObjectId },
       dailyRemaining: decision.dailyRemaining,
       pendingRemaining: decision.pendingRemaining,
     };

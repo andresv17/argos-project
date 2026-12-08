@@ -13,7 +13,7 @@ import { DEFAULT_MAX_TRACKED, setBounded } from './bounded-map.ts';
 
 /** `USER_AVATAR` (011, #78, Trinity H-7): subidas de la foto de perfil de la cuenta, ámbito cerrado de tipo, contador en memoria por instancia (límite aproximado con varias instancias; se asume). */
 /** `ADMIN_AVATAR` (021, I-bis, T3137): subidas de la foto propia del administrador, por `admin_id`, con los mismos topes de la foto de cuenta. */
-export type SceneRateScope = 'GENERATE' | 'PHOTO' | 'CONSENT' | 'USER_AVATAR' | 'ADMIN_AVATAR' | 'COUNTRY_HINT' | 'AI_ASK' | 'AI_ASK_IP' | 'AI_CONSENT';
+export type SceneRateScope = 'GENERATE' | 'PHOTO' | 'CONSENT' | 'USER_AVATAR' | 'ADMIN_AVATAR' | 'COUNTRY_HINT' | 'AI_ASK' | 'AI_ASK_IP' | 'AI_CONSENT' | 'SUGGEST' | 'SUGGEST_IP';
 
 const HOUR_MS = 3_600_000;
 export const SCENE_RATE_LIMITS: Readonly<Record<SceneRateScope, { readonly max: number; readonly windowMs: number }>> = {
@@ -28,6 +28,8 @@ export const SCENE_RATE_LIMITS: Readonly<Record<SceneRateScope, { readonly max: 
   AI_ASK: { max: 10, windowMs: 60_000 },
   AI_ASK_IP: { max: 40, windowMs: 60_000 },
   AI_CONSENT: { max: 10, windowMs: HOUR_MS },
+  SUGGEST: { max: 10, windowMs: HOUR_MS },
+  SUGGEST_IP: { max: 40, windowMs: HOUR_MS },
 };
 
 /** 429 con los segundos de espera; el manejador de errores los traduce a `Retry-After`. */

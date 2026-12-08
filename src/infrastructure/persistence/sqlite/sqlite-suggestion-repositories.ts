@@ -40,6 +40,7 @@ export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionG
   const update = db.prepare('UPDATE suggestion_groups SET status = ?, priority = ?, category = ?, title = ?, public_title = ?, merged_into = ?, embedding = ?, classification_status = ?, updated_at = ? WHERE id = ?');
   const select = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE id = ?`);
   const bySource = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE merged_into = ?`);
+  const byStatus = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE status = ? ORDER BY created_at, id`);
   const remove = db.prepare('DELETE FROM suggestion_groups WHERE id = ?');
   const embeddingOf = (e: SuggestionGroupRow['embedding']): string | null => (e === null ? null : JSON.stringify(e));
   return {
@@ -61,6 +62,11 @@ export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionG
     async findMergedInto(ids) {
       const found: SuggestionGroupRow[] = [];
       for (const id of new Set(ids)) for (const row of bySource.all(id)) found.push(toGroup(row));
+      return found;
+    },
+    async listByStatuses(statuses) {
+      const found: SuggestionGroupRow[] = [];
+      for (const status of new Set(statuses)) for (const row of byStatus.all(status)) found.push(toGroup(row));
       return found;
     },
     async delete(id) {

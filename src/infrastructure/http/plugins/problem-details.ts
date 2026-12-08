@@ -97,6 +97,12 @@ export function sendProblem(reply: FastifyReply, request: FastifyRequest, error:
     const quota = error as { scope?: unknown; resetsAt?: unknown };
     if (typeof quota.scope === 'string' && typeof quota.resetsAt === 'string') Object.assign(problem, { scope: quota.scope, resetsAt: quota.resetsAt });
   }
+  // 022 (T3312): los 429 de sugerencias llevan `limit` y, el diario, `resetsAt` (ProblemDetails del contrato `suggestions`); nunca el consumo de terceros.
+  if (error.code === 'ERR-SUG-DAILY-LIMIT' || error.code === 'ERR-SUG-PENDING-CAP') {
+    const quota = error as { limit?: unknown; resetsAt?: unknown };
+    if (typeof quota.limit === 'number') Object.assign(problem, { limit: quota.limit });
+    if (typeof quota.resetsAt === 'string') Object.assign(problem, { resetsAt: quota.resetsAt });
+  }
   return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(problem);
 }
 

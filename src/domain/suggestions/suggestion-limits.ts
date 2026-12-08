@@ -7,6 +7,10 @@
 export const SUGGESTION_TEXT_MAX_CHARS = 1000;
 export const SUGGESTION_DAILY_LIMIT_DEFAULT = 2;
 export const SUGGESTION_PENDING_CAP_DEFAULT = 5;
+/** Version vigente del aviso de proveedor de sugerencias (T3281, aprobado por Neo 2026-12-07). */
+export const SUGGESTIONS_NOTICE_VERSION = 'suggestions-1';
+/** Cabecera por defecto cuando `suggestions.header_text` esta vacio o ilegible (texto de presentacion, sin dato personal). */
+export const SUGGESTION_HEADER_DEFAULT_TEXT = 'Cuéntanos qué te falta o qué podemos mejorar. Leemos todo lo que nos escribes.';
 /** Retencion del texto y del vector (D22-14, REQ-SUG22-012): constante en codigo, no parametro de `/admin`. */
 export const SUGGESTION_RETENTION_MONTHS = 12;
 export const PUBLIC_TITLE_MAX_CHARS = 120;

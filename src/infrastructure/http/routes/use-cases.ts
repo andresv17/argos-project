@@ -58,6 +58,7 @@ import {
 import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase, PutNotificationPreferencesUseCase } from '../../../application/use-cases/notification-use-cases.ts';
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PatchUserAvatarFocusUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
+import { CreateSuggestionUseCase, GetSuggestionsConfigUseCase, GetSuggestionsRoadmapUseCase } from '../../../application/use-cases/suggestions-use-cases.ts';
 import { AskPetAssistantUseCase, GetAssistantConsentUseCase, GetAssistantStatusUseCase, GrantAssistantConsentUseCase, WithdrawAssistantConsentUseCase } from '../../../application/use-cases/ai-assistant-use-cases.ts';
 import { GetSceneNoticeUseCase, GrantSceneConsentUseCase, RevokeSceneConsentUseCase } from '../../../application/use-cases/scene-consent-use-cases.ts';
 import { DeleteHouseholdPhotoUseCase, GetHouseholdPhotoUseCase, PutHouseholdPhotoUseCase } from '../../../application/use-cases/scene-photo-use-cases.ts';
@@ -357,6 +358,9 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     revokeSceneConsent: new RevokeSceneConsentUseCase(deps),
     // Asistente de IA del dueno (022, T3269).
     askPetAssistant: new AskPetAssistantUseCase(deps),
+    getSuggestionsConfig: new GetSuggestionsConfigUseCase(deps),
+    createSuggestion: new CreateSuggestionUseCase(deps),
+    getSuggestionsRoadmap: new GetSuggestionsRoadmapUseCase(deps),
     getAssistantStatus: new GetAssistantStatusUseCase(deps),
     getAssistantConsent: new GetAssistantConsentUseCase(deps),
     grantAssistantConsent: new GrantAssistantConsentUseCase(deps),

@@ -51,6 +51,8 @@ export interface SuggestionGroupRepository {
   update(row: SuggestionGroupRow): Promise<void>;
   /** Grupos cuyo `mergedInto` esta en `ids` (fuentes fusionadas), para el calculo de autores recursivo. */
   findMergedInto(ids: readonly string[]): Promise<SuggestionGroupRow[]>;
+  /** Grupos con alguno de los `statuses` (zona publica y `/admin`); el llamador filtra y ordena. */
+  listByStatuses(statuses: readonly SuggestionStatus[]): Promise<SuggestionGroupRow[]>;
   /** Borra el grupo; los que apuntaban a el con `mergedInto` quedan en `null` (`ON DELETE SET NULL`). */
   delete(id: string): Promise<void>;
 }

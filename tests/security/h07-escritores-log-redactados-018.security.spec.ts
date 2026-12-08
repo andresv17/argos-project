@@ -16,6 +16,7 @@ const WRITER = /(process\.(?:stderr|stdout)\.write|console\.(?:log|info|warn|err
 const EXCEPTIONS: ReadonlyArray<{ file: string; call: string; reason: string }> = [
   { file: 'src/application/use-cases/maintenance-use-cases.ts', call: "console.error(`[maintenance] ${task} falló y se revirtió (${error instanceof Error ? error.name : 'Unknown'}); se reintenta en la próxima pasada`)", reason: '`task` es una constante interna cerrada y solo se interpola `Error.name` (nunca el mensaje); la capa de aplicación no importa infraestructura (redactSecrets).' },
   { file: 'src/application/use-cases/maintenance-use-cases.ts', call: "console.error(`[maintenance] barrido de la ficha QR falló (${error instanceof Error ? error.name : 'Unknown'}); se reintenta en la próxima pasada`)", reason: 'Solo se interpola `Error.name`; la capa de aplicación no importa infraestructura.' },
+  { file: 'src/application/use-cases/suggestion-retention.ts', call: "console.warn(`[maintenance] purgeExpiredSuggestions fallo: ${error instanceof Error ? error.name : 'UnknownError'}`)", reason: '022 (BAJA-2, 39354a0): solo se interpola `Error.name` (nombre de clase), sin mensaje, texto ni datos personales; la capa de aplicacion no importa `redactSecrets`.' },
 ];
 
 function sourceFiles(directory: string): string[] {

@@ -60,6 +60,7 @@ import { applySharedHeaders, createSharedFailure, isSharedPagePath, registerShar
 import { registerHouseholdPhotoRoutes } from './routes/household-photo.routes.ts';
 import { registerSceneConsentRoutes } from './routes/scene-consent.routes.ts';
 import { registerAiAssistantRoutes } from './routes/ai-assistant.routes.ts';
+import { registerSuggestionsRoutes } from './routes/suggestions.routes.ts';
 import { registerSceneHeaders } from './routes/scene-headers.ts';
 import { registerSceneAllowancesRoute, registerSceneRoutes } from './routes/scene.routes.ts';
 import { SceneRateLimiter } from './scene-rate-limit.ts';
@@ -189,6 +190,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   }
   // Asistente de IA del dueno (022, T3269): solo con `deps.ai`; sin el las rutas no existen (404 uniforme).
   if (deps.ai !== undefined) registerAiAssistantRoutes(app, context, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+  // Sugerencias de usuarios (022, T3312): siempre registradas; con `suggestions.enabled` apagado (defecto) responden el 404 uniforme.
+  registerSuggestionsRoutes(app, context, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   registerShareLinkRoutes(app, context);
   sharedFailure.current = createSharedFailure(context.useCases, deps);
   registerSharedRoutes(app, context, sharedFailure.current);
