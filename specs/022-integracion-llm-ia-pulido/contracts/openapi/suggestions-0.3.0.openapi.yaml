@@ -118,7 +118,7 @@ components:
         application/problem+json:
           schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
     NotFoundUniform:
-      description: "404 uniforme (text/plain 'Not Found') sin sesion de administracion"
+      description: "404 uniforme (text/plain 'Not Found', identico al de una ruta inexistente): funcion apagada (usuario/publico), sin sesion de administracion o recurso inexistente (administracion)"
       content:
         text/plain:
           schema: { type: string, const: Not Found }

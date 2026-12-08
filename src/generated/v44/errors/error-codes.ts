@@ -1141,6 +1141,14 @@ export const ERROR_CATALOG = {
     "detailTemplate": "Tu rol de administracion no permite gestionar sugerencias.",
     "requirementRef": "REQ-SUG22-012"
   },
+  "ERR-SUG-CLEANUP-NOT-CONFIRMED": {
+    "type": "urn:argos:error:ERR-SUG-CLEANUP-NOT-CONFIRMED",
+    "status": 422,
+    "title": "Limpieza de sugerencias sin confirmar",
+    "invariantRef": "REQ-SUG22-012",
+    "detailTemplate": "Escribe la frase de confirmacion para vaciar todas las sugerencias.",
+    "requirementRef": "REQ-SUG22-012"
+  },
   "ERR-SUG-DAILY-LIMIT": {
     "type": "urn:argos:error:ERR-SUG-DAILY-LIMIT",
     "status": 429,

@@ -389,6 +389,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/suggestions/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Elimina sugerencias de prueba o basura y libera el cupo al instante [REQ-SUG22-006, REQ-SUG22-012, INV-022-008]
+         * @description Mutante, solo PLATFORM_ADMIN: 403 CSRF antes de la sesion; 404 sin sesion admin; 403 ERR-SUG-ADMIN-FORBIDDEN con otro rol. Una transaccion: borra las sugerencias del alcance, reconcilia los grupos (sin autores = borrado completo con embedding y titulos) y escribe la auditoria SUGGESTION_CLEANUP sin PII. Idempotente.
+         */
+        post: operations["cleanupAdminSuggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -617,6 +637,34 @@ export interface components {
             headerText: string;
             headerPhotoUrl: string | null;
         };
+        CleanupRequest: {
+            /**
+             * @description Confirmacion explicita de la persona administradora
+             * @constant
+             */
+            confirm: true;
+            /** @enum {string} */
+            scope: "ALL" | "GROUPS";
+            /** @description Obligatorio con GROUPS; prohibido con ALL */
+            groupIds?: string[];
+            /**
+             * @description Obligatoria con ALL (frase exacta); prohibida con GROUPS
+             * @constant
+             */
+            confirmPhrase?: "VACIAR SUGERENCIAS";
+        } & ({
+            /** @constant */
+            scope?: "GROUPS";
+        } | {
+            /** @constant */
+            scope?: "ALL";
+        });
+        CleanupResult: {
+            /** @enum {string} */
+            scope: "ALL" | "GROUPS";
+            deletedSuggestions: number;
+            deletedGroups: number;
+        };
         /** @description RFC 9457 Problem Details (application/problem+json). Fuente única; referenciada por error-catalog.json y el OpenAPI. */
         ProblemDetails: {
             type: string;
@@ -679,6 +727,24 @@ export interface components {
             };
             content: {
                 "text/plain": "Not Found";
+            };
+        };
+        /** @description ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request; antes de la sesion) o ERR-SUG-ADMIN-FORBIDDEN (rol de administracion distinto de PLATFORM_ADMIN) */
+        CsrfOrAdminForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
+            };
+        };
+        /** @description ERR-SUG-CLEANUP-NOT-CONFIRMED (ALL sin frase exacta) o ERR-SCHEMA-VALIDATION-FAILED (forma: confirm distinto de true, groupIds ausente o sobrante) */
+        CleanupInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
             };
         };
     };
@@ -1468,6 +1534,36 @@ export interface operations {
                 };
             };
             422: components["responses"]["SchemaInvalid"];
+        };
+    };
+    cleanupAdminSuggestions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED. */
+                "X-Argos-Request": components["parameters"]["ArgosRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanupRequest"];
+            };
+        };
+        responses: {
+            /** @description Limpieza aplicada (solo cifras) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupResult"];
+                };
+            };
+            403: components["responses"]["CsrfOrAdminForbidden"];
+            404: components["responses"]["NotFoundUniform"];
+            422: components["responses"]["CleanupInvalid"];
         };
     };
 }

@@ -154,6 +154,7 @@ elif [[ "$FEATURE" == "022" ]]; then
     "openapi/ai-assistant.openapi.yaml"
     "openapi/suggestions-0.1.0.openapi.yaml"
     "openapi/suggestions-0.2.0.openapi.yaml"
+    "openapi/suggestions-0.3.0.openapi.yaml"
   )
 elif [[ "$FEATURE" == "021" ]]; then
   # T3111 (NFR-021-005 enmendado): los cuatro esquemas/OpenAPI incrementales de la 021 y sus catálogos (errors/*.json, se validan todos en la fusión).
@@ -2051,7 +2052,7 @@ for (const dir of dirs) {
 }
 
 // T3303: tres documentos incrementales (ai-assistant 0.1.0, suggestions 0.1.0 y su enmienda aditiva 0.2.0), todos APPROVED/LOCKED. ai-assistant-0.2.0, about-cache y las enmiendas de admin (DRAFT) no se compilan.
-const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml'];
+const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml'];
 const loaded = FILES.map((file) => {
   const raw = readFileSync(join(c22, file), 'utf8');
   if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${file}: sin x-sdd-metadata ni traceability`);
