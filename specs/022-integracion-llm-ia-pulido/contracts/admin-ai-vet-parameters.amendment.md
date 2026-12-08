@@ -1,6 +1,6 @@
-# Enmienda al contrato de administración 1.11.0 — claves `ai.vet.*` en `/admin` (T3380, Bloque G) — `DRAFT`
+# Enmienda al contrato de administración 1.11.0 — claves `ai.vet.*` en `/admin` (T3380, Bloque G) — `APPROVED`
 
-- **Estado**: `1.11.0 DRAFT` (Architect, 2026-12-08, orden literal de Neo). La firma `APPROVED` es de Neo (Nivel 2) en T3381. Archivo nuevo `openapi/admin-ai-vet-parameters.openapi.yaml`; sin renumerar nada: 1.8.0 es de 011, 1.9.0 de `ai.*`, 1.10.0 de `suggestions.*`; esta es **1.11.0, acumulativa** (el enum final tendría 6 + 9 + 4 + 2 = 21 claves). Debe integrarse después de 1.10.0 (T3312). `admin.openapi.yaml` 1.7.1 de 009 queda intacto. No compilado.
+- **Estado**: `1.11.0 APPROVED` (redactada por Architect 2026-12-08; firmada por Neo, Nivel 2, 2026-12-08, T3381). Archivo nuevo `openapi/admin-ai-vet-parameters.openapi.yaml`; sin renumerar nada: 1.8.0 es de 011, 1.9.0 de `ai.*`, 1.10.0 de `suggestions.*`; esta es **1.11.0, acumulativa** (el enum final tendría 6 + 9 + 4 + 2 = 21 claves). Debe integrarse después de 1.10.0 (T3312). `admin.openapi.yaml` 1.7.1 de 009 queda intacto. No compilado.
 - Tipo de cambio: **MINOR aditivo**: solo se amplía el enum cerrado `AdminParameterKey` y su descripción; ninguna operación, propiedad ni código de error nuevos.
 - Referencia de formato: `admin-suggestions-parameters.amendment.md`.
 

@@ -4,7 +4,7 @@ info:
   title: Argos API - delta de la feature 022 (asistente de IA para el veterinario por enlace, Bloque G #28, enmienda 0.3.0)
   version: 0.3.0
   description: >
-    Documento INCREMENTAL de la feature 022, Bloque G (#28), tarea T3380. Estado DRAFT (Architect 2026-12-08, orden literal de Neo por Logos: cuota propia del veterinario, interruptor independiente
+    Documento INCREMENTAL de la feature 022, Bloque G (#28), tarea T3380. Estado APPROVED (firmado por Neo 2026-12-08; redactado por Architect 2026-12-08, orden literal de Neo por Logos: cuota propia del veterinario, interruptor independiente
     ai.vet.enabled y revalidacion de la autoridad del creador del enlace en cada pregunta). Enmienda ADITIVA de ai-assistant 0.1.0 (APPROVED) y 0.2.0 (APPROVED, retiro de consentimiento), que NO se editan
     (0.2.0 ya se uso para el retiro; esta es 0.3.0). Agrega DOS operaciones PUBLICAS (sin cuenta, sin cookie, sin CSRF) bajo el token de capacidad de 005 (share-links): POST /api/shared/{token}/assistant
     (askSharedAssistant) y GET /api/shared/{token}/assistant/status (getSharedAssistantStatus). Reutiliza la resolucion de 005 (REQ-VET-007/011, INV-005-007): hash del token, vigencia, revocacion, autoridad
@@ -13,12 +13,12 @@ info:
     cerrados. Sin identificador de modelo ni de region (D22-10). Implementacion y compilacion posteriores a la firma de Neo (T3381).
   x-sdd-metadata:
     version: 0.3.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Neo (Andres Vallejo, Nivel 2) 2026-12-08, T3381"
     supersedes: null
     amends: "ai-assistant 0.1.0 (APPROVED, T3262) y 0.2.0 (APPROVED); share-links 3.6.0 de 005 (la regla 'solo GET' se enmienda SOLO para POST /shared/{token}/assistant)"
     change_type: MINOR
-    change_note: "0.3.0 DRAFT (Architect 2026-12-08, T3380): +2 operaciones publicas (askSharedAssistant, getSharedAssistantStatus), +esquemas SharedAssistantAskRequest/SharedAssistantStatus, +2 codigos ERR-VET-*; 0.1.0 y 0.2.0 intactos. El estado lo fija solo Neo en T3381."
+    change_note: "0.3.0 APPROVED (Architect 2026-12-08, T3380): +2 operaciones publicas (askSharedAssistant, getSharedAssistantStatus), +esquemas SharedAssistantAskRequest/SharedAssistantStatus, +2 codigos ERR-VET-*; 0.1.0 y 0.2.0 intactos. El estado lo fija solo Neo en T3381."
     traceability: [REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, REQ-IAD22-004, REQ-IAD22-009, REQ-IAD22-011, INV-022-001, INV-022-002, INV-022-004, INV-022-005, EDGE-022-011, D22-06, D22-09]
   x-sdd-derived:
     - "(a) Superficie publica sin cuenta (D22-06 A): ninguna de las dos operaciones lee cookie, Authorization ni X-Argos-Request; el POST NO exige CSRF porque no hay autoridad ambiental (la autoridad es el token en la ruta). 'security: []' en ambas. Enmienda explicita de 005 REQ-VET-006/007: el 404 uniforme para 'cualquier verbo distinto de GET' sigue vigente para todas las demas rutas /shared/*; POST se admite SOLO en /shared/{token}/assistant. HEAD, OPTIONS y demas verbos en esa ruta = 404 uniforme sin resolver el token."

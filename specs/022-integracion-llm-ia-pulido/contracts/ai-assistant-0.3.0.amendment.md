@@ -1,5 +1,5 @@
-# Enmienda `ai-assistant` 0.3.0 — Bloque G, veterinario por enlace (T3380) — `DRAFT` (firma de Neo en T3381)
-Aditiva MINOR sobre `ai-assistant` 0.1.0 y 0.2.0 (ambos `APPROVED`, intactos) y sobre `share-links` 3.6.0 de 005 (intacto salvo la excepción de verbo que se declara). Archivo: `openapi/ai-assistant-0.3.0.openapi.yaml`. Autor: `/architect`, 2026-12-08. **No compilado** (`/keymaker`, tras la firma). Admin: `openapi/admin-ai-vet-parameters.openapi.yaml` 1.11.0 `DRAFT` (`admin-ai-vet-parameters.amendment.md`).
+# Enmienda `ai-assistant` 0.3.0 — Bloque G, veterinario por enlace (T3380) — `APPROVED` (firmada por Neo 2026-12-08, T3381)
+Aditiva MINOR sobre `ai-assistant` 0.1.0 y 0.2.0 (ambos `APPROVED`, intactos) y sobre `share-links` 3.6.0 de 005 (intacto salvo la excepción de verbo que se declara). Archivo: `openapi/ai-assistant-0.3.0.openapi.yaml`. Autor: `/architect`, 2026-12-08. **No compilado** (`/keymaker`, tras la firma). Admin: `openapi/admin-ai-vet-parameters.openapi.yaml` 1.11.0 `APPROVED` (`admin-ai-vet-parameters.amendment.md`).
 
 ## Decisiones literales de Neo (2026-12-08, canal Logos) aplicadas
 1. **Cuota propia** `ai.vet.daily_quota` = **10/día**, por **hash del token** y por **IP** (D22-09, REQ-VET22-004), dos contadores independientes; NAT no eximida (`PN-11`).
