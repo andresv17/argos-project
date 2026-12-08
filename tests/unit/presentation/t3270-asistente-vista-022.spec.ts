@@ -8,12 +8,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ASSISTANT_NOTICE_INTRO,
-  ASSISTANT_NOTICE_SECTIONS,
+  ASSISTANT_NOTICE_LEGAL_LEAD,
+  NOTICE_LEGAL_LINKS,
   ASSISTANT_NOTICE_TITLE,
   ASSISTANT_NOTICE_VERSION,
-  NOTICE_CLOSING,
-  RETENTION_BULLETS,
-  RETENTION_TITLE,
   askErrorView,
   disabledTexts,
   pendingNoticeMarkers,
@@ -25,49 +23,31 @@ import {
   validateDraft,
 } from '../../../src/presentation/web/assistant-view.ts';
 
-describe('T3270 aviso aprobado (assistant-1)', () => {
-  it('[decision 1] la version es assistant-1 y coincide con la del servidor', () => {
-    expect(ASSISTANT_NOTICE_VERSION).toBe('assistant-1');
-    expect(readFileSync('src/domain/ai/ai-notice.ts', 'utf8')).toContain("AI_NOTICE_VERSION = 'assistant-1'");
+describe('T3270 aviso corto aprobado (assistant-2, ai-notice-retention.md §6.1)', () => {
+  it('[§6.3] la version es assistant-2 y coincide con la del servidor', () => {
+    expect(ASSISTANT_NOTICE_VERSION).toBe('assistant-2');
+    expect(readFileSync('src/domain/ai/ai-notice.ts', 'utf8')).toContain("AI_NOTICE_VERSION = 'assistant-2'");
   });
 
-  it('[decision 5] el cuerpo ampliado se muestra EXACTO (encabezado, intro, 5 apartados y cierre)', () => {
+  it('[§6.1] el aviso son dos lineas exactas con enlaces a Terminos y Privacidad', () => {
     expect(ASSISTANT_NOTICE_TITLE).toBe('Antes de empezar: aviso de privacidad');
-    expect(ASSISTANT_NOTICE_INTRO).toBe(
-      'Para responderte, Tipi envía un resumen clínico de la mascota (sin su nombre propio ni el tuyo) a un proveedor externo de inteligencia artificial, Google (Vertex AI). El resumen no incluye tu nombre, tu correo ni datos de otras mascotas.',
-    );
-    expect(ASSISTANT_NOTICE_SECTIONS).toEqual([
-      { lead: 'Qué guardamos.', text: 'Tipi no guarda tus preguntas ni las respuestas: solo cuenta cuántas preguntas haces cada día.' },
-      { lead: 'Entrenamiento.', text: 'Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin tu permiso previo ni el de Tipi. Tipi no ha dado ese permiso.' },
-      { lead: 'Registros del proveedor.', text: 'Google puede registrar las preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región donde se procesan.' },
-      { lead: 'Dónde se procesa y se guarda.', text: 'El procesamiento de la inteligencia artificial ocurre en Estados Unidos (región us-central1, Iowa). Tipi guarda sus propios datos en Estados Unidos (Ohio).' },
-      { lead: 'No sustituye al veterinario.', text: 'Las respuestas son orientativas.' },
-    ]);
-    expect(NOTICE_CLOSING).toBe('Puedes retirar tu consentimiento cuando quieras desde este mismo panel. Si el aviso cambia, te lo volveremos a pedir.');
+    expect(ASSISTANT_NOTICE_INTRO).toBe('Para responderte, Tipi envía un resumen clínico de tu mascota, sin nombres, a Google (Vertex AI) y no guarda tus preguntas ni las respuestas.');
+    expect(ASSISTANT_NOTICE_LEGAL_LEAD).toBe('Es orientativo y no sustituye al veterinario. Más detalle en los');
+    expect(NOTICE_LEGAL_LINKS.terms).toEqual({ label: 'Términos y Condiciones', to: '/terminos' });
+    expect(NOTICE_LEGAL_LINKS.privacy).toEqual({ label: 'Política de Privacidad', to: '/privacidad' });
   });
 
-  it('[decision 8, H-08 cerrado 2026-12-08] las copias de §3.2 van completas con plazos reales: copias 14 d, registros 30 d, Neon 6 h, sin marcadores', () => {
-    expect(RETENTION_TITLE).toBe('Cuánto tiempo se conservan tus datos');
-    expect(RETENTION_BULLETS).toHaveLength(9);
-    expect(RETENTION_BULLETS[0]).toEqual({ lead: 'Preguntas y respuestas del asistente:', text: 'no se guardan en Tipi. Solo guardamos cuántas preguntas haces por día, y ese contador se borra a los 35 días o cuando eliminas tu cuenta.' });
-    expect(RETENTION_BULLETS[1]!.text).toContain('Puedes retirarlo cuando quieras desde este mismo panel.');
-    expect(RETENTION_BULLETS[3]!.text).toContain('hasta 90 días');
-    expect(RETENTION_BULLETS[4]).toEqual({ lead: 'Copias de seguridad:', text: 'Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días.' });
-    expect(RETENTION_BULLETS[5]).toEqual({ lead: 'Registros técnicos:', text: 'Tipi conserva registros técnicos de funcionamiento durante 30 días. Los registros no contienen el texto de tus preguntas ni de tus sugerencias.' });
-    expect(RETENTION_BULLETS[6]).toEqual({ lead: 'Recuperación de la base de datos:', text: 'Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.' });
-    expect(RETENTION_BULLETS[7]!.lead).toBe('Eliminar tu cuenta');
-    expect(RETENTION_BULLETS[8]).toEqual({ lead: 'Descarga de tus datos:', text: 'La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros. No incluye tus sugerencias, tu consentimiento ni tus contadores de uso.' });
-    expect(JSON.stringify(RETENTION_BULLETS)).not.toMatch(/borrado total|no guardamos copias|snapshot|ramas de respaldo/i);
+  it('[§6.1] la pantalla no contiene vector, 12 meses, 14 dias, 30 dias, 6 horas ni descarga', () => {
+    const all = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_LEGAL_LEAD]);
+    expect(all).not.toMatch(/vector|12 meses|14 días|30 días|6 horas|descarga/i);
   });
 
-  it('[H-08 cerrado] ya no queda ningún marcador pendiente (guarda de publicación en limpio); versión del aviso intacta', () => {
+  it('sin marcadores pendientes (guarda de publicación en limpio)', () => {
     expect(pendingNoticeMarkers()).toEqual([]);
-    expect(ASSISTANT_NOTICE_VERSION).toBe('assistant-1');
-    const all = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_SECTIONS, NOTICE_CLOSING, RETENTION_BULLETS]);
+    const all = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_LEGAL_LEAD]);
     expect(all).not.toContain('N-5');
     expect(all).not.toContain('H-08');
     expect(all).not.toContain('PENDIENTE');
-    expect(all).not.toContain('[A CONFIRMAR');
   });
 });
 

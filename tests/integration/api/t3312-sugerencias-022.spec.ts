@@ -64,7 +64,7 @@ describe('T3312 config [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-008]', () => {
     expect(r.status).toBe(200);
     const body = r.json as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(['dailyLimit', 'dailyRemaining', 'headerPhotoUrl', 'headerText', 'noticeVersion', 'pendingCap', 'pendingRemaining', 'resetsAt', 'textMaxChars']);
-    expect(body).toMatchObject({ textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, noticeVersion: 'suggestions-1', headerPhotoUrl: null, resetsAt: '2026-11-06T05:00:00.000Z' });
+    expect(body).toMatchObject({ textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, noticeVersion: 'suggestions-2', headerPhotoUrl: null, resetsAt: '2026-11-06T05:00:00.000Z' });
     expect((body['headerText'] as string).length).toBeGreaterThan(0);
     expect(r.headers['cache-control']).toBe('no-store');
   });

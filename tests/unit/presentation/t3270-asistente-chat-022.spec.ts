@@ -10,7 +10,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AssistantChatView, type AssistantChatViewProps } from '../../../src/presentation/web/components/AssistantChat.tsx';
-import { RETENTION_BULLETS, askErrorView, disabledTexts } from '../../../src/presentation/web/assistant-view.ts';
+import { askErrorView, disabledTexts } from '../../../src/presentation/web/assistant-view.ts';
 
 const noop = (): void => undefined;
 const base: AssistantChatViewProps = {
@@ -49,9 +49,9 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
   it('muestra el aviso aprobado y el botón «Acepto y quiero preguntar» (REQ-IAD22-006)', () => {
     expect(html).toContain('Antes de empezar: aviso de privacidad');
     expect(html).toContain('Google (Vertex AI)');
-    expect(html).toContain('Estados Unidos (Ohio)');
+    expect(html).toContain('Términos y Condiciones');
+    expect(html).toContain('href="/privacidad"');
     expect(html).toContain('Acepto y quiero preguntar');
-    expect(html).toContain('Puedes retirar tu consentimiento cuando quieras desde este mismo panel.');
     expect(html).toMatch(/role="group"[^>]*aria-labelledby="as-notice-title"/);
   });
   it('campo y «Enviar pregunta» inactivos con la razón visible; mensaje vacío del prototipo', () => {
@@ -64,14 +64,9 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
     expect(html.indexOf('no sustituyen al veterinario')).toBeGreaterThan(-1);
     expect(html.indexOf('no sustituyen al veterinario')).toBeLessThan(html.indexOf('<textarea'));
   });
-  it('las copias «Cuánto tiempo se conservan tus datos» van en un desplegable con el texto aprobado y sin marcadores (H-08 cerrado)', () => {
-    expect(html).toContain('Cuánto tiempo se conservan tus datos');
-    for (const b of RETENTION_BULLETS) expect(html).toContain(b.lead.replace(/&/g, '&amp;'));
+  it('el aviso corto no trae el desplegable de plazos (pasó a las páginas legales) y sin marcadores', () => {
+    expect(html).not.toContain('Cuánto tiempo se conservan tus datos');
     expect(html).not.toContain('PENDIENTE');
-    expect(html).toContain('se borran automáticamente a los 14 días');
-    expect(html).toContain('durante 30 días');
-    expect(html).toContain('hasta 6 horas');
-    expect(html).not.toContain('N-5');
   });
   it('con el aviso desactualizado pide recargar', () => {
     expect(render({ phase: 'NOTICE', noticeOutdated: true })).toContain('Recarga la página');
@@ -80,11 +75,11 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
 
 describe('T3270 estados 2 y 3: procesando y conversación', () => {
   const turn = { question: '¿Cómo ha evolucionado el peso de Luna este año?', answer: 'Luna pesaba 18,2 kg en enero y 19,1 kg en octubre.', refused: false };
-  it('registro con role=log, aria-live polite y etiqueta; pregunta y respuesta se rotulan «Tú» y «Asistente de Tipi»', () => {
+  it('registro con role=log, aria-live polite y etiqueta; pregunta y respuesta se rotulan «Tú» y «Asistente IA»', () => {
     const html = render({ turns: [turn] });
     expect(html).toMatch(/role="log"[^>]*aria-live="polite"[^>]*aria-relevant="additions"[^>]*aria-label="Conversación con el asistente"/);
     expect(html).toContain('Tú');
-    expect(html).toContain('Asistente de Tipi');
+    expect(html).toContain('Asistente IA');
     expect(html).toContain('Luna pesaba 18,2 kg');
   });
   it('[INV-022-007] el texto de la respuesta se pinta SOLO como texto: el HTML del modelo se escapa', () => {

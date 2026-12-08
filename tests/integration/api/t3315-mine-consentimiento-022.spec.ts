@@ -90,13 +90,13 @@ describe('consentimiento SUGGESTIONS [REQ-SUG22-005, INV-022-005, INV-022-009]',
   it('GET: sin consentimiento granted=false/grantedAt=null con la version vigente; POST concede (idempotente, conserva el primer instante); no mezcla con ASSISTANT', async () => {
     const s = await setup();
     const first = await get('/api/suggestions/consent', s.andres);
-    expect([first.status, first.json]).toEqual([200, { purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-1', granted: false, grantedAt: null }]);
-    const granted = await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-1' });
+    expect([first.status, first.json]).toEqual([200, { purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-2', granted: false, grantedAt: null }]);
+    const granted = await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-2' });
     expect(granted.status).toBe(200);
-    expect(granted.json).toMatchObject({ purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-1', granted: true });
+    expect(granted.json).toMatchObject({ purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-2', granted: true });
     const at = (granted.json as { grantedAt: string }).grantedAt;
     tick(60_000);
-    expect(((await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-1' })).json as { grantedAt: string }).grantedAt).toBe(at);
+    expect(((await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-2' })).json as { grantedAt: string }).grantedAt).toBe(at);
     expect(((await get('/api/suggestions/consent', s.andres)).json as { granted: boolean }).granted).toBe(true);
     expect(((await get('/api/suggestions/consent', s.maria)).json as { granted: boolean }).granted).toBe(false);
     expect(await api.deps.uow.runInTransaction((r) => r.aiConsents.find((api.db.prepare("SELECT id FROM users WHERE username = 'andres'").get() as { id: string }).id, 'ASSISTANT', 'assistant-1'))).toBeNull();
@@ -106,23 +106,23 @@ describe('consentimiento SUGGESTIONS [REQ-SUG22-005, INV-022-005, INV-022-009]',
     const old = await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-0' });
     expect([old.status, code(old)]).toEqual([400, 'ERR-SUG-NOTICE-OUTDATED']);
     expect(((await get('/api/suggestions/consent', s.andres)).json as { granted: boolean }).granted).toBe(false);
-    for (const body of [{}, { noticeVersion: 5 }, { noticeVersion: '' }, { noticeVersion: 'suggestions-1', x: 1 }, []]) expect((await post('/api/suggestions/consent', s.andres, body)).status, JSON.stringify(body)).toBe(422);
-    expect((await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-1' }, false)).status).toBe(403);
-    expect((await post('/api/suggestions/consent', null, { noticeVersion: 'suggestions-1' })).status).toBe(401);
+    for (const body of [{}, { noticeVersion: 5 }, { noticeVersion: '' }, { noticeVersion: 'suggestions-2', x: 1 }, []]) expect((await post('/api/suggestions/consent', s.andres, body)).status, JSON.stringify(body)).toBe(422);
+    expect((await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-2' }, false)).status).toBe(403);
+    expect((await post('/api/suggestions/consent', null, { noticeVersion: 'suggestions-2' })).status).toBe(401);
   });
   it('apagado: GET y POST consent = 404 uniforme (text/plain Not Found)', async () => {
     const s = await setup(false);
-    for (const r of [await get('/api/suggestions/consent', s.andres), await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-1' })]) expect([r.status, r.text]).toEqual([404, 'Not Found']);
+    for (const r of [await get('/api/suggestions/consent', s.andres), await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-2' })]) expect([r.status, r.text]).toEqual([404, 'Not Found']);
   });
   it('retiro: 200 idempotente con la forma de siempre, aunque no hubiera consentimiento y TAMBIEN con la funcion apagada; nunca 400 por version; solo borra SUGGESTIONS', async () => {
     const s = await setup();
-    await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-1' });
+    await post('/api/suggestions/consent', s.andres, { noticeVersion: 'suggestions-2' });
     const out = await post('/api/suggestions/consent/withdraw', s.andres, { noticeVersion: 'otra-version' });
-    expect([out.status, out.json]).toEqual([200, { purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-1', granted: false, grantedAt: null }]);
+    expect([out.status, out.json]).toEqual([200, { purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-2', granted: false, grantedAt: null }]);
     expect(((await get('/api/suggestions/consent', s.andres)).json as { granted: boolean }).granted).toBe(false);
-    expect((await post('/api/suggestions/consent/withdraw', s.andres, { noticeVersion: 'suggestions-1' })).status).toBe(200);
+    expect((await post('/api/suggestions/consent/withdraw', s.andres, { noticeVersion: 'suggestions-2' })).status).toBe(200);
     await setParam('suggestions.enabled', 'false');
-    const off = await post('/api/suggestions/consent/withdraw', s.maria, { noticeVersion: 'suggestions-1' });
+    const off = await post('/api/suggestions/consent/withdraw', s.maria, { noticeVersion: 'suggestions-2' });
     expect([off.status, (off.json as { granted: boolean }).granted]).toEqual([200, false]);
     expect((await post('/api/suggestions/consent/withdraw', s.maria, {})).status).toBe(422);
     expect((await post('/api/suggestions/consent/withdraw', s.maria, { noticeVersion: 'x' }, false)).status).toBe(403);

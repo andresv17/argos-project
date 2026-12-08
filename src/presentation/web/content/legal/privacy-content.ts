@@ -276,7 +276,27 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '12. Cambios en esta política',
+      heading: '12. Inteligencia artificial: tratamiento y conservación de datos',
+      blocks: [
+        {
+          kind: 'list',
+          ordered: true,
+          items: [
+            [{ strong: 'Proveedor y lugar' }, '. El procesamiento de inteligencia artificial lo realiza Google (Vertex AI) en Estados Unidos, región us-central1 (Iowa). Tipi guarda sus propios datos en Estados Unidos (Ohio).'],
+            [{ strong: 'Asistente' }, '. Se envía un resumen clínico de la mascota sin su nombre propio ni el tuyo, sin tu correo ni datos de otras mascotas. Tipi no guarda tus preguntas ni las respuestas; solo cuenta cuántas preguntas haces por día, y ese contador se borra a los 35 días o cuando eliminas tu cuenta.'],
+            [{ strong: 'Sugerencias' }, '. Se guarda el texto de tu sugerencia y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo. Si se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.'],
+            [{ strong: 'Entrenamiento' }, '. Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin permiso previo; Tipi no ha dado ese permiso.'],
+            [{ strong: 'Registros del proveedor' }, '. Google puede registrar preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región. Tipi no puede borrarlas antes.'],
+            [{ strong: 'Consentimiento' }, '. Se guarda mientras tengas cuenta y se borra al eliminarla; puedes retirarlo cuando quieras desde el panel. Si el aviso cambia, te lo volveremos a pedir.'],
+            [{ strong: 'Copias y registros de Tipi' }, '. Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias. Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.'],
+            [{ strong: 'Eliminar tu cuenta' }, ' borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo del punto 5).'],
+            [{ strong: 'Descarga de tus datos' }, '. La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros; no incluye tus sugerencias, tu consentimiento ni tus contadores de uso.'],
+          ],
+        },
+      ],
+    },
+    {
+      heading: '13. Cambios en esta política',
       blocks: [
         {
           kind: 'p',
@@ -287,7 +307,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '13. Contacto',
+      heading: '14. Contacto',
       blocks: [{ kind: 'p', segments: ['{owner} — {contact}.'] }],
     },
   ],

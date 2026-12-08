@@ -15,7 +15,7 @@ import { ShellHeader } from '../../../src/presentation/web/pages/AppShell.tsx';
 import { SuggestionsApiError, createSuggestionsApi, type SuggestionsConfigData } from '../../../src/presentation/web/suggestions-api.ts';
 import * as V from '../../../src/presentation/web/suggestions-view.ts';
 
-const CONFIG: SuggestionsConfigData = { headerText: 'Uno de nuestros operadores tomará tu requerimiento (a cambio de pollito)', headerPhotoUrl: 'https://media.example/suggestions/header.jpg?sig=1', textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, resetsAt: '2026-12-09T05:00:00.000Z', noticeVersion: 'suggestions-1' };
+const CONFIG: SuggestionsConfigData = { headerText: 'Uno de nuestros operadores tomará tu requerimiento (a cambio de pollito)', headerPhotoUrl: 'https://media.example/suggestions/header.jpg?sig=1', textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, resetsAt: '2026-12-09T05:00:00.000Z', noticeVersion: 'suggestions-2' };
 const noop = (): void => undefined;
 const consent = (over: Partial<NonNullable<SuggestionsViewProps['consent']>> = {}): NonNullable<SuggestionsViewProps['consent']> => ({ granted: false, busy: false, error: null, noticeOutdated: false, confirmWithdraw: false, onAccept: noop, onAskWithdraw: noop, onConfirmWithdraw: noop, onCancelWithdraw: noop, ...over });
 const base: SuggestionsViewProps = { idPrefix: 'sug', phase: 'READY', config: CONFIG, text: '', onText: noop, fieldError: null, failure: null, pending: false, sent: null, quota: { kind: 'OPEN' }, consent: consent(), mine: [], roadmap: [], onSubmit: noop, onRetry: noop, onAnother: noop, onReload: noop };
@@ -150,19 +150,16 @@ describe('T3315 confirmación con el personaje [REQ-SUG22-003, REQ-SUG22-013]', 
   });
 });
 
-describe('T3315 aviso suggestions-1 y consentimiento [REQ-SUG22-005, INV-022-005]', () => {
-  it('versión vigente suggestions-1 y texto 2.B: qué sale, qué guardamos 12 meses, entrenamiento, registros, lugar, opcionalidad y retiro; sin frase del veterinario', () => {
-    expect(V.SUGGESTIONS_NOTICE_VERSION).toBe('suggestions-1');
+describe('T3315 aviso suggestions-2 y consentimiento [REQ-SUG22-005, INV-022-005]', () => {
+  it('versión vigente suggestions-2 y aviso corto §6.1: dos líneas, enlaces legales, sin plazos ni vector', () => {
+    expect(V.SUGGESTIONS_NOTICE_VERSION).toBe('suggestions-2');
     const html = render();
     expect(html).toContain('Antes de empezar: aviso de privacidad');
-    expect(html).toContain('Tipi envía el texto de tu sugerencia (sin tu nombre ni tu correo) a Google (Vertex AI) para clasificarla y agruparla con otras parecidas.');
-    expect(html).toContain('durante 12 meses o hasta que elimines tu cuenta');
-    expect(html).toContain('El equipo de Tipi la ve sin tu nombre ni tu correo.');
-    expect(html).toContain('Entrenamiento.');
-    expect(html).toContain('Registros del proveedor.');
-    expect(html).toContain('us-central1');
-    expect(html).toContain('Si no aceptas, puedes enviar tu sugerencia igual; solo no se analizará con inteligencia artificial.');
-    expect(html).toContain('Puedes retirar tu consentimiento cuando quieras desde este mismo panel. Si el aviso cambia, te lo volveremos a pedir.');
+    expect(html).toContain('Para clasificar tu sugerencia, Tipi envía su texto, sin tu nombre ni tu correo, a Google (Vertex AI), y la guarda para el equipo de Tipi.');
+    expect(html).toContain('Si no aceptas, puedes enviarla igual; solo no se analiza con IA. Más detalle en los');
+    expect(html).toContain('href="/terminos"');
+    expect(html).toContain('href="/privacidad"');
+    expect(html).not.toMatch(/vector|12 meses|14 días|30 días|6 horas|descarga/i);
     expect(html).not.toMatch(/veterinario/i);
     expect(html).not.toContain('PENDIENTE');
   });
@@ -173,11 +170,10 @@ describe('T3315 aviso suggestions-1 y consentimiento [REQ-SUG22-005, INV-022-005
     expect(html).not.toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).not.toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
   });
-  it('con consentimiento: sin aviso repetido, copias de «Cuánto tiempo se conservan tus datos» y «Retirar mi consentimiento»', () => {
+  it('con consentimiento: sin aviso repetido, sin desplegable de plazos (pasó a las páginas legales) y «Retirar mi consentimiento»', () => {
     const html = render({ consent: consent({ granted: true }) });
     expect(html).toContain(V.SUGGESTIONS_CONSENT_ON);
-    expect(html).toContain('Cuánto tiempo se conservan tus datos');
-    expect(html).toContain('se borran automáticamente a los 14 días');
+    expect(html).not.toContain('Cuánto tiempo se conservan tus datos');
     expect(html).toContain(V.SUGGESTIONS_WITHDRAW);
     expect(html).not.toContain(V.SUGGESTIONS_NOTICE_ACCEPT);
   });
@@ -249,10 +245,10 @@ describe('T3315 cliente HTTP [INV-AUTH-007, REQ-SUG22-010]', () => {
     r = api(json({ id: 'i', createdAt: 'c', operator: { name: 'Mara', photoUrl: null, message: 'm' }, analysis: 'NOT_ANALYZED', dailyRemaining: 1, pendingRemaining: 4 }, 201));
     await r.a.send('hola');
     expect(call(r.spy)).toMatchObject({ url: '/api/suggestions', method: 'POST', body: JSON.stringify({ text: 'hola' }) });
-    r = api(json({ purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-1', granted: true, grantedAt: 't' }));
-    expect((await r.a.grantConsent('suggestions-1')).granted).toBe(true);
-    expect(call(r.spy)).toMatchObject({ url: '/api/suggestions/consent', method: 'POST', body: JSON.stringify({ noticeVersion: 'suggestions-1' }) });
-    await r.a.withdrawConsent('suggestions-1');
+    r = api(json({ purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-2', granted: true, grantedAt: 't' }));
+    expect((await r.a.grantConsent('suggestions-2')).granted).toBe(true);
+    expect(call(r.spy)).toMatchObject({ url: '/api/suggestions/consent', method: 'POST', body: JSON.stringify({ noticeVersion: 'suggestions-2' }) });
+    await r.a.withdrawConsent('suggestions-2');
     expect(call(r.spy, 1)).toMatchObject({ url: '/api/suggestions/consent/withdraw', method: 'POST' });
     await r.a.getConsent();
     expect(call(r.spy, 2)).toMatchObject({ url: '/api/suggestions/consent', method: 'GET' });

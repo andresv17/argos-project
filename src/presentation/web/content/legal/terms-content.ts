@@ -93,6 +93,17 @@ export const TERMS_CONTENT: LegalDocumentContent = {
       ],
     },
     {
+      heading: '7.1 Asistente de IA y sugerencias',
+      blocks: [
+        {
+          kind: 'p',
+          segments: [
+            'El asistente de IA y el análisis con IA de las sugerencias son opcionales y requieren tu consentimiento. Las respuestas del asistente son orientativas y no sustituyen al veterinario. El tratamiento y la conservación de los datos se describen en la sección 12 de la política de privacidad.',
+          ],
+        },
+      ],
+    },
+    {
       heading: '8. Enlaces compartidos',
       blocks: [
         {

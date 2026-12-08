@@ -13,7 +13,7 @@ import {
   ASSISTANT_LOG_LABEL,
   ASSISTANT_NAME_LABEL,
   ASSISTANT_NOTICE_INTRO,
-  ASSISTANT_NOTICE_SECTIONS,
+  ASSISTANT_NOTICE_LEGAL_LEAD,
   ASSISTANT_NOTICE_TITLE,
   ASSISTANT_NOTICE_VERSION,
   ASSISTANT_RETRY,
@@ -24,9 +24,6 @@ import {
   HERD_TEXT,
   LOAD_FAILED_TEXT,
   NOTICE_ACCEPT,
-  NOTICE_CLOSING,
-  RETENTION_BULLETS,
-  RETENTION_TITLE,
   TYPING_TEXT,
   WITHDRAW_CONFIRM_BODY,
   WITHDRAW_CONFIRM_TITLE,
@@ -48,6 +45,7 @@ import {
 import { askOnce, conversationFor, emptyConversation, type Conversation } from '../assistant-session.ts';
 import { useDialogFocus } from '../dialog-focus.ts';
 import { Button } from './Field.tsx';
+import { NoticeLegalLine } from './NoticeLegalLine.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 
 export type AssistantPhase = 'LOADING' | 'LOAD_ERROR' | 'DISABLED' | 'NOTICE' | 'CHAT';
@@ -262,13 +260,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
             </>
           ) : null}
           <p className="text-sm text-slate-800">{ASSISTANT_NOTICE_INTRO}</p>
-          {ASSISTANT_NOTICE_SECTIONS.map((section) => (
-            <p key={section.lead} className="text-sm text-slate-800">
-              <strong>{section.lead}</strong> {section.text}
-            </p>
-          ))}
-          <p className="text-sm text-text-muted">{NOTICE_CLOSING}</p>
-          <RetentionDetails id={id} />
+          <NoticeLegalLine lead={ASSISTANT_NOTICE_LEGAL_LEAD} />
           <div>
             <Button disabled={props.consentBusy || props.noticeOutdated} onClick={props.onAccept}>
               {NOTICE_ACCEPT}
@@ -348,7 +340,6 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
 
       {noticePhase || props.noEligible === true ? null : (
         <div className="grid gap-3">
-          <RetentionDetails id={id} />
           {props.confirmWithdraw ? (
             <div ref={dialogRef} tabIndex={-1} role="group" aria-labelledby={`${id}-withdraw-title`} className={`grid gap-2 rounded-block border-2 border-danger bg-white p-4 ${RING}`}>
               <p id={`${id}-withdraw-title`} className="text-sm font-semibold text-slate-900">
@@ -375,22 +366,6 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
         </div>
       )}
     </section>
-  );
-}
-
-/** «Cuánto tiempo se conservan tus datos» (texto aprobado de `ai-notice-retention.md` §3.2): desplegable nativo. */
-function RetentionDetails({ id }: { readonly id: string }): JSX.Element {
-  return (
-    <details className="rounded-block border border-hairline bg-white p-3">
-      <summary className={`min-h-12 cursor-pointer rounded-full px-2 py-3 text-sm font-semibold text-primary ${RING}`}>{RETENTION_TITLE}</summary>
-      <ul id={`${id}-retention`} className="mt-2 grid list-disc gap-2 pl-5 text-sm text-slate-800">
-        {RETENTION_BULLETS.map((b) => (
-          <li key={b.lead}>
-            <strong>{b.lead}</strong> {b.text}
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 

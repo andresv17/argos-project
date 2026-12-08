@@ -10,7 +10,7 @@
  */
 
 /** Versión vigente del aviso (T3281, decisión 1 de Neo); el servidor comunica la suya en `getAssistantStatus` y, si difiere, la interfaz pide recargar. */
-export const ASSISTANT_NOTICE_VERSION = 'assistant-1';
+export const ASSISTANT_NOTICE_VERSION = 'assistant-2';
 
 export type AssistantScope = 'PET' | 'HERD';
 
@@ -20,37 +20,18 @@ export interface NoticeLine {
 }
 
 export const ASSISTANT_NOTICE_TITLE = 'Antes de empezar: aviso de privacidad';
-export const ASSISTANT_NOTICE_INTRO =
-  'Para responderte, Tipi envía un resumen clínico de la mascota (sin su nombre propio ni el tuyo) a un proveedor externo de inteligencia artificial, Google (Vertex AI). El resumen no incluye tu nombre, tu correo ni datos de otras mascotas.';
-export const ASSISTANT_NOTICE_SECTIONS: readonly NoticeLine[] = [
-  { lead: 'Qué guardamos.', text: 'Tipi no guarda tus preguntas ni las respuestas: solo cuenta cuántas preguntas haces cada día.' },
-  { lead: 'Entrenamiento.', text: 'Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin tu permiso previo ni el de Tipi. Tipi no ha dado ese permiso.' },
-  { lead: 'Registros del proveedor.', text: 'Google puede registrar las preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región donde se procesan.' },
-  { lead: 'Dónde se procesa y se guarda.', text: 'El procesamiento de la inteligencia artificial ocurre en Estados Unidos (región us-central1, Iowa). Tipi guarda sus propios datos en Estados Unidos (Ohio).' },
-  { lead: 'No sustituye al veterinario.', text: 'Las respuestas son orientativas.' },
-];
-export const NOTICE_CLOSING = 'Puedes retirar tu consentimiento cuando quieras desde este mismo panel. Si el aviso cambia, te lo volveremos a pedir.';
+/** Aviso corto de pantalla (`ai-notice-retention.md` §6.1, aprobado por Neo): dos líneas; el detalle vive en Términos y Condiciones y Política de Privacidad. */
+export const ASSISTANT_NOTICE_INTRO = 'Para responderte, Tipi envía un resumen clínico de tu mascota, sin nombres, a Google (Vertex AI) y no guarda tus preguntas ni las respuestas.';
+export const ASSISTANT_NOTICE_LEGAL_LEAD = 'Es orientativo y no sustituye al veterinario. Más detalle en los';
+export const NOTICE_LEGAL_LINKS = {
+  terms: { label: 'Términos y Condiciones', to: '/terminos' },
+  privacy: { label: 'Política de Privacidad', to: '/privacidad' },
+} as const;
 export const NOTICE_ACCEPT = 'Acepto y quiero preguntar';
-
-export const RETENTION_TITLE = 'Cuánto tiempo se conservan tus datos';
-export const RETENTION_BULLETS: readonly NoticeLine[] = [
-  { lead: 'Preguntas y respuestas del asistente:', text: 'no se guardan en Tipi. Solo guardamos cuántas preguntas haces por día, y ese contador se borra a los 35 días o cuando eliminas tu cuenta.' },
-  { lead: 'Tu consentimiento:', text: 'se guarda mientras tengas cuenta y se borra al eliminarla. Puedes retirarlo cuando quieras desde este mismo panel.' },
-  {
-    lead: 'Tus sugerencias (solo si las envías):',
-    text: 'se conservan 12 meses y se borran al cumplirse el plazo o cuando eliminas tu cuenta. Si una sugerencia ya se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.',
-  },
-  { lead: 'En Google:', text: 'durante el procesamiento, Google puede conservar una copia técnica hasta 90 días con fines de detección de abusos, dentro de la misma región (regla de hasta 90 días de abuso, aprobada por Neo). Tipi no puede borrarla antes; no se usa para entrenar sus modelos sin permiso previo.' },
-  { lead: 'Copias de seguridad:', text: 'Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días.' },
-  { lead: 'Registros técnicos:', text: 'Tipi conserva registros técnicos de funcionamiento durante 30 días. Los registros no contienen el texto de tus preguntas ni de tus sugerencias.' },
-  { lead: 'Recuperación de la base de datos:', text: 'Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.' },
-  { lead: 'Eliminar tu cuenta', text: 'borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo de arriba).' },
-  { lead: 'Descarga de tus datos:', text: 'La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros. No incluye tus sugerencias, tu consentimiento ni tus contadores de uso.' },
-];
 
 /** Marcadores `[X-nn PENDIENTE…]` que aún lleva el texto publicado del aviso y de las copias. Hoy: ninguno (H-08 y N-5 cerrados). */
 export function pendingNoticeMarkers(): readonly string[] {
-  const text = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_SECTIONS, NOTICE_CLOSING, RETENTION_BULLETS]);
+  const text = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_LEGAL_LEAD]);
   return [...new Set([...text.matchAll(/\[([A-Z]-?\d+) PENDIENTE/g)].map((m) => m[1]!))];
 }
 
@@ -68,7 +49,7 @@ export const EMPTY_BEFORE_CONSENT = 'Aún no hay mensajes. Cuando aceptes el avi
 export const CONSENT_REASON = 'Acepta el aviso de arriba para poder escribir.';
 export const TYPING_TEXT = 'El asistente está preparando la respuesta…';
 export const ASSISTANT_LOG_LABEL = 'Conversación con el asistente';
-export const ASSISTANT_NAME_LABEL = 'Asistente de Tipi';
+export const ASSISTANT_NAME_LABEL = 'Asistente IA';
 export const YOU_LABEL = 'Tú';
 
 export const placeholderQuestion = (): string => 'Por ejemplo: ¿cómo va su peso este año?';

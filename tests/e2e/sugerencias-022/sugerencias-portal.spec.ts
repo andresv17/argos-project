@@ -80,13 +80,11 @@ test.describe('sugerencias del portal (022)', () => {
     await expect(page.getByText('En revisión')).toBeVisible();
   });
 
-  test('[REQ-SUG22-005] aviso suggestions-1: aceptar muestra el estado y las copias; retirar pide confirmación y vuelve al aviso; rechazarlo no impide enviar', async () => {
+  test('[REQ-SUG22-005] aviso suggestions-2: aceptar muestra el estado; retirar pide confirmación y vuelve al aviso; rechazarlo no impide enviar', async () => {
     await expect(page.getByText('Antes de empezar: aviso de privacidad')).toBeVisible();
-    await expect(page.getByText('Si no aceptas, puedes enviar tu sugerencia igual', { exact: false })).toBeVisible();
+    await expect(page.getByText('Si no aceptas, puedes enviarla igual', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Acepto el análisis con inteligencia artificial' }).click();
     await expect(page.getByText('Aceptaste el aviso', { exact: false })).toBeVisible();
-    await page.getByText('Cuánto tiempo se conservan tus datos').click();
-    await expect(page.getByText('se borran automáticamente a los 14 días')).toBeVisible();
     await page.getByRole('button', { name: 'Retirar mi consentimiento' }).click();
     await expect(page.getByText('Tus próximas sugerencias se guardarán sin análisis con inteligencia artificial.')).toBeVisible();
     await page.getByRole('button', { name: 'Sí, retirar' }).click();

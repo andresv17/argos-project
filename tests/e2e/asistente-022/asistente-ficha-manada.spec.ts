@@ -50,7 +50,7 @@ test.describe('asistente de IA con driver fake (022)', () => {
     await page.reload();
     await abrirRegistro(page, 'Asistente IA');
     await expect(page.getByText('Antes de empezar: aviso de privacidad', { exact: true })).toBeVisible();
-    await expect(page.getByText('Estados Unidos (Ohio)')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Términos y Condiciones' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: /Tu pregunta/ })).toBeDisabled();
     await page.getByRole('button', { name: 'Acepto y quiero preguntar' }).click();
     const field = page.getByRole('textbox', { name: /Tu pregunta sobre/ });
@@ -59,7 +59,7 @@ test.describe('asistente de IA con driver fake (022)', () => {
     await page.getByRole('button', { name: 'Enviar pregunta' }).click();
     const log = page.getByRole('log', { name: 'Conversación con el asistente' });
     await expect(log).toContainText('¿Cómo va su peso?');
-    await expect(log.getByText('Asistente de Tipi')).toBeVisible();
+    await expect(log.getByText('Asistente IA')).toBeVisible();
     await expect(page.getByText(/Te quedan 19 de 20 preguntas hoy/)).toBeVisible();
   });
 

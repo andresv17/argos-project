@@ -5,11 +5,11 @@
  *
  * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003
  */
-import { ASSISTANT_NOTICE_SECTIONS, ASSISTANT_NOTICE_TITLE, NOTICE_CLOSING } from './assistant-view.ts';
+import { ASSISTANT_NOTICE_TITLE } from './assistant-view.ts';
 import { SuggestionsApiError, SUGGESTIONS_DISABLED_CODE } from './suggestions-api.ts';
 
 /** Versión vigente del aviso de sugerencias (propósito `SUGGESTIONS`); el servidor comunica la suya en `config` y, si difiere, la interfaz pide recargar. */
-export const SUGGESTIONS_NOTICE_VERSION = 'suggestions-1';
+export const SUGGESTIONS_NOTICE_VERSION = 'suggestions-2';
 export const SUGGESTIONS_NAV_LABEL = 'Deja tu sugerencia';
 export const SUGGESTIONS_ROUTE = '/sugerencias';
 
@@ -80,15 +80,10 @@ export function sendFailureView(error: unknown, config: { readonly dailyLimit: n
   return { kind: 'GENERIC', text: SUGGESTION_SEND_FAILED, retry: true };
 }
 
-/** Aviso de proveedor `suggestions-1` (2.B): mismos bloques de entrenamiento, registros y lugar que el del asistente; sin la frase del veterinario. */
+/** Aviso corto de pantalla `suggestions-2` (`ai-notice-retention.md` §6.1, aprobado por Neo). */
 export const SUGGESTIONS_NOTICE_TITLE = ASSISTANT_NOTICE_TITLE;
-export const SUGGESTIONS_NOTICE_INTRO = 'Tipi envía el texto de tu sugerencia (sin tu nombre ni tu correo) a Google (Vertex AI) para clasificarla y agruparla con otras parecidas.';
-export const SUGGESTIONS_NOTICE_SECTIONS: readonly { readonly lead: string; readonly text: string }[] = [
-  { lead: 'Qué guardamos.', text: 'Tipi guarda tu sugerencia (texto) y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo.' },
-  ...ASSISTANT_NOTICE_SECTIONS.filter((s) => ['Entrenamiento.', 'Registros del proveedor.', 'Dónde se procesa y se guarda.'].includes(s.lead)),
-  { lead: 'Si no aceptas.', text: 'Si no aceptas, puedes enviar tu sugerencia igual; solo no se analizará con inteligencia artificial.' },
-];
-export const SUGGESTIONS_NOTICE_CLOSING = NOTICE_CLOSING;
+export const SUGGESTIONS_NOTICE_INTRO = 'Para clasificar tu sugerencia, Tipi envía su texto, sin tu nombre ni tu correo, a Google (Vertex AI), y la guarda para el equipo de Tipi.';
+export const SUGGESTIONS_NOTICE_LEGAL_LEAD = 'Si no aceptas, puedes enviarla igual; solo no se analiza con IA. Más detalle en los';
 /** PROPUESTA de /keymaker (a confirmar por Neo): el botón de aceptar, el estado aceptado y el retiro no tienen texto aprobado en 2.B. */
 export const SUGGESTIONS_NOTICE_ACCEPT = 'Acepto el análisis con inteligencia artificial';
 export const SUGGESTIONS_CONSENT_ON = 'Aceptaste el aviso: tus nuevas sugerencias se analizan con inteligencia artificial.';

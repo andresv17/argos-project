@@ -28,9 +28,8 @@ import {
   SUGGESTIONS_CONSENT_OFF,
   SUGGESTIONS_CONSENT_ON,
   SUGGESTIONS_NOTICE_ACCEPT,
-  SUGGESTIONS_NOTICE_CLOSING,
+  SUGGESTIONS_NOTICE_LEGAL_LEAD,
   SUGGESTIONS_NOTICE_INTRO,
-  SUGGESTIONS_NOTICE_SECTIONS,
   SUGGESTIONS_NOTICE_TITLE,
   SUGGESTIONS_NOTICE_VERSION,
   SUGGESTIONS_TITLE,
@@ -61,7 +60,7 @@ import {
   type QuotaState,
   type SendFailure,
 } from '../suggestions-view.ts';
-import { RETENTION_BULLETS, RETENTION_TITLE } from '../assistant-view.ts';
+import { NoticeLegalLine } from './NoticeLegalLine.tsx';
 import { useDialogFocus } from '../dialog-focus.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -112,14 +111,7 @@ function NoticeBlock({ id }: { readonly id: string }): JSX.Element {
         {SUGGESTIONS_NOTICE_TITLE}
       </h3>
       <p className="text-sm text-slate-800">{SUGGESTIONS_NOTICE_INTRO}</p>
-      <ul className="grid list-disc gap-2 pl-5 text-sm text-slate-800" aria-labelledby={`${id}-notice-title`}>
-        {SUGGESTIONS_NOTICE_SECTIONS.map((s) => (
-          <li key={s.lead}>
-            <strong>{s.lead}</strong> {s.text}
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm text-slate-800">{SUGGESTIONS_NOTICE_CLOSING}</p>
+      <NoticeLegalLine lead={SUGGESTIONS_NOTICE_LEGAL_LEAD} />
     </div>
   );
 }
@@ -135,16 +127,6 @@ function ConsentBlock({ id, consent }: { readonly id: string; readonly consent: 
       {consent.granted ? (
         <>
           <p className="text-sm text-slate-800">{SUGGESTIONS_CONSENT_ON}</p>
-          <details className="rounded-block border border-hairline bg-white p-3">
-            <summary className={`min-h-12 cursor-pointer rounded-full px-2 py-3 text-sm font-semibold text-primary ${RING}`}>{RETENTION_TITLE}</summary>
-            <ul className="mt-2 grid list-disc gap-2 pl-5 text-sm text-slate-800">
-              {RETENTION_BULLETS.map((b) => (
-                <li key={b.lead}>
-                  <strong>{b.lead}</strong> {b.text}
-                </li>
-              ))}
-            </ul>
-          </details>
           {consent.confirmWithdraw ? (
             <div ref={dialogRef} tabIndex={-1} role="group" aria-labelledby={`${id}-withdraw-title`} className={`grid gap-2 rounded-block border-2 border-danger bg-white p-4 ${RING}`}>
               <p id={`${id}-withdraw-title`} className="text-sm font-semibold text-slate-900">
@@ -243,7 +225,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
           >
             {blocked ? <StatusBubble variant="warning">{quota.text}</StatusBubble> : null}
             <div className="grid gap-1">
-              <label htmlFor={`${id}-text`} className="text-sm font-semibold text-slate-800">
+              <label htmlFor={`${id}-text`} className="sr-only">
                 {SUGGESTION_LABEL}
               </label>
               <p id={`${id}-help`} className="text-xs text-text-muted">

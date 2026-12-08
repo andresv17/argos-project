@@ -17,7 +17,7 @@ export function SuggestionsPage(): JSX.Element {
       <BackLink to="/">Volver a Mascotas</BackLink>
       <PortalHero
         heading={<h1 className={HERO_TITLE}>Sugerencias</h1>}
-        description="Cuéntanos qué te gustaría ver en Tipi."
+        description="Hagamos de Tipi un sitio mejor"
         bubble={
           <span className={`${HERO_BUBBLE} inline-flex items-center gap-1.5`}>
             <Icon name="lightbulb" className="h-3.5 w-3.5" />
