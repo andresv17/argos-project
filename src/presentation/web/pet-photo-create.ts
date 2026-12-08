@@ -2,7 +2,7 @@
  * Foto opcional al crear una mascota (022, T3223/T3224, [GH:#154]; REQ-FOT22-001..004, EDGE-022-001, AD-22-02): validacion de archivo compartida con el recortador y orquestacion
  * «crear (POST /pets) y luego subir el avatar (PUT /pets/{id}/avatar)». Sin foto es identico a crear sin selector; si la subida falla la mascota permanece y no se relanza el error.
  *
- * @implements REQ-FOT22-002, REQ-FOT22-003, REQ-FOT22-004
+ * @implements REQ-FOT22-002, REQ-FOT22-003, REQ-FOT22-004, SC-022-003
  */
 import { AVATAR_MAX_UPLOAD_BYTES, isLargeEnough, type ImageSize } from './avatar-framing.ts';
 import { PHOTO_ACCEPT } from './media-view.ts';

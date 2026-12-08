@@ -87,7 +87,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('T3213 ProfilePanel: carga exitosa', () => {
-  it('200 valido -> READY con el perfil, sin sesion perdida ni diagnostico', async () => {
+  it('[REQ-BUG22-002][SC-022-001] 200 valido -> READY con el perfil, sin sesion perdida ni diagnostico', async () => {
     await mount(OK);
     expect(view.state).toBe('READY');
     expect(view.profile).toMatchObject({ displayName: 'Ana Perez', role: 'SUPPORT' });
@@ -104,7 +104,7 @@ describe('T3213 ProfilePanel: sesion perdida y cambio obligatorio se resuelven e
     ['403 ERR-ADM21-PASSWORD-CHANGE-REQUIRED', () => problem(403, 'ERR-ADM21-PASSWORD-CHANGE-REQUIRED')],
   ];
   for (const [name, make] of routed) {
-    it(`${name}: llama onSessionLost una vez y no muestra el error de carga`, async () => {
+    it(`[REQ-BUG22-003] ${name}: llama onSessionLost una vez y no muestra el error de carga`, async () => {
       await mount(make);
       expect(lost).toBe(1);
       expect(view.state).toBe('LOADING');
@@ -127,7 +127,7 @@ describe('T3213 ProfilePanel: fallos genuinos -> ERROR con causa estable, sin PI
     ['200 con cuerpo invalido', () => json({ ...wire, role: 'ROOT' }, 200, { etag: ETAG }), 'BODY_INVALID 200'],
   ];
   for (const [name, make, diag] of genuine) {
-    it(`${name}: ERROR (${diag}), sin onSessionLost`, async () => {
+    it(`[SC-022-002] ${name}: ERROR (${diag}), sin onSessionLost`, async () => {
       await mount(make);
       expect(view.state).toBe('ERROR');
       expect(view.loadDiagnostic).toBe(diag);

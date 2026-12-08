@@ -9,7 +9,7 @@
  * - NO se persiste ni se registra el texto de preguntas ni respuestas: ni en la BD (solo contadores), ni en el `catch`, ni en logs (INV-022-004).
  * - `ai.owner.enabled` se lee en cada peticion desde la fila (efecto inmediato); apagado = 404 `ERR-AI-DISABLED` salvo `status`, que responde 200 `enabled=false` (derivada c).
  *
- * @implements REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-016
+ * @implements REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-016, EDGE-022-003, EDGE-022-013, SC-022-006
  */
 import { shiftIsoDate } from '../../domain/ai/ai-days.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';

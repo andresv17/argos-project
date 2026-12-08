@@ -6,7 +6,7 @@
  *   siempre `NOT_ANALYZED` (la clasificacion con IA es F2). El personaje de presentacion lo elige el servidor y no se persiste (decision 10).
  * - Zona publica: solo grupos `Planned`/`In Progress` con titulo publico curado y sin fusionar; solo `{publicTitle, category, status}` (nunca texto crudo, demanda, ids ni autor; INV-022-003).
  *
- * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003, INV-022-005, INV-022-006
+ * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003, INV-022-005, INV-022-006, SC-022-007
  */
 import { shiftIsoDate } from '../../domain/ai/ai-days.ts';
 import { SUGGESTION_HEADER_TEXT_MAX_CHARS } from '../../domain/platform/admin-parameter-catalog.ts';

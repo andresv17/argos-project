@@ -17,7 +17,7 @@ const load = async (p: string): Promise<Record<string, unknown>> => {
 };
 
 describe('T3241 terms.ts: fuente unica y paridad [REQ-MAN22-001, REQ-MAN22-004]', () => {
-  it('[REQ-MAN22-001] web, admin y servidor exportan el mismo termino (D22-04: singular y plural con M mayuscula, minuscula para prosa)', async () => {
+  it('[REQ-MAN22-002][REQ-MAN22-005][SC-022-005] [REQ-MAN22-001] web, admin y servidor exportan el mismo termino (D22-04: singular y plural con M mayuscula, minuscula para prosa)', async () => {
     const mods = [await load('presentation/web/terms.ts'), await load('presentation/admin/terms.ts'), await load('domain/shared/terms.ts')];
     for (const m of mods) {
       expect(m['HOUSEHOLD_TERM']).toEqual({ singular: 'Manada', plural: 'Manadas', singularLower: 'manada', pluralLower: 'manadas' });

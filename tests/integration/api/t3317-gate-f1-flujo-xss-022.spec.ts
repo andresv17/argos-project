@@ -23,7 +23,7 @@ async function enable(): Promise<void> {
 }
 
 describe('T3317 flujo enviar -> personaje -> /admin -> publico [SC-022-007]', () => {
-  it('el usuario envía; el personaje responde sin identidad; /admin ve el texto SIN autor; al curar y planear, la zona pública lo muestra solo con título curado', async () => {
+  it('[SC-022-007] el usuario envía; el personaje responde sin identidad; /admin ve el texto SIN autor; al curar y planear, la zona pública lo muestra solo con título curado', async () => {
     g = await bootGov();
     await enable();
     const sent = await asUser('POST', '/api/suggestions', { text: `${SCRIPT} ${IMG} quiero recordatorios` });

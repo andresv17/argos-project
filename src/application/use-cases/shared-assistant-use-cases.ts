@@ -5,7 +5,7 @@
  * (404) -> guardia de dominio y proveedor (200 / 503). Fuente unica: el resumen clinico acotado de las mascotas del alcance (resuelto en el servidor; el cliente nunca envia petId); nada de identificadores ni datos
  * del dueno viajan al modelo. No se persiste texto: solo contadores. Reintegro de la unidad en rechazo de dominio y 503. Las consultas cuentan en el tope global y el tope USD compartidos. `fake` por defecto.
  *
- * @implements REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, INV-022-001, INV-022-002, INV-022-004, INV-022-005, EDGE-022-011
+ * @implements REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, INV-022-001, INV-022-002, INV-022-004, INV-022-005, EDGE-022-011, SC-022-009
  */
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, AI_SUMMARY_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';

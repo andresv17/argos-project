@@ -58,7 +58,7 @@ describe('T3312 interruptor y sesion [REQ-SUG22-010, INV-022-005]', () => {
 });
 
 describe('T3312 config [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-008]', () => {
-  it('encendido: cabecera por defecto del codigo, limites 2/5, cupos restantes, siguiente reinicio 00:00 Bogota y version del aviso', async () => {
+  it('[REQ-SUG22-002] encendido: cabecera por defecto del codigo, limites 2/5, cupos restantes, siguiente reinicio 00:00 Bogota y version del aviso', async () => {
     const s = await setup();
     const r = await api.call('GET', '/api/suggestions/config', { cookie: s.andres, contract: false });
     expect(r.status).toBe(200);
@@ -138,7 +138,7 @@ describe('T3312 envio [REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-008]', () => {
 });
 
 describe('T3312 zona publica [REQ-SUG22-007, INV-022-003]', () => {
-  it('solo Planned / In Progress con titulo publico curado, sin fusionados; forma exacta, sin texto crudo ni ids, no-store y anonima', async () => {
+  it('[INV-022-003] solo Planned / In Progress con titulo publico curado, sin fusionados; forma exacta, sin texto crudo ni ids, no-store y anonima', async () => {
     await setup();
     await api.deps.uow.runInTransaction(async (r) => {
       await r.suggestionGroups.insert(group('g1', { status: 'Planned', publicTitle: 'Recordatorios de vacunas', category: 'Nueva funcionalidad' }));

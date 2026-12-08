@@ -68,7 +68,7 @@ describe('T3222 createPetWithPhoto: orden y fallos (AD-22-02, EDGE-022-001)', ()
 });
 
 describe('T3222 textos y validacion compartida (REQ-FOT22-002)', () => {
-  it('[EDGE-022-001] el aviso tras crear con fallo de subida es el aprobado y lleva el nombre', async () => {
+  it('[SC-022-003] [EDGE-022-001] el aviso tras crear con fallo de subida es el aprobado y lleva el nombre', async () => {
     const { photoUploadFailedNotice } = await load();
     expect(photoUploadFailedNotice?.('Luna')).toBe('Luna se creó, pero no pudimos guardar su foto. Puedes añadirla de nuevo desde su ficha.');
   });

@@ -4,7 +4,7 @@
  * refleja tras la revalidación. La página es pública: la clave es la constante `public` (no hay usuario). `bindSessionToCache` la vacía al cerrar sesión o cambiar de cuenta.
  * La consola de gestión es otra entrada (documento y bundle aparte), así que su memoria nunca comparte este módulo.
  *
- * @implements REQ-PUL22-004, EDGE-022-002, INV-021-004
+ * @implements REQ-PUL22-004, EDGE-022-002, INV-021-004, SC-022-004
  */
 import { swrRead, type SwrCache, type SwrResult } from './swr-cache.ts';
 

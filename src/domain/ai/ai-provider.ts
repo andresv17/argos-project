@@ -3,7 +3,7 @@
  * cerrada del identificador de modelo. El modelo es un parametro de catalogo (`ai.model`) cuyo valor lo decide Neo; aqui solo se valida su forma (anti-SSRF: se interpola en la ruta).
  * PROHIBIDO cualquier host que no sea el regional de Vertex AI: no hay adaptador a la Gemini API de clave (`generativelanguage`) para datos de usuario.
  *
- * @implements REQ-IAD22-008, NFR-022-006, D22-14, D22-15
+ * @implements REQ-IAD22-008, NFR-022-006, D22-14, D22-15, INV-022-010, NFR-022-004
  */
 export const AI_ALLOWED_LOCATIONS: readonly string[] = ['us-central1'];
 export const AI_VERTEX_LOCATION = 'us-central1';

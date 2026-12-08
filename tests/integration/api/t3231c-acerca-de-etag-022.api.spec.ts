@@ -25,7 +25,7 @@ async function boot() {
 const readPublic = (a: Api, headers: Record<string, string> = {}) => a.call('GET', '/api/about', { csrf: false, contract: false, headers });
 
 describe('t3231c GET /api/about con ETag [REQ-PUL22-004] [EDGE-022-002]', () => {
-  it('200 con ETag y Cache-Control que obliga a revalidar (no-cache), sin cookies', async () => {
+  it('[REQ-PUL22-004] 200 con ETag y Cache-Control que obliga a revalidar (no-cache), sin cookies', async () => {
     const { a } = await boot();
     const r = await readPublic(a);
     expect(r.status).toBe(200);

@@ -6,7 +6,7 @@
  * Reglas para todo adaptador: el prompt y la respuesta no se persisten, no se registran en logs ni trazas, no salen en errores ni se hashean; el resultado fallido no lleva cuerpo ni mensaje
  * del proveedor (INV-022-006, INV-022-004).
  *
- * @implements REQ-IAD22-002, REQ-IAD22-008, REQ-IAD22-012, INV-022-001, INV-022-004, INV-022-006, INV-ARCH-005
+ * @implements REQ-IAD22-002, REQ-IAD22-008, REQ-IAD22-012, INV-022-001, INV-022-004, INV-022-006, INV-ARCH-005, SC-022-008
  */
 
 export interface AssistantModelRequest {

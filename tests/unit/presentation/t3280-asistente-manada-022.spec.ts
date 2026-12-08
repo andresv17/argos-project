@@ -80,7 +80,7 @@ describe('T3280 cero cruce entre mascotas [REQ-IAD22-014, SC-022-008, INV-022-00
 });
 
 describe('T3280 mascota inaccesible → 404 uniforme y retorno al selector [EDGE-022-003, EDGE-022-017]', () => {
-  it('ERR-PET-NOT-FOUND (mascota ajena, degradada o de hogar abandonado) es PET_GONE: vacía la conversación y pide elegir otra, sin código ni dato clínico', async () => {
+  it('[EDGE-022-017] ERR-PET-NOT-FOUND (mascota ajena, degradada o de hogar abandonado) es PET_GONE: vacía la conversación y pide elegir otra, sin código ni dato clínico', async () => {
     const { api } = spyApi(problem('ERR-PET-NOT-FOUND', 404));
     const out = await askOnce(api, { pet: TOBY, scope: 'HERD', conv: withDraft(emptyConversation(TOBY.id), 'hola'), dailyLimit: 10, currentPetId: () => TOBY.id });
     expect(out.kind).toBe('FAILED');

@@ -42,7 +42,7 @@ async function makeLink(url = `/api/pets/${ARGOS.id}/share-links`, n = 1): Promi
 }
 
 describe('interruptor independiente ai.vet.enabled', () => {
-  it('apagado (defecto): status y POST dan el 404 uniforme, identico al de un token inexistente, y la sección no existe', async () => {
+  it('[REQ-VET22-003] apagado (defecto): status y POST dan el 404 uniforme, identico al de un token inexistente, y la sección no existe', async () => {
     await boot({ vet: false });
     const link = await makeLink();
     const unknown = '0'.repeat(43);
@@ -53,7 +53,7 @@ describe('interruptor independiente ai.vet.enabled', () => {
     const c = await ask(link.token, '¿Qué vacunas tiene?');
     expect([c.status, code(c)]).toEqual([404, 'ERR-SHARE-NOT-FOUND']);
   });
-  it('ai.owner.enabled NO gobierna esta ruta: el veterinario funciona con el del dueño apagado, y el del dueño encendido no abre el del veterinario', async () => {
+  it('[EDGE-022-009][SC-022-009] ai.owner.enabled NO gobierna esta ruta: el veterinario funciona con el del dueño apagado, y el del dueño encendido no abre el del veterinario', async () => {
     await boot();
     const link = await makeLink();
     expect((await ask(link.token, '¿Cómo va su peso?')).status).toBe(200);
@@ -64,7 +64,7 @@ describe('interruptor independiente ai.vet.enabled', () => {
 });
 
 describe('POST /api/shared/{token}/assistant', () => {
-  it('sin cookie ni CSRF: 200 con answer, refused y remainingQuota; cabeceras de 005 y sin cookie', async () => {
+  it('[REQ-VET22-001] sin cookie ni CSRF: 200 con answer, refused y remainingQuota; cabeceras de 005 y sin cookie', async () => {
     await boot();
     const link = await makeLink();
     const r = await ask(link.token, '¿Cómo va su peso?');
@@ -84,7 +84,7 @@ describe('POST /api/shared/{token}/assistant', () => {
     await status(link.token);
     expect((await status(link.token)).json).toMatchObject({ quota: { remaining: 10 } });
   });
-  it('alcance exacto: un enlace de UNA mascota no envía datos de otra ni identificadores, token, correo o dueño al modelo', async () => {
+  it('[REQ-VET22-002] alcance exacto: un enlace de UNA mascota no envía datos de otra ni identificadores, token, correo o dueño al modelo', async () => {
     const { fake } = await boot();
     const link = await makeLink();
     await ask(link.token, '¿Cómo va su peso?');
@@ -93,7 +93,7 @@ describe('POST /api/shared/{token}/assistant', () => {
     expect(wire).not.toContain('MASCOTA 1');
     for (const secret of [link.token, ARGOS.id, LUNA.id, ARGOS.name, LUNA.name, 'andres', '@']) expect(wire, secret).not.toContain(secret);
   });
-  it('un enlace de hogar cubre las mascotas de su alcance en un solo contexto', async () => {
+  it('[EDGE-022-011] un enlace de hogar cubre las mascotas de su alcance en un solo contexto', async () => {
     const { fake } = await boot();
     const house = await makeLink(`/api/households/${HOUSEHOLD_ID}/share-links`, 2);
     expect((await ask(house.token, '¿Cómo van?')).status).toBe(200);
@@ -133,7 +133,7 @@ describe('POST /api/shared/{token}/assistant', () => {
 });
 
 describe('cuota propia por hash del token e IP (REQ-VET22-004, REQ-VET22-005)', () => {
-  it('la pregunta N+1 es 429 ERR-VET-QUOTA-EXCEEDED con resetsAt y Retry-After, sin scope; el contador por token se agota primero', async () => {
+  it('[REQ-VET22-004][REQ-VET22-005] la pregunta N+1 es 429 ERR-VET-QUOTA-EXCEEDED con resetsAt y Retry-After, sin scope; el contador por token se agota primero', async () => {
     await boot({ quota: 2 });
     const link = await makeLink();
     for (let i = 0; i < 2; i += 1) expect((await ask(link.token, `Pregunta de peso ${i}`, {}, { 'x-forwarded-for': `10.0.${i}.1` })).status).toBe(200);

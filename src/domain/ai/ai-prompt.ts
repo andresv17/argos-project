@@ -7,7 +7,7 @@
  * Todo texto libre (notas clinicas, pregunta, turnos) se trata como dato no confiable: se colapsa a una linea, se le quitan los caracteres de control y se neutralizan `<` y `>`
  * para que no pueda cerrar ni abrir los bloques delimitados. El prompt vive solo en memoria durante la llamada (INV-022-004).
  *
- * @implements REQ-IAD22-002, REQ-IAD22-009, INV-022-001, EDGE-022-010
+ * @implements REQ-IAD22-002, REQ-IAD22-009, INV-022-001, EDGE-022-010, EDGE-022-014
  */
 import type { ClinicalPetSummary } from '../../generated/v33/index.ts';
 import { AI_SUMMARY_MAX_CHARS, AI_SUMMARY_MAX_ITEMS_PER_LIST, type AssistantTurn } from './ai-limits.ts';

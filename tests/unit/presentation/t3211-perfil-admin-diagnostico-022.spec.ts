@@ -56,7 +56,7 @@ describe('T3211 getOwnProfile: casos que hoy se colapsan en FAILED', () => {
         expect(JSON.stringify(out)).not.toMatch(/ana\.privada|Ana Perez|example\.test|boom|<html>/);
       });
     }
-    it('las causas distinguen red, 5xx, 404 con problema, ETag invalido y cuerpo invalido', async () => {
+    it('[REQ-BUG22-001] las causas distinguen red, 5xx, 404 con problema, ETag invalido y cuerpo invalido', async () => {
       const causes: string[] = [];
       for (const idx of [0, 2, 3, 4, 6]) {
         stub(cases[idx]![1]());

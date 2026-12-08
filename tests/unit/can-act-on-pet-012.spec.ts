@@ -34,7 +34,7 @@ const pet = (rows: ReadonlyArray<{ userId: string | null; status: CoOwnerStatus 
 const ACTIONS: readonly PetAction[] = ['EDIT_PET_BASICS', 'DELETE_PET', 'WRITE_HEALTH_EVENTS', 'DELETE_HEALTH_EVENTS', 'WRITE_WEIGHTS_AND_MEASUREMENTS', 'WRITE_APPOINTMENTS_AND_PARAMETERS', 'DELETE_OTHER_RECORDS', 'MANAGE_HOUSEHOLD_MEMBERS', 'TRANSFER_PET_OWNERSHIP', 'ASSIGN_PET_TO_HOUSEHOLDS', 'EXPORT_IMPORT_BACKUP', 'READ_MEDIA', 'WRITE_MEDIA', 'DELETE_MEDIA', 'CREATE_SHARE_LINK'];
 
 describe('T1614 [REQ-OWN12-010][SC-012-012] canActOnPet: matriz acciones × roles', () => {
-  it('el catálogo de acciones de la función cubre exactamente las 15 acciones de la matriz de la 002 (la prueba de matriz no deja casos sin cubrir)', () => {
+  it('[REQ-OWN12-005] el catálogo de acciones de la función cubre exactamente las 15 acciones de la matriz de la 002 (la prueba de matriz no deja casos sin cubrir)', () => {
     expect([...ALL_PET_ACTIONS].sort()).toEqual([...ACTIONS].sort());
   });
 

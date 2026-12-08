@@ -5,7 +5,7 @@
  * se comprueba que la sugerencia y su grupo siguen existiendo (cuenta o grupo borrados durante la llamada no se resucitan). El costo estimado cuenta en el tope USD (`SUGGESTIONS`).
  * Con driver real y `ai.embedding_model` sin fijar NO se llama a nadie. Los vectores de otra dimension (otro `ai.embedding_model`) se recalculan con los textos VIVOS del grupo; nunca desde texto borrado.
  *
- * @implements REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-012, INV-022-001, INV-022-006, INV-022-009, EDGE-022-015
+ * @implements REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-012, INV-022-001, INV-022-006, INV-022-009, EDGE-022-015, EDGE-022-005
  */
 import {
   CLASSIFIER_BUDGET_MS,

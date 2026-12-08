@@ -107,7 +107,7 @@ describe('T3269 consentimiento versionado [REQ-IAD22-006, REQ-IAD22-012]', () =>
 });
 
 describe('T3269 pregunta, rechazo de dominio y guardia local [REQ-IAD22-001..003, REQ-IAD22-010]', () => {
-  it('respuesta normal: 200 {answer, refused:false, remainingQuota:19}; el resumen sale del servidor (el peso registrado llega al modelo)', async () => {
+  it('[SC-022-006] [REQ-IAD22-002] respuesta normal: 200 {answer, refused:false, remainingQuota:19}; el resumen sale del servidor (el peso registrado llega al modelo)', async () => {
     const s = await setup();
     await s.consent(s.andres);
     const r = await s.ask(s.andres, '¿Cuánto pesa?');
@@ -261,7 +261,7 @@ describe('T3269 fallo del proveedor [INV-022-006, REQ-IAD22-008]', () => {
 });
 
 describe('T3269 acceso a la mascota [EDGE-022-016, INV-022-002]', () => {
-  it('mascota inexistente o ajena: 404 ERR-PET-NOT-FOUND con el mismo cuerpo, sin llamar al proveedor', async () => {
+  it('[EDGE-022-016][INV-022-002] mascota inexistente o ajena: 404 ERR-PET-NOT-FOUND con el mismo cuerpo, sin llamar al proveedor', async () => {
     const s = await setup();
     await s.consent(s.andres);
     const lucia = await api.login('lucia.r');

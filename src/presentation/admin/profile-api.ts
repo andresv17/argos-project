@@ -4,7 +4,7 @@
  * envía un identificador de administrador (`viewerId` es el único nombre interno, INV-021-012; la guarda T1235 reserva el otro literal a `AdminPortal.tsx`). La foto es el JPEG/WebP que exporta el
  * recortador (<= 512 KiB). Nunca conserva texto libre del servidor.
  *
- * @implements REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, REQ-ADM21-008, INV-021-012
+ * @implements REQ-ADM21-005, REQ-ADM21-006, REQ-ADM21-007, REQ-ADM21-008, INV-021-012, REQ-BUG22-001, REQ-BUG22-002, REQ-BUG22-003, SC-022-001, SC-022-002
  */
 import { parseOwnProfile, type OwnProfile, type ProfilePreferences } from './profile-view.ts';
 

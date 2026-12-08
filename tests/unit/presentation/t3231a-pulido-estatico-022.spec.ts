@@ -16,7 +16,7 @@ describe('t3231a REQ-PUL22-001 columna IZQUIERDA con el texto a la misma altura 
   const darkRoot = dark.slice(0, dark.indexOf('\n'));
   const mid = dark.slice(dark.indexOf('<div className="mt-24 space-y-6'), dark.indexOf('\n', dark.indexOf('<div className="mt-24 space-y-6')));
   const asideRow = dark.slice(dark.indexOf('{aside}') - 80, dark.indexOf('{aside}') + 8);
-  it('la mitad oscura arranca arriba (justify-start) y no reparte con justify-between segun el hijo opcional aside', () => {
+  it('[REQ-PUL22-001] la mitad oscura arranca arriba (justify-start) y no reparte con justify-between segun el hijo opcional aside', () => {
     expect(darkRoot).toContain('justify-start');
     expect(darkRoot).not.toContain('justify-between');
   });
@@ -51,7 +51,7 @@ describe('t3231a REQ-PUL22-002 sin foco programático en «Parámetros»', () =>
 });
 
 describe('t3231a REQ-PUL22-003 sin icono junto a «Registro»', () => {
-  it('PetDashboard no dibuja Icon name="notes" junto a la sección registro', () => {
+  it('[REQ-PUL22-003] PetDashboard no dibuja Icon name="notes" junto a la sección registro', () => {
     const dash = code('src/presentation/web/components/PetDashboard.tsx');
     expect(dash).not.toMatch(/name="notes"/);
   });

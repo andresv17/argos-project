@@ -3,7 +3,7 @@
  * `us-central1`). `real` NO arranca mientras `AI_REAL_DRIVER_ACTIVATED` sea `false`: su activacion exige el acta de Neo con estimacion de costo y topes y la revision juridica adjunta (T3275). Los
  * mensajes de error nunca incluyen el valor recibido. Lee el entorno solo aqui (INV-ARCH-006).
  *
- * @implements REQ-IAD22-008, NFR-022-006, D22-11, D22-15
+ * @implements REQ-IAD22-008, NFR-022-006, D22-11, D22-15, NFR-022-001, NFR-022-002, NFR-022-003, REQ-VER22-001, SC-022-010
  */
 
 export const AI_REAL_DRIVER_ACTIVATED: boolean = false;

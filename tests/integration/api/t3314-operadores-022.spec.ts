@@ -97,7 +97,7 @@ describe('T3314 alta, edicion y borrado [REQ-SUG22-003, REQ-SUG22-013]', () => {
 });
 
 describe('T3314 foto [REQ-SUG22-011, REQ-SUG22-014]', () => {
-  it('JPEG y PNG con EXIF/XMP/comentarios: se guardan SIN metadatos, con prefijo suggestions/operators/ y la respuesta trae photoUrl', async () => {
+  it('[REQ-SUG22-011][REQ-SUG22-014] JPEG y PNG con EXIF/XMP/comentarios: se guardan SIN metadatos, con prefijo suggestions/operators/ y la respuesta trae photoUrl', async () => {
     g = await bootGov();
     const [op] = await list();
     for (const [bytes, type] of [[jpegWithExif(), 'image/jpeg'], [pngWithMetadata(), 'image/png']] as const) {

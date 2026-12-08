@@ -16,7 +16,7 @@ const A = { bodyMarkdown: 'viejo', photoUrl: null, photoAlt: '' };
 const B = { bodyMarkdown: 'nuevo', photoUrl: null, photoAlt: '' };
 
 describe('t3231b about-cache [REQ-PUL22-004]', () => {
-  it('primera apertura: solo red; segunda: caché inmediato ANTES de que responda la red, y luego el dato fresco (EDGE-022-002)', async () => {
+  it('[SC-022-004] primera apertura: solo red; segunda: caché inmediato ANTES de que responda la red, y luego el dato fresco (EDGE-022-002)', async () => {
     const { readAboutSwr } = await load();
     const cache = createSwrCache();
     const seen: Array<[string, string]> = [];

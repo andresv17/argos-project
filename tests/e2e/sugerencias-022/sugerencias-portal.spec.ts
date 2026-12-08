@@ -120,7 +120,7 @@ test.describe('sugerencias del portal (022)', () => {
     expect(await page.evaluate(() => window.localStorage.length + window.sessionStorage.length)).toBe(0);
   });
 
-  test('[NFR-022-002] axe (WCAG 2.1 A/AA) a 320, 1024 y 1280 px sin violaciones críticas ni graves ni desbordamiento horizontal', async () => {
+  test('[NFR-022-005] [NFR-022-002] axe (WCAG 2.1 A/AA) a 320, 1024 y 1280 px sin violaciones críticas ni graves ni desbordamiento horizontal', async () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'En esto estamos trabajando' })).toBeVisible();
     expect(await accessibilityFindings(page, 'sugerencias')).toEqual([]);

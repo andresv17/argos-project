@@ -2,7 +2,7 @@
  * Término visible del hogar compartido (022, #151, D22-04): única fuente de «Manada» para este portal. `BRAND_NAME` (`brand.ts`) NO cambia.
  * Copia propia por portal (bundles aparte); `t3241` verifica paridad con el otro portal y con el servidor.
  *
- * @implements REQ-MAN22-001, REQ-MAN22-004, EDGE-022-012
+ * @implements REQ-MAN22-001, REQ-MAN22-004, EDGE-022-012, REQ-MAN22-002, REQ-MAN22-003, REQ-MAN22-005, SC-022-005
  */
 export const HOUSEHOLD_TERM = {
   singular: 'Manada',

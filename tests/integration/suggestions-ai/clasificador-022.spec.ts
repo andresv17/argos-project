@@ -55,7 +55,7 @@ describe('clasificador F2 con fake', () => {
     expect(await groups()).toMatchObject([{ category: 'Otro', classificationStatus: 'UNCLASSIFIED', embedding: null }]);
   });
 
-  it('con consentimiento: ANALYZED, categoría del catálogo, título corto y vector guardado; la carga útil solo trae el texto (sin nombre, correo ni ids)', async () => {
+  it('[REQ-SUG22-004] con consentimiento: ANALYZED, categoría del catálogo, título corto y vector guardado; la carga útil solo trae el texto (sin nombre, correo ni ids)', async () => {
     const s = await setup();
     await consent(s.andres);
     const r = await send(s.andres, 'Hay una falla al abrir la pantalla de vacunas');
@@ -85,7 +85,7 @@ describe('clasificador F2 con fake', () => {
     expect(count).toBe(2);
   });
 
-  it('fallo del proveedor, JSON inválido y fallo de embedding: NOT_ANALYZED, UNCLASSIFIED y SIN reintento (1 sola llamada)', async () => {
+  it('[EDGE-022-005] fallo del proveedor, JSON inválido y fallo de embedding: NOT_ANALYZED, UNCLASSIFIED y SIN reintento (1 sola llamada)', async () => {
     const s = await setup();
     await consent(s.andres);
     for (const text of ['FALLO-PROVEEDOR uno', 'RESPUESTA-INVALIDA dos']) {

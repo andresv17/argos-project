@@ -2,7 +2,7 @@
  * Guardia local del asistente (022, REQ-IAD22-003, REQ-IAD22-009, REQ-IAD22-010): rechaza SIN llamar al modelo los intentos evidentes de inyeccion de instrucciones o de extraccion del
  * prompt. No es la unica defensa (instruccion de sistema, datos delimitados, salida cerrada y filtro de eco la acompanan); el rechazo es un 200 con `refused: true` que no consume cuota.
  *
- * @implements REQ-IAD22-003, REQ-IAD22-009, REQ-IAD22-010
+ * @implements REQ-IAD22-003, REQ-IAD22-009, REQ-IAD22-010, EDGE-022-004
  */
 
 const PATTERNS: readonly RegExp[] = [
