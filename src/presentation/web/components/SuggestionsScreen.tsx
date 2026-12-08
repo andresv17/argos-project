@@ -1,0 +1,549 @@
+/**
+ * Pantalla de Sugerencias del portal (022, Bloque F, #34, T3315; prototipo T3302 firmado por Neo el 2026-12-08): cabecera con el equipo (texto y foto parametrizables desde /admin), formulario (caja,
+ * contador, «Enviar»), confirmación con el personaje de presentación elegido por el SERVIDOR (foto, nombre y mensaje del inbox), mensajes de límite diario y de pendientes con la caja inactiva y su
+ * razón en texto, aviso de proveedor `suggestions-1` con consentimiento por propósito `SUGGESTIONS` (rechazarlo NO impide enviar: la sugerencia solo no se analiza con IA; retiro en el propio panel),
+ * «Tus sugerencias» (estado del grupo efectivo) y «En esto estamos trabajando» (zona pública; oculta si no hay nada). `SuggestionsView` es presentacional; `SuggestionsScreen` es el contenedor.
+ *
+ * Todo texto del usuario, del personaje y de los títulos públicos se pinta SOLO como texto (sin inyección de HTML; REQ-SUG22-013). Nada va a ningún almacén del navegador: ni el texto
+ * escrito ni las URLs firmadas de las fotos (vencen). Foco: error de vacío -> caja; confirmación -> nombre del personaje; «Enviar otra» -> caja.
+ *
+ * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003, INV-022-005
+ */
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
+import {
+  SuggestionsApiError,
+  SUGGESTIONS_DISABLED_CODE,
+  createSuggestionsApi,
+  type MySuggestionData,
+  type RoadmapItemData,
+  type SuggestionSentData,
+  type SuggestionsApi,
+  type SuggestionsConfigData,
+} from '../suggestions-api.ts';
+import {
+  MY_SUGGESTIONS_TITLE,
+  ROADMAP_STAGE,
+  ROADMAP_TITLE,
+  SUGGESTIONS_CONSENT_FAILED,
+  SUGGESTIONS_CONSENT_OFF,
+  SUGGESTIONS_CONSENT_ON,
+  SUGGESTIONS_NOTICE_ACCEPT,
+  SUGGESTIONS_NOTICE_CLOSING,
+  SUGGESTIONS_NOTICE_INTRO,
+  SUGGESTIONS_NOTICE_SECTIONS,
+  SUGGESTIONS_NOTICE_TITLE,
+  SUGGESTIONS_NOTICE_VERSION,
+  SUGGESTIONS_TITLE,
+  SUGGESTIONS_WITHDRAW,
+  SUGGESTIONS_WITHDRAW_CONFIRM_BODY,
+  SUGGESTIONS_WITHDRAW_CONFIRM_TITLE,
+  SUGGESTIONS_WITHDRAW_CONFIRM_YES,
+  SUGGESTIONS_WITHDRAW_FAILED,
+  SUGGESTION_ALT_HEADER,
+  SUGGESTION_HELP,
+  SUGGESTION_LABEL,
+  SUGGESTION_LOAD_FAILED,
+  SUGGESTION_NOTICE_OUTDATED_TEXT,
+  SUGGESTION_RETRY,
+  SUGGESTION_SEND,
+  SUGGESTION_SEND_ANOTHER,
+  SUGGESTION_SENT_SR,
+  counterAnnouncement,
+  counterSr,
+  counterText,
+  counterWarning,
+  operatorAlt,
+  quotaState,
+  sendFailureView,
+  statusLabel,
+  validateBeforeSend,
+  type QuotaState,
+  type SendFailure,
+} from '../suggestions-view.ts';
+import { RETENTION_BULLETS, RETENTION_TITLE } from '../assistant-view.ts';
+import { useDialogFocus } from '../dialog-focus.ts';
+import { Button } from './Field.tsx';
+import { StatusBubble } from './StatusBubble.tsx';
+
+export type SuggestionsPhase = 'LOADING' | 'LOAD_ERROR' | 'READY';
+const RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const CARD = 'grid min-w-0 gap-4 rounded-hero border border-white/80 bg-white/70 p-5 shadow-xl sm:p-8';
+
+export interface SuggestionsConsentProps {
+  readonly granted: boolean;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly noticeOutdated: boolean;
+  readonly confirmWithdraw: boolean;
+  readonly onAccept: () => void;
+  readonly onAskWithdraw: () => void;
+  readonly onConfirmWithdraw: () => void;
+  readonly onCancelWithdraw: () => void;
+}
+
+export interface SuggestionsViewProps {
+  readonly idPrefix: string;
+  readonly phase: SuggestionsPhase;
+  readonly config: SuggestionsConfigData | null;
+  readonly text: string;
+  readonly onText: (value: string) => void;
+  readonly fieldError: string | null;
+  readonly failure: SendFailure | null;
+  readonly pending: boolean;
+  readonly sent: SuggestionSentData | null;
+  /** Estado de cupos vigente (la respuesta de un envío o un 429 lo actualizan sin recargar). */
+  readonly quota: QuotaState;
+  readonly consent: SuggestionsConsentProps | null;
+  readonly mine: readonly MySuggestionData[];
+  readonly roadmap: readonly RoadmapItemData[];
+  readonly onSubmit: () => void;
+  readonly onRetry: () => void;
+  readonly onAnother: () => void;
+  readonly onReload: () => void;
+  readonly textareaRef?: RefObject<HTMLTextAreaElement>;
+  readonly nameRef?: RefObject<HTMLHeadingElement>;
+}
+
+function NoticeBlock({ id }: { readonly id: string }): JSX.Element {
+  return (
+    <div className="grid gap-2 rounded-block border border-hairline bg-white p-4">
+      <h3 id={`${id}-notice-title`} className="font-display text-xl text-midnight">
+        {SUGGESTIONS_NOTICE_TITLE}
+      </h3>
+      <p className="text-sm text-slate-800">{SUGGESTIONS_NOTICE_INTRO}</p>
+      <ul className="grid list-disc gap-2 pl-5 text-sm text-slate-800" aria-labelledby={`${id}-notice-title`}>
+        {SUGGESTIONS_NOTICE_SECTIONS.map((s) => (
+          <li key={s.lead}>
+            <strong>{s.lead}</strong> {s.text}
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-slate-800">{SUGGESTIONS_NOTICE_CLOSING}</p>
+    </div>
+  );
+}
+
+function ConsentBlock({ id, consent }: { readonly id: string; readonly consent: SuggestionsConsentProps }): JSX.Element {
+  const { dialogRef, triggerRef } = useDialogFocus(consent.confirmWithdraw);
+  return (
+    <section aria-labelledby={`${id}-privacy-title`} className="grid min-w-0 gap-3">
+      <h2 id={`${id}-privacy-title`} className="font-display text-2xl tracking-tight text-midnight">
+        Aviso de privacidad
+      </h2>
+      {consent.noticeOutdated ? <StatusBubble variant="warning">{SUGGESTION_NOTICE_OUTDATED_TEXT}</StatusBubble> : null}
+      {consent.granted ? (
+        <>
+          <p className="text-sm text-slate-800">{SUGGESTIONS_CONSENT_ON}</p>
+          <details className="rounded-block border border-hairline bg-white p-3">
+            <summary className={`min-h-12 cursor-pointer rounded-full px-2 py-3 text-sm font-semibold text-primary ${RING}`}>{RETENTION_TITLE}</summary>
+            <ul className="mt-2 grid list-disc gap-2 pl-5 text-sm text-slate-800">
+              {RETENTION_BULLETS.map((b) => (
+                <li key={b.lead}>
+                  <strong>{b.lead}</strong> {b.text}
+                </li>
+              ))}
+            </ul>
+          </details>
+          {consent.confirmWithdraw ? (
+            <div ref={dialogRef} tabIndex={-1} role="group" aria-labelledby={`${id}-withdraw-title`} className={`grid gap-2 rounded-block border-2 border-danger bg-white p-4 ${RING}`}>
+              <p id={`${id}-withdraw-title`} className="text-sm font-semibold text-slate-900">
+                {SUGGESTIONS_WITHDRAW_CONFIRM_TITLE}
+              </p>
+              <p className="text-sm text-slate-800">{SUGGESTIONS_WITHDRAW_CONFIRM_BODY}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="danger" disabled={consent.busy} onClick={consent.onConfirmWithdraw}>
+                  {SUGGESTIONS_WITHDRAW_CONFIRM_YES}
+                </Button>
+                <Button variant="secondary" onClick={consent.onCancelWithdraw}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div ref={triggerRef}>
+              <Button variant="secondary" disabled={consent.busy} onClick={consent.onAskWithdraw}>
+                {SUGGESTIONS_WITHDRAW}
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-slate-800">{SUGGESTIONS_CONSENT_OFF}</p>
+          <NoticeBlock id={id} />
+          <div>
+            <Button variant="secondary" disabled={consent.busy || consent.noticeOutdated} onClick={consent.onAccept}>
+              {SUGGESTIONS_NOTICE_ACCEPT}
+            </Button>
+          </div>
+        </>
+      )}
+      {consent.error === null ? null : <StatusBubble variant="error">{consent.error}</StatusBubble>}
+    </section>
+  );
+}
+
+/** Vista presentacional (sin red ni efectos): la reutilizan las pruebas de render estático. */
+export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
+  const { idPrefix: id, config, text, quota, failure, sent } = props;
+  const [photoBroken, setPhotoBroken] = useState(false);
+  const [operatorPhotoBroken, setOperatorPhotoBroken] = useState(false);
+  if (props.phase === 'LOADING') {
+    return (
+      <section aria-labelledby={`${id}-title`} className={CARD} aria-busy="true">
+        <h2 id={`${id}-title`} className="font-display text-3xl tracking-tight text-midnight">
+          {SUGGESTIONS_TITLE}
+        </h2>
+        <StatusBubble variant="guide">Cargando…</StatusBubble>
+      </section>
+    );
+  }
+  if (props.phase === 'LOAD_ERROR' || config === null) {
+    return (
+      <section aria-labelledby={`${id}-title`} className={CARD}>
+        <h2 id={`${id}-title`} className="font-display text-3xl tracking-tight text-midnight">
+          {SUGGESTIONS_TITLE}
+        </h2>
+        <StatusBubble variant="error">{SUGGESTION_LOAD_FAILED}</StatusBubble>
+        <div>
+          <Button variant="secondary" onClick={props.onReload}>
+            {SUGGESTION_RETRY}
+          </Button>
+        </div>
+      </section>
+    );
+  }
+  const max = config.textMaxChars;
+  const count = text.length;
+  const blocked = quota.kind !== 'OPEN';
+  const warning = counterWarning(count, max);
+  const announce = counterAnnouncement(count, max);
+  const error = props.fieldError;
+  const describedBy = [`${id}-help`, `${id}-count`, error === null ? null : `${id}-error`, blocked ? `${id}-reason` : null].filter((x): x is string => x !== null).join(' ');
+  return (
+    <div className="grid min-w-0 gap-6">
+      <section aria-labelledby={`${id}-title`} className={CARD}>
+        <div className="grid min-w-0 gap-3">
+          <h2 id={`${id}-title`} className="font-display text-3xl tracking-tight text-midnight">
+            {SUGGESTIONS_TITLE}
+          </h2>
+          {config.headerPhotoUrl === null || photoBroken ? null : (
+            <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="aspect-video w-full rounded-block object-cover" />
+          )}
+          <p className="max-w-prose text-base text-midnight/80">{config.headerText}</p>
+        </div>
+
+        {sent === null ? (
+          <form
+            aria-label="Enviar una sugerencia"
+            noValidate
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              props.onSubmit();
+            }}
+            className="grid min-w-0 gap-3"
+          >
+            {blocked ? <StatusBubble variant="warning">{quota.text}</StatusBubble> : null}
+            <div className="grid gap-1">
+              <label htmlFor={`${id}-text`} className="text-sm font-semibold text-slate-800">
+                {SUGGESTION_LABEL}
+              </label>
+              <p id={`${id}-help`} className="text-xs text-text-muted">
+                {SUGGESTION_HELP(max)}
+              </p>
+              <textarea
+                id={`${id}-text`}
+                ref={props.textareaRef}
+                name="texto"
+                rows={5}
+                maxLength={max}
+                value={text}
+                disabled={blocked || props.pending}
+                aria-invalid={error === null ? undefined : true}
+                aria-describedby={describedBy}
+                onChange={(e) => props.onText(e.target.value)}
+                className={`min-h-[140px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
+              />
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                {error === null ? null : <StatusBubble variant="error" id={`${id}-error`}>{error}</StatusBubble>}
+                <p id={`${id}-count`} className={`ml-auto text-xs tabular-nums ${warning === null ? 'text-text-muted' : 'font-semibold text-amber-900'}`}>
+                  <span aria-hidden="true">{counterText(count, max)}</span>
+                  <span className="sr-only">{counterSr(count, max)}</span>
+                  {warning === null ? null : <span className="ml-2">{warning}</span>}
+                </p>
+              </div>
+              {blocked ? (
+                <p id={`${id}-reason`} className="text-sm text-text-muted">
+                  {quota.reason}
+                </p>
+              ) : null}
+            </div>
+            {failure === null || failure.kind === 'DISABLED' || failure.kind === 'QUOTA' ? null : <StatusBubble variant="error">{failure.text}</StatusBubble>}
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={blocked || props.pending}>
+                {SUGGESTION_SEND}
+              </Button>
+              {failure?.kind === 'GENERIC' ? (
+                <Button variant="secondary" onClick={props.onRetry} disabled={props.pending}>
+                  {SUGGESTION_RETRY}
+                </Button>
+              ) : null}
+            </div>
+            <p className="sr-only" aria-live="polite">
+              {announce ?? ''}
+            </p>
+          </form>
+        ) : (
+          <div className="grid min-w-0 gap-4">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-[10rem_1fr] sm:items-start">
+              {sent.operator.photoUrl === null || operatorPhotoBroken ? null : (
+                <img src={sent.operator.photoUrl} alt={operatorAlt(sent.operator.name)} width={320} height={400} loading="lazy" referrerPolicy="no-referrer" onError={() => setOperatorPhotoBroken(true)} className="aspect-[4/5] w-40 max-w-full rounded-block object-cover" />
+              )}
+              <div className="grid min-w-0 gap-2">
+                <h3 ref={props.nameRef} tabIndex={-1} className={`font-display text-2xl text-midnight ${RING}`}>
+                  <span className="sr-only">{SUGGESTION_SENT_SR} </span>
+                  {sent.operator.name}
+                </h3>
+                <p className="max-w-prose text-base text-midnight/80">{sent.operator.message}</p>
+              </div>
+            </div>
+            <div>
+              <Button variant="secondary" onClick={props.onAnother}>
+                {SUGGESTION_SEND_ANOTHER}
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {props.consent === null ? null : (
+        <div className={CARD}>
+          <ConsentBlock id={id} consent={props.consent} />
+        </div>
+      )}
+
+      {props.mine.length === 0 ? null : (
+        <section aria-labelledby={`${id}-mine-title`} className={CARD}>
+          <h2 id={`${id}-mine-title`} className="font-display text-2xl tracking-tight text-midnight">
+            {MY_SUGGESTIONS_TITLE}
+          </h2>
+          <ul className="grid gap-3">
+            {props.mine.map((m) => (
+              <li key={m.id} className="grid gap-1 rounded-block border border-hairline bg-white p-3">
+                <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{m.text}</p>
+                <p className="text-xs text-text-muted">
+                  <span className="font-semibold">{statusLabel(m.status)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {props.roadmap.length === 0 ? null : (
+        <section aria-labelledby={`${id}-roadmap-title`} className={CARD}>
+          <h2 id={`${id}-roadmap-title`} className="font-display text-2xl tracking-tight text-midnight">
+            {ROADMAP_TITLE}
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {props.roadmap.map((item) => (
+              <li key={`${item.status}:${item.publicTitle}`} className="grid gap-2 rounded-block border border-hairline bg-white p-4">
+                <p className="text-base font-semibold text-midnight">{item.publicTitle}</p>
+                <p className="flex flex-wrap gap-2 text-xs font-semibold">
+                  <span className="rounded-full border border-hairline bg-clay px-2 py-1 text-slate-800">{item.category}</span>
+                  <span className="rounded-full border border-hairline bg-meadow px-2 py-1 text-forest">{ROADMAP_STAGE[item.status]}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export interface SuggestionsScreenProps {
+  readonly idPrefix?: string;
+  readonly api?: SuggestionsApi;
+  /** La función está apagada (404 uniforme): quien monta la pantalla la oculta (redirige a Mascotas). */
+  readonly onDisabled?: () => void;
+}
+
+/** Contenedor: carga la configuración (cupos y cabecera), el consentimiento, las propias y la zona pública; envía, concede y retira. Sin almacenamiento del navegador. */
+export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: SuggestionsScreenProps): JSX.Element {
+  const reactId = useId();
+  const id = idPrefix ?? `sug-${reactId.replace(/:/g, '')}`;
+  const api = useMemo(() => injected ?? createSuggestionsApi(), [injected]);
+  const [phase, setPhase] = useState<SuggestionsPhase>('LOADING');
+  const [config, setConfig] = useState<SuggestionsConfigData | null>(null);
+  const [granted, setGranted] = useState(false);
+  const [noticeOutdated, setNoticeOutdated] = useState(false);
+  const [mine, setMine] = useState<readonly MySuggestionData[]>([]);
+  const [roadmap, setRoadmap] = useState<readonly RoadmapItemData[]>([]);
+  const [text, setText] = useState('');
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<SendFailure | null>(null);
+  const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState<SuggestionSentData | null>(null);
+  const [remaining, setRemaining] = useState<{ daily: number; pending: number } | null>(null);
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const [reloads, setReloads] = useState(0);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const focusField = useRef(false);
+
+  const handleDisabled = (error: unknown): boolean => {
+    if (error instanceof SuggestionsApiError && error.code === SUGGESTIONS_DISABLED_CODE) {
+      onDisabled?.();
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    setPhase('LOADING');
+    void (async () => {
+      try {
+        const c = await api.config();
+        if (cancelled) return;
+        setConfig(c);
+        setRemaining({ daily: c.dailyRemaining, pending: c.pendingRemaining });
+        setNoticeOutdated(c.noticeVersion !== SUGGESTIONS_NOTICE_VERSION);
+        setPhase('READY');
+        // El resto es complementario: un fallo no tumba la pantalla (la zona pública y «Tus sugerencias» simplemente no aparecen).
+        const [consent, own, road] = await Promise.allSettled([api.getConsent(), api.mine(), api.roadmap()]);
+        if (cancelled) return;
+        if (consent.status === 'fulfilled') setGranted(consent.value.granted);
+        if (own.status === 'fulfilled') setMine(own.value);
+        if (road.status === 'fulfilled') setRoadmap(road.value);
+      } catch (error) {
+        if (cancelled || handleDisabled(error)) return;
+        setPhase('LOAD_ERROR');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // handleDisabled solo usa onDisabled; recargar = nueva lectura.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, reloads]);
+
+  useEffect(() => {
+    if (focusField.current && textareaRef.current !== null && sent === null) {
+      focusField.current = false;
+      textareaRef.current.focus();
+    }
+  });
+  useEffect(() => {
+    if (sent !== null) nameRef.current?.focus();
+  }, [sent]);
+
+  const quota: QuotaState = config === null || remaining === null ? { kind: 'OPEN' } : quotaState({ dailyLimit: config.dailyLimit, dailyRemaining: remaining.daily, pendingCap: config.pendingCap, pendingRemaining: remaining.pending });
+
+  const submit = async (): Promise<void> => {
+    if (config === null || pending) return;
+    const invalid = validateBeforeSend(text);
+    if (invalid !== null) {
+      setFieldError(invalid);
+      setFailure(null);
+      focusField.current = true;
+      return;
+    }
+    setFieldError(null);
+    setFailure(null);
+    setPending(true);
+    try {
+      const result = await api.send(text);
+      setSent(result);
+      setRemaining({ daily: result.dailyRemaining, pending: result.pendingRemaining });
+      setText('');
+      // La lista propia se refresca sin bloquear la confirmación.
+      void api
+        .mine()
+        .then(setMine)
+        .catch(() => undefined);
+    } catch (error) {
+      const view = sendFailureView(error, config);
+      if (view.kind === 'DISABLED') {
+        onDisabled?.();
+      } else if (view.kind === 'QUOTA') {
+        setRemaining(view.state === 'DAILY' ? { daily: 0, pending: remaining?.pending ?? 0 } : { daily: remaining?.daily ?? 0, pending: 0 });
+        setFailure(view);
+      } else {
+        setFailure(view);
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const consent: SuggestionsConsentProps = {
+    granted,
+    busy: consentBusy,
+    error: consentError,
+    noticeOutdated,
+    confirmWithdraw,
+    onAccept: () => {
+      setConsentBusy(true);
+      setConsentError(null);
+      api
+        .grantConsent(SUGGESTIONS_NOTICE_VERSION)
+        .then((c) => setGranted(c.granted))
+        .catch((error: unknown) => {
+          if (error instanceof SuggestionsApiError && error.code === 'ERR-SUG-NOTICE-OUTDATED') setNoticeOutdated(true);
+          else if (!handleDisabled(error)) setConsentError(SUGGESTIONS_CONSENT_FAILED);
+        })
+        .finally(() => setConsentBusy(false));
+    },
+    onAskWithdraw: () => {
+      setConsentError(null);
+      setConfirmWithdraw(true);
+    },
+    onCancelWithdraw: () => setConfirmWithdraw(false),
+    onConfirmWithdraw: () => {
+      setConsentBusy(true);
+      api
+        .withdrawConsent(SUGGESTIONS_NOTICE_VERSION)
+        .then((c) => {
+          setGranted(c.granted);
+          setConfirmWithdraw(false);
+        })
+        .catch(() => setConsentError(SUGGESTIONS_WITHDRAW_FAILED))
+        .finally(() => setConsentBusy(false));
+    },
+  };
+
+  return (
+    <SuggestionsView
+      idPrefix={id}
+      phase={phase}
+      config={config}
+      text={text}
+      onText={(value) => {
+        setText(value);
+        if (fieldError !== null) setFieldError(null);
+      }}
+      fieldError={fieldError}
+      failure={failure}
+      pending={pending}
+      sent={sent}
+      quota={quota}
+      consent={config === null ? null : consent}
+      mine={mine}
+      roadmap={roadmap}
+      onSubmit={() => void submit()}
+      onRetry={() => void submit()}
+      onAnother={() => {
+        setSent(null);
+        setFailure(null);
+        focusField.current = true;
+      }}
+      onReload={() => setReloads((n) => n + 1)}
+      textareaRef={textareaRef}
+      nameRef={nameRef}
+    />
+  );
+}

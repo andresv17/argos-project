@@ -21,6 +21,8 @@ import { UserAvatar } from '../components/UserAvatar.tsx';
 import { Icon } from '../components/icons.tsx';
 import { createCoOwnershipApi, type CoOwnerInvitationView, type OwnerRequestItem } from '../co-ownership-api.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
+import { createSuggestionsApi } from '../suggestions-api.ts';
+import { SUGGESTIONS_NAV_LABEL, SUGGESTIONS_ROUTE } from '../suggestions-view.ts';
 import { unwrap } from '../api.ts';
 import { useIdleNotice, WARNING_LEAD_MINUTES } from '../idle-notice.ts';
 import { BRAND_NAME } from '../brand.ts';
@@ -58,7 +60,7 @@ export function useUserAvatar(): UserAvatarState {
   return useContext(UserAvatarContext);
 }
 
-export function ShellHeader({ displayName, pendingRequests, householdCount = 0, avatarVersion = null, avatarFocus = null, onLogout }: {
+export function ShellHeader({ displayName, pendingRequests, householdCount = 0, avatarVersion = null, avatarFocus = null, suggestionsEnabled = false, onLogout }: {
   readonly displayName: string;
   /** Resultado de `countPendingRequests`: la insignia «Solicitudes» solo se pinta con n > 0. */
   readonly pendingRequests: number;
@@ -66,6 +68,8 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
   /** Versión de la foto de perfil de la propia cuenta (011); ausente o `null` = iniciales. */
   readonly avatarVersion?: number | null;
   readonly avatarFocus?: AvatarFocusValue | null;
+  /** 022 (T3315, REQ-SUG22-010): «Sugerencias» entre «Respaldo» y «Acerca de» solo con la función encendida; apagada (404 uniforme) la entrada NO existe (sin gris). */
+  readonly suggestionsEnabled?: boolean;
   readonly onLogout: () => void;
 }): JSX.Element {
   // 019 (draft 1, D-C de Neo): barra flotante oscura con efecto vidrio; activo = fondo blanco/10, texto blanco y icono lima; inactivo blanco/70. Iconos locales (sin CDN).
@@ -130,6 +134,16 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
             </>
           )}
         </NavLink>
+        {suggestionsEnabled ? (
+          <NavLink to={SUGGESTIONS_ROUTE} className={link}>
+            {({ isActive }) => (
+              <>
+                <Icon name="lightbulb" className={iconClass({ isActive })} />
+                {SUGGESTIONS_NAV_LABEL}
+              </>
+            )}
+          </NavLink>
+        ) : null}
         <NavLink to="/acerca-de" className={link}>
           Acerca de
         </NavLink>
@@ -247,6 +261,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const [householdCount, setHouseholdCount] = useState(0);
   const [avatarVersion, setAvatarVersion] = useState<number | null>(null);
   const [avatarFocus, setAvatarFocus] = useState<AvatarFocusValue | null>(null);
+  const [suggestionsEnabled, setSuggestionsEnabled] = useState(false);
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
@@ -294,6 +309,21 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       cancelled = true;
     };
   }, []);
+  // 022 (T3315): la entrada «Sugerencias» existe solo si `GET /api/suggestions/config` responde 200 (404 uniforme o cualquier fallo = oculta, sin error visible).
+  useEffect(() => {
+    let cancelled = false;
+    createSuggestionsApi()
+      .config()
+      .then(() => {
+        if (!cancelled) setSuggestionsEnabled(true);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestionsEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const onLogout = (): void => {
     void session.logout().then(() => navigate('/login', { replace: true }));
   };
@@ -302,7 +332,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       <UserAvatarContext.Provider value={{ avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus }}>
       <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
-        <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} avatarFocus={avatarFocus} onLogout={onLogout} />
+        <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} avatarFocus={avatarFocus} suggestionsEnabled={suggestionsEnabled} onLogout={onLogout} />
         {/* Drafts 1 y 3..8 (019): todo el portal va directo sobre el fondo crema, sin marco blanco (T2641..T2650). */}
         <div className="mx-auto max-w-7xl p-2 sm:p-4">
           {accountChanged ? (

@@ -19,6 +19,7 @@ import { AppShell } from './pages/AppShell.tsx';
 import { LoginPage, RegisterPage } from './pages/AuthPages.tsx';
 import { ChooseUsernamePage } from './pages/ChooseUsernamePage.tsx';
 import { BackupPage } from './pages/BackupPage.tsx';
+import { SuggestionsPage } from './pages/SuggestionsPage.tsx';
 import { HouseholdsPage } from './pages/HouseholdsPage.tsx';
 import { SessionUnverifiedPage } from './pages/SessionUnverifiedPage.tsx';
 import { PetsPage } from './pages/PetsPage.tsx';
@@ -63,6 +64,7 @@ export function AppRoutes(): JSX.Element {
       <Route path="/households" element={<Guard><AppShell><HouseholdsPage /></AppShell></Guard>} />
       <Route path="/solicitudes" element={<Guard><AppShell><SolicitudesPage /></AppShell></Guard>} />
       <Route path="/backup" element={<Guard><AppShell><BackupPage /></AppShell></Guard>} />
+      <Route path="/sugerencias" element={<Guard><AppShell><SuggestionsPage /></AppShell></Guard>} />
       <Route path="/cuenta" element={<Guard><AppShell><AccountPage /></AppShell></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
