@@ -1,0 +1,70 @@
+/**
+ * Puertos de persistencia de Sugerencias (022, Bloque F, #34; T3311; REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-012, INV-022-008): `suggestion_groups`, `suggestions` y `suggestion_operators`.
+ * Solo se obtienen dentro de `UnitOfWorkPort.runInTransaction`; todo es `Promise` (INV-ARCH-005). Filas en camelCase; marcas ISO UTC. SIN identidad de operador en la BD: `suggestions` no referencia
+ * al personaje mostrado y `suggestion_operators` guarda solo nombre de presentacion, mensaje y foto (decision 10).
+ *
+ * @implements REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-012, INV-022-008, INV-ARCH-005
+ */
+import type { ClassificationStatus, SuggestionCategory, SuggestionPriority, SuggestionStatus } from '../../domain/suggestions/suggestion-groups.ts';
+
+export interface SuggestionGroupRow {
+  readonly id: string;
+  readonly status: SuggestionStatus;
+  readonly priority: SuggestionPriority | null;
+  readonly category: SuggestionCategory;
+  /** Titulo generado o recortado del cuerpo (texto derivado del autor; solo `/admin`). */
+  readonly title: string | null;
+  /** Titulo publico curado por el administrador; `null` = no publico. */
+  readonly publicTitle: string | null;
+  readonly mergedInto: string | null;
+  readonly embedding: readonly number[] | null;
+  readonly classificationStatus: ClassificationStatus;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface SuggestionRow {
+  readonly id: string;
+  readonly userId: string;
+  readonly groupId: string;
+  /** Texto original (dato personal indirecto): solo `/admin` sin autor ni correo y el propio usuario. */
+  readonly body: string;
+  readonly createdAt: string;
+}
+
+export interface SuggestionOperatorRow {
+  readonly id: string;
+  readonly name: string;
+  readonly message: string;
+  readonly photoObjectId: string | null;
+  readonly position: number;
+  readonly active: boolean;
+  readonly createdAt: string;
+}
+
+export interface SuggestionGroupRepository {
+  insert(row: SuggestionGroupRow): Promise<void>;
+  find(id: string): Promise<SuggestionGroupRow | null>;
+  /** Filas de los ids existentes (los ausentes se omiten). */
+  findMany(ids: readonly string[]): Promise<SuggestionGroupRow[]>;
+  update(row: SuggestionGroupRow): Promise<void>;
+}
+
+export interface SuggestionRepository {
+  /**
+   * Bloqueo por usuario (EDGE-022-006): serializa los envios del mismo usuario dentro de la transaccion (PostgreSQL: `SELECT ... FOR UPDATE` sobre la cuenta; SQLite y memoria ya serializan las
+   * escrituras en `BEGIN IMMEDIATE` / cola). Debe llamarse ANTES de contar los cupos.
+   */
+  lockUser(userId: string): Promise<void>;
+  insert(row: SuggestionRow): Promise<void>;
+  /** Sugerencias del usuario creadas en `[fromIso, toIso)` (cupo diario por dia civil Bogota). */
+  countCreatedBetween(userId: string, fromIso: string, toIso: string): Promise<number>;
+  /** `groupId` de CADA sugerencia del usuario (con repeticion): base del cupo de pendientes derivado. */
+  groupIdsOfUser(userId: string): Promise<string[]>;
+}
+
+export interface SuggestionOperatorRepository {
+  insert(row: SuggestionOperatorRow): Promise<void>;
+  /** Orden por `position`, luego `createdAt`, luego `id`. */
+  list(): Promise<SuggestionOperatorRow[]>;
+}

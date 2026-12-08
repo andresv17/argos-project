@@ -1,0 +1,98 @@
+/**
+ * Repositorios SQLite de Sugerencias (022, Bloque F, T3311; migracion 0058). Todo corre dentro del `BEGIN IMMEDIATE` de la unidad de trabajo (las escrituras de dos transacciones se serializan: el
+ * bloqueo por usuario esta implicito); SQL parametrizado sin interpolacion. SIN identidad de operador en la BD (decision 10).
+ *
+ * @implements REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-012, INV-022-008, INV-ARCH-005
+ */
+import type { SuggestionGroupRepository, SuggestionGroupRow, SuggestionOperatorRepository, SuggestionOperatorRow, SuggestionRepository } from '../../../application/ports/suggestions.port.ts';
+import type { SqliteDatabase } from './sqlite-database.ts';
+
+interface GroupDbRow {
+  id: string;
+  status: SuggestionGroupRow['status'];
+  priority: SuggestionGroupRow['priority'];
+  category: SuggestionGroupRow['category'];
+  title: string | null;
+  public_title: string | null;
+  merged_into: string | null;
+  embedding: string | null;
+  classification_status: SuggestionGroupRow['classificationStatus'];
+  created_at: string;
+  updated_at: string;
+}
+const toGroup = (r: GroupDbRow): SuggestionGroupRow => ({
+  id: r.id,
+  status: r.status,
+  priority: r.priority,
+  category: r.category,
+  title: r.title,
+  publicTitle: r.public_title,
+  mergedInto: r.merged_into,
+  embedding: r.embedding === null ? null : (JSON.parse(r.embedding) as number[]),
+  classificationStatus: r.classification_status,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, merged_into, embedding, classification_status, created_at, updated_at';
+
+export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionGroupRepository {
+  const insert = db.prepare(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const update = db.prepare('UPDATE suggestion_groups SET status = ?, priority = ?, category = ?, title = ?, public_title = ?, merged_into = ?, embedding = ?, classification_status = ?, updated_at = ? WHERE id = ?');
+  const select = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE id = ?`);
+  const embeddingOf = (e: SuggestionGroupRow['embedding']): string | null => (e === null ? null : JSON.stringify(e));
+  return {
+    async insert(g) {
+      insert.run(g.id, g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.createdAt, g.updatedAt);
+    },
+    async find(id) {
+      const row = select.get(id);
+      return row === undefined ? null : toGroup(row);
+    },
+    async findMany(ids) {
+      const found: SuggestionGroupRow[] = [];
+      for (const id of new Set(ids)) {
+        const row = select.get(id);
+        if (row !== undefined) found.push(toGroup(row));
+      }
+      return found;
+    },
+    async update(g) {
+      update.run(g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.updatedAt, g.id);
+    },
+  };
+}
+
+export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionRepository {
+  const insert = db.prepare('INSERT INTO suggestions (id, user_id, group_id, body, created_at) VALUES (?, ?, ?, ?, ?)');
+  const count = db.prepare<[string, string, string], { n: number }>('SELECT COUNT(*) AS n FROM suggestions WHERE user_id = ? AND created_at >= ? AND created_at < ?');
+  const groups = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE user_id = ? ORDER BY created_at, id');
+  return {
+    async lockUser() {
+      /* BEGIN IMMEDIATE de la unidad de trabajo ya serializa las escrituras */
+    },
+    async insert(s) {
+      insert.run(s.id, s.userId, s.groupId, s.body, s.createdAt);
+    },
+    async countCreatedBetween(userId, fromIso, toIso) {
+      return count.get(userId, fromIso, toIso)?.n ?? 0;
+    },
+    async groupIdsOfUser(userId) {
+      return groups.all(userId).map((r) => r.group_id);
+    },
+  };
+}
+
+export function sqliteSuggestionOperatorRepository(db: SqliteDatabase): SuggestionOperatorRepository {
+  const insert = db.prepare('INSERT INTO suggestion_operators (id, name, message, photo_object_id, position, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const list = db.prepare<[], { id: string; name: string; message: string; photo_object_id: string | null; position: number; active: number; created_at: string }>(
+    'SELECT id, name, message, photo_object_id, position, active, created_at FROM suggestion_operators ORDER BY position, created_at, id',
+  );
+  return {
+    async insert(o) {
+      insert.run(o.id, o.name, o.message, o.photoObjectId, o.position, o.active ? 1 : 0, o.createdAt);
+    },
+    async list() {
+      return list.all().map((r): SuggestionOperatorRow => ({ id: r.id, name: r.name, message: r.message, photoObjectId: r.photo_object_id, position: r.position, active: r.active === 1, createdAt: r.created_at }));
+    },
+  };
+}

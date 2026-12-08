@@ -80,7 +80,7 @@ describe('T3310 grupo efectivo y cupo de pendientes derivado [REQ-SUG22-009, EDG
   });
   it('cuenta solo sugerencias cuyo grupo efectivo esta en Pending Review; al pasar el destino a Planned/In Progress/Done/Declined el cupo se libera', () => {
     const own = ['A', 'B', 'D', 'D'];
-    for (const [status, pending] of [['Pending Review', 4], ['Planned', 1], ['In Progress', 1], ['Done', 1], ['Declined', 1]] as const) {
+    for (const [status, pending] of [['Pending Review', 4], ['Planned', 2], ['In Progress', 2], ['Done', 2], ['Declined', 2]] as const) {
       const m = map(g('A', 'Duplicate / Grouped', 'C'), g('B', 'Duplicate / Grouped', 'C'), g('C', status), g('D', 'Pending Review'));
       expect(countPendingForUser(own, m), status).toBe(pending);
     }

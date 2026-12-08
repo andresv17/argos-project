@@ -44,12 +44,12 @@ describe('migraciones de la IA: aditivas, numeracion reservada y forma [REQ-IAD2
     expect(src('infrastructure/persistence/sqlite/sqlite-ai-repositories.ts')).toMatch(/DELETE FROM ai_consents WHERE user_id = \? AND purpose = \?/);
     expect(src('infrastructure/persistence/postgres/postgres-ai-repositories.ts')).toMatch(/DELETE FROM ai_consents WHERE user_id = \$1 AND purpose = \$2/);
   });
-  it('numeracion libre y sin huecos: SQLite termina en 0057 y PostgreSQL en 0053', () => {
+  it('numeracion libre y sin huecos: SQLite llega a 0057 y PostgreSQL a 0053 (la 0058/0054 de suggestions, 022 F, la cubre t3311)', () => {
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
     for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
-    expect(sqlite.slice(-2)).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
-    expect(pg.slice(-2)).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
+    expect(sqlite.slice(-3, -1)).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
+    expect(pg.slice(-3, -1)).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
   });
   it('[INV-022-009] ai_consents lleva FK a la cuenta con ON DELETE CASCADE; ai_usage no tiene FK (clave OWNER en texto)', () => {
     for (const p of [join(DEFAULT_MIGRATIONS_DIR, '0057_ai_consents.sql'), fileURLToPath(new URL('0053_ai_consents.sql', PG_DIR))]) {
