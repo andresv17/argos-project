@@ -9,6 +9,8 @@
 
 **Firmado:** `openapi/suggestions-0.3.0.openapi.yaml` 0.3.0 `APPROVED` (Neo, Nivel 2, orden literal 2026-12-08): enmienda aditiva MINOR de `suggestions` 0.2.0 (ver `suggestions-0.3.0.amendment.md`): `POST /api/admin/suggestions/cleanup` (solo `SUPER_ADMIN`, alcance `GROUPS`/`ALL` con frase, borrado completo vía `reconcileSuggestionGroups`, cupo liberado al instante, auditoría `SUGGESTION_CLEANUP` sin PII, error `ERR-SUG-CLEANUP-NOT-CONFIRMED` 422). Sin compilar (`/keymaker`).
 
+**Redactado:** `openapi/ai-assistant-0.3.0.openapi.yaml` 0.3.0 `DRAFT` (T3380, Architect 2026-12-08, orden literal de Neo; firma de Neo en T3381): `POST /api/shared/{token}/assistant` y `GET /api/shared/{token}/assistant/status` públicos por token de 005, cuota propia `ai.vet.daily_quota` (10/día por hash de token e IP), `404` uniforme con `ai.vet.enabled` apagado, autoridad del creador revalidada por pregunta, `ERR-VET-QUOTA-EXCEEDED`/`ERR-VET-UNAVAILABLE` (ver `ai-assistant-0.3.0.amendment.md`) y admin 1.11.0 `DRAFT` `openapi/admin-ai-vet-parameters.openapi.yaml` (+`ai.vet.enabled`, `ai.vet.daily_quota`; ver `admin-ai-vet-parameters.amendment.md`). Sin compilar.
+
 No hay contratos escritos todavía: su forma depende de D22-05, D22-07 y D22-16 (ya aprobadas; D22-06 A activa con el Bloque G, reactivado por Neo). Cada uno nace `DRAFT` por tarea `[CONTRACT]` de `/architect` y solo Neo lo pasa a `APPROVED`. Nada de esto toca `specs/001..021/contracts/**` ni `src/generated/**`.
 
 | Contrato | Tarea | Contenido previsto |

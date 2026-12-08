@@ -1,0 +1,56 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (claves ai.vet.* del catalogo de parametros de /admin, admin 1.11.0)
+  version: 1.11.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (T3380, Bloque G), DRAFT: enmienda MINOR aditiva 1.10.0 -> 1.11.0 del contrato de administracion (contracts/admin-ai-vet-parameters.amendment.md).
+    Archivo NUEVO, sin renumerar: 1.8.0 es de 011, 1.9.0 de ai.* y 1.10.0 de suggestions.*; este delta es 1.11.0 y acumulativo. admin.openapi.yaml 1.7.1 de 009 y los deltas 1.9.0/1.10.0 quedan INTACTOS.
+    Solo amplia el enum cerrado AdminParameterKey (+2 claves ai.vet.*) y su descripcion; ninguna operacion, propiedad ni codigo de error nuevos. No firmado: lo aprueba Neo en T3381.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 1.11.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    amends: "admin.openapi.yaml 1.7.1 de 009, admin-ai-parameters 1.9.0 y admin-suggestions-parameters 1.10.0 (AdminParameterKey y su descripcion; ninguno se edita)"
+    change_type: MINOR
+    change_note: "1.11.0 DRAFT (Architect 2026-12-08): AdminParameterKey pasa de 19 a 21 claves (+ai.vet.enabled, ai.vet.daily_quota)."
+    traceability: [REQ-VET22-003, REQ-VET22-004, INV-022-005, INV-CFG9-003, REQ-CFG9-001, AD-22-10, D22-09]
+  x-sdd-derived:
+    - "(a) Reglas heredadas sin cambio de 009: If-Match (412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED); valor invalido o clave fuera del enum = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir; auditoria parameterUpdate con el autor nunca como userId; 404 uniforme sin sesion de administracion; 403 ERR-AUTH-CSRF-REJECTED antes de resolver la sesion; roles [SUPER_ADMIN, OPERATOR]."
+    - "(b) Fila ausente o ilegible = defecto del codigo (INV-CFG9-003), nunca error. Ningun valor de estas claves lleva dato personal."
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKey:
+      type: string
+      enum:
+        - album.max_photos_per_pet
+        - scene.enabled
+        - scene.global_quota_max
+        - scene.provider_model
+        - scene.provider_driver
+        - scene.prompt.blocks
+        - ai.owner.enabled
+        - ai.owner.daily_quota
+        - ai.global_daily_cap
+        - ai.model
+        - ai.embedding_model
+        - ai.monthly_usd_cap
+        - ai.usd_alert_threshold
+        - ai.cost_input_micro_usd_per_mtok
+        - ai.cost_output_micro_usd_per_mtok
+        - suggestions.enabled
+        - suggestions.daily_limit
+        - suggestions.pending_cap
+        - suggestions.header_text
+        - ai.vet.enabled
+        - ai.vet.daily_quota
+      description: >
+        [REQ-CFG9-001, REQ-VET22-003, REQ-VET22-004; 1.11.0 DRAFT] Catalogo CERRADO del codigo. Las seis primeras son las de 009 1.7.1, las nueve ai.* de 1.9.0 y las cuatro suggestions.* de 1.10.0 (sin cambio).
+        Claves ai.vet.* (todas writable = true):
+        ai.vet.enabled = BOOLEAN, defecto false (nace APAGADO), allowed [true,false], interruptor INDEPENDIENTE del asistente para el veterinario por enlace (no depende de ai.owner.enabled ni de suggestions.enabled, INV-022-005); apagado, la vista del enlace oculta la seccion y la API responde 404 uniforme ERR-SHARE-NOT-FOUND (efecto inmediato; cache de parametros <= 60 s);
+        ai.vet.daily_quota = INTEGER, defecto 10 (D22-09, orden de Neo 2026-12-08), 1..1000, consultas por dia civil America/Bogota con contadores independientes por hash del token y por IP.
