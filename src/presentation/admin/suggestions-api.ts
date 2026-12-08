@@ -227,3 +227,18 @@ const photoInit = (file: File): RequestInit => ({ method: 'PUT', headers: { Acce
 export const putOperatorPhoto = (id: string, file: File): Promise<SuggestionsOutcome<OperatorData>> => callWrite(`${BASE}/operators/${encodeURIComponent(id)}/photo`, photoInit(file), parseOperator, [200]);
 export const fetchHeader = (): Promise<SuggestionsOutcome<HeaderData>> => callWrite(`${BASE}/header`, { method: 'GET', headers: GET_HEADERS }, parseHeader, [200]);
 export const putHeaderPhoto = (file: File): Promise<SuggestionsOutcome<HeaderData>> => callWrite(`${BASE}/header/photo`, photoInit(file), parseHeader, [200]);
+
+export interface CleanupResult {
+  readonly scope: 'GROUPS' | 'ALL';
+  readonly deletedSuggestions: number;
+  readonly deletedGroups: number;
+}
+function parseCleanup(raw: unknown): CleanupResult | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+  return (r['scope'] === 'ALL' || r['scope'] === 'GROUPS') && n(r['deletedSuggestions']) && n(r['deletedGroups']) ? { scope: r['scope'], deletedSuggestions: r['deletedSuggestions'], deletedGroups: r['deletedGroups'] } : null;
+}
+/** `POST /api/admin/suggestions/cleanup` con `scope: ALL` (la frase la exige el servidor; 422 = `INVALID`). */
+export const cleanupAllSuggestions = (confirmPhrase: string): Promise<SuggestionsOutcome<CleanupResult>> =>
+  callWrite(`${BASE}/cleanup`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ confirm: true, scope: 'ALL', confirmPhrase }) }, parseCleanup, [200]);

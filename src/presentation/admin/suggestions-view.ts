@@ -104,3 +104,15 @@ export function checkPhotoFile(file: { readonly size: number; readonly type: str
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return TEAM_PHOTO_TYPE;
   return file.size > 512 * 1024 ? TEAM_PHOTO_TOO_BIG : null;
 }
+
+/** Limpieza de la bandeja (suggestions 0.3.0): texto en español de la tarjeta y su confirmación. La frase la exige el servidor. */
+export const CLEANUP_PHRASE = 'VACIAR SUGERENCIAS';
+export const CLEANUP_HEADING = 'Limpiar la bandeja';
+export const CLEANUP_HINT = 'Elimina todas las sugerencias y grupos, y libera de inmediato los cupos de las personas. No toca los personajes ni la foto de la cabecera. No se puede deshacer.';
+export const CLEANUP_BUTTON = 'Vaciar la bandeja';
+export const CLEANUP_CONFIRM_TITLE = '¿Vaciar toda la bandeja de sugerencias?';
+export const CLEANUP_PHRASE_LABEL = `Escribe ${CLEANUP_PHRASE} para confirmar`;
+export const CLEANUP_CONFIRM_YES = 'Confirmar vaciado';
+export const CLEANUP_PHRASE_WRONG = `Escribe exactamente ${CLEANUP_PHRASE}.`;
+export const CLEANUP_FAILED = 'No se pudo vaciar la bandeja. Inténtalo de nuevo.';
+export const cleanupDone = (suggestions: number, groups: number): string => `Bandeja vaciada: ${suggestions} ${suggestions === 1 ? 'sugerencia' : 'sugerencias'} y ${groups} ${groups === 1 ? 'grupo' : 'grupos'}.`;

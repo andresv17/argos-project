@@ -83,6 +83,15 @@ export function postgresSuggestionRepository(client: PoolClientLike): Suggestion
       const { rows } = await client.query('DELETE FROM suggestions WHERE created_at < $1 RETURNING group_id', [cutoffIso]);
       return rows.map((r) => r['group_id'] as string);
     },
+    async deleteInGroups(groupIds) {
+      if (groupIds.length === 0) return [];
+      const { rows } = await client.query('DELETE FROM suggestions WHERE group_id = ANY($1::text[]) RETURNING group_id', [[...new Set(groupIds)]]);
+      return rows.map((r) => r['group_id'] as string);
+    },
+    async deleteAll() {
+      const { rows } = await client.query('DELETE FROM suggestions RETURNING group_id');
+      return rows.map((r) => r['group_id'] as string);
+    },
     async countInGroup(groupId) {
       const { rows } = await client.query('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = $1', [groupId]);
       return Number(rows[0]?.['n'] ?? 0);

@@ -71,6 +71,17 @@ export function memorySuggestionRepository(state: SuggestionMemoryState): Sugges
       state.suggestions = rows().filter((r) => r.createdAt >= cutoffIso);
       return gone.map((r) => r.groupId);
     },
+    async deleteInGroups(groupIds) {
+      const wanted = new Set(groupIds);
+      const gone = rows().filter((r) => wanted.has(r.groupId));
+      state.suggestions = rows().filter((r) => !wanted.has(r.groupId));
+      return gone.map((r) => r.groupId);
+    },
+    async deleteAll() {
+      const gone = rows();
+      state.suggestions = [];
+      return gone.map((r) => r.groupId);
+    },
     async countInGroup(groupId) {
       return rows().filter((r) => r.groupId === groupId).length;
     },

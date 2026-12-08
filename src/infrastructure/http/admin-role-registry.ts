@@ -98,6 +98,7 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'PATCH', path: '/api/admin/suggestions/{groupId}', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/suggestions/{groupId}/merge', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/suggestions/items/{suggestionId}/move', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/cleanup', access: SUPER_ONLY }, // 022 (suggestions 0.3.0): limpieza de la bandeja
   // 022 (T3314): personajes de presentacion y cabecera de sugerencias.
   { method: 'GET', path: '/api/admin/suggestions/operators', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/suggestions/operators', access: SUPER_ONLY },

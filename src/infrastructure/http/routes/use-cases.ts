@@ -59,7 +59,7 @@ import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListN
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PatchUserAvatarFocusUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
 import { CreateAdminSuggestionOperatorUseCase, DeleteAdminSuggestionOperatorUseCase, GetAdminSuggestionsHeaderUseCase, ListAdminSuggestionOperatorsUseCase, PutAdminSuggestionOperatorPhotoUseCase, PutAdminSuggestionsHeaderPhotoUseCase, UpdateAdminSuggestionOperatorUseCase } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
-import { GetAdminSuggestionGroupUseCase, ListAdminSuggestionGroupsUseCase, MergeAdminSuggestionGroupUseCase, MoveAdminSuggestionUseCase, UpdateAdminSuggestionGroupUseCase } from '../../../application/use-cases/admin-suggestions-use-cases.ts';
+import { CleanupAdminSuggestionsUseCase, GetAdminSuggestionGroupUseCase, ListAdminSuggestionGroupsUseCase, MergeAdminSuggestionGroupUseCase, MoveAdminSuggestionUseCase, UpdateAdminSuggestionGroupUseCase } from '../../../application/use-cases/admin-suggestions-use-cases.ts';
 import { CreateSuggestionUseCase, GetSuggestionsConfigUseCase, GetSuggestionsConsentUseCase, GetSuggestionsRoadmapUseCase, GrantSuggestionsConsentUseCase, ListMySuggestionsUseCase, WithdrawSuggestionsConsentUseCase } from '../../../application/use-cases/suggestions-use-cases.ts';
 import { AskPetAssistantUseCase, GetAssistantConsentUseCase, GetAssistantStatusUseCase, GrantAssistantConsentUseCase, WithdrawAssistantConsentUseCase } from '../../../application/use-cases/ai-assistant-use-cases.ts';
 import { GetSceneNoticeUseCase, GrantSceneConsentUseCase, RevokeSceneConsentUseCase } from '../../../application/use-cases/scene-consent-use-cases.ts';
@@ -372,6 +372,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     updateAdminSuggestionGroup: new UpdateAdminSuggestionGroupUseCase(deps),
     mergeAdminSuggestionGroup: new MergeAdminSuggestionGroupUseCase(deps),
     moveAdminSuggestion: new MoveAdminSuggestionUseCase(deps),
+    cleanupAdminSuggestions: new CleanupAdminSuggestionsUseCase(deps),
     getSuggestionsConfig: new GetSuggestionsConfigUseCase(deps),
     listMySuggestions: new ListMySuggestionsUseCase(deps),
     getSuggestionsConsent: new GetSuggestionsConsentUseCase(deps),

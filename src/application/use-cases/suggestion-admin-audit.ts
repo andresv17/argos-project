@@ -18,6 +18,7 @@ export const SUGGESTION_AUDIT_ACTIONS = {
   operatorDeleted: 'SUGGESTION_OPERATOR_DELETED',
   operatorPhotoSet: 'SUGGESTION_OPERATOR_PHOTO_SET',
   headerPhotoSet: 'SUGGESTIONS_HEADER_PHOTO_SET',
+  cleanup: 'SUGGESTION_CLEANUP',
 } as const;
 
 export type SuggestionAuditAction = (typeof SUGGESTION_AUDIT_ACTIONS)[keyof typeof SUGGESTION_AUDIT_ACTIONS];

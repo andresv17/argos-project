@@ -67,6 +67,7 @@ export function registerAdminSuggestionsRoutes(app: FastifyInstance, { useCases 
     return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionsHeaderPhoto.execute(actor(request), bytes));
   });
 
+  app.post('/api/admin/suggestions/cleanup', { onRequest: adminGate(true) }, async (request, reply) => guarded(reply, () => useCases.cleanupAdminSuggestions.execute(actor(request), jsonBody(request.body))));
   app.get<{ Querystring: AdminListQuery }>('/api/admin/suggestions', { onRequest: adminGate(false) }, async (request, reply) => guarded(reply, () => useCases.listAdminSuggestionGroups.execute(request.query)));
   app.get<{ Params: { groupId: string } }>('/api/admin/suggestions/:groupId', { onRequest: adminGate(false) }, async (request, reply) => guarded(reply, () => useCases.getAdminSuggestionGroup.execute(request.params.groupId)));
   app.patch<{ Params: { groupId: string } }>('/api/admin/suggestions/:groupId', { onRequest: adminGate(true) }, async (request, reply) =>

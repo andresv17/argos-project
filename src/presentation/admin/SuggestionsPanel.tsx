@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBubble } from './StatusBubble.tsx';
+import { SuggestionsCleanup } from './SuggestionsCleanup.tsx';
 import { SuggestionsTeamPanel } from './SuggestionsTeamPanel.tsx';
 import {
   SUGGESTION_CATEGORIES,
@@ -396,6 +397,7 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
       ) : null}
     </section>
     <SuggestionsTeamPanel onSessionLost={onSessionLost} />
+    <SuggestionsCleanup onSessionLost={onSessionLost} onDone={refresh} />
     </>
   );
 }

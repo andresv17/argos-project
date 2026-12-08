@@ -264,3 +264,54 @@ export class MoveAdminSuggestionUseCase {
     });
   }
 }
+
+/** Frase exacta que confirma el vaciado total de la bandeja (suggestions 0.3.0). */
+export const SUGGESTION_CLEANUP_PHRASE = 'VACIAR SUGERENCIAS';
+export interface SuggestionCleanupResult {
+  readonly scope: 'GROUPS' | 'ALL';
+  readonly deletedSuggestions: number;
+  readonly deletedGroups: number;
+}
+
+/**
+ * `POST /api/admin/suggestions/cleanup` (suggestions 0.3.0): elimina sugerencias de prueba o basura y libera los cupos al instante (se derivan de las filas). Una transaccion: borra filas de
+ * `suggestions`, reconcilia los grupos (sin autores = borrado completo con embedding y titulos; con otros autores se anulan derivados) y audita SIN PII (solo scope y cifras). No toca personajes,
+ * cabecera ni fotos. `groupId` inexistente se ignora (cuenta 0). Orden: forma (422 SCHEMA) -> frase (422 ERR-SUG-CLEANUP-NOT-CONFIRMED).
+ */
+export class CleanupAdminSuggestionsUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(adminId: string, input: unknown): Promise<SuggestionCleanupResult> {
+    const body = exactBody(input, ['confirm', 'scope', 'groupIds', 'confirmPhrase'], 1);
+    if (body['confirm'] !== true) throw invalidShape('confirm debe ser true.', 'confirm');
+    const scope = body['scope'];
+    if (scope !== 'GROUPS' && scope !== 'ALL') throw invalidShape('scope debe ser GROUPS o ALL.', 'scope');
+    let groupIds: string[] = [];
+    if (scope === 'GROUPS') {
+      const raw = body['groupIds'];
+      if (!Array.isArray(raw) || raw.length < 1 || raw.length > 100 || raw.some((x) => typeof x !== 'string' || !UUID.test(x))) throw invalidShape('groupIds debe traer de 1 a 100 identificadores.', 'groupIds');
+      groupIds = [...new Set(raw as string[])];
+    } else if (body['groupIds'] !== undefined) throw invalidShape('groupIds no aplica con scope ALL.', 'groupIds');
+    if (scope === 'ALL' && body['confirmPhrase'] !== SUGGESTION_CLEANUP_PHRASE) throw new DomainError('ERR-SUG-CLEANUP-NOT-CONFIRMED');
+    const now = this.deps.clock.nowIsoTimestamp();
+    return this.deps.uow.runInTransaction(async (r) => {
+      const affected = scope === 'ALL' ? await r.suggestions.deleteAll() : await r.suggestions.deleteInGroups(groupIds);
+      const deletedGroups = affected.length === 0 && scope === 'GROUPS' ? 0 : await reconcileSuggestionGroups(r, scope === 'ALL' ? await allGroupIds(r, affected) : groupIds);
+      await r.adminAudit.insert({
+        id: this.deps.ids.nextId(),
+        adminId,
+        action: SUGGESTION_AUDIT_ACTIONS.cleanup,
+        objectRef: scope,
+        occurredAt: now,
+        metadata: JSON.stringify({ scope, deletedSuggestions: affected.length, deletedGroups }),
+      });
+      return { scope, deletedSuggestions: affected.length, deletedGroups };
+    });
+  }
+}
+
+/** `ALL`: ademas de los grupos con filas borradas, reconcilia TODOS los grupos (los que ya estaban vacios tambien quedan sin autores y se borran: la bandeja queda en 0). */
+async function allGroupIds(r: RepositorySet, affected: readonly string[]): Promise<string[]> {
+  const all = await r.suggestionGroups.listByStatuses([...SUGGESTION_STATUSES]);
+  return [...new Set([...affected, ...all.map((g) => g.id)])];
+}

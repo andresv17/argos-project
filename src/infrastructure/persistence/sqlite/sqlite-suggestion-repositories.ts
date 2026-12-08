@@ -93,6 +93,10 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
   const groups = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE user_id = ? ORDER BY created_at, id');
   const expired = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE created_at < ?');
   const removeExpired = db.prepare('DELETE FROM suggestions WHERE created_at < ?');
+  const idsInGroup = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE group_id = ?');
+  const removeInGroup = db.prepare('DELETE FROM suggestions WHERE group_id = ?');
+  const allGroupIds = db.prepare<[], { group_id: string }>('SELECT group_id FROM suggestions');
+  const removeAll = db.prepare('DELETE FROM suggestions');
   const inGroup = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = ?');
   const byId = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE id = ?');
   const byGroup = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE group_id = ? ORDER BY created_at, id');
@@ -117,6 +121,19 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
     async deleteCreatedBefore(cutoffIso) {
       const gone = expired.all(cutoffIso).map((r) => r.group_id);
       removeExpired.run(cutoffIso);
+      return gone;
+    },
+    async deleteInGroups(groupIds) {
+      const gone: string[] = [];
+      for (const id of new Set(groupIds)) {
+        gone.push(...idsInGroup.all(id).map((r) => r.group_id));
+        removeInGroup.run(id);
+      }
+      return gone;
+    },
+    async deleteAll() {
+      const gone = allGroupIds.all().map((r) => r.group_id);
+      removeAll.run();
       return gone;
     },
     async countInGroup(groupId) {
