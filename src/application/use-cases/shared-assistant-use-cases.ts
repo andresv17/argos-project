@@ -7,7 +7,7 @@
  *
  * @implements REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, INV-022-001, INV-022-002, INV-022-004, INV-022-005, EDGE-022-011
  */
-import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, AI_SUMMARY_MAX_CHARS, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
+import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, AI_SUMMARY_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
 import type { AiParameters } from '../../domain/ai/ai-parameters.ts';
@@ -58,8 +58,8 @@ const unavailable = (): DomainError => new DomainError('ERR-VET-UNAVAILABLE');
 const SUBJECT_HASH_CHARS = 48;
 
 /** Contadores del veterinario: dos filas independientes (hash del token e IP efectiva) en `ai_usage` (ambito OWNER con clave propia `vet:*`; sin migracion; se purgan a los 35 dias como el resto). */
-const tokenKey = (token: string, day: string): AiUsageKey => ({ scope: 'OWNER', subjectKey: `vet:t:${hashToken(token).slice(0, SUBJECT_HASH_CHARS)}`, day, kind: 'CALL' });
-const ipKey = (ipHmac: string, day: string): AiUsageKey => ({ scope: 'OWNER', subjectKey: `vet:i:${ipHmac.slice(0, SUBJECT_HASH_CHARS)}`, day, kind: 'CALL' });
+const tokenKey = (token: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: `vet:t:${hashToken(token).slice(0, SUBJECT_HASH_CHARS)}`, day, kind });
+const ipKey = (ipHmac: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: `vet:i:${ipHmac.slice(0, SUBJECT_HASH_CHARS)}`, day, kind });
 const globalKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: '', day, kind: 'CALL' });
 
 async function remaining(r: RepositorySet, params: AiParameters, token: string, ipHmac: string, day: string): Promise<number> {
@@ -126,7 +126,10 @@ export class AskSharedAssistantUseCase {
     if (!params.vetEnabled || ai === undefined) return access.fail();
 
     // 5) Cuota propia por token e IP, ANTES de resolver y para cualquier token (indistinguible entre valido sin cuota e inexistente).
+    const refusalCap = refusalCapFor(params.vetDailyQuota);
     const quota = await deps.uow.runInTransaction(async (r) => {
+      // M-1: el tope de rechazos (3x la cuota, como el dueño) se comprueba ANTES de consumir cuota: un token valido no repite preguntas rechazadas sin limite.
+      if ((await r.aiUsage.used(tokenKey(token, today, 'REFUSAL'))) >= refusalCap || (await r.aiUsage.used(ipKey(access.ipHmac, today, 'REFUSAL'))) >= refusalCap) return 'EXCEEDED' as const;
       if (!(await r.aiUsage.consume(tokenKey(token, today), params.vetDailyQuota))) return 'EXCEEDED' as const;
       if (!(await r.aiUsage.consume(ipKey(access.ipHmac, today), params.vetDailyQuota))) {
         await r.aiUsage.release(tokenKey(token, today));
@@ -154,11 +157,19 @@ export class AskSharedAssistantUseCase {
         if (units.ip) await r.aiUsage.release(ipKey(access.ipHmac, today));
         if (units.global) await r.aiUsage.release(globalKey(today));
       });
+    /** Rechazo de dominio: devuelve la unidad de cuota y suma un rechazo por token e IP (tope `refusalCap`). */
+    const refuse = (): Promise<void> =>
+      deps.uow.runInTransaction(async (r) => {
+        await r.aiUsage.release(tokenKey(token, today));
+        await r.aiUsage.release(ipKey(access.ipHmac, today));
+        await r.aiUsage.consume(tokenKey(token, today, 'REFUSAL'), refusalCap);
+        await r.aiUsage.consume(ipKey(access.ipHmac, today, 'REFUSAL'), refusalCap);
+      });
     const left = (): Promise<number> => deps.uow.runInTransaction((r) => remaining(r, params, token, access.ipHmac, today));
 
     // 7) Guardia local: rechaza sin llamar y devuelve la unidad.
     if (!localGuard(question).allowed) {
-      await release({ token: true, ip: true, global: false });
+      await refuse(); // B-2: la guardia local tambien cuenta como rechazo (auditoria acotada)
       await access.ok(found.linkId);
       return { answer: REFUSAL_TEXT, refused: true, remainingQuota: await left() };
     }
@@ -178,12 +189,14 @@ export class AskSharedAssistantUseCase {
     const result = await ai.assistant.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: params.maxOutputTokens, signal: AbortSignal.timeout(ai.timeoutSeconds * 1000) }).catch(() => ({ ok: false as const }));
     const output = result.ok ? parseAssistantOutput(result.text, ASSISTANT_SYSTEM_PROMPT) : null;
     if (!result.ok || output === null) {
+      // B-1: si el proveedor respondio (ya se facturo) pero la salida es invalida, el costo cuenta aunque se devuelva el 503.
+      if (result.ok) await deps.uow.runInTransaction((r) => r.aiUsage.addCost('VET', today, result.costMicros));
       await release({ token: true, ip: true, global: true });
       throw unavailable();
     }
     // 10) Contabilidad: el costo cuenta siempre; un rechazo del modelo devuelve la unidad propia.
     await deps.uow.runInTransaction((r) => r.aiUsage.addCost('VET', today, result.costMicros));
-    if (output.refused) await release({ token: true, ip: true, global: false });
+    if (output.refused) await refuse();
     await access.ok(found.linkId);
     return { answer: output.answer, refused: output.refused, remainingQuota: await left() };
   }
