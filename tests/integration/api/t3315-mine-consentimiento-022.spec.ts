@@ -72,7 +72,7 @@ describe('GET /api/suggestions/mine [REQ-SUG22-001, REQ-SUG22-009]', () => {
     }
     const p1 = (await get('/api/suggestions/mine?limit=2', s.andres)).json as { items: { text: string }[]; nextCursor: string | null };
     expect(p1.items.map((i) => i.text)).toEqual(['texto 3', 'texto 2']);
-    expect(p1.nextCursor).not.toBeNull();
+    expect(typeof p1.nextCursor).toBe('string');
     const p2 = (await get(`/api/suggestions/mine?limit=2&cursor=${p1.nextCursor}`, s.andres)).json as { items: { text: string }[]; nextCursor: string | null };
     expect(p2.items.map((i) => i.text)).toEqual(['texto 1']);
     expect(p2.nextCursor).toBeNull();
