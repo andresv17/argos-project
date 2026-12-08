@@ -31,9 +31,11 @@ describe('T3281 gate de build del aviso [REQ-IAD22-013]', () => {
     const good = run('--module', fixture('sin-marcador.mjs'));
     expect(good.status).toBe(0);
   });
-  it('CLI sobre el aviso REAL: el codigo de salida es 1 si y solo si pendingNoticeMarkers() no esta vacio (hoy: H-08 abierto)', () => {
+  it('CLI sobre el aviso REAL: el codigo de salida es 1 si y solo si pendingNoticeMarkers() no esta vacio (H-08 cerrado: sale 0)', () => {
     const real = run();
     expect(real.status).toBe(pendingNoticeMarkers().length > 0 ? 1 : 0);
+    expect(pendingNoticeMarkers()).toEqual([]);
+    expect(real.status).toBe(0);
   });
   it('uso incorrecto (--module inexistente) sale 2, nunca 0 (falla cerrado)', () => {
     expect(run('--module', fixture('no-existe.mjs')).status).toBe(2);

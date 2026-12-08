@@ -3,8 +3,8 @@
  * texto de copias de `specs/022-integracion-llm-ia-pulido/ai-notice-retention.md`, aprobados el 2026-12-07), mensajes por código de error (sin códigos ni jerga), turnos que viven SOLO en la
  * memoria del cliente (máx. 6, nunca los rechazados) y validación previa de la pregunta. Sin DOM, sin red, sin reloj.
  *
- * El marcador `[H-08 PENDIENTE: …]` de las copias de seguridad se conserva TAL CUAL: H-08 sigue abierto (lo cierran `/rama` y `/link`); `pendingNoticeMarkers()` lo reporta para que ninguna
- * publicación lo pase por alto. El de N-5 ya está cerrado (Neon `aws-us-east-2`, Ohio, EE. UU.).
+ * H-08 CERRADO (Neo, 2026-12-08, §3.2 de `ai-notice-retention.md`): copias de respaldo 14 días, registros 30 días, historial de recuperación de Neon 6 horas; la versión del aviso sigue `assistant-1`.
+ * `pendingNoticeMarkers()` sigue reportando cualquier marcador `[X-nn PENDIENTE…]` futuro para que ninguna publicación lo pase por alto. N-5 también está cerrado (Neon `aws-us-east-2`, Ohio, EE. UU.).
  *
  * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
  */
@@ -41,11 +41,14 @@ export const RETENTION_BULLETS: readonly NoticeLine[] = [
     text: 'se conservan 12 meses y se borran al cumplirse el plazo o cuando eliminas tu cuenta. Si una sugerencia ya se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.',
   },
   { lead: 'En Google:', text: 'durante el procesamiento, Google puede conservar una copia técnica hasta 90 días con fines de detección de abusos, dentro de la misma región (regla de hasta 90 días de abuso, aprobada por Neo). Tipi no puede borrarla antes; no se usa para entrenar sus modelos sin permiso previo.' },
-  { lead: 'Copias de seguridad:', text: '[H-08 PENDIENTE: «Las copias de seguridad que contengan estos datos se sobrescriben en un plazo de X días.»]' },
+  { lead: 'Copias de seguridad:', text: 'Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días.' },
+  { lead: 'Registros técnicos:', text: 'Tipi conserva registros técnicos de funcionamiento durante 30 días. Los registros no contienen el texto de tus preguntas ni de tus sugerencias.' },
+  { lead: 'Recuperación de la base de datos:', text: 'Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.' },
   { lead: 'Eliminar tu cuenta', text: 'borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo de arriba).' },
+  { lead: 'Descarga de tus datos:', text: 'La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros. No incluye tus sugerencias, tu consentimiento ni tus contadores de uso.' },
 ];
 
-/** Marcadores `[X-nn PENDIENTE…]` que aún lleva el texto publicado del aviso y de las copias. Hoy: solo H-08 (N-5 cerrado por Neo). */
+/** Marcadores `[X-nn PENDIENTE…]` que aún lleva el texto publicado del aviso y de las copias. Hoy: ninguno (H-08 y N-5 cerrados). */
 export function pendingNoticeMarkers(): readonly string[] {
   const text = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_SECTIONS, NOTICE_CLOSING, RETENTION_BULLETS]);
   return [...new Set([...text.matchAll(/\[([A-Z]-?\d+) PENDIENTE/g)].map((m) => m[1]!))];

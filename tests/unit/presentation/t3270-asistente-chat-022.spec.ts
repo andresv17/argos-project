@@ -64,10 +64,13 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
     expect(html.indexOf('no sustituyen al veterinario')).toBeGreaterThan(-1);
     expect(html.indexOf('no sustituyen al veterinario')).toBeLessThan(html.indexOf('<textarea'));
   });
-  it('las copias «Cuánto tiempo se conservan tus datos» van en un desplegable con el texto aprobado y el marcador de H-08 intacto', () => {
+  it('las copias «Cuánto tiempo se conservan tus datos» van en un desplegable con el texto aprobado y sin marcadores (H-08 cerrado)', () => {
     expect(html).toContain('Cuánto tiempo se conservan tus datos');
     for (const b of RETENTION_BULLETS) expect(html).toContain(b.lead.replace(/&/g, '&amp;'));
-    expect(html).toContain('[H-08 PENDIENTE');
+    expect(html).not.toContain('PENDIENTE');
+    expect(html).toContain('se borran automáticamente a los 14 días');
+    expect(html).toContain('durante 30 días');
+    expect(html).toContain('hasta 6 horas');
     expect(html).not.toContain('N-5');
   });
   it('con el aviso desactualizado pide recargar', () => {
