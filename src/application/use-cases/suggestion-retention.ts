@@ -57,7 +57,7 @@ export interface SuggestionPurgeCounts {
 }
 
 /** Barrido de retencion de 12 meses: una transaccion; nunca lanza (la siguiente pasada lo reintenta). */
-export async function purgeExpiredSuggestions(deps: { readonly uow: UnitOfWorkPort; readonly clock: Pick<ClockPort, 'nowIsoTimestamp'> }): Promise<SuggestionPurgeCounts> {
+export async function purgeExpiredSuggestions(deps: { readonly uow: UnitOfWorkPort; readonly clock: Pick<ClockPort, 'nowIsoTimestamp'>; readonly onFailure?: (errorName: string) => void }): Promise<SuggestionPurgeCounts> {
   try {
     const cutoff = retentionCutoffIso(deps.clock.nowIsoTimestamp());
     return await deps.uow.runInTransaction(async (r) => {
@@ -65,7 +65,10 @@ export async function purgeExpiredSuggestions(deps: { readonly uow: UnitOfWorkPo
       if (affected.length === 0) return { suggestions: 0, groups: 0 };
       return { suggestions: affected.length, groups: await reconcileSuggestionGroups(r, affected) };
     });
-  } catch {
+  } catch (error) {
+    // BAJA-2 (F1): rastro tecnico SIN dato personal (solo el nombre de la clase del error; nunca mensaje, ids ni texto) para que un fallo persistente no rompa INV-022-008 en silencio.
+    deps.onFailure?.(error instanceof Error ? error.name : 'UnknownError');
+    console.warn(`[maintenance] purgeExpiredSuggestions fallo: ${error instanceof Error ? error.name : 'UnknownError'}`);
     return { suggestions: 0, groups: 0 };
   }
 }
