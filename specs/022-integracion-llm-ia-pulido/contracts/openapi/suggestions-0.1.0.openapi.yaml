@@ -4,27 +4,27 @@ info:
   title: Argos API - delta de la feature 022 (Sugerencias con clasificacion por IA, F1 nucleo + F2 IA, suggestions 0.1.0)
   version: 0.1.0
   description: >
-    Documento INCREMENTAL de la feature 022 (DRAFT 0.1.0, Architect 2026-12-07, T3300 [CONTRACT]; el estado lo fija solo Neo en T3301). Contrato NUEVO del bloque F (#34, REQ-SUG22-001..014; D22-07 F1 nucleo
+    Documento INCREMENTAL de la feature 022 (APPROVED 0.1.0, redactado por Architect 2026-12-07, T3300 [CONTRACT]; aprobado por Neo 2026-12-07 (T3301); 404 uniforme con la funcion apagada, retiro 200 y mover sugerencia entre grupos aprobados). Contrato NUEVO del bloque F (#34, REQ-SUG22-001..014; D22-07 F1 nucleo
     sin IA + F2 clasificacion con IA; F3 adjunto diferido). Tres superficies: (1) USUARIO con sesion (argos_session): configuracion y estado, enviar una sugerencia, ver las propias, consentimiento versionado
     de proveedor (proposito SUGGESTIONS, D22-16: GET, POST y retiro); (2) ADMINISTRACION con sesion de administracion (argos_admin_session, ruta /api/admin/*, 404 uniforme sin sesion): bandeja con filtros,
     detalle de grupo con textos SIN autor ni correo, edicion de estado/prioridad/categoria/titulo publico curado, fusion y movimiento manual (sin reclasificacion ni barrido automatico, H-03), personajes de
     presentacion (CRUD + foto) y foto de cabecera; (3) ZONA PUBLICA anonima: solo grupos Planned/In Progress con titulo publico curado y categoria. Catalogo cerrado de errores ERR-SUG-* y la matriz de roles
     en x-sdd-role-matrix. Cupos (D22-09, parametrizables en /admin): 2 sugerencias por dia civil America/Bogota y 5 pendientes por usuario; texto de 1 a 1000 caracteres. Los parametros suggestions.* NO se
     declaran aqui: su alta en el enum AdminParameterKey exige una enmienda aparte de admin (derivada (j)). Sin codigo, sin tocar contratos de 001..021 ni de ai-assistant/admin-ai-parameters. Implementacion y
-    compilacion (v44) posteriores a la firma de Neo (T3301, T3303).
-  x-sdd-status: DRAFT
+    compilacion (v44) posteriores a la firma de Neo (T3301, firmada; T3303).
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
+    status: APPROVED
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-07, T3300): contrato nuevo, 3 superficies (usuario, administracion, zona publica), 19 operaciones, enumeraciones cerradas (6 estados, P0..P3, 5 categorias), 5 codigos ERR-SUG-* (4 pedidos + ERR-SUG-NOTICE-OUTDATED, derivada (b)) y x-sdd-role-matrix. El estado lo fija solo Neo."
+    change_note: "0.1.0 APPROVED (aprobado por Neo 2026-12-07 (T3301); 404 uniforme con la funcion apagada, retiro 200 y mover sugerencia entre grupos aprobados): contrato nuevo, 3 superficies (usuario, administracion, zona publica), 19 operaciones, enumeraciones cerradas (6 estados, P0..P3, 5 categorias), 4 codigos ERR-SUG-* (ERR-SUG-DAILY-LIMIT, ERR-SUG-PENDING-CAP, ERR-SUG-INVALID y ERR-SUG-NOTICE-OUTDATED) y x-sdd-role-matrix. Retirados por orden de Neo: ERR-SUG-CONSENT-REQUIRED y requireAnalysis (derivada (a))."
     traceability: [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-010, REQ-SUG22-011, REQ-SUG22-012, REQ-SUG22-013, REQ-SUG22-014, INV-022-003, INV-022-005, INV-022-006, INV-022-008, INV-022-009, EDGE-022-005, EDGE-022-006, EDGE-022-007]
   x-sdd-derived:
-    - "(a) ERR-SUG-CONSENT-REQUIRED (403) pedido en el encargo; pero REQ-SUG22-005 dice que rechazar el aviso NO impide enviar. Resolucion propuesta: enviar sin consentimiento es SIEMPRE valido (201, analysis=NOT_ANALYZED, sin llamada al proveedor). El 403 solo se emite si el cliente pide explicitamente analisis obligatorio con requireAnalysis=true (campo opcional, defecto false) y no hay consentimiento vigente: no guarda nada. Neo decide: conservarlo asi o eliminar el codigo y el campo."
-    - "(b) Codigo adicional ERR-SUG-NOTICE-OUTDATED (400) en POST /suggestions/consent cuando noticeVersion no es la vigente (precedente ERR-AI-NOTICE-OUTDATED; README 022). Es el unico codigo fuera de los pedidos. El retiro nunca responde 400 por version."
+    - "(a) DECIDIDA POR NEO 2026-12-07 (T3301): se RETIRAN el codigo ERR-SUG-CONSENT-REQUIRED (403) y el campo requireAnalysis (D22-16). Enviar sin consentimiento vigente SIEMPRE guarda con 201, analysis=NOT_ANALYZED y sin llamada al proveedor (REQ-SUG22-005). Ninguna respuesta de createSuggestion es 403 por consentimiento."
+    - "(b) APROBADO por Neo 2026-12-07 (T3301): codigo ERR-SUG-NOTICE-OUTDATED (400) en POST /suggestions/consent cuando noticeVersion no es la vigente (precedente ERR-AI-NOTICE-OUTDATED; README 022). Queda en el catalogo. El retiro nunca responde 400 por version."
     - "(c) Funcion apagada (suggestions.enabled=false): createSuggestion, listMySuggestions, getSuggestionsConfig, getSuggestionsConsent, grantSuggestionsConsent y getSuggestionsRoadmap responden 404 UNIFORME (text/plain 'Not Found', identico al de una ruta inexistente; sin codigo propio, REQ-SUG22-010). withdrawSuggestionsConsent responde 200 aunque la funcion este apagada (misma semantica aprobada del asistente, opcion B, derecho de privacidad). Las operaciones /api/admin/suggestions* NO dependen del interruptor (el administrador debe poder curar y vaciar la bandeja con la funcion apagada)."
-    - "(d) Orden de comprobaciones de las mutantes de usuario: 401 sesion -> 403 ERR-AUTH-CSRF-REJECTED -> 404 funcion apagada -> 422 (ERR-SUG-INVALID / ERR-SCHEMA-VALIDATION-FAILED) -> 403 ERR-SUG-CONSENT-REQUIRED (solo con requireAnalysis) -> 429 ERR-SUG-DAILY-LIMIT -> 429 ERR-SUG-PENDING-CAP. Las de administracion: 403 CSRF ANTES de la sesion (x-sdd-admin-mutation-csrf-order de 009) -> 404 uniforme sin sesion -> 404 del grupo inexistente -> 422."
+    - "(d) Orden de comprobaciones de las mutantes de usuario: 401 sesion -> 403 ERR-AUTH-CSRF-REJECTED -> 404 funcion apagada -> 422 (ERR-SUG-INVALID / ERR-SCHEMA-VALIDATION-FAILED) -> 429 ERR-SUG-DAILY-LIMIT -> 429 ERR-SUG-PENDING-CAP. Las de administracion: 403 CSRF ANTES de la sesion (x-sdd-admin-mutation-csrf-order de 009) -> 404 uniforme sin sesion -> 404 del grupo inexistente -> 422."
     - "(e) Cupos: el diario cuenta sugerencias del dia civil America/Bogota (una sugerencia guardada UNCLASSIFIED tambien cuenta; el fallo del proveedor no la libera ni la bloquea, INV-022-006); el de pendientes se DERIVA (REQ-SUG22-009): sugerencias del usuario cuyo grupo efectivo (siguiendo merged_into hasta el destino) esta en Pending Review. 429 con extensiones limit y, solo en el diario, resetsAt; control transaccional por usuario (EDGE-022-006)."
     - "(f) createSuggestion devuelve el personaje de presentacion elegido por el SERVIDOR al azar entre los activos (nombre, foto, mensaje); la BD no guarda quien lo vio. Sin sugerencia hay >= 1 personaje activo (invariante de administracion: desactivar o borrar el ultimo activo = 422 ERR-SUG-INVALID). La respuesta NO expone grupo, categoria ni titulo; solo analysis (ANALYZED | NOT_ANALYZED)."
     - "(g) listMySuggestions devuelve al propio usuario su texto, fecha y el estado del grupo efectivo (los 6 valores) para que vea el avance; NO devuelve titulo, categoria, prioridad ni grupo. Paginada por cursor."
@@ -95,13 +95,6 @@ info:
         detailTemplate: "Escribe una sugerencia de hasta 1.000 caracteres."
         requirementRef: REQ-SUG22-002, REQ-SUG22-013, EDGE-022-007
         note: "Texto vacio o solo espacios, mas de 1000 caracteres o caracteres de control (usuario); en administracion: fusion o movimiento cíclico o a si mismo, titulo publico invalido, desactivar el ultimo personaje activo. No consume cupo. Una forma de cuerpo incorrecta (propiedad extra, enum fuera de catalogo) usa el ERR-SCHEMA-VALIDATION-FAILED heredado."
-      ERR-SUG-CONSENT-REQUIRED:
-        type: urn:argos:error:ERR-SUG-CONSENT-REQUIRED
-        status: 403
-        title: Consentimiento requerido
-        detailTemplate: "Para analizar tu sugerencia con inteligencia artificial, acepta primero el aviso sobre el proveedor."
-        requirementRef: REQ-SUG22-005
-        note: "Derivada (a): solo con requireAnalysis=true y sin consentimiento vigente (o de version anterior); no guarda la sugerencia ni llama al proveedor. Sin requireAnalysis el envio sin consentimiento es 201 NOT_ANALYZED."
       ERR-SUG-NOTICE-OUTDATED:
         type: urn:argos:error:ERR-SUG-NOTICE-OUTDATED
         status: 400
@@ -157,7 +150,7 @@ paths:
               schema: { $ref: '#/components/schemas/CreateSuggestionResponse' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403':
-          description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request) o ERR-SUG-CONSENT-REQUIRED (solo con requireAnalysis=true y sin consentimiento vigente)"
+          description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request)"
           content:
             application/problem+json:
               schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
@@ -666,7 +659,6 @@ components:
       required: [text]
       properties:
         text: { type: string, minLength: 1, maxLength: 1000, description: "Texto de la sugerencia (no vacio, <= 1000, sin caracteres de control); solo texto, sin HTML ni Markdown" }
-        requireAnalysis: { type: boolean, default: false, description: "Derivada (a): con true y sin consentimiento vigente = 403 ERR-SUG-CONSENT-REQUIRED sin guardar" }
     CreateSuggestionResponse:
       type: object
       additionalProperties: false
