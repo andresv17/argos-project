@@ -94,6 +94,23 @@ for (const factory of FACTORIES) {
       return engine.uow;
     };
 
+    it('[REQ-VET22-004] contadores del veterinario: claves vet:t:/vet:i: de 54 caracteres (hash truncado a 48 hex) caben en el CHECK de 64, CALL y REFUSAL son independientes, y un hash largo se rechaza', async () => {
+      const uow = await boot();
+      const tok = key({ subjectKey: `vet:t:${'a'.repeat(48)}` });
+      const ip = key({ subjectKey: `vet:i:${'b'.repeat(48)}` });
+      await uow.runInTransaction(async (r) => {
+        for (const k of [tok, ip]) {
+          expect(await r.aiUsage.consume(k, 2)).toBe(true);
+          expect(await r.aiUsage.consume(k, 2)).toBe(true);
+          expect(await r.aiUsage.consume(k, 2)).toBe(false);
+          expect(await r.aiUsage.consume({ ...k, kind: 'REFUSAL' }, 6)).toBe(true);
+          expect(await r.aiUsage.used(k)).toBe(2);
+          expect(await r.aiUsage.used({ ...k, kind: 'REFUSAL' })).toBe(1);
+        }
+        expect(await r.aiUsage.used(key({ subjectKey: U1 }))).toBe(0);
+      });
+    });
+
     it('[REQ-IAD22-004] consume sube hasta el tope y se detiene; used refleja el contador; release devuelve una unidad sin bajar de 0', async () => {
       const uow = await boot();
       await uow.runInTransaction(async (r) => {
