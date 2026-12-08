@@ -278,7 +278,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
             </p>
           </form>
         ) : (
-          <div className="grid min-w-0 gap-4">
+          <div className="mt-6 grid min-w-0 gap-4 rounded-block border border-forest/20 bg-lime/30 p-4 sm:p-6" data-testid="operator-card">
             <div className="grid min-w-0 gap-4 sm:grid-cols-[10rem_1fr] sm:items-start">
               {sent.operator.photoUrl === null || operatorPhotoBroken ? null : (
                 <img src={sent.operator.photoUrl} alt={operatorAlt(sent.operator.name)} width={320} height={400} loading="lazy" referrerPolicy="no-referrer" onError={() => setOperatorPhotoBroken(true)} className="aspect-[4/5] w-40 max-w-full rounded-block object-cover" />

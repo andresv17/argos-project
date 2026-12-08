@@ -136,6 +136,7 @@ describe('T3315 confirmación con el personaje [REQ-SUG22-003, REQ-SUG22-013]', 
     expect(html).toContain('alt="Foto de Mara"');
     expect(html).toContain('Sugerencia enviada.');
     expect(html).toContain('Enviar otra sugerencia');
+    expect(html).toMatch(/data-testid="operator-card"[^>]*>|<div class="mt-6 grid[^"]*bg-lime\/30[^"]*" data-testid="operator-card"/); // tarjeta propia con aire superior y acento Tipi
     expect(html).not.toContain('<form');
     expect(html).not.toContain('Clasificado como');
   });

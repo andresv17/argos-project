@@ -111,8 +111,12 @@ describe('selector de modelos (orden de Neo; candidatos NO VERIFICADOS hasta T32
     expect(AI_MODEL_OPTIONS).toEqual(['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
     expect(AI_MODEL_DEFAULT).toBe('gemini-2.5-flash-lite');
     for (const o of AI_MODEL_OPTIONS) expect(validateAiField('ai.model', o, {}).ok, o).toBe(true);
-    expect(AI_EMBEDDING_OPTIONS).toEqual([]);
-    expect(AI_EMBEDDING_DEFAULT).toBeNull();
+    expect(AI_EMBEDDING_OPTIONS).toEqual(['text-multilingual-embedding-002', 'text-embedding-005']);
+    expect(AI_EMBEDDING_DEFAULT).toBe('text-multilingual-embedding-002');
+    for (const o of AI_EMBEDDING_OPTIONS) {
+      expect(validateAiField('ai.embedding_model', o, {}).ok, o).toBe(true);
+      expect(validateAiField('ai.model', o, {}).ok, o).toBe(false); // la regla gemini- solo aplica a ai.model
+    }
   });
   it('/admin pinta un <select> con las opciones marcadas NO VERIFICADO, la ayuda y el defecto preseleccionado sin valor guardado', () => {
     const html = render();
