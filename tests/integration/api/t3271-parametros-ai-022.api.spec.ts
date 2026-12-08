@@ -77,10 +77,28 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
     expect((await put(b, 'ai.model', 'gemini-3.1-flash-lite')).status).toBe(200);
     expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
     expect((await put(b, 'ai.monthly_usd_cap', '25')).status).toBe(200);
+    // M-2 (oracle E servidor): con ambas tarifas en 0 (defecto) el costo estimado seria 0 y el tope USD nunca cortaria: 422 sin escribir.
+    expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
+    expect((await put(b, 'ai.cost_input_micro_usd_per_mtok', '100000')).status).toBe(200);
+    expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
+    expect((await put(b, 'ai.cost_output_micro_usd_per_mtok', '400000')).status).toBe(200);
     expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(200);
     expect(stored(b, 'ai.owner.enabled')).toBe('true');
     // Apagar siempre se permite.
     expect((await put(b, 'ai.owner.enabled', 'false')).status).toBe(200);
+  });
+
+  it('[M-2] cada tarifa en 0 por separado bloquea el encendido con driver REAL; con driver fake no se exige ninguna tarifa', async () => {
+    const real = await boot(true);
+    await put(real, 'ai.model', 'gemini-3.1-flash-lite');
+    await put(real, 'ai.monthly_usd_cap', '25');
+    await put(real, 'ai.cost_output_micro_usd_per_mtok', '400000');
+    expect((await put(real, 'ai.owner.enabled', 'true')).status).toBe(422);
+    expect(stored(real, 'ai.owner.enabled')).toBeUndefined();
+    await real.a.close();
+    const fake = await boot(false);
+    expect((await put(fake, 'ai.owner.enabled', 'true')).status).toBe(200);
+    expect(stored(fake, 'ai.owner.enabled')).toBe('true');
   });
 
   it('[REQ-IAD22-005] efecto inmediato: tras encender, GET /api/assistant/status del portal responde enabled=true', async () => {

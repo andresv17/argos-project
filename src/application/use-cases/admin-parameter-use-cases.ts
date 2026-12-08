@@ -143,7 +143,7 @@ export class UpdateAdminParameterUseCase {
       const current = await repositories.adminParameters.find(spec.key);
       // El detalle del 412 no incluye el valor vigente (EDGE-009-016).
       if (parameterEtag(spec.key, current) !== ifMatch) throw new DomainError('ERR-ADMIN-PARAMETER-PRECONDITION-FAILED');
-      // 022 (T3271, decision 4 de Neo): encender el asistente con el driver REAL exige modelo y tope USD fijados; falla cerrado (422) sin escribir. Con `fake` se permite; apagar siempre.
+      // 022 (T3271, decision 4 de Neo): encender el asistente con el driver REAL exige modelo, tope USD y tarifas de entrada/salida > 0 (M-2); falla cerrado (422) sin escribir. Con `fake` se permite; apagar siempre.
       if (spec.key === AI_ENABLED_KEY && value === 'true' && this.deps.ai?.realDriver === true) await this.assertAiRealReady(repositories);
       // D9-29: un solo selector; la region se deriva del modelo y no se guarda. Una clave, una auditoria.
       if (COST_KEYS.has(spec.key)) {
@@ -168,11 +168,16 @@ export class UpdateAdminParameterUseCase {
     });
   }
 
-  /** Modelo y tope USD efectivos (fila valida): sin ellos el driver real no puede encenderse (T3275). Sin detalle de valores en el error. */
+  /** Modelo, tope USD y tarifas > 0 efectivos (fila valida): sin ellos el driver real no puede encenderse (T3275). Sin detalle de valores en el error. */
   private async assertAiRealReady(repositories: RepositorySet): Promise<void> {
     for (const key of ['ai.model', 'ai.monthly_usd_cap'] as const) {
       const raw = (await repositories.adminParameters.find(key))?.value ?? null;
       if (raw === null || !ADMIN_PARAMETER_CATALOG[key].isEffective(raw)) throw invalid('value', 'Fija el modelo y el tope mensual en USD antes de encender el asistente con el proveedor real.');
+    }
+    // M-2 (oracle E servidor): tarifas en 0 hacen el costo estimado 0 y el tope USD nunca corta; con el driver real ambas deben ser > 0.
+    for (const key of ['ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] as const) {
+      const raw = (await repositories.adminParameters.find(key))?.value ?? null;
+      if (raw === null || !ADMIN_PARAMETER_CATALOG[key].isEffective(raw) || !(Number(raw) > 0)) throw invalid('value', 'Fija las tarifas de entrada y salida (mayores que 0) antes de encender el asistente con el proveedor real.');
     }
   }
 
