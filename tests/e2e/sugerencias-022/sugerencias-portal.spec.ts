@@ -1,7 +1,7 @@
 /**
  * E2E dirigido de Sugerencias del portal (022, Bloque F, #34; T3315/T3317, GATE F1) contra la API real y la SPA, en puertos aislados (`E2E_API_PORT`/`E2E_WEB_PORT`) y base SQLite nueva: botón en la barra
  * (entre «Respaldo» y «Acerca de», solo con la función encendida), formulario con error de vacío y foco, envío con personaje (foco en el nombre; sin «Clasificado como»), «Enviar otra sugerencia»,
- * aviso `suggestions-1` con aceptar y retirar, límite diario con la caja inactiva, y la zona pública «En esto estamos trabajando» con un título hostil (texto, nunca elementos activos).
+ * aviso `suggestions-2` con aceptar y retirar, límite diario con la caja inactiva, y la zona pública «En esto estamos trabajando» con un título hostil (texto, nunca elementos activos).
  *
  * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, SC-022-007
  */

@@ -291,6 +291,7 @@ export class CleanupAdminSuggestionsUseCase {
       const raw = body['groupIds'];
       if (!Array.isArray(raw) || raw.length < 1 || raw.length > 100 || raw.some((x) => typeof x !== 'string' || !UUID.test(x))) throw invalidShape('groupIds debe traer de 1 a 100 identificadores.', 'groupIds');
       groupIds = [...new Set(raw as string[])];
+      if (body['confirmPhrase'] !== undefined) throw invalidShape('confirmPhrase no aplica con scope GROUPS.', 'confirmPhrase');
     } else if (body['groupIds'] !== undefined) throw invalidShape('groupIds no aplica con scope ALL.', 'groupIds');
     if (scope === 'ALL' && body['confirmPhrase'] !== SUGGESTION_CLEANUP_PHRASE) throw new DomainError('ERR-SUG-CLEANUP-NOT-CONFIRMED');
     const now = this.deps.clock.nowIsoTimestamp();

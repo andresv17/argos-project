@@ -47,7 +47,7 @@ describe('limpieza de sugerencias (suggestions 0.3.0)', () => {
       const r = await g.call(await addAdmin(g, kind, kind.toLowerCase()), 'POST', URL, body);
       expect([r.status, code(r)]).toEqual([403, 'ERR-SUG-ADMIN-FORBIDDEN']);
     }
-    for (const bad of [{}, { confirm: false, scope: 'ALL', confirmPhrase: 'VACIAR SUGERENCIAS' }, { confirm: true, scope: 'X' }, { confirm: true, scope: 'GROUPS' }, { confirm: true, scope: 'GROUPS', groupIds: [] }, { confirm: true, scope: 'GROUPS', groupIds: ['no'] }, { confirm: true, scope: 'ALL', groupIds: [G(1)], confirmPhrase: 'VACIAR SUGERENCIAS' }, { confirm: true, scope: 'GROUPS', groupIds: [G(1)], extra: 1 }]) {
+    for (const bad of [{}, { confirm: false, scope: 'ALL', confirmPhrase: 'VACIAR SUGERENCIAS' }, { confirm: true, scope: 'X' }, { confirm: true, scope: 'GROUPS' }, { confirm: true, scope: 'GROUPS', groupIds: [] }, { confirm: true, scope: 'GROUPS', groupIds: ['no'] }, { confirm: true, scope: 'ALL', groupIds: [G(1)], confirmPhrase: 'VACIAR SUGERENCIAS' }, { confirm: true, scope: 'GROUPS', groupIds: [G(1)], extra: 1 }, { confirm: true, scope: 'GROUPS', groupIds: [G(1)], confirmPhrase: 'VACIAR SUGERENCIAS' }]) {
       const r = await g.call(g.root, 'POST', URL, bad);
       expect([r.status, code(r)], JSON.stringify(bad)).toEqual([422, 'ERR-SCHEMA-VALIDATION-FAILED']);
     }

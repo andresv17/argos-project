@@ -110,6 +110,14 @@ export const AI_OPTION_UNVERIFIED = 'NO VERIFICADO';
 
 export const aiDefaultFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): string | null => (key === 'ai.model' ? AI_MODEL_DEFAULT : key === 'ai.embedding_model' ? AI_EMBEDDING_DEFAULT : null);
 
+/** Ayuda del campo: la frase «Sin fijar, …» solo se dice cuando el valor guardado está vacío; con valor guardado se omite (el texto es el de Neo, sin añadidos). */
+export const aiHelpFor = (key: Exclude<AiKey, 'ai.owner.enabled'>, savedValue: string): string => {
+  const help = AI_FIELD[key].help;
+  if (savedValue === '') return help;
+  const cut = help.indexOf(' Sin fijar,');
+  return cut === -1 ? help : help.slice(0, cut);
+};
+
 export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly string[] | undefined => {
   const list = key === 'ai.model' ? AI_MODEL_OPTIONS : key === 'ai.embedding_model' ? AI_EMBEDDING_OPTIONS : [];
   return list.length > 0 ? list : undefined;

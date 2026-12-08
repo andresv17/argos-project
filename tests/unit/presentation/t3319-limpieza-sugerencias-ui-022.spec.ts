@@ -4,10 +4,12 @@
  *
  * @implements REQ-SUG22-012, INV-022-003
  */
+import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SuggestionsCleanup } from '../../../src/presentation/admin/SuggestionsCleanup.tsx';
+import { aiHelpFor } from '../../../src/presentation/admin/ai-parameters-view.ts';
 import { cleanupAllSuggestions } from '../../../src/presentation/admin/suggestions-api.ts';
 import { CLEANUP_PHRASE, cleanupDone } from '../../../src/presentation/admin/suggestions-view.ts';
 
@@ -39,4 +41,17 @@ describe('T3319 tarjeta «Limpiar la bandeja»', () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 422 }));
     expect(await cleanupAllSuggestions('x')).toEqual({ kind: 'INVALID' });
   });
+  it('[H-02] Escape cancela (sin ocupado) y el foco vuelve al botón al cerrar; con la confirmación abierta el foco pasa al campo de la frase (verificación a nivel de código: no hay entorno DOM)', () => {
+    const src = readFileSync('src/presentation/admin/SuggestionsCleanup.tsx', 'utf8');
+    expect(src).toMatch(/onKeyDown=\{\(e\) => e\.key === 'Escape' && !busy && close\(\)\}/);
+    expect(src).toContain('if (confirming) phraseRef.current?.focus();');
+    expect(src).toContain('else if (wasConfirming.current) buttonRef.current?.focus();');
+    expect(src).toMatch(/function close\(\)|const close = \(\): void => \{\s*setConfirming\(false\);\s*setPhrase\(''\);/);
+  });
+  it('[H-04] la ayuda de embeddings omite «Sin fijar, …» cuando hay valor guardado y conserva el texto de Neo con valor vacío', () => {
+    const neo = 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.';
+    expect(aiHelpFor('ai.embedding_model', '')).toBe(neo);
+    expect(aiHelpFor('ai.embedding_model', 'text-embedding-005')).toBe('Lo usan las sugerencias para agruparlas.');
+  });
 });
+

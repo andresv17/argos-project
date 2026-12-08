@@ -1,7 +1,7 @@
 /**
  * Pantalla de Sugerencias del portal (022, Bloque F, #34, T3315; prototipo T3302 firmado por Neo el 2026-12-08): cabecera con el equipo (texto y foto parametrizables desde administración), formulario (caja,
  * contador, «Enviar»), confirmación con el personaje de presentación elegido por el SERVIDOR (foto, nombre y mensaje del inbox), mensajes de límite diario y de pendientes con la caja inactiva y su
- * razón en texto, aviso de proveedor `suggestions-1` con consentimiento por propósito `SUGGESTIONS` (rechazarlo NO impide enviar: la sugerencia solo no se analiza con IA; retiro en el propio panel),
+ * razón en texto, aviso de proveedor `suggestions-2` con consentimiento por propósito `SUGGESTIONS` (rechazarlo NO impide enviar: la sugerencia solo no se analiza con IA; retiro en el propio panel),
  * «Tus sugerencias» (estado del grupo efectivo) y «En esto estamos trabajando» (zona pública; oculta si no hay nada). `SuggestionsView` es presentacional; `SuggestionsScreen` es el contenedor.
  *
  * Todo texto del usuario, del personaje y de los títulos públicos se pinta SOLO como texto (sin inyección de HTML; REQ-SUG22-013). Nada va a ningún almacén del navegador: ni el texto

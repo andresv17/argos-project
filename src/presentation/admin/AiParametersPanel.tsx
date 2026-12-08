@@ -21,6 +21,7 @@ import {
   AI_GROUPS,
   aiOptionsFor,
   aiDefaultFor,
+  aiHelpFor,
   AI_OPTIONS_HELP,
   AI_OPTION_UNVERIFIED,
   AI_SAVED_SUFFIX,
@@ -91,7 +92,7 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
         idPrefix={`ai-${key.replace(/[^a-z]+/g, '-')}`}
         heading={text.heading}
         label={text.label}
-        help={options === undefined ? text.help : `${text.help} ${AI_OPTIONS_HELP}`}
+        help={options === undefined ? aiHelpFor(key, param.value) : `${aiHelpFor(key, param.value)} ${AI_OPTIONS_HELP}`}
         draft={draft}
         busy={busy}
         fieldError={fieldError}
