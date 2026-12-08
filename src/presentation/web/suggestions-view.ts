@@ -10,7 +10,7 @@ import { SuggestionsApiError, SUGGESTIONS_DISABLED_CODE } from './suggestions-ap
 
 /** Versión vigente del aviso de sugerencias (propósito `SUGGESTIONS`); el servidor comunica la suya en `config` y, si difiere, la interfaz pide recargar. */
 export const SUGGESTIONS_NOTICE_VERSION = 'suggestions-1';
-export const SUGGESTIONS_NAV_LABEL = 'Sugerencias';
+export const SUGGESTIONS_NAV_LABEL = 'Deja tu sugerencia';
 export const SUGGESTIONS_ROUTE = '/sugerencias';
 
 export const SUGGESTIONS_TITLE = 'Sugerencias';
@@ -111,3 +111,11 @@ export const MY_STATUS_LABEL: Readonly<Record<string, string>> = {
   Declined: 'Descartada',
 };
 export const statusLabel = (status: string): string => MY_STATUS_LABEL[status] ?? 'En revisión';
+
+/** Texto de cabecera listo para pintar: sin invisibles (U+00AD, U+200B-U+200D, U+2060, U+FEFF), espacios no separables y saltos de linea como espacio simple. */
+export const normalizeHeaderText = (raw: string): string =>
+  raw
+    .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '')
+    .replace(/[\u00a0\u202f\r\n\t]+/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();

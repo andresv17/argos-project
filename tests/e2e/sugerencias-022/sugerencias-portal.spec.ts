@@ -40,7 +40,7 @@ test.describe('sugerencias del portal (022)', () => {
   test('[REQ-SUG22-010] apagado (defecto): la entrada «Sugerencias» NO existe y /sugerencias devuelve a Mascotas', async () => {
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Respaldo' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sugerencias' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Deja tu sugerencia' })).toHaveCount(0);
     await page.goto('/sugerencias');
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'Sugerencias' })).toHaveCount(0);
@@ -52,9 +52,9 @@ test.describe('sugerencias del portal (022)', () => {
     const nav = page.getByRole('navigation', { name: 'Principal' });
     const names = await nav.getByRole('link').allInnerTexts();
     const clean = names.map((n) => n.trim());
-    expect(clean.indexOf('Sugerencias')).toBe(clean.indexOf('Respaldo') + 1);
-    expect(clean.indexOf('Acerca de')).toBe(clean.indexOf('Sugerencias') + 1);
-    await nav.getByRole('link', { name: 'Sugerencias' }).click();
+    expect(clean.indexOf('Deja tu sugerencia')).toBe(clean.indexOf('Respaldo') + 1);
+    expect(clean.indexOf('Acerca de')).toBe(clean.indexOf('Deja tu sugerencia') + 1);
+    await nav.getByRole('link', { name: 'Deja tu sugerencia' }).click();
     await expect(page).toHaveURL(/\/sugerencias$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Sugerencias' })).toBeVisible();
     await expect(page.getByText('0 / 1000')).toBeVisible();

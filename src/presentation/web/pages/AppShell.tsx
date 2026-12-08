@@ -117,11 +117,15 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         <NavLink to="/households" className={link}>
           {({ isActive }) => (
             <>
-              <Icon name="home-smile" className={iconClass({ isActive })} />
-              Gestionar {HP.p}
-              <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
-                <span aria-hidden="true">{tipisLabel(householdCount)}</span>
-                <span className="sr-only">{tipisLabel(householdCount)}</span>
+              <span className="grid justify-items-center gap-0.5 leading-tight">
+                <span className="inline-flex items-center gap-2">
+                  <Icon name="home-smile" className={iconClass({ isActive })} />
+                  <span>Gestionar {HP.p}</span>
+                </span>
+                <span data-household-count={householdCount} className="rounded-full bg-lime px-2 text-xs font-bold tabular-nums text-midnight">
+                  <span aria-hidden="true">{tipisLabel(householdCount)}</span>
+                  <span className="sr-only">{tipisLabel(householdCount)}</span>
+                </span>
               </span>
             </>
           )}

@@ -27,8 +27,8 @@ describe('T3315 botón de la barra [REQ-SUG22-001, REQ-SUG22-010]', () => {
     const html = nav(true);
     const at = (s: string): number => html.indexOf(s);
     expect(at('Respaldo')).toBeGreaterThan(-1);
-    expect(at('Respaldo')).toBeLessThan(at('Sugerencias'));
-    expect(at('Sugerencias')).toBeLessThan(at('Acerca de'));
+    expect(at('Respaldo')).toBeLessThan(at('Deja tu sugerencia'));
+    expect(at('Deja tu sugerencia')).toBeLessThan(at('Acerca de'));
     expect(html).toContain('href="/sugerencias"');
   });
   it('apagada: la entrada NO existe (ni gris ni oculta con CSS)', () => {

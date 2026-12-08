@@ -31,12 +31,13 @@ const INTEGER = /^[1-9][0-9]{0,3}$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
 export const HEADER_MAX = 600;
+const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/;
 
 export type SuggestionsFieldCheck = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly message: string };
 
 export function validateSuggestionsField(key: keyof typeof SUGGESTIONS_FIELD, raw: string, constraints: ParameterConstraints): SuggestionsFieldCheck {
   if (SUGGESTIONS_FIELD[key].kind === 'text') {
-    return raw.length <= HEADER_MAX && !CONTROL.test(raw) ? { ok: true, value: raw } : { ok: false, message: `Escribe un texto de hasta ${HEADER_MAX} caracteres, sin caracteres de control.` };
+    return raw.length <= HEADER_MAX && !CONTROL.test(raw) && !INVISIBLE.test(raw) ? { ok: true, value: raw } : { ok: false, message: `Escribe un texto de hasta ${HEADER_MAX} caracteres, sin caracteres de control ni invisibles (guion blando, espacios de ancho cero).` };
   }
   const min = constraints.min ?? 1;
   const max = constraints.max ?? 1;

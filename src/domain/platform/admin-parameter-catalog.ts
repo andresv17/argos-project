@@ -129,7 +129,9 @@ const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSp
 
 // eslint-disable-next-line no-control-regex
 const HEADER_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
-const isHeaderText = (raw: string): boolean => raw.length <= SUGGESTION_HEADER_TEXT_MAX_CHARS && !HEADER_CONTROL.test(raw);
+/** Invisibles que parten palabras al pintar (guion blando U+00AD, anchos cero U+200B-U+200D, U+2060, U+FEFF); regla de texto dentro del limite aprobado de 600. */
+export const HEADER_INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/;
+const isHeaderText = (raw: string): boolean => raw.length <= SUGGESTION_HEADER_TEXT_MAX_CHARS && !HEADER_CONTROL.test(raw) && !HEADER_INVISIBLE.test(raw);
 
 function suggestionInteger(key: (typeof SUGGESTIONS_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
   const ok = canonicalInRange(min, max);

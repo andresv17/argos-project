@@ -41,7 +41,7 @@ describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
     const markup = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/households'] }, h(ShellHeader, { displayName: 'Ana', pendingRequests: 0, onLogout: noop })));
     expect(markup.match(/href="\/households"/g)).toHaveLength(1);
     // T1822: el rótulo es «Manadas» y el contador repite «Manadas» (sr-only «N Manadas» y texto decorativo); la entrada del menú sigue siendo una sola.
-    expect(markup.match(/<a [^>]*>\s*(?:<svg.*?<\/svg>)?\s*Gestionar Manadas/g)).toHaveLength(1); // 020 (F6): el rótulo pasó a «Gestionar Manadas»
+    expect(markup.match(/<a [^>]*>(?:<span[^>]*>)*\s*(?:<svg.*?<\/svg>)?\s*(?:<span[^>]*>)?Gestionar Manadas/g)).toHaveLength(1); // 020 (F6): el rótulo pasó a «Gestionar Manadas»
     for (const inner of ['Miembros', 'Compartir', 'Álbum', 'Escena']) expect(markup).not.toContain(inner);
   });
 
