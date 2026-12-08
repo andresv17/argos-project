@@ -146,7 +146,7 @@ export class UpdateAdminParameterUseCase {
       // El detalle del 412 no incluye el valor vigente (EDGE-009-016).
       if (parameterEtag(spec.key, current) !== ifMatch) throw new DomainError('ERR-ADMIN-PARAMETER-PRECONDITION-FAILED');
       // 022 (T3271, decision 4 de Neo): encender el asistente con el driver REAL exige modelo, tope USD y tarifas de entrada/salida > 0 (M-2); falla cerrado (422) sin escribir. Con `fake` se permite; apagar siempre.
-      if (spec.key === AI_ENABLED_KEY && value === 'true' && this.deps.ai?.realDriver === true) await this.assertAiRealReady(repositories);
+      if ((spec.key === AI_ENABLED_KEY || spec.key === 'ai.vet.enabled') && value === 'true' && this.deps.ai?.realDriver === true) await this.assertAiRealReady(repositories);
       // MEDIA-1 (oracle): la misma regla rige MIENTRAS esta encendido; una escritura no puede dejar modelo/tope/tarifas sin fijar (el estado resultante debe seguir listo).
       else if (AI_REAL_READY_KEYS.has(spec.key) && this.deps.ai?.realDriver === true && (await repositories.adminParameters.find(AI_ENABLED_KEY))?.value === 'true') await this.assertAiRealReady(repositories, { key: spec.key, value });
       // D9-29: un solo selector; la region se deriva del modelo y no se guarda. Una clave, una auditoria.

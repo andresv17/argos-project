@@ -19,6 +19,8 @@ export const AI_PARAMETER_KEYS = [
   'ai.max_output_tokens',
   'ai.cost_input_micro_usd_per_mtok',
   'ai.cost_output_micro_usd_per_mtok',
+  'ai.vet.enabled',
+  'ai.vet.daily_quota',
 ] as const;
 export type AiParameterKey = (typeof AI_PARAMETER_KEYS)[number];
 
@@ -34,9 +36,15 @@ export interface AiParameters {
   readonly maxOutputTokens: number;
   readonly costInputMicrosPerMillion: number;
   readonly costOutputMicrosPerMillion: number;
+  /** Asistente del veterinario por enlace (Bloque G): interruptor INDEPENDIENTE de `enabled` (INV-022-005); nace apagado. */
+  readonly vetEnabled: boolean;
+  /** Consultas por hash del token y por IP, por dia civil (D22-09; defecto 10). */
+  readonly vetDailyQuota: number;
 }
 
 export const AI_DAILY_QUOTA_RANGE = { min: 1, max: 1000 } as const;
+export const AI_VET_DAILY_QUOTA_DEFAULT = 10;
+export const AI_VET_QUOTA_RANGE = { min: 1, max: 1000 } as const;
 export const AI_GLOBAL_CAP_RANGE = { min: 1, max: 100_000 } as const;
 export const AI_MAX_OUTPUT_TOKENS_RANGE = { min: 16, max: 2048 } as const;
 export const AI_MONTHLY_USD_CAP_MAX = 100_000;
@@ -56,6 +64,8 @@ export function interpretAiParameters(read: (key: AiParameterKey) => string | nu
   const embedding = read('ai.embedding_model');
   return {
     enabled: read('ai.owner.enabled') === 'true',
+    vetEnabled: read('ai.vet.enabled') === 'true',
+    vetDailyQuota: int(read('ai.vet.daily_quota'), AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max) ?? AI_VET_DAILY_QUOTA_DEFAULT,
     dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,
     globalDailyCap: int(read('ai.global_daily_cap'), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max) ?? AI_GLOBAL_DAILY_CAP_DEFAULT,
     monthlyUsdCapMicros: usd === null ? null : usd * MICROS_PER_USD,

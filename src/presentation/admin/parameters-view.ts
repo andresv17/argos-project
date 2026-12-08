@@ -23,6 +23,8 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'public.promo_sources': 'Fuentes permitidas para las visitas por QR',
   // 022 (T3271): el panel «Asistente IA» tiene sus propios rótulos; aquí solo para el tipo exhaustivo.
   'ai.owner.enabled': 'Asistente de IA',
+  'ai.vet.enabled': 'Asistente para veterinarios',
+  'ai.vet.daily_quota': 'Consultas del veterinario por día',
   'ai.owner.daily_quota': 'Preguntas por persona y día',
   'ai.global_daily_cap': 'Consultas de toda la plataforma por día',
   'ai.model': 'Modelo del asistente',

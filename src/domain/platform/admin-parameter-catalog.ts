@@ -19,7 +19,7 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
-import { AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT } from '../ai/ai-parameters.ts';
+import { AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
 import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
@@ -44,6 +44,9 @@ export const AI_ADMIN_KEYS = [
   'ai.cost_output_micro_usd_per_mtok',
 ] as const;
 
+/** Claves `ai.vet.*` (022, Bloque G; enmienda admin 1.11.0 APPROVED, ajustada a mano en T3384): asistente del veterinario por enlace, interruptor independiente. */
+export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as const;
+
 /** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
 export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
 export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
@@ -63,6 +66,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...AI_ADMIN_KEYS,
   // Feature 022 (T3312, enmienda admin 1.10.0 APPROVED): sugerencias de los usuarios.
   ...SUGGESTIONS_ADMIN_KEYS,
+  // Feature 022 (Bloque G, enmienda admin 1.11.0 APPROVED): veterinario por enlace.
+  ...AI_VET_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -137,6 +142,15 @@ function suggestionInteger(key: (typeof SUGGESTIONS_ADMIN_KEYS)[number], default
   const ok = canonicalInRange(min, max);
   return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
 }
+
+/** Claves `ai.vet.*` (022, Bloque G). `ai.vet.enabled` nace APAGADO (INV-022-005); `ai.vet.daily_quota` = 10 (D22-09), rango 1..1000. */
+const AI_VET_SPECS: Readonly<Record<(typeof AI_VET_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.vet.enabled': { key: 'ai.vet.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente para veterinarios (enlace compartido)', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'ai.vet.daily_quota': (() => {
+    const ok = canonicalInRange(AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max);
+    return { key: 'ai.vet.daily_quota', valueType: 'INTEGER', defaultValue: String(AI_VET_DAILY_QUOTA_DEFAULT), constraints: { min: AI_VET_QUOTA_RANGE.min, max: AI_VET_QUOTA_RANGE.max }, writable: true, description: 'Consultas del veterinario por enlace y por IP al día', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+};
 
 /** Claves `suggestions.*` (022, T3312). El interruptor nace APAGADO e independiente de `ai.owner.enabled` (INV-022-005); la cabecera vacia = texto por defecto del codigo. */
 const SUGGESTIONS_SPECS: Readonly<Record<(typeof SUGGESTIONS_ADMIN_KEYS)[number], AdminParameterSpec>> = {
@@ -246,6 +260,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   },
   ...AI_SPECS,
   ...SUGGESTIONS_SPECS,
+  ...AI_VET_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

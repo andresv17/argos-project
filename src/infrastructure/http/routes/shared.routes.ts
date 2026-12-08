@@ -17,6 +17,9 @@ import type { ApplicationDeps } from '../../../application/use-cases/use-case-su
 import { normalizeClientIp } from '../../../domain/sharing/client-ip.ts';
 import { DomainError as DomainErrorV31 } from '../../../generated/v31/index.ts';
 import { DomainError as DomainErrorV33 } from '../../../generated/v33/index.ts';
+import { DomainError as DomainErrorV44 } from '../../../generated/v44/index.ts';
+import { VetQuotaExceededError } from '../../../application/use-cases/shared-assistant-use-cases.ts';
+import { jsonBody } from '../request-input.ts';
 import { PROBLEM_CONTENT_TYPE } from '../plugins/problem-details.ts';
 import type { RouteContext } from './use-cases.ts';
 
@@ -45,12 +48,15 @@ export function applySharedHeaders(reply: { header(name: string, value: string):
 export const isSharedApiPath = (url: string): boolean => url === SHARED_API_PREFIX || url.startsWith(`${SHARED_API_PREFIX}/`) || url.startsWith(`${SHARED_API_PREFIX}?`);
 export const isSharedPagePath = (url: string): boolean => url === SHARED_PAGE_PREFIX || url.startsWith(`${SHARED_PAGE_PREFIX}/`) || url.startsWith(`${SHARED_PAGE_PREFIX}?`);
 
-type AnyDomainError = DomainErrorV31 | DomainErrorV33;
+type AnyDomainError = DomainErrorV31 | DomainErrorV33 | DomainErrorV44;
 
 function sendProblem(reply: FastifyReply, error: AnyDomainError): FastifyReply {
   applySharedHeaders(reply);
-  if (error.status === 429) reply.header('Retry-After', String(SharedAccessLimiter.RETRY_AFTER_SECONDS));
-  return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(error.toProblemDetails(SHARED_INSTANCE));
+  const vetQuota = error instanceof VetQuotaExceededError ? error : null;
+  if (error.status === 429) reply.header('Retry-After', String(vetQuota?.retryAfterSeconds ?? SharedAccessLimiter.RETRY_AFTER_SECONDS));
+  const problem = error.toProblemDetails(SHARED_INSTANCE);
+  // VetQuotaProblem (ai-assistant 0.3.0): `resetsAt` y nunca `scope`.
+  return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(vetQuota === null ? problem : { ...problem, resetsAt: vetQuota.resetsAt });
 }
 
 /**
@@ -116,7 +122,7 @@ export function registerSharedRoutes(app: FastifyInstance, { useCases }: RouteCo
       // Los errores de Fastify y las excepciones de los casos de uso salen por el mismo canal: nunca el cuerpo ni el mensaje por defecto de Fastify.
       shared.setErrorHandler((error, request, reply) => {
         const code = (error as { code?: unknown }).code;
-        if (error instanceof DomainErrorV33 || error instanceof DomainErrorV31) {
+        if (error instanceof DomainErrorV33 || error instanceof DomainErrorV31 || error instanceof DomainErrorV44) {
           // Un error interno de un caso de uso sale genérico: sin detalle personalizado ni mensaje de la excepción.
           return sendProblem(reply, error.code === 'ERR-INTERNAL-UNEXPECTED' ? new DomainErrorV33('ERR-INTERNAL-UNEXPECTED') : error);
         }
@@ -133,6 +139,10 @@ export function registerSharedRoutes(app: FastifyInstance, { useCases }: RouteCo
         applySharedHeaders(reply);
         return reply.redirect(url, 302);
       });
+
+      // 022 (Bloque G, ai-assistant 0.3.0): asistente del veterinario por enlace. SIN cookie ni CSRF; POST solo en esta ruta (el resto de verbos sigue siendo el 404 uniforme).
+      shared.post<{ Params: { token: string }; Body: unknown }>('/:token/assistant', { exposeHeadRoute: false }, async (request) => useCases.askSharedAssistant.execute(request.params.token, request.ip, jsonBody(request.body)));
+      shared.get<{ Params: { token: string } }>('/:token/assistant/status', { exposeHeadRoute: false }, async (request) => useCases.getSharedAssistantStatus.execute(request.params.token, request.ip));
 
       // ENM-005-3.5.0 (D11-09 = A, T1535): avatar de una mascota del alcance. Sin sesión (no lee Cookie ni Authorization, no emite Set-Cookie); el 404 uniforme sale del manejador común.
       shared.get<{ Params: { token: string; petId: string } }>('/:token/pets/:petId/avatar', { exposeHeadRoute: false }, async (request, reply) => {
