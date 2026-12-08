@@ -4,7 +4,7 @@
  *
  * @implements REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-012, INV-022-008, INV-ARCH-005
  */
-import type { SuggestionGroupRepository, SuggestionGroupRow, SuggestionOperatorRepository, SuggestionOperatorRow, SuggestionRepository } from '../../../application/ports/suggestions.port.ts';
+import type { SuggestionGroupRepository, SuggestionGroupRow, SuggestionOperatorRepository, SuggestionOperatorRow, SuggestionRepository, SuggestionRow } from '../../../application/ports/suggestions.port.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
 
 interface GroupDbRow {
@@ -34,6 +34,15 @@ const toGroup = (r: GroupDbRow): SuggestionGroupRow => ({
   updatedAt: r.updated_at,
 });
 const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, merged_into, embedding, classification_status, created_at, updated_at';
+
+interface SuggestionDbRow {
+  id: string;
+  user_id: string;
+  group_id: string;
+  body: string;
+  created_at: string;
+}
+const toSuggestion = (r: SuggestionDbRow): SuggestionRow => ({ id: r.id, userId: r.user_id, groupId: r.group_id, body: r.body, createdAt: r.created_at });
 
 export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionGroupRepository {
   const insert = db.prepare(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -85,6 +94,9 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
   const expired = db.prepare<[string], { group_id: string }>('SELECT group_id FROM suggestions WHERE created_at < ?');
   const removeExpired = db.prepare('DELETE FROM suggestions WHERE created_at < ?');
   const inGroup = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = ?');
+  const byId = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE id = ?');
+  const byGroup = db.prepare<[string], SuggestionDbRow>('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE group_id = ? ORDER BY created_at, id');
+  const move = db.prepare('UPDATE suggestions SET group_id = ? WHERE id = ?');
   return {
     async lockUser() {
       /* BEGIN IMMEDIATE de la unidad de trabajo ya serializa las escrituras */
@@ -105,6 +117,18 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
     },
     async countInGroup(groupId) {
       return inGroup.get(groupId)?.n ?? 0;
+    },
+    async find(id) {
+      const row = byId.get(id);
+      return row === undefined ? null : toSuggestion(row);
+    },
+    async listByGroups(groupIds) {
+      const found: SuggestionRow[] = [];
+      for (const id of new Set(groupIds)) for (const row of byGroup.all(id)) found.push(toSuggestion(row));
+      return found;
+    },
+    async moveToGroup(id, groupId) {
+      move.run(groupId, id);
     },
   };
 }

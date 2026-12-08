@@ -5,7 +5,7 @@
  *
  * @implements REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-012, INV-022-008, REQ-PG-002, INV-ARCH-005
  */
-import type { SuggestionGroupRepository, SuggestionGroupRow, SuggestionOperatorRepository, SuggestionOperatorRow, SuggestionRepository } from '../../../application/ports/suggestions.port.ts';
+import type { SuggestionGroupRepository, SuggestionGroupRow, SuggestionOperatorRepository, SuggestionOperatorRow, SuggestionRepository, SuggestionRow } from '../../../application/ports/suggestions.port.ts';
 import type { PoolClientLike } from './postgres-database.ts';
 
 const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, merged_into, embedding, classification_status, created_at, updated_at';
@@ -23,6 +23,8 @@ const toGroup = (r: Row): SuggestionGroupRow => ({
   createdAt: r['created_at'] as string,
   updatedAt: r['updated_at'] as string,
 });
+
+const toSuggestion = (r: Row): SuggestionRow => ({ id: r['id'] as string, userId: r['user_id'] as string, groupId: r['group_id'] as string, body: r['body'] as string, createdAt: r['created_at'] as string });
 
 export function postgresSuggestionGroupRepository(client: PoolClientLike): SuggestionGroupRepository {
   return {
@@ -80,6 +82,18 @@ export function postgresSuggestionRepository(client: PoolClientLike): Suggestion
     async countInGroup(groupId) {
       const { rows } = await client.query('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = $1', [groupId]);
       return Number(rows[0]?.['n'] ?? 0);
+    },
+    async find(id) {
+      const { rows } = await client.query('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE id = $1', [id]);
+      return rows[0] === undefined ? null : toSuggestion(rows[0]);
+    },
+    async listByGroups(groupIds) {
+      if (groupIds.length === 0) return [];
+      const { rows } = await client.query('SELECT id, user_id, group_id, body, created_at FROM suggestions WHERE group_id = ANY($1::text[]) ORDER BY created_at, id', [[...new Set(groupIds)]]);
+      return rows.map(toSuggestion);
+    },
+    async moveToGroup(id, groupId) {
+      await client.query('UPDATE suggestions SET group_id = $1 WHERE id = $2', [groupId, id]);
     },
   };
 }

@@ -69,6 +69,16 @@ export function memorySuggestionRepository(state: SuggestionMemoryState): Sugges
     async countInGroup(groupId) {
       return rows().filter((r) => r.groupId === groupId).length;
     },
+    async find(id) {
+      return rows().find((r) => r.id === id) ?? null;
+    },
+    async listByGroups(groupIds) {
+      const wanted = new Set(groupIds);
+      return rows().filter((r) => wanted.has(r.groupId));
+    },
+    async moveToGroup(id, groupId) {
+      state.suggestions = rows().map((r) => (r.id === id ? { ...r, groupId } : r));
+    },
   };
 }
 

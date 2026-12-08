@@ -92,6 +92,12 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/confirm', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/cancel-execution', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/close-moot', access: OPERATIONS },
+  // 022 (T3313, suggestions 0.1.0): gestion de sugerencias; PLATFORM_ADMIN = los tres roles de administracion (la seccion «Sugerencias» ya era visible para todos).
+  { method: 'GET', path: '/api/admin/suggestions', access: ALL_ROLES },
+  { method: 'GET', path: '/api/admin/suggestions/{groupId}', access: ALL_ROLES },
+  { method: 'PATCH', path: '/api/admin/suggestions/{groupId}', access: ALL_ROLES },
+  { method: 'POST', path: '/api/admin/suggestions/{groupId}/merge', access: ALL_ROLES },
+  { method: 'POST', path: '/api/admin/suggestions/items/{suggestionId}/move', access: ALL_ROLES },
 ];
 
 /** Resultado de consultar el registro para una ruta montada. */
