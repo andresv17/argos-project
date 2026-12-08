@@ -210,7 +210,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
           {config.headerPhotoUrl === null || photoBroken ? null : (
             <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="mx-auto block aspect-video w-full max-w-[512px] rounded-block object-cover sm:max-w-[640px]" />
           )}
-          <p data-testid="suggestions-header-text" className="max-w-prose text-base text-midnight/80 [overflow-wrap:anywhere] [hyphens:none] [word-break:normal]">{normalizeHeaderText(config.headerText)}</p>
+          <p data-testid="suggestions-header-text" className="text-center text-base text-midnight/80 [text-wrap:balance] [overflow-wrap:anywhere] [hyphens:none] [word-break:normal]">{normalizeHeaderText(config.headerText)}</p>
         </div>
 
         {sent === null ? (
