@@ -7,6 +7,8 @@
 
 **Firmado:** `openapi/suggestions-0.2.0.openapi.yaml` 0.2.0 `APPROVED` (Neo, Nivel 2, 2026-12-08): enmienda aditiva MINOR de `suggestions` 0.1.0 (ver `suggestions-0.2.0.amendment.md`): fotos = URLs firmadas de lectura, `/api/admin/suggestions*` solo `PLATFORM_ADMIN` (403 `ERR-SUG-ADMIN-FORBIDDEN`), auditoría en `admin_audit_entries` sin PII. Sin compilar (`/keymaker`).
 
+**Firmado:** `openapi/suggestions-0.3.0.openapi.yaml` 0.3.0 `APPROVED` (Neo, Nivel 2, orden literal 2026-12-08): enmienda aditiva MINOR de `suggestions` 0.2.0 (ver `suggestions-0.3.0.amendment.md`): `POST /api/admin/suggestions/cleanup` (solo `SUPER_ADMIN`, alcance `GROUPS`/`ALL` con frase, borrado completo vía `reconcileSuggestionGroups`, cupo liberado al instante, auditoría `SUGGESTION_CLEANUP` sin PII, error `ERR-SUG-CLEANUP-NOT-CONFIRMED` 422). Sin compilar (`/keymaker`).
+
 No hay contratos escritos todavía: su forma depende de D22-05, D22-07 y D22-16 (ya aprobadas; D22-06 A activa con el Bloque G, reactivado por Neo). Cada uno nace `DRAFT` por tarea `[CONTRACT]` de `/architect` y solo Neo lo pasa a `APPROVED`. Nada de esto toca `specs/001..021/contracts/**` ni `src/generated/**`.
 
 | Contrato | Tarea | Contenido previsto |

@@ -1,0 +1,124 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta de la feature 022 (enmienda aditiva de suggestions 0.3.0: limpieza admin de sugerencias)"
+  version: 0.3.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (0.3.0 APPROVED por orden literal de Neo, Nivel 2, 2026-12-08; redactado por Architect). Enmienda ADITIVA MINOR de suggestions 0.2.0
+    (openapi/suggestions-0.2.0.openapi.yaml) y 0.1.0, que NO se editan. Agrega la operacion POST /api/admin/suggestions/cleanup para que SUPER_ADMIN elimine sugerencias de prueba o basura
+    y libere el cupo diario y de pendientes al instante. Agrega 1 error (ERR-SUG-CLEANUP-NOT-CONFIRMED, 422) y 1 accion de auditoria (SUGGESTION_CLEANUP). Implementacion y compilacion posteriores (/keymaker).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.3.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-08, orden literal de enmienda aditiva menor"
+    supersedes: null
+    amends: "suggestions 0.2.0 (APPROVED)"
+    change_type: MINOR
+    change_note: "0.3.0 APPROVED (Neo 2026-12-08): +operacion cleanupAdminSuggestions, +error ERR-SUG-CLEANUP-NOT-CONFIRMED (422), +accion de auditoria SUGGESTION_CLEANUP. Ningun error, esquema ni operacion previa se modifica o retira."
+    traceability: [REQ-SUG22-006, REQ-SUG22-012, INV-022-003, INV-022-008]
+  x-sdd-derived:
+    - "(a) ALCANCE CERRADO: scope GROUPS (1..100 groupId; borra las sugerencias propias de esos grupos) o ALL (vacia la bandeja). ALL exige confirmPhrase exacta 'VACIAR SUGERENCIAS' ademas de confirm=true; sin ella 422 ERR-SUG-CLEANUP-NOT-CONFIRMED. No hay filtro libre por texto, autor ni fecha."
+    - "(b) BORRADO COMPLETO en UNA transaccion: se borran las filas de suggestions y se reconcilian los grupos afectados con reconcileSuggestionGroups (REQ-SUG22-012): un grupo sin autores (los de grupos fusionados en el cuentan, recursivo) se borra con embedding, title y public_title; si conserva otros autores se anulan embedding y title generado. ALL deja 0 filas en suggestions y suggestion_groups. NO se tocan suggestion_operators, la cabecera ni sus fotos del almacen de medios (una sugerencia no tiene foto propia)."
+    - "(c) CUPO AL INSTANTE: el cupo diario (sugerencias del dia civil America/Bogota) y el de pendientes (grupos efectivos en Pending Review) se derivan de las filas; no existe contador separado, asi que el borrado libera ambos al confirmarse la transaccion."
+    - "(d) AUDITORIA sin PII: una fila admin_audit_entries en la misma transaccion con action SUGGESTION_CLEANUP, actor admin, scope y recuentos numericos (deletedSuggestions, deletedGroups); NUNCA texto, titulo, autor, correo ni userId. Sin migracion."
+    - "(e) ACCESO: solo PLATFORM_ADMIN (= SUPER_ADMIN, derivada ya vigente de 0.2.0). Orden: 403 CSRF -> 404 sesion -> 403 rol ERR-SUG-ADMIN-FORBIDDEN -> 422. Con la funcion apagada la operacion sigue disponible (como el resto de /api/admin/suggestions*)."
+    - "(f) IDEMPOTENCIA: groupId inexistente se ignora; repetir la operacion responde 200 con recuentos 0."
+  x-sdd-role-matrix:
+    note: "Agrega una fila a la matriz admin de 0.2.0. Deny-by-default."
+    roles: [PLATFORM_ADMIN]
+    operations:
+      - { method: POST, path: "/api/admin/suggestions/cleanup", operationId: cleanupAdminSuggestions, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_CLEANUP }
+  x-sdd-audit:
+    table: admin_audit_entries
+    pii: false
+    actions: [SUGGESTION_CLEANUP]
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-SUG-ADMIN-FORBIDDEN]
+    errors:
+      ERR-SUG-CLEANUP-NOT-CONFIRMED:
+        type: urn:argos:error:ERR-SUG-CLEANUP-NOT-CONFIRMED
+        status: 422
+        title: Limpieza de sugerencias sin confirmar
+        detailTemplate: "Escribe la frase de confirmacion para vaciar todas las sugerencias."
+        requirementRef: REQ-SUG22-012
+        extensions: "Sin extensiones; no revela datos del recurso."
+servers:
+  - url: /api
+security:
+  - adminSessionCookie: []
+paths:
+  /admin/suggestions/cleanup:
+    post:
+      tags: [suggestions-admin]
+      operationId: cleanupAdminSuggestions
+      security:
+        - adminSessionCookie: []
+      summary: "Elimina sugerencias de prueba o basura y libera el cupo al instante [REQ-SUG22-006, REQ-SUG22-012, INV-022-008]"
+      description: "Mutante, solo PLATFORM_ADMIN: 403 CSRF antes de la sesion; 404 sin sesion admin; 403 ERR-SUG-ADMIN-FORBIDDEN con otro rol. Una transaccion: borra las sugerencias del alcance, reconcilia los grupos (sin autores = borrado completo con embedding y titulos) y escribe la auditoria SUGGESTION_CLEANUP sin PII. Idempotente."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-006, REQ-SUG22-012, INV-022-008]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CleanupRequest' }
+      responses:
+        '200':
+          description: "Limpieza aplicada (solo cifras)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CleanupResult' }
+        '403': { $ref: '#/components/responses/CsrfOrAdminForbidden' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/CleanupInvalid' }
+components:
+  securitySchemes:
+    adminSessionCookie: { type: apiKey, in: cookie, name: argos_admin_session }
+  parameters:
+    ArgosRequest:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera anti-CSRF (ERR-AUTH-CSRF-REJECTED si falta)"
+      schema: { type: string, const: "1" }
+  schemas:
+    CleanupRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm, scope]
+      properties:
+        confirm: { type: boolean, const: true, description: "Confirmacion explicita de la persona administradora" }
+        scope: { type: string, enum: [ALL, GROUPS] }
+        groupIds: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid }, description: "Obligatorio con GROUPS; prohibido con ALL" }
+        confirmPhrase: { type: string, const: "VACIAR SUGERENCIAS", description: "Obligatoria con ALL (frase exacta); prohibida con GROUPS" }
+      oneOf:
+        - { properties: { scope: { const: GROUPS } }, required: [groupIds], not: { required: [confirmPhrase] } }
+        - { properties: { scope: { const: ALL } }, required: [confirmPhrase], not: { required: [groupIds] } }
+    CleanupResult:
+      type: object
+      additionalProperties: false
+      required: [scope, deletedSuggestions, deletedGroups]
+      properties:
+        scope: { type: string, enum: [ALL, GROUPS] }
+        deletedSuggestions: { type: integer, minimum: 0 }
+        deletedGroups: { type: integer, minimum: 0 }
+  responses:
+    CsrfOrAdminForbidden:
+      description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request; antes de la sesion) o ERR-SUG-ADMIN-FORBIDDEN (rol de administracion distinto de PLATFORM_ADMIN)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    CleanupInvalid:
+      description: "ERR-SUG-CLEANUP-NOT-CONFIRMED (ALL sin frase exacta) o ERR-SCHEMA-VALIDATION-FAILED (forma: confirm distinto de true, groupIds ausente o sobrante)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    NotFoundUniform:
+      description: "404 uniforme (text/plain 'Not Found') sin sesion de administracion"
+      content:
+        text/plain:
+          schema: { type: string, const: Not Found }
