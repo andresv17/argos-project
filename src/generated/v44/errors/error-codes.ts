@@ -1181,6 +1181,22 @@ export const ERROR_CATALOG = {
     "detailTemplate": "Ya tienes varias sugerencias esperando revisión. Cuando el equipo avance con alguna podrás enviar otra.",
     "requirementRef": "REQ-SUG22-008, REQ-SUG22-009, EDGE-022-007"
   },
+  "ERR-VET-QUOTA-EXCEEDED": {
+    "type": "urn:argos:error:ERR-VET-QUOTA-EXCEEDED",
+    "status": 429,
+    "title": "Cuota de consultas agotada",
+    "invariantRef": "REQ-VET22-004",
+    "detailTemplate": "Este enlace o esta conexion ya usaron todas las consultas de hoy con el asistente. Vuelve a intentarlo manana a partir de las {resetsAtLocal} (hora de Bogota).",
+    "requirementRef": "REQ-VET22-004, REQ-VET22-005"
+  },
+  "ERR-VET-UNAVAILABLE": {
+    "type": "urn:argos:error:ERR-VET-UNAVAILABLE",
+    "status": 503,
+    "title": "Asistente no disponible",
+    "invariantRef": "REQ-VET22-001",
+    "detailTemplate": "El asistente no puede responder ahora mismo. Esta consulta no gasto tu cuota; intentalo de nuevo en un rato.",
+    "requirementRef": "REQ-VET22-001, REQ-IAD22-008, REQ-IAD22-011, INV-022-006"
+  },
   "ERR-VET12-PETS-EMPTY": {
     "type": "urn:argos:error:ERR-VET12-PETS-EMPTY",
     "status": 422,

@@ -409,6 +409,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shared/{token}/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pregunta del veterinario al asistente sobre las mascotas del enlace (un turno, solo lectura, sin cuenta) [REQ-VET22-001..005, INV-022-002]
+         * @description Un turno de conversacion sobre el conjunto de mascotas del alcance vigente del token (el servidor lo resuelve; el cuerpo no lleva petId). Fuente unica: los ClinicalSummary acotados de esas mascotas, sin identificadores ni datos del dueno. Modo solo lectura y sin cuenta (D22-06 A). Re-resuelve el token en cada pregunta con las reglas de 005 (autoridad vigente del creador). Fuera de dominio = 200 con refused=true, sin consumir cuota. No se persisten preguntas ni respuestas. No lee cookie, Authorization ni X-Argos-Request. Orden de comprobaciones en x-sdd-derived (b).
+         */
+        post: operations["askSharedAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared/{token}/assistant/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado del asistente para este enlace: decide si la vista muestra la seccion [REQ-VET22-003, REQ-VET22-004]
+         * @description Lectura sin efectos ni llamada al proveedor. 200 solo con token valido, autoridad vigente del creador y ai.vet.enabled encendido; en cualquier otro caso el 404 uniforme (la vista OCULTA la seccion, D22-06 a). Devuelve la version vigente del aviso de proveedor, los limites y la cuota restante propia del llamante.
+         */
+        get: operations["getSharedAssistantStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -665,6 +705,53 @@ export interface components {
             deletedSuggestions: number;
             deletedGroups: number;
         };
+        SharedAssistantAskRequest: {
+            /** @description Pregunta del veterinario (500 caracteres maximo). Puede nombrar una mascota del enlace por su nombre de vista (EDGE-022-011); nunca lleva identificadores. */
+            question: string;
+            /** @description Turnos previos de esta vista, solo de la memoria del cliente (<= 6); nunca se persisten. */
+            turns?: components["schemas"]["AssistantTurn"][];
+        };
+        /** @description Misma forma que AssistantAnswer de 0.1.0: remainingQuota es la cuota restante propia del llamante (minimo entre token e IP). */
+        SharedAssistantAnswer: {
+            /** @description Texto plano, sin HTML ni Markdown interpretado. */
+            answer: string;
+            /** @description true = consulta fuera de dominio o rechazada por la guardia; no consume cuota. */
+            refused: boolean;
+            remainingQuota: number;
+        };
+        SharedAssistantStatus: {
+            /**
+             * @description Siempre true: apagado o token invalido = 404 uniforme, nunca un 200 con false (derivada f).
+             * @constant
+             */
+            enabled: true;
+            /** @description Version vigente del aviso de proveedor que la vista muestra (derivada h). */
+            noticeVersion: string;
+            quota: {
+                /** @description ai.vet.daily_quota vigente (inicial 10). */
+                dailyLimit: number;
+                /** @description min(restante del token, restante de la IP). */
+                remaining: number;
+                /**
+                 * Format: date-time
+                 * @description Proximo reinicio (medianoche civil America/Bogota).
+                 */
+                resetsAt: string;
+            };
+            limits: {
+                /** @constant */
+                maxQuestionChars: 500;
+                /** @constant */
+                maxOutputTokens: 512;
+                /** @constant */
+                maxTurns: 6;
+            };
+        };
+        /** @description ProblemDetails de 429: ERR-VET-QUOTA-EXCEEDED lleva resetsAt (sin scope); ERR-SHARE-RATE-LIMITED usa el ProblemDetails comun de 005. */
+        VetQuotaProblem: components["schemas"]["ProblemDetails"] & {
+            /** Format: date-time */
+            resetsAt?: string;
+        };
         /** @description RFC 9457 Problem Details (application/problem+json). Fuente única; referenciada por error-catalog.json y el OpenAPI. */
         ProblemDetails: {
             type: string;
@@ -756,6 +843,8 @@ export interface components {
         Limit: number;
         GroupId: string;
         OperatorId: string;
+        /** @description Token de capacidad de 005. NO se valida el formato en el borde: valores invalidos se resuelven igual que un token inexistente (mismo 404). Nunca se registra ni se devuelve. */
+        Token: string;
         /** @description Marca anti-CSRF común a todas las features. */
         CsrfHeader: "1";
     };
@@ -1564,6 +1653,110 @@ export interface operations {
             403: components["responses"]["CsrfOrAdminForbidden"];
             404: components["responses"]["NotFoundUniform"];
             422: components["responses"]["CleanupInvalid"];
+        };
+    };
+    askSharedAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Token de capacidad de 005. NO se valida el formato en el borde: valores invalidos se resuelven igual que un token inexistente (mismo 404). Nunca se registra ni se devuelve. */
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedAssistantAskRequest"];
+            };
+        };
+        responses: {
+            /** @description Respuesta del asistente o rechazo amable de dominio (refused=true). remainingQuota = min(restante del token, restante de la IP). Cabeceras de 005. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedAssistantAnswer"];
+                };
+            };
+            /** @description ERR-SHARE-NOT-FOUND uniforme (cuerpo identico, instance constante "/shared", mismas cabeceras): token inexistente, mal formado, vencido, revocado, creador sin autoridad, alcance vacio, mascota inaccesible, ai.vet.enabled apagado, verbo distinto de POST/GET en la ruta, parametro largo o URL mal codificada (EDGE-005-25) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description ERR-AI-QUESTION-INVALID (vacia, solo espacios, > 500 caracteres o caracteres de control) o ERR-SCHEMA-VALIDATION-FAILED (propiedad extra, turns > 6); se evalua igual para cualquier token, sin resolverlo, sin consumir cuota */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description ERR-VET-QUOTA-EXCEEDED (cuota propia por token o IP; resetsAt) o ERR-SHARE-RATE-LIMITED (limite de fallos por IP de 005, Retry-After 600); NAT compartida no eximida */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["VetQuotaProblem"];
+                };
+            };
+            /** @description ERR-VET-UNAVAILABLE (sin consumo de cuota) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getSharedAssistantStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Token de capacidad de 005. NO se valida el formato en el borde: valores invalidos se resuelven igual que un token inexistente (mismo 404). Nunca se registra ni se devuelve. */
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Funcion disponible para este enlace. Cabeceras de 005. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedAssistantStatus"];
+                };
+            };
+            /** @description ERR-SHARE-NOT-FOUND uniforme (token invalido o funcion apagada; indistinguibles) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description ERR-SHARE-RATE-LIMITED (limite de fallos por IP de 005) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
 }
