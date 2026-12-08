@@ -165,4 +165,55 @@ describe('clasificador F2 con fake', () => {
     expect(refreshed.embedding).toHaveLength(32);
     expect(JSON.stringify(s.embedding.calls)).toContain('texto vivo del primer grupo');
   });
+
+  const setParam = (key: string, value: string) =>
+    api.deps.uow.runInTransaction(async (r) => {
+      await r.adminParameters.compareAndSet(key, 'prueba', { value, updatedAt: NOW }, await r.adminParameters.find(key));
+    });
+
+  it('[B-02] tope USD excedido: sin llamadas y NOT_ANALYZED; con tope sin fijar y driver real tampoco se llama (falla cerrado)', async () => {
+    const s = await setup();
+    await consent(s.andres);
+    await setParam('ai.monthly_usd_cap', '1');
+    await api.deps.uow.runInTransaction((r) => r.aiUsage.addCost('ASSISTANT', api.clock.todayIsoDate(), 1_500_000));
+    expect(analysis(await send(s.andres, 'Una idea con el tope agotado'))).toBe('NOT_ANALYZED');
+    expect(s.embedding.calls).toHaveLength(0);
+    expect(s.assistant.calls).toHaveLength(0);
+    const t = await setup({ realDriver: true });
+    await consent(t.andres);
+    await setParam('ai.embedding_model', 'text-embedding-005');
+    expect(analysis(await send(t.andres, 'Una idea con driver real'))).toBe('NOT_ANALYZED');
+    expect(t.embedding.calls).toHaveLength(0);
+  });
+
+  it('[B-01] pasado el presupuesto la respuesta tardía no escribe resultado ni suma costo y no hay rechazo sin atender', async () => {
+    let late: (r: AssistantModelResult) => void = () => {};
+    let started: () => void = () => {};
+    const called = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const slow: AiAssistantPort = {
+      complete: () => {
+        started();
+        return new Promise<AssistantModelResult>((resolve) => {
+          late = resolve;
+        });
+      },
+    };
+    const s = await setup({ assistant: slow });
+    await consent(s.andres);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const pending = send(s.andres, 'Una funcion nueva que tarda');
+    await called;
+    await vi.advanceTimersByTimeAsync(6100);
+    const r = await pending;
+    vi.useRealTimers();
+    const before = await api.deps.uow.runInTransaction((rep) => rep.aiUsage.costOfMonth('2026-11'));
+    late({ ok: true, text: JSON.stringify({ category: 'Otro', groupId: null, title: 'tarde' }), costMicros: 999_999 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(analysis(r)).toBe('NOT_ANALYZED');
+    expect((await groups())[0]).toMatchObject({ classificationStatus: 'UNCLASSIFIED', title: expect.not.stringContaining('tarde') });
+    expect(await api.deps.uow.runInTransaction((rep) => rep.aiUsage.costOfMonth('2026-11'))).toBe(before);
+  });
 });
+

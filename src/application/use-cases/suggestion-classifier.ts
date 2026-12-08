@@ -63,13 +63,15 @@ export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyI
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLASSIFIER_BUDGET_MS);
   let cost = 0;
+  /** B-01: tras el presupuesto la parte tardia de `work` no puede escribir `result`, `cost` ni `refreshed` (se congelan). */
+  let frozen = false;
   const refreshed = new Map<string, readonly number[]>();
   let result: ReturnType<typeof parseClassification> = null;
   let vector: readonly number[] | null = null;
   try {
     const work = (async (): Promise<void> => {
       const own = await embedding.embed({ text: input.text, model: pre.model, signal: controller.signal });
-      if (!own.ok) return;
+      if (!own.ok || frozen) return;
       cost += own.costMicros;
       vector = own.vector;
       let stale = 0;
@@ -82,6 +84,7 @@ export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyI
           const joined = live.map((s) => s.body).join('\n').slice(0, 2000);
           if (joined.length > 0) {
             const again = await embedding.embed({ text: joined, model: pre.model, signal: controller.signal });
+            if (frozen) return;
             if (again.ok) {
               cost += again.costMicros;
               vec = again.vector;
@@ -93,15 +96,17 @@ export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyI
       }
       const candidates = topCandidates(own.vector, window);
       const out = await ai.assistant.complete({ system: CLASSIFIER_SYSTEM, user: buildClassifierUser(input.text, candidates), maxOutputTokens: CLASSIFIER_MAX_OUTPUT_TOKENS, signal: controller.signal });
-      if (!out.ok) return;
+      if (!out.ok || frozen) return;
       cost += out.costMicros;
       result = parseClassification(out.text, candidates);
     })();
+    work.catch(() => {}); // B-01: un rechazo tardio de `work` nunca queda sin atender
     await Promise.race([work, new Promise<void>((resolve) => controller.signal.addEventListener('abort', () => resolve(), { once: true }))]);
   } catch {
     result = null;
   } finally {
     clearTimeout(timer);
+    frozen = true;
   }
   // 3) Escritura CONDICIONADA en una transaccion: el costo cuenta siempre; el resultado solo si la sugerencia y su grupo siguen vivos.
   const final = result as ReturnType<typeof parseClassification>;
