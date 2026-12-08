@@ -1,9 +1,9 @@
-# T3281 — Aviso de proveedor, matriz de retención y pantalla de consentimiento (APROBADO por Neo; H-08 pendiente)
+# T3281 — Aviso de proveedor, matriz de retención y pantalla de consentimiento (APROBADO por Neo; H-08 CERRADO con datos de Neon 2026-12-08)
 
-- **Estado**: `APPROVED por Neo (Nivel 2), 2026-12-07` — las 8 decisiones de §5 resueltas (ver §5). **No se publica el aviso con `[H-08 PENDIENTE]`**: H-08 queda **delegado en `/rama` y `/link`** y sigue abierto hasta su informe. T3281 NO se marca `[x]` (la marca Neo solo tras H-08). Autor: `/architect`, 2026-12-07. Revisión de `/rama`: junto con H-08.
+- **Estado**: `APPROVED por Neo (Nivel 2), 2026-12-07` — las 8 decisiones de §5 resueltas (ver §5). **H-08 CERRADO el 2026-12-08** con los datos reales verificados por Neo en la consola de Neon (`argos-project`, `aws-us-east-2`) y por `/link` en GCP (ver §3.2). Proveedor único: Vertex AI `us-central1` (orden de Neo 2026-12-08, Opción A; D22-14/15, NFR-022-006). T3281 NO se marca `[x]`: la marca Neo tras revisar. Autor: `/architect`, 2026-12-07. Revisión de `/rama`: junto con H-08.
 - Feature 022 · Bloque E · Consumen este texto: T3270 (UI del chat), T3279 (Manada), T3315 (sugerencias, F), T3316 (retención).
 - Fuentes: `spec.md` (D22-08, D22-14, D22-15, D22-16, INV-022-008/009/010, NFR-022-006), `data-model.md`, `claude/merovingian-022-T3203-cita.md` (consultada 2026-12-07), `claude/rama-022-T3205-revalidacion.md`, prototipo `claude/prototipos/022-27-asistente-ficha.html` (texto de `/sati`, ya aprobado, «aviso» de la ficha).
-- **Pendientes abiertos (marcados en el texto)**: **H-08** (copias de BD, registros y exportación del usuario; delegado en `/rama` y `/link`). **N-5 CERRADO** por Neo (Neon `aws-us-east-2`, Ohio, EE. UU.). Más los puntos «a confirmar» de INV-022-010.
+- **Pendientes abiertos (marcados en el texto)**: **H-08 CERRADO 2026-12-08** (copias de BD, registros y exportación del usuario). **N-5 CERRADO** por Neo (Neon `aws-us-east-2`, Ohio, EE. UU.). Más los puntos «a confirmar» de INV-022-010.
 
 ---
 
@@ -19,7 +19,7 @@ La versión **solo cambia** cuando se modifica la sección 2 (A o B) por un hech
 
 ---
 
-## 2. Texto del aviso de proveedor (aprobado por Neo, 2026-12-07; sujeto a H-08)
+## 2. Texto del aviso de proveedor (aprobado por Neo, 2026-12-07)
 
 Regla de redacción (INV-022-010; `/rama` N-4): el aviso **afirma solo lo confirmado** en la cita de T3203; lo no confirmado queda como `[A CONFIRMAR]` y **no se afirma** en el aviso (ver §2.3). Lenguaje llano, sin códigos internos, sin nombre de modelo.
 
@@ -69,7 +69,7 @@ Mismo bloque «Entrenamiento», «Registros del proveedor» y «Dónde se proces
 | iv | *Embeddings* (D22-02) en `us-central1` | A confirmar | Solo afecta a 2.B: no se afirma región de los vectores hasta confirmar. |
 | v | Cobertura de `roles/aiplatform.user` | A confirmar | Operativo, no del texto. |
 | **N-5** | País y región donde Tipi guarda los datos (`suggestions`, `suggestion_groups`, `ai_consents`) | **CERRADO por Neo, 2026-12-07** | Neon `aws-us-east-2` (Ohio, EE. UU.), conforme a `specs/003-cloud-gcp/plan.md` (D-02). El aviso dice «Tipi guarda sus propios datos en Estados Unidos (Ohio)». Sin corchete pendiente. |
-| **H-08** | Copias de BD, registros y exportación del usuario | **PENDIENTE (abierto)** | Ver §3, filas marcadas. El aviso de copias (§3.2) lleva la línea `[H-08 PENDIENTE]`: **delegado en `/rama` y `/link` por Neo; no se publica el aviso con ese corchete**. |
+| **H-08** | Copias de BD, registros y exportación del usuario | **CERRADO por Neo, 2026-12-08** | Datos reales: Neon solo rama `production`, ventana PITR de 6 horas, sin snapshots ni exports programados; `dumps/` en GCS con retención de 14 días y `soft delete = 0 s`; Cloud Logging `_Default` de 30 días (verificado por `/link`). El aviso de copias (§3.2) ya no lleva corchetes `[H-08 PENDIENTE]`. |
 | Jurídico | Revisión de transferencia internacional (D22-15) | Pendiente; condición previa de T3275 | No bloquea el borrador ni el driver `fake`. |
 
 ---
@@ -88,11 +88,11 @@ Mismo bloque «Entrenamiento», «Registros del proveedor» y «Dónde se proces
 | `suggestion_operators` | nombre de presentación, mensaje, foto (texto de cara al usuario, no personas) | indefinida; sin dato personal | no aplica | gestión en `/admin` | data-model |
 | Preguntas y respuestas del asistente | **no se persiste** (ni BD, ni web storage, ni registros) | 0 | no aplica | INV-022-004 | D22-08 |
 | Proveedor (Google, Vertex AI) | preguntas/resúmenes enviados; registro de abuso | **hasta 90 días** en la misma región (`us-central1`) por el registro de abuso; ARGOS no controla su borrado; `[A CONFIRMAR]` si puede desactivarse y la caché | **No** (fuera del control de Tipi) | el derecho al olvido no alcanza a la copia del proveedor dentro de ese plazo | INV-022-010, T3203 C2; **N-4/H-05 abierto hasta cita completa** |
-| **Copias de la base de datos (`pg_dump` en GCS, respaldos del proveedor de BD)** | puede contener los datos anteriores hasta rotar | **`[H-08 PENDIENTE]`** (plazo de rotación de `dumps/` y de los respaldos de Neon sin fijar para 022) | **`[H-08 PENDIENTE]`** | por definir (`/rama` + `/link`) | H-08 |
-| **Registros de la aplicación (Cloud Run / Cloud Logging)** | el diseño prohíbe texto de preguntas/respuestas y sugerencias en registros | **`[H-08 PENDIENTE]`** plazo de registros | n/a si se cumple la prohibición | prueba de T3272 ya cubre el texto del asistente; falta para sugerencias | H-08 |
+| **Copias de la base de datos (`pg_dump` en GCS, respaldos del proveedor de BD)** | puede contener los datos anteriores hasta rotar | `dumps/` en GCS: **14 días** (retención con `soft delete = 0 s`); Neon: solo la rama `production` con ventana de recuperación (PITR) de **6 horas**; sin ramas de respaldo, snapshots ni exportaciones programadas | **No directo**: se aplican los plazos anteriores | `dumps/` rota por la regla de retención del bucket; la ventana PITR de Neon expira sola | H-08 CERRADO 2026-12-08 |
+| **Registros de la aplicación (Cloud Run / Cloud Logging)** | el diseño prohíbe texto de preguntas/respuestas y sugerencias en registros | Cloud Logging `_Default`: **30 días** (verificado por `/link`) | n/a si se cumple la prohibición | prueba de T3272 ya cubre el texto del asistente; falta para sugerencias | H-08 CERRADO 2026-12-08 |
 | **Exportación de datos del usuario** (`POST /api/backup/export`, sobre `3.5.0`) | mascotas del usuario y sus 6 colecciones clínicas (`RECORD_MODULES`); **NO incluye sugerencias, consentimiento (`ai_consents`) ni contadores (`ai_usage`)** (orden de Neo, 2026-12-07) | n/a (descarga; sin plazo en servidor) | n/a | verificado en código: `backup-use-cases.ts:202-259` y `record-invariants.ts:222-273`; `grep` de `suggest\|assistant\|ai_usage\|ai_consent` en `backup-use-cases.ts`, `backup.routes.ts` y `domain/backup/*.ts` = 0 resultados (`claude/rama-022-H08-copias-logs.md` §2). Ampliarla exigiría nueva versión del sobre | H-08 (parte exportación CERRADA por orden de Neo) |
 
-### 3.2 Texto de copias del aviso (aprobado por Neo, salvo copias de seguridad y registros técnicos: BORRADOR `[PENDIENTE /link V1/V4]`)
+### 3.2 Texto de copias del aviso (aprobado por Neo; copias y registros con datos reales, H-08 CERRADO 2026-12-08)
 
 > **Cuánto tiempo se conservan tus datos**
 >
@@ -100,14 +100,14 @@ Mismo bloque «Entrenamiento», «Registros del proveedor» y «Dónde se proces
 > - **Tu consentimiento:** se guarda mientras tengas cuenta y se borra al eliminarla. Puedes retirarlo cuando quieras desde este mismo panel.
 > - **Tus sugerencias** (solo si las envías): se conservan 12 meses y se borran al cumplirse el plazo o cuando eliminas tu cuenta. Si una sugerencia ya se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.
 > - **En Google:** durante el procesamiento, Google puede conservar una copia técnica hasta 90 días con fines de detección de abusos, dentro de la misma región (regla de hasta 90 días de abuso, aprobada por Neo). Tipi no puede borrarla antes; no se usa para entrenar sus modelos sin permiso previo.
-> - **Copias de seguridad:** `[BORRADOR — PENDIENTE /link V1/V4 — NO PUBLICAR EN PRODUCCIÓN]` «Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días.» (base: regla Terraform `terraform/buckets.tf:20-28`, `age = 14`; sin confirmar en el bucket real, V1/V2).
-- **Registros técnicos:** `[BORRADOR — PENDIENTE /link V1/V4 — NO PUBLICAR EN PRODUCCIÓN]` «Tipi conserva registros técnicos de funcionamiento durante 30 días. Los registros no contienen el texto de tus preguntas ni de tus sugerencias.» (base: `terraform/logging.tf:152-156`, `retention_days = 30`; valor real de `_Default` sin confirmar, V4; `_Required` V5). La segunda frase es afirmación de diseño (INV-022-004) y la redacción de `SENSITIVE_FIELDS` para rutas del asistente está sin revisar (V8).
-- **Historial de recuperación de la base de datos (Neon):** `[PENDIENTE /link V3/V7]` plazo real (el documento dice 6 h, `specs/003-cloud-gcp/plan.md:119`; solo documental). No se afirma ningún plazo.
+> - **Copias de seguridad:** «Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días.» (verificado en el bucket real por `/link`: retención de 14 días en `dumps/`, `soft delete = 0 s`).
+- **Registros técnicos:** «Tipi conserva registros técnicos de funcionamiento durante 30 días. Los registros no contienen el texto de tus preguntas ni de tus sugerencias.» (verificado por `/link`: Cloud Logging `_Default` de 30 días). La segunda frase es afirmación de diseño (INV-022-004) y la redacción de `SENSITIVE_FIELDS` para rutas del asistente está sin revisar (V8).
+- **Historial de recuperación de la base de datos (Neon):** «Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.» (verificado por Neo en la consola de Neon: solo existe la rama `production`, ventana PITR de 6 horas; sin snapshots ni exportaciones programadas. No se afirman otras copias).
 - **Eliminar tu cuenta** borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo de arriba).
 
 - **Descarga de tus datos:** «La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros. No incluye tus sugerencias, tu consentimiento ni tus contadores de uso.» (verificado en código; orden de Neo, 2026-12-07).
 
-**Prohibición de publicar (orden de Neo, 2026-12-07):** los plazos de **14 días** (respaldos en GCS) y **30 días** (registros de Cloud Logging) están en **BORRADOR** y **NO se publican en producción** hasta que `/link` confirme en vivo el lifecycle del bucket, la retención de `_Default` y el plan de Neon (T3275, V1/V4, y V3/V5 para el historial y `_Required`). Hasta entonces el aviso no debe afirmar que el borrado es total ni citar «14 días» ni «30 días». No usar «borrado total» ni «no guardamos copias» (no verificadas). Solo se afirma lo verificado en código/Terraform; lo demás queda `[PENDIENTE]`. Fuente: `claude/rama-022-H08-copias-logs.md` §5.
+**Cierre de H-08 (orden de Neo, 2026-12-08):** los plazos de 14 días (`dumps/` en GCS), 30 días (Cloud Logging `_Default`) y 6 horas (PITR de Neon) quedan confirmados con datos reales y dejan de ser borrador. Sigue vigente: no usar «borrado total» ni «no guardamos copias»; no afirmar exportaciones, snapshots ni ramas de respaldo de Neon (no existen). La publicación en producción del driver real sigue condicionada por T3275 (acta de Neo y revisión jurídica D22-15).
 
 ### 3.3 Prueba local de la tarea (según tasks.md)
 
@@ -141,7 +141,7 @@ Para sugerencias (T3315): mismo patrón, aviso §2.B, botón «Acepto» y altern
 4. **N-5**: **CERRADO** — Neon `aws-us-east-2` (Ohio, EE. UU.), conforme a `specs/003-cloud-gcp/plan.md`. Prohibido publicar con `[N-5 PENDIENTE]`.
 5. Cuerpo ampliado (§2.A): **adoptado**.
 6. «Tipi no ha dado ese permiso»: **autorizada**.
-7. **H-08**: **delegado en `/rama` y `/link`** (plazo de rotación de copias y registros; exportación). Sigue **PENDIENTE**; no se publica con `[H-08 PENDIENTE]`.
+7. **H-08**: **CERRADO 2026-12-08** con datos reales de Neon (PITR 6 h), GCS `dumps/` (14 d) y Cloud Logging `_Default` (30 d); exportación cerrada el 2026-12-07.
 8. Retiro del consentimiento: **en el propio panel** (botón/opción en asistente y sugerencias).
 
-Cierre: este documento **no** cierra T3281 (`[ ]` hasta que H-08 se resuelva y Neo la marque); INV-022-010 sigue «parcialmente confirmado».
+Cierre: este documento **no** cierra T3281 (`[ ]` hasta que Neo la marque tras revisar); INV-022-010 sigue «parcialmente confirmado».

@@ -26,6 +26,9 @@ Migraciones aditivas por motor (PG `0052`, `0053`; SQLite `0056`, `0057`). Sin c
 | `suggestion_groups` | `embedding`, `title`, `public_title`, estado | hasta quedarse sin autores | sí, si queda sin autores | borrado del grupo; derivados (`embedding`, `title` generado o recortado) anulados si continúa; grupos fusionados cuentan como autores |
 | `suggestion_operators` | nombre de presentación, mensaje, foto | indefinida (sin dato personal) | no aplica | gestión en `/admin` |
 | Asistente (preguntas/respuestas) | **no se persiste** | 0 | no aplica | INV-022-004 (sin tabla, sin web storage, sin logs) |
+| Copias de la BD (`dumps/` en GCS) | respaldos que pueden contener los datos anteriores | 14 días (`soft delete = 0 s`) | no directo; rota por plazo | regla de retención del bucket (H-08 CERRADO 2026-12-08) |
+| Historial de recuperación de Neon (PITR) | cambios recientes de la rama `production` | 6 horas; sin ramas de respaldo, snapshots ni exportaciones programadas | no directo; expira solo | ventana PITR de Neon (H-08 CERRADO 2026-12-08) |
+| Registros técnicos (Cloud Logging `_Default`) | sin texto de preguntas ni sugerencias | 30 días | no aplica | retención del sumidero `_Default` (H-08 CERRADO 2026-12-08) |
 
 Re-*embedding* (`ai.embedding_model` cambia): usa solo los textos vivos de las sugerencias del grupo; un vector anulado no se reconstruye con texto ya borrado.
 
