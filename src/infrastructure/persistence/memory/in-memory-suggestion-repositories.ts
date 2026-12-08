@@ -88,6 +88,15 @@ export function memorySuggestionOperatorRepository(state: SuggestionMemoryState)
     async insert(row) {
       state.suggestionOperators = [...rows(), row];
     },
+    async find(id) {
+      return rows().find((r) => r.id === id) ?? null;
+    },
+    async update(row) {
+      state.suggestionOperators = rows().map((r) => (r.id === row.id ? row : r));
+    },
+    async delete(id) {
+      state.suggestionOperators = rows().filter((r) => r.id !== id);
+    },
     async list() {
       return [...rows()].sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     },

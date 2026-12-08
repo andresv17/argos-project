@@ -98,8 +98,20 @@ export function postgresSuggestionRepository(client: PoolClientLike): Suggestion
   };
 }
 
+const toOperator = (r: Row): SuggestionOperatorRow => ({ id: r['id'] as string, name: r['name'] as string, message: r['message'] as string, photoObjectId: (r['photo_object_id'] as string | null) ?? null, position: Number(r['position']), active: Number(r['active']) === 1, createdAt: r['created_at'] as string });
+
 export function postgresSuggestionOperatorRepository(client: PoolClientLike): SuggestionOperatorRepository {
   return {
+    async find(id) {
+      const { rows } = await client.query('SELECT id, name, message, photo_object_id, position, active, created_at FROM suggestion_operators WHERE id = $1', [id]);
+      return rows[0] === undefined ? null : toOperator(rows[0]);
+    },
+    async update(o) {
+      await client.query('UPDATE suggestion_operators SET name = $1, message = $2, photo_object_id = $3, position = $4, active = $5 WHERE id = $6', [o.name, o.message, o.photoObjectId, o.position, o.active ? 1 : 0, o.id]);
+    },
+    async delete(id) {
+      await client.query('DELETE FROM suggestion_operators WHERE id = $1', [id]);
+    },
     async insert(o) {
       await client.query('INSERT INTO suggestion_operators (id, name, message, photo_object_id, position, active, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [o.id, o.name, o.message, o.photoObjectId, o.position, o.active ? 1 : 0, o.createdAt]);
     },

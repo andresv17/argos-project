@@ -82,6 +82,10 @@ export interface SuggestionRepository {
 
 export interface SuggestionOperatorRepository {
   insert(row: SuggestionOperatorRow): Promise<void>;
+  find(id: string): Promise<SuggestionOperatorRow | null>;
+  /** Actualiza SOLO si la fila existe. */
+  update(row: SuggestionOperatorRow): Promise<void>;
+  delete(id: string): Promise<void>;
   /** Orden por `position`, luego `createdAt`, luego `id`. */
   list(): Promise<SuggestionOperatorRow[]>;
 }

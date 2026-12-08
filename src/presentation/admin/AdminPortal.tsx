@@ -19,7 +19,7 @@ import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
 import { navSections, sectionLabel, useAdminSection, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
-import { SuggestionsPlaceholder } from './SuggestionsPlaceholder.tsx';
+import { SuggestionsPanel } from './SuggestionsPanel.tsx';
 import { BRAND_NAME } from './brand.ts';
 import { BetaBadge } from './BetaBadge.tsx';
 import { ParametersPanel } from './ParametersPanel.tsx';
@@ -152,7 +152,7 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
     case 'perfiles':
       return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
     case 'sugerencias':
-      return <SuggestionsPlaceholder />;
+      return <SuggestionsPanel onSessionLost={onSessionLost} />;
     case 'legal':
       return <LegalReferencePanel />;
     case 'acerca-de':

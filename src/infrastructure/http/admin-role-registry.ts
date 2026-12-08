@@ -98,6 +98,14 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'PATCH', path: '/api/admin/suggestions/{groupId}', access: ALL_ROLES },
   { method: 'POST', path: '/api/admin/suggestions/{groupId}/merge', access: ALL_ROLES },
   { method: 'POST', path: '/api/admin/suggestions/items/{suggestionId}/move', access: ALL_ROLES },
+  // 022 (T3314): personajes de presentacion y cabecera de sugerencias.
+  { method: 'GET', path: '/api/admin/suggestions/operators', access: ALL_ROLES },
+  { method: 'POST', path: '/api/admin/suggestions/operators', access: ALL_ROLES },
+  { method: 'PATCH', path: '/api/admin/suggestions/operators/{operatorId}', access: ALL_ROLES },
+  { method: 'DELETE', path: '/api/admin/suggestions/operators/{operatorId}', access: ALL_ROLES },
+  { method: 'PUT', path: '/api/admin/suggestions/operators/{operatorId}/photo', access: ALL_ROLES },
+  { method: 'GET', path: '/api/admin/suggestions/header', access: ALL_ROLES },
+  { method: 'PUT', path: '/api/admin/suggestions/header/photo', access: ALL_ROLES },
 ];
 
 /** Resultado de consultar el registro para una ruta montada. */

@@ -58,6 +58,7 @@ import {
 import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase, PutNotificationPreferencesUseCase } from '../../../application/use-cases/notification-use-cases.ts';
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PatchUserAvatarFocusUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
+import { CreateAdminSuggestionOperatorUseCase, DeleteAdminSuggestionOperatorUseCase, GetAdminSuggestionsHeaderUseCase, ListAdminSuggestionOperatorsUseCase, PutAdminSuggestionOperatorPhotoUseCase, PutAdminSuggestionsHeaderPhotoUseCase, UpdateAdminSuggestionOperatorUseCase } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
 import { GetAdminSuggestionGroupUseCase, ListAdminSuggestionGroupsUseCase, MergeAdminSuggestionGroupUseCase, MoveAdminSuggestionUseCase, UpdateAdminSuggestionGroupUseCase } from '../../../application/use-cases/admin-suggestions-use-cases.ts';
 import { CreateSuggestionUseCase, GetSuggestionsConfigUseCase, GetSuggestionsRoadmapUseCase } from '../../../application/use-cases/suggestions-use-cases.ts';
 import { AskPetAssistantUseCase, GetAssistantConsentUseCase, GetAssistantStatusUseCase, GrantAssistantConsentUseCase, WithdrawAssistantConsentUseCase } from '../../../application/use-cases/ai-assistant-use-cases.ts';
@@ -359,6 +360,13 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     revokeSceneConsent: new RevokeSceneConsentUseCase(deps),
     // Asistente de IA del dueno (022, T3269).
     askPetAssistant: new AskPetAssistantUseCase(deps),
+    listAdminSuggestionOperators: new ListAdminSuggestionOperatorsUseCase(deps),
+    createAdminSuggestionOperator: new CreateAdminSuggestionOperatorUseCase(deps),
+    updateAdminSuggestionOperator: new UpdateAdminSuggestionOperatorUseCase(deps),
+    deleteAdminSuggestionOperator: new DeleteAdminSuggestionOperatorUseCase(deps),
+    putAdminSuggestionOperatorPhoto: new PutAdminSuggestionOperatorPhotoUseCase(deps),
+    getAdminSuggestionsHeader: new GetAdminSuggestionsHeaderUseCase(deps),
+    putAdminSuggestionsHeaderPhoto: new PutAdminSuggestionsHeaderPhotoUseCase(deps),
     listAdminSuggestionGroups: new ListAdminSuggestionGroupsUseCase(deps),
     getAdminSuggestionGroup: new GetAdminSuggestionGroupUseCase(deps),
     updateAdminSuggestionGroup: new UpdateAdminSuggestionGroupUseCase(deps),

@@ -124,9 +124,15 @@ describe('T3312 envio [REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-008]', () => {
     expect((pending.json as Record<string, unknown>)['resetsAt']).toBeUndefined();
     expect((pending.json as Record<string, unknown>)['detail']).not.toBe((daily.json as Record<string, unknown>)['detail']);
   });
-  it('sin personaje activo: 422 ERR-SUG-INVALID sin guardar nada', async () => {
+  it('sin ningun personaje configurado se siembran los 4 del inbox (T3314) y el envio funciona; con personajes pero NINGUNO activo: 422 ERR-SUG-INVALID sin guardar nada', async () => {
     const s = await setup({ operators: false });
-    const r = await post(s.andres, { text: 'hola' });
+    const seeded = await post(s.andres, { text: 'hola' });
+    expect(seeded.status).toBe(201);
+    expect(['Mara', 'Munchies', 'Pancho', 'Mota']).toContain(((seeded.json as { operator: { name: string } }).operator).name);
+    await api.deps.uow.runInTransaction(async (r) => {
+      for (const o of await r.suggestionOperators.list()) await r.suggestionOperators.update({ ...o, active: false });
+    });
+    const r = await post(s.andres, { text: 'otra' });
     expect([r.status, problemOf(r).code]).toEqual([422, 'ERR-SUG-INVALID']);
   });
 });

@@ -47,6 +47,7 @@ const LIST_PREFIXES: readonly RegExp[] = [
   /^about\/(?:photo(?:\/[0-9a-f-]{0,36})?)?$/,
   /^users\/(?:[0-9a-f-]{1,36}(?:\/(?:avatar)?(?:\/[0-9a-f-]{0,36})?)?)?$/, // ENM-004-MINOR (011, #78): solo `users/<uuid>/avatar/<uuid>`
   /^admins\/(?:[0-9a-f-]{1,36}(?:\/(?:avatar)?(?:\/[0-9a-f-]{0,36})?)?)?$/, // 021 (I-bis, INV-021-013): solo `admins/<uuid>/avatar/<uuid>`
+  /^suggestions\/(?:header(?:\/[0-9a-f-]{0,36})?|operators(?:\/[0-9a-f-]{1,36}(?:\/[0-9a-f-]{0,36})?)?)?$/, // 022 (T3314): `suggestions/header/<uuid>` y `suggestions/operators/<uuid>/<uuid>`
   /^claims\/(?:[0-9a-f-]{1,36}(?:\/[0-9a-f-]{0,36})?)?$/, // 012 (#23, T1641): evidencia de disputas de chip `claims/<requestId>/<objectId>`
 ];
 export function assertListPrefix(prefix: string): void {

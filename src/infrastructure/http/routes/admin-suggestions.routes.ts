@@ -6,10 +6,12 @@
  * @implements REQ-SUG22-006, REQ-SUG22-012, REQ-SUG22-013, EDGE-022-007
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { SUGGESTION_PHOTO_MAX_BYTES } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
 import { SuggestionNotFoundError, type AdminListQuery } from '../../../application/use-cases/admin-suggestions-use-cases.ts';
 import { DomainError } from '../../../generated/index.ts';
 import { adminSessionOfRequest } from '../admin-session-context.ts';
-import { jsonBody } from '../request-input.ts';
+import { PROBLEM_CONTENT_TYPE, requestPath } from '../plugins/problem-details.ts';
+import { jsonBody, rawBody } from '../request-input.ts';
 import { ADMIN_API_CONTENT_SECURITY_POLICY, hasForeignOrigin, uniformNotFound } from './admin.routes.ts';
 import type { RouteContext } from './use-cases.ts';
 
@@ -30,6 +32,33 @@ export function registerAdminSuggestionsRoutes(app: FastifyInstance, { useCases 
       throw error;
     }
   };
+
+  /** Cuerpo crudo de una foto: mas de 512 KiB = 413 (`ERR-SCHEMA-VALIDATION-FAILED`, contrato); el resto de la politica la aplica el caso de uso (422). */
+  const photoBytes = (request: FastifyRequest, reply: FastifyReply): Uint8Array | null => {
+    const bytes = rawBody(request.body);
+    if (bytes.length <= SUGGESTION_PHOTO_MAX_BYTES) return bytes;
+    noStore(reply).status(413).type(PROBLEM_CONTENT_TYPE).send({ ...new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'La foto supera los 512 KiB.', null).toProblemDetails(requestPath(request)), status: 413 });
+    return null;
+  };
+  const PHOTO_BODY_LIMIT = 2 * 1024 * 1024;
+
+  app.get('/api/admin/suggestions/operators', { onRequest: adminGate(false) }, async (_request, reply) => guarded(reply, () => useCases.listAdminSuggestionOperators.execute()));
+  app.post('/api/admin/suggestions/operators', { onRequest: adminGate(true) }, async (request, reply) => guarded(reply, () => useCases.createAdminSuggestionOperator.execute(jsonBody(request.body)), 201));
+  app.patch<{ Params: { operatorId: string } }>('/api/admin/suggestions/operators/:operatorId', { onRequest: adminGate(true) }, async (request, reply) =>
+    guarded(reply, () => useCases.updateAdminSuggestionOperator.execute(request.params.operatorId, jsonBody(request.body))),
+  );
+  app.delete<{ Params: { operatorId: string } }>('/api/admin/suggestions/operators/:operatorId', { onRequest: adminGate(true) }, async (request, reply) =>
+    guarded(reply, () => useCases.deleteAdminSuggestionOperator.execute(request.params.operatorId), 204),
+  );
+  app.put<{ Params: { operatorId: string } }>('/api/admin/suggestions/operators/:operatorId/photo', { onRequest: adminGate(true), bodyLimit: PHOTO_BODY_LIMIT }, async (request, reply) => {
+    const bytes = photoBytes(request, reply);
+    return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionOperatorPhoto.execute(request.params.operatorId, bytes));
+  });
+  app.get('/api/admin/suggestions/header', { onRequest: adminGate(false) }, async (_request, reply) => guarded(reply, () => useCases.getAdminSuggestionsHeader.execute()));
+  app.put('/api/admin/suggestions/header/photo', { onRequest: adminGate(true), bodyLimit: PHOTO_BODY_LIMIT }, async (request, reply) => {
+    const bytes = photoBytes(request, reply);
+    return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionsHeaderPhoto.execute(bytes));
+  });
 
   app.get<{ Querystring: AdminListQuery }>('/api/admin/suggestions', { onRequest: adminGate(false) }, async (request, reply) => guarded(reply, () => useCases.listAdminSuggestionGroups.execute(request.query)));
   app.get<{ Params: { groupId: string } }>('/api/admin/suggestions/:groupId', { onRequest: adminGate(false) }, async (request, reply) => guarded(reply, () => useCases.getAdminSuggestionGroup.execute(request.params.groupId)));

@@ -1,0 +1,43 @@
+/**
+ * Textos y reglas de la tarjeta «Sugerencias» de /admin → Parámetros (022, T3312; enmienda admin 1.10.0 APPROVED). Las validaciones previas al envío espejan las del servidor (que sigue siendo
+ * la autoridad): enteros canónicos dentro del rango que informa el servidor y texto de cabecera de hasta 600 caracteres, sin caracteres de control. Sin identificadores ni correos.
+ *
+ * @implements REQ-SUG22-002, REQ-SUG22-008, REQ-SUG22-010, INV-022-005, REQ-CFG9-001
+ */
+import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
+
+export const SUGGESTIONS_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const satisfies readonly ParameterKey[];
+export type SuggestionsKey = (typeof SUGGESTIONS_KEYS)[number];
+export const isSuggestionsKey = (key: string): key is SuggestionsKey => (SUGGESTIONS_KEYS as readonly string[]).includes(key);
+
+export const SUGGESTIONS_CARD_TITLE = 'Sugerencias';
+export const SUGGESTIONS_CARD_PURPOSE = 'Interruptor, cupos y cabecera de la sección de sugerencias del portal. Los cambios se aplican de inmediato.';
+export const SUGGESTIONS_ENABLED_TEXT = 'Sugerencias habilitadas';
+export const SUGGESTIONS_DISABLED_TEXT = 'Sugerencias deshabilitadas';
+export const SUGGESTIONS_TOGGLE_HINT_OFF = 'Mientras estén deshabilitadas la sección desaparece por completo del portal y nadie puede enviar ni ver sugerencias en la zona pública.';
+export const SUGGESTIONS_TOGGLE_HINT_ON = 'Las personas con sesión podrán enviar sugerencias, dentro de sus cupos, y la zona pública mostrará lo que esté planeado o en curso.';
+export const SUGGESTIONS_SAVED_SUFFIX = 'guardado.';
+export const SUGGESTIONS_HEADER_EMPTY = 'Texto por defecto';
+
+export const SUGGESTIONS_FIELD = {
+  'suggestions.daily_limit': { heading: 'Sugerencias por persona y día', label: 'Sugerencias por persona al día', help: 'Cada persona puede enviar hasta este número de sugerencias por día (día civil de Bogotá).', kind: 'integer' },
+  'suggestions.pending_cap': { heading: 'Tope de sugerencias pendientes', label: 'Sugerencias pendientes por persona', help: 'Mientras la persona tenga este número de sugerencias esperando revisión no puede enviar otra; el cupo se libera cuando el equipo avanza con alguna.', kind: 'integer' },
+  'suggestions.header_text': { heading: 'Texto de la cabecera', label: 'Texto de la cabecera (hasta 600 caracteres)', help: 'Se muestra arriba de la pantalla de sugerencias. Solo texto: no escribas datos de personas. Vacío usa el texto por defecto.', kind: 'text' },
+} as const satisfies Readonly<Record<Exclude<SuggestionsKey, 'suggestions.enabled'>, { readonly heading: string; readonly label: string; readonly help: string; readonly kind: 'integer' | 'text' }>>;
+export const SUGGESTIONS_FIELD_KEYS = Object.keys(SUGGESTIONS_FIELD) as ReadonlyArray<keyof typeof SUGGESTIONS_FIELD>;
+
+const INTEGER = /^[1-9][0-9]{0,3}$/;
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+export const HEADER_MAX = 600;
+
+export type SuggestionsFieldCheck = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly message: string };
+
+export function validateSuggestionsField(key: keyof typeof SUGGESTIONS_FIELD, raw: string, constraints: ParameterConstraints): SuggestionsFieldCheck {
+  if (SUGGESTIONS_FIELD[key].kind === 'text') {
+    return raw.length <= HEADER_MAX && !CONTROL.test(raw) ? { ok: true, value: raw } : { ok: false, message: `Escribe un texto de hasta ${HEADER_MAX} caracteres, sin caracteres de control.` };
+  }
+  const min = constraints.min ?? 1;
+  const max = constraints.max ?? 1;
+  return INTEGER.test(raw) && Number(raw) >= min && Number(raw) <= max ? { ok: true, value: raw } : { ok: false, message: `Escribe un número entero entre ${min} y ${max}, sin espacios.` };
+}

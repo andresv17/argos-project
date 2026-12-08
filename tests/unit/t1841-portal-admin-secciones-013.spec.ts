@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,6 @@ import { createUrlTabController, parseTabState, type TabAllowance } from '../../
 import { AdminNav } from '../../src/presentation/admin/AdminNav.tsx';
 import { ActiveSection } from '../../src/presentation/admin/AdminPortal.tsx';
 import { LegalReferencePanel } from '../../src/presentation/admin/LegalReferencePanel.tsx';
-import { SuggestionsPlaceholder } from '../../src/presentation/admin/SuggestionsPlaceholder.tsx';
 import type { SelfView } from '../../src/presentation/admin/administrators-view.ts';
 
 /**
@@ -76,9 +75,11 @@ describe('T1841 solo el panel activo montado (REQ-ADM13-001)', () => {
     expect(html).toContain('Términos y privacidad');
     for (const other of ['Solicitudes de registro', 'Administradores', 'Sugerencias']) expect(html).not.toContain(other);
   });
-  it('sugerencias: solo el placeholder', () => {
+  it('sugerencias (022, T3313): solo el panel de gestion (cargando); sustituye al placeholder', () => {
     const html = render('sugerencias');
-    expect(html).toContain('Aún no hay bandeja de sugerencias.');
+    expect(html).toContain('data-testid="suggestions-panel"');
+    expect(html).toContain('Cargando sugerencias…');
+    expect(html).not.toContain('Aún no hay bandeja de sugerencias.');
     expect(html).not.toContain('Solicitudes de registro');
   });
   it('[REQ-ADM13-001][SC-013-005] solicitudes con SUPPORT no monta DisputesPanel; con OPERATOR sí', () => {
@@ -132,15 +133,9 @@ describe('T1841 LegalReferencePanel (INV-ADM13-001)', () => {
   });
 });
 
-describe('T1841 SuggestionsPlaceholder (Q13-07)', () => {
-  it('textos exactos y cero fetch', () => {
-    const spy = vi.spyOn(globalThis, 'fetch');
-    const html = renderToStaticMarkup(h(SuggestionsPlaceholder));
-    expect(html).toContain('Sugerencias');
-    expect(html).toContain('Aún no hay bandeja de sugerencias.');
-    expect(html).toContain('Cuando esté disponible, aquí podrás revisar lo que envíen las personas usuarias.');
-    expect(spy).not.toHaveBeenCalled();
-    spy.mockRestore();
-    expect(src('src/presentation/admin/SuggestionsPlaceholder.tsx')).not.toMatch(/-api|fetch\(/);
+describe('T1841 SuggestionsPlaceholder (Q13-07) retirado en 022 (T3313)', () => {
+  it('el archivo del placeholder ya no existe y AdminPortal monta SuggestionsPanel', () => {
+    expect(existsSync('src/presentation/admin/SuggestionsPlaceholder.tsx')).toBe(false);
+    expect(src('src/presentation/admin/AdminPortal.tsx')).toMatch(/SuggestionsPanel/);
   });
 });

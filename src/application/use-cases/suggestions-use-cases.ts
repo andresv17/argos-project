@@ -16,6 +16,8 @@ import { bogotaDayBounds } from '../../domain/suggestions/suggestion-quota.ts';
 import { DomainError } from '../../generated/v44/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
+import { SUGGESTIONS_HEADER_PHOTO_KEY } from '../../domain/media/media-keys.ts';
+import { ensureDefaultOperators, signedPhotoUrl } from './admin-suggestion-operators-use-cases.ts';
 import { loadGroupClosure, submitSuggestionCore } from './suggestion-core.ts';
 
 /** Funcion apagada: la ruta lo traduce al 404 uniforme del servidor (sin cuerpo propio). */
@@ -56,9 +58,6 @@ async function requireEnabled(r: RepositorySet): Promise<SuggestionParameters> {
   return params;
 }
 
-/** URL de la foto de un personaje (la sirve T3314); `null` si no tiene. */
-export const operatorPhotoUrl = (id: string, photoObjectId: string | null): string | null => (photoObjectId === null ? null : `/api/suggestions/operators/${id}/photo`);
-
 export interface SuggestionsConfig {
   readonly headerText: string;
   readonly headerPhotoUrl: string | null;
@@ -77,7 +76,7 @@ export class GetSuggestionsConfigUseCase {
 
   async execute(userId: string): Promise<SuggestionsConfig> {
     const today = this.deps.clock.todayIsoDate();
-    return this.deps.uow.runInTransaction(async (r) => {
+    const view = await this.deps.uow.runInTransaction(async (r) => {
       const params = await requireEnabled(r);
       const { fromIso, toIso } = bogotaDayBounds(today);
       const dailyUsed = await r.suggestions.countCreatedBetween(userId, fromIso, toIso);
@@ -95,6 +94,7 @@ export class GetSuggestionsConfigUseCase {
         noticeVersion: SUGGESTIONS_NOTICE_VERSION,
       };
     });
+    return { ...view, headerPhotoUrl: await signedPhotoUrl(this.deps, SUGGESTIONS_HEADER_PHOTO_KEY) };
   }
 }
 
@@ -114,7 +114,11 @@ export class CreateSuggestionUseCase {
   async execute(userId: string, input: unknown): Promise<CreateSuggestionResponse> {
     const { deps } = this;
     // 1) Funcion apagada: 404 uniforme antes de mirar el cuerpo.
-    const params = await deps.uow.runInTransaction((r) => requireEnabled(r));
+    const params = await deps.uow.runInTransaction(async (r) => {
+      const enabled = await requireEnabled(r);
+      await ensureDefaultOperators(r, deps.clock.nowIsoTimestamp());
+      return enabled;
+    });
     // 2) Forma exacta y texto (sin consumir cupo).
     if (typeof input !== 'object' || input === null || Array.isArray(input)) throw invalidShape('El cuerpo debe ser un objeto.');
     const body = input as Record<string, unknown>;
@@ -137,7 +141,7 @@ export class CreateSuggestionUseCase {
     return {
       id: result.suggestionId,
       createdAt: result.createdAt,
-      operator: { name: result.operator.name, photoUrl: operatorPhotoUrl(result.operator.id, result.operator.photoObjectId), message: result.operator.message },
+      operator: { name: result.operator.name, photoUrl: await signedPhotoUrl(deps, result.operator.photoObjectId), message: result.operator.message },
       analysis: 'NOT_ANALYZED',
       dailyRemaining: result.dailyRemaining,
       pendingRemaining: result.pendingRemaining,

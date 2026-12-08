@@ -79,7 +79,7 @@ describe('T3313 bandeja [REQ-SUG22-006, REQ-SUG22-012]', () => {
     await seed([1, 2, 3].map((n) => group(n, { createdAt: `2026-11-0${n}T00:00:00.000Z` })), [1, 2, 3].map((n) => ({ n, user: 'andres', group: n, body: `t${n}` })));
     const p1 = (await get('?limit=2')).json as { items: { id: string }[]; nextCursor: string | null };
     expect(p1.items.map((i) => i.id)).toEqual([G(3), G(2)]);
-    expect(p1.nextCursor).not.toBeNull();
+    expect(typeof p1.nextCursor).toBe('string');
     const p2 = (await get(`?limit=2&cursor=${encodeURIComponent(p1.nextCursor!)}`)).json as { items: { id: string }[]; nextCursor: string | null };
     expect([p2.items.map((i) => i.id), p2.nextCursor]).toEqual([[G(1)], null]);
     expect((await get('?cursor=%%%')).status).toBe(422);

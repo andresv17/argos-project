@@ -58,7 +58,12 @@ const PENDING_CONTRACT_021_OPS = [
   { method: 'POST', path: '/api/admin/session/password' },
   { method: 'POST', path: '/api/admin/me/credential' },
 ];
-const MATRIX_KEYS = [...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_PROFILE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_NOTIFICATIONS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PENDING_CONTRACT_021_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
+// Feature 022 (Bloque F, T3313/T3314): la gestion de sugerencias vive en su propio contrato APPROVED (`suggestions-0.1.0.openapi.yaml`, sin editar la 011): sus 12 operaciones /admin/* se suman a lo declarado y se exigen en el registro.
+const SUGGESTIONS = parseYaml(readFileSync('specs/022-integracion-llm-ia-pulido/contracts/openapi/suggestions-0.1.0.openapi.yaml', 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
+const SUGGESTIONS_ADMIN_OPS = Object.entries(SUGGESTIONS.paths)
+  .filter(([path]) => path.startsWith('/admin/'))
+  .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
+const MATRIX_KEYS = [...SUGGESTIONS_ADMIN_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_PROFILE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_NOTIFICATIONS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PENDING_CONTRACT_021_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
 
 /** Lee el árbol de `printRoutes` (`├── /about (GET, HEAD, PUT)`, hijos con sangría) y devuelve `METODO /ruta/completa` de las rutas bajo /api/admin, sin el comodín de respaldo. */
 function mountedAdminRoutes(tree: string): string[] {
@@ -107,12 +112,14 @@ describe('T1525 prueba meta: las rutas /api/admin/* montadas coinciden con el re
     for (const op of PROMO_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
     expect(SCENE_LIMITS_OPS.map((o) => `${o.method} ${o.path}`).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     for (const op of SCENE_LIMITS_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
+    expect(SUGGESTIONS_ADMIN_OPS).toHaveLength(12);
+    for (const op of SUGGESTIONS_ADMIN_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
   });
 
   it('[REQ-ADM11-003][H-7] ninguna ruta /api/admin/* literal de infrastructure/http/ queda fuera de la matriz (salvo el respaldo con comodín que responde el 404 uniforme)', () => {
     const literal = /\bapp\.(?:get|post|put|patch|delete|all)(?:<[^>]*>)?\(\s*[`'"](\/api\/admin[^`'"]*)[`'"]/g;
     const orphans: string[] = [];
-    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS, ...ADMIN_PROFILE_OPS, ...ADMIN_NOTIFICATIONS_OPS, ...PENDING_CONTRACT_021_OPS].map((o) => shape(o.path)));
+    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS, ...ADMIN_PROFILE_OPS, ...ADMIN_NOTIFICATIONS_OPS, ...PENDING_CONTRACT_021_OPS, ...SUGGESTIONS_ADMIN_OPS].map((o) => shape(o.path)));
     for (const file of sourceFiles('src/infrastructure/http')) {
       for (const m of readFileSync(file, 'utf8').matchAll(literal)) {
         // Una ruta con plantilla (`${action}`) no se puede leer del literal: la cubre la primera prueba (rutas montadas).

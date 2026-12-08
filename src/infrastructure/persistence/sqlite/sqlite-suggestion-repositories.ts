@@ -138,9 +138,25 @@ export function sqliteSuggestionOperatorRepository(db: SqliteDatabase): Suggesti
   const list = db.prepare<[], { id: string; name: string; message: string; photo_object_id: string | null; position: number; active: number; created_at: string }>(
     'SELECT id, name, message, photo_object_id, position, active, created_at FROM suggestion_operators ORDER BY position, created_at, id',
   );
+  const byId = db.prepare<[string], { id: string; name: string; message: string; photo_object_id: string | null; position: number; active: number; created_at: string }>(
+    'SELECT id, name, message, photo_object_id, position, active, created_at FROM suggestion_operators WHERE id = ?',
+  );
+  const update = db.prepare('UPDATE suggestion_operators SET name = ?, message = ?, photo_object_id = ?, position = ?, active = ? WHERE id = ?');
+  const remove = db.prepare('DELETE FROM suggestion_operators WHERE id = ?');
+  const toRow = (r: { id: string; name: string; message: string; photo_object_id: string | null; position: number; active: number; created_at: string }): SuggestionOperatorRow => ({ id: r.id, name: r.name, message: r.message, photoObjectId: r.photo_object_id, position: r.position, active: r.active === 1, createdAt: r.created_at });
   return {
     async insert(o) {
       insert.run(o.id, o.name, o.message, o.photoObjectId, o.position, o.active ? 1 : 0, o.createdAt);
+    },
+    async find(id) {
+      const row = byId.get(id);
+      return row === undefined ? null : toRow(row);
+    },
+    async update(o) {
+      update.run(o.name, o.message, o.photoObjectId, o.position, o.active ? 1 : 0, o.id);
+    },
+    async delete(id) {
+      remove.run(id);
     },
     async list() {
       return list.all().map((r): SuggestionOperatorRow => ({ id: r.id, name: r.name, message: r.message, photoObjectId: r.photo_object_id, position: r.position, active: r.active === 1, createdAt: r.created_at }));

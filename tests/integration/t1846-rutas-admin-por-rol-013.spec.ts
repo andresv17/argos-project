@@ -113,10 +113,10 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 60 operaciones (55 previas = 37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others + 2 de 021 Bloque P (T3159, REQ-ADM21-015, admin-notifications.openapi.yaml 0.1.0): GET /api/admin/notifications/read-state y PUT /api/admin/notifications/read; ninguna ruta de sección ni legal + 5 de 022 Bloque F (T3313, suggestions 0.1.0: bandeja, detalle, PATCH, fusión y mover; ALL_ROLES))', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 67 operaciones (55 previas = 37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others + 2 de 021 Bloque P (T3159, REQ-ADM21-015, admin-notifications.openapi.yaml 0.1.0): GET /api/admin/notifications/read-state y PUT /api/admin/notifications/read; ninguna ruta de sección ni legal + 12 de 022 Bloque F (T3313/T3314, suggestions 0.1.0: bandeja, detalle, PATCH, fusión, mover, 5 de personajes y 2 de cabecera; ALL_ROLES))', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(60);
-    expect(new Set(keys).size).toBe(60);
+    expect(keys).toHaveLength(67);
+    expect(new Set(keys).size).toBe(67);
     // 017 (T2412): tres operaciones de limites de escenas (OPERATIONS, como los parametros de 009).
     expect(keys.filter((k) => k.includes('/api/admin/scene-limits')).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
@@ -132,8 +132,21 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
       'PUT /api/admin/administrators/{adminId}/person-id',
     ]);
     for (const forbidden of ['sections', 'sugerencias', 'legal', 'terms', 'privacy']) expect(keys.filter((k) => k.includes(forbidden))).toEqual([]);
-    // 022 (T3313): las 5 operaciones de /api/admin/suggestions* del contrato `suggestions` 0.1.0 (todas ALL_ROLES).
-    expect(keys.filter((k) => k.includes('suggestions')).sort()).toEqual(['GET /api/admin/suggestions', 'GET /api/admin/suggestions/{groupId}', 'PATCH /api/admin/suggestions/{groupId}', 'POST /api/admin/suggestions/items/{suggestionId}/move', 'POST /api/admin/suggestions/{groupId}/merge']);
+    // 022 (T3313): las 5 operaciones de /api/admin/suggestions* del contrato `suggestions` 0.1.0 (12 en total; todas ALL_ROLES).
+    expect(keys.filter((k) => k.includes('suggestions')).sort()).toEqual([
+      'DELETE /api/admin/suggestions/operators/{operatorId}',
+      'GET /api/admin/suggestions',
+      'GET /api/admin/suggestions/header',
+      'GET /api/admin/suggestions/operators',
+      'GET /api/admin/suggestions/{groupId}',
+      'PATCH /api/admin/suggestions/operators/{operatorId}',
+      'PATCH /api/admin/suggestions/{groupId}',
+      'POST /api/admin/suggestions/items/{suggestionId}/move',
+      'POST /api/admin/suggestions/operators',
+      'POST /api/admin/suggestions/{groupId}/merge',
+      'PUT /api/admin/suggestions/header/photo',
+      'PUT /api/admin/suggestions/operators/{operatorId}/photo',
+    ]);
     const prefixes = new Set(keys.map((k) => (k.split(' ')[1] as string).split('/').slice(0, 4).join('/')));
     expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/notifications', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/profile', '/api/admin/promo', '/api/admin/registrations', '/api/admin/scene-limits', '/api/admin/session', '/api/admin/suggestions']);
   });
@@ -209,11 +222,13 @@ describe('T1846 UI: hash forzado no genera petición a una ruta prohibida (REQ-A
     }
   });
 
-  it('[REQ-ADM13-003] Sugerencias y Términos y privacidad no hacen peticiones (sin fetch ni módulos *-api)', () => {
-    for (const file of ['SuggestionsPlaceholder.tsx', 'LegalReferencePanel.tsx']) {
+  it('[REQ-ADM13-003] Términos y privacidad no hace peticiones (sin fetch ni módulos *-api); Sugerencias (022, T3313) si, pero solo a /api/admin/suggestions*', () => {
+    for (const file of ['LegalReferencePanel.tsx']) {
       const source = readFileSync(`src/presentation/admin/${file}`, 'utf8');
       expect(source, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|-api\.ts|useEffect/);
       expect(source, file).not.toContain('/api/');
     }
+    const api = readFileSync('src/presentation/admin/suggestions-api.ts', 'utf8');
+    expect([...api.matchAll(/'(\/api\/[^']*)'/g)].map((m) => m[1])).toEqual(['/api/admin/suggestions']);
   });
 });
