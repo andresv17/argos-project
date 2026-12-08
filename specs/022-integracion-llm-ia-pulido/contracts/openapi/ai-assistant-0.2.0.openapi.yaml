@@ -4,24 +4,24 @@ info:
   title: Argos API - delta de la feature 022 (retiro del consentimiento del asistente de IA, enmienda 0.2.0)
   version: 0.2.0
   description: >
-    Documento INCREMENTAL de la feature 022 (DRAFT 0.2.0, Architect 2026-12-07, orden de Neo Nivel 2). Enmienda ADITIVA de ai-assistant 0.1.0 (openapi/ai-assistant.openapi.yaml, APPROVED, T3262; NO se edita):
+    Documento INCREMENTAL de la feature 022 (0.2.0 APPROVED por Neo, Nivel 2, 2026-12-07, opcion B; redactado por Architect 2026-12-07). Enmienda ADITIVA de ai-assistant 0.1.0 (openapi/ai-assistant.openapi.yaml, APPROVED, T3262; NO se edita):
     agrega una sola operacion, POST /api/assistant/consent/withdraw (withdrawAssistantConsent), que retira el consentimiento del aviso de proveedor (proposito ASSISTANT) desde el propio panel del aviso, desde
     el chat del asistente (T3270/T3279) y desde sugerencias. El aviso ya promete «Puedes retirarlo cuando quieras desde este mismo panel» (ai-notice-retention.md 3.2) y 0.1.0 solo permite conceder. Es idempotente:
     retirar un consentimiento que no esta vigente devuelve 200 con la misma forma. Tras el retiro, GET /api/assistant/consent devuelve granted=false/grantedAt=null y la pregunta responde ERR-AI-CONSENT-REQUIRED.
     Todo lo demas de 0.1.0 (esquemas, errores, matriz, cuotas) permanece vigente; el esquema de respuesta es el AssistantConsent de 0.1.0. Sin codigos ERR-* nuevos. Implementacion y compilacion (v44/v45) posteriores a la firma de Neo.
   x-sdd-metadata:
     version: 0.2.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-07, derivadas a..e aprobadas con la opcion B de (c): el retiro responde 200 aunque la funcion este apagada"
     supersedes: null
     amends: "ai-assistant 0.1.0 (APPROVED, T3262)"
     change_type: MINOR
-    change_note: "0.2.0 DRAFT (Architect 2026-12-07, orden de Neo): +1 operacion (withdrawAssistantConsent), +esquema AssistantConsentWithdraw; 0.1.0 intacto. El estado lo fija solo Neo: pasa a APPROVED solo cuando Neo lo firme."
+    change_note: "0.2.0 APPROVED (firma de Neo, Nivel 2, 2026-12-07, OPCION B): +1 operacion (withdrawAssistantConsent), +esquema AssistantConsentWithdraw; 0.1.0 intacto. El retiro funciona (200) aunque la funcion este apagada en /admin (derecho de privacidad); no hay 404 en esta operacion. La numeracion 0.2.0 es de esta enmienda de retiro; 0.3.0 queda RESERVADO para el Bloque G (POST /api/shared/{token}/assistant, T3380)."
     traceability: [REQ-IAD22-006, REQ-IAD22-012, INV-022-005, INV-022-009]
   x-sdd-derived:
     - "(a) Retiro SIN 400 por version: a diferencia de grantAssistantConsent, el retiro nunca responde ERR-AI-NOTICE-OUTDATED; retirar es siempre admisible (derecho del usuario). noticeVersion del cuerpo es informativo/de simetria con 0.1.0 (la version que el cliente creia vigente); el servidor retira el consentimiento del proposito ASSISTANT del usuario en cualquier version y responde con la version VIGENTE del aviso."
     - "(b) Idempotente: sin consentimiento previo (o ya retirado) = 200 con {purpose:ASSISTANT, noticeVersion vigente, granted:false, grantedAt:null}. Mutante: exige X-Argos-Request (403 ERR-AUTH-CSRF-REJECTED)."
-    - "(c) Funcion apagada: se hereda 404 uniforme ERR-AI-DISABLED (como grant/get, derivada (c) de 0.1.0), segun la orden de Neo. PUNTO ABIERTO para Neo: la interfaz pinta la funcion en gris con el interruptor apagado y T3270 ofrece el retiro en el panel; con 404 un usuario no podria retirar mientras la funcion esta apagada. Alternativa (B): permitir el retiro (200) aunque este apagada, por ser un derecho de privacidad. Este DRAFT conserva (A) 404 hasta que Neo decida."
+    - "(c) Funcion apagada (OPCION B, firmada por Neo 2026-12-07): el retiro responde 200 con la misma forma aunque el interruptor ai.owner.enabled este apagado en /admin; NO hay 404 ERR-AI-DISABLED en esta operacion, porque retirar el consentimiento es un derecho de privacidad y la interfaz ofrece el retiro en el panel del aviso tambien con la funcion en gris. Solo exige sesion de usuario (401 sin ella) y X-Argos-Request (403). Grant y get de 0.1.0 conservan su 404 uniforme con la funcion apagada, sin cambio."
     - "(d) Persistencia: el retiro borra la fila de ai_consents del usuario para el proposito (o la marca no vigente); los contadores ai_usage no se tocan y no se persiste texto (INV-022-004). Volver a aceptar crea un nuevo grantedAt."
     - "(e) Alcance del proposito SUGGESTIONS: esta enmienda cubre solo ASSISTANT. El retiro del consentimiento de sugerencias (D22-16) se define con el contrato suggestions 0.1.0 (T3300) con el mismo patron POST /api/suggestions/consent/withdraw y respuesta {purpose:SUGGESTIONS, noticeVersion, granted:false, grantedAt:null}; no se declara aqui."
   x-sdd-role-matrix:
@@ -32,7 +32,7 @@ info:
     platform_admin_session: "Las sesiones de /api/admin no autorizan esta ruta: 401."
   x-sdd-error-catalog:
     problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
-    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-AI-DISABLED]
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED]
     errors: {}
 servers:
   - url: /api
@@ -46,7 +46,7 @@ paths:
       tags: [assistant]
       operationId: withdrawAssistantConsent
       summary: "Retira el consentimiento del aviso de proveedor del asistente [REQ-IAD22-006, REQ-IAD22-012, INV-022-009]"
-      description: "Idempotente: retirar un consentimiento no vigente devuelve 200 con la misma forma. Mutante: exige X-Argos-Request."
+      description: "Idempotente: retirar un consentimiento no vigente devuelve 200 con la misma forma. Responde 200 tambien con la funcion apagada en /admin (opcion B, Neo 2026-12-07); sin 404. Mutante: exige X-Argos-Request."
       x-sdd-change: ADDED
       x-sdd-requirements: [REQ-IAD22-006, REQ-IAD22-012, INV-022-009]
       parameters:
@@ -58,18 +58,13 @@ paths:
             schema: { $ref: '#/components/schemas/AssistantConsentWithdraw' }
       responses:
         '200':
-          description: "Consentimiento retirado (o ya no vigente): purpose ASSISTANT, version vigente del aviso, granted=false, grantedAt=null"
+          description: "Consentimiento retirado (o ya no vigente), tambien con la funcion apagada (opcion B): purpose ASSISTANT, version vigente del aviso, granted=false, grantedAt=null"
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AssistantConsent' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403':
           description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request)"
-          content:
-            application/problem+json:
-              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
-        '404':
-          description: "ERR-AI-DISABLED uniforme con la funcion apagada (ver derivada (c), punto abierto para Neo)"
           content:
             application/problem+json:
               schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
