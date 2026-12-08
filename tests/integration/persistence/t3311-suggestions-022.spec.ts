@@ -128,6 +128,44 @@ for (const factory of FACTORIES) {
       expect((await submitSuggestionCore(uow, input(U1, 'libre', { now: '2026-12-07T15:00:00.000Z' }))).pendingRemaining).toBe(4);
     });
 
+    it('[REQ-SUG22-006][REQ-SUG22-009] lecturas de la gestion y de «mis sugerencias» en los tres motores: listByUser (recientes primero), find, listByGroups, moveToGroup, listByStatuses y la auditoria sin PII', async () => {
+      const uow = await boot();
+      const a = await submitSuggestionCore(uow, input(U1, 'primera', { now: '2026-12-05T15:00:00.000Z', day: '2026-12-05' }));
+      const b = await submitSuggestionCore(uow, input(U1, 'segunda', { now: '2026-12-06T15:00:00.000Z', day: '2026-12-06' }));
+      const c = await submitSuggestionCore(uow, input(U2, 'ajena', { now: '2026-12-06T16:00:00.000Z', day: '2026-12-06' }));
+      await uow.runInTransaction(async (r) => {
+        expect((await r.suggestions.listByUser(U1)).map((x) => x.body)).toEqual(['segunda', 'primera']);
+        expect((await r.suggestions.listByUser(U2)).map((x) => x.body)).toEqual(['ajena']);
+        expect(await r.suggestions.find(a.suggestionId)).toMatchObject({ id: a.suggestionId, userId: U1, groupId: a.groupId, body: 'primera' });
+        expect(await r.suggestions.find('00000000-0000-4000-8000-000000000000')).toBeNull();
+        expect((await r.suggestions.listByGroups([a.groupId, c.groupId])).map((x) => x.body).sort()).toEqual(['ajena', 'primera']);
+        expect(await r.suggestions.listByGroups([])).toEqual([]);
+        await r.suggestions.moveToGroup(c.suggestionId, b.groupId);
+        expect((await r.suggestions.listByGroups([b.groupId])).map((x) => x.body).sort()).toEqual(['ajena', 'segunda']);
+        expect((await r.suggestionGroups.listByStatuses(['Pending Review'])).length).toBe(3);
+        expect(await r.suggestionGroups.listByStatuses(['Planned'])).toEqual([]);
+        await r.adminAudit.insert({ id: '00000000-0000-4000-8000-0000000000a1', adminId: '00000000-0000-4000-8000-0000000000a2', action: 'SUGGESTION_MOVED', objectRef: c.suggestionId, occurredAt: T0, metadata: JSON.stringify({ fields: ['groupId'] }) });
+        const rows = await r.adminAudit.listByAdmin('00000000-0000-4000-8000-0000000000a2');
+        expect(rows.map((x) => [x.action, x.objectRef])).toEqual([['SUGGESTION_MOVED', c.suggestionId]]);
+      });
+    });
+
+    it('[REQ-SUG22-003] personajes de presentacion en los tres motores: orden por position/createdAt/id, update solo si existe, borrar y foto como identificador de objeto', async () => {
+      const uow = await boot();
+      await uow.runInTransaction(async (r) => {
+        await r.suggestionOperators.insert({ ...OP, id: 'op-2', name: 'Munchies', position: 5, photoObjectId: 'suggestions/operators/op-2/foto.jpg' });
+        await r.suggestionOperators.insert({ ...OP, id: 'op-0', name: 'Pancho', position: 0 });
+        expect((await r.suggestionOperators.list()).map((o) => o.id)).toEqual(['op-0', 'op-1', 'op-2']);
+        await r.suggestionOperators.update({ ...OP, id: 'op-1', name: 'Mara 2', active: false, photoObjectId: null });
+        await r.suggestionOperators.update({ ...OP, id: 'no-existe', name: 'Fantasma' });
+        expect(await r.suggestionOperators.find('no-existe')).toBeNull();
+        expect(await r.suggestionOperators.find('op-1')).toMatchObject({ name: 'Mara 2', active: false });
+        expect(await r.suggestionOperators.find('op-2')).toMatchObject({ photoObjectId: 'suggestions/operators/op-2/foto.jpg' });
+        await r.suggestionOperators.delete('op-2');
+        expect((await r.suggestionOperators.list()).map((o) => o.id)).toEqual(['op-0', 'op-1']);
+      });
+    });
+
     it('[REQ-SUG22-012] eliminar la cuenta borra sus sugerencias (CASCADE) sin tocar las de otro usuario', async () => {
       const uow = await boot();
       await submitSuggestionCore(uow, input(U1, 'mia'));
