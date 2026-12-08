@@ -1,24 +1,24 @@
 openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
-  title: Argos API - delta de la feature 022 (claves ai.* del catalogo de parametros de /admin, admin 1.8.0)
-  version: 1.8.0
+  title: Argos API - delta de la feature 022 (claves ai.* del catalogo de parametros de /admin, admin 1.9.0)
+  version: 1.9.0
   description: >
-    Documento INCREMENTAL de la feature 022 (T3271), APPROVED por Neo (Nivel 2) el 2026-12-07 como enmienda MINOR aditiva 1.7.1 -> 1.8.0 del contrato de administracion (decisiones 1..5 de
+    Documento INCREMENTAL de la feature 022 (T3271), APPROVED por Neo (Nivel 2) el 2026-12-07 como enmienda MINOR aditiva 1.7.1 -> 1.9.0 del contrato de administracion (decisiones 1..5 de
     contracts/admin-ai-parameters.amendment.md). Archivo NUEVO para no alterar lo ya compilado de 009 (specs/009-aprobacion-admin-correo/contracts/openapi/admin.openapi.yaml 1.7.1 queda INTACTO,
     mismo criterio que 011 y 010). Solo amplia el enum cerrado AdminParameterKey (+9 claves ai.*) y su descripcion; ninguna operacion, propiedad ni codigo de error nuevos: listAdminParameters,
     updateAdminParameter y resetAdminSceneQuota de 009 conservan su forma (AdminParameterView y AdminParameterConstraints sin cambio). NUMERACION: 011 declara tambien «1.8.0» en su propio delta
     (specs/011-pulido-portal-hogares-admin/contracts/openapi/admin.openapi.yaml, administradores delegados, sin tocar AdminParameterKey); son deltas disjuntos de documentos distintos y la aprobacion de Neo
-    fija 1.8.0 para ESTE delta de parametros. Implementacion, catalogo de codigo, siembra y compilacion (scripts/compile-contracts.sh) posteriores a la firma, por /keymaker en T3271.
+    fija 1.9.0 para ESTE delta (orden de Neo 2026-12-07: renumerada de 1.8.0 a 1.9.0 para evitar la colision con la 1.8.0 de 011; 1.9.0 APPROVED por Neo) de parametros. Implementacion, catalogo de codigo, siembra y compilacion (scripts/compile-contracts.sh) posteriores a la firma, por /keymaker en T3271.
   x-sdd-status: APPROVED
   x-sdd-metadata:
-    version: 1.8.0
+    version: 1.9.0
     status: APPROVED
     approval: "aprobado por Neo (Nivel 2) 2026-12-07: decisiones 1..5 de admin-ai-parameters.amendment.md (MINOR aditivo, costes editables, ai.max_output_tokens fuera del panel, 422 con driver real sin ai.model/ai.monthly_usd_cap, tope en USD enteros)"
     supersedes: null
     amends: "admin.openapi.yaml 1.7.1 de 009 (AdminParameterKey y su descripcion; 1.7.1 NO se edita)"
     change_type: MINOR
-    change_note: "1.8.0 APPROVED (Architect 2026-12-07, firma de Neo): AdminParameterKey pasa de 6 a 15 claves (+ai.owner.enabled, ai.owner.daily_quota, ai.global_daily_cap, ai.model, ai.embedding_model, ai.monthly_usd_cap, ai.usd_alert_threshold, ai.cost_input_micro_usd_per_mtok, ai.cost_output_micro_usd_per_mtok). El /keymaker reconcilia el enum contra src/domain/platform/admin-parameter-catalog.ts al integrar (esta enmienda lista solo las ai.*)."
+    change_note: "1.9.0 APPROVED (Architect 2026-12-07, firma de Neo; numeracion 1.9.0, la 1.8.0 es la de 011): AdminParameterKey pasa de 6 a 15 claves (+ai.owner.enabled, ai.owner.daily_quota, ai.global_daily_cap, ai.model, ai.embedding_model, ai.monthly_usd_cap, ai.usd_alert_threshold, ai.cost_input_micro_usd_per_mtok, ai.cost_output_micro_usd_per_mtok). El /keymaker reconcilia el enum contra src/domain/platform/admin-parameter-catalog.ts al integrar (esta enmienda lista solo las ai.*)."
     traceability: [REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, INV-CFG9-003, REQ-CFG9-001, D22-09, D22-10, D22-15]
   x-sdd-derived:
     - "(a) Reglas heredadas sin cambio de 009: escritura con If-Match (412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED); valor invalido o clave fuera del enum = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir; auditoria parameterUpdate en admin_audit_entries con el autor nunca como userId; 404 uniforme sin sesion de administracion; 403 ERR-AUTH-CSRF-REJECTED antes de resolver la sesion (x-sdd-admin-mutation-csrf-order). Roles de 011: las rutas de parametros siguen siendo [SUPER_ADMIN, OPERATOR]."
@@ -49,7 +49,7 @@ components:
         - ai.cost_input_micro_usd_per_mtok
         - ai.cost_output_micro_usd_per_mtok
       description: >
-        [REQ-CFG9-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008; 1.8.0] Catalogo CERRADO del codigo. Las seis primeras claves y sus reglas son las de 009 1.7.1 (sin cambio). Una clave nueva exige
+        [REQ-CFG9-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008; 1.9.0] Catalogo CERRADO del codigo. Las seis primeras claves y sus reglas son las de 009 1.7.1 (sin cambio). Una clave nueva exige
         tocar dominio, siembra y este contrato. Claves ai.* (fuente de tipos, rangos y defectos: src/domain/ai/ai-parameters.ts y ai-limits.ts, T3267; todas writable = true):
         ai.owner.enabled = BOOLEAN, defecto false (nace APAGADO, INV-022-005), allowed [true,false], interruptor del asistente del dueno (efecto inmediato);
         ai.owner.daily_quota = INTEGER, defecto 20 (D22-09), 1..1000, preguntas por usuario y dia civil America/Bogota;

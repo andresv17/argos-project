@@ -1,10 +1,10 @@
-# Enmienda al contrato de administración 1.8.0 — claves `ai.*` en `/admin` (T3271) — APPROVED por Neo
+# Enmienda al contrato de administración 1.9.0 — claves `ai.*` en `/admin` (T3271) — APPROVED por Neo
 
-- **Estado**: `1.8.0 APPROVED` por Neo (Nivel 2), 2026-12-07. No edita el contrato original (`admin.openapi.yaml` 1.7.1 `APPROVED` queda intacto); `/keymaker` lo integra como 1.8.0 en T3271.
-- **Integración (Architect, 2026-12-07, orden de Neo):** redactada como archivo nuevo `openapi/admin-ai-parameters.openapi.yaml` 1.8.0 `APPROVED`; 1.7.1 de 009 intacto. Nota: 011 ya usa «1.8.0» en su propio delta (administradores delegados), disjunto de este.
+- **Estado**: `1.9.0 APPROVED` por Neo (Nivel 2), 2026-12-07 (numeración 1.9.0; la 1.8.0 es la de 011). No edita el contrato original (`admin.openapi.yaml` 1.7.1 `APPROVED` queda intacto); `/keymaker` lo integra como 1.9.0 en T3271.
+- **Integración (Architect, 2026-12-07, orden de Neo):** redactada como archivo nuevo `openapi/admin-ai-parameters.openapi.yaml` 1.9.0 `APPROVED`; 1.7.1 de 009 intacto. Nota: 011 ya usa «1.8.0» (por eso esta enmienda es 1.9.0) en su propio delta (administradores delegados), disjunto de este.
 - Contrato vigente (NO se toca): `specs/009-aprobacion-admin-correo/contracts/openapi/admin.openapi.yaml`, versión 1.7.1 (`x-sdd-status: DRAFT` en el archivo; aprobación de versiones previas por Neo en sus notas de cambio). Esquema afectado: `components.schemas.AdminParameterKey` (enum **cerrado**: `album.max_photos_per_pet`, `scene.enabled`, `scene.global_quota_max`, `scene.provider_model`, `scene.provider_driver`, `scene.prompt.blocks`) y, por «una clave nueva exige tocar dominio, siembra y este contrato» (REQ-CFG9-001), su descripción.
 - Autor: `/architect`, 2026-12-07 · Feature 022, T3271 [IMPL] (depende de T3267, hecho: `src/domain/ai/ai-parameters.ts`). Compila al implementar (`/keymaker`, `scripts/compile-contracts.sh`).
-- Tipo de cambio aprobado: **MINOR aditivo** (`admin.openapi.yaml` 1.7.1 → 1.8.0 al integrarse): solo se amplía un enum y su descripción; ninguna operación, propiedad ni código de error nuevos; `AdminParameterView`, `AdminParameterConstraints` y las tres operaciones de parámetros (`listAdminParameters`, `updateAdminParameter`, `resetAdminSceneQuota`) no cambian de forma. Verificación del código vigente: el catálogo de código (`src/domain/platform/admin-parameter-catalog.ts`) ya lleva claves de features posteriores; el `/keymaker` debe reconciliar el enum contra ese catálogo al integrar (esta enmienda lista solo las `ai.*`).
+- Tipo de cambio aprobado: **MINOR aditivo** (`admin.openapi.yaml` 1.7.1 → 1.9.0 al integrarse): solo se amplía un enum y su descripción; ninguna operación, propiedad ni código de error nuevos; `AdminParameterView`, `AdminParameterConstraints` y las tres operaciones de parámetros (`listAdminParameters`, `updateAdminParameter`, `resetAdminSceneQuota`) no cambian de forma. Verificación del código vigente: el catálogo de código (`src/domain/platform/admin-parameter-catalog.ts`) ya lleva claves de features posteriores; el `/keymaker` debe reconciliar el enum contra ese catálogo al integrar (esta enmienda lista solo las `ai.*`).
 
 ## 1. Enmienda al enum `AdminParameterKey`
 
@@ -19,7 +19,7 @@
         - scene.provider_model
         - scene.provider_driver
         - scene.prompt.blocks
-        # nuevas (enmienda 022-A; 1.8.0 APPROVED)
+        # nuevas (enmienda 022-A; 1.9.0 APPROVED)
         - ai.owner.enabled
         - ai.owner.daily_quota
         - ai.global_daily_cap
@@ -65,7 +65,7 @@ Regla adicional **aprobada (decisión 4)**: guardar `ai.owner.enabled = true` co
 
 ## 5. Decisiones de Neo (Nivel 2, 2026-12-07) — resueltas
 
-1. Enmienda aditiva, MINOR 1.7.1 -> 1.8.0: **aprobada**.
+1. Enmienda aditiva, MINOR 1.7.1 -> 1.9.0: **aprobada**.
 2. `ai.cost_input_micro_usd_per_mtok` y `ai.cost_output_micro_usd_per_mtok`: **expuestas y editables en `/admin`**.
 3. `ai.max_output_tokens`: **fuera del panel**, 512 como parámetro de código.
 4. Interruptor con driver real: **validar 422** si `ai.model` o `ai.monthly_usd_cap` no están fijados, además de fallar cerrado en el adaptador.
