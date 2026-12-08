@@ -22,9 +22,9 @@ const ALL = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias'
 
 describe('T1841 matriz visibleSections (REQ-ADM13-002, H-D1)', () => {
   it('SUPER_ADMIN ve las 8 en orden estable (015 T2095: + promocion; 021 I-bis: + mi-perfil)', () => expect(ids(visibleSections(self('SUPER_ADMIN')))).toEqual(ALL));
-  it('OPERATOR ve 7 (sin perfiles)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles')));
-  it('SUPPORT ve 5: solicitudes, promocion, sugerencias, legal, mi-perfil', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'promocion', 'sugerencias', 'legal', 'mi-perfil']));
-  it('rol sin resolver (null) ve 7, sin perfiles', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles')));
+  it('OPERATOR ve 6 (sin perfiles ni sugerencias: suggestions 0.2.0, solo PLATFORM_ADMIN)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
+  it('SUPPORT ve 4: solicitudes, promocion, legal, mi-perfil', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'promocion', 'legal', 'mi-perfil']));
+  it('rol sin resolver (null) ve 6, sin perfiles ni sugerencias (falla cerrada)', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
   it('etiquetas y orden de ADMIN_SECTIONS', () =>
     expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de', 'Mi perfil']));
 });
@@ -49,19 +49,20 @@ describe('T1841 estado de sección en la URL (REQ-ADM13-003, EDGE-013-002; migra
     expect(calls).toHaveLength(1);
   });
   it('rol sin resolver: ?tab=perfiles no se reescribe y queda pendiente (Cargando…)', () => expect(parseTabState('?tab=perfiles', 'admin', null)).toMatchObject({ pending: true, canonical: null }));
-  it('rol sin resolver: ?tab válido para todos se monta enseguida (permiso sin rol)', () => expect(parseTabState('?tab=legal', 'admin', { tabs: ['solicitudes', 'promocion', 'sugerencias', 'legal'], subs: [] }).tab).toBe('legal'));
+  it('rol sin resolver: ?tab válido para todos se monta enseguida (permiso sin rol)', () => expect(parseTabState('?tab=legal', 'admin', { tabs: ['solicitudes', 'promocion', 'legal'], subs: [] }).tab).toBe('legal'));
   it('rol resuelto como null (fallo /me): ?tab=perfiles pasa a valor no permitido', () => expect(parse('?tab=perfiles', null)).toMatchObject({ tab: 'solicitudes', canonical: '' }));
 });
 
 describe('T1841 AdminNav (aria-current, REQ-ADM13-001)', () => {
-  const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'sugerencias', onNavigate: () => undefined }));
+  const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'legal', onNavigate: () => undefined }));
   it('[REQ-ADM13-001] nav con aria-label «Secciones de administración» y enlaces ?tab=', () => {
     expect(html).toContain('<nav aria-label="Secciones de administración"');
-    expect([...html.matchAll(/href="(\?tab=[^"]+)"/g)].map((m) => m[1])).toEqual(['?tab=solicitudes', '?tab=promocion', '?tab=sugerencias', '?tab=legal', '?tab=mi-perfil']);
+    expect([...html.matchAll(/href="(\?tab=[^"]+)"/g)].map((m) => m[1])).toEqual(['?tab=solicitudes', '?tab=promocion', '?tab=legal', '?tab=mi-perfil']);
   });
   it('[REQ-ADM13-001][NFR-013-002] aria-current="page" solo en la activa; objetivo táctil min-h-12; sin secciones ausentes', () => {
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
-    expect(/<a[^>]*aria-current="page"[^>]*>Sugerencias/.test(html)).toBe(true);
+    expect(/<a[^>]*aria-current="page"[^>]*>Términos y privacidad/.test(html)).toBe(true);
+    expect(html).not.toContain('Sugerencias');
     expect(html).toContain('min-h-12');
     expect(html).not.toContain('Perfiles y roles');
   });

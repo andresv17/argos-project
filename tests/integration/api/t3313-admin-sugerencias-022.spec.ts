@@ -41,9 +41,20 @@ describe('T3313 acceso [REQ-SUG22-006]', () => {
     expect((await patch(1, { priority: 'P1' }, null)).status).toBe(404);
     expect((await get('')).status).toBe(200);
   });
-  it('los tres roles de administracion pueden gestionar (PLATFORM_ADMIN)', async () => {
+  it('solo PLATFORM_ADMIN (= SUPER_ADMIN, suggestions 0.2.0): OPERATOR y SUPPORT reciben 403 ERR-SUG-ADMIN-FORBIDDEN en lecturas y mutaciones; el orden CSRF 403 -> sesion 404 -> rol 403 -> 404 grupo -> 422 se conserva', async () => {
     g = await bootGov();
-    for (const kind of ['OPERATOR', 'SUPPORT'] as const) expect((await get('', await addAdmin(g, kind, kind.toLowerCase()))).status, kind).toBe(200);
+    for (const kind of ['OPERATOR', 'SUPPORT'] as const) {
+      const who = await addAdmin(g, kind, kind.toLowerCase());
+      for (const r of [await get('', who), await get(`/${G(1)}`, who), await get('/operators', who), await get('/header', who), await patch(1, { priority: 'P1' }, who), await merge(1, G(2), who), await g.call(who, 'POST', `/api/admin/suggestions/items/${S(1)}/move`, { targetGroupId: G(2) }), await g.call(who, 'POST', '/api/admin/suggestions/operators', { name: 'x' }), await g.call(who, 'DELETE', `/api/admin/suggestions/operators/${G(1)}`)]) {
+        expect(r.status, kind).toBe(403);
+        expect(code(r), kind).toBe('ERR-SUG-ADMIN-FORBIDDEN');
+        expect(r.text).not.toMatch(/SUPER_ADMIN|PLATFORM_ADMIN/);
+      }
+      // CSRF antes que el rol; con rol prohibido el recurso inexistente tampoco se distingue (403 antes del 404 del grupo).
+      expect((await patch(1, { priority: 'P1' }, who, false)).status, kind).toBe(403);
+      expect(code(await patch(1, { priority: 'P1' }, who, false))).not.toBe('ERR-SUG-ADMIN-FORBIDDEN');
+    }
+    expect((await get('/operators')).status).toBe(200);
   });
 });
 

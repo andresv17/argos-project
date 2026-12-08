@@ -33,6 +33,13 @@ export function registerAdminSuggestionsRoutes(app: FastifyInstance, { useCases 
     }
   };
 
+  /** Administrador de la peticion (la puerta unica ya valido sesion y rol; el rol nunca llega al caso de uso). */
+  const actor = (request: FastifyRequest): string => {
+    const session = adminSessionOfRequest(request);
+    if (session === undefined) throw new Error('La puerta de administracion no resolvio la sesion.');
+    return session.adminId;
+  };
+
   /** Cuerpo crudo de una foto: mas de 512 KiB = 413 (`ERR-SCHEMA-VALIDATION-FAILED`, contrato); el resto de la politica la aplica el caso de uso (422). */
   const photoBytes = (request: FastifyRequest, reply: FastifyReply): Uint8Array | null => {
     const bytes = rawBody(request.body);
@@ -43,32 +50,32 @@ export function registerAdminSuggestionsRoutes(app: FastifyInstance, { useCases 
   const PHOTO_BODY_LIMIT = 2 * 1024 * 1024;
 
   app.get('/api/admin/suggestions/operators', { onRequest: adminGate(false) }, async (_request, reply) => guarded(reply, () => useCases.listAdminSuggestionOperators.execute()));
-  app.post('/api/admin/suggestions/operators', { onRequest: adminGate(true) }, async (request, reply) => guarded(reply, () => useCases.createAdminSuggestionOperator.execute(jsonBody(request.body)), 201));
+  app.post('/api/admin/suggestions/operators', { onRequest: adminGate(true) }, async (request, reply) => guarded(reply, () => useCases.createAdminSuggestionOperator.execute(actor(request), jsonBody(request.body)), 201));
   app.patch<{ Params: { operatorId: string } }>('/api/admin/suggestions/operators/:operatorId', { onRequest: adminGate(true) }, async (request, reply) =>
-    guarded(reply, () => useCases.updateAdminSuggestionOperator.execute(request.params.operatorId, jsonBody(request.body))),
+    guarded(reply, () => useCases.updateAdminSuggestionOperator.execute(actor(request), request.params.operatorId, jsonBody(request.body))),
   );
   app.delete<{ Params: { operatorId: string } }>('/api/admin/suggestions/operators/:operatorId', { onRequest: adminGate(true) }, async (request, reply) =>
-    guarded(reply, () => useCases.deleteAdminSuggestionOperator.execute(request.params.operatorId), 204),
+    guarded(reply, () => useCases.deleteAdminSuggestionOperator.execute(actor(request), request.params.operatorId), 204),
   );
   app.put<{ Params: { operatorId: string } }>('/api/admin/suggestions/operators/:operatorId/photo', { onRequest: adminGate(true), bodyLimit: PHOTO_BODY_LIMIT }, async (request, reply) => {
     const bytes = photoBytes(request, reply);
-    return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionOperatorPhoto.execute(request.params.operatorId, bytes));
+    return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionOperatorPhoto.execute(actor(request), request.params.operatorId, bytes));
   });
   app.get('/api/admin/suggestions/header', { onRequest: adminGate(false) }, async (_request, reply) => guarded(reply, () => useCases.getAdminSuggestionsHeader.execute()));
   app.put('/api/admin/suggestions/header/photo', { onRequest: adminGate(true), bodyLimit: PHOTO_BODY_LIMIT }, async (request, reply) => {
     const bytes = photoBytes(request, reply);
-    return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionsHeaderPhoto.execute(bytes));
+    return bytes === null ? reply : guarded(reply, () => useCases.putAdminSuggestionsHeaderPhoto.execute(actor(request), bytes));
   });
 
   app.get<{ Querystring: AdminListQuery }>('/api/admin/suggestions', { onRequest: adminGate(false) }, async (request, reply) => guarded(reply, () => useCases.listAdminSuggestionGroups.execute(request.query)));
   app.get<{ Params: { groupId: string } }>('/api/admin/suggestions/:groupId', { onRequest: adminGate(false) }, async (request, reply) => guarded(reply, () => useCases.getAdminSuggestionGroup.execute(request.params.groupId)));
   app.patch<{ Params: { groupId: string } }>('/api/admin/suggestions/:groupId', { onRequest: adminGate(true) }, async (request, reply) =>
-    guarded(reply, () => useCases.updateAdminSuggestionGroup.execute(request.params.groupId, jsonBody(request.body))),
+    guarded(reply, () => useCases.updateAdminSuggestionGroup.execute(actor(request), request.params.groupId, jsonBody(request.body))),
   );
   app.post<{ Params: { groupId: string } }>('/api/admin/suggestions/:groupId/merge', { onRequest: adminGate(true) }, async (request, reply) =>
-    guarded(reply, () => useCases.mergeAdminSuggestionGroup.execute(request.params.groupId, jsonBody(request.body))),
+    guarded(reply, () => useCases.mergeAdminSuggestionGroup.execute(actor(request), request.params.groupId, jsonBody(request.body))),
   );
   app.post<{ Params: { suggestionId: string } }>('/api/admin/suggestions/items/:suggestionId/move', { onRequest: adminGate(true) }, async (request, reply) =>
-    guarded(reply, () => useCases.moveAdminSuggestion.execute(request.params.suggestionId, jsonBody(request.body))),
+    guarded(reply, () => useCases.moveAdminSuggestion.execute(actor(request), request.params.suggestionId, jsonBody(request.body))),
   );
 }

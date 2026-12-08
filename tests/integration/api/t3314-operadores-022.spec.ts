@@ -34,13 +34,17 @@ describe('T3314 semilla [REQ-SUG22-003]', () => {
 });
 
 describe('T3314 acceso [REQ-SUG22-006]', () => {
-  it('sin sesion de administracion 404 uniforme; CSRF 403 antes de la sesion; los tres roles listan', async () => {
+  it('sin sesion de administracion 404 uniforme; CSRF 403 antes de la sesion; solo SUPER_ADMIN (PLATFORM_ADMIN) lista; OPERATOR y SUPPORT = 403 ERR-SUG-ADMIN-FORBIDDEN', async () => {
     g = await bootGov();
     expect((await g.call(null, 'GET', OP)).status).toBe(404);
     expect((await g.call(null, 'POST', OP, { name: 'a', message: 'b' }, { csrf: false })).status).toBe(403);
     expect((await g.call(null, 'POST', OP, { name: 'a', message: 'b' })).status).toBe(404);
     expect((await g.call({ cookie: g.andres }, 'GET', OP)).status).toBe(404);
-    for (const kind of ['OPERATOR', 'SUPPORT'] as const) expect((await g.call(await addAdmin(g, kind, kind.toLowerCase()), 'GET', OP)).status, kind).toBe(200);
+    expect((await g.call(g.root, 'GET', OP)).status).toBe(200);
+    for (const kind of ['OPERATOR', 'SUPPORT'] as const) {
+      const r = await g.call(await addAdmin(g, kind, kind.toLowerCase()), 'GET', OP);
+      expect([r.status, code(r)], kind).toEqual([403, 'ERR-SUG-ADMIN-FORBIDDEN']);
+    }
   });
 });
 

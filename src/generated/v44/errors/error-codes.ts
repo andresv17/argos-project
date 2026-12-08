@@ -1133,6 +1133,14 @@ export const ERROR_CATALOG = {
     "detailTemplate": "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
     "requirementRef": "REQ-VET-007"
   },
+  "ERR-SUG-ADMIN-FORBIDDEN": {
+    "type": "urn:argos:error:ERR-SUG-ADMIN-FORBIDDEN",
+    "status": 403,
+    "title": "Rol de administracion sin acceso a sugerencias",
+    "invariantRef": "REQ-SUG22-012",
+    "detailTemplate": "Tu rol de administracion no permite gestionar sugerencias.",
+    "requirementRef": "REQ-SUG22-012"
+  },
   "ERR-SUG-DAILY-LIMIT": {
     "type": "urn:argos:error:ERR-SUG-DAILY-LIMIT",
     "status": 429,

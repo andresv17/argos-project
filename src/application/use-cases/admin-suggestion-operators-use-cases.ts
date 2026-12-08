@@ -16,6 +16,7 @@ import { validateOperatorInput } from '../../domain/suggestions/suggestion-limit
 import { DomainError } from '../../generated/v44/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { SuggestionOperatorRow } from '../ports/suggestions.port.ts';
+import { SUGGESTIONS_HEADER_AUDIT_OBJECT, SUGGESTION_AUDIT_ACTIONS, auditSuggestionMutation } from './suggestion-admin-audit.ts';
 import { SuggestionNotFoundError } from './admin-suggestions-use-cases.ts';
 import { mapStorageError, purgeObjects, requireMedia } from './media-use-cases.ts';
 import { readSuggestionParameters } from './suggestions-use-cases.ts';
@@ -97,7 +98,7 @@ export class ListAdminSuggestionOperatorsUseCase {
 export class CreateAdminSuggestionOperatorUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(input: unknown): Promise<OperatorView> {
+  async execute(adminId: string, input: unknown): Promise<OperatorView> {
     const body = exactBody(input, ['name', 'message', 'position', 'active'], 0);
     if (typeof body['name'] !== 'string' || typeof body['message'] !== 'string') throw invalidShape('Se esperan nombre y mensaje.', 'name');
     checkTypes(body);
@@ -108,6 +109,7 @@ export class CreateAdminSuggestionOperatorUseCase {
     await this.deps.uow.runInTransaction(async (r) => {
       await ensureDefaultOperators(r, now);
       await r.suggestionOperators.insert(row);
+      await auditSuggestionMutation(r, this.deps, adminId, SUGGESTION_AUDIT_ACTIONS.operatorCreated, row.id, undefined, now);
     });
     return viewOf(this.deps, row);
   }
@@ -117,7 +119,7 @@ export class CreateAdminSuggestionOperatorUseCase {
 export class UpdateAdminSuggestionOperatorUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(operatorId: string, input: unknown): Promise<OperatorView> {
+  async execute(adminId: string, operatorId: string, input: unknown): Promise<OperatorView> {
     const row = await this.deps.uow.runInTransaction(async (r) => {
       const current = await findOperator(r, operatorId);
       const body = exactBody(input, ['name', 'message', 'position', 'active'], 1);
@@ -128,6 +130,7 @@ export class UpdateAdminSuggestionOperatorUseCase {
       if (current.active && !checked.value.active && !canRemoveOperator(await r.suggestionOperators.list(), current.id)) throw invalidRule('Debe quedar al menos un personaje activo.');
       const next: SuggestionOperatorRow = { ...current, name: checked.value.name, message: checked.value.message, position: checked.value.position, active: checked.value.active };
       await r.suggestionOperators.update(next);
+      await auditSuggestionMutation(r, this.deps, adminId, SUGGESTION_AUDIT_ACTIONS.operatorUpdated, current.id, Object.keys(body));
       return next;
     });
     return viewOf(this.deps, row);
@@ -138,12 +141,13 @@ export class UpdateAdminSuggestionOperatorUseCase {
 export class DeleteAdminSuggestionOperatorUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(operatorId: string): Promise<void> {
+  async execute(adminId: string, operatorId: string): Promise<void> {
     const { deps } = this;
     const key = await deps.uow.runInTransaction(async (r) => {
       const current = await findOperator(r, operatorId);
       if (!canRemoveOperator(await r.suggestionOperators.list(), current.id)) throw invalidRule('Debe quedar al menos un personaje activo.');
       await r.suggestionOperators.delete(current.id);
+      await auditSuggestionMutation(r, deps, adminId, SUGGESTION_AUDIT_ACTIONS.operatorDeleted, current.id);
       if (current.photoObjectId !== null) await r.mediaQueue.enqueue(current.photoObjectId, 'DELETE', deps.clock.nowIsoTimestamp());
       return current.photoObjectId;
     });
@@ -174,7 +178,7 @@ function preparePhoto(bytes: Uint8Array): PreparedPhoto {
 export class PutAdminSuggestionOperatorPhotoUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(operatorId: string, bytes: Uint8Array): Promise<OperatorView> {
+  async execute(adminId: string, operatorId: string, bytes: Uint8Array): Promise<OperatorView> {
     const { deps } = this;
     const media = requireMedia(deps);
     // Orden: personaje inexistente (404) -> politica de la foto (422) -> almacenamiento.
@@ -197,6 +201,7 @@ export class PutAdminSuggestionOperatorPhotoUseCase {
         await r.suggestionOperators.update(next);
         if (current.photoObjectId !== null) await r.mediaQueue.enqueue(current.photoObjectId, 'DELETE', deps.clock.nowIsoTimestamp());
         await r.mediaQueue.remove(key);
+        await auditSuggestionMutation(r, deps, adminId, SUGGESTION_AUDIT_ACTIONS.operatorPhotoSet, current.id, ['photo']);
         return { row: next, previous: current.photoObjectId };
       });
       if (previous !== null) await purgeObjects(deps, [previous]);
@@ -236,7 +241,7 @@ export class GetAdminSuggestionsHeaderUseCase {
 export class PutAdminSuggestionsHeaderPhotoUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(bytes: Uint8Array): Promise<HeaderView> {
+  async execute(adminId: string, bytes: Uint8Array): Promise<HeaderView> {
     const media = requireMedia(this.deps);
     const photo = preparePhoto(bytes);
     try {
@@ -244,6 +249,7 @@ export class PutAdminSuggestionsHeaderPhotoUseCase {
     } catch (error) {
       throw mapStorageError(error);
     }
+    await this.deps.uow.runInTransaction((r) => auditSuggestionMutation(r, this.deps, adminId, SUGGESTION_AUDIT_ACTIONS.headerPhotoSet, SUGGESTIONS_HEADER_AUDIT_OBJECT, ['photo']));
     return new GetAdminSuggestionsHeaderUseCase(this.deps).execute();
   }
 }

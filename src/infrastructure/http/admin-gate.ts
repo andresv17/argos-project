@@ -12,6 +12,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AdminProblemError } from '../../domain/admin/admin-problems.ts';
 import { DomainError } from '../../generated/v37/index.ts';
+import { DomainError as SuggestionsDomainError } from '../../generated/v44/index.ts';
 import { adminRouteAccess } from './admin-role-registry.ts';
 import { setAdminSessionOfRequest } from './admin-session-context.ts';
 import { adminSessionTokenOf, uniformNotFound } from './routes/admin.routes.ts';
@@ -19,6 +20,7 @@ import type { UseCases } from './routes/use-cases.ts';
 
 const READ_METHODS = new Set(['GET', 'HEAD']);
 const SESSION_PATH = '/api/admin/session';
+const SUGGESTIONS_ADMIN_PREFIX = '/api/admin/suggestions';
 /** Con la contraseña temporal vigente (INV-021-011) solo estas rutas responden 2xx: el cambio de contraseña y el cierre de sesión. */
 const WHILE_PASSWORD_CHANGE_REQUIRED: ReadonlySet<string> = new Set(['POST /api/admin/session/password', 'DELETE /api/admin/session']);
 
@@ -37,7 +39,11 @@ export function registerAdminGate(app: FastifyInstance, useCases: Pick<UseCases,
     // Sin sesión o sin acceso (DENIED) y también una ruta montada pero sin declarar: el mismo 404 uniforme (deny-by-default).
     if (session === null || access === undefined) return uniformNotFound(reply);
     if (session.mustChangePassword && !WHILE_PASSWORD_CHANGE_REQUIRED.has(`${request.method} ${routeUrl}`)) throw new AdminProblemError('ERR-ADM21-PASSWORD-CHANGE-REQUIRED');
-    if (!access.allows(session.role)) throw new DomainError('ERR-ADM11-ROLE-NOT-AUTHORIZED');
+    if (!access.allows(session.role)) {
+      // suggestions 0.2.0 (D1): las 12 operaciones /api/admin/suggestions* responden 403 ERR-SUG-ADMIN-FORBIDDEN (sin revelar el rol requerido).
+      if (routeUrl.startsWith(SUGGESTIONS_ADMIN_PREFIX)) throw new SuggestionsDomainError('ERR-SUG-ADMIN-FORBIDDEN');
+      throw new DomainError('ERR-ADM11-ROLE-NOT-AUTHORIZED');
+    }
     setAdminSessionOfRequest(request, session);
     return undefined;
   });

@@ -26,6 +26,8 @@ const NOMINAL: Record<Role, PlatformRole> = { SUPER_ADMIN, OPERATOR, SUPPORT };
 const FAKE_ID = '40000000-0000-4000-8000-000000000001';
 const concrete = (path: string): string => path.replace(/\{[A-Za-z]+\}/g, FAKE_ID);
 const refused = (r: Resp): boolean => r.status === 403 && problemCode(r) === 'ERR-ADM11-ROLE-NOT-AUTHORIZED';
+/** suggestions 0.2.0 (D1): en /api/admin/suggestions* el 403 de rol es ERR-SUG-ADMIN-FORBIDDEN (no el genérico de 011). */
+const refusedFor = (path: string, r: Resp): boolean => (path.startsWith('/api/admin/suggestions') ? r.status === 403 && problemCode(r) === 'ERR-SUG-ADMIN-FORBIDDEN' : refused(r));
 const unmounted = (r: Resp): boolean => r.status === 404 && r.text === 'Not Found';
 
 /** Las 7 operaciones de gobernanza (015) son solo del administrador raíz: el SUPER_ADMIN delegado no raíz es rechazado como OPERATOR y SUPPORT. */
@@ -92,7 +94,7 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
         const allowed = !rootOnly && access !== undefined && !access.pre_session && access.allows(NOMINAL[role]);
         // El detalle de una disputa inexistente es el 404 uniforme DOCUMENTADO del handler (admin-disputes.routes.ts, línea 6): no es «ruta no montada».
         const documentedMissing = (row.method === 'GET' && row.path === '/api/admin/disputes/{disputeId}') || (row.method === 'POST' && row.path === '/api/admin/session/password') || row.path.startsWith('/api/admin/suggestions/'); // 022 (T3313): un grupo o sugerencia inexistente es el 404 uniforme documentado del contrato `suggestions`; // 021: el cambio de contraseña no aplica a una sesión de Google (404 uniforme documentado)
-        const ok = allowed ? !refused(r) && (documentedMissing || !unmounted(r)) : refused(r);
+        const ok = allowed ? !refused(r) && !refusedFor(row.path, r) && (documentedMissing || !unmounted(r)) : refusedFor(row.path, r);
         if (!ok) failures.push(`${role} ${row.method} ${row.path} -> ${r.status} ${problemCode(r) ?? r.text.slice(0, 20)}`);
       }
       if (ROOT_ONLY.has(`${row.method} ${row.path}`)) {

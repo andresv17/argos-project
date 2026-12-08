@@ -14,6 +14,7 @@ import { validatePublicTitle } from '../../domain/suggestions/suggestion-limits.
 import { DomainError } from '../../generated/v44/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { SuggestionGroupRow, SuggestionRow } from '../ports/suggestions.port.ts';
+import { SUGGESTION_AUDIT_ACTIONS, auditSuggestionMutation } from './suggestion-admin-audit.ts';
 import { reconcileSuggestionGroups } from './suggestion-retention.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -179,7 +180,7 @@ export class GetAdminSuggestionGroupUseCase {
 export class UpdateAdminSuggestionGroupUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(groupId: string, input: unknown): Promise<AdminGroupSummary> {
+  async execute(adminId: string, groupId: string, input: unknown): Promise<AdminGroupSummary> {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (r) => {
       const snap = await snapshot(r);
@@ -205,6 +206,7 @@ export class UpdateAdminSuggestionGroupUseCase {
         updatedAt: now,
       };
       await r.suggestionGroups.update(next);
+      await auditSuggestionMutation(r, this.deps, adminId, SUGGESTION_AUDIT_ACTIONS.groupUpdated, group.id, Object.keys(body), now);
       const after = await snapshot(r);
       return summaryOf(next, after);
     });
@@ -221,7 +223,7 @@ const UUID_BODY = (body: Record<string, unknown>): string => {
 export class MergeAdminSuggestionGroupUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(groupId: string, input: unknown): Promise<AdminGroupSummary> {
+  async execute(adminId: string, groupId: string, input: unknown): Promise<AdminGroupSummary> {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (r) => {
       const snap = await snapshot(r);
@@ -232,6 +234,7 @@ export class MergeAdminSuggestionGroupUseCase {
       if (!canMergeInto(source.id, targetId, nodes)) throw invalidRule('No se puede fusionar un grupo consigo mismo ni con uno que ya esta fusionado en el.');
       const next: SuggestionGroupRow = { ...source, status: 'Duplicate / Grouped', mergedInto: targetId, updatedAt: now };
       await r.suggestionGroups.update(next);
+      await auditSuggestionMutation(r, this.deps, adminId, SUGGESTION_AUDIT_ACTIONS.groupMerged, source.id, ['mergedInto'], now);
       return summaryOf(next, await snapshot(r));
     });
   }
@@ -241,7 +244,7 @@ export class MergeAdminSuggestionGroupUseCase {
 export class MoveAdminSuggestionUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(suggestionId: string, input: unknown): Promise<AdminGroupSummary> {
+  async execute(adminId: string, suggestionId: string, input: unknown): Promise<AdminGroupSummary> {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (r) => {
       const item = UUID.test(suggestionId) ? await r.suggestions.find(suggestionId) : null;
@@ -256,6 +259,7 @@ export class MoveAdminSuggestionUseCase {
       const updated = (await r.suggestionGroups.find(targetId)) ?? target;
       const next = updated.classificationStatus === 'DONE' ? updated : { ...updated, classificationStatus: 'DONE' as const, updatedAt: now };
       if (next !== updated) await r.suggestionGroups.update(next);
+      await auditSuggestionMutation(r, this.deps, adminId, SUGGESTION_AUDIT_ACTIONS.moved, item.id, ['groupId'], now);
       return summaryOf(next, await snapshot(r));
     });
   }
