@@ -11,8 +11,8 @@
 
 | Constante | Valor propuesto | Regla |
 |---|---|---|
-| `NOTICE_VERSION` (asistente, propósito `ASSISTANT`) | `assistant-1` | Precedente `SCENE_NOTICE_VERSION` (constante de código, no variable de entorno). Cambiar el texto, el proveedor o la región sube la versión e invalida consentimientos previos (se pide de nuevo). |
-| `NOTICE_VERSION` (sugerencias, propósito `SUGGESTIONS`) | `suggestions-1` | D22-16. Rechazarlo **no** impide enviar una sugerencia; solo desactiva la clasificación/agrupación con IA (F2). |
+| `NOTICE_VERSION` (asistente, propósito `ASSISTANT`) | `assistant-1` (vigente; **propuesta `assistant-2`, ver §6.3**) | Precedente `SCENE_NOTICE_VERSION` (constante de código, no variable de entorno). Cambiar el texto, el proveedor o la región sube la versión e invalida consentimientos previos (se pide de nuevo). |
+| `NOTICE_VERSION` (sugerencias, propósito `SUGGESTIONS`) | `suggestions-1` (vigente; **propuesta `suggestions-2`, ver §6.3**) | D22-16. Rechazarlo **no** impide enviar una sugerencia; solo desactiva la clasificación/agrupación con IA (F2). |
 | Nota | El prototipo de `/sati` muestra «versión 1»: la UI debe mostrar el texto sin el identificador interno; `assistant-1` es la clave persistida en `ai_consents.notice_version`. | |
 
 La versión **solo cambia** cuando se modifica la sección 2 (A o B) por un hecho nuevo confirmado (p. ej. cerrar un «a confirmar», N-5 o H-08). Un cambio de redacción sin cambio de significado lo decide Neo.
@@ -145,3 +145,42 @@ Para sugerencias (T3315): mismo patrón, aviso §2.B, botón «Acepto» y altern
 8. Retiro del consentimiento: **en el propio panel** (botón/opción en asistente y sugerencias).
 
 Cierre: este documento **no** cierra T3281 (`[ ]` hasta que Neo la marque tras revisar); INV-022-010 sigue «parcialmente confirmado».
+
+---
+
+## 6. Pulido UX del aviso (#27, #34) — `DRAFT` propuesto por `/architect`, 2026-12-08, por orden literal de Neo; firma Neo
+
+Orden: el aviso en pantalla se reduce a **1–2 líneas claras** con enlace a Términos y Condiciones / Política de Privacidad; el detalle técnico se traslada a un bloque legal del mismo documento. Los §2 a §4 quedan como **texto fuente completo**; al aprobarse este §6, la pantalla muestra §6.1 y el contenido de §2.A/2.B/3.2 pasa a ser el texto para las páginas legales (§6.2). Solo se afirma lo verificado: Vertex AI `us-central1` único, Neon `aws-us-east-2` con PITR 6 h, `dumps/` en GCS 14 d, Cloud Logging `_Default` 30 d, hasta 90 d de registro de abuso del proveedor (regla aprobada).
+
+### 6.1 Texto en pantalla (sustituye al cuerpo largo de §2.A/§2.B en la UI)
+
+| Aviso | Texto (2 líneas) | Enlace |
+|---|---|---|
+| Asistente (`assistant-2`) | «Para responderte, Tipi envía un resumen clínico de tu mascota, sin nombres, a Google (Vertex AI) y no guarda tus preguntas ni las respuestas.» / «Es orientativo y no sustituye al veterinario. Más detalle en los **Términos y Condiciones** y la **Política de Privacidad**.» | «Términos y Condiciones» → `/terminos`; «Política de Privacidad» → `/privacidad` (rutas existentes; abren en pestaña nueva para no perder el consentimiento en curso) |
+| Sugerencias (`suggestions-2`) | «Para clasificar tu sugerencia, Tipi envía su texto, sin tu nombre ni tu correo, a Google (Vertex AI), y la guarda para el equipo de Tipi.» / «Si no aceptas, puedes enviarla igual; solo no se analiza con IA. Más detalle en los **Términos y Condiciones** y la **Política de Privacidad**.» | igual |
+
+Se conservan sin cambio los controles ya aprobados: encabezado «Antes de empezar: aviso de privacidad» (asistente), botones de aceptar/alternativa y la opción de retirar el consentimiento en el panel (decisión 8). La pantalla **no** contiene «vector», «12 meses», «14 días», «30 días», «6 horas» ni «descarga»; el desplegable «Cuánto tiempo se conservan tus datos» (§3.2) deja de estar en la pantalla y pasa a las páginas legales. Verificación a cargo de `/keymaker`/`/oracle`: `grep -n "vector\|12 meses"` sobre `assistant-view.ts`, `suggestions-view.ts` y `SuggestionsScreen.tsx` debe dar 0 en los textos mostrados (hoy dan resultados: `assistant-view.ts:41` y `suggestions-view.ts:87`; tarea de implementación pendiente, no tocada aquí).
+
+### 6.2 Bloque para Términos y Condiciones / Política de Privacidad (texto legal; no se muestra en la pantalla de consentimiento)
+
+> **Inteligencia artificial: tratamiento y conservación de datos**
+>
+> 1. **Proveedor y lugar.** El procesamiento de inteligencia artificial lo realiza Google (Vertex AI) en Estados Unidos, región us-central1 (Iowa). Tipi guarda sus propios datos en Estados Unidos (Ohio).
+> 2. **Asistente.** Se envía un resumen clínico de la mascota sin su nombre propio ni el tuyo, sin tu correo ni datos de otras mascotas. Tipi no guarda tus preguntas ni las respuestas; solo cuenta cuántas preguntas haces por día, y ese contador se borra a los 35 días o cuando eliminas tu cuenta.
+> 3. **Sugerencias.** Se guarda el texto de tu sugerencia y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo. Si se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.
+> 4. **Entrenamiento.** Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin permiso previo; Tipi no ha dado ese permiso.
+> 5. **Registros del proveedor.** Google puede registrar preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región. Tipi no puede borrarlas antes.
+> 6. **Consentimiento.** Se guarda mientras tengas cuenta y se borra al eliminarla; puedes retirarlo cuando quieras desde el panel. Si el aviso cambia, te lo volveremos a pedir.
+> 7. **Copias y registros de Tipi.** Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias. Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.
+> 8. **Eliminar tu cuenta** borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo del punto 5).
+> 9. **Descarga de tus datos.** La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros; no incluye tus sugerencias, tu consentimiento ni tus contadores de uso.
+
+Ubicación: este bloque es la fuente; se implementa como sección en `src/presentation/web/content/legal/privacy-content.ts` (y la referencia de uso en `terms-content.ts`), tarea de `/keymaker` (no se toca `src/` aquí). Reglas de redacción heredadas: no usar «borrado total» ni «no guardamos copias»; no afirmar exportaciones, snapshots ni ramas de respaldo de Neon; los textos de §3.2 siguen siendo la fuente de cada plazo. Revisión jurídica D22-15 pendiente (condición previa de T3275).
+
+### 6.3 Versión propuesta: subir a `assistant-2` y `suggestions-2` (decisión de Neo)
+
+- **Propuesta:** sí subir. Motivo: la regla de §1 exige subir la versión al cambiar el texto aprobado, y aquí no es solo redacción: el contenido que el usuario ve al consentir deja de enumerar plazos, vector y copias y los remite a páginas legales; el consentimiento previo se dio sobre el texto largo.
+- **Costo de subir: prácticamente nulo hoy.** El asistente nace apagado (`ai.owner.enabled = false`) y el driver real está condicionado a T3275 (no publicado); no hay consentimientos de uso real que invalidar (solo los de pruebas con driver `fake`; no verificado en la base de producción: confirmar con una consulta de solo lectura a `ai_consents` si Neo lo exige).
+- **Alternativa (si Neo prefiere mantener):** conservar `assistant-1`/`suggestions-1`, aceptable solo si se confirma que `ai_consents` está vacía en producción y se declara el cambio como «redacción sin cambio de significado» (§1, lo decide Neo). No recomendada: deja el historial de consentimientos ambiguo sobre qué texto se aceptó.
+- Efecto en código (a cargo de `/keymaker`, no aquí): `ASSISTANT_NOTICE_VERSION`, `SUGGESTIONS_NOTICE_VERSION` y las pruebas que los fijan.
+

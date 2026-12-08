@@ -70,3 +70,37 @@ Regla adicional **aprobada (decisión 4)**: guardar `ai.owner.enabled = true` co
 3. `ai.max_output_tokens`: **fuera del panel**, 512 como parámetro de código.
 4. Interruptor con driver real: **validar 422** si `ai.model` o `ai.monthly_usd_cap` no están fijados, además de fallar cerrado en el adaptador.
 5. `ai.monthly_usd_cap`: **dólares enteros**.
+
+---
+
+## 6. Enmienda aditiva 1.9.1 `DRAFT` — selector cerrado de `ai.model` y `ai.embedding_model` (propuesta de `/architect`, 2026-12-08; NO APPROVED, firma Neo)
+
+- **Estado**: `DRAFT`. Cambio **PATCH aditivo** sobre 1.9.0 (sin tocar el enum `AdminParameterKey`, ni operaciones, ni códigos de error): solo se concreta la lista `allowed` que §2 ya admitía como «lista `allowed` opcional del catálogo de código». La lista **queda PENDIENTE de la llamada de listado de modelos que Neo no ha autorizado**; hasta entonces ninguna opción se da por disponible.
+- **Evidencia de verificación**: `claude/diag-022-T3281-vertex-control.md` (`/link`): 4 llamadas de solo lectura (`gemini-2.5-flash-lite` y `gemini-2.5-flash` en `us-central1`; `gemini-3.1-flash-lite` en `us` y `global`) devolvieron **404 con HTML genérico de Google Front End**, no JSON de Vertex: **NO CONCLUYENTE**. No prueba que existan ni que no existan. `grep -rn "gemini-" src` (excluye `src/generated`): solo `gemini-2.5-flash-image` y `gemini-3.1-flash-image` (modelos de **imagen** de la Escena, 009; no sirven como modelo de texto ni de embeddings) y el nombre de driver `gemini-api`. **Ningún modelo de texto ni de embeddings está en uso en el código.**
+
+### 6.1 Lista cerrada propuesta para `ai.model` (candidatos de texto; ninguno verificado)
+
+| Valor | Origen | Estado de verificación | Nota |
+|---|---|---|---|
+| `gemini-3.1-flash-lite` | decisión D22-10 de la spec («Flash-Lite 3.1»), no usado en código | **NO VERIFICADO** (404 HTML en `us` y `global`; en `us-central1` no se probó) | Candidato preferido por la spec; condición previa T3203 (iii) sigue abierta. |
+| `gemini-2.5-flash-lite` | probado por `/link` | **NO VERIFICADO** (404 HTML en `us-central1`) | Alternativa de respaldo. |
+| `gemini-2.5-flash` | probado por `/link` | **NO VERIFICADO** (404 HTML en `us-central1`) | Alternativa de mayor costo. |
+| `gemini-2.5-flash-image`, `gemini-3.1-flash-image` | usados en código (Escena) | **EXCLUIDOS** | Son de imagen; no entran en el selector del asistente. |
+
+Valor por defecto: **se mantiene «sin fijar» (`null`, falla cerrado)**. No se propone ningún valor inicial de la lista porque la regla «defecto solo entre modelos ya usados en el código» no deja candidato de texto (los únicos usados son de imagen) y la disponibilidad real es no concluyente. Si Neo quiere un valor sugerido, el candidato es `gemini-3.1-flash-lite` y **solo tras** una verificación concluyente.
+
+### 6.2 `ai.embedding_model`
+
+Ningún nombre de modelo de embeddings aparece en `src/`, en la spec ni en las pruebas de `/link`: **no se propone ninguna opción** (no se inventa). Lista cerrada y defecto: **vacíos y pendientes** (defecto «sin fijar»; sin fijar, las sugerencias no se agrupan con IA, ya aprobado). Se completa tras el listado.
+
+### 6.3 Reglas del selector (al aprobarse)
+
+1. El campo de `/admin` pasa de texto libre a selección de la lista cerrada del catálogo de código; el servidor rechaza con 422 `ERR-SCHEMA-VALIDATION-FAILED` un valor fuera de la lista, además del patrón anti-SSRF vigente.
+2. Cada opción lleva su estado (VERIFICADO / NO VERIFICADO) en el catálogo; el panel advierte «no verificado» y el interruptor `ai.owner.enabled` con driver real exige un modelo `VERIFICADO` (o confirmación explícita de Neo, a decidir).
+3. Añadir u ocultar una opción es un cambio de código (catálogo cerrado), no de configuración.
+
+### 6.4 Decisiones que quedan a Neo (Nivel 2)
+
+1. Autorizar la llamada de listado de modelos (solo lectura, `/link`) para completar la lista y pasar opciones a VERIFICADO.
+2. Aprobar o no esta enmienda 1.9.1 (`DRAFT` → `APPROVED`); hasta entonces `ai.model`/`ai.embedding_model` siguen en texto libre validado por patrón.
+3. Confirmar el defecto «sin fijar» o indicar otro tras la verificación.
