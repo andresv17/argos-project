@@ -68,23 +68,41 @@ function errorText(outcome: SuggestionsOutcome<unknown>): string {
         : TEAM_SAVE_FAILED;
 }
 
+const DEFAULT_HEADER_PHOTO = "/suggestions/header.jpeg";
+const DEFAULT_OPERATOR_PHOTOS: Readonly<Record<string, string>> = {
+  mara: "/suggestions/mara.jpeg",
+  munchies: "/suggestions/munchies.jpeg",
+  pancho: "/suggestions/pancho.jpeg",
+  mota: "/suggestions/mota.jpeg",
+};
+const defaultOperatorPhoto = (name: string): string | null =>
+  DEFAULT_OPERATOR_PHOTOS[name.trim().toLowerCase()] ?? null;
+
 function Thumb({
   url,
+  fallbackUrl = null,
   alt,
 }: {
   readonly url: string | null;
+  readonly fallbackUrl?: string | null;
   readonly alt: string;
 }): JSX.Element {
-  const [broken, setBroken] = useState(false);
-  if (url === null || broken)
+  const [fails, setFails] = useState(0);
+  const sources = [
+    ...(url === null ? [] : [url]),
+    ...(fallbackUrl === null ? [] : [fallbackUrl]),
+  ];
+  const src = sources[fails] ?? null;
+  if (src === null)
     return <p className="text-sm text-text-muted">Sin foto.</p>;
   return (
     <img
-      src={url}
+      key={src}
+      src={src}
       alt={alt}
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => setBroken(true)}
+      onError={() => setFails((n) => n + 1)}
       className="h-32 w-auto max-w-full rounded-xl border border-slate-300 object-cover"
     />
   );
@@ -369,7 +387,11 @@ export function SuggestionsTeamPanel({
                   />
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
-                    <Thumb url={op.photoUrl} alt={`Foto de ${op.name}`} />
+                    <Thumb
+                      url={op.photoUrl}
+                      fallbackUrl={defaultOperatorPhoto(op.name)}
+                      alt={`Foto de ${op.name}`}
+                    />
                     <div className="grid min-w-0 gap-2">
                       <h3 className="break-words text-base font-semibold text-text-primary">
                         {op.name}
@@ -492,6 +514,7 @@ export function SuggestionsTeamPanel({
             />
             <Thumb
               url={header?.headerPhotoUrl ?? null}
+              fallbackUrl={DEFAULT_HEADER_PHOTO}
               alt="Foto actual de la cabecera"
             />
             <PhotoPicker

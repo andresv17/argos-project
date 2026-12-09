@@ -80,3 +80,8 @@ La ventana de conversación es efímera; **el disco es la única fuente de verda
    - `/architect`: no define gates de suite completa en `tasks.md` salvo la tarea de cierre.
    - `/oracle`: en tareas intermedias valida con los cuatro gates de la etapa 1; en el cierre ejecuta la etapa 2 una sola vez.
    - `/mouse`: no aplica. Su única compuerta es la estructural de spec (una vez por feature) y no ejecuta tests.
+5. **Checklist obligatorio antes del `test:gate` final y PR de cierre (orden soberana de Neo 2026-12-09):**
+   - Prohibido lanzar `npm run test:gate` antes de que Neo complete sus pruebas manuales (`[HUM]`).
+   - Bump de versión obligatorio en `package.json` (y sus pines `tests/unit/version-unica-015.spec.ts` y `tests/unit/summary/t778-contrato-entrada-ia.spec.ts`) incluido **antes** del `test:gate` final y del PR.
+   - Commit obligatorio de `claude/entorno-y-lecciones.md` (y cualquier archivo leído por tests de gobernanza) antes del `git push`.
+   - Asociar `Linked PR` en `tasks.md` y cerrar/mover los issues de la feature en GitHub (`Project #5` → `Done`).
