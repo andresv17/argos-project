@@ -59,7 +59,9 @@ const PENDING_CONTRACT_021_OPS = [
   { method: 'POST', path: '/api/admin/me/credential' },
 ];
 // Feature 022 (Bloque F, T3313/T3314): la gestion de sugerencias vive en su propio contrato APPROVED (`suggestions-0.1.0.openapi.yaml`, sin editar la 011): sus 12 operaciones /admin/* se suman a lo declarado y se exigen en el registro.
-const SUGGESTIONS = parseYaml(readFileSync('specs/022-integracion-llm-ia-pulido/contracts/openapi/suggestions-0.1.0.openapi.yaml', 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
+// Las operaciones /admin/* se reparten en dos contratos APPROVED aditivos: 0.1.0 (12) y 0.3.0 (+`POST /admin/suggestions/cleanup`; 0.2.0, 0.4.0..0.6.0 no agregan rutas /admin/): se leen ambos (13).
+const readSuggestions = (version: string) => parseYaml(readFileSync(`specs/022-integracion-llm-ia-pulido/contracts/openapi/suggestions-${version}.openapi.yaml`, 'utf8')) as { paths: Record<string, Record<string, { operationId?: string }>> };
+const SUGGESTIONS = { paths: { ...readSuggestions('0.1.0').paths, ...readSuggestions('0.3.0').paths } };
 const SUGGESTIONS_ADMIN_OPS = Object.entries(SUGGESTIONS.paths)
   .filter(([path]) => path.startsWith('/admin/'))
   .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
@@ -112,7 +114,7 @@ describe('T1525 prueba meta: las rutas /api/admin/* montadas coinciden con el re
     for (const op of PROMO_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
     expect(SCENE_LIMITS_OPS.map((o) => `${o.method} ${o.path}`).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     for (const op of SCENE_LIMITS_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
-    expect(SUGGESTIONS_ADMIN_OPS).toHaveLength(12);
+    expect(SUGGESTIONS_ADMIN_OPS).toHaveLength(13);
     for (const op of SUGGESTIONS_ADMIN_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
   });
 
