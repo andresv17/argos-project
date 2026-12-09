@@ -94,6 +94,8 @@ const PUBLIC_BY_DESIGN: ReadonlySet<string> = new Set([
   'POST /api/public/visits',
   'GET /api/shared/:token/summary', // capacidad: token de enlace veterinario
   'GET /api/shared/:token/files/:mediaId',
+  'POST /api/shared/:token/assistant', // 022 (ai-assistant 0.3.0): asistente del veterinario por enlace; capacidad = token (token invalido = 404 uniforme, probado en asistente-veterinario-022)
+  'GET /api/shared/:token/assistant/status',
   'GET /api/shared/:token/pets/:petId/avatar',
   'POST /api/care-links/open', // capacidad: token de cuidador temporal
   'POST /api/care-links/log',
