@@ -16,7 +16,7 @@ import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { AI_PARAMETER_KEYS, interpretAiParameters, type AiParameters } from '../../domain/ai/ai-parameters.ts';
 import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
-import { ASSISTANT_SYSTEM_PROMPT, buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
+import { buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError, ERROR_CATALOG, type components } from '../../generated/v44/index.ts';
 import type { AiCostFunction, AiUsageKey } from '../ports/ai-usage.port.ts';
@@ -205,9 +205,9 @@ export class AskPetAssistantUseCase {
     });
 
     // 7: llamada al proveedor (fuera de toda transaccion). Prompt y respuesta solo viven en memoria.
-    const prompt = buildAssistantPrompt({ context, question, turns });
+    const prompt = buildAssistantPrompt({ context, question, turns, editable: params.ownerSystemPrompt });
     const result = await ai.assistant.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: params.maxOutputTokens, signal: AbortSignal.timeout(ai.timeoutSeconds * 1000) }).catch(() => ({ ok: false as const }));
-    const output = result.ok ? parseAssistantOutput(result.text, ASSISTANT_SYSTEM_PROMPT) : null;
+    const output = result.ok ? parseAssistantOutput(result.text, prompt.system) : null;
     if (!result.ok || output === null) {
       await deps.uow.runInTransaction(async (r) => {
         await r.aiUsage.release(ownerKey(userId, today));

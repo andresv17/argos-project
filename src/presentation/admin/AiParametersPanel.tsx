@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AdminCard } from './AdminCard.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { ParamGroup } from './ParamGroup.tsx';
+import { PromptParameterEditor } from './PromptParameterEditor.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_INVALID, SAVE_PRECONDITION } from './parameters-view.ts';
@@ -189,6 +190,14 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
           </ParamGroup>
         );
       })}
+      {(() => {
+        const prompt = params.find((p) => p.key === 'ai.owner.system_prompt');
+        return prompt === undefined || !prompt.writable ? null : (
+          <ParamGroup idBase="ai-block-prompt" title="Instrucciones" summary="Rol, tono y alcance de ayuda del asistente (las reglas de seguridad son fijas).">
+            <PromptParameterEditor param={prompt} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+          </ParamGroup>
+        );
+      })()}
     </AdminCard>
   );
 }

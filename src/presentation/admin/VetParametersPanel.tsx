@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AdminCard } from './AdminCard.tsx';
+import { PromptParameterEditor } from './PromptParameterEditor.tsx';
 import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -160,6 +161,14 @@ export function VetParametersCard({ params, onSaved, onPrecondition, onSessionLo
         return quota === undefined || !quota.writable ? null : (
           <ParamGroup idBase="vet-block-quota" title="Cupo" summary="Consultas por enlace y por conexión al día.">
             <VetQuotaField param={quota} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+          </ParamGroup>
+        );
+      })()}
+      {(() => {
+        const prompt = params.find((p) => p.key === 'ai.vet.system_prompt');
+        return prompt === undefined || !prompt.writable ? null : (
+          <ParamGroup idBase="vet-block-prompt" title="Instrucciones" summary="Rol, tono y alcance de ayuda del asistente (las reglas de seguridad son fijas).">
+            <PromptParameterEditor param={prompt} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
           </ParamGroup>
         );
       })()}

@@ -12,9 +12,9 @@ const spec = (key: string) => ADMIN_PARAMETER_CATALOG[key as AdminParameterKey];
 
 describe('T3312 catalogo admin: claves suggestions.*', () => {
   it('[REQ-CFG9-001] las 4 claves cierran el catalogo (19 claves de la enmienda + las de 009/015), tras las 9 ai.*', () => {
-    expect(ADMIN_PARAMETER_KEYS.slice(-SUG_KEYS.length - 2, -2)).toEqual(SUG_KEYS); // le siguen las 2 ai.vet.* (Bloque G)
-    expect(ADMIN_PARAMETER_KEYS).toHaveLength(24);
-    expect(ADMIN_PARAMETER_KEYS.indexOf('ai.cost_output_micro_usd_per_mtok')).toBe(ADMIN_PARAMETER_KEYS.length - SUG_KEYS.length - 3);
+    expect(ADMIN_PARAMETER_KEYS.slice(-SUG_KEYS.length - 4, -4)).toEqual(SUG_KEYS); // le siguen las 2 ai.vet.* (Bloque G)
+    expect(ADMIN_PARAMETER_KEYS).toHaveLength(26);
+    expect(ADMIN_PARAMETER_KEYS.indexOf('ai.cost_output_micro_usd_per_mtok')).toBe(ADMIN_PARAMETER_KEYS.length - SUG_KEYS.length - 5);
   });
 
   it('[INV-022-005] el interruptor nace APAGADO y solo admite true/false exactos', () => {

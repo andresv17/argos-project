@@ -17,6 +17,7 @@ import { AI_CARD_TITLE, isAiKey } from './ai-parameters-view.ts';
 import { SuggestionsParametersCard } from './SuggestionsParametersPanel.tsx';
 import { SUGGESTIONS_CARD_TITLE, isSuggestionsKey } from './suggestions-parameters-view.ts';
 import { VET_CARD_TITLE, isVetKey } from './vet-parameters-view.ts';
+import { isPromptKey } from './prompt-parameters-view.ts';
 import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
@@ -264,7 +265,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const enabled = scene?.value === 'true';
   // T1305: las claves de 5b con writable=true tienen su editor; si el servidor las marca de solo lectura se listan en «Otros parámetros» sin campos.
   const editable = (key: ParameterKey): ParameterView | undefined => params.find((p) => p.key === key && p.writable);
-  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key));
+  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key) && !isPromptKey(p.key));
   const absence = editable(ABSENCE);
   const threshold = editable('public.stats_threshold');
   const sources = editable('public.promo_sources');

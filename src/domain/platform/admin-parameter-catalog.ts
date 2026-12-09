@@ -23,6 +23,7 @@ import { AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_U
 import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
+import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
 import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
 import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
@@ -47,6 +48,9 @@ export const AI_ADMIN_KEYS = [
 /** Claves `ai.vet.*` (022, Bloque G; enmienda admin 1.11.0 APPROVED, ajustada a mano en T3384): asistente del veterinario por enlace, interruptor independiente. */
 export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as const;
 
+/** Claves de prompt (022, Bloque H; enmienda admin 1.12.0): bloque EDITABLE del prompt de sistema del asistente del dueno y del veterinario (el sobre de seguridad NO es parametro, INV-022-011). */
+export const AI_PROMPT_ADMIN_KEYS = ['ai.owner.system_prompt', 'ai.vet.system_prompt'] as const;
+
 /** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
 export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
 export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
@@ -68,6 +72,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...SUGGESTIONS_ADMIN_KEYS,
   // Feature 022 (Bloque G, enmienda admin 1.11.0 APPROVED): veterinario por enlace.
   ...AI_VET_ADMIN_KEYS,
+  // Feature 022 (Bloque H, enmienda admin 1.12.0): prompts editables del asistente (dueno y veterinario).
+  ...AI_PROMPT_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -150,6 +156,12 @@ const AI_VET_SPECS: Readonly<Record<(typeof AI_VET_ADMIN_KEYS)[number], AdminPar
     const ok = canonicalInRange(AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max);
     return { key: 'ai.vet.daily_quota', valueType: 'INTEGER', defaultValue: String(AI_VET_DAILY_QUOTA_DEFAULT), constraints: { min: AI_VET_QUOTA_RANGE.min, max: AI_VET_QUOTA_RANGE.max }, writable: true, description: 'Consultas del veterinario por enlace y por IP al día', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
   })(),
+};
+
+/** Claves de prompt (022, Bloque H). Defecto = texto del codigo; 20..2000 caracteres (`min`/`max` de longitud), sin `<`, `>` ni controles salvo salto de linea; valor ilegible = defecto (INV-CFG9-003). */
+const AI_PROMPT_SPECS: Readonly<Record<(typeof AI_PROMPT_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.system_prompt': { key: 'ai.owner.system_prompt', valueType: 'STRING', defaultValue: OWNER_SYSTEM_PROMPT_DEFAULT, constraints: { min: SYSTEM_PROMPT_MIN_CHARS, max: SYSTEM_PROMPT_MAX_CHARS }, writable: true, description: 'Instrucciones del asistente de IA del dueño (bloque editable)', isCanonical: isValidSystemPromptBlock, isEffective: isValidSystemPromptBlock },
+  'ai.vet.system_prompt': { key: 'ai.vet.system_prompt', valueType: 'STRING', defaultValue: VET_SYSTEM_PROMPT_DEFAULT, constraints: { min: SYSTEM_PROMPT_MIN_CHARS, max: SYSTEM_PROMPT_MAX_CHARS }, writable: true, description: 'Instrucciones del asistente para veterinarios (bloque editable)', isCanonical: isValidSystemPromptBlock, isEffective: isValidSystemPromptBlock },
 };
 
 /** Claves `suggestions.*` (022, T3312). El interruptor nace APAGADO e independiente de `ai.owner.enabled` (INV-022-005); la cabecera vacia = texto por defecto del codigo. */
@@ -261,6 +273,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...AI_SPECS,
   ...SUGGESTIONS_SPECS,
   ...AI_VET_SPECS,
+  ...AI_PROMPT_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

@@ -6,6 +6,7 @@
  * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, INV-CFG9-003
  */
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from './ai-limits.ts';
+import { OWNER_SYSTEM_PROMPT_DEFAULT, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from './ai-prompt.ts';
 import { isSafeAiModel } from './ai-provider.ts';
 
 export const AI_PARAMETER_KEYS = [
@@ -21,6 +22,8 @@ export const AI_PARAMETER_KEYS = [
   'ai.cost_output_micro_usd_per_mtok',
   'ai.vet.enabled',
   'ai.vet.daily_quota',
+  'ai.owner.system_prompt',
+  'ai.vet.system_prompt',
 ] as const;
 export type AiParameterKey = (typeof AI_PARAMETER_KEYS)[number];
 
@@ -40,6 +43,9 @@ export interface AiParameters {
   readonly vetEnabled: boolean;
   /** Consultas por hash del token y por IP, por dia civil (D22-09; defecto 10). */
   readonly vetDailyQuota: number;
+  /** Bloques EDITABLES del prompt de sistema (admin 1.12.0): valor valido de la fila o defecto del codigo. NUNCA sale en `status`, respuestas ni logs (INV-022-011). */
+  readonly ownerSystemPrompt: string;
+  readonly vetSystemPrompt: string;
 }
 
 export const AI_DAILY_QUOTA_RANGE = { min: 1, max: 1000 } as const;
@@ -64,6 +70,8 @@ export function interpretAiParameters(read: (key: AiParameterKey) => string | nu
   const embedding = read('ai.embedding_model');
   return {
     enabled: read('ai.owner.enabled') === 'true',
+    ownerSystemPrompt: ((raw) => (isValidSystemPromptBlock(raw) ? raw : OWNER_SYSTEM_PROMPT_DEFAULT))(read('ai.owner.system_prompt')),
+    vetSystemPrompt: ((raw) => (isValidSystemPromptBlock(raw) ? raw : VET_SYSTEM_PROMPT_DEFAULT))(read('ai.vet.system_prompt')),
     vetEnabled: read('ai.vet.enabled') === 'true',
     vetDailyQuota: int(read('ai.vet.daily_quota'), AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max) ?? AI_VET_DAILY_QUOTA_DEFAULT,
     dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,

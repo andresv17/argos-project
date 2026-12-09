@@ -25,6 +25,8 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'ai.owner.enabled': 'Asistente de IA',
   'ai.vet.enabled': 'Asistente para veterinarios',
   'ai.vet.daily_quota': 'Consultas del veterinario por día',
+  'ai.owner.system_prompt': 'Instrucciones del asistente (dueño)',
+  'ai.vet.system_prompt': 'Instrucciones del asistente (veterinario)',
   'ai.owner.daily_quota': 'Preguntas por persona y día',
   'ai.global_daily_cap': 'Consultas de toda la plataforma por día',
   'ai.model': 'Modelo del asistente',

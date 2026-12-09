@@ -107,9 +107,9 @@ describe('T3271 integracion en ParametersPanel', () => {
 });
 
 describe('selector de modelos (orden de Neo; candidatos NO VERIFICADOS hasta T3275)', () => {
-  it('las 3 opciones pasan la validación espejo, el defecto es gemini-2.5-flash-lite y los embeddings siguen pendientes', () => {
-    expect(AI_MODEL_OPTIONS).toEqual(['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
-    expect(AI_MODEL_DEFAULT).toBe('gemini-2.5-flash-lite');
+  it('la única opción (gemini-3.1-flash-lite, sin los candidatos 2.5 retirados) pasa la validación espejo, es el defecto y los embeddings siguen pendientes', () => {
+    expect(AI_MODEL_OPTIONS).toEqual(['gemini-3.1-flash-lite']);
+    expect(AI_MODEL_DEFAULT).toBe('gemini-3.1-flash-lite');
     for (const o of AI_MODEL_OPTIONS) expect(validateAiField('ai.model', o, {}).ok, o).toBe(true);
     expect(AI_EMBEDDING_OPTIONS).toEqual(['text-multilingual-embedding-002', 'text-embedding-005']);
     expect(AI_EMBEDDING_DEFAULT).toBe('text-multilingual-embedding-002');
@@ -123,7 +123,7 @@ describe('selector de modelos (orden de Neo; candidatos NO VERIFICADOS hasta T32
     expect(html).toMatch(/<select[^>]*id="ai-ai-model-input"/);
     for (const o of AI_MODEL_OPTIONS) expect(html).toContain(`${o} — NO VERIFICADO`);
     expect(html).toContain('Opciones pendientes de verificación en Vertex AI (us-central1).');
-    expect(html).toMatch(/<option value="gemini-2\.5-flash-lite" selected="">/);
+    expect(html).toMatch(/<option value="gemini-3\.1-flash-lite" selected="">/);
     expect(html).not.toContain('param-ai.embedding_model');
   });
 });

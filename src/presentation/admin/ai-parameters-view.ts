@@ -98,11 +98,11 @@ export function aiSummary(params: readonly ParameterView[]): string {
 
 /**
  * Listas cerradas de los selectores de `ai.model` y `ai.embedding_model` (orden de Neo, #27).
- * NO VERIFICADO: los tres modelos son los candidatos de la spec y siguen pendientes de verificación en Vertex AI (us-central1) hasta T3275; el defecto es el candidato de bajo costo de la familia 2.5.
+ * NO VERIFICADO: el candidato vigente es `gemini-3.1-flash-lite` (pendiente de verificación en Vertex AI hasta T3275). Orden de Neo 2026-12-08: `gemini-2.5-flash-lite` y `gemini-2.5-flash` salen del selector (retirados por el proveedor); es también el defecto.
  * Embeddings (aprobado por Neo 2026-12-08, también NO VERIFICADO hasta T3275): text-multilingual-embedding-002 (defecto) y text-embedding-005; la regla `^gemini-` solo aplica a `ai.model`.
  */
-export const AI_MODEL_OPTIONS: readonly string[] = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
-export const AI_MODEL_DEFAULT: string | null = 'gemini-2.5-flash-lite';
+export const AI_MODEL_OPTIONS: readonly string[] = ['gemini-3.1-flash-lite'];
+export const AI_MODEL_DEFAULT: string | null = 'gemini-3.1-flash-lite';
 export const AI_EMBEDDING_OPTIONS: readonly string[] = ['text-multilingual-embedding-002', 'text-embedding-005']; // NO VERIFICADO hasta T3275 (aprobado por Neo 2026-12-08)
 export const AI_EMBEDDING_DEFAULT: string | null = 'text-multilingual-embedding-002';
 export const AI_OPTIONS_HELP = 'Opciones pendientes de verificación en Vertex AI (us-central1).';
