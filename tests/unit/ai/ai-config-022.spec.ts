@@ -10,19 +10,39 @@ import { FakeAiAssistant } from '../../../src/infrastructure/adapters/fake-ai-as
 import { FakeEmbedding } from '../../../src/infrastructure/adapters/fake-embedding.adapter.ts';
 import { VertexAiAssistant } from '../../../src/infrastructure/adapters/vertex-ai-assistant.adapter.ts';
 import { composeAiServices } from '../../../src/infrastructure/http/ai-composition.ts';
+import { interpretAiParameters } from '../../../src/domain/ai/ai-parameters.ts';
+import { ADMIN_PARAMETER_CATALOG } from '../../../src/domain/platform/admin-parameter-catalog.ts';
 import { AI_NOTICE_VERSION } from '../../../src/domain/ai/ai-notice.ts';
 
 const rows = (r: Record<string, string>) => ({ findValue: async (key: string): Promise<string | null> => r[key] ?? null });
 
 describe('T3269 configuracion del driver de IA [REQ-IAD22-008, D22-11]', () => {
-  it('la activacion del driver real esta en false (T3275 bloqueada: acta de Neo y revision juridica pendientes)', () => {
-    expect(AI_REAL_DRIVER_ACTIVATED).toBe(false);
+  it('la activacion del driver real esta en true (orden de Neo 2026-12-08), pero el defecto sigue siendo fake', () => {
+    expect(AI_REAL_DRIVER_ACTIVATED).toBe(true);
+    expect(loadAiConfig({}).driver).toBe('fake');
+  });
+  it('NODE_ENV=production sin ARGOS_AI_DRIVER explicito NO usa el driver real (ni con ARGOS_AI_PROJECT_ID ni con token local)', () => {
+    for (const env of [{ NODE_ENV: 'production' }, { NODE_ENV: 'production', ARGOS_AI_PROJECT_ID: 'argos-proj-123' }, { NODE_ENV: 'production', ARGOS_AI_PROJECT_ID: 'argos-proj-123', ARGOS_AI_LOCAL_ACCESS_TOKEN: 'ya29.token-de-prueba-solo-local' }]) {
+      const fake = composeAiServices(loadAiConfig(env), rows({}), () => 0, loadLocalAiAccessToken(env));
+      expect(fake.assistant, JSON.stringify(Object.keys(env))).toBeInstanceOf(FakeAiAssistant);
+      expect(fake.realDriver).toBe(false);
+    }
+    expect(loadAiConfig({ NODE_ENV: 'production', ARGOS_AI_DRIVER: 'real', ARGOS_AI_PROJECT_ID: 'argos-proj-123' }).driver).toBe('real');
+  });
+  it('los interruptores del asistente nacen en false (catalogo y lectura sin filas)', () => {
+    expect(ADMIN_PARAMETER_CATALOG['ai.owner.enabled']?.defaultValue).toBe('false');
+    expect(ADMIN_PARAMETER_CATALOG['ai.vet.enabled']?.defaultValue).toBe('false');
+    const params = interpretAiParameters(() => null);
+    expect([params.enabled, params.vetEnabled]).toEqual([false, false]);
   });
   it('sin variables: driver fake, plazo 20 s', () => {
     expect(loadAiConfig({})).toEqual({ driver: 'fake', projectId: null, timeoutSeconds: 20 });
   });
+  it('real con la activacion en false (forzada): no arranca', () => {
+    expect(() => loadAiConfig({ ARGOS_AI_DRIVER: 'real', ARGOS_AI_PROJECT_ID: 'argos-proj-123' }, false)).toThrow(/ARGOS_AI_DRIVER=real no arranca/);
+  });
   it.each([
-    [{ ARGOS_AI_DRIVER: 'real', ARGOS_AI_PROJECT_ID: 'argos-proj-123' }],
+    [{ ARGOS_AI_DRIVER: 'real' }],
     [{ ARGOS_AI_DRIVER: 'otro' }],
     [{ ARGOS_AI_DRIVER: 'fake', ARGOS_AI_TIMEOUT_SECONDS: '0' }],
     [{ ARGOS_AI_DRIVER: 'fake', ARGOS_AI_TIMEOUT_SECONDS: '999' }],

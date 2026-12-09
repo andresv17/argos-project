@@ -1,12 +1,13 @@
 /**
  * Configuracion del driver del asistente de IA (022, T3269; D22-11, D22-15): `ARGOS_AI_DRIVER` = `fake` (defecto, desarrollo, CI y produccion mientras no haya acta) o `real` (Vertex AI REST en
- * `us-central1`). `real` NO arranca mientras `AI_REAL_DRIVER_ACTIVATED` sea `false`: su activacion exige el acta de Neo con estimacion de costo y topes y la revision juridica adjunta (T3275). Los
+ * `us-central1`). `real` solo arranca con `AI_REAL_DRIVER_ACTIVATED = true` (activado por orden de Neo, 2026-12-08) Y `ARGOS_AI_DRIVER=real` explicito; sin la variable, tambien con `NODE_ENV=production`, el driver es `fake` (T3275). Los
  * mensajes de error nunca incluyen el valor recibido. Lee el entorno solo aqui (INV-ARCH-006).
  *
  * @implements REQ-IAD22-008, NFR-022-006, D22-11, D22-15, NFR-022-001, NFR-022-002, NFR-022-003, REQ-VER22-001, SC-022-010
  */
 
-export const AI_REAL_DRIVER_ACTIVATED: boolean = false;
+/** Orden de Neo (2026-12-08): activado. Esto solo PERMITE `ARGOS_AI_DRIVER=real`; el defecto sigue siendo `fake` y los interruptores `ai.owner.enabled`/`ai.vet.enabled` nacen en `false`. */
+export const AI_REAL_DRIVER_ACTIVATED: boolean = true;
 
 export interface AiConfig {
   readonly driver: 'fake' | 'real';
