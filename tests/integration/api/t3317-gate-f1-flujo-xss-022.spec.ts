@@ -20,6 +20,8 @@ async function enable(): Promise<void> {
     const current = await r.adminParameters.find('suggestions.enabled');
     await r.adminParameters.compareAndSet('suggestions.enabled', 'prueba', { value: 'true', updatedAt: g.api.clock.nowIsoTimestamp() }, current);
   });
+  // E1 (D22-18): enviar exige el consentimiento unico de IA; el flujo de la compuerta parte de concedido.
+  g.api.db.prepare("INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) SELECT id, 'AI', 'ai-1', '2026-11-05T12:00:00.000Z' FROM users WHERE true ON CONFLICT (user_id, purpose, notice_version) DO NOTHING").run();
 }
 
 describe('T3317 flujo enviar -> personaje -> /admin -> publico [SC-022-007]', () => {

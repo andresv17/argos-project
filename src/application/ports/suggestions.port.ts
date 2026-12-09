@@ -86,6 +86,8 @@ export interface SuggestionRepository {
   moveToGroup(id: string, groupId: string): Promise<void>;
   /** Sugerencias propias de un grupo (sin contar las de los grupos fusionados en el). */
   countInGroup(groupId: string): Promise<number>;
+  /** Borrado propio (0.6.0, REQ-SUG22-018): borra UNA sugerencia por id. El llamador reconcilia el grupo en la misma transaccion. */
+  deleteById(id: string): Promise<void>;
 }
 
 export interface SuggestionOperatorRepository {

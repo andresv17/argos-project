@@ -29,7 +29,7 @@ const setParam = (key: string, value: string) =>
 async function boot(opts: { assistant?: AiAssistantPort; vet?: boolean; quota?: number } = {}): Promise<{ fake: FakeAiAssistant }> {
   api = await createShareApi();
   const fake = new FakeAiAssistant({ capturePayloads: true });
-  (api.deps as { ai?: unknown }).ai = { assistant: opts.assistant ?? fake, realDriver: false, noticeVersion: 'assistant-2', timeoutSeconds: 8 };
+  (api.deps as { ai?: unknown }).ai = { assistant: opts.assistant ?? fake, realDriver: false, noticeVersion: 'ai-1', timeoutSeconds: 8 };
   if (opts.vet !== false) await setParam('ai.vet.enabled', 'true');
   if (opts.quota !== undefined) await setParam('ai.vet.daily_quota', String(opts.quota));
   return { fake };
@@ -81,7 +81,7 @@ describe('POST /api/shared/{token}/assistant', () => {
     await boot();
     const link = await makeLink();
     const s = await status(link.token);
-    expect(s.json).toMatchObject({ enabled: true, noticeVersion: 'assistant-2', quota: { dailyLimit: 10, remaining: 10 }, limits: { maxQuestionChars: 500, maxTurns: 6 } });
+    expect(s.json).toMatchObject({ enabled: true, noticeVersion: 'ai-1', quota: { dailyLimit: 10, remaining: 10 }, limits: { maxQuestionChars: 500, maxTurns: 6 } });
     await status(link.token);
     expect((await status(link.token)).json).toMatchObject({ quota: { remaining: 10 } });
   });

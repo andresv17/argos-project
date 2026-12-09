@@ -48,14 +48,13 @@ describe('T3500 clasificacion al enviar por el arranque real con driver fake', (
     expect(login.status).toBe(200);
     const cookie = login.cookie!;
     if (!withConsent) {
-      // D22-16: sin consentimiento SUGGESTIONS vigente (p. ej. solo se acepto el del asistente) la sugerencia se guarda, responde al instante y queda en «Otro», sin «Clasificado como».
+      // E1 (D22-18): sin consentimiento unico de IA vigente enviar es 403 ERR-SUG-AI-CONSENT-REQUIRED y no se guarda nada.
       const none = await call('POST', '/api/suggestions', { text: 'Agrega una nueva funcion para exportar el historial' }, cookie);
-      expect(none.status).toBe(201);
-      expect(none.json).toMatchObject({ analysis: 'NOT_ANALYZED' });
-      expect(none.json['category']).toBeUndefined();
+      expect(none.status).toBe(403);
+      expect(none.json).toMatchObject({ code: 'ERR-SUG-AI-CONSENT-REQUIRED' });
       return;
     }
-    expect((await call('POST', '/api/suggestions/consent', { noticeVersion: 'suggestions-2' }, cookie)).status).toBe(200);
+    expect((await call('POST', '/api/suggestions/consent', { noticeVersion: 'ai-1' }, cookie)).status).toBe(200);
     const r = await call('POST', '/api/suggestions', { text: 'Agrega una nueva funcion para exportar el historial' }, cookie);
     expect(r.status).toBe(201);
     expect(r.json).toMatchObject({ analysis: 'ANALYZED', category: 'Nueva funcionalidad' });

@@ -1,0 +1,60 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (claves ai.owner.history_max_turns y ai.owner.history_retention_days del catalogo de parametros de /admin, admin 1.13.0)
+  version: 1.13.0
+  description: >
+    Documento INCREMENTAL de la feature 022, APPROVED (redactado por Architect 2026-12-09 por orden de Neo, Nivel 2, decision D22-17; pendiente de /rama y de firma de Neo): enmienda MINOR aditiva 1.12.0 -> 1.13.0 del contrato de administracion
+    (contracts/admin-ai-history-parameters.amendment.md). Archivo NUEVO, acumulativo (25 claves). admin.openapi.yaml 1.7.1 de 009 y los deltas 1.9.0, 1.10.0, 1.11.0 y 1.12.0 quedan INTACTOS.
+    Solo amplia el enum cerrado AdminParameterKey (+2 claves INTEGER) y su descripcion; ninguna operacion, propiedad ni codigo de error nuevos. Parametrizan la retencion del historial del asistente del dueno (ai-assistant 0.4.0).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 1.13.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-09"
+    supersedes: null
+    amends: "admin.openapi.yaml 1.7.1 de 009 y deltas 1.9.0..1.12.0 (AdminParameterKey y su descripcion; ninguno se edita)"
+    change_type: MINOR
+    change_note: "1.13.0 APPROVED: AdminParameterKey pasa de 23 a 25 claves (+ai.owner.history_max_turns, ai.owner.history_retention_days)."
+    traceability: [REQ-IAD22-017, REQ-IAD22-019, INV-022-012, INV-CFG9-001, INV-CFG9-003, REQ-CFG9-001]
+  x-sdd-derived:
+    - "(a) Reglas heredadas sin cambio de 009: If-Match (412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED); valor invalido o clave fuera del enum = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir; auditoria parameterUpdate con el autor nunca como userId y solo la clave y los valores numericos (sin texto de usuarios); 404 uniforme sin sesion de administracion; roles [SUPER_ADMIN, OPERATOR]."
+    - "(b) Fila ausente, ilegible o fuera de rango al LEER = defecto del codigo (INV-CFG9-003, falla cerrada): 10 turnos y 30 dias."
+    - "(c) Bajar el valor rige en la siguiente lectura o escritura del historial y en el barrido diario (las filas vencidas o excedentes nunca se sirven); subirlo no recupera lo ya purgado."
+    - "(d) Panel «Asistente IA» de /admin > Parametros: dos campos numericos con defecto visible y aviso de que bajar el valor borra historial de los usuarios."
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKey:
+      type: string
+      enum:
+        - album.max_photos_per_pet
+        - scene.enabled
+        - scene.global_quota_max
+        - scene.provider_model
+        - scene.provider_driver
+        - scene.prompt.blocks
+        - ai.owner.enabled
+        - ai.owner.daily_quota
+        - ai.global_daily_cap
+        - ai.model
+        - ai.embedding_model
+        - ai.monthly_usd_cap
+        - ai.usd_alert_threshold
+        - ai.cost_input_micro_usd_per_mtok
+        - ai.cost_output_micro_usd_per_mtok
+        - suggestions.enabled
+        - suggestions.daily_limit
+        - suggestions.pending_cap
+        - suggestions.header_text
+        - ai.vet.enabled
+        - ai.vet.daily_quota
+        - ai.owner.system_prompt
+        - ai.vet.system_prompt
+      description: >
+        [REQ-CFG9-001, REQ-IAD22-019; 1.13.0 APPROVED] Catalogo CERRADO del codigo. Las 23 primeras son las de 1.12.0 (sin cambio).
+        Claves de historial (writable = true, INTEGER):
+        ai.owner.history_max_turns = INTEGER, defecto 10, 1..50, maximo de turnos (pares pregunta/respuesta) guardados por usuario y mascota (N);
+        ai.owner.history_retention_days = INTEGER, defecto 30, 1..365, dias de conservacion de cada turno (D). Regla: conservar hasta N turnos O hasta D dias, lo que se cumpla primero.

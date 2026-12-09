@@ -37,10 +37,10 @@ describe('migraciones de sugerencias: aditivas, numeracion y forma [REQ-SUG22-01
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).filter((n) => n.endsWith('.sql')).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).filter((n) => n.endsWith('.sql')).sort();
     for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
-    expect(sqlite.at(-1)).toBe('0059_suggestion_public_description.sql'); // 022 H (T3418): aditiva
-    expect(sqlite.at(-2)).toBe('0058_suggestions.sql');
-    expect(pg.at(-1)).toBe('0055_suggestion_public_description.sql');
-    expect(pg.at(-2)).toBe('0054_suggestions.sql');
+    expect(sqlite.at(-2)).toBe('0059_suggestion_public_description.sql'); // 022 I (E1): la 0060 ai_assistant_turns la cubre t3268; // 022 H (T3418): aditiva
+    expect(sqlite.at(-3)).toBe('0058_suggestions.sql');
+    expect(pg.at(-2)).toBe('0055_suggestion_public_description.sql'); // la 0056 ai_assistant_turns la cubre t3268
+    expect(pg.at(-3)).toBe('0054_suggestions.sql');
   });
   it('la BD no guarda identidad de operador: `suggestions` sin operator_id y `suggestion_operators` sin correo ni identidad', () => {
     for (const p of files) {

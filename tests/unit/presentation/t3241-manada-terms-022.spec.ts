@@ -58,6 +58,8 @@ const BRAND = [
   // 022 (T3270): textos APROBADOS del asistente de IA (prototipo T3260 y aviso `assistant-1`), donde «Tipi» es la marca/operador, no el hogar.
   /([Aa]sistente|el) de Tipi/, /Tipi guarda/,
   // 022 (T3315): aviso de copias (§3.2, H-08 cerrado) y de sugerencias (`suggestions-1`): «Tipi» es la marca/operador, no el hogar.
+  // 022 (E1, T3441): aviso unificado `ai-1` (`ai-notice-unified.md`, APPROVED): «Tipi» es la marca/operador, no el hogar.
+  /inteligencia artificial de Tipi/, /resto de Tipi/, /funciones de IA de Tipi/,
   /Tipi conserva/, /equipo de Tipi/, /Copias y registros de Tipi/, /Hagamos de Tipi un sitio mejor/,
 ];
 const FILES_ALLOW_BARE = /\/(brand|promo-view)\.ts$/; // `BRAND_NAME` y `PRINT_NAME`

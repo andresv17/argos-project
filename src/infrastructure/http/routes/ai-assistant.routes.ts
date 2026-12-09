@@ -11,7 +11,7 @@ import { jsonBody } from '../request-input.ts';
 import type { SceneRateLimiter } from '../scene-rate-limit.ts';
 import type { RouteContext } from './use-cases.ts';
 
-export const AI_PATH = /^\/api\/(?:assistant\/(?:status|consent(?:\/withdraw)?)|pets\/[^/?]+\/assistant)(?:[/?]|$)/;
+export const AI_PATH = /^\/api\/(?:assistant\/(?:status|consent(?:\/withdraw)?)|ai-consent(?:\/withdraw)?|pets\/[^/?]+\/assistant(?:\/history)?)(?:[/?]|$)/;
 
 export function registerAiAssistantRoutes(app: FastifyInstance, { useCases }: RouteContext, limiter: SceneRateLimiter): void {
   const onRequest = requireSession(useCases.authenticate);
@@ -32,6 +32,16 @@ export function registerAiAssistantRoutes(app: FastifyInstance, { useCases }: Ro
   app.post<{ Params: { petId: string } }>('/api/pets/:petId/assistant', { onRequest: [onRequest, askLimited] }, async (request) =>
     useCases.askPetAssistant.execute(request.userId, request.params.petId, jsonBody(request.body)),
   );
+  // E1 (`ai-assistant` 0.4.0): historial del usuario sobre la mascota, en el servidor. DELETE es mutante (CSRF en la guardia global) y responde 204.
+  app.get<{ Params: { petId: string } }>('/api/pets/:petId/assistant/history', { onRequest }, async (request) => useCases.getAssistantHistory.execute(request.userId, request.params.petId));
+  app.delete<{ Params: { petId: string } }>('/api/pets/:petId/assistant/history', { onRequest: [onRequest, consentLimited] }, async (request, reply) => {
+    await useCases.clearAssistantHistory.execute(request.userId, request.params.petId);
+    return reply.status(204).send();
+  });
+  // E1 (`ai-consent` 0.1.0): consentimiento UNICO de IA; los endpoints por pantalla de abajo quedan como alias DEPRECADOS.
+  app.get('/api/ai-consent', { onRequest }, async (request) => useCases.getAiConsent.execute(request.userId));
+  app.post('/api/ai-consent', { onRequest: [onRequest, consentLimited] }, async (request) => useCases.grantAiConsent.execute(request.userId, jsonBody(request.body)));
+  app.post('/api/ai-consent/withdraw', { onRequest: [onRequest, consentLimited] }, async (request) => useCases.withdrawAiConsent.execute(request.userId, jsonBody(request.body)));
   app.get('/api/assistant/status', { onRequest }, async (request) => useCases.getAssistantStatus.execute(request.userId));
   app.get('/api/assistant/consent', { onRequest }, async (request) => useCases.getAssistantConsent.execute(request.userId));
   app.post('/api/assistant/consent', { onRequest: [onRequest, consentLimited] }, async (request) => useCases.grantAssistantConsent.execute(request.userId, jsonBody(request.body)));

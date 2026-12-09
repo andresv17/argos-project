@@ -4,11 +4,13 @@
  *
  * @implements REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-013, INV-022-008
  */
+import { AI_NOTICE_VERSION } from '../ai/ai-notice.ts';
+
 export const SUGGESTION_TEXT_MAX_CHARS = 1000;
 export const SUGGESTION_DAILY_LIMIT_DEFAULT = 2;
 export const SUGGESTION_PENDING_CAP_DEFAULT = 5;
-/** Version vigente del aviso de proveedor de sugerencias (T3281, aprobado por Neo 2026-12-07). */
-export const SUGGESTIONS_NOTICE_VERSION = 'suggestions-2';
+/** Version vigente del aviso: desde E1 (D22-19) es la del aviso UNIFICADO `ai-1` (los endpoints por pantalla son alias del consentimiento unico). */
+export const SUGGESTIONS_NOTICE_VERSION = AI_NOTICE_VERSION;
 /** Cabecera por defecto cuando `suggestions.header_text` esta vacio o ilegible (texto de presentacion, sin dato personal). */
 export const SUGGESTION_HEADER_DEFAULT_TEXT = 'Cuéntanos qué te falta o qué podemos mejorar. Leemos todo lo que nos escribes.';
 /** Retencion del texto y del vector (D22-14, REQ-SUG22-012): constante en codigo, no parametro de `/admin`. */

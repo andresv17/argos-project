@@ -19,7 +19,7 @@ import {
   topCandidates,
   type ClassifierGroup,
 } from '../../domain/suggestions/suggestion-classifier.ts';
-import { SUGGESTIONS_NOTICE_VERSION } from '../../domain/suggestions/suggestion-limits.ts';
+import { hasUnifiedAiConsent } from './ai-consent-use-cases.ts';
 import type { AiParameters } from '../../domain/ai/ai-parameters.ts';
 import type { SuggestionCategory } from '../../domain/suggestions/suggestion-groups.ts';
 import type { SuggestionGroupRow } from '../ports/suggestions.port.ts';
@@ -57,7 +57,7 @@ export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyI
   const today = deps.clock.todayIsoDate();
   // 1) Lectura: consentimiento vigente (D22-16), modelo, tope USD y grupos abiertos con vector.
   const pre = await deps.uow.runInTransaction(async (r) => {
-    if ((await r.aiConsents.find(input.userId, 'SUGGESTIONS', SUGGESTIONS_NOTICE_VERSION)) === null) return null;
+    if (!(await hasUnifiedAiConsent(r, input.userId))) return null; // E1: consentimiento unico `ai-1` (D22-19)
     const params = await readAiParameters(r);
     // Con embeddings LOCALES (sin red) el modelo simulado basta aun con driver real; con un puerto remoto sigue haciendo falta `ai.embedding_model`.
     const model = params.embeddingModel ?? (ai.realDriver && ai.embeddingLocal !== true ? null : FAKE_MODEL);

@@ -26,6 +26,8 @@ const PARAMS: readonly ParameterView[] = [
   base('ai.usd_alert_threshold', 'INTEGER', '80', '80', { min: 1, max: 100 }),
   base('ai.cost_input_micro_usd_per_mtok', 'INTEGER', '0', '0', { min: 0, max: 1_000_000_000 }),
   base('ai.cost_output_micro_usd_per_mtok', 'INTEGER', '0', '0', { min: 0, max: 1_000_000_000 }),
+  base('ai.owner.history_max_turns', 'INTEGER', '10', '10', { min: 1, max: 50 }), // admin 1.13.0 (E1)
+  base('ai.owner.history_retention_days', 'INTEGER', '30', '30', { min: 1, max: 365 }),
 ];
 const render = (params: readonly ParameterView[] = PARAMS): string => renderToStaticMarkup(h(AiParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
@@ -46,8 +48,15 @@ describe('T3271 tarjeta «Asistente IA»', () => {
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
     const html = render();
     for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled' && k !== 'ai.embedding_model')) expect(html, key).toContain(`data-testid="param-${key}"`);
-    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(7); // el modelo es selector; embeddings pasó a Sugerencias
-    expect((html.match(/<label /g) ?? []).length).toBe(7);
+    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(9); // el modelo es selector; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0)
+    expect((html.match(/<label /g) ?? []).length).toBe(9);
+  });
+
+  it('[E1, admin 1.13.0] el grupo «Historial» muestra las dos claves con el aviso de que bajar el valor borra historial', () => {
+    const html = render();
+    expect(html).toContain('data-testid="param-ai.owner.history_max_turns"');
+    expect(html).toContain('data-testid="param-ai.owner.history_retention_days"');
+    expect(html).toContain('Bajar un valor borra historial de las personas.');
   });
 
   it('[decision 5] el tope mensual se pide en dolares enteros y «Sin fijar» aparece para modelo, embeddings y tope vacios', () => {
@@ -133,9 +142,9 @@ describe('selector de modelos (orden de Neo 2026-12-09: 2 opciones verificadas e
 });
 
 describe('bloques plegados por defecto (como «Generación de escenas»)', () => {
-  it('los 4 bloques de la tarjeta inician con aria-expanded="false" y el panel oculto', () => {
+  it('los 5 bloques de la tarjeta (con «Historial», E1) inician con aria-expanded="false" y el panel oculto', () => {
     const html = render();
-    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(4);
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(5);
     expect(html).not.toContain('aria-expanded="true"');
   });
 });

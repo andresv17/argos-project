@@ -5,11 +5,11 @@
  *
  * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003
  */
-import { ASSISTANT_NOTICE_TITLE } from './assistant-view.ts';
+import { SUGGESTIONS_AI_LEGAL_LEAD, SUGGESTIONS_AI_REQUIRED_REASON } from './ai-consent-view.ts';
 import { SuggestionsApiError, SUGGESTIONS_DISABLED_CODE } from './suggestions-api.ts';
 
 /** Versión vigente del aviso de sugerencias (propósito `SUGGESTIONS`); el servidor comunica la suya en `config` y, si difiere, la interfaz pide recargar. */
-export const SUGGESTIONS_NOTICE_VERSION = 'suggestions-2';
+export const SUGGESTIONS_NOTICE_VERSION = 'ai-1';
 export const SUGGESTIONS_NAV_LABEL = 'Deja tu sugerencia';
 export const SUGGESTIONS_ROUTE = '/sugerencias';
 
@@ -28,7 +28,7 @@ export const SUGGESTION_SEND_FAILED = 'No pudimos enviar tu sugerencia. Tu texto
 export const SUGGESTION_LOAD_FAILED = 'No hemos podido cargar las sugerencias. Inténtalo de nuevo en unos minutos.';
 export const SUGGESTION_INVALID_TEXT = 'Tu sugerencia tiene caracteres que no podemos guardar. Revisa el texto e inténtalo de nuevo.';
 export const SUGGESTION_NOTICE_OUTDATED_TEXT = 'El aviso cambió mientras lo leías. Recarga la página para leer la versión vigente.';
-export const SUGGESTION_CONSENT_FIRST = 'Para escribir una sugerencia, primero acepta el aviso de IA que aparece más abajo.';
+export const SUGGESTION_CONSENT_FIRST = SUGGESTIONS_AI_REQUIRED_REASON;
 export const SUGGESTION_DAILY_REASON = 'La caja se activa de nuevo mañana.';
 export const SUGGESTION_PENDING_REASON = 'Cuando se libere un cupo podrás escribir otra.';
 export const SUGGESTION_ALT_HEADER = 'Foto del equipo de Tipi';
@@ -71,6 +71,8 @@ export type SendFailure =
   | { readonly kind: 'QUOTA'; readonly state: 'DAILY' | 'PENDING'; readonly text: string }
   | { readonly kind: 'INVALID'; readonly text: string }
   | { readonly kind: 'DISABLED' }
+  /** 403 `ERR-SUG-AI-CONSENT-REQUIRED`: falta activar la IA (la pantalla vuelve a bloquear la caja). */
+  | { readonly kind: 'CONSENT'; readonly text: string }
   | { readonly kind: 'GENERIC'; readonly text: string; readonly retry: true };
 
 /** Traduce un error de envío a lo que ve la persona (sin códigos): límites con su texto del inbox, texto inválido, apagado (sección oculta) o fallo genérico con «Reintentar». */
@@ -79,24 +81,20 @@ export function sendFailureView(error: unknown, config: { readonly dailyLimit: n
     if (error.code === SUGGESTIONS_DISABLED_CODE) return { kind: 'DISABLED' };
     if (error.code === 'ERR-SUG-DAILY-LIMIT') return { kind: 'QUOTA', state: 'DAILY', text: dailyLimitText(error.limit ?? config.dailyLimit) };
     if (error.code === 'ERR-SUG-PENDING-CAP') return { kind: 'QUOTA', state: 'PENDING', text: pendingCapText(error.limit ?? config.pendingCap) };
+    if (error.code === 'ERR-SUG-AI-CONSENT-REQUIRED') return { kind: 'CONSENT', text: SUGGESTIONS_AI_REQUIRED_REASON };
     if (error.code === 'ERR-SUG-INVALID') return { kind: 'INVALID', text: SUGGESTION_INVALID_TEXT };
   }
   return { kind: 'GENERIC', text: SUGGESTION_SEND_FAILED, retry: true };
 }
 
-/** Aviso corto de pantalla `suggestions-2` (`ai-notice-retention.md` §6.1, aprobado por Neo). */
-export const SUGGESTIONS_NOTICE_TITLE = ASSISTANT_NOTICE_TITLE;
-export const SUGGESTIONS_NOTICE_INTRO = 'Para clasificar tu sugerencia, Tipi envía su texto, sin tu nombre ni tu correo, a Google (Vertex AI), y la guarda para el equipo de Tipi.';
-export const SUGGESTIONS_NOTICE_LEGAL_LEAD = 'Si no aceptas, puedes enviarla igual; solo no se analiza con IA. Más detalle en los';
-/** PROPUESTA de /keymaker (a confirmar por Neo): el botón de aceptar, el estado aceptado y el retiro no tienen texto aprobado en 2.B. */
-export const SUGGESTIONS_NOTICE_ACCEPT = 'Acepto el análisis con inteligencia artificial';
-export const SUGGESTIONS_CONSENT_ON = 'Aceptaste el aviso: tus nuevas sugerencias se analizan con inteligencia artificial.';
-export const SUGGESTIONS_CONSENT_OFF = 'No has aceptado el aviso: puedes enviar tu sugerencia igual, pero no se analizará con inteligencia artificial.';
-export const SUGGESTIONS_WITHDRAW = 'Retirar mi consentimiento';
-export const SUGGESTIONS_WITHDRAW_CONFIRM_TITLE = '¿Retirar tu consentimiento?';
-export const SUGGESTIONS_WITHDRAW_CONFIRM_BODY = 'Tus próximas sugerencias se guardarán sin análisis con inteligencia artificial. Las que ya enviaste no se borran.';
-export const SUGGESTIONS_WITHDRAW_CONFIRM_YES = 'Sí, retirar';
-export const SUGGESTIONS_WITHDRAW_FAILED = 'No hemos podido retirar tu consentimiento ahora. Inténtalo de nuevo en unos minutos.';
+/** E1 (D22-18, D22-19): Sugerencias ya no tiene aviso, aceptación ni retiro propios; solo explica que falta activar la IA y abre el aviso único `ai-1` (`ai-notice-unified.md` §3, textos copiados en `ai-consent-view.ts`). */
+export const SUGGESTIONS_NOTICE_LEGAL_LEAD = SUGGESTIONS_AI_LEGAL_LEAD;
+/** «Borrar» en «Mis sugerencias» (C5.3; REQ-SUG22-018). Textos de la confirmación PENDIENTES /sati (no están en el aviso aprobado). */
+export const SUGGESTION_DELETE = 'Borrar';
+export const SUGGESTION_DELETE_CONFIRM_TITLE = '¿Borrar esta sugerencia?';
+export const SUGGESTION_DELETE_CONFIRM_BODY = 'Se borrarán tu sugerencia y lo que la IA derivó de ella. Esto no se puede deshacer.';
+export const SUGGESTION_DELETE_CONFIRM_YES = 'Sí, borrar';
+export const SUGGESTION_DELETE_FAILED = 'No hemos podido borrar tu sugerencia ahora. Inténtalo de nuevo en unos minutos.';
 export const SUGGESTIONS_CONSENT_FAILED = 'No hemos podido guardar tu respuesta al aviso ahora. Inténtalo de nuevo en unos minutos.';
 
 /** Mis sugerencias (derivada (g)): rótulo del estado del grupo efectivo. «Planeada» y «En curso» son los rótulos aprobados; el resto es PROPUESTA de /keymaker (a confirmar). */

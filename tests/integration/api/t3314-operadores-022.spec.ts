@@ -185,6 +185,7 @@ describe('T3314 el portal usa los personajes [REQ-SUG22-003]', () => {
       const cur = await r.adminParameters.find('suggestions.enabled');
       await r.adminParameters.compareAndSet('suggestions.enabled', 'prueba', { value: 'true', updatedAt: '2026-11-05T12:00:00.000Z' }, cur);
     });
+    g.api.db.prepare("INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) SELECT id, 'AI', 'ai-1', '2026-11-05T12:00:00.000Z' FROM users WHERE true ON CONFLICT (user_id, purpose, notice_version) DO NOTHING").run(); // E1: enviar exige consentimiento unico de IA
     for (const op of await list()) if (op.name !== 'Mara') await g.call(g.root, 'DELETE', `${OP}/${op.id}`);
     const [mara] = await list();
     await photo(mara!.id, JPEG());

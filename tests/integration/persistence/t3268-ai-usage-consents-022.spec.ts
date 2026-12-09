@@ -48,8 +48,11 @@ describe('migraciones de la IA: aditivas, numeracion reservada y forma [REQ-IAD2
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
     for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
-    expect(sqlite.slice(-4, -2)).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
-    expect(pg.slice(-4, -2)).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
+    // E1 (T3435): se anaden 0060 (SQLite) y 0056 (PostgreSQL) `ai_assistant_turns`; las de la IA anteriores conservan su numero.
+    expect(sqlite.filter((n) => /^005[67]_/.test(n))).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
+    expect(pg.filter((n) => /^005[23]_/.test(n))).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
+    expect(sqlite.at(-1)).toBe('0060_ai_assistant_turns.sql');
+    expect(pg.at(-1)).toBe('0056_ai_assistant_turns.sql');
   });
   it('[INV-022-009] ai_consents lleva FK a la cuenta con ON DELETE CASCADE; ai_usage no tiene FK (clave OWNER en texto)', () => {
     for (const p of [join(DEFAULT_MIGRATIONS_DIR, '0057_ai_consents.sql'), fileURLToPath(new URL('0053_ai_consents.sql', PG_DIR))]) {

@@ -30,6 +30,7 @@ import { BetaBadge } from '../components/BetaBadge.tsx';
 import { useSession } from '../session.tsx';
 import { countPendingRequests, pendingRequestsBadgeText, pendingRequestsSrLabel, tipisLabel } from '../view-model.ts';
 import { StatusBubble } from '../components/StatusBubble.tsx';
+import { AiConsentBanner } from '../components/AiConsentBanner.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Pendientes de la persona (una sola cifra, `countPendingRequests`), número de Tipis y recarga tras una acción (`/solicitudes`, `/households`). */
@@ -352,6 +353,9 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
               <StatusBubble variant="warning">{`Tu sesión expira pronto por inactividad (en menos de ${WARNING_LEAD_MINUTES} minutos). Realiza cualquier acción para mantenerla abierta.`}</StatusBubble>
             </div>
           ) : null}
+          <div className="mb-4 empty:hidden">
+            <AiConsentBanner />
+          </div>
           <main ref={mainRef} id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
             {children}
           </main>

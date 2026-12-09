@@ -17,9 +17,9 @@ const noop = (): void => undefined;
 const PETS = [{ id: 'p1', name: 'Luna' }, { id: 'p2', name: 'Toby' }, { id: 'p3', name: 'Kira' }];
 const base: AssistantChatViewProps = {
   idPrefix: 'mn', scope: 'HERD', headingLevel: 4, petName: null, phase: 'CHAT', noticeOutdated: false, quota: { dailyLimit: 10, remaining: 6 }, turns: [], draft: '', pending: false, failure: null,
-  fieldError: null, consentBusy: false, confirmWithdraw: false, withdrawError: null, emptyLog: 'Elige una mascota para empezar la conversación.', canWrite: false,
+  fieldError: null, consentBusy: false, showNotice: false, noticeError: null, historyMessage: null, historyError: null, emptyLog: 'Elige una mascota para empezar la conversación.', canWrite: false,
   herd: { pets: PETS, selectedId: '', onSelect: noop, goneName: null },
-  textareaRef: { current: null }, onDraft: noop, onSubmit: noop, onRetry: noop, onAccept: noop, onAskWithdraw: noop, onConfirmWithdraw: noop, onCancelWithdraw: noop, onReload: noop, onReloadStatus: noop,
+  textareaRef: { current: null }, onDraft: noop, onSubmit: noop, onRetry: noop, onAccept: noop, onShowNotice: noop, onCloseNotice: noop, onClearHistory: noop, onReload: noop, onReloadStatus: noop,
 };
 const render = (over: Partial<AssistantChatViewProps> = {}): string => renderToStaticMarkup(h(AssistantChatView, { ...base, ...over }));
 
@@ -32,7 +32,7 @@ describe('T3279 estado 1: sin mascota seleccionada', () => {
     expect(html).toMatch(/<select id="mn-select"/);
     expect(html).toContain('<option value="" selected="">Elige una mascota</option>');
     for (const p of PETS) expect(html).toContain(`<option value="${p.id}">${p.name}</option>`);
-    expect(html).toContain('Pregunto sobre una sola mascota cada vez. Si cambias de mascota, la conversación empieza de cero.');
+    expect(html).toContain('Pregunto sobre una sola mascota cada vez. Si cambias de mascota, verás la conversación de esa mascota.');
   });
   it('sin selección no se puede enviar: campo y «Enviar» inactivos con la razón en texto', () => {
     expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
@@ -49,11 +49,11 @@ describe('T3279 estado 1: sin mascota seleccionada', () => {
 
 describe('T3279 estados 2 y 3: mascota elegida y cambio', () => {
   it('con Luna elegida: etiqueta y ayuda con su nombre, campo activo', () => {
-    const html = render({ petName: 'Luna', canWrite: true, herd: { ...base.herd!, selectedId: 'p1' }, emptyLog: 'Has cambiado a Luna. La conversación anterior se ha vaciado y empezamos de cero.' });
+    const html = render({ petName: 'Luna', canWrite: true, herd: { ...base.herd!, selectedId: 'p1' }, emptyLog: 'Has cambiado a Luna. Aquí está su conversación.' });
     expect(html).toContain('>Tu pregunta sobre Luna</label>');
     expect(html).toContain('Máximo 500 caracteres. Solo respondo sobre Luna: su historial, peso, vacunas y evolución.');
     expect(html).not.toMatch(/<textarea[^>]*\sdisabled=""/);
-    expect(html).toContain('Has cambiado a Luna. La conversación anterior se ha vaciado y empezamos de cero.');
+    expect(html).toContain('Has cambiado a Luna. Aquí está su conversación.');
     expect(html).toMatch(/<option value="p1" selected="">Luna<\/option>/);
   });
 });
@@ -115,10 +115,11 @@ describe('T3279 estados 6 a 9: rechazo, cuota agotada, error e interruptor apaga
     expect(html).not.toContain('<textarea');
     for (const b of html.match(/<button\b[^>]*>/g) ?? []) expect(b).toMatch(/\sdisabled(?:=|\s|>)/);
   });
-  it('consentimiento compartido: sin aceptar, el aviso aprobado va en el mismo panel', () => {
+  it('consentimiento unico (E1): sin activar la IA, el panel solo explica y ofrece «Activar funciones de IA» (sin aviso propio)', () => {
     const html = render({ phase: 'NOTICE' });
-    expect(html).toContain('Antes de empezar: aviso de privacidad');
-    expect(html).toContain('Acepto y quiero preguntar');
+    expect(html).toContain('Para usar el Asistente IA necesitas activar las funciones de IA.');
+    expect(html).toContain('Activar funciones de IA');
+    expect(html).not.toContain('Antes de empezar: aviso de privacidad');
   });
 });
 
@@ -138,7 +139,7 @@ describe('T3279 lógica pura de la Manada (assistant-herd.ts)', () => {
     const elig = eligibleHerdPets(pets, new Set());
     const s0: HerdState = { selectedId: '', goneName: null, announce: null };
     const s1 = herdAfterSelect(s0, elig, 'p1');
-    expect(s1).toEqual({ selectedId: 'p1', goneName: null, announce: 'Has cambiado a Luna. La conversación anterior se ha vaciado y empezamos de cero.' });
+    expect(s1).toEqual({ selectedId: 'p1', goneName: null, announce: 'Has cambiado a Luna. Aquí está su conversación.' });
     expect(herdAfterSelect({ ...s1, goneName: 'Toby' }, elig, 'p3')).toMatchObject({ selectedId: 'p3', goneName: null });
     expect(herdAfterSelect(s1, elig, '')).toEqual({ selectedId: '', goneName: null, announce: null });
     expect(herdAfterSelect(s1, elig, 'inventada')).toEqual(s1);

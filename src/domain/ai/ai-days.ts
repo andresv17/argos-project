@@ -24,6 +24,12 @@ const civilFromDays = (z0: number): { y: number; m: number; d: number } => {
 };
 const pad = (n: number, w: number): string => String(n).padStart(w, '0');
 
+/** Instante ISO UTC (`YYYY-MM-DDTHH:MM:SS.mmmZ`) desplazado `deltaDays` dias exactos (UTC no tiene horario de verano): conserva la hora del dia. Sin `Date` (INV-ARCH-001). */
+export function shiftIsoTimestampDays(isoTimestamp: string, deltaDays: number): string {
+  const t = isoTimestamp.indexOf('T');
+  return `${shiftIsoDate(isoTimestamp.slice(0, t), deltaDays)}${isoTimestamp.slice(t)}`;
+}
+
 /** `isoDate` desplazado `delta` dias (puede ser negativo). Entrada `YYYY-MM-DD` valida. */
 export function shiftIsoDate(isoDate: string, delta: number): string {
   const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];

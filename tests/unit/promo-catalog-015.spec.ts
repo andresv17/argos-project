@@ -16,7 +16,7 @@ const spec = (key: AdminParameterKey) => ADMIN_PARAMETER_CATALOG[key];
 describe('T2091 catálogo: public.stats_threshold', () => {
   it('[D-G1] están al final, en este orden, tras care.absence_min_inactive_days (nueve claves)', () => {
     // 022 (T3271): las 9 claves `ai.*` se añaden al final; las 9 claves anteriores conservan su orden.
-    expect(ADMIN_PARAMETER_KEYS).toHaveLength(24);
+    expect(ADMIN_PARAMETER_KEYS).toHaveLength(28); // 022 E1: +2 claves de historial
     expect(ADMIN_PARAMETER_KEYS.slice(6, 9)).toEqual(['care.absence_min_inactive_days', THRESHOLD, SOURCES]);
   });
 

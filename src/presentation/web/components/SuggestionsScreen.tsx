@@ -25,22 +25,17 @@ import {
   ROADMAP_STAGE,
   ROADMAP_TITLE,
   SUGGESTIONS_CONSENT_FAILED,
-  SUGGESTIONS_CONSENT_OFF,
-  SUGGESTIONS_CONSENT_ON,
-  SUGGESTIONS_NOTICE_ACCEPT,
   SUGGESTIONS_NOTICE_LEGAL_LEAD,
-  SUGGESTIONS_NOTICE_INTRO,
-  SUGGESTIONS_NOTICE_TITLE,
   SUGGESTIONS_NOTICE_VERSION,
   SUGGESTIONS_TEAM_TITLE,
   SUGGESTIONS_TITLE,
   normalizeHeaderText,
-  SUGGESTIONS_WITHDRAW,
-  SUGGESTIONS_WITHDRAW_CONFIRM_BODY,
-  SUGGESTIONS_WITHDRAW_CONFIRM_TITLE,
-  SUGGESTIONS_WITHDRAW_CONFIRM_YES,
-  SUGGESTIONS_WITHDRAW_FAILED,
   SUGGESTION_ALT_HEADER,
+  SUGGESTION_DELETE,
+  SUGGESTION_DELETE_CONFIRM_BODY,
+  SUGGESTION_DELETE_CONFIRM_TITLE,
+  SUGGESTION_DELETE_CONFIRM_YES,
+  SUGGESTION_DELETE_FAILED,
   SUGGESTION_CLASSIFIED_AS,
   SUGGESTION_HELP,
   SUGGESTION_LABEL,
@@ -63,8 +58,9 @@ import {
   type QuotaState,
   type SendFailure,
 } from '../suggestions-view.ts';
+import { AI_ACTIVATE, SUGGESTIONS_AI_REQUIRED_REASON } from '../ai-consent-view.ts';
+import { AiNoticePanel } from './AiNoticePanel.tsx';
 import { NoticeLegalLine } from './NoticeLegalLine.tsx';
-import { useDialogFocus } from '../dialog-focus.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 
@@ -77,11 +73,7 @@ export interface SuggestionsConsentProps {
   readonly busy: boolean;
   readonly error: string | null;
   readonly noticeOutdated: boolean;
-  readonly confirmWithdraw: boolean;
   readonly onAccept: () => void;
-  readonly onAskWithdraw: () => void;
-  readonly onConfirmWithdraw: () => void;
-  readonly onCancelWithdraw: () => void;
 }
 
 export interface SuggestionsViewProps {
@@ -98,6 +90,8 @@ export interface SuggestionsViewProps {
   readonly quota: QuotaState;
   readonly consent: SuggestionsConsentProps | null;
   readonly mine: readonly MySuggestionData[];
+  /** «Borrar» propio (C5.3): id en confirmación, ocupado y error. */
+  readonly deleting?: { readonly confirmId: string | null; readonly busy: boolean; readonly error: string | null; readonly onAsk: (id: string) => void; readonly onCancel: () => void; readonly onConfirm: () => void };
   readonly roadmap: readonly RoadmapItemData[];
   readonly onSubmit: () => void;
   readonly onRetry: () => void;
@@ -107,64 +101,27 @@ export interface SuggestionsViewProps {
   readonly nameRef?: RefObject<HTMLHeadingElement>;
 }
 
-function NoticeBlock({ id }: { readonly id: string }): JSX.Element {
-  return (
-    <div className="grid gap-2 rounded-block border border-hairline bg-white p-4">
-      <h3 id={`${id}-notice-title`} className="font-display text-xl text-midnight">
-        {SUGGESTIONS_NOTICE_TITLE}
-      </h3>
-      <p className="text-sm text-slate-800">{SUGGESTIONS_NOTICE_INTRO}</p>
-      <NoticeLegalLine lead={SUGGESTIONS_NOTICE_LEGAL_LEAD} />
-    </div>
-  );
-}
-
-function ConsentBlock({ id, consent }: { readonly id: string; readonly consent: SuggestionsConsentProps }): JSX.Element {
-  const { dialogRef, triggerRef } = useDialogFocus(consent.confirmWithdraw);
+/** E1: sin consentimiento de IA la pantalla NO tiene aviso propio: explica que falta activar la IA (§3 de `ai-notice-unified.md`) y abre el aviso único. Con el consentimiento concedido no muestra nada (el retiro vive en «Mi perfil»). */
+function ConsentBlock({ id, consent }: { readonly id: string; readonly consent: SuggestionsConsentProps }): JSX.Element | null {
+  const [open, setOpen] = useState(false);
+  if (consent.granted) return null;
   return (
     <section aria-labelledby={`${id}-privacy-title`} className="grid min-w-0 gap-3">
       <h2 id={`${id}-privacy-title`} className="font-display text-2xl tracking-tight text-midnight">
-        Aviso de privacidad
+        Funciones de IA
       </h2>
       {consent.noticeOutdated ? <StatusBubble variant="warning">{SUGGESTION_NOTICE_OUTDATED_TEXT}</StatusBubble> : null}
-      {consent.granted ? (
-        <>
-          <p className="text-sm text-slate-800">{SUGGESTIONS_CONSENT_ON}</p>
-          {consent.confirmWithdraw ? (
-            <div ref={dialogRef} tabIndex={-1} role="group" aria-labelledby={`${id}-withdraw-title`} className={`grid gap-2 rounded-block border-2 border-danger bg-white p-4 ${RING}`}>
-              <p id={`${id}-withdraw-title`} className="text-sm font-semibold text-slate-900">
-                {SUGGESTIONS_WITHDRAW_CONFIRM_TITLE}
-              </p>
-              <p className="text-sm text-slate-800">{SUGGESTIONS_WITHDRAW_CONFIRM_BODY}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="danger" disabled={consent.busy} onClick={consent.onConfirmWithdraw}>
-                  {SUGGESTIONS_WITHDRAW_CONFIRM_YES}
-                </Button>
-                <Button variant="secondary" onClick={consent.onCancelWithdraw}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div ref={triggerRef}>
-              <Button variant="secondary" disabled={consent.busy} onClick={consent.onAskWithdraw}>
-                {SUGGESTIONS_WITHDRAW}
-              </Button>
-            </div>
-          )}
-        </>
+      <p className="text-sm text-slate-800">{SUGGESTIONS_AI_REQUIRED_REASON}</p>
+      <NoticeLegalLine lead={SUGGESTIONS_NOTICE_LEGAL_LEAD} />
+      {open ? (
+        <AiNoticePanel idPrefix={id} busy={consent.busy || consent.noticeOutdated} error={consent.error} onAccept={consent.onAccept} onClose={() => setOpen(false)} />
       ) : (
-        <>
-          <p className="text-sm text-slate-800">{SUGGESTIONS_CONSENT_OFF}</p>
-          <NoticeBlock id={id} />
-          <div>
-            <Button variant="secondary" disabled={consent.busy || consent.noticeOutdated} onClick={consent.onAccept}>
-              {SUGGESTIONS_NOTICE_ACCEPT}
-            </Button>
-          </div>
-        </>
+        <div>
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            {AI_ACTIVATE}
+          </Button>
+        </div>
       )}
-      {consent.error === null ? null : <StatusBubble variant="error">{consent.error}</StatusBubble>}
     </section>
   );
 }
@@ -331,6 +288,27 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
                 <p className="text-xs text-text-muted">
                   <span className="font-semibold">{statusLabel(m.status)}</span>
                 </p>
+                {props.deleting === undefined ? null : props.deleting.confirmId === m.id ? (
+                  <div role="group" aria-label={SUGGESTION_DELETE_CONFIRM_TITLE} className="grid gap-2 rounded-block border-2 border-danger bg-white p-3">
+                    <p className="text-sm font-semibold text-slate-900">{SUGGESTION_DELETE_CONFIRM_TITLE}</p>
+                    <p className="text-sm text-slate-800">{SUGGESTION_DELETE_CONFIRM_BODY}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="danger" disabled={props.deleting.busy} onClick={props.deleting.onConfirm}>
+                        {SUGGESTION_DELETE_CONFIRM_YES}
+                      </Button>
+                      <Button variant="secondary" onClick={props.deleting.onCancel}>
+                        Cancelar
+                      </Button>
+                    </div>
+                    {props.deleting.error === null ? null : <StatusBubble variant="error">{props.deleting.error}</StatusBubble>}
+                  </div>
+                ) : (
+                  <div>
+                    <Button variant="secondary" disabled={props.deleting.busy} onClick={() => props.deleting?.onAsk(m.id)}>
+                      {SUGGESTION_DELETE}
+                    </Button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -390,7 +368,9 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
   const [remaining, setRemaining] = useState<{ daily: number; pending: number } | null>(null);
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
-  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
@@ -469,7 +449,10 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
         .catch(() => undefined);
     } catch (error) {
       const view = sendFailureView(error, config);
-      if (view.kind === 'DISABLED') {
+      if (view.kind === 'CONSENT') {
+        setGranted(false); // el servidor es la autoridad: vuelve a bloquear la caja y mostrar la razón
+        setFailure(view);
+      } else if (view.kind === 'DISABLED') {
         onDisabled?.();
       } else if (view.kind === 'QUOTA') {
         setRemaining(view.state === 'DAILY' ? { daily: 0, pending: remaining?.pending ?? 0 } : { daily: remaining?.daily ?? 0, pending: 0 });
@@ -487,7 +470,6 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
     busy: consentBusy,
     error: consentError,
     noticeOutdated,
-    confirmWithdraw,
     onAccept: () => {
       setConsentBusy(true);
       setConsentError(null);
@@ -500,21 +482,34 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
         })
         .finally(() => setConsentBusy(false));
     },
-    onAskWithdraw: () => {
-      setConsentError(null);
-      setConfirmWithdraw(true);
+  };
+
+  const deleting = {
+    confirmId: deleteId,
+    busy: deleteBusy,
+    error: deleteError,
+    onAsk: (target: string) => {
+      setDeleteError(null);
+      setDeleteId(target);
     },
-    onCancelWithdraw: () => setConfirmWithdraw(false),
-    onConfirmWithdraw: () => {
-      setConsentBusy(true);
+    onCancel: () => setDeleteId(null),
+    onConfirm: () => {
+      if (deleteId === null || deleteBusy) return;
+      setDeleteBusy(true);
       api
-        .withdrawConsent(SUGGESTIONS_NOTICE_VERSION)
-        .then((c) => {
-          setGranted(c.granted);
-          setConfirmWithdraw(false);
+        .deleteMine(deleteId)
+        .then(async () => {
+          setDeleteId(null);
+          setMine(await api.mine().catch(() => mine.filter((m) => m.id !== deleteId)));
         })
-        .catch(() => setConsentError(SUGGESTIONS_WITHDRAW_FAILED))
-        .finally(() => setConsentBusy(false));
+        .catch((error: unknown) => {
+          // 404 uniforme = ya no existe: se refresca la lista; otro fallo = mensaje.
+          if (error instanceof SuggestionsApiError && error.status === 404) {
+            setDeleteId(null);
+            void api.mine().then(setMine).catch(() => undefined);
+          } else setDeleteError(SUGGESTION_DELETE_FAILED);
+        })
+        .finally(() => setDeleteBusy(false));
     },
   };
 
@@ -535,6 +530,7 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
       quota={quota}
       consent={config === null ? null : consent}
       mine={mine}
+      deleting={deleting}
       roadmap={roadmap}
       onSubmit={() => void submit()}
       onRetry={() => void submit()}

@@ -20,14 +20,10 @@ function render(overrides: Partial<SceneConsentViewProps> = {}): string {
     step: 'ASK',
     accepted: false,
     busy: false,
-    confirmRevoke: false,
     error: null,
     onAccept: noop,
     onGrant: noop,
     onDecline: noop,
-    onAskRevoke: noop,
-    onConfirmRevoke: noop,
-    onCancelRevoke: noop,
     onReload: noop,
     ...overrides,
   };
@@ -60,7 +56,7 @@ describe('T877 texto del aviso empaquetado (REQ-ESC6-026, C4)', () => {
 
   it('[REQ-ESC6-026][SC-ESC6-033] declara los 6 elementos: qué se envía, a quién, dónde, cuánto retiene, no subir personas y sin respaldo con cómo borrar', () => {
     expect(NOTICE_SECTIONS).toHaveLength(6);
-    for (const piece of [/foto de tu hogar/i, /avatar/i, /imagen de la escena anterior/i, /Google/, /Vertex AI/, /región/i, /transferencia internacional/i, /retiene|retención/i, /no subas fotos/i, /no se incluyen en el respaldo/i, /Retirar consentimiento y borrar imágenes de la escena/]) expect(all).toMatch(piece);
+    for (const piece of [/foto de tu hogar/i, /avatar/i, /imagen de la escena anterior/i, /Google/, /Vertex AI/, /región/i, /transferencia internacional/i, /retiene|retención/i, /no subas fotos/i, /no se incluyen en el respaldo/i, /Mi perfil › Inteligencia artificial/]) expect(all).toMatch(piece);
   });
 
   it('[N2-01 = B][EDGE-ESC6-023][SC-ESC6-067] declara que la normalización de metadatos es PARCIAL: quita metadatos pero no recodifica ni reduce la imagen', () => {
@@ -116,16 +112,12 @@ describe('T877 pantalla del aviso y del consentimiento (REQ-ESC6-023, REQ-ESC6-0
     expect(render({ error: 'El aviso cambió. Léelo de nuevo y consiente otra vez.' })).toMatch(/role="alert"/);
   });
 
-  it('[REQ-ESC6-025][SC-ESC6-039] GRANTED ofrece «Retirar consentimiento y borrar imágenes de la escena»; el retiro pide confirmación que dice qué se borra y que el proveedor puede conservar lo ya enviado', () => {
+  it('[E1, T3441] GRANTED ya NO ofrece retirar en la escena: remite a «Mi perfil › Inteligencia artificial» (REQ-ESC6-025 sigue en el retiro unico)', () => {
     const granted = render({ step: 'GRANTED' });
-    expect(/<button[^>]*>Retirar consentimiento y borrar imágenes de la escena<\/button>/.test(granted)).toBe(true);
+    expect(granted).not.toContain('Retirar consentimiento y borrar imágenes de la escena');
     expect(granted).not.toContain('role="alertdialog"');
-    const confirming = render({ step: 'GRANTED', confirmRevoke: true });
-    expect(confirming).toContain('role="alertdialog"');
-    const text = textOf(confirming);
-    expect(text).toMatch(/foto del hogar/i);
-    expect(text).toMatch(/proveedor puede conservar/i);
-    expect(/<button[^>]*>Sí, retirar y borrar<\/button>/.test(confirming)).toBe(true);
-    expect(/<button[^>]*>Cancelar<\/button>/.test(confirming)).toBe(true);
+    expect(textOf(granted)).toMatch(/Mi perfil › Inteligencia artificial/);
+    expect(granted).toContain('href="/cuenta?tab=preferencias"');
   });
+
 });

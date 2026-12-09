@@ -16,6 +16,8 @@ import { PublicStatsBlock } from '../components/PublicStatsBlock.tsx';
 import { usePublicStats } from '../use-public-stats.ts';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter.tsx';
 import { CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
+import { AiNoticeText } from '../components/AiNoticePanel.tsx';
+import { AI_CHECKBOX_LABEL, AI_CHECKBOX_LINK, registerAiFields } from '../ai-consent-view.ts';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
@@ -282,6 +284,32 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
   );
 }
 
+/**
+ * Casilla ÚNICA de IA del alta (022, E1, T3441; `ai-notice-unified.md` §2): nunca premarcada, separada de Términos y Condiciones; no marcarla NO impide registrarse. «Ver aviso» muestra el aviso `ai-1` en el mismo formulario.
+ * Solo viaja `aiConsentAccepted: true` + `aiNoticeVersion` cuando está marcada.
+ */
+export function AiConsentField({ id, checked, onChange }: { readonly id: string; readonly checked: boolean; readonly onChange: (checked: boolean) => void }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="grid gap-2">
+      <CheckboxField
+        id={id}
+        label={AI_CHECKBOX_LABEL}
+        name="aiConsentAccepted"
+        checked={checked}
+        onChange={(_name, value) => onChange(value)}
+        errors={{}}
+        hint={
+          <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="font-semibold text-primary underline">
+            {AI_CHECKBOX_LINK}
+          </button>
+        }
+      />
+      {open ? <AiNoticeText /> : null}
+    </div>
+  );
+}
+
 export function RegisterPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
@@ -289,12 +317,14 @@ export function RegisterPage(): JSX.Element {
   const [adult, setAdult] = useState(false);
   // 021 (REQ-REG21-001): casilla de Términos y Condiciones; la versión aceptada la fija el servidor.
   const [terms, setTerms] = useState(false);
+  // 022 (E1, D22-19): casilla única de IA; opcional y nunca premarcada.
+  const [ai, setAi] = useState(false);
   const form = useContractForm({
     schema: 'RegisterUserInput',
     initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '' },
     extraErrors: () => ({ ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) }),
     send: async (body) => {
-      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true } as Schemas['RegisterUserInput']);
+      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['RegisterUserInput']);
       navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
     },
   });
@@ -317,6 +347,7 @@ export function RegisterPage(): JSX.Element {
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
+        <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme

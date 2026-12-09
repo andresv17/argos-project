@@ -41,7 +41,7 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
   it('[REQ-CFG9-001] el listado incluye las 9 claves ai.* con defectos del codigo: interruptor apagado, modelo, tope y tarifas con el defecto de Neo', async () => {
     const b = await boot(false);
     const list = await items(b);
-    const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt'));
+    const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt') && !i.key.startsWith('ai.owner.history_'));
     expect(ai).toHaveLength(9);
     const by = (k: string) => ai.find((i) => i.key === k)!;
     expect(by('ai.owner.enabled')).toMatchObject({ value: 'false', default: 'false', source: 'DEFAULT', writable: true });

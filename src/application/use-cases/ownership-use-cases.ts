@@ -11,6 +11,7 @@
  * @implements REQ-VET-011, REQ-VET-005, STATE-SHARE-001, SC-005-052, EDGE-005-20-bis, REQ-AUD-001, REQ-OWN-001, INV-OWN2-001, INV-HOUSE-004, SC-016, ERR-OWN-TRANSFER-INVALID-TARGET, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND, INV-ARCH-001
  */
 
+import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import { validateTransferPetOwnershipInput, type TransferPetOwnershipInput, type TransferPetOwnershipResult } from '../../generated/index.ts';
 import { DomainError as DomainErrorV38 } from '../../generated/v38/index.ts';
 import { deriveStatus, retentionCutoffs } from '../../domain/sharing/share-link.ts';
@@ -53,6 +54,7 @@ export class TransferPetOwnershipUseCase {
       const transferred = { ...pet, ownerUserId: out.pet.ownerUserId, updatedAt: this.deps.clock.nowIsoTimestamp() };
       await repositories.pets.save(transferred);
       for (const householdId of pruned) await dropNoticesForUnassignedPet(repositories, petId, householdId); // 016 REQ-RET16-003: tras fijar el nuevo titular, el espejo del acceso ve el estado final
+      await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: actorUserId, cause: 'OWNERSHIP_TRANSFER', petIds: [petId] }); // 022 E1 (D22-20): quien pierde la lectura clinica pierde su historial
       // EDGE-005-20-bis / SC-005-052: los enlaces PET ACTIVOS no sobreviven a la transferencia (ni a un regreso A -> B -> A).
       const now = this.deps.clock.nowIsoTimestamp();
       for (const link of await repositories.shareLinks.listByScope('PET', petId, retentionCutoffs(now).links)) {

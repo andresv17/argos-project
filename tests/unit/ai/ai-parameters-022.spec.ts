@@ -14,13 +14,13 @@ describe('T3267 parametros ai.* [REQ-IAD22-004, REQ-IAD22-005]', () => {
   it('claves del catalogo (AD-22-10): exactamente las del data-model mas la tarifa estimada', () => {
     expect([...AI_PARAMETER_KEYS]).toEqual([
       'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.model', 'ai.embedding_model', 'ai.max_output_tokens',
-      'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt',
+      'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days',
     ]);
   });
   it('sin filas: defectos de D22-09 (20/dia, 150 global, 512 tokens), apagado, con los defectos de Neo (modelo, embeddings, tope 5 USD, tarifas)', () => {
     expect(interpretAiParameters(rows({}))).toEqual({
       enabled: false, dailyQuota: 20, globalDailyCap: 150, monthlyUsdCapMicros: 5_000_000, usdAlertThresholdPercent: 80, model: 'gemini-3.1-flash-lite', embeddingModel: 'text-multilingual-embedding-002', maxOutputTokens: 512,
-      costInputMicrosPerMillion: 250_000, costOutputMicrosPerMillion: 1_500_000, vetEnabled: false, vetDailyQuota: 10, ownerSystemPrompt: OWNER_SYSTEM_PROMPT_DEFAULT, vetSystemPrompt: VET_SYSTEM_PROMPT_DEFAULT,
+      costInputMicrosPerMillion: 250_000, costOutputMicrosPerMillion: 1_500_000, vetEnabled: false, vetDailyQuota: 10, ownerSystemPrompt: OWNER_SYSTEM_PROMPT_DEFAULT, vetSystemPrompt: VET_SYSTEM_PROMPT_DEFAULT, historyMaxTurns: 10, historyRetentionDays: 30,
     });
   });
   it('filas validas rigen: interruptor, cupos, tope USD (USD enteros -> micro-USD), alerta, modelo y tarifa', () => {
@@ -28,7 +28,7 @@ describe('T3267 parametros ai.* [REQ-IAD22-004, REQ-IAD22-005]', () => {
       'ai.owner.enabled': 'true', 'ai.owner.daily_quota': '5', 'ai.global_daily_cap': '40', 'ai.monthly_usd_cap': '25', 'ai.usd_alert_threshold': '90', 'ai.model': 'gemini-test-1', 'ai.embedding_model': 'text-embedding-test', 'ai.max_output_tokens': '256',
       'ai.cost_input_micro_usd_per_mtok': '100000', 'ai.cost_output_micro_usd_per_mtok': '400000',
     }));
-    expect(p).toEqual({ enabled: true, dailyQuota: 5, globalDailyCap: 40, monthlyUsdCapMicros: 25_000_000, usdAlertThresholdPercent: 90, model: 'gemini-test-1', embeddingModel: 'text-embedding-test', maxOutputTokens: 256, costInputMicrosPerMillion: 100000, costOutputMicrosPerMillion: 400000, vetEnabled: false, vetDailyQuota: 10, ownerSystemPrompt: OWNER_SYSTEM_PROMPT_DEFAULT, vetSystemPrompt: VET_SYSTEM_PROMPT_DEFAULT });
+    expect(p).toEqual({ enabled: true, dailyQuota: 5, globalDailyCap: 40, monthlyUsdCapMicros: 25_000_000, usdAlertThresholdPercent: 90, model: 'gemini-test-1', embeddingModel: 'text-embedding-test', maxOutputTokens: 256, costInputMicrosPerMillion: 100000, costOutputMicrosPerMillion: 400000, vetEnabled: false, vetDailyQuota: 10, ownerSystemPrompt: OWNER_SYSTEM_PROMPT_DEFAULT, vetSystemPrompt: VET_SYSTEM_PROMPT_DEFAULT, historyMaxTurns: 10, historyRetentionDays: 30 });
   });
   it.each([
     ['ai.owner.enabled', 'si'], ['ai.owner.enabled', 'TRUE'], ['ai.owner.daily_quota', '0'], ['ai.owner.daily_quota', '-3'], ['ai.owner.daily_quota', '1.5'], ['ai.owner.daily_quota', '1001'], ['ai.owner.daily_quota', ' 7'],

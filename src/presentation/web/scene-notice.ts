@@ -66,7 +66,7 @@ export const NOTICE_SECTIONS: readonly NoticeSection[] = [
     title: '6. Sin respaldo y cómo borrar',
     paragraphs: [
       'La foto del hogar y las escenas generadas no se incluyen en el respaldo ni se restauran al importarlo.',
-      'Puedes borrarlas cuando quieras con «Retirar consentimiento y borrar imágenes de la escena»: se borran de inmediato de nuestro almacenamiento. Restos técnicos pueden permanecer en copias de seguridad internas hasta su vencimiento: hasta 6 horas en la recuperación a un instante (PITR) y 14 días en los volcados de la base de datos. La copia que tenga el proveedor se rige por el punto 4.',
+      'Puedes borrarlas cuando quieras retirando tu consentimiento de IA en «Mi perfil › Inteligencia artificial»: se borran de inmediato de nuestro almacenamiento. Restos técnicos pueden permanecer en copias de seguridad internas hasta su vencimiento: hasta 6 horas en la recuperación a un instante (PITR) y 14 días en los volcados de la base de datos. La copia que tenga el proveedor se rige por el punto 4.',
       'Si editas o borras la biografía en la ficha de la mascota (o revocas tu consentimiento), dejará de enviarse en las siguientes generaciones. Puedes retirar la imagen generada en cualquier momento.',
     ],
   },

@@ -1,34 +1,31 @@
 /**
  * Chat del asistente de IA del dueño (022, Bloque E, #27): UN componente para la ficha de la mascota (T3270, pestaña «Asistente» junto a «Historial / archivos») y la vista de Manada (T3279, junto a
  * «Escena»). `AssistantChatView` es presentacional (prototipos T3260/T3278 firmados por Neo); `AssistantChat` es el contenedor: lee el estado (`GET /api/assistant/status`), pide el aviso `assistant-1`
- * (consentimiento por usuario y versión; sin él no hay llamada al proveedor), pregunta sobre UNA mascota (`POST /api/pets/{petId}/assistant`) y retira el consentimiento en el propio panel.
- * Los turnos viven SOLO en memoria de este componente y se descartan al cambiar de mascota; el texto de la respuesta se pinta únicamente como texto; nada va a ningún almacén del navegador. Interruptor apagado = estado en gris igual que «Escena».
+ * (consentimiento ÚNICO de IA `ai-1`; sin él no hay llamada al proveedor y la pantalla solo explica que falta activar la IA y abre el aviso único; NO tiene aviso ni retiro propios), pregunta sobre UNA mascota (`POST /api/pets/{petId}/assistant`) y
+ * muestra el historial GUARDADO EN EL SERVIDOR de la mascota elegida (`GET`/`DELETE …/assistant/history`; «Borrar mi historial»). Sin texto en el almacenamiento del navegador: el historial vive en el servidor; el texto de la respuesta se pinta únicamente como texto; nada va a ningún almacén del navegador. Interruptor apagado = estado en gris igual que «Escena».
  *
  * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AssistantApiError, createAssistantApi, type AssistantApi, type AssistantStatusData } from '../assistant-api.ts';
+import { createAssistantApi, type AssistantApi, type AssistantStatusData } from '../assistant-api.ts';
+import { AiConsentApiError, createAiConsentApi, type AiConsentApi } from '../ai-consent-api.ts';
+import { AI_ACTIVATE, AI_PROFILE_FAILED, setAiNoticeLimits } from '../ai-consent-view.ts';
 import {
   ASSISTANT_DISCLAIMER,
   ASSISTANT_LOG_LABEL,
   ASSISTANT_NAME_LABEL,
-  ASSISTANT_NOTICE_INTRO,
-  ASSISTANT_NOTICE_LEGAL_LEAD,
-  ASSISTANT_NOTICE_TITLE,
+  ASSISTANT_AI_REQUIRED,
   ASSISTANT_NOTICE_VERSION,
   ASSISTANT_RETRY,
   ASSISTANT_SEND,
-  ASSISTANT_WITHDRAW,
   CONSENT_REASON,
   EMPTY_BEFORE_CONSENT,
   HERD_TEXT,
+  HISTORY_CLEAR,
+  HISTORY_CLEARED,
+  HISTORY_CLEAR_FAILED,
   LOAD_FAILED_TEXT,
-  NOTICE_ACCEPT,
   TYPING_TEXT,
-  WITHDRAW_CONFIRM_BODY,
-  WITHDRAW_CONFIRM_TITLE,
-  WITHDRAW_CONFIRM_YES,
-  WITHDRAW_FAILED,
   YOU_LABEL,
   disabledTexts,
   panelHeading,
@@ -43,9 +40,8 @@ import {
   type Turn,
 } from '../assistant-view.ts';
 import { askOnce, conversationFor, emptyConversation, type Conversation } from '../assistant-session.ts';
-import { useDialogFocus } from '../dialog-focus.ts';
+import { AiNoticePanel } from './AiNoticePanel.tsx';
 import { Button } from './Field.tsx';
-import { NoticeLegalLine } from './NoticeLegalLine.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 
 export type AssistantPhase = 'LOADING' | 'LOAD_ERROR' | 'DISABLED' | 'NOTICE' | 'CHAT';
@@ -74,8 +70,14 @@ export interface AssistantChatViewProps {
   readonly failure: AskErrorView | null;
   readonly fieldError: string | null;
   readonly consentBusy: boolean;
-  readonly confirmWithdraw: boolean;
-  readonly withdrawError: string | null;
+  /** Aviso único abierto desde «Activar funciones de IA» (sin consentimiento). */
+  readonly showNotice: boolean;
+  readonly noticeError: string | null;
+  /** Estado de «Borrar mi historial»: mensaje de resultado (aria-live) o error. */
+  readonly historyMessage: string | null;
+  readonly historyError: string | null;
+  /** N y D vigentes leídos del servidor (`history`); sin ellos el aviso usa los últimos conocidos o los defectos. */
+  readonly noticeLimits?: { readonly turns: number; readonly days: number };
   /** Texto de la primera línea del registro cuando aún no hay turnos (saludo, cambio de mascota o «elige una mascota»). */
   readonly emptyLog: string | null;
   /** `false`: no se puede escribir todavía (Manada sin mascota elegida o sin mascotas elegibles). */
@@ -89,9 +91,9 @@ export interface AssistantChatViewProps {
   readonly onSubmit: () => void;
   readonly onRetry: () => void;
   readonly onAccept: () => void;
-  readonly onAskWithdraw: () => void;
-  readonly onConfirmWithdraw: () => void;
-  readonly onCancelWithdraw: () => void;
+  readonly onShowNotice: () => void;
+  readonly onCloseNotice: () => void;
+  readonly onClearHistory: () => void;
   readonly onReload: () => void;
   readonly onReloadStatus: () => void;
 }
@@ -140,11 +142,9 @@ function TurnView({ turn, petName }: { readonly turn: Turn; readonly petName: st
 export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
   const { idPrefix: id, scope, headingLevel, petName, phase, quota, turns, draft, pending, failure, fieldError, canWrite } = props;
   const headingId = `${id}-heading`;
-  const noticeTitleId = `${id}-notice-title`;
   const hintId = `${id}-hint`;
   const quotaId = `${id}-quota`;
   const questionId = `${id}-question`;
-  const { dialogRef, triggerRef } = useDialogFocus(props.confirmWithdraw);
   const heading = <Heading level={headingLevel} id={headingId}>{panelHeading(scope, petName)}</Heading>;
 
   if (phase === 'LOADING') {
@@ -245,10 +245,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
       ) : null}
 
       {noticePhase && props.noEligible !== true ? (
-        <div role="group" aria-labelledby={noticeTitleId} className="grid gap-3 rounded-block border border-hairline bg-white p-4">
-          <h4 id={noticeTitleId} className="text-sm font-semibold text-primary">
-            {ASSISTANT_NOTICE_TITLE}
-          </h4>
+        <div className="grid gap-3 rounded-block border border-hairline bg-white p-4">
           {props.noticeOutdated ? (
             <>
               <StatusBubble variant="warning">El aviso cambió mientras lo leías. Recarga la página para leer la versión vigente.</StatusBubble>
@@ -259,13 +256,14 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
               </div>
             </>
           ) : null}
-          <p className="text-sm text-slate-800">{ASSISTANT_NOTICE_INTRO}</p>
-          <NoticeLegalLine lead={ASSISTANT_NOTICE_LEGAL_LEAD} />
-          <div>
-            <Button disabled={props.consentBusy || props.noticeOutdated} onClick={props.onAccept}>
-              {NOTICE_ACCEPT}
-            </Button>
-          </div>
+          <p className="text-sm text-slate-800">{ASSISTANT_AI_REQUIRED}</p>
+          {props.showNotice ? (
+            <AiNoticePanel idPrefix={id} busy={props.consentBusy || props.noticeOutdated} error={props.noticeError} onAccept={props.onAccept} onClose={props.onCloseNotice} {...(props.noticeLimits === undefined ? {} : props.noticeLimits)} />
+          ) : (
+            <div>
+              <Button onClick={props.onShowNotice}>{AI_ACTIVATE}</Button>
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -341,31 +339,19 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
         </form>
       </div>
 
-      {noticePhase || props.noEligible === true ? null : (
-        <div className="grid gap-3">
-          {props.confirmWithdraw ? (
-            <div ref={dialogRef} tabIndex={-1} role="group" aria-labelledby={`${id}-withdraw-title`} className={`grid gap-2 rounded-block border-2 border-danger bg-white p-4 ${RING}`}>
-              <p id={`${id}-withdraw-title`} className="text-sm font-semibold text-slate-900">
-                {WITHDRAW_CONFIRM_TITLE}
-              </p>
-              <p className="text-sm text-slate-800">{WITHDRAW_CONFIRM_BODY}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="danger" disabled={props.consentBusy} onClick={props.onConfirmWithdraw}>
-                  {WITHDRAW_CONFIRM_YES}
-                </Button>
-                <Button variant="secondary" onClick={props.onCancelWithdraw}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div ref={triggerRef}>
-              <Button variant="secondary" disabled={props.consentBusy || pending} onClick={props.onAskWithdraw}>
-                {ASSISTANT_WITHDRAW}
-              </Button>
-            </div>
+      {noticePhase || props.noEligible === true || !canWrite ? null : (
+        <div className="grid gap-2">
+          <div>
+            <Button variant="secondary" disabled={props.consentBusy || pending || turns.length === 0} onClick={props.onClearHistory}>
+              {HISTORY_CLEAR}
+            </Button>
+          </div>
+          {props.historyMessage === null ? null : (
+            <p aria-live="polite" className="text-sm text-text-muted">
+              {props.historyMessage}
+            </p>
           )}
-          {props.withdrawError === null ? null : <StatusBubble variant="error">{props.withdrawError}</StatusBubble>}
+          {props.historyError === null ? null : <StatusBubble variant="error">{props.historyError}</StatusBubble>}
         </div>
       )}
     </section>
@@ -385,19 +371,25 @@ export interface AssistantChatProps {
   /** La mascota dejó de ser accesible (404 uniforme): la Manada la quita del selector y pide elegir otra. */
   readonly onPetGone?: (petId: string) => void;
   readonly api?: AssistantApi;
+  /** Consentimiento único (cliente inyectable en pruebas). */
+  readonly consentApi?: AiConsentApi;
 }
 
-/** Contenedor: estado del servidor + conversación en memoria. La conversación se deriva por `petId`: con otra mascota se ve vacía aunque el estado aún guarde la anterior. */
-export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, noEligible, emptyLog, onPetGone, api: injected }: AssistantChatProps): JSX.Element {
+/** Contenedor: estado del servidor + historial del servidor de la mascota elegida (en memoria solo para pintar). La conversación se deriva por `petId`: con otra mascota se ve vacía aunque el estado aún guarde la anterior. */
+export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, noEligible, emptyLog, onPetGone, api: injected, consentApi: injectedConsent }: AssistantChatProps): JSX.Element {
   const api = useMemo(() => injected ?? createAssistantApi(), [injected]);
+  const consentApi = useMemo(() => injectedConsent ?? createAiConsentApi(), [injectedConsent]);
   const [phase, setPhase] = useState<AssistantPhase>('LOADING');
   const [status, setStatus] = useState<AssistantStatusData | null>(null);
   const [noticeOutdated, setNoticeOutdated] = useState(false);
   const [conv, setConv] = useState<Conversation>(emptyConversation(pet?.id ?? null));
   const [pending, setPending] = useState(false);
   const [consentBusy, setConsentBusy] = useState(false);
-  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
-  const [withdrawError, setWithdrawError] = useState<string | null>(null);
+  const [showNotice, setShowNotice] = useState(false);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
+  const [historyMessage, setHistoryMessage] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [noticeLimits, setNoticeLimits] = useState<{ readonly turns: number; readonly days: number } | undefined>(undefined);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const currentPet = useRef(pet?.id ?? null);
   currentPet.current = pet?.id ?? null;
@@ -420,6 +412,30 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
+  // Historial GUARDADO EN EL SERVIDOR de la mascota elegida (E1): se carga al entrar al chat y al cambiar de mascota; nunca del navegador.
+  const petId = pet?.id ?? null;
+  useEffect(() => {
+    if ((phase !== 'CHAT' && phase !== 'NOTICE') || petId === null) return;
+    let alive = true;
+    api
+      .history(petId)
+      .then((h) => {
+        // N y D vigentes del servidor (cambian en /admin): los usa el aviso. Con el aviso abierto (sin consentimiento) solo se aprenden los límites; los turnos llegan vacíos.
+        if (alive) {
+          const limits = { turns: h.maxTurns, days: h.retentionDays };
+          setAiNoticeLimits(limits);
+          setNoticeLimits(limits);
+        }
+        if (alive && phase === 'CHAT' && currentPet.current === petId) setConv({ petId, turns: h.turns.map((t) => ({ question: t.question, answer: t.answer, refused: t.refused })), draft: '', failure: null, fieldError: null });
+      })
+      .catch(() => undefined); // sin historial se muestra la conversación vacía; el chat sigue funcionando
+    setHistoryMessage(null);
+    setHistoryError(null);
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, phase, petId]);
   useEffect(() => {
     if (focusField.current && phase === 'CHAT') {
       focusField.current = false;
@@ -459,30 +475,31 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
   const accept = async (): Promise<void> => {
     if (consentBusy || status === null) return;
     setConsentBusy(true);
+    setNoticeError(null);
     try {
-      await api.grantConsent(status.noticeVersion);
+      await consentApi.grant();
       focusField.current = true;
+      setShowNotice(false);
       applyStatus(await api.status());
     } catch (error) {
-      if (error instanceof AssistantApiError && error.code === 'ERR-AI-NOTICE-OUTDATED') setNoticeOutdated(true);
-      else if (error instanceof AssistantApiError && error.code === 'ERR-AI-DISABLED') setPhase('DISABLED');
-      else setPhase('LOAD_ERROR');
+      if (error instanceof AiConsentApiError && error.code === 'ERR-AI-NOTICE-OUTDATED') setNoticeOutdated(true);
+      else setNoticeError(AI_PROFILE_FAILED);
     } finally {
       setConsentBusy(false);
     }
   };
 
-  const withdraw = async (): Promise<void> => {
-    if (consentBusy) return;
+  const clearHistory = async (): Promise<void> => {
+    if (petId === null || consentBusy) return;
     setConsentBusy(true);
-    setWithdrawError(null);
+    setHistoryMessage(null);
+    setHistoryError(null);
     try {
-      await api.withdrawConsent(status?.noticeVersion ?? ASSISTANT_NOTICE_VERSION);
-      setConfirmWithdraw(false);
-      setConv(emptyConversation(pet?.id ?? null));
-      applyStatus(await api.status());
+      await api.clearHistory(petId);
+      setConv(emptyConversation(petId));
+      setHistoryMessage(HISTORY_CLEARED);
     } catch {
-      setWithdrawError(WITHDRAW_FAILED);
+      setHistoryError(HISTORY_CLEAR_FAILED);
     } finally {
       setConsentBusy(false);
     }
@@ -504,8 +521,11 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       failure={mine.failure}
       fieldError={mine.fieldError}
       consentBusy={consentBusy}
-      confirmWithdraw={confirmWithdraw}
-      withdrawError={withdrawError}
+      showNotice={showNotice}
+      noticeError={noticeError}
+      historyMessage={historyMessage}
+      historyError={historyError}
+      {...(noticeLimits === undefined ? {} : { noticeLimits })}
       emptyLog={greeting}
       canWrite={pet !== null && noEligible !== true}
       {...(herd === undefined ? {} : { herd })}
@@ -515,9 +535,9 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       onSubmit={() => void submit()}
       onRetry={() => void submit()}
       onAccept={() => void accept()}
-      onAskWithdraw={() => setConfirmWithdraw(true)}
-      onConfirmWithdraw={() => void withdraw()}
-      onCancelWithdraw={() => setConfirmWithdraw(false)}
+      onShowNotice={() => setShowNotice(true)}
+      onCloseNotice={() => setShowNotice(false)}
+      onClearHistory={() => void clearHistory()}
       onReload={() => window.location.reload()}
       onReloadStatus={() => void load()}
     />

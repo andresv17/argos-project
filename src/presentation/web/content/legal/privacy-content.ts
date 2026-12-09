@@ -27,7 +27,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            `Tipi es una herramienta de registro personal para llevar la salud y los datos biométricos de tus mascotas: fichas, registros clínicos, archivos, fotos y, de forma opcional, una escena ${HP.del} en pixel art generada con inteligencia artificial. Es informativa y no sustituye la consulta, el diagnóstico ni el tratamiento de un veterinario.`,
+            `Tipi es una herramienta de registro personal para llevar la salud y los datos biométricos de tus mascotas: fichas, registros clínicos, archivos, fotos y, de forma opcional, funciones con inteligencia artificial: una escena ${HP.del} en pixel art, un asistente de IA para consultar el historial de tus mascotas y un espacio de sugerencias. Es informativa y no sustituye la consulta, el diagnóstico ni el tratamiento de un veterinario.`,
           ],
         },
       ],
@@ -92,7 +92,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           segments: [
             'La generación de la escena es opcional y ',
             { strong: 'solo funciona con tu consentimiento explícito' },
-            ', que se pide antes de la primera generación y cada vez que cambia el texto del aviso o el proveedor. Puedes retirarlo en cualquier momento; al retirarlo se borran de inmediato las imágenes de la escena de nuestro almacenamiento.',
+            ', que das con la casilla única de funciones de IA al registrarte (o después, desde «Mi perfil › Inteligencia artificial») y que se vuelve a pedir cada vez que cambia el texto del aviso o el proveedor. Puedes retirarlo en cualquier momento desde «Mi perfil › Inteligencia artificial»; al retirarlo se borran de inmediato las imágenes de la escena de nuestro almacenamiento.',
           ],
         },
         {
@@ -283,14 +283,14 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           ordered: true,
           items: [
             [{ strong: 'Proveedor y lugar' }, '. El procesamiento de inteligencia artificial lo realiza Google (Vertex AI) en la ubicación «global» de Google Cloud, en la que el procesamiento no queda fijado a una región ni a un país; puede realizarse en Estados Unidos u otros países donde Google opera, lo que supone una transferencia internacional. Tipi guarda sus propios datos en Estados Unidos (Ohio).'],
-            [{ strong: 'Asistente' }, '. Se envía un resumen clínico de la mascota sin su nombre propio ni el tuyo, sin tu correo ni datos de otras mascotas. Tipi no guarda tus preguntas ni las respuestas; solo cuenta cuántas preguntas haces por día, y ese contador se borra a los 35 días o cuando eliminas tu cuenta.'],
-            [{ strong: 'Sugerencias' }, '. Se guarda el texto de tu sugerencia y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo. Si se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.'],
+            [{ strong: 'Asistente' }, '. Se envía un resumen clínico de la mascota sin su nombre propio ni el tuyo, sin tu correo ni datos de otras mascotas. Tipi guarda en sus servidores tus preguntas y las respuestas, separadas por mascota, hasta 10 mensajes o 30 días, lo que se cumpla primero (valores configurables por el equipo de Tipi); luego se borran solas. Se borran de inmediato cuando retiras tu consentimiento de IA, cuando dejas de tener acceso a esa mascota (por ejemplo, si sales del hogar o te quitan el acceso, o si la mascota se elimina o se transfiere) y cuando eliminas tu cuenta, y puedes borrarlas tú cuando quieras. Se guardan en Tipi, no en tu navegador. Además, se cuenta cuántas preguntas haces por día; ese contador se borra a los 35 días o cuando eliminas tu cuenta.'],
+            [{ strong: 'Sugerencias' }, '. Se guarda el texto de tu sugerencia y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo. Si se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él. Puedes borrar tus sugerencias cuando quieras. Si retiras tu consentimiento de IA, tus sugerencias ya enviadas se conservan hasta 12 meses, salvo que las borres o elimines tu cuenta; lo que la IA derivó de ellas (el vector y el título automático) se elimina.'],
             [{ strong: 'Entrenamiento' }, '. Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin permiso previo; Tipi no ha dado ese permiso.'],
             [{ strong: 'Registros del proveedor' }, '. Google puede registrar preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la ubicación donde se procesan. Tipi no puede borrarlas antes.'],
-            [{ strong: 'Consentimiento' }, '. Se guarda mientras tengas cuenta y se borra al eliminarla; puedes retirarlo cuando quieras desde el panel. Si el aviso cambia, te lo volveremos a pedir.'],
-            [{ strong: 'Copias y registros de Tipi' }, '. Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias. Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.'],
-            [{ strong: 'Eliminar tu cuenta' }, ' borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo del punto 5).'],
-            [{ strong: 'Descarga de tus datos' }, '. La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros; no incluye tus sugerencias, tu consentimiento ni tus contadores de uso.'],
+            [{ strong: 'Consentimiento' }, '. Es un único consentimiento para las tres funciones de IA (Escenas, Asistente y Sugerencias): lo das con la casilla del registro o después, y puedes activarlo o retirarlo cuando quieras en «Mi perfil › Inteligencia artificial». Se guarda mientras tengas cuenta y se borra al eliminarla. Si el aviso cambia, te lo volveremos a pedir.'],
+            [{ strong: 'Copias y registros de Tipi' }, '. Si borras tus preguntas o eliminas tu cuenta, el dato puede seguir en las copias de seguridad de la base de datos durante hasta 14 días después de ese borrado. El proveedor de la base de datos conserva además un historial de cambios de hasta 6 horas para poder recuperar la base ante un fallo. Transcurridos esos plazos, el dato ya no se conserva en Tipi ni en sus copias. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias.'],
+            [{ strong: 'Eliminar tu cuenta' }, ' borra tus preguntas y respuestas del asistente, tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo del punto 5).'],
+            [{ strong: 'Descarga de tus datos' }, '. La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros; no incluye tu historial del asistente, tus sugerencias, tu consentimiento ni tus contadores de uso.'],
           ],
         },
       ],

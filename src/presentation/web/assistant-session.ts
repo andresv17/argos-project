@@ -1,12 +1,12 @@
 /**
  * Conversación del asistente de IA en memoria del cliente (022, T3270/T3279; REQ-IAD22-013, REQ-IAD22-014, INV-022-001/002, INV-022-007): estado puro de turnos, borrador y fallo, derivado POR MASCOTA
- * (con otra mascota la conversación se ve vacía aunque el estado aún guarde la anterior: nada cruza), y `askOnce`, que valida la pregunta, pide a UNA mascota con solo los turnos de ESA mascota (los
- * últimos 6, nunca los rechazos) y descarta (`STALE`) la respuesta que llega tras cambiar de mascota. Nada se guarda fuera de este objeto: ni almacenamiento del navegador ni registros.
+ * (con otra mascota la conversación se ve vacía aunque el estado aún guarde la anterior: nada cruza), y `askOnce`, que valida la pregunta, pide a UNA mascota (el servidor arma el contexto con el historial guardado, E1) y descarta (`STALE`)
+ * la respuesta que llega tras cambiar de mascota. El historial viene del SERVIDOR (`api.history`); aquí solo se muestra en memoria. Nada va al almacenamiento del navegador ni a registros.
  *
  * @implements REQ-IAD22-001, REQ-IAD22-013, REQ-IAD22-014, INV-022-001, INV-022-002, INV-022-007
  */
 import { AssistantApiError, type AssistantApi } from './assistant-api.ts';
-import { QUESTION_INVALID_TEXT, askErrorView, trimTurns, validateDraft, type AskErrorView, type AssistantScope, type Turn } from './assistant-view.ts';
+import { QUESTION_INVALID_TEXT, askErrorView, validateDraft, type AskErrorView, type AssistantScope, type Turn } from './assistant-view.ts';
 
 export interface Conversation {
   readonly petId: string | null;
@@ -44,11 +44,11 @@ export async function askOnce(api: AssistantApi, input: AskInput): Promise<AskOu
   const check = validateDraft(conv.draft);
   if (!check.ok) return { kind: 'INVALID', conv: { ...conv, fieldError: QUESTION_INVALID_TEXT } };
   try {
-    const answer = await api.ask(pet.id, check.question, trimTurns(conv.turns));
+    const answer = await api.ask(pet.id, check.question);
     if (currentPetId() !== pet.id) return { kind: 'STALE' };
     return {
       kind: 'ANSWERED',
-      conv: { petId: pet.id, turns: [...conv.turns, { question: check.question, answer: answer.answer, refused: answer.refused }], draft: '', failure: null, fieldError: null },
+      conv: { petId: pet.id, turns: [...conv.turns, { question: check.question, answer: answer.turn?.answer ?? answer.answer, refused: answer.turn?.refused ?? answer.refused }], draft: '', failure: null, fieldError: null },
       remaining: answer.remainingQuota,
     };
   } catch (error) {

@@ -42,3 +42,24 @@ Re-*embedding* (`ai.embedding_model` cambia): usa solo los textos vivos de las s
 
 ## Sin datos persistentes
 #157, #154 (usa avatar existente), #155 (caché solo en memoria y cabeceras HTTP), #151 (copy y constantes).
+
+## Enmienda E1 (`DRAFT`, 2026-12-09; solo cobra efecto con la firma de Neo en T3431; revisión previa de `/rama`, T3432)
+Migraciones aditivas, siguientes números libres por motor (PG `0056`, SQLite `0060`; a confirmar por `/keymaker`).
+
+### `ai_assistant_turns` (nueva, D22-17) — **texto de preguntas y respuestas** (sustituye a la fila «Asistente (preguntas/respuestas): no se persiste» de la matriz)
+`id` (uuid), `user_id` (**FK a la cuenta, `ON DELETE CASCADE`**), `pet_id` (**FK a la mascota, `ON DELETE CASCADE`**), `question TEXT` (≤ 500), `answer TEXT` (≤ 4000; salida del modelo o rechazo fijo del servidor), `refused BOOLEAN`, `created_at`. Índice `(user_id, pet_id, created_at)` y `(created_at)` para el barrido. Sin `ClinicalSummary`, sin identificadores del modelo ni del proveedor. Retención: **N turnos o D días, lo primero** (`ai.owner.history_max_turns` 10, `ai.owner.history_retention_days` 30). Borrado: al insertar (excedentes y vencidos del par usuario/mascota), lectura que no sirve vencidos, barrido diario ≤ 24 h, retiro del consentimiento de IA (todas las filas del usuario), baja de cuenta (cascade + borrado explícito probado), baja de mascota (cascade), `DELETE .../history`. **Nunca** en `ai_usage`, auditoría ni logs. Asistente del veterinario por enlace: sin tabla.
+
+### `ai_consents` (cambio aditivo, D22-19)
+`purpose` admite además `'AI'` (consentimiento único, `notice_version = 'ai-1'`). PG: `DROP`/`ADD CONSTRAINT` del `CHECK`; SQLite: reconstrucción de tabla con copia. Las filas antiguas `ASSISTANT`/`SUGGESTIONS` no se migran ni se reutilizan (el aviso anterior decía «no guardamos tus preguntas») y se borran al retirar. El consentimiento de escena de 006 conserva su tabla.
+
+### Parámetros nuevos (admin 1.13.0, `DRAFT`)
+`ai.owner.history_max_turns` (INTEGER, defecto 10, 1..50) y `ai.owner.history_retention_days` (INTEGER, defecto 30, 1..365).
+
+### Borrado al perder el acceso y auditoría de IA (condiciones C4 y C6 de `/rama`, `DRAFT`)
+- **`ai_assistant_turns` y pérdida de acceso (D22-20, REQ-IAD22-024)**: se borran las filas de `(user_id, pet_id)` **en la misma transacción** que la salida o expulsión del hogar, la pérdida de titularidad o de Propietario Legal, la eliminación de la mascota o la transferencia. Prueba PG y SQLite (T3452).
+- **Retiro del consentimiento (REQ-IAD22-023)**: además de borrar turnos, fija `revokedAt` en los `SceneConsent` de 006 del usuario, purga imágenes con `media_deletion_queue` (REQ-ESC6-025) y anula `embedding`/título generado de los grupos con sugerencias del usuario (texto y `public_title` se conservan).
+- **Sugerencias**: el usuario puede borrar las propias (`DELETE /api/suggestions/mine/{suggestionId}`, REQ-SUG22-018).
+- **Fila de auditoría de IA (matriz)**: `admin_audit_entries` y `ai_usage` registran solo acción, identificador y recuentos; **nunca** texto de preguntas, respuestas ni sugerencias (INV-022-016). Canario en T3450. Ningún endpoint de `/admin`, soporte o exportación lee `ai_assistant_turns` (INV-022-017). Cifrado de columna: no en esta entrega (se revisa por C2.4); cifrado en reposo de Neon/GCS = verificación externa pendiente.
+
+### Matriz de retención (filas nuevas o cambiadas; texto en `ai-notice-unified.md` §4)
+`ai_assistant_turns`: N turnos o D días, borrado con la cuenta sí. **Copias (`dumps/` 14 días, PITR 6 h)** pueden contener estas filas: `/rama` declara o acepta. `ai_consents`: añade propósito `AI`.

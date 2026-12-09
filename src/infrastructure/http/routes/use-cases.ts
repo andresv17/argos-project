@@ -61,8 +61,9 @@ import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListM
 import { CreateAdminSuggestionOperatorUseCase, DeleteAdminSuggestionOperatorUseCase, GetAdminSuggestionsHeaderUseCase, ListAdminSuggestionOperatorsUseCase, PutAdminSuggestionOperatorPhotoUseCase, PutAdminSuggestionsHeaderPhotoUseCase, UpdateAdminSuggestionOperatorUseCase } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
 import { AskSharedAssistantUseCase, GetSharedAssistantStatusUseCase } from '../../../application/use-cases/shared-assistant-use-cases.ts';
 import { CleanupAdminSuggestionsUseCase, GetAdminSuggestionGroupUseCase, ListAdminSuggestionGroupsUseCase, MergeAdminSuggestionGroupUseCase, MoveAdminSuggestionUseCase, UpdateAdminSuggestionGroupUseCase } from '../../../application/use-cases/admin-suggestions-use-cases.ts';
-import { CreateSuggestionUseCase, GetSuggestionsConfigUseCase, GetSuggestionsConsentUseCase, GetSuggestionsRoadmapUseCase, GrantSuggestionsConsentUseCase, ListMySuggestionsUseCase, WithdrawSuggestionsConsentUseCase } from '../../../application/use-cases/suggestions-use-cases.ts';
-import { AskPetAssistantUseCase, GetAssistantConsentUseCase, GetAssistantStatusUseCase, GrantAssistantConsentUseCase, WithdrawAssistantConsentUseCase } from '../../../application/use-cases/ai-assistant-use-cases.ts';
+import { CreateSuggestionUseCase, DeleteMySuggestionUseCase, GetSuggestionsConfigUseCase, GetSuggestionsConsentUseCase, GetSuggestionsRoadmapUseCase, GrantSuggestionsConsentUseCase, ListMySuggestionsUseCase, WithdrawSuggestionsConsentUseCase } from '../../../application/use-cases/suggestions-use-cases.ts';
+import { GetAiConsentUseCase, GrantAiConsentUseCase, WithdrawAiConsentUseCase } from '../../../application/use-cases/ai-consent-use-cases.ts';
+import { AskPetAssistantUseCase, ClearAssistantHistoryUseCase, GetAssistantConsentUseCase, GetAssistantHistoryUseCase, GetAssistantStatusUseCase, GrantAssistantConsentUseCase, WithdrawAssistantConsentUseCase } from '../../../application/use-cases/ai-assistant-use-cases.ts';
 import { GetSceneNoticeUseCase, GrantSceneConsentUseCase, RevokeSceneConsentUseCase } from '../../../application/use-cases/scene-consent-use-cases.ts';
 import { DeleteHouseholdPhotoUseCase, GetHouseholdPhotoUseCase, PutHouseholdPhotoUseCase } from '../../../application/use-cases/scene-photo-use-cases.ts';
 import { GetSceneAllowancesUseCase } from '../../../application/use-cases/scene-allowances-use-case.ts';
@@ -387,6 +388,12 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     getAssistantConsent: new GetAssistantConsentUseCase(deps),
     grantAssistantConsent: new GrantAssistantConsentUseCase(deps),
     withdrawAssistantConsent: new WithdrawAssistantConsentUseCase(deps),
+    getAssistantHistory: new GetAssistantHistoryUseCase(deps),
+    clearAssistantHistory: new ClearAssistantHistoryUseCase(deps),
+    getAiConsent: new GetAiConsentUseCase(deps),
+    grantAiConsent: new GrantAiConsentUseCase(deps),
+    withdrawAiConsent: new WithdrawAiConsentUseCase(deps),
+    deleteMySuggestion: new DeleteMySuggestionUseCase(deps),
   };
 }
 

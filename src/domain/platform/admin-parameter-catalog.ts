@@ -20,7 +20,7 @@ import {
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
 import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
-import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
+import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
@@ -51,6 +51,9 @@ export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as con
 /** Claves de prompt (022, Bloque H; enmienda admin 1.12.0): bloque EDITABLE del prompt de sistema del asistente del dueno y del veterinario (el sobre de seguridad NO es parametro, INV-022-011). */
 export const AI_PROMPT_ADMIN_KEYS = ['ai.owner.system_prompt', 'ai.vet.system_prompt'] as const;
 
+/** Claves de historial del asistente (022, E1, T3437; enmienda admin 1.13.0 APPROVED): N turnos y D dias de retencion por usuario y mascota. */
+export const AI_HISTORY_ADMIN_KEYS = ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] as const;
+
 /** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
 export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
 export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
@@ -74,6 +77,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...AI_VET_ADMIN_KEYS,
   // Feature 022 (Bloque H, enmienda admin 1.12.0): prompts editables del asistente (dueno y veterinario).
   ...AI_PROMPT_ADMIN_KEYS,
+  // Feature 022 (Bloque I, enmienda admin 1.13.0 APPROVED): historial del asistente (N turnos y D dias).
+  ...AI_HISTORY_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -155,6 +160,18 @@ const AI_VET_SPECS: Readonly<Record<(typeof AI_VET_ADMIN_KEYS)[number], AdminPar
   'ai.vet.daily_quota': (() => {
     const ok = canonicalInRange(AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max);
     return { key: 'ai.vet.daily_quota', valueType: 'INTEGER', defaultValue: String(AI_VET_DAILY_QUOTA_DEFAULT), constraints: { min: AI_VET_QUOTA_RANGE.min, max: AI_VET_QUOTA_RANGE.max }, writable: true, description: 'Consultas del veterinario por enlace y por IP al día', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+};
+
+/** Claves de historial (022, E1): enteros canonicos; defectos 10 turnos (1..50) y 30 dias (1..365); ilegible = defecto (INV-CFG9-003). Bajar el valor borra historial en la siguiente lectura o escritura. */
+const AI_HISTORY_SPECS: Readonly<Record<(typeof AI_HISTORY_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.history_max_turns': (() => {
+    const ok = canonicalInRange(AI_HISTORY_MAX_TURNS_RANGE.min, AI_HISTORY_MAX_TURNS_RANGE.max);
+    return { key: 'ai.owner.history_max_turns', valueType: 'INTEGER', defaultValue: String(AI_HISTORY_MAX_TURNS_DEFAULT), constraints: { min: AI_HISTORY_MAX_TURNS_RANGE.min, max: AI_HISTORY_MAX_TURNS_RANGE.max }, writable: true, description: 'Turnos del historial del asistente por usuario y mascota', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+  'ai.owner.history_retention_days': (() => {
+    const ok = canonicalInRange(AI_HISTORY_RETENTION_DAYS_RANGE.min, AI_HISTORY_RETENTION_DAYS_RANGE.max);
+    return { key: 'ai.owner.history_retention_days', valueType: 'INTEGER', defaultValue: String(AI_HISTORY_RETENTION_DAYS_DEFAULT), constraints: { min: AI_HISTORY_RETENTION_DAYS_RANGE.min, max: AI_HISTORY_RETENTION_DAYS_RANGE.max }, writable: true, description: 'Días de conservación del historial del asistente', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
   })(),
 };
 
@@ -274,6 +291,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...SUGGESTIONS_SPECS,
   ...AI_VET_SPECS,
   ...AI_PROMPT_SPECS,
+  ...AI_HISTORY_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

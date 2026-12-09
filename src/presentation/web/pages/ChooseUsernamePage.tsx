@@ -15,7 +15,8 @@ import { chooseUsernameFeedback } from '../google-login.ts';
 import { useSession } from '../session.tsx';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
-import { ADULT_DECLARATION_REQUIRED_MESSAGE, AuthLayout, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
+import { registerAiFields } from '../ai-consent-view.ts';
+import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
 
 interface ChooseUsernameViewProps {
   readonly values: Readonly<Record<string, string>>;
@@ -32,12 +33,15 @@ interface ChooseUsernameViewProps {
   /** Casilla de Términos y Condiciones (021, REQ-REG21-001): se exige antes de crear la cuenta PENDING; la versión aceptada la fija el servidor. */
   readonly terms?: boolean;
   readonly onTermsChange?: (checked: boolean) => void;
+  /** Casilla única de IA (022, E1, T3441): opcional y nunca premarcada; no marcarla no bloquea el alta. */
+  readonly ai?: boolean;
+  readonly onAiChange?: (checked: boolean) => void;
   readonly onChange: (name: string, value: string) => void;
   readonly onSubmit: (event: FormEvent) => void;
 }
 
 /** Presentación pura de la pantalla (render estático en las pruebas). */
-export function ChooseUsernameView({ values, errors, message, restart, busy, announcement = '', adult = false, onAdultChange = () => undefined, terms = false, onTermsChange = () => undefined, onChange, onSubmit, titleRef }: ChooseUsernameViewProps & { readonly titleRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
+export function ChooseUsernameView({ values, errors, message, restart, busy, announcement = '', adult = false, onAdultChange = () => undefined, terms = false, onTermsChange = () => undefined, ai = false, onAiChange = () => undefined, onChange, onSubmit, titleRef }: ChooseUsernameViewProps & { readonly titleRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
   return (
     <AuthLayout title="Elige tu usuario" titleId="choose-username-title" back={{ to: '/login', label: 'Volver al acceso' }} {...(titleRef === undefined ? {} : { titleRef })}>
       <p className="mb-3 text-sm text-slate-800">Es el nombre con el que te encontrarán en Tipi. Podrás cambiar tu nombre visible más adelante.</p>
@@ -45,6 +49,7 @@ export function ChooseUsernameView({ values, errors, message, restart, busy, ann
         <TextField id="choose-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" required value={values['username'] ?? ''} onChange={onChange} errors={errors} />
         <CheckboxField id="choose-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => onAdultChange(checked)} errors={adultErrorsFor(errors, adult)} />
         <TermsAcceptanceField id="choose-termsAccepted" checked={terms} onChange={onTermsChange} errors={errors} />
+        <AiConsentField id="choose-aiConsentAccepted" checked={ai} onChange={onAiChange} />
         <FormError message={message} />
         <p id="choose-username-announce" aria-live="assertive" aria-atomic="true" className="sr-only">
           {announcement}
@@ -69,6 +74,7 @@ export function ChooseUsernamePage(): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [adult, setAdult] = useState(false);
   const [terms, setTerms] = useState(false);
+  const [ai, setAi] = useState(false);
   /** Cuenta de peticiones de foco al campo con error (H-T1122-S1): el efecto actúa tras el render, cuando el campo ya muestra `aria-describedby`. */
   const [errorFocus, setErrorFocus] = useState(0);
 
@@ -108,7 +114,7 @@ export function ChooseUsernamePage(): JSX.Element {
     if (Object.keys(clientErrors).length > 0) return;
     setBusy(true);
     session
-      .chooseGoogleUsername({ ...(body as Schemas['GoogleChooseUsernameInput']), adultDeclaration: true, termsAccepted: true } as Schemas['GoogleChooseUsernameInput'])
+      .chooseGoogleUsername({ ...(body as Schemas['GoogleChooseUsernameInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['GoogleChooseUsernameInput'])
       .then((pending) => navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true }))
       .catch((error: unknown) => {
         const feedback = chooseUsernameFeedback(error instanceof ApiProblem ? error.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED'));
@@ -120,5 +126,5 @@ export function ChooseUsernamePage(): JSX.Element {
       .finally(() => setBusy(false));
   };
 
-  return <ChooseUsernameView values={values} errors={errors} message={message} restart={restart} busy={busy} announcement={announcement} adult={adult} onAdultChange={setAdult} terms={terms} onTermsChange={setTerms} onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))} onSubmit={onSubmit} titleRef={titleRef} />;
+  return <ChooseUsernameView values={values} errors={errors} message={message} restart={restart} busy={busy} announcement={announcement} adult={adult} onAdultChange={setAdult} terms={terms} onTermsChange={setTerms} ai={ai} onAiChange={setAi} onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))} onSubmit={onSubmit} titleRef={titleRef} />;
 }

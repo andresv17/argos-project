@@ -1,7 +1,7 @@
 /**
  * E2E dirigido de Sugerencias del portal (022, Bloque F, #34; T3315/T3317, GATE F1) contra la API real y la SPA, en puertos aislados (`E2E_API_PORT`/`E2E_WEB_PORT`) y base SQLite nueva: botón en la barra
  * (entre «Respaldo» y «Acerca de», solo con la función encendida), formulario con error de vacío y foco, envío con personaje (foco en el nombre; sin «Clasificado como»), «Enviar otra sugerencia»,
- * aviso `suggestions-2` con aceptar y retirar, límite diario con la caja inactiva, y la zona pública «En esto estamos trabajando» con un título hostil (texto, nunca elementos activos).
+ * consentimiento UNICO de IA `ai-1` (E1: caja bloqueada sin consentimiento, «Activar funciones de IA»; el retiro vive en «Mi perfil»), límite diario con la caja inactiva, y la zona pública «En esto estamos trabajando» con un título hostil (texto, nunca elementos activos).
  *
  * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, SC-022-007
  */
@@ -48,6 +48,8 @@ test.describe('sugerencias del portal (022)', () => {
 
   test('[REQ-SUG22-001] encendido: «Sugerencias» va entre «Respaldo» y «Acerca de»; el error de vacío lleva el foco a la caja', async () => {
     setParam('suggestions.enabled', 'true');
+    // E1 (D22-18): enviar exige el consentimiento unico de IA; el flujo de partida lo tiene concedido (la prueba del bloqueo lo retira y lo vuelve a aceptar por la interfaz).
+    withDb((db) => db.prepare("INSERT INTO ai_consents (user_id, purpose, notice_version, granted_at) SELECT id, 'AI', 'ai-1', '2026-12-09T00:00:00.000Z' FROM users WHERE true ON CONFLICT (user_id, purpose, notice_version) DO NOTHING").run());
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Principal' });
     const names = await nav.getByRole('link').allInnerTexts();
@@ -80,16 +82,18 @@ test.describe('sugerencias del portal (022)', () => {
     await expect(page.getByText('En revisión')).toBeVisible();
   });
 
-  test('[REQ-SUG22-005] aviso suggestions-2: aceptar muestra el estado; retirar pide confirmación y vuelve al aviso; rechazarlo no impide enviar', async () => {
-    await expect(page.getByText('Antes de empezar: aviso de privacidad')).toBeVisible();
-    await expect(page.getByText('Si no aceptas, puedes enviarla igual', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Acepto el análisis con inteligencia artificial' }).click();
-    await expect(page.getByText('Aceptaste el aviso', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Retirar mi consentimiento' }).click();
-    await expect(page.getByText('Tus próximas sugerencias se guardarán sin análisis con inteligencia artificial.')).toBeVisible();
-    await page.getByRole('button', { name: 'Sí, retirar' }).click();
-    await expect(page.getByRole('button', { name: 'Acepto el análisis con inteligencia artificial' })).toBeVisible();
+  test('[REQ-SUG22-017] sin consentimiento de IA: caja y «Enviar» deshabilitados con la razon; «Activar funciones de IA» abre el aviso unico y «Acepto» los habilita', async () => {
+    withDb((db) => db.prepare("DELETE FROM ai_consents WHERE purpose = 'AI'").run());
+    await page.reload();
+    await expect(page.getByText('Para enviar una sugerencia necesitas activar las funciones de IA.', { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeDisabled();
+    await expect(page.getByText('Antes de empezar: aviso de privacidad')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Activar funciones de IA' }).click();
+    await expect(page.getByText('Funciones de inteligencia artificial de Tipi')).toBeVisible();
+    await page.getByRole('button', { name: 'Acepto', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Deja tu sugerencia' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Retirar mi consentimiento' })).toHaveCount(0);
   });
 
   test('[REQ-SUG22-008] límite diario: tras la segunda sugerencia la caja y «Enviar» quedan inactivos con el texto del inbox y su razón', async () => {

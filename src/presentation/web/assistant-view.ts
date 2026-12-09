@@ -10,7 +10,7 @@
  */
 
 /** Versión vigente del aviso (T3281, decisión 1 de Neo); el servidor comunica la suya en `getAssistantStatus` y, si difiere, la interfaz pide recargar. */
-export const ASSISTANT_NOTICE_VERSION = 'assistant-2';
+export const ASSISTANT_NOTICE_VERSION = 'ai-1';
 
 export type AssistantScope = 'PET' | 'HERD';
 
@@ -21,32 +21,33 @@ export interface NoticeLine {
 
 export const ASSISTANT_NOTICE_TITLE = 'Antes de empezar: aviso de privacidad';
 /** Aviso corto de pantalla (`ai-notice-retention.md` §6.1, aprobado por Neo): dos líneas; el detalle vive en Términos y Condiciones y Política de Privacidad. */
+/** Aviso corto del asistente del VETERINARIO por enlace (sin cuenta; no guarda nada y no cambia con E1): solo lo usa `SharedAssistant`. */
 export const ASSISTANT_NOTICE_INTRO = 'Para responderte, Tipi envía un resumen clínico de tu mascota, sin nombres, a Google (Vertex AI) y no guarda tus preguntas ni las respuestas.';
 export const ASSISTANT_NOTICE_LEGAL_LEAD = 'Es orientativo y no sustituye al veterinario. Más detalle en los';
 export const NOTICE_LEGAL_LINKS = {
   terms: { label: 'Términos y Condiciones', to: '/terminos' },
   privacy: { label: 'Política de Privacidad', to: '/privacidad' },
 } as const;
-export const NOTICE_ACCEPT = 'Acepto y quiero preguntar';
 
 /** Marcadores `[X-nn PENDIENTE…]` que aún lleva el texto publicado del aviso y de las copias. Hoy: ninguno (H-08 y N-5 cerrados). */
 export function pendingNoticeMarkers(): readonly string[] {
-  const text = JSON.stringify([ASSISTANT_NOTICE_INTRO, ASSISTANT_NOTICE_LEGAL_LEAD]);
+  const text = JSON.stringify([ASSISTANT_AI_REQUIRED, HISTORY_CLEAR, HISTORY_CLEARED]);
   return [...new Set([...text.matchAll(/\[([A-Z]-?\d+) PENDIENTE/g)].map((m) => m[1]!))];
 }
 
 export const ASSISTANT_DISCLAIMER = 'Las respuestas del asistente son orientativas y no sustituyen al veterinario.';
 export const ASSISTANT_SEND = 'Enviar pregunta';
 export const ASSISTANT_RETRY = 'Reintentar';
-export const ASSISTANT_WITHDRAW = 'Retirar mi consentimiento';
-export const WITHDRAW_CONFIRM_TITLE = '¿Retirar tu consentimiento?';
-export const WITHDRAW_CONFIRM_BODY = 'Dejarás de poder preguntar al asistente hasta que vuelvas a aceptar el aviso. Tus preguntas no se guardan, así que no hay nada que borrar.';
-export const WITHDRAW_CONFIRM_YES = 'Sí, retirar';
-export const WITHDRAW_FAILED = 'No hemos podido retirar tu consentimiento ahora. Inténtalo de nuevo en unos minutos.';
+/** Sin consentimiento de IA (E1): la pantalla ya no tiene aviso ni retiro propios; explica que falta activar la IA y abre el aviso único. Copia PENDIENTE /sati (adaptación mínima de `ai-notice-unified.md` §3). */
+export const ASSISTANT_AI_REQUIRED = 'Para usar el Asistente IA necesitas activar las funciones de IA.';
+/** «Borrar mi historial» (derivada (h) de `ai-assistant` 0.4.0; texto PENDIENTE /sati). */
+export const HISTORY_CLEAR = 'Borrar mi historial';
+export const HISTORY_CLEARED = 'Historial borrado.';
+export const HISTORY_CLEAR_FAILED = 'No hemos podido borrar tu historial ahora. Inténtalo de nuevo en unos minutos.';
 export const LOAD_FAILED_TEXT = 'No hemos podido cargar el asistente. Inténtalo de nuevo en unos minutos.';
 export const NOTICE_OUTDATED_TEXT = 'El aviso cambió mientras lo leías. Recarga la página para leer la versión vigente.';
-export const EMPTY_BEFORE_CONSENT = 'Aún no hay mensajes. Cuando aceptes el aviso, puedes empezar.';
-export const CONSENT_REASON = 'Acepta el aviso de arriba para poder escribir.';
+export const EMPTY_BEFORE_CONSENT = 'Aún no hay mensajes. Cuando actives las funciones de IA, puedes empezar.';
+export const CONSENT_REASON = 'Activa las funciones de IA para poder escribir.';
 export const TYPING_TEXT = 'El asistente está preparando la respuesta…';
 export const ASSISTANT_LOG_LABEL = 'Conversación con el asistente';
 export const ASSISTANT_NAME_LABEL = 'Asistente IA';
@@ -87,13 +88,13 @@ export function disabledTexts(scope: AssistantScope, petName: string | null): { 
 export const HERD_TEXT = {
   selectLabel: '¿Sobre qué mascota quieres preguntar?',
   selectPlaceholder: 'Elige una mascota',
-  selectHint: 'Pregunto sobre una sola mascota cada vez. Si cambias de mascota, la conversación empieza de cero.',
+  selectHint: 'Pregunto sobre una sola mascota cada vez. Si cambias de mascota, verás la conversación de esa mascota.', // E1: historial por mascota en el servidor (copia PENDIENTE /sati)
   noneChosenLog: 'Elige una mascota para empezar la conversación.',
   noEligibleTitle: 'Todavía no hay ninguna mascota sobre la que preguntar',
   noEligibleBody: 'El asistente solo responde sobre mascotas de las que puedes ver el historial clínico. Cuando tengas acceso a alguna, aparecerá aquí.',
   noEligibleSelectHint: 'No hay mascotas disponibles.',
   noEligibleQuestionHint: 'No hay ninguna mascota elegida.',
-  switched: (name: string): string => `Has cambiado a ${name}. La conversación anterior se ha vaciado y empezamos de cero.`,
+  switched: (name: string): string => `Has cambiado a ${name}. Aquí está su conversación.`, // E1 (copia PENDIENTE /sati)
   goneTitle: (name: string): string => `Ya no puedes ver el historial de ${name}`,
   goneBody: 'Hemos vaciado la conversación. Elige otra mascota para seguir preguntando.',
 } as const;
@@ -102,14 +103,6 @@ export interface Turn {
   readonly question: string;
   readonly answer: string;
   readonly refused: boolean;
-}
-
-/** Turnos que viajan al servidor: los últimos 6 y NUNCA los rechazos; solo `{ question, answer }` (contrato `AssistantTurn`). */
-export function trimTurns(turns: readonly Turn[]): ReadonlyArray<{ readonly question: string; readonly answer: string }> {
-  return turns
-    .filter((t) => !t.refused)
-    .slice(-6)
-    .map((t) => ({ question: t.question, answer: t.answer }));
 }
 
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
@@ -149,7 +142,7 @@ export function askErrorView(failure: AskFailure, petName: string | null, scope:
     case 'ERR-PET-NOT-FOUND':
       return { kind: 'PET_GONE', title: HERD_TEXT.goneTitle(petName ?? 'la mascota'), body: HERD_TEXT.goneBody, retry: false };
     case 'ERR-AI-CONSENT-REQUIRED':
-      return { kind: 'CONSENT', title: ASSISTANT_NOTICE_TITLE, body: 'Antes de preguntar, acepta el aviso sobre el proveedor de inteligencia artificial que responde por nosotros.', retry: false };
+      return { kind: 'CONSENT', title: ASSISTANT_NOTICE_TITLE, body: ASSISTANT_AI_REQUIRED, retry: false };
     case 'ERR-AI-NOTICE-OUTDATED':
       return { kind: 'NOTICE_OUTDATED', title: ASSISTANT_NOTICE_TITLE, body: NOTICE_OUTDATED_TEXT, retry: false };
     case 'ERR-ACC-FORBIDDEN':

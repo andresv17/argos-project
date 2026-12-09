@@ -1,0 +1,161 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (historial del asistente del dueno en base de datos, enmienda 0.4.0)
+  version: 0.4.0
+  description: >
+    Documento INCREMENTAL de la feature 022, APPROVED (redactado por Architect 2026-12-09 por orden de Neo, Nivel 2, decision D22-17; pendiente de revision de /rama y de firma de Neo).
+    Enmienda ADITIVA MINOR de ai-assistant 0.1.0, 0.2.0 y 0.3.0 (openapi/ai-assistant*.openapi.yaml; NO se editan). Persiste el historial de conversacion por usuario y mascota EN SERVIDOR (no en el navegador):
+    agrega GET y DELETE /api/pets/{petId}/assistant/history y hace que POST /api/pets/{petId}/assistant guarde el turno y arme el contexto con los turnos guardados. REEMPLAZA, en lo que contradice,
+    INV-022-004 y REQ-IAD22-007 (texto anterior: «no se persiste texto de preguntas ni respuestas; solo contadores de uso»). El asistente del veterinario por enlace (0.3.0, sin cuenta) NO persiste nada y no cambia.
+    Retencion: hasta N turnos O hasta D dias, lo que ocurra primero (parametros ai.owner.history_max_turns y ai.owner.history_retention_days, admin 1.13.0). Implementacion posterior a la firma de Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.4.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-09"
+    supersedes: null
+    amends: "ai-assistant 0.1.0 (askPetAssistant: AssistantAskRequest.turns, respuesta), 0.2.0 y 0.3.0 (intactos en su archivo)"
+    change_type: MINOR
+    change_note: "0.4.0 APPROVED: +2 operaciones (getAssistantHistory, clearAssistantHistory); askPetAssistant guarda el turno en BD y el cuerpo turns pasa a OBSOLETO (se acepta e ignora; el servidor usa los turnos guardados); la respuesta gana la propiedad opcional turn. Ninguna operacion ni codigo se retira. Cambia el comportamiento de persistencia (INV-022-004 sustituido por INV-022-012): requiere revision de /rama y firma de Neo antes de implementar."
+    traceability: [REQ-IAD22-007, REQ-IAD22-014, REQ-IAD22-016, REQ-IAD22-017, REQ-IAD22-018, REQ-IAD22-019, REQ-IAD22-024, REQ-IAD22-025, INV-022-016, INV-022-017, INV-022-004, INV-022-009, INV-022-012, INV-022-013, EDGE-022-018, EDGE-022-019, SC-022-011]
+  x-sdd-derived:
+    - "(a) TURNO = un par pregunta/respuesta (incluye el rechazo de dominio con refused=true y su texto fijo de servidor). Se guarda SOLO tras una respuesta correcta del proveedor o un rechazo de dominio; un fallo del proveedor (ERR-AI-UNAVAILABLE), cuota agotada o consentimiento ausente NO guardan nada."
+    - "(b) ALCANCE: una lista por (usuario, mascota). Cambiar de mascota en el selector de la Manada carga el historial de ESA mascota; nunca se mezclan turnos de dos mascotas ni de dos usuarios (REQ-IAD22-014 reinterpretado: antes el cliente reiniciaba la memoria; ahora el servidor sirve la lista de la mascota elegida)."
+    - "(c) RETENCION: N turnos O D dias, lo que se cumpla primero. Al guardar un turno se descartan, en la misma transaccion, los de ese usuario y mascota que excedan N (los mas antiguos) o tengan mas de D dias; la lectura NUNCA devuelve filas vencidas aunque el barrido no haya corrido; barrido diario de mantenimiento (plazo <= 24 h) como el de sugerencias. Si /admin baja N o D, rige en la siguiente lectura o escritura."
+    - "(d) CONTEXTO PARA EL MODELO: se arma en servidor con los ultimos min(N, 6) turnos guardados (limite de ventana de 0.1.0 sin cambio), delimitados como datos NO confiables dentro del sobre fijo (INV-022-011). El campo turns del cuerpo ya no es fuente de verdad."
+    - "(e) BORRADO: (1) al retirar el consentimiento de IA (ai-consent 0.1.0) se borran TODOS los turnos del usuario; (2) al eliminar la cuenta (ON DELETE CASCADE + borrado explicito probado, INV-022-009); (3) al eliminar la mascota (cascade); (4) a peticion del usuario con DELETE .../history; (5) por vencimiento; (6) INMEDIATO, en la misma transaccion, cuando el usuario pierde el acceso a la mascota: salida o expulsion del hogar, perdida de titularidad o de Propietario Legal, eliminacion de la mascota y transferencia (D22-20, REQ-IAD22-024, C4 de /rama); prueba en PG y SQLite por cada causa. El registro de auditoria y los logs NO guardan texto (REQ-IAD22-012)."
+    - "(f) DELETE history responde 204 tambien con la funcion apagada o sin consentimiento (derecho de privacidad, como el retiro de 0.2.0); idempotente. GET history con la funcion apagada = 404 uniforme ERR-AI-DISABLED; sin lectura clinica sobre la mascota = 404 uniforme (EDGE-022-016); sin consentimiento vigente = 200 con turns vacio."
+    - "(g) NAVEGADOR: el cliente NO guarda texto de preguntas ni respuestas en localStorage, sessionStorage, IndexedDB ni cookies (T3272 sigue vigente en esa clausula); el historial vive solo en servidor y viaja por HTTPS con Cache-Control: no-store."
+    - "(i) CONTROL DE ACCESO (C2.1 de /rama, REQ-IAD22-025, INV-022-017): ningun endpoint de /admin, soporte o exportacion lee ai_assistant_turns; solo el propio usuario via GET history. Sin cifrado de columna en esta entrega; se revisa si cambia el acceso de soporte, se anade exportacion del historial o J2 exige proteccion reforzada (C2.4). Cifrado en reposo de Neon y GCS: verificacion externa pendiente (C2.3). Canario: el texto centinela de pregunta y respuesta no aparece en logs, admin_audit_entries ni ai_usage (INV-022-016)."
+    - "(h) PROPUESTA PARA NEO (derivada, puede descartarse): DELETE history por mascota. Si Neo la descarta, el borrado por usuario queda solo en retiro de consentimiento, baja de cuenta y vencimiento."
+  x-sdd-role-matrix:
+    note: "Deny-by-default; mismo alcance que askPetAssistant de 0.1.0: lectura clinica de la mascota en servidor (EDGE-022-016). Las sesiones de /api/admin no autorizan estas rutas: 401."
+    roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER]
+    operations:
+      - { method: GET, path: "/api/pets/{petId}/assistant/history", operationId: getAssistantHistory, roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER], note: "solo quien puede preguntar (lectura clinica); sin lectura clinica = 404 uniforme" }
+      - { method: DELETE, path: "/api/pets/{petId}/assistant/history", operationId: clearAssistantHistory, roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER], note: "borra solo los turnos del propio usuario sobre esa mascota" }
+    platform_admin_session: "Las sesiones de /api/admin no autorizan estas rutas: 401."
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-AI-DISABLED]
+    errors: {}
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: assistant
+paths:
+  /pets/{petId}/assistant/history:
+    get:
+      tags: [assistant]
+      operationId: getAssistantHistory
+      summary: "Historial guardado del usuario con el asistente sobre esta mascota [REQ-IAD22-016, REQ-IAD22-017]"
+      description: "Devuelve los turnos vigentes (maximo N y no vencidos) del usuario autenticado para la mascota, del mas antiguo al mas reciente. Cache-Control: no-store. Sin lectura clinica o mascota inexistente = 404 uniforme; funcion apagada = 404 ERR-AI-DISABLED; sin consentimiento vigente = 200 con turns vacio."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-016, REQ-IAD22-017, REQ-IAD22-014, INV-022-012, INV-022-013]
+      parameters:
+        - { $ref: '#/components/parameters/PetId' }
+      responses:
+        '200':
+          description: "Historial vigente"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantHistory' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [assistant]
+      operationId: clearAssistantHistory
+      summary: "Borra el historial del usuario con el asistente sobre esta mascota [REQ-IAD22-018]"
+      description: "Idempotente; 204 aunque no haya turnos, la funcion este apagada o falte consentimiento (derecho de privacidad). Mutante: exige X-Argos-Request. Solo borra los turnos del propio usuario."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-018, INV-022-012, SC-022-011]
+      parameters:
+        - { $ref: '#/components/parameters/PetId' }
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      responses:
+        '204':
+          description: "Historial borrado (o ya vacio)"
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /pets/{petId}/assistant:
+    post:
+      tags: [assistant]
+      operationId: askPetAssistant
+      summary: "CAMBIA: guarda el turno en BD y arma el contexto con el historial guardado [REQ-IAD22-016, REQ-IAD22-007]"
+      description: "Mismo path, cuerpo, errores y cuota de 0.1.0. Cambios: (1) el campo turns del cuerpo queda OBSOLETO: se acepta (compatibilidad) pero se IGNORA; el contexto sale del historial guardado (ultimos min(N,6)); (2) tras una respuesta o rechazo de dominio correctos el servidor guarda el turno y aplica la retencion en la misma transaccion; (3) la respuesta 200 gana la propiedad opcional turn. Fallo del proveedor, cuota o consentimiento: nada se guarda."
+      x-sdd-change: MODIFIED
+      x-sdd-requirements: [REQ-IAD22-016, REQ-IAD22-017, REQ-IAD22-007, INV-022-012]
+      x-sdd-schema-patch:
+        AssistantAskRequest:
+          x-sdd-change: MODIFIED
+          deprecate_properties: [turns]
+        AssistantAnswer:
+          x-sdd-change: MODIFIED
+          add_properties:
+            turn: { $ref: '#/components/schemas/AssistantStoredTurn' }
+      responses:
+        '200':
+          description: "Respuesta de 0.1.0 {answer, refused, remainingQuota} mas turn (opcional) con el turno guardado"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantAnswerWithTurn' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_session
+  parameters:
+    PetId:
+      name: petId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ArgosRequest:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED."
+      schema: { type: string, minLength: 1 }
+  responses:
+    Problem:
+      description: "application/problem+json; 401 ERR-AUTH-UNAUTHENTICATED, 403 ERR-AUTH-CSRF-REJECTED, 404 uniforme (ERR-AI-DISABLED con la funcion apagada)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  schemas:
+    AssistantStoredTurn:
+      type: object
+      additionalProperties: false
+      required: [id, question, answer, refused, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string, minLength: 1, maxLength: 500 }
+        answer: { type: string, minLength: 1, maxLength: 4000, description: "Texto de salida del modelo o rechazo fijo del servidor; siempre se pinta como texto (INV-022-007)." }
+        refused: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    AssistantHistory:
+      type: object
+      additionalProperties: false
+      required: [turns, maxTurns, retentionDays]
+      properties:
+        turns:
+          type: array
+          description: "Del mas antiguo al mas reciente; como maximo maxTurns, ninguno con mas de retentionDays dias."
+          items: { $ref: '#/components/schemas/AssistantStoredTurn' }
+        maxTurns: { type: integer, minimum: 1, maximum: 50, description: "Valor vigente de ai.owner.history_max_turns (N)." }
+        retentionDays: { type: integer, minimum: 1, maximum: 365, description: "Valor vigente de ai.owner.history_retention_days (D)." }
+    AssistantAnswerWithTurn:
+      description: "AssistantAnswer de 0.1.0 {answer, refused, remainingQuota} + turn opcional (se omite si no se guardo turno)."
+      type: object
+      additionalProperties: false
+      required: [answer, refused, remainingQuota]
+      properties:
+        answer: { type: string }
+        refused: { type: boolean }
+        remainingQuota: { type: integer, minimum: 0 }
+        turn: { $ref: '#/components/schemas/AssistantStoredTurn' }

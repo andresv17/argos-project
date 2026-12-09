@@ -449,6 +449,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pets/{petId}/assistant/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial guardado del usuario con el asistente sobre esta mascota [REQ-IAD22-016, REQ-IAD22-017]
+         * @description Devuelve los turnos vigentes (maximo N y no vencidos) del usuario autenticado para la mascota, del mas antiguo al mas reciente. Cache-Control: no-store. Sin lectura clinica o mascota inexistente = 404 uniforme; funcion apagada = 404 ERR-AI-DISABLED; sin consentimiento vigente = 200 con turns vacio.
+         */
+        get: operations["getAssistantHistory"];
+        put?: never;
+        post?: never;
+        /**
+         * Borra el historial del usuario con el asistente sobre esta mascota [REQ-IAD22-018]
+         * @description Idempotente; 204 aunque no haya turnos, la funcion este apagada o falte consentimiento (derecho de privacidad). Mutante: exige X-Argos-Request. Solo borra los turnos del propio usuario.
+         */
+        delete: operations["clearAssistantHistory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado del consentimiento unico de IA y efectivo por funcion [REQ-IAD22-020, REQ-IAD22-022, REQ-IAD22-023]
+         * @description Cache-Control: no-store. Sin 404 por funcion apagada.
+         */
+        get: operations["getAiConsent"];
+        put?: never;
+        /**
+         * Concede el consentimiento unico de IA [REQ-IAD22-020, REQ-IAD22-022]
+         * @description Idempotente. noticeVersion distinta de la vigente (ai-1) = 400 ERR-AI-NOTICE-OUTDATED. Mutante: exige X-Argos-Request.
+         */
+        post: operations["grantAiConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-consent/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retira el consentimiento unico, purga escenas derivadas y borra el historial del asistente [REQ-IAD22-023, REQ-IAD22-018, INV-022-014]
+         * @description Idempotente; 200 tambien con las funciones apagadas. Sin 400 por version. Mutante: exige X-Argos-Request. Ver derivada (d).
+         */
+        post: operations["withdrawAiConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suggestions/mine/{suggestionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * NUEVO: el usuario borra una sugerencia propia (texto y vector) [REQ-SUG22-018, REQ-SUG22-012]
+         * @description Mutante: exige X-Argos-Request. 204 si se borra. 404 uniforme si no existe o no es propia. Ver derivada (g).
+         */
+        delete: operations["deleteMySuggestion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -460,7 +548,10 @@ export interface components {
         AssistantAskRequest: {
             /** @description Pregunta del dueno (AI_QUESTION_MAX_CHARS = 500). Vacia o solo espacios = ERR-AI-QUESTION-INVALID. */
             question: string;
-            /** @description Turnos previos de ESTA mascota, solo de la memoria del cliente (<= 6); el cliente los reinicia al cambiar de mascota (REQ-IAD22-014). Nunca se persisten. */
+            /**
+             * @deprecated
+             * @description Turnos previos de ESTA mascota, solo de la memoria del cliente (<= 6); el cliente los reinicia al cambiar de mascota (REQ-IAD22-014). Nunca se persisten.
+             */
             turns?: components["schemas"]["AssistantTurn"][];
         };
         AssistantAnswer: {
@@ -470,6 +561,7 @@ export interface components {
             refused: boolean;
             /** @description Preguntas que le quedan hoy al usuario (dia civil America/Bogota). */
             remainingQuota: number;
+            turn?: components["schemas"]["AssistantStoredTurn"];
         };
         AssistantStatus: {
             /** @description Interruptor ai.owner.enabled; false = la interfaz muestra la funcion deshabilitada en gris. */
@@ -760,6 +852,57 @@ export interface components {
             /** Format: date-time */
             resetsAt?: string;
         };
+        AssistantStoredTurn: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            /** @description Texto de salida del modelo o rechazo fijo del servidor; siempre se pinta como texto (INV-022-007). */
+            answer: string;
+            refused: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AssistantHistory: {
+            /** @description Del mas antiguo al mas reciente; como maximo maxTurns, ninguno con mas de retentionDays dias. */
+            turns: components["schemas"]["AssistantStoredTurn"][];
+            /** @description Valor vigente de ai.owner.history_max_turns (N). */
+            maxTurns: number;
+            /** @description Valor vigente de ai.owner.history_retention_days (D). */
+            retentionDays: number;
+        };
+        /** @description AssistantAnswer de 0.1.0 {answer, refused, remainingQuota} + turn opcional (se omite si no se guardo turno). */
+        AssistantAnswerWithTurn: {
+            answer: string;
+            refused: boolean;
+            remainingQuota: number;
+            turn?: components["schemas"]["AssistantStoredTurn"];
+        };
+        AiConsentGrant: {
+            /** @description Concesion: debe ser la vigente (ai-1). Retiro: informativa. */
+            noticeVersion: string;
+        };
+        AiConsent: {
+            /** @constant */
+            purpose: "AI";
+            /** @description Version vigente del aviso unificado (ai-1). */
+            noticeVersion: string;
+            /** @description Consentimiento unico vigente para noticeVersion. */
+            granted: boolean;
+            grantedAt: string | null;
+            /** @description Puede usarse cada funcion. ASSISTANT y SUGGESTIONS = granted; SCENES = granted o consentimiento de escena vigente de 006. */
+            effective: {
+                SCENES: boolean;
+                ASSISTANT: boolean;
+                SUGGESTIONS: boolean;
+            };
+        };
+        /** @description Propiedades OPCIONALES que se anaden a RegisterUserWithTermsInput y al cuerpo de chooseGoogleUsername (021 terms-acceptance 0.1.0). Se integran con x-sdd-change MODIFIED. */
+        RegisterAiConsentFields: {
+            /** @default false */
+            aiConsentAccepted: boolean;
+            /** @description Obligatoria si aiConsentAccepted=true; debe ser la vigente (ai-1). */
+            aiNoticeVersion?: string;
+        };
         /** @description RFC 9457 Problem Details (application/problem+json). Fuente única; referenciada por error-catalog.json y el OpenAPI. */
         ProblemDetails: {
             type: string;
@@ -835,6 +978,15 @@ export interface components {
         };
         /** @description ERR-SUG-CLEANUP-NOT-CONFIRMED (ALL sin frase exacta) o ERR-SCHEMA-VALIDATION-FAILED (forma: confirm distinto de true, groupIds ausente o sobrante) */
         CleanupInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetails"];
+            };
+        };
+        /** @description application/problem+json (ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-AI-NOTICE-OUTDATED, ERR-SCHEMA-VALIDATION-FAILED) */
+        Problem: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1758,6 +1910,188 @@ export interface operations {
             };
             /** @description ERR-SHARE-RATE-LIMITED (limite de fallos por IP de 005) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getAssistantHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                petId: components["parameters"]["PetId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historial vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantHistory"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    clearAssistantHistory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED. */
+                "X-Argos-Request": components["parameters"]["ArgosRequest"];
+            };
+            path: {
+                petId: components["parameters"]["PetId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historial borrado (o ya vacio) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getAiConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado propio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConsent"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    grantAiConsent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED. */
+                "X-Argos-Request": components["parameters"]["ArgosRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiConsentGrant"];
+            };
+        };
+        responses: {
+            /** @description Consentimiento vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConsent"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    withdrawAiConsent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED. */
+                "X-Argos-Request": components["parameters"]["ArgosRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiConsentGrant"];
+            };
+        };
+        responses: {
+            /** @description granted=false, grantedAt=null, effective todo false */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConsent"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteMySuggestion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED. */
+                "X-Argos-Request": string;
+            };
+            path: {
+                suggestionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sugerencia propia borrada (y grupo borrado o derivados anulados segun derivada (g)) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ERR-AUTH-UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description ERR-AUTH-CSRF-REJECTED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description 404 uniforme: no existe o no es del usuario */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

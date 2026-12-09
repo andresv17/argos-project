@@ -1,0 +1,94 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (Sugerencias requieren consentimiento de IA, enmienda suggestions 0.6.0)
+  version: 0.6.0
+  description: >
+    Documento INCREMENTAL de la feature 022, APPROVED (redactado por Architect 2026-12-09 por orden de Neo, Nivel 2, decision D22-18; pendiente de /rama y de firma de Neo).
+    Enmienda ADITIVA MINOR de suggestions 0.1.0..0.5.0 (NO se editan). POST /api/suggestions queda BLOQUEADO en el servidor si el usuario no tiene consentimiento de IA vigente (ai-consent 0.1.0): responde 403 ERR-SUG-AI-CONSENT-REQUIRED
+    sin guardar, sin consumir limite diario ni cupo y sin llamar al proveedor. REEMPLAZA, en lo que contradice, el texto aprobado de 0.1.0 («por orden de Neo se retiran ERR-SUG-CONSENT-REQUIRED (403) y el campo requireAnalysis: enviar sin consentimiento
+    siempre guarda con 201 y analysis=NOT_ANALYZED, D22-16»). Se usa un codigo NUEVO (ERR-SUG-AI-CONSENT-REQUIRED) para no resucitar el retirado. Implementacion posterior a la firma de Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.6.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-09"
+    supersedes: null
+    amends: "suggestions 0.1.0 (createSuggestion: respuestas), 0.5.0 y anteriores (intactos en su archivo)"
+    change_type: MINOR
+    change_note: "0.6.0 APPROVED (+deleteMySuggestion, condicion C5.3 de /rama T3432): +operacion DELETE /api/suggestions/mine/{suggestionId} (el usuario borra una sugerencia propia). +respuesta 403 con codigo nuevo ERR-SUG-AI-CONSENT-REQUIRED en createSuggestion. Ninguna operacion ni campo se retira. Cambia el comportamiento (antes siempre 201): una app cliente de 0.1.0..0.5.0 que enviaba sin consentimiento ahora recibe 403; por eso requiere firma de Neo y la UI se ajusta en el mismo bloque. analysis=NOT_ANALYZED queda solo para fallo/tiempo/JSON invalido del proveedor."
+    traceability: [REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-017, REQ-SUG22-018, REQ-SUG22-012, REQ-IAD22-020, INV-022-006, INV-022-015, ERR-SUG-AI-CONSENT-REQUIRED]
+  x-sdd-derived:
+    - "(a) ORDEN DE EVALUACION en createSuggestion: sesion/CSRF -> 404 uniforme si suggestions.enabled apagado -> 422 de forma del cuerpo -> 403 ERR-SUG-AI-CONSENT-REQUIRED (sin consentimiento unico vigente) -> limite diario y cupo. Con 403 no se escribe sugerencia, no se consumen contadores ni se llama al proveedor; el 403 es identico exista o no texto valido (no filtra nada)."
+    - "(b) MENSAJE: el detail del problema es texto de servidor fijo y corto («Para enviar una sugerencia necesitas activar las funciones de IA: las sugerencias se clasifican y agrupan con inteligencia artificial.»); la UI muestra su propio texto en lenguaje simple (ai-notice-unified.md seccion 3) y no depende del detail."
+    - "(c) UI: caja de texto y Enviar DESHABILITADAS (no ocultas) con el texto explicativo y un enlace al aviso unico/Mi perfil; el servidor es la autoridad (el bloqueo de UI no sustituye al 403)."
+    - "(d) Clasificacion: ya no existe el camino «sin consentimiento -> UNCLASSIFIED»; UNCLASSIFIED/NOT_ANALYZED solo por fallo del proveedor, tiempo (6 s) o JSON invalido (INV-022-006 intacto). Las sugerencias antiguas ya guardadas sin analisis siguen siendo validas y las clasifica el administrador."
+    - "(e) El retiro del consentimiento (ai-consent 0.1.0) NO borra el TEXTO de las sugerencias ya enviadas (D22-14: 12 meses salvo que el usuario las borre o elimine la cuenta); impide enviar nuevas y ANULA embedding y titulo generado de los grupos donde el usuario tenga sugerencias (C5.1 de /rama; misma regla que REQ-SUG22-012: los grupos conservan texto y public_title). Base juridica de la conservacion tras el retiro: J3, condicion previa de publicacion en produccion (D22-21)."
+    - "(g) BORRADO PROPIO (C5.3 de /rama, derecho de supresion; REQ-SUG22-018): DELETE /api/suggestions/mine/{suggestionId} borra el texto y el vector de la sugerencia propia. Si el grupo se queda sin autores (incluidos los de grupos fusionados en el, merged_into recursivo) se borra el grupo completo con embedding y titulos; si conserva otros autores se anula embedding y titulo generado y se conserva el texto de los demas y el public_title. 204 sin cuerpo; idempotente en efecto pero 404 uniforme si la sugerencia no existe o no es del usuario (INV-022-002 intacto). Responde igual con la funcion apagada o sin consentimiento de IA (no es un uso de IA). Mutante: exige X-Argos-Request. Auditoria: sin texto, solo accion e identificador (INV-022-016)."
+    - "(h) PROPUESTA PARA NEO (firma 3 de T3431): incluir o descartar deleteMySuggestion. Si Neo la descarta, el usuario solo borra sus sugerencias eliminando la cuenta y /rama reabre C5.3 como condicion previa de produccion."
+    - "(f) Los endpoints GET/POST /api/suggestions/consent y /consent/withdraw de 0.1.0 quedan deprecados como alias del consentimiento unico (ai-consent 0.1.0, derivada b)."
+  x-sdd-role-matrix:
+    note: "Sin filas nuevas: createSuggestion conserva roles y denegaciones de 0.1.0."
+    roles: [USER]
+    operations:
+      - { method: DELETE, path: "/api/suggestions/mine/{suggestionId}", operationId: deleteMySuggestion, roles: [USER], denied: { anonymous: "401", not_own_or_missing: "404 uniforme" }, note: "sin consentimiento de IA ni funcion encendida: responde igual (derecho de supresion)" }
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-CSRF-REJECTED, ERR-AUTH-UNAUTHENTICATED]
+    errors:
+      ERR-SUG-AI-CONSENT-REQUIRED:
+        status: 403
+        title: "Consentimiento de IA requerido para enviar sugerencias"
+        detail: "Para enviar una sugerencia necesitas activar las funciones de IA: las sugerencias se clasifican y agrupan con inteligencia artificial."
+        operations: [createSuggestion]
+servers:
+  - url: /api
+paths:
+  /suggestions/mine/{suggestionId}:
+    delete:
+      tags: [suggestions]
+      operationId: deleteMySuggestion
+      summary: "NUEVO: el usuario borra una sugerencia propia (texto y vector) [REQ-SUG22-018, REQ-SUG22-012]"
+      description: "Mutante: exige X-Argos-Request. 204 si se borra. 404 uniforme si no existe o no es propia. Ver derivada (g)."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-018, REQ-SUG22-012, INV-022-016]
+      parameters:
+        - name: suggestionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Argos-Request
+          in: header
+          required: true
+          description: "Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED."
+          schema: { type: string, minLength: 1 }
+      responses:
+        '204':
+          description: "Sugerencia propia borrada (y grupo borrado o derivados anulados segun derivada (g))"
+        '401':
+          description: "ERR-AUTH-UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '403':
+          description: "ERR-AUTH-CSRF-REJECTED"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '404':
+          description: "404 uniforme: no existe o no es del usuario"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  /suggestions:
+    post:
+      operationId: createSuggestion
+      summary: "CAMBIA: 403 ERR-SUG-AI-CONSENT-REQUIRED sin consentimiento de IA vigente [REQ-SUG22-017, REQ-SUG22-004, REQ-SUG22-005]"
+      x-sdd-change: MODIFIED
+      x-sdd-requirements: [REQ-SUG22-017, REQ-SUG22-004, REQ-SUG22-005, INV-022-015]
+      responses:
+        '403':
+          description: "ERR-SUG-AI-CONSENT-REQUIRED (sin consentimiento de IA vigente; nada se guarda ni se consume) o ERR-AUTH-CSRF-REJECTED"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }

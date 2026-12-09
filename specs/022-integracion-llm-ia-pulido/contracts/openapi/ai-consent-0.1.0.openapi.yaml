@@ -1,0 +1,166 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta de la feature 022 (consentimiento unico de IA para Escenas, Asistente y Sugerencias; contrato ai-consent 0.1.0)"
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 022, APPROVED (redactado por Architect 2026-12-09 por orden de Neo, Nivel 2, decision D22-19; pendiente de /rama y de firma de Neo).
+    Contrato NUEVO (linea ai-consent) y ADITIVO: un unico consentimiento explicito de IA que cubre Escenas, Asistente IA y Sugerencias. NO retira ninguna operacion: los endpoints de consentimiento por pantalla
+    (ai-assistant 0.1.0/0.2.0 /assistant/consent*, suggestions 0.1.0 /suggestions/consent*, home-scene 3.x /scene-consent*) quedan DEPRECADOS y operativos como compatibilidad (ver x-sdd-derived b). Quitarlos seria un cambio MAJOR
+    que requiere enmienda propia y firma de Neo (opcion B, NO recomendada ahora). La gestion y el retiro pasan a una seccion «Inteligencia artificial» de «Mi perfil»; se eliminan los botones de retiro de cada pantalla y las pantallas
+    dejan de pedir aviso propio. El alta (registerUser y chooseGoogleUsername de 021 terms-acceptance 0.1.0) gana la casilla opcional de IA.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-09"
+    supersedes: null
+    amends: "ai-assistant 0.1.0/0.2.0 (consentimiento ASSISTANT), suggestions 0.1.0 (consentimiento SUGGESTIONS), home-scene 3.x de 006 (consentimiento de Escena, sin editar) y terms-acceptance 0.1.0 de 021 (cuerpos de registerUser y chooseGoogleUsername); ninguno se edita en su archivo"
+    change_type: MINOR
+    change_note: "0.1.0 APPROVED: +3 operaciones (getAiConsent, grantAiConsent, withdrawAiConsent); +2 propiedades opcionales en los cuerpos de alta (aiConsentAccepted, aiNoticeVersion); los endpoints por pantalla se deprecan SIN retirarse (MINOR). Version del aviso unificado: ai-1 (ai-notice-unified.md, DRAFT). Si Neo elige la opcion B (retirar los endpoints por pantalla) la enmienda pasa a MAJOR y requiere su firma expresa."
+    traceability: [REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-018, REQ-IAD22-020, REQ-IAD22-021, REQ-IAD22-022, REQ-IAD22-023, INV-022-005, INV-022-009, INV-022-014, EDGE-022-020, EDGE-022-021, SC-022-012]
+  x-sdd-derived:
+    - "(a) UN SOLO CONSENTIMIENTO: fila en ai_consents con purpose AI (extension aditiva del CHECK), notice_version ai-1 y granted_at de servidor. Cubre las tres funciones: SCENES, ASSISTANT y SUGGESTIONS. Es explicito (casilla/boton propio, nunca premarcado ni agrupado con Terminos y Condiciones) y por usuario, no por mascota ni por ubicacion (INV-022-005)."
+    - "(b) COMPATIBILIDAD (OPCION A recomendada, MINOR): GET/POST /api/assistant/consent, POST /api/assistant/consent/withdraw, GET/POST /api/suggestions/consent y POST /api/suggestions/consent/withdraw quedan DEPRECADOS y funcionan como alias del consentimiento unico: GET devuelve su proposito con granted = estado del consentimiento unico y noticeVersion = ai-1; POST de concesion solo acepta noticeVersion = ai-1 (cualquier otra, incluida assistant-1 o suggestions-1, = 400 ERR-AI-NOTICE-OUTDATED / ERR-SUG-NOTICE-OUTDATED ya existentes) y concede el consentimiento unico; el retiro por proposito retira el consentimiento unico completo. Los /scene-consent* de 006 NO se tocan (ver c). OPCION B (MAJOR, no recomendada ahora): retirarlos y que respondan 404/410."
+    - "(c) EFECTO POR FUNCION: ASSISTANT y SUGGESTIONS exigen SOLO el consentimiento unico vigente (ai-1): el texto de assistant-1 decia «no guardamos tus preguntas» y ya no es verdadero (D22-17), de modo que los consentimientos antiguos por proposito NO se reutilizan ni se migran. ESCENAS acepta el consentimiento unico O el consentimiento de escena vigente de 006 (D6-16, aviso sin cambio material): los usuarios con escena activa no se bloquean, 006 queda intacto."
+    - "(d) RETIRO (withdrawAiConsent): en una transaccion revoca el consentimiento unico, borra las filas legacy ASSISTANT/SUGGESTIONS de ai_consents, fija revokedAt en los SceneConsent de 006 del usuario (HOUSEHOLD_PHOTO y PET_PHOTOS; C7.1 de /rama) y purga las imagenes derivadas de Escenas con media_deletion_queue sin periodo de gracia (REQ-ESC6-025; NO D6-17, que regula la salida de un miembro), borra TODO el historial del asistente del usuario (REQ-IAD22-018), anula embedding y titulo generado de los grupos donde el usuario tenga sugerencias (C5.1; REQ-SUG22-012) y detiene la clasificacion de sugerencias futuras. Las sugerencias ya enviadas conservan su texto hasta 12 meses salvo que el usuario las borre (suggestions 0.6.0 deleteMySuggestion) o elimine la cuenta (D22-14); la fila de ai_consents conserva solo la fecha de retiro hasta la baja de la cuenta (propuesta, J3). Base juridica: J3, condicion previa de produccion (D22-21). Idempotente; 200 aunque las funciones esten apagadas en /admin (derecho de privacidad)."
+    - "(e) ESTADO: GET /api/ai-consent devuelve granted (consentimiento unico) y effective por funcion, para que la UI sepa si debe mostrar el aviso unico a usuarios existentes (EDGE-022-020) y que estado pintar en «Mi perfil». Sin 404 por funcion apagada: es estado de cuenta."
+    - "(f) ALTA: registerUser y chooseGoogleUsername aceptan aiConsentAccepted (boolean, opcional, defecto false) y aiNoticeVersion (obligatoria si aiConsentAccepted=true; debe ser la vigente, si no 422 ERR-SCHEMA-VALIDATION-FAILED sin crear cuenta). No marcarla NUNCA bloquea el registro. El orden de validacion de 021 (terminos antes que existencia de usuario/correo, 422 uniforme) NO cambia. La fila AI se escribe en la misma transaccion que la cuenta (estado PENDING)."
+    - "(g) PRIVACIDAD: ni cuerpo, ni respuesta, ni auditoria, ni logs llevan texto de usuario; el consentimiento guarda version y fecha (sin datos de mascota)."
+    - "(i) UNA SOLA CASILLA (direccion de Neo 2026-12-09, D22-19): la casilla de alta es UNA para las tres funciones; el detalle de cada una vive en Terminos y Condiciones y en la Politica de Privacidad. Su suficiencia como consentimiento especifico (J1) es condicion previa de publicacion en produccion (D22-21), no bloquea desarrollo ni pruebas locales."
+    - "(h) DECISION DE NEO ADICIONAL (3.b): confirmar que los consentimientos legacy de ASSISTANT/SUGGESTIONS no se reutilizan (recomendado) y que Escenas conserva su consentimiento propio vigente."
+  x-sdd-role-matrix:
+    note: "Deny-by-default. Consentimiento por usuario autenticado; cualquier rol de hogar. Las sesiones de /api/admin no autorizan estas rutas: 401."
+    roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER]
+    operations:
+      - { method: GET, path: /api/ai-consent, operationId: getAiConsent, roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER], note: "estado propio" }
+      - { method: POST, path: /api/ai-consent, operationId: grantAiConsent, roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER], note: "concede el propio" }
+      - { method: POST, path: /api/ai-consent/withdraw, operationId: withdrawAiConsent, roles: [OWNER_PRINCIPAL, OWNER_CO, HOUSEHOLD_ADMIN, CAREGIVER, READER], note: "retira el propio" }
+    platform_admin_session: "Las sesiones de /api/admin no autorizan estas rutas: 401."
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-AI-NOTICE-OUTDATED]
+    errors: {}
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: ai-consent
+paths:
+  /ai-consent:
+    get:
+      tags: [ai-consent]
+      operationId: getAiConsent
+      summary: "Estado del consentimiento unico de IA y efectivo por funcion [REQ-IAD22-020, REQ-IAD22-022, REQ-IAD22-023]"
+      description: "Cache-Control: no-store. Sin 404 por funcion apagada."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-020, REQ-IAD22-022, REQ-IAD22-023, EDGE-022-020]
+      responses:
+        '200':
+          description: "Estado propio"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiConsent' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [ai-consent]
+      operationId: grantAiConsent
+      summary: "Concede el consentimiento unico de IA [REQ-IAD22-020, REQ-IAD22-022]"
+      description: "Idempotente. noticeVersion distinta de la vigente (ai-1) = 400 ERR-AI-NOTICE-OUTDATED. Mutante: exige X-Argos-Request."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-020, REQ-IAD22-022, REQ-IAD22-012]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiConsentGrant' }
+      responses:
+        '200':
+          description: "Consentimiento vigente"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiConsent' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /ai-consent/withdraw:
+    post:
+      tags: [ai-consent]
+      operationId: withdrawAiConsent
+      summary: "Retira el consentimiento unico, purga escenas derivadas y borra el historial del asistente [REQ-IAD22-023, REQ-IAD22-018, INV-022-014]"
+      description: "Idempotente; 200 tambien con las funciones apagadas. Sin 400 por version. Mutante: exige X-Argos-Request. Ver derivada (d)."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-IAD22-023, REQ-IAD22-018, INV-022-014, INV-022-009, SC-022-011]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiConsentGrant' }
+      responses:
+        '200':
+          description: "granted=false, grantedAt=null, effective todo false"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiConsent' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_session
+  parameters:
+    ArgosRequest:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED."
+      schema: { type: string, minLength: 1 }
+  responses:
+    Problem:
+      description: "application/problem+json (ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-AI-NOTICE-OUTDATED, ERR-SCHEMA-VALIDATION-FAILED)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  schemas:
+    AiConsentGrant:
+      type: object
+      additionalProperties: false
+      required: [noticeVersion]
+      properties:
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Concesion: debe ser la vigente (ai-1). Retiro: informativa." }
+    AiConsent:
+      type: object
+      additionalProperties: false
+      required: [purpose, noticeVersion, granted, grantedAt, effective]
+      properties:
+        purpose: { type: string, const: AI }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Version vigente del aviso unificado (ai-1)." }
+        granted: { type: boolean, description: "Consentimiento unico vigente para noticeVersion." }
+        grantedAt:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+        effective:
+          type: object
+          additionalProperties: false
+          required: [SCENES, ASSISTANT, SUGGESTIONS]
+          description: "Puede usarse cada funcion. ASSISTANT y SUGGESTIONS = granted; SCENES = granted o consentimiento de escena vigente de 006."
+          properties:
+            SCENES: { type: boolean }
+            ASSISTANT: { type: boolean }
+            SUGGESTIONS: { type: boolean }
+    RegisterAiConsentFields:
+      description: "Propiedades OPCIONALES que se anaden a RegisterUserWithTermsInput y al cuerpo de chooseGoogleUsername (021 terms-acceptance 0.1.0). Se integran con x-sdd-change MODIFIED."
+      type: object
+      properties:
+        aiConsentAccepted: { type: boolean, default: false }
+        aiNoticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Obligatoria si aiConsentAccepted=true; debe ser la vigente (ai-1)." }

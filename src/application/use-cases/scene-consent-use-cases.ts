@@ -82,6 +82,77 @@ export class GrantSceneConsentUseCase {
   }
 }
 
+/**
+ * Revoca los consentimientos de escena del usuario (HOUSEHOLD_PHOTO y PET_PHOTOS), retira y purga sin periodo de gracia las imagenes que dependen de el y cancela los intentos en vuelo (REQ-ESC6-025, EDGE-ESC6-020).
+ * Corre dentro de la transaccion del llamador y devuelve las claves a purgar TRAS el COMMIT. Lo reutiliza el retiro del consentimiento unico de IA (022 E1, T3440, INV-022-014).
+ */
+export async function revokeSceneConsentsInTransaction(deps: ApplicationDeps, r: RepositorySet, svc: SceneServices, userId: string): Promise<string[]> {
+  const noticeVersion = await currentNoticeVersion(svc);
+  const providerId = await currentProviderId(svc);
+    const now = deps.clock.nowIsoTimestamp();
+    const revoked: ConsentScope[] = [];
+    for (const scope of SCOPES) {
+      const active = await r.sceneConsents.findActive(userId, scope, providerId, noticeVersion);
+      if (active !== null && (await r.sceneConsents.revoke(active.id, now))) revoked.push(scope);
+    }
+    const latest = await r.sceneConsents.findByUserId(userId);
+    if (latest !== null && latest.revokedAt === null && (await r.sceneConsents.revoke(latest.id, now)) && !revoked.includes(latest.scope)) revoked.push(latest.scope);
+    if (revoked.length > 0) {
+      await recordSceneAudit(deps, r, {
+        executorUserId: userId, mutationType: 'UPDATE', entityType: 'SCENE_CONSENT', entityId: opaqueRef(deps, userId), event: 'SCENE_CONSENT_REVOKED',
+        detail: { actorRef: opaqueRef(deps, userId), scopes: [...revoked].sort(), noticeVersion, providerId },
+      });
+    }
+
+    const keys: string[] = [];
+    const scenes = new Map<string, SceneRecord>();
+    // La foto del hogar que subió el usuario se borra aunque el hogar aún no tenga escena.
+    const removedPhotos = new Map<string, string>();
+    for (const membership of (await r.households.listMembershipsOfUsers([userId])).filter((m) => m.status === 'ACTIVE')) {
+      const photo = await r.scenes.findHouseholdPhoto(membership.householdId);
+      if (photo !== null && photo.uploadedByUserId === userId) {
+        const key = householdPhotoObjectKey(membership.householdId, photo.objectId);
+        await r.mediaQueue.enqueue(key, 'DELETE', now);
+        await r.scenes.deleteHouseholdPhoto(membership.householdId);
+        removedPhotos.set(membership.householdId, photo.objectId);
+        keys.push(key);
+      }
+      const scene = await r.scenes.findByHouseholdId(membership.householdId);
+      if (scene !== null) scenes.set(scene.id, scene);
+    }
+    const own = await r.scenes.findByOwnerUserId(userId);
+    if (own !== null) scenes.set(own.id, own);
+    const ownedPets = new Set((await r.pets.listByOwners([userId])).map((p) => p.id));
+
+    for (const found of scenes.values()) {
+      await r.scenes.lockScene(found.id);
+      const scene = (await r.scenes.findById(found.id)) ?? found;
+      const removedPhoto = scene.householdId === null ? null : (removedPhotos.get(scene.householdId) ?? null);
+      if (scene.image !== null && (await r.scenes.findImageSources(scene.id)).includes(userId)) {
+        const imageId = await r.scenes.retireImage(scene.id, now);
+        if (imageId !== null) {
+          const key = sceneImageObjectKey(scene.id, imageId);
+          await r.mediaQueue.enqueue(key, 'DELETE', now);
+          keys.push(key);
+        }
+      }
+      if (scene.runState === 'generating' && scene.currentAttemptId !== null) {
+        const attempt = await r.scenes.findAttemptById(scene.currentAttemptId);
+        const snapshot = attempt === null ? null : parseInputsSnapshot(attempt.inputsSnapshot);
+        const involved = attempt !== null && (attempt.actorUserId === userId || (snapshot !== null && (snapshot.pets.some((p) => ownedPets.has(p.id)) || (removedPhoto !== null && snapshot.household === removedPhoto))));
+        if (involved) {
+          const cancelled = await r.scenes.cancelInFlight(scene.id, now);
+          if (cancelled !== null) {
+            const key = sceneImageObjectKey(scene.id, cancelled.resultObjectId);
+            await r.mediaQueue.enqueue(key, 'DELETE', now);
+            keys.push(key);
+          }
+        }
+      }
+    }
+  return keys;
+}
+
 /** @implements REQ-ESC6-025, REQ-ESC6-030, INV-ESC6-016, EDGE-ESC6-020, EDGE-ESC6-025, SC-ESC6-039 */
 export class RevokeSceneConsentUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -89,70 +160,8 @@ export class RevokeSceneConsentUseCase {
   async execute(userId: string): Promise<SceneConsentState> {
     const { deps } = this;
     const svc = requireScene(deps);
-    const noticeVersion = await currentNoticeVersion(svc);
-    const providerId = await currentProviderId(svc);
     const outcome = await deps.uow.runInTransaction(async (r) => {
-      const now = deps.clock.nowIsoTimestamp();
-      const revoked: ConsentScope[] = [];
-      for (const scope of SCOPES) {
-        const active = await r.sceneConsents.findActive(userId, scope, providerId, noticeVersion);
-        if (active !== null && (await r.sceneConsents.revoke(active.id, now))) revoked.push(scope);
-      }
-      const latest = await r.sceneConsents.findByUserId(userId);
-      if (latest !== null && latest.revokedAt === null && (await r.sceneConsents.revoke(latest.id, now)) && !revoked.includes(latest.scope)) revoked.push(latest.scope);
-      if (revoked.length > 0) {
-        await recordSceneAudit(deps, r, {
-          executorUserId: userId, mutationType: 'UPDATE', entityType: 'SCENE_CONSENT', entityId: opaqueRef(deps, userId), event: 'SCENE_CONSENT_REVOKED',
-          detail: { actorRef: opaqueRef(deps, userId), scopes: [...revoked].sort(), noticeVersion, providerId },
-        });
-      }
-
-      const keys: string[] = [];
-      const scenes = new Map<string, SceneRecord>();
-      // La foto del hogar que subió el usuario se borra aunque el hogar aún no tenga escena.
-      const removedPhotos = new Map<string, string>();
-      for (const membership of (await r.households.listMembershipsOfUsers([userId])).filter((m) => m.status === 'ACTIVE')) {
-        const photo = await r.scenes.findHouseholdPhoto(membership.householdId);
-        if (photo !== null && photo.uploadedByUserId === userId) {
-          const key = householdPhotoObjectKey(membership.householdId, photo.objectId);
-          await r.mediaQueue.enqueue(key, 'DELETE', now);
-          await r.scenes.deleteHouseholdPhoto(membership.householdId);
-          removedPhotos.set(membership.householdId, photo.objectId);
-          keys.push(key);
-        }
-        const scene = await r.scenes.findByHouseholdId(membership.householdId);
-        if (scene !== null) scenes.set(scene.id, scene);
-      }
-      const own = await r.scenes.findByOwnerUserId(userId);
-      if (own !== null) scenes.set(own.id, own);
-      const ownedPets = new Set((await r.pets.listByOwners([userId])).map((p) => p.id));
-
-      for (const found of scenes.values()) {
-        await r.scenes.lockScene(found.id);
-        const scene = (await r.scenes.findById(found.id)) ?? found;
-        const removedPhoto = scene.householdId === null ? null : (removedPhotos.get(scene.householdId) ?? null);
-        if (scene.image !== null && (await r.scenes.findImageSources(scene.id)).includes(userId)) {
-          const imageId = await r.scenes.retireImage(scene.id, now);
-          if (imageId !== null) {
-            const key = sceneImageObjectKey(scene.id, imageId);
-            await r.mediaQueue.enqueue(key, 'DELETE', now);
-            keys.push(key);
-          }
-        }
-        if (scene.runState === 'generating' && scene.currentAttemptId !== null) {
-          const attempt = await r.scenes.findAttemptById(scene.currentAttemptId);
-          const snapshot = attempt === null ? null : parseInputsSnapshot(attempt.inputsSnapshot);
-          const involved = attempt !== null && (attempt.actorUserId === userId || (snapshot !== null && (snapshot.pets.some((p) => ownedPets.has(p.id)) || (removedPhoto !== null && snapshot.household === removedPhoto))));
-          if (involved) {
-            const cancelled = await r.scenes.cancelInFlight(scene.id, now);
-            if (cancelled !== null) {
-              const key = sceneImageObjectKey(scene.id, cancelled.resultObjectId);
-              await r.mediaQueue.enqueue(key, 'DELETE', now);
-              keys.push(key);
-            }
-          }
-        }
-      }
+      const keys = await revokeSceneConsentsInTransaction(deps, r, svc, userId);
       return { keys, state: await consentState(r, svc, userId) };
     });
     await purgeObjects(deps, outcome.keys, { keepRowIfAbsent: true });

@@ -66,7 +66,7 @@ import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCareg
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
-import { postgresAiConsentRepository, postgresAiUsageRepository } from './postgres-ai-repositories.ts';
+import { postgresAiAssistantTurnRepository, postgresAiConsentRepository, postgresAiUsageRepository } from './postgres-ai-repositories.ts';
 import { postgresSuggestionGroupRepository, postgresSuggestionOperatorRepository, postgresSuggestionRepository } from './postgres-suggestion-repositories.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
 import { isLegacyHouseholdMember, isOwnerRow, type LegacyHouseholdMember } from '../../../domain/households/household-policies.ts';
@@ -943,6 +943,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     sceneEmailQuota: postgresSceneEmailQuotaRepository(client),
     aiUsage: postgresAiUsageRepository(client),
     aiConsents: postgresAiConsentRepository(client),
+    aiAssistantTurns: postgresAiAssistantTurnRepository(client),
     suggestionGroups: postgresSuggestionGroupRepository(client),
     suggestions: postgresSuggestionRepository(client),
     suggestionOperators: postgresSuggestionOperatorRepository(client),

@@ -158,6 +158,9 @@ elif [[ "$FEATURE" == "022" ]]; then
     "openapi/suggestions-0.4.0.openapi.yaml"
     "openapi/suggestions-0.5.0.openapi.yaml"
     "openapi/ai-assistant-0.3.0.openapi.yaml"
+    "openapi/ai-assistant-0.4.0.openapi.yaml"
+    "openapi/ai-consent-0.1.0.openapi.yaml"
+    "openapi/suggestions-0.6.0.openapi.yaml"
   )
 elif [[ "$FEATURE" == "021" ]]; then
   # T3111 (NFR-021-005 enmendado): los cuatro esquemas/OpenAPI incrementales de la 021 y sus catálogos (errors/*.json, se validan todos en la fusión).
@@ -2055,7 +2058,7 @@ for (const dir of dirs) {
 }
 
 // T3303: tres documentos incrementales (ai-assistant 0.1.0, suggestions 0.1.0 y su enmienda aditiva 0.2.0), todos APPROVED/LOCKED. ai-assistant-0.2.0, about-cache y las enmiendas de admin (DRAFT) no se compilan.
-const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml'];
+const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml', 'openapi/ai-assistant-0.4.0.openapi.yaml', 'openapi/ai-consent-0.1.0.openapi.yaml', 'openapi/suggestions-0.6.0.openapi.yaml'];
 const loaded = FILES.map((file) => {
   const raw = readFileSync(join(c22, file), 'utf8');
   if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${file}: sin x-sdd-metadata ni traceability`);
@@ -2080,8 +2083,10 @@ for (const { file, api: doc } of loaded) {
   for (const [code, entry] of Object.entries(own.errors ?? {})) {
     if (!CODE_SHAPE.test(code)) die(`código de error con forma inválida: ${code}`);
     if (code in union || code in e22) die(`código de error de la 022 duplicado: ${code}`);
-    if (!Number.isInteger(entry.status) || typeof entry.title !== 'string' || typeof entry.detailTemplate !== 'string' || typeof entry.requirementRef !== 'string') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
-    e22[code] = { type: entry.type, status: entry.status, title: entry.title, invariantRef: entry.requirementRef.split(',')[0].trim(), detailTemplate: entry.detailTemplate, requirementRef: entry.requirementRef };
+    // T3443 (E1): suggestions 0.6.0 declara `detail` (sin `type` ni `requirementRef`): se normaliza a la forma del generador con la trazabilidad del propio documento.
+    const norm = { ...entry, type: entry.type ?? `urn:argos:error:${code}`, detailTemplate: entry.detailTemplate ?? entry.detail, requirementRef: entry.requirementRef ?? (doc.info['x-sdd-metadata']?.traceability ?? []).join(', ') };
+    if (!Number.isInteger(norm.status) || typeof norm.title !== 'string' || typeof norm.detailTemplate !== 'string' || typeof norm.requirementRef !== 'string' || norm.requirementRef === '') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
+    e22[code] = { type: norm.type, status: norm.status, title: norm.title, invariantRef: norm.requirementRef.split(',')[0].trim(), detailTemplate: norm.detailTemplate, requirementRef: norm.requirementRef };
   }
   // 0.4.0 (T3420): una enmienda aditiva sin errores propios es valida si hereda al menos uno (solo `publicDescription`, que reutiliza ERR-SCHEMA-VALIDATION-FAILED / ERR-SUG-ADMIN-FORBIDDEN).
   if (Object.keys(e22).length === before && (own.inherited ?? []).length === 0) die(`${file} no declara ningún código de error propio ni hereda ninguno`);
@@ -2103,6 +2108,7 @@ let errorResponses = 0;
 for (const { api } of loaded) for (const [route, item] of Object.entries(api.paths ?? {})) {
   for (const [method, op] of Object.entries(item)) {
     if (typeof op !== 'object' || op === null || Array.isArray(op) || !op.responses) continue;
+    if (op['x-sdd-change'] === 'MODIFIED') continue; // T3443: operacion documental de una enmienda aprobada; su cambio de esquema se aplica abajo con x-sdd-schema-patch (los archivos APPROVED no se editan)
     if (op.operationId) {
       if (opIds.has(op.operationId)) die(`operationId duplicado: ${op.operationId}`);
       opIds.add(op.operationId);
@@ -2141,18 +2147,41 @@ const mergedComponents = {};
 const mergedTags = [];
 for (const { file, api: doc } of loaded) {
   for (const [route, item] of Object.entries(doc.paths ?? {})) {
-    if (route in mergedPaths) die(`ruta duplicada entre documentos de la 022: ${route} (${file})`);
+    // T3443 (E1): una operacion `x-sdd-change: MODIFIED` sobre una ruta ya definida es documental; el cambio se integra en el esquema base (como 0.5.0). Si la ruta ya existe solo se admiten operaciones MODIFIED.
+    if (route in mergedPaths) {
+      const onlyModified = Object.values(item).every((op) => op !== null && typeof op === 'object' && op['x-sdd-change'] === 'MODIFIED');
+      if (!onlyModified) die(`ruta duplicada entre documentos de la 022: ${route} (${file})`);
+      continue;
+    }
     mergedPaths[route] = item;
   }
   for (const [kind, group] of Object.entries(doc.components ?? {})) {
     mergedComponents[kind] ??= {};
     for (const [name, def] of Object.entries(group)) {
-      const norm = (d) => JSON.stringify(kind === 'securitySchemes' ? { ...d, description: undefined } : d);
+      const norm = (d) => JSON.stringify(kind === 'securitySchemes' || kind === 'responses' ? { ...d, description: undefined } : d);  // T3443: la descripcion de una respuesta comun (Problem) puede variar por documento
       if (name in mergedComponents[kind] && norm(mergedComponents[kind][name]) !== norm(def)) die(`componente ${kind}.${name} difiere entre documentos de la 022 (${file})`);
       mergedComponents[kind][name] = def;
     }
   }
   for (const tag of doc.tags ?? []) if (!mergedTags.some((t) => t.name === tag.name)) mergedTags.push(tag);
+}
+// T3443 (E1): aplica los x-sdd-schema-patch de las enmiendas aprobadas (info u operacion) sobre los esquemas base SIN editar los archivos APPROVED: add_properties (solo si falta) y deprecate_properties.
+const applyPatches = (patches) => {
+  for (const [schemaName, patch] of Object.entries(patches ?? {})) {
+    const target = mergedComponents.schemas?.[schemaName] ?? die(`x-sdd-schema-patch: el esquema ${schemaName} no existe`);
+    for (const [prop, def] of Object.entries(patch.add_properties ?? {})) {
+      target.properties ??= {};
+      if (!(prop in target.properties)) target.properties[prop] = def;
+    }
+    for (const prop of patch.deprecate_properties ?? []) {
+      if (!(target.properties && prop in target.properties)) die(`x-sdd-schema-patch: ${schemaName}.${prop} no existe`);
+      target.properties[prop] = { ...target.properties[prop], deprecated: true };
+    }
+  }
+};
+for (const { api: doc } of loaded) {
+  applyPatches(doc.info?.['x-sdd-schema-patch']);
+  for (const item of Object.values(doc.paths ?? {})) for (const op of Object.values(item)) if (op !== null && typeof op === 'object') applyPatches(op['x-sdd-schema-patch']);
 }
 const merged = { openapi: '3.1.0', jsonSchemaDialect: api.jsonSchemaDialect, info: { title: 'Argos API - contratos de la feature 022', version: meta.version, 'x-sdd-metadata': { version: '0.1.0', status: 'DRAFT', traceability: ['REQ-IAD22-001', 'REQ-SUG22-001'] } }, servers: api.servers, security: api.security, tags: mergedTags, paths: mergedPaths, components: mergedComponents };
 merged.components.parameters ??= {};

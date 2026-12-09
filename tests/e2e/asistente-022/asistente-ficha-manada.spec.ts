@@ -49,10 +49,12 @@ test.describe('asistente de IA con driver fake (022)', () => {
     setParam('ai.owner.enabled', 'true');
     await page.reload();
     await abrirRegistro(page, 'Asistente IA');
-    await expect(page.getByText('Antes de empezar: aviso de privacidad', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Términos y Condiciones' })).toBeVisible();
+    // E1 (D22-19): sin consentimiento unico de IA la pantalla solo explica y abre el aviso unico; no tiene aviso ni retiro propios.
+    await expect(page.getByText('Para usar el Asistente IA necesitas activar las funciones de IA.')).toBeVisible();
     await expect(page.getByRole('textbox', { name: /Tu pregunta/ })).toBeDisabled();
-    await page.getByRole('button', { name: 'Acepto y quiero preguntar' }).click();
+    await page.getByRole('button', { name: 'Activar funciones de IA' }).click();
+    await expect(page.getByRole('link', { name: 'Términos y Condiciones' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Acepto', exact: true }).click();
     const field = page.getByRole('textbox', { name: /Tu pregunta sobre/ });
     await expect(field).toBeFocused();
     await field.fill('¿Cómo va su peso?');
@@ -91,21 +93,21 @@ test.describe('asistente de IA con driver fake (022)', () => {
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
   });
 
-  test('[REQ-IAD22-013][REQ-IAD22-014] Manada: pestaña propia «Asistente IA», selector nativo de UNA mascota; cambiar de mascota vacía la conversación', async () => {
+  test('[REQ-IAD22-013][REQ-IAD22-014] Manada: pestaña propia «Asistente IA», selector nativo de UNA mascota; cambiar de mascota muestra el historial de ESA mascota (del servidor)', async () => {
     await page.goto('/households?tab=asistente');
     await expect(page.getByRole('heading', { name: 'Asistente IA de la Manada' })).toBeVisible();
     const select = page.getByLabel('¿Sobre qué mascota quieres preguntar?');
     expect(await select.evaluate((el) => el.tagName)).toBe('SELECT');
     await expect(page.getByRole('textbox', { name: 'Tu pregunta' })).toBeDisabled();
     await select.selectOption({ label: 'Luna' });
-    await expect(page.getByText('Has cambiado a Luna. La conversación anterior se ha vaciado y empezamos de cero.')).toBeVisible();
+    await expect(page.getByText('Has cambiado a Luna. Aquí está su conversación.')).toBeVisible();
     await page.getByRole('textbox', { name: 'Tu pregunta sobre Luna' }).fill('¿Cómo va su peso?');
     await page.getByRole('button', { name: 'Enviar pregunta' }).click();
     const log = page.getByRole('log', { name: 'Conversación con el asistente' });
     await expect(log).toContainText('¿Cómo va su peso?');
     await select.selectOption({ label: 'Toby' });
     await expect(log).not.toContainText('¿Cómo va su peso?');
-    await expect(page.getByText('Has cambiado a Toby. La conversación anterior se ha vaciado y empezamos de cero.')).toBeVisible();
+    await expect(page.getByText('Has cambiado a Toby. Aquí está su conversación.')).toBeVisible();
     // La cuota es una sola por usuario: la misma cifra que en la ficha (2 preguntas gastadas en la ficha y 1 aquí, sin contar el rechazo ni el fallo).
     await expect(page.getByText(/Te quedan 17 de 20 preguntas hoy/)).toBeVisible();
   });

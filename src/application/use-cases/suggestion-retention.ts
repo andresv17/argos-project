@@ -51,6 +51,28 @@ export async function reconcileSuggestionGroups(r: RepositorySet, affectedGroupI
   return deleted;
 }
 
+/**
+ * Retiro del consentimiento de IA (022 E1, C5.1, REQ-SUG22-012, REQ-IAD22-023): ANULA `embedding` y `title` (generado o recortado) de los grupos de `groupIds` y de sus destinos de fusion (`mergedInto`, hacia arriba),
+ * SIN borrar texto de sugerencias ni `public_title`. Devuelve los grupos modificados. Corre dentro de la transaccion del llamador.
+ */
+export async function nullifyGroupDerivatives(r: RepositorySet, groupIds: readonly string[]): Promise<number> {
+  const seen = new Set<string>();
+  let frontier = [...new Set(groupIds)];
+  let changed = 0;
+  while (frontier.length > 0) {
+    const rows = await r.suggestionGroups.findMany(frontier);
+    for (const row of rows) seen.add(row.id);
+    for (const row of rows) {
+      if (row.embedding !== null || row.title !== null) {
+        await r.suggestionGroups.update({ ...row, embedding: null, title: null });
+        changed += 1;
+      }
+    }
+    frontier = [...new Set(rows.map((g) => g.mergedInto).filter((id): id is string => id !== null && !seen.has(id)))];
+  }
+  return changed;
+}
+
 export interface SuggestionPurgeCounts {
   readonly suggestions: number;
   readonly groups: number;

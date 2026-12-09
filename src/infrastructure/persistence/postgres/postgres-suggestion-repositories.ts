@@ -93,6 +93,9 @@ export function postgresSuggestionRepository(client: PoolClientLike): Suggestion
       const { rows } = await client.query('DELETE FROM suggestions RETURNING group_id');
       return rows.map((r) => r['group_id'] as string);
     },
+    async deleteById(id) {
+      await client.query('DELETE FROM suggestions WHERE id = $1', [id]);
+    },
     async countInGroup(groupId) {
       const { rows } = await client.query('SELECT COUNT(*) AS n FROM suggestions WHERE group_id = $1', [groupId]);
       return Number(rows[0]?.['n'] ?? 0);

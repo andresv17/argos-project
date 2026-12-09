@@ -69,13 +69,13 @@ describe('T3280 cero cruce entre mascotas [REQ-IAD22-014, SC-022-008, INV-022-00
     expect((await pending).kind).toBe('STALE');
   });
 
-  it('los turnos que viajan son solo los de ESA mascota y nunca los rechazos; máximo 6', async () => {
+  it('[E1] el cliente NO envia turnos: solo { question } y UN petId (el servidor arma el contexto con el historial guardado de ESA mascota)', async () => {
     const { api, spy } = spyApi(answer('ok'));
     const turns = Array.from({ length: 8 }, (_, i) => ({ question: `p${i}`, answer: `r${i}`, refused: i === 3 }));
     await askOnce(api, { pet: LUNA, scope: 'HERD', conv: { petId: LUNA.id, turns, draft: 'siguiente', failure: null, fieldError: null }, dailyLimit: 10, currentPetId: () => LUNA.id });
     const body = sent(spy).body;
-    expect(body.turns).toHaveLength(6);
-    expect(body.turns!.some((t) => t.question === 'p3')).toBe(false);
+    expect(body).toEqual({ question: 'siguiente' });
+    expect(JSON.stringify(spy.mock.calls)).not.toContain('p0');
   });
 });
 

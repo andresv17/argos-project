@@ -22,6 +22,10 @@ import { decodeCursor, encodeCursor, intIn } from './admin-suggestions-use-cases
 import { effectiveGroupId } from '../../domain/suggestions/suggestion-groups.ts';
 import type { SuggestionStatus } from '../../domain/suggestions/suggestion-groups.ts';
 import { classifySuggestion } from './suggestion-classifier.ts';
+import { grantUnifiedAiConsent, hasUnifiedAiConsent, withdrawUnifiedAiConsent } from './ai-consent-use-cases.ts';
+import { recordAiAudit, aiOpaqueRef } from './ai-audit.ts';
+import { purgeObjects } from './media-use-cases.ts';
+import { reconcileSuggestionGroups } from './suggestion-retention.ts';
 import { loadGroupClosure, submitSuggestionCore } from './suggestion-core.ts';
 
 /** Funcion apagada: la ruta lo traduce al 404 uniforme del servidor (sin cuerpo propio). */
@@ -132,6 +136,8 @@ export class CreateSuggestionUseCase {
     if (typeof body['text'] !== 'string') throw invalidShape('Se espera el texto de la sugerencia.', 'text');
     const checked = validateSuggestionText(body['text']);
     if (!checked.ok) throw new DomainError('ERR-SUG-INVALID');
+    // 2b) E1 (D22-18, REQ-SUG22-017): sin consentimiento unico de IA vigente = 403 `ERR-SUG-AI-CONSENT-REQUIRED` ANTES de limites y cupos; nada se guarda ni se consume.
+    if (!(await deps.uow.runInTransaction((r) => hasUnifiedAiConsent(r, userId)))) throw new DomainError('ERR-SUG-AI-CONSENT-REQUIRED');
     // 3) Cupos y guardado en una sola transaccion con bloqueo por usuario (F1: sin analisis; F2 lo anade con consentimiento).
     const unit = Number.parseInt(deps.ids.nextId().replace(/-/g, '').slice(0, 8), 16) / 0xffffffff;
     const result = await submitSuggestionCore(deps.uow, {
@@ -243,7 +249,8 @@ export class GetSuggestionsConsentUseCase {
   async execute(userId: string): Promise<SuggestionsConsentView> {
     return this.deps.uow.runInTransaction(async (r) => {
       await requireEnabled(r);
-      const found = await r.aiConsents.find(userId, 'SUGGESTIONS', SUGGESTIONS_NOTICE_VERSION);
+      // E1 (alias DEPRECADO de `ai-consent` 0.1.0): `granted` es el estado del consentimiento unico.
+      const found = await r.aiConsents.find(userId, 'AI', SUGGESTIONS_NOTICE_VERSION);
       return { purpose: 'SUGGESTIONS', noticeVersion: SUGGESTIONS_NOTICE_VERSION, granted: found !== null, grantedAt: found?.grantedAt ?? null };
     });
   }
@@ -259,8 +266,8 @@ export class GrantSuggestionsConsentUseCase {
       await requireEnabled(r);
       const version = consentBody(input);
       if (version !== SUGGESTIONS_NOTICE_VERSION) throw new DomainError('ERR-SUG-NOTICE-OUTDATED');
-      await r.aiConsents.grant(userId, 'SUGGESTIONS', version, deps.clock.nowIsoTimestamp());
-      const found = await r.aiConsents.find(userId, 'SUGGESTIONS', version);
+      await grantUnifiedAiConsent(deps, r, userId); // E1 (alias DEPRECADO): solo `ai-1` concede, y concede el consentimiento unico
+      const found = await r.aiConsents.find(userId, 'AI', version);
       return { purpose: 'SUGGESTIONS', noticeVersion: version, granted: found !== null, grantedAt: found?.grantedAt ?? null };
     });
   }
@@ -275,7 +282,29 @@ export class WithdrawSuggestionsConsentUseCase {
 
   async execute(userId: string, input: unknown): Promise<SuggestionsConsentView> {
     consentBody(input);
-    await this.deps.uow.runInTransaction((r) => r.aiConsents.withdraw(userId, 'SUGGESTIONS'));
+    // E1 (alias DEPRECADO): el retiro por pantalla retira el consentimiento unico COMPLETO (historial, escenas, derivados de sugerencias).
+    const keys = await this.deps.uow.runInTransaction((r) => withdrawUnifiedAiConsent(this.deps, r, userId));
+    await purgeObjects(this.deps, keys, { keepRowIfAbsent: true });
     return { purpose: 'SUGGESTIONS', noticeVersion: SUGGESTIONS_NOTICE_VERSION, granted: false, grantedAt: null };
+  }
+}
+
+/**
+ * `DELETE /api/suggestions/mine/{suggestionId}` (`suggestions` 0.6.0, REQ-SUG22-018, C5.3; derecho de supresion): el usuario borra una sugerencia PROPIA (texto y vector). Se reconcilia el grupo en la misma transaccion: sin autores
+ * se borra completo (con `embedding` y titulos; los autores de grupos fusionados cuentan); con otros autores se anulan `embedding` y titulo generado y se conserva el texto ajeno y `public_title`. 404 uniforme si no existe o no es
+ * propia (INV-022-002); responde igual con la funcion apagada o sin consentimiento de IA (no es un uso de IA). Auditoria: solo evento y refs (INV-022-016).
+ */
+export class DeleteMySuggestionUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, suggestionId: string): Promise<void> {
+    const { deps } = this;
+    await deps.uow.runInTransaction(async (r) => {
+      const found = await r.suggestions.find(suggestionId);
+      if (found === null || found.userId !== userId) throw new SuggestionsDisabledError(); // 404 uniforme del servidor (text/plain), igual que una ruta inexistente
+      await r.suggestions.deleteById(suggestionId);
+      await reconcileSuggestionGroups(r, [found.groupId]);
+      await recordAiAudit(deps, r, { executorUserId: userId, subjectUserId: userId, event: 'AI_SUGGESTION_DELETED', detail: { suggestionRef: aiOpaqueRef(deps, suggestionId) } });
+    });
   }
 }

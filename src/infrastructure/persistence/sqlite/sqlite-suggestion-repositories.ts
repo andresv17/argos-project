@@ -141,6 +141,9 @@ export function sqliteSuggestionRepository(db: SqliteDatabase): SuggestionReposi
     async countInGroup(groupId) {
       return inGroup.get(groupId)?.n ?? 0;
     },
+    async deleteById(id) {
+      db.prepare('DELETE FROM suggestions WHERE id = ?').run(id);
+    },
     async find(id) {
       const row = byId.get(id);
       return row === undefined ? null : toSuggestion(row);

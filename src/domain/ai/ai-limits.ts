@@ -16,6 +16,11 @@ export const AI_REFUSAL_CAP_FACTOR = 3;
 export const AI_SUMMARY_MAX_CHARS = 12_000;
 export const AI_SUMMARY_MAX_ITEMS_PER_LIST = 12;
 export const AI_ANSWER_MAX_CHARS = 4000;
+/** Historial del asistente en servidor (E1, D22-17; admin 1.13.0): N turnos por (usuario, mascota) y D dias, lo primero; defectos y rangos cerrados. */
+export const AI_HISTORY_MAX_TURNS_DEFAULT = 10;
+export const AI_HISTORY_MAX_TURNS_RANGE = { min: 1, max: 50 } as const;
+export const AI_HISTORY_RETENTION_DAYS_DEFAULT = 30;
+export const AI_HISTORY_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
 /** Retencion de `ai_usage` (REQ-IAD22-007, D22-14): 35 dias; el mantenimiento borra lo anterior. */
 export const AI_USAGE_RETENTION_DAYS = 35;
 /** Dia civil de la cuota (D22-09). */

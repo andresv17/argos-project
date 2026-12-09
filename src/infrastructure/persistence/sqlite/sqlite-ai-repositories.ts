@@ -4,6 +4,7 @@
  *
  * @implements REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-004, INV-022-009, INV-ARCH-005
  */
+import type { AssistantTurnRepository, AssistantTurnRow } from '../../../application/ports/ai-assistant-turns.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from '../../../application/ports/ai-usage.port.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';
 
@@ -57,6 +58,63 @@ export function sqliteAiConsentRepository(db: SqliteDatabase): AiConsentReposito
     },
     async withdraw(userId, purpose) {
       remove.run(userId, purpose);
+    },
+  };
+}
+
+interface TurnDbRow {
+  id: string;
+  user_id: string;
+  pet_id: string;
+  question: string;
+  answer: string;
+  refused: number;
+  created_at: string;
+}
+const toTurn = (r: TurnDbRow): AssistantTurnRow => ({ id: r.id, userId: r.user_id, petId: r.pet_id, question: r.question, answer: r.answer, refused: r.refused === 1, createdAt: r.created_at });
+
+/** Historial del asistente (E1, T3435; migracion 0060). SQL parametrizado; el texto solo vive en esta tabla. */
+export function sqliteAiAssistantTurnRepository(db: SqliteDatabase): AssistantTurnRepository {
+  const insert = db.prepare('INSERT INTO ai_assistant_turns (id, user_id, pet_id, question, answer, refused, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const recent = db.prepare<[string, string, string, number], TurnDbRow>(
+    'SELECT * FROM (SELECT * FROM ai_assistant_turns WHERE user_id = ? AND pet_id = ? AND created_at >= ? ORDER BY created_at DESC, id DESC LIMIT ?) ORDER BY created_at ASC, id ASC',
+  );
+  const trim = db.prepare(
+    'DELETE FROM ai_assistant_turns WHERE user_id = ? AND pet_id = ? AND (created_at < ? OR id NOT IN (SELECT id FROM ai_assistant_turns WHERE user_id = ? AND pet_id = ? AND created_at >= ? ORDER BY created_at DESC, id DESC LIMIT ?))',
+  );
+  const byPair = db.prepare('DELETE FROM ai_assistant_turns WHERE user_id = ? AND pet_id = ?');
+  const byUser = db.prepare('DELETE FROM ai_assistant_turns WHERE user_id = ?');
+  const byPet = db.prepare('DELETE FROM ai_assistant_turns WHERE pet_id = ?');
+  const purge = db.prepare('DELETE FROM ai_assistant_turns WHERE created_at < ?');
+  const pets = db.prepare<[string], { pet_id: string }>('SELECT DISTINCT pet_id FROM ai_assistant_turns WHERE user_id = ?');
+  const users = db.prepare<[string], { user_id: string }>('SELECT DISTINCT user_id FROM ai_assistant_turns WHERE pet_id = ?');
+  return {
+    async insert(row) {
+      insert.run(row.id, row.userId, row.petId, row.question, row.answer, row.refused ? 1 : 0, row.createdAt);
+    },
+    async listRecent(userId, petId, sinceIso, limit) {
+      return recent.all(userId, petId, sinceIso, limit).map(toTurn);
+    },
+    async trimPair(userId, petId, sinceIso, keep) {
+      return trim.run(userId, petId, sinceIso, userId, petId, sinceIso, keep).changes;
+    },
+    async deleteByUserPet(userId, petId) {
+      return byPair.run(userId, petId).changes;
+    },
+    async deleteByUser(userId) {
+      return byUser.run(userId).changes;
+    },
+    async deleteByPet(petId) {
+      return byPet.run(petId).changes;
+    },
+    async purgeBefore(sinceIso) {
+      return purge.run(sinceIso).changes;
+    },
+    async listPetIdsOfUser(userId) {
+      return pets.all(userId).map((r) => r.pet_id);
+    },
+    async listUserIdsOfPet(petId) {
+      return users.all(petId).map((r) => r.user_id);
     },
   };
 }

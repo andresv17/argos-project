@@ -1141,6 +1141,14 @@ export const ERROR_CATALOG = {
     "detailTemplate": "Tu rol de administracion no permite gestionar sugerencias.",
     "requirementRef": "REQ-SUG22-012"
   },
+  "ERR-SUG-AI-CONSENT-REQUIRED": {
+    "type": "urn:argos:error:ERR-SUG-AI-CONSENT-REQUIRED",
+    "status": 403,
+    "title": "Consentimiento de IA requerido para enviar sugerencias",
+    "invariantRef": "REQ-SUG22-004",
+    "detailTemplate": "Para enviar una sugerencia necesitas activar las funciones de IA: las sugerencias se clasifican y agrupan con inteligencia artificial.",
+    "requirementRef": "REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-017, REQ-SUG22-018, REQ-SUG22-012, REQ-IAD22-020, INV-022-006, INV-022-015, ERR-SUG-AI-CONSENT-REQUIRED"
+  },
   "ERR-SUG-CLEANUP-NOT-CONFIRMED": {
     "type": "urn:argos:error:ERR-SUG-CLEANUP-NOT-CONFIRMED",
     "status": 422,

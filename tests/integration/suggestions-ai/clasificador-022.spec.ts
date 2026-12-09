@@ -31,7 +31,7 @@ interface Setup {
 async function setup(opts: { realDriver?: boolean; assistant?: AiAssistantPort; embedding?: FakeEmbedding; noEmbedding?: boolean; embeddingLocal?: boolean } = {}): Promise<Setup> {
   const assistant = new FakeAiAssistant({ capturePayloads: true });
   const embedding = opts.embedding ?? new FakeEmbedding({ capturePayloads: true });
-  const ai: AiServices = { assistant: opts.assistant ?? assistant, ...(opts.noEmbedding === true ? {} : { embedding }), ...(opts.embeddingLocal === true ? { embeddingLocal: true } : {}), realDriver: opts.realDriver ?? false, noticeVersion: 'assistant-2', timeoutSeconds: 8 };
+  const ai: AiServices = { assistant: opts.assistant ?? assistant, ...(opts.noEmbedding === true ? {} : { embedding }), ...(opts.embeddingLocal === true ? { embeddingLocal: true } : {}), realDriver: opts.realDriver ?? false, noticeVersion: 'ai-1', timeoutSeconds: 8 };
   api = await createApi(canonicalState(), { ai });
   await api.deps.uow.runInTransaction(async (r) => {
     await r.adminParameters.compareAndSet('suggestions.enabled', 'prueba', { value: 'true', updatedAt: NOW }, await r.adminParameters.find('suggestions.enabled'));
@@ -40,19 +40,19 @@ async function setup(opts: { realDriver?: boolean; assistant?: AiAssistantPort; 
   });
   return { andres: await api.login('andres'), maria: await api.login('maria.v'), assistant, embedding };
 }
-const consent = (cookie: string) => api.call('POST', '/api/suggestions/consent', { cookie, body: { noticeVersion: 'suggestions-2' }, csrf: true, contract: false });
+const consent = (cookie: string) => api.call('POST', '/api/suggestions/consent', { cookie, body: { noticeVersion: 'ai-1' }, csrf: true, contract: false });
 const send = (cookie: string, text: string) => api.call('POST', '/api/suggestions', { cookie, body: { text }, csrf: true, contract: false });
 const groups = () => api.deps.uow.runInTransaction((r) => r.suggestionGroups.listByStatuses(['Pending Review', 'Planned', 'In Progress', 'Duplicate / Grouped', 'Done', 'Declined']));
 const analysis = (r: { json: unknown }): string => (r.json as { analysis: string }).analysis;
 
 describe('clasificador F2 con fake', () => {
-  it('sin consentimiento vigente: sin llamadas, NOT_ANALYZED, Otro / grupo propio / UNCLASSIFIED', async () => {
+  it('[E1, REQ-SUG22-017] sin consentimiento de IA vigente: 403 ERR-SUG-AI-CONSENT-REQUIRED, nada se guarda, sin llamadas al proveedor ni consumo de cupo', async () => {
     const s = await setup();
     const r = await send(s.andres, 'Quiero un boton para exportar');
-    expect([r.status, analysis(r)]).toEqual([201, 'NOT_ANALYZED']);
+    expect([r.status, (r.json as { code?: string }).code]).toEqual([403, 'ERR-SUG-AI-CONSENT-REQUIRED']);
     expect(s.embedding.calls).toHaveLength(0);
     expect(s.assistant.calls).toHaveLength(0);
-    expect(await groups()).toMatchObject([{ category: 'Otro', classificationStatus: 'UNCLASSIFIED', embedding: null }]);
+    expect(await groups()).toHaveLength(0);
   });
 
   it('[REQ-SUG22-004] con consentimiento: ANALYZED, categoría del catálogo, título corto y vector guardado; la carga útil solo trae el texto (sin nombre, correo ni ids)', async () => {

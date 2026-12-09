@@ -82,6 +82,9 @@ export function memorySuggestionRepository(state: SuggestionMemoryState): Sugges
       state.suggestions = [];
       return gone.map((r) => r.groupId);
     },
+    async deleteById(id) {
+      state.suggestions = rows().filter((r) => r.id !== id);
+    },
     async countInGroup(groupId) {
       return rows().filter((r) => r.groupId === groupId).length;
     },

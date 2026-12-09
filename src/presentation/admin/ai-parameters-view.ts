@@ -17,6 +17,8 @@ export const AI_KEYS = [
   'ai.usd_alert_threshold',
   'ai.cost_input_micro_usd_per_mtok',
   'ai.cost_output_micro_usd_per_mtok',
+  'ai.owner.history_max_turns',
+  'ai.owner.history_retention_days',
 ] as const satisfies readonly ParameterKey[];
 export type AiKey = (typeof AI_KEYS)[number];
 export const isAiKey = (key: string): key is AiKey => (AI_KEYS as readonly string[]).includes(key);
@@ -46,6 +48,8 @@ export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, Field
   'ai.monthly_usd_cap': { heading: 'Tope mensual de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
   'ai.usd_alert_threshold': { heading: 'Alerta de gasto', label: 'Alerta al llegar a este porcentaje del tope', help: 'Se avisa cuando el gasto estimado alcanza este porcentaje del tope mensual.', kind: 'integer' },
   'ai.cost_input_micro_usd_per_mtok': { heading: 'Tarifa estimada de entrada', label: 'Tarifa de entrada (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
+  'ai.owner.history_max_turns': { heading: 'Mensajes que se recuerdan por mascota', label: 'Mensajes guardados por persona y mascota', help: 'Cada persona conserva como máximo este número de preguntas con sus respuestas por mascota (de 1 a 50). Bajar el valor borra el historial más antiguo de las personas.', kind: 'integer' },
+  'ai.owner.history_retention_days': { heading: 'Días que se conserva el historial', label: 'Días de conservación del historial', help: 'Pasado este número de días cada conversación se borra sola (de 1 a 365). Bajar el valor borra el historial más antiguo de las personas.', kind: 'integer' },
   'ai.cost_output_micro_usd_per_mtok': { heading: 'Tarifa estimada de salida', label: 'Tarifa de salida (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
 };
 
@@ -61,6 +65,8 @@ export const AI_KEY_LABEL: Readonly<Record<AiKey, string>> = {
   'ai.usd_alert_threshold': AI_FIELD['ai.usd_alert_threshold'].heading,
   'ai.cost_input_micro_usd_per_mtok': AI_FIELD['ai.cost_input_micro_usd_per_mtok'].heading,
   'ai.cost_output_micro_usd_per_mtok': AI_FIELD['ai.cost_output_micro_usd_per_mtok'].heading,
+  'ai.owner.history_max_turns': AI_FIELD['ai.owner.history_max_turns'].heading,
+  'ai.owner.history_retention_days': AI_FIELD['ai.owner.history_retention_days'].heading,
 };
 
 /** Patrón de código del modelo (espejo de `AI_MODEL_PATTERN`; el servidor es la autoridad). */
@@ -125,6 +131,7 @@ export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly 
 /** Grupos de la tarjeta unificada (mismo patrón de bloques que «Generación de escenas»). */
 export const AI_GROUPS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly summary: string; readonly keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> }> = [
   { id: 'quotas', title: 'Cupos', summary: 'Preguntas por persona y tope diario de la plataforma.', keys: ['ai.owner.daily_quota', 'ai.global_daily_cap'] },
+  { id: 'history', title: 'Historial', summary: 'Cuánto se conserva la conversación de cada persona con el asistente. Bajar un valor borra historial de las personas.', keys: ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] },
   { id: 'models', title: 'Modelo', summary: 'Modelo del asistente.', keys: ['ai.model'] },
   { id: 'spend', title: 'Gasto', summary: 'Tope mensual, alerta y tarifas estimadas.', keys: ['ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] },
 ];

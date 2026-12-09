@@ -15,9 +15,9 @@ import { ShellHeader } from '../../../src/presentation/web/pages/AppShell.tsx';
 import { SuggestionsApiError, createSuggestionsApi, type SuggestionsConfigData } from '../../../src/presentation/web/suggestions-api.ts';
 import * as V from '../../../src/presentation/web/suggestions-view.ts';
 
-const CONFIG: SuggestionsConfigData = { headerText: 'Uno de nuestros operadores tomará tu requerimiento (a cambio de pollito)', headerPhotoUrl: 'https://media.example/suggestions/header.jpg?sig=1', textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, resetsAt: '2026-12-09T05:00:00.000Z', noticeVersion: 'suggestions-2' };
+const CONFIG: SuggestionsConfigData = { headerText: 'Uno de nuestros operadores tomará tu requerimiento (a cambio de pollito)', headerPhotoUrl: 'https://media.example/suggestions/header.jpg?sig=1', textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, resetsAt: '2026-12-09T05:00:00.000Z', noticeVersion: 'ai-1' };
 const noop = (): void => undefined;
-const consent = (over: Partial<NonNullable<SuggestionsViewProps['consent']>> = {}): NonNullable<SuggestionsViewProps['consent']> => ({ granted: false, busy: false, error: null, noticeOutdated: false, confirmWithdraw: false, onAccept: noop, onAskWithdraw: noop, onConfirmWithdraw: noop, onCancelWithdraw: noop, ...over });
+const consent = (over: Partial<NonNullable<SuggestionsViewProps['consent']>> = {}): NonNullable<SuggestionsViewProps['consent']> => ({ granted: false, busy: false, error: null, noticeOutdated: false, onAccept: noop, ...over });
 const base: SuggestionsViewProps = { idPrefix: 'sug', phase: 'READY', config: CONFIG, text: '', onText: noop, fieldError: null, failure: null, pending: false, sent: null, quota: { kind: 'OPEN' }, consent: consent({ granted: true }), mine: [], roadmap: [], onSubmit: noop, onRetry: noop, onAnother: noop, onReload: noop };
 const render = (over: Partial<SuggestionsViewProps> = {}): string => renderToStaticMarkup(h(SuggestionsView, { ...base, ...over }));
 const nav = (suggestionsEnabled: boolean): string => renderToStaticMarkup(h(MemoryRouter, {}, h(ShellHeader, { displayName: 'Ana', pendingRequests: 0, suggestionsEnabled, onLogout: noop })));
@@ -159,53 +159,55 @@ describe('T3315 confirmación con el personaje [REQ-SUG22-003, REQ-SUG22-013]', 
   });
 });
 
-describe('T3315 aviso suggestions-2 y consentimiento [REQ-SUG22-005, INV-022-005]', () => {
-  it('versión vigente suggestions-2 y aviso corto §6.1: dos líneas, enlaces legales, sin plazos ni vector', () => {
-    expect(V.SUGGESTIONS_NOTICE_VERSION).toBe('suggestions-2');
+describe('T3315 (E1) consentimiento unico de IA: Sugerencias no tiene aviso ni retiro propios [REQ-SUG22-005, REQ-SUG22-017, INV-022-015]', () => {
+  it('version vigente ai-1 (aviso unificado) y, sin consentimiento, solo la razon de §3 + enlaces legales + «Activar funciones de IA» (sin aviso propio)', () => {
+    expect(V.SUGGESTIONS_NOTICE_VERSION).toBe('ai-1');
     const html = render({ consent: consent({ granted: false }) });
-    expect(html).toContain('Antes de empezar: aviso de privacidad');
-    expect(html).toContain('Para clasificar tu sugerencia, Tipi envía su texto, sin tu nombre ni tu correo, a Google (Vertex AI), y la guarda para el equipo de Tipi.');
-    expect(html).toContain('Si no aceptas, puedes enviarla igual; solo no se analiza con IA. Más detalle en los');
+    expect(html).toContain('Para enviar una sugerencia necesitas activar las funciones de IA. Tus sugerencias se clasifican y agrupan con inteligencia artificial para que el equipo las atienda mejor.');
+    expect(html).toContain('Las sugerencias se clasifican y agrupan con inteligencia artificial, por eso necesitas activar las funciones de IA. Más detalle en los');
+    expect(html).toContain('Activar funciones de IA');
     expect(html).toContain('href="/terminos"');
     expect(html).toContain('href="/privacidad"');
-    expect(html).not.toMatch(/vector|12 meses|14 días|30 días|6 horas|descarga/i);
-    expect(html).not.toMatch(/veterinario/i);
+    expect(html).not.toContain('Antes de empezar: aviso de privacidad');
+    expect(html).not.toContain('puedes enviarla igual');
+    expect(html).not.toContain('No, enviar sin análisis con IA');
     expect(html).not.toContain('PENDIENTE');
   });
-  it('[orden de Neo 022] sin consentimiento de IA: botón de aceptar, caja y «Enviar» DESHABILITADOS y texto claro de aceptar primero el aviso', () => {
+  it('[orden de Neo 022] sin consentimiento de IA: caja y «Enviar» DESHABILITADOS con la razon visible (el servidor es la autoridad: 403)', () => {
     const html = render({ consent: consent({ granted: false }) });
-    expect(html).toContain(V.SUGGESTIONS_NOTICE_ACCEPT);
-    expect(html).not.toContain(V.SUGGESTIONS_WITHDRAW);
     expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
     expect(html).toContain(V.SUGGESTION_CONSENT_FIRST);
-    expect(V.SUGGESTION_CONSENT_FIRST).toMatch(/acepta el aviso de IA/);
+    expect(V.SUGGESTION_CONSENT_FIRST).toMatch(/necesitas activar las funciones de IA/);
   });
-  it('[orden de Neo 022] con consentimiento otorgado: caja y «Enviar» activos y sin el texto de aceptar primero', () => {
+  it('[orden de Neo 022] con consentimiento otorgado: caja y «Enviar» activos, sin bloque de consentimiento y SIN boton de retiro (vive en Mi perfil)', () => {
     const html = render({ consent: consent({ granted: true }) });
     expect(html).not.toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).not.toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
     expect(html).not.toContain(V.SUGGESTION_CONSENT_FIRST);
+    expect(html).not.toContain('Retirar mi consentimiento');
+    expect(html).not.toContain('Aviso de privacidad');
   });
   it('[orden de Neo 022] la tarjeta del operador no limita el mensaje con max-w-prose (aprovecha el ancho)', () => {
     const html = render({ sent: { id: 'i', createdAt: 'c', operator: { name: 'Mara', photoUrl: null, message: 'Mensaje largo del operador.' }, analysis: 'NOT_ANALYZED' as const, dailyRemaining: 1, pendingRemaining: 4 } });
     expect(html).toContain('data-testid="operator-card"');
     expect(html).not.toContain('max-w-prose');
   });
-  it('con consentimiento: sin aviso repetido, sin desplegable de plazos (pasó a las páginas legales) y «Retirar mi consentimiento»', () => {
-    const html = render({ consent: consent({ granted: true }) });
-    expect(html).toContain(V.SUGGESTIONS_CONSENT_ON);
-    expect(html).not.toContain('Cuánto tiempo se conservan tus datos');
-    expect(html).toContain(V.SUGGESTIONS_WITHDRAW);
-    expect(html).not.toContain(V.SUGGESTIONS_NOTICE_ACCEPT);
-  });
-  it('confirmar el retiro: grupo con texto y botones; aviso desactualizado pide recargar y no deja aceptar', () => {
-    const w = render({ consent: consent({ granted: true, confirmWithdraw: true }) });
-    expect(w).toContain(V.SUGGESTIONS_WITHDRAW_CONFIRM_BODY);
-    expect(w).toContain(V.SUGGESTIONS_WITHDRAW_CONFIRM_YES);
+  it('aviso desactualizado pide recargar y no deja aceptar', () => {
     const o = render({ consent: consent({ noticeOutdated: true }) });
     expect(o).toContain('Recarga la página');
-    expect(o).toMatch(/<button[^>]*\sdisabled=""[^>]*>Acepto el análisis/);
+  });
+  it('el error 403 ERR-SUG-AI-CONSENT-REQUIRED se traduce a la razon de §3 (sin codigos)', () => {
+    const out = V.sendFailureView(new SuggestionsApiError('ERR-SUG-AI-CONSENT-REQUIRED', 403), { dailyLimit: 2, pendingCap: 5 });
+    expect(out).toEqual({ kind: 'CONSENT', text: 'Para enviar una sugerencia necesitas activar las funciones de IA. Tus sugerencias se clasifican y agrupan con inteligencia artificial para que el equipo las atienda mejor.' });
+  });
+  it('«Mis sugerencias»: «Borrar» con confirmacion en linea (borrado propio, REQ-SUG22-018)', () => {
+    const mine = [{ id: 'a1', text: 'mi texto', createdAt: 'c', status: 'Pending Review' as const }];
+    const closed = render({ mine, deleting: { confirmId: null, busy: false, error: null, onAsk: noop, onCancel: noop, onConfirm: noop } });
+    expect(closed).toContain('>Borrar<');
+    const open = render({ mine, deleting: { confirmId: 'a1', busy: false, error: null, onAsk: noop, onCancel: noop, onConfirm: noop } });
+    expect(open).toContain('¿Borrar esta sugerencia?');
+    expect(open).toContain('Sí, borrar');
   });
 });
 
@@ -275,13 +277,14 @@ describe('T3315 cliente HTTP [INV-AUTH-007, REQ-SUG22-010]', () => {
     r = api(json({ id: 'i', createdAt: 'c', operator: { name: 'Mara', photoUrl: null, message: 'm' }, analysis: 'NOT_ANALYZED', dailyRemaining: 1, pendingRemaining: 4 }, 201));
     await r.a.send('hola');
     expect(call(r.spy)).toMatchObject({ url: '/api/suggestions', method: 'POST', body: JSON.stringify({ text: 'hola' }) });
-    r = api(json({ purpose: 'SUGGESTIONS', noticeVersion: 'suggestions-2', granted: true, grantedAt: 't' }));
-    expect((await r.a.grantConsent('suggestions-2')).granted).toBe(true);
-    expect(call(r.spy)).toMatchObject({ url: '/api/suggestions/consent', method: 'POST', body: JSON.stringify({ noticeVersion: 'suggestions-2' }) });
-    await r.a.withdrawConsent('suggestions-2');
-    expect(call(r.spy, 1)).toMatchObject({ url: '/api/suggestions/consent/withdraw', method: 'POST' });
+    r = api(json({ purpose: 'SUGGESTIONS', noticeVersion: 'ai-1', granted: true, grantedAt: 't' }));
+    expect((await r.a.grantConsent('ai-1')).granted).toBe(true);
+    expect(call(r.spy)).toMatchObject({ url: '/api/suggestions/consent', method: 'POST', body: JSON.stringify({ noticeVersion: 'ai-1' }) });
     await r.a.getConsent();
-    expect(call(r.spy, 2)).toMatchObject({ url: '/api/suggestions/consent', method: 'GET' });
+    expect(call(r.spy, 1)).toMatchObject({ url: '/api/suggestions/consent', method: 'GET' });
+    r = api(new Response(null, { status: 204 }));
+    await r.a.deleteMine('a1');
+    expect(call(r.spy)).toMatchObject({ url: '/api/suggestions/mine/a1', method: 'DELETE', headers: { 'X-Argos-Request': '1' } });
   });
   it('404 sin problema = función apagada (código propio); 429 conserva solo code, limit y resetsAt', async () => {
     await expect(api(new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain' } })).a.config()).rejects.toMatchObject({ code: 'SUGGESTIONS-DISABLED', status: 404 });

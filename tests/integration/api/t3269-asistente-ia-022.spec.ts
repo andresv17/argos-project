@@ -112,7 +112,7 @@ describe('T3269 pregunta, rechazo de dominio y guardia local [REQ-IAD22-001..003
     await s.consent(s.andres);
     const r = await s.ask(s.andres, '¿Cuánto pesa?');
     expect(r.status).toBe(200);
-    expect(Object.keys(bodyOf(r)).sort()).toEqual(['answer', 'refused', 'remainingQuota']);
+    expect(Object.keys(bodyOf(r)).sort()).toEqual(['answer', 'refused', 'remainingQuota', 'turn']); // 0.4.0 (E1): turn = turno guardado
     expect(bodyOf(r)['refused']).toBe(false);
     expect(bodyOf(r)['remainingQuota']).toBe(19);
     expect(r.headers['cache-control']).toBe('no-store');
@@ -143,12 +143,16 @@ describe('T3269 pregunta, rechazo de dominio y guardia local [REQ-IAD22-001..003
     const fourth = await s.ask(s.andres, 'cuéntame un chiste');
     expect([fourth.status, problemOf(fourth).code, bodyOf(fourth)['scope'], s.fake.calls.length]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 'USER', 3]);
   });
-  it('[REQ-IAD22-009] los turnos previos (<= 6) viajan como datos delimitados; mas de 6 es 422 ERR-SCHEMA-VALIDATION-FAILED', async () => {
+  it('[REQ-IAD22-009, E1] el cuerpo turns es OBSOLETO: se valida (mas de 6 = 422) pero se IGNORA; el contexto sale de los turnos guardados en BD, delimitados como datos', async () => {
     const s = await setup();
     await s.consent(s.andres);
     const turns = Array.from({ length: 6 }, (_, i) => ({ question: `previa ${i}`, answer: `resp ${i}` }));
     expect((await s.ask(s.andres, '¿Cuánto pesa?', { turns })).status).toBe(200);
-    expect(s.fake.calls[0]!.user).toContain('<TURNOS>');
+    expect(s.fake.calls[0]!.user).not.toContain('<TURNOS>'); // sin historial guardado, el turns del cuerpo no entra al prompt
+    expect(s.fake.calls[0]!.user).not.toContain('previa 0');
+    expect((await s.ask(s.andres, 'otra consulta sobre mi mascota', {})).status).toBe(200);
+    expect(s.fake.calls[1]!.user).toContain('<TURNOS>'); // el primer turno ya se guardo en el servidor
+    expect(s.fake.calls[1]!.user).toContain('¿Cuánto pesa?');
     const seven = await s.ask(s.andres, 'hola', { turns: [...turns, { question: 'x', answer: 'y' }] });
     expect([seven.status, problemOf(seven).code]).toEqual([422, 'ERR-SCHEMA-VALIDATION-FAILED']);
   });

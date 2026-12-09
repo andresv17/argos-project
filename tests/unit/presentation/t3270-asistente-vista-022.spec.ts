@@ -19,14 +19,13 @@ import {
   quotaExhaustedTexts,
   quotaLine,
   refusalTexts,
-  trimTurns,
   validateDraft,
 } from '../../../src/presentation/web/assistant-view.ts';
 
-describe('T3270 aviso corto aprobado (assistant-2, ai-notice-retention.md §6.1)', () => {
-  it('[§6.3] la version es assistant-2 y coincide con la del servidor', () => {
-    expect(ASSISTANT_NOTICE_VERSION).toBe('assistant-2');
-    expect(readFileSync('src/domain/ai/ai-notice.ts', 'utf8')).toContain("AI_NOTICE_VERSION = 'assistant-2'");
+describe('T3270 aviso corto del asistente del VETERINARIO por enlace (sin cambios) y version del aviso unico (E1)', () => {
+  it('[E1, D22-19] la version es ai-1 (aviso unificado) y coincide con la del servidor', () => {
+    expect(ASSISTANT_NOTICE_VERSION).toBe('ai-1');
+    expect(readFileSync('src/domain/ai/ai-notice.ts', 'utf8')).toContain("AI_NOTICE_VERSION = 'ai-1'");
   });
 
   it('[§6.1] el aviso son dos lineas exactas con enlaces a Terminos y Privacidad', () => {
@@ -107,14 +106,10 @@ describe('T3270 errores del servidor sin jerga ni códigos', () => {
   });
 });
 
-describe('T3270 turnos solo de memoria (REQ-IAD22-014, INV-022-007)', () => {
-  const turn = (n: number, refused = false) => ({ question: `p${n}`, answer: `r${n}`, refused });
-  it('al servidor viajan los 6 últimos turnos y NUNCA los rechazados', () => {
-    const all = [...Array.from({ length: 8 }, (_, i) => turn(i)), turn(99, true)];
-    const sent = trimTurns(all);
-    expect(sent).toHaveLength(6);
-    expect(sent.map((t) => t.question)).toEqual(['p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
-    expect(sent.every((t) => Object.keys(t).sort().join() === 'answer,question')).toBe(true);
+describe('T3270 historial del servidor y validacion de la pregunta (REQ-IAD22-014, INV-022-012)', () => {
+  it('el cliente no envia turnos: `trimTurns` ya no existe (el contexto sale del historial guardado en el servidor)', async () => {
+    const mod = (await import('../../../src/presentation/web/assistant-view.ts')) as Record<string, unknown>;
+    expect(mod['trimTurns']).toBeUndefined();
   });
   it('la pregunta se valida antes de enviar: 1..500 caracteres tras recortar, sin caracteres de control', () => {
     expect(validateDraft('  ¿Cómo va su peso?  ')).toEqual({ ok: true, question: '¿Cómo va su peso?' });

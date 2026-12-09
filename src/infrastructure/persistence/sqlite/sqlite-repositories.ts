@@ -31,7 +31,7 @@ import { validateUserPublicProfile, type AuditEntry } from '../../../generated/v
 import { orderPetsForSummary } from '../../../domain/summary/clinical-summary.ts';
 import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
-import { sqliteAiConsentRepository, sqliteAiUsageRepository } from './sqlite-ai-repositories.ts';
+import { sqliteAiAssistantTurnRepository, sqliteAiConsentRepository, sqliteAiUsageRepository } from './sqlite-ai-repositories.ts';
 import { sqliteSuggestionGroupRepository, sqliteSuggestionOperatorRepository, sqliteSuggestionRepository } from './sqlite-suggestion-repositories.ts';
 import { sqliteSceneConsentRepository, sqliteSceneRepository } from './sqlite-scene-repositories.ts';
 import { adminCredentialRepository, adminProfileRepository } from './sqlite-admin-credential-repository.ts';
@@ -1418,6 +1418,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     sceneEmailQuota: sqliteSceneEmailQuotaRepository(db),
     aiUsage: sqliteAiUsageRepository(db),
     aiConsents: sqliteAiConsentRepository(db),
+    aiAssistantTurns: sqliteAiAssistantTurnRepository(db),
     suggestionGroups: sqliteSuggestionGroupRepository(db),
     suggestions: sqliteSuggestionRepository(db),
     suggestionOperators: sqliteSuggestionOperatorRepository(db),

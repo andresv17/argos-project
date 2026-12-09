@@ -87,7 +87,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Es opcional y requiere tu consentimiento explícito, descrito en la política de privacidad (proveedores, datos enviados y cuándo). Los dos proveedores (Vertex AI y Gemini Developer API) los opera Tipi con sus propias credenciales; no necesitas aportar una clave. La imagen generada es una representación artística y puede contener errores o no parecerse a tu mascota. La disponibilidad de la función depende de la configuración del servicio y puede cambiar o suspenderse. Titularidad y uso de la imagen generada: pendiente de validación legal.',
+            'Es opcional y requiere tu consentimiento explícito, el consentimiento único de funciones de IA (Escena, Asistente y Sugerencias), que das con la casilla del registro o después y que puedes activar o retirar cuando quieras en «Mi perfil › Inteligencia artificial»; está descrito en la política de privacidad (proveedores, datos enviados y cuándo). Los dos proveedores (Vertex AI y Gemini Developer API) los opera Tipi con sus propias credenciales; no necesitas aportar una clave. La imagen generada es una representación artística y puede contener errores o no parecerse a tu mascota. La disponibilidad de la función depende de la configuración del servicio y puede cambiar o suspenderse. Titularidad y uso de la imagen generada: pendiente de validación legal.',
           ],
         },
       ],
@@ -98,7 +98,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'El asistente de IA y el análisis con IA de las sugerencias son opcionales y requieren tu consentimiento. Las respuestas del asistente son orientativas y no sustituyen al veterinario. El tratamiento y la conservación de los datos se describen en la sección 12 de la política de privacidad.',
+            'Las funciones de IA (Escena, Asistente y Sugerencias) son opcionales: se activan o se retiran con el consentimiento único de «Mi perfil › Inteligencia artificial». Las respuestas del asistente son orientativas y las imágenes de la escena son una representación artística; ninguna sustituye al veterinario. El tratamiento y la conservación de los datos se describen en la sección 12 de la política de privacidad.',
           ],
         },
       ],

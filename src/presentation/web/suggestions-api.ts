@@ -69,7 +69,8 @@ export interface SuggestionsApi {
   send(text: string): Promise<SuggestionSentData>;
   getConsent(): Promise<SuggestionsConsentData>;
   grantConsent(noticeVersion: string): Promise<SuggestionsConsentData>;
-  withdrawConsent(noticeVersion: string): Promise<SuggestionsConsentData>;
+  /** Borrado propio (0.6.0): 204; texto y vector de la sugerencia. */
+  deleteMine(id: string): Promise<void>;
   /** Mis sugerencias (primera página, las más recientes): texto, fecha y estado del grupo efectivo. */
   mine(): Promise<readonly MySuggestionData[]>;
   roadmap(): Promise<readonly RoadmapItemData[]>;
@@ -174,8 +175,8 @@ export function createSuggestionsApi(fetchImpl: typeof fetch = (...args) => fetc
     async grantConsent(noticeVersion) {
       return read(await send('/suggestions/consent', 'POST', { noticeVersion }), parseConsent);
     },
-    async withdrawConsent(noticeVersion) {
-      return read(await send('/suggestions/consent/withdraw', 'POST', { noticeVersion }), parseConsent);
+    async deleteMine(id) {
+      await send(`/suggestions/mine/${encodeURIComponent(id)}`, 'DELETE');
     },
     async mine() {
       return read(await send('/suggestions/mine?limit=10', 'GET'), parseMine);

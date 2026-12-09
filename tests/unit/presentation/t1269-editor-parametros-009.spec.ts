@@ -46,7 +46,7 @@ const promoSources = { ...ALBUM, key: 'public.promo_sources', valueType: 'STRING
 // 022 (T3271): las 9 claves ai.* cierran el catalogo (18 claves).
 const AI_KEYS = ['ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'];
 const SUG_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'];
-const VET_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt'];
+const VET_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days']; // 022 E1: +2 claves de historial
 const aiItems = [...AI_KEYS, ...SUG_KEYS, ...VET_KEYS].map((key) => ({ ...ALBUM, key, valueType: key === 'ai.owner.enabled' || key === 'ai.vet.enabled' ? 'BOOLEAN' : key === 'ai.model' || key === 'ai.embedding_model' ? 'STRING' : 'INTEGER', value: '1', default: '1', constraints: {}, lastEditedAt: null, lastEditedBy: null }));
 const CATALOG = { items: [ALBUM, ENABLED, quota, model, driver, prompt, absence, statsThreshold, promoSources, ...aiItems] };
 
@@ -61,7 +61,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('forma de las respuestas (T1269)', () => {
   it('[REQ-CFG9-001] el catálogo trae las nueve claves (D9-29: sin región; T1314: proveedor; 015: umbral de ausencia, umbral de métricas públicas y fuentes de visitas) y cada vista conserva solo los campos del contrato', () => {
     const parsed = parseParameterCatalog({ items: CATALOG.items.map((i) => ({ ...i })) });
-    expect(parsed?.map((p) => p.key)).toEqual(['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', ...AI_KEYS, ...SUG_KEYS, 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt']);
+    expect(parsed?.map((p) => p.key)).toEqual(['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', ...AI_KEYS, ...SUG_KEYS, 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days']);
     expect(parseParameterView({ ...ALBUM, extra: 'x' })).toEqual(ALBUM);
     expect(parseParameterCatalog({ items: [ALBUM] })).toBeNull();
     expect(parseParameterCatalog(null)).toBeNull();
@@ -206,7 +206,7 @@ describe('T1307 sceneImagesFit en el cliente (contrato 1.5.0)', () => {
     const out = await fetchParameterCatalog();
     expect(out.kind).toBe('OK');
     if (out.kind === 'OK') {
-      expect(out.value.params).toHaveLength(26);
+      expect(out.value.params).toHaveLength(28);
       expect(out.value.imagesFit).toEqual(FIT);
     }
   });

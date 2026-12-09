@@ -297,6 +297,8 @@ export async function eraseAccountInTransaction(
   }
   // 022 (T3268, INV-022-009, EDGE-022-006): `ai_usage` OWNER no tiene FK (clave de texto): se borra de forma explicita ANTES de la cuenta; `ai_consents` cae por la cascada de la FK.
   await repositories.aiUsage.deleteOwner(userId);
+  // 022 E1 (D22-17, INV-022-009, REQ-IAD22-018): borrado EXPLICITO del historial del asistente de la cuenta (ademas del `ON DELETE CASCADE`); la prueba de residuos lo verifica.
+  await repositories.aiAssistantTurns.deleteByUser(userId);
   // 022 (T3316, D22-14, REQ-SUG22-012): las sugerencias caen por la cascada de la FK; el grupo que se queda SIN autores (los de grupos fusionados cuentan) se borra con su embedding y titulos, en esta transaccion.
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
   await repositories.users.delete(userId);

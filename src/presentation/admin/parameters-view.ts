@@ -28,6 +28,8 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'ai.owner.system_prompt': 'Instrucciones del asistente (dueño)',
   'ai.vet.system_prompt': 'Instrucciones del asistente (veterinario)',
   'ai.owner.daily_quota': 'Preguntas por persona y día',
+  'ai.owner.history_max_turns': 'Mensajes que se recuerdan por mascota',
+  'ai.owner.history_retention_days': 'Días que se conserva el historial',
   'ai.global_daily_cap': 'Consultas de toda la plataforma por día',
   'ai.model': 'Modelo del asistente',
   'ai.embedding_model': 'Modelo de embeddings',

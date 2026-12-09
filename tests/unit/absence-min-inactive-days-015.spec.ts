@@ -17,7 +17,7 @@ const spec = () => ADMIN_PARAMETER_CATALOG[KEY];
 describe('T2073 catálogo: care.absence_min_inactive_days (REQ-ADM15-001, INV-ADM15-001)', () => {
   it('[REQ-ADM15-001] la clave está en el catálogo cerrado, después de las existentes (orden fijo), como entero escribible con rango [14, 180] y defecto 30', () => {
     expect(ADMIN_PARAMETER_KEYS).toContain(ABSENCE_KEY);
-    expect(ADMIN_PARAMETER_KEYS.at(-18)).toBe(ABSENCE_KEY); // 022 (T3271, T3312): le siguen las 9 claves ai.*, las 4 suggestions.* y las 2 ai.vet.*; 015 Bloque G (D-G1): le siguen public.stats_threshold y public.promo_sources (antes at(-1))
+    expect(ADMIN_PARAMETER_KEYS.at(-22)).toBe(ABSENCE_KEY); // 022 (T3271, T3312): le siguen las 9 claves ai.*, las 4 suggestions.* y las 2 ai.vet.*; 015 Bloque G (D-G1): le siguen public.stats_threshold y public.promo_sources (antes at(-1))
     expect(spec()).toMatchObject({ key: ABSENCE_KEY, valueType: 'INTEGER', defaultValue: '30', writable: true, constraints: { min: 14, max: 180 } });
   });
 

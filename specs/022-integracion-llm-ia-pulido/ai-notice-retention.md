@@ -107,6 +107,12 @@ Mismo bloque «Entrenamiento», «Registros del proveedor» y «Dónde se proces
 
 - **Descarga de tus datos:** «La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros. No incluye tus sugerencias, tu consentimiento ni tus contadores de uso.» (verificado en código; orden de Neo, 2026-12-07).
 
+**Propuesta `DRAFT` de la Enmienda E1 (Architect 2026-12-09, condición C3.1 de `/rama` T3432; NO vigente: el texto aprobado de arriba rige hasta la firma de Neo en T3431 y su promoción en T3447).** Al promoverse la versión `ai-1`, la línea «Copias de seguridad» de arriba (y la frase equivalente del bloque legal §6.2, punto 7: «Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días») se **sustituyen** por esta nota exacta, porque la actual sugiere un plazo contado desde el borrado:
+
+> **Copias de seguridad:** si borras tus preguntas o eliminas tu cuenta, el dato puede seguir en las copias de seguridad de la base de datos durante hasta 14 días después de ese borrado. El proveedor de la base de datos conserva además un historial de cambios de hasta 6 horas para poder recuperar la base ante un fallo. Transcurridos esos plazos, el dato ya no se conserva en Tipi ni en sus copias.
+
+No puede quedar un «se borran solas» sin esta nota (C3.2). Las líneas de «Preguntas y respuestas del asistente: no se guardan» y «Tus sugerencias» de esta sección dejan de ser ciertas con la enmienda E1 y se reemplazan por los párrafos de `ai-notice-unified.md` §1. Toda restauración de una copia reaplica los borrados posteriores (C3.3, REQ-IAD22-026, T3454).
+
 **Cierre de H-08 (orden de Neo, 2026-12-08):** los plazos de 14 días (`dumps/` en GCS), 30 días (Cloud Logging `_Default`) y 6 horas (PITR de Neon) quedan confirmados con datos reales y dejan de ser borrador. Sigue vigente: no usar «borrado total» ni «no guardamos copias»; no afirmar exportaciones, snapshots ni ramas de respaldo de Neon (no existen). La publicación en producción del driver real sigue condicionada por T3275 (acta de Neo y revisión jurídica D22-15).
 
 ### 3.3 Prueba local de la tarea (según tasks.md)

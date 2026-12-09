@@ -18,7 +18,7 @@ const noop = (): void => undefined;
 const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 function consent(overrides: Partial<SceneConsentViewProps> = {}): string {
   return renderToStaticMarkup(
-    h(SceneConsentView, { idPrefix: 'e', step: 'ASK', accepted: false, busy: false, confirmRevoke: false, error: null, onAccept: noop, onGrant: noop, onDecline: noop, onAskRevoke: noop, onConfirmRevoke: noop, onCancelRevoke: noop, onReload: noop, ...overrides }),
+    h(SceneConsentView, { idPrefix: 'e', step: 'ASK', accepted: false, busy: false, error: null, onAccept: noop, onGrant: noop, onDecline: noop, onReload: noop, ...overrides }),
   );
 }
 function photo(overrides: Partial<HouseholdPhotoViewProps> = {}): string {
@@ -84,7 +84,6 @@ describe('T879 H-S2 gestión de foco en los alertdialog (WCAG 2.4.3, 4.1.2)', ()
   });
 
   it('los diálogos son enfocables (tabIndex -1) y los textos de apoyo siguen presentes', () => {
-    expect(consent({ step: 'GRANTED', confirmRevoke: true })).toMatch(/role="alertdialog"[^>]*tabindex="-1"|tabindex="-1"[^>]*role="alertdialog"/);
     expect(photo({ confirmDelete: true, photoState: 'PRESENT' })).toMatch(/role="alertdialog"[^>]*tabindex="-1"|tabindex="-1"[^>]*role="alertdialog"/);
   });
 });

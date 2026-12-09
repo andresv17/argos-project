@@ -4,6 +4,7 @@
  *
  * @implements REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-004, INV-022-009
  */
+import type { AssistantTurnRepository, AssistantTurnRow } from '../../../application/ports/ai-assistant-turns.port.ts';
 import type { AiConsentRepository, AiUsageKey, AiUsageRepository } from '../../../application/ports/ai-usage.port.ts';
 
 export interface AiUsageRow {
@@ -23,6 +24,7 @@ export interface AiConsentRow {
 export interface AiMemoryState {
   aiUsage?: AiUsageRow[];
   aiConsents?: AiConsentRow[];
+  aiAssistantTurns?: AssistantTurnRow[];
 }
 
 const same = (r: AiUsageRow, k: AiUsageKey): boolean => r.scope === k.scope && r.subjectKey === k.subjectKey && r.day === k.day && r.kind === k.kind;
@@ -78,6 +80,49 @@ export function memoryAiConsentRepository(state: AiMemoryState): AiConsentReposi
     },
     async withdraw(userId, purpose) {
       state.aiConsents = rows().filter((r) => !(r.userId === userId && r.purpose === purpose));
+    },
+  };
+}
+
+/** Historial del asistente (E1, T3435): misma semantica que SQLite (`0060`) y PostgreSQL (`0056`). El borrado con la cuenta y la mascota lo hacen `users.delete` y `pets.delete` (como `ON DELETE CASCADE`). */
+export function memoryAiAssistantTurnRepository(state: AiMemoryState): AssistantTurnRepository {
+  const rows = (): AssistantTurnRow[] => (state.aiAssistantTurns ??= []);
+  const remove = (keep: (r: AssistantTurnRow) => boolean): number => {
+    const before = rows().length;
+    state.aiAssistantTurns = rows().filter(keep);
+    return before - state.aiAssistantTurns.length;
+  };
+  const byPair = (userId: string, petId: string): AssistantTurnRow[] => rows().filter((r) => r.userId === userId && r.petId === petId).sort((a, b) => (a.createdAt === b.createdAt ? 0 : a.createdAt < b.createdAt ? -1 : 1));
+  return {
+    async insert(row) {
+      state.aiAssistantTurns = [...rows(), { ...row }];
+    },
+    async listRecent(userId, petId, sinceIso, limit) {
+      const valid = byPair(userId, petId).filter((r) => r.createdAt >= sinceIso);
+      return valid.slice(Math.max(valid.length - limit, 0)).map((r) => ({ ...r }));
+    },
+    async trimPair(userId, petId, sinceIso, keep) {
+      const valid = byPair(userId, petId).filter((r) => r.createdAt >= sinceIso);
+      const kept = new Set(valid.slice(Math.max(valid.length - keep, 0)).map((r) => r.id));
+      return remove((r) => !(r.userId === userId && r.petId === petId) || kept.has(r.id));
+    },
+    async deleteByUserPet(userId, petId) {
+      return remove((r) => !(r.userId === userId && r.petId === petId));
+    },
+    async deleteByUser(userId) {
+      return remove((r) => r.userId !== userId);
+    },
+    async deleteByPet(petId) {
+      return remove((r) => r.petId !== petId);
+    },
+    async purgeBefore(sinceIso) {
+      return remove((r) => r.createdAt >= sinceIso);
+    },
+    async listPetIdsOfUser(userId) {
+      return [...new Set(rows().filter((r) => r.userId === userId).map((r) => r.petId))];
+    },
+    async listUserIdsOfPet(petId) {
+      return [...new Set(rows().filter((r) => r.petId === petId).map((r) => r.userId))];
     },
   };
 }

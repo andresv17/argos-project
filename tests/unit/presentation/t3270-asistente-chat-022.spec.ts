@@ -28,8 +28,10 @@ const base: AssistantChatViewProps = {
   failure: null,
   fieldError: null,
   consentBusy: false,
-  confirmWithdraw: false,
-  withdrawError: null,
+  showNotice: false,
+  noticeError: null,
+  historyMessage: null,
+  historyError: null,
   emptyLog: null,
   canWrite: true,
   textareaRef: { current: null },
@@ -37,29 +39,42 @@ const base: AssistantChatViewProps = {
   onSubmit: noop,
   onRetry: noop,
   onAccept: noop,
-  onAskWithdraw: noop,
-  onConfirmWithdraw: noop,
-  onCancelWithdraw: noop,
+  onShowNotice: noop,
+  onCloseNotice: noop,
+  onClearHistory: noop,
   onReload: noop,
   onReloadStatus: noop,
 };
 const render = (over: Partial<AssistantChatViewProps> = {}): string => renderToStaticMarkup(h(AssistantChatView, { ...base, ...over }));
 
-describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
+describe('T3270 estado 1 (E1): sin consentimiento de IA, la pantalla NO tiene aviso propio', () => {
   const html = render({ phase: 'NOTICE' });
-  it('muestra el aviso aprobado y el botón «Acepto y quiero preguntar» (REQ-IAD22-006)', () => {
-    expect(html).toContain('Antes de empezar: aviso de privacidad');
-    expect(html).toContain('Google (Vertex AI)');
-    expect(html).toContain('Términos y Condiciones');
-    expect(html).toContain('href="/privacidad"');
-    expect(html).toContain('Acepto y quiero preguntar');
-    expect(html).toMatch(/role="group"[^>]*aria-labelledby="as-notice-title"/);
+  it('solo explica que falta activar la IA y ofrece «Activar funciones de IA» (sin aviso ni «Acepto y quiero preguntar»)', () => {
+    expect(html).toContain('Para usar el Asistente IA necesitas activar las funciones de IA.');
+    expect(html).toContain('Activar funciones de IA');
+    expect(html).not.toContain('Antes de empezar: aviso de privacidad');
+    expect(html).not.toContain('Acepto y quiero preguntar');
+    expect(html).not.toContain('no guarda tus preguntas');
   });
-  it('campo y «Enviar pregunta» inactivos con la razón visible; mensaje vacío del prototipo', () => {
+  it('«Activar funciones de IA» abre el aviso UNICO ai-1 con «Acepto» y el detalle del historial guardado en servidor', () => {
+    const open = render({ phase: 'NOTICE', showNotice: true });
+    expect(open).toContain('Funciones de inteligencia artificial de Tipi');
+    expect(open).toContain('Google (Vertex AI)');
+    expect(open).toContain('Se guardan en Tipi, no en tu navegador.');
+    expect(open).toContain('hasta 10 mensajes o 30 días');
+    expect(open).toContain('>Acepto<');
+    expect(open).toContain('href="/privacidad"');
+  });
+  it('[orden de Neo a] N y D del aviso son los VIGENTES del servidor (history.maxTurns/retentionDays), no los defectos del cliente', () => {
+    const open = render({ phase: 'NOTICE', showNotice: true, noticeLimits: { turns: 7, days: 45 } });
+    expect(open).toContain('hasta 7 mensajes o 45 días');
+    expect(open).not.toContain('hasta 10 mensajes o 30 días');
+  });
+  it('campo y «Enviar pregunta» inactivos con la razón visible; mensaje vacío', () => {
     expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*>Enviar pregunta<\/button>/);
-    expect(html).toContain('Acepta el aviso de arriba para poder escribir.');
-    expect(html).toContain('Aún no hay mensajes. Cuando aceptes el aviso, puedes empezar.');
+    expect(html).toContain('Activa las funciones de IA para poder escribir.');
+    expect(html).toContain('Aún no hay mensajes. Cuando actives las funciones de IA, puedes empezar.');
   });
   it('[orden de Neo 2026-12-08] la conversacion (log + caja de pregunta) vive en su propia tarjeta, fuera del aviso y del encabezado', () => {
     const html = renderToStaticMarkup(h(AssistantChatView, base));
@@ -72,11 +87,8 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
     expect(html.indexOf('no sustituyen al veterinario')).toBeGreaterThan(-1);
     expect(html.indexOf('no sustituyen al veterinario')).toBeLessThan(html.indexOf('<textarea'));
   });
-  it('el aviso corto no trae el desplegable de plazos (pasó a las páginas legales) y sin marcadores', () => {
-    expect(html).not.toContain('Cuánto tiempo se conservan tus datos');
+  it('sin marcadores PENDIENTE y con el aviso desactualizado pide recargar', () => {
     expect(html).not.toContain('PENDIENTE');
-  });
-  it('con el aviso desactualizado pide recargar', () => {
     expect(render({ phase: 'NOTICE', noticeOutdated: true })).toContain('Recarga la página');
   });
 });
@@ -178,13 +190,17 @@ describe('T3270 estado 8: foco y orden de tab', () => {
   });
 });
 
-describe('T3270 retiro del consentimiento en el propio panel (decisión 8)', () => {
-  it('con consentimiento vigente hay «Retirar mi consentimiento» y, al pedirlo, una confirmación en línea', () => {
-    expect(render()).toContain('Retirar mi consentimiento');
-    const confirm = render({ confirmWithdraw: true });
-    expect(confirm).toContain('¿Retirar tu consentimiento?');
-    expect(confirm).toContain('Sí, retirar');
-    expect(confirm).toContain('Cancelar');
+describe('T3270 (E1) sin botón de retiro en el panel; «Borrar mi historial»', () => {
+  const turn = { question: 'q', answer: 'a', refused: false };
+  it('el panel NO tiene «Retirar mi consentimiento» (vive en Mi perfil) y ofrece «Borrar mi historial» solo si hay turnos', () => {
+    expect(render({ turns: [turn] })).not.toContain('Retirar mi consentimiento');
+    expect(render({ turns: [turn] })).toContain('Borrar mi historial');
+    expect(render({ turns: [turn] })).not.toMatch(/<button[^>]*\sdisabled=""[^>]*>Borrar mi historial/);
+    expect(render({ turns: [] })).toMatch(/<button[^>]*\sdisabled=""[^>]*>Borrar mi historial/);
+  });
+  it('muestra el resultado del borrado y el error como texto', () => {
+    expect(render({ turns: [], historyMessage: 'Historial borrado.' })).toContain('Historial borrado.');
+    expect(render({ turns: [turn], historyError: 'No hemos podido borrar tu historial ahora. Inténtalo de nuevo en unos minutos.' })).toContain('No hemos podido borrar');
   });
 });
 

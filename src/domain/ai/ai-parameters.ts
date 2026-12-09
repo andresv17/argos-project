@@ -5,7 +5,7 @@
  *
  * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, INV-CFG9-003
  */
-import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from './ai-limits.ts';
+import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT } from './ai-limits.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from './ai-prompt.ts';
 import { isSafeAiModel } from './ai-provider.ts';
 
@@ -24,6 +24,8 @@ export const AI_PARAMETER_KEYS = [
   'ai.vet.daily_quota',
   'ai.owner.system_prompt',
   'ai.vet.system_prompt',
+  'ai.owner.history_max_turns',
+  'ai.owner.history_retention_days',
 ] as const;
 export type AiParameterKey = (typeof AI_PARAMETER_KEYS)[number];
 
@@ -46,6 +48,9 @@ export interface AiParameters {
   /** Bloques EDITABLES del prompt de sistema (admin 1.12.0): valor valido de la fila o defecto del codigo. NUNCA sale en `status`, respuestas ni logs (INV-022-011). */
   readonly ownerSystemPrompt: string;
   readonly vetSystemPrompt: string;
+  /** Historial del asistente (E1, admin 1.13.0): N turnos (1..50, defecto 10) y D dias (1..365, defecto 30); ilegible o fuera de rango = defecto (INV-CFG9-003). */
+  readonly historyMaxTurns: number;
+  readonly historyRetentionDays: number;
 }
 
 /** Defectos que fijo Neo (Nivel 2, 2026-12-09): fila ausente o ilegible = este valor (INV-CFG9-003). El interruptor del asistente sigue APAGADO por defecto. */
@@ -78,6 +83,8 @@ export function interpretAiParameters(read: (key: AiParameterKey) => string | nu
     enabled: read('ai.owner.enabled') === 'true',
     ownerSystemPrompt: ((raw) => (isValidSystemPromptBlock(raw) ? raw : OWNER_SYSTEM_PROMPT_DEFAULT))(read('ai.owner.system_prompt')),
     vetSystemPrompt: ((raw) => (isValidSystemPromptBlock(raw) ? raw : VET_SYSTEM_PROMPT_DEFAULT))(read('ai.vet.system_prompt')),
+    historyMaxTurns: int(read('ai.owner.history_max_turns'), AI_HISTORY_MAX_TURNS_RANGE.min, AI_HISTORY_MAX_TURNS_RANGE.max) ?? AI_HISTORY_MAX_TURNS_DEFAULT,
+    historyRetentionDays: int(read('ai.owner.history_retention_days'), AI_HISTORY_RETENTION_DAYS_RANGE.min, AI_HISTORY_RETENTION_DAYS_RANGE.max) ?? AI_HISTORY_RETENTION_DAYS_DEFAULT,
     vetEnabled: read('ai.vet.enabled') === 'true',
     vetDailyQuota: int(read('ai.vet.daily_quota'), AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max) ?? AI_VET_DAILY_QUOTA_DEFAULT,
     dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,

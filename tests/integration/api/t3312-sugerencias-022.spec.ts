@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SuggestionGroupRow } from '../../../src/application/ports/suggestions.port.ts';
-import { canonicalState } from '../../fixtures/application-harness.ts';
+import { canonicalState, USERS } from '../../fixtures/application-harness.ts';
 import { createApi, problemOf, type Api } from './api-harness.ts';
 
 let api: Api;
@@ -32,6 +32,10 @@ async function setup(options: { enabled?: boolean; operators?: boolean } = {}): 
       await r.suggestionOperators.insert({ id: '11111111-1111-4111-8111-111111111111', name: 'Equipo Argos', message: 'Gracias, lo leemos todo.', photoObjectId: null, position: 1, active: true, createdAt: NOW });
     });
   }
+  // E1 (D22-18): enviar exige el consentimiento unico de IA; estas pruebas de cupos lo parten de concedido (el 403 se prueba en t3439/t3442).
+  await api.deps.uow.runInTransaction(async (r) => {
+    for (const u of USERS) await r.aiConsents.grant(u.id, 'AI', 'ai-1', NOW);
+  });
   return { andres: await api.login('andres') };
 }
 const post = (cookie: string | null, body: unknown, csrf = true) => api.call('POST', '/api/suggestions', { cookie, body, csrf, contract: false });
@@ -64,7 +68,7 @@ describe('T3312 config [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-008]', () => {
     expect(r.status).toBe(200);
     const body = r.json as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(['dailyLimit', 'dailyRemaining', 'headerPhotoUrl', 'headerText', 'noticeVersion', 'pendingCap', 'pendingRemaining', 'resetsAt', 'textMaxChars']);
-    expect(body).toMatchObject({ textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, noticeVersion: 'suggestions-2', headerPhotoUrl: null, resetsAt: '2026-11-06T05:00:00.000Z' });
+    expect(body).toMatchObject({ textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, noticeVersion: 'ai-1', headerPhotoUrl: null, resetsAt: '2026-11-06T05:00:00.000Z' });
     expect((body['headerText'] as string).length).toBeGreaterThan(0);
     expect(r.headers['cache-control']).toBe('no-store');
   });

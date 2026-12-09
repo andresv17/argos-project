@@ -33,37 +33,38 @@ describe('T3270 cliente del asistente', () => {
     await expect(a.status()).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });
   });
 
-  it('ask: POST /api/pets/{petId}/assistant con cuerpo cerrado { question, turns } y UN petId', async () => {
+  it('ask: POST /api/pets/{petId}/assistant con cuerpo { question } (turns esta OBSOLETO y NO se envia, E1) y UN petId', async () => {
     const { a, spy } = api(json({ answer: 'Hola', refused: false, remainingQuota: 16 }));
-    const out = await a.ask(PET, '¿Cómo va su peso?', [{ question: 'p', answer: 'r' }]);
+    const out = await a.ask(PET, '¿Cómo va su peso?');
     expect(out).toEqual({ answer: 'Hola', refused: false, remainingQuota: 16 });
     const call = initOf(spy);
     expect(call).toMatchObject({ url: `/api/pets/${PET}/assistant`, method: 'POST', headers: { 'X-Argos-Request': '1', 'Content-Type': 'application/json' } });
-    expect(JSON.parse(call.body!)).toEqual({ question: '¿Cómo va su peso?', turns: [{ question: 'p', answer: 'r' }] });
+    expect(JSON.parse(call.body!)).toEqual({ question: '¿Cómo va su peso?' });
     expect(call.url.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)).toHaveLength(1);
   });
 
-  it('ask sin turnos previos no envía la propiedad turns', async () => {
-    const { a, spy } = api(json({ answer: 'Hola', refused: true, remainingQuota: 20 }));
-    await a.ask(PET, 'x', []);
-    expect(JSON.parse(initOf(spy).body!)).toEqual({ question: 'x' });
+  it('ask devuelve el turno guardado por el servidor (0.4.0) cuando viene', async () => {
+    const turn = { id: '11111111-1111-4111-8111-111111111111', question: 'x', answer: 'Hola', refused: false, createdAt: '2026-12-09T10:00:00.000Z' };
+    const { a } = api(json({ answer: 'Hola', refused: false, remainingQuota: 3, turn }));
+    expect((await a.ask(PET, 'x')).turn).toEqual(turn);
+    const bad = api(json({ answer: 'Hola', refused: false, remainingQuota: 3, turn: { id: 1 } }));
+    await expect(bad.a.ask(PET, 'x')).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });
   });
 
-  it('consent: POST /api/assistant/consent con { noticeVersion }', async () => {
-    const { a, spy } = api(json({ purpose: 'ASSISTANT', noticeVersion: 'assistant-1', granted: true, grantedAt: '2026-12-07T10:00:00.000Z' }));
-    expect((await a.grantConsent('assistant-1')).granted).toBe(true);
-    expect(initOf(spy)).toMatchObject({ url: '/api/assistant/consent', method: 'POST', body: '{"noticeVersion":"assistant-1"}' });
-  });
-
-  it('retiro (ai-assistant 0.2.0 DRAFT): POST /api/assistant/consent/withdraw con { noticeVersion } y la misma forma AssistantConsent', async () => {
-    const { a, spy } = api(json({ purpose: 'ASSISTANT', noticeVersion: 'assistant-1', granted: false, grantedAt: null }));
-    expect((await a.withdrawConsent('assistant-1')).granted).toBe(false);
-    expect(initOf(spy)).toMatchObject({ url: '/api/assistant/consent/withdraw', method: 'POST', headers: { 'X-Argos-Request': '1' }, body: '{"noticeVersion":"assistant-1"}' });
+  it('history: GET /api/pets/{petId}/assistant/history (historial del SERVIDOR) y clearHistory: DELETE con X-Argos-Request', async () => {
+    const turn = { id: '11111111-1111-4111-8111-111111111111', question: 'q', answer: 'r', refused: true, createdAt: '2026-12-09T10:00:00.000Z' };
+    const h = api(json({ turns: [turn], maxTurns: 10, retentionDays: 30 }));
+    expect(await h.a.history(PET)).toEqual({ turns: [turn], maxTurns: 10, retentionDays: 30 });
+    expect(initOf(h.spy)).toMatchObject({ url: `/api/pets/${PET}/assistant/history`, method: 'GET', headers: { 'X-Argos-Request': '1' } });
+    const c = api(new Response(null, { status: 204 }));
+    await c.a.clearHistory(PET);
+    expect(initOf(c.spy)).toMatchObject({ url: `/api/pets/${PET}/assistant/history`, method: 'DELETE', headers: { 'X-Argos-Request': '1' } });
+    await expect(api(json({ turns: 'x', maxTurns: 1, retentionDays: 1 })).a.history(PET)).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });
   });
 
   it('errores: solo code y status (y scope en el 429 de cuota); nunca el detalle del servidor', async () => {
     const { a } = api(json({ code: 'ERR-AI-QUOTA-EXCEEDED', detail: 'texto del servidor con datos', scope: 'GLOBAL', resetsAt: '2026-12-08T05:00:00.000Z' }, 429));
-    const err = await a.ask(PET, 'x', []).catch((e: unknown) => e);
+    const err = await a.ask(PET, 'x').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AssistantApiError);
     expect(err).toMatchObject({ code: 'ERR-AI-QUOTA-EXCEEDED', status: 429, scope: 'GLOBAL' });
     expect(JSON.stringify(err)).not.toContain('texto del servidor');

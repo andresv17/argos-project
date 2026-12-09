@@ -10,6 +10,7 @@
  * @implements SC-009-053, SC-017-001, REQ-BUG17-001, REQ-BUG17-013, SC-017-016, SC-017-021, REQ-BUG17-008, REQ-BUG17-010, REQ-BUG17-012, INV-BUG17-007, EDGE-017-015, EDGE-017-016, REQ-ESC6-039, INV-ESC6-021, REQ-CFG9-003, EDGE-009-019, SC-009-021, REQ-UX8-002, REQ-FAL7-006, REQ-ESC6-003, REQ-ESC6-004, REQ-ESC6-005, REQ-ESC6-008, REQ-ESC6-011, REQ-ESC6-019, REQ-ESC6-020, REQ-ESC6-024, REQ-ESC6-032, REQ-ESC6-034, INV-ESC6-007, INV-ESC6-014, INV-ESC6-019, EDGE-ESC6-003, EDGE-ESC6-006, SC-ESC6-014, SC-ESC6-018, SC-ESC6-081, SC-ESC6-093, EDGE-020-009, INV-020-001, REQ-UXM20-006
  */
 
+import { AI_CONSENT_PURPOSE, AI_NOTICE_VERSION } from '../../domain/ai/ai-notice.ts';
 import { sha256Hex } from '../../domain/audit/sha256.ts';
 import { householdPhotoObjectKey, sceneImageObjectKey } from '../../domain/media/media-keys.ts';
 import { isOwnerRow } from '../../domain/households/household-policies.ts';
@@ -74,6 +75,8 @@ export const findSceneOf = (r: RepositorySet, access: SceneAccess): Promise<Scen
 
 /** Consentimiento vigente del usuario para el ámbito, la versión del aviso y el proveedor actuales (REQ-ESC6-023). */
 export async function hasActiveConsent(r: RepositorySet, svc: SceneServices, userId: string, scope: SceneConsentScope): Promise<boolean> {
+  // 022 E1 (T3440, D22-19): Escenas acepta el consentimiento UNICO de IA vigente (`ai-1`) O el consentimiento de escena de 006 (sin cambiar este ultimo).
+  if ((await r.aiConsents.find(userId, AI_CONSENT_PURPOSE, AI_NOTICE_VERSION)) !== null) return true;
   return (await r.sceneConsents.findActive(userId, scope, await currentProviderId(svc), await currentNoticeVersion(svc))) !== null;
 }
 

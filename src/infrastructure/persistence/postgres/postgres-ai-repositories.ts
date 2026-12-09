@@ -4,6 +4,7 @@
  *
  * @implements REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-004, INV-022-009, REQ-PG-002, INV-ARCH-005
  */
+import type { AssistantTurnRepository, AssistantTurnRow } from '../../../application/ports/ai-assistant-turns.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from '../../../application/ports/ai-usage.port.ts';
 import type { PoolClientLike } from './postgres-database.ts';
 
@@ -53,6 +54,49 @@ export function postgresAiConsentRepository(client: PoolClientLike): AiConsentRe
     },
     async withdraw(userId, purpose) {
       await client.query('DELETE FROM ai_consents WHERE user_id = $1 AND purpose = $2', [userId, purpose]);
+    },
+  };
+}
+
+const toTurn = (r: Record<string, unknown>): AssistantTurnRow => ({ id: String(r['id']), userId: String(r['user_id']), petId: String(r['pet_id']), question: String(r['question']), answer: String(r['answer']), refused: Number(r['refused']) === 1, createdAt: String(r['created_at']) });
+
+/** Historial del asistente (E1, T3435; migracion 0056). SQL parametrizado `$n`; el texto solo vive en esta tabla. NO VERIFICADO EN VIVO contra PostgreSQL (solo con `TEST_DATABASE_URL`). */
+export function postgresAiAssistantTurnRepository(client: PoolClientLike): AssistantTurnRepository {
+  return {
+    async insert(row) {
+      await client.query('INSERT INTO ai_assistant_turns (id, user_id, pet_id, question, answer, refused, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [row.id, row.userId, row.petId, row.question, row.answer, row.refused ? 1 : 0, row.createdAt]);
+    },
+    async listRecent(userId, petId, sinceIso, limit) {
+      const { rows } = await client.query(
+        'SELECT * FROM (SELECT * FROM ai_assistant_turns WHERE user_id = $1 AND pet_id = $2 AND created_at >= $3 ORDER BY created_at DESC, id DESC LIMIT $4) t ORDER BY created_at ASC, id ASC',
+        [userId, petId, sinceIso, limit],
+      );
+      return rows.map(toTurn);
+    },
+    async trimPair(userId, petId, sinceIso, keep) {
+      const result = await client.query(
+        'DELETE FROM ai_assistant_turns WHERE user_id = $1 AND pet_id = $2 AND (created_at < $3 OR id NOT IN (SELECT id FROM ai_assistant_turns WHERE user_id = $1 AND pet_id = $2 AND created_at >= $3 ORDER BY created_at DESC, id DESC LIMIT $4))',
+        [userId, petId, sinceIso, keep],
+      );
+      return result.rowCount ?? 0;
+    },
+    async deleteByUserPet(userId, petId) {
+      return (await client.query('DELETE FROM ai_assistant_turns WHERE user_id = $1 AND pet_id = $2', [userId, petId])).rowCount ?? 0;
+    },
+    async deleteByUser(userId) {
+      return (await client.query('DELETE FROM ai_assistant_turns WHERE user_id = $1', [userId])).rowCount ?? 0;
+    },
+    async deleteByPet(petId) {
+      return (await client.query('DELETE FROM ai_assistant_turns WHERE pet_id = $1', [petId])).rowCount ?? 0;
+    },
+    async purgeBefore(sinceIso) {
+      return (await client.query('DELETE FROM ai_assistant_turns WHERE created_at < $1', [sinceIso])).rowCount ?? 0;
+    },
+    async listPetIdsOfUser(userId) {
+      return (await client.query('SELECT DISTINCT pet_id FROM ai_assistant_turns WHERE user_id = $1', [userId])).rows.map((r) => String(r['pet_id']));
+    },
+    async listUserIdsOfPet(petId) {
+      return (await client.query('SELECT DISTINCT user_id FROM ai_assistant_turns WHERE pet_id = $1', [petId])).rows.map((r) => String(r['user_id']));
     },
   };
 }

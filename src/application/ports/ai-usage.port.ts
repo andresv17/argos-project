@@ -34,7 +34,8 @@ export interface AiUsageRepository {
   purgeBefore(day: string): Promise<number>;
 }
 
-export type AiConsentPurpose = 'ASSISTANT' | 'SUGGESTIONS';
+/** `AI` = consentimiento unico (E1, D22-19, `ai-1`); `ASSISTANT` y `SUGGESTIONS` son los antiguos por proposito (no se reutilizan; solo se borran al retirar). */
+export type AiConsentPurpose = 'ASSISTANT' | 'SUGGESTIONS' | 'AI';
 
 export interface AiConsentRepository {
   find(userId: string, purpose: AiConsentPurpose, noticeVersion: string): Promise<{ readonly grantedAt: string } | null>;

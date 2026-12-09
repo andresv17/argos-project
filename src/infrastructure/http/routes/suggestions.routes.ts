@@ -42,6 +42,13 @@ export function registerSuggestionsRoutes(app: FastifyInstance, { useCases }: Ro
   app.get('/api/suggestions/config', { onRequest }, async (request, reply) => guarded(reply, () => useCases.getSuggestionsConfig.execute(request.userId)));
   app.get<{ Querystring: { cursor?: string; limit?: string } }>('/api/suggestions/mine', { onRequest }, async (request, reply) => guarded(reply, () => useCases.listMySuggestions.execute(request.userId, request.query)));
   app.get('/api/suggestions/consent', { onRequest }, async (request, reply) => guarded(reply, () => useCases.getSuggestionsConsent.execute(request.userId)));
+  // E1 (`suggestions` 0.6.0, REQ-SUG22-018): borrado propio; 204 y 404 uniforme (no existe o no es propia). Responde igual con la funcion apagada o sin consentimiento de IA.
+  app.delete<{ Params: { suggestionId: string } }>('/api/suggestions/mine/:suggestionId', { onRequest }, async (request, reply) =>
+    guarded(reply, async () => {
+      await useCases.deleteMySuggestion.execute(request.userId, request.params.suggestionId);
+      return reply.status(204).send();
+    }),
+  );
   app.post('/api/suggestions/consent', { onRequest }, async (request, reply) => guarded(reply, () => useCases.grantSuggestionsConsent.execute(request.userId, jsonBody(request.body))));
   // Retirar es un derecho de privacidad: 200 tambien con la funcion apagada (derivada (c)); sin 404.
   app.post('/api/suggestions/consent/withdraw', { onRequest }, async (request) => useCases.withdrawSuggestionsConsent.execute(request.userId, jsonBody(request.body)));
