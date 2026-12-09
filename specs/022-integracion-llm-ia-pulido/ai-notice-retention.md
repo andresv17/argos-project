@@ -1,6 +1,6 @@
 # T3281 — Aviso de proveedor, matriz de retención y pantalla de consentimiento (APROBADO por Neo; H-08 CERRADO con datos de Neon 2026-12-08)
 
-- **Estado**: `APPROVED por Neo (Nivel 2), 2026-12-07` — las 8 decisiones de §5 resueltas (ver §5). **H-08 CERRADO el 2026-12-08** con los datos reales verificados por Neo en la consola de Neon (`argos-project`, `aws-us-east-2`) y por `/link` en GCP (ver §3.2). Proveedor único: Vertex AI `us-central1` (orden de Neo 2026-12-08, Opción A; D22-14/15, NFR-022-006). T3281 NO se marca `[x]`: la marca Neo tras revisar. Autor: `/architect`, 2026-12-07. Revisión de `/rama`: junto con H-08.
+- **Estado**: `APPROVED por Neo (Nivel 2), 2026-12-07` — las 8 decisiones de §5 resueltas (ver §5). **H-08 CERRADO el 2026-12-08** con los datos reales verificados por Neo en la consola de Neon (`argos-project`, `aws-us-east-2`) y por `/link` en GCP (ver §3.2). Proveedor único: Vertex AI. **Nota de región (orden de Neo 2026-12-09, Nivel 2): `global` de Google Cloud, no `us-central1`** (Neo verificó 200 OK de `gemini-3.1-flash-lite` y `gemini-3.5-flash-lite` en `global`; `us-central1` devolvió 404); el endpoint `global` NO ofrece garantía de residencia regional y el texto legal (Política de Privacidad §12) lo dice. Antes: `us-central1` (orden de Neo 2026-12-08, Opción A; D22-14/15, NFR-022-006). **Condición previa para encender en producción: revisión jurídica del texto D22-15 (`global`, sin residencia); no bloquea el uso local.** T3281 NO se marca `[x]`: la marca Neo tras revisar. Autor: `/architect`, 2026-12-07. Revisión de `/rama`: junto con H-08.
 - Feature 022 · Bloque E · Consumen este texto: T3270 (UI del chat), T3279 (Manada), T3315 (sugerencias, F), T3316 (retención).
 - Fuentes: `spec.md` (D22-08, D22-14, D22-15, D22-16, INV-022-008/009/010, NFR-022-006), `data-model.md`, `claude/merovingian-022-T3203-cita.md` (consultada 2026-12-07), `claude/rama-022-T3205-revalidacion.md`, prototipo `claude/prototipos/022-27-asistente-ficha.html` (texto de `/sati`, ya aprobado, «aviso» de la ficha).
 - **Pendientes abiertos (marcados en el texto)**: **H-08 CERRADO 2026-12-08** (copias de BD, registros y exportación del usuario). **N-5 CERRADO** por Neo (Neon `aws-us-east-2`, Ohio, EE. UU.). Más los puntos «a confirmar» de INV-022-010.
@@ -35,7 +35,7 @@ Regla de redacción (INV-022-010; `/rama` N-4): el aviso **afirma solo lo confir
 >
 > **Registros del proveedor.** Google puede registrar las preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región donde se procesan.
 >
-> **Dónde se procesa y se guarda.** El procesamiento de la inteligencia artificial ocurre en Estados Unidos (región us-central1, Iowa). Tipi guarda sus propios datos en Estados Unidos (Ohio).
+> **Dónde se procesa y se guarda.** El procesamiento de la inteligencia artificial lo realiza Google en la ubicación «global» de Google Cloud, sin región ni país fijos. Tipi guarda sus propios datos en Estados Unidos (Ohio).
 >
 > **No sustituye al veterinario.** Las respuestas son orientativas.
 >
@@ -48,7 +48,7 @@ Notas de trazabilidad (no se muestran al usuario):
 - «Tipi no ha dado ese permiso» es afirmación **propia de ARGOS**, no de Google; **autorizada por Neo (decisión 6, 2026-12-07)**.
 - «Google (Vertex AI)»: nombra al proveedor; sin modelo ni versión (D22-10: el modelo es parámetro).
 - «hasta 90 días»: clasificación del modelo **por exclusión** en la página de abuso (T3203 C2); si `/link` o Neo la contradicen, se reescribe y sube la versión.
-- «us-central1»: **con la nota del endpoint global** — el aviso solo vale mientras el endpoint sea regional `us-central1`; el endpoint `global` no ofrece garantía de residencia y **no debe usarse** si se cita residencia (T3203 C4; NFR-022-006). Si algún día se usara `global`, el aviso debe llevar otra versión (precedente `SCENE_GLOBAL_NOTICE_VERSION = '3-global'`; p. ej. `assistant-1-global`) y texto sin garantía de región.
+- «us-central1»: **SUPERADO el 2026-12-09 (orden de Neo: se usa `global`; este texto ya no cita región).** Histórico: el aviso solo valía mientras el endpoint fuese regional `us-central1`; el endpoint `global` no ofrece garantía de residencia y **no debe usarse** si se cita residencia (T3203 C4; NFR-022-006). Si algún día se usara `global`, el aviso debe llevar otra versión (precedente `SCENE_GLOBAL_NOTICE_VERSION = '3-global'`; p. ej. `assistant-1-global`) y texto sin garantía de región.
 
 ### 2.B Sugerencias (`suggestions-1`) — variaciones sobre 2.A
 
@@ -165,11 +165,11 @@ Se conservan sin cambio los controles ya aprobados: encabezado «Antes de empeza
 
 > **Inteligencia artificial: tratamiento y conservación de datos**
 >
-> 1. **Proveedor y lugar.** El procesamiento de inteligencia artificial lo realiza Google (Vertex AI) en Estados Unidos, región us-central1 (Iowa). Tipi guarda sus propios datos en Estados Unidos (Ohio).
+> 1. **Proveedor y lugar.** El procesamiento de inteligencia artificial lo realiza Google (Vertex AI) en la ubicación «global» de Google Cloud, en la que el procesamiento no queda fijado a una región ni a un país; puede realizarse en Estados Unidos u otros países donde Google opera, lo que supone una transferencia internacional. Tipi guarda sus propios datos en Estados Unidos (Ohio).
 > 2. **Asistente.** Se envía un resumen clínico de la mascota sin su nombre propio ni el tuyo, sin tu correo ni datos de otras mascotas. Tipi no guarda tus preguntas ni las respuestas; solo cuenta cuántas preguntas haces por día, y ese contador se borra a los 35 días o cuando eliminas tu cuenta.
 > 3. **Sugerencias.** Se guarda el texto de tu sugerencia y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo. Si se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él.
 > 4. **Entrenamiento.** Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin permiso previo; Tipi no ha dado ese permiso.
-> 5. **Registros del proveedor.** Google puede registrar preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región. Tipi no puede borrarlas antes.
+> 5. **Registros del proveedor.** Google puede registrar preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la ubicación donde se procesan. Tipi no puede borrarlas antes.
 > 6. **Consentimiento.** Se guarda mientras tengas cuenta y se borra al eliminarla; puedes retirarlo cuando quieras desde el panel. Si el aviso cambia, te lo volveremos a pedir.
 > 7. **Copias y registros de Tipi.** Las copias de respaldo que contienen tus datos se borran automáticamente a los 14 días. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias. Para poder recuperar la base de datos ante un fallo, el proveedor de la base de datos conserva un historial de cambios de hasta 6 horas.
 > 8. **Eliminar tu cuenta** borra tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo del punto 5).
