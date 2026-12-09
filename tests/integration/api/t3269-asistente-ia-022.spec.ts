@@ -204,7 +204,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
     expect([r.status, problemOf(r).code, bodyOf(r)['scope']]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 'GLOBAL']);
     expect(bodyOf(await api.call('GET', '/api/assistant/status', { cookie: maria, contract: false }))).toMatchObject({ globalCapReached: true, quota: { remaining: 20 } });
   });
-  it('[REQ-IAD22-011] tope USD: con el gasto del mes en el tope, 429 GLOBAL sin llamar; con el driver real y sin tope fijado tambien se corta (falla cerrado)', async () => {
+  it('[REQ-IAD22-011] tope USD: con el gasto del mes en el tope, 429 GLOBAL sin llamar; con el driver real y el tope por defecto (5 USD) tambien se corta al agotarlo', async () => {
     const s = await setup();
     await s.setParam('ai.monthly_usd_cap', '1');
     await s.consent(s.andres);
@@ -214,6 +214,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
     await api.close();
     const real = await setup({ realDriver: true });
     await real.consent(real.andres);
+    await api.deps.uow.runInTransaction((r) => r.aiUsage.addCost('SUGGESTIONS', '2026-11-01', 5_000_000));
     const closed = await real.ask(real.andres, '¿peso?');
     expect([closed.status, problemOf(closed).code, real.fake.calls.length]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 0]);
   });
@@ -221,6 +222,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
     const real = await setup({ realDriver: true });
     await real.setParam('ai.monthly_usd_cap', '25');
     await real.setParam('ai.cost_input_micro_usd_per_mtok', '100000');
+    await real.setParam('ai.cost_output_micro_usd_per_mtok', '0');
     await real.consent(real.andres);
     const outZero = await real.ask(real.andres, '¿peso?');
     expect([outZero.status, problemOf(outZero).code, real.fake.calls.length]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 0]);

@@ -69,7 +69,7 @@ describe('clasificador F2 con fake', () => {
     expect(wire).toContain('falla al abrir');
     expect(wire).not.toContain(userId);
     expect(wire).not.toMatch(/andres|maria|@|userId/i);
-    expect(s.embedding.calls[0]!.model).toBe('fake-embedding');
+    expect(s.embedding.calls[0]!.model).toBe('text-multilingual-embedding-002');
   });
 
   it('una petición parecida de otra persona se une al grupo existente: el grupo propio sin autores se borra y la demanda sube', async () => {
@@ -124,12 +124,12 @@ describe('clasificador F2 con fake', () => {
     expect((await groups())[0]).toMatchObject({ classificationStatus: 'UNCLASSIFIED', category: 'Otro' });
   });
 
-  it('driver real sin ai.embedding_model, o sin puerto de embeddings: no se llama a nadie', async () => {
+  it('driver real con la fila de ai.embedding_model ilegible usa el defecto de Neo; sin puerto de embeddings: no se llama a nadie', async () => {
     const s = await setup({ realDriver: true });
     await consent(s.andres);
-    expect(analysis(await send(s.andres, 'Una idea'))).toBe('NOT_ANALYZED');
-    expect(s.embedding.calls).toHaveLength(0);
-    expect(s.assistant.calls).toHaveLength(0);
+    await setParam('ai.embedding_model', 'Texto Invalido');
+    expect(analysis(await send(s.andres, 'Una idea'))).toBe('ANALYZED');
+    expect(s.embedding.calls[0]?.model).toBe('text-multilingual-embedding-002');
     const t = await setup({ noEmbedding: true });
     await consent(t.andres);
     expect(analysis(await send(t.andres, 'Otra idea'))).toBe('NOT_ANALYZED');
@@ -144,11 +144,9 @@ describe('clasificador F2 con fake', () => {
     expect((r.json as { category?: string }).category).toBe('Error / Falla');
   });
 
-  it('[#34] driver real con embeddings LOCALES y tope USD fijado: clasifica sin llamar a un proveedor de embeddings; sin tope sigue sin llamar', async () => {
+  it('[#34] driver real con embeddings LOCALES: con el tope por defecto (5 USD) clasifica sin llamar a un proveedor de embeddings', async () => {
     const s = await setup({ realDriver: true, embeddingLocal: true });
     await consent(s.andres);
-    expect(analysis(await send(s.andres, 'Una idea sin tope'))).toBe('NOT_ANALYZED');
-    await setParam('ai.monthly_usd_cap', '5');
     const r = await send(s.andres, 'Hay una falla al abrir la pantalla de vacunas');
     expect([analysis(r), (r.json as { category?: string }).category]).toEqual(['ANALYZED', 'Error / Falla']);
   });
@@ -189,7 +187,7 @@ describe('clasificador F2 con fake', () => {
       await r.adminParameters.compareAndSet(key, 'prueba', { value, updatedAt: NOW }, await r.adminParameters.find(key));
     });
 
-  it('[B-02] tope USD excedido: sin llamadas y NOT_ANALYZED; con tope sin fijar y driver real tampoco se llama (falla cerrado)', async () => {
+  it('[B-02] tope USD excedido: sin llamadas y NOT_ANALYZED; con driver real y el tope por defecto agotado tampoco se llama', async () => {
     const s = await setup();
     await consent(s.andres);
     await setParam('ai.monthly_usd_cap', '1');
@@ -199,7 +197,7 @@ describe('clasificador F2 con fake', () => {
     expect(s.assistant.calls).toHaveLength(0);
     const t = await setup({ realDriver: true });
     await consent(t.andres);
-    await setParam('ai.embedding_model', 'text-embedding-005');
+    await api.deps.uow.runInTransaction((r) => r.aiUsage.addCost('ASSISTANT', api.clock.todayIsoDate(), 5_000_000));
     expect(analysis(await send(t.andres, 'Una idea con driver real'))).toBe('NOT_ANALYZED');
     expect(t.embedding.calls).toHaveLength(0);
   });

@@ -17,10 +17,10 @@ describe('T3267 parametros ai.* [REQ-IAD22-004, REQ-IAD22-005]', () => {
       'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt',
     ]);
   });
-  it('sin filas: defectos de D22-09 (20/dia, 150 global, 512 tokens), apagado, sin modelo ni tope USD', () => {
+  it('sin filas: defectos de D22-09 (20/dia, 150 global, 512 tokens), apagado, con los defectos de Neo (modelo, embeddings, tope 5 USD, tarifas)', () => {
     expect(interpretAiParameters(rows({}))).toEqual({
-      enabled: false, dailyQuota: 20, globalDailyCap: 150, monthlyUsdCapMicros: null, usdAlertThresholdPercent: 80, model: null, embeddingModel: null, maxOutputTokens: 512,
-      costInputMicrosPerMillion: 0, costOutputMicrosPerMillion: 0, vetEnabled: false, vetDailyQuota: 10, ownerSystemPrompt: OWNER_SYSTEM_PROMPT_DEFAULT, vetSystemPrompt: VET_SYSTEM_PROMPT_DEFAULT,
+      enabled: false, dailyQuota: 20, globalDailyCap: 150, monthlyUsdCapMicros: 5_000_000, usdAlertThresholdPercent: 80, model: 'gemini-3.1-flash-lite', embeddingModel: 'text-multilingual-embedding-002', maxOutputTokens: 512,
+      costInputMicrosPerMillion: 250_000, costOutputMicrosPerMillion: 1_500_000, vetEnabled: false, vetDailyQuota: 10, ownerSystemPrompt: OWNER_SYSTEM_PROMPT_DEFAULT, vetSystemPrompt: VET_SYSTEM_PROMPT_DEFAULT,
     });
   });
   it('filas validas rigen: interruptor, cupos, tope USD (USD enteros -> micro-USD), alerta, modelo y tarifa', () => {

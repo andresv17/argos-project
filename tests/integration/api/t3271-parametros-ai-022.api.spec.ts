@@ -38,7 +38,7 @@ const put = async (b: Boot, key: string, value: string): Promise<ApiResponse> =>
 const stored = (b: Boot, key: string): string | undefined => (b.a.db.prepare('SELECT value FROM platform_parameters WHERE key = ?').get(key) as { value: string } | undefined)?.value;
 
 describe('T3271 /api/admin/parameters: claves ai.*', () => {
-  it('[REQ-CFG9-001] el listado incluye las 9 claves ai.* con defectos del codigo: interruptor apagado, modelo y tope USD sin fijar', async () => {
+  it('[REQ-CFG9-001] el listado incluye las 9 claves ai.* con defectos del codigo: interruptor apagado, modelo, tope y tarifas con el defecto de Neo', async () => {
     const b = await boot(false);
     const list = await items(b);
     const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt'));
@@ -47,9 +47,11 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
     expect(by('ai.owner.enabled')).toMatchObject({ value: 'false', default: 'false', source: 'DEFAULT', writable: true });
     expect(by('ai.owner.daily_quota')).toMatchObject({ value: '20' });
     expect(by('ai.global_daily_cap')).toMatchObject({ value: '150' });
-    expect(by('ai.model')).toMatchObject({ value: '', source: 'DEFAULT' });
-    expect(by('ai.monthly_usd_cap')).toMatchObject({ value: '', source: 'DEFAULT', constraints: { min: 1, max: 100000 } });
-    expect(by('ai.cost_input_micro_usd_per_mtok')).toMatchObject({ writable: true });
+    expect(by('ai.model')).toMatchObject({ value: 'gemini-3.1-flash-lite', source: 'DEFAULT' });
+    expect(by('ai.embedding_model')).toMatchObject({ value: 'text-multilingual-embedding-002', source: 'DEFAULT' });
+    expect(by('ai.monthly_usd_cap')).toMatchObject({ value: '5', source: 'DEFAULT', constraints: { min: 1, max: 100000 } });
+    expect(by('ai.cost_input_micro_usd_per_mtok')).toMatchObject({ value: '250000', writable: true });
+    expect(by('ai.cost_output_micro_usd_per_mtok')).toMatchObject({ value: '1500000', writable: true });
   });
 
   it('[REQ-IAD22-004] escribe cupos y tarifas validos; valores fuera de rango o no canonicos son 422 sin escribir', async () => {
@@ -70,18 +72,16 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
     expect(stored(b, 'ai.owner.enabled')).toBe('true');
   });
 
-  it('[decision 4] con driver REAL, activar sin ai.model o sin ai.monthly_usd_cap es 422 sin escribir; con ambos fijados, 200', async () => {
+  it('[decision 4] con driver REAL y los defectos de Neo (modelo, tope 5 USD, tarifas > 0) el encendido es 200; con tarifa en 0 (escrita) es 422 sin escribir', async () => {
     const b = await boot(true);
-    expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
+    // Fila ausente = defecto fijado por Neo (2026-12-09): el defecto cuenta como valor fijado.
+    expect((await put(b, 'ai.cost_input_micro_usd_per_mtok', '0')).status).toBe(200);
+    // M-2 (oracle E servidor): con una tarifa en 0 el costo estimado seria 0 y el tope USD nunca cortaria: 422 sin escribir.
+    const blocked = await put(b, 'ai.owner.enabled', 'true');
+    expect(blocked.status).toBe(422);
     expect(stored(b, 'ai.owner.enabled')).toBeUndefined();
-    expect((await put(b, 'ai.model', 'gemini-3.1-flash-lite')).status).toBe(200);
-    expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
-    expect((await put(b, 'ai.monthly_usd_cap', '25')).status).toBe(200);
-    // M-2 (oracle E servidor): con ambas tarifas en 0 (defecto) el costo estimado seria 0 y el tope USD nunca cortaria: 422 sin escribir.
-    expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
+    expect(JSON.stringify(blocked.json)).toContain('tarifas');
     expect((await put(b, 'ai.cost_input_micro_usd_per_mtok', '100000')).status).toBe(200);
-    expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(422);
-    expect((await put(b, 'ai.cost_output_micro_usd_per_mtok', '400000')).status).toBe(200);
     expect((await put(b, 'ai.owner.enabled', 'true')).status).toBe(200);
     expect(stored(b, 'ai.owner.enabled')).toBe('true');
     // Apagar siempre se permite.
@@ -90,13 +90,12 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
 
   it('[M-2] cada tarifa en 0 por separado bloquea el encendido con driver REAL; con driver fake no se exige ninguna tarifa', async () => {
     const real = await boot(true);
-    await put(real, 'ai.model', 'gemini-3.1-flash-lite');
-    await put(real, 'ai.monthly_usd_cap', '25');
-    await put(real, 'ai.cost_output_micro_usd_per_mtok', '400000');
+    await put(real, 'ai.cost_output_micro_usd_per_mtok', '0');
     expect((await put(real, 'ai.owner.enabled', 'true')).status).toBe(422);
     expect(stored(real, 'ai.owner.enabled')).toBeUndefined();
     await real.a.close();
     const fake = await boot(false);
+    await put(fake, 'ai.cost_output_micro_usd_per_mtok', '0');
     expect((await put(fake, 'ai.owner.enabled', 'true')).status).toBe(200);
     expect(stored(fake, 'ai.owner.enabled')).toBe('true');
   });

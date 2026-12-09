@@ -174,7 +174,13 @@ export class UpdateAdminParameterUseCase {
 
   /** Modelo, tope USD y tarifas > 0 efectivos (fila valida): sin ellos el driver real no puede encenderse (T3275). Sin detalle de valores en el error. */
   private async assertAiRealReady(repositories: RepositorySet, pending?: { readonly key: string; readonly value: string }): Promise<void> {
-    const read = async (key: string): Promise<string | null> => (pending?.key === key ? pending.value : ((await repositories.adminParameters.find(key))?.value ?? null));
+    // Fila ausente o ilegible = defecto del catalogo (orden de Neo 2026-12-09): el defecto cuenta como valor fijado.
+    const read = async (key: string): Promise<string | null> => {
+      if (pending?.key === key) return pending.value;
+      const stored = (await repositories.adminParameters.find(key))?.value ?? null;
+      const spec = ADMIN_PARAMETER_CATALOG[key as AdminParameterKey];
+      return stored !== null && spec.isEffective(stored) ? stored : spec.defaultValue;
+    };
     for (const key of ['ai.model', 'ai.monthly_usd_cap'] as const) {
       const raw = await read(key);
       if (raw === null || !ADMIN_PARAMETER_CATALOG[key].isEffective(raw)) throw invalid('value', 'Fija el modelo y el tope mensual en USD antes de encender el asistente con el proveedor real.');

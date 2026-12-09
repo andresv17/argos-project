@@ -44,25 +44,25 @@ describe('T3271 catalogo admin: claves ai.*', () => {
     expect(effectiveParameter(spec(key), 'x')).toEqual({ value: def, source: 'DEFAULT' });
   });
 
-  it('[D22-10] ai.model y ai.embedding_model nacen SIN FIJAR (defecto vacio) y validan el patron anti-SSRF', () => {
-    expect(spec('ai.model')).toMatchObject({ valueType: 'STRING', defaultValue: '', writable: true });
-    expect(spec('ai.embedding_model')).toMatchObject({ valueType: 'STRING', defaultValue: '', writable: true });
+  it('[D22-10] ai.model y ai.embedding_model nacen con el defecto de Neo (2026-12-09) y validan el patron anti-SSRF', () => {
+    expect(spec('ai.model')).toMatchObject({ valueType: 'STRING', defaultValue: 'gemini-3.1-flash-lite', writable: true });
+    expect(spec('ai.embedding_model')).toMatchObject({ valueType: 'STRING', defaultValue: 'text-multilingual-embedding-002', writable: true });
     for (const raw of ['gemini-3.1-flash-lite', 'gemini-2.5-flash']) expect(spec('ai.model').isCanonical(raw)).toBe(true);
     for (const raw of ['', 'gemini-..x', 'https://evil', 'GEMINI-1', 'gemini x', 'models/gemini-1']) expect(spec('ai.model').isCanonical(raw)).toBe(false);
     expect(spec('ai.embedding_model').isCanonical('text-embedding-005')).toBe(true);
     for (const raw of ['', 'a', 'Text', 'x y', 'http://x']) expect(spec('ai.embedding_model').isCanonical(raw)).toBe(false);
-    expect(effectiveParameter(spec('ai.model'), null)).toEqual({ value: '', source: 'DEFAULT' });
+    expect(effectiveParameter(spec('ai.model'), null)).toEqual({ value: 'gemini-3.1-flash-lite', source: 'DEFAULT' });
   });
 
-  it('[decision 5] ai.monthly_usd_cap: USD ENTEROS 1..100000, sin fijar por defecto', () => {
-    expect(spec('ai.monthly_usd_cap')).toMatchObject({ valueType: 'INTEGER', defaultValue: '', writable: true, constraints: { min: 1, max: 100000 } });
+  it('[decision 5] ai.monthly_usd_cap: USD ENTEROS 1..100000, defecto 5', () => {
+    expect(spec('ai.monthly_usd_cap')).toMatchObject({ valueType: 'INTEGER', defaultValue: '5', writable: true, constraints: { min: 1, max: 100000 } });
     for (const raw of ['1', '25', '100000']) expect(spec('ai.monthly_usd_cap').isCanonical(raw)).toBe(true);
     for (const raw of ['', '0', '100001', '2.5', '1e2', '$5', '-1']) expect(spec('ai.monthly_usd_cap').isCanonical(raw)).toBe(false);
-    expect(effectiveParameter(spec('ai.monthly_usd_cap'), null)).toEqual({ value: '', source: 'DEFAULT' });
+    expect(effectiveParameter(spec('ai.monthly_usd_cap'), null)).toEqual({ value: '5', source: 'DEFAULT' });
   });
 
-  it.each(['ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'])('[decision 2] %s: tarifa editable 0..1000000000, defecto 0', (key) => {
-    expect(spec(key)).toMatchObject({ valueType: 'INTEGER', defaultValue: '0', writable: true, constraints: { min: 0, max: 1_000_000_000 } });
+  it.each(['ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'])('[decision 2] %s: tarifa editable 0..1000000000, defecto de Neo', (key) => {
+    expect(spec(key)).toMatchObject({ valueType: 'INTEGER', defaultValue: key === 'ai.cost_input_micro_usd_per_mtok' ? '250000' : '1500000', writable: true, constraints: { min: 0, max: 1_000_000_000 } });
     for (const raw of ['0', '250000', '1000000000']) expect(spec(key).isCanonical(raw)).toBe(true);
     for (const raw of ['', '-1', '1000000001', '00', '1.5']) expect(spec(key).isCanonical(raw)).toBe(false);
   });

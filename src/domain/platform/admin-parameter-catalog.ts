@@ -19,7 +19,7 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
-import { AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
+import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
 import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
@@ -123,19 +123,19 @@ function aiInteger(key: (typeof AI_ADMIN_KEYS)[number], defaultValue: string, mi
   return { key, valueType: 'INTEGER', defaultValue, constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
 }
 
-/** Claves `ai.*` (022, T3271). Defectos del codigo (D22-09); modelo, embedding y tope USD nacen SIN FIJAR (valor vacio = «sin fijar», lo decide Neo, D22-10); el interruptor nace APAGADO (INV-022-005). */
+/** Claves `ai.*` (022, T3271). Defectos del codigo (D22-09); modelo, embedding, tope USD y tarifas nacen con el defecto que fijo Neo el 2026-12-09 (D22-10); el interruptor nace APAGADO (INV-022-005). */
 const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'ai.owner.enabled': { key: 'ai.owner.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente de IA del dueño', isCanonical: isBooleanText, isEffective: isBooleanText },
   'ai.owner.daily_quota': aiInteger('ai.owner.daily_quota', String(AI_OWNER_DAILY_QUOTA_DEFAULT), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max, 'Preguntas al asistente por usuario y día'),
   'ai.global_daily_cap': aiInteger('ai.global_daily_cap', String(AI_GLOBAL_DAILY_CAP_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por día'),
-  'ai.model': { key: 'ai.model', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Modelo del asistente de IA', isCanonical: isSafeAiModel, isEffective: isSafeAiModel },
-  'ai.embedding_model': { key: 'ai.embedding_model', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Modelo de embeddings de las sugerencias', isCanonical: (raw) => AI_EMBEDDING_PATTERN.test(raw), isEffective: (raw) => AI_EMBEDDING_PATTERN.test(raw) },
+  'ai.model': { key: 'ai.model', valueType: 'STRING', defaultValue: AI_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo del asistente de IA', isCanonical: isSafeAiModel, isEffective: isSafeAiModel },
+  'ai.embedding_model': { key: 'ai.embedding_model', valueType: 'STRING', defaultValue: AI_EMBEDDING_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo de embeddings de las sugerencias', isCanonical: (raw) => AI_EMBEDDING_PATTERN.test(raw), isEffective: (raw) => AI_EMBEDDING_PATTERN.test(raw) },
   // Decision 5 (Neo): USD ENTEROS; el dominio lo convierte a micro-USD.
-  'ai.monthly_usd_cap': aiInteger('ai.monthly_usd_cap', '', 1, AI_MONTHLY_USD_CAP_MAX, 'Tope mensual de gasto del asistente de IA en USD'),
+  'ai.monthly_usd_cap': aiInteger('ai.monthly_usd_cap', String(AI_MONTHLY_USD_CAP_DEFAULT), 1, AI_MONTHLY_USD_CAP_MAX, 'Tope mensual de gasto del asistente de IA en USD'),
   'ai.usd_alert_threshold': aiInteger('ai.usd_alert_threshold', String(AI_USD_ALERT_DEFAULT_PERCENT), 1, 100, 'Porcentaje del tope USD que dispara la alerta'),
   // Decision 2 (Neo): tarifas editables.
-  'ai.cost_input_micro_usd_per_mtok': aiInteger('ai.cost_input_micro_usd_per_mtok', '0', 0, AI_COST_MAX, 'Tarifa estimada de entrada (micro-USD por millón de tokens)'),
-  'ai.cost_output_micro_usd_per_mtok': aiInteger('ai.cost_output_micro_usd_per_mtok', '0', 0, AI_COST_MAX, 'Tarifa estimada de salida (micro-USD por millón de tokens)'),
+  'ai.cost_input_micro_usd_per_mtok': aiInteger('ai.cost_input_micro_usd_per_mtok', String(AI_COST_INPUT_DEFAULT), 0, AI_COST_MAX, 'Tarifa estimada de entrada (micro-USD por millón de tokens)'),
+  'ai.cost_output_micro_usd_per_mtok': aiInteger('ai.cost_output_micro_usd_per_mtok', String(AI_COST_OUTPUT_DEFAULT), 0, AI_COST_MAX, 'Tarifa estimada de salida (micro-USD por millón de tokens)'),
 };
 
 // eslint-disable-next-line no-control-regex

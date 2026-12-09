@@ -48,6 +48,12 @@ export interface AiParameters {
   readonly vetSystemPrompt: string;
 }
 
+/** Defectos que fijo Neo (Nivel 2, 2026-12-09): fila ausente o ilegible = este valor (INV-CFG9-003). El interruptor del asistente sigue APAGADO por defecto. */
+export const AI_MODEL_DEFAULT_VALUE = 'gemini-3.1-flash-lite';
+export const AI_EMBEDDING_MODEL_DEFAULT_VALUE = 'text-multilingual-embedding-002';
+export const AI_MONTHLY_USD_CAP_DEFAULT = 5;
+export const AI_COST_INPUT_DEFAULT = 250_000;
+export const AI_COST_OUTPUT_DEFAULT = 1_500_000;
 export const AI_DAILY_QUOTA_RANGE = { min: 1, max: 1000 } as const;
 export const AI_VET_DAILY_QUOTA_DEFAULT = 10;
 export const AI_VET_QUOTA_RANGE = { min: 1, max: 1000 } as const;
@@ -65,7 +71,7 @@ const int = (raw: string | null | undefined, min: number, max: number): number |
 };
 
 export function interpretAiParameters(read: (key: AiParameterKey) => string | null | undefined): AiParameters {
-  const usd = int(read('ai.monthly_usd_cap'), 1, AI_MONTHLY_USD_CAP_MAX);
+  const usd = int(read('ai.monthly_usd_cap'), 1, AI_MONTHLY_USD_CAP_MAX) ?? AI_MONTHLY_USD_CAP_DEFAULT;
   const model = read('ai.model');
   const embedding = read('ai.embedding_model');
   return {
@@ -76,12 +82,12 @@ export function interpretAiParameters(read: (key: AiParameterKey) => string | nu
     vetDailyQuota: int(read('ai.vet.daily_quota'), AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max) ?? AI_VET_DAILY_QUOTA_DEFAULT,
     dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,
     globalDailyCap: int(read('ai.global_daily_cap'), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max) ?? AI_GLOBAL_DAILY_CAP_DEFAULT,
-    monthlyUsdCapMicros: usd === null ? null : usd * MICROS_PER_USD,
+    monthlyUsdCapMicros: usd * MICROS_PER_USD,
     usdAlertThresholdPercent: int(read('ai.usd_alert_threshold'), 1, 100) ?? AI_USD_ALERT_DEFAULT_PERCENT,
-    model: typeof model === 'string' && isSafeAiModel(model) ? model : null,
-    embeddingModel: typeof embedding === 'string' && /^[a-z0-9][a-z0-9._-]{2,80}$/.test(embedding) ? embedding : null,
+    model: typeof model === 'string' && isSafeAiModel(model) ? model : AI_MODEL_DEFAULT_VALUE,
+    embeddingModel: typeof embedding === 'string' && /^[a-z0-9][a-z0-9._-]{2,80}$/.test(embedding) ? embedding : AI_EMBEDDING_MODEL_DEFAULT_VALUE,
     maxOutputTokens: int(read('ai.max_output_tokens'), AI_MAX_OUTPUT_TOKENS_RANGE.min, AI_MAX_OUTPUT_TOKENS_RANGE.max) ?? AI_ANSWER_MAX_OUTPUT_TOKENS,
-    costInputMicrosPerMillion: int(read('ai.cost_input_micro_usd_per_mtok'), 0, 1_000_000_000) ?? 0,
-    costOutputMicrosPerMillion: int(read('ai.cost_output_micro_usd_per_mtok'), 0, 1_000_000_000) ?? 0,
+    costInputMicrosPerMillion: int(read('ai.cost_input_micro_usd_per_mtok'), 0, 1_000_000_000) ?? AI_COST_INPUT_DEFAULT,
+    costOutputMicrosPerMillion: int(read('ai.cost_output_micro_usd_per_mtok'), 0, 1_000_000_000) ?? AI_COST_OUTPUT_DEFAULT,
   };
 }
