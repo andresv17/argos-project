@@ -285,7 +285,7 @@ describe('T1931 (5) acciones: 409 de doble toma y 429 con careProblemMessage (ED
 
 describe('T1931 (4) pestaña «Modo cuidador» de la Manada y reglas de código (INV-CUI14-002, no-unstable-default-api-prop)', () => {
   it('HOUSEHOLD_TABS: «Modo cuidador» (key cuidador) entre «Compartir» y «Álbum»; DEFAULT_TAB sigue siendo miembros', () => {
-    expect(HOUSEHOLD_TABS.map((t) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena']);
+    expect(HOUSEHOLD_TABS.map((t) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena', 'Asistente IA']);
     expect(HOUSEHOLD_TABS.find((t) => t.label === 'Modo cuidador')?.key).toBe('cuidador');
     const page = read('src/presentation/web/pages/HouseholdsPage.tsx');
     expect(page).toMatch(/const DEFAULT_TAB: HouseholdTabKey = 'miembros'/);

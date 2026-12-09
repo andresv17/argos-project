@@ -78,7 +78,7 @@ const MAX_PET_FILTER_VALUES = 20;
 /** Listas cerradas por pantalla (acta sati T2320 §2). Las claves internas no se exponen en la URL. */
 export const PET_TABS = ['registro', 'compartir', 'propietarios', 'cuidador', 'album', 'qr'] as const;
 export const PET_SUBS = ['peso', 'medidas', 'vacunas', 'desparasitacion', 'consultas', 'parametros', 'historial', 'asistente'] as const;
-export const HOUSEHOLD_TABS = ['resumen', 'miembros', 'mascotas', 'compartir', 'cuidador', 'album', 'escena'] as const;
+export const HOUSEHOLD_TABS = ['resumen', 'miembros', 'mascotas', 'compartir', 'cuidador', 'album', 'escena', 'asistente'] as const;
 /** Mi perfil (`/cuenta`, T2372, AD-17-08; J4: 3 grupos): solo `tab`, sin `sub`. `?tab=legal` (retirado) cae en la normalización de valor desconocido y termina en Datos con `replace`; `#notificaciones` sin `?tab=` válido abre Preferencias (ancla de 016). */
 export const ACCOUNT_TABS = ['datos', 'seguridad', 'preferencias'] as const;
 export const ADMIN_TABS = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de', 'mi-perfil'] as const;

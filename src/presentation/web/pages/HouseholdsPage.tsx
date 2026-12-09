@@ -325,6 +325,7 @@ export const HOUSEHOLD_TABS = [
   { key: 'cuidador', label: 'Modo cuidador' },
   { key: 'album', label: 'Álbum' },
   { key: 'escena', label: 'Escena' },
+  { key: 'asistente', label: 'Asistente IA' },
 ] as const;
 export type HouseholdTabKey = (typeof HOUSEHOLD_TABS)[number]['key'];
 /** Pestaña inicial: «Miembros» conserva lo que la pantalla de hogares ya mostraba primero (REQ-HOG11-002); el orden de las pestañas sigue la spec. */
@@ -654,12 +655,10 @@ export function HouseholdDetailView({ view, tab, onTab, myUserId, pets, failed, 
           )
         ) : null}
         {tab === 'cuidador' ? <HouseholdCarePanel key={id} householdId={id} petCount={pets === null ? null : pets.length} /> : null}
-        {tab === 'escena' ? (
-          // 022 (T3279, D22-05): el asistente va junto a «Escena» (a 1024 px o más, en dos columnas; por debajo, debajo). Se monta con las mascotas ya cargadas; el selector filtra por lectura clínica.
-          <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
-            <HomeScene scope={{ kind: 'HOUSEHOLD', householdId: id }} idPrefix={`escena-${view.household.id}`} headingLevel={4} />
-            {pets !== null && !failed ? <AssistantHerdPanel key={id} idPrefix={`asistente-${view.household.id}`} pets={pets} headingLevel={4} /> : null}
-          </div>
+        {tab === 'escena' ? <HomeScene scope={{ kind: 'HOUSEHOLD', householdId: id }} idPrefix={`escena-${view.household.id}`} headingLevel={4} /> : null}
+        {tab === 'asistente' ? (
+          // 022 (T3279, D22-05; orden de Neo 2026-12-08): el asistente tiene pestaña propia «Asistente IA» junto a «Escena». Se monta con las mascotas ya cargadas; el selector filtra por lectura clínica.
+          pets !== null && !failed ? <AssistantHerdPanel key={id} idPrefix={`asistente-${view.household.id}`} pets={pets} headingLevel={4} /> : null
         ) : null}
       </div>
     </section>

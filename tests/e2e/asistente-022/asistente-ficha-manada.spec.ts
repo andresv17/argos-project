@@ -91,8 +91,8 @@ test.describe('asistente de IA con driver fake (022)', () => {
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
   });
 
-  test('[REQ-IAD22-013][REQ-IAD22-014] Manada: junto a «Escena», selector nativo de UNA mascota; cambiar de mascota vacía la conversación', async () => {
-    await page.goto('/households?tab=escena');
+  test('[REQ-IAD22-013][REQ-IAD22-014] Manada: pestaña propia «Asistente IA», selector nativo de UNA mascota; cambiar de mascota vacía la conversación', async () => {
+    await page.goto('/households?tab=asistente');
     await expect(page.getByRole('heading', { name: 'Asistente IA de la Manada' })).toBeVisible();
     const select = page.getByLabel('¿Sobre qué mascota quieres preguntar?');
     expect(await select.evaluate((el) => el.tagName)).toBe('SELECT');

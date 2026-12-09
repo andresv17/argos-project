@@ -145,14 +145,15 @@ describe('T3279 lógica pura de la Manada (assistant-herd.ts)', () => {
   });
 });
 
-describe('T3279 cableado junto a «Escena»', () => {
+describe('T3279 cableado: pestaña propia «Asistente IA» junto a «Escena»', () => {
   const src = readFileSync('src/presentation/web/pages/HouseholdsPage.tsx', 'utf8');
-  it('la pestaña Escena monta HomeScene y el panel del asistente en una rejilla de dos columnas desde 1024 px', () => {
-    const at = src.indexOf("tab === 'escena'");
-    const block = src.slice(at, at + 900);
-    expect(block).toContain('<HomeScene');
-    expect(block).toContain('<AssistantHerdPanel');
-    expect(block).toMatch(/lg:grid-cols-2/);
+  it('«Escena» solo monta HomeScene; el panel del asistente vive en la pestaña propia «asistente»', () => {
+    const scene = src.slice(src.indexOf("tab === 'escena' ?"), src.indexOf("tab === 'asistente' ?"));
+    expect(scene).toContain('<HomeScene');
+    expect(scene).not.toContain('<AssistantHerdPanel');
+    const own = src.slice(src.indexOf("tab === 'asistente' ?"), src.indexOf("tab === 'asistente' ?") + 700);
+    expect(own).toContain('<AssistantHerdPanel');
+    expect(src).toContain("{ key: 'asistente', label: 'Asistente IA' }");
   });
   it('el panel recibe las mascotas de la Manada con su rol (el selector filtra por lectura clínica)', () => {
     expect(src).toMatch(/<AssistantHerdPanel[^>]*pets=\{/);
