@@ -52,15 +52,18 @@ export function SharedAssistantView(props: {
         <NoticeLegalLine lead={ASSISTANT_NOTICE_LEGAL_LEAD} />
       </div>
       <p className="text-sm text-text-muted">{ASSISTANT_DISCLAIMER}</p>
-      <div role="log" aria-live="polite" aria-label="Conversación con el asistente" className="grid gap-3">
-        {props.turns.map((turn, index) => (
-          <div key={index} className="grid gap-1">
-            <p className="whitespace-pre-wrap break-words text-sm font-semibold text-midnight">{turn.question}</p>
-            <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{turn.answer}</p>
-          </div>
-        ))}
-        {props.pending ? <p className="text-sm text-text-muted">{TYPING_TEXT}</p> : null}
-      </div>
+      {/* Orden de Neo (2026-12-08): el chat vive en su propia tarjeta independiente (historial con scroll propio + campo), separada del aviso y de la cuota. */}
+      <div data-testid="shared-assistant-chat" className="grid min-w-0 gap-3 rounded-block border border-hairline bg-cream/60 p-3 sm:p-4">
+        <div role="log" aria-live="polite" aria-label="Conversación con el asistente" tabIndex={0} className="grid max-h-80 min-h-[4rem] content-start gap-3 overflow-y-auto rounded-block bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+          {props.turns.length === 0 && !props.pending ? <p className="text-sm text-text-muted">Aquí aparecerá la conversación.</p> : null}
+          {props.turns.map((turn, index) => (
+            <div key={index} className="grid min-w-0 gap-2">
+              <p className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-block bg-midnight/10 px-3 py-2 text-sm font-semibold text-midnight">{turn.question}</p>
+              <p className="mr-auto max-w-[85%] whitespace-pre-wrap break-words rounded-block border border-hairline bg-white px-3 py-2 text-sm text-slate-800">{turn.answer}</p>
+            </div>
+          ))}
+          {props.pending ? <p className="text-sm text-text-muted">{TYPING_TEXT}</p> : null}
+        </div>
       {props.error === null ? null : <StatusBubble variant="error">{props.error}</StatusBubble>}
       <form
         noValidate
@@ -90,6 +93,7 @@ export function SharedAssistantView(props: {
           </Button>
         </div>
       </form>
+      </div>
     </section>
   );
 }

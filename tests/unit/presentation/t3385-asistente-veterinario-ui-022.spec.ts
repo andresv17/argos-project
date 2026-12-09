@@ -92,4 +92,13 @@ describe('/admin: tarjeta «Asistente para veterinarios»', () => {
     expect(src).toContain("jump('vet-heading')");
     expect(src).toContain('!isVetKey(p.key)');
   });
+  it('[orden Neo] el chat vive en una tarjeta propia: historial con scroll, burbujas de pregunta y respuesta, y el campo dentro del mismo contenedor', () => {
+    const html = view({ turns: [{ question: '¿Peso?', answer: 'Pesa 5 kg', refused: false }] });
+    const chat = html.slice(html.indexOf('data-testid="shared-assistant-chat"'));
+    expect(chat).toContain('overflow-y-auto');
+    expect(chat).toContain('¿Peso?');
+    expect(chat).toContain('Pesa 5 kg');
+    expect(chat).toContain('id="shared-assistant-question"');
+    expect(html.indexOf('shared-assistant-notice-title')).toBeLessThan(html.indexOf('data-testid="shared-assistant-chat"'));
+  });
 });
