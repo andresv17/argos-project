@@ -12,7 +12,7 @@ import { ParamGroup } from './ParamGroup.tsx';
 import { PromptParameterEditor } from './PromptParameterEditor.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
-import { SAVE_FAILED, SAVE_INVALID, SAVE_PRECONDITION } from './parameters-view.ts';
+import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
   AI_CARD_PURPOSE,
   AI_CARD_TITLE,
@@ -23,8 +23,6 @@ import {
   aiOptionsFor,
   aiDefaultFor,
   aiHelpFor,
-  AI_OPTIONS_HELP,
-  AI_OPTION_UNVERIFIED,
   AI_SAVED_SUFFIX,
   AI_TOGGLE_BLOCKED,
   AI_TOGGLE_HINT_OFF,
@@ -76,7 +74,7 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
     setBusy(false);
     if (result.kind === 'SESSION_LOST') return onSessionLost();
     if (result.kind !== 'OK') {
-      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? SAVE_INVALID : SAVE_FAILED });
+      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? invalidMessage(result) : SAVE_FAILED });
       if (result.kind === 'PRECONDITION') onPrecondition();
       return;
     }
@@ -93,13 +91,13 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
         idPrefix={`ai-${key.replace(/[^a-z]+/g, '-')}`}
         heading={text.heading}
         label={text.label}
-        help={options === undefined || key === 'ai.model' ? aiHelpFor(key, param.value) : `${aiHelpFor(key, param.value)} ${AI_OPTIONS_HELP}`}
+        help={aiHelpFor(key, param.value)}
         draft={draft}
         busy={busy}
         fieldError={fieldError}
         message={message}
         {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
-        {...(options === undefined ? {} : key === 'ai.model' ? { options } : { options, optionSuffix: AI_OPTION_UNVERIFIED })}
+        {...(options === undefined ? {} : { options })}
         onDraft={(value) => {
           setDraft(value);
           setFieldError(null);
@@ -133,7 +131,7 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
     setBusy(false);
     if (result.kind === 'SESSION_LOST') return onSessionLost();
     if (result.kind !== 'OK') {
-      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? AI_TOGGLE_BLOCKED : SAVE_FAILED });
+      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? invalidMessage(result, AI_TOGGLE_BLOCKED) : SAVE_FAILED });
       setConfirming(false);
       if (result.kind === 'PRECONDITION') onPrecondition();
       return;

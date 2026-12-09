@@ -11,7 +11,7 @@ import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
-import { SAVE_FAILED, SAVE_INVALID, SAVE_PRECONDITION } from './parameters-view.ts';
+import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
   SUGGESTIONS_CARD_PURPOSE,
   SUGGESTIONS_CARD_TITLE,
@@ -66,7 +66,7 @@ function SuggestionsField({ param, onSaved, onPrecondition, onSessionLost }: Pic
     setBusy(false);
     if (result.kind === 'SESSION_LOST') return onSessionLost();
     if (result.kind !== 'OK') {
-      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? SAVE_INVALID : SAVE_FAILED });
+      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? invalidMessage(result) : SAVE_FAILED });
       if (result.kind === 'PRECONDITION') onPrecondition();
       return;
     }
@@ -122,7 +122,7 @@ export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onS
     setBusy(false);
     if (result.kind === 'SESSION_LOST') return onSessionLost();
     if (result.kind !== 'OK') {
-      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? SAVE_INVALID : SAVE_FAILED });
+      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? invalidMessage(result) : SAVE_FAILED });
       setConfirming(false);
       if (result.kind === 'PRECONDITION') onPrecondition();
       return;

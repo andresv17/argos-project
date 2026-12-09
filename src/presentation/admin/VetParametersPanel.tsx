@@ -11,7 +11,7 @@ import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
-import { SAVE_FAILED, SAVE_INVALID, SAVE_PRECONDITION } from './parameters-view.ts';
+import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import { VET_CARD_PURPOSE, VET_CARD_TITLE, VET_DISABLED_TEXT, VET_ENABLED_TEXT, VET_FIELD, VET_SAVED_SUFFIX, VET_TOGGLE_HINT_OFF, VET_TOGGLE_HINT_ON, validateVetQuota } from './vet-parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -53,7 +53,7 @@ function VetQuotaField({ param, onSaved, onPrecondition, onSessionLost }: Pick<C
     setBusy(false);
     if (result.kind === 'SESSION_LOST') return onSessionLost();
     if (result.kind !== 'OK') {
-      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? SAVE_INVALID : SAVE_FAILED });
+      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? invalidMessage(result) : SAVE_FAILED });
       if (result.kind === 'PRECONDITION') onPrecondition();
       return;
     }
@@ -109,7 +109,7 @@ export function VetParametersCard({ params, onSaved, onPrecondition, onSessionLo
     setBusy(false);
     if (result.kind === 'SESSION_LOST') return onSessionLost();
     if (result.kind !== 'OK') {
-      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? SAVE_INVALID : SAVE_FAILED });
+      setMessage({ kind: 'error', text: result.kind === 'PRECONDITION' ? SAVE_PRECONDITION : result.kind === 'INVALID' ? invalidMessage(result) : SAVE_FAILED });
       setConfirming(false);
       if (result.kind === 'PRECONDITION') onPrecondition();
       return;

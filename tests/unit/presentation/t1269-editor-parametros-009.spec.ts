@@ -12,7 +12,9 @@ import { ParametersPanel } from '../../../src/presentation/admin/ParametersPanel
 import { fetchParameters, parseParameterCatalog, parseParameterView, resetSceneQuota, updateParameter } from '../../../src/presentation/admin/parameters-api.ts';
 import {
   PROPAGATION_NOTICE,
+  SAVE_INVALID,
   SESSION_WARNING_TEXT,
+  invalidMessage,
   authorLabel,
   formatEditedAt,
   rangeText,
@@ -207,5 +209,22 @@ describe('T1307 sceneImagesFit en el cliente (contrato 1.5.0)', () => {
       expect(out.value.params).toHaveLength(26);
       expect(out.value.imagesFit).toEqual(FIT);
     }
+  });
+});
+
+describe('422 legible (orden de Neo 2026-12-09)', () => {
+  it('INVALID conserva el detail especifico del servidor; sin detail (o vacio/enorme) queda el generico', async () => {
+    const detail = 'Fija las tarifas de entrada y salida (mayores que 0) antes de encender el asistente con el proveedor real.';
+    stubFetch(json({ code: 'ERR-SCHEMA-VALIDATION-FAILED', detail }, 422, 'application/problem+json'));
+    expect(await updateParameter('scene.enabled', 'x', ETAG)).toEqual({ kind: 'INVALID', message: detail });
+    for (const body of [{ code: 'ERR-SCHEMA-VALIDATION-FAILED' }, { detail: '  ' }, { detail: 'a'.repeat(301) }, { detail: 5 }]) {
+      stubFetch(json(body, 422, 'application/problem+json'));
+      expect(await updateParameter('scene.enabled', 'x', ETAG)).toEqual({ kind: 'INVALID' });
+    }
+  });
+  it('invalidMessage: mensaje del servidor o el generico', () => {
+    expect(invalidMessage({ message: 'Detalle' })).toBe('Detalle');
+    expect(invalidMessage({})).toBe(SAVE_INVALID);
+    expect(invalidMessage({}, 'otro')).toBe('otro');
   });
 });

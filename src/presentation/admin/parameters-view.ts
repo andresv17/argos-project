@@ -46,6 +46,8 @@ export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';
 export const SAVE_FAILED = 'No se pudo guardar el cambio. Inténtalo de nuevo.';
 export const SAVE_PRECONDITION = 'Otra persona cambió este valor. Se cargó el valor vigente; revísalo y vuelve a intentarlo.';
 export const SAVE_INVALID = 'El servidor no aceptó ese valor. Revisa el rango e inténtalo de nuevo.';
+/** Texto del 422: el mensaje especifico del servidor si lo envio; si no, el generico `fallback`. */
+export const invalidMessage = (result: { readonly message?: string }, fallback: string = SAVE_INVALID): string => (typeof result.message === 'string' && result.message.length > 0 ? result.message : fallback);
 export const PHOTO_LOWER_HINT = 'Si bajas el tope por debajo de las fotos que ya tiene una mascota, las fotos ya subidas se conservan y solo se bloquean las subidas nuevas.';
 export const PHOTO_SAVED = 'Tope de fotos guardado.';
 export const SCENE_ENABLED_TEXT = 'Escenas habilitadas';
