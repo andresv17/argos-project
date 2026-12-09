@@ -1,6 +1,6 @@
 /**
  * Adaptador REAL del asistente de IA por Vertex AI REST (022, T3266; REQ-IAD22-008, REQ-IAD22-012, NFR-022-006, D22-01, D22-11, D22-14, D22-15): `generateContent` por `fetch` con el token
- * OAuth2 del metadata server (patron de `vertex-scene-image-generator`, SIN SDK, SIN clave de API ni la API pública de Gemini). Host SOLO `us-central1-aiplatform.googleapis.com`; la region
+ * OAuth2 del metadata server (patron de `vertex-scene-image-generator`, SIN SDK, SIN clave de API ni la API pública de Gemini). Host SOLO `us-central1-aiplatform.googleapis.com` o, con `AI_GLOBAL_LOCATION_ENABLED` y `global`, `aiplatform.googleapis.com` (sin prefijo); la region
  * sale de una lista cerrada propia del asistente y el modelo de una regex cerrada, relidos EN CADA llamada (parametros de catalogo). SIN reintento interno, `redirect: 'error'`, una unica
  * senal de aborto. NUNCA devuelve ni registra cuerpo del proveedor, URL, cabeceras, token, prompt ni respuesta: solo `{ok: true, text, costMicros}` o `{ok: false}`.
  * INACTIVO en produccion hasta el acta de T3275 (`ARGOS_AI_DRIVER=real` no arranca mientras `AI_REAL_DRIVER_ACTIVATED` sea `false`).
@@ -8,10 +8,12 @@
  * @implements REQ-IAD22-008, REQ-IAD22-012, NFR-022-006, INV-022-004, INV-022-006
  */
 import type { AiAssistantPort, AssistantModelRequest, AssistantModelResult } from '../../application/ports/ai-assistant.port.ts';
-import { AI_VERTEX_LOCATION, isAllowedAiLocation, isSafeAiModel } from '../../domain/ai/ai-provider.ts';
+import { AI_GLOBAL_LOCATION_ENABLED, isAllowedAiLocation, isSafeAiModel } from '../../domain/ai/ai-provider.ts';
 import { createMetadataTokenClient } from './metadata-token-client.ts';
 
 const VERTEX_HOST_SUFFIX = '-aiplatform.googleapis.com';
+/** Host de la region `global` (sin prefijo): alcanzable solo con `AI_GLOBAL_LOCATION_ENABLED` y la cadena exacta `global`. */
+const VERTEX_GLOBAL_HOST = 'aiplatform.googleapis.com';
 const PROJECT_PATTERN = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
 /** Tope de lectura de la respuesta (el contrato acota la salida a 512 tokens). */
 const READ_LIMIT_BYTES = 256 * 1024;
@@ -50,8 +52,9 @@ export class VertexAiAssistant implements AiAssistantPort {
 
   private async resolveUrl(): Promise<string | null> {
     const { model, location } = await this.options.getParameters();
-    if (!isAllowedAiLocation(location) || location !== AI_VERTEX_LOCATION || !isSafeAiModel(model)) return null;
-    return `https://${location}${VERTEX_HOST_SUFFIX}/v1/projects/${this.options.projectId}/locations/${location}/publishers/google/models/${model}:generateContent`;
+    if (!isAllowedAiLocation(location) || !isSafeAiModel(model)) return null;
+    const host = AI_GLOBAL_LOCATION_ENABLED && location === 'global' ? VERTEX_GLOBAL_HOST : `${location}${VERTEX_HOST_SUFFIX}`;
+    return `https://${host}/v1/projects/${this.options.projectId}/locations/${location}/publishers/google/models/${model}:generateContent`;
   }
 
   async complete(request: AssistantModelRequest): Promise<AssistantModelResult> {

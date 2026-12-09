@@ -4,7 +4,7 @@
  *
  * @implements REQ-IAD22-008, NFR-022-006, D22-11, INV-022-005
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AI_REAL_DRIVER_ACTIVATED, loadAiConfig, loadLocalAiAccessToken } from '../../../src/infrastructure/config/ai-config.ts';
 import { FakeAiAssistant } from '../../../src/infrastructure/adapters/fake-ai-assistant.adapter.ts';
 import { FakeEmbedding } from '../../../src/infrastructure/adapters/fake-embedding.adapter.ts';
@@ -93,5 +93,23 @@ describe('respaldo de desarrollo ARGOS_AI_LOCAL_ACCESS_TOKEN [orden de Neo 2026-
     const real = composeAiServices({ driver: 'real', projectId: 'argos-proj-123', timeoutSeconds: 30 }, rows({ 'ai.model': 'gemini-test-1' }), () => 0, TOKEN);
     expect(real.assistant).toBeInstanceOf(VertexAiAssistant);
     expect(JSON.stringify(real)).not.toContain(TOKEN);
+  });
+  it('[orden de Neo 2026-12-09] la composicion real llama a global (host sin prefijo) con el token local y el token no sale en logs, resultado ni errores, ni con fallo del proveedor', async () => {
+    const seen: Array<{ url: string; auth: string }> = [];
+    const spies = [vi.spyOn(console, 'log'), vi.spyOn(console, 'error'), vi.spyOn(console, 'warn'), vi.spyOn(console, 'info')].map((s) => s.mockImplementation(() => undefined));
+    for (const status of [200, 404]) {
+      vi.stubGlobal('fetch', (async (url: string, init?: RequestInit) => {
+        seen.push({ url: String(url), auth: String((init?.headers as Record<string, string>)['authorization']) });
+        return status === 200 ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'hola' }] } }] }), { status }) : new Response(`<html>404 ${TOKEN}</html>`, { status });
+      }) as typeof fetch);
+      const real = composeAiServices({ driver: 'real', projectId: 'argos-av-2026', timeoutSeconds: 5 }, rows({ 'ai.model': 'gemini-3.1-flash-lite' }), () => 0, TOKEN);
+      const r = await real.assistant.complete({ system: 's', user: 'u', maxOutputTokens: 16, signal: new AbortController().signal });
+      expect(JSON.stringify(r)).not.toContain(TOKEN);
+    }
+    expect(seen[0]!.url).toBe('https://aiplatform.googleapis.com/v1/projects/argos-av-2026/locations/global/publishers/google/models/gemini-3.1-flash-lite:generateContent');
+    expect(seen.every((x) => x.auth === `Bearer ${TOKEN}`)).toBe(true);
+    for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(TOKEN);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });

@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ASSISTANT_MODEL_REQUEST_KEYS } from '../../../src/application/ports/ai-assistant.port.ts';
+import { AI_ALLOWED_LOCATIONS, AI_GLOBAL_LOCATION_ENABLED, AI_VERTEX_LOCATION } from '../../../src/domain/ai/ai-provider.ts';
 import { buildAssistantPrompt, buildPetContext } from '../../../src/domain/ai/ai-prompt.ts';
 import { parseAssistantOutput } from '../../../src/domain/ai/ai-output.ts';
 import { FakeAiAssistant } from '../../../src/infrastructure/adapters/fake-ai-assistant.adapter.ts';
@@ -43,6 +44,18 @@ describe('T3266 Vertex REST: formato de cable [REQ-IAD22-008, NFR-022-006]', () 
     expect(s.seen[0]!.url).toBe(`https://us-central1-aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/us-central1/publishers/google/models/${MODEL}:generateContent`);
     expect(new URL(s.seen[0]!.url).host).toBe('us-central1-aiplatform.googleapis.com');
   });
+  it('[D22-14, orden de Neo 2026-12-09] global: host aiplatform.googleapis.com SIN prefijo de region y locations/global en la ruta, para los dos modelos verificados', async () => {
+    for (const model of ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']) {
+      const s = serverFake(() => okBody('{"answer":"a","refused":false}'));
+      const r = await make(s.fetch, { getParameters: async () => ({ model, location: AI_VERTEX_LOCATION }) }).complete(req());
+      expect(r.ok).toBe(true);
+      expect(s.seen[0]!.url).toBe(`https://aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/global/publishers/google/models/${model}:generateContent`);
+      expect(new URL(s.seen[0]!.url).host).toBe('aiplatform.googleapis.com');
+    }
+    expect(AI_VERTEX_LOCATION).toBe('global');
+    expect(AI_GLOBAL_LOCATION_ENABLED).toBe(true);
+    expect(AI_ALLOWED_LOCATIONS).toEqual(['us-central1']);
+  });
   it('cuerpo: instruccion de sistema aparte, un unico turno de usuario, tope de tokens y JSON; token por Authorization y sin clave de API; sin redirecciones', async () => {
     const s = serverFake(() => okBody('{"answer":"a","refused":false}'));
     await make(s.fetch).complete(req());
@@ -69,7 +82,10 @@ describe('T3266 Vertex REST: formato de cable [REQ-IAD22-008, NFR-022-006]', () 
 describe('T3266 Vertex REST: region, modelo y fallos cerrados [REQ-IAD22-008, INV-022-006, NFR-022-006]', () => {
   it.each([
     ['otra region', { model: MODEL, location: 'europe-west4' }],
-    ['region global', { model: MODEL, location: 'global' }],
+    ['global con otra caja', { model: MODEL, location: 'Global' }],
+    ['global con sufijo de ruta', { model: MODEL, location: 'global/x' }],
+    ['global con espacio', { model: MODEL, location: 'global ' }],
+    ['global con prefijo de region', { model: MODEL, location: 'us-central1-global' }],
     ['host inyectado en region', { model: MODEL, location: 'us-central1.evil.com/x?' }],
     ['modelo sin definir (valor pendiente de Neo)', { model: null, location: 'us-central1' }],
     ['modelo con ruta', { model: 'gemini-x/../../evil', location: 'us-central1' }],
