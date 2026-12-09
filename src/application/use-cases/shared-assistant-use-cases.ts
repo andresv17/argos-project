@@ -187,7 +187,7 @@ export class AskSharedAssistantUseCase {
     // 9) Proveedor (fuera de toda transaccion; nada se persiste).
     const prompt = buildAssistantPrompt({ context: found.context, question, turns, editable: params.vetSystemPrompt });
     const result = await ai.assistant.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: params.maxOutputTokens, signal: AbortSignal.timeout(ai.timeoutSeconds * 1000) }).catch(() => ({ ok: false as const }));
-    const output = result.ok ? parseAssistantOutput(result.text, prompt.system) : null;
+    const output = result.ok ? parseAssistantOutput(result.text, prompt.system, REFUSAL_TEXT) : null;
     if (!result.ok || output === null) {
       // B-1: si el proveedor respondio (ya se facturo) pero la salida es invalida, el costo cuenta aunque se devuelva el 503.
       if (result.ok) await deps.uow.runInTransaction((r) => r.aiUsage.addCost('VET', today, result.costMicros));

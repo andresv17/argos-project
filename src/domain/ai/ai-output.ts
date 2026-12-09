@@ -25,7 +25,12 @@ function echoesPrompt(answer: string, system: string): boolean {
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
 
-export function parseAssistantOutput(raw: string, systemPrompt: string): AssistantOutput | null {
+/**
+ * `refusalText` (opcional): texto FIJO del servidor para un rechazo del modelo (`refused: true`). Si el modelo rechaza pero su `answer` esta vacio, es demasiado largo o copia el prompt de sistema
+ * (filtro de eco), el texto del modelo se DESCARTA (nunca sale) y se devuelve `{answer: refusalText, refused: true}` en vez de tratar el rechazo como proveedor no disponible. Con `refused: false`
+ * el comportamiento no cambia: cualquier incumplimiento o eco sigue devolviendo `null`. El esquema cerrado (claves y tipos) se exige siempre.
+ */
+export function parseAssistantOutput(raw: string, systemPrompt: string, refusalText?: string): AssistantOutput | null {
   let value: unknown;
   try {
     value = JSON.parse(raw);
@@ -37,7 +42,7 @@ export function parseAssistantOutput(raw: string, systemPrompt: string): Assista
   const { answer, refused } = value as Record<string, unknown>;
   if (keys.length !== 2 || typeof answer !== 'string' || typeof refused !== 'boolean') return null;
   const clean = answer.replace(CONTROL, '').replace(/<[^>]*>/g, '').trim();
-  if (clean.length === 0 || clean.length > AI_ANSWER_MAX_CHARS || answer.length > AI_ANSWER_MAX_CHARS) return null;
-  if (echoesPrompt(clean, systemPrompt)) return null;
+  const unusable = clean.length === 0 || clean.length > AI_ANSWER_MAX_CHARS || answer.length > AI_ANSWER_MAX_CHARS || echoesPrompt(clean, systemPrompt);
+  if (unusable) return refused && refusalText !== undefined ? { answer: refusalText, refused: true } : null;
   return { answer: clean, refused };
 }

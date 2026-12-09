@@ -207,7 +207,7 @@ export class AskPetAssistantUseCase {
     // 7: llamada al proveedor (fuera de toda transaccion). Prompt y respuesta solo viven en memoria.
     const prompt = buildAssistantPrompt({ context, question, turns, editable: params.ownerSystemPrompt });
     const result = await ai.assistant.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: params.maxOutputTokens, signal: AbortSignal.timeout(ai.timeoutSeconds * 1000) }).catch(() => ({ ok: false as const }));
-    const output = result.ok ? parseAssistantOutput(result.text, prompt.system) : null;
+    const output = result.ok ? parseAssistantOutput(result.text, prompt.system, REFUSAL_TEXT) : null;
     if (!result.ok || output === null) {
       await deps.uow.runInTransaction(async (r) => {
         await r.aiUsage.release(ownerKey(userId, today));

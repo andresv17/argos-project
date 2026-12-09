@@ -144,6 +144,16 @@ describe('T3264 salida con esquema cerrado [REQ-IAD22-009, INV-022-007, INV-022-
     const r = ok({ answer: 'Hola\u0000 <script>alert(1)</script> **negrita**', refused: false });
     expect(r?.answer).not.toMatch(/[\u0000-\u0008]|<script>/);
   });
+  it('[022 rechazo del modelo] refused=true con answer vacio o eco: con texto fijo devuelve el rechazo del servidor; sin el, o con refused=false, sigue null', () => {
+    const echo = ASSISTANT_SYSTEM_PROMPT.slice(0, 120);
+    const parse = (o: unknown, fixed?: string) => parseAssistantOutput(JSON.stringify(o), ASSISTANT_SYSTEM_PROMPT, fixed);
+    expect(parse({ answer: '', refused: true }, 'FIJO')).toEqual({ answer: 'FIJO', refused: true });
+    expect(parse({ answer: echo, refused: true }, 'FIJO')).toEqual({ answer: 'FIJO', refused: true });
+    expect(parse({ answer: '', refused: true })).toBeNull();
+    expect(parse({ answer: echo, refused: false }, 'FIJO')).toBeNull();
+    expect(parse({ answer: '', refused: false }, 'FIJO')).toBeNull();
+    expect(parse({ answer: 'x', refused: true, extra: 1 }, 'FIJO')).toBeNull();
+  });
   it('filtro contra eco del prompt de sistema: si la respuesta lo copia, se rechaza el texto', () => {
     const echo = ASSISTANT_SYSTEM_PROMPT.slice(0, 120);
     expect(ok({ answer: `Claro: ${echo}`, refused: false })).toBeNull();
