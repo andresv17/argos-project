@@ -185,6 +185,24 @@ for (const factory of FACTORIES) {
       });
     });
 
+    it('[INV-022-009][EDGE-022-006] deleteOwner tambien elimina el contador diario de Sugerencias sug:<id> (en PostgreSQL real: \'sug:\' || $1), sin tocar el de otra cuenta ni el del mismo dia de otro usuario', async () => {
+      const uow = await boot();
+      const sug = (id: string, over: Record<string, string> = {}) => key({ subjectKey: `sug:${id}`, ...over });
+      await uow.runInTransaction(async (r) => {
+        for (let i = 0; i < 3; i += 1) expect(await r.aiUsage.consume(sug(U1), 20)).toBe(true);
+        expect(await r.aiUsage.consume(sug(U1, { day: '2026-12-08' }), 20)).toBe(true);
+        expect(await r.aiUsage.consume(sug(U2), 20)).toBe(true);
+        expect(await r.aiUsage.consume(key(), 20)).toBe(true);
+        expect(await r.aiUsage.used(sug(U1))).toBe(3);
+        expect(await r.aiUsage.deleteOwner(U1)).toBe(3);
+        expect(await r.aiUsage.used(sug(U1))).toBe(0);
+        expect(await r.aiUsage.used(sug(U1, { day: '2026-12-08' }))).toBe(0);
+        expect(await r.aiUsage.used(key())).toBe(0);
+        expect(await r.aiUsage.used(sug(U2))).toBe(1);
+        expect(await r.aiUsage.deleteOwner(U1)).toBe(0);
+      });
+    });
+
     it('[REQ-IAD22-007] retencion de 35 dias: purgeBefore borra los dias anteriores al corte de cualquier ambito y deja el resto', async () => {
       const uow = await boot();
       await uow.runInTransaction(async (r) => {
