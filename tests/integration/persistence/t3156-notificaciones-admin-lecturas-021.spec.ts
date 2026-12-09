@@ -44,8 +44,8 @@ describe('migraciones 0051 (PostgreSQL) y 0055 (SQLite) admin_notification_reads
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
     for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
-    expect(sqlite.slice(-5, -3)).toEqual(['0054_admin_profiles.sql', '0055_admin_notification_reads.sql']); // 0056/0057 (022) las cubre t3268; la 0058 (suggestions) la cubre t3311
-    expect(pg.slice(-5, -3)).toEqual(['0050_admin_profiles.sql', '0051_admin_notification_reads.sql']); // 0052/0053 (022) las cubre t3268
+    expect(sqlite.slice(-6, -4)).toEqual(['0054_admin_profiles.sql', '0055_admin_notification_reads.sql']); // 0056/0057 (022) las cubre t3268; la 0058 (suggestions) la cubre t3311
+    expect(pg.slice(-6, -4)).toEqual(['0050_admin_profiles.sql', '0051_admin_notification_reads.sql']); // 0052/0053 (022) las cubre t3268
   });
 
   it('CHECK de SQLite: admin_id de 36, clave de 3..80, PK compuesta unica y sin filas al nacer', () => {

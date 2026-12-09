@@ -16,6 +16,9 @@ Migraciones aditivas por motor (PG `0052`, `0053`; SQLite `0056`, `0057`). Sin c
 ## `suggestion_operators` (F) — personajes de presentación
 `id`, `name` (nombre de presentación configurable), `message` (≤ 600), `photo_object_id` (medios, prefijo `suggestions/`), `position`, `active`, `created_at`. **Texto de cara al usuario, no personas reales**: sin identidad, correo ni dato personal de ningún operador. Cabecera: foto `EquipoCompleto` y texto en parámetros (`suggestions.header_text`) y en el mismo almacén de medios.
 
+## `suggestion_groups.public_description` (H, aditivo)
+Columna nullable `public_description TEXT` (≤ 300; una línea; PG siguiente número libre `0055`, SQLite `0059`, a confirmar por `/keymaker`). Texto curado por el administrador (no derivado del autor); se borra con el grupo y no se anula cuando el grupo conserva autores. Sin cambio de retención (INV-022-008). Contrato `suggestions` 0.4.0 `DRAFT`.
+
 ## Matriz de retención por tabla (D22-14; definitiva en T3281, valida `/rama` en T3205)
 | Tabla | Dato | Retención | Borrado con la cuenta | Mecanismo |
 |---|---|---|---|---|
@@ -23,7 +26,7 @@ Migraciones aditivas por motor (PG `0052`, `0053`; SQLite `0056`, `0057`). Sin c
 | `ai_usage` GLOBAL/COST | contadores y costo agregado, sin dato personal | 35 días | no aplica | barrido de 35 días |
 | `ai_consents` | versión y fecha de consentimiento | mientras exista la cuenta | sí | `ON DELETE CASCADE` |
 | `suggestions` | texto (`body`) | 12 meses (constante) | sí | `ON DELETE CASCADE` + barrido diario de mantenimiento (plazo ≤ 24 h) |
-| `suggestion_groups` | `embedding`, `title`, `public_title`, estado | hasta quedarse sin autores | sí, si queda sin autores | borrado del grupo; derivados (`embedding`, `title` generado o recortado) anulados si continúa; grupos fusionados cuentan como autores |
+| `suggestion_groups` | `embedding`, `title`, `public_title`, `public_description`, estado | hasta quedarse sin autores | sí, si queda sin autores | borrado del grupo; derivados (`embedding`, `title` generado o recortado) anulados si continúa; grupos fusionados cuentan como autores |
 | `suggestion_operators` | nombre de presentación, mensaje, foto | indefinida (sin dato personal) | no aplica | gestión en `/admin` |
 | Asistente (preguntas/respuestas) | **no se persiste** | 0 | no aplica | INV-022-004 (sin tabla, sin web storage, sin logs) |
 | Copias de la BD (`dumps/` en GCS) | respaldos que pueden contener los datos anteriores | 14 días (`soft delete = 0 s`) | no directo; rota por plazo | regla de retención del bucket (H-08 CERRADO 2026-12-08) |
@@ -35,7 +38,7 @@ Re-*embedding* (`ai.embedding_model` cambia): usa solo los textos vivos de las s
 ## Parámetros de catálogo (plataforma)
 (La cuota de IA es por usuario y día, no por mascota ni por ubicación; el selector de Manada no añade tablas ni columnas y no persiste la mascota elegida ni el texto.)
 
-`ai.owner.enabled`, `ai.owner.daily_quota`, `ai.global_daily_cap` (inicial 150), `ai.monthly_usd_cap`, `ai.usd_alert_threshold`, `ai.model` (inicial Flash-Lite 3.1), `ai.embedding_model`, `ai.max_output_tokens`, `suggestions.enabled`, `suggestions.daily_limit`, `suggestions.pending_cap`, `suggestions.header_text` (AD-22-10). Sin `ai.vet.*` (Bloque G diferido). La retención de sugerencias **no** es parámetro.
+`ai.owner.enabled`, `ai.owner.daily_quota`, `ai.global_daily_cap` (inicial 150), `ai.monthly_usd_cap`, `ai.usd_alert_threshold`, `ai.model` (inicial Flash-Lite 3.1), `ai.embedding_model`, `ai.max_output_tokens`, `suggestions.enabled`, `suggestions.daily_limit`, `suggestions.pending_cap`, `suggestions.header_text` (AD-22-10), `ai.owner.system_prompt` y `ai.vet.system_prompt` (Bloque H: STRING 20..2000, defecto = texto del código, bloque editable del prompt; el sobre de seguridad NO es parámetro, INV-022-011). Sin `ai.vet.*` (Bloque G diferido). La retención de sugerencias **no** es parámetro.
 
 ## Sin datos persistentes
 #157, #154 (usa avatar existente), #155 (caché solo en memoria y cabeceras HTTP), #151 (copy y constantes).

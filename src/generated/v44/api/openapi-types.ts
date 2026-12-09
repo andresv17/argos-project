@@ -559,6 +559,8 @@ export interface components {
             analysis: "ANALYZED" | "NOT_ANALYZED";
             dailyRemaining: number;
             pendingRemaining: number;
+            /** @description 0.5.0: categoria asignada; presente solo si analysis=ANALYZED (se OMITE con NOT_ANALYZED, nunca null) */
+            category?: components["schemas"]["SuggestionCategory"];
         };
         OperatorPresentation: {
             name: string;
@@ -590,6 +592,7 @@ export interface components {
         };
         RoadmapItem: {
             publicTitle: string;
+            publicDescription?: components["schemas"]["PublicDescription"];
             category: components["schemas"]["SuggestionCategory"];
             /** @enum {string} */
             status: "Planned" | "In Progress";
@@ -607,6 +610,7 @@ export interface components {
             title: string | null;
             /** @description Titulo publico curado por el administrador; null = no publico */
             publicTitle: string | null;
+            publicDescription?: components["schemas"]["PublicDescription"] | null;
             /** @description Usuarios distintos del grupo y de los grupos fusionados en el */
             demand: number;
             suggestionCount: number;
@@ -639,6 +643,8 @@ export interface components {
             category?: components["schemas"]["SuggestionCategory"];
             /** @description Titulo publico curado (solo texto); null lo retira de la zona publica */
             publicTitle?: string | null;
+            /** @description Descripcion publica curada (solo texto); null la retira. Independiente de publicTitle */
+            publicDescription?: components["schemas"]["PublicDescription"] | null;
         };
         MergeGroupRequest: {
             /** Format: uuid */
@@ -705,6 +711,8 @@ export interface components {
             deletedSuggestions: number;
             deletedGroups: number;
         };
+        /** @description [REQ-SUG22-016, INV-022-003] Descripcion publica curada por el administrador: texto plano de una linea (sin controles ni saltos), 1..300 caracteres, que la web pinta SIEMPRE como texto (nunca HTML). Nunca derivada del texto del autor. */
+        PublicDescription: string;
         SharedAssistantAskRequest: {
             /** @description Pregunta del veterinario (500 caracteres maximo). Puede nombrar una mascota del enlace por su nombre de vista (EDGE-022-011); nunca lleva identificadores. */
             question: string;

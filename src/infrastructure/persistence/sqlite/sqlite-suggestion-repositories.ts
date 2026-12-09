@@ -14,6 +14,7 @@ interface GroupDbRow {
   category: SuggestionGroupRow['category'];
   title: string | null;
   public_title: string | null;
+  public_description: string | null;
   merged_into: string | null;
   embedding: string | null;
   classification_status: SuggestionGroupRow['classificationStatus'];
@@ -27,13 +28,14 @@ const toGroup = (r: GroupDbRow): SuggestionGroupRow => ({
   category: r.category,
   title: r.title,
   publicTitle: r.public_title,
+  publicDescription: r.public_description,
   mergedInto: r.merged_into,
   embedding: r.embedding === null ? null : (JSON.parse(r.embedding) as number[]),
   classificationStatus: r.classification_status,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
-const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, merged_into, embedding, classification_status, created_at, updated_at';
+const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, public_description, merged_into, embedding, classification_status, created_at, updated_at';
 
 interface SuggestionDbRow {
   id: string;
@@ -45,8 +47,8 @@ interface SuggestionDbRow {
 const toSuggestion = (r: SuggestionDbRow): SuggestionRow => ({ id: r.id, userId: r.user_id, groupId: r.group_id, body: r.body, createdAt: r.created_at });
 
 export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionGroupRepository {
-  const insert = db.prepare(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const update = db.prepare('UPDATE suggestion_groups SET status = ?, priority = ?, category = ?, title = ?, public_title = ?, merged_into = ?, embedding = ?, classification_status = ?, updated_at = ? WHERE id = ?');
+  const insert = db.prepare(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const update = db.prepare('UPDATE suggestion_groups SET status = ?, priority = ?, category = ?, title = ?, public_title = ?, public_description = ?, merged_into = ?, embedding = ?, classification_status = ?, updated_at = ? WHERE id = ?');
   const select = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE id = ?`);
   const bySource = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE merged_into = ?`);
   const byStatus = db.prepare<[string], GroupDbRow>(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE status = ? ORDER BY created_at, id`);
@@ -54,7 +56,7 @@ export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionG
   const embeddingOf = (e: SuggestionGroupRow['embedding']): string | null => (e === null ? null : JSON.stringify(e));
   return {
     async insert(g) {
-      insert.run(g.id, g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.createdAt, g.updatedAt);
+      insert.run(g.id, g.status, g.priority, g.category, g.title, g.publicTitle, g.publicDescription, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.createdAt, g.updatedAt);
     },
     async find(id) {
       const row = select.get(id);
@@ -82,7 +84,7 @@ export function sqliteSuggestionGroupRepository(db: SqliteDatabase): SuggestionG
       remove.run(id);
     },
     async update(g) {
-      update.run(g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.updatedAt, g.id);
+      update.run(g.status, g.priority, g.category, g.title, g.publicTitle, g.publicDescription, g.mergedInto, embeddingOf(g.embedding), g.classificationStatus, g.updatedAt, g.id);
     },
   };
 }

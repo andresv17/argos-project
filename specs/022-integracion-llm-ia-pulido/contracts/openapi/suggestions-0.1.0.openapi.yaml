@@ -670,6 +670,7 @@ components:
         analysis: { type: string, enum: [ANALYZED, NOT_ANALYZED], description: "NOT_ANALYZED: sin consentimiento, fallo del proveedor, tiempo agotado o JSON invalido (queda para clasificar a mano)" }
         dailyRemaining: { type: integer, minimum: 0 }
         pendingRemaining: { type: integer, minimum: 0 }
+        category: { $ref: '#/components/schemas/SuggestionCategory', description: "0.5.0: categoria asignada; presente solo si analysis=ANALYZED (se OMITE con NOT_ANALYZED, nunca null)" }
     OperatorPresentation:
       type: object
       additionalProperties: false
@@ -718,6 +719,7 @@ components:
       required: [publicTitle, category, status]
       properties:
         publicTitle: { type: string, minLength: 1, maxLength: 120 }
+        publicDescription: { $ref: '#/components/schemas/PublicDescription' } # x-sdd-change: MODIFIED (0.4.0, T3420): opcional; el servidor la OMITE si es null
         category: { $ref: '#/components/schemas/SuggestionCategory' }
         status: { type: string, enum: [Planned, In Progress] }
     Roadmap:
@@ -740,6 +742,10 @@ components:
         category: { $ref: '#/components/schemas/SuggestionCategory' }
         title: { type: [string, 'null'], maxLength: 200, description: "Titulo generado o recortado (solo administracion); texto derivado del autor" }
         publicTitle: { type: [string, 'null'], maxLength: 120, description: "Titulo publico curado por el administrador; null = no publico" }
+        publicDescription: # x-sdd-change: MODIFIED (0.4.0, T3420): opcional en el esquema; el servidor SIEMPRE la envia (string o null)
+          oneOf:
+            - { $ref: '#/components/schemas/PublicDescription' }
+            - { type: 'null' }
         demand: { type: integer, minimum: 0, description: "Usuarios distintos del grupo y de los grupos fusionados en el" }
         suggestionCount: { type: integer, minimum: 0 }
         classificationStatus: { $ref: '#/components/schemas/ClassificationStatus' }
@@ -780,6 +786,11 @@ components:
             - { type: 'null' }
         category: { $ref: '#/components/schemas/SuggestionCategory' }
         publicTitle: { type: [string, 'null'], minLength: 1, maxLength: 120, description: "Titulo publico curado (solo texto); null lo retira de la zona publica" }
+        publicDescription: # x-sdd-change: MODIFIED (0.4.0, T3420)
+          oneOf:
+            - { $ref: '#/components/schemas/PublicDescription' }
+            - { type: 'null' }
+          description: "Descripcion publica curada (solo texto); null la retira. Independiente de publicTitle"
     MergeGroupRequest:
       type: object
       additionalProperties: false

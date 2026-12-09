@@ -1,0 +1,49 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta de la feature 022 (enmienda aditiva de suggestions 0.5.0: categoria en la respuesta de envio)"
+  version: 0.5.0
+  description: >
+    Documento INCREMENTAL de la feature 022, APPROVED (redactado por Architect 2026-12-08 por orden del dispatcher; APPROVED por Neo, Nivel 2, 2026-12-08). Enmienda ADITIVA MINOR de suggestions 0.4.0, 0.3.0, 0.2.0 y 0.1.0
+    (openapi/suggestions-0.*.openapi.yaml, APPROVED; NO se editan). Agrega el campo OPCIONAL category a CreateSuggestionResponse (POST /api/suggestions), presente SOLO cuando analysis=ANALYZED,
+    con la misma enumeracion cerrada SuggestionCategory de 0.1.0. Sin operaciones, errores ni acciones de auditoria nuevas. Implementacion, integracion y compilacion posteriores (/keymaker) tras la firma de Neo (2026-12-08).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.5.0
+    status: APPROVED
+    approval: "Neo (Nivel 2) 2026-12-08"
+    supersedes: null
+    amends: "suggestions 0.4.0 (APPROVED), 0.3.0, 0.2.0 y 0.1.0: schema CreateSuggestionResponse (solo +1 propiedad opcional; ninguno se edita en su archivo)"
+    change_type: MINOR
+    change_note: "0.5.0 APPROVED: +propiedad opcional category (SuggestionCategory) en CreateSuggestionResponse, presente solo con analysis=ANALYZED. Ninguna operacion, error ni esquema previo se modifica o retira; clientes de 0.1.0..0.4.0 siguen validos (additionalProperties false se levanta solo para esta propiedad al integrar)."
+    traceability: [REQ-SUG22-001, REQ-SUG22-002, INV-022-003]
+  x-sdd-derived:
+    - "(a) CAMPO: category = categoria asignada por el clasificador al enviar; opcional; enumeracion CERRADA identica a SuggestionCategory de 0.1.0 (Nueva funcionalidad, Mejora UX/UI, Error / Falla, Seguridad / Privacidad, Otro). Sin valores nuevos."
+    - "(b) PRESENCIA: SOLO cuando analysis=ANALYZED. Con analysis=NOT_ANALYZED (sin consentimiento, fallo del proveedor, tiempo agotado o JSON invalido) la propiedad se OMITE (no null): el grupo queda UNCLASSIFIED para clasificar a mano. Ausente y NOT_ANALYZED son equivalentes para el cliente."
+    - "(c) COMPATIBILIDAD: aditivo en respuesta; no entra en required; CreateSuggestionResponse.required de 0.1.0 NO cambia. Peticion sin cambios. Mismo codigo 201."
+    - "(d) PRIVACIDAD: la categoria es un valor del enum cerrado, nunca texto del autor ni salida libre del modelo (INV-022-003); un valor fuera del enum se trata como NOT_ANALYZED y no se expone."
+    - "(e) Esta modificacion se integra sobre CreateSuggestionResponse de 0.1.0 al implementar con la nota x-sdd-change MODIFIED; este delta no redefine el esquema completo para no duplicar nombres en la compilacion."
+  x-sdd-schema-patch:
+    CreateSuggestionResponse:
+      x-sdd-change: MODIFIED
+      add_properties:
+        category:
+          $ref: '#/components/schemas/SuggestionCategory'
+          description: "Categoria asignada; presente solo si analysis=ANALYZED (se omite con NOT_ANALYZED)"
+      required_unchanged: [id, createdAt, operator, analysis, dailyRemaining, pendingRemaining]
+  x-sdd-role-matrix:
+    note: "Sin filas nuevas: createSuggestion conserva roles y denegaciones de 0.1.0."
+    roles: [USER]
+    operations: []
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-CSRF-REJECTED]
+    errors: {}
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    SuggestionCategory:
+      type: string
+      enum: ["Nueva funcionalidad", "Mejora UX/UI", "Error / Falla", "Seguridad / Privacidad", "Otro"]

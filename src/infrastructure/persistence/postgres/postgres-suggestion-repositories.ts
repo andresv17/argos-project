@@ -8,7 +8,7 @@
 import type { SuggestionGroupRepository, SuggestionGroupRow, SuggestionOperatorRepository, SuggestionOperatorRow, SuggestionRepository, SuggestionRow } from '../../../application/ports/suggestions.port.ts';
 import type { PoolClientLike } from './postgres-database.ts';
 
-const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, merged_into, embedding, classification_status, created_at, updated_at';
+const GROUP_COLUMNS = 'id, status, priority, category, title, public_title, public_description, merged_into, embedding, classification_status, created_at, updated_at';
 type Row = Record<string, unknown>;
 const toGroup = (r: Row): SuggestionGroupRow => ({
   id: r['id'] as string,
@@ -17,6 +17,7 @@ const toGroup = (r: Row): SuggestionGroupRow => ({
   category: r['category'] as SuggestionGroupRow['category'],
   title: (r['title'] as string | null) ?? null,
   publicTitle: (r['public_title'] as string | null) ?? null,
+  publicDescription: (r['public_description'] as string | null) ?? null,
   mergedInto: (r['merged_into'] as string | null) ?? null,
   embedding: r['embedding'] === null || r['embedding'] === undefined ? null : (JSON.parse(r['embedding'] as string) as number[]),
   classificationStatus: r['classification_status'] as SuggestionGroupRow['classificationStatus'],
@@ -29,7 +30,7 @@ const toSuggestion = (r: Row): SuggestionRow => ({ id: r['id'] as string, userId
 export function postgresSuggestionGroupRepository(client: PoolClientLike): SuggestionGroupRepository {
   return {
     async insert(g) {
-      await client.query(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, [g.id, g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, g.embedding === null ? null : JSON.stringify(g.embedding), g.classificationStatus, g.createdAt, g.updatedAt]);
+      await client.query(`INSERT INTO suggestion_groups (${GROUP_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, [g.id, g.status, g.priority, g.category, g.title, g.publicTitle, g.publicDescription, g.mergedInto, g.embedding === null ? null : JSON.stringify(g.embedding), g.classificationStatus, g.createdAt, g.updatedAt]);
     },
     async find(id) {
       const { rows } = await client.query(`SELECT ${GROUP_COLUMNS} FROM suggestion_groups WHERE id = $1`, [id]);
@@ -54,7 +55,7 @@ export function postgresSuggestionGroupRepository(client: PoolClientLike): Sugge
       await client.query('DELETE FROM suggestion_groups WHERE id = $1', [id]);
     },
     async update(g) {
-      await client.query('UPDATE suggestion_groups SET status = $1, priority = $2, category = $3, title = $4, public_title = $5, merged_into = $6, embedding = $7, classification_status = $8, updated_at = $9 WHERE id = $10', [g.status, g.priority, g.category, g.title, g.publicTitle, g.mergedInto, g.embedding === null ? null : JSON.stringify(g.embedding), g.classificationStatus, g.updatedAt, g.id]);
+      await client.query('UPDATE suggestion_groups SET status = $1, priority = $2, category = $3, title = $4, public_title = $5, public_description = $6, merged_into = $7, embedding = $8, classification_status = $9, updated_at = $10 WHERE id = $11', [g.status, g.priority, g.category, g.title, g.publicTitle, g.publicDescription, g.mergedInto, g.embedding === null ? null : JSON.stringify(g.embedding), g.classificationStatus, g.updatedAt, g.id]);
     },
   };
 }

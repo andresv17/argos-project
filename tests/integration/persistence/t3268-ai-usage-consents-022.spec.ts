@@ -48,8 +48,8 @@ describe('migraciones de la IA: aditivas, numeracion reservada y forma [REQ-IAD2
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
     for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
-    expect(sqlite.slice(-3, -1)).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
-    expect(pg.slice(-3, -1)).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
+    expect(sqlite.slice(-4, -2)).toEqual(['0056_ai_usage.sql', '0057_ai_consents.sql']);
+    expect(pg.slice(-4, -2)).toEqual(['0052_ai_usage.sql', '0053_ai_consents.sql']);
   });
   it('[INV-022-009] ai_consents lleva FK a la cuenta con ON DELETE CASCADE; ai_usage no tiene FK (clave OWNER en texto)', () => {
     for (const p of [join(DEFAULT_MIGRATIONS_DIR, '0057_ai_consents.sql'), fileURLToPath(new URL('0053_ai_consents.sql', PG_DIR))]) {

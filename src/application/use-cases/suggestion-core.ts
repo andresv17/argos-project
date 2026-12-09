@@ -90,6 +90,7 @@ export async function submitSuggestionCore(uow: UnitOfWorkPort, input: SubmitSug
       category: 'Otro',
       title: input.text.slice(0, 200),
       publicTitle: null,
+      publicDescription: null,
       mergedInto: null,
       embedding: null,
       classificationStatus: 'UNCLASSIFIED',

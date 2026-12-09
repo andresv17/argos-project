@@ -155,6 +155,8 @@ elif [[ "$FEATURE" == "022" ]]; then
     "openapi/suggestions-0.1.0.openapi.yaml"
     "openapi/suggestions-0.2.0.openapi.yaml"
     "openapi/suggestions-0.3.0.openapi.yaml"
+    "openapi/suggestions-0.4.0.openapi.yaml"
+    "openapi/suggestions-0.5.0.openapi.yaml"
     "openapi/ai-assistant-0.3.0.openapi.yaml"
   )
 elif [[ "$FEATURE" == "021" ]]; then
@@ -2053,7 +2055,7 @@ for (const dir of dirs) {
 }
 
 // T3303: tres documentos incrementales (ai-assistant 0.1.0, suggestions 0.1.0 y su enmienda aditiva 0.2.0), todos APPROVED/LOCKED. ai-assistant-0.2.0, about-cache y las enmiendas de admin (DRAFT) no se compilan.
-const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml'];
+const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml'];
 const loaded = FILES.map((file) => {
   const raw = readFileSync(join(c22, file), 'utf8');
   if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${file}: sin x-sdd-metadata ni traceability`);
@@ -2081,7 +2083,8 @@ for (const { file, api: doc } of loaded) {
     if (!Number.isInteger(entry.status) || typeof entry.title !== 'string' || typeof entry.detailTemplate !== 'string' || typeof entry.requirementRef !== 'string') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
     e22[code] = { type: entry.type, status: entry.status, title: entry.title, invariantRef: entry.requirementRef.split(',')[0].trim(), detailTemplate: entry.detailTemplate, requirementRef: entry.requirementRef };
   }
-  if (Object.keys(e22).length === before) die(`${file} no declara ningún código de error propio`);
+  // 0.4.0 (T3420): una enmienda aditiva sin errores propios es valida si hereda al menos uno (solo `publicDescription`, que reutiliza ERR-SCHEMA-VALIDATION-FAILED / ERR-SUG-ADMIN-FORBIDDEN).
+  if (Object.keys(e22).length === before && (own.inherited ?? []).length === 0) die(`${file} no declara ningún código de error propio ni hereda ninguno`);
   for (const code of own.inherited ?? []) if (!(code in union) && !(code in e22)) die(`${file} hereda ${code}, que no existe en 004..020 ni en documentos previos de la 022`);
 }
 const allCodes = new Set([...Object.keys(union), ...Object.keys(e22)]);

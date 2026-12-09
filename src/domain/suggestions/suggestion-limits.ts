@@ -14,6 +14,8 @@ export const SUGGESTION_HEADER_DEFAULT_TEXT = 'Cuéntanos qué te falta o qué p
 /** Retencion del texto y del vector (D22-14, REQ-SUG22-012): constante en codigo, no parametro de `/admin`. */
 export const SUGGESTION_RETENTION_MONTHS = 12;
 export const PUBLIC_TITLE_MAX_CHARS = 120;
+/** Descripcion publica curada (suggestions 0.4.0, REQ-SUG22-016): una sola linea de 1..300 caracteres. */
+export const PUBLIC_DESCRIPTION_MAX_CHARS = 300;
 export const OPERATOR_NAME_MAX_CHARS = 80;
 export const OPERATOR_MESSAGE_MAX_CHARS = 600;
 export const OPERATOR_POSITION_MAX = 1000;
@@ -43,6 +45,17 @@ export function validatePublicTitle(raw: unknown): TitleCheck {
   const title = raw.trim();
   if (title.length === 0 || title.length > PUBLIC_TITLE_MAX_CHARS || CONTROL.test(title)) return { ok: false };
   return { ok: true, title };
+}
+
+// eslint-disable-next-line no-control-regex
+const ANY_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+/** Descripcion publica curada: 1..300 recortada, UNA SOLA LINEA (sin saltos ni controles); `null` la retira. Texto escrito por el administrador, nunca derivado del texto del autor (INV-022-003). */
+export function validatePublicDescription(raw: unknown): TitleCheck {
+  if (raw === null) return { ok: true, title: null };
+  if (typeof raw !== 'string') return { ok: false };
+  const text = raw.trim();
+  if (text.length === 0 || text.length > PUBLIC_DESCRIPTION_MAX_CHARS || ANY_CONTROL.test(text)) return { ok: false };
+  return { ok: true, title: text };
 }
 
 export interface OperatorInputValue {

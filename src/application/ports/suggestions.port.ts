@@ -16,6 +16,8 @@ export interface SuggestionGroupRow {
   readonly title: string | null;
   /** Titulo publico curado por el administrador; `null` = no publico. */
   readonly publicTitle: string | null;
+  /** Descripcion publica curada por el administrador (una linea, 1..300) o `null` (0.4.0, REQ-SUG22-016). */
+  readonly publicDescription?: string | null;
   readonly mergedInto: string | null;
   readonly embedding: readonly number[] | null;
   readonly classificationStatus: ClassificationStatus;

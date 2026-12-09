@@ -10,7 +10,7 @@
  * @implements REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-009, REQ-SUG22-012, REQ-SUG22-013, EDGE-022-007, INV-022-003
  */
 import { SUGGESTION_CATEGORIES, SUGGESTION_PRIORITIES, SUGGESTION_STATUSES, canMergeInto, type ClassificationStatus, type GroupNode, type SuggestionCategory, type SuggestionPriority, type SuggestionStatus } from '../../domain/suggestions/suggestion-groups.ts';
-import { validatePublicTitle } from '../../domain/suggestions/suggestion-limits.ts';
+import { validatePublicDescription, validatePublicTitle } from '../../domain/suggestions/suggestion-limits.ts';
 import { DomainError } from '../../generated/v44/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { SuggestionGroupRow, SuggestionRow } from '../ports/suggestions.port.ts';
@@ -39,6 +39,8 @@ export interface AdminGroupSummary {
   readonly category: SuggestionCategory;
   readonly title: string | null;
   readonly publicTitle: string | null;
+  /** Descripcion publica curada (0.4.0): siempre presente, `string | null`. */
+  readonly publicDescription: string | null;
   readonly demand: number;
   readonly suggestionCount: number;
   readonly classificationStatus: ClassificationStatus;
@@ -85,7 +87,7 @@ function closureOf(id: string, snap: Snapshot): string[] {
 function summaryOf(g: SuggestionGroupRow, snap: Snapshot): AdminGroupSummary {
   const rows = closureOf(g.id, snap).flatMap((id) => snap.byGroup.get(id) ?? []);
   return {
-    id: g.id, status: g.status, priority: g.priority, category: g.category, title: g.title, publicTitle: g.publicTitle,
+    id: g.id, status: g.status, priority: g.priority, category: g.category, title: g.title, publicTitle: g.publicTitle, publicDescription: g.publicDescription ?? null,
     demand: new Set(rows.map((s) => s.userId)).size, suggestionCount: rows.length, classificationStatus: g.classificationStatus, mergedInto: g.mergedInto, createdAt: g.createdAt, updatedAt: g.updatedAt,
   };
 }
@@ -185,14 +187,17 @@ export class UpdateAdminSuggestionGroupUseCase {
     return this.deps.uow.runInTransaction(async (r) => {
       const snap = await snapshot(r);
       const group = pathGroup(snap, groupId);
-      const body = exactBody(input, ['status', 'priority', 'category', 'publicTitle'], 1);
+      const body = exactBody(input, ['status', 'priority', 'category', 'publicTitle', 'publicDescription'], 1);
       if ('status' in body && !oneOf(SUGGESTION_STATUSES, body['status'])) throw invalidShape('Estado fuera de catalogo.', 'status');
       if ('priority' in body && body['priority'] !== null && !oneOf(SUGGESTION_PRIORITIES, body['priority'])) throw invalidShape('Prioridad fuera de catalogo.', 'priority');
       if ('category' in body && !oneOf(SUGGESTION_CATEGORIES, body['category'])) throw invalidShape('Categoria fuera de catalogo.', 'category');
       if ('publicTitle' in body && body['publicTitle'] !== null && typeof body['publicTitle'] !== 'string') throw invalidShape('Titulo publico invalido.', 'publicTitle');
+      if ('publicDescription' in body && body['publicDescription'] !== null && typeof body['publicDescription'] !== 'string') throw invalidShape('Descripcion publica invalida.', 'publicDescription');
       if (body['status'] === 'Duplicate / Grouped') throw invalidRule('Para marcar un grupo como duplicado hay que fusionarlo con un destino.');
       const title = 'publicTitle' in body ? validatePublicTitle(body['publicTitle']) : null;
       if (title !== null && !title.ok) throw invalidRule('El titulo publico debe tener entre 1 y 120 caracteres de texto.');
+      const description = 'publicDescription' in body ? validatePublicDescription(body['publicDescription']) : null;
+      if (description !== null && !description.ok) throw invalidRule('La descripcion publica debe ser una sola linea de entre 1 y 300 caracteres de texto.');
       const status = (body['status'] as SuggestionStatus | undefined) ?? group.status;
       const next: SuggestionGroupRow = {
         ...group,
@@ -202,6 +207,7 @@ export class UpdateAdminSuggestionGroupUseCase {
         priority: 'priority' in body ? (body['priority'] as SuggestionPriority | null) : group.priority,
         category: 'category' in body ? (body['category'] as SuggestionCategory) : group.category,
         publicTitle: title !== null && title.ok ? title.title : group.publicTitle,
+        publicDescription: description !== null && description.ok ? description.title : (group.publicDescription ?? null),
         classificationStatus: 'category' in body ? 'DONE' : group.classificationStatus,
         updatedAt: now,
       };
