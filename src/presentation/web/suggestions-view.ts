@@ -21,6 +21,7 @@ export const SUGGESTION_HELP = (max: number): string => `Máximo ${max} caracter
 export const SUGGESTION_SEND = 'Enviar';
 export const SUGGESTION_RETRY = 'Reintentar';
 export const SUGGESTION_SEND_ANOTHER = 'Enviar otra sugerencia';
+export const SUGGESTION_CLASSIFIED_AS = 'Clasificado como:';
 export const SUGGESTION_SENT_SR = 'Sugerencia enviada.';
 export const SUGGESTION_EMPTY_ERROR = 'Escribe tu sugerencia antes de enviar.';
 export const SUGGESTION_SEND_FAILED = 'No pudimos enviar tu sugerencia. Tu texto sigue aquí; inténtalo de nuevo en un momento.';

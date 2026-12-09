@@ -118,6 +118,8 @@ export interface AiServices {
   readonly assistant: AiAssistantPort;
   /** Embeddings de Sugerencias (F2): solo existe el `fake`; sin puerto (driver real inactivo) el clasificador deja la sugerencia `UNCLASSIFIED`. */
   readonly embedding?: EmbeddingPort | undefined;
+  /** `true` si el puerto de embeddings es local (sin red, p. ej. el simulado en driver real): no exige `ai.embedding_model`. */
+  readonly embeddingLocal?: boolean | undefined;
   readonly realDriver: boolean;
   readonly noticeVersion: string;
   /** Plazo de la llamada al proveedor, en segundos. */

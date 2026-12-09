@@ -16,7 +16,7 @@ import type { AiConfig } from '../config/ai-config.ts';
 
 const CACHE_TTL_MS = 60_000;
 
-export function composeAiServices(config: AiConfig, parameters: PlatformParameterRepositoryPort, now: () => number = () => 0): AiServices {
+export function composeAiServices(config: AiConfig, parameters: PlatformParameterRepositoryPort, now: () => number = () => 0, localAccessToken: string | null = null): AiServices {
   if (config.driver === 'fake') return { assistant: new FakeAiAssistant(), embedding: new FakeEmbedding(), realDriver: false, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
   let cached: { readonly at: number; readonly value: AiParameters } | null = null;
   const read = async (): Promise<AiParameters> => {
@@ -31,11 +31,14 @@ export function composeAiServices(config: AiConfig, parameters: PlatformParamete
   const assistant = new VertexAiAssistant({
     projectId: config.projectId ?? '',
     timeoutSeconds: config.timeoutSeconds,
+    // Respaldo de desarrollo (nunca en produccion: el llamador pasa `null`): el token vive solo en esta clausura.
+    ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken }),
     getParameters: async () => ({ model: (await read()).model, location: AI_VERTEX_LOCATION }),
     getRates: async () => {
       const p = await read();
       return { inputMicrosPerMillion: p.costInputMicrosPerMillion, outputMicrosPerMillion: p.costOutputMicrosPerMillion };
     },
   });
-  return { assistant, realDriver: true, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
+  // Embeddings LOCALES (simulados, sin red): el clasificador de Sugerencias corre tambien con driver real; solo el texto de la sugerencia llega al asistente real (INV-022-001).
+  return { assistant, embedding: new FakeEmbedding(), embeddingLocal: true, realDriver: true, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
 }

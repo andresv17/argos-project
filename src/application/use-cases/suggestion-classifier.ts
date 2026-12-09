@@ -21,6 +21,7 @@ import {
 } from '../../domain/suggestions/suggestion-classifier.ts';
 import { SUGGESTIONS_NOTICE_VERSION } from '../../domain/suggestions/suggestion-limits.ts';
 import type { AiParameters } from '../../domain/ai/ai-parameters.ts';
+import type { SuggestionCategory } from '../../domain/suggestions/suggestion-groups.ts';
 import type { SuggestionGroupRow } from '../ports/suggestions.port.ts';
 import { readAiParameters } from './ai-assistant-use-cases.ts';
 import { reconcileSuggestionGroups } from './suggestion-retention.ts';
@@ -34,6 +35,12 @@ export interface ClassifyInput {
   readonly groupId: string;
 }
 export type ClassifyOutcome = 'ANALYZED' | 'NOT_ANALYZED';
+/** Resultado con la categoria elegida (solo si `ANALYZED`); el portal la muestra como «Clasificado como: …». */
+export interface ClassifyResult {
+  readonly outcome: ClassifyOutcome;
+  readonly category: SuggestionCategory | null;
+}
+const NOT_ANALYZED: ClassifyResult = { outcome: 'NOT_ANALYZED', category: null };
 
 const OPEN_STATUSES = ['Pending Review', 'Planned', 'In Progress'] as const;
 const FAKE_MODEL = 'fake-embedding';
@@ -43,22 +50,23 @@ const usdAllows = async (spent: () => Promise<number>, params: AiParameters, rea
   return (await spent()) < params.monthlyUsdCapMicros;
 };
 
-export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyInput): Promise<ClassifyOutcome> {
+export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyInput): Promise<ClassifyResult> {
   const ai = deps.ai;
   const embedding = ai?.embedding;
-  if (ai === undefined || embedding === undefined) return 'NOT_ANALYZED';
+  if (ai === undefined || embedding === undefined) return NOT_ANALYZED;
   const today = deps.clock.todayIsoDate();
   // 1) Lectura: consentimiento vigente (D22-16), modelo, tope USD y grupos abiertos con vector.
   const pre = await deps.uow.runInTransaction(async (r) => {
     if ((await r.aiConsents.find(input.userId, 'SUGGESTIONS', SUGGESTIONS_NOTICE_VERSION)) === null) return null;
     const params = await readAiParameters(r);
-    const model = params.embeddingModel ?? (ai.realDriver ? null : FAKE_MODEL);
+    // Con embeddings LOCALES (sin red) el modelo simulado basta aun con driver real; con un puerto remoto sigue haciendo falta `ai.embedding_model`.
+    const model = params.embeddingModel ?? (ai.realDriver && ai.embeddingLocal !== true ? null : FAKE_MODEL);
     if (model === null) return null;
     if (!(await usdAllows(() => r.aiUsage.costOfMonth(today.slice(0, 7)), params, ai.realDriver))) return null;
     const groups = (await r.suggestionGroups.listByStatuses(OPEN_STATUSES)).filter((g) => g.mergedInto === null && g.id !== input.groupId && g.embedding !== null);
     return { params, model, groups };
   });
-  if (pre === null) return 'NOT_ANALYZED';
+  if (pre === null) return NOT_ANALYZED;
   // 2) Llamadas con presupuesto total de 6 s y sin reintento.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLASSIFIER_BUDGET_MS);
@@ -116,19 +124,19 @@ export async function classifySuggestion(deps: ApplicationDeps, input: ClassifyI
       const g = await r.suggestionGroups.find(id);
       if (g !== null) await r.suggestionGroups.update({ ...g, embedding: [...vec] });
     }
-    if (final === null || vector === null) return 'NOT_ANALYZED';
+    if (final === null || vector === null) return NOT_ANALYZED;
     const suggestion = await r.suggestions.find(input.suggestionId);
     const own = suggestion === null ? null : await r.suggestionGroups.find(input.groupId);
-    if (suggestion === null || suggestion.userId !== input.userId || own === null || suggestion.groupId !== input.groupId) return 'NOT_ANALYZED';
+    if (suggestion === null || suggestion.userId !== input.userId || own === null || suggestion.groupId !== input.groupId) return NOT_ANALYZED;
     const now = deps.clock.nowIsoTimestamp();
     const target = final.groupId === null ? null : await r.suggestionGroups.find(final.groupId);
     if (target !== null && target.mergedInto === null) {
       // Misma peticion que un grupo existente: la sugerencia se une a el (la demanda se deriva de usuarios distintos) y su grupo propio, ya sin autores, se borra completo.
       await r.suggestions.moveToGroup(suggestion.id, target.id);
       await reconcileSuggestionGroups(r, [own.id]);
-      return 'ANALYZED';
+      return { outcome: 'ANALYZED', category: final.category };
     }
     await r.suggestionGroups.update({ ...own, category: final.category, title: final.title ?? own.title, embedding: [...vector], classificationStatus: 'DONE', updatedAt: now });
-    return 'ANALYZED';
+    return { outcome: 'ANALYZED', category: final.category };
   });
 }

@@ -27,6 +27,8 @@ export interface SuggestionSentData {
   readonly createdAt: string;
   readonly operator: { readonly name: string; readonly photoUrl: string | null; readonly message: string };
   readonly analysis: 'ANALYZED' | 'NOT_ANALYZED';
+  /** Solo con `ANALYZED` (campo opcional aditivo): categoria elegida por la IA; se pinta como texto. */
+  readonly category?: string | null;
   readonly dailyRemaining: number;
   readonly pendingRemaining: number;
 }
@@ -44,6 +46,8 @@ export interface MySuggestionData {
 }
 export interface RoadmapItemData {
   readonly publicTitle: string;
+  /** Descripcion curada por el administrador (0.4.0); solo texto, ausente si no hay. */
+  readonly publicDescription?: string;
   readonly category: string;
   readonly status: 'Planned' | 'In Progress';
 }
@@ -88,7 +92,7 @@ function parseSent(raw: unknown): SuggestionSentData | null {
   const photo = urlOrNull(op['photoUrl']);
   if (typeof op['name'] !== 'string' || typeof op['message'] !== 'string' || photo === undefined) return null;
   if ((raw['analysis'] !== 'ANALYZED' && raw['analysis'] !== 'NOT_ANALYZED') || !isCount(raw['dailyRemaining']) || !isCount(raw['pendingRemaining'])) return null;
-  return { id: raw['id'], createdAt: raw['createdAt'], operator: { name: op['name'], photoUrl: photo, message: op['message'] }, analysis: raw['analysis'], dailyRemaining: raw['dailyRemaining'], pendingRemaining: raw['pendingRemaining'] };
+  return { id: raw['id'], createdAt: raw['createdAt'], operator: { name: op['name'], photoUrl: photo, message: op['message'] }, analysis: raw['analysis'], category: raw['analysis'] === 'ANALYZED' && typeof raw['category'] === 'string' && raw['category'].length > 0 && raw['category'].length <= 40 ? raw['category'] : null, dailyRemaining: raw['dailyRemaining'], pendingRemaining: raw['pendingRemaining'] };
 }
 function parseConsent(raw: unknown): SuggestionsConsentData | null {
   if (!isRecord(raw) || raw['purpose'] !== 'SUGGESTIONS' || typeof raw['noticeVersion'] !== 'string' || typeof raw['granted'] !== 'boolean') return null;
@@ -110,7 +114,8 @@ function parseRoadmap(raw: unknown): readonly RoadmapItemData[] | null {
   const items: RoadmapItemData[] = [];
   for (const item of raw['items']) {
     if (!isRecord(item) || typeof item['publicTitle'] !== 'string' || typeof item['category'] !== 'string' || (item['status'] !== 'Planned' && item['status'] !== 'In Progress')) return null;
-    items.push({ publicTitle: item['publicTitle'], category: item['category'], status: item['status'] });
+    const description = item['publicDescription'];
+    items.push({ publicTitle: item['publicTitle'], ...(typeof description === 'string' && description.length > 0 && description.length <= 300 ? { publicDescription: description } : {}), category: item['category'], status: item['status'] });
   }
   return items;
 }

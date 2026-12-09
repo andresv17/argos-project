@@ -41,6 +41,7 @@ import {
   SUGGESTIONS_WITHDRAW_CONFIRM_YES,
   SUGGESTIONS_WITHDRAW_FAILED,
   SUGGESTION_ALT_HEADER,
+  SUGGESTION_CLASSIFIED_AS,
   SUGGESTION_HELP,
   SUGGESTION_LABEL,
   SUGGESTION_LOAD_FAILED,
@@ -289,6 +290,11 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
                   {sent.operator.name}
                 </h3>
                 <p className="max-w-prose text-base text-midnight/80">{sent.operator.message}</p>
+                {sent.analysis === 'ANALYZED' && typeof sent.category === 'string' && sent.category.length > 0 ? (
+                  <p className="text-sm text-midnight/80" data-testid="classified-as">
+                    {SUGGESTION_CLASSIFIED_AS} <span className="font-semibold">{sent.category}</span>
+                  </p>
+                ) : null}
               </div>
             </div>
             <div>
@@ -333,6 +339,11 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
             {props.roadmap.map((item) => (
               <li key={`${item.status}:${item.publicTitle}`} className="grid gap-2 rounded-block border border-hairline bg-white p-4">
                 <p className="text-base font-semibold text-midnight">{item.publicTitle}</p>
+                {item.publicDescription === undefined ? null : (
+                  <p className="text-sm text-slate-800 [overflow-wrap:anywhere]" data-testid="roadmap-description">
+                    {item.publicDescription}
+                  </p>
+                )}
                 <p className="flex flex-wrap gap-2 text-xs font-semibold">
                   <span className="rounded-full border border-hairline bg-clay px-2 py-1 text-slate-800">{item.category}</span>
                   <span className="rounded-full border border-hairline bg-meadow px-2 py-1 text-forest">{ROADMAP_STAGE[item.status]}</span>

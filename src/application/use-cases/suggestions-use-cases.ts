@@ -107,6 +107,8 @@ export interface CreateSuggestionResponse {
   readonly createdAt: string;
   readonly operator: { readonly name: string; readonly photoUrl: string | null; readonly message: string };
   readonly analysis: 'ANALYZED' | 'NOT_ANALYZED';
+  /** Solo con `ANALYZED`: categoria elegida por el clasificador (campo opcional aditivo; ausente si no se analizo). */
+  readonly category?: SuggestionCategory;
   readonly dailyRemaining: number;
   readonly pendingRemaining: number;
 }
@@ -143,12 +145,13 @@ export class CreateSuggestionUseCase {
       random: unit,
     });
     // 4) F2: clasificacion sincrona con presupuesto; cualquier fallo deja la sugerencia sin analizar (nunca rompe el envio).
-    const analysis = await classifySuggestion(deps, { suggestionId: result.suggestionId, userId, text: checked.text, groupId: result.groupId }).then((o) => (o === 'ANALYZED' ? ('ANALYZED' as const) : ('NOT_ANALYZED' as const)), () => 'NOT_ANALYZED' as const);
+    const analysis = await classifySuggestion(deps, { suggestionId: result.suggestionId, userId, text: checked.text, groupId: result.groupId }).then((o) => o, () => ({ outcome: 'NOT_ANALYZED' as const, category: null }));
     return {
       id: result.suggestionId,
       createdAt: result.createdAt,
       operator: { name: result.operator.name, photoUrl: await signedPhotoUrl(deps, result.operator.photoObjectId), message: result.operator.message },
-      analysis,
+      analysis: analysis.outcome,
+      ...(analysis.outcome === 'ANALYZED' && analysis.category !== null ? { category: analysis.category } : {}),
       dailyRemaining: result.dailyRemaining,
       pendingRemaining: result.pendingRemaining,
     };
@@ -157,6 +160,8 @@ export class CreateSuggestionUseCase {
 
 export interface RoadmapItem {
   readonly publicTitle: string;
+  /** Descripcion curada por el administrador (0.4.0): se OMITE si es `null`; nunca publica un grupo sin titulo. */
+  readonly publicDescription?: string;
   readonly category: SuggestionCategory;
   readonly status: 'Planned' | 'In Progress';
 }
@@ -173,7 +178,8 @@ export class GetSuggestionsRoadmapUseCase {
       for (const g of groups) {
         const title = g.publicTitle?.trim() ?? '';
         if (g.mergedInto !== null || title.length === 0 || (g.status !== 'Planned' && g.status !== 'In Progress')) continue;
-        items.push({ publicTitle: title, category: g.category, status: g.status });
+        const description = g.publicDescription?.trim() ?? '';
+        items.push({ publicTitle: title, ...(description.length === 0 ? {} : { publicDescription: description }), category: g.category, status: g.status });
       }
       items.sort((a, b) => (a.status === b.status ? a.publicTitle.localeCompare(b.publicTitle, 'es') : a.status === 'In Progress' ? -1 : 1));
       return { items };

@@ -29,3 +29,14 @@ export function loadAiConfig(env: Readonly<Record<string, string | undefined>> =
   if (projectId === undefined || !PROJECT_PATTERN.test(projectId) || projectId.includes('..')) throw new Error('ARGOS_AI_PROJECT_ID inválido o ausente.');
   return { driver, projectId, timeoutSeconds };
 }
+
+/**
+ * Respaldo de DESARROLLO del token de acceso a Vertex AI (orden de Neo 2026-12-08): `ARGOS_AI_LOCAL_ACCESS_TOKEN`, leido SOLO del entorno y SOLO si `NODE_ENV` NO es `production` (en produccion se ignora siempre y se
+ * usa el servidor de metadatos). Nunca se persiste, se registra ni se incluye en mensajes de error; un valor con forma invalida (vacio, espacios, > 4096 o con caracteres no imprimibles) se descarta (`null`).
+ * Se devuelve aparte de `AiConfig` para que ninguna serializacion de la configuracion pueda arrastrarlo.
+ */
+export function loadLocalAiAccessToken(env: Readonly<Record<string, string | undefined>> = process.env): string | null {
+  if (env['NODE_ENV'] === 'production') return null;
+  const raw = env['ARGOS_AI_LOCAL_ACCESS_TOKEN'];
+  return typeof raw === 'string' && /^[\x21-\x7e]{8,4096}$/.test(raw) ? raw : null;
+}

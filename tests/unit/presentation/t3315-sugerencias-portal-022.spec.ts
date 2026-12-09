@@ -140,6 +140,13 @@ describe('T3315 confirmación con el personaje [REQ-SUG22-003, REQ-SUG22-013]', 
     expect(html).not.toContain('<form');
     expect(html).not.toContain('Clasificado como');
   });
+  it('[#34] ANALYZED con categoría: «Clasificado como: …» como texto; NOT_ANALYZED o sin categoría no la muestra', () => {
+    const html = render({ sent: { ...sent, analysis: 'ANALYZED' as const, category: 'Mejora UX/UI' } });
+    expect(html).toContain('Clasificado como:');
+    expect(html).toContain('Mejora UX/UI');
+    expect(render({ sent: { ...sent, analysis: 'ANALYZED' as const, category: '<b>x</b>' } })).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(render({ sent: { ...sent, analysis: 'ANALYZED' as const } })).not.toContain('Clasificado como');
+  });
   it('sin foto: sin <img> del personaje', () => {
     expect(render({ sent: { ...sent, operator: { ...sent.operator, photoUrl: null } }, config: { ...CONFIG, headerPhotoUrl: null } })).not.toContain('<img');
   });
@@ -205,6 +212,14 @@ describe('T3315 «Tus sugerencias» y zona pública [REQ-SUG22-007, REQ-SUG22-01
     expect(html).not.toMatch(/<img[^>]*onerror/);
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain('En revisión');
+  });
+  it('[REQ-SUG22-016] la descripción pública va bajo el título como TEXTO; sin descripción no hay línea; XSS escapado', () => {
+    const html = render({ roadmap: [{ publicTitle: 'Con descripción', publicDescription: 'Mostraremos tu gráfica <img src=x onerror=alert(1)>', category: 'Otro', status: 'Planned' }, { publicTitle: 'Sin descripción', category: 'Otro', status: 'In Progress' }] });
+    expect(html).toContain('data-testid="roadmap-description"');
+    expect(html.match(/data-testid="roadmap-description"/g)).toHaveLength(1);
+    expect(html.indexOf('Con descripción')).toBeLessThan(html.indexOf('data-testid="roadmap-description"'));
+    expect(html).toContain('Mostraremos tu gráfica &lt;img src=x onerror=alert(1)&gt;');
+    expect(html).not.toMatch(/<img[^>]*onerror/);
   });
   it('«Tus sugerencias» solo aparece si hay propias; el estado se rotula en español', () => {
     expect(render()).not.toContain('Tus sugerencias');
@@ -272,6 +287,8 @@ describe('T3315 cliente HTTP [INV-AUTH-007, REQ-SUG22-010]', () => {
     expect(call(r.spy).url).toBe('/api/suggestions/mine?limit=10');
     r = api(json({ items: [{ publicTitle: 't', category: 'Otro', status: 'Planned' }] }));
     expect(await r.a.roadmap()).toHaveLength(1);
+    r = api(json({ items: [{ publicTitle: 't', publicDescription: 'd', category: 'Otro', status: 'Planned' }, { publicTitle: 'u', publicDescription: 5, category: 'Otro', status: 'Planned' }] }));
+    expect(await r.a.roadmap()).toEqual([{ publicTitle: 't', publicDescription: 'd', category: 'Otro', status: 'Planned' }, { publicTitle: 'u', category: 'Otro', status: 'Planned' }]);
     await expect(api(json({ items: [{ publicTitle: 't', category: 'Otro', status: 'Done' }] })).a.roadmap()).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });
   });
 });

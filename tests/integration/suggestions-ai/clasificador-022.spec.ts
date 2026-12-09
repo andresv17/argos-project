@@ -28,10 +28,10 @@ interface Setup {
   assistant: FakeAiAssistant;
   embedding: FakeEmbedding;
 }
-async function setup(opts: { realDriver?: boolean; assistant?: AiAssistantPort; embedding?: FakeEmbedding; noEmbedding?: boolean } = {}): Promise<Setup> {
+async function setup(opts: { realDriver?: boolean; assistant?: AiAssistantPort; embedding?: FakeEmbedding; noEmbedding?: boolean; embeddingLocal?: boolean } = {}): Promise<Setup> {
   const assistant = new FakeAiAssistant({ capturePayloads: true });
   const embedding = opts.embedding ?? new FakeEmbedding({ capturePayloads: true });
-  const ai: AiServices = { assistant: opts.assistant ?? assistant, ...(opts.noEmbedding === true ? {} : { embedding }), realDriver: opts.realDriver ?? false, noticeVersion: 'assistant-2', timeoutSeconds: 8 };
+  const ai: AiServices = { assistant: opts.assistant ?? assistant, ...(opts.noEmbedding === true ? {} : { embedding }), ...(opts.embeddingLocal === true ? { embeddingLocal: true } : {}), realDriver: opts.realDriver ?? false, noticeVersion: 'assistant-2', timeoutSeconds: 8 };
   api = await createApi(canonicalState(), { ai });
   await api.deps.uow.runInTransaction(async (r) => {
     await r.adminParameters.compareAndSet('suggestions.enabled', 'prueba', { value: 'true', updatedAt: NOW }, await r.adminParameters.find('suggestions.enabled'));
@@ -133,6 +133,24 @@ describe('clasificador F2 con fake', () => {
     const t = await setup({ noEmbedding: true });
     await consent(t.andres);
     expect(analysis(await send(t.andres, 'Otra idea'))).toBe('NOT_ANALYZED');
+  });
+
+  it('[#34] con consentimiento la respuesta trae «category» (solo si ANALYZED); sin consentimiento se omite', async () => {
+    const s = await setup();
+    const sin = await send(s.andres, 'Quiero un boton para exportar');
+    expect(Object.keys(sin.json as object)).not.toContain('category');
+    await consent(s.andres);
+    const r = await send(s.andres, 'Hay una falla al abrir la pantalla de vacunas');
+    expect((r.json as { category?: string }).category).toBe('Error / Falla');
+  });
+
+  it('[#34] driver real con embeddings LOCALES y tope USD fijado: clasifica sin llamar a un proveedor de embeddings; sin tope sigue sin llamar', async () => {
+    const s = await setup({ realDriver: true, embeddingLocal: true });
+    await consent(s.andres);
+    expect(analysis(await send(s.andres, 'Una idea sin tope'))).toBe('NOT_ANALYZED');
+    await setParam('ai.monthly_usd_cap', '5');
+    const r = await send(s.andres, 'Hay una falla al abrir la pantalla de vacunas');
+    expect([analysis(r), (r.json as { category?: string }).category]).toEqual(['ANALYZED', 'Error / Falla']);
   });
 
   it('escritura condicionada: si la sugerencia se borra durante la llamada no se resucita nada, pero el costo se cuenta', async () => {

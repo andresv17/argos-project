@@ -5,8 +5,9 @@
  * @implements REQ-IAD22-008, NFR-022-006, D22-11, INV-022-005
  */
 import { describe, expect, it } from 'vitest';
-import { AI_REAL_DRIVER_ACTIVATED, loadAiConfig } from '../../../src/infrastructure/config/ai-config.ts';
+import { AI_REAL_DRIVER_ACTIVATED, loadAiConfig, loadLocalAiAccessToken } from '../../../src/infrastructure/config/ai-config.ts';
 import { FakeAiAssistant } from '../../../src/infrastructure/adapters/fake-ai-assistant.adapter.ts';
+import { FakeEmbedding } from '../../../src/infrastructure/adapters/fake-embedding.adapter.ts';
 import { VertexAiAssistant } from '../../../src/infrastructure/adapters/vertex-ai-assistant.adapter.ts';
 import { composeAiServices } from '../../../src/infrastructure/http/ai-composition.ts';
 import { AI_NOTICE_VERSION } from '../../../src/domain/ai/ai-notice.ts';
@@ -41,5 +42,36 @@ describe('T3269 configuracion del driver de IA [REQ-IAD22-008, D22-11]', () => {
     const real = composeAiServices({ driver: 'real', projectId: 'argos-proj-123', timeoutSeconds: 30 }, rows({ 'ai.model': 'gemini-test-1' }));
     expect(real.assistant).toBeInstanceOf(VertexAiAssistant);
     expect(real.realDriver).toBe(true);
+  });
+  it('[#34] composicion real: embeddings LOCALES (simulados, sin red) y marca embeddingLocal; el fake tambien los trae', () => {
+    const real = composeAiServices({ driver: 'real', projectId: 'argos-proj-123', timeoutSeconds: 30 }, rows({ 'ai.model': 'gemini-test-1' }));
+    expect(real.embedding).toBeInstanceOf(FakeEmbedding);
+    expect(real.embeddingLocal).toBe(true);
+    const fake = composeAiServices({ driver: 'fake', projectId: null, timeoutSeconds: 20 }, rows({}));
+    expect(fake.embedding).toBeInstanceOf(FakeEmbedding);
+    expect(fake.embeddingLocal).toBeUndefined();
+  });
+});
+
+describe('respaldo de desarrollo ARGOS_AI_LOCAL_ACCESS_TOKEN [orden de Neo 2026-12-08]', () => {
+  const TOKEN = 'ya29.token-de-prueba-solo-local';
+  it('solo si NODE_ENV no es production; en produccion se ignora aunque este definido', () => {
+    expect(loadLocalAiAccessToken({ ARGOS_AI_LOCAL_ACCESS_TOKEN: TOKEN })).toBe(TOKEN);
+    expect(loadLocalAiAccessToken({ NODE_ENV: 'development', ARGOS_AI_LOCAL_ACCESS_TOKEN: TOKEN })).toBe(TOKEN);
+    expect(loadLocalAiAccessToken({ NODE_ENV: 'test', ARGOS_AI_LOCAL_ACCESS_TOKEN: TOKEN })).toBe(TOKEN);
+    expect(loadLocalAiAccessToken({ NODE_ENV: 'production', ARGOS_AI_LOCAL_ACCESS_TOKEN: TOKEN })).toBeNull();
+    expect(loadLocalAiAccessToken({})).toBeNull();
+  });
+  it('valor invalido (corto, con espacios, vacio, no imprimible) se descarta sin eco', () => {
+    for (const bad of ['', 'corto', 'con espacios dentro del token', 'tab\tdentro-del-token', 'x'.repeat(4097), 'ñandú-token-no-ascii']) expect(loadLocalAiAccessToken({ ARGOS_AI_LOCAL_ACCESS_TOKEN: bad }), JSON.stringify(bad)).toBeNull();
+  });
+  it('nunca entra en AiConfig, en la composicion serializada ni en mensajes de error', () => {
+    const env = { ARGOS_AI_DRIVER: 'real', ARGOS_AI_PROJECT_ID: 'argos-proj-123', ARGOS_AI_LOCAL_ACCESS_TOKEN: TOKEN };
+    expect(JSON.stringify(loadAiConfig(env, true))).not.toContain(TOKEN);
+    expect(() => loadAiConfig({ ...env, ARGOS_AI_DRIVER: 'otro' }, true)).toThrow(/ARGOS_AI_DRIVER/);
+    try { loadAiConfig({ ...env, ARGOS_AI_DRIVER: 'otro' }, true); } catch (e) { expect(String(e)).not.toContain(TOKEN); }
+    const real = composeAiServices({ driver: 'real', projectId: 'argos-proj-123', timeoutSeconds: 30 }, rows({ 'ai.model': 'gemini-test-1' }), () => 0, TOKEN);
+    expect(real.assistant).toBeInstanceOf(VertexAiAssistant);
+    expect(JSON.stringify(real)).not.toContain(TOKEN);
   });
 });
