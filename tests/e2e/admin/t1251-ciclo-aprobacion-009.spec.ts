@@ -121,9 +121,9 @@ test('[REQ-APR9-002][REQ-APR9-007][SC-009-002][SC-009-007][SC-009-049] registro 
   }
 
   // Bloqueo del reintento: el MISMO usuario (también con otra capitalización) recibe el mismo 409 que un usuario ocupado, sin revelar el rechazo y sin sesión.
-  const taken = await apiCall<{ code: string }>(page.context().request, 'POST', '/auth/register', { adultDeclaration: true, termsAccepted: true, username, displayName: 'Otra Vez', password: PASSWORD, confirmPassword: PASSWORD });
+  const taken = await apiCall<{ code: string }>(page.context().request, 'POST', '/auth/register', { birthDate: '1990-05-20', email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true, username, displayName: 'Otra Vez', password: PASSWORD, confirmPassword: PASSWORD });
   expect([taken.status, taken.code]).toEqual([409, 'ERR-AUTH-USERNAME-TAKEN']);
-  const upper = await apiCall<{ code: string }>(page.context().request, 'POST', '/auth/register', { adultDeclaration: true, termsAccepted: true, username: username.toUpperCase(), displayName: 'Otra Vez', password: PASSWORD, confirmPassword: PASSWORD });
+  const upper = await apiCall<{ code: string }>(page.context().request, 'POST', '/auth/register', { birthDate: '1990-05-20', email: 'u2@ejemplo.test', adultDeclaration: true, termsAccepted: true, username: username.toUpperCase(), displayName: 'Otra Vez', password: PASSWORD, confirmPassword: PASSWORD });
   expect([upper.status, upper.code]).toEqual([409, 'ERR-AUTH-USERNAME-TAKEN']);
   expect(JSON.stringify(taken.body) + JSON.stringify(upper.body)).not.toMatch(/REJECTED|accountStatus|rechaz/i);
   expect(await cookieNames(page.context())).toEqual([]);

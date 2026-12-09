@@ -46,8 +46,19 @@ export function auditPetView<T extends { readonly version?: number | undefined }
   return view;
 }
 
+/**
+ * 023 (INV-023-001, REQ-AUT23-005): la fecha de nacimiento de la CUENTA no entra en ninguna huella de auditoría (un hash de una fecha de baja entropía se podría revertir por fuerza bruta).
+ * Solo aplica a `USER`: `birthDate` de una mascota (REQ-AUD-001) sí se audita. Función pura; no muta la entrada.
+ */
+function withoutAccountBirthDate(entityType: AuditEntityType, state: unknown): unknown {
+  if (entityType !== 'USER' || state === null || typeof state !== 'object' || Array.isArray(state) || !('birthDate' in state)) return state;
+  const { birthDate: _birthDate, ...rest } = state as Record<string, unknown>;
+  return rest;
+}
+
 /** Añade la fila de auditoría de una mutación exitosa dentro de la transacción en curso. */
-export async function recordAudit(deps: ApplicationDeps, repositories: RepositorySet, change: AuditChange): Promise<void> {
+export async function recordAudit(deps: ApplicationDeps, repositories: RepositorySet, rawChange: AuditChange): Promise<void> {
+  const change: AuditChange = { ...rawChange, previous: withoutAccountBirthDate(rawChange.entityType, rawChange.previous), next: withoutAccountBirthDate(rawChange.entityType, rawChange.next) };
   await deps.auditLog.append(repositories, {
     id: deps.auditIds.nextId(),
     timestamp: deps.clock.nowIsoTimestamp(),

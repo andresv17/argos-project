@@ -41,6 +41,11 @@ export const TERMS_CONTENT: LegalDocumentContent = {
             ', con las condiciones descritas en la sección 10 de la política de privacidad.',
           ],
         },
+        {
+          // 023 (REQ-AUT23-004, D23-06 A): mención mínima; la política de privacidad no se modifica en esta versión.
+          kind: 'p',
+          segments: ['Para confirmar tu edad, al marcar «Soy mayor de edad (18+)» te pedimos tu fecha de nacimiento. La pedimos ', { strong: 'solo para confirmar que eres mayor de edad' }, '.'],
+        },
       ],
     },
     {

@@ -20,7 +20,7 @@ const NOW = '2026-11-05T12:00:00.000Z';
 const CODE = 'ERR-REG21-TERMS-REQUIRED';
 const CODE_ADULT = 'ERR-MEN10-ADULT-DECLARATION-REQUIRED';
 const PASSWORD = 'Clave2026x!';
-const BODY = { username: 'solicitante.t3070', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD, adultDeclaration: true };
+const BODY = { username: 'solicitante.t3070', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD, birthDate: '1990-05-20', email: 'u1@ejemplo.test', adultDeclaration: true };
 
 const disposers: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -133,13 +133,13 @@ describe.each(ENGINE_NAMES)('T3070 aceptacion de Terminos y Condiciones (%s)', (
     const engine = await open(name);
     const g = google(engine);
     const token = await toUsernameStep(g);
-    for (const body of [{ username: 'nueva.persona', adultDeclaration: true }, { username: 'nueva.persona', adultDeclaration: true, termsAccepted: 'true' }]) {
+    for (const body of [{ username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true }, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: 'true' }]) {
       expect(await outcome(g.choose.execute(token, body))).toMatchObject({ code: CODE, status: 422 });
       const flow = await flowOf(engine, token);
       expect([flow?.phase, flow?.consumedAt ?? null]).toEqual(['USERNAME', null]);
       expect(await exists(engine, 'nueva.persona')).toBe(false);
     }
-    expect(await g.choose.execute(token, { username: 'nueva.persona', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
+    expect(await g.choose.execute(token, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     expect(await termsOf(engine, 'nueva.persona')).toMatchObject({ termsAcceptedAt: NOW, termsVersion: LEGAL_DOCUMENTS.terms.version });
     expect((await flowOf(engine, token))?.consumedAt).toBe(NOW);
   }, 120_000);
@@ -149,8 +149,8 @@ describe.each(ENGINE_NAMES)('T3070 aceptacion de Terminos y Condiciones (%s)', (
     await new RegisterUserUseCase(engine.deps).execute({ ...BODY, username: 'ocupado.t3070', termsAccepted: true });
     const g = google(engine);
     const token = await toUsernameStep(g);
-    const free = await outcome(g.choose.execute(token, { username: 'libre.t3070', adultDeclaration: true }));
-    const taken = await outcome(g.choose.execute(token, { username: 'ocupado.t3070', adultDeclaration: true }));
+    const free = await outcome(g.choose.execute(token, { username: 'libre.t3070', birthDate: '1990-05-20', adultDeclaration: true }));
+    const taken = await outcome(g.choose.execute(token, { username: 'ocupado.t3070', birthDate: '1990-05-20', adultDeclaration: true }));
     expect(free).toMatchObject({ code: CODE });
     expect(taken).toEqual(free);
     expect(await outcome(g.choose.execute(token, { username: 'libre.t3070' }))).toMatchObject({ code: CODE_ADULT });

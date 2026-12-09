@@ -172,3 +172,16 @@ describe('redacción de credenciales de administrador (021, H-RAMA-021O-01)', ()
     for (const key of Object.keys(secrets)) expect((entry as Record<string, unknown>)[key]).toBe('[REDACTED]');
   });
 });
+
+describe('redacción de la fecha de nacimiento y del identificador de login (023 Bloque A, INV-023-001, INV-023-004)', () => {
+  it('redacta birthDate, birth_date e identifier (usuario o correo) en cualquier registro, a cualquier profundidad', async () => {
+    const secrets = { birthDate: '1990-05-20-SECRETO', birth_date: '1991-06-21-SECRETO', identifier: 'persona-SECRETO' };
+    const entries = await capture(undefined, (log) => {
+      log.info({ ...secrets, anidado: { ...secrets } }, 'alta y acceso 023');
+    });
+    const entry = entries.find((e) => e['message'] === 'alta y acceso 023');
+    expect(entry).toMatchObject({ message: 'alta y acceso 023' });
+    expect(JSON.stringify(entry)).not.toContain('SECRETO');
+    for (const key of Object.keys(secrets)) expect((entry as Record<string, unknown>)[key]).toBe('[REDACTED]');
+  });
+});

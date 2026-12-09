@@ -24,7 +24,7 @@ const NOW = '2026-11-05T12:00:00.000Z';
 const CODE_422 = 'ERR-MEN10-ADULT-DECLARATION-REQUIRED';
 const PASSWORD = 'Clave2026x!';
 const SEMVER = /^\d+\.\d+\.\d+$/;
-const BODY = { username: 'solicitante.t1422', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD };
+const BODY = { username: 'solicitante.t1422', displayName: 'Solicitante', email: 'solicitante.t1422@ejemplo.test', password: PASSWORD, confirmPassword: PASSWORD };
 
 const disposers: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -106,9 +106,9 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     }
   }, 120_000);
 
-  it.skipIf(skip)('[REQ-MEN10-001][SC-010-022][REQ-MEN10-003] con adultDeclaration: true la cuenta nace PENDING y guarda adult_declared_at (reloj inyectado) y adult_notice_version; nada de fecha de nacimiento', async () => {
+  it.skipIf(skip)('[REQ-MEN10-001][SC-010-022][REQ-MEN10-003] con adultDeclaration: true la cuenta nace PENDING y guarda adult_declared_at (reloj inyectado) y adult_notice_version; 023 (D23-04) sustituye REQ-MEN10-003: la fecha de nacimiento es la UNICA columna de ese tipo (sin documento)', async () => {
     const engine = await open(name);
-    const created = await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
+    const created = await new RegisterUserUseCase(engine.deps).execute({ ...BODY, birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true });
     expect(created).toEqual({ accountStatus: 'PENDING' });
     const stored = await declaredOf(engine, BODY.username);
     expect(stored?.adultDeclaredAt).toBe(NOW);
@@ -120,7 +120,8 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
       expect(columns[0]!['adult_notice_version']).toBe(stored?.adultNoticeVersion);
     }
     const names = engine.sqlite === null ? null : (engine.sqlite.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map((c) => c.name);
-    if (names !== null) expect(names.filter((n) => /birth|born|nacim|document/i.test(n))).toEqual([]);
+    // 023 (REQ-AUT23-005, D23-04): `birth_date` es la unica columna de nacimiento; sigue sin documento de identidad.
+    if (names !== null) expect(names.filter((n) => /birth|born|nacim|document/i.test(n))).toEqual(['birth_date']);
   }, 120_000);
 
   it.skipIf(skip)('[INV-MEN10-001][SC-010-023] el rechazo es UNIFORME: un username ya existente y uno libre reciben el mismo código, estado, mensaje y campo (no revela existencia de usuario ni correo)', async () => {
@@ -140,7 +141,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
   it.skipIf(skip)('[INV-MEN10-001] la declaración se valida ANTES de consultar la existencia del username: con declaración y username ocupado sigue siendo ERR-AUTH-USERNAME-TAKEN; sin ella, ERR-MEN10', async () => {
     const engine = await open(name);
     const register = new RegisterUserUseCase(engine.deps);
-    expect(await outcome(register.execute({ ...BODY, username: 'andres', adultDeclaration: true, termsAccepted: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
+    expect(await outcome(register.execute({ ...BODY, username: 'andres', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
     expect(await outcome(register.execute({ ...BODY, username: 'andres' }))).toMatchObject({ code: CODE_422, status: 422 });
   }, 120_000);
 
@@ -153,7 +154,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     expect(before?.adultDeclaredAt ?? null).toBeNull();
     expect(before?.adultNoticeVersion ?? null).toBeNull();
     // Una cuenta nueva con declaración no modifica a las anteriores.
-    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
+    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true });
     expect((await declaredOf(engine, 'andres'))?.adultDeclaredAt ?? null).toBeNull();
     // Y la cuenta anterior sigue iniciando sesión sin declaración.
     const session = sessionOf(await new LoginUseCase(engine.deps).execute({ username: 'andres', password: PASSWORDS['andres'] }));
@@ -162,7 +163,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
 
   it.skipIf(skip)('[REQ-MEN10-002] activar una cuenta nueva (aprobación) no altera adult_declared_at ni adult_notice_version', async () => {
     const engine = await open(name);
-    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
+    await new RegisterUserUseCase(engine.deps).execute({ ...BODY, birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true });
     const before = await declaredOf(engine, BODY.username);
     await activateViaPorts(engine.uow, BODY.username);
     const after = await declaredOf(engine, BODY.username);
@@ -190,7 +191,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     const g = google(engine);
     const token = await toUsernameStep(g);
     expect(await outcome(g.choose.execute(token, { username: 'nueva.persona' }))).toMatchObject({ code: CODE_422 });
-    expect(await g.choose.execute(token, { username: 'nueva.persona', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
+    expect(await g.choose.execute(token, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     const stored = await declaredOf(engine, 'nueva.persona');
     expect(stored?.adultDeclaredAt).toBe(NOW);
     expect(stored?.adultNoticeVersion).toMatch(SEMVER);
@@ -211,7 +212,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     const engine = await open(name);
     const g = google(engine);
     const token = await toUsernameStep(g);
-    expect(await outcome(g.choose.execute(token, { username: 'andres', adultDeclaration: true, termsAccepted: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
+    expect(await outcome(g.choose.execute(token, { username: 'andres', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }))).toMatchObject({ code: 'ERR-AUTH-USERNAME-TAKEN', status: 409 });
   }, 120_000);
 
   // ------------------------------------------------------------ carrera de dos pestañas (EDGE-010-005)
@@ -221,7 +222,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
       const g = google(engine);
       const token = await toUsernameStep(g);
       const without = () => outcome(g.choose.execute(token, { username: 'pestana.uno' }));
-      const withDecl = () => outcome(g.choose.execute(token, { username: 'pestana.uno', adultDeclaration: true, termsAccepted: true }));
+      const withDecl = () => outcome(g.choose.execute(token, { username: 'pestana.uno', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }));
       const settled = withFirst ? await Promise.all([withDecl(), without()]) : await Promise.all([without(), withDecl()]);
       const [a, b] = withFirst ? [settled[1]!, settled[0]!] : [settled[0]!, settled[1]!];
       expect(a, 'pestaña sin casilla').toMatchObject({ code: CODE_422, status: 422 });
@@ -235,7 +236,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     const engine = await open(name);
     const g = google(engine);
     const token = await toUsernameStep(g);
-    expect(await g.choose.execute(token, { username: 'pestana.dos', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
+    expect(await g.choose.execute(token, { username: 'pestana.dos', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     expect(await outcome(g.choose.execute(token, { username: 'pestana.dos' }))).toMatchObject({ code: CODE_422, status: 422 });
     expect(await countByUsername(engine, 'pestana.dos')).toBe(1);
   }, 120_000);

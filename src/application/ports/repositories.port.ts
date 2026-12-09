@@ -63,6 +63,11 @@ export interface UserAccount extends UserSelfProfile {
   readonly termsAcceptedAt?: string;
   readonly termsVersion?: string;
   /**
+   * Fecha de nacimiento `YYYY-MM-DD` (023, #169, REQ-AUT23-005, D23-04): columna propia de `users` (NO vive en `users.data`); solo la fija `insert` en el alta (registro local o Google); `update` NUNCA la
+   * modifica. Ausente = cuenta anterior a 023 (sin relleno retroactivo). Dato personal solo de la cuenta viva: ninguna vista, log ni auditoría la lleva (INV-023-001; `toSelfProfile` no la incluye).
+   */
+  readonly birthDate?: string;
+  /**
    * Teléfono E.164 de la cuenta (012, Bloque D, REQ-QR12-001): columna propia de `users` (NO vive en `users.data`); ausente = sin teléfono. `insert` y `update` NUNCA lo modifican: solo `setPhone`.
    * Solo la cuenta titular lo ve; no entra en `toSelfProfile` ni en ninguna vista.
    */

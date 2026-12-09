@@ -278,15 +278,16 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async update(user) {
       const index = state.users.findIndex((u) => u.id === user.id && u.username === user.username);
       if (index < 0) throw new Error(`users: el usuario ${user.id} no existe`);
-      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
+      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
       const prior = state.users[index]!.emailVerifiedAt;
       const priorStatus = state.users[index]!.accountStatus;
       const priorAdultAt = state.users[index]!.adultDeclaredAt;
       const priorAdultVersion = state.users[index]!.adultNoticeVersion;
       const priorTermsAt = state.users[index]!.termsAcceptedAt; // 021: la aceptacion de T&C solo la fija `insert`
       const priorTermsVersion = state.users[index]!.termsVersion;
+      const priorBirthDate = state.users[index]!.birthDate; // 023: la fecha de nacimiento solo la fija `insert` (INV-023-001)
       const priorPhone = state.users[index]!.phone; // el teléfono (012 #32) solo lo cambia `setPhone`
-      state.users[index] = { ...rest, ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }) };
+      state.users[index] = { ...rest, ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }), ...(priorBirthDate === undefined ? {} : { birthDate: priorBirthDate }) };
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);

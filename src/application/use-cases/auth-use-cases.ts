@@ -30,7 +30,10 @@ import {
   isEmailIdentifier,
   normalizeLoginIdentifier,
   parseRegisterUserInput,
+  requireRegistrationEmail,
+  withLoginIdentifier,
 } from '../../domain/auth/auth-policies.ts';
+import { requireAdultBirthDate } from '../../domain/auth/birth-date.ts';
 import { ADULT_NOTICE_VERSION, requireAdultDeclaration } from '../../domain/auth/adult-declaration.ts';
 import { TERMS_VERSION, requireTermsAcceptance } from '../../domain/auth/terms-acceptance.ts';
 import { authMethodsOf, hasPassword, type AuthMethods } from '../../domain/auth/password-sentinel.ts';
@@ -67,7 +70,8 @@ export interface AuthenticatedSession {
  * su nombre por compatibilidad y trae un usuario o un correo; el recorte y la minúsculas los aplica `normalizeLoginIdentifier` después.
  */
 function parseLoginInput(input: unknown): LoginInput {
-  return assertMatchesSchema<LoginInput>('LoginInput', validateLoginInput, input);
+  // 023 (REQ-AUT23-007): `identifier` (usuario o correo) se traslada al campo `username` del esquema cerrado vigente; `username` sigue valiendo como alias.
+  return assertMatchesSchema<LoginInput>('LoginInput', validateLoginInput, withLoginIdentifier(input));
 }
 
 /**
@@ -103,7 +107,7 @@ async function currentSession(repositories: RepositorySet, sessionToken: string 
   return sessionToken === null ? null : repositories.sessions.findByToken(sessionToken);
 }
 
-/** @implements REQ-AUTH2-001, INV-ARCH-002 */
+/** @implements REQ-AUTH2-001, INV-ARCH-002, REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-005, INV-023-001, INV-023-004 */
 export class RegisterUserUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
@@ -112,7 +116,11 @@ export class RegisterUserUseCase {
     // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto); sin marcarla el registro sigue igual.
     const ai = splitAiConsentFields(input);
-    const valid = parseRegisterUserInput(requireTermsAcceptance(requireAdultDeclaration(ai.rest)));
+    // 023 (REQ-AUT23-003, INV-023-001): la fecha de nacimiento se valida (>= 18, huso civil del reloj) justo despues de 18+ y Terminos (orden de 021 intacto) y antes de toda consulta de existencia.
+    const dated = requireAdultBirthDate(requireTermsAcceptance(requireAdultDeclaration(ai.rest)), this.deps.clock.todayIsoDate());
+    const valid = parseRegisterUserInput(dated.rest);
+    // 023 (REQ-AUT23-001, REQ-AUT23-002): correo obligatorio, de cualquier dominio y normalizado (recorte + minusculas).
+    const email = requireRegistrationEmail(valid.email);
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
       const existing = await repositories.users.findByUsername(valid.username);
@@ -122,7 +130,7 @@ export class RegisterUserUseCase {
         username: valid.username,
         displayName: valid.displayName,
         createdAt: now,
-        email: valid.email ?? null,
+        email,
         preferredLanguage: 'es',
         timezone: this.deps.clock.timeZone,
         passwordHash: await this.deps.hasher.hash(valid.password),
@@ -131,6 +139,7 @@ export class RegisterUserUseCase {
         adultNoticeVersion: ADULT_NOTICE_VERSION,
         termsAcceptedAt: now,
         termsVersion: TERMS_VERSION,
+        ...(dated.birthDate === null ? {} : { birthDate: dated.birthDate }),
       };
       // Carrera entre dos altas del mismo username (INV-LOG-001): la base es la última defensa y su violación es ERR-AUTH-USERNAME-TAKEN, no un 500.
       await mapUsernameViolation(() => repositories.users.insert(account));
@@ -141,7 +150,7 @@ export class RegisterUserUseCase {
   }
 }
 
-/** @implements REQ-AUTH2-002, REQ-LOG-001, INV-AUTH-006, INV-LOG-002 */
+/** @implements REQ-AUTH2-002, REQ-LOG-001, INV-AUTH-006, INV-LOG-002, REQ-AUT23-006, REQ-AUT23-007, INV-023-004, EDGE-023-005, EDGE-023-015 */
 export class LoginUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 

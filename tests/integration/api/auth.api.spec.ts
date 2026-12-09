@@ -18,7 +18,7 @@ const registration = (overrides: Record<string, unknown> = {}) => ({
   displayName: 'Nueva',
   password: 'Clave2026x!',
   confirmPassword: 'Clave2026x!',
-  adultDeclaration: true, termsAccepted: true,
+  birthDate: '1990-05-20', email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true,
   ...overrides,
 });
 
@@ -32,7 +32,7 @@ describe('registro por HTTP (src/infrastructure/http/routes/auth.routes.ts)', ()
     const view = r.json as { user: Record<string, unknown> };
     expect([r.status, r.setCookie]).toEqual([200, 'argos_session=token-0001; Max-Age=86400; Path=/; HttpOnly; SameSite=Strict']);
     expect(r.json).toEqual({
-      user: { id: view.user['id'], username: 'nueva.usuaria', displayName: 'Nueva', createdAt: REFERENCE_NOW, email: null, preferredLanguage: 'es', timezone: 'America/Bogota', phone: null },
+      user: { id: view.user['id'], username: 'nueva.usuaria', displayName: 'Nueva', createdAt: REFERENCE_NOW, email: 'u1@ejemplo.test', preferredLanguage: 'es', timezone: 'America/Bogota', phone: null },
       createdAt: REFERENCE_NOW,
       lastActivityAt: REFERENCE_NOW,
       idleExpiresAt: instant(30 * MINUTE),
@@ -71,21 +71,28 @@ describe('registro por HTTP (src/infrastructure/http/routes/auth.routes.ts)', ()
     ]);
   });
 
-  it('[REQ-AUTH2-001] el correo es opcional, no es único y nunca aparece en la sesión de otra persona', async () => {
+  it('[REQ-AUTH2-001][REQ-AUT23-001][REQ-AUT23-002] el correo es obligatorio (023), de cualquier dominio, normalizado, no es único y nunca aparece en la sesión de otra persona', async () => {
     api = await createIdentityApi();
-    const first = await api.call('POST', '/api/auth/register', { body: registration({ email: 'compartido@example.com' }), contract: false });
+    const first = await api.call('POST', '/api/auth/register', { body: registration({ email: 'Compartido@Example.com' }), contract: false });
     const second = await api.call('POST', '/api/auth/register', { body: registration({ username: 'otra.persona', email: 'compartido@example.com' }), contract: false });
-    const none = await api.call('POST', '/api/auth/register', { body: registration({ username: 'sin.correo' }), contract: false });
+    const outlook = await api.call('POST', '/api/auth/register', { body: registration({ username: 'otro.dominio', email: 'persona@correo-empresa.co' }), contract: false });
+    const { email: _omitted, ...withoutEmail } = registration({ username: 'sin.correo' });
+    const none = await api.call('POST', '/api/auth/register', { body: withoutEmail, contract: false });
+    const nulled = await api.call('POST', '/api/auth/register', { body: registration({ username: 'correo.nulo', email: null }), contract: false });
     const bad = await api.call('POST', '/api/auth/register', { body: registration({ username: 'mal.correo', email: 'no-es-correo' }) });
     // 009: el alta ya no devuelve el perfil (solo { accountStatus }); el correo guardado se lee de la fila.
     const emailOf = (username: string) => api.db.prepare('SELECT email FROM users WHERE username = ?').pluck().get(username);
-    expect([first.status, emailOf('nueva.usuaria'), second.status, emailOf('otra.persona'), none.status, emailOf('sin.correo'), problemOf(bad)]).toEqual([
+    expect([first.status, emailOf('nueva.usuaria'), second.status, emailOf('otra.persona'), outlook.status, emailOf('otro.dominio'), problemOf(none), (none.json as { field: string }).field, problemOf(nulled), emailOf('sin.correo'), problemOf(bad)]).toEqual([
       201,
       'compartido@example.com',
       201,
       'compartido@example.com',
       201,
-      null,
+      'persona@correo-empresa.co',
+      { status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' },
+      'email',
+      { status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' },
+      undefined,
       { status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' },
     ]);
   });

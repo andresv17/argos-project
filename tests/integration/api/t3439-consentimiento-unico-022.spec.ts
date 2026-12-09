@@ -150,7 +150,7 @@ describe('T3439 alias DEPRECADOS de los endpoints por pantalla [opcion A]', () =
 
 describe('T3439 casilla del alta [REQ-IAD22-021, EDGE-022-021]', () => {
   const password = 'Clave-Segura-2026!x';
-  const reg = (extra: Record<string, unknown>, name = 'sofia') => post(null, '/api/auth/register', { adultDeclaration: true, termsAccepted: true, username: name, password, confirmPassword: password, displayName: 'Sofia', ...extra });
+  const reg = (extra: Record<string, unknown>, name = 'sofia') => post(null, '/api/auth/register', { birthDate: '1990-05-20', email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true, username: name, password, confirmPassword: password, displayName: 'Sofia', ...extra });
   const rowsOf = (name: string): number => count(`SELECT COUNT(*) AS n FROM ai_consents WHERE purpose = 'AI' AND notice_version = 'ai-1' AND user_id = (SELECT id FROM users WHERE lower(username) = '${name}')`);
   it('marcada con la version vigente: la cuenta nace y la fila AI/ai-1 se escribe en la misma transaccion', async () => {
     await setup();
@@ -174,7 +174,7 @@ describe('T3439 casilla del alta [REQ-IAD22-021, EDGE-022-021]', () => {
   });
   it('el orden de validacion de 021 no cambia: sin terminos sigue siendo 422 aunque la casilla de IA este bien', async () => {
     await setup();
-    const r = await post(null, '/api/auth/register', { adultDeclaration: true, username: 'sofia', password, confirmPassword: password, displayName: 'Sofia', aiConsentAccepted: true, aiNoticeVersion: 'ai-1' });
+    const r = await post(null, '/api/auth/register', { birthDate: '1990-05-20', email: 'u2@ejemplo.test', adultDeclaration: true, username: 'sofia', password, confirmPassword: password, displayName: 'Sofia', aiConsentAccepted: true, aiNoticeVersion: 'ai-1' });
     expect(r.status).toBe(422);
     expect(count("SELECT COUNT(*) AS n FROM users WHERE lower(username) = 'sofia'")).toBe(0);
   });

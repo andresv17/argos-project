@@ -93,6 +93,8 @@ const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'origina
   'email', 'password', 'passwordhash', 'authorization', 'cookie', 'ip', 'remoteaddress', 'phone', 'petids', 'cursor', 'q', 'accesstoken', 'refreshtoken', 'recoverytoken', 'medicationname', 'dosetext',
   // 021 (Bloque O, H-RAMA-021O-01): credenciales de administrador con contrasena.
   'temporarypassword', 'currentpassword', 'newpassword', 'sessiontoken',
+  // 023 (Bloque A, INV-023-001, INV-023-004): la fecha de nacimiento y el identificador de inicio de sesion (usuario o correo) nunca se registran.
+  'birthdate', 'birth_date', 'identifier',
 ]);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */
