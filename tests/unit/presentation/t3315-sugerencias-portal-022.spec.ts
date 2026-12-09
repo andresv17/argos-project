@@ -18,7 +18,7 @@ import * as V from '../../../src/presentation/web/suggestions-view.ts';
 const CONFIG: SuggestionsConfigData = { headerText: 'Uno de nuestros operadores tomará tu requerimiento (a cambio de pollito)', headerPhotoUrl: 'https://media.example/suggestions/header.jpg?sig=1', textMaxChars: 1000, dailyLimit: 2, dailyRemaining: 2, pendingCap: 5, pendingRemaining: 5, resetsAt: '2026-12-09T05:00:00.000Z', noticeVersion: 'suggestions-2' };
 const noop = (): void => undefined;
 const consent = (over: Partial<NonNullable<SuggestionsViewProps['consent']>> = {}): NonNullable<SuggestionsViewProps['consent']> => ({ granted: false, busy: false, error: null, noticeOutdated: false, confirmWithdraw: false, onAccept: noop, onAskWithdraw: noop, onConfirmWithdraw: noop, onCancelWithdraw: noop, ...over });
-const base: SuggestionsViewProps = { idPrefix: 'sug', phase: 'READY', config: CONFIG, text: '', onText: noop, fieldError: null, failure: null, pending: false, sent: null, quota: { kind: 'OPEN' }, consent: consent(), mine: [], roadmap: [], onSubmit: noop, onRetry: noop, onAnother: noop, onReload: noop };
+const base: SuggestionsViewProps = { idPrefix: 'sug', phase: 'READY', config: CONFIG, text: '', onText: noop, fieldError: null, failure: null, pending: false, sent: null, quota: { kind: 'OPEN' }, consent: consent({ granted: true }), mine: [], roadmap: [], onSubmit: noop, onRetry: noop, onAnother: noop, onReload: noop };
 const render = (over: Partial<SuggestionsViewProps> = {}): string => renderToStaticMarkup(h(SuggestionsView, { ...base, ...over }));
 const nav = (suggestionsEnabled: boolean): string => renderToStaticMarkup(h(MemoryRouter, {}, h(ShellHeader, { displayName: 'Ana', pendingRequests: 0, suggestionsEnabled, onLogout: noop })));
 
@@ -162,7 +162,7 @@ describe('T3315 confirmación con el personaje [REQ-SUG22-003, REQ-SUG22-013]', 
 describe('T3315 aviso suggestions-2 y consentimiento [REQ-SUG22-005, INV-022-005]', () => {
   it('versión vigente suggestions-2 y aviso corto §6.1: dos líneas, enlaces legales, sin plazos ni vector', () => {
     expect(V.SUGGESTIONS_NOTICE_VERSION).toBe('suggestions-2');
-    const html = render();
+    const html = render({ consent: consent({ granted: false }) });
     expect(html).toContain('Antes de empezar: aviso de privacidad');
     expect(html).toContain('Para clasificar tu sugerencia, Tipi envía su texto, sin tu nombre ni tu correo, a Google (Vertex AI), y la guarda para el equipo de Tipi.');
     expect(html).toContain('Si no aceptas, puedes enviarla igual; solo no se analiza con IA. Más detalle en los');
@@ -172,12 +172,25 @@ describe('T3315 aviso suggestions-2 y consentimiento [REQ-SUG22-005, INV-022-005
     expect(html).not.toMatch(/veterinario/i);
     expect(html).not.toContain('PENDIENTE');
   });
-  it('sin consentimiento: botón de aceptar, y rechazarlo NO bloquea el envío (caja y «Enviar» activos)', () => {
+  it('[orden de Neo 022] sin consentimiento de IA: botón de aceptar, caja y «Enviar» DESHABILITADOS y texto claro de aceptar primero el aviso', () => {
     const html = render({ consent: consent({ granted: false }) });
     expect(html).toContain(V.SUGGESTIONS_NOTICE_ACCEPT);
     expect(html).not.toContain(V.SUGGESTIONS_WITHDRAW);
+    expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
+    expect(html).toContain(V.SUGGESTION_CONSENT_FIRST);
+    expect(V.SUGGESTION_CONSENT_FIRST).toMatch(/acepta el aviso de IA/);
+  });
+  it('[orden de Neo 022] con consentimiento otorgado: caja y «Enviar» activos y sin el texto de aceptar primero', () => {
+    const html = render({ consent: consent({ granted: true }) });
     expect(html).not.toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).not.toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
+    expect(html).not.toContain(V.SUGGESTION_CONSENT_FIRST);
+  });
+  it('[orden de Neo 022] la tarjeta del operador no limita el mensaje con max-w-prose (aprovecha el ancho)', () => {
+    const html = render({ sent: { id: 'i', createdAt: 'c', operator: { name: 'Mara', photoUrl: null, message: 'Mensaje largo del operador.' }, analysis: 'NOT_ANALYZED' as const, dailyRemaining: 1, pendingRemaining: 4 } });
+    expect(html).toContain('data-testid="operator-card"');
+    expect(html).not.toContain('max-w-prose');
   });
   it('con consentimiento: sin aviso repetido, sin desplegable de plazos (pasó a las páginas legales) y «Retirar mi consentimiento»', () => {
     const html = render({ consent: consent({ granted: true }) });

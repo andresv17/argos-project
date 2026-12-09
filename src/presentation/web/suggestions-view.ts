@@ -28,6 +28,7 @@ export const SUGGESTION_SEND_FAILED = 'No pudimos enviar tu sugerencia. Tu texto
 export const SUGGESTION_LOAD_FAILED = 'No hemos podido cargar las sugerencias. Inténtalo de nuevo en unos minutos.';
 export const SUGGESTION_INVALID_TEXT = 'Tu sugerencia tiene caracteres que no podemos guardar. Revisa el texto e inténtalo de nuevo.';
 export const SUGGESTION_NOTICE_OUTDATED_TEXT = 'El aviso cambió mientras lo leías. Recarga la página para leer la versión vigente.';
+export const SUGGESTION_CONSENT_FIRST = 'Para escribir una sugerencia, primero acepta el aviso de IA que aparece más abajo.';
 export const SUGGESTION_DAILY_REASON = 'La caja se activa de nuevo mañana.';
 export const SUGGESTION_PENDING_REASON = 'Cuando se libere un cupo podrás escribir otra.';
 export const SUGGESTION_ALT_HEADER = 'Foto del equipo de Tipi';

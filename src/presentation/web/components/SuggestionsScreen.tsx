@@ -45,6 +45,7 @@ import {
   SUGGESTION_HELP,
   SUGGESTION_LABEL,
   SUGGESTION_LOAD_FAILED,
+  SUGGESTION_CONSENT_FIRST,
   SUGGESTION_NOTICE_OUTDATED_TEXT,
   SUGGESTION_RETRY,
   SUGGESTION_SEND,
@@ -200,11 +201,12 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
   }
   const max = config.textMaxChars;
   const count = text.length;
-  const blocked = quota.kind !== 'OPEN';
+  const consentMissing = props.consent !== null && props.consent.granted === false;
+  const blocked = quota.kind !== 'OPEN' || consentMissing;
   const warning = counterWarning(count, max);
   const announce = counterAnnouncement(count, max);
   const error = props.fieldError;
-  const describedBy = [`${id}-help`, `${id}-count`, error === null ? null : `${id}-error`, blocked ? `${id}-reason` : null].filter((x): x is string => x !== null).join(' ');
+  const describedBy = [`${id}-help`, `${id}-count`, error === null ? null : `${id}-error`, blocked ? `${id}-reason` : null, consentMissing ? `${id}-consent-first` : null].filter((x): x is string => x !== null).join(' ');
   return (
     <div className="grid min-w-0 gap-6">
       <section aria-label={SUGGESTIONS_TITLE} className={CARD}>
@@ -228,7 +230,12 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
             }}
             className="grid min-w-0 gap-3"
           >
-            {blocked ? <StatusBubble variant="warning">{quota.text}</StatusBubble> : null}
+            {quota.kind !== 'OPEN' ? <StatusBubble variant="warning">{quota.text}</StatusBubble> : null}
+            {consentMissing ? (
+              <StatusBubble variant="guide" id={`${id}-consent-first`}>
+                {SUGGESTION_CONSENT_FIRST}
+              </StatusBubble>
+            ) : null}
             <div className="grid gap-1">
               <label htmlFor={`${id}-text`} className="sr-only">
                 {SUGGESTION_LABEL}
@@ -257,7 +264,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
                   {warning === null ? null : <span className="ml-2">{warning}</span>}
                 </p>
               </div>
-              {blocked ? (
+              {quota.kind !== 'OPEN' ? (
                 <p id={`${id}-reason`} className="text-sm text-text-muted">
                   {quota.reason}
                 </p>
@@ -289,7 +296,7 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
                   <span className="sr-only">{SUGGESTION_SENT_SR} </span>
                   {sent.operator.name}
                 </h3>
-                <p className="max-w-prose text-base text-midnight/80">{sent.operator.message}</p>
+                <p className="text-base text-midnight/80">{sent.operator.message}</p>
                 {sent.analysis === 'ANALYZED' && typeof sent.category === 'string' && sent.category.length > 0 ? (
                   <p className="text-sm text-midnight/80" data-testid="classified-as">
                     {SUGGESTION_CLASSIFIED_AS} <span className="font-semibold">{sent.category}</span>
