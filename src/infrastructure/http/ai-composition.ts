@@ -1,6 +1,6 @@
 /**
  * Composicion del asistente de IA (022, T3269): `fake` (defecto) o el adaptador Vertex AI REST. El modelo y la tarifa estimada se relen de las filas `ai.*` con cache de <= 60 s por instancia (un fallo
- * de lectura falla cerrado: sin modelo valido el adaptador real no llama). Region unica `us-central1` (lista cerrada del dominio).
+ * de lectura falla cerrado: sin modelo valido el adaptador real no llama). Region de la lista cerrada del dominio (`global` por defecto; `us-central1` sigue permitida).
  *
  * @implements REQ-IAD22-008, NFR-022-006, D22-10, D22-11
  */
