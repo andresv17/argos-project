@@ -56,9 +56,9 @@ describe('T3315 pantalla vacía [REQ-SUG22-001, REQ-SUG22-002]', () => {
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Enviar<\/button>/);
     expect(html).toContain('maxLength="1000"');
   });
-  it('sin foto de cabecera no hay <img>; «Enviar» siempre activo con la caja libre; sin adjuntos', () => {
+  it('sin foto de cabecera subida se muestra la estática por defecto (orden de Neo 022); «Enviar» siempre activo con la caja libre; sin adjuntos', () => {
     const none = render({ config: { ...CONFIG, headerPhotoUrl: null } });
-    expect(none).not.toContain('<img');
+    expect(none).toContain('src="/suggestions/header.jpeg"');
     expect(html).not.toMatch(/<(button|textarea)[^>]*\sdisabled=""/);
     expect(html).not.toContain('type="file"');
   });
@@ -152,8 +152,8 @@ describe('T3315 confirmación con el personaje [REQ-SUG22-003, REQ-SUG22-013]', 
     expect(render({ sent: { ...sent, analysis: 'ANALYZED' as const, category: '<b>x</b>' } })).toContain('&lt;b&gt;x&lt;/b&gt;');
     expect(render({ sent: { ...sent, analysis: 'ANALYZED' as const } })).not.toContain('Clasificado como');
   });
-  it('sin foto: sin <img> del personaje', () => {
-    expect(render({ sent: { ...sent, operator: { ...sent.operator, photoUrl: null } }, config: { ...CONFIG, headerPhotoUrl: null } })).not.toContain('<img');
+  it('sin foto y sin estática por defecto (operador no inicial): sin <img> del personaje', () => {
+    expect(render({ sent: { ...sent, operator: { ...sent.operator, name: 'Otro', photoUrl: null } }, config: { ...CONFIG, headerPhotoUrl: null } }).match(/<img/g)?.length).toBe(1); // solo la cabecera estática
   });
   it('XSS: nombre y mensaje del personaje salen escapados como texto', () => {
     const evil = render({ sent: { ...sent, operator: { name: '<script>alert(1)</script>', photoUrl: null, message: '<img src=x onerror=alert(1)>' } } });

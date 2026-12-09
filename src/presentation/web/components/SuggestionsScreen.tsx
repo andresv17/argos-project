@@ -31,6 +31,9 @@ import {
   SUGGESTIONS_TITLE,
   normalizeHeaderText,
   SUGGESTION_ALT_HEADER,
+  DEFAULT_HEADER_PHOTO,
+  defaultOperatorPhoto,
+  photoSources,
   SUGGESTION_DELETE,
   SUGGESTION_DELETE_CONFIRM_BODY,
   SUGGESTION_DELETE_CONFIRM_TITLE,
@@ -130,8 +133,10 @@ function ConsentBlock({ id, consent }: { readonly id: string; readonly consent: 
 /** Vista presentacional (sin red ni efectos): la reutilizan las pruebas de render estático. */
 export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
   const { idPrefix: id, config, text, quota, failure, sent } = props;
-  const [photoBroken, setPhotoBroken] = useState(false);
-  const [operatorPhotoBroken, setOperatorPhotoBroken] = useState(false);
+  const [photoFails, setPhotoFails] = useState(0);
+  const [operatorPhotoFails, setOperatorPhotoFails] = useState(0);
+  const headerSrc = photoSources(config?.headerPhotoUrl ?? null, DEFAULT_HEADER_PHOTO)[photoFails] ?? null;
+  const operatorSrc = sent === null ? null : (photoSources(sent.operator.photoUrl, defaultOperatorPhoto(sent.operator.name))[operatorPhotoFails] ?? null);
   if (props.phase === 'LOADING') {
     return (
       <section aria-labelledby={`${id}-title`} className={CARD} aria-busy="true">
@@ -169,11 +174,11 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
     <div className="grid min-w-0 gap-6">
       <section aria-label={SUGGESTIONS_TITLE} className={CARD}>
         <div className="grid min-w-0 gap-2">
-          {config.headerPhotoUrl === null || photoBroken ? null : (
+          {headerSrc === null ? null : (
             <h2 className="mx-auto w-full max-w-[512px] text-center font-display text-xl text-midnight sm:max-w-[640px] sm:text-2xl">{SUGGESTIONS_TEAM_TITLE}</h2>
           )}
-          {config.headerPhotoUrl === null || photoBroken ? null : (
-            <img src={config.headerPhotoUrl} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoBroken(true)} className="mx-auto block aspect-video w-full max-w-[512px] rounded-block object-cover sm:max-w-[640px]" />
+          {headerSrc === null ? null : (
+            <img key={headerSrc} src={headerSrc} alt={SUGGESTION_ALT_HEADER} width={1280} height={720} loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoFails((n) => n + 1)} className="mx-auto block aspect-video w-full max-w-[512px] rounded-block object-cover sm:max-w-[640px]" />
           )}
           <p data-testid="suggestions-header-text" className="text-center text-base text-midnight/80 [text-wrap:balance] [overflow-wrap:anywhere] [hyphens:none] [word-break:normal]">{normalizeHeaderText(config.headerText)}</p>
           <p data-testid="suggestions-daily-limit" className="text-center text-xs text-text-muted">{dailyQuotaNote(config.dailyLimit)}</p>
@@ -246,9 +251,9 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
           </form>
         ) : (
           <div className="mt-6 grid min-w-0 gap-4 rounded-block border border-forest/20 bg-lime/30 p-4 sm:p-6" data-testid="operator-card">
-            <div className="grid min-w-0 gap-4 sm:grid-cols-[10rem_1fr] sm:items-start">
-              {sent.operator.photoUrl === null || operatorPhotoBroken ? null : (
-                <img src={sent.operator.photoUrl} alt={operatorAlt(sent.operator.name)} width={320} height={400} loading="lazy" referrerPolicy="no-referrer" onError={() => setOperatorPhotoBroken(true)} className="aspect-[4/5] w-40 max-w-full rounded-block object-cover" />
+            <div className={`grid min-w-0 gap-4 ${operatorSrc === null ? '' : 'sm:grid-cols-[10rem_1fr] sm:items-start'}`}>
+              {operatorSrc === null ? null : (
+                <img key={operatorSrc} src={operatorSrc} alt={operatorAlt(sent.operator.name)} width={320} height={400} loading="lazy" referrerPolicy="no-referrer" onError={() => setOperatorPhotoFails((n) => n + 1)} className="aspect-[4/5] w-40 max-w-full rounded-block object-cover" />
               )}
               <div className="grid min-w-0 gap-2">
                 <h3 ref={props.nameRef} tabIndex={-1} className={`font-display text-2xl text-midnight ${RING}`}>
