@@ -9,7 +9,7 @@
 /** Versión vigente del aviso unificado (`ai-consent` 0.1.0); el servidor responde 400 `ERR-AI-NOTICE-OUTDATED` con otra. */
 export const AI_NOTICE_VERSION = 'ai-1';
 /**
- * Valores por defecto del servicio (N mensajes y D días, parametrizables en /admin). El aviso muestra los VIGENTES del servidor cuando se conocen (`GET /api/pets/{petId}/assistant/history` devuelve `maxTurns` y `retentionDays`,
+ * Valores por defecto del servicio (N mensajes y D días, parametrizables en el panel de administración). El aviso muestra los VIGENTES del servidor cuando se conocen (`GET /api/pets/{petId}/assistant/history` devuelve `maxTurns` y `retentionDays`,
  * `ai-assistant` 0.4.0); mientras no se conozcan muestra estos defectos. Ningún endpoint SIN mascota los expone (`ai-consent` 0.1.0 es cerrado): ver la enmienda aditiva en DRAFT
  * `specs/022-integracion-llm-ia-pulido/contracts/ai-consent-0.2.0-notice-limits.amendment.md`.
  */

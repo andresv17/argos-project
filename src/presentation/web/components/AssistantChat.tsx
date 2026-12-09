@@ -420,7 +420,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
     api
       .history(petId)
       .then((h) => {
-        // N y D vigentes del servidor (cambian en /admin): los usa el aviso. Con el aviso abierto (sin consentimiento) solo se aprenden los límites; los turnos llegan vacíos.
+        // N y D vigentes del servidor (cambian en el panel de administración): los usa el aviso. Con el aviso abierto (sin consentimiento) solo se aprenden los límites; los turnos llegan vacíos.
         if (alive) {
           const limits = { turns: h.maxTurns, days: h.retentionDays };
           setAiNoticeLimits(limits);

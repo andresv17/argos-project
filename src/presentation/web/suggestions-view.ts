@@ -33,7 +33,7 @@ export const SUGGESTION_DAILY_REASON = 'La caja se activa de nuevo mañana.';
 export const SUGGESTION_PENDING_REASON = 'Cuando se libere un cupo podrás escribir otra.';
 export const SUGGESTION_ALT_HEADER = 'Foto del equipo de Tipi';
 
-/** Fotos ESTATICAS por defecto (public/suggestions/, servidas como los logos y tipografias): cabecera y operadores iniciales por nombre. Si /admin sube una foto, esa las reemplaza. */
+/** Fotos ESTATICAS por defecto (public/suggestions/, servidas como los logos y tipografias): cabecera y operadores iniciales por nombre. Si el panel de administración sube una foto, esa las reemplaza. */
 export const DEFAULT_HEADER_PHOTO = '/suggestions/header.jpeg';
 const DEFAULT_OPERATOR_PHOTOS: Readonly<Record<string, string>> = { mara: '/suggestions/mara.jpeg', munchies: '/suggestions/munchies.jpeg', pancho: '/suggestions/pancho.jpeg', mota: '/suggestions/mota.jpeg' };
 export const defaultOperatorPhoto = (name: string): string | null => DEFAULT_OPERATOR_PHOTOS[name.trim().toLowerCase()] ?? null;
