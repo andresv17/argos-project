@@ -112,12 +112,12 @@ describe('T877 pantalla del aviso y del consentimiento (REQ-ESC6-023, REQ-ESC6-0
     expect(render({ error: 'El aviso cambió. Léelo de nuevo y consiente otra vez.' })).toMatch(/role="alert"/);
   });
 
-  it('[E1, T3441] GRANTED ya NO ofrece retirar en la escena: remite a «Mi perfil › Inteligencia artificial» (REQ-ESC6-025 sigue en el retiro unico)', () => {
+  it('[E1, T3441] GRANTED no pinta la tarjeta de consentimiento (orden de Neo: la gestion vive en «Mi perfil › Inteligencia artificial»); ASK y OUTDATED sí la pintan', () => {
     const granted = render({ step: 'GRANTED' });
-    expect(granted).not.toContain('Retirar consentimiento y borrar imágenes de la escena');
-    expect(granted).not.toContain('role="alertdialog"');
-    expect(textOf(granted)).toMatch(/Mi perfil › Inteligencia artificial/);
-    expect(granted).toContain('href="/cuenta?tab=preferencias"');
+    expect(granted).toBe('');
+    expect(textOf(granted)).not.toMatch(/Consentimiento para la escena|Diste tu consentimiento/);
+    expect(render({ step: 'ASK' })).toMatch(/Consentir y continuar/);
+    expect(textOf(render({ step: 'OUTDATED' }))).toMatch(/aviso cambió/i);
   });
 
 });

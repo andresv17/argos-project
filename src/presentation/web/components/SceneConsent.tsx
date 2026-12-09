@@ -32,36 +32,26 @@ export interface SceneConsentViewProps {
 
 const PROSE = 'max-w-prose text-sm text-slate-900';
 
-export function SceneConsentView({ idPrefix, step, accepted, busy, error, onAccept, onGrant, onDecline, onReload, headingLevel = 3, sections = NOTICE_SECTIONS }: SceneConsentViewProps): JSX.Element {
+export function SceneConsentView({ idPrefix, step, accepted, busy, error, onAccept, onGrant, onDecline, onReload, headingLevel = 3, sections = NOTICE_SECTIONS }: SceneConsentViewProps): JSX.Element | null {
   const titleId = `${idPrefix}-consent-title`;
   const checkId = `${idPrefix}-consent-check`;
   const reasonId = `${idPrefix}-consent-reason`;
   const Title = `h${headingLevel}` as 'h3' | 'h5';
   const Sub = `h${headingLevel + 1}` as 'h4' | 'h6';
   const { fallbackRef } = useDialogFocus(false);
+  // Orden de Neo (022): con el consentimiento otorgado no se pinta la tarjeta; la gestión vive en «Mi perfil › Inteligencia artificial».
+  if (step === 'GRANTED') return null;
   return (
     <section aria-labelledby={titleId} className="grid min-w-0 max-w-full gap-3 rounded-2xl border border-slate-300 bg-white p-4">
       <Title id={titleId} ref={fallbackRef} tabIndex={-1} className="text-base font-semibold text-slate-900">
-        {step === 'GRANTED' ? 'Consentimiento para la escena' : NOTICE_TITLE}
+        {NOTICE_TITLE}
       </Title>
       {error === null ? null : (
         <StatusBubble variant="error">
           {error}
         </StatusBubble>
       )}
-      {step === 'GRANTED' ? (
-        <>
-          {/* E1 (T3441, D22-19): el retiro ya NO vive aquí; se gestiona en «Mi perfil › Inteligencia artificial» (retira el consentimiento único y el de escena de 006). */}
-          <p className={PROSE}>
-            Diste tu consentimiento para enviar la foto de tu hogar y los avatares de tus mascotas al servicio de inteligencia artificial. Puedes retirarlo cuando quieras en{' '}
-            <a href="/cuenta?tab=preferencias" className="font-semibold text-primary underline">
-              Mi perfil › Inteligencia artificial
-            </a>
-            .
-          </p>
-        </>
-      ) : (
-        <>
+      <>
           {step === 'OUTDATED' ? (
             <>
               <StatusBubble variant="warning">El aviso cambió desde la última vez. Recarga la página para leer la versión vigente y vuelve a dar tu consentimiento.</StatusBubble>
@@ -104,8 +94,7 @@ export function SceneConsentView({ idPrefix, step, accepted, busy, error, onAcce
               )}
             </>
           ) : null}
-        </>
-      )}
+      </>
     </section>
   );
 }
