@@ -93,13 +93,13 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
         idPrefix={`ai-${key.replace(/[^a-z]+/g, '-')}`}
         heading={text.heading}
         label={text.label}
-        help={options === undefined ? aiHelpFor(key, param.value) : `${aiHelpFor(key, param.value)} ${AI_OPTIONS_HELP}`}
+        help={options === undefined || key === 'ai.model' ? aiHelpFor(key, param.value) : `${aiHelpFor(key, param.value)} ${AI_OPTIONS_HELP}`}
         draft={draft}
         busy={busy}
         fieldError={fieldError}
         message={message}
         {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
-        {...(options === undefined ? {} : { options, optionSuffix: AI_OPTION_UNVERIFIED })}
+        {...(options === undefined ? {} : key === 'ai.model' ? { options } : { options, optionSuffix: AI_OPTION_UNVERIFIED })}
         onDraft={(value) => {
           setDraft(value);
           setFieldError(null);

@@ -170,7 +170,7 @@ describe('«Modelo de embeddings» vive en el bloque Modelo de Sugerencias (orde
     expect(html).toContain('Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.');
     expect(html).toMatch(/<select[^>]*id="ai-ai-embedding-model-input"/);
     expect(html).toContain('text-embedding-005 — NO VERIFICADO');
-    expect(html).toContain('Opciones pendientes de verificación en Vertex AI (us-central1).');
+    expect(html).toContain('Opciones pendientes de verificación en Vertex AI.');
     expect(html).toMatch(/<option value="text-multilingual-embedding-002" selected="">/);
     expect(html).toContain('Modelo');
   });
