@@ -269,74 +269,77 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
         </div>
       ) : null}
 
-      <div id={`${id}-log`} role="log" aria-live="polite" aria-relevant="additions" aria-label={ASSISTANT_LOG_LABEL} className="grid min-h-[3rem] gap-3">
-        {logLine === null ? null : <p className="text-sm text-slate-800">{logLine}</p>}
-        {turns.map((turn, index) => (
-          <TurnView key={index} turn={turn} petName={petName} />
-        ))}
-      </div>
-
-      {pending ? <StatusBubble variant="guide">{TYPING_TEXT}</StatusBubble> : null}
-
-      {failure === null || failure.kind === 'QUOTA' || failure.kind === 'QUESTION' ? null : (
-        <StatusBubble variant={failure.kind === 'UNAVAILABLE' ? 'error' : 'warning'}>
-          <span className="block font-semibold">{failure.title}</span>
-          <span className="block">{failure.body}</span>
-        </StatusBubble>
-      )}
-      {failure?.kind === 'QUOTA' || (failure === null && exhausted && !noticePhase) ? (
-        <StatusBubble variant="warning">
-          <span className="block font-semibold">{exhaustedTexts.title}</span>
-          <span className="block">{exhaustedTexts.body}</span>
-        </StatusBubble>
-      ) : null}
-
-      <form
-        className="grid gap-3"
-        aria-label={`Hacer una pregunta${petName === null ? '' : ` sobre ${petName}`}`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!fieldDisabled) props.onSubmit();
-        }}
-      >
-        <div className="grid gap-1">
-          <label htmlFor={questionId} className="text-sm font-semibold text-slate-800">
-            {questionLabel(petName)}
-          </label>
-          <textarea
-            id={questionId}
-            ref={props.textareaRef}
-            rows={3}
-            maxLength={500}
-            value={draft}
-            disabled={fieldDisabled}
-            aria-describedby={props.noEligible === true ? hintId : `${hintId} ${quotaId}`}
-            {...(fieldError === null ? {} : { 'aria-invalid': true })}
-            placeholder={placeholderQuestion()}
-            onChange={(event) => props.onDraft(event.target.value)}
-            className={`min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
-          />
-          <p id={hintId} className="text-xs text-text-muted">
-            {hint}
-          </p>
-          {fieldError === null ? null : <StatusBubble variant="error">{fieldError}</StatusBubble>}
+      {/* Orden de Neo (2026-12-08): la conversacion (burbujas, estados y caja de pregunta) vive en su propia tarjeta, aislada de avisos y encabezados. */}
+      <div data-testid="assistant-chat-card" className="grid min-w-0 gap-3 rounded-block border border-hairline bg-cream/60 p-3 sm:p-4">
+        <div id={`${id}-log`} role="log" aria-live="polite" aria-relevant="additions" aria-label={ASSISTANT_LOG_LABEL} className="grid min-h-[3rem] gap-3">
+          {logLine === null ? null : <p className="text-sm text-slate-800">{logLine}</p>}
+          {turns.map((turn, index) => (
+            <TurnView key={index} turn={turn} petName={petName} />
+          ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={fieldDisabled}>
-            {ASSISTANT_SEND}
-          </Button>
-          {failure?.retry === true ? (
-            <Button variant="secondary" onClick={props.onRetry} disabled={pending}>
-              {ASSISTANT_RETRY}
-            </Button>
-          ) : null}
-        </div>
-        {noticePhase || props.noEligible === true ? null : (
-          <p id={quotaId} className="text-sm text-text-muted">
-            {quotaLine(quota.remaining, quota.dailyLimit)}
-          </p>
+
+        {pending ? <StatusBubble variant="guide">{TYPING_TEXT}</StatusBubble> : null}
+
+        {failure === null || failure.kind === 'QUOTA' || failure.kind === 'QUESTION' ? null : (
+          <StatusBubble variant={failure.kind === 'UNAVAILABLE' ? 'error' : 'warning'}>
+            <span className="block font-semibold">{failure.title}</span>
+            <span className="block">{failure.body}</span>
+          </StatusBubble>
         )}
-      </form>
+        {failure?.kind === 'QUOTA' || (failure === null && exhausted && !noticePhase) ? (
+          <StatusBubble variant="warning">
+            <span className="block font-semibold">{exhaustedTexts.title}</span>
+            <span className="block">{exhaustedTexts.body}</span>
+          </StatusBubble>
+        ) : null}
+
+        <form
+          className="grid gap-3"
+          aria-label={`Hacer una pregunta${petName === null ? '' : ` sobre ${petName}`}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!fieldDisabled) props.onSubmit();
+          }}
+        >
+          <div className="grid gap-1">
+            <label htmlFor={questionId} className="text-sm font-semibold text-slate-800">
+              {questionLabel(petName)}
+            </label>
+            <textarea
+              id={questionId}
+              ref={props.textareaRef}
+              rows={3}
+              maxLength={500}
+              value={draft}
+              disabled={fieldDisabled}
+              aria-describedby={props.noEligible === true ? hintId : `${hintId} ${quotaId}`}
+              {...(fieldError === null ? {} : { 'aria-invalid': true })}
+              placeholder={placeholderQuestion()}
+              onChange={(event) => props.onDraft(event.target.value)}
+              className={`min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-slate-800 placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-slate-100 ${RING}`}
+            />
+            <p id={hintId} className="text-xs text-text-muted">
+              {hint}
+            </p>
+            {fieldError === null ? null : <StatusBubble variant="error">{fieldError}</StatusBubble>}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={fieldDisabled}>
+              {ASSISTANT_SEND}
+            </Button>
+            {failure?.retry === true ? (
+              <Button variant="secondary" onClick={props.onRetry} disabled={pending}>
+                {ASSISTANT_RETRY}
+              </Button>
+            ) : null}
+          </div>
+          {noticePhase || props.noEligible === true ? null : (
+            <p id={quotaId} className="text-sm text-text-muted">
+              {quotaLine(quota.remaining, quota.dailyLimit)}
+            </p>
+          )}
+        </form>
+      </div>
 
       {noticePhase || props.noEligible === true ? null : (
         <div className="grid gap-3">

@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { AssistantChatView, type AssistantChatViewProps } from '../../../src/presentation/web/components/AssistantChat.tsx';
 import { askErrorView, disabledTexts } from '../../../src/presentation/web/assistant-view.ts';
 
+const ASSISTANT_DISCLAIMER_PROBE = 'no sustituye';
 const noop = (): void => undefined;
 const base: AssistantChatViewProps = {
   idPrefix: 'as',
@@ -59,6 +60,13 @@ describe('T3270 estado 1: vacío con aviso de consentimiento', () => {
     expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*>Enviar pregunta<\/button>/);
     expect(html).toContain('Acepta el aviso de arriba para poder escribir.');
     expect(html).toContain('Aún no hay mensajes. Cuando aceptes el aviso, puedes empezar.');
+  });
+  it('[orden de Neo 2026-12-08] la conversacion (log + caja de pregunta) vive en su propia tarjeta, fuera del aviso y del encabezado', () => {
+    const html = renderToStaticMarkup(h(AssistantChatView, base));
+    const card = /<div data-testid="assistant-chat-card"[^>]*>([\s\S]*)<\/div><\/section>$/.exec(html)?.[1] ?? '';
+    expect(card).toContain('role="log"');
+    expect(card).toContain('<form');
+    expect(card).not.toContain(ASSISTANT_DISCLAIMER_PROBE);
   });
   it('el aviso fijo «no sustituye al veterinario» está siempre visible sobre el chat', () => {
     expect(html.indexOf('no sustituyen al veterinario')).toBeGreaterThan(-1);
