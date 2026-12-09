@@ -30,7 +30,7 @@
 
 ## 2. Dónde se muestra
 
-- **Registro** (correo y primer acceso con Google): casilla clara con el texto «Quiero activar las funciones de IA de Tipi (Escenas, Asistente y Sugerencias)» y enlace «Ver aviso». No marcarla **no** impide registrarse.
+- **Registro** (correo y primer acceso con Google): casilla clara con el texto «Acepto activar las funciones de IA de Tipi (Escenas, Asistente y Sugerencias) (opcional)» y enlace «Ver aviso». No marcarla **no** impide registrarse.
 - **Usuarios existentes sin consentimiento**: **un solo** aviso/enlace no bloqueante (banner o enlace en el portal) que abre este mismo aviso con el botón «Acepto». Las pantallas de Escenas, Asistente y Sugerencias ya no muestran avisos propios: solo explican que falta activar la IA y enlazan a ese aviso único.
 - **Mi perfil › Inteligencia artificial**: estado (activas / desactivadas, fecha), botón «Activar», botón «Retirar mi consentimiento» (con la confirmación de abajo) y enlace «Cuánto tiempo se conservan tus datos». **Se quitan** los botones de retiro de Escenas, Asistente y Sugerencias.
 

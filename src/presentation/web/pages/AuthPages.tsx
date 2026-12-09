@@ -284,6 +284,12 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
   );
 }
 
+/** Leyenda de campos obligatorios (Neo, 022): explica el asterisco «*» de las etiquetas. */
+export const REQUIRED_LEGEND = 'Los campos marcados con * son obligatorios.';
+export function RequiredLegend(): JSX.Element {
+  return <p className="text-sm text-slate-700">{REQUIRED_LEGEND}</p>;
+}
+
 /**
  * Casilla ÚNICA de IA del alta (022, E1, T3441; `ai-notice-unified.md` §2): nunca premarcada, separada de Términos y Condiciones; no marcarla NO impide registrarse. «Ver aviso» muestra el aviso `ai-1` en el mismo formulario.
  * Solo viaja `aiConsentAccepted: true` + `aiNoticeVersion` cuando está marcada.
@@ -337,6 +343,7 @@ export function RegisterPage(): JSX.Element {
   return (
     <AuthLayout tabs="register" title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
       <form noValidate aria-label="Crear cuenta" onSubmit={onSubmit} className="grid gap-3">
+        <RequiredLegend />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField auth="register" id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" placeholder="user.name" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />

@@ -68,7 +68,7 @@ export function aiNoticeParagraphs(turns: number = knownLimits.turns, days: numb
 }
 
 /** Casilla única de §1 y §2 (registro y primer acceso con Google): nunca premarcada, separada de Términos y Condiciones. */
-export const AI_CHECKBOX_LABEL = 'Quiero activar las funciones de IA de Tipi (Escenas, Asistente y Sugerencias)';
+export const AI_CHECKBOX_LABEL = 'Acepto activar las funciones de IA de Tipi (Escenas, Asistente y Sugerencias) (opcional)';
 export const AI_CHECKBOX_LINK = 'Ver aviso';
 /** Botón «Acepto» del aviso único para usuarios existentes (§2). */
 export const AI_NOTICE_ACCEPT = 'Acepto';

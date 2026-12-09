@@ -57,7 +57,7 @@ describe('T3441 aviso unico ai-1 (copia de ai-notice-unified.md §1)', () => {
 describe('T3441 casilla UNICA del alta [REQ-IAD22-021, EDGE-022-021]', () => {
   it('nunca premarcada, con el texto de §2 y «Ver aviso»; separada de la casilla de Terminos', () => {
     const html = renderToStaticMarkup(h(AiConsentField, { id: 'ai', checked: false, onChange: noop }));
-    expect(html).toContain('Quiero activar las funciones de IA de Tipi (Escenas, Asistente y Sugerencias)');
+    expect(html).toContain('Acepto activar las funciones de IA de Tipi (Escenas, Asistente y Sugerencias) (opcional)');
     expect(html).toContain('Ver aviso');
     expect(html).not.toMatch(/checked/);
     expect(html).not.toContain('required');
@@ -68,7 +68,8 @@ describe('T3441 casilla UNICA del alta [REQ-IAD22-021, EDGE-022-021]', () => {
   });
   it('el primer acceso con Google (elegir usuario) tambien muestra la casilla, sin marcar', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(ChooseView, { values: { username: '' }, errors: {}, message: null, restart: false, busy: false, onChange: noop, onSubmit: noop })));
-    expect(html).toContain('Quiero activar las funciones de IA de Tipi');
+    expect(html).toContain('Acepto activar las funciones de IA de Tipi');
+    expect(html).toContain('Los campos marcados con * son obligatorios.');
   });
 });
 
