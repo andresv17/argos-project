@@ -56,7 +56,7 @@ export function memoryAiUsageRepository(state: AiMemoryState): AiUsageRepository
     },
     async deleteOwner(userId) {
       const before = rows().length;
-      state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && r.subjectKey === userId));
+      state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && (r.subjectKey === userId || r.subjectKey === `sug:${userId}`)));
       return before - state.aiUsage.length;
     },
     async purgeBefore(day) {

@@ -6,6 +6,7 @@
  *
  * @implements REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, INV-022-006, INV-022-008, EDGE-022-006, EDGE-022-007
  */
+import type { AiUsageKey } from '../ports/ai-usage.port.ts';
 import { bogotaDayBounds, decideSuggestionQuota } from '../../domain/suggestions/suggestion-quota.ts';
 import { countPendingForUser, type GroupNode } from '../../domain/suggestions/suggestion-groups.ts';
 import { pickOperator } from '../../domain/suggestions/suggestion-operators.ts';
@@ -69,13 +70,23 @@ export async function loadGroupClosure(r: RepositorySet, ids: readonly string[])
   return nodes;
 }
 
+/** Contador de envios del dia (`ai_usage` OWNER, clave `sug:<userId>`): cuenta lo ENVIADO y NO baja al borrar una sugerencia propia (orden de Neo 2026-12-09). Sin texto (INV-022-004). */
+export const suggestionDailyKey = (userId: string, day: string): AiUsageKey => ({ scope: 'OWNER', subjectKey: `sug:${userId}`, day, kind: 'CALL' });
+const SUGGESTION_DAILY_COUNTER_MAX = 1_000_000;
+
+/** Envios del dia: el mayor entre el contador y las filas vivas (las filas cubren lo enviado antes de existir el contador). */
+export async function suggestionDailyUsed(r: RepositorySet, userId: string, day: string, fromIso: string, toIso: string): Promise<number> {
+  const counted = await r.aiUsage.used(suggestionDailyKey(userId, day));
+  return Math.max(counted, await r.suggestions.countCreatedBetween(userId, fromIso, toIso));
+}
+
 export async function submitSuggestionCore(uow: UnitOfWorkPort, input: SubmitSuggestionInput): Promise<SubmitSuggestionResult> {
   return uow.runInTransaction(async (r) => {
     await r.suggestions.lockUser(input.userId);
     const operator = pickOperator(await r.suggestionOperators.list(), input.random);
     if (operator === null) throw new DomainError('ERR-SUG-INVALID', 'No hay un personaje de presentación activo.');
     const { fromIso, toIso } = bogotaDayBounds(input.day);
-    const dailyUsed = await r.suggestions.countCreatedBetween(input.userId, fromIso, toIso);
+    const dailyUsed = await suggestionDailyUsed(r, input.userId, input.day, fromIso, toIso);
     const groupIds = await r.suggestions.groupIdsOfUser(input.userId);
     const pendingUsed = countPendingForUser(groupIds, await loadGroupClosure(r, groupIds));
     const decision = decideSuggestionQuota({ dailyUsed, dailyLimit: input.dailyLimit, pendingUsed, pendingCap: input.pendingCap });
@@ -98,6 +109,7 @@ export async function submitSuggestionCore(uow: UnitOfWorkPort, input: SubmitSug
       updatedAt: input.now,
     };
     await r.suggestionGroups.insert(group);
+    await r.aiUsage.consume(suggestionDailyKey(input.userId, input.day), SUGGESTION_DAILY_COUNTER_MAX);
     const suggestionId = input.newId();
     await r.suggestions.insert({ id: suggestionId, userId: input.userId, groupId: group.id, body: input.text, createdAt: input.now });
     return {

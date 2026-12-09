@@ -26,7 +26,6 @@ export function LegalLayout({ title, updated, children }: { readonly title: stri
         <main id="main-content" className="legal-text break-words text-text-primary">
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-primary sm:text-5xl">{title}</h1>
           <p className="mt-2 text-sm text-text-muted">Última actualización: {updated}</p>
-          <p className="mt-2 text-sm text-text-muted">Este texto está pendiente de validación legal externa y puede cambiar antes de su versión definitiva.</p>
           {children}
         </main>
       </div>

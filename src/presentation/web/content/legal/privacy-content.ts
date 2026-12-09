@@ -16,7 +16,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'El responsable del tratamiento de tus datos es {owner}. Para cualquier consulta sobre privacidad, escribe a {contact}. Esta política se rige por la jurisdicción de {jurisdiction} (pendiente de validación legal).',
+            'El responsable del tratamiento de tus datos es {owner}. Para cualquier consulta sobre privacidad, escribe a {contact}. Esta política se rige por la jurisdicción de {jurisdiction}.',
           ],
         },
       ],
@@ -48,15 +48,15 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             ],
             [
               { strong: 'Registros técnicos y de auditoría' },
-              ': un registro de acciones de la cuenta (por ejemplo, la eliminación), identificado con un seudónimo y no con tus datos directos; un registro de las acciones de la administración del servicio, sin correo ni identificador de Google; y los intentos de generación de escena, con el modelo, la región y la cuenta que los inició. Plazo de conservación: pendiente de validación legal.',
+              ': un registro de acciones de la cuenta (por ejemplo, la eliminación), identificado con un seudónimo y no con tus datos directos; un registro de las acciones de la administración del servicio, sin correo ni identificador de Google; y los intentos de generación de escena, con el modelo, la región y la cuenta que los inició.',
             ],
             [
               { strong: 'Declaración de mayoría de edad' },
-              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. No pedimos fecha de nacimiento ni documento de identidad. La conservamos mientras exista tu cuenta y se elimina junto con ella; no se incluye en el respaldo que descargas. (Pendiente de validación legal.)',
+              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. No pedimos fecha de nacimiento ni documento de identidad. La conservamos mientras exista tu cuenta y se elimina junto con ella; no se incluye en el respaldo que descargas.',
             ],
             [
               { strong: 'Técnicos' },
-              ': cookies de sesión y de inicio de sesión (ver sección 8) y datos mínimos de funcionamiento y seguridad del servicio, como la dirección IP para limitar abusos (el periodo de conservación de estos registros: pendiente de validación legal).',
+              ': cookies de sesión y de inicio de sesión (ver sección 8) y datos mínimos de funcionamiento y seguridad del servicio, como la dirección IP para limitar abusos.',
             ],
           ],
         },
@@ -188,7 +188,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           segments: [
             'Puedes generar un enlace público de solo lectura (',
             { code: '/shared/:token' },
-            ') para enseñar un resumen clínico a un veterinario o a otra persona. Quien tenga el enlace puede verlo sin iniciar sesión. Compártelo solo con quien quieras. Un enlace caduca a los 1, 7 o 30 días que elijas, y quien lo creó puede revocarlo en cualquier momento. El número de microchip y los archivos clínicos solo se incluyen si marcas esas casillas al crear el enlace. (Tratamiento legal del contenido del resumen: pendiente de validación legal.)',
+            ') para enseñar un resumen clínico a un veterinario o a otra persona. Quien tenga el enlace puede verlo sin iniciar sesión. Compártelo solo con quien quieras. Un enlace caduca a los 1, 7 o 30 días que elijas, y quien lo creó puede revocarlo en cualquier momento. El número de microchip y los archivos clínicos solo se incluyen si marcas esas casillas al crear el enlace.',
           ],
         },
       ],
@@ -223,7 +223,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           items: [
             ['Con el proveedor de inteligencia artificial activo, solo lo descrito en la sección 6 y solo con tu consentimiento.'],
             [
-              'Con el proveedor de infraestructura en la nube en el que funciona Tipi (almacenamiento y base de datos) y con Google para el inicio de sesión con Google. Los nombres, las ubicaciones y los contratos de tratamiento de estos encargados: pendiente de validación legal.',
+              'Con el proveedor de infraestructura en la nube en el que funciona Tipi (almacenamiento y base de datos) y con Google para el inicio de sesión con Google.',
             ],
             [
               'No vendemos ni cedemos tus datos con fines comerciales. No procesamos pagos ni suscripciones y no enviamos correos de marketing ni boletines.',
@@ -247,10 +247,10 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
               `, zona de peligro). Si tu cuenta usa contraseña, debes confirmar con tu contraseña, escribir la frase de confirmación y haber descargado antes el respaldo de la cuenta. Si tu cuenta se creó con Google (sin contraseña), confirmas de nuevo con Google y escribes la frase de confirmación; descargar el respaldo es opcional. La eliminación borra tu cuenta, tus mascotas con sus registros, tus archivos, fotos y avatares y tus sesiones. Si eres propietario de ${HP.una} y su único miembro activo, ${HP.la} se elimina con la cuenta. La eliminación se bloquea mientras seas propietario de ${HP.una} con otros miembros activos o tengas mascotas asignadas a ${HP.una} con otros miembros activos: antes debes transferirlas o desasignarlas.`,
             ],
             [
-              'Restos técnicos pueden permanecer en respaldos internos temporales con retención acotada que se purgan automáticamente (plazos concretos: pendiente de validación legal; no se publican cifras).',
+              'Restos técnicos pueden permanecer en respaldos internos temporales con retención acotada que se purgan automáticamente.',
             ],
             ['También puedes pedir la eliminación o consultar tus datos escribiendo a {contact}.'],
-            ['Los derechos concretos que te asisten, y los plazos de respuesta, dependen de {jurisdiction} (pendiente de validación legal).'],
+            ['Los derechos concretos que te asisten, y los plazos de respuesta, dependen de {jurisdiction}.'],
           ],
         },
       ],
@@ -262,7 +262,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. No pedimos ni verificamos fecha de nacimiento ni documento, de modo que la declaración se basa en tu palabra (pendiente de validación legal si es suficiente en {jurisdiction}). Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
+            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. No pedimos ni verificamos fecha de nacimiento ni documento, de modo que la declaración se basa en tu palabra. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
           ],
         },
         {
@@ -270,7 +270,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           segments: [
             'Si crees que una cuenta pertenece a una persona menor de 18 años, escribe a {contact} indicando la cuenta (nombre de usuario). El responsable del servicio revisará la solicitud y, si se confirma, procederá a la supresión de la cuenta y sus datos. Para revisar la solicitud no pediremos documentos de identidad de la persona menor ni de nadie más: usaremos solo los datos de la cuenta y de tu mensaje, que conservaremos únicamente el tiempo necesario para atenderla. Además, la propia persona titular puede eliminar su cuenta directamente desde ',
             { code: '/cuenta' },
-            ' (sección 10). Plazo de respuesta y supresión: pendiente de validación legal.',
+            ' (sección 10).',
           ],
         },
       ],
@@ -285,7 +285,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             [{ strong: 'Proveedor y lugar' }, '. El procesamiento de inteligencia artificial lo realiza Google (Vertex AI) en la ubicación «global» de Google Cloud, en la que el procesamiento no queda fijado a una región ni a un país; puede realizarse en Estados Unidos u otros países donde Google opera, lo que supone una transferencia internacional. Tipi guarda sus propios datos en Estados Unidos (Ohio).'],
             [{ strong: 'Asistente' }, '. Se envía un resumen clínico de la mascota sin su nombre propio ni el tuyo, sin tu correo ni datos de otras mascotas. Tipi guarda en sus servidores tus preguntas y las respuestas, separadas por mascota, hasta 10 mensajes o 30 días, lo que se cumpla primero (valores configurables por el equipo de Tipi); luego se borran solas. Se borran de inmediato cuando retiras tu consentimiento de IA, cuando dejas de tener acceso a esa mascota (por ejemplo, si sales del hogar o te quitan el acceso, o si la mascota se elimina o se transfiere) y cuando eliminas tu cuenta, y puedes borrarlas tú cuando quieras. Se guardan en Tipi, no en tu navegador. Además, se cuenta cuántas preguntas haces por día; ese contador se borra a los 35 días o cuando eliminas tu cuenta.'],
             [{ strong: 'Sugerencias' }, '. Se guarda el texto de tu sugerencia y un vector numérico derivado de ella durante 12 meses o hasta que elimines tu cuenta; luego se borra. El equipo de Tipi la ve sin tu nombre ni tu correo. Si se agrupó con otras, lo derivado de la tuya (el vector y el título automático) se elimina contigo; el grupo solo se mantiene mientras otras personas conserven sugerencias en él. Puedes borrar tus sugerencias cuando quieras. Si retiras tu consentimiento de IA, tus sugerencias ya enviadas se conservan hasta 12 meses, salvo que las borres o elimines tu cuenta; lo que la IA derivó de ellas (el vector y el título automático) se elimina.'],
-            [{ strong: 'Entrenamiento' }, '. Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin permiso previo; Tipi no ha dado ese permiso.'],
+            [{ strong: 'Entrenamiento' }, '. Google no usa estos datos para entrenar ni ajustar sus modelos sin permiso previo; Tipi no ha dado ese permiso.'],
             [{ strong: 'Registros del proveedor' }, '. Google puede registrar preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la ubicación donde se procesan. Tipi no puede borrarlas antes.'],
             [{ strong: 'Consentimiento' }, '. Es un único consentimiento para las tres funciones de IA (Escenas, Asistente y Sugerencias): lo das con la casilla del registro o después, y puedes activarlo o retirarlo cuando quieras en «Mi perfil › Inteligencia artificial». Se guarda mientras tengas cuenta y se borra al eliminarla. Si el aviso cambia, te lo volveremos a pedir.'],
             [{ strong: 'Copias y registros de Tipi' }, '. Si borras tus preguntas o eliminas tu cuenta, el dato puede seguir en las copias de seguridad de la base de datos durante hasta 14 días después de ese borrado. El proveedor de la base de datos conserva además un historial de cambios de hasta 6 horas para poder recuperar la base ante un fallo. Transcurridos esos plazos, el dato ya no se conserva en Tipi ni en sus copias. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias.'],

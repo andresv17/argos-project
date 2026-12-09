@@ -33,7 +33,7 @@ export function postgresAiUsageRepository(client: PoolClientLike): AiUsageReposi
       return Number(rows[0]?.['total'] ?? 0);
     },
     async deleteOwner(userId) {
-      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = $1", [userId]);
+      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN ($1, 'sug:' || $1)", [userId]);
       return result.rowCount ?? 0;
     },
     async purgeBefore(day) {

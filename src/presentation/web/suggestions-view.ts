@@ -51,6 +51,8 @@ export const counterAnnouncement = (n: number, max: number): string | null => (n
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? `${n} ${one}` : `${n} ${many}`);
 
+/** Cupo diario visible (valor del servidor): lo enviado cuenta aunque luego se borre la sugerencia. */
+export const dailyQuotaNote = (limit: number): string => `${plural(limit, 'sugerencia', 'sugerencias')} al día`;
 /** Límite diario (texto aprobado del inbox; `N` = cupo diario). */
 export const dailyLimitText = (limit: number): string => `¡Uf! Hoy ya enviaste ${plural(limit, 'sugerencia', 'sugerencias')} y nuestros operadores se fueron a comerse su pollito. Vuelve mañana para enviarnos más ideas.`;
 /** Tope de pendientes (texto aprobado del inbox; `N` = tope). */

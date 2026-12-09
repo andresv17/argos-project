@@ -26,7 +26,7 @@ import { grantUnifiedAiConsent, hasUnifiedAiConsent, withdrawUnifiedAiConsent } 
 import { recordAiAudit, aiOpaqueRef } from './ai-audit.ts';
 import { purgeObjects } from './media-use-cases.ts';
 import { reconcileSuggestionGroups } from './suggestion-retention.ts';
-import { loadGroupClosure, submitSuggestionCore } from './suggestion-core.ts';
+import { loadGroupClosure, submitSuggestionCore, suggestionDailyUsed } from './suggestion-core.ts';
 
 /** Funcion apagada: la ruta lo traduce al 404 uniforme del servidor (sin cuerpo propio). */
 export class SuggestionsDisabledError extends Error {
@@ -87,7 +87,7 @@ export class GetSuggestionsConfigUseCase {
     const view = await this.deps.uow.runInTransaction(async (r) => {
       const params = await requireEnabled(r);
       const { fromIso, toIso } = bogotaDayBounds(today);
-      const dailyUsed = await r.suggestions.countCreatedBetween(userId, fromIso, toIso);
+      const dailyUsed = await suggestionDailyUsed(r, userId, today, fromIso, toIso);
       const groupIds = await r.suggestions.groupIdsOfUser(userId);
       const pendingUsed = countPendingForUser(groupIds, await loadGroupClosure(r, groupIds));
       return {

@@ -13,7 +13,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
     {
       heading: '1. Quién ofrece el servicio',
       blocks: [
-        { kind: 'p', segments: ['Tipi lo ofrece {owner}. Contacto: {contact}. Estos términos se rigen por la jurisdicción de {jurisdiction} (pendiente de validación legal).'] },
+        { kind: 'p', segments: ['Tipi lo ofrece {owner}. Contacto: {contact}. Estos términos se rigen por la jurisdicción de {jurisdiction}.'] },
       ],
     },
     {
@@ -38,7 +38,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
           segments: [
             'Debes declararlo al registrarte, con usuario y contraseña o con Google: al marcar «Soy mayor de edad (18+)» declaras que eres mayor de edad. Si esta declaración no es cierta, podemos suprimir la cuenta y sus datos, como se explica en la política de privacidad. Si crees que una cuenta pertenece a una persona menor de 18 años, escribe a {contact}; la persona titular también puede eliminar su cuenta desde ',
             { code: '/cuenta' },
-            ', con las condiciones descritas en la sección 10 de la política de privacidad. (Edad mínima y efectos de la declaración en {jurisdiction}: pendiente de validación legal.)',
+            ', con las condiciones descritas en la sección 10 de la política de privacidad.',
           ],
         },
       ],
@@ -67,7 +67,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Eres responsable de los datos, fotos y archivos que subes. Sube solo contenido que tengas derecho a usar. No subas fotos en las que aparezcan otras personas, en especial menores. Nos otorgas únicamente el permiso necesario para almacenar y mostrar tu contenido dentro del servicio. Alcance y redacción de esta licencia: pendiente de validación legal.',
+            'Eres responsable de los datos, fotos y archivos que subes. Sube solo contenido que tengas derecho a usar. No subas fotos en las que aparezcan otras personas, en especial menores. Nos otorgas únicamente el permiso necesario para almacenar y mostrar tu contenido dentro del servicio.',
           ],
         },
       ],
@@ -87,7 +87,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Es opcional y requiere tu consentimiento explícito, el consentimiento único de funciones de IA (Escena, Asistente y Sugerencias), que das con la casilla del registro o después y que puedes activar o retirar cuando quieras en «Mi perfil › Inteligencia artificial»; está descrito en la política de privacidad (proveedores, datos enviados y cuándo). Los dos proveedores (Vertex AI y Gemini Developer API) los opera Tipi con sus propias credenciales; no necesitas aportar una clave. La imagen generada es una representación artística y puede contener errores o no parecerse a tu mascota. La disponibilidad de la función depende de la configuración del servicio y puede cambiar o suspenderse. Titularidad y uso de la imagen generada: pendiente de validación legal.',
+            'Es opcional y requiere tu consentimiento explícito, el consentimiento único de funciones de IA (Escena, Asistente y Sugerencias), que das con la casilla del registro o después y que puedes activar o retirar cuando quieras en «Mi perfil › Inteligencia artificial»; está descrito en la política de privacidad (proveedores, datos enviados y cuándo). Los dos proveedores (Vertex AI y Gemini Developer API) los opera Tipi con sus propias credenciales; no necesitas aportar una clave. La imagen generada es una representación artística y puede contener errores o no parecerse a tu mascota. La disponibilidad de la función depende de la configuración del servicio y puede cambiar o suspenderse.',
           ],
         },
       ],
@@ -131,7 +131,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'El servicio se ofrece «tal cual», sin garantía de disponibilidad continua. Haz respaldos de tus datos con la función de exportación de la cuenta (las fotos y archivos no van en el respaldo; de cada mascota solo viaja la dirección del avatar si la escribiste, no la imagen). Límites de responsabilidad y garantías aplicables en {jurisdiction}: pendiente de validación legal.',
+            'El servicio se ofrece «tal cual», sin garantía de disponibilidad continua. Haz respaldos de tus datos con la función de exportación de la cuenta (las fotos y archivos no van en el respaldo; de cada mascota solo viaja la dirección del avatar si la escribiste, no la imagen).',
           ],
         },
       ],
@@ -147,7 +147,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
     },
     {
       heading: '13. Ley aplicable y contacto',
-      blocks: [{ kind: 'p', segments: ['Ley y foro aplicables: {jurisdiction} (pendiente de validación legal). Contacto: {contact}.'] }],
+      blocks: [{ kind: 'p', segments: ['Ley y foro aplicables: {jurisdiction}. Contacto: {contact}.'] }],
     },
   ],
 };

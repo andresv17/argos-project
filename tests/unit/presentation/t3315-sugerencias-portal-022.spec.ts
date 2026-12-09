@@ -100,6 +100,11 @@ describe('T3315 límites [REQ-SUG22-008]', () => {
     expect(V.dailyLimitText(1)).toContain('Hoy ya enviaste 1 sugerencia y');
     expect(V.pendingCapText(1)).toContain('Ya tienes 1 sugerencia en la bandeja');
   });
+  it('muestra «{dailyLimit} sugerencias al día» leído del servidor (el borrado no devuelve el cupo)', () => {
+    expect(render()).toContain('2 sugerencias al día');
+    expect(render({ config: { ...CONFIG, dailyLimit: 5 } })).toContain('5 sugerencias al día');
+    expect(V.dailyQuotaNote(1)).toBe('1 sugerencia al día');
+  });
   it('el diario tiene prioridad sobre el de pendientes; abierto = ninguno', () => {
     expect(V.quotaState({ ...CONFIG, dailyRemaining: 0, pendingRemaining: 0 }).kind).toBe('DAILY');
     expect(V.quotaState(CONFIG).kind).toBe('OPEN');

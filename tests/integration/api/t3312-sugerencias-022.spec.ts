@@ -61,6 +61,21 @@ describe('T3312 interruptor y sesion [REQ-SUG22-010, INV-022-005]', () => {
   });
 });
 
+describe('T3312 el borrado propio NO libera el cupo diario [REQ-SUG22-008, orden de Neo 2026-12-09]', () => {
+  it('enviar 2 (tope 2), borrar 1 propia: el tercer envio sigue siendo 429 ERR-SUG-DAILY-LIMIT y config dice dailyRemaining 0', async () => {
+    const s = await setup();
+    const first = await post(s.andres, { text: 'uno' });
+    expect(first.status).toBe(201);
+    expect((await post(s.andres, { text: 'dos' })).status).toBe(201);
+    const id = (first.json as { id: string }).id;
+    expect((await api.call('DELETE', `/api/suggestions/mine/${id}`, { cookie: s.andres, csrf: true, contract: false })).status).toBe(204);
+    const cfg = (await api.call('GET', '/api/suggestions/config', { cookie: s.andres, contract: false })).json as Record<string, unknown>;
+    expect([cfg['dailyLimit'], cfg['dailyRemaining']]).toEqual([2, 0]);
+    const third = await post(s.andres, { text: 'tres' });
+    expect([third.status, problemOf(third).code]).toEqual([429, 'ERR-SUG-DAILY-LIMIT']);
+  });
+});
+
 describe('T3312 config [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-008]', () => {
   it('[REQ-SUG22-002] encendido: cabecera por defecto del codigo, limites 2/5, cupos restantes, siguiente reinicio 00:00 Bogota y version del aviso', async () => {
     const s = await setup();

@@ -56,7 +56,7 @@ export function aiNoticeParagraphs(turns: number = knownLimits.turns, days: numb
       lead: 'Copias de seguridad:',
       text: 'si borras tus preguntas o eliminas tu cuenta, el dato puede seguir en las copias de seguridad de la base de datos durante hasta 14 días después de ese borrado. El proveedor de la base de datos conserva además un historial de cambios de hasta 6 horas para poder recuperar la base ante un fallo. Transcurridos esos plazos, el dato ya no se conserva en Tipi ni en sus copias.',
     },
-    { lead: 'Entrenamiento.', text: 'Según la documentación oficial de Google Cloud, Google no usa estos datos para entrenar ni ajustar sus modelos sin tu permiso previo ni el de Tipi. Tipi no ha dado ese permiso.' },
+    { lead: 'Entrenamiento.', text: 'Google no usa estos datos para entrenar ni ajustar sus modelos sin tu permiso previo ni el de Tipi. Tipi no ha dado ese permiso.' },
     { lead: 'Registros del proveedor.', text: 'Google puede registrar las preguntas y respuestas para detectar abusos y conservarlas hasta 90 días en la misma región donde se procesan.' },
     { lead: 'Dónde se procesa y se guarda.', text: 'El procesamiento de la inteligencia artificial lo realiza Google en la ubicación «global» de Google Cloud, sin región ni país fijos. Tipi guarda sus propios datos en Estados Unidos (Ohio).' },
     { lead: 'No sustituye al veterinario.', text: 'Las respuestas del Asistente son orientativas.' },
