@@ -1,0 +1,71 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (foto opcional del cuidador; #112)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO. Foto opcional asociada a una accion de cuidado, para cuidador con cuenta (cookie) o con enlace temporal (token en cuerpo, nunca en la ruta, patron de 015). Sin EXIF, tope 2 MB, 1 foto por accion, gratis con cuota diaria. Retencion (D23-12): hasta que termine o se revoque el enlace de cuidador, o 90 dias, lo que ocurra primero, con purga. URL firmada de lectura de vida corta.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /care-actions/{actionId}/photo:
+    put:
+      operationId: attachCareActionPhoto
+      summary: Adjunta la foto de una accion propia recien completada
+      parameters: [{ name: actionId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        '200': { description: Adjunta; devuelve purgeAfter }
+        '409': { description: ERR-FOT23-ALREADY-ATTACHED (1 foto por accion) }
+        '413': { description: ERR-FOT23-TOO-LARGE }
+        '415': { description: ERR-FOT23-UNSUPPORTED-TYPE }
+        '429': { description: ERR-RATE-LIMITED o ERR-FOT23-DAILY-LIMIT }
+    get:
+      operationId: getCareActionPhoto
+      summary: URL firmada de lectura (propietarios del hogar)
+      parameters: [{ name: actionId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: URL firmada vigente; no-store }
+        '404': { description: Sin foto o purgada }
+  /care-links/photo:
+    post:
+      operationId: attachCareActionPhotoByLink
+      summary: Variante por enlace temporal; el token viaja en el cuerpo multipart, no en la ruta
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, actionId, photo]
+              properties:
+                token: { type: string }
+                actionId: { type: string }
+                photo: { type: string, format: binary }
+      responses:
+        '200': { description: Adjunta }
+        '404': { description: Uniforme para token invalido/vencido/revocado }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+x-sdd-derived:
+  - "(a) Cache-Control: no-store en /api/care-links/** (015). Sin listener pageshow (INV-AUTH2-002)."
+  - "(b) La fila y el objeto se purgan juntos al vencer purgeAfter, que es el menor entre el fin o revocacion del enlace de cuidador y creacion + 90 dias (INV-023-006). Una segunda foto para la misma accion responde 409."

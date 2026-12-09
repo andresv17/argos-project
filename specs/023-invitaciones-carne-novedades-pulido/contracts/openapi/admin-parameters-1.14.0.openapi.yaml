@@ -1,0 +1,64 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (parametros de cupo mensual y resets de cuota; #163, #165)"
+  version: 1.14.0
+  description: >
+    Enmienda MINOR de administracion (1.13.0 de 022 intacta): +clave INTEGER ai.owner.monthly_quota en AdminParameterKey; +POST /admin/ai/quota/reset (reset general del Asistente IA) y +POST /admin/suggestions/quota/reset (reinicia SOLO el contador de cuota; nunca borra sugerencias). La operacion cleanup de suggestions 0.3.0 se CONSERVA sin cambios (D23-18 B: SUPER_ADMIN y frase de confirmacion escrita ya exigidas por el servidor). Los resets nuevos son solo SUPER_ADMIN; confirmacion en cuerpo (confirm=true) y auditoria sin dato personal.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 1.14.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "1.14.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-CUP23-001, REQ-CUP23-002, REQ-ADM23-001, REQ-ADM23-002, REQ-ADM23-003, INV-023-007, EDGE-023-014]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/ai/quota/reset:
+    post:
+      operationId: resetAssistantQuota
+      summary: Reinicia el contador de consultas del Asistente IA (todas las personas, periodo vigente)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmBody' }
+      responses:
+        '200': { description: Reiniciado; devuelve cantidad de contadores afectados }
+        '400': { description: ERR-ADM23-CONFIRM-REQUIRED }
+        '403': { description: ERR-ACC-FORBIDDEN (no SUPER_ADMIN) }
+  /admin/suggestions/quota/reset:
+    post:
+      operationId: resetSuggestionsQuota
+      summary: Reinicia el contador de cuota de Sugerencias; NO borra sugerencias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmBody' }
+      responses:
+        '200': { description: Reiniciado }
+        '400': { description: ERR-ADM23-CONFIRM-REQUIRED }
+        '403': { description: ERR-ACC-FORBIDDEN }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    ConfirmBody:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm: { type: boolean, const: true }
+    AdminParameterKeyDelta:
+      type: string
+      enum: [ai.owner.monthly_quota]
+      x-sdd-constraints: "INTEGER 0..100000; defecto 200 (D23-09, Neo 2026-12-09); validado en servidor y panel"
+x-sdd-derived:
+  - "(a) Los reinicios por usuario viven en admin-users 0.1.0."
+  - "(b) POST /api/admin/suggestions/cleanup (suggestions 0.3.0 APPROVED) NO se modifica ni se depreca (D23-18 B). La UI lo ofrece solo a SUPER_ADMIN con confirmacion escrita (confirmPhrase 'VACIAR SUGERENCIAS'); el reset de cuota de esta enmienda nunca lo invoca ni borra sugerencias."

@@ -1,0 +1,160 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Gestion de usuarios en /admin; #164)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO: consulta de usuarios, historial de aceptados y acciones administrativas. Vista segura: nunca correo, fecha de nacimiento ni contrasena; solo ageYears. Lectura: ADMIN y SUPER_ADMIN; acciones: SUPER_ADMIN con step-up y auditoria (D23-11).
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-004, REQ-USR23-005, REQ-USR23-006, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, REQ-USR23-012, INV-023-001, INV-023-002, EDGE-023-006]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      summary: Busca y lista usuarios (activos e inactivos) con conteo
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 64 } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE, ALL], default: ALL } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Pagina con total de resultados
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AdminUserSummary' } }
+                  total: { type: integer, minimum: 0 }
+                  nextCursor: { type: [string, 'null'] }
+  /admin/users/{userRef}:
+    get:
+      operationId: getAdminUser
+      summary: Detalle seguro de un usuario o de un registro de trazabilidad
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Detalle, content: { application/json: { schema: { $ref: '#/components/schemas/AdminUserSummary' } } } }
+        '404': { description: ERR-USR23-NOT-FOUND }
+  /admin/users/{userRef}/quota/reset:
+    post:
+      operationId: resetUserQuota
+      summary: Reinicia la cuota de un usuario por funcion
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [feature, confirm]
+              properties:
+                feature: { type: string, enum: [SCENES, ASSISTANT, SUGGESTIONS] }
+                confirm: { type: boolean, const: true }
+      responses:
+        '200': { description: Reiniciada }
+        '403': { description: ERR-ACC-FORBIDDEN }
+  /admin/users/{userRef}/deactivate:
+    post:
+      operationId: deactivateUser
+      summary: Baja administrativa (elimina la cuenta; canal ADMIN_BAJA; deja trazabilidad)
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [confirm], properties: { confirm: { type: boolean, const: true } } }
+      responses:
+        '200': { description: Baja realizada }
+        '401': { description: Step-up requerido }
+        '403': { description: ERR-ACC-FORBIDDEN }
+  /admin/users/{userRef}/password-reset:
+    post:
+      operationId: adminResetUserPassword
+      summary: Emite una clave temporal de un solo uso (D23-10 A); se muestra una vez; revoca sesiones; fuerza cambio
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Clave temporal en claro UNA vez; Cache-Control no-store; nunca en auditoria ni logs
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [temporaryPassword], properties: { temporaryPassword: { type: string } } } } }
+        '409': { description: ERR-USR23-GOOGLE-ONLY (cuenta sin contrasena local) }
+  /admin/users/{userRef}/sessions/revoke:
+    post:
+      operationId: revokeUserSessions
+      summary: Revoca sesiones activas y desbloquea la cuenta si estaba bloqueada
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Sesiones revocadas }
+  /admin/signup-requests/accepted:
+    get:
+      operationId: listAcceptedSignups
+      summary: Ultimos 10 usuarios aceptados (usuario, solicitud, aceptacion)
+      responses:
+        '200':
+          description: Maximo 10 elementos
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [username, requestedAt, acceptedAt]
+                      properties:
+                        username: { type: string }
+                        requestedAt: { type: string, format: date-time }
+                        acceptedAt: { type: string, format: date-time }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    AdminUserSummary:
+      type: object
+      additionalProperties: false
+      required: [username, status, requestedAt]
+      properties:
+        username: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        requestedAt: { type: string, format: date-time }
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        ageYears: { type: [integer, 'null'], description: "Calculada; nunca la fecha de nacimiento" }
+        deletedAt: { type: [string, 'null'], format: date-time }
+        deletionChannel: { type: [string, 'null'], enum: [ADMIN_BAJA, SELF_PORTAL, null] }
+        quota:
+          type: object
+          additionalProperties: false
+          description: "Solo para ACTIVE"
+          properties:
+            scenes: { type: object, additionalProperties: false, properties: { used: { type: integer }, limit: { type: integer } } }
+            assistant: { type: object, additionalProperties: false, properties: { used: { type: integer }, limit: { type: integer } } }
+            suggestions: { type: object, additionalProperties: false, properties: { used: { type: integer }, limit: { type: integer } } }
+x-sdd-derived:
+  - "(a) userRef es un identificador opaco de la lista (no el correo). Sin correo, fecha de nacimiento ni contrasena en ninguna respuesta (INV-023-001, INV-023-002)."
+  - "(b) INACTIVE sale del registro user_existence_trace, que sobrevive a la baja (canal ADMIN_BAJA o SELF_PORTAL) y se purga a los 36 meses de la baja (D23-05)."
+  - "(d) El username de una cuenta INACTIVE queda reservado hasta la purga de su traza (D23-05 b); la reserva no se expone en esta API."
+  - "(c) Toda accion deja auditoria sin dato personal; las sesiones del portal de usuario no autorizan estas rutas: 401."

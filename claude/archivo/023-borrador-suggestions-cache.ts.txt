@@ -1,0 +1,70 @@
+/**
+ * Caché en memoria de sesión de «Deja tu sugerencia» (022, fix de la prueba en vivo de Neo; REQ-SUG22-001, INV-021-004, INV-022-003). Reutiliza `swr-cache` (solo memoria del módulo: ni
+ * `localStorage` ni `sessionStorage` ni nada persistente). Al volver a la pestaña, la pantalla pinta al instante el último estado conocido (configuración, consentimiento, «Tus sugerencias» y
+ * zona pública) y refresca en segundo plano sin bloquear. La clave es usuario + recurso; `bindSessionToCache` la vacía al cerrar sesión o cambiar de cuenta. El borrador que se escribe en la
+ * caja NO se guarda aquí (queda en el estado del componente y se descarta al salir).
+ *
+ * @implements REQ-SUG22-001, INV-021-004, INV-022-003
+ */
+import type { MySuggestionData, RoadmapItemData, SuggestionsApi, SuggestionsConfigData } from './suggestions-api.ts';
+import { swrRead, type SwrCache } from './swr-cache.ts';
+
+export const SUGGESTIONS_RESOURCES = {
+  config: '/api/suggestions/config',
+  consent: '/api/suggestions/consent',
+  mine: '/api/suggestions/mine',
+  roadmap: '/api/suggestions/roadmap',
+} as const;
+
+export interface SuggestionsSnapshot {
+  readonly config?: SuggestionsConfigData;
+  readonly granted?: boolean;
+  readonly mine?: readonly MySuggestionData[];
+  readonly roadmap?: readonly RoadmapItemData[];
+}
+
+/** Lo último que se conoce en memoria para este usuario (vacío si no hay usuario o es la primera visita). */
+export function readSuggestionsSnapshot(cache: SwrCache, userId: string | null): SuggestionsSnapshot {
+  if (userId === null) return {};
+  const config = cache.get<SuggestionsConfigData>(userId, SUGGESTIONS_RESOURCES.config);
+  const consent = cache.get<{ readonly granted: boolean }>(userId, SUGGESTIONS_RESOURCES.consent);
+  const mine = cache.get<readonly MySuggestionData[]>(userId, SUGGESTIONS_RESOURCES.mine);
+  const roadmap = cache.get<readonly RoadmapItemData[]>(userId, SUGGESTIONS_RESOURCES.roadmap);
+  return {
+    ...(config === undefined ? {} : { config }),
+    ...(consent === undefined ? {} : { granted: consent.granted }),
+    ...(mine === undefined ? {} : { mine }),
+    ...(roadmap === undefined ? {} : { roadmap }),
+  };
+}
+
+/** Tras enviar, aceptar el aviso o borrar, lo guardado deja de ser válido: se descarta para que la próxima visita pinte lo fresco. */
+export function evictSuggestionsResources(cache: SwrCache, userId: string | null, keys: readonly (keyof typeof SUGGESTIONS_RESOURCES)[]): void {
+  if (userId === null) return;
+  for (const key of keys) cache.evict(userId, SUGGESTIONS_RESOURCES[key]);
+}
+
+export interface SuggestionsLoadHandlers {
+  readonly onConfig: (value: SuggestionsConfigData, from: 'cache' | 'network') => void;
+  readonly onConsent: (granted: boolean) => void;
+  readonly onMine: (value: readonly MySuggestionData[]) => void;
+  readonly onRoadmap: (value: readonly RoadmapItemData[]) => void;
+}
+
+/**
+ * Lee configuración, consentimiento, propias y zona pública en paralelo con la regla SWR: lo guardado se entrega al instante y siempre se pide lo fresco. Solo la configuración es
+ * imprescindible: si falla, se devuelve su error (la pantalla muestra el fallo o se oculta si la función está apagada); el resto es complementario y un fallo no tumba la pantalla.
+ */
+export async function loadSuggestionsScreen(args: { readonly api: SuggestionsApi; readonly cache: SwrCache; readonly userId: string | null; readonly isCancelled: () => boolean } & SuggestionsLoadHandlers): Promise<{ readonly ok: true } | { readonly ok: false; readonly error: unknown }> {
+  const { api, cache, userId, isCancelled } = args;
+  const guard = <T>(fn: (value: T) => void) => (value: T): void => {
+    if (!isCancelled()) fn(value);
+  };
+  const [config] = await Promise.all([
+    swrRead({ cache, userId, resource: SUGGESTIONS_RESOURCES.config, fetcher: () => api.config(), onData: (v, from) => guard<SuggestionsConfigData>((c) => args.onConfig(c, from))(v) }),
+    swrRead({ cache, userId, resource: SUGGESTIONS_RESOURCES.consent, fetcher: () => api.getConsent(), onData: guard((v) => args.onConsent(v.granted)) }),
+    swrRead({ cache, userId, resource: SUGGESTIONS_RESOURCES.mine, fetcher: () => api.mine(), onData: guard(args.onMine) }),
+    swrRead({ cache, userId, resource: SUGGESTIONS_RESOURCES.roadmap, fetcher: () => api.roadmap(), onData: guard(args.onRoadmap) }),
+  ]);
+  return config;
+}

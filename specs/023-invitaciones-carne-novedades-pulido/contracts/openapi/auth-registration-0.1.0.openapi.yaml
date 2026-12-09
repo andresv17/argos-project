@@ -1,0 +1,91 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (correo obligatorio, fecha de nacimiento 18+, login dual; #169)"
+  version: 0.1.0
+  description: >
+    Enmienda aditiva sobre registerUser/chooseGoogleUsername (021 terms-acceptance, 010 adult-declaration) y el login local. registerUser: email pasa a obligatorio (cualquier dominio) y birthDate obligatoria cuando adultDeclaration=true. El login acepta identifier (username o correo) con error uniforme (ERR-AUTH-INVALID-CREDENTIALS existente); los duplicados historicos de correo solo entran por username (D23-07). Tras vincular Google se conservan ambos metodos. La fecha de nacimiento nunca se devuelve ni se registra (INV-023-001).
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-005, REQ-AUT23-006, REQ-AUT23-007, INV-023-001, INV-023-004, EDGE-023-004, EDGE-023-005, EDGE-023-015]
+servers:
+  - url: /api
+security: []
+paths:
+  /auth/register:
+    post:
+      operationId: registerUser
+      summary: Alta local con correo obligatorio y fecha de nacimiento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterUserRequestDelta' }
+      responses:
+        '201': { description: Cuenta creada en estado PENDING }
+        '422':
+          description: ERR-SCHEMA-VALIDATION-FAILED (correo ausente/invalido, fecha ausente, menor de 18 o futura); mensaje uniforme sin reflejar valores. ERR-REG21-TERMS-REQUIRED conserva su orden de validacion.
+  /auth/google/username:
+    post:
+      operationId: chooseGoogleUsername
+      summary: Eleccion de usuario tras Google; gana birthDate cuando adultDeclaration=true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username]
+              properties:
+                username: { type: string }
+                birthDate: { type: string, format: date, description: "Obligatoria si se declara 18+; >= 18 anios en America/Bogota" }
+      responses:
+        '200': { description: Usuario elegido }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+  /auth/login:
+    post:
+      operationId: loginLocal
+      summary: Login con usuario o correo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [identifier, password]
+              properties:
+                identifier: { type: string, maxLength: 254, description: "username o correo normalizado; el campo username previo se acepta como alias" }
+                password: { type: string }
+      responses:
+        '200': { description: Sesion iniciada (cuenta local, con o sin Google vinculado) }
+        '401': { description: ERR-AUTH-INVALID-CREDENTIALS uniforme, tambien si el correo es duplicado historico o la cuenta solo usa Google }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  schemas:
+    RegisterUserRequestDelta:
+      type: object
+      additionalProperties: false
+      required: [username, password, email, adultDeclaration]
+      properties:
+        username: { type: string }
+        password: { type: string }
+        email: { type: string, format: email, maxLength: 254, description: "OBLIGATORIO (antes opcional); cualquier dominio" }
+        adultDeclaration: { type: boolean }
+        birthDate: { type: string, format: date, description: "Obligatoria si adultDeclaration=true; nunca se devuelve ni se registra" }
+        termsAccepted: { type: boolean }
+        aiConsentAccepted: { type: boolean }
+        aiNoticeVersion: { type: string }
+x-sdd-derived:
+  - "(a) Orden de validacion de 021 intacto: terminos antes de existencia de usuario/correo; 422 uniforme."
+  - "(b) Edad calculada en dia civil America/Bogota; 29 de febrero valido; fecha futura o > 120 anios = 422."
+  - "(c) Cuentas previas sin correo no se bloquean (D23-08); el correo se completa en Mi cuenta."
+  - "(d) Login: username o correo unico normalizado; correo duplicado historico no autentica por correo (D23-07)."
+  - "(e) Un username de cuenta eliminada queda reservado 36 meses (D23-05 b): registerUser y chooseGoogleUsername lo rechazan con el mismo error uniforme que un username ocupado, sin revelar la reserva (INV-023-004)."

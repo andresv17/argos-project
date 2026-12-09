@@ -1,0 +1,61 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (contacto del lector del QR; #141)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO. Endpoint publico por token de emergencia (sin cookie ni CSRF, como /e/:token de 013/020). 404 uniforme si el QR esta apagado, vencido o el token es invalido. Limitador por IP y token. Anade el tipo de notificacion QR_CONTACT_LEFT a la 016 (aditivo).
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-QRC23-001, REQ-QRC23-002, REQ-QRC23-003, REQ-QRC23-004, REQ-QRC23-005, INV-023-005, EDGE-023-008, EDGE-023-009]
+servers:
+  - url: /api
+security: []
+paths:
+  /emergency/{token}/finder-contact:
+    post:
+      operationId: leaveFinderContact
+      summary: El lector deja nombre o apodo, medio de contacto y nota
+      parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName, contact]
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 60 }
+                contact: { type: string, minLength: 3, maxLength: 80 }
+                note: { type: string, maxLength: 300 }
+      responses:
+        '202': { description: Recibido; cuerpo fijo, sin datos del dueno }
+        '404': { description: Uniforme (QR apagado/invalido) }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED sin reflejar valores }
+        '429': { description: ERR-RATE-LIMITED (3 envios por IP y token por hora) }
+  /pets/{petId}/finder-contacts:
+    get:
+      operationId: listFinderContacts
+      summary: Propietarios y co-propietarios ven los contactos recibidos (45 dias)
+      security: [{ sessionCookie: [] }]
+      parameters: [{ name: petId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Lista con displayName, contact, note, createdAt; Cache-Control no-store }
+        '403': { description: ERR-ACC-FORBIDDEN }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    NotificationTypeDelta:
+      type: string
+      enum: [QR_CONTACT_LEFT]
+x-sdd-derived:
+  - "(a) Notificacion in-app a propietario y co-propietarios sin texto del lector en el titulo; el detalle se abre en la ficha."
+  - "(b) Nota saneada como texto plano; sin enlaces activos; sin HTML. Retencion 45 dias y purga (D23-14)."
