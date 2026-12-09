@@ -40,6 +40,8 @@ import {
   MOVE_HELP,
   NOT_FOUND,
   PRIORITY_LABEL,
+  PUBLIC_DESCRIPTION_HELP,
+  PUBLIC_DESCRIPTION_MAX,
   PUBLIC_TITLE_HELP,
   SAVE_FAILED,
   SAVE_INVALID,
@@ -49,6 +51,8 @@ import {
   ageFilter,
   demandText,
   displayTitle,
+  groupOptionLabel,
+  validatePublicDescriptionDraft,
   validatePublicTitleDraft,
   type AgeId,
 } from './suggestions-view.ts';
@@ -95,15 +99,20 @@ interface DetailProps {
   readonly detail: GroupDetail;
   readonly others: readonly GroupSummary[];
   readonly onChanged: () => void;
+  /** Tras guardar los cambios del grupo: el panel cierra la edicion y muestra la confirmacion (la tarjeta se cierra, asi que el aviso vive fuera del detalle). */
+  readonly onSaved?: (text: string) => void;
   readonly onSessionLost: () => void;
 }
 
-export function GroupDetailView({ detail, others, onChanged, onSessionLost }: DetailProps): JSX.Element {
+export function GroupDetailView({ detail, others, onChanged, onSaved, onSessionLost }: DetailProps): JSX.Element {
   const [status, setStatus] = useState<SuggestionStatus>(detail.status === 'Duplicate / Grouped' ? 'Pending Review' : detail.status);
   const [priority, setPriority] = useState<SuggestionPriority | ''>(detail.priority ?? '');
   const [category, setCategory] = useState<SuggestionCategory>(detail.category);
   const [publicTitle, setPublicTitle] = useState(detail.publicTitle ?? '');
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [publicDescription, setPublicDescription] = useState(detail.publicDescription ?? '');
+  const [descriptionError, setDescriptionError] = useState<string | null>(null);
+  const descriptionRef = useRef<HTMLInputElement>(null);
   const [mergeTarget, setMergeTarget] = useState('');
   const [moveTargets, setMoveTargets] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState(false);
@@ -113,7 +122,7 @@ export function GroupDetailView({ detail, others, onChanged, onSessionLost }: De
   lost.current = onSessionLost;
   const alreadyMerged = detail.status === 'Duplicate / Grouped';
   const targets = others.filter((g) => g.id !== detail.id);
-  const finish = (outcome: SuggestionsOutcome<unknown>, ok: string): void => {
+  const finish = (outcome: SuggestionsOutcome<unknown>, ok: string, closeOnOk = false): void => {
     setBusy(false);
     if (outcome.kind === 'SESSION_LOST') return lost.current();
     if (outcome.kind !== 'OK') {
@@ -121,6 +130,7 @@ export function GroupDetailView({ detail, others, onChanged, onSessionLost }: De
       if (outcome.kind === 'NOT_FOUND') onChanged();
       return;
     }
+    if (closeOnOk && onSaved !== undefined) return onSaved(ok);
     setMessage({ kind: 'ok', text: ok });
     onChanged();
   };
@@ -134,6 +144,13 @@ export function GroupDetailView({ detail, others, onChanged, onSessionLost }: De
       return;
     }
     setTitleError(null);
+    const description = validatePublicDescriptionDraft(publicDescription);
+    if (!description.ok) {
+      setDescriptionError(description.message);
+      descriptionRef.current?.focus();
+      return;
+    }
+    setDescriptionError(null);
     setBusy(true);
     finish(
       await patchGroup(detail.id, {
@@ -141,8 +158,10 @@ export function GroupDetailView({ detail, others, onChanged, onSessionLost }: De
         priority: priority === '' ? null : priority,
         category,
         publicTitle: title.value,
+        publicDescription: description.value,
       }),
       'Cambios guardados.',
+      true,
     );
   };
   const merge = async (): Promise<void> => {
@@ -158,7 +177,7 @@ export function GroupDetailView({ detail, others, onChanged, onSessionLost }: De
     setBusy(true);
     finish(await moveSuggestion(suggestionId, target), 'Texto movido.');
   };
-  const options = (list: readonly GroupSummary[]): JSX.Element[] => list.map((g) => <option key={g.id} value={g.id}>{`${displayTitle(g)} (${STATUS_LABEL[g.status]})`}</option>);
+  const options = (list: readonly GroupSummary[]): JSX.Element[] => list.map((g) => <option key={g.id} value={g.id}>{groupOptionLabel(g)}</option>);
   return (
     <div data-testid="suggestion-detail" className="mt-3 grid min-w-0 gap-4 rounded-xl border border-slate-300 bg-cream p-4">
       <section aria-labelledby={`texts-${detail.id}`}>
@@ -236,6 +255,37 @@ export function GroupDetailView({ detail, others, onChanged, onSessionLost }: De
             </div>
           ) : null}
         </div>
+        <div className="grid gap-1">
+          <label htmlFor={`public-description-${detail.id}`} className={LABEL}>
+            Descripción pública
+          </label>
+          <p id={`public-description-help-${detail.id}`} className="text-sm text-text-muted">
+            {PUBLIC_DESCRIPTION_HELP}
+          </p>
+          <input
+            id={`public-description-${detail.id}`}
+            ref={descriptionRef}
+            type="text"
+            autoComplete="off"
+            value={publicDescription}
+            maxLength={PUBLIC_DESCRIPTION_MAX + 50}
+            aria-invalid={descriptionError !== null ? 'true' : undefined}
+            aria-describedby={descriptionError !== null ? `public-description-help-${detail.id} public-description-count-${detail.id} public-description-error-${detail.id}` : `public-description-help-${detail.id} public-description-count-${detail.id}`}
+            onChange={(e) => {
+              setPublicDescription(e.target.value.replace(/[\r\n]+/g, ' '));
+              setDescriptionError(null);
+            }}
+            className={FIELD}
+          />
+          <p id={`public-description-count-${detail.id}`} className="text-sm text-text-muted" aria-live="polite">
+            {`${publicDescription.trim().length}/${PUBLIC_DESCRIPTION_MAX}`}
+          </p>
+          {descriptionError !== null ? (
+            <div id={`public-description-error-${detail.id}`}>
+              <StatusBubble variant="error">{descriptionError}</StatusBubble>
+            </div>
+          ) : null}
+        </div>
         <div>
           <button type="submit" className={PRIMARY} aria-disabled={busy ? 'true' : undefined}>
             {busy ? 'Guardando…' : 'Guardar cambios'}
@@ -280,6 +330,8 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<GroupDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
+  /** Confirmacion de «Guardar cambios»: sobrevive al cierre de la tarjeta editada. */
+  const [saved, setSaved] = useState<{ readonly id: string; readonly text: string } | null>(null);
   const lost = useRef(onSessionLost);
   lost.current = onSessionLost;
   const requestId = useRef(0);
@@ -313,6 +365,7 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
   }, [load]);
 
   const open = async (id: string): Promise<void> => {
+    setSaved(null);
     if (openId === id) {
       setOpenId(null);
       setDetail(null);
@@ -365,7 +418,7 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
       {state === 'ready' && groups.length > 0 ? (
         <ul className="mt-4 grid gap-3" data-testid="suggestions-list">
           {groups.map((g) => (
-            <li key={g.id} className="min-w-0 rounded-2xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
+            <li key={g.id} data-open={openId === g.id ? 'true' : undefined} className={`min-w-0 rounded-2xl p-4 [overflow-wrap:anywhere] ${openId === g.id ? 'border-2 border-forest bg-admin-meadow shadow-md' : 'border border-slate-300 bg-white'}`}>
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                 <div className="min-w-0">
                   <h3 className="break-words text-base font-semibold text-text-primary">{displayTitle(g)}</h3>
@@ -378,6 +431,11 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
                   {openId === g.id ? 'Cerrar' : 'Abrir'}
                 </button>
               </div>
+              {saved !== null && saved.id === g.id ? (
+                <div className="mt-3" data-testid="suggestion-saved">
+                  <StatusBubble variant="success">{saved.text}</StatusBubble>
+                </div>
+              ) : null}
               <div className="mt-3">
                 <GroupDeleteButton groupId={g.id} onSessionLost={onSessionLost} onDone={() => { setOpenId(null); setDetail(null); refresh(); }} />
               </div>
@@ -385,7 +443,7 @@ export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: ()
                 <div id={`detail-${g.id}`}>
                   {detail === null && detailError === null ? <p className="mt-3 text-sm text-text-muted">{LOADING}</p> : null}
                   {detailError !== null ? <StatusBubble variant="error">{detailError}</StatusBubble> : null}
-                  {detail !== null && detail.id === g.id ? <GroupDetailView key={`${detail.id}-${detail.updatedAt}`} detail={detail} others={groups} onChanged={refresh} onSessionLost={onSessionLost} /> : null}
+                  {detail !== null && detail.id === g.id ? <GroupDetailView key={`${detail.id}-${detail.updatedAt}`} detail={detail} others={groups} onChanged={refresh} onSaved={(text) => { setSaved({ id: g.id, text }); setOpenId(null); setDetail(null); void load(false, null); }} onSessionLost={onSessionLost} /> : null}
                 </div>
               ) : null}
             </li>

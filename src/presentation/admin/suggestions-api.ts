@@ -20,6 +20,8 @@ export interface GroupSummary {
   readonly category: SuggestionCategory;
   readonly title: string | null;
   readonly publicTitle: string | null;
+  /** Descripcion publica curada (0.4.0); ausente en respuestas antiguas = `null`. */
+  readonly publicDescription?: string | null;
   readonly demand: number;
   readonly suggestionCount: number;
   readonly classificationStatus: ClassificationStatus;
@@ -52,6 +54,7 @@ export interface GroupPatch {
   readonly priority?: SuggestionPriority | null;
   readonly category?: SuggestionCategory;
   readonly publicTitle?: string | null;
+  readonly publicDescription?: string | null;
 }
 export type SuggestionsOutcome<T> =
   | { readonly kind: 'OK'; readonly value: T }
@@ -72,10 +75,12 @@ export function parseGroupSummary(raw: unknown): GroupSummary | null {
   if (typeof r['id'] !== 'string' || r['id'].length > 64 || !oneOf(SUGGESTION_STATUSES, r['status']) || !oneOf(SUGGESTION_CATEGORIES, r['category'])) return null;
   if (r['priority'] !== null && !oneOf(SUGGESTION_PRIORITIES, r['priority'])) return null;
   if (!nullableText(r['title'], 200) || !nullableText(r['publicTitle'], 120) || !nullableText(r['mergedInto'], 64)) return null;
+  const description = r['publicDescription'] === undefined ? null : r['publicDescription'];
+  if (!nullableText(description, 300)) return null;
   if (typeof r['demand'] !== 'number' || !Number.isInteger(r['demand']) || r['demand'] < 0 || typeof r['suggestionCount'] !== 'number' || !Number.isInteger(r['suggestionCount']) || r['suggestionCount'] < 0) return null;
   if ((r['classificationStatus'] !== 'DONE' && r['classificationStatus'] !== 'UNCLASSIFIED') || !isIso(r['createdAt']) || !isIso(r['updatedAt'])) return null;
   return {
-    id: r['id'], status: r['status'], priority: r['priority'] as SuggestionPriority | null, category: r['category'], title: r['title'], publicTitle: r['publicTitle'], demand: r['demand'],
+    id: r['id'], status: r['status'], priority: r['priority'] as SuggestionPriority | null, category: r['category'], title: r['title'], publicTitle: r['publicTitle'], publicDescription: description, demand: r['demand'],
     suggestionCount: r['suggestionCount'], classificationStatus: r['classificationStatus'], mergedInto: r['mergedInto'], createdAt: r['createdAt'], updatedAt: r['updatedAt'],
   };
 }

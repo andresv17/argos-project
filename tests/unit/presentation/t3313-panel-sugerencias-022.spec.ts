@@ -10,9 +10,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { GroupDetailView, SuggestionsPanel } from '../../../src/presentation/admin/SuggestionsPanel.tsx';
 import { SuggestionsParametersCard } from '../../../src/presentation/admin/SuggestionsParametersPanel.tsx';
-import { parseGroupDetail, parseGroupPage, queryOf, type GroupDetail, type GroupSummary } from '../../../src/presentation/admin/suggestions-api.ts';
+import { parseGroupDetail, parseGroupPage, parseGroupSummary, queryOf, type GroupDetail, type GroupSummary } from '../../../src/presentation/admin/suggestions-api.ts';
 import { SUGGESTIONS_KEYS, isSuggestionsKey, validateSuggestionsField } from '../../../src/presentation/admin/suggestions-parameters-view.ts';
-import { ageFilter, demandText, displayTitle, validatePublicTitleDraft } from '../../../src/presentation/admin/suggestions-view.ts';
+import { ageFilter, demandText, displayTitle, validatePublicDescriptionDraft, validatePublicTitleDraft } from '../../../src/presentation/admin/suggestions-view.ts';
 import type { ParameterView } from '../../../src/presentation/admin/parameters-api.ts';
 
 const noop = (): void => undefined;
@@ -37,6 +37,36 @@ describe('T3313 panel de gestion', () => {
     expect(html).toContain('Textos originales (2)');
     expect(html).toContain('Mover este texto a');
     expect(html).toContain('Fusionar con otro grupo');
+  });
+  it('[orden Neo] «Mover este texto a» y «Grupo destino» rotulan cada grupo con titulo, categoria, estado y textos, sin identificadores', () => {
+    const html = renderToStaticMarkup(h(GroupDetailView, { detail: detail(), others: [summary({ id: 'zz-id-77', title: null, suggestionCount: 1 }), summary({ id: 'yy-id-88', title: 'Quiero modo oscuro', category: 'Mejora UX/UI' })], onChanged: noop, onSessionLost: noop }));
+    expect(html).toContain('Grupo sin título · Otro · Pendiente de revisión · 1 texto');
+    expect(html).toContain('Quiero modo oscuro · Mejora de uso y diseño');
+    expect(html).not.toContain('zz-id-77>');
+    expect(html).not.toMatch(/>[^<]*(zz-id-77|yy-id-88)[^<]*</);
+  });
+  it('[REQ-SUG22-016] «Descripción pública»: campo junto al título, contador n/300, aviso de no pegar texto de usuarios; valor vigente y XSS como texto', () => {
+    const html = renderToStaticMarkup(h(GroupDetailView, { detail: detail({ publicDescription: 'Mejor <b>modo</b> oscuro' }), others: [], onChanged: noop, onSessionLost: noop }));
+    expect(html).toContain('Descripción pública');
+    expect(html).toContain('No pegues texto de usuarios, nombres ni datos personales.');
+    expect(html).toContain('24/300');
+    expect(html).toMatch(/id="public-description-g1"[^>]*value="Mejor &lt;b&gt;modo&lt;\/b&gt; oscuro"|value="Mejor &lt;b&gt;modo&lt;\/b&gt; oscuro"[^>]*id="public-description-g1"/);
+    expect(html.indexOf('Título público')).toBeLessThan(html.indexOf('Descripción pública'));
+    expect(html).not.toContain('<b>modo</b>');
+  });
+  it('validatePublicDescriptionDraft: vacio = retirar; 300 maximo; una sola linea', () => {
+    expect(validatePublicDescriptionDraft('  ')).toEqual({ ok: true, value: null });
+    expect(validatePublicDescriptionDraft(' Hola ')).toEqual({ ok: true, value: 'Hola' });
+    expect(validatePublicDescriptionDraft('x'.repeat(300)).ok).toBe(true);
+    expect(validatePublicDescriptionDraft('x'.repeat(301)).ok).toBe(false);
+    expect(validatePublicDescriptionDraft('a\nb').ok).toBe(false);
+  });
+  it('parseGroupSummary: publicDescription ausente = null; string <= 300 pasa; mayor o no-texto se rechaza', () => {
+    const base = { id: 'g1', status: 'Planned', priority: null, category: 'Otro', title: null, publicTitle: 't', demand: 1, suggestionCount: 1, classificationStatus: 'DONE', mergedInto: null, createdAt: '2026-11-05T12:00:00.000Z', updatedAt: '2026-11-05T12:00:00.000Z' };
+    expect(parseGroupSummary(base)?.publicDescription).toBeNull();
+    expect(parseGroupSummary({ ...base, publicDescription: 'ok' })?.publicDescription).toBe('ok');
+    expect(parseGroupSummary({ ...base, publicDescription: 'x'.repeat(301) })).toBeNull();
+    expect(parseGroupSummary({ ...base, publicDescription: 5 })).toBeNull();
   });
   it('un grupo ya fusionado no ofrece fusionar y explica como desfusionarlo; el estado «Duplicada» no es editable a mano', () => {
     const html = renderToStaticMarkup(h(GroupDetailView, { detail: detail({ status: 'Duplicate / Grouped', mergedInto: 'g2' }), others: [summary({ id: 'g2' })], onChanged: noop, onSessionLost: noop }));

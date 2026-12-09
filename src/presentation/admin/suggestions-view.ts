@@ -16,6 +16,17 @@ export const SAVE_FAILED = 'No se pudo guardar el cambio. Inténtalo de nuevo.';
 export const SAVE_INVALID = 'El servidor no aceptó ese valor. Revisa el título público y vuelve a intentarlo.';
 export const NOT_FOUND = 'Ese grupo ya no existe. Se recargó la lista.';
 export const FORBIDDEN = 'Tu rol no puede gestionar sugerencias.';
+export const PUBLIC_DESCRIPTION_HELP = 'Una frase corta bajo el título en «En esto estamos trabajando». Hasta 300 caracteres, en una sola línea y solo texto; vacío la retira. No pegues texto de usuarios, nombres ni datos personales.';
+export const PUBLIC_DESCRIPTION_MAX = 300;
+export type PublicDescriptionCheck = { readonly ok: true; readonly value: string | null } | { readonly ok: false; readonly message: string };
+// eslint-disable-next-line no-control-regex
+const ANY_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+/** Espejo del servidor: vacio = retirar (`null`); si no, 1..300 en UNA linea y sin control. */
+export function validatePublicDescriptionDraft(raw: string): PublicDescriptionCheck {
+  const text = raw.trim();
+  if (text === '') return { ok: true, value: null };
+  return text.length <= PUBLIC_DESCRIPTION_MAX && !ANY_CONTROL.test(text) ? { ok: true, value: text } : { ok: false, message: 'Escribe una descripción de hasta 300 caracteres, en una sola línea.' };
+}
 export const PUBLIC_TITLE_HELP = 'Es lo único que ve el público en «En esto estamos trabajando» y solo con el estado Planeada o En curso. Hasta 120 caracteres, solo texto; vacío lo retira de la zona pública.';
 export const MERGE_HELP = 'Fusiona este grupo en otro: queda como duplicado y su demanda se suma al destino.';
 export const MOVE_HELP = 'Mueve este texto a otro grupo; si el grupo de origen se queda sin textos se borra.';
@@ -53,6 +64,13 @@ export function ageFilter(id: AgeId): { readonly olderThanDays?: number; readonl
 
 /** Titulo para mostrar: el publico curado, si no el generado, si no «Sin título». */
 export const displayTitle = (g: Pick<GroupSummary, 'publicTitle' | 'title'>): string => g.publicTitle ?? g.title ?? NO_TITLE;
+/** Rotulo legible de un grupo para los desplegables «Mover este texto a» y «Grupo destino» (sin identificadores): titulo (acotado), categoria, estado y cuantos textos reune. */
+export const groupOptionLabel = (g: Pick<GroupSummary, 'publicTitle' | 'title' | 'category' | 'status' | 'suggestionCount'>): string => {
+  const raw = displayTitle(g).replace(/\s+/g, ' ').trim();
+  const title = raw.length > 70 ? `${raw.slice(0, 69)}…` : raw;
+  const named = g.publicTitle !== null || g.title !== null;
+  return `${named ? title : 'Grupo sin título'} · ${CATEGORY_LABEL[g.category]} · ${STATUS_LABEL[g.status]} · ${g.suggestionCount} ${g.suggestionCount === 1 ? 'texto' : 'textos'}`;
+};
 export const demandText = (g: Pick<GroupSummary, 'demand' | 'suggestionCount'>): string => `${g.demand} ${g.demand === 1 ? 'persona' : 'personas'} · ${g.suggestionCount} ${g.suggestionCount === 1 ? 'texto' : 'textos'}`;
 
 // eslint-disable-next-line no-control-regex
