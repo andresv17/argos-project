@@ -11,6 +11,7 @@ import { interpretAiParameters, AI_PARAMETER_KEYS, type AiParameters } from '../
 import { AI_VERTEX_LOCATION } from '../../domain/ai/ai-provider.ts';
 import { FakeAiAssistant } from '../adapters/fake-ai-assistant.adapter.ts';
 import { FakeEmbedding } from '../adapters/fake-embedding.adapter.ts';
+import { VertexEmbedding } from '../adapters/vertex-embedding.adapter.ts';
 import { VertexAiAssistant } from '../adapters/vertex-ai-assistant.adapter.ts';
 import type { AiConfig } from '../config/ai-config.ts';
 
@@ -39,6 +40,12 @@ export function composeAiServices(config: AiConfig, parameters: PlatformParamete
       return { inputMicrosPerMillion: p.costInputMicrosPerMillion, outputMicrosPerMillion: p.costOutputMicrosPerMillion };
     },
   });
-  // Embeddings LOCALES (simulados, sin red): el clasificador de Sugerencias corre tambien con driver real; solo el texto de la sugerencia llega al asistente real (INV-022-001).
-  return { assistant, embedding: new FakeEmbedding(), embeddingLocal: true, realDriver: true, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
+  // Embeddings REALES (Vertex AI `:predict`, us-central1; orden de Neo 2026-12-09): mismo cliente de token que el asistente; solo el texto ya anonimizado que envia el clasificador (INV-022-001).
+  const embedding = new VertexEmbedding({
+    projectId: config.projectId ?? '',
+    timeoutSeconds: config.timeoutSeconds,
+    ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken }),
+    getInputRate: async () => (await read()).costInputMicrosPerMillion,
+  });
+  return { assistant, embedding, embeddingLocal: false, realDriver: true, noticeVersion: AI_NOTICE_VERSION, timeoutSeconds: config.timeoutSeconds };
 }

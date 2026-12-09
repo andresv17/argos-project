@@ -19,3 +19,11 @@ export const AI_MODEL_PATTERN = /^gemini-[a-z0-9][a-z0-9.-]{1,60}$/;
 
 export const isAllowedAiLocation = (value: unknown): value is string => typeof value === 'string' && (AI_ALLOWED_LOCATIONS.includes(value) || (AI_GLOBAL_LOCATION_ENABLED && value === 'global'));
 export const isSafeAiModel = (value: unknown): value is string => typeof value === 'string' && AI_MODEL_PATTERN.test(value) && !value.includes('..');
+
+/**
+ * Modelos de embeddings admitidos (orden de Neo 2026-12-09; ambos verificados por Neo con 200 OK en argos-av-2026). Lista CERRADA y regex de forma: el nombre se interpola en la ruta de `:predict` (anti-SSRF),
+ * asi que el adaptador de embeddings solo llama con un nombre de esta lista. Los embeddings van fijos en `us-central1` (host regional literal solo en el adaptador).
+ */
+export const AI_EMBEDDING_MODELS: readonly string[] = ['text-multilingual-embedding-002', 'gemini-embedding-001'];
+export const AI_EMBEDDING_PATTERN = /^[a-z0-9][a-z0-9._-]{2,80}$/;
+export const isSafeEmbeddingModel = (value: unknown): value is string => typeof value === 'string' && AI_EMBEDDING_PATTERN.test(value) && !value.includes('..') && AI_EMBEDDING_MODELS.includes(value);

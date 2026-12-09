@@ -107,17 +107,17 @@ describe('T3271 integracion en ParametersPanel', () => {
 });
 
 describe('selector de modelos (orden de Neo 2026-12-09: 2 opciones verificadas en global)', () => {
-  it('las dos opciones (gemini-3.1-flash-lite y gemini-3.5-flash-lite, sin gemini-3.5-flash ni los 2.5 retirados) pasa la validación espejo, es el defecto y los embeddings siguen pendientes', () => {
+  it('las dos opciones (gemini-3.1-flash-lite y gemini-3.5-flash-lite, sin gemini-3.5-flash ni los 2.5 retirados) pasa la validación espejo, es el defecto y los embeddings son text-multilingual-embedding-002 y gemini-embedding-001', () => {
     expect(AI_MODEL_OPTIONS).toEqual(['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']);
     expect(AI_MODEL_OPTIONS).not.toContain('gemini-3.5-flash');
     expect(AI_MODEL_OPTIONS.some((o) => o.includes('2.5'))).toBe(false);
     expect(AI_MODEL_DEFAULT).toBe('gemini-3.1-flash-lite');
     for (const o of AI_MODEL_OPTIONS) expect(validateAiField('ai.model', o, {}).ok, o).toBe(true);
-    expect(AI_EMBEDDING_OPTIONS).toEqual(['text-multilingual-embedding-002', 'text-embedding-005']);
+    expect(AI_EMBEDDING_OPTIONS).toEqual(['text-multilingual-embedding-002', 'gemini-embedding-001']);
     expect(AI_EMBEDDING_DEFAULT).toBe('text-multilingual-embedding-002');
     for (const o of AI_EMBEDDING_OPTIONS) {
       expect(validateAiField('ai.embedding_model', o, {}).ok, o).toBe(true);
-      expect(validateAiField('ai.model', o, {}).ok, o).toBe(false); // la regla gemini- solo aplica a ai.model
+      expect(validateAiField('ai.model', o, {}).ok, o).toBe(o.startsWith('gemini-')); // la regla gemini- solo aplica a ai.model
     }
   });
   it('/admin pinta un <select> con las dos opciones SIN la etiqueta NO VERIFICADO, sin ayuda de pendientes y el defecto preseleccionado sin valor guardado', () => {

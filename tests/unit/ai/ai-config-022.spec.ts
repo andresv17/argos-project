@@ -9,6 +9,7 @@ import { AI_REAL_DRIVER_ACTIVATED, loadAiConfig, loadLocalAiAccessToken } from '
 import { FakeAiAssistant } from '../../../src/infrastructure/adapters/fake-ai-assistant.adapter.ts';
 import { FakeEmbedding } from '../../../src/infrastructure/adapters/fake-embedding.adapter.ts';
 import { VertexAiAssistant } from '../../../src/infrastructure/adapters/vertex-ai-assistant.adapter.ts';
+import { VertexEmbedding } from '../../../src/infrastructure/adapters/vertex-embedding.adapter.ts';
 import { composeAiServices } from '../../../src/infrastructure/http/ai-composition.ts';
 import { interpretAiParameters } from '../../../src/domain/ai/ai-parameters.ts';
 import { ADMIN_PARAMETER_CATALOG } from '../../../src/domain/platform/admin-parameter-catalog.ts';
@@ -63,10 +64,10 @@ describe('T3269 configuracion del driver de IA [REQ-IAD22-008, D22-11]', () => {
     expect(real.assistant).toBeInstanceOf(VertexAiAssistant);
     expect(real.realDriver).toBe(true);
   });
-  it('[#34] composicion real: embeddings LOCALES (simulados, sin red) y marca embeddingLocal; el fake tambien los trae', () => {
+  it('[#34] composicion real: embeddings REALES (Vertex :predict) sin marca local; el fake trae los simulados', () => {
     const real = composeAiServices({ driver: 'real', projectId: 'argos-proj-123', timeoutSeconds: 30 }, rows({ 'ai.model': 'gemini-test-1' }));
-    expect(real.embedding).toBeInstanceOf(FakeEmbedding);
-    expect(real.embeddingLocal).toBe(true);
+    expect(real.embedding).toBeInstanceOf(VertexEmbedding);
+    expect(real.embeddingLocal).toBe(false);
     const fake = composeAiServices({ driver: 'fake', projectId: null, timeoutSeconds: 20 }, rows({}));
     expect(fake.embedding).toBeInstanceOf(FakeEmbedding);
     expect(fake.embeddingLocal).toBeUndefined();

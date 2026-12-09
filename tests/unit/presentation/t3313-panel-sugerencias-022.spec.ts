@@ -163,14 +163,15 @@ describe('T3312 tarjeta «Sugerencias» de Parametros', () => {
 });
 
 describe('«Modelo de embeddings» vive en el bloque Modelo de Sugerencias (orden de Neo)', () => {
-  it('campo con su etiqueta y ayuda exactas, clave ai.embedding_model, selector con las 2 opciones NO VERIFICADO y el defecto preseleccionado', () => {
+  it('campo con su etiqueta y ayuda exactas, clave ai.embedding_model, selector con las 2 opciones verificadas (sin etiqueta NO VERIFICADO) y el defecto preseleccionado', () => {
     const html = card();
     expect(html).toContain('data-testid="param-ai.embedding_model"');
     expect(html).toContain('Modelo de embeddings');
     expect(html).toContain('Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.');
     expect(html).toMatch(/<select[^>]*id="ai-ai-embedding-model-input"/);
-    expect(html).toContain('text-embedding-005 — NO VERIFICADO');
-    expect(html).toContain('Opciones pendientes de verificación en Vertex AI.');
+    expect(html).toContain('>gemini-embedding-001</option>');
+    expect(html).not.toContain('NO VERIFICADO');
+    expect(html).not.toContain('Opciones pendientes');
     expect(html).toMatch(/<option value="text-multilingual-embedding-002" selected="">/);
     expect(html).toContain('Modelo');
   });
