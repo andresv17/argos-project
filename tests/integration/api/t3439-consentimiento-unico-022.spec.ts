@@ -61,7 +61,7 @@ describe('T3439 GET/POST/withdraw /api/ai-consent [REQ-IAD22-020, REQ-IAD22-022]
   it('estado de partida: granted=false, grantedAt=null, effective todo false, version ai-1, purpose AI; no-store', async () => {
     const s = await setup();
     const r = await get(s.andres);
-    expect([r.status, r.json]).toEqual([200, { purpose: 'AI', noticeVersion: 'ai-1', granted: false, grantedAt: null, effective: { SCENES: false, ASSISTANT: false, SUGGESTIONS: false } }]);
+    expect([r.status, r.json]).toEqual([200, { purpose: 'AI', noticeVersion: 'ai-1', granted: false, grantedAt: null, effective: { SCENES: false, ASSISTANT: false, SUGGESTIONS: false }, historyMaxTurns: 10, historyRetentionDays: 30 }]);
     expect(r.headers['cache-control']).toBe('no-store');
   });
   it('POST concede (idempotente: conserva el primer instante) y cubre las tres funciones; version desactualizada = 400 ERR-AI-NOTICE-OUTDATED; forma invalida = 422; sin CSRF = 403; sin sesion = 401', async () => {

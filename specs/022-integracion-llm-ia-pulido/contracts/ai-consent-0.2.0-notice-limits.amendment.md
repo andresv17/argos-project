@@ -1,6 +1,6 @@
 # Enmienda ai-consent 0.2.0 (propuesta ADITIVA) — N y D vigentes en el estado de IA del usuario
 
-**Estado: DRAFT.** Redactada por /keymaker el 2026-12-09 por orden de Neo (Nivel 2, punto a del Bloque I). NO aplicada: `ai-consent` 0.1.0 es `APPROVED` y su esquema es cerrado. Requiere firma de Neo y pasada de /architect antes de tocar el contrato, el servidor o `compile-contracts.sh`.
+**Estado: APPROVED** (aprobado por Neo (Nivel 2) 2026-12-09; contrato `openapi/ai-consent-0.2.0.openapi.yaml`). Redactada por /keymaker el 2026-12-09 por orden de Neo (Nivel 2, punto a del Bloque I). Aplicada como contrato nuevo 0.2.0 (0.1.0 queda intacto, esquema cerrado). Keymaker implementa servidor, cliente y `compile-contracts.sh`.
 
 ## Problema
 El aviso unico `ai-1` muestra N (mensajes, defecto 10) y D (dias, defecto 30), parametros de /admin (`ai.owner.history_max_turns`, `ai.owner.history_retention_days`). Hoy el cliente los lee de `GET /api/pets/{petId}/assistant/history` (`ai-assistant` 0.4.0, ya devuelve `maxTurns` y `retentionDays`) y por eso SOLO el aviso del chat/Manada (que tiene una mascota) muestra el valor vigente. El aviso del perfil, el banner de usuarios existentes y el de Sugerencias no tienen mascota: muestran el ultimo valor leido en la pestana o, si no hubo, los defectos. La casilla del alta (usuario sin sesion) siempre muestra los defectos.

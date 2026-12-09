@@ -889,6 +889,16 @@ export interface components {
             /** @description Consentimiento unico vigente para noticeVersion. */
             granted: boolean;
             grantedAt: string | null;
+            /**
+             * @description Valor vigente de ai.owner.history_max_turns (N del aviso ai-1). Siempre presente.
+             * @default 10
+             */
+            historyMaxTurns: number;
+            /**
+             * @description Valor vigente de ai.owner.history_retention_days (D del aviso ai-1). Siempre presente.
+             * @default 30
+             */
+            historyRetentionDays: number;
             /** @description Puede usarse cada funcion. ASSISTANT y SUGGESTIONS = granted; SCENES = granted o consentimiento de escena vigente de 006. */
             effective: {
                 SCENES: boolean;

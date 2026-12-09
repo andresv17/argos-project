@@ -159,7 +159,7 @@ elif [[ "$FEATURE" == "022" ]]; then
     "openapi/suggestions-0.5.0.openapi.yaml"
     "openapi/ai-assistant-0.3.0.openapi.yaml"
     "openapi/ai-assistant-0.4.0.openapi.yaml"
-    "openapi/ai-consent-0.1.0.openapi.yaml"
+    "openapi/ai-consent-0.2.0.openapi.yaml" # 0.2.0 (APPROVED) reemplaza a 0.1.0 en la compilacion: mismos operationIds (getAiConsent, grantAiConsent, withdrawAiConsent) y AiConsent + N/D; 0.1.0 queda en disco como historial
     "openapi/suggestions-0.6.0.openapi.yaml"
   )
 elif [[ "$FEATURE" == "021" ]]; then
@@ -2058,7 +2058,7 @@ for (const dir of dirs) {
 }
 
 // T3303: tres documentos incrementales (ai-assistant 0.1.0, suggestions 0.1.0 y su enmienda aditiva 0.2.0), todos APPROVED/LOCKED. ai-assistant-0.2.0, about-cache y las enmiendas de admin (DRAFT) no se compilan.
-const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml', 'openapi/ai-assistant-0.4.0.openapi.yaml', 'openapi/ai-consent-0.1.0.openapi.yaml', 'openapi/suggestions-0.6.0.openapi.yaml'];
+const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml', 'openapi/ai-assistant-0.4.0.openapi.yaml', 'openapi/ai-consent-0.2.0.openapi.yaml', 'openapi/suggestions-0.6.0.openapi.yaml'];
 const loaded = FILES.map((file) => {
   const raw = readFileSync(join(c22, file), 'utf8');
   if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${file}: sin x-sdd-metadata ni traceability`);

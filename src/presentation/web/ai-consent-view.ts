@@ -112,6 +112,10 @@ export interface AiConsentData {
   readonly granted: boolean;
   readonly grantedAt: string | null;
   readonly effective: { readonly SCENES: boolean; readonly ASSISTANT: boolean; readonly SUGGESTIONS: boolean };
+  /** `ai-consent` 0.2.0: N vigente (1..50). */
+  readonly historyMaxTurns: number;
+  /** `ai-consent` 0.2.0: D vigente (1..365). */
+  readonly historyRetentionDays: number;
 }
 
 /** Cuerpo extra del alta cuando la casilla está marcada; sin marcar no se envía nada (no bloquea el registro). */

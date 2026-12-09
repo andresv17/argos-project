@@ -1,5 +1,5 @@
 /**
- * Consentimiento UNICO de IA (022, Bloque I, E1; T3440; contrato `ai-consent` 0.1.0 APPROVED, D22-19): `GET`/`POST /api/ai-consent` y `POST /api/ai-consent/withdraw`. UNA fila `ai_consents` con proposito `AI` y version
+ * Consentimiento UNICO de IA (022, Bloque I, E1; T3440; contrato `ai-consent` 0.2.0 APPROVED (0.1.0 + N y D vigentes), D22-19): `GET`/`POST /api/ai-consent` y `POST /api/ai-consent/withdraw`. UNA fila `ai_consents` con proposito `AI` y version
  * `ai-1` cubre Escenas, Asistente y Sugerencias (por usuario, nunca por mascota: INV-022-005). Asistente y Sugerencias exigen SOLO este consentimiento; Escenas acepta este O el de escena de 006 (`hasActiveConsent`).
  * El retiro es transaccional e idempotente (200 tambien con las funciones apagadas: derecho de privacidad): borra los consentimientos (`AI` y los antiguos por proposito), TODO el historial del asistente, ANULA
  * `embedding` y titulo generado de los grupos con sugerencias del usuario (C5.1; el texto se conserva), y revoca los `SceneConsent` de 006 con purga de imagenes por la cola de medios (REQ-ESC6-025; sin periodo de gracia).
@@ -10,6 +10,7 @@
 import { AI_CONSENT_PURPOSE, AI_NOTICE_VERSION } from '../../domain/ai/ai-notice.ts';
 import { DomainError } from '../../generated/v44/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
+import { readAiParameters } from './ai-assistant-use-cases.ts';
 import { recordAiAudit } from './ai-audit.ts';
 import { purgeObjects } from './media-use-cases.ts';
 import { revokeSceneConsentsInTransaction } from './scene-consent-use-cases.ts';
@@ -23,6 +24,10 @@ export interface AiConsentView {
   readonly granted: boolean;
   readonly grantedAt: string | null;
   readonly effective: { readonly SCENES: boolean; readonly ASSISTANT: boolean; readonly SUGGESTIONS: boolean };
+  /** `ai-consent` 0.2.0: N vigente (`ai.owner.history_max_turns`, 1..50, defecto 10); siempre presente. */
+  readonly historyMaxTurns: number;
+  /** `ai-consent` 0.2.0: D vigente (`ai.owner.history_retention_days`, 1..365, defecto 30); siempre presente. */
+  readonly historyRetentionDays: number;
 }
 
 /** `true` si el usuario tiene el consentimiento unico de IA vigente (`ai-1`). */
@@ -45,7 +50,8 @@ async function viewOf(deps: ApplicationDeps, r: RepositorySet, userId: string): 
   const found = await r.aiConsents.find(userId, AI_CONSENT_PURPOSE, AI_NOTICE_VERSION);
   const granted = found !== null;
   const scenes = granted || (deps.scene !== undefined && ((await hasActiveConsent(r, deps.scene, userId, 'PET_PHOTOS')) || (await hasActiveConsent(r, deps.scene, userId, 'HOUSEHOLD_PHOTO'))));
-  return { purpose: AI_CONSENT_PURPOSE, noticeVersion: AI_NOTICE_VERSION, granted, grantedAt: found?.grantedAt ?? null, effective: { SCENES: scenes, ASSISTANT: granted, SUGGESTIONS: granted } };
+  const params = await readAiParameters(r);
+  return { purpose: AI_CONSENT_PURPOSE, noticeVersion: AI_NOTICE_VERSION, granted, grantedAt: found?.grantedAt ?? null, effective: { SCENES: scenes, ASSISTANT: granted, SUGGESTIONS: granted }, historyMaxTurns: params.historyMaxTurns, historyRetentionDays: params.historyRetentionDays };
 }
 
 /**

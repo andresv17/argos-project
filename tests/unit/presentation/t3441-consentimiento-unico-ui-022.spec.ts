@@ -17,7 +17,7 @@ import { AiConsentField } from '../../../src/presentation/web/pages/AuthPages.ts
 import { ChooseUsernameView as ChooseView } from '../../../src/presentation/web/pages/ChooseUsernamePage.tsx';
 
 const noop = (): void => undefined;
-const CONSENT = { purpose: 'AI' as const, noticeVersion: 'ai-1', granted: true, grantedAt: '2026-12-09T10:00:00.000Z', effective: { SCENES: true, ASSISTANT: true, SUGGESTIONS: true } };
+const CONSENT = { purpose: 'AI' as const, noticeVersion: 'ai-1', granted: true, grantedAt: '2026-12-09T10:00:00.000Z', effective: { SCENES: true, ASSISTANT: true, SUGGESTIONS: true }, historyMaxTurns: 10, historyRetentionDays: 30 };
 const profile = (over: Partial<AiConsentProfileViewProps> = {}): string =>
   renderToStaticMarkup(h(MemoryRouter, null, h(AiConsentProfileView, { consent: CONSENT, loadFailed: false, showNotice: false, confirmWithdraw: false, busy: false, error: null, onShowNotice: noop, onCloseNotice: noop, onAccept: noop, onAskWithdraw: noop, onConfirmWithdraw: noop, onCancelWithdraw: noop, ...over })));
 
@@ -127,5 +127,38 @@ describe('T3438/T3441 sin texto en el navegador [INV-022-012]', () => {
   it('el banner de usuarios existentes solo aparece sin consentimiento y no bloquea (no se renderiza sin lectura)', async () => {
     const { AiConsentBanner } = await import('../../../src/presentation/web/components/AiConsentBanner.tsx');
     expect(renderToStaticMarkup(h(AiConsentBanner, { api: { get: async () => CONSENT, grant: async () => CONSENT, withdraw: async () => CONSENT } }))).toBe('');
+  });
+});
+
+describe('T3455 cliente ai-consent 0.2.0: N y D vigentes del servidor [orden de Neo]', () => {
+  const body = (turns: number, days: number) => ({ ...CONSENT, historyMaxTurns: turns, historyRetentionDays: days });
+  const okFetch = (json: unknown) => vi.fn(async () => new Response(JSON.stringify(json), { status: 200 })) as unknown as typeof fetch;
+  it('get/grant/withdraw parsean historyMaxTurns e historyRetentionDays y los publican con setAiNoticeLimits', async () => {
+    try {
+      const api = createAiConsentApi(okFetch(body(6, 21)));
+      for (const call of [api.get, api.grant, api.withdraw]) {
+        V.resetAiNoticeLimits();
+        const data = await call();
+        expect([data.historyMaxTurns, data.historyRetentionDays]).toEqual([6, 21]);
+        expect(V.currentAiNoticeLimits()).toEqual({ turns: 6, days: 21 });
+      }
+    } finally {
+      V.resetAiNoticeLimits();
+    }
+  });
+  it('respuesta sin los campos o fuera de rango = ERR-INTERNAL-UNEXPECTED (campos requeridos del contrato)', async () => {
+    for (const bad of [{ ...CONSENT, historyMaxTurns: undefined, historyRetentionDays: undefined }, body(0, 30), body(51, 30), body(10, 366), body(10.5, 30)]) {
+      await expect(createAiConsentApi(okFetch(bad)).get()).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });
+    }
+  });
+  it('el aviso del perfil (sin mascota) muestra N y D vigentes leidos del servidor; la casilla del alta sigue con 10 y 30', async () => {
+    try {
+      V.resetAiNoticeLimits();
+      await createAiConsentApi(okFetch({ ...body(3, 9), granted: false, grantedAt: null })).get();
+      expect(profile({ consent: { ...body(3, 9), granted: false, grantedAt: null }, showNotice: true })).toContain('hasta 3 mensajes o 9 días');
+    } finally {
+      V.resetAiNoticeLimits();
+    }
+    expect(renderToStaticMarkup(h(AiConsentField, { id: 'ai', checked: false, onChange: noop }))).not.toContain('mensajes o');
   });
 });
