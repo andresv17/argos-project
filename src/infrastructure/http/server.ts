@@ -188,6 +188,8 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   const shareSecret = options.shareIpHmacSecret ?? (config.host === '0.0.0.0' ? null : DEVELOPMENT_SHARE_IP_HMAC_SECRET);
   // 012 (Bloque D, #32): sin `PHONE_HMAC_KEY` la ficha no se compone (null); con ella se validan la clave y `ARGOS_PUBLIC_BASE_URL` y un valor inválido detiene el arranque (EmergencyConfigError).
   const emergency = loadEmergencyServicesFromProcess(config.publicBaseUrl);
+  // 022/006 (orden de Neo 2026-12-09): respaldo de DESARROLLO del token de Vertex, universal (Asistente y Escenas); `null` con NODE_ENV=production o sin variable (entonces rige el metadata server).
+  const localAccessToken = loadLocalAiAccessToken();
   const deps: ApplicationDeps = {
     uow: persistence.uow,
     clock,
@@ -245,8 +247,8 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // 006 (T862..T868): ganchos de privacidad de la escena en la transacción de la causa; sin escena no hay efecto (INV-ESC6-019).
     sceneHooks: new SceneLifecycleHooks(),
     // 022 (T3269): asistente de IA del dueno; `fake` por defecto y apagado (`ai.owner.enabled=false`) hasta que Neo lo encienda; el driver real no arranca sin el acta de T3275.
-    ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), loadLocalAiAccessToken()),
-    ...(mediaStorage === null ? {} : { scene: composeSceneServices(config, { run: runScene, readPromptBlocks: createScenePromptBlocksReader({ repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) }), ...sceneProvider, selectionSource: { repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) } }) }),
+    ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), localAccessToken),
+    ...(mediaStorage === null ? {} : { scene: composeSceneServices(config, { run: runScene, ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken, localInProcessDispatch: true }), readPromptBlocks: createScenePromptBlocksReader({ repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) }), ...sceneProvider, selectionSource: { repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) } }) }),
     ...(shareSecret === null ? {} : { sharing: { tokens: new CryptoTokenGenerator(), ipHmacSecret: shareSecret, limiter: new SharedAccessLimiter(), petsCreateEnabled: config.sharePetsCreateEnabled } }),
     ...(mediaStorage === null
       ? {}
