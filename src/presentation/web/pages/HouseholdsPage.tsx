@@ -348,7 +348,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
     if (tab !== undefined) onSelect(tab.key);
   };
   return (
-    <div role="tablist" aria-label={`Secciones ${HP.del}`} className="mb-5 flex flex-wrap gap-1 rounded-[2rem] bg-midnight/5 p-1">
+    <div role="tablist" aria-label={`Secciones ${HP.del}`} className="mb-5 flex flex-wrap gap-0.5 rounded-[2rem] bg-midnight/5 p-1">
       {HOUSEHOLD_TABS.map((tab, index) => {
         const selected = tab.key === active;
         return (
@@ -365,7 +365,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab.key)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`min-h-12 shrink-0 whitespace-nowrap rounded-full px-4 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-3 xl:px-5 ${
+            className={`min-h-12 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-2 xl:px-3 ${
               selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 hover:bg-white'
             }`}
           >
