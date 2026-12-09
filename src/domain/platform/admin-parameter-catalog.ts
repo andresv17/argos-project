@@ -19,6 +19,11 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
+import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
+import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
+import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
+import { isSafeAiModel } from '../ai/ai-provider.ts';
+import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
 import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
 import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
@@ -26,6 +31,32 @@ import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_
 export const SCENE_ENABLED_KEY = 'scene.enabled' as const;
 export const SCENE_PROMPT_BLOCKS_KEY = 'scene.prompt.blocks' as const;
 export { PROMPT_BLOCK_MAX_LENGTH };
+
+/** Claves `ai.*` del panel «Asistente IA» (022, T3271), en el orden de la enmienda 1.8.0. */
+export const AI_ADMIN_KEYS = [
+  'ai.owner.enabled',
+  'ai.owner.daily_quota',
+  'ai.global_daily_cap',
+  'ai.model',
+  'ai.embedding_model',
+  'ai.monthly_usd_cap',
+  'ai.usd_alert_threshold',
+  'ai.cost_input_micro_usd_per_mtok',
+  'ai.cost_output_micro_usd_per_mtok',
+] as const;
+
+/** Claves `ai.vet.*` (022, Bloque G; enmienda admin 1.11.0 APPROVED, ajustada a mano en T3384): asistente del veterinario por enlace, interruptor independiente. */
+export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as const;
+
+/** Claves de prompt (022, Bloque H; enmienda admin 1.12.0): bloque EDITABLE del prompt de sistema del asistente del dueno y del veterinario (el sobre de seguridad NO es parametro, INV-022-011). */
+export const AI_PROMPT_ADMIN_KEYS = ['ai.owner.system_prompt', 'ai.vet.system_prompt'] as const;
+
+/** Claves de historial del asistente (022, E1, T3437; enmienda admin 1.13.0 APPROVED): N turnos y D dias de retencion por usuario y mascota. */
+export const AI_HISTORY_ADMIN_KEYS = ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] as const;
+
+/** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
+export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
+export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
 
 /** Orden FIJO del catalogo (el de la respuesta de `listAdminParameters`). */
 export const ADMIN_PARAMETER_KEYS = [
@@ -38,6 +69,16 @@ export const ADMIN_PARAMETER_KEYS = [
   ABSENCE_MIN_INACTIVE_DAYS_KEY,
   PUBLIC_STATS_THRESHOLD_KEY,
   PROMO_SOURCES_KEY,
+  // Feature 022 (T3271, enmienda admin 1.8.0 aprobada por Neo): asistente de IA. `ai.max_output_tokens` queda FUERA del panel (decision 3).
+  ...AI_ADMIN_KEYS,
+  // Feature 022 (T3312, enmienda admin 1.10.0 APPROVED): sugerencias de los usuarios.
+  ...SUGGESTIONS_ADMIN_KEYS,
+  // Feature 022 (Bloque G, enmienda admin 1.11.0 APPROVED): veterinario por enlace.
+  ...AI_VET_ADMIN_KEYS,
+  // Feature 022 (Bloque H, enmienda admin 1.12.0): prompts editables del asistente (dueno y veterinario).
+  ...AI_PROMPT_ADMIN_KEYS,
+  // Feature 022 (Bloque I, enmienda admin 1.13.0 APPROVED): historial del asistente (N turnos y D dias).
+  ...AI_HISTORY_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -76,6 +117,78 @@ const absenceSpec = PARAMETER_CATALOG[ABSENCE_MIN_INACTIVE_DAYS_KEY];
 /** Entero estricto de 2 o 3 cifras sin ceros a la izquierda ni signo (T2074, TRI-F-31); el rango se comprueba aparte. */
 const isAbsenceDays = (raw: string): boolean => /^[1-9][0-9]{1,2}$/.test(raw) && Number(raw) >= absenceSpec.min && Number(raw) <= absenceSpec.max;
 const isBooleanText = (raw: string): boolean => raw === 'true' || raw === 'false';
+
+/** Entero canonico sin ceros a la izquierda ni signo, dentro de `[min, max]` (`0` solo si `min` es 0). */
+const canonicalInRange = (min: number, max: number) => (raw: string): boolean => /^(0|[1-9][0-9]{0,15})$/.test(raw) && Number(raw) >= min && Number(raw) <= max;
+const AI_COST_MAX = 1_000_000_000;
+const AI_EMBEDDING_PATTERN = /^[a-z0-9][a-z0-9._-]{2,80}$/;
+
+function aiInteger(key: (typeof AI_ADMIN_KEYS)[number], defaultValue: string, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue, constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+
+/** Claves `ai.*` (022, T3271). Defectos del codigo (D22-09); modelo, embedding, tope USD y tarifas nacen con el defecto que fijo Neo el 2026-12-09 (D22-10); el interruptor nace APAGADO (INV-022-005). */
+const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.enabled': { key: 'ai.owner.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente de IA del dueño', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'ai.owner.daily_quota': aiInteger('ai.owner.daily_quota', String(AI_OWNER_DAILY_QUOTA_DEFAULT), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max, 'Preguntas al asistente por usuario y día'),
+  'ai.global_daily_cap': aiInteger('ai.global_daily_cap', String(AI_GLOBAL_DAILY_CAP_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por día'),
+  'ai.model': { key: 'ai.model', valueType: 'STRING', defaultValue: AI_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo del asistente de IA', isCanonical: isSafeAiModel, isEffective: isSafeAiModel },
+  'ai.embedding_model': { key: 'ai.embedding_model', valueType: 'STRING', defaultValue: AI_EMBEDDING_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo de embeddings de las sugerencias', isCanonical: (raw) => AI_EMBEDDING_PATTERN.test(raw), isEffective: (raw) => AI_EMBEDDING_PATTERN.test(raw) },
+  // Decision 5 (Neo): USD ENTEROS; el dominio lo convierte a micro-USD.
+  'ai.monthly_usd_cap': aiInteger('ai.monthly_usd_cap', String(AI_MONTHLY_USD_CAP_DEFAULT), 1, AI_MONTHLY_USD_CAP_MAX, 'Tope mensual de gasto del asistente de IA en USD'),
+  'ai.usd_alert_threshold': aiInteger('ai.usd_alert_threshold', String(AI_USD_ALERT_DEFAULT_PERCENT), 1, 100, 'Porcentaje del tope USD que dispara la alerta'),
+  // Decision 2 (Neo): tarifas editables.
+  'ai.cost_input_micro_usd_per_mtok': aiInteger('ai.cost_input_micro_usd_per_mtok', String(AI_COST_INPUT_DEFAULT), 0, AI_COST_MAX, 'Tarifa estimada de entrada (micro-USD por millón de tokens)'),
+  'ai.cost_output_micro_usd_per_mtok': aiInteger('ai.cost_output_micro_usd_per_mtok', String(AI_COST_OUTPUT_DEFAULT), 0, AI_COST_MAX, 'Tarifa estimada de salida (micro-USD por millón de tokens)'),
+};
+
+// eslint-disable-next-line no-control-regex
+const HEADER_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+/** Invisibles que parten palabras al pintar (guion blando U+00AD, anchos cero U+200B-U+200D, U+2060, U+FEFF); regla de texto dentro del limite aprobado de 600. */
+export const HEADER_INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/;
+const isHeaderText = (raw: string): boolean => raw.length <= SUGGESTION_HEADER_TEXT_MAX_CHARS && !HEADER_CONTROL.test(raw) && !HEADER_INVISIBLE.test(raw);
+
+function suggestionInteger(key: (typeof SUGGESTIONS_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+
+/** Claves `ai.vet.*` (022, Bloque G). `ai.vet.enabled` nace APAGADO (INV-022-005); `ai.vet.daily_quota` = 10 (D22-09), rango 1..1000. */
+const AI_VET_SPECS: Readonly<Record<(typeof AI_VET_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.vet.enabled': { key: 'ai.vet.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente para veterinarios (enlace compartido)', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'ai.vet.daily_quota': (() => {
+    const ok = canonicalInRange(AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max);
+    return { key: 'ai.vet.daily_quota', valueType: 'INTEGER', defaultValue: String(AI_VET_DAILY_QUOTA_DEFAULT), constraints: { min: AI_VET_QUOTA_RANGE.min, max: AI_VET_QUOTA_RANGE.max }, writable: true, description: 'Consultas del veterinario por enlace y por IP al día', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+};
+
+/** Claves de historial (022, E1): enteros canonicos; defectos 10 turnos (1..50) y 30 dias (1..365); ilegible = defecto (INV-CFG9-003). Bajar el valor borra historial en la siguiente lectura o escritura. */
+const AI_HISTORY_SPECS: Readonly<Record<(typeof AI_HISTORY_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.history_max_turns': (() => {
+    const ok = canonicalInRange(AI_HISTORY_MAX_TURNS_RANGE.min, AI_HISTORY_MAX_TURNS_RANGE.max);
+    return { key: 'ai.owner.history_max_turns', valueType: 'INTEGER', defaultValue: String(AI_HISTORY_MAX_TURNS_DEFAULT), constraints: { min: AI_HISTORY_MAX_TURNS_RANGE.min, max: AI_HISTORY_MAX_TURNS_RANGE.max }, writable: true, description: 'Turnos del historial del asistente por usuario y mascota', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+  'ai.owner.history_retention_days': (() => {
+    const ok = canonicalInRange(AI_HISTORY_RETENTION_DAYS_RANGE.min, AI_HISTORY_RETENTION_DAYS_RANGE.max);
+    return { key: 'ai.owner.history_retention_days', valueType: 'INTEGER', defaultValue: String(AI_HISTORY_RETENTION_DAYS_DEFAULT), constraints: { min: AI_HISTORY_RETENTION_DAYS_RANGE.min, max: AI_HISTORY_RETENTION_DAYS_RANGE.max }, writable: true, description: 'Días de conservación del historial del asistente', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+};
+
+/** Claves de prompt (022, Bloque H). Defecto = texto del codigo; 20..2000 caracteres (`min`/`max` de longitud), sin `<`, `>` ni controles salvo salto de linea; valor ilegible = defecto (INV-CFG9-003). */
+const AI_PROMPT_SPECS: Readonly<Record<(typeof AI_PROMPT_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.system_prompt': { key: 'ai.owner.system_prompt', valueType: 'STRING', defaultValue: OWNER_SYSTEM_PROMPT_DEFAULT, constraints: { min: SYSTEM_PROMPT_MIN_CHARS, max: SYSTEM_PROMPT_MAX_CHARS }, writable: true, description: 'Instrucciones del asistente de IA del dueño (bloque editable)', isCanonical: isValidSystemPromptBlock, isEffective: isValidSystemPromptBlock },
+  'ai.vet.system_prompt': { key: 'ai.vet.system_prompt', valueType: 'STRING', defaultValue: VET_SYSTEM_PROMPT_DEFAULT, constraints: { min: SYSTEM_PROMPT_MIN_CHARS, max: SYSTEM_PROMPT_MAX_CHARS }, writable: true, description: 'Instrucciones del asistente para veterinarios (bloque editable)', isCanonical: isValidSystemPromptBlock, isEffective: isValidSystemPromptBlock },
+};
+
+/** Claves `suggestions.*` (022, T3312). El interruptor nace APAGADO e independiente de `ai.owner.enabled` (INV-022-005); la cabecera vacia = texto por defecto del codigo. */
+const SUGGESTIONS_SPECS: Readonly<Record<(typeof SUGGESTIONS_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'suggestions.enabled': { key: 'suggestions.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor de la seccion de sugerencias', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'suggestions.daily_limit': suggestionInteger('suggestions.daily_limit', SUGGESTION_DAILY_LIMIT_DEFAULT, 1, 20, 'Sugerencias por usuario y dia'),
+  'suggestions.pending_cap': suggestionInteger('suggestions.pending_cap', SUGGESTION_PENDING_CAP_DEFAULT, 1, 50, 'Tope de sugerencias pendientes por grupo'),
+  // `AdminParameterConstraints` (additionalProperties:false) no declara largo: el limite de 600 lo aplica el servidor.
+  'suggestions.header_text': { key: 'suggestions.header_text', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Texto de la cabecera de sugerencias', isCanonical: isHeaderText, isEffective: isHeaderText },
+};
 
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
   [ALBUM_MAX_PHOTOS_PER_PET_KEY]: {
@@ -174,8 +287,12 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
     isCanonical: (raw) => parsePromoSources(raw) !== null,
     isEffective: (raw) => parsePromoSources(raw) !== null,
   },
+  ...AI_SPECS,
+  ...SUGGESTIONS_SPECS,
+  ...AI_VET_SPECS,
+  ...AI_PROMPT_SPECS,
+  ...AI_HISTORY_SPECS,
 };
-
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 
 /** Valor efectivo y su origen para una fila cruda (`null` = fila ausente). */

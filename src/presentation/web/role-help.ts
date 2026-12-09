@@ -9,6 +9,7 @@
  * @implements REQ-ROL8-001, REQ-ROL8-002, REQ-ROL8-003, EDGE-008-048, EDGE-008-049, REQ-RBAC-001, REQ-VET-001, REQ-VET-002
  */
 import type { HouseholdRole } from './view-model.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 /** Acción de la matriz de permisos (mismos identificadores que `PetAction` del dominio; la prueba los compara con `can()`). */
 export type RoleHelpAction =
@@ -76,4 +77,4 @@ export function roleHelpText(role: HouseholdRole): string | null {
  * prometer mascotas ajenas (REQ-VET-002, EDGE-008-049).
  */
 export const HOUSEHOLD_LINK_NOTICE =
-  'Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. El enlace incluye solo las mascotas de ese Tipi que sean tuyas.';
+  `Para compartir más de una mascota en un mismo enlace, agrúpalas en ${HP.una}. El enlace incluye solo las mascotas de ${HP.esa} que sean tuyas.`;

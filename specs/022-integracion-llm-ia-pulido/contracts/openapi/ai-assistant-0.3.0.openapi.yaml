@@ -1,0 +1,219 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (asistente de IA para el veterinario por enlace, Bloque G #28, enmienda 0.3.0)
+  version: 0.3.0
+  description: >
+    Documento INCREMENTAL de la feature 022, Bloque G (#28), tarea T3380. Estado APPROVED (firmado por Neo 2026-12-08; redactado por Architect 2026-12-08, orden literal de Neo por Logos: cuota propia del veterinario, interruptor independiente
+    ai.vet.enabled y revalidacion de la autoridad del creador del enlace en cada pregunta). Enmienda ADITIVA de ai-assistant 0.1.0 (APPROVED) y 0.2.0 (APPROVED, retiro de consentimiento), que NO se editan
+    (0.2.0 ya se uso para el retiro; esta es 0.3.0). Agrega DOS operaciones PUBLICAS (sin cuenta, sin cookie, sin CSRF) bajo el token de capacidad de 005 (share-links): POST /api/shared/{token}/assistant
+    (askSharedAssistant) y GET /api/shared/{token}/assistant/status (getSharedAssistantStatus). Reutiliza la resolucion de 005 (REQ-VET-007/011, INV-005-007): hash del token, vigencia, revocacion, autoridad
+    vigente del creador evaluada en CADA pregunta y conjunto de mascotas del alcance (petIds). El asistente solo ve el ClinicalSummary de las mascotas del token (INV-022-002). Todo fallo de acceso o de interruptor
+    es el MISMO 404 ERR-SHARE-NOT-FOUND de 005 (cuerpo, instance constante "/shared", cabeceras y secuencia de puertos identicos). La forma de respuesta es la AssistantAnswer de 0.1.0. Los esquemas son
+    cerrados. Sin identificador de modelo ni de region (D22-10). Implementacion y compilacion posteriores a la firma de Neo (T3381).
+  x-sdd-metadata:
+    version: 0.3.0
+    status: APPROVED
+    approval: "Neo (Andres Vallejo, Nivel 2) 2026-12-08, T3381"
+    supersedes: null
+    amends: "ai-assistant 0.1.0 (APPROVED, T3262) y 0.2.0 (APPROVED); share-links 3.6.0 de 005 (la regla 'solo GET' se enmienda SOLO para POST /shared/{token}/assistant)"
+    change_type: MINOR
+    change_note: "0.3.0 APPROVED (Architect 2026-12-08, T3380): +2 operaciones publicas (askSharedAssistant, getSharedAssistantStatus), +esquemas SharedAssistantAskRequest/SharedAssistantStatus, +2 codigos ERR-VET-*; 0.1.0 y 0.2.0 intactos. El estado lo fija solo Neo en T3381."
+    traceability: [REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, REQ-IAD22-004, REQ-IAD22-009, REQ-IAD22-011, INV-022-001, INV-022-002, INV-022-004, INV-022-005, EDGE-022-011, D22-06, D22-09]
+  x-sdd-derived:
+    - "(a) Superficie publica sin cuenta (D22-06 A): ninguna de las dos operaciones lee cookie, Authorization ni X-Argos-Request; el POST NO exige CSRF porque no hay autoridad ambiental (la autoridad es el token en la ruta). 'security: []' en ambas. Enmienda explicita de 005 REQ-VET-006/007: el 404 uniforme para 'cualquier verbo distinto de GET' sigue vigente para todas las demas rutas /shared/*; POST se admite SOLO en /shared/{token}/assistant. HEAD, OPTIONS y demas verbos en esa ruta = 404 uniforme sin resolver el token."
+    - "(b) Orden de comprobaciones del POST (sin oraculo de existencia del token): 1) ruta y verbo; 2) limite de tasa por IP de 005 (429 ERR-SHARE-RATE-LIMITED, comparte el contador de fallos de 005); 3) forma del cuerpo y pregunta (422 ERR-SCHEMA-VALIDATION-FAILED / ERR-AI-QUESTION-INVALID, identica para cualquier token); 4) ai.vet.enabled apagado (404 uniforme ERR-SHARE-NOT-FOUND, cuenta como fallo); 5) cuota propia por hash del texto del token y por IP (429 ERR-VET-QUOTA-EXCEEDED), calculada ANTES de resolver el token y para cualquier token, valido o no; 6) resolucion del token de 005 con autoridad vigente del creador (404 uniforme); 7) guardia de dominio + llamada al proveedor (200) o 503 ERR-VET-UNAVAILABLE."
+    - "(c) Cuota propia (REQ-VET22-004, orden de Neo): parametro ai.vet.daily_quota, inicial 10 por dia civil America/Bogota, con DOS contadores independientes: por hash del token (SHA-256 del texto de la ruta; nunca el token) y por IP efectiva (trustProxy de 1 salto, IPv6 por /64, NAT compartida NO eximida, PN-11). Se agota el primero que llegue a 0. El contador se incrementa tambien para tokens inexistentes o invalidos (clave = hash del texto recibido), de modo que 429 es indistinguible entre token valido sin cuota y token inexistente (REQ-VET22-005). El contador no revela la existencia del token a terceros."
+    - "(d) Reintegro: un rechazo de dominio (refused=true, 200) y un 503 devuelven la unidad de cuota del turno (mismo criterio que REQ-IAD22-003/010 del dueno); el reintegro solo es visible tras un token valido y no altera el 429 de los demas casos. remainingQuota del 200 es min(restante por token, restante por IP)."
+    - "(e) Tope global (REQ-IAD22-011): las consultas del veterinario cuentan en ai.global_daily_cap y en ai.monthly_usd_cap compartidos con el dueno; ningun token ni IP por si solo puede agotarlos porque la cuota propia acota a ai.vet.daily_quota por token y por IP. Tope global agotado o corte USD = 503 ERR-VET-UNAVAILABLE (solo alcanzable con token valido; el dueno recibe su propio ERR-AI-QUOTA-EXCEEDED en su ruta). El interruptor ai.owner.enabled NO gobierna esta ruta (INV-022-005): solo ai.vet.enabled."
+    - "(f) Interruptor apagado (REQ-VET22-003, D22-06 a): GET status y POST responden el 404 uniforme ERR-SHARE-NOT-FOUND, indistinguible de un token invalido; la SPA, ante ese 404 del status, OCULTA la seccion (no la pinta en gris). No se anade campo a SharedSummaryView de 005 (share-link intacto): la vista consulta getSharedAssistantStatus tras cargar el resumen."
+    - "(g) Alcance de datos (INV-022-002, EDGE-022-011): el asistente recibe solo el ClinicalSummary de las mascotas del alcance vigente del token (petIds resueltos en el servidor; el cliente NUNCA envia petId). Con varias mascotas la pregunta puede nombrar a una por su nombre de vista; al modelo no viajan identificadores, token, correo, nombre del dueno ni datos de otras mascotas; el resumen y la pregunta son datos no confiables (REQ-IAD22-009). Modo solo lectura: ninguna escritura de dominio. No se persiste texto de preguntas ni respuestas, solo contadores (INV-022-004)."
+    - "(h) Consentimiento: sin cuenta no hay registro de consentimiento ni ERR-AI-CONSENT-REQUIRED; el aviso de proveedor (assistant-1 de ai-notice-retention.md, version devuelta en status) se muestra en la propia vista antes del campo de pregunta y el POST no lleva noticeVersion. Decision para Neo (T3381): confirmar este tratamiento."
+    - "(i) Cabeceras de toda respuesta (200, 404, 422, 429, 503): Cache-Control no-store, Referrer-Policy no-referrer, X-Robots-Tag noindex nofollow noarchive, X-Content-Type-Options nosniff y CSP restrictiva de 005 (REQ-VET-006). Los registros usan la plantilla /shared/:token/assistant, nunca el token. Auditoria de acceso de 005 (REQ-VET-008) sin token ni texto."
+    - "(j) El status NO consume cuota ni llama al proveedor; si cuenta como fallo de tasa de 005 cuando responde 404. Expone solo el limite configurado y el restante propio del token/IP del llamante, nunca consumo de terceros."
+  x-sdd-constants:
+    note: "Valores iniciales; viven en el catalogo de /admin (ai.vet.daily_quota). Pregunta, salida y turnos como en 0.1.0 (D22-09)."
+    AI_VET_DAILY_QUOTA_DEFAULT: 10
+    AI_QUOTA_DAY_TIMEZONE: America/Bogota
+    AI_QUESTION_MAX_CHARS: 500
+    AI_ANSWER_MAX_OUTPUT_TOKENS: 512
+    AI_CONVERSATION_MAX_TURNS: 6
+    AI_VET_PARAMETER_KEYS: [ai.vet.enabled, ai.vet.daily_quota]
+  x-sdd-role-matrix:
+    note: "Superficie PUBLICA por token de capacidad (sin rol de hogar, sin sesion). La unica autorizacion es el token resuelto con las reglas de 005 (hash, vigencia, revocacion, autoridad vigente del creador REQ-VET-011, alcance vigente). Deny-by-default."
+    roles: []
+    operations:
+      - { method: POST, path: "/api/shared/{token}/assistant",        operationId: askSharedAssistant,        roles: [ANONYMOUS_TOKEN_HOLDER], denied: { any_failure: "404 ERR-SHARE-NOT-FOUND uniforme" }, note: "sin cookie ni CSRF; revalida en cada pregunta que el creador conserve autoridad (INV-022-002, T3382)" }
+      - { method: GET,  path: "/api/shared/{token}/assistant/status", operationId: getSharedAssistantStatus, roles: [ANONYMOUS_TOKEN_HOLDER], denied: { any_failure: "404 ERR-SHARE-NOT-FOUND uniforme" }, note: "decide si la vista muestra la seccion; no consume cuota" }
+    platform_admin_session: "Las sesiones de usuario o de /api/admin se IGNORAN en estas rutas (no se leen cookies); no autorizan nada adicional."
+    unknown_operation: "Cualquier otra ruta o verbo bajo /shared/{token}/assistant* = 404 uniforme. Una operacion nueva exige enmienda de la matriz."
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SHARE-NOT-FOUND, ERR-SHARE-RATE-LIMITED, ERR-SCHEMA-VALIDATION-FAILED, ERR-AI-QUESTION-INVALID]
+    errors:
+      ERR-VET-QUOTA-EXCEEDED:
+        type: urn:argos:error:ERR-VET-QUOTA-EXCEEDED
+        status: 429
+        title: Cuota de consultas agotada
+        detailTemplate: "Este enlace o esta conexion ya usaron todas las consultas de hoy con el asistente. Vuelve a intentarlo manana a partir de las {resetsAtLocal} (hora de Bogota)."
+        requirementRef: REQ-VET22-004, REQ-VET22-005
+        instance: "/shared"
+        extensions: "resetsAt (date-time); SIN scope (no distingue token de IP) y sin consumo exacto; indistinguible entre token valido sin cuota e inexistente. Cabeceras de 005 (REQ-VET-006). Retry-After hasta el reinicio de la cuota."
+      ERR-VET-UNAVAILABLE:
+        type: urn:argos:error:ERR-VET-UNAVAILABLE
+        status: 503
+        title: Asistente no disponible
+        detailTemplate: "El asistente no puede responder ahora mismo. Esta consulta no gasto tu cuota; intentalo de nuevo en un rato."
+        requirementRef: REQ-VET22-001, REQ-IAD22-008, REQ-IAD22-011, INV-022-006
+        instance: "/shared"
+        note: "Proveedor caido o lento, tope global diario agotado o corte USD: fallo cerrado sin detalle del proveedor, sin reintento automatico y con reintegro de la unidad de cuota. Solo alcanzable con token valido y alcance vigente."
+servers:
+  - url: /api
+security: []
+tags:
+  - name: shared-public
+paths:
+  /shared/{token}/assistant:
+    post:
+      tags: [shared-public]
+      operationId: askSharedAssistant
+      security: []
+      summary: "Pregunta del veterinario al asistente sobre las mascotas del enlace (un turno, solo lectura, sin cuenta) [REQ-VET22-001..005, INV-022-002]"
+      description: >
+        Un turno de conversacion sobre el conjunto de mascotas del alcance vigente del token (el servidor lo resuelve; el cuerpo no lleva petId). Fuente unica: los ClinicalSummary acotados de esas mascotas,
+        sin identificadores ni datos del dueno. Modo solo lectura y sin cuenta (D22-06 A). Re-resuelve el token en cada pregunta con las reglas de 005 (autoridad vigente del creador). Fuera de dominio = 200
+        con refused=true, sin consumir cuota. No se persisten preguntas ni respuestas. No lee cookie, Authorization ni X-Argos-Request. Orden de comprobaciones en x-sdd-derived (b).
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, EDGE-022-011]
+      parameters:
+        - { $ref: '#/components/parameters/Token' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SharedAssistantAskRequest' }
+      responses:
+        '200':
+          description: "Respuesta del asistente o rechazo amable de dominio (refused=true). remainingQuota = min(restante del token, restante de la IP). Cabeceras de 005."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SharedAssistantAnswer' }
+        '404':
+          description: "ERR-SHARE-NOT-FOUND uniforme (cuerpo identico, instance constante \"/shared\", mismas cabeceras): token inexistente, mal formado, vencido, revocado, creador sin autoridad, alcance vacio, mascota inaccesible, ai.vet.enabled apagado, verbo distinto de POST/GET en la ruta, parametro largo o URL mal codificada (EDGE-005-25)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '422':
+          description: "ERR-AI-QUESTION-INVALID (vacia, solo espacios, > 500 caracteres o caracteres de control) o ERR-SCHEMA-VALIDATION-FAILED (propiedad extra, turns > 6); se evalua igual para cualquier token, sin resolverlo, sin consumir cuota"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '429':
+          description: "ERR-VET-QUOTA-EXCEEDED (cuota propia por token o IP; resetsAt) o ERR-SHARE-RATE-LIMITED (limite de fallos por IP de 005, Retry-After 600); NAT compartida no eximida"
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/VetQuotaProblem' }
+        '503':
+          description: "ERR-VET-UNAVAILABLE (sin consumo de cuota)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  /shared/{token}/assistant/status:
+    get:
+      tags: [shared-public]
+      operationId: getSharedAssistantStatus
+      security: []
+      summary: "Estado del asistente para este enlace: decide si la vista muestra la seccion [REQ-VET22-003, REQ-VET22-004]"
+      description: >
+        Lectura sin efectos ni llamada al proveedor. 200 solo con token valido, autoridad vigente del creador y ai.vet.enabled encendido; en cualquier otro caso el 404 uniforme (la vista OCULTA la seccion,
+        D22-06 a). Devuelve la version vigente del aviso de proveedor, los limites y la cuota restante propia del llamante.
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, EDGE-022-009]
+      parameters:
+        - { $ref: '#/components/parameters/Token' }
+      responses:
+        '200':
+          description: "Funcion disponible para este enlace. Cabeceras de 005."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SharedAssistantStatus' }
+        '404':
+          description: "ERR-SHARE-NOT-FOUND uniforme (token invalido o funcion apagada; indistinguibles)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '429':
+          description: "ERR-SHARE-RATE-LIMITED (limite de fallos por IP de 005)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+components:
+  parameters:
+    Token:
+      name: token
+      in: path
+      required: true
+      description: "Token de capacidad de 005. NO se valida el formato en el borde: valores invalidos se resuelven igual que un token inexistente (mismo 404). Nunca se registra ni se devuelve."
+      schema: { type: string }
+  schemas:
+    AssistantTurn:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 500 }
+        answer: { type: string, minLength: 1, maxLength: 4000 }
+    SharedAssistantAskRequest:
+      type: object
+      additionalProperties: false
+      required: [question]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: "Pregunta del veterinario (500 caracteres maximo). Puede nombrar una mascota del enlace por su nombre de vista (EDGE-022-011); nunca lleva identificadores."
+        turns:
+          type: array
+          maxItems: 6
+          description: "Turnos previos de esta vista, solo de la memoria del cliente (<= 6); nunca se persisten."
+          items: { $ref: '#/components/schemas/AssistantTurn' }
+    SharedAssistantAnswer:
+      description: "Misma forma que AssistantAnswer de 0.1.0: remainingQuota es la cuota restante propia del llamante (minimo entre token e IP)."
+      type: object
+      additionalProperties: false
+      required: [answer, refused, remainingQuota]
+      properties:
+        answer: { type: string, minLength: 1, maxLength: 4000, description: "Texto plano, sin HTML ni Markdown interpretado." }
+        refused: { type: boolean, description: "true = consulta fuera de dominio o rechazada por la guardia; no consume cuota." }
+        remainingQuota: { type: integer, minimum: 0, maximum: 1000 }
+    SharedAssistantStatus:
+      type: object
+      additionalProperties: false
+      required: [enabled, noticeVersion, quota, limits]
+      properties:
+        enabled: { type: boolean, const: true, description: "Siempre true: apagado o token invalido = 404 uniforme, nunca un 200 con false (derivada f)." }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Version vigente del aviso de proveedor que la vista muestra (derivada h)." }
+        quota:
+          type: object
+          additionalProperties: false
+          required: [dailyLimit, remaining, resetsAt]
+          properties:
+            dailyLimit: { type: integer, minimum: 1, maximum: 1000, description: "ai.vet.daily_quota vigente (inicial 10)." }
+            remaining: { type: integer, minimum: 0, maximum: 1000, description: "min(restante del token, restante de la IP)." }
+            resetsAt: { type: string, format: date-time, description: "Proximo reinicio (medianoche civil America/Bogota)." }
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxQuestionChars, maxOutputTokens, maxTurns]
+          properties:
+            maxQuestionChars: { type: integer, const: 500 }
+            maxOutputTokens: { type: integer, const: 512 }
+            maxTurns: { type: integer, const: 6 }
+    VetQuotaProblem:
+      description: "ProblemDetails de 429: ERR-VET-QUOTA-EXCEEDED lleva resetsAt (sin scope); ERR-SHARE-RATE-LIMITED usa el ProblemDetails comun de 005."
+      allOf:
+        - { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        - type: object
+          properties:
+            resetsAt: { type: string, format: date-time }

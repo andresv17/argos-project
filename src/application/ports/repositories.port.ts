@@ -18,6 +18,9 @@ import type { SessionRecord } from '../../domain/auth/auth-policies.ts';
 import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import type { RecordModule, RecordOf } from '../../domain/records/record-invariants.ts';
 import type { SceneEmailQuotaRepository } from './scene-email-quota.port.ts';
+import type { AssistantTurnRepository } from './ai-assistant-turns.port.ts';
+import type { AiConsentRepository, AiUsageRepository } from './ai-usage.port.ts';
+import type { SuggestionGroupRepository, SuggestionOperatorRepository, SuggestionRepository } from './suggestions.port.ts';
 import type { SceneConsentRepository, SceneRepository } from './scene-repositories.port.ts';
 import type { AuthIdentityRepositoryPort, OAuthFlowStateRepositoryPort } from './auth-identity.port.ts';
 import type { AboutContentRepositoryPort } from './about.port.ts';
@@ -470,6 +473,15 @@ export interface RepositorySet {
   readonly sceneConsents: SceneConsentRepository;
   /** Consumo de la cuota propia por CORREO (feature 017, AD-17-30): tabla `scene_email_quota_usage`, sin FK ni cascada. */
   readonly sceneEmailQuota: SceneEmailQuotaRepository;
+  /** 022 (T3268): contadores y costo del asistente de IA (solo numeros, INV-022-004) y consentimientos del aviso de proveedor. */
+  readonly aiUsage: AiUsageRepository;
+  readonly aiConsents: AiConsentRepository;
+  /** 022 Bloque I (T3435, D22-17): historial del asistente del dueno por (usuario, mascota); unico lugar con texto de preguntas y respuestas. */
+  readonly aiAssistantTurns: AssistantTurnRepository;
+  /** 022 Bloque F (T3311): grupos, sugerencias y personajes de presentacion; sin identidad de operador en la BD (decision 10). */
+  readonly suggestionGroups: SuggestionGroupRepository;
+  readonly suggestions: SuggestionRepository;
+  readonly suggestionOperators: SuggestionOperatorRepository;
   /** Identidades externas de Google (feature 008, REQ-SSO8-001): ancladas en `sub`. */
   readonly authIdentities: AuthIdentityRepositoryPort;
   /** Estado del flujo OIDC de Google (feature 008, REQ-SSO8-004): un solo uso, 900 s. */

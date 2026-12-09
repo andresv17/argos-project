@@ -1,0 +1,12 @@
+# Enmienda `suggestions` 0.4.0 — `APPROVED` (Architect 2026-12-08; aprobada por Neo, Nivel 2, 2026-12-08, T3416)
+Aditiva MINOR sobre `suggestions` 0.3.0 (`openapi/suggestions-0.3.0.openapi.yaml`, `APPROVED`, intacto), 0.2.0 y 0.1.0 (intactos). Archivo: `openapi/suggestions-0.4.0.openapi.yaml`.
+
+1. **Campo nuevo `publicDescription`** (string 1..300 | `null`, opcional): descripción pública curada que el administrador edita **junto al título público** y que aparece bajo el título en «En esto estamos trabajando». Aditivo en tres esquemas: `RoadmapItem` (respuesta pública; **se omite** si es `null`), `AdminGroupSummary` (respuesta admin; siempre presente, `string|null`) y `UpdateGroupRequest` (`PATCH /api/admin/suggestions/{groupId}`; `null` la retira). Ningún `required` cambia; `UpdateGroupRequest` sigue con `minProperties 1`.
+2. **No publica por sí sola**: el ítem público exige `publicTitle` curado no vacío y estado `Planned`/`In Progress` (REQ-SUG22-007, INV-022-003). Una descripción sin título no se muestra. Título y descripción se editan de forma independiente.
+3. **Privacidad (INV-022-003)**: texto **escrito por el administrador**, nunca derivado, sugerido, copiado ni generado por IA a partir del texto del autor; la interfaz de `/admin` advierte «no pegues texto de usuarios, nombres ni datos personales». La web lo pinta **solo como texto** (sin HTML); XSS cubierto por prueba (`<script>`, `<img onerror>`), igual que el título.
+4. **Datos**: columna aditiva nullable `suggestion_groups.public_description` (≤ 300; PG y SQLite, siguiente número libre por motor; hoy PG `0055`, SQLite `0059`, a confirmar por `/keymaker`). Se borra con el grupo (`reconcileSuggestionGroups`, como `public_title`); no se anula si el grupo conserva autores (no es derivada del autor). Sin cambio de retención (INV-022-008).
+5. **Auditoría**: sin acción nueva; `SUGGESTION_GROUP_UPDATED` registra el nombre del campo cambiado, **nunca** su texto.
+6. **Acceso y orden de comprobaciones**: sin cambios (PATCH solo `PLATFORM_ADMIN`; 403 CSRF → 404 sesión → 403 rol → 404 grupo → 422).
+7. **Compilación**: no compilado aquí; `/keymaker` integra las 3 propiedades en los esquemas de 0.1.0 y registra 0.4.0 tras la firma (T3420).
+
+**Decisiones para Neo (T3416; aprobó las 3 el 2026-12-08)**: (1) aprobar 0.4.0 `DRAFT` → `APPROVED`; (2) confirmar el tope de 300 caracteres y una sola línea; (3) confirmar que la descripción no publica un grupo sin título público.

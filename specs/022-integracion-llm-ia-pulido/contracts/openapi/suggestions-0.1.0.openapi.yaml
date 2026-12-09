@@ -1,0 +1,847 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (Sugerencias con clasificacion por IA, F1 nucleo + F2 IA, suggestions 0.1.0)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (APPROVED 0.1.0, redactado por Architect 2026-12-07, T3300 [CONTRACT]; aprobado por Neo 2026-12-07 (T3301); 404 uniforme con la funcion apagada, retiro 200 y mover sugerencia entre grupos aprobados). Contrato NUEVO del bloque F (#34, REQ-SUG22-001..014; D22-07 F1 nucleo
+    sin IA + F2 clasificacion con IA; F3 adjunto diferido). Tres superficies: (1) USUARIO con sesion (argos_session): configuracion y estado, enviar una sugerencia, ver las propias, consentimiento versionado
+    de proveedor (proposito SUGGESTIONS, D22-16: GET, POST y retiro); (2) ADMINISTRACION con sesion de administracion (argos_admin_session, ruta /api/admin/*, 404 uniforme sin sesion): bandeja con filtros,
+    detalle de grupo con textos SIN autor ni correo, edicion de estado/prioridad/categoria/titulo publico curado, fusion y movimiento manual (sin reclasificacion ni barrido automatico, H-03), personajes de
+    presentacion (CRUD + foto) y foto de cabecera; (3) ZONA PUBLICA anonima: solo grupos Planned/In Progress con titulo publico curado y categoria. Catalogo cerrado de errores ERR-SUG-* y la matriz de roles
+    en x-sdd-role-matrix. Cupos (D22-09, parametrizables en /admin): 2 sugerencias por dia civil America/Bogota y 5 pendientes por usuario; texto de 1 a 1000 caracteres. Los parametros suggestions.* NO se
+    declaran aqui: su alta en el enum AdminParameterKey exige una enmienda aparte de admin (derivada (j)). Sin codigo, sin tocar contratos de 001..021 ni de ai-assistant/admin-ai-parameters. Implementacion y
+    compilacion (v44) posteriores a la firma de Neo (T3301, firmada; T3303).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 APPROVED (aprobado por Neo 2026-12-07 (T3301); 404 uniforme con la funcion apagada, retiro 200 y mover sugerencia entre grupos aprobados): contrato nuevo, 3 superficies (usuario, administracion, zona publica), 19 operaciones, enumeraciones cerradas (6 estados, P0..P3, 5 categorias), 4 codigos ERR-SUG-* (ERR-SUG-DAILY-LIMIT, ERR-SUG-PENDING-CAP, ERR-SUG-INVALID y ERR-SUG-NOTICE-OUTDATED) y x-sdd-role-matrix. Retirados por orden de Neo: ERR-SUG-CONSENT-REQUIRED y requireAnalysis (derivada (a))."
+    traceability: [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-010, REQ-SUG22-011, REQ-SUG22-012, REQ-SUG22-013, REQ-SUG22-014, INV-022-003, INV-022-005, INV-022-006, INV-022-008, INV-022-009, EDGE-022-005, EDGE-022-006, EDGE-022-007]
+  x-sdd-derived:
+    - "(a) DECIDIDA POR NEO 2026-12-07 (T3301): se RETIRAN el codigo ERR-SUG-CONSENT-REQUIRED (403) y el campo requireAnalysis (D22-16). Enviar sin consentimiento vigente SIEMPRE guarda con 201, analysis=NOT_ANALYZED y sin llamada al proveedor (REQ-SUG22-005). Ninguna respuesta de createSuggestion es 403 por consentimiento."
+    - "(b) APROBADO por Neo 2026-12-07 (T3301): codigo ERR-SUG-NOTICE-OUTDATED (400) en POST /suggestions/consent cuando noticeVersion no es la vigente (precedente ERR-AI-NOTICE-OUTDATED; README 022). Queda en el catalogo. El retiro nunca responde 400 por version."
+    - "(c) Funcion apagada (suggestions.enabled=false): createSuggestion, listMySuggestions, getSuggestionsConfig, getSuggestionsConsent, grantSuggestionsConsent y getSuggestionsRoadmap responden 404 UNIFORME (text/plain 'Not Found', identico al de una ruta inexistente; sin codigo propio, REQ-SUG22-010). withdrawSuggestionsConsent responde 200 aunque la funcion este apagada (misma semantica aprobada del asistente, opcion B, derecho de privacidad). Las operaciones /api/admin/suggestions* NO dependen del interruptor (el administrador debe poder curar y vaciar la bandeja con la funcion apagada)."
+    - "(d) Orden de comprobaciones de las mutantes de usuario: 401 sesion -> 403 ERR-AUTH-CSRF-REJECTED -> 404 funcion apagada -> 422 (ERR-SUG-INVALID / ERR-SCHEMA-VALIDATION-FAILED) -> 429 ERR-SUG-DAILY-LIMIT -> 429 ERR-SUG-PENDING-CAP. Las de administracion: 403 CSRF ANTES de la sesion (x-sdd-admin-mutation-csrf-order de 009) -> 404 uniforme sin sesion -> 404 del grupo inexistente -> 422."
+    - "(e) Cupos: el diario cuenta sugerencias del dia civil America/Bogota (una sugerencia guardada UNCLASSIFIED tambien cuenta; el fallo del proveedor no la libera ni la bloquea, INV-022-006); el de pendientes se DERIVA (REQ-SUG22-009): sugerencias del usuario cuyo grupo efectivo (siguiendo merged_into hasta el destino) esta en Pending Review. 429 con extensiones limit y, solo en el diario, resetsAt; control transaccional por usuario (EDGE-022-006)."
+    - "(f) createSuggestion devuelve el personaje de presentacion elegido por el SERVIDOR al azar entre los activos (nombre, foto, mensaje); la BD no guarda quien lo vio. Sin sugerencia hay >= 1 personaje activo (invariante de administracion: desactivar o borrar el ultimo activo = 422 ERR-SUG-INVALID). La respuesta NO expone grupo, categoria ni titulo; solo analysis (ANALYZED | NOT_ANALYZED)."
+    - "(g) listMySuggestions devuelve al propio usuario su texto, fecha y el estado del grupo efectivo (los 6 valores) para que vea el avance; NO devuelve titulo, categoria, prioridad ni grupo. Paginada por cursor."
+    - "(h) Zona publica anonima (security []): getSuggestionsRoadmap solo expone {publicTitle, category, status in {Planned, In Progress}} de grupos con titulo publico curado no vacio; nunca texto crudo, demanda, ids ni datos del autor (INV-022-003). El titulo publico lo escribe solo el administrador (REQ-SUG22-013); Cache-Control: no-store por simplicidad."
+    - "(i) Administracion: el texto se ve SIN autor ni correo (REQ-SUG22-012). Cambiar category de un grupo UNCLASSIFIED lo marca classification_status=DONE (clasificacion manual, H-03). Fusionar o mover a un descendiente o a si mismo = 422 ERR-SUG-INVALID (EDGE-022-007, ciclos imposibles); fusionar pone el origen en Duplicate / Grouped con merged_into=destino. PATCH es de ultima escritura gana (sin If-Match, sin 412): decision propuesta para no sumar otro codigo."
+    - "(j) Parametros suggestions.enabled, suggestions.daily_limit (defecto 2, 1..20), suggestions.pending_cap (defecto 5, 1..50) y suggestions.header_text (<= 600): viven en el catalogo de /admin (data-model); su alta en AdminParameterKey exige una enmienda MINOR aditiva de admin, fuera de este contrato. Foto de cabecera y de personajes en el almacen de medios (prefijo suggestions/): subida solo de administrador, firma MIME png/jpeg/webp, <= 512 KiB, re-codificada sin EXIF (REQ-SUG22-014)."
+    - "(k) Antiguedad del listado admin: filtros olderThanDays / newerThanDays (enteros 1..365, sobre created_at del grupo). Dos filtros y no una enumeracion de rangos para no fijar cubos de interfaz."
+    - "(l) Retencion y borrado (D22-14, INV-022-008/009): el contrato NO expone borrado de sugerencias por el usuario; el barrido de 12 meses y la cascada al eliminar la cuenta son de servidor. Un grupo sin autores desaparece del listado; el id de un grupo borrado responde 404."
+  x-sdd-constants:
+    note: "Valores iniciales de D22-09; viven en el catalogo de parametros de /admin (no se repiten fuera de este bloque)."
+    SUGGESTION_TEXT_MAX_CHARS: 1000
+    SUGGESTION_DAILY_LIMIT_DEFAULT: 2
+    SUGGESTION_PENDING_CAP_DEFAULT: 5
+    SUGGESTION_QUOTA_DAY_TIMEZONE: America/Bogota
+    SUGGESTION_CONSENT_PURPOSE: SUGGESTIONS
+    SUGGESTION_NOTICE_VERSION: suggestions-1
+    SUGGESTION_RETENTION_MONTHS: 12
+    SUGGESTION_CLASSIFY_TIMEOUT_SECONDS: 6
+    OPERATOR_MESSAGE_MAX_CHARS: 600
+    PUBLIC_TITLE_MAX_CHARS: 120
+  x-sdd-role-matrix:
+    note: "Politica deny-by-default. Tres superficies: usuario autenticado (argos_session, cualquier rol de hogar: el consentimiento y las sugerencias son por usuario, INV-022-005), administrador de plataforma (argos_admin_session, solo /api/admin/*) y publico anonimo. argos_session nunca autoriza /api/admin/* ni a la inversa. Una operacion ausente de esta matriz = rechazada; una nueva exige enmienda."
+    roles: [USER_AUTHENTICATED, PLATFORM_ADMIN, PUBLIC_ANONYMOUS]
+    operations:
+      - { method: GET,    path: /api/suggestions/config,                    operationId: getSuggestionsConfig,          roles: [USER_AUTHENTICATED], denied: { anonymous: "401", disabled: "404 uniforme" } }
+      - { method: POST,   path: /api/suggestions,                           operationId: createSuggestion,              roles: [USER_AUTHENTICATED], denied: { anonymous: "401", disabled: "404 uniforme" } }
+      - { method: GET,    path: /api/suggestions/mine,                      operationId: listMySuggestions,             roles: [USER_AUTHENTICATED], denied: { anonymous: "401", disabled: "404 uniforme" } }
+      - { method: GET,    path: /api/suggestions/consent,                   operationId: getSuggestionsConsent,         roles: [USER_AUTHENTICATED], denied: { anonymous: "401", disabled: "404 uniforme" } }
+      - { method: POST,   path: /api/suggestions/consent,                   operationId: grantSuggestionsConsent,       roles: [USER_AUTHENTICATED], denied: { anonymous: "401", disabled: "404 uniforme" } }
+      - { method: POST,   path: /api/suggestions/consent/withdraw,          operationId: withdrawSuggestionsConsent,    roles: [USER_AUTHENTICATED], denied: { anonymous: "401" }, note: "200 tambien con la funcion apagada (derivada (c))" }
+      - { method: GET,    path: /api/suggestions/roadmap,                   operationId: getSuggestionsRoadmap,         roles: [PUBLIC_ANONYMOUS, USER_AUTHENTICATED, PLATFORM_ADMIN], denied: { disabled: "404 uniforme" } }
+      - { method: GET,    path: /api/admin/suggestions,                     operationId: listAdminSuggestionGroups,     roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: GET,    path: "/api/admin/suggestions/{groupId}",         operationId: getAdminSuggestionGroup,       roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: PATCH,  path: "/api/admin/suggestions/{groupId}",         operationId: updateAdminSuggestionGroup,    roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: POST,   path: "/api/admin/suggestions/{groupId}/merge",   operationId: mergeAdminSuggestionGroup,     roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: POST,   path: "/api/admin/suggestions/items/{suggestionId}/move", operationId: moveAdminSuggestion,  roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: GET,    path: /api/admin/suggestions/operators,           operationId: listAdminSuggestionOperators,  roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: POST,   path: /api/admin/suggestions/operators,           operationId: createAdminSuggestionOperator, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: PATCH,  path: "/api/admin/suggestions/operators/{operatorId}", operationId: updateAdminSuggestionOperator, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: DELETE, path: "/api/admin/suggestions/operators/{operatorId}", operationId: deleteAdminSuggestionOperator, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: PUT,    path: "/api/admin/suggestions/operators/{operatorId}/photo", operationId: putAdminSuggestionOperatorPhoto, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: GET,    path: /api/admin/suggestions/header,              operationId: getAdminSuggestionsHeader,     roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+      - { method: PUT,    path: /api/admin/suggestions/header/photo,        operationId: putAdminSuggestionsHeaderPhoto, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme" } }
+    platform_admin_session: "La sesion de administracion (argos_admin_session) solo autoriza /api/admin/suggestions*; en las rutas de usuario responde 401 (salvo getSuggestionsRoadmap, anonima). argos_session nunca autoriza /api/admin/*: 404 uniforme."
+    unknown_operation: "Una operacion /api/suggestions* o /api/admin/suggestions* ausente de esta matriz = rechazada."
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-RATE-LIMITED, ERR-INTERNAL-UNEXPECTED]
+    errors:
+      ERR-SUG-DAILY-LIMIT:
+        type: urn:argos:error:ERR-SUG-DAILY-LIMIT
+        status: 429
+        title: Limite diario de sugerencias
+        detailTemplate: "Por hoy ya enviaste tus sugerencias. Vuelve mañana a partir de las {resetsAtLocal} (hora de Bogotá); tu opinión nos importa."
+        requirementRef: REQ-SUG22-008, EDGE-022-006
+        extensions: "limit (entero) y resetsAt (date-time) en el ProblemDetails. Mensaje del equipo, diferenciado del inbox, sin jerga tecnica."
+      ERR-SUG-PENDING-CAP:
+        type: urn:argos:error:ERR-SUG-PENDING-CAP
+        status: 429
+        title: Demasiadas sugerencias pendientes
+        detailTemplate: "Ya tienes varias sugerencias esperando revisión. Cuando el equipo avance con alguna podrás enviar otra."
+        requirementRef: REQ-SUG22-008, REQ-SUG22-009, EDGE-022-007
+        extensions: "limit (entero) en el ProblemDetails; sin resetsAt (el cupo se libera al cambiar el estado del grupo)."
+      ERR-SUG-INVALID:
+        type: urn:argos:error:ERR-SUG-INVALID
+        status: 422
+        title: Sugerencia no valida
+        detailTemplate: "Escribe una sugerencia de hasta 1.000 caracteres."
+        requirementRef: REQ-SUG22-002, REQ-SUG22-013, EDGE-022-007
+        note: "Texto vacio o solo espacios, mas de 1000 caracteres o caracteres de control (usuario); en administracion: fusion o movimiento cíclico o a si mismo, titulo publico invalido, desactivar el ultimo personaje activo. No consume cupo. Una forma de cuerpo incorrecta (propiedad extra, enum fuera de catalogo) usa el ERR-SCHEMA-VALIDATION-FAILED heredado."
+      ERR-SUG-NOTICE-OUTDATED:
+        type: urn:argos:error:ERR-SUG-NOTICE-OUTDATED
+        status: 400
+        title: Aviso desactualizado
+        detailTemplate: "El aviso cambió mientras lo leías. Vuelve a abrirlo para aceptar la versión vigente."
+        requirementRef: REQ-SUG22-005
+        note: "Derivada (b): POST /suggestions/consent con una noticeVersion que no es la vigente."
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: suggestions
+  - name: suggestions-admin
+  - name: suggestions-public
+paths:
+  /suggestions/config:
+    get:
+      tags: [suggestions]
+      operationId: getSuggestionsConfig
+      summary: "Datos de la pantalla de sugerencias: cabecera, limites y cupos restantes del usuario [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-008, REQ-SUG22-010]"
+      description: "Solo con sesion. Funcion apagada = 404 uniforme (la interfaz oculta la seccion por completo, sin gris). No revela el consumo de terceros."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-008, REQ-SUG22-010]
+      responses:
+        '200':
+          description: "Configuracion y cupos del usuario"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestionsConfig' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+  /suggestions:
+    post:
+      tags: [suggestions]
+      operationId: createSuggestion
+      summary: "Envia una sugerencia; el servidor elige el personaje de presentacion [REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-008, INV-022-006]"
+      description: "Mutante: exige X-Argos-Request. Guarda siempre (F1); con consentimiento vigente intenta clasificar y agrupar (F2: embedding + una llamada al LLM, 6 s); ante fallo, tiempo agotado, JSON invalido o sin consentimiento queda Otro, grupo propio, UNCLASSIFIED, sin reintento (INV-022-006). Orden de comprobaciones en la derivada (d)."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-004, REQ-SUG22-005, REQ-SUG22-008, REQ-SUG22-009, REQ-SUG22-013, INV-022-006, EDGE-022-005, EDGE-022-006]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSuggestionRequest' }
+      responses:
+        '201':
+          description: "Sugerencia guardada; personaje de presentacion y resultado del analisis"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreateSuggestionResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422':
+          description: "ERR-SUG-INVALID (texto vacio, > 1000 caracteres o con caracteres de control) o ERR-SCHEMA-VALIDATION-FAILED (forma del cuerpo)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '429':
+          description: "ERR-SUG-DAILY-LIMIT (con resetsAt) o ERR-SUG-PENDING-CAP; mensajes diferenciados"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+  /suggestions/mine:
+    get:
+      tags: [suggestions]
+      operationId: listMySuggestions
+      summary: "Mis sugerencias con el estado de su grupo efectivo [REQ-SUG22-001, REQ-SUG22-009]"
+      description: "Solo las del propio usuario, mas recientes primero, paginadas por cursor. Funcion apagada = 404 uniforme."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-001, REQ-SUG22-009, REQ-SUG22-012]
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: "Pagina de sugerencias propias"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MySuggestionPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+  /suggestions/consent:
+    get:
+      tags: [suggestions]
+      operationId: getSuggestionsConsent
+      summary: "Estado del consentimiento del aviso de proveedor de sugerencias (proposito SUGGESTIONS) [REQ-SUG22-005, D22-16]"
+      description: "granted=true solo si hay consentimiento para la version VIGENTE del aviso; si no, granted=false y grantedAt=null. Funcion apagada = 404 uniforme."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-005, INV-022-005]
+      responses:
+        '200':
+          description: "Estado del consentimiento y version vigente del aviso"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestionsConsent' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+    post:
+      tags: [suggestions]
+      operationId: grantSuggestionsConsent
+      summary: "Acepta el aviso de proveedor de sugerencias [REQ-SUG22-005, D22-16]"
+      description: "Idempotente. Mutante: exige X-Argos-Request. 400 ERR-SUG-NOTICE-OUTDATED si noticeVersion no es la vigente. Rechazar el aviso no tiene operacion: simplemente no se concede y la sugerencia se envia sin analisis. Funcion apagada = 404 uniforme."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-005, INV-022-005]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuggestionsConsentGrant' }
+      responses:
+        '200':
+          description: "Consentimiento vigente para la version aceptada"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestionsConsent' }
+        '400':
+          description: "ERR-SUG-NOTICE-OUTDATED (la version enviada no es la vigente)"
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SchemaInvalid' }
+  /suggestions/consent/withdraw:
+    post:
+      tags: [suggestions]
+      operationId: withdrawSuggestionsConsent
+      summary: "Retira el consentimiento del aviso de proveedor de sugerencias [REQ-SUG22-005, D22-16, INV-022-009]"
+      description: "Misma semantica aprobada para el asistente (ai-assistant 0.2.0, opcion B): idempotente, 200 con la misma forma aunque no hubiera consentimiento y TAMBIEN con la funcion apagada (sin 404). Nunca 400 por version. Tras el retiro las nuevas sugerencias se guardan sin analisis; las ya guardadas no se borran. Mutante: exige X-Argos-Request."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-005, INV-022-009]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuggestionsConsentGrant' }
+      responses:
+        '200':
+          description: "Consentimiento retirado (o ya no vigente), tambien con la funcion apagada: purpose SUGGESTIONS, version vigente, granted=false, grantedAt=null"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestionsConsent' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '422': { $ref: '#/components/responses/SchemaInvalid' }
+  /suggestions/roadmap:
+    get:
+      tags: [suggestions-public]
+      operationId: getSuggestionsRoadmap
+      security: []
+      summary: "Zona publica «En esto estamos trabajando»: grupos Planned / In Progress con titulo publico curado [REQ-SUG22-007, INV-022-003]"
+      description: "Anonima (sin sesion ni cookie). Solo titulo publico curado y categoria; nunca texto crudo, demanda, ids ni datos de autor. Un grupo sin titulo publico no aparece. Funcion apagada = 404 uniforme. Cache-Control: no-store."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-007, REQ-SUG22-010, REQ-SUG22-013, INV-022-003]
+      responses:
+        '200':
+          description: "Lista publica (posiblemente vacia)"
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Roadmap' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+  /admin/suggestions:
+    get:
+      tags: [suggestions-admin]
+      operationId: listAdminSuggestionGroups
+      security:
+        - adminSessionCookie: []
+      summary: "Bandeja de sugerencias por grupo con filtros Estado, Categoria, Prioridad y Antiguedad [REQ-SUG22-006]"
+      description: "Solo con argos_admin_session; sin ella, 404 uniforme. Cada fila es un grupo con su demanda (usuarios distintos, incluidos los grupos fusionados en el). Sin autor ni correo. No depende del interruptor suggestions.enabled."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-006, REQ-SUG22-012]
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: '#/components/schemas/SuggestionStatus' } }
+        - { name: category, in: query, required: false, schema: { $ref: '#/components/schemas/SuggestionCategory' } }
+        - { name: priority, in: query, required: false, schema: { $ref: '#/components/schemas/SuggestionPriority' } }
+        - { name: classification, in: query, required: false, description: "UNCLASSIFIED = pendientes de clasificar a mano", schema: { $ref: '#/components/schemas/ClassificationStatus' } }
+        - { name: olderThanDays, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 365 } }
+        - { name: newerThanDays, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 365 } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: "Pagina de grupos"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGroupPage' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SchemaInvalid' }
+  /admin/suggestions/{groupId}:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+    get:
+      tags: [suggestions-admin]
+      operationId: getAdminSuggestionGroup
+      security:
+        - adminSessionCookie: []
+      summary: "Detalle de un grupo con los textos originales sin autor [REQ-SUG22-006, REQ-SUG22-012]"
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-006, REQ-SUG22-012, REQ-SUG22-013]
+      responses:
+        '200':
+          description: "Grupo y sus sugerencias (texto y fecha; sin autor ni correo)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGroupDetail' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+    patch:
+      tags: [suggestions-admin]
+      operationId: updateAdminSuggestionGroup
+      security:
+        - adminSessionCookie: []
+      summary: "Edita estado, prioridad, categoria manual y titulo publico curado [REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-009, REQ-SUG22-013]"
+      description: "Mutante: 403 CSRF antes de la sesion. Cuerpo parcial (al menos una propiedad). Cambiar a Planned, In Progress, Done o Declined libera el cupo de pendientes de los usuarios vinculados (derivado). Poner status=Duplicate / Grouped no basta sin destino: usar mergeAdminSuggestionGroup (422 ERR-SUG-INVALID). Sin reclasificacion ni barrido (H-03). Ultima escritura gana."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-009, REQ-SUG22-013, EDGE-022-007]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateGroupRequest' }
+      responses:
+        '200':
+          description: "Grupo actualizado"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGroupSummary' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SugInvalidOrSchema' }
+  /admin/suggestions/{groupId}/merge:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+    post:
+      tags: [suggestions-admin]
+      operationId: mergeAdminSuggestionGroup
+      security:
+        - adminSessionCookie: []
+      summary: "Fusiona este grupo en otro (queda Duplicate / Grouped con merged_into) [REQ-SUG22-006, EDGE-022-007]"
+      description: "Mutante: 403 CSRF antes de la sesion. 422 ERR-SUG-INVALID si el destino es el mismo grupo o un descendiente (ciclo) o no existe en forma valida; el cupo se resuelve por el destino final. Destino inexistente = 404."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-006, REQ-SUG22-009, EDGE-022-007]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MergeGroupRequest' }
+      responses:
+        '200':
+          description: "Grupo origen fusionado"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGroupSummary' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SugInvalidOrSchema' }
+  /admin/suggestions/items/{suggestionId}/move:
+    parameters:
+      - name: suggestionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [suggestions-admin]
+      operationId: moveAdminSuggestion
+      security:
+        - adminSessionCookie: []
+      summary: "Mueve una sugerencia a otro grupo (clasificacion manual de las UNCLASSIFIED) [REQ-SUG22-006, REQ-SUG22-012]"
+      description: "Mutante: 403 CSRF antes de la sesion. Si el grupo de origen se queda sin sugerencias se borra con su embedding y titulos (D22-14); si conserva otras, su embedding y titulo derivado se anulan (REQ-SUG22-012). 422 ERR-SUG-INVALID si el destino es el mismo grupo."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-006, REQ-SUG22-012, EDGE-022-007]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoveSuggestionRequest' }
+      responses:
+        '200':
+          description: "Grupo destino tras el movimiento"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGroupSummary' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SugInvalidOrSchema' }
+  /admin/suggestions/operators:
+    get:
+      tags: [suggestions-admin]
+      operationId: listAdminSuggestionOperators
+      security:
+        - adminSessionCookie: []
+      summary: "Lista los personajes de presentacion [REQ-SUG22-003, REQ-SUG22-006]"
+      description: "Texto de cara al usuario, no personas reales: nombre, mensaje, foto y orden; sin identidad ni dato personal."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-003, REQ-SUG22-006]
+      responses:
+        '200':
+          description: "Personajes (activos e inactivos)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperatorList' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+    post:
+      tags: [suggestions-admin]
+      operationId: createAdminSuggestionOperator
+      security:
+        - adminSessionCookie: []
+      summary: "Crea un personaje de presentacion (la foto se sube aparte) [REQ-SUG22-003, REQ-SUG22-006, REQ-SUG22-013]"
+      description: "Mutante: 403 CSRF antes de la sesion. Cantidad variable; nombre y mensaje solo texto (sin HTML ni Markdown)."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-003, REQ-SUG22-006, REQ-SUG22-013]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperatorInput' }
+      responses:
+        '201':
+          description: "Personaje creado"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operator' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SugInvalidOrSchema' }
+  /admin/suggestions/operators/{operatorId}:
+    parameters:
+      - { $ref: '#/components/parameters/OperatorId' }
+    patch:
+      tags: [suggestions-admin]
+      operationId: updateAdminSuggestionOperator
+      security:
+        - adminSessionCookie: []
+      summary: "Edita nombre, mensaje, orden o activo de un personaje [REQ-SUG22-003, REQ-SUG22-006]"
+      description: "Mutante: 403 CSRF antes de la sesion. Desactivar el ultimo personaje activo = 422 ERR-SUG-INVALID (minimo 1 activo)."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-003, REQ-SUG22-006, REQ-SUG22-013]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperatorUpdate' }
+      responses:
+        '200':
+          description: "Personaje actualizado"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operator' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SugInvalidOrSchema' }
+    delete:
+      tags: [suggestions-admin]
+      operationId: deleteAdminSuggestionOperator
+      security:
+        - adminSessionCookie: []
+      summary: "Elimina un personaje y su foto [REQ-SUG22-003, REQ-SUG22-006]"
+      description: "Mutante: 403 CSRF antes de la sesion. Borrar el ultimo personaje activo = 422 ERR-SUG-INVALID."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-003, REQ-SUG22-006]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      responses:
+        '204': { description: "Personaje eliminado" }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '422': { $ref: '#/components/responses/SugInvalidOrSchema' }
+  /admin/suggestions/operators/{operatorId}/photo:
+    parameters:
+      - { $ref: '#/components/parameters/OperatorId' }
+    put:
+      tags: [suggestions-admin]
+      operationId: putAdminSuggestionOperatorPhoto
+      security:
+        - adminSessionCookie: []
+      summary: "Sube o reemplaza la foto de un personaje [REQ-SUG22-011, REQ-SUG22-014]"
+      description: "Mutante: 403 CSRF antes de la sesion. Lista blanca MIME por firma (png, jpeg, webp), <= 512 KiB, re-codificacion sin EXIF (saneo existente), prefijo suggestions/, nosniff. Archivo fuera de politica = 422 ERR-SCHEMA-VALIDATION-FAILED."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-011, REQ-SUG22-014]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary, maxLength: 524288 } }
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 524288 } }
+          image/webp: { schema: { type: string, format: binary, maxLength: 524288 } }
+      responses:
+        '200':
+          description: "Foto guardada"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operator' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '413': { description: "Mas de 512 KiB (ERR-SCHEMA-VALIDATION-FAILED heredado)" , content: { application/problem+json: { schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' } } } }
+        '422': { $ref: '#/components/responses/SchemaInvalid' }
+  /admin/suggestions/header:
+    get:
+      tags: [suggestions-admin]
+      operationId: getAdminSuggestionsHeader
+      security:
+        - adminSessionCookie: []
+      summary: "Lee la cabecera de la pantalla (foto EquipoCompleto y texto) [REQ-SUG22-002, REQ-SUG22-006]"
+      description: "El texto es el parametro suggestions.header_text (se edita en el catalogo de parametros, derivada (j)); aqui solo se lee junto con la foto."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-002, REQ-SUG22-006, REQ-SUG22-011]
+      responses:
+        '200':
+          description: "Cabecera vigente"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Header' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+  /admin/suggestions/header/photo:
+    put:
+      tags: [suggestions-admin]
+      operationId: putAdminSuggestionsHeaderPhoto
+      security:
+        - adminSessionCookie: []
+      summary: "Sube o reemplaza la foto de cabecera [REQ-SUG22-011, REQ-SUG22-014]"
+      description: "Mutante: 403 CSRF antes de la sesion. Mismas reglas de imagen que la foto de personaje."
+      x-sdd-change: ADDED
+      x-sdd-requirements: [REQ-SUG22-011, REQ-SUG22-014]
+      parameters:
+        - { $ref: '#/components/parameters/ArgosRequest' }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary, maxLength: 524288 } }
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 524288 } }
+          image/webp: { schema: { type: string, format: binary, maxLength: 524288 } }
+      responses:
+        '200':
+          description: "Foto guardada"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Header' }
+        '403': { $ref: '#/components/responses/CsrfRejected' }
+        '404': { $ref: '#/components/responses/NotFoundUniform' }
+        '413': { description: "Mas de 512 KiB (ERR-SCHEMA-VALIDATION-FAILED heredado)" , content: { application/problem+json: { schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' } } } }
+        '422': { $ref: '#/components/responses/SchemaInvalid' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_session
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: argos_admin_session
+      description: "Cookie de sesion de ADMINISTRACION (heredada de 009); argos_session nunca autoriza /admin/*."
+  parameters:
+    ArgosRequest:
+      name: X-Argos-Request
+      in: header
+      required: true
+      description: "Cabecera anti-CSRF de las operaciones mutantes (heredada); su ausencia = 403 ERR-AUTH-CSRF-REJECTED."
+      schema: { type: string, minLength: 1 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 256 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OperatorId:
+      name: operatorId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Unauthenticated:
+      description: "401 sin sesion de usuario valida (incluye sesiones de /api/admin); ERR-AUTH-UNAUTHENTICATED heredado"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    CsrfRejected:
+      description: "ERR-AUTH-CSRF-REJECTED (falta X-Argos-Request); en administracion se responde antes de resolver la sesion"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    SchemaInvalid:
+      description: "ERR-SCHEMA-VALIDATION-FAILED (cuerpo, parametro o archivo con forma incorrecta)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    SugInvalidOrSchema:
+      description: "ERR-SUG-INVALID (regla de negocio: ciclo, a si mismo, ultimo personaje activo, titulo publico invalido) o ERR-SCHEMA-VALIDATION-FAILED (forma)"
+      content:
+        application/problem+json:
+          schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    NotFoundUniform:
+      description: "404 uniforme (text/plain 'Not Found', identico al de una ruta inexistente): funcion apagada (usuario/publico), sin sesion de administracion o recurso inexistente (administracion)"
+      content:
+        text/plain:
+          schema: { type: string, const: Not Found }
+  schemas:
+    SuggestionStatus:
+      type: string
+      enum: ["Pending Review", "Duplicate / Grouped", "Planned", "In Progress", "Done", "Declined"]
+    SuggestionPriority:
+      type: string
+      enum: [P0, P1, P2, P3]
+    SuggestionCategory:
+      type: string
+      enum: ["Nueva funcionalidad", "Mejora UX/UI", "Error / Falla", "Seguridad / Privacidad", "Otro"]
+    ClassificationStatus:
+      type: string
+      enum: [DONE, UNCLASSIFIED]
+    SuggestionsConfig:
+      type: object
+      additionalProperties: false
+      required: [headerText, headerPhotoUrl, textMaxChars, dailyLimit, dailyRemaining, pendingCap, pendingRemaining, resetsAt, noticeVersion]
+      properties:
+        headerText: { type: string, maxLength: 600 }
+        headerPhotoUrl: { type: [string, 'null'], maxLength: 512 }
+        textMaxChars: { type: integer, const: 1000 }
+        dailyLimit: { type: integer, minimum: 1 }
+        dailyRemaining: { type: integer, minimum: 0 }
+        pendingCap: { type: integer, minimum: 1 }
+        pendingRemaining: { type: integer, minimum: 0 }
+        resetsAt: { type: string, format: date-time, description: "Proximo reinicio diario (00:00 America/Bogota)" }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Version vigente del aviso de proveedor (suggestions-1)" }
+    CreateSuggestionRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000, description: "Texto de la sugerencia (no vacio, <= 1000, sin caracteres de control); solo texto, sin HTML ni Markdown" }
+    CreateSuggestionResponse:
+      type: object
+      additionalProperties: false
+      required: [id, createdAt, operator, analysis, dailyRemaining, pendingRemaining]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        operator: { $ref: '#/components/schemas/OperatorPresentation' }
+        analysis: { type: string, enum: [ANALYZED, NOT_ANALYZED], description: "NOT_ANALYZED: sin consentimiento, fallo del proveedor, tiempo agotado o JSON invalido (queda para clasificar a mano)" }
+        dailyRemaining: { type: integer, minimum: 0 }
+        pendingRemaining: { type: integer, minimum: 0 }
+        category: { $ref: '#/components/schemas/SuggestionCategory', description: "0.5.0: categoria asignada; presente solo si analysis=ANALYZED (se OMITE con NOT_ANALYZED, nunca null)" }
+    OperatorPresentation:
+      type: object
+      additionalProperties: false
+      required: [name, photoUrl, message]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        photoUrl: { type: [string, 'null'], maxLength: 512 }
+        message: { type: string, minLength: 1, maxLength: 600 }
+    MySuggestion:
+      type: object
+      additionalProperties: false
+      required: [id, text, createdAt, status]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string, maxLength: 1000 }
+        createdAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/SuggestionStatus' }
+    MySuggestionPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/MySuggestion' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'] }
+    SuggestionsConsentGrant:
+      type: object
+      additionalProperties: false
+      required: [noticeVersion]
+      properties:
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Version del aviso que el cliente muestra. En grant debe ser la vigente (400 si no); en withdraw es informativa." }
+    SuggestionsConsent:
+      type: object
+      additionalProperties: false
+      required: [purpose, noticeVersion, granted, grantedAt]
+      properties:
+        purpose: { type: string, const: SUGGESTIONS }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64 }
+        granted: { type: boolean }
+        grantedAt:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+    RoadmapItem:
+      type: object
+      additionalProperties: false
+      required: [publicTitle, category, status]
+      properties:
+        publicTitle: { type: string, minLength: 1, maxLength: 120 }
+        publicDescription: { $ref: '#/components/schemas/PublicDescription' } # x-sdd-change: MODIFIED (0.4.0, T3420): opcional; el servidor la OMITE si es null
+        category: { $ref: '#/components/schemas/SuggestionCategory' }
+        status: { type: string, enum: [Planned, In Progress] }
+    Roadmap:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/RoadmapItem' }, maxItems: 200 }
+    AdminGroupSummary:
+      type: object
+      additionalProperties: false
+      required: [id, status, priority, category, title, publicTitle, demand, suggestionCount, classificationStatus, mergedInto, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/SuggestionStatus' }
+        priority:
+          oneOf:
+            - { $ref: '#/components/schemas/SuggestionPriority' }
+            - { type: 'null' }
+        category: { $ref: '#/components/schemas/SuggestionCategory' }
+        title: { type: [string, 'null'], maxLength: 200, description: "Titulo generado o recortado (solo administracion); texto derivado del autor" }
+        publicTitle: { type: [string, 'null'], maxLength: 120, description: "Titulo publico curado por el administrador; null = no publico" }
+        publicDescription: # x-sdd-change: MODIFIED (0.4.0, T3420): opcional en el esquema; el servidor SIEMPRE la envia (string o null)
+          oneOf:
+            - { $ref: '#/components/schemas/PublicDescription' }
+            - { type: 'null' }
+        demand: { type: integer, minimum: 0, description: "Usuarios distintos del grupo y de los grupos fusionados en el" }
+        suggestionCount: { type: integer, minimum: 0 }
+        classificationStatus: { $ref: '#/components/schemas/ClassificationStatus' }
+        mergedInto: { type: [string, 'null'], format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminGroupPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AdminGroupSummary' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'] }
+    AdminSuggestionItem:
+      type: object
+      additionalProperties: false
+      required: [id, text, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string, maxLength: 1000, description: "Texto original, solo texto; sin autor ni correo (REQ-SUG22-012)" }
+        createdAt: { type: string, format: date-time }
+    AdminGroupDetail:
+      allOf:
+        - { $ref: '#/components/schemas/AdminGroupSummary' }
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/AdminSuggestionItem' }, maxItems: 500 }
+    UpdateGroupRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        status: { $ref: '#/components/schemas/SuggestionStatus' }
+        priority:
+          oneOf:
+            - { $ref: '#/components/schemas/SuggestionPriority' }
+            - { type: 'null' }
+        category: { $ref: '#/components/schemas/SuggestionCategory' }
+        publicTitle: { type: [string, 'null'], minLength: 1, maxLength: 120, description: "Titulo publico curado (solo texto); null lo retira de la zona publica" }
+        publicDescription: # x-sdd-change: MODIFIED (0.4.0, T3420)
+          oneOf:
+            - { $ref: '#/components/schemas/PublicDescription' }
+            - { type: 'null' }
+          description: "Descripcion publica curada (solo texto); null la retira. Independiente de publicTitle"
+    MergeGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [targetGroupId]
+      properties:
+        targetGroupId: { type: string, format: uuid }
+    MoveSuggestionRequest:
+      type: object
+      additionalProperties: false
+      required: [targetGroupId]
+      properties:
+        targetGroupId: { type: string, format: uuid }
+    OperatorInput:
+      type: object
+      additionalProperties: false
+      required: [name, message]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        message: { type: string, minLength: 1, maxLength: 600 }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        active: { type: boolean, default: true }
+    OperatorUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        message: { type: string, minLength: 1, maxLength: 600 }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        active: { type: boolean }
+    Operator:
+      type: object
+      additionalProperties: false
+      required: [id, name, message, photoUrl, position, active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        message: { type: string }
+        photoUrl: { type: [string, 'null'], maxLength: 512 }
+        position: { type: integer }
+        active: { type: boolean }
+    OperatorList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Operator' }, maxItems: 100 }
+    Header:
+      type: object
+      additionalProperties: false
+      required: [headerText, headerPhotoUrl]
+      properties:
+        headerText: { type: string, maxLength: 600 }
+        headerPhotoUrl: { type: [string, 'null'], maxLength: 512 }

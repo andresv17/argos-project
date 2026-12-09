@@ -164,9 +164,9 @@ describe('H-K1 gating de Eliminar y Transferir con varios propietarios ACTIVE', 
     expect(render(false, true)).not.toContain('multi-owner-notice');
   });
 
-  it('[REQ-CLI20-003] sin Tipi asignado el héroe muestra el mismo indicador de ubicación con «Sin Tipi asignado»; con Tipi, su nombre; si la consulta falla, nada', () => {
+  it('[REQ-CLI20-003] sin Manada asignado el héroe muestra el mismo indicador de ubicación con «Sin Manada asignada»; con Tipi, su nombre; si la consulta falla, nada', () => {
     const page = readFileSync(new URL('../../../src/presentation/web/pages/PetsPage.tsx', import.meta.url), 'utf8');
-    expect(page).toContain("petTipis.names === '' ? 'Sin Tipi asignado' : petTipis.names");
+    expect(page).toContain("petTipis.names === '' ? `Sin ${HP.s} asignada` : petTipis.names");
     expect(page).toContain('names: null');
   });
 

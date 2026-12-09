@@ -26,6 +26,7 @@ import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
+import { AiConsentProfile } from '../components/AiConsentProfile.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
 import { DeletionApiError, createAccountDeletionApi, deletionFeedback, type AffectedHousehold, type DeletionFeedback } from '../account-deletion-google.ts';
 import { humanSchemaMessage } from '../schema-messages.ts';
@@ -42,6 +43,7 @@ import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
 import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
@@ -346,7 +348,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
             {households.length === 0 ? null : (
               <div data-delete-households className="grid gap-2 rounded-2xl border border-danger bg-white p-4">
                 <h3 id="delete-google-households-title" className="text-base font-semibold">
-                  Tipis afectados
+                  {HP.p} afectadas
                 </h3>
                 <ul aria-labelledby="delete-google-households-title" className="grid gap-2">
                   {households.map((household) => (
@@ -610,7 +612,12 @@ export function AccountPage(): JSX.Element {
         )}
       </>
     ),
-    preferencias: <NotificationPreferences onSettled={onNotificationsSettled} />,
+    preferencias: (
+      <>
+        <NotificationPreferences onSettled={onNotificationsSettled} />
+        <AiConsentProfile />
+      </>
+    ),
   };
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">

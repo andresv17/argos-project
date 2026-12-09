@@ -59,7 +59,7 @@ describe('T2463 (b) Compartir: arriba, copy sin «Argos» ni frase absoluta (REQ
 
   it('[D4] SHARE_INTRO y SHARE_INTRO_HOUSEHOLD sin «Argos», con el copy del acta y sin la frase «Quien reciba el enlace solo ve lo que elijas aquí»', () => {
     expect(SHARE_INTRO('Luna')).toBe('Compartir sirve para que tu veterinario consulte la información de Luna sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.');
-    expect(SHARE_INTRO_HOUSEHOLD).toBe('Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.');
+    expect(SHARE_INTRO_HOUSEHOLD).toBe('Compartir sirve para que tu veterinario consulte las mascotas de esta Manada que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.');
     for (const text of [SHARE_INTRO('Luna'), SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE]) expect(text).not.toContain('Argos');
     const html = renderToStaticMarkup(h(ShareLinksView, shareProps({})));
     expect(html).not.toContain('solo ve lo que elijas aquí');
@@ -73,7 +73,7 @@ describe('T2463 (b) Compartir: arriba, copy sin «Argos» ni frase absoluta (REQ
 });
 
 describe('T2463 (b) Escena con y sin cupo (REQ-UXC17-005, D-J5 = mantener)', () => {
-  it('[D1][D2] con cupo: h3 «Para qué sirve la escena», SCENE_INTRO y la frase de terceros, antes de «Mi Tipi», una sola vez', () => {
+  it('[D1][D2] con cupo: h3 «Para qué sirve la escena», SCENE_INTRO y la frase de terceros, antes de «Mi Manada», una sola vez', () => {
     const html = renderToStaticMarkup(h(SceneBlockView, sceneProps(sceneView())));
     const purpose = purposeOf(html);
     expect(purpose).toContain(`>${SCENE_PURPOSE_TITLE}</h3>`);

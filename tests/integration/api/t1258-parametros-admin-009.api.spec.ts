@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const NOW = '2026-11-23T12:00:00.000Z';
 const KEY = 'album.max_photos_per_pet';
-const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources']; // D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
+const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days']; // 022 (T3312): entran las 4 suggestions.*; 022 (T3271): entran las 9 claves ai.*; D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
 const WRITABLE_5B = ['scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks'];
 const ETAG = /^"[A-Za-z0-9_-]{8,64}"$/;
 
@@ -141,7 +141,8 @@ describe('T1258 [INV-CFG9-003] [EDGE-009-014] [SC-009-027] defecto seguro con fi
     expect(r.status).toBe(200);
     expect(await viewOf(b, KEY)).toMatchObject({ value: '10', source: 'DEFAULT' });
     // El valor invalido no viaja como `value` de ninguna vista (comparar con `""` solo seria vacuo: el etag cita comillas y su JSON siempre contiene `\""`).
-    expect(r.text).not.toContain(`"value":${JSON.stringify(bad)}`);
+    // 022 (T3271): otras claves (ai.*) legitimamente valen "" o "0"; se comprueba la vista del album.
+    expect(JSON.stringify((r.json as { items: View[] }).items.find((i) => i.key === KEY))).not.toContain(`"value":${JSON.stringify(bad)}`);
   });
 
   it('scene.enabled con fila ausente o ilegible: defecto true y source DEFAULT', async () => {

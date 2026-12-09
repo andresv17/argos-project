@@ -18,7 +18,7 @@ const noop = (): void => undefined;
 const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 function consent(overrides: Partial<SceneConsentViewProps> = {}): string {
   return renderToStaticMarkup(
-    h(SceneConsentView, { idPrefix: 'e', step: 'ASK', accepted: false, busy: false, confirmRevoke: false, error: null, onAccept: noop, onGrant: noop, onDecline: noop, onAskRevoke: noop, onConfirmRevoke: noop, onCancelRevoke: noop, onReload: noop, ...overrides }),
+    h(SceneConsentView, { idPrefix: 'e', step: 'ASK', accepted: false, busy: false, error: null, onAccept: noop, onGrant: noop, onDecline: noop, onReload: noop, ...overrides }),
   );
 }
 function photo(overrides: Partial<HouseholdPhotoViewProps> = {}): string {
@@ -32,11 +32,11 @@ function block(overrides: Record<string, unknown> = {}): string {
 
 describe('T879 H-S1 jerarquía de encabezados (WCAG 1.3.1)', () => {
   it('por defecto (Mis mascotas): h2 → h3 → h4; dentro de la tarjeta del hogar (h3): h4 → h5 → h6', () => {
-    expect(block()).toMatch(/<h2[^>]*>Mi Tipi<\/h2>/);
+    expect(block()).toMatch(/<h2[^>]*>Mi Manada<\/h2>/);
     expect(consent()).toMatch(/<h3[^>]*>/);
     expect(consent()).toMatch(/<h4[^>]*>1\./);
     expect(photo()).toMatch(/<h3[^>]*>\s*Foto del Hogar/);
-    expect(block({ headingLevel: 4 })).toMatch(/<h4[^>]*>Mi Tipi<\/h4>/);
+    expect(block({ headingLevel: 4 })).toMatch(/<h4[^>]*>Mi Manada<\/h4>/);
     const c = consent({ headingLevel: 5 });
     expect(c).toMatch(/<h5[^>]*>Crear la imagen/);
     expect(c).toMatch(/<h6[^>]*>1\./);
@@ -84,7 +84,6 @@ describe('T879 H-S2 gestión de foco en los alertdialog (WCAG 2.4.3, 4.1.2)', ()
   });
 
   it('los diálogos son enfocables (tabIndex -1) y los textos de apoyo siguen presentes', () => {
-    expect(consent({ step: 'GRANTED', confirmRevoke: true })).toMatch(/role="alertdialog"[^>]*tabindex="-1"|tabindex="-1"[^>]*role="alertdialog"/);
     expect(photo({ confirmDelete: true, photoState: 'PRESENT' })).toMatch(/role="alertdialog"[^>]*tabindex="-1"|tabindex="-1"[^>]*role="alertdialog"/);
   });
 });

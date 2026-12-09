@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NotificationApiError, createNotificationPreferencesApi, type NotificationPreferences, type NotificationPreferencesUpdate } from '../notifications-api.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 export type PreferenceKey = 'caregiver' | 'activity' | 'healthQr';
 export type PreferenceValues = NotificationPreferencesUpdate;
@@ -34,8 +35,8 @@ const ROWS: ReadonlyArray<{ readonly key: PreferenceKey; readonly label: string;
   },
   {
     key: 'activity',
-    label: 'Actividad de co-propietarios y Tipi',
-    description: 'Avisos de lo que hacen otras personas: registros nuevos en tus mascotas, fotos en el álbum, cambios en la escena del Tipi, invitaciones aceptadas, personas que salen y decisiones sobre tus solicitudes.',
+    label: `Actividad de co-propietarios y ${HP.del}`,
+    description: `Avisos de lo que hacen otras personas: registros nuevos en tus mascotas, fotos en el álbum, cambios en la escena ${HP.del}, invitaciones aceptadas, personas que salen y decisiones sobre tus solicitudes.`,
   },
   {
     key: 'healthQr',

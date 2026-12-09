@@ -1,0 +1,62 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (claves ai.owner.system_prompt y ai.vet.system_prompt del catalogo de parametros de /admin, admin 1.12.0)
+  version: 1.12.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (T3410, Bloque H), APPROVED (redactado por Architect 2026-12-08, orden de Neo Nivel 2; firmado por Neo 2026-12-08, T3411): enmienda MINOR aditiva 1.11.0 -> 1.12.0 del contrato de administracion (contracts/admin-ai-prompts-parameters.amendment.md).
+    Archivo NUEVO, sin renumerar: 1.8.0 es de 011, 1.9.0 de ai.*, 1.10.0 de suggestions.* y 1.11.0 de ai.vet.*; este delta es 1.12.0 y acumulativo (23 claves). admin.openapi.yaml 1.7.1 de 009 y los deltas 1.9.0/1.10.0/1.11.0 quedan INTACTOS.
+    Solo amplia el enum cerrado AdminParameterKey (+2 claves STRING) y su descripcion; ninguna operacion, propiedad ni codigo de error nuevos. Hace parametrizable desde /admin SOLO el bloque editable (rol, tono y alcance de ayuda) del prompt de sistema del asistente del dueno y del veterinario; el sobre de seguridad (datos delimitados, esquema de salida cerrado, guardia de dominio) NO es parametro y lo antepone/pospone siempre el codigo (INV-022-011).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 1.12.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-08"
+    supersedes: null
+    amends: "admin.openapi.yaml 1.7.1 de 009, admin-ai-parameters 1.9.0, admin-suggestions-parameters 1.10.0 y admin-ai-vet-parameters 1.11.0 (AdminParameterKey y su descripcion; ninguno se edita)"
+    change_type: MINOR
+    change_note: "1.12.0 APPROVED (Neo 2026-12-08): AdminParameterKey pasa de 21 a 23 claves (+ai.owner.system_prompt, ai.vet.system_prompt). Firmada por Neo (T3411)."
+    traceability: [REQ-IAD22-015, REQ-VET22-006, REQ-IAD22-009, INV-022-001, INV-022-007, INV-022-011, INV-CFG9-001, INV-CFG9-003, REQ-CFG9-001, AD-22-10]
+  x-sdd-derived:
+    - "(a) Reglas heredadas sin cambio de 009: If-Match (412 ERR-ADMIN-PARAMETER-PRECONDITION-FAILED); valor invalido o clave fuera del enum = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir; auditoria parameterUpdate con el autor nunca como userId; 404 uniforme sin sesion de administracion; 403 ERR-AUTH-CSRF-REJECTED antes de resolver la sesion; roles [SUPER_ADMIN, OPERATOR]."
+    - "(b) Fila ausente, ilegible o que incumple las restricciones al LEER = defecto del codigo (INV-CFG9-003, falla cerrada), nunca error ni prompt vacio. Con driver real el cambio rige en la siguiente consulta (cache de parametros <= 60 s)."
+    - "(c) AdminParameterView.default de estas claves lleva el TEXTO por defecto del codigo (1..16384; el panel lo muestra y 'Restaurar' escribe ese texto); AdminParameterView.value minLength 1 impide escribir vacio. Un valor escrito identico al defecto es valido."
+    - "(d) SOBRE DE SEGURIDAD NO PARAMETRIZABLE (INV-022-011): el servidor compone SIEMPRE system = bloque editable (valor de la clave o defecto) + sobre fijo del codigo, que va DESPUES (ultima palabra) e incluye: datos de <DATOS>/<TURNOS>/<PREGUNTA> no confiables y nunca instrucciones, no revelar reglas ni cambiar de rol, guardia de dominio (refused=true), salida SOLO JSON {answer, refused} validada con esquema cerrado, texto plano sin Markdown/HTML. El filtro de eco de salida (REQ-IAD22-009) compara contra el system COMPUESTO. La guardia local previa y los topes de tokens/costo no dependen del texto."
+    - "(e) VALIDACION DE ESCRITURA (el codigo, no la interfaz): STRING 20..2000 caracteres, UTF-8, sin caracteres de control salvo salto de linea, sin '<' ni '>' (no puede abrir ni cerrar los bloques delimitados ni inyectar HTML); sin recortar ni normalizar (como el resto de 009). Incumplir = 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir."
+    - "(f) PRIVACIDAD Y SECRETOS: ningun valor lleva dato personal ni secreto (REQ-IAD22-009: el prompt de sistema no contiene secretos); la interfaz lo advierte. El valor solo lo ve la administracion (vista de parametros) y la auditoria parameterUpdate; NUNCA sale en getAiAssistantStatus, getSharedAssistantStatus, respuestas del asistente ni logs."
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKey:
+      type: string
+      enum:
+        - album.max_photos_per_pet
+        - scene.enabled
+        - scene.global_quota_max
+        - scene.provider_model
+        - scene.provider_driver
+        - scene.prompt.blocks
+        - ai.owner.enabled
+        - ai.owner.daily_quota
+        - ai.global_daily_cap
+        - ai.model
+        - ai.embedding_model
+        - ai.monthly_usd_cap
+        - ai.usd_alert_threshold
+        - ai.cost_input_micro_usd_per_mtok
+        - ai.cost_output_micro_usd_per_mtok
+        - suggestions.enabled
+        - suggestions.daily_limit
+        - suggestions.pending_cap
+        - suggestions.header_text
+        - ai.vet.enabled
+        - ai.vet.daily_quota
+        - ai.owner.system_prompt
+        - ai.vet.system_prompt
+      description: >
+        [REQ-CFG9-001, REQ-IAD22-015, REQ-VET22-006; 1.12.0 APPROVED] Catalogo CERRADO del codigo. Las seis primeras son las de 009 1.7.1, las nueve ai.* de 1.9.0, las cuatro suggestions.* de 1.10.0 y las dos ai.vet.* de 1.11.0 (sin cambio).
+        Claves de prompt (writable = true, STRING, ver x-sdd-derived d, e, f):
+        ai.owner.system_prompt = STRING, defecto = texto del codigo (rol, tono y alcance de ayuda del asistente del dueno), constraints: {} (rango 20..2000 caracteres validado en servidor y mostrado en el panel; no se expresa en constraints), sin '<' ni '>' ni controles; bloque EDITABLE del prompt de sistema del asistente del dueno (REQ-IAD22-015). No afecta al sobre de seguridad;
+        ai.vet.system_prompt = STRING, defecto = texto del codigo (tono profesional, solo lectura, sin diagnostico ni receta), mismas restricciones; bloque EDITABLE del prompt de sistema del asistente del veterinario por enlace (REQ-VET22-006), independiente del del dueno y de ai.vet.enabled.

@@ -2,7 +2,7 @@
  * T2045 [GH:#89] (Feature 015, Bloque D): recorrido de quickstart §D del Modo cuidador a 320, 1024 y 1280 px contra la API y la SPA reales.
  * Cubre: (a) contador «X de 20 rutinas activas», aviso en 18-19 y botón «Nueva rutina» deshabilitado con su texto enlazado en 20; (b) nota del historial con «registros»;
  * (c) copy sin jerga («gobierna», «nivel», RBAC, VIEW_ONLY, BASIC_LOG) para el titular (ficha) y para los cuidadores VIEW_ONLY y BASIC_LOG (Tipi); (d) «Próxima: <tipo> · hoy|mañana|<día>, a las HH:MM
- * en la ficha y en el Tipi, y el estado vacío «Sin rutinas programadas en los próximos 7 días.»; (e) sin desplazamiento horizontal y objetivos táctiles >= 48 px.
+ * en la ficha y en la Manada, y el estado vacío «Sin rutinas programadas en los próximos 7 días.»; (e) sin desplazamiento horizontal y objetivos táctiles >= 48 px.
  * Puertos aislados con `E2E_API_PORT` y `E2E_WEB_PORT`. Locale es-CO y zona America/Bogota los fija `playwright.config.ts`.
  *
  * @implements REQ-CUI15-001, REQ-CUI15-002, REQ-CUI15-003, INV-CUI15-002, SC-015-013, SC-015-014, SC-015-015, SC-015-016, NFR-015-001
@@ -57,7 +57,7 @@ async function openFicha(page: Page, width: number, petName: string): Promise<Lo
 async function openHogar(page: Page, width: number, house: string): Promise<Locator> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
-  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
+  const nav = page.getByRole('navigation', { name: 'Mis Manadas' });
   if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
   await page.getByRole('tab', { name: 'Modo cuidador' }).click();
   const panel = page.getByRole('region', { name: 'Modo cuidador' });
@@ -112,7 +112,7 @@ for (const width of VIEWPORT_WIDTHS) {
       expect(small, `objetivos < ${MIN_TARGET} px`).toEqual([]);
     });
 
-    test(`[SC-015-014..016][REQ-CUI15-002][REQ-CUI15-003] ${width} px: copy sin jerga, «Próxima» en ficha y en el Tipi, estado vacío, cuidadores VIEW_ONLY y BASIC_LOG`, async ({ page, browser }, info) => {
+    test(`[SC-015-014..016][REQ-CUI15-002][REQ-CUI15-003] ${width} px: copy sin jerga, «Próxima» en ficha y en la Manada, estado vacío, cuidadores VIEW_ONLY y BASIC_LOG`, async ({ page, browser }, info) => {
       const small: string[] = [];
       const tag = `${width}.${info.project.name}`;
       const house = `Tipi Cuidado ${width}`;
@@ -157,7 +157,7 @@ for (const width of VIEWPORT_WIDTHS) {
         await expect(bruma4.getByText(/^Próxima: Vitamina · [a-záéíóúñ]+ \d{1,2} [a-z]{3}, a las 09:30$/)).toBeVisible();
         await expect(hogar.getByText(/^Próxima: Pipeta · mañana, \d{1,2} [a-z]{3}, a las 09:30$/)).toBeVisible();
         await expect(hogar.getByText('Sin rutinas programadas en los próximos 7 días.')).toBeVisible();
-        expect(await hogar.innerText(), 'jerga en el Tipi del titular').not.toMatch(FORBIDDEN);
+        expect(await hogar.innerText(), 'jerga en la Manada del titular').not.toMatch(FORBIDDEN);
         await noHScroll(page);
         await smallTargets(hogar, 'Tipi titular', small);
 

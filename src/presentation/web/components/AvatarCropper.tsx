@@ -16,6 +16,7 @@ import { createMediaApi, MediaApiError } from '../media-api.ts';
 import { userAvatarProblemMessage, UserAvatarApiError, type UserAvatarApi } from '../user-avatar-api.ts';
 import { mediaProblemMessage, PHOTO_ACCEPT } from '../media-view.ts';
 import { StatusBubble } from './StatusBubble.tsx';
+import { validatePhotoDimensions, validatePhotoFile } from '../pet-photo-create.ts';
 
 const PREVIEW_SIZE = 256;
 
@@ -25,6 +26,8 @@ export interface AvatarCropperViewProps {
   readonly busy: boolean;
   readonly error: string | null;
   readonly previewSize: number;
+  /** 022 (#154): prefijo de los ids (`<prefijo>-file`, `-crop-help`, `-error`); por defecto `avatar` (ficha). El alta usa otro para no chocar con la edicion. */
+  readonly idPrefix?: string;
   /** Mensaje de estado para lectores de pantalla (región `role="status"` montada siempre). */
   readonly status?: string;
   /** Acercar o alejar con botones (equivalente a las teclas + y -). */
@@ -48,23 +51,25 @@ export interface AvatarCropperViewProps {
 
 export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
   const { hasAvatar, hasImage, busy, error, previewSize } = props;
+  const prefix = props.idPrefix ?? 'avatar';
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
       <p role="status" className="sr-only">
         {props.status ?? ''}
       </p>
       {error === null ? null : (
-        <StatusBubble variant="error">
+        <StatusBubble variant="error" id={`${prefix}-error`}>
           {error}
         </StatusBubble>
       )}
       <div className="flex flex-col gap-1">
-        <label htmlFor="avatar-file" className="text-sm font-medium text-slate-800">
+        <label htmlFor={`${prefix}-file`} className="text-sm font-medium text-slate-800">
           Elegir una foto (JPEG, PNG o WebP)
         </label>
         <input
-          id="avatar-file"
+          id={`${prefix}-file`}
           type="file"
+          {...(error === null ? {} : { 'aria-invalid': true, 'aria-describedby': `${prefix}-error` })}
           accept={PHOTO_ACCEPT}
           disabled={busy}
           onChange={(e) => {
@@ -82,7 +87,7 @@ export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
             role="img"
             aria-label="Vista previa circular del recorte de la foto de perfil"
             tabIndex={0}
-            aria-describedby="avatar-crop-help"
+            aria-describedby={`${prefix}-crop-help`}
             onKeyDown={props.onKeyDown}
             onPointerDown={props.onPointerDown}
             onPointerMove={props.onPointerMove}
@@ -92,7 +97,7 @@ export function AvatarCropperView(props: AvatarCropperViewProps): JSX.Element {
           >
             <canvas ref={props.canvasRef} width={previewSize} height={previewSize} style={{ width: '100%', height: '100%' }} />
           </div>
-          <p id="avatar-crop-help" className="text-sm text-text-muted">Flechas para mover, + y - para acercar o alejar; también puedes arrastrar la foto.</p>
+          <p id={`${prefix}-crop-help`} className="text-sm text-text-muted">Flechas para mover, + y - para acercar o alejar; también puedes arrastrar la foto.</p>
           <div className="flex flex-wrap gap-2">
             {props.onZoom === undefined ? null : (
               <>
@@ -179,10 +184,16 @@ export interface AvatarEditorCoreProps {
   readonly messageOf: (error: unknown) => string;
   /** 020 (T2775): pide confirmación antes de retirar y rotula el control «Eliminar foto» (solo «Mi cuenta»). */
   readonly confirmRemove?: boolean;
+  /** 022 (#154, alta): valida tipo, peso (2 MiB) y lado minimo (64 px) ANTES de recortar, con los textos de `pet-photo-create.ts`. La ficha no lo usa. */
+  readonly validateBeforeCrop?: boolean;
+  /** 022 (#154): prefijo de ids del selector (ver `AvatarCropperViewProps.idPrefix`). */
+  readonly idPrefix?: string;
+  /** 022 (#154): se llama con el archivo aceptado (para mostrar su nombre en el resumen). */
+  readonly onFileAccepted?: (file: File) => void;
 }
 
 /** Contenedor: sesión de recorte (imagen decodificada, zoom y centro), exportación 512×512 y subida o retirada, inyectadas por quien lo usa. */
-export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, onChanged, messageOf, confirmRemove = false }: AvatarEditorCoreProps): JSX.Element {
+export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, onChanged, messageOf, confirmRemove = false, validateBeforeCrop = false, idPrefix, onFileAccepted }: AvatarEditorCoreProps): JSX.Element {
   const [confirming, setConfirming] = useState(false);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [crop, setCrop] = useState<CropState | null>(null);
@@ -192,6 +203,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
   const [restoreFocus, setRestoreFocus] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const fileInput = (): HTMLElement | null => (idPrefix === undefined ? document.getElementById('avatar-file') : document.getElementById(`${idPrefix}-file`));
   const size: ImageSize | null = bitmap === null ? null : { width: bitmap.width, height: bitmap.height };
 
   useEffect(() => {
@@ -205,7 +217,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
   // 2.4.3: al cerrar el editor o quitar la foto los botones se desmontan; el foco vuelve al selector de archivo (o al título del panel, con tabindex -1).
   useEffect(() => {
     if (!restoreFocus || busy) return;
-    const target = document.getElementById('avatar-file') ?? document.getElementById('avatar-title');
+    const target = fileInput() ?? document.getElementById('avatar-title');
     if (target !== null && target.tabIndex < 0 && target.getAttribute('tabindex') === null) target.setAttribute('tabindex', '-1');
     target?.focus();
     setRestoreFocus(false);
@@ -216,7 +228,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
     setCrop(null);
   }, []);
   const cancel = (): void => {
-    const input = document.getElementById('avatar-file');
+    const input = fileInput();
     if (input instanceof HTMLInputElement) input.value = '';
     reset();
     setStatus('');
@@ -226,8 +238,24 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
   const choose = async (file: File | null): Promise<void> => {
     setError(null);
     if (file === null) return reset();
+    if (validateBeforeCrop) {
+      const rejected = validatePhotoFile(file);
+      if (rejected !== null) {
+        reset();
+        setError(rejected);
+        return;
+      }
+    }
     try {
       const decoded = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const tooSmall = validateBeforeCrop ? validatePhotoDimensions({ width: decoded.width, height: decoded.height }) : null;
+      if (tooSmall !== null) {
+        decoded.close();
+        reset();
+        setError(tooSmall);
+        return;
+      }
+      onFileAccepted?.(file);
       setBitmap(decoded);
       setCrop(initialCrop({ width: decoded.width, height: decoded.height }));
     } catch {
@@ -281,6 +309,7 @@ export function AvatarEditorCore({ avatarVersion, upload, remove: removeAvatar, 
       busy={busy}
       error={error}
       previewSize={PREVIEW_SIZE}
+      {...(idPrefix === undefined ? {} : { idPrefix })}
       status={status}
       onZoom={(key) => {
         if (size === null || crop === null) return;

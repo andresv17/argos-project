@@ -35,14 +35,10 @@ const render = (overrides: Partial<SceneConsentViewProps> = {}): string =>
       step: 'ASK',
       accepted: false,
       busy: false,
-      confirmRevoke: false,
       error: null,
       onAccept: noop,
       onGrant: noop,
       onDecline: noop,
-      onAskRevoke: noop,
-      onConfirmRevoke: noop,
-      onCancelRevoke: noop,
       onReload: noop,
       ...overrides,
     }),
@@ -106,7 +102,8 @@ describe('T949 contenido final del aviso (REQ-ESC6-026, REQ-ESC6-028)', () => {
     expect(all).toMatch(/personas/i);
     expect(all).toMatch(/6 horas/);
     expect(all).toMatch(/14 días/);
-    expect(all).toMatch(/Retirar consentimiento y borrar imágenes de la escena/);
+    expect(all).toMatch(/Mi perfil › Inteligencia artificial/);
+    expect(all).not.toMatch(/Retirar consentimiento y borrar imágenes de la escena/); // el botón ya no existe (E1)
   });
 
   it('[REQ-ESC6-028] no afirma datos sin fuente: retención, borrado, región exacta del modelo y SLA siguen declarados como pendientes o remitidos al proveedor', () => {

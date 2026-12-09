@@ -92,6 +92,21 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/confirm', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/cancel-execution', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/disputes/{disputeId}/close-moot', access: OPERATIONS },
+  // 022 (suggestions 0.2.0 APPROVED, Neo 2026-12-08, D1): las 12 operaciones de gestion de sugerencias son solo PLATFORM_ADMIN = SUPER_ADMIN de 011 (mapeo derivado por /architect, a confirmar por Neo); otro rol de administracion recibe 403 ERR-SUG-ADMIN-FORBIDDEN (ver admin-gate.ts).
+  { method: 'GET', path: '/api/admin/suggestions', access: SUPER_ONLY },
+  { method: 'GET', path: '/api/admin/suggestions/{groupId}', access: SUPER_ONLY },
+  { method: 'PATCH', path: '/api/admin/suggestions/{groupId}', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/{groupId}/merge', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/items/{suggestionId}/move', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/cleanup', access: SUPER_ONLY }, // 022 (suggestions 0.3.0): limpieza de la bandeja
+  // 022 (T3314): personajes de presentacion y cabecera de sugerencias.
+  { method: 'GET', path: '/api/admin/suggestions/operators', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/operators', access: SUPER_ONLY },
+  { method: 'PATCH', path: '/api/admin/suggestions/operators/{operatorId}', access: SUPER_ONLY },
+  { method: 'DELETE', path: '/api/admin/suggestions/operators/{operatorId}', access: SUPER_ONLY },
+  { method: 'PUT', path: '/api/admin/suggestions/operators/{operatorId}/photo', access: SUPER_ONLY },
+  { method: 'GET', path: '/api/admin/suggestions/header', access: SUPER_ONLY },
+  { method: 'PUT', path: '/api/admin/suggestions/header/photo', access: SUPER_ONLY },
 ];
 
 /** Resultado de consultar el registro para una ruta montada. */

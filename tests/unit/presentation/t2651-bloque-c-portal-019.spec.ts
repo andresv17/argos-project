@@ -22,7 +22,7 @@ const render = (el: Parameters<typeof renderToStaticMarkup>[0]): string => rende
 
 describe('T2651 cabecera con degradado y burbujas [REQ-SEC19-001]', () => {
   it('[REQ-SEC19-001] PortalHero pinta h1 (el de la pantalla), burbuja lime y descripcion', () => {
-    const html = render(h(PortalHero, { heading: h('h1', { className: HERO_TITLE }, 'Tipis'), bubble: h('span', { className: HERO_BUBBLE }, 'Comunidad'), description: 'Texto' }));
+    const html = render(h(PortalHero, { heading: h('h1', { className: HERO_TITLE }, 'Manadas'), bubble: h('span', { className: HERO_BUBBLE }, 'Comunidad'), description: 'Texto' }));
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toContain('bg-hero-gradient-radial');
     expect(html).toContain('bg-lime');
@@ -35,7 +35,7 @@ describe('T2651 cabecera con degradado y burbujas [REQ-SEC19-001]', () => {
     expect(page('BackupPage')).toMatch(/name="shield-check"/);
   });
   it('las seis pantallas empiezan con «Volver» (posicion unica) y conservan su h1 real', () => {
-    for (const [file, h1] of [['HouseholdsPage', 'Tipis'], ['BackupPage', 'Respaldo'], ['AccountPage', 'Perfil'], ['SolicitudesPage', 'Solicitudes']] as const) {
+    for (const [file, h1] of [['HouseholdsPage', '{HP.p}'], ['BackupPage', 'Respaldo'], ['AccountPage', 'Perfil'], ['SolicitudesPage', 'Solicitudes']] as const) {
       const text = page(file);
       expect(text, file).toContain('<BackLink to="/">Volver a Mascotas</BackLink>');
       expect(text, file).toContain(`>${h1}</h1>`);
@@ -50,10 +50,10 @@ describe('T2651 Hogares: escena intacta y formulario oscuro [REQ-MAS19-003]', ()
     expect(page('HouseholdsPage').match(/<HomeScene\b/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(page('PetsPage')).not.toMatch(/HomeScene/);
   });
-  it('el aviso de invitaciones es una tarjeta de vidrio sin region live y sin Tipis no pinta nada', () => {
+  it('el aviso de invitaciones es una tarjeta de vidrio sin region live y sin Manadas no pinta nada', () => {
     expect(render(h(TipiInvitationsNotice, { count: 0 }))).toBe('');
     const html = render(h(TipiInvitationsNotice, { count: 2 }));
-    expect(html).toContain('Invitaciones de Tipi');
+    expect(html).toContain('Invitaciones de Manada');
     expect(html).toContain('href="/solicitudes#tipi"');
     expect(html).not.toMatch(/aria-live|role="status"/);
   });

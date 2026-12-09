@@ -3,7 +3,7 @@
 #
 # Uso:
 #   bash scripts/compile-contracts.sh                      feature 002 por defecto (override: ARGOS_FEATURE=NNN), salida en src/generated/
-#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017|020|021  elige la feature cuyos contratos se compilan
+#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017|020|021|022  elige la feature cuyos contratos se compilan
 #   bash scripts/compile-contracts.sh --contracts DIR      (solo 004, pruebas) lee los contratos de DIR en vez de <feature>/contracts
 #   bash scripts/compile-contracts.sh --out DIR            escribe en DIR en vez del destino por defecto (pruebas, comparaciones)
 #
@@ -70,6 +70,8 @@
 # Feature 020 (T2705/T2709): compila contracts/ incremental de la 020 SIN lo que depende de Q20-01 (scene-eligibility, emergency-photo, invite-by-email y los cuatro OpenAPI; el catálogo de 1 código ERR-SCENE-NO-PETS es una LISTA y se normaliza al mapa del generador) a <out>/v42/ (nunca v31, v33..v41, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..017 + 020 (duplicados prohibidos) y toma de 012 solo los esquemas que 020 cita para resolver $ref. Los contratos de origen no se tocan.
 # Feature 021 (T3111, enmienda de NFR-021-005 por H-M021q-02 opción 1): compila contracts/ incremental de la 021 (terms-acceptance, avatar-focus, admin-profile y admin-credentials; errors/*.json) a <out>/v43/ (nunca v31, v33..v42, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + 021 (los catálogos de 020 y 021 son listas; duplicados prohibidos), toma de 004/012/017/020 solo los esquemas que 021 cita para resolver $ref y exige que todo 4xx/5xx cite un ERR-* del catálogo fusionado. Los contratos de origen no se tocan.
 #
+# Feature 022 (T3263 y T3303, Bloques E y F): compila los contratos ai-assistant 0.1.0 y suggestions 0.1.0 (APPROVED por Neo, T3262 y T3301) a <out>/v44/ (nunca v31, v33..v43, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + los ERR-AI-* de info.x-sdd-error-catalog (duplicados prohibidos; `inherited` debe existir en la unión) y rechaza compilar un contrato que no esté APPROVED/LOCKED.
+#
 # Salida: 0 = compilado; 1 = falta un contrato o falla el generador; 2 = uso inválido o feature desconocida.
 set -euo pipefail
 
@@ -80,7 +82,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020 o 021)" >&2
+        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021 o 022)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -125,8 +127,9 @@ case "$FEATURE" in
   017) FEATURE_DIR="specs/017-pulido-post-pruebas-reales" ;;
   020) FEATURE_DIR="specs/020-pulido-ux-qr-localizacion" ;;
   021) FEATURE_DIR="specs/021-fotos-invitaciones-pulido-residual" ;;
+  022) FEATURE_DIR="specs/022-integracion-llm-ia-pulido" ;;
   *)
-    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021)" >&2
+    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022)" >&2
     exit 2
     ;;
 esac
@@ -144,6 +147,20 @@ echo "[SDD Contract Compiler] Verificando existencia de contratos en $CONTRACTS_
 if [[ "$FEATURE" == "003" ]]; then
   CONTRACT_FILES=(
     "openapi/ops.openapi.yaml"
+  )
+elif [[ "$FEATURE" == "022" ]]; then
+  # T3263/T3303: ai-assistant 0.1.0 y suggestions 0.1.0 (APPROVED); sus ERR-* viajan en info.x-sdd-error-catalog del OpenAPI.
+  CONTRACT_FILES=(
+    "openapi/ai-assistant.openapi.yaml"
+    "openapi/suggestions-0.1.0.openapi.yaml"
+    "openapi/suggestions-0.2.0.openapi.yaml"
+    "openapi/suggestions-0.3.0.openapi.yaml"
+    "openapi/suggestions-0.4.0.openapi.yaml"
+    "openapi/suggestions-0.5.0.openapi.yaml"
+    "openapi/ai-assistant-0.3.0.openapi.yaml"
+    "openapi/ai-assistant-0.4.0.openapi.yaml"
+    "openapi/ai-consent-0.2.0.openapi.yaml" # 0.2.0 (APPROVED) reemplaza a 0.1.0 en la compilacion: mismos operationIds (getAiConsent, grantAiConsent, withdrawAiConsent) y AiConsent + N/D; 0.1.0 queda en disco como historial
+    "openapi/suggestions-0.6.0.openapi.yaml"
   )
 elif [[ "$FEATURE" == "021" ]]; then
   # T3111 (NFR-021-005 enmendado): los cuatro esquemas/OpenAPI incrementales de la 021 y sus catálogos (errors/*.json, se validan todos en la fusión).
@@ -1966,6 +1983,222 @@ JS
   exit 0
 fi
 
+if [[ "$FEATURE" == "022" ]]; then
+  # T3263/T3303 (REQ-IAD22-001, REQ-SUG22-001): compila ai-assistant 0.1.0 (APPROVED, T3262) y suggestions 0.1.0 (APPROVED, T3301) a <out>/v44. about-cache (DRAFT) no se compila hasta su aprobación.
+  OUT_DIR="${OUT_DIR:-src/generated}"
+  case "${OUT_DIR%/}" in
+    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/catalogs|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs")
+      echo "[ERROR] La 022 no puede escribir sobre artefactos de la 002..021 ($OUT_DIR); destino admitido: src/generated/ (raíz) o un directorio ajeno" >&2
+      exit 2
+      ;;
+  esac
+  INHERITED_DIRS=(
+    "specs/004-catalogos-registros-archivos/contracts"
+    "specs/005-album-archivos-clinicos/contracts"
+    "specs/006-escena-hogar-pixel-art/contracts"
+    "specs/009-aprobacion-admin-correo/contracts"
+    "specs/010-tipi-identidad-legal-borde/contracts"
+    "specs/011-pulido-portal-hogares-admin/contracts"
+    "specs/012-multiduenio-microchip-cuidador/contracts"
+    "specs/015-invitaciones-cuidador-qr-admin/contracts"
+    "specs/016-centro-notificaciones-tipi/contracts"
+    "specs/017-pulido-post-pruebas-reales/contracts"
+    "specs/020-pulido-ux-qr-localizacion/contracts"
+  )
+  for inherited_dir in "${INHERITED_DIRS[@]}"; do
+    if [[ ! -d "$inherited_dir" ]]; then
+      echo "[ERROR] La 022 hereda de 004..020 y falta $inherited_dir" >&2
+      exit 1
+    fi
+  done
+  STAGE_DIR="$(mktemp -d)"
+  trap 'rm -rf "$STAGE_DIR"' EXIT
+  echo "[SDD Contract Compiler] Fusionando catálogos 004..020 + 022 y preparando ensayo (feature 022)..."
+  SDD_INHERITED="$(IFS=:; echo "${INHERITED_DIRS[*]}")" SDD_C22="$CONTRACTS_DIR" SDD_STAGE="$STAGE_DIR" node --input-type=module - <<'JS'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+
+// T3263: el catálogo ERR-AI-* vive en info.x-sdd-error-catalog del OpenAPI (mapa código->entrada, ya en la forma del generador salvo invariantRef); los de 020 son LISTAS y se normalizan.
+const { SDD_INHERITED: inherited, SDD_C22: c22, SDD_STAGE: stage } = process.env;
+const dirs = inherited.split(':');
+const c4 = dirs[0];
+const die = (message) => {
+  console.error(`[ERROR] ${message}`);
+  process.exit(1);
+};
+const readJson = (path) => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    return die(`no se pudo leer ${path}: ${e.message}`);
+  }
+};
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const STATUS = new Set(['DRAFT', 'REVIEW', 'APPROVED', 'LOCKED']);
+const metaOk = (meta) => meta && SEMVER.test(meta.version ?? '') && STATUS.has(meta.status) && Array.isArray(meta.traceability) && meta.traceability.length > 0;
+const SCHEMA_BASE = 'https://argos.local/contracts/schemas/';
+const CODE_SHAPE = /^ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
+const normalizeEntry = (entry) => ({
+  type: `urn:argos:error:${entry.code}`,
+  status: entry.http_status,
+  title: entry.title,
+  invariantRef: entry.traceability.find((id) => id.startsWith('INV-')) ?? entry.traceability[0],
+  detailTemplate: entry.detailTemplate,
+  requirementRef: entry.traceability.join(', '),
+});
+const union = {};
+for (const dir of dirs) {
+  const raw = readJson(join(dir, 'errors/error-catalog.json')).errors ?? die(`el catálogo de ${dir} no declara "errors"`);
+  const entries = Array.isArray(raw) ? Object.fromEntries(raw.map((entry) => [entry.code, normalizeEntry(entry)])) : raw;
+  for (const code of Object.keys(entries)) {
+    if (code in union) die(`código de error duplicado en los catálogos heredados (${dir}): ${code}`);
+    union[code] = entries[code];
+  }
+}
+
+// T3303: tres documentos incrementales (ai-assistant 0.1.0, suggestions 0.1.0 y su enmienda aditiva 0.2.0), todos APPROVED/LOCKED. ai-assistant-0.2.0, about-cache y las enmiendas de admin (DRAFT) no se compilan.
+const FILES = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml', 'openapi/ai-assistant-0.4.0.openapi.yaml', 'openapi/ai-consent-0.2.0.openapi.yaml', 'openapi/suggestions-0.6.0.openapi.yaml'];
+const loaded = FILES.map((file) => {
+  const raw = readFileSync(join(c22, file), 'utf8');
+  if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${file}: sin x-sdd-metadata ni traceability`);
+  let doc;
+  try {
+    doc = parseYaml(raw);
+  } catch (e) {
+    return die(`${file} mal formado: ${e.message}`);
+  }
+  const m = doc.info?.['x-sdd-metadata'];
+  if (!metaOk(m)) die(`${file}: x-sdd-metadata inválido`);
+  if (m.status !== 'APPROVED' && m.status !== 'LOCKED') die(`${file} ${m.version} está ${m.status}: solo se compila APPROVED o LOCKED`);
+  return { file, api: doc, meta: m };
+});
+const meta = loaded[0].meta;
+
+// Catálogo propio (ERR-AI-*, ERR-SUG-*) más los heredados que declara cada documento.
+const e22 = {};
+for (const { file, api: doc } of loaded) {
+  const own = doc.info['x-sdd-error-catalog'] ?? die(`${file}: falta info.x-sdd-error-catalog`);
+  const before = Object.keys(e22).length;
+  for (const [code, entry] of Object.entries(own.errors ?? {})) {
+    if (!CODE_SHAPE.test(code)) die(`código de error con forma inválida: ${code}`);
+    if (code in union || code in e22) die(`código de error de la 022 duplicado: ${code}`);
+    // T3443 (E1): suggestions 0.6.0 declara `detail` (sin `type` ni `requirementRef`): se normaliza a la forma del generador con la trazabilidad del propio documento.
+    const norm = { ...entry, type: entry.type ?? `urn:argos:error:${code}`, detailTemplate: entry.detailTemplate ?? entry.detail, requirementRef: entry.requirementRef ?? (doc.info['x-sdd-metadata']?.traceability ?? []).join(', ') };
+    if (!Number.isInteger(norm.status) || typeof norm.title !== 'string' || typeof norm.detailTemplate !== 'string' || typeof norm.requirementRef !== 'string' || norm.requirementRef === '') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
+    e22[code] = { type: norm.type, status: norm.status, title: norm.title, invariantRef: norm.requirementRef.split(',')[0].trim(), detailTemplate: norm.detailTemplate, requirementRef: norm.requirementRef };
+  }
+  // 0.4.0 (T3420): una enmienda aditiva sin errores propios es valida si hereda al menos uno (solo `publicDescription`, que reutiliza ERR-SCHEMA-VALIDATION-FAILED / ERR-SUG-ADMIN-FORBIDDEN).
+  if (Object.keys(e22).length === before && (own.inherited ?? []).length === 0) die(`${file} no declara ningún código de error propio ni hereda ninguno`);
+  for (const code of own.inherited ?? []) if (!(code in union) && !(code in e22)) die(`${file} hereda ${code}, que no existe en 004..020 ni en documentos previos de la 022`);
+}
+const allCodes = new Set([...Object.keys(union), ...Object.keys(e22)]);
+mkdirSync(join(stage, 'errors'), { recursive: true });
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged022', 'x-sdd-metadata': { version: '0.1.0', status: 'DRAFT', traceability: ['REQ-IAD22-001'] }, errors: { ...union, ...e22 } }, null, 2));
+
+// Esquemas: solo los de la 004 (ProblemDetails/common); la 022 no define esquemas JSON propios. Máquinas: ninguna.
+mkdirSync(join(stage, 'schemas'), { recursive: true });
+cpSync(join(c4, 'schemas'), join(stage, 'schemas'), { recursive: true });
+mkdirSync(join(stage, 'state-machines'), { recursive: true });
+
+// OpenAPI: todo 4xx/5xx referencia una respuesta común local con ERR-* citado, o cita un ERR-* del catálogo fusionado, o es ProblemDetails/uniforme.
+mkdirSync(join(stage, 'openapi'), { recursive: true });
+const opIds = new Set();
+let errorResponses = 0;
+for (const { api } of loaded) for (const [route, item] of Object.entries(api.paths ?? {})) {
+  for (const [method, op] of Object.entries(item)) {
+    if (typeof op !== 'object' || op === null || Array.isArray(op) || !op.responses) continue;
+    if (op['x-sdd-change'] === 'MODIFIED') continue; // T3443: operacion documental de una enmienda aprobada; su cambio de esquema se aplica abajo con x-sdd-schema-patch (los archivos APPROVED no se editan)
+    if (op.operationId) {
+      if (opIds.has(op.operationId)) die(`operationId duplicado: ${op.operationId}`);
+      opIds.add(op.operationId);
+    }
+    for (const [status, resp0] of Object.entries(op.responses)) {
+      if (!/^[45]\d\d$/.test(status)) continue;
+      errorResponses += 1;
+      const localName = typeof resp0.$ref === 'string' && resp0.$ref.startsWith('#/components/responses/') ? resp0.$ref.slice('#/components/responses/'.length) : null;
+      const resp = localName !== null ? (api.components?.responses?.[localName] ?? die(`${method.toUpperCase()} ${route} ${status}: respuesta común ${localName} inexistente`)) : resp0;
+      const description = String(resp.description ?? '');
+      const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
+      if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description)) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
+      for (const code of cited) if (!allCodes.has(code)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..020 + 022`);
+    }
+  }
+}
+const refTargets = (node, out) => {
+  if (Array.isArray(node)) node.forEach((n) => refTargets(n, out));
+  else if (node !== null && typeof node === 'object') {
+    if (typeof node.$ref === 'string' && node.$ref.startsWith(SCHEMA_BASE)) out.add(node.$ref.slice(SCHEMA_BASE.length));
+    for (const v of Object.values(node)) refTargets(v, out);
+  }
+};
+const targets = new Set();
+for (const { api } of loaded) refTargets(api, targets);
+for (const target of targets) {
+  const [name, pointer = ''] = target.split('#');
+  let cur = readJson(join(c4, 'schemas', name));
+  for (const seg of pointer.split('/').filter(Boolean)) cur = cur?.[seg];
+  if (cur === undefined) die(`$ref no resoluble ${SCHEMA_BASE}${target}`);
+}
+// Fusión: rutas y nombres de componentes no pueden repetirse salvo que sean idénticos (ArgosRequest, Unauthenticated, sessionCookie).
+const api = loaded[0].api;
+const mergedPaths = {};
+const mergedComponents = {};
+const mergedTags = [];
+for (const { file, api: doc } of loaded) {
+  for (const [route, item] of Object.entries(doc.paths ?? {})) {
+    // T3443 (E1): una operacion `x-sdd-change: MODIFIED` sobre una ruta ya definida es documental; el cambio se integra en el esquema base (como 0.5.0). Si la ruta ya existe solo se admiten operaciones MODIFIED.
+    if (route in mergedPaths) {
+      const onlyModified = Object.values(item).every((op) => op !== null && typeof op === 'object' && op['x-sdd-change'] === 'MODIFIED');
+      if (!onlyModified) die(`ruta duplicada entre documentos de la 022: ${route} (${file})`);
+      continue;
+    }
+    mergedPaths[route] = item;
+  }
+  for (const [kind, group] of Object.entries(doc.components ?? {})) {
+    mergedComponents[kind] ??= {};
+    for (const [name, def] of Object.entries(group)) {
+      const norm = (d) => JSON.stringify(kind === 'securitySchemes' || kind === 'responses' ? { ...d, description: undefined } : d);  // T3443: la descripcion de una respuesta comun (Problem) puede variar por documento
+      if (name in mergedComponents[kind] && norm(mergedComponents[kind][name]) !== norm(def)) die(`componente ${kind}.${name} difiere entre documentos de la 022 (${file})`);
+      mergedComponents[kind][name] = def;
+    }
+  }
+  for (const tag of doc.tags ?? []) if (!mergedTags.some((t) => t.name === tag.name)) mergedTags.push(tag);
+}
+// T3443 (E1): aplica los x-sdd-schema-patch de las enmiendas aprobadas (info u operacion) sobre los esquemas base SIN editar los archivos APPROVED: add_properties (solo si falta) y deprecate_properties.
+const applyPatches = (patches) => {
+  for (const [schemaName, patch] of Object.entries(patches ?? {})) {
+    const target = mergedComponents.schemas?.[schemaName] ?? die(`x-sdd-schema-patch: el esquema ${schemaName} no existe`);
+    for (const [prop, def] of Object.entries(patch.add_properties ?? {})) {
+      target.properties ??= {};
+      if (!(prop in target.properties)) target.properties[prop] = def;
+    }
+    for (const prop of patch.deprecate_properties ?? []) {
+      if (!(target.properties && prop in target.properties)) die(`x-sdd-schema-patch: ${schemaName}.${prop} no existe`);
+      target.properties[prop] = { ...target.properties[prop], deprecated: true };
+    }
+  }
+};
+for (const { api: doc } of loaded) {
+  applyPatches(doc.info?.['x-sdd-schema-patch']);
+  for (const item of Object.values(doc.paths ?? {})) for (const op of Object.values(item)) if (op !== null && typeof op === 'object') applyPatches(op['x-sdd-schema-patch']);
+}
+const merged = { openapi: '3.1.0', jsonSchemaDialect: api.jsonSchemaDialect, info: { title: 'Argos API - contratos de la feature 022', version: meta.version, 'x-sdd-metadata': { version: '0.1.0', status: 'DRAFT', traceability: ['REQ-IAD22-001', 'REQ-SUG22-001'] } }, servers: api.servers, security: api.security, tags: mergedTags, paths: mergedPaths, components: mergedComponents };
+merged.components.parameters ??= {};
+merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'header', required: true, description: 'Marca anti-CSRF común a todas las features.', schema: { type: 'string', const: '1' } };
+writeFileSync(join(stage, 'openapi/feature-022.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
+console.log(`[SDD Contract Compiler] Catálogos fusionados 004..020: ${Object.keys(union).length} + ${Object.keys(e22).length} (022) = ${Object.keys(union).length + Object.keys(e22).length} códigos; ${errorResponses} respuestas de error del OpenAPI 022 validadas`);
+JS
+  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v44 (feature 022)..."
+  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/v44"
+  if [[ -n "$(git diff --stat -- src/generated/api 2>/dev/null)" ]]; then
+    echo "[ERROR] La compilación de la 022 modificó src/generated/api (INV-ARCH-003)" >&2
+    exit 1
+  fi
+  echo "[SDD Contract Compiler] git diff --stat -- src/generated/api vacío: OK"
+  exit 0
+fi
+
 CODEGEN_ARGS=( --contracts "$CONTRACTS_DIR")
 if [[ -n "$OUT_DIR" ]]; then
   CODEGEN_ARGS+=(--out "$OUT_DIR")
@@ -1977,14 +2210,14 @@ fi
 TARGET_DIR="${OUT_DIR:-src/generated}"
 KEEP_DIR="$(mktemp -d)"
 trap 'rm -rf "$KEEP_DIR"' EXIT
-for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43; do
+for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44; do
   if [[ -d "$TARGET_DIR/$foreign" ]]; then
     mv "$TARGET_DIR/$foreign" "$KEEP_DIR/$foreign"
   fi
 done
 restore_foreign() {
   mkdir -p "$TARGET_DIR"
-  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43; do
+  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44; do
     if [[ -d "$KEEP_DIR/$foreign" ]]; then
       rm -rf "${TARGET_DIR:?}/$foreign"
       mv "$KEEP_DIR/$foreign" "$TARGET_DIR/$foreign"

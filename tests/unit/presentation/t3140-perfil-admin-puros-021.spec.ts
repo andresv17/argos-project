@@ -100,7 +100,7 @@ describe('T3141 profile-api (solo /api/admin/*, X-Argos-Request, sin identificad
     expect((calls[0]!.init.headers as Record<string, string>)['X-Argos-Request']).toBeUndefined();
     expect(String(calls[1]!.init.body)).not.toMatch(/adminId/);
     stub(ok(wire)); // sin ETag: no es una respuesta valida
-    expect(await getOwnProfile()).toEqual({ kind: 'FAILED' });
+    expect(await getOwnProfile()).toMatchObject({ kind: 'FAILED', cause: 'ETAG_INVALID' }); // 022 T3212: FAILED conserva status y causa
   });
 
   it('traduce 401/404 plano, 403 (con y sin cambio obligatorio), 412, 413, 415, 422, 428, 429 y fallo de red', async () => {

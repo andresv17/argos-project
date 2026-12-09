@@ -57,6 +57,8 @@ const ALLOWED: Readonly<Record<string, { readonly max: number; readonly why: str
   'web/components/PetCards.tsx': { max: 3, why: WHY.C },
   'web/components/PetDashboard.tsx': { max: 1, why: WHY.C },
   'web/components/PetForm.tsx': { max: 4, why: WHY.B },
+  // 022 (T3223, #154): región viva sr-only de estado del selector de foto del alta (sati-022-T3221 §Accesibilidad); no es una burbuja de mensaje.
+  'web/components/PetPhotoPicker.tsx': { max: 1, why: WHY.A },
   'web/components/PetSubsetSelector.tsx': { max: 1, why: WHY.A },
   'web/components/PetsRevocationConfirm.tsx': { max: 1, why: WHY.C },
   'web/components/PhotoAlbum.tsx': { max: 4, why: WHY.A },

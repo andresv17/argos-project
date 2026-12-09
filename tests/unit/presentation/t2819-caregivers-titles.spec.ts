@@ -8,11 +8,11 @@ const panel = readFileSync('src/presentation/web/components/CarePanel.tsx', 'utf
 
 describe('T2819 títulos de Cuidadores', () => {
   it('[REQ-CLI20-008] textos literales de Neo', () => {
-    expect(care.CARE_ACCESS_TITLE).toBe('Cuidadores registrados en tu tipi');
+    expect(care.CARE_ACCESS_TITLE).toBe('Cuidadores registrados en tu Manada');
     expect(care.CARE_ACCESS_SUBTITLE).toBe('Qué puede hacer cada cuidador');
     expect(links.CARE_LINKS_TITLE).toBe('Enlaces temporales para cuidadores no registrados');
-    expect(care.CARE_ACCESS_INFOTIP).toBe('El cuidador debe tener cuenta creada en la plataforma y haber sido agregado antes al Tipi con rol Cuidador.');
-    expect(care.CARE_ACCESS_REQUIREMENT).toBe('Para dar acceso, el cuidador debe ser miembro activo de un Tipi con rol Cuidador y tener esta mascota asignada.');
+    expect(care.CARE_ACCESS_INFOTIP).toBe('El cuidador debe tener cuenta creada en la plataforma y haber sido agregado antes a la Manada con rol Cuidador.');
+    expect(care.CARE_ACCESS_REQUIREMENT).toBe('Para dar acceso, el cuidador debe ser miembro activo de una Manada con rol Cuidador y tener esta mascota asignada.');
   });
   it('[REQ-CLI20-008] la tarjeta usa el subtítulo como línea y el InfoTip acompaña al aviso', () => {
     expect(panel).toMatch(/title=\{CARE_ACCESS_TITLE\} line=\{CARE_ACCESS_SUBTITLE\}/);

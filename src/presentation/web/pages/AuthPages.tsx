@@ -4,7 +4,7 @@
  * contraseña nueva (INV-AUTH2-001) con confirmación y correo opcional; el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
- * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD
+ * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { BackLink } from '../components/BackNav.tsx';
@@ -16,6 +16,8 @@ import { PublicStatsBlock } from '../components/PublicStatsBlock.tsx';
 import { usePublicStats } from '../use-public-stats.ts';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter.tsx';
 import { CheckboxField, FormError, PasswordField, TextField } from '../components/Field.tsx';
+import { AiNoticeText } from '../components/AiNoticePanel.tsx';
+import { AI_CHECKBOX_LABEL, AI_CHECKBOX_LINK, registerAiFields } from '../ai-consent-view.ts';
 import { GOOGLE_START_PATH } from '../google-login.ts';
 import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
@@ -37,7 +39,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
           <div className="absolute inset-0">
             <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
           </div>
-          <div className="relative z-10 flex w-full flex-col justify-between p-16">
+          <div className="relative z-10 flex w-full flex-col justify-start p-16">
             <div className="flex items-center gap-2">
               <h1 className="flex items-center">
                 {/* D-A de Neo: el logo Tipi es siempre la imagen SVG (nombre accesible «Tipi», T1911). */}
@@ -45,7 +47,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
               </h1>
               <BetaBadge tone="dark" />
             </div>
-            <div className="space-y-6">
+            <div className="mt-24 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 backdrop-blur-md">
                 <Icon name="stars" className="h-5 w-5 text-lime" />
                 <span className="text-xs font-semibold tracking-widest text-white/80">Seguimiento y bienestar animal</span>
@@ -57,7 +59,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
               </p>
               <p className="max-w-md text-lg font-medium leading-relaxed text-white/60">Únete a la plataforma de seguimiento y bienestar de tus mascotas</p>
             </div>
-            <div className="flex items-center gap-4">{aside}</div>
+            <div className="mt-auto flex items-center gap-4 pt-8">{aside}</div>
           </div>
           <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-lime/10 blur-[100px]" />
         </div>
@@ -282,6 +284,38 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
   );
 }
 
+/** Leyenda de campos obligatorios (Neo, 022): explica el asterisco «*» de las etiquetas. */
+export const REQUIRED_LEGEND = 'Los campos marcados con * son obligatorios.';
+export function RequiredLegend(): JSX.Element {
+  return <p className="text-sm text-slate-700">{REQUIRED_LEGEND}</p>;
+}
+
+/**
+ * Casilla ÚNICA de IA del alta (022, E1, T3441; `ai-notice-unified.md` §2): nunca premarcada, separada de Términos y Condiciones; no marcarla NO impide registrarse. «Ver aviso» muestra el aviso `ai-1` en el mismo formulario.
+ * Solo viaja `aiConsentAccepted: true` + `aiNoticeVersion` cuando está marcada.
+ */
+export function AiConsentField({ id, checked, onChange }: { readonly id: string; readonly checked: boolean; readonly onChange: (checked: boolean) => void }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="grid gap-2">
+      <CheckboxField
+        id={id}
+        label={AI_CHECKBOX_LABEL}
+        name="aiConsentAccepted"
+        checked={checked}
+        onChange={(_name, value) => onChange(value)}
+        errors={{}}
+        hint={
+          <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="font-semibold text-primary underline">
+            {AI_CHECKBOX_LINK}
+          </button>
+        }
+      />
+      {open ? <AiNoticeText /> : null}
+    </div>
+  );
+}
+
 export function RegisterPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
@@ -289,12 +323,14 @@ export function RegisterPage(): JSX.Element {
   const [adult, setAdult] = useState(false);
   // 021 (REQ-REG21-001): casilla de Términos y Condiciones; la versión aceptada la fija el servidor.
   const [terms, setTerms] = useState(false);
+  // 022 (E1, D22-19): casilla única de IA; opcional y nunca premarcada.
+  const [ai, setAi] = useState(false);
   const form = useContractForm({
     schema: 'RegisterUserInput',
     initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '' },
     extraErrors: () => ({ ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) }),
     send: async (body) => {
-      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true } as Schemas['RegisterUserInput']);
+      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['RegisterUserInput']);
       navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
     },
   });
@@ -307,6 +343,7 @@ export function RegisterPage(): JSX.Element {
   return (
     <AuthLayout tabs="register" title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
       <form noValidate aria-label="Crear cuenta" onSubmit={onSubmit} className="grid gap-3">
+        <RequiredLegend />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField auth="register" id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" placeholder="user.name" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
@@ -317,6 +354,7 @@ export function RegisterPage(): JSX.Element {
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
+        <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme

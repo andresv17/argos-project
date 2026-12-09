@@ -5,6 +5,7 @@
  * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 export const PROPAGATION_NOTICE = 'Puede tardar hasta 1 minuto en aplicarse';
 export const SESSION_WARNING_TEXT = 'Tu sesión se cerrará en menos de 5 minutos. Termina lo que estás haciendo y guarda tus cambios.';
@@ -20,19 +21,42 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'care.absence_min_inactive_days': 'Días de inactividad para una disputa por ausencia',
   'public.stats_threshold': 'Mínimo de cuentas para mostrar las cifras públicas',
   'public.promo_sources': 'Fuentes permitidas para las visitas por QR',
+  // 022 (T3271): el panel «Asistente IA» tiene sus propios rótulos; aquí solo para el tipo exhaustivo.
+  'ai.owner.enabled': 'Asistente de IA',
+  'ai.vet.enabled': 'Asistente para veterinarios',
+  'ai.vet.daily_quota': 'Consultas del veterinario por día',
+  'ai.owner.system_prompt': 'Instrucciones del asistente (dueño)',
+  'ai.vet.system_prompt': 'Instrucciones del asistente (veterinario)',
+  'ai.owner.daily_quota': 'Preguntas por persona y día',
+  'ai.owner.history_max_turns': 'Mensajes que se recuerdan por mascota',
+  'ai.owner.history_retention_days': 'Días que se conserva el historial',
+  'ai.global_daily_cap': 'Consultas de toda la plataforma por día',
+  'ai.model': 'Modelo del asistente',
+  'ai.embedding_model': 'Modelo de embeddings',
+  'ai.monthly_usd_cap': 'Tope mensual de gasto',
+  'ai.usd_alert_threshold': 'Alerta de gasto',
+  'ai.cost_input_micro_usd_per_mtok': 'Tarifa estimada de entrada',
+  'ai.cost_output_micro_usd_per_mtok': 'Tarifa estimada de salida',
+  // 022 (T3312): la gestion de sugerencias tiene su propia vista (T3313); aqui solo para el tipo exhaustivo.
+  'suggestions.enabled': 'Sugerencias habilitadas',
+  'suggestions.daily_limit': 'Sugerencias por persona y día',
+  'suggestions.pending_cap': 'Tope de sugerencias pendientes por grupo',
+  'suggestions.header_text': 'Texto de la cabecera de sugerencias',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';
 export const SAVE_FAILED = 'No se pudo guardar el cambio. Inténtalo de nuevo.';
 export const SAVE_PRECONDITION = 'Otra persona cambió este valor. Se cargó el valor vigente; revísalo y vuelve a intentarlo.';
 export const SAVE_INVALID = 'El servidor no aceptó ese valor. Revisa el rango e inténtalo de nuevo.';
+/** Texto del 422: el mensaje especifico del servidor si lo envio; si no, el generico `fallback`. */
+export const invalidMessage = (result: { readonly message?: string }, fallback: string = SAVE_INVALID): string => (typeof result.message === 'string' && result.message.length > 0 ? result.message : fallback);
 export const PHOTO_LOWER_HINT = 'Si bajas el tope por debajo de las fotos que ya tiene una mascota, las fotos ya subidas se conservan y solo se bloquean las subidas nuevas.';
 export const PHOTO_SAVED = 'Tope de fotos guardado.';
 export const SCENE_ENABLED_TEXT = 'Escenas habilitadas';
 export const SCENE_DISABLED_TEXT = 'Escenas deshabilitadas';
 export const SCENE_TOGGLE_HINT_OFF = 'Mientras estén deshabilitadas no se inicia ninguna generación nueva; la imagen ya generada sigue visible.';
 export const SCENE_TOGGLE_HINT_ON = 'Se reanuda la generación de escenas para todas las personas usuarias.';
-export const RESET_HINT = 'Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a los Tipis compartidos ni al tope mensual de la plataforma.';
+export const RESET_HINT = `Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a las ${HP.pl} compartidas ni al tope mensual de la plataforma.`;
 export const RESET_DONE = 'Cuota de escenas reiniciada.';
 export const RESET_NONE = 'No había cuentas de administración con cuota que reiniciar.';
 export const RESET_CONFLICT = 'El contador cambió mientras se reiniciaba. Inténtalo de nuevo.';

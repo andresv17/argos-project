@@ -4,7 +4,7 @@
  * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por `?tab=` (`admin-sections.ts`, `admin-url-tab-state.ts`): solicitudes de registro (T1250), parámetros (T1269), visitas y QR (015, T2095), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
  * Sin enlaces a la app de usuarios (salvo páginas legales públicas, `/terminos` y `/privacidad`, en «Términos y privacidad»); no pinta identificadores ni correo.
  *
- * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004
+ * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004, REQ-PUL22-002
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
@@ -17,9 +17,9 @@ import { DisputesPanel } from './DisputesPanel.tsx';
 import { fetchSelf } from './administrators-api.ts';
 import { canSeeParameters, type SelfView } from './administrators-view.ts';
 import { AdminNav } from './AdminNav.tsx';
-import { navSections, useAdminSection, type AdminSectionId } from './admin-sections.ts';
+import { navSections, sectionLabel, useAdminSection, type AdminSectionId } from './admin-sections.ts';
 import { LegalReferencePanel } from './LegalReferencePanel.tsx';
-import { SuggestionsPlaceholder } from './SuggestionsPlaceholder.tsx';
+import { SuggestionsPanel } from './SuggestionsPanel.tsx';
 import { BRAND_NAME } from './brand.ts';
 import { BetaBadge } from './BetaBadge.tsx';
 import { ParametersPanel } from './ParametersPanel.tsx';
@@ -152,7 +152,7 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
     case 'perfiles':
       return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
     case 'sugerencias':
-      return <SuggestionsPlaceholder />;
+      return <SuggestionsPanel onSessionLost={onSessionLost} />;
     case 'legal':
       return <LegalReferencePanel />;
     case 'acerca-de':
@@ -174,8 +174,17 @@ function Shell(props: {
   // T1528: rol efectivo solo para ocultar lo no autorizado (comodidad); el servidor autoriza cada operación. Sin respuesta, no se oculta nada salvo el panel de delegados.
   const [self, setSelf] = useState<SelfView | null>(null);
   const [selfResolved, setSelfResolved] = useState(false);
-  const { active, pending, consumeUserNav, markUserNav, select } = useAdminSection(self, selfResolved);
+  const { active, pending, select } = useAdminSection(self, selfResolved);
   const sectionRef = useRef<HTMLDivElement>(null);
+  // 022 (MEDIA-1 T3237, WCAG 4.1.3): anuncio de la sección en región live sin mover el foco.
+  const [announce, setAnnounce] = useState('');
+  const seenActive = useRef<AdminSectionId | null>(null);
+  useEffect(() => {
+    if (active === null) return;
+    // Solo cambios posteriores al primero (no carga inicial ni corrección de URL); cubre clic, teclado y Atrás/Adelante.
+    if (seenActive.current !== null && seenActive.current !== active) setAnnounce(`Sección ${sectionLabel(active)}`);
+    seenActive.current = active;
+  }, [active]);
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
   useEffect(() => {
@@ -197,27 +206,9 @@ function Shell(props: {
       else if (result.kind === 'SESSION_LOST') lostRef.current();
     });
   }, []);
-  // Foco al h2 de la sección solo tras una acción de la persona (clic, teclado, Atrás/Adelante), nunca en la carga inicial ni al corregir un valor de la URL.
-  useEffect(() => {
-    if (active === null || !consumeUserNav()) return;
-    const heading = sectionRef.current?.querySelector('h2');
-    if (heading instanceof HTMLElement) {
-      heading.tabIndex = -1;
-      heading.focus();
-    }
-  }, [active, consumeUserNav]);
+  // 022 (T3233, REQ-PUL22-002): sin foco programático en el h2 de la sección (dejaba un cuadro azul tras el clic); el anillo del h2 queda solo con `:focus-visible` (teclado).
   const goTo = (id: AdminSectionId): void => {
-    markUserNav();
-    if (id === active) {
-      const heading = sectionRef.current?.querySelector('h2');
-      if (heading instanceof HTMLElement) {
-        heading.tabIndex = -1;
-        heading.focus();
-      }
-      consumeUserNav();
-      return;
-    }
-    select(id);
+    if (id !== active) select(id);
   };
   return (
     <div className="min-h-screen bg-admin-cream">
@@ -252,6 +243,7 @@ function Shell(props: {
         </div>
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
+        <div aria-live="polite" aria-atomic="true" className="sr-only" data-testid="admin-section-announcer">{announce}</div>
         <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
           {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} onProfileChanged={refreshSelf} /> : null}

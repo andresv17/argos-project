@@ -55,6 +55,8 @@ export interface SceneCompositionOptions {
   /** Dobles para Cloud Tasks (pruebas): `fetch` y token de acceso. */
   readonly fetch?: typeof fetch;
   readonly getAccessToken?: () => Promise<string>;
+  /** Solo desarrollo local (orden de Neo 2026-12-09): con `real` y SIN destino/cuenta de Cloud Tasks (que fuera de producción la configuración no exige) se despacha en proceso en lugar de fallar. El servidor lo activa solo con el token local de Vertex (nunca en producción). */
+  readonly localInProcessDispatch?: boolean;
   /** Modelo, región y tope global ya resueltos desde `platform_parameters` con respaldo en el entorno (T948); sin ellos rige el respaldo de `config.scene` (solo `real`). */
   readonly providerParameters?: SceneProviderParameters;
   /** Lector en caliente de `scene.prompt.blocks` (T1306; cache <= 60 s). */
@@ -81,7 +83,8 @@ export function utcOffsetMinutesOf(timeZone: string, instant: Date): number {
  * Despachador por driver: `fake` (desarrollo y CI) = en proceso; `real` = Cloud Tasks con destino, cuenta, cola y proyecto SOLO de la configuración validada (INV-ESC6-018).
  */
 export function selectSceneDispatcher(scene: SceneConfig, options: SceneCompositionOptions): SceneJobDispatcherPort {
-  if (scene.driver === 'real') {
+  const incompleteTasks = scene.projectId === null || scene.workerUrl === null || scene.tasksServiceAccountEmail === null;
+  if (scene.driver === 'real' && !(options.localInProcessDispatch === true && incompleteTasks)) {
     if (scene.projectId === null || scene.workerUrl === null || scene.tasksServiceAccountEmail === null) throw new Error('Configuración de Cloud Tasks incompleta para la escena.');
     return new CloudTasksSceneDispatcher({
       projectId: scene.projectId,

@@ -3,7 +3,7 @@ import { abrirRegistro } from '../helpers/registro.ts';
 import { apiCall, createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from './e2e-support.ts';
 
 /**
- * T1945 (Feature 014, Bloque D, `[GH:#94]`): ficha de la mascota del Tipi en modo consulta a 320, 1024 y 1280 px. Titular (Ana, dueña de la mascota), ADMIN (Bruno), CAREGIVER (Carla) y READER (Dario):
+ * T1945 (Feature 014, Bloque D, `[GH:#94]`): ficha de la mascota de la Manada en modo consulta a 320, 1024 y 1280 px. Titular (Ana, dueña de la mascota), ADMIN (Bruno), CAREGIVER (Carla) y READER (Dario):
  * sin scroll horizontal, navegacion por teclado, ninguna pestana retirada visible, «Gestionar en Mis mascotas» solo para el titular, alergias criticas editables solo por titular/ADMIN.
  * Requiere la ficha QR habilitada en el servidor E2E (alergias criticas): ejecutar con `PHONE_HMAC_KEY` (>= 32 caracteres ASCII) y `ARGOS_PUBLIC_BASE_URL` (p. ej. `http://127.0.0.1:5173`) en el entorno.
  * @implements REQ-CON14-001, REQ-CON14-002, REQ-CON14-005, INV-CON14-001, NFR-014-003, SC-014-005
@@ -43,7 +43,7 @@ test.afterAll(async () => {
 async function openTipi(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
-  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
+  await page.getByRole('tab', { name: 'Mis Manadas' }).click();
   await page.getByRole('tab', { name: HOUSE, exact: true }).click();
   await expect(page.getByRole('option', { name: /^Argos/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('region', { name: 'Vista de consulta' })).toBeVisible();

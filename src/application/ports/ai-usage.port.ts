@@ -1,0 +1,46 @@
+/**
+ * Puertos de persistencia del asistente de IA (022, T3268; REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012): `ai_usage` (SOLO contadores y costo, nunca texto: INV-022-004) y
+ * `ai_consents` (version y fecha del consentimiento por usuario y proposito, D22-16). Todo es `Promise` (INV-ARCH-005). El dia es el dia civil `America/Bogota` (`YYYY-MM-DD`).
+ *
+ * @implements REQ-IAD22-004, REQ-IAD22-007, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-004, INV-022-009, INV-ARCH-005
+ */
+
+export type AiUsageScope = 'OWNER' | 'GLOBAL' | 'COST';
+export type AiUsageKind = 'CALL' | 'REFUSAL';
+/** Funciones que gastan (filas COST): `VET` se anade con el Bloque G. */
+export type AiCostFunction = 'ASSISTANT' | 'SUGGESTIONS' | 'VET';
+
+export interface AiUsageKey {
+  readonly scope: AiUsageScope;
+  /** OWNER: `user_id`; GLOBAL: `''`; COST: la funcion. */
+  readonly subjectKey: string;
+  readonly day: string;
+  readonly kind: AiUsageKind;
+}
+
+export interface AiUsageRepository {
+  used(key: AiUsageKey): Promise<number>;
+  /** Consumo ATOMICO (`INSERT ... ON CONFLICT DO NOTHING` y `UPDATE ... WHERE count < max`): `true` si sumo una unidad, `false` si ya estaba en el tope. */
+  consume(key: AiUsageKey, max: number): Promise<boolean>;
+  /** Devuelve una unidad (fallo del proveedor o rechazo de dominio); nunca baja de 0. */
+  release(key: AiUsageKey): Promise<void>;
+  /** Suma el costo estimado (micro-USD) y una llamada a la fila COST de la funcion del dia. */
+  addCost(fn: AiCostFunction, day: string, micros: number): Promise<void>;
+  /** Micro-USD acumulados en el mes `YYYY-MM` por todas las funciones. */
+  costOfMonth(month: string): Promise<number>;
+  /** Borrado explicito del `scope='OWNER'` del usuario (sin FK) al eliminar la cuenta; devuelve el conteo. */
+  deleteOwner(userId: string): Promise<number>;
+  /** Retencion de 35 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
+  purgeBefore(day: string): Promise<number>;
+}
+
+/** `AI` = consentimiento unico (E1, D22-19, `ai-1`); `ASSISTANT` y `SUGGESTIONS` son los antiguos por proposito (no se reutilizan; solo se borran al retirar). */
+export type AiConsentPurpose = 'ASSISTANT' | 'SUGGESTIONS' | 'AI';
+
+export interface AiConsentRepository {
+  find(userId: string, purpose: AiConsentPurpose, noticeVersion: string): Promise<{ readonly grantedAt: string } | null>;
+  /** Idempotente: repetir la misma version conserva el primer instante. */
+  grant(userId: string, purpose: AiConsentPurpose, noticeVersion: string, grantedAt: string): Promise<void>;
+  /** Retiro (ai-assistant 0.2.0, INV-022-009): borra TODAS las versiones del proposito para el usuario; idempotente; no toca contadores ni otros propositos. */
+  withdraw(userId: string, purpose: AiConsentPurpose): Promise<void>;
+}

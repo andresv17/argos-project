@@ -88,7 +88,7 @@ const memberSummary = (view: HouseholdViewBody) =>
 /** Abre la ficha de Argos dentro del contexto del hogar, como lo haría la persona en su navegador. */
 async function openArgosInHousehold(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('tab', { name: 'Mis Tipis' }).click();
+  await page.getByRole('tab', { name: 'Mis Manadas' }).click();
   await page.getByRole('tab', { name: HOUSE }).click();
   await page.getByRole('option', { name: /Argos/ }).click();
   await expect(page.getByRole('heading', { name: 'Argos', level: 2 })).toBeVisible();
@@ -97,8 +97,8 @@ async function openArgosInHousehold(page: Page): Promise<void> {
 test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', () => {
   test('[REQ-HOUSE-001][REQ-UI-006] Ana crea el hogar desde la pantalla de hogares y queda como propietaria ACTIVE con rol ADMIN', async () => {
     await anaPage.goto('/households');
-    await anaPage.getByLabel('Nombre del nuevo Tipi').fill(HOUSE);
-    await anaPage.getByRole('button', { name: 'Crear Tipi' }).click();
+    await anaPage.getByLabel('Nombre de la nueva Manada').fill(HOUSE);
+    await anaPage.getByRole('button', { name: 'Crear Manada' }).click();
     await expect(householdHeading(anaPage)).toBeVisible();
     householdId = await householdIdByName(ana.request, HOUSE);
     const view = await householdView(ana);
@@ -132,7 +132,7 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
 
   test('[REQ-HOUSE-003][REQ-HOUSE2-004] Bruno acepta desde su navegador: el contador baja a 0 y la vista de hogar le da rol ADMIN sin ser propietario del hogar', async () => {
     await brunoPage.goto('/solicitudes#tipi');
-    await brunoPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await brunoPage.getByRole('button', { name: `Aceptar la invitación a la Manada ${HOUSE}` }).click();
     await expect(pendingCounter(brunoPage)).toHaveCount(0); // 016: con 0 pendientes la insignia no se pinta
     await brunoPage.goto('/households');
     await expect(householdHeading(brunoPage)).toBeVisible();
@@ -179,7 +179,7 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
     await carlaPage.goto('/households');
     await expect(pendingCounter(carlaPage)).toHaveAttribute('data-pending-requests', '1');
     await carlaPage.goto('/solicitudes#tipi');
-    await carlaPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await carlaPage.getByRole('button', { name: `Aceptar la invitación a la Manada ${HOUSE}` }).click();
     await expect(pendingCounter(carlaPage)).toHaveCount(0);
     await carlaPage.goto('/households');
     await expect(householdHeading(carlaPage)).toBeVisible();
@@ -195,7 +195,7 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
     await darioPage.goto('/households');
     await expect(pendingCounter(darioPage)).toHaveAttribute('data-pending-requests', '1');
     await darioPage.goto('/solicitudes#tipi');
-    await darioPage.getByRole('button', { name: `Aceptar la invitación al Tipi ${HOUSE}` }).click();
+    await darioPage.getByRole('button', { name: `Aceptar la invitación a la Manada ${HOUSE}` }).click();
     await expect(pendingCounter(darioPage)).toHaveCount(0);
     await darioPage.goto('/households');
     await expect(householdHeading(darioPage)).toBeVisible();
@@ -303,14 +303,14 @@ test.describe('hogar con roles en dos y tres navegadores (tests/e2e/visual)', ()
 
   test('[REQ-HOUSE-004][REQ-UI-006] Dario abandona el hogar y vuelve a recibir 404; Ana elimina el hogar con confirmación, las mascotas siguen siendo suyas y no hubo errores de página', async () => {
     await darioPage.goto('/households');
-    await darioPage.getByRole('button', { name: 'Abandonar Tipi' }).click();
-    await expect(darioPage.getByText('Aún no perteneces a ningún Tipi.')).toBeVisible();
+    await darioPage.getByRole('button', { name: 'Abandonar Manada' }).click();
+    await expect(darioPage.getByText('Aún no perteneces a ninguna Manada.')).toBeVisible();
     expect((await householdView(dario)).code).toBe('ERR-HOUSE-NOT-FOUND');
 
     await anaPage.goto('/households');
-    await anaPage.getByRole('button', { name: 'Eliminar Tipi' }).click();
+    await anaPage.getByRole('button', { name: 'Eliminar Manada' }).click();
     await anaPage.getByRole('button', { name: 'Confirmar eliminación' }).click();
-    await expect(anaPage.getByText('Aún no perteneces a ningún Tipi.')).toBeVisible();
+    await expect(anaPage.getByText('Aún no perteneces a ninguna Manada.')).toBeVisible();
     for (const context of [ana, bruno]) expect((await householdView(context)).code).toBe('ERR-HOUSE-NOT-FOUND');
     expect(petNames((await apiCall<PetCardBody[]>(ana.request, 'GET', '/pets')).body)).toContain('Argos');
     expect((await apiCall(bruno.request, 'GET', `/pets/${argosId}/dashboard`)).code).toBe('ERR-PET-NOT-FOUND');
@@ -341,7 +341,7 @@ test.describe('ADMIN de hogar que no es propietario (tests/e2e/visual)', () => {
       expect.soft(seenByOwner.body.pendingInvitations.map((i) => [i.roleOnJoin, i.status])).toEqual([['CAREGIVER', 'INVITED']]);
 
       await adminPage.goto('/');
-      await adminPage.getByRole('tab', { name: 'Mis Tipis' }).click();
+      await adminPage.getByRole('tab', { name: 'Mis Manadas' }).click();
       await adminPage.getByRole('tab', { name: 'Casa Ana Dos' }).click();
       await adminPage.getByRole('option', { name: /Argos Dos/ }).click();
       await expect(adminPage.getByRole('heading', { name: 'Argos Dos', level: 2 })).toBeVisible();

@@ -4,6 +4,7 @@
  *
  * @implements INV-ARCH-006, REQ-NOT16-003, REQ-EMI16-010, REQ-RET16-001, NFR-016-004, NFR-016-005, INV-NOT16-001
  */
+import { HOUSEHOLD_PHRASE } from '../shared/terms.ts';
 
 /** Retención de una notificación leída, en días desde `read_at` (`Q16-01` = A, firmado). */
 export const NOTIFICATION_RETENTION_READ_DAYS = 30;
@@ -48,7 +49,7 @@ export const NOTIFICATION_LINK_EXPIRING_HOURS = 24;
 /** Etiqueta constante del enlace temporal en `actorLabel` (`Q16-10` = B): sin `care_link_id`, sin token ni hash. */
 export const NOTIFICATION_CARE_LINK_ACTOR_LABEL = 'Cuidador temporal';
 /** Texto que sustituye a `actorLabel` tras la baja del actor (`Q16-16` = B). */
-export const NOTIFICATION_DELETED_ACTOR_LABEL = 'Un miembro de tu Tipi';
+export const NOTIFICATION_DELETED_ACTOR_LABEL = `Un miembro de tu ${HOUSEHOLD_PHRASE.s}`;
 
 /** Antelación del aviso `VACCINE_DUE_SOON`/`DEWORMING_DUE_SOON`: la del umbral `DUE_SOON` del evaluador sanitario vigente (STATE-ALERT-001, `daysRemaining <= 15`); NO es una regla clínica nueva (`REQ-EMI16-005`). */
 export const NOTIFICATION_DUE_SOON_THRESHOLD_DAYS = 15;

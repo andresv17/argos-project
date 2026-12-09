@@ -124,8 +124,8 @@ describe('T2041 (3) copy del acceso del cuidador sin jerga (REQ-CUI15-002, SC-01
   const FORBIDDEN = /gobierna|nivel|rbac|view_only|basic_log/i;
   const ACCESS: MyCareAccessView = { petId: PET, caregiver: true, level: 'VIEW_ONLY', defaultedToViewOnly: true, careUntil: null, canViewRoutines: true, canLogCare: false, canManageRoutines: false, clinicalPermissionsUnchanged: true };
 
-  it('título «Cuidadores registrados en tu tipi» (T2819), subtítulo «Qué puede hacer cada cuidador» y líneas literales aprobadas por Neo (H-D2, H-D3)', () => {
-    expect((careView as unknown as { CARE_ACCESS_TITLE: string }).CARE_ACCESS_TITLE).toBe('Cuidadores registrados en tu tipi');
+  it('título «Cuidadores registrados en tu Manada» (T2819), subtítulo «Qué puede hacer cada cuidador» y líneas literales aprobadas por Neo (H-D2, H-D3)', () => {
+    expect((careView as unknown as { CARE_ACCESS_TITLE: string }).CARE_ACCESS_TITLE).toBe('Cuidadores registrados en tu Manada');
     expect((careView as unknown as { CARE_ACCESS_SUBTITLE: string }).CARE_ACCESS_SUBTITLE).toBe('Qué puede hacer cada cuidador');
     expect((careView as unknown as { CARE_LEVEL_LINES: readonly string[] }).CARE_LEVEL_LINES).toEqual([
       'Ver: la persona ve las rutinas y lo ya registrado.',

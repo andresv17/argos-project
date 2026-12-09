@@ -12,6 +12,7 @@ import { computeCareOccurrences, bogotaCivilDate, type CareOccurrence } from '..
 import { speciesToDoseGroup } from '../../domain/care/care-species-group.ts';
 import { isIsoCalendarDate } from '../../domain/shared/date-utils.ts';
 import { requireActiveMembership } from '../../domain/households/household-policies.ts';
+import { purgeAssistantHistoryOfPair } from './ai-history-access.ts';
 import type { CareRoutineRecord, CaregiverAccessRecord, CareLevelValue } from '../ports/care.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { forbidden, invalidField, petNotFound, presentAccess, presentEntry, presentRoutine, requireCareContext, usernamesById, careAccessOf, type AfterAuthorization, type CareContext } from './care-support.ts';
@@ -250,7 +251,10 @@ export class RemoveCaregiverAccessUseCase {
       const ctx = await requireCareContext(repositories, actorUserId, petId, this.deps.clock.nowIsoTimestamp());
       requireTitular(ctx);
       afterAuthorization?.();
-      return { removed: await repositories.caregiverAccess.remove(petId, targetUserId) };
+      const removed = await repositories.caregiverAccess.remove(petId, targetUserId);
+      // 022 E1 (orden de Neo, D22-20): revocar el acceso de cuidado de ESTA mascota borra el historial del asistente de ese par, misma transaccion (solo si la fila existia).
+      if (removed) await purgeAssistantHistoryOfPair(this.deps, repositories, { executorUserId: actorUserId, cause: 'CAREGIVER_REVOKED', userId: targetUserId, petId });
+      return { removed };
     });
   }
 }

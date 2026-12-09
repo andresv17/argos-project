@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "concurrently -n api,web \"tsx watch --env-file-if-exists=.env src/infrastructure/http/server.ts\" \"vite\"",
     "dev:web": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run verify:notice && tsc --noEmit && vite build",
+    "verify:notice": "node scripts/verify-notice-markers.mjs",
     "typecheck": "tsc --noEmit",
     "compile:contracts": "bash scripts/compile-contracts.sh",
     "verify:traceability": "bash scripts/verify-traceability.sh",

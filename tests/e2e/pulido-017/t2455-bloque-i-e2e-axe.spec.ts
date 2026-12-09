@@ -10,7 +10,7 @@ import { apiCall, apiPost, createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } fr
  * T2455 [TEST] (Feature 017, Bloque I, GH #119 y #123; `/keymaker`): e2e + axe dirigido con la API REAL (servidor de produccion, base SQLite nueva; lo unico simulado es Google del administrador y el
  * generador de imagen; puertos aislados del harness de 009). Cubre: (1) acordeon de Parametros: cada prueba ABRE el bloque antes de interactuar (H-17-I5), resumen visible plegado, «● Cambios sin guardar»,
  * borradores que sobreviven al plegar, teclado; (2) techo mensual de 100 USD con confirmacion al superar 5 USD («Sí, subir a 100,00 USD» / «Cancelar»; foco al grupo, Esc cancela, Enter no confirma);
- * (3) Modo cuidador: finalidad en Tipis y ficha, bloques y orden; (4) Escena: sin fila de plataforma ni «Generaciones tuyas», «Tu disponibilidad», fecha de renovacion visible, mensaje de bloqueo sin cifras
+ * (3) Modo cuidador: finalidad en manadas y ficha, bloques y orden; (4) Escena: sin fila de plataforma ni «Generaciones tuyas», «Tu disponibilidad», fecha de renovacion visible, mensaje de bloqueo sin cifras
  * (el cupo global agotado no se puede provocar con el generador simulado: se intercepta la respuesta 409 del POST, el resto de la interfaz es real); (5) axe sin serious/critical y medidas a 320 / 1024 / 1280.
  * Con `E2E_EVIDENCE_DIR` vuelca las medidas.
  *
@@ -212,7 +212,7 @@ test('[SC-017-024][EDGE-017-022] techo de 100 USD: sin maximo, confirmacion al s
   expect(await putLimit('scene.monthly_cap_micro_usd', CAP_SEED)).toBe(200);
 });
 
-test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mismo parrafo), bloques y Cuidadores antes de Enlaces', async () => {
+test('[SC-017-026] Modo cuidador de la Manada y de la ficha: finalidad al inicio (mismo parrafo), bloques y Cuidadores antes de Enlaces', async () => {
   await userPage.setViewportSize({ width: 1280, height: 900 });
   await userPage.goto('/households');
   await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
@@ -220,8 +220,8 @@ test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mi
   await expect(tipi.getByRole('heading', { level: 3, name: 'Para qué sirve el Modo cuidador' })).toBeVisible();
   const body = 'El Modo cuidador sirve para cuidar juntos a una mascota.';
   await expect(tipi.getByText(body)).toBeVisible();
-  await expect(tipi.getByText('Aquí ves las mascotas de este Tipi.')).toBeVisible();
-  await expect(tipi.getByText(/Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi/)).toHaveCount(0);
+  await expect(tipi.getByText('Aquí ves las mascotas de esta Manada.')).toBeVisible();
+  await expect(tipi.getByText(/Revisa las rutinas de cuidado de hoy de las mascotas de esta Manada/)).toHaveCount(0);
   await expect(tipi.getByRole('heading', { level: 3, name: 'Mascotas que ver' })).toBeVisible();
   await expect(tipi.getByRole('heading', { level: 3, name: 'Pendientes de hoy' })).toBeVisible();
   await expect(tipi.getByRole('heading', { level: 3, name: 'Historial de rutinas' })).toBeVisible();
@@ -237,7 +237,7 @@ test('[SC-017-026] Modo cuidador del Tipi y de la ficha: finalidad al inicio (mi
   await expect(access).toBeVisible();
   await expect(links).toBeVisible();
   expect((await access.boundingBox())!.y, 'Cuidadores y permisos va antes que Enlaces temporales').toBeLessThan((await links.boundingBox())!.y);
-  // J5 (T2465/T2470, REQ-CUI17-006/007): la ficha adopta los bloques de Tipis y suma «Historial de rutinas» (solo lectura): finalidad → Pendientes de hoy → Historial → gestión.
+  // J5 (T2465/T2470, REQ-CUI17-006/007): la ficha adopta los bloques de manadas y suma «Historial de rutinas» (solo lectura): finalidad → Pendientes de hoy → Historial → gestión.
   const today = ficha.getByRole('heading', { level: 3, name: 'Pendientes de hoy' });
   const history = ficha.getByRole('heading', { level: 3, name: 'Historial de rutinas' });
   const routines = ficha.getByRole('heading', { level: 3, name: 'Rutinas de cuidado' });
@@ -260,7 +260,7 @@ test('[SC-017-027][EDGE-017-025][EDGE-017-026] Escena: «Tu disponibilidad» dir
   expect(consent.status(), await consent.text()).toBe(204);
   await userPage.goto('/households');
   await userPage.getByRole('tab', { name: 'Escena', exact: true }).click();
-  const block = userPage.getByRole('region', { name: 'Mi Tipi' });
+  const block = userPage.getByRole('region', { name: 'Mi Manada' });
   const panel = block.getByTestId('scene-allowances');
   await expect(panel.getByRole('heading', { name: 'Tu disponibilidad' })).toBeVisible({ timeout: 20_000 });
   await expect(panel.getByText(/Te quedan 5 de 5 generaciones este mes\. Se renueva el \d+ de \w+( de \d{4})?\./)).toBeVisible();
@@ -299,7 +299,7 @@ for (const width of VIEWPORT_WIDTHS) {
     expect(await axeSerious(adminPage), `axe confirmacion ${width}`).toEqual([]);
     await group.getByRole('button', { name: 'Cancelar' }).click();
 
-    // Modo cuidador del Tipi y de la ficha.
+    // Modo cuidador de la Manada y de la ficha.
     await userPage.setViewportSize({ width, height: 900 });
     await userPage.goto('/households');
     await userPage.getByRole('tab', { name: 'Modo cuidador', exact: true }).click();
@@ -317,7 +317,7 @@ for (const width of VIEWPORT_WIDTHS) {
     // Escena.
     await userPage.goto('/households');
     await userPage.getByRole('tab', { name: 'Escena', exact: true }).click();
-    const panel = userPage.getByRole('region', { name: 'Mi Tipi' }).getByTestId('scene-allowances');
+    const panel = userPage.getByRole('region', { name: 'Mi Manada' }).getByTestId('scene-allowances');
     await expect(panel.getByRole('heading', { name: 'Tu disponibilidad' })).toBeVisible({ timeout: 20_000 });
     await noHScroll(userPage, `escena ${width}`);
     expect(await axeSerious(userPage), `axe Escena ${width}`).toEqual([]);

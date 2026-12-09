@@ -42,7 +42,8 @@ export type IconName =
   | 'tent'
   | 'camera'
   | 'map-pin'
-  | 'share';
+  | 'share'
+  | 'lightbulb';
 
 const PATHS: Readonly<Record<IconName, ReactNode>> = {
   'heart-pulse': (
@@ -240,6 +241,12 @@ const PATHS: Readonly<Record<IconName, ReactNode>> = {
       <circle cx="6" cy="12" r="3" />
       <circle cx="18" cy="19" r="3" />
       <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+    </>
+  ),
+  lightbulb: (
+    <>
+      <path d="M9 18h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1v1h5v-1c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
     </>
   ),
   tent: (

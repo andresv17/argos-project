@@ -5,7 +5,7 @@
  *
  * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-017, SC-009-018, SC-009-026
  */
-export const PARAMETER_KEYS = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources'] as const; // 015 Bloque G (T2093, D-G1): el cliente acepta el catálogo de 9 claves; sus editores son T2095 (mientras tanto, lectura en «Otros parámetros»)
+export const PARAMETER_KEYS = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days'] as const; // 015 Bloque G (T2093, D-G1): el cliente acepta el catálogo de 9 claves; sus editores son T2095 (mientras tanto, lectura en «Otros parámetros»)
 export type ParameterKey = (typeof PARAMETER_KEYS)[number];
 export type ParameterValueType = 'INTEGER' | 'BOOLEAN' | 'STRING' | 'JSON_BLOCKS';
 
@@ -37,7 +37,7 @@ export type ParamOutcome<T> =
   | { readonly kind: 'OK'; readonly value: T }
   | { readonly kind: 'SESSION_LOST' }
   | { readonly kind: 'PRECONDITION' }
-  | { readonly kind: 'INVALID' }
+  | { readonly kind: 'INVALID'; readonly message?: string }
   | { readonly kind: 'COST_CAP' }
   | { readonly kind: 'CONFLICT' }
   | { readonly kind: 'FAILED' };
@@ -152,8 +152,11 @@ async function call<T>(path: string, init: RequestInit, parse: (body: unknown) =
     if (response.status === 404) return { kind: 'SESSION_LOST' };
     if (response.status === 412) return { kind: 'PRECONDITION' };
     if (response.status === 422) {
-      const code = await response.json().then((b: unknown) => (typeof b === 'object' && b !== null ? (b as { code?: unknown }).code : undefined), () => undefined);
-      return { kind: code === 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED' ? 'COST_CAP' : 'INVALID' };
+      const body = await response.json().then((b: unknown): { code?: unknown; detail?: unknown } => (typeof b === 'object' && b !== null ? (b as { code?: unknown; detail?: unknown }) : {}), () => ({}) as { code?: unknown; detail?: unknown });
+      if (body.code === 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED') return { kind: 'COST_CAP' };
+      // El mensaje especifico del servidor (`detail` del problem+json, texto sin cifras ni secretos) se conserva para mostrarlo; sin mensaje valido, el generico.
+      const detail = typeof body.detail === 'string' ? body.detail.trim() : '';
+      return detail.length > 0 && detail.length <= 300 ? { kind: 'INVALID', message: detail } : { kind: 'INVALID' };
     }
     if (response.status === 409) return { kind: 'CONFLICT' };
     return { kind: 'FAILED' };

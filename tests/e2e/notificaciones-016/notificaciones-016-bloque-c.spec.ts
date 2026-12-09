@@ -1,6 +1,6 @@
 /**
  * T2236 [GH:#95] (Feature 016, Bloque C): e2e dirigido de la emisión de Acción requerida y Modo cuidador contra la API real, con dos cuentas (`ana`, autora, y `beto`) en contextos separados y un
- * tercer contexto anónimo para el enlace temporal. Recorrido: `ana` invita a `beto` a un Tipi y a la co-propiedad; `beto` acepta la co-propiedad; `ana` abre una solicitud conjunta (eliminar la
+ * tercer contexto anónimo para el enlace temporal. Recorrido: `ana` invita a `beto` a una Manada y a la co-propiedad; `beto` acepta la co-propiedad; `ana` abre una solicitud conjunta (eliminar la
  * mascota); `ana` crea un enlace temporal y el cuidador anónimo marca una rutina. `beto` lee su bandeja por `GET /api/notifications` y `GET /api/notifications/summary`.
  * Comprueba: autor excluido (SC-016-008), un aviso de Acción requerida por evento con destino a Solicitudes (SC-016-009), aviso del cuidador temporal con la etiqueta «Cuidador temporal» sin token,
  * hash ni id del enlace ni nombre de medicación (SC-016-010) y resolución automática solo del pendiente de su origen al resolver la solicitud (SC-016-014).

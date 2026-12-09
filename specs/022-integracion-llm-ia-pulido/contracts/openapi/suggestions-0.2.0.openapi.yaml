@@ -1,0 +1,70 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta de la feature 022 (enmienda aditiva de suggestions 0.2.0: fotos firmadas, acceso PLATFORM_ADMIN y auditoria)"
+  version: 0.2.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (0.2.0 APPROVED por orden literal de Neo, Nivel 2, 2026-12-08; redactado por Architect 2026-12-08). Enmienda ADITIVA MINOR de suggestions 0.1.0
+    (openapi/suggestions-0.1.0.openapi.yaml, APPROVED; NO se edita; sus operaciones, esquemas y los 4 errores ERR-SUG-* vigentes permanecen sin cambio). Formaliza tres decisiones de Neo tomadas al
+    revisar T3313/T3314: (D1) acceso a /api/admin/suggestions* solo PLATFORM_ADMIN; (D2) fotos expuestas como URLs firmadas de lectura; (D5) auditoria de mutaciones admin en admin_audit_entries sin PII.
+    Agrega 1 error aditivo (ERR-SUG-ADMIN-FORBIDDEN, 403) y 8 acciones de auditoria. Sin operaciones nuevas. Implementacion y compilacion posteriores (/keymaker).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.2.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-08, decisiones 1, 2 y 5 (orden literal)"
+    supersedes: null
+    amends: "suggestions 0.1.0 (APPROVED, T3301)"
+    change_type: MINOR
+    change_note: "0.2.0 APPROVED (Neo 2026-12-08): +error ERR-SUG-ADMIN-FORBIDDEN (403), +x-sdd-photo-urls (photoUrl/headerPhotoUrl = URL firmada de lectura), +x-sdd-audit (8 acciones AdminAuditAction), matriz admin restringida a PLATFORM_ADMIN. Ningun error, esquema ni operacion de 0.1.0 se modifica o retira."
+    traceability: [REQ-SUG22-002, REQ-SUG22-006, REQ-SUG22-011, REQ-SUG22-012, REQ-SUG22-014, INV-022-003]
+  x-sdd-derived:
+    - "(a) FOTOS (D2, Neo 2026-12-08): photoUrl (Operator, OperatorPublic, Header) y headerPhotoUrl (SuggestionsConfig, Header) NO son rutas estables: son URLs FIRMADAS DE LECTURA del almacen de medios, con vigencia limitada (TTL = limite signedUrlTtlSeconds de medios), generadas por el servidor en cada respuesta sobre objetos con prefijo suggestions/. Son null si no hay foto, no hay almacen de medios, el objeto no existe o el almacenamiento falla (una foto ausente nunca rompe la respuesta). El cliente NO debe persistirlas ni cachearlas mas alla de su vigencia; el contrato no declara una ruta GET de fotos. maxLength 512 de 0.1.0 se mantiene."
+    - "(b) ACCESO (D1, Neo 2026-12-08): las 12 operaciones /api/admin/suggestions* son solo PLATFORM_ADMIN. PLATFORM_ADMIN = rol de plataforma SUPER_ADMIN de 011 (DERIVADA PARA CONFIRMAR POR NEO: 011 define SUPER_ADMIN, OPERATOR y SUPPORT; 0.1.0 listaba PLATFORM_ADMIN sin mapearlo y T3313 lo implemento como los tres roles). Una sesion de administracion valida con otro rol recibe 403 ERR-SUG-ADMIN-FORBIDDEN; sin sesion de administracion se conserva el 404 uniforme de 0.1.0; el orden de las mutantes sigue siendo 403 CSRF -> 404 sesion -> 403 rol -> 404 grupo -> 422."
+    - "(c) AUDITORIA (D5, Neo 2026-12-08): toda mutacion admin de sugerencias (patch/fusion/mover de grupo, alta/edicion/baja/foto de personaje, foto de cabecera) escribe UNA fila en admin_audit_entries en la misma transaccion, con action de x-sdd-audit, el autor admin como actor, el identificador del recurso y los campos cambiados por NOMBRE, NUNCA con texto de sugerencia, titulo, mensaje de personaje, nombre, autor, correo ni userId de autores (sin PII, INV-022-003). Las lecturas no se auditan. Sin migracion: admin_audit_entries.action solo exige 1..64 caracteres; AdminAuditAction (011) se extiende aditivamente."
+  x-sdd-role-matrix:
+    note: "Sustituye SOLO las filas /api/admin/suggestions* de la matriz de 0.1.0 (usuario y publica no cambian). Deny-by-default."
+    roles: [PLATFORM_ADMIN]
+    operations:
+      - { method: GET, path: "/api/admin/suggestions", operationId: listAdminSuggestionGroups, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" } }
+      - { method: GET, path: "/api/admin/suggestions/{groupId}", operationId: getAdminSuggestionGroup, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" } }
+      - { method: PATCH, path: "/api/admin/suggestions/{groupId}", operationId: updateAdminSuggestionGroup, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_GROUP_UPDATED }
+      - { method: POST, path: "/api/admin/suggestions/{groupId}/merge", operationId: mergeAdminSuggestionGroup, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_GROUP_MERGED }
+      - { method: POST, path: "/api/admin/suggestions/items/{suggestionId}/move", operationId: moveAdminSuggestion, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_MOVED }
+      - { method: GET, path: "/api/admin/suggestions/operators", operationId: listAdminSuggestionOperators, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" } }
+      - { method: POST, path: "/api/admin/suggestions/operators", operationId: createAdminSuggestionOperator, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_OPERATOR_CREATED }
+      - { method: PATCH, path: "/api/admin/suggestions/operators/{operatorId}", operationId: updateAdminSuggestionOperator, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_OPERATOR_UPDATED }
+      - { method: DELETE, path: "/api/admin/suggestions/operators/{operatorId}", operationId: deleteAdminSuggestionOperator, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_OPERATOR_DELETED }
+      - { method: PUT, path: "/api/admin/suggestions/operators/{operatorId}/photo", operationId: putAdminSuggestionOperatorPhoto, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTION_OPERATOR_PHOTO_SET }
+      - { method: GET, path: "/api/admin/suggestions/header", operationId: getAdminSuggestionsHeader, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" } }
+      - { method: PUT, path: "/api/admin/suggestions/header/photo", operationId: putAdminSuggestionsHeaderPhoto, roles: [PLATFORM_ADMIN], denied: { no_admin_session: "404 uniforme", other_admin_role: "403 ERR-SUG-ADMIN-FORBIDDEN" }, audit: SUGGESTIONS_HEADER_PHOTO_SET }
+    platform_admin_session: "argos_admin_session solo autoriza /api/admin/suggestions* y solo con rol PLATFORM_ADMIN; otro rol de administracion = 403; argos_session nunca autoriza /api/admin/*: 404 uniforme."
+  x-sdd-photo-urls:
+    fields: [SuggestionsConfig.headerPhotoUrl, OperatorPublic.photoUrl, Operator.photoUrl, Header.headerPhotoUrl]
+    kind: signed-read-url
+    keyPrefix: "suggestions/"
+    ttl: "signedUrlTtlSeconds del almacen de medios"
+    nullWhen: [sin foto, sin almacen de medios, objeto inexistente, fallo del almacenamiento]
+  x-sdd-audit:
+    table: admin_audit_entries
+    pii: false
+    actions: [SUGGESTION_GROUP_UPDATED, SUGGESTION_GROUP_MERGED, SUGGESTION_MOVED, SUGGESTION_OPERATOR_CREATED, SUGGESTION_OPERATOR_UPDATED, SUGGESTION_OPERATOR_DELETED, SUGGESTION_OPERATOR_PHOTO_SET, SUGGESTIONS_HEADER_PHOTO_SET]
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-UNAUTHENTICATED, ERR-AUTH-CSRF-REJECTED, ERR-SUG-INVALID]
+    errors:
+      ERR-SUG-ADMIN-FORBIDDEN:
+        type: urn:argos:error:ERR-SUG-ADMIN-FORBIDDEN
+        status: 403
+        title: Rol de administracion sin acceso a sugerencias
+        detailTemplate: "Tu rol de administracion no permite gestionar sugerencias."
+        requirementRef: REQ-SUG22-012
+        extensions: "Sin extensiones; no revela el rol requerido ni datos del recurso."
+servers:
+  - url: /api
+security:
+  - adminSessionCookie: []
+paths: {}
+components:
+  securitySchemes:
+    adminSessionCookie: { type: apiKey, in: cookie, name: argos_admin_session }

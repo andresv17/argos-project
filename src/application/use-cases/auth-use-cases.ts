@@ -17,6 +17,7 @@
  * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
  */
 
+import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import { DomainError, type SessionView } from '../../generated/index.ts';
 import { DomainError as DomainErrorV35 } from '../../generated/v35/index.ts';
 import { INITIAL_ACCOUNT_STATUS, isAccountActive, type AccountStatus } from '../../domain/account/account-status.ts';
@@ -109,7 +110,9 @@ export class RegisterUserUseCase {
   async execute(input: unknown): Promise<AccountStatusResult> {
     // 010 (REQ-MEN10-001, INV-MEN10-001): la declaración 18+ se exige ANTES del esquema y de cualquier consulta de existencia; el rechazo es uniforme.
     // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
-    const valid = parseRegisterUserInput(requireTermsAcceptance(requireAdultDeclaration(input)));
+    // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto); sin marcarla el registro sigue igual.
+    const ai = splitAiConsentFields(input);
+    const valid = parseRegisterUserInput(requireTermsAcceptance(requireAdultDeclaration(ai.rest)));
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
       const existing = await repositories.users.findByUsername(valid.username);
@@ -132,6 +135,7 @@ export class RegisterUserUseCase {
       // Carrera entre dos altas del mismo username (INV-LOG-001): la base es la última defensa y su violación es ERR-AUTH-USERNAME-TAKEN, no un 500.
       await mapUsernameViolation(() => repositories.users.insert(account));
       await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
+      if (ai.aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // misma transaccion que la cuenta
       return { accountStatus: INITIAL_ACCOUNT_STATUS };
     });
   }

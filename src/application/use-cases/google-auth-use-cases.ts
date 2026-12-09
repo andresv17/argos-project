@@ -10,6 +10,7 @@
  * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, EDGE-008-001, EDGE-008-002, EDGE-008-027, EDGE-008-030, INV-VIN8-001, INV-VIN8-002, INV-VIN8-003, INV-VIN8-005, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
  */
 
+import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import {
   constantTimeEqual,
   generateOneTimeToken,
@@ -274,13 +275,15 @@ export class ChooseGoogleUsernameUseCase {
     // 010 (H-03 opción A, EDGE-010-010): `adultDeclaration` se valida ANTES de todo, también antes de consumir el estado OAuth: el 422 no lo consume y el reintento con casilla crea la cuenta.
     // 021 (EDGE-021-016): `termsAccepted` se valida tras 18+ y tambien ANTES de consumir el estado OAuth (el 422 no lo consume).
     // Regla 4: el esquema (cuerpo cerrado: ni correo, ni rol, ni estado de cuenta) se valida antes de tocar el estado del flujo.
-    const valid = assertMatchesSchema<GoogleChooseUsernameInput>('GoogleChooseUsernameInput', validateGoogleChooseUsernameInput, requireTermsAcceptance(requireAdultDeclaration(input)));
+    // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto).
+    const ai = splitAiConsentFields(input);
+    const valid = assertMatchesSchema<GoogleChooseUsernameInput>('GoogleChooseUsernameInput', validateGoogleChooseUsernameInput, requireTermsAcceptance(requireAdultDeclaration(ai.rest)));
     requireGoogle(this.deps);
     const now = this.deps.clock.nowIsoTimestamp();
     const tokenHash = hashOfCookie(oauthToken);
     if (tokenHash === null) throw googleFailed();
     try {
-      return await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now));
+      return await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted));
     } catch (error) {
       if (!(error instanceof SubjectAlreadyClaimed)) throw error;
     }
@@ -300,7 +303,7 @@ export class ChooseGoogleUsernameUseCase {
     return startSession(this.deps, repositories, account, now, await authMethodsFor(repositories, account));
   }
 
-  private async createAccount(repositories: RepositorySet, tokenHash: string, username: string, now: string): Promise<AuthenticatedSession | AccountStatusResult> {
+  private async createAccount(repositories: RepositorySet, tokenHash: string, username: string, now: string, aiConsentAccepted: boolean): Promise<AuthenticatedSession | AccountStatusResult> {
     const flow = await repositories.oauthFlows.consume(tokenHash, now, 'USERNAME');
     if (flow === null || flow.pendingSubject === null || flow.pendingEmail === null) throw googleFailed();
     const sub = flow.pendingSubject;
@@ -336,6 +339,7 @@ export class ChooseGoogleUsernameUseCase {
     await mapUsernameViolation(() => repositories.users.insert(account));
     if (!(await repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId: account.id, createdAt: now }))) throw new SubjectAlreadyClaimed();
     await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
+    if (aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // 022 E1: misma transaccion que la cuenta
     return { accountStatus: INITIAL_ACCOUNT_STATUS }; // 009 (EDGE-009-006): la cuenta nace PENDING sin sesión
   }
 }

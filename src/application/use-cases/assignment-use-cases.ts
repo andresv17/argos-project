@@ -8,6 +8,7 @@
  * @implements REQ-HOUSE2-003, INV-HOUSE-004, INV-OWN2-001, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND, INV-ARCH-001
  */
 
+import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import { DomainError, type PetAssignment } from '../../generated/index.ts';
 import type { PetAssignmentRecord, RepositorySet } from '../ports/repositories.port.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
@@ -135,6 +136,7 @@ export class UnassignPetFromHouseholdUseCase {
         // ENM-005-E §5.1 fila 1 (PN-08, E-1): la mascota deja de estar asignada al hogar: se revocan los `PETS` activos del hogar que la contienen y se borra su fila, en esta misma transacción.
         await PetsLinkRevocation.revokeForPetLeftHousehold(this.deps, repositories, { petId, householdId, actorUserId: userId, now: this.deps.clock.nowIsoTimestamp() });
         await dropNoticesForUnassignedPet(repositories, petId, householdId); // 016 REQ-RET16-003: misma transacción
+        await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: userId, cause: 'UNASSIGNED', petIds: [petId] }); // 022 E1 (D22-20): los miembros del hogar sin otra via de acceso pierden su historial
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UNASSIGN', entityType: 'PET_ASSIGNMENT', entityId: assignmentAuditId(this.deps, petId, householdId), previous: existing, next: null });
       }
       return 204 as const;

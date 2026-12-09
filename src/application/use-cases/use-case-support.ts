@@ -8,6 +8,8 @@
  * @implements REQ-COV18-001, REQ-COV18-002, REQ-COV18-003, SC-018-006, INV-ACC-001, INV-ACC-002, INV-PET-003, INV-ARCH-001, INV-ARCH-002, INV-ARCH-004, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, REQ-FAL7-004, REQ-FAL7-007, EDGE-007-019
  */
 
+import type { AiAssistantPort } from '../ports/ai-assistant.port.ts';
+import type { EmbeddingPort } from '../ports/embedding.port.ts';
 import type { AvatarFocus } from '../../domain/media/avatar-focus.ts';
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
 import type { SceneProviderDriver, SceneProviderSelection } from '../../domain/scene/provider-parameters.ts';
@@ -105,6 +107,23 @@ export interface SceneImageTools {
   readonly withinLimits: (mime: string, bytes: Uint8Array) => boolean;
   /** Valida la imagen generada por firma (REQ-ESC6-035). */
   readonly validateOutput: (mime: string, bytes: Uint8Array) => { readonly ok: true; readonly mime: 'image/png' | 'image/webp' | 'image/jpeg'; readonly bytes: Uint8Array } | { readonly ok: false; readonly code: 'ERR-SCENE-INVALID-IMAGE' };
+}
+
+/**
+ * Servicios del asistente de IA del dueno (022, Bloque E, T3269). Ausente: las rutas del asistente no existen (404 uniforme). `realDriver` solo es `true` con `ARGOS_AI_DRIVER=real` (inactivo hasta T3275):
+ * con el real, un tope USD sin fijar corta las llamadas (falla cerrado); con el `fake` no hay gasto que cortar.
+ * @implements REQ-IAD22-005, REQ-IAD22-008, REQ-IAD22-012
+ */
+export interface AiServices {
+  readonly assistant: AiAssistantPort;
+  /** Embeddings de Sugerencias (F2): solo existe el `fake`; sin puerto (driver real inactivo) el clasificador deja la sugerencia `UNCLASSIFIED`. */
+  readonly embedding?: EmbeddingPort | undefined;
+  /** `true` si el puerto de embeddings es local (sin red, p. ej. el simulado en driver real): no exige `ai.embedding_model`. */
+  readonly embeddingLocal?: boolean | undefined;
+  readonly realDriver: boolean;
+  readonly noticeVersion: string;
+  /** Plazo de la llamada al proveedor, en segundos. */
+  readonly timeoutSeconds: number;
 }
 
 export interface SceneServices {
@@ -250,6 +269,8 @@ export interface ApplicationDeps {
   readonly sceneHooks?: ScenePrivacyHooksPort;
   /** Servicios de la escena (feature 006, T852). Ausente: los casos de uso de la escena fallan cerrado con un error interno. */
   readonly scene?: SceneServices;
+  /** Asistente de IA del dueno (022, T3269). Ausente: sin rutas (404 uniforme). */
+  readonly ai?: AiServices;
   /** Acceso con Google (feature 008, T1121). Ausente: las operaciones de Google fallan cerrado. */
   readonly google?: GoogleServices;
   /** Portal de administración (feature 009, Fase 3). Ausente: no hay rutas de administración (404 uniforme). */

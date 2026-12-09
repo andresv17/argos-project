@@ -41,7 +41,7 @@ const NIL = '00000000-0000-0000-0000-000000000000';
 const MAX_FILES_PER_PET = 5000;
 
 /** Lectura coherente de una instantánea; sin soporte en la unidad de trabajo, una transacción ordinaria. */
-function readSnapshot<T>(deps: Pick<ApplicationDeps, 'uow'>, work: (r: RepositorySet) => Promise<T>): Promise<T> {
+export function readSnapshot<T>(deps: Pick<ApplicationDeps, 'uow'>, work: (r: RepositorySet) => Promise<T>): Promise<T> {
   return deps.uow.runReadOnly === undefined ? deps.uow.runInTransaction(work) : deps.uow.runReadOnly(work);
 }
 
@@ -146,10 +146,10 @@ export async function buildSharedView(r: RepositorySet, pets: readonly PetProfil
 const notFound = (): DomainErrorV33 => new DomainErrorV33('ERR-SHARE-NOT-FOUND');
 
 /** Parte común de las dos rutas públicas: límite de tasa, instante único, HMAC de la IP y registro de fallos y accesos. */
-class PublicAccess {
+export class PublicAccess {
   readonly now: string;
   readonly key: string;
-  private readonly ipHmac: string;
+  readonly ipHmac: string;
 
   constructor(
     private readonly deps: ApplicationDeps,

@@ -63,7 +63,7 @@ Quien mantiene el proyecto actualiza cláusulas, fecha, versión, responsable, j
 | Acerca de | `#acerca-de` | `AboutPanel` | `SUPER_ADMIN`, `OPERATOR` (`canSeeParameters`) |
 
 - `REQ-ADM13-003`: la visibilidad por rol es la actual de los paneles (`SUPER_ADMIN`, `OPERATOR`, `SUPPORT`); una sección no visible no aparece en la navegación **y** abrirla por hash redirige a la primera sección visible. El servidor ya autoriza cada endpoint por rol (INV-ADM11-*); 013 no añade ni relaja endpoints, y una prueba **de integración o e2e (nivel precisado en `T1846`)** confirma que un rol sin permiso recibe el mismo rechazo del servidor aunque fuerce el hash.
-- `REQ-ADM13-004`: al cambiar de sección el foco se mueve al `h2` de la sección (anunciado), la sesión y el aviso de caducidad (`SessionExpiryNotice`) son comunes al shell y no se reinician.
+- `REQ-ADM13-004`: al cambiar de sección se anuncia la sección mediante una región `aria-live="polite"` sin mover el foco (enmendado 2026-12-07, ver «Enmiendas»), la sesión y el aviso de caducidad (`SessionExpiryNotice`) son comunes al shell y no se reinician.
 - `INV-ADM13-001`: ninguna sección nueva introduce endpoint, escritura ni dato nuevo; la sección legal es de solo lectura.
 - `EDGE-013-002`: hash desconocido o sección no permitida → primera sección visible, sin error.
 - `EDGE-013-003`: sesión vencida durante una sección → comportamiento existente (`onSessionLost`).
@@ -99,3 +99,6 @@ Quien mantiene el proyecto actualiza cláusulas, fecha, versión, responsable, j
 | `[GH:#86]` | US-013-C | `REQ-NAV13-001..003`, `NFR-013-001`, `SC-013-004` |
 | `[GH:#84]` | US-013-D | `REQ-ADM13-001..004`, `INV-ADM13-001`, `EDGE-013-002/003`, `NFR-013-002`, `SC-013-005` |
 | Transversal | todas | `SC-013-006` |
+
+## Enmiendas
+- **2026-12-07 — REQ-ADM13-004:** antes «al cambiar de sección el foco se mueve al `h2` de la sección (anunciado)»; ahora «se anuncia la sección mediante una región `aria-live="polite"` sin mover el foco». Motivo: el foco programático al `h2` provocaba el resaltado en cuadro azul al abrir «Parámetros» (REQ-PUL22-002 de la 022, #155). Decisión de Neo (Nivel 2) del 2026-12-07 tras revisión visual y con lector de pantalla. No se cambia ningún otro requisito.

@@ -89,7 +89,8 @@ test.describe.configure({ mode: 'serial' });
 test.describe('CSP de producción y WCAG 2.1 AA a 320/1024/1280 px: recortador, visor y PetForm (T592)', () => {
   test.beforeAll(async ({ browser }, info) => {
     dist = mkdtempSync(join(tmpdir(), 'argos-t592-dist-'));
-    execFileSync('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir'], { stdio: 'pipe', timeout: 120_000 });
+    // T3281: --mode e2e: el gate de marcadores del aviso solo bloquea mode=production (la salida es la misma; el gate no es parte de esta prueba).
+    execFileSync('npx', ['vite', 'build', '--mode', 'e2e', '--outDir', dist, '--emptyOutDir'], { stdio: 'pipe', timeout: 120_000 });
     context = await browser.newContext();
     await registerViaApi(context.request, `t592.${info.project.name}`, 'Dueña T592', 'T592Clave2026!');
     await createPetViaApi(context.request, 'Argos', 'CANINE');

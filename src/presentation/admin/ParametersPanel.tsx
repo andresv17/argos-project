@@ -12,6 +12,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccordionBlock } from './AccordionBlock.tsx';
 import { ADMIN_CARDS_GRID, AdminCard } from './AdminCard.tsx';
 import { AbsenceParameterEditor } from './AbsenceParameterEditor.tsx';
+import { AiParametersCard } from './AiParametersPanel.tsx';
+import { AI_CARD_TITLE, isAiKey } from './ai-parameters-view.ts';
+import { SuggestionsParametersCard } from './SuggestionsParametersPanel.tsx';
+import { SUGGESTIONS_CARD_TITLE, isSuggestionsKey } from './suggestions-parameters-view.ts';
+import { VET_CARD_TITLE, isVetKey } from './vet-parameters-view.ts';
+import { isPromptKey } from './prompt-parameters-view.ts';
+import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitsSection } from './SceneLimitsPanel.tsx';
 import { PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
@@ -258,7 +265,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   const enabled = scene?.value === 'true';
   // T1305: las claves de 5b con writable=true tienen su editor; si el servidor las marca de solo lectura se listan en «Otros parámetros» sin campos.
   const editable = (key: ParameterKey): ParameterView | undefined => params.find((p) => p.key === key && p.writable);
-  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable));
+  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key) && !isPromptKey(p.key));
   const absence = editable(ABSENCE);
   const threshold = editable('public.stats_threshold');
   const sources = editable('public.promo_sources');
@@ -295,7 +302,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
   return (
     <section aria-labelledby="parameters-heading" className="mt-6 grid grid-cols-[minmax(0,1fr)] max-w-3xl lg:max-w-none gap-4 lg:gap-6">
       <div className="grid gap-1">
-        <h2 id="parameters-heading" className="[overflow-wrap:anywhere] font-display text-4xl text-midnight">
+        <h2 id="parameters-heading" className="[overflow-wrap:anywhere] font-display text-4xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
           {PARAMETERS_TITLE}
         </h2>
         <p className="text-sm text-text-muted">{PROPAGATION_NOTICE}.</p>
@@ -309,6 +316,21 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
           <a href="#limits-heading" className={anchorClass} onClick={jump('limits-heading')}>
             Límites de escenas
           </a>
+          {params.some((p) => isAiKey(p.key)) ? (
+            <a href="#ai-heading" className={anchorClass} onClick={jump('ai-heading')}>
+              {AI_CARD_TITLE}
+            </a>
+          ) : null}
+          {params.some((p) => isSuggestionsKey(p.key)) ? (
+            <a href="#suggestions-heading" className={anchorClass} onClick={jump('suggestions-heading')}>
+              {SUGGESTIONS_CARD_TITLE}
+            </a>
+          ) : null}
+          {params.some((p) => isVetKey(p.key)) ? (
+            <a href="#vet-heading" className={anchorClass} onClick={jump('vet-heading')}>
+              {VET_CARD_TITLE}
+            </a>
+          ) : null}
           {blocks !== undefined ? (
             <a href="#blocks-heading" className={anchorClass} onClick={jump('blocks-heading')}>
               {BLOCKS_HEADING}
@@ -485,6 +507,21 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp }: 
         </AdminCard>
 
         {state === 'ready' ? <SceneLimitsSection viewerId={viewerId} onSessionLost={onSessionLost} /> : null}
+
+        {/* 022 (T3271): panel «Asistente IA»; solo si el servidor entrega las claves ai.* (contrato admin 1.8.0). */}
+        {state === 'ready' && params.some((p) => isAiKey(p.key)) ? (
+          <AiParametersCard params={params} viewerId={viewerId} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} />
+        ) : null}
+
+        {/* 022 (T3312): tarjeta «Sugerencias»; solo si el servidor entrega las claves suggestions.* (contrato admin 1.10.0). */}
+        {state === 'ready' && params.some((p) => isSuggestionsKey(p.key)) ? (
+          <SuggestionsParametersCard params={params} viewerId={viewerId} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} />
+        ) : null}
+
+        {/* 022 (Bloque G): tarjeta «Asistente para veterinarios»; solo si el servidor entrega las claves ai.vet.* (admin 1.11.0). */}
+        {state === 'ready' && params.some((p) => isVetKey(p.key)) ? (
+          <VetParametersCard params={params} viewerId={viewerId} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} />
+        ) : null}
 
         {state === 'ready' && blocks !== undefined ? (
           <AdminCard titleId="blocks-heading" icon="terminal" title={BLOCKS_HEADING} testId="blocks-card" tone="dark">

@@ -8,6 +8,7 @@
  * @implements REQ-OWN12-004, REQ-OWN12-005, REQ-OWN12-011, INV-OWN12-004, INV-OWN12-005, REQ-AUD-001, ERR-OWN12-RETRYABLE
  */
 
+import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import { revokeCareLinksOfNonOwners } from './care-link-support.ts';
 import { DomainError } from '../../generated/v38/index.ts';
 import type { AuditMutationType } from '../../generated/v31/index.ts';
@@ -162,6 +163,8 @@ export async function revokeLinksOfNonOwners(deps: ApplicationDeps, repositories
   await PetsLinkRevocation.revokeForCreatorLostPetAuthority(deps, repositories, { petId, actorUserId, now });
   // 015 Bloque E (EDGE-015-019, INV-ENL15-007): los enlaces temporales de cuidador cuyo creador ya no es titular se revocan en esta misma transacción (`CREATOR_LEFT`, traza sin autor).
   await revokeCareLinksOfNonOwners(repositories, petId, now);
+  // 022 E1 (D22-20, REQ-IAD22-024): tras CUALQUIER cambio de titularidad, quien ya no tiene lectura clinica pierde su historial del asistente sobre la mascota, en la misma transaccion.
+  await purgeAssistantHistoryOnAccessLoss(deps, repositories, { executorUserId: actorUserId, cause: 'OWNERSHIP_LOSS', petIds: [petId] });
 }
 
 const ABSENCE_REASONS: ReadonlySet<string> = new Set(['CO_OWNER_ABSENT_OR_BLOCKING', 'PRINCIPAL_ABSENT']);

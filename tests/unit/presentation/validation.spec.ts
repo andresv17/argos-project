@@ -67,4 +67,8 @@ describe('validación en cliente derivada de los contratos', () => {
   it('[REQ-UI-002] los valores de formulario omiten los vacíos y convierten solo los campos numéricos', () => {
     expect(formValues({ recordedAt: '2026-01-10', weightKg: '32.85', notes: '' }, ['weightKg'])).toEqual({ recordedAt: '2026-01-10', weightKg: 32.85 });
   });
+
+  it('[T3248-A1] concordancia de género: «la Manada base» (Manada es femenino)', () => {
+    expect(humanSchemaMessage('baseHouseholdId')).toBe('Revisa la Manada base: falta o no tiene un formato válido.');
+  });
 });

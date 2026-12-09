@@ -1,6 +1,6 @@
 /**
  * T2331 (Feature 017, Bloque C, GH #120; PRUEBAS ROJAS hasta T2333/T2334; `/keymaker`): (3) cliente de `petIds`, (4) copy del aviso de consulta (acta `/sati` T2330 §2), (5) estado vacio del selector
- * (`EDGE-017-002`, §3.4) y (6) estructura de «Miembros del Tipi» con el ORDEN LITERAL de `REQ-MPT17-005` (Miembros actuales, Invitaciones enviadas, Invitar a una persona; NO el propuesto por sati §4.1).
+ * (`EDGE-017-002`, §3.4) y (6) estructura de «Miembros de la Manada» con el ORDEN LITERAL de `REQ-MPT17-005` (Miembros actuales, Invitaciones enviadas, Invitar a una persona; NO el propuesto por sati §4.1).
  * `REQ-MPT17-003`, `REQ-MPT17-004`, `REQ-MPT17-005`, `INV-MPT17-001`, `EDGE-017-002`, `AD-17-04`. Decisiones de Neo no reabiertas: D-3 = sin `ctx` en la URL; H-17-C3 = una sola mascota es una casilla funcional.
  *
  * Contrato que fijan estas pruebas para T2333/T2334 (nombres a respetar o a renegociar con /architect):
@@ -72,7 +72,7 @@ describe('T2331 (3) cuerpo de la peticion `petIds` (REQ-MPT17-003, INV-MPT17-001
       '2 mascotas seleccionadas.',
       '20 mascotas seleccionadas (máximo por vez). Podrás asignar las demás después.',
     ]);
-    expect(PETS_NOT_CREATED_NOTE).toBe('No se creó el Tipi ni se asignó ninguna mascota.');
+    expect(PETS_NOT_CREATED_NOTE).toBe('No se creó la Manada ni se asignó ninguna mascota.');
   });
 
   it('la pagina envia petIds por createHouseholdBody (no arma el cuerpo a mano) y usa PUT pet-assignments para editar', () => {
@@ -81,8 +81,8 @@ describe('T2331 (3) cuerpo de la peticion `petIds` (REQ-MPT17-003, INV-MPT17-001
     expect(HOUSEHOLDS_PAGE).toContain('PETS_NOT_CREATED_NOTE');
   });
 
-  it('el selector vive DENTRO del formulario «Crear Tipi» y toma las mascotas de «Mis mascotas» filtradas (ownedPetCards); el panel de edicion se llama «Asignar mis mascotas»', () => {
-    const form = /aria-label="Crear Tipi"[\s\S]*?<\/form>/.exec(HOUSEHOLDS_PAGE)?.[0] ?? '';
+  it('el selector vive DENTRO del formulario «Crear Manada» y toma las mascotas de «Mis mascotas» filtradas (ownedPetCards); el panel de edicion se llama «Asignar mis mascotas»', () => {
+    const form = /aria-label=\{`Crear \$\{HP\.s\}`\}[\s\S]*?<\/form>/.exec(HOUSEHOLDS_PAGE)?.[0] ?? '';
     expect(form).toMatch(/<TipiPetsSelector\b/);
     expect(HOUSEHOLDS_PAGE).toMatch(/\bownedPetCards\b/);
     expect(HOUSEHOLDS_PAGE).toContain('Asignar mis mascotas');
@@ -99,13 +99,13 @@ describe('T2331 (4) copy del aviso de consulta, acta /sati T2330 §2 (REQ-MPT17-
     const markup = await banner(true);
     expect(markup).toContain('aria-label="Vista de consulta"');
     expect(markup).toContain('Consultar');
-    expect(markup).toContain('Estás en modo consulta de tus Tipis. Ves a Argos desde Casa Norte. Para editar su perfil o registrar datos, usa «Gestionar en Mis mascotas».');
+    expect(markup).toContain('Estás en modo consulta de tus Manadas. Ves a Argos desde Casa Norte. Para editar su perfil o registrar datos, usa «Gestionar en Mis mascotas».');
     expect(markup).toMatch(/<button[^>]*type="button"[^>]*>\s*Gestionar en Mis mascotas\s*<\/button>/);
   });
 
   it('variante B (sin enlace): texto del acta, sin el verbo gestionar, sin boton y sin prometer una accion inexistente', async () => {
     const markup = await banner(false);
-    expect(markup).toContain('Estás en modo consulta de tus Tipis. Ves a Argos desde Casa Norte. Desde aquí solo puedes consultar su ficha.');
+    expect(markup).toContain('Estás en modo consulta de tus Manadas. Ves a Argos desde Casa Norte. Desde aquí solo puedes consultar su ficha.');
     expect(markup).not.toContain('Gestionar');
     expect(markup).not.toContain('gestiónala');
     expect(markup).not.toContain('<button');
@@ -118,7 +118,7 @@ describe('T2331 (4) copy del aviso de consulta, acta /sati T2330 §2 (REQ-MPT17-
     }
   });
 
-  it('el nombre de la mascota y del Tipi siguen siendo texto de React (se escapan) en ambas variantes', async () => {
+  it('el nombre de la mascota y de la Manada siguen siendo texto de React (se escapan) en ambas variantes', async () => {
     for (const manageLink of [true, false]) {
       const markup = await banner(manageLink, '<i>A</i>', '<b>T</b>');
       expect(markup).toContain('&lt;i&gt;A&lt;/i&gt;');
@@ -138,7 +138,7 @@ describe('T2331 (5) selector de mascotas propias y su estado vacio (EDGE-017-002
   it('[EDGE-017-002] 0 mascotas propias: explicacion + enlace nativo «Ir a Mis mascotas» a «/»; CERO casillas y CERO botones muertos', async () => {
     const markup = await selector({ pets: [] });
     expect(markup).toContain('Mascotas para asignar (opcional)');
-    expect(markup).toContain('Aún no tienes mascotas propias para asignar. Crea una en Mis mascotas y asígnala después desde este Tipi.');
+    expect(markup).toContain('Aún no tienes mascotas propias para asignar. Crea una en Mis mascotas y asígnala después desde esta Manada.');
     expect(markup).toMatch(/<a[^>]*href="\/"[^>]*>\s*Ir a Mis mascotas\s*<\/a>/);
     expect(checkboxes(markup)).toHaveLength(0);
     expect(markup).not.toContain('<button');
@@ -187,14 +187,14 @@ describe('T2331 (5) selector de mascotas propias y su estado vacio (EDGE-017-002
     expect(markup).not.toMatch(/<fieldset[^>]*\bdisabled\b/);
   });
 
-  it('error de carga: role=alert que dice que se puede crear el Tipi igual; no bloquea (sin fieldset disabled) y no ofrece casillas', async () => {
+  it('error de carga: role=alert que dice que se puede crear la Manada igual; no bloquea (sin fieldset disabled) y no ofrece casillas', async () => {
     const markup = await selector({ pets: null, failed: true });
-    expect(markup).toMatch(/<p[^>]*role="alert"[^>]*>\s*No pudimos cargar tus mascotas\. Puedes crear el Tipi igual y asignarlas después\.\s*<\/p>/);
+    expect(markup).toMatch(/<p[^>]*role="alert"[^>]*>\s*No pudimos cargar tus mascotas\. Puedes crear la Manada igual y asignarlas después\.\s*<\/p>/);
     expect(checkboxes(markup)).toHaveLength(0);
     expect(markup).not.toMatch(/<fieldset[^>]*\bdisabled\b/);
   });
 
-  it('con el limite de Tipis alcanzado el fieldset va `disabled` (no se pide asignar para un Tipi que no se puede crear)', async () => {
+  it('con el limite de manadas alcanzado el fieldset va `disabled` (no se pide asignar para una Manada que no se puede crear)', async () => {
     const markup = await selector({ pets: manyPets(2), disabled: true });
     expect(markup).toMatch(/<fieldset[^>]*\bdisabled\b/);
   });
@@ -206,7 +206,7 @@ describe('T2331 (5) selector de mascotas propias y su estado vacio (EDGE-017-002
   });
 });
 
-describe('T2331 (6) «Miembros del Tipi»: orden literal de REQ-MPT17-005 sin cambiar permisos', () => {
+describe('T2331 (6) «Miembros de la Manada»: orden literal de REQ-MPT17-005 sin cambiar permisos', () => {
   const SLOT_SENT = 'RANURA-ENVIADAS';
   const SLOT_INVITE = 'RANURA-INVITAR';
   const sent = h('p', null, SLOT_SENT);
@@ -264,10 +264,10 @@ describe('T2331 (6) «Miembros del Tipi»: orden literal de REQ-MPT17-005 sin ca
     expect(owner).toContain('aria-label="Miembros de Casa"');
     expect(owner).toContain('data-member-role="ADMIN"');
     expect(owner).toContain('data-membership-status="ACTIVE"');
-    expect(controls(owner)).toEqual({ buttons: ['Eliminar Tipi', 'Transferir propiedad', 'Retirar'], selects: ['Rol de María'] });
-    expect(controls(render('ADMIN', {}))).toEqual({ buttons: ['Abandonar Tipi'], selects: ['Rol de María'] });
-    expect(controls(render('CAREGIVER', {}))).toEqual({ buttons: ['Abandonar Tipi'], selects: [] });
-    expect(controls(render('READER', {}))).toEqual({ buttons: ['Abandonar Tipi'], selects: [] });
+    expect(controls(owner)).toEqual({ buttons: ['Eliminar Manada', 'Transferir propiedad', 'Retirar'], selects: ['Rol de María'] });
+    expect(controls(render('ADMIN', {}))).toEqual({ buttons: ['Abandonar Manada'], selects: ['Rol de María'] });
+    expect(controls(render('CAREGIVER', {}))).toEqual({ buttons: ['Abandonar Manada'], selects: [] });
+    expect(controls(render('READER', {}))).toEqual({ buttons: ['Abandonar Manada'], selects: [] });
   });
 
   it('la pagina entrega la lista de enviadas a HouseholdCard por la ranura (propietario y ADMIN) y deja la ranura de invitar solo al propietario', () => {

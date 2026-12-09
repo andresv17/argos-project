@@ -2,6 +2,8 @@ import react from '@vitejs/plugin-react';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { pendingNoticeMarkers } from './src/presentation/web/assistant-view';
+import { noticeBuildGate } from './src/presentation/web/notice-build-gate';
 import { coverageThresholds } from './vitest.thresholds';
 
 /** REQ-PUB15-001 (T2092): ÚNICA fuente de la versión = `package.json#version`; el build la inyecta como constante `__APP_VERSION__` (SPA y /admin). */
@@ -32,11 +34,24 @@ const adminEntryInDev: Plugin = {
     });
   },
 };
+/**
+ * T3281 (decision de Neo 2026-12-07): el build de PRODUCCION (`vite build`, tambien el del Dockerfile) falla si el aviso del asistente aun lleva marcadores [X-nn PENDIENTE…] (H-08, N-5).
+ * Solo actua con `command === 'build'` y `mode === 'production'`: `vite dev`, `vitest` y los builds de otro modo no lo ejecutan.
+ */
+const noticeMarkersGate: Plugin = {
+  name: 'argos-notice-markers-gate',
+  apply: 'build',
+  config(_config, { mode }) {
+    if (mode !== 'production') return;
+    const verdict = noticeBuildGate(pendingNoticeMarkers());
+    if (!verdict.ok) throw new Error(`[Notice Gate] ${verdict.message}`);
+  },
+};
 const POSTGRES_SUITES = postgresSuites('tests');
 
 export default defineConfig({
   root: '.',
-  plugins: [react(), adminEntryInDev],
+  plugins: [react(), adminEntryInDev, noticeMarkersGate],
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   server: {
     host: '127.0.0.1',

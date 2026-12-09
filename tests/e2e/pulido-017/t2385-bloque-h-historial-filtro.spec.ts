@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { apiCall, createPetViaApi, isoDateFromToday, registerViaApi, VIEWPORT_WIDTHS } from '../visual/e2e-support.ts';
 
 /**
- * T2385 [TEST] (Feature 017, Bloque H, GH #123; `/keymaker`): e2e + axe dirigido del Modo cuidador del Tipi a 320 / 1024 / 1280 px, puertos aislados.
+ * T2385 [TEST] (Feature 017, Bloque H, GH #123; `/keymaker`): e2e + axe dirigido del Modo cuidador de la Manada a 320 / 1024 / 1280 px, puertos aislados.
  * Cubre (acta sati T2380 §4): (1) medidas (`scrollWidth <= clientWidth`, casillas, «Ver todas», «Ver tomas», «Mostrar más tomas» y «Reintentar» >= 48 x 48), (2) URL `?mascotas=` con `replace`
  * (restaura al recargar, descarta ids ajenos, desmarcar la última restablece todas y anuncia), (3) teclado, (4) axe 0 serious/critical con un solo `role="status"`,
  * (5) rutina desactivada con sus tomas, (6) un horario sin registro no es una toma, (7) `VIEW_ONLY` y `BASIC_LOG` sin controles de escritura, (8) 403 de una mascota aislado con «Reintentar»,
@@ -66,7 +66,7 @@ const historyToggle = (panel: Locator): Locator => panel.getByRole('button', { n
 async function openHogar(page: Page, width: number, house: string): Promise<Locator> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/households');
-  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
+  const nav = page.getByRole('navigation', { name: 'Mis Manadas' });
   if ((await nav.count()) > 0) await nav.getByRole('button', { name: house }).click();
   await page.getByRole('tab', { name: 'Modo cuidador' }).click();
   const panel = panelOf(page);

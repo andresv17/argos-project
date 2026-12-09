@@ -5,7 +5,7 @@ import { apiCall, apiPost, createPetViaApi, e2eDatabasePath, householdIdByName, 
 
 /**
  * T2336 (Feature 017, Bloque C, GH #120; `/keymaker`): E2E dirigido y accesibilidad con la app REAL (Chromium, `playwright.config.ts`: API y SPA en puertos aislados `E2E_API_PORT`/`E2E_WEB_PORT`, base SQLite nueva).
- * Dos cuentas con un Tipi compartido: (1) «Mis mascotas» sin ajenas y Tipis en orden (principal primero, resto alfabetico `es`); (2) crear un Tipi con mascotas propias; (3) «Miembros» a 320/1024/1280 sin
+ * Dos cuentas con una Manada compartido: (1) «Mis mascotas» sin ajenas y manadas en orden (principal primero, resto alfabetico `es`); (2) crear una Manada con mascotas propias; (3) «Miembros» a 320/1024/1280 sin
  * scroll horizontal y con las medidas del acta /sati T2330 §6 (reflow, objetivos >= 48 px, columna de acciones, campo de invitar, separadores); (4) foco y anuncio del panel «Asignar mis mascotas» tras recargar
  * (MEDIA-1 de T2333); (5) axe sin violaciones serious/critical en las vistas del Bloque C. Cubre la medida real de BAJA-1 de T2335 (nombre de 40 caracteres sin espacios).
  *
@@ -83,16 +83,16 @@ async function axeSeriousAt(page: Page, view: string, width: number): Promise<st
 
 async function openTipisMain(page: Page): Promise<void> {
   await page.goto('/households');
-  await page.getByRole('heading', { level: 1, name: 'Tipis' }).waitFor();
-  await page.getByRole('form', { name: 'Crear Tipi' }).waitFor();
-  const nav = page.getByRole('navigation', { name: 'Mis tipis' });
+  await page.getByRole('heading', { level: 1, name: 'Manadas' }).waitFor();
+  await page.getByRole('form', { name: 'Crear Manada' }).waitFor();
+  const nav = page.getByRole('navigation', { name: 'Mis Manadas' });
   if (await nav.count() > 0) await nav.getByRole('button', { name: TIPI_MAIN }).click();
 }
 async function openTab(page: Page, name: 'Miembros' | 'Mascotas'): Promise<void> {
   await page.getByRole('tab', { name, exact: true }).click();
 }
 
-test('[REQ-MPT17-001] «Mis mascotas» muestra solo mascotas propias (Beto: Rocky, sin Luna de Ana) y Luna aparece bajo el Tipi compartido', async () => {
+test('[REQ-MPT17-001] «Mis mascotas» muestra solo mascotas propias (Beto: Rocky, sin Luna de Ana) y Luna aparece bajo la Manada compartido', async () => {
   await beto.goto('/');
   await beto.getByRole('tablist', { name: 'Contexto de mascotas' }).waitFor();
   const mine = beto.getByRole('listbox', { name: 'Mascotas' }).getByRole('option');
@@ -107,29 +107,29 @@ test('[REQ-MPT17-001] «Mis mascotas» muestra solo mascotas propias (Beto: Rock
   await expect(ana.getByRole('listbox', { name: 'Mascotas' }).getByRole('option')).toHaveCount(3);
 });
 
-test('[REQ-MPT17-002] los Tipis salen con el principal primero y el resto alfabetico (selector de contexto y «Mis tipis»)', async () => {
+test('[REQ-MPT17-002] las manadas salen con el principal primero y el resto alfabetico (selector de contexto y «Mis Manadas»)', async () => {
   await ana.goto('/');
   const tabs = ana.getByRole('tablist', { name: 'Contexto de mascotas' }).getByRole('tab');
   await expect(tabs).toHaveText(['Mis mascotas', TIPI_MAIN, 'Alfa']);
   await ana.goto('/households');
-  await ana.getByRole('heading', { level: 1, name: 'Tipis' }).waitFor();
-  await expect(ana.getByRole('navigation', { name: 'Mis tipis' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa']);
+  await ana.getByRole('heading', { level: 1, name: 'Manadas' }).waitFor();
+  await expect(ana.getByRole('navigation', { name: 'Mis Manadas' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa']);
 });
 
-test('[REQ-MPT17-003] crear un Tipi con mascotas propias: se crea y solo quedan asignadas las marcadas', async () => {
+test('[REQ-MPT17-003] crear una Manada con mascotas propias: se crea y solo quedan asignadas las marcadas', async () => {
   await ana.goto('/households');
-  const form = ana.getByRole('form', { name: 'Crear Tipi' });
+  const form = ana.getByRole('form', { name: 'Crear Manada' });
   await form.waitFor();
   await expect(form.getByRole('checkbox')).toHaveCount(3);
-  await form.getByLabel('Nombre del nuevo Tipi').fill('Beta Con Mascotas');
+  await form.getByLabel('Nombre de la nueva Manada').fill('Beta Con Mascotas');
   await form.getByRole('checkbox', { name: /Mishi/ }).check();
   await form.getByRole('checkbox', { name: new RegExp(LONG) }).check();
-  await form.getByRole('button', { name: 'Crear Tipi' }).click();
-  await expect(ana.getByRole('navigation', { name: 'Mis tipis' }).getByRole('button', { name: 'Beta Con Mascotas' })).toBeVisible({ timeout: 15_000 });
+  await form.getByRole('button', { name: 'Crear Manada' }).click();
+  await expect(ana.getByRole('navigation', { name: 'Mis Manadas' }).getByRole('button', { name: 'Beta Con Mascotas' })).toBeVisible({ timeout: 15_000 });
   const betaId = await householdIdByName(anaCtx.request, 'Beta Con Mascotas');
   const pets = await apiCall<{ pets: Array<{ profile: { name: string } }> }>(anaCtx.request, 'GET', `/households/${betaId}/pets`);
   expect(pets.body.pets.map((p) => p.profile.name).sort()).toEqual([LONG, 'Mishi'].sort());
-  await expect(ana.getByRole('navigation', { name: 'Mis tipis' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa', 'Beta Con Mascotas']);
+  await expect(ana.getByRole('navigation', { name: 'Mis Manadas' }).getByRole('button')).toHaveText([TIPI_MAIN, 'Alfa', 'Beta Con Mascotas']);
 });
 
 test('[REQ-MPT17-005] «Miembros» a 320/1024/1280: sin scroll horizontal y con las medidas de sati §6 (acciones, invitar, objetivos de 48 px, separadores)', async () => {
@@ -227,10 +227,10 @@ test('[REQ-MPT17-003][MEDIA-1 T2333] panel «Asignar mis mascotas»: tras asigna
   const reloads: string[] = [];
   ana.on('response', (r) => { if (/\/api\/households\/[^/]+\/pets(\?|$)/.test(r.url()) && r.request().method() === 'GET') reloads.push(r.url()); });
   await panel.getByRole('checkbox', { name: /Mishi/ }).check();
-  await panel.getByRole('button', { name: 'Asignar al Tipi' }).click();
-  const status = ana.getByRole('status').filter({ hasText: '1 mascota asignada a este Tipi.' });
+  await panel.getByRole('button', { name: 'Asignar a la Manada' }).click();
+  const status = ana.getByRole('status').filter({ hasText: '1 mascota asignada a esta Manada.' });
   await expect(status).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => reloads.length, { timeout: 15_000 }).toBeGreaterThan(0); // la lista de mascotas del Tipi se recargo tras la asignacion
+  await expect.poll(() => reloads.length, { timeout: 15_000 }).toBeGreaterThan(0); // la lista de mascotas de la Manada se recargo tras la asignacion
   await ana.waitForTimeout(800);
   await expect(ana.getByRole('heading', { level: 4, name: 'Asignar mis mascotas' })).toBeFocused();
   await expect(status).toBeVisible();
@@ -244,7 +244,7 @@ test('[REQ-MPT17-004] aviso de consulta: variante A (titular) con el boton «Ges
     await ana.getByRole('tab', { name: TIPI_MAIN }).click();
     const bannerA = ana.getByRole('region', { name: 'Vista de consulta' });
     await bannerA.waitFor();
-    await expect(ana.locator('#pet-title')).toHaveText('Luna'); // la ficha ya es la del Tipi (no la mascota activa del contexto anterior)
+    await expect(ana.locator('#pet-title')).toHaveText('Luna'); // la ficha ya es la de la Manada (no la mascota activa del contexto anterior)
     await expect(bannerA).toContainText('usa «Gestionar en Mis mascotas»');
     const button = bannerA.getByRole('button', { name: 'Gestionar en Mis mascotas' });
     const h = (await button.boundingBox())!.height;
@@ -267,16 +267,16 @@ test('[NFR-017-004] axe: sin violaciones serious/critical en las vistas del Bloq
   for (const width of WIDTHS) {
     await sized([ana, beto], width);
     await ana.goto('/households');
-    await ana.getByRole('form', { name: 'Crear Tipi' }).waitFor();
+    await ana.getByRole('form', { name: 'Crear Manada' }).waitFor();
     await ana.getByRole('checkbox').first().waitFor();
-    findings.push(...(await axeSeriousAt(ana, 'Tipis-crear-con-selector', width)));
+    findings.push(...(await axeSeriousAt(ana, 'Manadas-crear-con-selector', width)));
     await openTipisMain(ana);
     await openTab(ana, 'Miembros');
     await ana.getByRole('form', { name: 'Invitar miembro' }).waitFor();
-    findings.push(...(await axeSeriousAt(ana, 'Tipis-Miembros', width)));
+    findings.push(...(await axeSeriousAt(ana, 'Manadas-Miembros', width)));
     await openTab(ana, 'Mascotas');
-    await ana.getByRole('region', { name: 'Asignar mis mascotas' }).or(ana.getByText('Todas tus mascotas ya están en este Tipi.')).first().waitFor();
-    findings.push(...(await axeSeriousAt(ana, 'Tipis-Mascotas-panel', width)));
+    await ana.getByRole('region', { name: 'Asignar mis mascotas' }).or(ana.getByText('Todas tus mascotas ya están en esta Manada.')).first().waitFor();
+    findings.push(...(await axeSeriousAt(ana, 'Manadas-Mascotas-panel', width)));
     await ana.goto('/');
     await ana.getByRole('listbox', { name: 'Mascotas' }).waitFor();
     findings.push(...(await axeSeriousAt(ana, 'Mis-mascotas', width)));

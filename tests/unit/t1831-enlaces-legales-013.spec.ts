@@ -64,7 +64,8 @@ describe('T1831 (b) AccountPage: sin sección «Legal» desde J4 (REQ-NAV13-002;
     it(`[REQ-NAV13-002] ${name}: /cuenta ya no tiene h2 «Legal» ni enlaces legales propios (viven en el pie), un solo h1 «Perfil»`, () => {
       const html = withSession(profile(methods), h(AccountPage));
       expect(html).not.toContain('id="legal-title"');
-      expect(links(html).filter(([href]) => LEGAL.some(([to]) => to === href || href === '/acerca-de'))).toEqual([]);
+      // 022 E1 (T3441, `ai-notice-unified.md` §2): «Mi perfil › Inteligencia artificial» lleva el UNICO enlace «Cuánto tiempo se conservan tus datos» (a /privacidad); es la excepcion aprobada.
+      expect(links(html).filter(([href, label]) => label !== 'Cuánto tiempo se conservan tus datos' && LEGAL.some(([to]) => to === href || href === '/acerca-de'))).toEqual([]);
       expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
       expect(html).toContain('>Perfil</h1>');
     });
@@ -73,7 +74,7 @@ describe('T1831 (b) AccountPage: sin sección «Legal» desde J4 (REQ-NAV13-002;
     const html = withSession(profile({ password: true, google: false }), h(AppShell, null, h(AccountPage)));
     expect(links(navLegal(html))).toEqual(LEGAL);
     expect((html.match(/href="\/terminos"/g) ?? []).length).toBe(1);
-    expect((html.match(/href="\/privacidad"/g) ?? []).length).toBe(1);
+    expect((html.match(/href="\/privacidad"/g) ?? []).length).toBe(2); // pie + enlace «Cuánto tiempo se conservan tus datos» de Mi perfil (022 E1)
   });
 });
 

@@ -1,0 +1,68 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta de la feature 022 (enmienda aditiva de suggestions 0.4.0: descripcion publica curada en la zona En esto estamos trabajando)"
+  version: 0.4.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (T3415, Bloque H), APPROVED (redactado por Architect 2026-12-08, orden de Neo Nivel 2; firmado por Neo 2026-12-08, T3416). Enmienda ADITIVA MINOR de suggestions 0.3.0, 0.2.0 y 0.1.0
+    (openapi/suggestions-0.*.openapi.yaml, APPROVED; NO se editan). Agrega el campo OPCIONAL publicDescription (texto curado por el administrador, junto al titulo publico) a RoadmapItem (publico, respuesta),
+    AdminGroupSummary (respuesta admin) y UpdateGroupRequest (PATCH admin). Sin operaciones, errores ni acciones de auditoria nuevas. Implementacion, integracion y compilacion posteriores (/keymaker).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.4.0
+    status: APPROVED
+    approval: "aprobado por Neo (Nivel 2) 2026-12-08"
+    supersedes: null
+    amends: "suggestions 0.3.0 (APPROVED), 0.2.0 y 0.1.0: schemas RoadmapItem, AdminGroupSummary y UpdateGroupRequest (solo +1 propiedad opcional; ninguno se edita en su archivo)"
+    change_type: MINOR
+    change_note: "0.4.0 APPROVED (Neo 2026-12-08): +propiedad opcional publicDescription (string 1..300 | null) en RoadmapItem, AdminGroupSummary y UpdateGroupRequest. Ninguna operacion, error ni esquema previo se modifica o retira; clientes de 0.1.0..0.3.0 siguen validos (additionalProperties false se levanta solo para esta propiedad al integrar). Firmada por Neo (T3416)."
+    traceability: [REQ-SUG22-007, REQ-SUG22-013, REQ-SUG22-016, INV-022-003, INV-022-008]
+  x-sdd-derived:
+    - "(a) CAMPO: publicDescription = descripcion publica curada, opcional, string 1..300 caracteres o null (null/ausente = sin descripcion). La escribe SOLO el administrador (PATCH updateAdminSuggestionGroup, mismo rol PLATFORM_ADMIN y mismo orden 403 CSRF -> 404 sesion -> 403 rol -> 404 grupo -> 422 que el titulo publico). Texto plano de una linea, mismas reglas de saneo que publicTitle (solo texto; sin controles ni saltos de linea); incumplir = 422 ERR-SCHEMA-VALIDATION-FAILED. Es independiente: se puede editar sin cambiar publicTitle y viceversa."
+    - "(b) ZONA PUBLICA (getSuggestionsRoadmap, anonima, security []): un item solo existe si el grupo tiene publicTitle curado no vacio y estado Planned o In Progress (REQ-SUG22-007, INV-022-003); publicDescription SOLO se incluye en ese item cuando el grupo tiene descripcion no vacia; la propiedad se OMITE si es null. Sin titulo publico NO hay item aunque exista descripcion (la descripcion nunca publica un grupo por si sola). Cache-Control: no-store (sin cambio). Funcion apagada: 404 uniforme (sin cambio)."
+    - "(c) PRIVACIDAD (INV-022-003): es texto escrito por el administrador, NUNCA derivado del texto del autor; el servidor no la rellena, ni la sugiere, ni la copia de title/body, ni la genera con IA. La interfaz de /admin advierte no pegar texto de usuarios, nombres ni datos personales. No se expone demanda, ids, autor ni texto crudo (sin cambio)."
+    - "(d) PERSISTENCIA: columna aditiva nullable suggestion_groups.public_description (texto <= 300). Sobrevive mientras exista el grupo y se borra con el grupo (reconcileSuggestionGroups, REQ-SUG22-012, igual que public_title); NO se anula cuando un grupo conserva otros autores (no es derivado del autor, como public_title). Sin cambios de retencion (INV-022-008). Migracion aditiva sin reescritura de datos."
+    - "(e) AUDITORIA: sin accion nueva; el PATCH existente (SUGGESTION_GROUP_UPDATED) registra el campo cambiado por NOMBRE (publicDescription), NUNCA su texto ni el del titulo (0.2.0 c)."
+    - "(f) COMPATIBILIDAD: el campo es aditivo en respuesta y en peticion (no entra en required). AdminGroupSummary.required de 0.1.0 NO cambia; el servidor SIEMPRE envia publicDescription (string o null) en admin, y OMITE la propiedad en el item publico cuando es null. UpdateGroupRequest conserva minProperties 1."
+    - "(g) Estas tres modificaciones se integran sobre los esquemas de 0.1.0 al implementar (T3418/T3420) con la nota x-sdd-change MODIFIED; este delta no redefine los esquemas completos para no duplicar nombres en la compilacion."
+  x-sdd-schema-patch:
+    RoadmapItem:
+      x-sdd-change: MODIFIED
+      add_properties:
+        publicDescription: { $ref: '#/components/schemas/PublicDescription' }
+      required_unchanged: [publicTitle, category, status]
+    AdminGroupSummary:
+      x-sdd-change: MODIFIED
+      add_properties:
+        publicDescription:
+          oneOf:
+            - { $ref: '#/components/schemas/PublicDescription' }
+            - { type: 'null' }
+      required_unchanged: [id, status, priority, category, title, publicTitle, demand, suggestionCount, classificationStatus, mergedInto, createdAt, updatedAt]
+    UpdateGroupRequest:
+      x-sdd-change: MODIFIED
+      add_properties:
+        publicDescription:
+          oneOf:
+            - { $ref: '#/components/schemas/PublicDescription' }
+            - { type: 'null' }
+          description: "Descripcion publica curada (solo texto); null la retira. Independiente de publicTitle"
+  x-sdd-role-matrix:
+    note: "Sin filas nuevas: las operaciones existentes (getSuggestionsRoadmap publica; updateAdminSuggestionGroup y getAdminSuggestionGroup/listAdminSuggestionGroups solo PLATFORM_ADMIN) conservan roles y denegaciones de 0.1.0/0.2.0."
+    roles: [PLATFORM_ADMIN, PUBLIC_ANONYMOUS]
+    operations: []
+  x-sdd-error-catalog:
+    problemDetailsSchema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }
+    inherited: [ERR-SCHEMA-VALIDATION-FAILED, ERR-AUTH-CSRF-REJECTED, ERR-SUG-ADMIN-FORBIDDEN]
+    errors: {}
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    PublicDescription:
+      type: string
+      minLength: 1
+      maxLength: 300
+      pattern: '^[^\u0000-\u001f\u007f-\u009f]+$'
+      description: "[REQ-SUG22-016, INV-022-003] Descripcion publica curada por el administrador: texto plano de una linea (sin controles ni saltos), 1..300 caracteres, que la web pinta SIEMPRE como texto (nunca HTML). Nunca derivada del texto del autor."

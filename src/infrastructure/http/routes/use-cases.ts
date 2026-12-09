@@ -58,6 +58,12 @@ import {
 import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase, PutNotificationPreferencesUseCase } from '../../../application/use-cases/notification-use-cases.ts';
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PatchUserAvatarFocusUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
+import { CreateAdminSuggestionOperatorUseCase, DeleteAdminSuggestionOperatorUseCase, GetAdminSuggestionsHeaderUseCase, ListAdminSuggestionOperatorsUseCase, PutAdminSuggestionOperatorPhotoUseCase, PutAdminSuggestionsHeaderPhotoUseCase, UpdateAdminSuggestionOperatorUseCase } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
+import { AskSharedAssistantUseCase, GetSharedAssistantStatusUseCase } from '../../../application/use-cases/shared-assistant-use-cases.ts';
+import { CleanupAdminSuggestionsUseCase, GetAdminSuggestionGroupUseCase, ListAdminSuggestionGroupsUseCase, MergeAdminSuggestionGroupUseCase, MoveAdminSuggestionUseCase, UpdateAdminSuggestionGroupUseCase } from '../../../application/use-cases/admin-suggestions-use-cases.ts';
+import { CreateSuggestionUseCase, DeleteMySuggestionUseCase, GetSuggestionsConfigUseCase, GetSuggestionsConsentUseCase, GetSuggestionsRoadmapUseCase, GrantSuggestionsConsentUseCase, ListMySuggestionsUseCase, WithdrawSuggestionsConsentUseCase } from '../../../application/use-cases/suggestions-use-cases.ts';
+import { GetAiConsentUseCase, GrantAiConsentUseCase, WithdrawAiConsentUseCase } from '../../../application/use-cases/ai-consent-use-cases.ts';
+import { AskPetAssistantUseCase, ClearAssistantHistoryUseCase, GetAssistantConsentUseCase, GetAssistantHistoryUseCase, GetAssistantStatusUseCase, GrantAssistantConsentUseCase, WithdrawAssistantConsentUseCase } from '../../../application/use-cases/ai-assistant-use-cases.ts';
 import { GetSceneNoticeUseCase, GrantSceneConsentUseCase, RevokeSceneConsentUseCase } from '../../../application/use-cases/scene-consent-use-cases.ts';
 import { DeleteHouseholdPhotoUseCase, GetHouseholdPhotoUseCase, PutHouseholdPhotoUseCase } from '../../../application/use-cases/scene-photo-use-cases.ts';
 import { GetSceneAllowancesUseCase } from '../../../application/use-cases/scene-allowances-use-case.ts';
@@ -354,6 +360,40 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     sceneNotice: new GetSceneNoticeUseCase(deps),
     grantSceneConsent: new GrantSceneConsentUseCase(deps),
     revokeSceneConsent: new RevokeSceneConsentUseCase(deps),
+    // Asistente de IA del dueno (022, T3269).
+    askPetAssistant: new AskPetAssistantUseCase(deps),
+    listAdminSuggestionOperators: new ListAdminSuggestionOperatorsUseCase(deps),
+    createAdminSuggestionOperator: new CreateAdminSuggestionOperatorUseCase(deps),
+    updateAdminSuggestionOperator: new UpdateAdminSuggestionOperatorUseCase(deps),
+    deleteAdminSuggestionOperator: new DeleteAdminSuggestionOperatorUseCase(deps),
+    putAdminSuggestionOperatorPhoto: new PutAdminSuggestionOperatorPhotoUseCase(deps),
+    getAdminSuggestionsHeader: new GetAdminSuggestionsHeaderUseCase(deps),
+    putAdminSuggestionsHeaderPhoto: new PutAdminSuggestionsHeaderPhotoUseCase(deps),
+    listAdminSuggestionGroups: new ListAdminSuggestionGroupsUseCase(deps),
+    getAdminSuggestionGroup: new GetAdminSuggestionGroupUseCase(deps),
+    updateAdminSuggestionGroup: new UpdateAdminSuggestionGroupUseCase(deps),
+    mergeAdminSuggestionGroup: new MergeAdminSuggestionGroupUseCase(deps),
+    moveAdminSuggestion: new MoveAdminSuggestionUseCase(deps),
+    askSharedAssistant: new AskSharedAssistantUseCase(deps),
+    getSharedAssistantStatus: new GetSharedAssistantStatusUseCase(deps),
+    cleanupAdminSuggestions: new CleanupAdminSuggestionsUseCase(deps),
+    getSuggestionsConfig: new GetSuggestionsConfigUseCase(deps),
+    listMySuggestions: new ListMySuggestionsUseCase(deps),
+    getSuggestionsConsent: new GetSuggestionsConsentUseCase(deps),
+    grantSuggestionsConsent: new GrantSuggestionsConsentUseCase(deps),
+    withdrawSuggestionsConsent: new WithdrawSuggestionsConsentUseCase(deps),
+    createSuggestion: new CreateSuggestionUseCase(deps),
+    getSuggestionsRoadmap: new GetSuggestionsRoadmapUseCase(deps),
+    getAssistantStatus: new GetAssistantStatusUseCase(deps),
+    getAssistantConsent: new GetAssistantConsentUseCase(deps),
+    grantAssistantConsent: new GrantAssistantConsentUseCase(deps),
+    withdrawAssistantConsent: new WithdrawAssistantConsentUseCase(deps),
+    getAssistantHistory: new GetAssistantHistoryUseCase(deps),
+    clearAssistantHistory: new ClearAssistantHistoryUseCase(deps),
+    getAiConsent: new GetAiConsentUseCase(deps),
+    grantAiConsent: new GrantAiConsentUseCase(deps),
+    withdrawAiConsent: new WithdrawAiConsentUseCase(deps),
+    deleteMySuggestion: new DeleteMySuggestionUseCase(deps),
   };
 }
 

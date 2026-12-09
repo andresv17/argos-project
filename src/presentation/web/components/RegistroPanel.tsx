@@ -214,7 +214,7 @@ function symptomClock(c: CustomParameterView): string {
   return shown.date === c.recordedAt ? shown.time : `${shown.time} (${shown.date})`;
 }
 
-export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord, recordActions, mediaSlot, frozenOpen, rerender, readOnly = false }: {
+export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord, recordActions, mediaSlot, assistantSlot, frozenOpen, rerender, readOnly = false }: {
   readonly dashboard: PetDashboardView;
   readonly sub: RecordSubTab;
   readonly flags: SectionFlags;
@@ -222,6 +222,8 @@ export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord,
   readonly onAddRecord: (module: RecordModule, body: FormBody) => Promise<void>;
   readonly recordActions: ActionsFor | undefined;
   readonly mediaSlot: ReactNode;
+  /** 022 (T3270): contenido de la pestaña «Asistente»; ausente = sin pestaña. */
+  readonly assistantSlot?: ReactNode;
   readonly frozenOpen: MutableRefObject<Partial<Record<RecordModule, boolean>>>;
   readonly rerender: () => void;
   /** Modo consulta del titular (014, Bloque D): sin formularios de alta; se suma a `permissions`, nunca los amplía. */
@@ -282,7 +284,7 @@ export function RegistroPanel({ dashboard, sub, flags, onSubChange, onAddRecord,
       {readOnly ? <p className="text-sm text-slate-800">Para agregar o corregir registros, usa Gestionar en Mis mascotas.</p> : null}
       <div id={`module-panel-${sub}`} role="tabpanel" aria-labelledby={`module-tab-${sub}`} tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
         {activeSpec === null ? (
-          mediaSlot
+          sub === 'assistant' ? assistantSlot : mediaSlot
         ) : (
           <>
             {showsBareForm(activeSpec.id, records, canWrite) ? (

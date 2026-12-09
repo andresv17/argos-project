@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,6 @@ import { createUrlTabController, parseTabState, type TabAllowance } from '../../
 import { AdminNav } from '../../src/presentation/admin/AdminNav.tsx';
 import { ActiveSection } from '../../src/presentation/admin/AdminPortal.tsx';
 import { LegalReferencePanel } from '../../src/presentation/admin/LegalReferencePanel.tsx';
-import { SuggestionsPlaceholder } from '../../src/presentation/admin/SuggestionsPlaceholder.tsx';
 import type { SelfView } from '../../src/presentation/admin/administrators-view.ts';
 
 /**
@@ -23,9 +22,9 @@ const ALL = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias'
 
 describe('T1841 matriz visibleSections (REQ-ADM13-002, H-D1)', () => {
   it('SUPER_ADMIN ve las 8 en orden estable (015 T2095: + promocion; 021 I-bis: + mi-perfil)', () => expect(ids(visibleSections(self('SUPER_ADMIN')))).toEqual(ALL));
-  it('OPERATOR ve 7 (sin perfiles)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles')));
-  it('SUPPORT ve 5: solicitudes, promocion, sugerencias, legal, mi-perfil', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'promocion', 'sugerencias', 'legal', 'mi-perfil']));
-  it('rol sin resolver (null) ve 7, sin perfiles', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles')));
+  it('OPERATOR ve 6 (sin perfiles ni sugerencias: suggestions 0.2.0, solo PLATFORM_ADMIN)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
+  it('SUPPORT ve 4: solicitudes, promocion, legal, mi-perfil', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'promocion', 'legal', 'mi-perfil']));
+  it('rol sin resolver (null) ve 6, sin perfiles ni sugerencias (falla cerrada)', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
   it('etiquetas y orden de ADMIN_SECTIONS', () =>
     expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de', 'Mi perfil']));
 });
@@ -50,19 +49,20 @@ describe('T1841 estado de sección en la URL (REQ-ADM13-003, EDGE-013-002; migra
     expect(calls).toHaveLength(1);
   });
   it('rol sin resolver: ?tab=perfiles no se reescribe y queda pendiente (Cargando…)', () => expect(parseTabState('?tab=perfiles', 'admin', null)).toMatchObject({ pending: true, canonical: null }));
-  it('rol sin resolver: ?tab válido para todos se monta enseguida (permiso sin rol)', () => expect(parseTabState('?tab=legal', 'admin', { tabs: ['solicitudes', 'promocion', 'sugerencias', 'legal'], subs: [] }).tab).toBe('legal'));
+  it('rol sin resolver: ?tab válido para todos se monta enseguida (permiso sin rol)', () => expect(parseTabState('?tab=legal', 'admin', { tabs: ['solicitudes', 'promocion', 'legal'], subs: [] }).tab).toBe('legal'));
   it('rol resuelto como null (fallo /me): ?tab=perfiles pasa a valor no permitido', () => expect(parse('?tab=perfiles', null)).toMatchObject({ tab: 'solicitudes', canonical: '' }));
 });
 
 describe('T1841 AdminNav (aria-current, REQ-ADM13-001)', () => {
-  const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'sugerencias', onNavigate: () => undefined }));
+  const html = renderToStaticMarkup(h(AdminNav, { sections: visibleSections(self('SUPPORT')), active: 'legal', onNavigate: () => undefined }));
   it('[REQ-ADM13-001] nav con aria-label «Secciones de administración» y enlaces ?tab=', () => {
     expect(html).toContain('<nav aria-label="Secciones de administración"');
-    expect([...html.matchAll(/href="(\?tab=[^"]+)"/g)].map((m) => m[1])).toEqual(['?tab=solicitudes', '?tab=promocion', '?tab=sugerencias', '?tab=legal', '?tab=mi-perfil']);
+    expect([...html.matchAll(/href="(\?tab=[^"]+)"/g)].map((m) => m[1])).toEqual(['?tab=solicitudes', '?tab=promocion', '?tab=legal', '?tab=mi-perfil']);
   });
   it('[REQ-ADM13-001][NFR-013-002] aria-current="page" solo en la activa; objetivo táctil min-h-12; sin secciones ausentes', () => {
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
-    expect(/<a[^>]*aria-current="page"[^>]*>Sugerencias/.test(html)).toBe(true);
+    expect(/<a[^>]*aria-current="page"[^>]*>Términos y privacidad/.test(html)).toBe(true);
+    expect(html).not.toContain('Sugerencias');
     expect(html).toContain('min-h-12');
     expect(html).not.toContain('Perfiles y roles');
   });
@@ -76,9 +76,11 @@ describe('T1841 solo el panel activo montado (REQ-ADM13-001)', () => {
     expect(html).toContain('Términos y privacidad');
     for (const other of ['Solicitudes de registro', 'Administradores', 'Sugerencias']) expect(html).not.toContain(other);
   });
-  it('sugerencias: solo el placeholder', () => {
+  it('sugerencias (022, T3313): solo el panel de gestion (cargando); sustituye al placeholder', () => {
     const html = render('sugerencias');
-    expect(html).toContain('Aún no hay bandeja de sugerencias.');
+    expect(html).toContain('data-testid="suggestions-panel"');
+    expect(html).toContain('Cargando sugerencias…');
+    expect(html).not.toContain('Aún no hay bandeja de sugerencias.');
     expect(html).not.toContain('Solicitudes de registro');
   });
   it('[REQ-ADM13-001][SC-013-005] solicitudes con SUPPORT no monta DisputesPanel; con OPERATOR sí', () => {
@@ -90,10 +92,16 @@ describe('T1841 solo el panel activo montado (REQ-ADM13-001)', () => {
 describe('T1841 foco y fuentes del portal (REQ-ADM13-004, EDGE-013-003)', () => {
   const portal = src('src/presentation/admin/AdminPortal.tsx');
   const sections = src('src/presentation/admin/admin-sections.ts');
-  it('[REQ-ADM13-004][EDGE-013-003] el foco al h2 solo tras acción del usuario (bandera), no en la carga inicial', () => {
+  it('[REQ-ADM13-004][EDGE-013-003][REQ-PUL22-002] la sección se anuncia en una región live sr-only sin mover el foco (WCAG 4.1.3)', () => {
     expect(sections).toMatch(/useUrlTabState/);
-    expect(portal + sections).toMatch(/userNavRef|userInitiated/);
-    expect(portal).toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)/);
+    expect(sections).toMatch(/export function sectionLabel/);
+    // Región siempre montada, cortés y atómica; sin role alert/status (duplicaría «Cargando…»).
+    expect(portal).toMatch(/<div aria-live="polite" aria-atomic="true" className="sr-only" data-testid="admin-section-announcer">\{announce\}<\/div>/);
+    // Solo anuncia cuando cambia la sección ya vista (no carga inicial ni corrección de URL).
+    expect(portal).toMatch(/seenActive\.current !== null && seenActive\.current !== active/);
+    expect(portal).toMatch(/`Sección \$\{sectionLabel\(active\)\}`/);
+    // Sin foco programático (REQ-PUL22-002).
+    expect(portal).not.toMatch(/tabIndex = -1|setAttribute\('tabindex', '-1'\)|querySelector\('h2'\)|sectionRef\.current\??\.[^;]*focus/);
   });
   it('[REQ-ADM13-004] Shell conserva SessionExpiryNotice, fetchSelf, onSessionLost y aviso de duración', () => {
     for (const k of ['<SessionExpiryNotice', 'fetchSelf()', 'onSessionLost', 'Tu sesión dura 30 minutos', 'Cerrar sesión']) expect(portal).toContain(k);
@@ -126,15 +134,9 @@ describe('T1841 LegalReferencePanel (INV-ADM13-001)', () => {
   });
 });
 
-describe('T1841 SuggestionsPlaceholder (Q13-07)', () => {
-  it('textos exactos y cero fetch', () => {
-    const spy = vi.spyOn(globalThis, 'fetch');
-    const html = renderToStaticMarkup(h(SuggestionsPlaceholder));
-    expect(html).toContain('Sugerencias');
-    expect(html).toContain('Aún no hay bandeja de sugerencias.');
-    expect(html).toContain('Cuando esté disponible, aquí podrás revisar lo que envíen las personas usuarias.');
-    expect(spy).not.toHaveBeenCalled();
-    spy.mockRestore();
-    expect(src('src/presentation/admin/SuggestionsPlaceholder.tsx')).not.toMatch(/-api|fetch\(/);
+describe('T1841 SuggestionsPlaceholder (Q13-07) retirado en 022 (T3313)', () => {
+  it('el archivo del placeholder ya no existe y AdminPortal monta SuggestionsPanel', () => {
+    expect(existsSync('src/presentation/admin/SuggestionsPlaceholder.tsx')).toBe(false);
+    expect(src('src/presentation/admin/AdminPortal.tsx')).toMatch(/SuggestionsPanel/);
   });
 });

@@ -2,7 +2,7 @@
  * T2277 [GH:#87] (Feature 016, Bloque F): e2e y accesibilidad dirigidos del centro de notificaciones contra la API y la SPA reales, con dos cuentas (`ana`, autora, y `beto`, destinatario) en contextos separados.
  * Cubre: recorrido de teclado, `Escape`, foco visible, objetivos >= 44 px (24x24 es el piso AA, documentado), contraste del punto y de la insignia medido sobre el fondo EFECTIVO renderizado (cadena de
  * fondos translúcidos `bg-white/90` y `sm:bg-white/70` compuesta sobre el cuerpo, y muestreo de píxeles de la captura con la insignia oculta) a 320/1024/1280 px, zoom 200 % (viewport de 640 px CSS) y espaciado
- * de texto WCAG 1.4.12; axe (`@axe-core/playwright`) con el panel cerrado y abierto; foco tras activar un ítem «Te invitaron a un Tipi» desde `/solicitudes` (h2 del ancla), un aviso de mascota (`?pet=<uuid>`)
+ * de texto WCAG 1.4.12; axe (`@axe-core/playwright`) con el panel cerrado y abierto; foco tras activar un ítem «Te invitaron a una Manada» desde `/solicitudes` (h2 del ancla), un aviso de mascota (`?pet=<uuid>`)
  * desde otra ruta (`#pet-title`) y «Ya no tienes acceso» cuando la mascota no existe. Puertos aislados con `E2E_API_PORT` y `E2E_WEB_PORT`.
  *
  * @implements REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-009, SC-016-007, SC-016-024, NFR-016-001, EDGE-016-035
@@ -414,7 +414,7 @@ test.describe('notificaciones 016 Bloque F: centro de notificaciones, teclado, c
     }
   });
 
-  test('[REQ-NOT16-009] «Te invitaron a un Tipi» desde /solicitudes: panel cerrado y foco en el h2 del ancla (también sin cambio de hash)', async () => {
+  test('[REQ-NOT16-009] «Te invitaron a una Manada» desde /solicitudes: panel cerrado y foco en el h2 del ancla (también sin cambio de hash)', async () => {
     const page = await beto.newPage();
     await page.goto('/solicitudes');
     await expect(page.locator('#tipi-title')).toBeVisible();

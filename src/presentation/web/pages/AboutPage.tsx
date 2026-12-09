@@ -5,10 +5,12 @@
  * @implements REQ-ACE10-001, REQ-ACE10-002, EDGE-010-004, D10-07, SC-010-027
  */
 import { useEffect, useState } from 'react';
+import { readAboutSwr } from '../about-cache.ts';
 import { AboutMarkdownView } from '../about-markdown-view.tsx';
 import { BackLink } from '../components/BackNav.tsx';
 import { PublicHeader } from '../components/PublicHeader.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
+import { sessionCache } from '../swr-cache.ts';
 
 interface PublicAbout {
   readonly bodyMarkdown: string;
@@ -53,14 +55,21 @@ export function AboutPage({ variant = 'public' }: { readonly variant?: 'public' 
   const [state, setState] = useState<State>({ kind: 'loading' });
   useEffect(() => {
     let active = true;
-    fetch('/api/about', { method: 'GET', credentials: 'omit', headers: { Accept: 'application/json' } })
-      .then(async (response) => {
+    // 022 (T3235, REQ-PUL22-004): segunda apertura pinta el texto en memoria al instante y revalida (ETag/304 en el servidor); un error sin dato previo muestra el aviso.
+    void readAboutSwr({
+      cache: sessionCache,
+      fetcher: async () => {
+        const response = await fetch('/api/about', { method: 'GET', credentials: 'omit', headers: { Accept: 'application/json' } });
         const about = response.status === 200 ? parsePublicAbout(await response.json()) : null;
-        if (active) setState(about === null ? { kind: 'error' } : { kind: 'ready', about });
-      })
-      .catch(() => {
-        if (active) setState({ kind: 'error' });
-      });
+        if (about === null) throw new Error('about');
+        return about;
+      },
+      onData: (about) => {
+        if (active) setState({ kind: 'ready', about });
+      },
+    }).then((result) => {
+      if (!result.ok && active) setState((current) => (current.kind === 'ready' ? current : { kind: 'error' }));
+    });
     return () => {
       active = false;
     };

@@ -19,15 +19,15 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
       (window as unknown as { __sinRecarga: boolean }).__sinRecarga = true;
     });
 
-    await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Contador');
-    await page.getByRole('button', { name: 'Crear Tipi' }).click();
+    await page.getByLabel('Nombre de la nueva Manada').fill('Casa Contador');
+    await page.getByRole('button', { name: 'Crear Manada' }).click();
 
     await expect(page.getByRole('heading', { name: /Casa Contador/, level: 3 })).toBeVisible();
     await expect(counter).toHaveAttribute('data-household-count', '1');
     expect(await page.evaluate(() => (window as unknown as { __sinRecarga?: boolean }).__sinRecarga)).toBe(true);
 
     await page.getByRole('link', { name: /Mascotas/ }).click();
-    await page.getByRole('tab', { name: 'Mis Tipis' }).click();
+    await page.getByRole('tab', { name: 'Mis Manadas' }).click();
     await expect(page.getByRole('tab', { name: 'Casa Contador' })).toBeVisible();
     await context.close();
   });
@@ -57,10 +57,10 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
 
       // 016 (T2213): aceptar y rechazar la invitación de Tipi ocurre en `/solicitudes#tipi`, no en `/households`.
       await Promise.all([caregiverPage!.goto('/solicitudes#tipi'), readerPage!.goto('/solicitudes#tipi')]);
-      await caregiverPage!.getByRole('button', { name: 'Aceptar la invitación al Tipi Casa Tres' }).click();
+      await caregiverPage!.getByRole('button', { name: 'Aceptar la invitación a la Manada Casa Tres' }).click();
       await expect(households(caregiverPage!)).toHaveAttribute('data-household-count', '1');
       await expect(pending(caregiverPage!)).toHaveCount(0);
-      await readerPage!.getByRole('button', { name: 'Rechazar la invitación al Tipi Casa Tres' }).click();
+      await readerPage!.getByRole('button', { name: 'Rechazar la invitación a la Manada Casa Tres' }).click();
       await expect(pending(readerPage!)).toHaveCount(0);
       await expect(households(readerPage!)).toHaveAttribute('data-household-count', '0');
       await caregiverPage!.goto('/households');
@@ -71,7 +71,7 @@ test.describe('contador de hogares (tests/e2e/visual)', () => {
       expect((await apiCall(owner.request, 'DELETE', `/households/${householdId}/members/${caregiverId}`)).status).toBe(204);
       await caregiverPage!.reload();
       await expect(households(caregiverPage!)).toHaveAttribute('data-household-count', '0');
-      await expect(caregiverPage!.getByText('Aún no perteneces a ningún Tipi.')).toBeVisible();
+      await expect(caregiverPage!.getByText('Aún no perteneces a ninguna Manada.')).toBeVisible();
     } finally {
       await Promise.all(contexts.map((context) => context.close()));
     }

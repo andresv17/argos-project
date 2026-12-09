@@ -129,7 +129,7 @@ export class ControlledStorage implements MediaStoragePort {
     this.inner = new MemoryMediaStorageAdapter({ now });
   }
 
-  private check(operation: 'put' | 'get' | 'delete' | 'list' | 'createReadUrl', key: string): void {
+  private check(operation: 'put' | 'get' | 'contentTypeOf' | 'delete' | 'list' | 'createReadUrl', key: string): void {
     this.operations.push(`${operation}:${key}`);
     if (this.down || this.failing.has(operation)) throw new MediaStorageUnavailableError(operation, this.reason);
   }
@@ -142,6 +142,10 @@ export class ControlledStorage implements MediaStoragePort {
   async get(key: string): Promise<MediaObject | null> {
     this.check('get', key);
     return this.inner.get(key);
+  }
+  async contentTypeOf(key: string): Promise<string | null> {
+    this.check('contentTypeOf', key);
+    return this.inner.contentTypeOf(key);
   }
   async delete(key: string): Promise<void> {
     this.check('delete', key);

@@ -16,6 +16,7 @@
  * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED
  */
 
+import { reconcileSuggestionGroups } from './suggestion-retention.ts';
 import {
   DomainError,
   validateChangePasswordInput,
@@ -294,7 +295,14 @@ export async function eraseAccountInTransaction(
   if (deps.sceneQuotaKey !== undefined && (account.email ?? '').trim() === '') {
     await repositories.sceneEmailQuota.deleteByKey(deps.sceneQuotaKey.derive(sceneQuotaKeyInput({ userId, email: null })));
   }
+  // 022 (T3268, INV-022-009, EDGE-022-006): `ai_usage` OWNER no tiene FK (clave de texto): se borra de forma explicita ANTES de la cuenta; `ai_consents` cae por la cascada de la FK.
+  await repositories.aiUsage.deleteOwner(userId);
+  // 022 E1 (D22-17, INV-022-009, REQ-IAD22-018): borrado EXPLICITO del historial del asistente de la cuenta (ademas del `ON DELETE CASCADE`); la prueba de residuos lo verifica.
+  await repositories.aiAssistantTurns.deleteByUser(userId);
+  // 022 (T3316, D22-14, REQ-SUG22-012): las sugerencias caen por la cascada de la FK; el grupo que se queda SIN autores (los de grupos fusionados cuentan) se borra con su embedding y titulos, en esta transaccion.
+  const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
   await repositories.users.delete(userId);
+  await reconcileSuggestionGroups(repositories, suggestionGroupIds);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {
     throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'La eliminación de la cuenta dejó filas que referencian al usuario; se revierte.');

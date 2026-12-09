@@ -1,6 +1,6 @@
 /**
  * T2215 [GH:#87] (Feature 016, Bloque A): recorrido de quickstart §A a 320, 1024 y 1280 px contra la API y la SPA reales, con dos cuentas en contextos de navegador separados (`ana` y `beto`).
- * Cubre: (1) una solicitud de cada tipo creada por `ana` para `beto` (invitaciones de Tipi, invitación de co-propiedad, solicitud de propiedad por reclamación de microchip y, ya con dos
+ * Cubre: (1) una solicitud de cada tipo creada por `ana` para `beto` (invitaciones de Manada, invitación de co-propiedad, solicitud de propiedad por reclamación de microchip y, ya con dos
  * propietarios, solicitud de eliminar la mascota) y la reclamación visible para `ana` en «Reclamaciones y disputas» con solo los últimos 4 dígitos; (2) `/solicitudes` con sus cuatro grupos, la
  * insignia `data-pending-requests` y el ancla `#tipi` con el foco en el encabezado; (3) los enlaces desde la lista de mascotas (`CoOwners`/`PetsPage`) y desde `/households`; (4) aceptar, rechazar
  * y aprobar en `/solicitudes`, con la fila fuera, el foco en el encabezado del mismo grupo y la insignia descontando; (5) con 0 pendientes la insignia no se pinta; (6) sin scroll horizontal y
@@ -22,7 +22,7 @@ async function noHScroll(page: Page): Promise<void> {
 const GROUPS = {
   aprobaciones: 'Aprobaciones y solicitudes de propiedad',
   'co-propiedad': 'Invitaciones de co-propiedad recibidas',
-  tipi: 'Invitaciones de Tipi recibidas',
+  tipi: 'Invitaciones de Manada recibidas',
   disputas: 'Reclamaciones y disputas',
 } as const;
 
@@ -69,7 +69,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await registerViaApi(beto.request, names.beto, 'Beto', PASSWORD);
       await Promise.all([ana, beto].map(async (context) => context.newPage().then((p) => p.on('pageerror', (error) => pageErrors.push(String(error))))));
 
-      // Una solicitud de cada tipo, dirigida a `beto`: dos invitaciones de Tipi, una de co-propiedad y una reclamación de microchip (aprobación de propiedad).
+      // Una solicitud de cada tipo, dirigida a `beto`: dos invitaciones de Manada, una de co-propiedad y una reclamación de microchip (aprobación de propiedad).
       nubeId = await createPetViaApi(ana.request, NUBE, 'CANINE');
       for (const name of [TIPI_A, TIPI_B]) {
         await apiPost(ana.request, '/households', { name });
@@ -93,8 +93,8 @@ for (const width of VIEWPORT_WIDTHS) {
       for (const text of Object.values(GROUPS)) await expect(page.getByRole('heading', { name: text, level: 2 })).toBeVisible();
       await expect(page.getByRole('link', { name: /^Solicitudes/ })).toBeVisible();
       await expect(badge(page)).toHaveAttribute('data-pending-requests', '4');
-      await expect(group(page, 'tipi').getByRole('button', { name: `Aceptar la invitación al Tipi ${TIPI_A}` })).toBeVisible();
-      await expect(group(page, 'tipi').getByRole('button', { name: `Rechazar la invitación al Tipi ${TIPI_B}` })).toBeVisible();
+      await expect(group(page, 'tipi').getByRole('button', { name: `Aceptar la invitación a la Manada ${TIPI_A}` })).toBeVisible();
+      await expect(group(page, 'tipi').getByRole('button', { name: `Rechazar la invitación a la Manada ${TIPI_B}` })).toBeVisible();
       await expect(group(page, 'co-propiedad').getByRole('button', { name: `Aceptar la invitación para ${NUBE}` })).toBeVisible();
       await expect(group(page, 'aprobaciones').getByRole('button', { name: `Aprobar solicitud de propiedad de ${BRUMA}` })).toBeVisible();
       await expect(group(page, 'aprobaciones').getByText('Reclamar la co-propiedad')).toBeVisible();
@@ -115,7 +115,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await noHScroll(page);
     });
 
-    test(`[REQ-SOL16-003][SC-016-002] ${width} px beto: desde la lista de mascotas y desde Tipis hay enlaces a /solicitudes con el ancla del grupo`, async () => {
+    test(`[REQ-SOL16-003][SC-016-002] ${width} px beto: desde la lista de mascotas y desde Manadas hay enlaces a /solicitudes con el ancla del grupo`, async () => {
       const page = beto.pages()[0]!;
       await open(page, '/');
       await expect(page.getByRole('link', { name: `Ver solicitudes de ${NUBE}` })).toBeVisible();
@@ -140,14 +140,14 @@ for (const width of VIEWPORT_WIDTHS) {
     test(`[REQ-SOL16-002][SC-016-001] ${width} px beto: aceptar y rechazar Tipi en /solicitudes#tipi saca la fila, mueve el foco al encabezado, anuncia el resultado y baja la insignia`, async () => {
       const page = beto.pages()[0]!;
       await open(page, '/solicitudes#tipi');
-      await group(page, 'tipi').getByRole('button', { name: `Aceptar la invitación al Tipi ${TIPI_A}` }).click();
-      await expect(group(page, 'tipi').getByRole('button', { name: `Aceptar la invitación al Tipi ${TIPI_A}` })).toHaveCount(0);
+      await group(page, 'tipi').getByRole('button', { name: `Aceptar la invitación a la Manada ${TIPI_A}` }).click();
+      await expect(group(page, 'tipi').getByRole('button', { name: `Aceptar la invitación a la Manada ${TIPI_A}` })).toHaveCount(0);
       await expect(title(page, 'tipi')).toBeFocused();
       await expect(status(page)).toHaveText('Invitación aceptada.');
       await expect(badge(page)).toHaveAttribute('data-pending-requests', '3');
       await expect(page.locator('[data-household-count]')).toHaveAttribute('data-household-count', '1');
-      await group(page, 'tipi').getByRole('button', { name: `Rechazar la invitación al Tipi ${TIPI_B}` }).click();
-      await expect(group(page, 'tipi').getByText('No tienes invitaciones de Tipi pendientes.')).toBeVisible();
+      await group(page, 'tipi').getByRole('button', { name: `Rechazar la invitación a la Manada ${TIPI_B}` }).click();
+      await expect(group(page, 'tipi').getByText('No tienes invitaciones de Manada pendientes.')).toBeVisible();
       await expect(title(page, 'tipi')).toBeFocused();
       await expect(status(page)).toHaveText('Invitación rechazada.');
       await expect(badge(page)).toHaveAttribute('data-pending-requests', '2');

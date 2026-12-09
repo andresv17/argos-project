@@ -1,6 +1,6 @@
 /**
  * T2991/T2992 (021, Bloque F; REQ-DEU21-001, REQ-DEU21-002): deudas BAJA de 020. Sin jsdom ni navegador (inspeccion de marcado y de fuente, como t2791/t1033):
- * (1) `wcag.spec.ts` abre la ficha dentro del Tipi SOLO tras el clic en «Mis Tipis» (la pestaña del Tipi no existe antes);
+ * (1) `wcag.spec.ts` abre la ficha dentro de la Manada SOLO tras el clic en «Mis Manadas» (la pestaña de la Manada no existe antes);
  * (2) los segmentos Dia/Mes/Año del `DateField` y el boton de `InfoTip` miden al menos 44 px (caja propia, no solo pseudo-elemento) sin cambiar el aspecto (icono de 16 px, segmentos centrados).
  *
  * @implements REQ-DEU21-001, REQ-DEU21-002
@@ -20,12 +20,12 @@ const sizeOf = (tag: string, axis: 'w' | 'h'): number => {
   return match === undefined ? 0 : (TAILWIND_MIN_PX[match] ?? 0);
 };
 
-describe('T2991 wcag.spec.ts: clic previo en «Mis Tipis»', () => {
-  it('[REQ-DEU21-001] en la prueba «contexto de hogar» el clic en la pestaña «Mis Tipis» precede al de la pestaña del Tipi', () => {
+describe('T2991 wcag.spec.ts: clic previo en «Mis Manadas»', () => {
+  it('[REQ-DEU21-001] en la prueba «contexto de hogar» el clic en la pestaña «Mis Manadas» precede al de la pestaña de la Manada', () => {
     const source = readFileSync('tests/e2e/accessibility/wcag.spec.ts', 'utf8');
     const start = source.indexOf('contexto de hogar: tarjetas con dueño y color');
     const body = source.slice(start, source.indexOf('  });', start));
-    const misTipis = body.indexOf("getByRole('tab', { name: 'Mis Tipis' }).click()");
+    const misTipis = body.indexOf("getByRole('tab', { name: 'Mis Manadas' }).click()");
     const houseTab = body.indexOf("getByRole('tab', { name: HOUSE }).click()");
     expect(misTipis).toBeGreaterThan(-1);
     expect(houseTab).toBeGreaterThan(misTipis);

@@ -6,6 +6,7 @@
  * @implements REQ-MED17-001, EDGE-017-006, SC-017-007, EDGE-020-003, REQ-MED20-001
  */
 import { sceneAltText } from './scene-view.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 export type LightboxStatus = 'CLOSED' | 'LOADING' | 'READY' | 'ERROR';
 export type LightboxErrorKind = 'LOAD' | 'GONE' | 'FORBIDDEN';
@@ -98,7 +99,7 @@ export const LIGHTBOX_SURFACES: readonly LightboxSurface[] = [
   { id: 'ACCOUNT_PROFILE', trigger: 'botón sobre la foto de perfil de la cuenta', source: 'userAvatarImagePath', fallback: 'encabezado «Foto de perfil»' },
   { id: 'ALBUM', trigger: 'botón sobre cada foto del álbum', source: 'getMediaAccess', fallback: 'encabezado del álbum' },
   { id: 'HOUSEHOLD', trigger: 'botón «Ampliar» de la foto del hogar', source: 'householdPhotoPath', fallback: 'encabezado «Foto del Hogar»' },
-  { id: 'SCENE', trigger: 'botón sobre la imagen de Mi Tipi', source: 'sceneImagePath', fallback: 'encabezado «Mi Tipi»' },
+  { id: 'SCENE', trigger: `botón sobre la imagen de Mi ${HP.s}`, source: 'sceneImagePath', fallback: `encabezado «Mi ${HP.s}»` },
   { id: 'FILES', trigger: 'botón «Ver» de las imágenes de Archivos', source: 'getMediaAccess', fallback: 'encabezado «Archivos»' },
 ];
 
@@ -129,7 +130,7 @@ export function lightboxTriggerLabel(surface: LightboxSurfaceId, data: LightboxL
     case 'HOUSEHOLD':
       return 'Ampliar';
     case 'SCENE':
-      return 'Ampliar la imagen de Mi Tipi';
+      return `Ampliar la imagen de Mi ${HP.s}`;
     case 'FILES':
       return `Ver ${data.originalName ?? ''}`;
   }

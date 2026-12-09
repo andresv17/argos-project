@@ -1,0 +1,63 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Argos API - delta de la feature 022 (cache HTTP de GET /api/about, #155)
+  version: 0.1.0
+  description: >
+    Documento INCREMENTAL de la feature 022 (DRAFT 0.1.0, Architect 2026-12-07, por orden de Neo Nivel 2; compila a v44 cuando se apruebe). Enmienda ADITIVA de getPublicAbout (GET /about) de
+    specs/010-tipi-identidad-legal-borde/contracts/openapi/about.openapi.yaml (1.0.1, no se edita): documenta el ETag fuerte (sha256 del cuerpo JSON serializado, base64url, 27 caracteres, entre comillas
+    dobles), Cache-Control: no-cache (se puede guardar pero siempre se revalida) y la respuesta 304 sin cuerpo cuando If-None-Match coincide (admite lista y prefijo W/). El 200 y su esquema PublicAbout
+    NO cambian. Sigue siendo anonima: sin sesion, sin cookie, sin X-Argos-Request y sin Set-Cookie. Implementacion: src/infrastructure/http/routes/about.routes.ts (T3235).
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-07, orden de Neo): +cabeceras ETag y Cache-Control en el 200 de getPublicAbout y +304 con If-None-Match (aditivo; el 200 y PublicAbout no cambian). El estado lo fija solo Neo; pasa a APPROVED tras el gate de contrato."
+    traceability: [REQ-PUL22-004, EDGE-022-002, REQ-ACE10-001]
+servers:
+  - url: /api
+security: []
+tags:
+  - name: about
+paths:
+  /about:
+    get:
+      tags: [about]
+      operationId: getPublicAbout
+      security: []
+      summary: "Lee Acerca de con validacion condicional (ETag / If-None-Match) [REQ-PUL22-004, EDGE-022-002]"
+      description: "Extiende el getPublicAbout de 010 (que permanece vigente). Anonima. Con If-None-Match vigente responde 304 sin cuerpo; en otro caso 200 con el mismo cuerpo PublicAbout de 010."
+      x-sdd-change: MODIFIED_ADDITIVE
+      x-sdd-requirements: [REQ-PUL22-004, EDGE-022-002]
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: "Uno o varios ETag (separados por coma; se tolera el prefijo W/). Si alguno coincide con el vigente: 304."
+          schema: { type: string }
+      responses:
+        '200':
+          description: "Mismo cuerpo PublicAbout de 010; se anaden solo las cabeceras ETag y Cache-Control"
+          headers:
+            ETag:
+              description: "ETag fuerte: sha256 del cuerpo JSON, base64url truncado a 27 caracteres, entre comillas dobles"
+              schema: { type: string, pattern: '^"[A-Za-z0-9_-]{27}"$' }
+            Cache-Control:
+              description: no-cache
+              schema: { type: string, const: no-cache }
+          content:
+            application/json:
+              schema: { $ref: '../../../010-tipi-identidad-legal-borde/contracts/schemas/about.schema.json#/$defs/PublicAbout' }
+        '304':
+          description: "If-None-Match coincide con el ETag vigente: sin cuerpo; repite ETag y Cache-Control"
+          headers:
+            ETag:
+              schema: { type: string, pattern: '^"[A-Za-z0-9_-]{27}"$' }
+            Cache-Control:
+              schema: { type: string, const: no-cache }
+        '500':
+          description: Error tipado (RFC 9457), heredado de 010
+          content:
+            application/problem+json:
+              schema: { $ref: 'https://argos.local/contracts/schemas/common.schema.json#/$defs/ProblemDetails' }

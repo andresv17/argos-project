@@ -49,7 +49,7 @@ export interface MediaReadUrl {
   readonly expiresAt: string;
 }
 
-export type MediaStorageOperation = 'put' | 'get' | 'delete' | 'list' | 'createReadUrl';
+export type MediaStorageOperation = 'put' | 'get' | 'contentTypeOf' | 'delete' | 'list' | 'createReadUrl';
 
 /**
  * Motivo SANEADO del fallo (021, REQ-FOT21-002): `FORBIDDEN` solo cuando el proveedor respondió 403 (permisos IAM); todo lo demás es `OTRO`. Es una constante de dos valores: nunca lleva el mensaje, la ruta
@@ -71,6 +71,8 @@ export class MediaStorageUnavailableError extends Error {
 export interface MediaStoragePort {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   get(key: string): Promise<MediaObject | null>;
+  /** Tipo MIME guardado SOLO por metadatos (sin descargar el contenido); `null` si el objeto no existe. */
+  contentTypeOf(key: string): Promise<string | null>;
   delete(key: string): Promise<void>;
   list(prefix: string): Promise<readonly MediaListEntry[]>;
   createReadUrl(request: MediaReadUrlRequest): Promise<MediaReadUrl>;

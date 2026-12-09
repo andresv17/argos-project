@@ -10,6 +10,8 @@
  */
 
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
+import { memoryAiAssistantTurnRepository, memoryAiConsentRepository, memoryAiUsageRepository, type AiMemoryState } from './in-memory-ai-repositories.ts';
 import { memorySceneEmailQuotaRepository, type SceneEmailQuotaMemoryState } from './in-memory-scene-email-quota.ts';
 import { memorySceneConsentRepository, memorySceneRepository, type SceneMemoryState } from './in-memory-scene-repositories.ts';
 import type { DeterministicFaultInjector } from '../fault-injector.ts';
@@ -86,7 +88,7 @@ import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -207,6 +209,12 @@ export function emptyMemoryState(): MemoryState {
     sceneConsents: [],
     sceneQuotaCarry: [],
     sceneEmailQuota: [],
+    aiUsage: [],
+    aiConsents: [],
+    aiAssistantTurns: [],
+    suggestionGroups: [],
+    suggestions: [],
+    suggestionOperators: [],
     householdPhotos: [],
   };
 }
@@ -286,6 +294,9 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.recipientUserId !== userId).map((n) => (n.actorUserId === userId ? { ...n, actorUserId: null } : n));
       if (state.notificationPreferences !== undefined) state.notificationPreferences = state.notificationPreferences.filter((p) => p.userId !== userId); // como ON DELETE CASCADE de notification_preferences (016 #96)
       if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
+      if (state.suggestions !== undefined) state.suggestions = state.suggestions.filter((s) => s.userId !== userId); // 022 F: suggestions cae con la cuenta (ON DELETE CASCADE)
+      if (state.aiConsents !== undefined) state.aiConsents = state.aiConsents.filter((c) => c.userId !== userId); // 022: ai_consents cae con la cuenta (ON DELETE CASCADE)
+      if (state.aiAssistantTurns !== undefined) state.aiAssistantTurns = state.aiAssistantTurns.filter((t) => t.userId !== userId); // 022 E1: ai_assistant_turns cae con la cuenta (ON DELETE CASCADE)
       state.shareLinks = (state.shareLinks ?? []).filter((l) => l.createdByUserId !== userId); // como ON DELETE CASCADE
       state.authIdentities = (state.authIdentities ?? []).filter((i) => i.userId !== userId);
       state.oauthFlows = (state.oauthFlows ?? []).filter((f) => f.userId !== userId);
@@ -516,6 +527,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
     },
     async delete(petId) {
       state.pets = state.pets.filter((p) => p.id !== petId);
+      if (state.aiAssistantTurns !== undefined) state.aiAssistantTurns = state.aiAssistantTurns.filter((t) => t.petId !== petId); // 022 E1: ON DELETE CASCADE de ai_assistant_turns.pet_id
       if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.petId !== petId); // como ON DELETE CASCADE de notifications.pet_id (016 #95)
       state.assignments = state.assignments.filter((a) => a.petId !== petId); // como ON DELETE CASCADE
       state.media = state.media.filter((m) => m.petId !== petId); // como ON DELETE CASCADE (la cola no se toca: no tiene clave foránea)
@@ -1532,6 +1544,12 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     scenes: memorySceneRepository(state),
     sceneConsents: memorySceneConsentRepository(state),
     sceneEmailQuota: memorySceneEmailQuotaRepository(state),
+    aiUsage: memoryAiUsageRepository(state),
+    aiConsents: memoryAiConsentRepository(state),
+    aiAssistantTurns: memoryAiAssistantTurnRepository(state),
+    suggestionGroups: memorySuggestionGroupRepository(state),
+    suggestions: memorySuggestionRepository(state),
+    suggestionOperators: memorySuggestionOperatorRepository(state),
     authIdentities: authIdentityRepository(state),
     oauthFlows: oauthFlowRepository(state),
     adminIdentities: adminIdentityRepository(state),

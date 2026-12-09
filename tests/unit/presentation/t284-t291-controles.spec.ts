@@ -85,8 +85,8 @@ describe('T291 transferencias y cambio de rol', () => {
     expect(petTransferCandidates([casa], new Set(), ME)).toEqual([]);
     expect([petTransferNotice('Argos', 0), petTransferNotice('Argos', 1), petTransferNotice('Argos', 2)]).toEqual([
       'Propiedad de Argos transferida.',
-      'Propiedad de Argos transferida. Se retiró 1 asignación a Tipis donde el nuevo dueño no es miembro.',
-      'Propiedad de Argos transferida. Se retiró 2 asignaciones a Tipis donde el nuevo dueño no es miembro.',
+      'Propiedad de Argos transferida. Se retiró 1 asignación de las manadas donde el nuevo dueño no es miembro.',
+      'Propiedad de Argos transferida. Se retiró 2 asignaciones de las manadas donde el nuevo dueño no es miembro.',
     ]);
   });
 
@@ -113,7 +113,7 @@ describe('T291 transferencias y cambio de rol', () => {
 
   it('[INV-HOUSE2-001] el aviso de transferencia nombra al destino y recuerda que el anterior conserva ADMIN', () => {
     const view = household('OWNER');
-    expect(transferHouseholdText(view, OTHER)).toBe('¿Transferir la propiedad del Tipi Casa a María? Conservarás el rol de Administrador.');
+    expect(transferHouseholdText(view, OTHER)).toBe('¿Transferir la propiedad de la Manada Casa a María? Conservarás el rol de Administrador.');
     expect(transferHouseholdText(view, 'desconocido')).toContain('el miembro elegido');
   });
 });
@@ -141,9 +141,9 @@ describe('O-6 y O-4', () => {
     expect([plural(1, 'mascota', 'mascotas'), plural(0, 'mascota', 'mascotas')]).toEqual(['1 mascota', '0 mascotas']);
     expect(one).toContain('el archivo trae 1 mascota.');
     expect(one).toContain('Se reemplazarán 1 mascota propia actual; 1 coincide por identificador.');
-    expect(one).toContain('1 mascota compartida perderá su asignación en 1 Tipi.');
+    expect(one).toContain('1 mascota compartida perderá su asignación en 1 Manada.');
     expect(many).toContain('el archivo trae 3 mascotas.');
     expect(many).toContain('Se reemplazarán 2 mascotas propias actuales; 2 coinciden por identificador.');
-    expect(many).toContain('2 mascotas compartidas perderán su asignación en 2 Tipis.');
+    expect(many).toContain('2 mascotas compartidas perderán su asignación en 2 Manadas.');
   });
 });

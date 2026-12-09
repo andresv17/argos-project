@@ -1,6 +1,6 @@
 /**
- * T1931 (014, Bloque C, `[GH:#93]`): «Modo cuidador» en Tipis. Cliente `householdToday`, `nextCareOccurrence` pura (Bogotá UTC-5 fijo, horizonte de 7 días), copy final del acta de /sati,
- * `HouseholdCareView` (presentación pura, sin jsdom: `renderToStaticMarkup`), acciones con 409/429 y orden de pestañas del Tipi. Sin cambio de contrato.
+ * T1931 (014, Bloque C, `[GH:#93]`): «Modo cuidador» en manadas. Cliente `householdToday`, `nextCareOccurrence` pura (Bogotá UTC-5 fijo, horizonte de 7 días), copy final del acta de /sati,
+ * `HouseholdCareView` (presentación pura, sin jsdom: `renderToStaticMarkup`), acciones con 409/429 y orden de pestañas de la Manada. Sin cambio de contrato.
  * REQ-CUI14-001..005, INV-CUI14-001, INV-CUI14-002, EDGE-014-003, EDGE-014-004, EDGE-014-005, EDGE-014-006.
  */
 import { readFileSync } from 'node:fs';
@@ -125,9 +125,9 @@ describe('T1931 (2) nextCareOccurrence pura (REQ-CUI14-004, EDGE-014-004)', () =
 describe('T1931 copy final de /sati (§5)', () => {
   it('textos exactos de carga y estados vacíos, sin «sin permiso»', () => {
     expect(HCARE_LOADING).toBe('Cargando pendientes…');
-    expect(HCARE_NO_PETS).toBe('Este Tipi aún no tiene mascotas. Agrega una desde Mascotas.');
-    expect(HCARE_NO_ROUTINES).toBe('Las mascotas de este Tipi aún no tienen rutinas de cuidado.');
-    expect(HCARE_NO_ACCESS).toBe('No hay pendientes de cuidado para ti en este Tipi hoy. Si cuidas una mascota, su propietario puede darte acceso.');
+    expect(HCARE_NO_PETS).toBe('Esta Manada aún no tiene mascotas. Agrega una desde Mascotas.');
+    expect(HCARE_NO_ROUTINES).toBe('Las mascotas de esta Manada aún no tienen rutinas de cuidado.');
+    expect(HCARE_NO_ACCESS).toBe('No hay pendientes de cuidado para ti en esta Manada hoy. Si cuidas una mascota, su propietario puede darte acceso.');
     expect(HCARE_NONE_TODAY).toBe('Sin pendientes hoy.');
     expect(HCARE_ALL_DONE).toBe('Todo al día por hoy.');
     expect(HCARE_REFRESHED).toBe('Pendientes actualizados.');
@@ -283,9 +283,9 @@ describe('T1931 (5) acciones: 409 de doble toma y 429 con careProblemMessage (ED
   });
 });
 
-describe('T1931 (4) pestaña «Modo cuidador» del Tipi y reglas de código (INV-CUI14-002, no-unstable-default-api-prop)', () => {
+describe('T1931 (4) pestaña «Modo cuidador» de la Manada y reglas de código (INV-CUI14-002, no-unstable-default-api-prop)', () => {
   it('HOUSEHOLD_TABS: «Modo cuidador» (key cuidador) entre «Compartir» y «Álbum»; DEFAULT_TAB sigue siendo miembros', () => {
-    expect(HOUSEHOLD_TABS.map((t) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena']);
+    expect(HOUSEHOLD_TABS.map((t) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena', 'Asistente IA']);
     expect(HOUSEHOLD_TABS.find((t) => t.label === 'Modo cuidador')?.key).toBe('cuidador');
     const page = read('src/presentation/web/pages/HouseholdsPage.tsx');
     expect(page).toMatch(/const DEFAULT_TAB: HouseholdTabKey = 'miembros'/);

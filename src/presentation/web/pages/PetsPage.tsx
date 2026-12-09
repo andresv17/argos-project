@@ -2,7 +2,7 @@
  * Pantalla principal: selector de contexto, filtro, tarjetas y ficha de la mascota activa. Todos los datos
  * llegan de la API; la página solo orquesta peticiones y estado de pantalla.
  *
- * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003, REQ-UXM20-002
+ * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003, REQ-UXM20-002, EDGE-022-001, REQ-PUL22-003
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -19,11 +19,14 @@ import { PetTransferPanel } from '../components/TransferOwnership.tsx';
 import { PetForm, type PetFormBody } from '../components/PetForm.tsx';
 import { AvatarEditor } from '../components/AvatarFramer.tsx';
 import { PetReferenceNote } from '../components/HouseholdPhoto.tsx';
+import { AssistantChat } from '../components/AssistantChat.tsx';
 import { ClinicalFilesPanel } from '../components/ClinicalFilesPanel.tsx';
 import { OwnersPanel, OwnershipInbox } from '../components/CoOwners.tsx';
 import { createCoOwnershipApi, type OwnershipView } from '../co-ownership-api.ts';
 import { eligibleSharePets, loadCoOwnedPetIds } from '../share-eligible-pets.ts';
 import { createChipApi } from '../chip-api.ts';
+import { createMediaApi } from '../media-api.ts';
+import { createPetWithPhoto, photoUploadFailedNotice } from '../pet-photo-create.ts';
 import { ChipRegisteredDialog, MyChipRequests } from '../components/ChipRegisteredDialog.tsx';
 import { activeOwnerCount, hasMultipleActiveOwners } from '../co-ownership-gating.ts';
 import { CarePanel } from '../components/CarePanel.tsx';
@@ -61,6 +64,7 @@ import { StatusBubble } from '../components/StatusBubble.tsx';
 import { ListSkeleton, SlowLoadNotice } from '../components/LoadingStates.tsx';
 import { sessionCache, swrRead } from '../swr-cache.ts';
 import { canReadPetLocation } from '../pet-tips.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 type Mode = 'VIEW' | 'CREATE' | 'EDIT' | 'DELETE' | 'TRANSFER';
 
@@ -85,6 +89,8 @@ export function PetsPage(): JSX.Element {
   const [mode, setMode] = useState<Mode>('VIEW');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 022 (#154, EDGE-022-001): aviso de Advertencia ligado a la mascota recien creada cuya foto no se guardo; solo se ve en su ficha.
+  const [photoWarning, setPhotoWarning] = useState<{ readonly petId: string; readonly text: string } | null>(null);
   // H-K1: número de propietarios ACTIVE de la mascota abierta (solo se consulta al propietario); `null` mientras se desconoce.
   const [ownerInfo, setOwnerInfo] = useState<{ readonly petId: string; readonly count: number } | null>(null);
   const cardsRequest = useRef(0);
@@ -329,17 +335,26 @@ export function PetsPage(): JSX.Element {
     setChipDialog(typeof value === 'string' ? value : '');
   };
 
-  const createPet = async (body: PetFormBody): Promise<void> => {
-    const pet = await unwrap(api.POST('/pets', { params: CSRF_PARAMS, body: body as unknown as Schemas['CreatePetInput'] })).catch((e: unknown) => {
-      if (!isMicrochipRegistered(e)) throw e;
-      askAboutChip(body);
-      return null;
+  // 022 (#154, AD-22-02): crear (POST /pets) y luego subir la foto retenida (PUT /pets/{id}/avatar). Si la subida falla la mascota ya existe: se avisa y el reintento es desde la ficha (EDGE-022-001).
+  const mediaApi = useMemo(() => createMediaApi(), []);
+  const createPet = async (body: PetFormBody, photo?: Blob): Promise<void> => {
+    const created = await createPetWithPhoto({
+      photo,
+      putAvatar: (petId, blob) => mediaApi.putAvatar(petId, blob),
+      create: () =>
+        unwrap(api.POST('/pets', { params: CSRF_PARAMS, body: body as unknown as Schemas['CreatePetInput'] })).catch((e: unknown) => {
+          if (!isMicrochipRegistered(e)) throw e;
+          askAboutChip(body);
+          return null;
+        }),
     });
-    if (pet === null) return;
+    if (created === null) return;
+    const { pet, photoFailed } = created;
     setMode('VIEW');
     setContextId(MINE_CONTEXT_ID);
     setActivePetId(pet.id);
     urlTab.reset();
+    setPhotoWarning(photoFailed ? { petId: pet.id, text: photoUploadFailedNotice(pet.name) } : null);
     await loadCards(true);
   };
 
@@ -406,7 +421,7 @@ export function PetsPage(): JSX.Element {
 
   const isMine = contextId === MINE_CONTEXT_ID;
   const filtered = q.trim() !== '' || species !== '';
-  const emptyHint = filtered ? undefined : isMine ? 'Usa «Nueva mascota» para añadir la primera.' : 'Quien sea dueño puede asignar mascotas al Tipi desde Editar.';
+  const emptyHint = filtered ? undefined : isMine ? 'Usa «Nueva mascota» para añadir la primera.' : `Quien sea dueño puede asignar mascotas ${HP.al} desde Editar.`;
   // «Compartir con mi veterinario» (REQ-VET-001, D5-19): el alcance hogar se ofrece solo si el contexto activo es un hogar donde soy propietario o ADMIN y poseo mascotas en él.
   // MEDIA-1 (annex §4, §5.3): elegibles = principales propias + co-poseídas ACTIVE (mismo criterio que el servidor).
   const sharePets = user === null ? [] : eligibleSharePets(cards, user.id, coOwnedPetIds);
@@ -423,6 +438,7 @@ export function PetsPage(): JSX.Element {
     dashboard !== null && dashboard.profile.id === activePetId
       ? petAllowance({
           showHistory: true,
+          showAssistant: canSeeAlerts(dashboard.myRole), // 022 (T3270): misma regla que la ranura `assistantSlot`
           showAlbum: owned,
           showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
           showQr: owned && qrTabPolicy(dashboard.myRole).showTab,
@@ -460,7 +476,7 @@ export function PetsPage(): JSX.Element {
       <OwnershipInbox />
       <MyChipRequests api={chipApi} />
       <ContextSelector options={petsTabOptions(households)} activeId={isMine ? MINE_CONTEXT_ID : TIPIS_TAB_ID} onSelect={onSelectContext} />
-      {!isMine && <ContextSelector label="Tus Tipis" options={tipiSelectorOptions(households)} activeId={contextId} onSelect={onSelectContext} />}
+      {!isMine && <ContextSelector label={`Tus ${HP.p}`} options={tipiSelectorOptions(households)} activeId={contextId} onSelect={onSelectContext} />}
       <div id={PET_PANEL_ID} role="tabpanel" aria-labelledby={`context-tab-${isMine ? MINE_CONTEXT_ID : contextId}`} className="grid min-w-0 grid-cols-1 gap-4">
         <PetFilter
           q={q}
@@ -517,6 +533,11 @@ export function PetsPage(): JSX.Element {
                 {notice}
               </StatusBubble>
             )}
+            {photoWarning !== null && mode === 'VIEW' && dashboard?.profile.id === photoWarning.petId ? (
+              <StatusBubble variant="warning">
+                {photoWarning.text}
+              </StatusBubble>
+            ) : null}
             {mode === 'CREATE' ? (
               <PetForm profile={null} households={householdChoices} onSubmit={createPet} onCancel={closeCreate} />
             ) : dashboard === null ? (
@@ -529,7 +550,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? 'Sin Tipi asignado' : petTipis.names) : ''}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? `Sin ${HP.s} asignada` : petTipis.names) : ''}
                 {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
@@ -590,6 +611,12 @@ export function PetsPage(): JSX.Element {
                     canDelete={dashboard.permissions.deleteHealthEvents && consult?.readOnlyRegistro !== true}
                   />
                 }
+                {...(canSeeAlerts(dashboard.myRole)
+                  ? {
+                      // 022 (T3270): «Asistente» junto a «Historial / archivos»; solo con lectura clínica (el READER no la tiene). Apagado, el panel se pinta en gris.
+                      assistantSlot: <AssistantChat key={`assistant-${dashboard.profile.id}`} idPrefix={`asistente-${dashboard.profile.id}`} scope="PET" pet={{ id: dashboard.profile.id, name: dashboard.profile.name }} />,
+                    }
+                  : {})}
                 albumSlot={
                   consult !== undefined ? undefined : (
                   <PhotoAlbum

@@ -37,9 +37,9 @@ test('[SC-015-001][REQ-SES15-005] reinicio con sesión vigente: la acción mutan
   const { ctx } = await sessionContext(browser, baseURL!);
   const page = await ctx.newPage();
   await page.goto('/households');
-  await expect(page.getByRole('heading', { name: 'Tipis', level: 1 })).toBeVisible();
-  await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Reinicio');
-  await page.getByRole('button', { name: 'Crear Tipi' }).click();
+  await expect(page.getByRole('heading', { name: 'Manadas', level: 1 })).toBeVisible();
+  await page.getByLabel('Nombre de la nueva Manada').fill('Casa Reinicio');
+  await page.getByRole('button', { name: 'Crear Manada' }).click();
   await expect(page.getByRole('heading', { name: 'Casa Reinicio' }).first()).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText(AVISO)).toHaveCount(0);
@@ -69,10 +69,10 @@ for (const width of VIEWPORT_WIDTHS) {
     const page = await ctx.newPage();
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/households');
-    await expect(page.getByRole('heading', { name: 'Tipis', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Manadas', level: 1 })).toBeVisible();
     await invalidateOnServer(ctx, baseURL!);
-    await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Vencida');
-    await page.getByRole('button', { name: 'Crear Tipi' }).click();
+    await page.getByLabel('Nombre de la nueva Manada').fill('Casa Vencida');
+    await page.getByRole('button', { name: 'Crear Manada' }).click();
     await expect(page).toHaveURL(/\/login$/);
     const aviso = page.getByRole('status').filter({ hasText: AVISO });
     await expect(aviso).toHaveCount(1);
@@ -91,8 +91,8 @@ test('(c) «Atrás» tras cerrar sesión no muestra datos de la cuenta anterior 
   const page = await ctx.newPage();
   await page.goto('/');
   await page.goto('/households');
-  await page.getByLabel('Nombre del nuevo Tipi').fill('Casa Privada');
-  await page.getByRole('button', { name: 'Crear Tipi' }).click();
+  await page.getByLabel('Nombre de la nueva Manada').fill('Casa Privada');
+  await page.getByRole('button', { name: 'Crear Manada' }).click();
   await expect(page.getByRole('heading', { name: 'Casa Privada' }).first()).toBeVisible();
   // 019 (T2613, D19-01 = a): «Cerrar sesión» vive en el menú de perfil.
     await page.getByRole('button', { name: /^Perfil de / }).click();

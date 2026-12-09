@@ -9,6 +9,7 @@
  */
 import { notifyActivity } from './activity.ts';
 import { catalogProblem, createRawTransport, problemMessage, toProblem, type RawTransport } from './api.ts';
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 
 export const DELETION_REAUTH_REQUIRED_CODE = 'ERR-ACCOUNT-DELETE-REAUTH-REQUIRED';
 export const HOUSEHOLDS_ACTIVE_CODE = 'ERR-ACCOUNT-DELETE-HOUSEHOLDS-ACTIVE';
@@ -20,7 +21,7 @@ const UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
  */
 export const DELETION_REAUTH_REQUIRED_MESSAGE = 'Para eliminar tu cuenta debes volver a confirmar tu identidad con Google. Inicia la verificación y vuelve a intentarlo.';
 export const HOUSEHOLDS_ACTIVE_MESSAGE =
-  'No puedes eliminar tu cuenta mientras seas propietario de Tipis con otros miembros activos o con mascotas compartidas. Transfiere la propiedad o elimínalos y vuelve a intentarlo.';
+  `No puedes eliminar tu cuenta mientras seas propietario de ${HP.pl} con otros miembros activos o con mascotas compartidas. Transfiere la propiedad o elimínalas y vuelve a intentarlo.`;
 
 /** Hogar bloqueante (`HouseholdsActiveProblem.households[]`). */
 export interface AffectedHousehold {

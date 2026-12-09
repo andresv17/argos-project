@@ -19,6 +19,7 @@
  * @implements SC-017-002, EDGE-017-005, REQ-BIO8-001, REQ-BIO8-002, REQ-BIO8-003, REQ-FAL7-001, REQ-FAL7-002, REQ-FAL7-004, REQ-FAL7-007, REQ-FAL7-008, REQ-FAL7-011, ERR-PET-VERSION-CONFLICT, EDGE-007-009, EDGE-007-010, REQ-PET4-001, INV-PET4-001, REQ-PET2-001, REQ-PET2-002, REQ-PET-001, REQ-PET-002, REQ-PET-003, REQ-PET-004, REQ-PET-005, INV-ACC-001, INV-ACC-002, INV-PET-003, ERR-PET-MICROCHIP-DUPLICATE, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
  */
 
+import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import { revokeCareLinksOfDeceasedPet } from './care-link-support.ts';
 import { normalizePetProfile } from '../../domain/pet/pet-invariants.ts';
 import { DomainError, type components, type Species } from '../../generated/index.ts';
@@ -181,6 +182,8 @@ export async function deletePetInTransaction(deps: ApplicationDeps, repositories
   // REQ-GCS-004: los medios y el avatar vigentes entran en la cola en la MISMA transacción; GCS no participa de ella.
   const keys = await repositories.mediaQueue.enqueueObjectsOfPet(pet.id, deps.clock.nowIsoTimestamp());
   await repositories.records.deleteForPet(pet.id);
+  // 022 E1 (D22-20, REQ-IAD22-024): el historial del asistente sobre la mascota se borra EN ESTA transaccion (auditado sin texto) antes de la baja; la FK `ON DELETE CASCADE` es la red de seguridad.
+  await purgeAssistantHistoryOnAccessLoss(deps, repositories, { executorUserId, cause: 'PET_DELETED', petIds: [pet.id], force: true });
   await repositories.pets.delete(pet.id);
   await recordAudit(deps, repositories, { executorUserId, mutationType: 'DELETE', entityType: 'PET', entityId: pet.id, previous: auditPetView(pet), next: null });
   return keys;

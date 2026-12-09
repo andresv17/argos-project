@@ -18,6 +18,7 @@
  * @implements REQ-HOUSE-001, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE-003, REQ-HOUSE-004, REQ-HOUSE-005, INV-HOUSE2-001, INV-ARCH-001, INV-ARCH-002, REQ-INV8-001, REQ-INV8-003, REQ-INV8-004, INV-INV8-001
  */
 
+import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import {
   DomainError,
@@ -413,6 +414,8 @@ async function endMembership(deps: ApplicationDeps, actorUserId: string, househo
     // y su nombre deja de persistirse en los avisos del hogar (ANTES de emitir `MEMBER_LEFT`, cuyo propósito es nombrar a quien sale).
     await dropNoticesWithoutAccess(repositories, { recipientUserIds: [targetUserId, ...result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId)] });
     await anonymizeActorNotices(repositories, targetUserId, householdId);
+    // 022 E1 (D22-20, REQ-IAD22-024): salida o expulsion; quien ya no tiene lectura clinica sobre una mascota pierde su historial del asistente (el que sale y los que quedan, por las mascotas del que sale), misma transaccion.
+    await purgeAssistantHistoryOnAccessLoss(deps, repositories, { executorUserId: actorUserId, cause: actorUserId === targetUserId ? 'HOUSEHOLD_EXIT' : 'HOUSEHOLD_REMOVAL', userIds: [targetUserId, ...result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId)] });
     // 016 REQ-EMI16-004: solo la salida VOLUNTARIA avisa (a los miembros ACTIVE que quedan); la expulsión no emite MEMBER_LEFT.
     const leaverRow = actorUserId === targetUserId ? changedRows.find((row) => row.userId === targetUserId && row.status !== 'ACTIVE') : undefined;
     if (leaverRow !== undefined) await notifyHouseholdMemberLeft(deps, repositories, { householdId, membershipId: leaverRow.membershipId, remainingIds: result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId), actorUserId, now: deps.clock.nowIsoTimestamp() });
@@ -435,6 +438,8 @@ export class ChangeMemberRoleUseCase {
       await saveChangedRows(repositories, memberships, out.memberships);
       // ENM-005-E §5.1 fila 3 (EDGE-012-021): la degradación revoca los `PETS` activos del hogar creados por quien deja de ser ADMIN.
       await PetsLinkRevocation.revokeForCreatorsWithoutHouseholdRole(this.deps, repositories, { householdId, actorUserId, now: this.deps.clock.nowIsoTimestamp() });
+      // 022 E1 (orden de Neo, D22-20): el cambio a LECTOR (u otro rol sin lectura clinica) borra, misma transaccion, el historial de las mascotas que el miembro ya no puede leer; las demas no se tocan.
+      await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: actorUserId, cause: 'ROLE_CHANGE', userIds: [input.userId] });
       const row = out.memberships.find((m) => m.userId === input.userId && m.status === 'ACTIVE')!;
       const previous = memberships.find((m) => m.membershipId === row.membershipId)!;
       await recordAudit(this.deps, repositories, { executorUserId: actorUserId, mutationType: 'ROLE_CHANGE', entityType: 'HOUSEHOLD_MEMBERSHIP', entityId: row.membershipId, previous, next: row });
@@ -523,6 +528,7 @@ export class DeleteHouseholdUseCase {
       await this.deps.sceneHooks?.onHouseholdDeleting(repositories, { householdId, now: this.deps.clock.nowIsoTimestamp() });
       await repositories.households.deleteWithMemberships(householdId);
       await dropNoticesWithoutAccess(repositories, { recipientUserIds: members.filter((m) => m.status === 'ACTIVE').map((m) => m.userId) }); // 016 REQ-RET16-003: los avisos con `household_id` caen por la FK; aquí, los de las mascotas que veían por el hogar
+      await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: userId, cause: 'HOUSEHOLD_DELETED', userIds: members.filter((m) => m.status === 'ACTIVE').map((m) => m.userId) }); // 022 E1 (D22-20)
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'DELETE', entityType: 'HOUSEHOLD', entityId: householdId, previous: household, next: null });
       return 204 as const;
     });

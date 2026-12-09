@@ -99,6 +99,19 @@ export class GcsMediaStorageAdapter implements MediaStoragePort {
     });
   }
 
+  async contentTypeOf(key: string): Promise<string | null> {
+    assertMediaKey(key);
+    return this.guarded('contentTypeOf', async () => {
+      try {
+        const [metadata] = await this.storage.bucket(this.bucketName).file(key).getMetadata();
+        return typeof metadata.contentType === 'string' ? metadata.contentType : 'application/octet-stream';
+      } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+      }
+    });
+  }
+
   async delete(key: string): Promise<void> {
     assertMediaKey(key);
     await this.guarded('delete', async () => {

@@ -27,6 +27,10 @@ const GEMINI_API_ALLOWED = [
 const GEMINI_API_ADAPTER = GEMINI_API_ALLOWED[0];
 /** Fase 14 (T946, D6-22): el adaptador Vertex es el ÚNICO archivo que declara su clase y nombra el host `aiplatform.googleapis.com`. */
 const VERTEX_ADAPTER = 'src/infrastructure/adapters/vertex-scene-image-generator.adapter.ts';
+/** 022 (T3266, D22-14, D22-15): el adaptador REAL del asistente de IA (inactivo hasta T3275) es el segundo y ultimo archivo que declara una clase Vertex y nombra el host regional `us-central1-aiplatform.googleapis.com`; implementa `AiAssistantPort`, no el puerto de imagenes. */
+const AI_ADAPTER = 'src/infrastructure/adapters/vertex-ai-assistant.adapter.ts';
+/** 022 (orden de Neo 2026-12-09): el adaptador REAL de embeddings (`:predict`, us-central1) es el tercer y ultimo archivo que declara una clase Vertex y nombra el host regional; implementa `EmbeddingPort`. */
+const EMBEDDING_ADAPTER = 'src/infrastructure/adapters/vertex-embedding.adapter.ts';
 const outsideAllowlist = (f: string): boolean => !(GEMINI_API_ALLOWED as readonly string[]).includes(f);
 const PROD_BASE = { NODE_ENV: 'production', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ARGOS_PUBLIC_BASE_URL: 'https://tipi.pet', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: '1f'.repeat(32), ARGOS_MEDIA_DRIVER: 'gcs', ARGOS_MEDIA_BUCKET: 'argos-test-media' };
 
@@ -76,7 +80,10 @@ describe('arranque: guarda del driver real, activado por T885 (REQ-ESC6-028, REQ
 describe('código: VertexSceneImageGenerator solo en su archivo y no hay SDK de IA (SC-ESC6-050, SC-ESC6-061, REQ-ESC6-017)', () => {
   it('[SC-ESC6-050][SC-ESC6-101] ninguna clase Vertex ni Gemini en src/ salvo GeminiApiSceneImageGenerator y VertexSceneImageGenerator cada una en su archivo; los implementadores del puerto son el simulado, el nulo y esos dos adaptadores', () => {
     const declaraProveedor = SRC.filter((f) => /\bclass\s+\w*(Vertex|Gemini)\w*/.test(read(f))).sort();
-    expect(declaraProveedor).toEqual([GEMINI_API_ADAPTER, VERTEX_ADAPTER].filter((f) => SRC.includes(f)).sort());
+    expect(declaraProveedor).toEqual([GEMINI_API_ADAPTER, VERTEX_ADAPTER, AI_ADAPTER, EMBEDDING_ADAPTER].filter((f) => SRC.includes(f)).sort());
+    expect(read(AI_ADAPTER).match(/\bclass\s+\w*(?:Vertex|Gemini)\w*/g)).toEqual(['class VertexAiAssistant']);
+    expect(read(EMBEDDING_ADAPTER).match(/\bclass\s+\w*(?:Vertex|Gemini)\w*/g)).toEqual(['class VertexEmbedding']);
+    expect(SRC.filter((f) => /implements\s+AiAssistantPort\b/.test(read(f))).sort()).toEqual(['src/infrastructure/adapters/fake-ai-assistant.adapter.ts', AI_ADAPTER]);
     expect(read(GEMINI_API_ADAPTER).match(/\bclass\s+\w*(?:Vertex|Gemini)\w*/g)).toEqual(['class GeminiApiSceneImageGenerator']);
     expect(read(VERTEX_ADAPTER).match(/\bclass\s+\w*(?:Vertex|Gemini)\w*/g)).toEqual(['class VertexSceneImageGenerator']);
     expect(SRC.filter((f) => /\bGeminiApiSceneImageGenerator\b/.test(read(f)) && outsideAllowlist(f))).toEqual([]);
@@ -96,7 +103,7 @@ describe('código: VertexSceneImageGenerator solo en su archivo y no hay SDK de 
   it('[REQ-ESC6-017][SC-ESC6-061] src/ no importa SDK de IA ni google-auth-library, y aiplatform.googleapis.com solo aparece en el adaptador Vertex (T946, fetch nativo)', () => {
     const sdk = /from\s+['"](@google\/(genai|generative-ai)|@google-cloud\/(vertexai|aiplatform)|google-auth-library|openai|@anthropic-ai\/sdk)['"]/;
     expect(SRC.filter((f) => sdk.test(read(f)))).toEqual([]);
-    expect(SRC.filter((f) => /aiplatform\.googleapis\.com/.test(read(f)))).toEqual([VERTEX_ADAPTER]);
+    expect(SRC.filter((f) => /aiplatform\.googleapis\.com/.test(read(f))).sort()).toEqual([AI_ADAPTER, EMBEDDING_ADAPTER, VERTEX_ADAPTER].sort());
   });
 
   it('[SC-ESC6-101][INV-ESC6-020] el literal generativelanguage.googleapis.com solo aparece en los archivos de la lista blanca del adaptador gemini-api', () => {

@@ -15,6 +15,7 @@ import { ApiProblem, attachmentFileName, type ApiClient, CSRF_PARAMS, catalogPro
 import { useSession } from '../session.tsx';
 import { plural, type Schemas } from '../view-model.ts';
 import { StatusBubble } from '../components/StatusBubble.tsx';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 type ImportBackupResult = Schemas['ImportBackupResult'];
 
@@ -159,7 +160,7 @@ export function PreviewSummary({ preview }: { readonly preview: ImportPreviewRes
       <p className="font-semibold">{`Previsualización (versión ${preview.sourceSchemaVersion}): el archivo trae ${plural(counts.pets, 'mascota', 'mascotas')}.`}</p>
       <p className="tabular-nums text-text-muted">{`Pesos: ${counts.weights} · Medidas: ${counts.bodyMeasurements} · Vacunas: ${counts.vaccinations} · Desparasitaciones: ${counts.dewormings} · Consultas: ${counts.medicalVisits} · Parámetros: ${counts.customParameters}`}</p>
       <p>{`Se reemplazarán ${plural(collisions.petsReplacedCount, 'mascota propia actual', 'mascotas propias actuales')}; ${collisions.sameIdPetsCount} ${collisions.sameIdPetsCount === 1 ? 'coincide' : 'coinciden'} por identificador.`}</p>
-      {affectedSharedPets.petsCount > 0 ? <p>{`${plural(affectedSharedPets.petsCount, 'mascota compartida perderá', 'mascotas compartidas perderán')} su asignación en ${plural(affectedSharedPets.householdsCount, 'Tipi', 'Tipis')}.`}</p> : null}
+      {affectedSharedPets.petsCount > 0 ? <p>{`${plural(affectedSharedPets.petsCount, 'mascota compartida perderá', 'mascotas compartidas perderán')} su asignación en ${plural(affectedSharedPets.householdsCount, HP.s, HP.p)}.`}</p> : null}
       {revived > 0 ? <p className="font-semibold text-amber-950">{`${plural(revived, 'mascota fallecida', 'mascotas fallecidas')} ${revived === 1 ? 'volverá' : 'volverán'} a figurar como ${revived === 1 ? 'viva' : 'vivas'} con este archivo.`}</p> : null}
       {media > 0 ? <p className="font-semibold text-red-900">{`Los archivos y fotos no van en el respaldo y se eliminarán: ${plural(media, 'elemento', 'elementos')}`}</p> : null}
     </div>
@@ -180,7 +181,7 @@ export function ExportSection({ onDownload }: { readonly onDownload: () => void 
         <h2 id="export-title" className="font-display text-3xl tracking-tight text-midnight">
           Exportar
         </h2>
-        <p className="max-w-prose text-sm leading-relaxed text-midnight/70">Descarga un archivo JSON con tus mascotas y sus registros. No incluye datos de otros usuarios ni de tus Tipis.</p>
+        <p className="max-w-prose text-sm leading-relaxed text-midnight/70">Descarga un archivo JSON con tus mascotas y sus registros. No incluye datos de otros usuarios ni de tus {HP.p}.</p>
         <div className="rounded-2xl border border-white bg-white/50 p-4">
           <h3 className={`mb-3 ${SECTION_LABEL}`}>Incluye en el respaldo</h3>
           <ul className="grid gap-2">

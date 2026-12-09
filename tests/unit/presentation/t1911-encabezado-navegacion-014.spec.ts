@@ -25,20 +25,20 @@ describe('T1911 pluralización visible (REQ-NAV14-002, Q14-02)', () => {
   it('[REQ-NAV14-002] tipisLabel(0|1|2|11)', () => {
     const tipisLabel = (vm as unknown as { tipisLabel?: (n: number) => string }).tipisLabel;
     expect(typeof tipisLabel).toBe('function');
-    expect([0, 1, 2, 11].map((n) => tipisLabel!(n))).toEqual(['0 Tipis', '1 Tipi', '2 Tipis', '11 Tipis']);
+    expect([0, 1, 2, 11].map((n) => tipisLabel!(n))).toEqual(['0 Manadas', '1 Manada', '2 Manadas', '11 Manadas']);
   });
 
-  it('[REQ-NAV14-002] el contador visible no contiene «1 Tipis»; las invitaciones pendientes ya no cuelgan de «Tipis» sino de la insignia «Solicitudes» (016, T2212)', () => {
+  it('[REQ-NAV14-002] el contador visible no contiene «1 Manadas»; las invitaciones pendientes ya no cuelgan de «Manadas» sino de la insignia «Solicitudes» (016, T2212)', () => {
     const uno = header('/', { householdCount: 1, pendingRequests: 1 });
-    expect(uno).not.toContain('1 Tipis');
-    expect(uno).toContain('>1 Tipi<');
+    expect(uno).not.toContain('1 Manadas');
+    expect(uno).toContain('>1 Manada<');
     expect(uno).toContain('data-pending-requests="1"');
     expect(uno).toContain('>1 pendiente<');
     expect(uno).not.toContain('data-pending-invitations');
     const varios = header('/', { householdCount: 2, pendingRequests: 3 });
-    expect(varios).toContain('>2 Tipis<');
+    expect(varios).toContain('>2 Manadas<');
     expect(varios).toContain('>3 pendientes<');
-    expect(header('/', { householdCount: 0 })).toContain('>0 Tipis<');
+    expect(header('/', { householdCount: 0 })).toContain('>0 Manadas<');
   });
 });
 
@@ -55,7 +55,7 @@ describe('T1911 barra principal y chip de usuario (REQ-NAV14-003, INV-NAV14-001)
     const n = nav(header('/'));
     expect(n).not.toContain('Perfil');
     expect(n).not.toContain('/cuenta');
-    for (const item of ['Mascotas', 'Solicitudes', 'Tipis', 'Respaldo', 'Acerca de']) expect(n).toContain(item);
+    for (const item of ['Mascotas', 'Solicitudes', 'Manadas', 'Respaldo', 'Acerca de']) expect(n).toContain(item);
   });
 
   // 019 (T2613, D19-01 = a): el chip pasó a ser el disparador de un menú de perfil (botón con chevron); «Perfil» (/cuenta) y «Cerrar sesión» viven en el panel.

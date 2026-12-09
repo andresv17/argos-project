@@ -55,7 +55,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Traceability Gate] Uso: --feature NNN (tres dígitos, p. ej. 001 a 006, 009, 010, 011, 012, 013, 014, 015, 016, 017, 018, 019, 020 o 021)" >&2
+        echo "[SDD Traceability Gate] Uso: --feature NNN (tres dígitos, p. ej. 001 a 006, 009, 010, 011, 012, 013, 014, 015, 016, 017, 018, 019, 020, 021 o 022)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -104,11 +104,13 @@ const CONTRACTS = `${featureDir}/contracts`;
 const CATALOG = `${featureDir}/contracts/errors/error-catalog.json`;
 // 013 (T1801): sin catálogo de errores propio (no hay cambios de contrato); exención acotada a 013 y 014 (T1900); la 015 sí tiene catálogo propio.
 // 017 (T2401, Q17-A2-07 = A, AD-17-22): la exención se levanta SOLO para el bloque A2; el catálogo 0.1.0 DRAFT de 017 es obligatorio.
-const NO_OWN_CATALOG = feature === '013' || feature === '014' || feature === '018' || feature === '019' || feature === '021';
+// 022 (T3201): sin catálogo propio hasta que existan contratos firmados; evidencia informativa hasta el cierre.
+const NO_OWN_CATALOG = feature === '013' || feature === '014' || feature === '018' || feature === '019' || feature === '021' || feature === '022';
 // 018 (D-1, Neo Nivel 2, Logos iter 124): feature sin contratos declarados; el directorio contracts/ es OPCIONAL (solo se exige si existe).
 // 019 (T2604): igual que 018 (sin contratos ni catálogo propios; evidencia de código informativa hasta el cierre).
 // 021 (T2910): 0 contratos nuevos (NFR-021-005); contracts/ opcional y sin catálogo propio, como 018/019.
-const CONTRACTS_OPTIONAL = feature === '018' || feature === '019' || feature === '021';
+// 022 (T3201): contratos DRAFT planificados (contracts/README.md); contracts/ opcional hasta que existan YAML firmados.
+const CONTRACTS_OPTIONAL = feature === '018' || feature === '019' || feature === '021' || feature === '022';
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 // Feature 003 (T406): además de REQ/INV/STATE, reconoce los prefijos NFR-CLD y SC-CLD (y REQ-CLD/PG/IAC/CICD/SEC, ya cubiertos).
 // 001 y 002 conservan el patrón original para no cambiar sus IDs exigidos.
@@ -136,7 +138,9 @@ const FEAT19 = feature === '019';
 const FEAT20 = feature === '020';
 // Feature 021 (T2910): reutiliza la rama FEAT6 con OWNED_021; sin catálogo ni contratos; evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 en T3001).
 const FEAT21 = feature === '021';
-const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17 || FEAT18 || FEAT19 || FEAT20 || FEAT21;
+// Feature 022 (T3201): reutiliza la rama FEAT6 con OWNED_022; sin catálogo propio hasta contratos firmados.
+const FEAT22 = feature === '022';
+const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17 || FEAT18 || FEAT19 || FEAT20 || FEAT21 || FEAT22;
 const OWNED_011 =
   /^(?:(?:REQ|INV)-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)|(?:NFR|EDGE|SC)-011|STATE-ADM11)-\d{3}$|^ERR-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 // Feature 012 (T1609): mismo patrón que la 011; IDs propios REQ|INV-(OWN12|CAR12|QR12|CHP12|VET12)-NNN, (NFR|EDGE|SC)-012-NNN,
@@ -170,6 +174,8 @@ const OWNED_003 = /^(?:REQ-(?:CLD|PG|IAC|CICD|SEC)|NFR-CLD|SC-CLD)-\d{3}$/;
 const OWNED_020 = /^(?:REQ-(?:UXM20|RSP20|QRF20|MED20|LOC20|CLI20|VER20)|(?:NFR|EDGE|SC|INV)-020)-\d{3}$|^ERR-SCENE-NO-PETS$/;
 // Feature 021 (T2910; delta T3006): IDs propios REQ-(CUI21|CAD21|FOT21|SAN21|DEU21|VER21|UXM21|PER21|ADM21|PRF21|REG21|CIC21|BUG21)-NNN y (NFR|EDGE|SC|INV)-021-NNN.
 const OWNED_021 = /^(?:REQ-(?:CUI21|CAD21|FOT21|SAN21|DEU21|VER21|UXM21|PER21|ADM21|PRF21|REG21|CIC21|BUG21)|(?:NFR|EDGE|SC|INV)-021)-\d{3}$/;
+// Feature 022 (T3201): IDs propios REQ-(BUG22|FOT22|PUL22|MAN22|IAD22|SUG22|VET22|VER22)-NNN y (NFR|EDGE|SC|INV)-022-NNN.
+const OWNED_022 = /^(?:REQ-(?:BUG22|FOT22|PUL22|MAN22|IAD22|SUG22|VET22|VER22)|(?:NFR|EDGE|SC|INV)-022)-\d{3}$/;
 const OWNED_019 = /^(?:REQ-(?:VIS19|BRA19|MAS19|ACC19|PUB19|SEC19|ADM19|VER19)|(?:NFR|EDGE|SC)-019)-\d{3}$/;
 const OWNED_018 = /^(?:REQ-(?:COV18|IAC18|SEC18)|(?:NFR|EDGE|SC)-018)-\d{3}$/;
 const OWNED_017 =
@@ -505,7 +511,7 @@ if (FEAT6) {
   const tasksText = readFileSync(TASKS, 'utf8');
   const inTasks = new Set([...(tasksText.match(NUM_ID) ?? []), ...rangeIds(tasksText), ...(tasksText.match(ERR_ID) ?? []), ...(FEAT11 ? (tasksText.match(ERR_ID_011) ?? []) : []), ...(FEAT12 ? (tasksText.match(ERR_ID_012) ?? []) : []), ...(FEAT15 ? (tasksText.match(ERR_ID_015) ?? []) : []), ...(FEAT16 ? (tasksText.match(ERR_ID_016) ?? []) : [])]);
   const specText = readFileSync(SPEC, 'utf8');
-  const ownedPattern = FEAT21 ? OWNED_021 : FEAT20 ? OWNED_020 : FEAT19 ? OWNED_019 : FEAT18 ? OWNED_018 : FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
+  const ownedPattern = FEAT22 ? OWNED_022 : FEAT21 ? OWNED_021 : FEAT20 ? OWNED_020 : FEAT19 ? OWNED_019 : FEAT18 ? OWNED_018 : FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
   const ownedIds = [...new Set([...(specText.match(NUM_ID) ?? []), ...rangeIds(specText), ...catalogCodes])].filter((id) => ownedPattern.test(id) && !retired.has(id));
   const orphans = ownedIds.filter((id) => !inTasks.has(id));
   for (const id of orphans) err(`  FAIL  ${id}  huérfano: no aparece en ${TASKS} (spec→tasks 1:1)`);

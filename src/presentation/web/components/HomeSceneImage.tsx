@@ -11,6 +11,7 @@ import { createSceneApi } from '../scene-api.ts';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { createLatestOnly, loadHomeSceneImage, SCENE_AI_LABEL, sceneAltText, sceneImagePath, type HomeSceneImageData } from '../scene-view.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Presentacional: `null` si no hay hogar, vista o etiqueta de imagen. */
 export function HomeSceneImageView({ householdId, view }: { readonly householdId: string | null; readonly view: HomeSceneImageData | null }): JSX.Element | null {
@@ -34,7 +35,7 @@ export function HomeSceneImageView({ householdId, view }: { readonly householdId
         )}
       />
       <figcaption className="mt-2 text-sm text-slate-900">
-        <span className="block font-semibold">Mi Tipi</span>
+        <span className="block font-semibold">Mi {HP.s}</span>
         <span id={aiLabelId} className="mt-1 block text-slate-900">{SCENE_AI_LABEL}</span>
       </figcaption>
     </figure>

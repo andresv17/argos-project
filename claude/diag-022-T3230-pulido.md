@@ -1,0 +1,8 @@
+# T3230 — Inventario Bloque C (#155, pulido UX/UI y rendimiento)
+
+| REQ | Archivo | Causa |
+|---|---|---|
+| PUL22-001 | src/presentation/web/pages/AuthPages.tsx (AuthLayout, columna del formulario, `mx-auto flex w-full max-w-md flex-1 flex-col justify-center`) | La columna se centra en vertical (`justify-center`): Registro (más campos) arranca más arriba que Iniciar sesión. Se fija arranque superior (`justify-start`) igual en ambos. SUPUESTO: la "columna izquierda" de Neo es la que cambia de altura (formulario); la mitad oscura ya es idéntica en ambas (`justify-between`, `p-16`). |
+| PUL22-002 | src/presentation/admin/AdminPortal.tsx líneas ~200-218 (efecto + `goTo`) | `heading.tabIndex=-1; heading.focus()` programático sobre el h2 de la sección tras clic; el h2 no tiene `focus:outline-none`, así que el navegador pinta cuadro azul/selección. Se quita el foco programático y se conserva `:focus-visible` (h2 con `focus:outline-none focus-visible:ring-2`). |
+| PUL22-003 | src/presentation/web/components/PetDashboard.tsx línea ~405 | `<Icon name="notes" ...>` decorativo junto a «Registro» cuando la sección está seleccionada. Se retira. |
+| PUL22-004 | src/presentation/web/pages/AboutPage.tsx (fetch directo en `useEffect`), src/presentation/web/swr-cache.ts (existente), src/infrastructure/http/routes/about.routes.ts (`GET /api/about` sin ETag ni Cache-Control) | Cada apertura hace fetch bloqueante con "Leyendo la información…". No existe ETag público (el ETag existente es solo de /api/admin/about). Se añade SWR en memoria (clave pública `public`), `ETag` + `Cache-Control: no-cache` + 304 en `If-None-Match`, e invalidación al guardar en AboutPanel y al cerrar sesión (bindSessionToCache). |

@@ -1,3 +1,4 @@
+import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
 /**
  * Aviso previo del tope de hogares activos (feature 011, T1550; REQ-HOG11-004, INV-HOG11-001, MIF-011-09): usa la lista de hogares ya cargada, sin endpoint de conteo.
  * La interfaz solo avisa por comodidad; la guarda autoritativa es el servidor (409 ERR-HOG11-HOUSEHOLD-LIMIT-REACHED).
@@ -9,7 +10,7 @@
 export const HOUSEHOLD_LIMIT_MIRROR = 5;
 
 /** Texto del aviso (sin cifra: el detalle del catálogo tampoco la escribe). */
-export const HOUSEHOLD_LIMIT_NOTICE = 'Ya perteneces al máximo de Tipis permitido. Sal de alguno antes de crear otro o de aceptar una invitación.';
+export const HOUSEHOLD_LIMIT_NOTICE = `Ya perteneces al máximo de ${HP.pl} permitido. Sal de alguna antes de crear otra o de aceptar una invitación.`;
 
 /** ¿La lista cargada ya alcanza o supera el tope? Quien lo supera conserva sus hogares (EDGE-011-008): solo se le avisa. */
 export const householdLimitReached = (loadedHouseholds: number): boolean => loadedHouseholds >= HOUSEHOLD_LIMIT_MIRROR;

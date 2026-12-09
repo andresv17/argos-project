@@ -7,6 +7,7 @@
 import { Link, useInRouterContext } from 'react-router-dom';
 import { PETS_REQUEST_CAP, selectedCountText } from '../tipi-pets.ts';
 import { SPECIES_LABEL, type PetCardView } from '../view-model.ts';
+import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 const LINK_CLASS = 'inline-flex min-h-12 items-center font-semibold underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
@@ -30,7 +31,7 @@ export function TipiPetsSelector({ pets, failed, selected, onToggle, disabled = 
   if (pets === null) {
     return failed ? (
       <p role="alert" className={`text-sm font-semibold ${dark ? 'text-red-200' : 'text-red-900'}`}>
-        No pudimos cargar tus mascotas. Puedes crear el Tipi igual y asignarlas después.
+        No pudimos cargar tus mascotas. Puedes crear {HP.la} igual y asignarlas después.
       </p>
     ) : (
       <p role="status" className={`text-sm ${TEXT}`}>
@@ -45,7 +46,7 @@ export function TipiPetsSelector({ pets, failed, selected, onToggle, disabled = 
         <p id={labelId} className={`text-sm font-medium ${TEXT}`}>
           {legend}
         </p>
-        <p className={`text-sm ${TEXT}`}>Aún no tienes mascotas propias para asignar. Crea una en Mis mascotas y asígnala después desde este Tipi.</p>
+        <p className={`text-sm ${TEXT}`}>Aún no tienes mascotas propias para asignar. Crea una en Mis mascotas y asígnala después desde {HP.esta}.</p>
         {inRouter ? (
           <Link to="/" className={`${LINK_CLASS} ${dark ? 'text-lime' : 'text-primary'}`}>
             Ir a Mis mascotas
