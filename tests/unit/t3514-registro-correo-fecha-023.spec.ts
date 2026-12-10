@@ -62,12 +62,14 @@ describe('T3514 correo obligatorio y de cualquier dominio en el registro local [
     }
   });
 
-  it('el correo no es unico: dos altas con el mismo correo funcionan, y la respuesta es la misma (sin enumeracion) [INV-023-004]', async () => {
+  it('el correo es unico (023 E1, D23-19): la segunda alta con el mismo correo es 409 ERR-AUTH23-EMAIL-IN-USE (campo email) y no se guarda ninguna cuenta nueva', async () => {
     const h = createHarness();
     const register = new RegisterUserUseCase(h.deps);
-    const first = await register.execute(body({ username: 'primera' }));
-    const second = await register.execute(body({ username: 'segunda', email: users(h).find((u) => u.username === 'primera')!.email }));
-    expect(second).toEqual(first);
+    await register.execute(body({ username: 'primera' }));
+    const before = users(h).length;
+    const second = await problem(register.execute(body({ username: 'segunda', email: 'SOFIA@correo-empresa.co' })));
+    expect(second).toMatchObject({ code: 'ERR-AUTH23-EMAIL-IN-USE', status: 409, field: 'email' });
+    expect(users(h)).toHaveLength(before);
   });
 
   it('el orden de 021 se conserva: 18+ y Terminos se rechazan ANTES que el correo y que la fecha', async () => {

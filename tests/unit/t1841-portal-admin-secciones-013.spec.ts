@@ -115,7 +115,7 @@ describe('T1841 LegalReferencePanel (INV-ADM13-001)', () => {
   it('muestra versión, última actualización y estado traducido, leyendo LEGAL_DOCUMENTS', () => {
     expect(html).toContain('Términos de uso');
     expect(html).toContain('Política de privacidad');
-    expect(html).toContain('0.1.0');
+    expect(html).toContain('0.2.0'); // 023 A (T3519): version vigente del paquete legal (antes 0.1.0)
     expect(html).toContain('[FECHA DE ÚLTIMA ACTUALIZACIÓN]');
     expect(html).toContain('Pendiente de validación legal');
   });

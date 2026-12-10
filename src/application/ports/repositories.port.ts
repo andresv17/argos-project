@@ -72,6 +72,10 @@ export interface UserAccount extends UserSelfProfile {
    * Solo la cuenta titular lo ve; no entra en `toSelfProfile` ni en ninguna vista.
    */
   readonly phone?: string;
+  /**
+   * Fuente del correo principal elegido por el titular (023, REQ-AUT23-012): columna propia de `users` (fuera de `users.data`); ausente = `LOCAL`. `insert` y `update` NUNCA la modifican: solo `setPrimaryEmailSource`.
+   */
+  readonly primaryEmailSource?: 'LOCAL' | 'GOOGLE';
 }
 
 export interface UserRepositoryPort {
@@ -97,10 +101,15 @@ export interface UserRepositoryPort {
    */
   findVerifiedByEmail(normalizedEmail: string): Promise<UserAccount | null>;
   /**
-   * D8-14, EDGE-008-023: pone `email = NULL` en TODAS las cuentas con ese correo (sin distinguir mayúsculas) y `email_verified_at` nulo; conserva usuario y contraseña.
-   * Devuelve cuántas cuentas liberó. Nunca toca a un titular verificado.
+   * 023 (D23-19, INV-023-010): cierto si el correo normalizado ya es `users.email` O `auth_identities.email` de una cuenta distinta de `exceptUserId` (`null` = ninguna excepción). El mismo correo en las dos
+   * columnas de la MISMA cuenta es válido. En PostgreSQL toma antes un bloqueo consultivo transaccional por correo (dos altas simultáneas se serializan); en SQLite la transacción ya serializa las escrituras.
+   * Sustituye a `releaseUnverifiedEmail` (D8-14), retirado: ningún flujo borra ni sobrescribe el correo de otra cuenta (INV-023-009).
    */
-  releaseUnverifiedEmail(normalizedEmail: string): Promise<number>;
+  isEmailInUse(normalizedEmail: string, exceptUserId: string | null): Promise<boolean>;
+  /** 023 (REQ-AUT23-011): marca el correo local como verificado (`email_verified_at`) si aún no lo está; `update` nunca lo modifica. Falla si el usuario no existe. */
+  markEmailVerified(userId: string, verifiedAt: string): Promise<void>;
+  /** 023 (REQ-AUT23-012): fija la fuente del correo principal. Falla si el usuario no existe. */
+  setPrimaryEmailSource(userId: string, source: 'LOCAL' | 'GOOGLE'): Promise<void>;
   /**
    * Usernames (capitalización guardada) cuyo `LOWER(username)` empieza por `lowerPrefix`, ordenados por `LOWER(username)` y limitados a `limit`
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.

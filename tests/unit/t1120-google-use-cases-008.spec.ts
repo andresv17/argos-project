@@ -216,12 +216,15 @@ describe('T1120 completar el acceso con Google (REQ-SSO8-001, REQ-SSO8-004, REQ-
     expect(w.oidc.completions).toEqual([]);
   });
 
-  it('REQ-SSO8-005: un correo ya titular de una cuenta con correo verificado falla uniforme sin crear ni vincular nada', async () => {
+  it('REQ-SSO8-005 (E1, D23-19): un correo ya titular de una cuenta con correo verificado pasa al paso de elegir usuario y es ESE paso el que responde 409 ERR-AUTH23-EMAIL-IN-USE sin crear ni vincular nada', async () => {
     await bornWithGoogle(w);
     w.oidc.identity = { sub: 'otro-sub', email: EMAIL.toUpperCase() };
     const before = await countUsers(w);
     const started = await w.start.execute();
-    expect((await failure(w.complete.execute({ oauthToken: started.oauthToken, code: CODE, state: stateOf(started.authorizationUrl) }))).code).toBe('ERR-AUTH-GOOGLE-FAILED');
+    const step = await w.complete.execute({ oauthToken: started.oauthToken, code: CODE, state: stateOf(started.authorizationUrl) });
+    expect(step.kind).toBe('CHOOSE_USERNAME');
+    const rejected = await failure(w.choose.execute((step as { oauthToken: string }).oauthToken, { username: 'otra.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }));
+    expect([rejected.code, rejected.status]).toEqual(['ERR-AUTH23-EMAIL-IN-USE', 409]);
     expect(await countUsers(w)).toBe(before);
   });
 });
@@ -238,7 +241,7 @@ describe('T1120 primer acceso: elegir username (REQ-SSO8-003; SC-008-002, SC-008
     expect(created).toEqual({ accountStatus: 'PENDING' }); // 009 (EDGE-009-006): sin sesión ni token
     const account = await w.h.uow.runInTransaction((r) => r.users.findByUsername('Nueva.Persona'));
     expect(account).toMatchObject({ username: 'Nueva.Persona', passwordHash: NO_PASSWORD_SENTINEL, email: EMAIL, emailVerifiedAt: NOW, accountStatus: 'PENDING' });
-    expect(await identitiesOf(w, account!.id)).toEqual([{ provider: 'GOOGLE', providerSubject: SUB, userId: account!.id, createdAt: NOW }]);
+    expect(await identitiesOf(w, account!.id)).toEqual([{ provider: 'GOOGLE', providerSubject: SUB, userId: account!.id, createdAt: NOW, email: EMAIL }]); // 023 E1: el correo de Google se guarda en la identidad
     expect((await flowOf(w, token))!.consumedAt).toBe(NOW);
     // SC-008-062: sin contraseña no entra por contraseña, ni con el valor del centinela.
     const login = new LoginUseCase(w.deps);
@@ -281,18 +284,18 @@ describe('T1120 primer acceso: elegir username (REQ-SSO8-003; SC-008-002, SC-008
     expect((await failure(w.choose.execute(usernameToken, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }))).code).toBe('ERR-AUTH-GOOGLE-FAILED');
   });
 
-  it('D8-14: libera el correo de una cuenta antigua SIN verificar, que conserva su usuario y su contraseña; la nueva conserva el correo verificado', async () => {
+  it('D8-14 retirado (023 E1, D23-20): el correo de una cuenta antigua SIN verificar ya NO se libera; el alta con Google responde 409 y la cuenta antigua conserva usuario, contraseña y correo', async () => {
     await w.h.uow.runInTransaction(async (r) => {
       const maria = (await r.users.findById(MARIA))!;
       await r.users.update({ ...maria, email: EMAIL });
     });
     const token = await toUsernameStep(w);
-    expect(await w.choose.execute(token, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
-    const created = await w.h.uow.runInTransaction((r) => r.users.findByUsername('nueva.persona'));
+    const rejected = await failure(w.choose.execute(token, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }));
+    expect([rejected.code, rejected.status]).toEqual(['ERR-AUTH23-EMAIL-IN-USE', 409]);
+    expect(await w.h.uow.runInTransaction((r) => r.users.findByUsername('nueva.persona'))).toBeNull();
     const maria = await w.h.uow.runInTransaction((r) => r.users.findById(MARIA));
-    expect(maria).toMatchObject({ id: MARIA, email: null });
+    expect(maria).toMatchObject({ id: MARIA, email: EMAIL });
     expect(maria!.passwordHash).toContain(PASSWORDS['maria.v']!);
-    expect(created?.email).toBe(EMAIL);
     expect(await identitiesOf(w, MARIA)).toEqual([]);
   });
 
@@ -385,7 +388,7 @@ describe('T1120 vincular Google desde sesión activa (REQ-VIN8-002; ADR-008-14 (
     const { run } = await linkCallback();
     const done = await run();
     expect(done).toEqual({ kind: 'LINKED' });
-    expect(await identitiesOf(w, ANDRES)).toEqual([{ provider: 'GOOGLE', providerSubject: 'sub-de-andres', userId: ANDRES, createdAt: NOW }]);
+    expect(await identitiesOf(w, ANDRES)).toEqual([{ provider: 'GOOGLE', providerSubject: 'sub-de-andres', userId: ANDRES, createdAt: NOW, email: 'distinto@example.test' }]); // 023 E1: guarda el correo de Google
     expect(await sessionOf(ORIGIN)).toEqual({ userId: ANDRES, createdAt: NOW, lastActivityAt: NOW, revokedAt: null });
     expect((await sessionOf('token-otra-sesion'))!.revokedAt).toBe(NOW);
     expect((await sessionOf('token-de-maria'))!.revokedAt).toBeNull();

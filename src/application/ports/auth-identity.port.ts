@@ -16,9 +16,13 @@ export interface AuthIdentityRecord {
   readonly providerSubject: string;
   readonly userId: string;
   readonly createdAt: string;
+  /** 023 (D23-20): correo normalizado que entregó Google al vincular o crear la cuenta; único en el sistema (`auth_identities_email_unique`). Ausente en identidades previas sin correo conocido. */
+  readonly email?: string;
 }
 
 export interface AuthIdentityRepositoryPort {
+  /** 023 (REQ-AUT23-007): identidad cuyo correo de Google coincide (sin distinguir mayúsculas), o null; el login por correo acepta también el de Google. */
+  findByEmail(normalizedEmail: string): Promise<AuthIdentityRecord | null>;
   findBySubject(provider: AuthProvider, providerSubject: string): Promise<AuthIdentityRecord | null>;
   listByUser(userId: string): Promise<AuthIdentityRecord[]>;
   /**

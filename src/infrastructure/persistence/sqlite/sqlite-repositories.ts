@@ -204,6 +204,8 @@ interface UserRow {
   readonly terms_version: string | null;
   /** 023 (#169, REQ-AUT23-005): fecha de nacimiento `YYYY-MM-DD`; columna propia, solo la escribe `insert`. */
   readonly birth_date: string | null;
+  /** 023 (REQ-AUT23-012): fuente del correo principal; columna propia. */
+  readonly primary_email_source: string;
   readonly account_status: string;
   /** Teléfono E.164 (012 #32, columna propia; no vive en `data`). */
   readonly phone: string | null;
@@ -278,7 +280,7 @@ interface MembershipRow {
 
 /** @implements INV-ARCH-004, INV-AUTH-003, REQ-ACC-001, REQ-ACC-002, ERR-INTERNAL-UNEXPECTED */
 function userRepository(db: SqliteDatabase): UserRepositoryPort {
-  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, account_status, preferred_language, timezone, phone, data FROM users';
+  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
   const byId = db.prepare<[string], UserRow>(`${select} WHERE id = ?`);
   const byUsername = db.prepare<[string], UserRow>(`${select} WHERE lower(username) = lower(?)`);
   // substr y no LIKE: el `_` del username no debe actuar como comodín (REQ-INV8-001).
@@ -287,7 +289,12 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const byEmail = db.prepare<[string], UserRow>(`${select} WHERE lower(email) = lower(?) LIMIT 2`);
   const byIds = db.prepare<[string], UserRow>(`${select} WHERE id IN (SELECT value FROM json_each(?))`);
   const verifiedByEmail = db.prepare<[string], UserRow>(`${select} WHERE lower(email) = lower(?) AND email_verified_at IS NOT NULL LIMIT 1`);
-  const releaseEmail = db.prepare('UPDATE users SET email = NULL WHERE lower(email) = lower(?) AND email_verified_at IS NULL');
+  // 023 (D23-19): correo en uso por OTRA cuenta, como `users.email` o como `auth_identities.email` (la misma cuenta en ambas columnas es valida).
+  const emailInUse = db.prepare<[string, string, string, string], { readonly n: number }>(
+    'SELECT (SELECT COUNT(*) FROM users WHERE lower(email) = lower(?) AND id <> ?) + (SELECT COUNT(*) FROM auth_identities WHERE lower(email) = lower(?) AND user_id <> ?) AS n',
+  );
+  const verifyEmail = db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?');
+  const writePrimarySource = db.prepare('UPDATE users SET primary_email_source = ? WHERE id = ?');
   const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
@@ -333,10 +340,11 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
       ...(row.terms_version === null || row.terms_version === undefined ? {} : { termsVersion: row.terms_version }),
       ...(row.birth_date === null || row.birth_date === undefined ? {} : { birthDate: row.birth_date }),
       ...(row.phone === null || row.phone === undefined ? {} : { phone: row.phone }),
+      ...(row.primary_email_source === 'GOOGLE' ? { primaryEmailSource: 'GOOGLE' as const } : {}),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -367,8 +375,15 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
       const row = verifiedByEmail.get(normalizedEmail);
       return row === undefined ? null : toAccount(row);
     },
-    async releaseUnverifiedEmail(normalizedEmail) {
-      return releaseEmail.run(normalizedEmail).changes;
+    async isEmailInUse(normalizedEmail, exceptUserId) {
+      const except = exceptUserId ?? '';
+      return emailInUse.get(normalizedEmail, except, normalizedEmail, except)!.n > 0;
+    },
+    async markEmailVerified(userId, verifiedAt) {
+      if (verifyEmail.run(verifiedAt, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setPrimaryEmailSource(userId, source) {
+      if (writePrimarySource.run(source, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async listByIds(userIds) {
       return byIds.all(list(userIds)).map(toAccount);
@@ -1290,6 +1305,7 @@ interface AuthIdentityRow {
   readonly provider_subject: string;
   readonly user_id: string;
   readonly created_at: string;
+  readonly email: string | null;
 }
 
 /**
@@ -1298,12 +1314,17 @@ interface AuthIdentityRow {
  * @implements REQ-SSO8-001, EDGE-008-002, NFR-008-004
  */
 function authIdentityRepository(db: SqliteDatabase): AuthIdentityRepositoryPort {
-  const columns = 'provider, provider_subject, user_id, created_at';
+  const columns = 'provider, provider_subject, user_id, created_at, email';
+  const byEmail = db.prepare<[string], AuthIdentityRow>(`SELECT ${columns} FROM auth_identities WHERE lower(email) = lower(?)`);
   const bySubject = db.prepare<[string, string], AuthIdentityRow>(`SELECT ${columns} FROM auth_identities WHERE provider = ? AND provider_subject = ?`);
   const byUser = db.prepare<[string], AuthIdentityRow>(`SELECT ${columns} FROM auth_identities WHERE user_id = ? ORDER BY created_at, provider, provider_subject`);
-  const insert = db.prepare(`INSERT INTO auth_identities (${columns}) VALUES (?, ?, ?, ?) ON CONFLICT (provider, provider_subject) DO NOTHING`);
-  const toIdentity = (row: AuthIdentityRow): AuthIdentityRecord => ({ provider: row.provider, providerSubject: row.provider_subject, userId: row.user_id, createdAt: row.created_at });
+  const insert = db.prepare(`INSERT INTO auth_identities (${columns}) VALUES (?, ?, ?, ?, ?) ON CONFLICT (provider, provider_subject) DO NOTHING`);
+  const toIdentity = (row: AuthIdentityRow): AuthIdentityRecord => ({ provider: row.provider, providerSubject: row.provider_subject, userId: row.user_id, createdAt: row.created_at, ...(row.email === null ? {} : { email: row.email }) });
   return {
+    async findByEmail(normalizedEmail) {
+      const row = byEmail.get(normalizedEmail);
+      return row === undefined ? null : toIdentity(row);
+    },
     async findBySubject(provider, providerSubject) {
       const row = bySubject.get(provider, providerSubject);
       return row === undefined ? null : toIdentity(row);
@@ -1312,7 +1333,7 @@ function authIdentityRepository(db: SqliteDatabase): AuthIdentityRepositoryPort 
       return byUser.all(userId).map(toIdentity);
     },
     async insertIfAbsent(identity) {
-      return insert.run(identity.provider, identity.providerSubject, identity.userId, identity.createdAt).changes === 1;
+      return insert.run(identity.provider, identity.providerSubject, identity.userId, identity.createdAt, identity.email ?? null).changes === 1;
     },
   };
 }

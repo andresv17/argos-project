@@ -41,37 +41,37 @@ const seedEmail = (username: string, email: string, verified: boolean): Seed => 
 };
 
 describe('T1125 fallo uniforme por HTTP (INV-VIN8-001, REQ-VIN8-001; SC-008-009, SC-008-012)', () => {
-  it('[INV-VIN8-001] correo titular verificado de otra cuenta: el callback responde el MISMO 400 (estado, cabeceras y cuerpo) que una cancelación, sin cookie de sesión y sin reflejar el correo', async () => {
+  it('[INV-VIN8-001] [REQ-AUT23-009] correo titular verificado de otra cuenta (E1, D23-19): el callback avanza al paso de elegir usuario y es ese paso el que responde 409 ERR-AUTH23-EMAIL-IN-USE, sin cookie de sesión, sin crear nada y sin reflejar el correo ni el sub', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, true));
     oidc.identity = { sub: 'sub-ajeno', email: GOOGLE_EMAIL };
     const holder = await loginFlow(api);
-    const byEmail = await callback(api, holder.oauth, `code=${GOOGLE_CODE}&state=${holder.state}`);
+    const step = await callback(api, holder.oauth, `code=${GOOGLE_CODE}&state=${holder.state}`);
+    expect(step.status).toBe(200);
+    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'ajena.g', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    expect([chosen.status, (chosen.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
+    expect(cookieNamed(chosen, 'argos_session')).toBeUndefined();
+    expect(chosen.text).not.toMatch(/persona@|sub-ajeno|maria/i);
+    expect(api.db.prepare("SELECT count(*) FROM users WHERE username = 'ajena.g'").pluck().get()).toBe(0);
+    // El rechazo uniforme de una cancelación sigue siendo el 400 de siempre.
     const cancelled = await loginFlow(api);
     const byCancel = await callback(api, cancelled.oauth, `error=access_denied&state=${cancelled.state}`);
-    expect(byEmail.status).toBe(400);
-    expect((byEmail.json as { code: string }).code).toBe('ERR-AUTH-GOOGLE-FAILED');
-    expect(byEmail.status).toBe(byCancel.status);
-    expect(byEmail.text).toBe(byCancel.text);
-    expect(byEmail.headers['content-type']).toBe(byCancel.headers['content-type']);
-    expect(byEmail.headers['cache-control']).toBe(byCancel.headers['cache-control']);
-    expect(cookieNamed(byEmail, 'argos_session')).toBeUndefined();
-    expect(byEmail.text).not.toMatch(/persona@|sub-ajeno|maria/i);
+    expect([byCancel.status, (byCancel.json as { code: string }).code]).toEqual([400, 'ERR-AUTH-GOOGLE-FAILED']);
   });
 
-  it('[EDGE-008-003] [EDGE-008-023] SC-008-012: con el correo de la víctima en una cuenta SIN verificar (pre-hijacking) la víctima crea su cuenta con Google; la cuenta del atacante conserva usuario y contraseña, pierde el correo y NO queda vinculada', async () => {
+  it('[EDGE-008-003] SC-008-012 (E1, D23-20): el correo de la víctima en una cuenta SIN verificar ya NO se libera: la víctima recibe 409 al crear su cuenta con Google y la cuenta del atacante conserva usuario, contraseña y correo, sin quedar vinculada', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, false));
     oidc.identity = { sub: 'sub-victima', email: GOOGLE_EMAIL };
     const flow = await loginFlow(api);
     const step = await callback(api, flow.oauth, `code=${GOOGLE_CODE}&state=${flow.state}`);
     expect(step.status).toBe(200);
     const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'victima.real', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
-    expect(chosen.status).toBe(201);
-    expect(chosen.json).toEqual({ accountStatus: 'PENDING' }); // 009 (EDGE-009-006): sin sesión; el correo verificado se lee de la fila
-    expect(api.db.prepare("SELECT email FROM users WHERE username = 'victima.real'").pluck().get()).toBe(GOOGLE_EMAIL);
+    expect([chosen.status, (chosen.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
+    expect(api.db.prepare("SELECT count(*) FROM users WHERE username = 'victima.real'").pluck().get()).toBe(0);
+    expect(api.db.prepare("SELECT email FROM users WHERE username = 'maria.v'").pluck().get()).toBe(GOOGLE_EMAIL);
     const attacker = await api.call('POST', '/api/auth/login', { body: { username: 'maria.v', password: PASSWORDS['maria.v']! } });
     expect(attacker.status).toBe(200);
     const me = await api.call('GET', '/api/auth/me', { cookie: attacker.cookie });
-    expect((me.json as { user: { email: string | null; authMethods: unknown } }).user.email).toBeNull();
+    expect((me.json as { user: { email: string | null; authMethods: unknown } }).user.email).toBe(GOOGLE_EMAIL);
     expect((me.json as { user: { authMethods: unknown } }).user.authMethods).toEqual({ password: true, google: false });
   });
 });

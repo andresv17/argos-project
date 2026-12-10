@@ -71,10 +71,11 @@ describe('registro por HTTP (src/infrastructure/http/routes/auth.routes.ts)', ()
     ]);
   });
 
-  it('[REQ-AUTH2-001][REQ-AUT23-001][REQ-AUT23-002] el correo es obligatorio (023), de cualquier dominio, normalizado, no es único y nunca aparece en la sesión de otra persona', async () => {
+  it('[REQ-AUTH2-001][REQ-AUT23-001][REQ-AUT23-002] el correo es obligatorio (023), de cualquier dominio, normalizado, es único en todo el sistema (409 el segundo) y nunca aparece en la sesión de otra persona', async () => {
     api = await createIdentityApi();
     const first = await api.call('POST', '/api/auth/register', { body: registration({ email: 'Compartido@Example.com' }), contract: false });
     const second = await api.call('POST', '/api/auth/register', { body: registration({ username: 'otra.persona', email: 'compartido@example.com' }), contract: false });
+    // 023 E1 (D23-19): el correo es unico; el segundo alta con el mismo correo es 409 y no crea la cuenta.
     const outlook = await api.call('POST', '/api/auth/register', { body: registration({ username: 'otro.dominio', email: 'persona@correo-empresa.co' }), contract: false });
     const { email: _omitted, ...withoutEmail } = registration({ username: 'sin.correo' });
     const none = await api.call('POST', '/api/auth/register', { body: withoutEmail, contract: false });
@@ -82,11 +83,11 @@ describe('registro por HTTP (src/infrastructure/http/routes/auth.routes.ts)', ()
     const bad = await api.call('POST', '/api/auth/register', { body: registration({ username: 'mal.correo', email: 'no-es-correo' }) });
     // 009: el alta ya no devuelve el perfil (solo { accountStatus }); el correo guardado se lee de la fila.
     const emailOf = (username: string) => api.db.prepare('SELECT email FROM users WHERE username = ?').pluck().get(username);
-    expect([first.status, emailOf('nueva.usuaria'), second.status, emailOf('otra.persona'), outlook.status, emailOf('otro.dominio'), problemOf(none), (none.json as { field: string }).field, problemOf(nulled), emailOf('sin.correo'), problemOf(bad)]).toEqual([
+    expect([first.status, emailOf('nueva.usuaria'), problemOf(second), emailOf('otra.persona'), outlook.status, emailOf('otro.dominio'), problemOf(none), (none.json as { field: string }).field, problemOf(nulled), emailOf('sin.correo'), problemOf(bad)]).toEqual([
       201,
       'compartido@example.com',
-      201,
-      'compartido@example.com',
+      { status: 409, code: 'ERR-AUTH23-EMAIL-IN-USE' },
+      undefined,
       201,
       'persona@correo-empresa.co',
       { status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' },

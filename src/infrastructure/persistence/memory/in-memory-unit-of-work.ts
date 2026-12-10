@@ -238,14 +238,22 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async findVerifiedByEmail(normalizedEmail) {
       return copy(state.users.find((u) => u.emailVerifiedAt !== undefined && u.email !== null && u.email.toLowerCase() === normalizedEmail.toLowerCase()) ?? null);
     },
-    async releaseUnverifiedEmail(normalizedEmail) {
-      let released = 0;
-      state.users = state.users.map((u) => {
-        if (u.emailVerifiedAt !== undefined || u.email === null || u.email.toLowerCase() !== normalizedEmail.toLowerCase()) return u;
-        released += 1;
-        return { ...u, email: null };
-      });
-      return released;
+    async isEmailInUse(normalizedEmail, exceptUserId) {
+      const wanted = normalizedEmail.toLowerCase();
+      const byUser = state.users.some((u) => u.id !== exceptUserId && u.email !== null && u.email.toLowerCase() === wanted);
+      return byUser || (state.authIdentities ?? []).some((i) => i.userId !== exceptUserId && i.email !== undefined && i.email.toLowerCase() === wanted);
+    },
+    async markEmailVerified(userId, verifiedAt) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const current = state.users[index]!;
+      if (current.emailVerifiedAt === undefined) state.users[index] = { ...current, emailVerifiedAt: verifiedAt };
+    },
+    async setPrimaryEmailSource(userId, source) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const { primaryEmailSource: _previous, ...rest } = state.users[index]!;
+      state.users[index] = source === 'GOOGLE' ? { ...rest, primaryEmailSource: source } : rest; // LOCAL = valor por defecto de la columna: no se materializa
     },
     async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
       return state.users
@@ -269,8 +277,8 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (state.users.some((u) => u.id === user.id || u.username.toLowerCase() === user.username.toLowerCase())) {
         throw new Error(`users: id o username duplicado (${user.id}, ${user.username})`);
       }
-      if (user.emailVerifiedAt !== undefined && user.email !== null && state.users.some((u) => u.emailVerifiedAt !== undefined && u.email?.toLowerCase() === user.email?.toLowerCase())) {
-        throw new Error('users: el correo verificado ya tiene titular'); // índice único parcial users_email_verified_unique
+      if (user.email !== null && user.email !== undefined && state.users.some((u) => u.email?.toLowerCase() === user.email?.toLowerCase())) {
+        throw Object.assign(new Error("UNIQUE constraint failed: index 'users_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' }); // índice único parcial users_email_unique (023)
       }
       const { phone: _phone, ...withoutPhone } = copy(user); // `phone` solo lo fija `setPhone` (columna propia, 012 #32)
       state.users.push(withoutPhone);
@@ -278,7 +286,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async update(user) {
       const index = state.users.findIndex((u) => u.id === user.id && u.username === user.username);
       if (index < 0) throw new Error(`users: el usuario ${user.id} no existe`);
-      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
+      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, primaryEmailSource: _primarySource, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
       const prior = state.users[index]!.emailVerifiedAt;
       const priorStatus = state.users[index]!.accountStatus;
       const priorAdultAt = state.users[index]!.adultDeclaredAt;
@@ -287,7 +295,10 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const priorTermsVersion = state.users[index]!.termsVersion;
       const priorBirthDate = state.users[index]!.birthDate; // 023: la fecha de nacimiento solo la fija `insert` (INV-023-001)
       const priorPhone = state.users[index]!.phone; // el teléfono (012 #32) solo lo cambia `setPhone`
-      state.users[index] = { ...rest, ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }), ...(priorBirthDate === undefined ? {} : { birthDate: priorBirthDate }) };
+      const priorPrimary = state.users[index]!.primaryEmailSource; // 023: solo `setPrimaryEmailSource`
+      // 023 (REQ-AUT23-009): el correo local nuevo no puede ser el de otra cuenta (índice único users_email_unique)
+      if (rest.email !== null && rest.email !== undefined && state.users.some((u) => u.id !== rest.id && u.email?.toLowerCase() === rest.email?.toLowerCase())) throw Object.assign(new Error("UNIQUE constraint failed: index 'users_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+      state.users[index] = { ...rest, ...(priorPrimary === undefined ? {} : { primaryEmailSource: priorPrimary }), ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }), ...(priorBirthDate === undefined ? {} : { birthDate: priorBirthDate }) };
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
@@ -974,6 +985,9 @@ function shareAuditRepository(state: MemoryState): ShareLinkAuditRepositoryPort 
 function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort {
   const all = (): AuthIdentityRecord[] => (state.authIdentities ??= []);
   return {
+    async findByEmail(normalizedEmail) {
+      return copy(all().find((i) => i.email !== undefined && i.email.toLowerCase() === normalizedEmail.toLowerCase()) ?? null);
+    },
     async findBySubject(provider, providerSubject) {
       return copy(all().find((i) => i.provider === provider && i.providerSubject === providerSubject) ?? null);
     },
@@ -984,6 +998,7 @@ function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort 
       if (!state.users.some((u) => u.id === identity.userId)) throw new Error('auth_identities: el usuario no existe');
       if (identity.providerSubject === '') throw new Error('auth_identities: provider_subject vacío');
       if (all().some((i) => i.provider === identity.provider && i.providerSubject === identity.providerSubject)) return false;
+      if (identity.email !== undefined && all().some((i) => i.email?.toLowerCase() === identity.email?.toLowerCase())) throw Object.assign(new Error("UNIQUE constraint failed: index 'auth_identities_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' }); // 023
       all().push(copy(identity));
       return true;
     },

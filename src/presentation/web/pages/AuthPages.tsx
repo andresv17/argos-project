@@ -24,6 +24,7 @@ import { BetaBadge } from '../components/BetaBadge.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { useSession } from '../session.tsx';
 import { useContractForm } from '../use-contract-form.ts';
+import { EMAIL_IN_USE_MESSAGE } from '../api.ts';
 import { browserEntropy } from '../browser-scheduler.ts';
 import { BIRTH_DATE_ANNOUNCEMENT, BIRTH_DATE_HINT, BIRTH_DATE_LABEL, BIRTH_DATE_MIN, EMAIL_HINT, EMAIL_LABEL, birthDateError, registrationEmailError, todayCivil } from '../birth-date.ts';
 import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
@@ -318,6 +319,18 @@ export function AiConsentField({ id, checked, onChange }: { readonly id: string;
   );
 }
 
+/** 023 (T3803, REQ-AUT23-009): con «El correo seleccionado ya está en uso» se ofrece iniciar sesión (sin enlace de recuperar acceso hasta que exista ese flujo). */
+export function EmailInUseLink({ message }: { readonly message: string | null | undefined }): JSX.Element | null {
+  if (message !== EMAIL_IN_USE_MESSAGE) return null;
+  return (
+    <p className="text-sm text-slate-800">
+      <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+        Iniciar sesión
+      </Link>
+    </p>
+  );
+}
+
 /** Cuerpo del formulario SIN `birthDate`: el esquema cerrado vigente (004/008) aún no lo conoce; la fecha se valida y se envía aparte (023, T3518). */
 export function withoutBirthDate(body: FormBody): FormBody {
   const { birthDate: _separate, ...rest } = body;
@@ -388,6 +401,7 @@ export function RegisterPage(): JSX.Element {
           <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
         </div>
         <TextField auth="register" id="register-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon required name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+        <EmailInUseLink message={form.errors['email']} />
         <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />

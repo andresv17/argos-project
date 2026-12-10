@@ -83,13 +83,14 @@ describe('T3516 POST /api/auth/login con identifier [REQ-AUT23-007, INV-023-004]
     expect(JSON.stringify(wrong.json)).toBe(JSON.stringify(unknown.json));
   });
 
-  it('dos cuentas con el mismo correo: por correo no entra ninguna (401 uniforme); por usuario si', async () => {
+  it('dos cuentas con el mismo correo ya no existen (409, D23-19); cada correo entra a su cuenta y por usuario tambien', async () => {
     api = await createIdentityApi();
     expect((await register(registration({ username: 'primera' }))).status).toBe(201);
-    expect((await register(registration({ username: 'segunda' }))).status).toBe(201);
-    for (const username of ['primera', 'segunda']) await activateAccount(sqliteRunner(api.db), 'sqlite', username, REFERENCE_NOW);
+    expect(problemOf(await register(registration({ username: 'segunda' })))).toEqual({ status: 409, code: 'ERR-AUTH23-EMAIL-IN-USE' });
+    expect((await register(registration({ username: 'tercera', email: 'tercera@outlook.com' }))).status).toBe(201);
+    for (const username of ['primera', 'tercera']) await activateAccount(sqliteRunner(api.db), 'sqlite', username, REFERENCE_NOW);
     const byEmail = await api.call('POST', '/api/auth/login', { body: { identifier: 'nueva@outlook.com', password: 'Clave2026x!' } });
-    expect(problemOf(byEmail)).toEqual({ status: 401, code: 'ERR-AUTH-INVALID-CREDENTIALS' });
-    for (const username of ['primera', 'segunda']) expect((await api.call('POST', '/api/auth/login', { body: { identifier: username, password: 'Clave2026x!' } })).status).toBe(200);
+    expect(byEmail.status).toBe(200);
+    for (const identifier of ['primera', 'tercera@outlook.com']) expect((await api.call('POST', '/api/auth/login', { body: { identifier, password: 'Clave2026x!' } })).status).toBe(200);
   });
 });

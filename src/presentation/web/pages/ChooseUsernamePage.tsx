@@ -18,7 +18,7 @@ import type { Schemas } from '../view-model.ts';
 import { registerAiFields } from '../ai-consent-view.ts';
 import { browserEntropy } from '../browser-scheduler.ts';
 import { birthDateError, todayCivil } from '../birth-date.ts';
-import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, BirthDateSection, RequiredLegend, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
+import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, BirthDateSection, EmailInUseLink, RequiredLegend, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
 
 interface ChooseUsernameViewProps {
   readonly values: Readonly<Record<string, string>>;
@@ -55,6 +55,7 @@ export function ChooseUsernameView({ values, errors, message, restart, busy, ann
         <TermsAcceptanceField id="choose-termsAccepted" checked={terms} onChange={onTermsChange} errors={errors} />
         <AiConsentField id="choose-aiConsentAccepted" checked={ai} onChange={onAiChange} />
         <FormError message={message} />
+        <EmailInUseLink message={message} />
         <p id="choose-username-announce" aria-live="assertive" aria-atomic="true" className="sr-only">
           {announcement}
         </p>

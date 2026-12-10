@@ -22,6 +22,9 @@ export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSe
 
   app.patch('/api/account/profile', { onRequest }, async (request) => useCases.updateProfile.execute(request.userId, jsonBody(request.body)));
 
+  // 023 (REQ-AUT23-012; `setPrimaryEmail`): el titular elige su correo principal; CSRF (global) y sesión antes de leer el cuerpo.
+  app.put('/api/account/primary-email', { onRequest }, async (request, reply) => reply.header('cache-control', 'no-store').send(await useCases.setPrimaryEmail.execute(request.userId, jsonBody(request.body))));
+
   app.post('/api/account/deletion', { onRequest }, async (request, reply) => {
     await useCases.deleteAccount.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
     clearSessionCookie(reply, cookieSecure);

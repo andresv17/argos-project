@@ -44,6 +44,9 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
 import { applyLeave } from './co-ownership-use-cases.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
+import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
+import { selfEmailsOf } from './self-emails.ts';
+import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesAnnotatedSchema, assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
 async function requireAccount(repositories: RepositorySet, userId: string): Promise<UserAccount> {
@@ -77,6 +80,8 @@ export class UpdateProfileUseCase {
     if (patch.timezone !== undefined) assertIanaTimeZone(patch.timezone);
     return this.deps.uow.runInTransaction(async (repositories) => {
       const account = await requireAccount(repositories, userId);
+      // 023 (REQ-AUT23-009, INV-023-010): el correo nuevo no puede ser el de otra cuenta (local ni de Google); 409 uniforme. Repetir el propio no cambia nada.
+      if (typeof patch.email === 'string' && patch.email.toLowerCase() !== (account.email ?? '').toLowerCase() && (await repositories.users.isEmailInUse(patch.email.trim().toLowerCase(), userId))) throw new EmailInUseError();
       const updated: UserAccount = {
         ...account,
         ...(patch.displayName === undefined ? {} : { displayName: patch.displayName }),
@@ -84,9 +89,40 @@ export class UpdateProfileUseCase {
         ...(patch.preferredLanguage === undefined ? {} : { preferredLanguage: patch.preferredLanguage }),
         ...(patch.timezone === undefined ? {} : { timezone: patch.timezone }),
       };
-      await repositories.users.update(updated);
+      await mapEmailViolation(() => repositories.users.update(updated));
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: updated });
-      return toSelfProfile(updated);
+      const emails = selfEmailsOf(updated, await repositories.authIdentities.listByUser(userId));
+      return emails === undefined ? toSelfProfile(updated) : { ...toSelfProfile(updated), emails };
+    });
+  }
+}
+
+/**
+ * 023 (REQ-AUT23-012, contrato `auth-registration` 0.2.0, `setPrimaryEmail`): el titular elige su correo principal (local o de Google). La fuente elegida debe existir (sin correo local o sin Google vinculado:
+ * 422 uniforme). Solo cambia `users.primary_email_source`; ningún correo se borra ni se sobrescribe (INV-023-009). Devuelve los correos propios.
+ * @implements REQ-AUT23-011, REQ-AUT23-012, INV-023-009
+ */
+export class SetPrimaryEmailUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<SelfEmails> {
+    const source = typeof input === 'object' && input !== null && !Array.isArray(input) && Object.keys(input).length === 1 ? (input as { source?: unknown }).source : undefined;
+    if (source !== 'LOCAL' && source !== 'GOOGLE') throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'source: se requiere LOCAL o GOOGLE.', 'source');
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      const account = await requireAccount(repositories, userId);
+      const identities = await repositories.authIdentities.listByUser(userId);
+      const current = selfEmailsOf(account, identities);
+      const hasLocal = account.email !== null && account.email !== '';
+      const hasGoogle = current !== undefined && current.google !== null;
+      if ((source === 'LOCAL' && !hasLocal) || (source === 'GOOGLE' && !hasGoogle)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'source: la fuente elegida no existe en la cuenta.', 'source');
+      await repositories.users.setPrimaryEmailSource(userId, source);
+      const next = { ...account, primaryEmailSource: source };
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next });
+      return {
+        primarySource: source,
+        local: hasLocal ? { address: account.email!, verified: account.emailVerifiedAt !== undefined } : null,
+        google: current?.google ?? null,
+      };
     });
   }
 }

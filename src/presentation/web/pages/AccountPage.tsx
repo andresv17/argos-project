@@ -34,6 +34,7 @@ import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../google-login.ts';
 import { useSession } from '../session.tsx';
 import { EMAIL_FORMAT_MESSAGE, EMAIL_HINT, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
+import { readSelfEmails, resolvePrimaryEmail, setPrimaryEmail, type PrimaryEmailSource } from '../self-emails.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import { nextFocusIndex, type Schemas } from '../view-model.ts';
@@ -159,6 +160,52 @@ export function MissingEmailBanner(): JSX.Element {
   );
 }
 
+/**
+ * Correos de la cuenta (023, T3803, REQ-AUT23-011, REQ-AUT23-012): con un correo de Google vinculado se muestran el local (con su estado de verificación) y el de Google, y el titular elige cuál es el
+ * principal (notificaciones y actividad). Si el elegido falta, el principal efectivo vuelve al local. Nada se borra ni se sobrescribe (INV-023-009). Sin correo de Google no se muestra.
+ */
+export function EmailsBlock(): JSX.Element | null {
+  const { api, user, setUser } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ readonly variant: 'success' | 'error'; readonly text: string } | null>(null);
+  const emails = readSelfEmails(user);
+  if (user === null || emails === null) return null;
+  const effective = resolvePrimaryEmail(emails);
+  const choose = (source: PrimaryEmailSource): void => {
+    if (busy || effective?.source === source) return;
+    setBusy(true);
+    setNotice(null);
+    setPrimaryEmail(api, source)
+      .then((next) => {
+        setUser({ ...user, emails: next } as unknown as typeof user);
+        setNotice({ variant: 'success', text: 'Correo principal actualizado.' });
+      })
+      .catch(() => setNotice({ variant: 'error', text: 'No se pudo cambiar el correo principal. Intenta de nuevo.' }))
+      .finally(() => setBusy(false));
+  };
+  const OPTIONS: ReadonlyArray<readonly [PrimaryEmailSource, string, string | null]> = [
+    ['LOCAL', 'Correo de tu cuenta', emails.local === null ? null : `${emails.local.address}${emails.local.verified ? ' (verificado)' : ' (sin verificar)'}`],
+    ['GOOGLE', 'Correo de Google', emails.google === null ? null : emails.google.address],
+  ];
+  return (
+    <fieldset aria-labelledby="primary-email-legend" className="mt-4 grid gap-2 border-t border-slate-200 pt-4">
+      <legend id="primary-email-legend" className="text-sm font-semibold text-slate-800">
+        Correo principal
+      </legend>
+      <p className="text-sm text-text-muted">Es el correo para tus notificaciones y actividad. Puedes iniciar sesión con cualquiera de los dos y no se borra ninguno.</p>
+      {OPTIONS.map(([source, label, value]) => (
+        <label key={source} className={`flex min-h-12 items-center gap-3 text-sm ${value === null ? 'text-slate-500' : 'font-semibold text-slate-800'}`}>
+          <input type="radio" name="primary-email" value={source} checked={effective?.source === source} disabled={value === null || busy} onChange={() => choose(source)} className="h-6 w-6 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {label}: {value ?? 'sin correo'}
+          </span>
+        </label>
+      ))}
+      <StatusBubble variant={notice?.variant ?? 'success'}>{notice?.text}</StatusBubble>
+    </fieldset>
+  );
+}
+
 function ProfileSection(): JSX.Element {
   const { api, user, setUser } = useSession();
   const [saved, setSaved] = useState<string | null>(null);
@@ -207,6 +254,7 @@ function ProfileSection(): JSX.Element {
           <SavedNotice text={saved} />
         </div>
       </form>
+      <EmailsBlock />
     </section>
   );
 }

@@ -41,6 +41,9 @@ import { assertAuthenticated, logout, openSession, renewSession, sessionExpiries
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { recordAudit } from './audit-support.ts';
 import { mapUsernameViolation } from './username-violation.ts';
+import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
+import { selfEmailsOf } from './self-emails.ts';
+import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
 /**
@@ -78,10 +81,12 @@ function parseLoginInput(input: unknown): LoginInput {
  * SessionView 3.0.0: perfil propio, actividad y vencimientos derivados (INV-AUTH2-002). Con `authMethods` (008, contrato de identidad 3.2.0: campo opcional de
  * `UserSelfProfile`) añade los dos booleanos de métodos de acceso; sin él la forma es la de siempre.
  */
-export function toSessionView(account: UserAccount, session: SessionRecord, authMethods?: AuthMethods): SessionView {
+export function toSessionView(account: UserAccount, session: SessionRecord, authMethods?: AuthMethods, emails?: SelfEmails): SessionView {
   // 012 (anexo §1): `phone` aditivo y opcional de la cuenta PROPIA (E.164 o `null`); solo viaja en la sesión de su titular, nunca en vistas públicas ni de miembros.
   const own = { ...toSelfProfile(account), phone: account.phone ?? null };
-  const user = authMethods === undefined ? own : { ...own, authMethods };
+  const withMethods = authMethods === undefined ? own : { ...own, authMethods };
+  // 023 (REQ-AUT23-011, REQ-AUT23-012): solo el titular ve sus correos (local y de Google) y el principal; ausente si la cuenta no tiene correo de Google (forma de siempre).
+  const user = emails === undefined ? withMethods : { ...withMethods, emails };
   return { user, createdAt: session.createdAt, lastActivityAt: session.lastActivityAt, ...sessionExpiries(session) };
 }
 
@@ -92,15 +97,22 @@ export function toSessionView(account: UserAccount, session: SessionRecord, auth
  */
 export async function resolveLoginAccount(repositories: RepositorySet, identifier: string): Promise<UserAccount | null> {
   if (!isEmailIdentifier(identifier)) return repositories.users.findByUsername(identifier);
+  // 023 (REQ-AUT23-007, D23-20): el correo local Y el de Google identifican a la cuenta; la misma cuenta por las dos vias cuenta una sola vez.
   const matches = await repositories.users.listByEmail(identifier);
-  return matches.length === 1 ? matches[0]! : null;
+  const viaGoogle = await repositories.authIdentities.findByEmail(identifier);
+  const owners = new Map(matches.map((account) => [account.id, account] as const));
+  if (viaGoogle !== null && !owners.has(viaGoogle.userId)) {
+    const account = await repositories.users.findById(viaGoogle.userId);
+    if (account !== null) owners.set(account.id, account);
+  }
+  return owners.size === 1 ? [...owners.values()][0]! : null;
 }
 
 export async function startSession(deps: ApplicationDeps, repositories: RepositorySet, account: UserAccount, now: string, authMethods?: AuthMethods): Promise<AuthenticatedSession> {
   const sessionToken = deps.tokens.nextSessionToken();
   const session = openSession(account.id, now);
   await repositories.sessions.save(sessionToken, session);
-  return { sessionToken, session: toSessionView(account, session, authMethods) };
+  return { sessionToken, session: toSessionView(account, session, authMethods, selfEmailsOf(account, await repositories.authIdentities.listByUser(account.id))) };
 }
 
 async function currentSession(repositories: RepositorySet, sessionToken: string | null): Promise<SessionRecord | null> {
@@ -125,6 +137,8 @@ export class RegisterUserUseCase {
     return this.deps.uow.runInTransaction(async (repositories) => {
       const existing = await repositories.users.findByUsername(valid.username);
       if (existing !== null) assertUsernameAvailable(valid.username, [existing.username]);
+      // 023 (REQ-AUT23-009, INV-023-010, EDGE-023-020): el correo es unico en todo el sistema (local y de Google); en PostgreSQL esta comprobacion toma antes un bloqueo consultivo por correo. 409 uniforme.
+      if (await repositories.users.isEmailInUse(email, null)) throw new EmailInUseError();
       const account: UserAccount = {
         id: this.deps.ids.nextId(),
         username: valid.username,
@@ -142,7 +156,7 @@ export class RegisterUserUseCase {
         ...(dated.birthDate === null ? {} : { birthDate: dated.birthDate }),
       };
       // Carrera entre dos altas del mismo username (INV-LOG-001): la base es la última defensa y su violación es ERR-AUTH-USERNAME-TAKEN, no un 500.
-      await mapUsernameViolation(() => repositories.users.insert(account));
+      await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));
       await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
       if (ai.aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // misma transaccion que la cuenta
       return { accountStatus: INITIAL_ACCOUNT_STATUS };
@@ -237,7 +251,7 @@ export class GetCurrentSessionUseCase {
       const account = await repositories.users.findById(session.userId);
       if (account === null) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
       const identities = await repositories.authIdentities.listByUser(account.id);
-      return toSessionView(account, session, authMethodsOf(account.passwordHash, identities.length));
+      return toSessionView(account, session, authMethodsOf(account.passwordHash, identities.length), selfEmailsOf(account, identities));
     });
   }
 }

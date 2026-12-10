@@ -20,7 +20,7 @@ afterEach(async () => {
 async function open(name: EngineName): Promise<IdentityEngine> {
   const engine = await openEngine(
     name,
-    stateWith([account(idOf(1), 'Ana.Perez', 'Ana2026a', 'Ana@Ejemplo.com'), account(idOf(2), 'compartido1', 'Comp2026a', 'casa@ejemplo.com'), account(idOf(3), 'compartido2', 'Comp2026b', 'Casa@Ejemplo.com')]),
+    stateWith([account(idOf(1), 'Ana.Perez', 'Ana2026a', 'Ana@Ejemplo.com'), account(idOf(2), 'compartido1', 'Comp2026a', 'casa@ejemplo.com'), account(idOf(3), 'compartido2', 'Comp2026b', 'otra.casa@ejemplo.com')]),
   );
   disposers.push(engine.dispose);
   return engine;

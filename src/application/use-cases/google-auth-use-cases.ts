@@ -41,6 +41,8 @@ import { INITIAL_ACCOUNT_STATUS, isAccountActive, type AccountStatus } from '../
 import { startSession, type AccountStatusResult, type AuthenticatedSession } from './auth-use-cases.ts';
 import { googleFailed, googleLinkConflict } from './google-errors.ts';
 import { mapUsernameViolation } from './username-violation.ts';
+import { EmailInUseError } from '../../domain/auth/email-in-use.ts';
+import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesSchema, type ApplicationDeps, type GoogleServices } from './use-case-support.ts';
 
 /** Inicio de un flujo: la URL a la que navega la SPA y el identificador opaco que la capa HTTP entrega en la cookie `argos_oauth` (nunca se guarda en claro). */
@@ -203,7 +205,7 @@ export class CompleteGoogleLoginUseCase {
 
     return this.deps.uow.runInTransaction((repositories) => {
       if (flow.intent === 'DELETE') return this.proveOwnership(repositories, flow, identity.sub, identity.authTime, now);
-      return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, now) : this.login(google, repositories, identity.sub, email, now);
+      return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, email, now) : this.login(google, repositories, identity.sub, email, now);
     });
   }
 
@@ -236,14 +238,13 @@ export class CompleteGoogleLoginUseCase {
       if (!isAccountActive(account.accountStatus)) return { kind: 'ACCOUNT_STATUS', accountStatus: account.accountStatus as Exclude<AccountStatus, 'ACTIVE'> };
       return { kind: 'SESSION', ...(await startSession(this.deps, repositories, account, now, await authMethodsFor(repositories, account))) };
     }
-    // REQ-SSO8-005 / EDGE-008-003: el correo de una cuenta con correo VERIFICADO no se reclama ni se vincula; solo una cuenta sin verificar lo libera (al elegir usuario).
-    if ((await repositories.users.findVerifiedByEmail(email)) !== null) throw googleFailed();
+    // 023 (D23-20, REQ-AUT23-009): el correo de Google ya no se «reclama» ni se libera: si ya es de otra cuenta, el paso de elegir usuario responde 409 ERR-AUTH23-EMAIL-IN-USE sin cambiar nada.
     const issued = issueOneTimeToken(google.entropy, now);
     await insertUsernameStep(repositories, issued, now, sub, email);
     return { kind: 'CHOOSE_USERNAME', oauthToken: issued.token };
   }
 
-  private async link(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, now: string): Promise<GoogleCallbackResult> {
+  private async link(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, email: string, now: string): Promise<GoogleCallbackResult> {
     const userId = flow.userId;
     if (userId === null) throw googleFailed();
     const originHash = flow.originSessionHash;
@@ -255,8 +256,14 @@ export class CompleteGoogleLoginUseCase {
     const account = await repositories.users.findById(userId);
     if (account === null || !hasPassword(account.passwordHash)) throw googleFailed();
     if ((await repositories.authIdentities.listByUser(userId)).length > 0) throw googleFailed();
-    // El correo de Google no tiene que coincidir con el de la cuenta; un `sub` que ya pertenece a otra cuenta (o a esta) no se vincula.
-    if (!(await repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId, createdAt: now }))) throw googleFailed();
+    // 023 (D23-20, EDGE-023-018/019): el correo de Google se GUARDA aparte (nunca borra ni sobrescribe `users.email`). Si es de OTRA cuenta (local o de Google): 409 sin cambios. Si coincide con el correo local de
+    // la MISMA cuenta, se acepta y ese correo queda verificado. Un `sub` que ya pertenece a otra cuenta (o a esta) no se vincula.
+    // SC-008-014: un `sub` que ya tiene cuenta se rechaza ANTES de mirar el correo (fallo uniforme, sin revelar a quien pertenece).
+    if ((await repositories.authIdentities.findBySubject('GOOGLE', sub)) !== null) throw googleFailed();
+    if (await repositories.users.isEmailInUse(email, userId)) throw new EmailInUseError();
+    const linked = await mapEmailViolation(() => repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId, createdAt: now, email }));
+    if (!linked) throw googleFailed();
+    if (account.email !== null && account.email.toLowerCase() === email.toLowerCase()) await repositories.users.markEmailVerified(userId, now);
     // REQ-VIN8-004: se conserva la sesión de origen (la actual) y se revocan las demás; no se emite sesión nueva ni Set-Cookie.
     await repositories.sessions.revokeOthersByTokenHash(userId, originHash, now);
     // La auditoría no lleva correo ni `sub` (la vista canónica de USER excluye el hash y los datos de Google no entran).
@@ -320,9 +327,8 @@ export class ChooseGoogleUsernameUseCase {
     }
     const sameUsername = await repositories.users.findByUsername(username);
     if (sameUsername !== null) assertUsernameAvailable(username, [sameUsername.username]);
-    // D8-14: el correo verificado por Google libera el de una cuenta antigua SIN verificar (conserva usuario y contraseña); si otro titular verificado apareció, se rechaza.
-    await repositories.users.releaseUnverifiedEmail(email);
-    if ((await repositories.users.findVerifiedByEmail(email)) !== null) throw googleFailed();
+    // 023 (D23-20, REQ-AUT23-009): el correo verificado por Google ya no libera el de otra cuenta (retirado D8-14); si es de otra cuenta (local o de Google) = 409 ERR-AUTH23-EMAIL-IN-USE y no cambia nada.
+    if (await repositories.users.isEmailInUse(email, null)) throw new EmailInUseError();
     const account: UserAccount = {
       id: this.deps.ids.nextId(),
       username,
@@ -340,8 +346,8 @@ export class ChooseGoogleUsernameUseCase {
       termsVersion: TERMS_VERSION,
       ...(birthDate === null ? {} : { birthDate }),
     };
-    await mapUsernameViolation(() => repositories.users.insert(account));
-    if (!(await repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId: account.id, createdAt: now }))) throw new SubjectAlreadyClaimed();
+    await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));
+    if (!(await mapEmailViolation(() => repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId: account.id, createdAt: now, email })))) throw new SubjectAlreadyClaimed();
     await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
     if (aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // 022 E1: misma transaccion que la cuenta
     return { accountStatus: INITIAL_ACCOUNT_STATUS }; // 009 (EDGE-009-006): la cuenta nace PENDING sin sesión

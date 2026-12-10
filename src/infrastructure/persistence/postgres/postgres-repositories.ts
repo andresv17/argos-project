@@ -103,7 +103,7 @@ const isStringArray: Check<string[]> = (value): value is string[] => Array.isArr
 /** COUNT(*) llega como bigint en texto. */
 const count = (row: Row | undefined): number => Number(row?.['n'] ?? 0);
 
-const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, account_status, preferred_language, timezone, phone, data FROM users';
+const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
 /** `$1` se reutiliza en las 11 subconsultas: un solo parámetro posicional. */
 const COUNT_REFERENCES =
   'SELECT (SELECT COUNT(*) FROM users WHERE id = $1)' +
@@ -148,10 +148,11 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       ...(termsVersion === null || termsVersion === undefined ? {} : { termsVersion: String(termsVersion) }),
       ...(birthDate === null || birthDate === undefined ? {} : { birthDate: String(birthDate) }),
       ...(row['phone'] === null || row['phone'] === undefined ? {} : { phone: String(row['phone']) }),
+      ...(row['primary_email_source'] === 'GOOGLE' ? { primaryEmailSource: 'GOOGLE' as const } : {}),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -185,9 +186,22 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       const { rows } = await client.query(`${USER_COLUMNS} WHERE LOWER(email) = LOWER($1) AND email_verified_at IS NOT NULL LIMIT 1`, [normalizedEmail]);
       return rows[0] === undefined ? null : toAccount(rows[0]);
     },
-    async releaseUnverifiedEmail(normalizedEmail) {
-      const result = await client.query('UPDATE users SET email = NULL WHERE LOWER(email) = LOWER($1) AND email_verified_at IS NULL', [normalizedEmail]);
-      return result.rowCount ?? 0;
+    async isEmailInUse(normalizedEmail, exceptUserId) {
+      // 023 (D23-19, EDGE-023-020): bloqueo consultivo transaccional por correo normalizado; dos altas simultaneas con el mismo correo se serializan y la segunda ve a la primera.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`email:${normalizedEmail.toLowerCase()}`]);
+      const { rows } = await client.query(
+        'SELECT (SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER($1) AND id <> $2) + (SELECT COUNT(*) FROM auth_identities WHERE LOWER(email) = LOWER($1) AND user_id <> $2) AS n',
+        [normalizedEmail, exceptUserId ?? ''],
+      );
+      return count(rows[0]) > 0;
+    },
+    async markEmailVerified(userId, verifiedAt) {
+      const result = await client.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1) WHERE id = $2', [verifiedAt, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setPrimaryEmailSource(userId, source) {
+      const result = await client.query('UPDATE users SET primary_email_source = $1 WHERE id = $2', [source, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async listByIds(userIds) {
       const { rows } = await client.query(`${USER_COLUMNS} WHERE id = ANY($1::text[])`, [[...userIds]]);

@@ -110,6 +110,8 @@ const SUGGESTION_DESCRIPTION_PATH = new URL('../../../src/infrastructure/persist
 const AI_TURNS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0056_ai_assistant_turns.sql', import.meta.url);
 // 023 Bloque A (#169, T3515): la 0057 de Postgres equivale a la 0061 de SQLite (`users.birth_date`, TEXT anulable con CHECK de forma; sin relleno).
 const BIRTH_DATE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0057_users_birth_date.sql', import.meta.url);
+// 023 A E1 (T3801/T3802/T3803): la 0058 de Postgres equivale a la 0062 de SQLite (correo unico, auth_identities.email, users.primary_email_source).
+const EMAIL_UNIQUE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0058_email_unico_023.sql', import.meta.url);
 const INVITE_CHANNEL_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0046_household_invitations_invite_channel.sql', import.meta.url);
 const NOTIFICATIONS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0043_notifications_016.sql', import.meta.url);
 const ADMIN_GOVERNANCE_SOLO_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0041_admin_governance_solo.sql', import.meta.url);
@@ -132,7 +134,7 @@ const CANONICAL_INDEXES = [
   'admin_audit_entries_admin_occurred', 'admin_credential_attempts_user', 'admin_credential_sessions_admin', 'admin_credentials_username', 'admin_delegates_active_subject', 'admin_delegates_email',
   'admin_delegates_live_email', 'admin_delegates_status', 'admin_identities_email', 'admin_identities_person_id', 'admin_identities_person_id_lower', 'admin_identities_subject',
   'admin_notification_reads_event_created_at', 'admin_oauth_flow_states_expires', 'admin_sessions_admin_id', 'admin_sessions_created', 'ai_assistant_turns_created', 'ai_assistant_turns_user_pet', 'ai_consents_user', 'ai_usage_day', 'audit_log_entity_id',
-  'audit_log_executor_user_id', 'audit_log_timestamp', 'auth_identities_user_id', 'body_measurements_pet_id', 'care_link_audit_occurred', 'care_links_creator', 'care_links_pet_expires',
+  'audit_log_executor_user_id', 'audit_log_timestamp', 'auth_identities_email_unique', 'auth_identities_user_id', 'body_measurements_pet_id', 'care_link_audit_occurred', 'care_links_creator', 'care_links_pet_expires',
   'care_log_entries_occurrence', 'care_log_entries_performed_link', 'care_log_entries_reverted_link', 'care_log_entries_routine_date', 'care_routines_pet', 'care_routines_series',
   'co_owner_invitation_unresolved_pet', 'co_owner_invitation_unresolved_purge', 'custom_parameters_pet_id', 'dewormings_pet_id', 'dispute_evidence_delete_after', 'dispute_evidence_object_key',
   'dispute_evidence_request', 'home_scenes_household', 'home_scenes_owner', 'household_invitations_household_id', 'household_invitations_invitee_user_id', 'household_invitations_one_open',
@@ -144,7 +146,7 @@ const CANONICAL_INDEXES = [
   'rate_limit_events_ip', 'rate_limit_events_subject', 'scene_attempts_actor_started', 'scene_attempts_idempotency', 'scene_attempts_scene_started', 'scene_consents_active',
   'scene_email_quota_usage_window', 'sessions_user_id', 'share_link_audit_actor', 'share_link_audit_failure_window', 'share_link_audit_occurred', 'share_link_pets_pet', 'share_links_created_by',
   'share_links_expires', 'share_links_household_active', 'share_links_pet_active', 'share_links_revoked', 'suggestion_groups_merged_into', 'suggestion_groups_status', 'suggestions_group',
-  'suggestions_user_created', 'users_email_verified_unique', 'users_username_lower', 'vaccinations_pet_id', 'weights_pet_id',
+  'suggestions_user_created', 'users_email_unique', 'users_username_lower', 'vaccinations_pet_id', 'weights_pet_id',
 ];
 
 /** Diferencias de tipo justificadas en data-model.md §1: data JSON -> JSONB; indicadores 0/1 -> SMALLINT. */
@@ -330,7 +332,7 @@ function postgresStatements(path: URL = BASELINE_PATH): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
-const postgresSchema = (extra: URL[] = []): Schema => parseSchema([...postgresStatements(), ...postgresStatements(REVISION_PATH), ...postgresStatements(USERNAME_PATH), ...postgresStatements(MICROCHIP_PATH), ...postgresStatements(RATE_SCOPE_PATH), ...postgresStatements(MEDIA_PATH), ...postgresStatements(PLATFORM_PATH), ...postgresStatements(SHARE_PATH), ...postgresStatements(HOME_PATH), ...postgresStatements(LIFE_PATH), ...postgresStatements(DECEASED_LINK_PATH), ...postgresStatements(BIOGRAPHY_PATH), ...postgresStatements(GOOGLE_SSO_PATH), ...postgresStatements(DELETE_INTENT_PATH), ...postgresStatements(ADMIN_PORTAL_PATH), ...postgresStatements(ACCOUNT_STATUS_PATH), ...postgresStatements(PROVIDER_CALL_PATH), ...postgresStatements(IMAGE_MIME_JPEG_PATH), ...postgresStatements(LIMITS_RESET_PATH), ...postgresStatements(ADULT_DECLARATION_PATH), ...postgresStatements(ABOUT_CONTENT_PATH), ...postgresStatements(ADMIN_DELEGATES_PATH), ...postgresStatements(USER_AVATAR_PATH), ...postgresStatements(CO_OWNERSHIP_PATH), ...postgresStatements(CO_OWNERSHIP_AUDIT_PATH), ...postgresStatements(CO_OWNERSHIP_RATE_PATH), ...postgresStatements(DISPUTE_EVIDENCE_PATH), ...postgresStatements(ADMIN_DISPUTE_ACTORS_PATH), ...postgresStatements(ADMIN_AUDIT_METADATA_PATH), ...postgresStatements(CARE_MODE_PATH), ...postgresStatements(EMERGENCY_CARD_PATH), ...postgresStatements(SHARE_PETS_PATH), ...postgresStatements(INVITATIONS_SENT_PATH), ...postgresStatements(CARE_LINKS_PATH), ...postgresStatements(ADMIN_GOVERNANCE_SOLO_PATH), ...postgresStatements(PROMO_VISITS_PATH), ...postgresStatements(NOTIFICATIONS_PATH), ...postgresStatements(SCENE_ATTEMPT_COST_PATH), ...postgresStatements(SCENE_EMAIL_QUOTA_PATH), ...postgresStatements(INVITE_CHANNEL_PATH), ...postgresStatements(TERMS_ACCEPTANCE_PATH), ...postgresStatements(AVATAR_FOCUS_PATH), ...postgresStatements(ADMIN_CREDENTIALS_PATH), ...postgresStatements(ADMIN_PROFILES_PATH), ...postgresStatements(ADMIN_NOTIFICATION_READS_PATH), ...postgresStatements(AI_USAGE_PATH), ...postgresStatements(AI_CONSENTS_PATH), ...postgresStatements(SUGGESTIONS_PATH), ...postgresStatements(SUGGESTION_DESCRIPTION_PATH), ...postgresStatements(AI_TURNS_PATH), ...postgresStatements(BIRTH_DATE_PATH), ...extra.flatMap((path) => postgresStatements(path))]);
+const postgresSchema = (extra: URL[] = []): Schema => parseSchema([...postgresStatements(), ...postgresStatements(REVISION_PATH), ...postgresStatements(USERNAME_PATH), ...postgresStatements(MICROCHIP_PATH), ...postgresStatements(RATE_SCOPE_PATH), ...postgresStatements(MEDIA_PATH), ...postgresStatements(PLATFORM_PATH), ...postgresStatements(SHARE_PATH), ...postgresStatements(HOME_PATH), ...postgresStatements(LIFE_PATH), ...postgresStatements(DECEASED_LINK_PATH), ...postgresStatements(BIOGRAPHY_PATH), ...postgresStatements(GOOGLE_SSO_PATH), ...postgresStatements(DELETE_INTENT_PATH), ...postgresStatements(ADMIN_PORTAL_PATH), ...postgresStatements(ACCOUNT_STATUS_PATH), ...postgresStatements(PROVIDER_CALL_PATH), ...postgresStatements(IMAGE_MIME_JPEG_PATH), ...postgresStatements(LIMITS_RESET_PATH), ...postgresStatements(ADULT_DECLARATION_PATH), ...postgresStatements(ABOUT_CONTENT_PATH), ...postgresStatements(ADMIN_DELEGATES_PATH), ...postgresStatements(USER_AVATAR_PATH), ...postgresStatements(CO_OWNERSHIP_PATH), ...postgresStatements(CO_OWNERSHIP_AUDIT_PATH), ...postgresStatements(CO_OWNERSHIP_RATE_PATH), ...postgresStatements(DISPUTE_EVIDENCE_PATH), ...postgresStatements(ADMIN_DISPUTE_ACTORS_PATH), ...postgresStatements(ADMIN_AUDIT_METADATA_PATH), ...postgresStatements(CARE_MODE_PATH), ...postgresStatements(EMERGENCY_CARD_PATH), ...postgresStatements(SHARE_PETS_PATH), ...postgresStatements(INVITATIONS_SENT_PATH), ...postgresStatements(CARE_LINKS_PATH), ...postgresStatements(ADMIN_GOVERNANCE_SOLO_PATH), ...postgresStatements(PROMO_VISITS_PATH), ...postgresStatements(NOTIFICATIONS_PATH), ...postgresStatements(SCENE_ATTEMPT_COST_PATH), ...postgresStatements(SCENE_EMAIL_QUOTA_PATH), ...postgresStatements(INVITE_CHANNEL_PATH), ...postgresStatements(TERMS_ACCEPTANCE_PATH), ...postgresStatements(AVATAR_FOCUS_PATH), ...postgresStatements(ADMIN_CREDENTIALS_PATH), ...postgresStatements(ADMIN_PROFILES_PATH), ...postgresStatements(ADMIN_NOTIFICATION_READS_PATH), ...postgresStatements(AI_USAGE_PATH), ...postgresStatements(AI_CONSENTS_PATH), ...postgresStatements(SUGGESTIONS_PATH), ...postgresStatements(SUGGESTION_DESCRIPTION_PATH), ...postgresStatements(AI_TURNS_PATH), ...postgresStatements(BIRTH_DATE_PATH), ...postgresStatements(EMAIL_UNIQUE_PATH), ...extra.flatMap((path) => postgresStatements(path))]);
 
 const expectedPgType = (column: string, sqliteType: string, table = ''): string =>
   table === 'scene_email_quota_usage' && column === 'updated_at' ? 'TIMESTAMPTZ' : column === 'data' ? 'JSONB' : column === 'dose_amount' ? 'NUMERIC' : SMALLINT_FLAGS.has(column) ? 'SMALLINT' : sqliteType;
@@ -412,7 +414,7 @@ describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003
     for (const schema of [sqlite, pg]) {
       expect(schema.tables.get('users')!.columns.get('email_verified_at'), 'email_verified_at').toMatchObject({ type: 'TEXT', notNull: false, default: null, references: null });
       const identities = schema.tables.get('auth_identities')!;
-      expect([...identities.columns.keys()].sort()).toEqual(['created_at', 'provider', 'provider_subject', 'user_id']);
+      expect([...identities.columns.keys()].sort()).toEqual(['created_at', 'email', 'provider', 'provider_subject', 'user_id']); // 023 E1: +email (0062/0058)
       expect([...identities.primaryKey].sort()).toEqual(['provider', 'provider_subject']);
       expect(identities.columns.get('user_id')).toMatchObject({ notNull: true, references: 'users(id) ON DELETE CASCADE' });
       expect(identities.checks).toContain("provider IN ('GOOGLE')");
@@ -433,8 +435,12 @@ describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003
     }
     expect(pg.tables.get('auth_identities')!.checks).toEqual(sqlite.tables.get('auth_identities')!.checks);
     expect(pg.tables.get('oauth_flow_states')!.checks).toEqual(sqlite.tables.get('oauth_flow_states')!.checks);
-    expect(sqlite.indexes.get('users_email_verified_unique')).toMatchObject({ table: 'users', unique: true, columns: 'lower(email)', where: 'email_verified_at IS NOT NULL' });
-    expect(pg.indexes.get('users_email_verified_unique')).toEqual(sqlite.indexes.get('users_email_verified_unique'));
+    // 023 E1 (D23-19, INV-023-010): la 0062/0058 reemplaza el indice solo-verificados por uno unico sobre todo correo no nulo y anade el de auth_identities.email.
+    expect(sqlite.indexes.get('users_email_verified_unique')).toBeUndefined();
+    expect(sqlite.indexes.get('users_email_unique')).toMatchObject({ table: 'users', unique: true, columns: 'lower(email)', where: 'email IS NOT NULL' });
+    expect(pg.indexes.get('users_email_unique')).toEqual(sqlite.indexes.get('users_email_unique'));
+    expect(sqlite.indexes.get('auth_identities_email_unique')).toMatchObject({ table: 'auth_identities', unique: true, columns: 'lower(email)', where: 'email IS NOT NULL' });
+    expect(pg.indexes.get('auth_identities_email_unique')).toEqual(sqlite.indexes.get('auth_identities_email_unique'));
   });
 
   it('[T1017][REQ-FAL7-001] la 0010 de Postgres agrega los CHECK NOT VALID y los valida; la 0014 de SQLite deja las filas previas ALIVE, sin fecha y en versión 1', () => {
@@ -637,6 +643,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
         await client.query(readFileSync(SUGGESTION_DESCRIPTION_PATH, 'utf8')); // 022 H (0055)
         await client.query(readFileSync(AI_TURNS_PATH, 'utf8')); // 022 I (0056, E1)
         await client.query(readFileSync(BIRTH_DATE_PATH, 'utf8')); // 023 A (0057)
+        await client.query(readFileSync(EMAIL_UNIQUE_PATH, 'utf8')); // 023 A E1 (0058)
         const { rows } = await client.query<{ table_name: string; column_name: string; is_nullable: string }>(
           'SELECT table_name, column_name, is_nullable FROM information_schema.columns WHERE table_schema = $1',
           [schemaName],

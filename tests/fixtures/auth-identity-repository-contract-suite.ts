@@ -182,22 +182,42 @@ export function defineAuthIdentityRepositoryContractSuite(adapterName: string, c
       expect(await rejects(uow.runInTransaction((r) => r.users.insert(clash)))).toBe(true);
     });
 
-    it('[D8-14, EDGE-008-023] releaseUnverifiedEmail anula el correo de TODAS las cuentas sin verificar (sin distinguir mayúsculas), conserva usuario y contraseña, y no toca la verificada', async () => {
+    it('[REQ-AUT23-009, INV-023-010] isEmailInUse mira users.email Y auth_identities.email de OTRA cuenta (sin distinguir mayúsculas); el mismo correo en las dos columnas de la misma cuenta es válido', async () => {
       const uow = await prepare();
-      await uow.runInTransaction((r) => r.users.insert(account({ id: 'a0000000-0000-4000-8000-0000000000f7', username: 'verificada', displayName: 'V', createdAt: NOW }, { email: 'compartido@example.test', emailVerifiedAt: NOW })));
       await uow.runInTransaction(async (r) => {
-        await r.users.update({ ...ANDRES, email: 'Compartido@example.test' });
-        await r.users.update({ ...OTRO, email: 'compartido@example.test' });
+        await r.users.update({ ...ANDRES, email: 'Local@Example.test' });
+        expect(await r.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: 'sub-correo', userId: OTRO.id, createdAt: NOW, email: 'Goog@Example.test' })).toBe(true);
       });
-      const result = await uow.runInTransaction(async (r) => {
-        const released = await r.users.releaseUnverifiedEmail('compartido@example.test');
-        return [released, await r.users.findById(ANDRES.id), await r.users.findById(OTRO.id), await r.users.findById('a0000000-0000-4000-8000-0000000000f7'), await r.users.releaseUnverifiedEmail('compartido@example.test')];
+      const result = await uow.runInTransaction(async (r) => [
+        await r.users.isEmailInUse('local@example.test', null),
+        await r.users.isEmailInUse('LOCAL@example.test', ANDRES.id),
+        await r.users.isEmailInUse('local@example.test', OTRO.id),
+        await r.users.isEmailInUse('goog@example.test', null),
+        await r.users.isEmailInUse('goog@example.test', OTRO.id),
+        await r.users.isEmailInUse('goog@example.test', ANDRES.id),
+        await r.users.isEmailInUse('libre@example.test', null),
+        (await r.authIdentities.findByEmail('GOOG@example.test'))?.userId,
+        await r.authIdentities.findByEmail('libre@example.test'),
+      ]);
+      expect(result).toEqual([true, false, true, true, false, true, false, OTRO.id, null]);
+    });
+
+    it('[REQ-AUT23-009, REQ-AUT23-011, EDGE-023-020] el correo es único por columna (users y auth_identities) y markEmailVerified / setPrimaryEmailSource solo tocan su columna', async () => {
+      const uow = await prepare();
+      await uow.runInTransaction((r) => r.users.update({ ...ANDRES, email: 'uno@example.test' }));
+      expect(await rejects(uow.runInTransaction((r) => r.users.update({ ...OTRO, email: 'UNO@example.test' })))).toBe(true);
+      await uow.runInTransaction((r) => r.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: 'sub-a', userId: ANDRES.id, createdAt: NOW, email: 'g1@example.test' }));
+      expect(await rejects(uow.runInTransaction((r) => r.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: 'sub-b', userId: OTRO.id, createdAt: NOW, email: 'G1@example.test' })))).toBe(true);
+      await uow.runInTransaction(async (r) => {
+        await r.users.markEmailVerified(ANDRES.id, NOW);
+        await r.users.setPrimaryEmailSource(ANDRES.id, 'GOOGLE');
+        // update NUNCA los modifica
+        await r.users.update({ ...ANDRES, email: 'uno@example.test', displayName: 'Otro nombre' });
       });
-      expect(result[0]).toBe(2);
-      expect(result[1]).toEqual({ ...ANDRES, email: null });
-      expect(result[2]).toEqual({ ...OTRO, email: null });
-      expect(result[3]).toMatchObject({ email: 'compartido@example.test', emailVerifiedAt: NOW });
-      expect(result[4]).toBe(0);
+      const after = await uow.runInTransaction((r) => r.users.findById(ANDRES.id));
+      expect(after).toMatchObject({ email: 'uno@example.test', emailVerifiedAt: NOW, primaryEmailSource: 'GOOGLE', displayName: 'Otro nombre' });
+      await uow.runInTransaction((r) => r.users.setPrimaryEmailSource(ANDRES.id, 'LOCAL'));
+      expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.primaryEmailSource).toBeUndefined();
     });
     it('[REQ-DEL9-001, INV-DEL9-001] intención DELETE: la fila exige usuario y sesión de origen; una fila DELETE sin ellos o con pending_email se rechaza', async () => {
       const uow = await prepare();
