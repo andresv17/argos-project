@@ -1,0 +1,91 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Parametros rediseñado: reinicio de administradores, consultas globales por periodo, tope veterinario por enlace)"
+  version: 1.15.0
+  description: >
+    BORRADOR (DRAFT, sin firma). Enmienda MINOR de administracion sobre 1.14.0 APPROVED (no se edita). Cambios: (1) los reinicios
+    POST /admin/ai/quota/reset y POST /admin/suggestions/quota/reset pasan a alcanzar SOLO las cuentas SUPER_ADMIN (todas a la vez); los
+    usuarios se reinician uno a uno en Gestion de usuarios (admin-users resetUserQuota, sin cambio). (2) Reemplaza el tope diario global del
+    Asistente IA (ai.global_daily_cap) por un tope global POR PERIODO configurable (ai.global_quota_max + ai.global_quota_period). (3) Tope de
+    consultas del veterinario por enlace, de vida del enlace (ai.vet.link_total_cap, defecto 10, ajustable); el defecto de ai.vet.daily_quota
+    pasa de 10 a 5. Requiere error-catalog nuevo para el tope por enlace (ver x-sdd-derived d) y enmienda del contrato del asistente compartido.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 1.15.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    amends: "admin-parameters 1.14.0 (APPROVED; solo las operaciones resetAssistantQuota y resetSuggestionsQuota cambian de alcance)"
+    change_type: MINOR
+    change_note: "1.15.0 DRAFT (Architect 2026-12-10, decisiones A-F de Neo). Sin firma; el estado lo fija solo Neo. Cambio de alcance de dos operaciones aprobadas: por eso exige firma."
+    traceability: [REQ-ADM23-001, REQ-ADM23-002, REQ-ADM23-003, REQ-ADM23-004, REQ-CUP23-002, INV-023-007]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/ai/quota/reset:
+    post:
+      operationId: resetAssistantQuota
+      summary: Reinicia el contador de consultas del Asistente IA de TODAS las cuentas SUPER_ADMIN a la vez (no toca usuarios)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmBody' }
+      responses:
+        '200':
+          description: Reiniciado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminQuotaResetResult' }
+        '400': { description: ERR-ADM23-CONFIRM-REQUIRED }
+        '403': { description: ERR-ACC-FORBIDDEN (no SUPER_ADMIN) }
+  /admin/suggestions/quota/reset:
+    post:
+      operationId: resetSuggestionsQuota
+      summary: Reinicia el contador de cuota de Sugerencias de TODAS las cuentas SUPER_ADMIN a la vez; NO borra sugerencias ni toca usuarios
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmBody' }
+      responses:
+        '200':
+          description: Reiniciado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminQuotaResetResult' }
+        '400': { description: ERR-ADM23-CONFIRM-REQUIRED }
+        '403': { description: ERR-ACC-FORBIDDEN }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    ConfirmBody:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm: { type: boolean, const: true }
+    AdminQuotaResetResult:
+      type: object
+      additionalProperties: false
+      required: [affected, scope]
+      properties:
+        affected: { type: integer, minimum: 0, description: "Contadores (filas por persona) puestos a cero" }
+        scope: { type: string, enum: [SUPER_ADMIN_ACCOUNTS] }
+    AdminParameterKeyDelta:
+      type: string
+      enum: [ai.global_quota_max, ai.global_quota_period, ai.vet.link_total_cap]
+      x-sdd-constraints: >
+        ai.global_quota_max INTEGER 1..100000, defecto 150 (hereda ai.global_daily_cap). ai.global_quota_period ENUM igual al de scene.user_quota.period
+        (valores exactos por confirmar con Neo/keymaker), defecto DAY. ai.vet.link_total_cap INTEGER 1..1000, defecto 10, vida del enlace.
+        ai.vet.daily_quota: SIN cambio de rango (1..1000) y defecto 5 (antes 10, D22-09).
+x-sdd-derived:
+  - "(a) ai.global_daily_cap (1.11.0/022) queda DEPRECADO: se lee solo para migrar su valor a ai.global_quota_max (periodo DAY) y deja de editarse en el panel. Su retiro definitivo del catalogo es decision de Neo."
+  - "(b) Los reinicios por usuario (resetUserQuota, REQ-USR23-007) viven en admin-users 0.1.0 y NO cambian. El reinicio por persona dentro de Parametros no existe en ningun contrato firmado; no se crea."
+  - "(c) POST /admin/parameters/scene-quota/reset (Escena, cuentas de administracion; admin.routes.ts:213) no se modifica; la tarjeta Escena reutiliza esa operacion."
+  - "(d) Tope del veterinario por enlace: el contador es de vida del enlace (no se purga a 35 dias como ai_usage diario). Al agotarse responde 429; requiere codigo nuevo ERR-VET-LINK-CAP-REACHED (error-catalog 0.2.3 DRAFT) y enmienda de la familia del asistente compartido (v45 shared); no se redacta aqui."
+  - "(e) La limpieza de bandeja (suggestions 0.3.0 cleanup, D23-18 B) se reubica solo en UI; el contrato no cambia."
