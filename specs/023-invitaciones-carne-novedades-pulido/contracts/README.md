@@ -17,6 +17,7 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | `openapi/emergency-finder-contact-0.1.0.openapi.yaml` | DRAFT | #141 | contacto del lector, listado para dueños, tipo `QR_CONTACT_LEFT` | T3652 |
 | `openapi/care-action-photo-0.1.0.openapi.yaml` | DRAFT | #112 | foto de acción de cuidado (cuenta y enlace temporal) | T3692 |
 | `errors/error-catalog.json` | **APPROVED 0.2.1** (tilde en `ERR-AUTH23-EMAIL-IN-USE` e `INV-023-010`; firmado por Neo 2026-12-10, T3823; 0.2.0 firmada T3799) | varios | 13 códigos `ERR-*` nuevos (E1 añade `ERR-AUTH23-EMAIL-IN-USE` y `ERR-AUTH23-EMAIL-NOT-VERIFIED`) | T3512 (0.1.0), **T3799 (0.2.0)**, **T3823 (0.2.1)** |
+| `errors/error-catalog-0.2.2.json` | **DRAFT 0.2.2** (Architect 2026-12-10, orden de Neo vía Logos; amenda 0.2.1 APPROVED sin editarlo): 4 plantillas de cuota («hora de Bogotá» → «hora local») en `textOverrides` (ERR-AI-QUOTA-EXCEEDED detail+global, ERR-SUG-DAILY-LIMIT, ERR-VET-QUOTA-EXCEEDED); las originales viven en OpenAPI 022 APPROVED. Códigos, HTTP y campos intactos; sin firma. Keymaker debe añadir al compilador soporte de `textOverrides` (hoy duplicado = error) tras la firma de Neo | varios | ninguno nuevo | pendiente de firma de Neo |
 
 Re-firmados por Neo (enmienda E1, T3799): `auth-registration` 0.2.0 y `errors/error-catalog.json` 0.2.0 (`APPROVED`). Los demás contratos siguen `DRAFT`.
 
