@@ -6,7 +6,7 @@
  *
  * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001
  */
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -25,8 +25,7 @@ import { StatusBubble } from '../components/StatusBubble.tsx';
 import { useSession } from '../session.tsx';
 import { useContractForm } from '../use-contract-form.ts';
 import { EMAIL_IN_USE_MESSAGE } from '../api.ts';
-import { browserEntropy } from '../browser-scheduler.ts';
-import { BIRTH_DATE_ANNOUNCEMENT, BIRTH_DATE_HINT, BIRTH_DATE_LABEL, BIRTH_DATE_MIN, EMAIL_HINT, EMAIL_LABEL, birthDateError, registrationEmailError, todayCivil } from '../birth-date.ts';
+import { EMAIL_HINT, EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
 import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
@@ -331,41 +330,18 @@ export function EmailInUseLink({ message }: { readonly message: string | null | 
   );
 }
 
-/** Cuerpo del formulario SIN `birthDate`: el esquema cerrado vigente (004/008) aún no lo conoce; la fecha se valida y se envía aparte (023, T3518). */
-export function withoutBirthDate(body: FormBody): FormBody {
-  const { birthDate: _separate, ...rest } = body;
-  return rest;
-}
-
-/**
- * Fecha de nacimiento del alta (023, T3518, prototipo T3511): aparece justo debajo de «Soy mayor de edad (18+)» solo al marcarla; selector nativo (`max` = hoy); el foco NO se mueve solo y
- * una región de estado anuncia «Se pidió la fecha de nacimiento». Sin valor guardado en el navegador.
- */
-export function BirthDateSection({ id, adult, value, onChange, errors }: { readonly id: string; readonly adult: boolean; readonly value: string; readonly onChange: (name: string, value: string) => void; readonly errors: FieldErrors }): JSX.Element {
-  const today = useMemo(() => todayCivil(browserEntropy.nowIso()), []);
-  return (
-    <>
-      <p role="status" className="sr-only">
-        {adult ? BIRTH_DATE_ANNOUNCEMENT : ''}
-      </p>
-      {adult ? <TextField id={id} label={BIRTH_DATE_LABEL} name="birthDate" type="date" nativeDate={{ min: BIRTH_DATE_MIN, max: today }} hint={BIRTH_DATE_HINT} errorIcon autoComplete="off" required value={value} onChange={onChange} errors={errors} /> : null}
-    </>
-  );
-}
-
-/** Errores del alta que el esquema no cubre (023): correo obligatorio con su formato y fecha de nacimiento (solo si declaró 18+). Los del esquema (sin `birthDate` ni `email`) se conservan. */
-export function registrationErrors(body: FormBody, adult: boolean, today: string): FieldErrors {
-  const schemaErrors = validateInput('RegisterUserInput', withoutBirthDate(body));
+/** Errores del alta que el esquema no cubre (023): correo obligatorio con su formato. Sin fecha de nacimiento (E2, D23-23: es opcional en «Mi cuenta»). Los del esquema (sin `email`) se conservan. */
+export function registrationErrors(body: FormBody): FieldErrors {
+  const schemaErrors = validateInput('RegisterUserInput', body);
   const { email: _schemaEmail, ...rest } = schemaErrors;
   const email = registrationEmailError(typeof body['email'] === 'string' ? body['email'] : undefined);
-  const birth = adult ? birthDateError(typeof body['birthDate'] === 'string' ? body['birthDate'] : undefined, today) : undefined;
-  return { ...rest, ...(email === undefined ? {} : { email }), ...(birth === undefined ? {} : { birthDate: birth }) };
+  return { ...rest, ...(email === undefined ? {} : { email }) };
 }
 
 export function RegisterPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
-  // 010 (REQ-MEN10-001): casilla «Soy mayor de edad (18+)»; 023 (REQ-AUT23-003) añade la fecha de nacimiento al marcarla (sin documento). La versión del texto la fija el servidor.
+  // 010 (REQ-MEN10-001): casilla «Soy mayor de edad (18+)» (023 E2, D23-23: sin fecha de nacimiento; es opcional en «Mi cuenta»). La versión del texto la fija el servidor.
   const [adult, setAdult] = useState(false);
   // 021 (REQ-REG21-001): casilla de Términos y Condiciones; la versión aceptada la fija el servidor.
   const [terms, setTerms] = useState(false);
@@ -373,8 +349,8 @@ export function RegisterPage(): JSX.Element {
   const [ai, setAi] = useState(false);
   const form = useContractForm({
     schema: 'RegisterUserInput',
-    initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '', birthDate: '' },
-    validateOverride: (body) => registrationErrors(body, adult, todayCivil(browserEntropy.nowIso())),
+    initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '' },
+    validateOverride: (body) => registrationErrors(body),
     extraErrors: () => ({ ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) }),
     send: async (body) => {
       const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['RegisterUserInput']);
@@ -383,12 +359,11 @@ export function RegisterPage(): JSX.Element {
   });
   const onSubmit = (e: FormEvent): void => {
     const body = formValues(form.values, [], []);
-    const fieldErrors = registrationErrors(body, adult, todayCivil(browserEntropy.nowIso()));
-    // 023: el foco va al primer campo con error propio del Bloque A (correo, luego fecha); las casillas conservan su regla.
-    const missing = firstMissingCheckbox(validateInput('RegisterUserInput', withoutBirthDate(body)), adult, terms);
+    const fieldErrors = registrationErrors(body);
+    // 023: el foco va primero al correo (error propio del Bloque A); las casillas conservan su regla.
+    const missing = firstMissingCheckbox(validateInput('RegisterUserInput', body), adult, terms);
     if (fieldErrors['email'] !== undefined) document.getElementById('register-email')?.focus();
     else if (missing === 'adult') document.getElementById('register-adultDeclaration')?.focus();
-    else if (fieldErrors['birthDate'] !== undefined && Object.keys(fieldErrors).length === 1 && missing === null && terms) document.getElementById('register-birthDate')?.focus();
     else if (missing === 'terms') document.getElementById('register-termsAccepted')?.focus();
     void form.onSubmit(e);
   };
@@ -406,7 +381,6 @@ export function RegisterPage(): JSX.Element {
         <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
-        <BirthDateSection id="register-birthDate" adult={adult} value={form.values.birthDate ?? ''} onChange={form.onChange} errors={form.errors} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
         <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
         <FormError errors={form.errors} message={form.message} />
