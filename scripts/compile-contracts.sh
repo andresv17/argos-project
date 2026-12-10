@@ -2349,40 +2349,12 @@ mkdirSync(join(stage, 'schemas'), { recursive: true });
 cpSync(join(c4, 'schemas'), join(stage, 'schemas'), { recursive: true });
 mkdirSync(join(stage, 'state-machines'), { recursive: true });
 
-// OpenAPI: auth-registration 0.4.0.
+// OpenAPI APPROVED de la 023: auth-registration 0.4.0, ai-assistant 0.5.1 (T3824; reemplaza a getAssistantStatus de 0.1.0 y supera a 0.5.0, que no se compila) y admin-parameters 1.14.0 (T3532).
 mkdirSync(join(stage, 'openapi'), { recursive: true });
-const FILE = 'openapi/auth-registration-0.1.0.openapi.yaml';
-const raw = readFileSync(join(c23, FILE), 'utf8');
-if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${FILE}: sin x-sdd-metadata ni traceability`);
-let api;
-try {
-  api = parseYaml(raw);
-} catch (e) {
-  die(`${FILE} mal formado: ${e.message}`);
-}
-const meta = api.info?.['x-sdd-metadata'];
-if (!metaOk(meta)) die(`${FILE}: x-sdd-metadata inválido`);
-onlyApproved(FILE, meta);
-if (api.info.version !== meta.version) die(`${FILE}: info.version (${api.info.version}) difiere de x-sdd-metadata.version (${meta.version})`);
+const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/ai-assistant-0.5.1.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml'];
 const opIds = new Set();
+const targets = new Set();
 let errorResponses = 0;
-for (const [route, item] of Object.entries(api.paths ?? {})) {
-  for (const [method, op] of Object.entries(item)) {
-    if (typeof op !== 'object' || op === null || Array.isArray(op) || !op.responses) continue;
-    if (op.operationId) {
-      if (opIds.has(op.operationId)) die(`operationId duplicado: ${op.operationId}`);
-      opIds.add(op.operationId);
-    }
-    for (const [status, resp] of Object.entries(op.responses)) {
-      if (!/^[45]\d\d$/.test(status)) continue;
-      errorResponses += 1;
-      const description = String(resp.description ?? '');
-      const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
-      if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description)) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
-      for (const code of cited) if (!(code in union)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..023`);
-    }
-  }
-}
 const refTargets = (node, out) => {
   if (Array.isArray(node)) node.forEach((n) => refTargets(n, out));
   else if (node !== null && typeof node === 'object') {
@@ -2390,17 +2362,63 @@ const refTargets = (node, out) => {
     for (const v of Object.values(node)) refTargets(v, out);
   }
 };
-const targets = new Set();
-refTargets(api, targets);
+const merged = { openapi: undefined, paths: {}, components: { schemas: {}, securitySchemes: {}, parameters: {} } };
+const traceability = new Set();
+let baseVersion;
+for (const FILE of FILES23) {
+  const raw = readFileSync(join(c23, FILE), 'utf8');
+  if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${FILE}: sin x-sdd-metadata ni traceability`);
+  let api;
+  try {
+    api = parseYaml(raw);
+  } catch (e) {
+    die(`${FILE} mal formado: ${e.message}`);
+  }
+  const meta = api.info?.['x-sdd-metadata'];
+  if (!metaOk(meta)) die(`${FILE}: x-sdd-metadata inválido`);
+  onlyApproved(FILE, meta);
+  if (api.info.version !== meta.version) die(`${FILE}: info.version (${api.info.version}) difiere de x-sdd-metadata.version (${meta.version})`);
+  baseVersion ??= meta.version;
+  for (const id of meta.traceability) traceability.add(id);
+  for (const [route, item] of Object.entries(api.paths ?? {})) {
+    for (const [method, op] of Object.entries(item)) {
+      if (typeof op !== 'object' || op === null || Array.isArray(op) || !op.responses) continue;
+      if (op.operationId) {
+        if (opIds.has(op.operationId)) die(`operationId duplicado: ${op.operationId} (${FILE})`);
+        opIds.add(op.operationId);
+      }
+      for (const [status, resp] of Object.entries(op.responses)) {
+        if (!/^[45]\d\d$/.test(status)) continue;
+        errorResponses += 1;
+        const description = String(resp.description ?? '');
+        const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
+        if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description)) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
+        for (const code of cited) if (!(code in union)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..023`);
+      }
+    }
+    if (route in merged.paths) die(`ruta duplicada entre contratos de la 023: ${route} (${FILE})`);
+    merged.paths[route] = item;
+  }
+  for (const section of ['schemas', 'securitySchemes', 'parameters']) {
+    for (const [name, def] of Object.entries(api.components?.[section] ?? {})) {
+      // Una definición idéntica repetida (p. ej. sessionCookie) se acepta; una distinta con el mismo nombre detiene la compilación.
+      if (name in merged.components[section] && JSON.stringify(merged.components[section][name]) !== JSON.stringify(def)) die(`components.${section}.${name} difiere entre contratos de la 023 (${FILE})`);
+      merged.components[section][name] = def;
+    }
+  }
+  merged.openapi ??= api.openapi;
+  merged.jsonSchemaDialect ??= api.jsonSchemaDialect;
+  merged.servers ??= api.servers;
+  merged.security ??= api.security;
+  refTargets(api, targets);
+}
 for (const target of targets) {
   const [name, pointer = ''] = target.split('#');
   let cur = readJson(join(c4, 'schemas', name));
   for (const seg of pointer.split('/').filter(Boolean)) cur = cur?.[seg];
   if (cur === undefined) die(`$ref no resoluble ${SCHEMA_BASE}${target}`);
 }
-const merged = { ...api, info: { title: 'Argos API - contratos de la feature 023 (auth-registration)', version: meta.version, 'x-sdd-metadata': { version: meta.version, status: meta.status, traceability: meta.traceability } } };
-delete merged['x-sdd-derived'];
-merged.components.parameters ??= {};
+merged.info = { title: 'Argos API - contratos de la feature 023 (auth-registration, ai-assistant 0.5.1, admin-parameters 1.14.0)', version: baseVersion, 'x-sdd-metadata': { version: baseVersion, status: 'APPROVED', traceability: [...traceability] } };
 merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'header', required: true, description: 'Marca anti-CSRF común a todas las features.', schema: { type: 'string', const: '1' } };
 writeFileSync(join(stage, 'openapi/feature-023.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
 console.log(`[SDD Contract Compiler] Catálogos fusionados 004..022: ${Object.keys(union).length - own23} + ${own23} (023) = ${Object.keys(union).length} códigos; ${errorResponses} respuestas de error del OpenAPI 023 validadas`);

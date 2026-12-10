@@ -20,7 +20,7 @@ import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
 import { buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError, ERROR_CATALOG, type components } from '../../generated/v44/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV45, type components as componentsV45 } from '../../generated/v45/index.ts';
 import { hasUnifiedAiConsent, grantUnifiedAiConsent, withdrawUnifiedAiConsent } from './ai-consent-use-cases.ts';
 import { recordAiAudit } from './ai-audit.ts';
 import { purgeObjects } from './media-use-cases.ts';
@@ -29,8 +29,8 @@ import type { RepositorySet } from '../ports/repositories.port.ts';
 import { requirePetAction, type AiServices, type ApplicationDeps } from './use-case-support.ts';
 
 export type AssistantAnswer = components['schemas']['AssistantAnswer'];
-// TODO(T3534 compile): ai-assistant 0.5.0 aun no se compila (rama --feature 023 de /architect); `monthlyQuota`/`monthlyRemaining` se tipan a mano hasta entonces.
-export type AssistantStatus = components['schemas']['AssistantStatus'] & { readonly monthlyQuota: number; readonly monthlyRemaining: number };
+// 023 (T3534/T3824): `ai-assistant` 0.5.1 (v45) reemplaza a `AssistantStatus` de 0.1.0 y agrega `monthlyQuota`/`monthlyRemaining`.
+export type AssistantStatus = componentsV45['schemas']['AssistantStatusDelta'];
 export type AssistantConsent = components['schemas']['AssistantConsent'];
 export type AssistantStoredTurn = components['schemas']['AssistantStoredTurn'];
 export type AssistantHistory = components['schemas']['AssistantHistory'];

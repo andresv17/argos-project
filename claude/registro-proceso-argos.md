@@ -5097,3 +5097,4 @@
 2026-12-10 architect: analisis A1 mifune: 0.5.0 es delta aditivo mal redactado (AssistantStatusDelta no casa con runtime quota.*); recomienda enmienda 0.5.1 (opcion a) a Neo; sin cambios, sin firma/[x]/commit.
 2026-12-10 architect: ai-assistant 0.5.1 DRAFT (errata 0.5.0, alinea AssistantStatusDelta con runtime); T3824 firma de Neo, T3534 depende; sin firma/[x]/commit.
 - 2026-12-10 keymaker: T3538 B1/B2/M1 de mifune aplicadas (monthOf única, MONTH_NAMES compartida, estado mensual releído del servidor); gates etapa 1 verdes; commit local; sin [x]/push.
+- 2026-12-10 keymaker: compile --feature 023 con ai-assistant 0.5.1 + admin-parameters 1.14.0 (v45 openapi-types), TODO(T3534 compile) retirados salvo parameters-api.ts; gates etapa 1 verdes.

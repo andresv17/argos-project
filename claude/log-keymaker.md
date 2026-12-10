@@ -5229,3 +5229,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — T3538 simplificaciones de /mifune (B1, B2, M1)
 - B1: `monthOf` única en domain/ai/ai-days.ts, importada por ai-assistant-use-cases y shared-assistant-use-cases. B2: assistant-view.ts importa MONTH_NAMES de date-calendar.ts.
 - M1: AssistantChat ya no decrementa monthlyRemaining a mano; tras ANSWERED actualiza el diario y relee GET /api/assistant/status (`refreshStatus` en assistant-session.ts; si falla, queda el último estado). Prueba nueva t3538-estado-mensual-servidor-023. A1, contratos, D1-D5 intactos; sin [x]/test:gate/bump.
+
+## 2026-12-10 keymaker — compile 023 con ai-assistant 0.5.1 y admin-parameters 1.14.0 (T3824/T3534 compile)
+- e6e9fe4: firma de Neo de 0.5.1 (README, yaml, solo la línea T3824 de tasks.md). Rama --feature 023 de compile-contracts.sh ahora fusiona 3 OpenAPI APPROVED (auth-registration 0.4.0, ai-assistant 0.5.1, admin-parameters 1.14.0; 0.5.0 y getAssistantStatus de 0.1.0 no se compilan); rutas/operationId duplicados o definiciones distintas con igual nombre detienen la compilación; catálogo 157 códigos intacto.
+- v45: solo cambia api/openapi-types.ts (+/assistant/status, +2 reset, AssistantStatusDelta, ConfirmBody, AdminParameterKeyDelta); api y v31..v44 intactos. Retirado TODO(T3534 compile) en ai-assistant-use-cases.ts y assistant-api.ts (limits ensanchado a number: el contrato los fija const). parameters-api.ts conserva su TODO: v45 solo trae el delta de 1 clave, no la lista de 29.

@@ -5,19 +5,13 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-012, REQ-IAD22-013, INV-022-007, INV-AUTH-007
  */
+import type { components } from '../../generated/v45/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
-export interface AssistantStatusData {
-  readonly enabled: boolean;
-  readonly consentRequired: boolean;
-  readonly noticeVersion: string;
-  readonly quota: { readonly dailyLimit: number; readonly remaining: number; readonly resetsAt: string };
-  readonly globalCapReached: boolean;
-  // TODO(T3534 compile): tipado a mano hasta compilar ai-assistant 0.5.0 (siempre presentes en el servidor, REQ-CUP23-001).
-  readonly monthlyQuota: number;
-  readonly monthlyRemaining: number;
+/** 023 (T3534/T3824): forma de `GET /assistant/status` tomada de `ai-assistant` 0.5.1 compilado (v45); incluye `monthlyQuota` y `monthlyRemaining`. `limits` se ensancha a `number` porque el contrato los fija como constantes (500/512/6) y el cliente solo los lee del servidor. */
+export type AssistantStatusData = Omit<components['schemas']['AssistantStatusDelta'], 'limits'> & {
   readonly limits: { readonly maxQuestionChars: number; readonly maxOutputTokens: number; readonly maxTurns: number };
-}
+};
 export interface AssistantStoredTurnData {
   readonly id: string;
   readonly question: string;
