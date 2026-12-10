@@ -331,6 +331,7 @@ function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }: { rea
       }
       if (settle(result)) return;
       reset();
+      onChanged({ ...item, locked: false });
       setNotice({ kind: 'ok', text: unlockedDone(item.username) });
     });
   const doVerify = (): Promise<void> =>
@@ -469,9 +470,11 @@ function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }: { rea
               <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('rev'); }}>
                 Revocar sesiones
               </button>
-              <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('unl'); }}>
-                Desbloquear cuenta
-              </button>
+              {item.locked ? (
+                <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('unl'); }}>
+                  Desbloquear cuenta
+                </button>
+              ) : null}
             </div>
             {panel === 'pw' ? confirmBox('pw', `¿Emitir una clave temporal para ${item.username}?`, 'Se muestra una sola vez, aquí. Se cierran sus sesiones activas y la clave anterior deja de servir. Tú se la entregas; no se envía por correo.', 'Sí, emitir clave', doPassword) : null}
             {temporaryPassword !== null ? (

@@ -52,6 +52,8 @@ export interface AdminUserView {
   readonly acceptedAt: string | null;
   readonly deletedAt: string | null;
   readonly deletionChannel: 'ADMIN_BAJA' | 'SELF_PORTAL' | null;
+  /** Contrato 0.1.1: solo ACTIVE; derivado de isLockedOut (no almacenado). */
+  readonly locked?: boolean;
   readonly quota?: { readonly scenes: QuotaCounter; readonly assistant: QuotaCounter; readonly suggestions: QuotaCounter };
 }
 export interface AdminUserPage {
@@ -125,9 +127,9 @@ async function quotaReader(deps: ApplicationDeps, r: RepositorySet): Promise<(us
   });
 }
 
-async function viewOf(row: DirectoryRow, quota: Awaited<ReturnType<typeof quotaReader>>): Promise<AdminUserView> {
+async function viewOf(row: DirectoryRow, quota: Awaited<ReturnType<typeof quotaReader>>, r: RepositorySet, nowIso: string): Promise<AdminUserView> {
   const base = { userRef: row.ref, username: row.username, status: row.status, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.deletionChannel };
-  return row.status === 'ACTIVE' ? { ...base, quota: await quota(row.ref) } : base;
+  return row.status === 'ACTIVE' ? { ...base, locked: isLockedOut(await r.loginAttempts.listFailures(normalizeLoginIdentifier(row.username)), nowIso), quota: await quota(row.ref) } : base;
 }
 
 /** @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-011, INV-023-001 */
@@ -144,7 +146,7 @@ export class ListAdminUsersUseCase {
       const page = rows.slice(0, limit);
       const read = await quotaReader(this.deps, r);
       const items: AdminUserView[] = [];
-      for (const row of page) items.push(await viewOf(row, read));
+      for (const row of page) items.push(await viewOf(row, read, r, this.deps.clock.nowIsoTimestamp()));
       const last = page[page.length - 1];
       return { items, nextCursor: rows.length > limit && last !== undefined ? encodeCursor({ key: last.usernameKey, ref: last.ref }) : null, total };
     });
@@ -160,7 +162,7 @@ export class GetAdminUserUseCase {
     return this.deps.uow.runInTransaction(async (r) => {
       const row = await r.userExistenceTrace.findDirectoryEntry(ref);
       if (row === null) throw userNotFound();
-      return viewOf(row, await quotaReader(this.deps, r));
+      return viewOf(row, await quotaReader(this.deps, r), r, this.deps.clock.nowIsoTimestamp());
     });
   }
 }

@@ -18,7 +18,7 @@ const REF = 'a0000000-0000-4000-8000-0000000000a1';
 const self = (role: SelfView['role']): SelfView => ({ role, isRoot: role === 'SUPER_ADMIN', delegateId: 'd1' }) as SelfView;
 const page = {
   items: [
-    { userRef: REF, username: 'marcela_r', status: 'ACTIVE', requestedAt: '2026-11-02T14:14:00.000Z', acceptedAt: null, deletedAt: null, deletionChannel: null, quota: { scenes: { used: 1, limit: 10 }, assistant: { used: 2, limit: 200 }, suggestions: { used: 0, limit: 3 } } },
+    { userRef: REF, username: 'marcela_r', status: 'ACTIVE', requestedAt: '2026-11-02T14:14:00.000Z', acceptedAt: null, deletedAt: null, deletionChannel: null, locked: false, quota: { scenes: { used: 1, limit: 10 }, assistant: { used: 2, limit: 200 }, suggestions: { used: 0, limit: 3 } } },
     { userRef: 'a0000000-0000-4000-8000-0000000000a2', username: 'carlos_m', status: 'INACTIVE', requestedAt: '2026-06-03T15:00:00.000Z', acceptedAt: '2026-06-03T21:30:00.000Z', deletedAt: '2026-10-14T15:00:00.000Z', deletionChannel: 'ADMIN_BAJA' },
   ],
   nextCursor: null,

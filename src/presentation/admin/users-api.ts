@@ -24,6 +24,8 @@ export interface UserItem {
   readonly acceptedAt: string | null;
   readonly deletedAt: string | null;
   readonly deletionChannel: DeletionChannel | null;
+  /** Contrato 0.1.1: solo ACTIVE; ausente se trata como no bloqueada. */
+  readonly locked: boolean;
   readonly quota: Readonly<Record<QuotaFeature, QuotaCounter>> | null;
 }
 export interface UserPage {
@@ -76,14 +78,15 @@ function parseQuota(raw: unknown): UserItem['quota'] | undefined {
 
 export function parseUserItem(raw: unknown): UserItem | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, quota } = raw as Record<string, unknown>;
+  const { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, quota, locked } = raw as Record<string, unknown>;
   if (typeof userRef !== 'string' || !UUID.test(userRef) || typeof username !== 'string' || username.length === 0) return null;
   if (status !== 'ACTIVE' && status !== 'INACTIVE') return null;
   if (!isInstant(requestedAt) || !isInstantOrNull(acceptedAt) || !isInstantOrNull(deletedAt)) return null;
   if (deletionChannel !== null && deletionChannel !== 'ADMIN_BAJA' && deletionChannel !== 'SELF_PORTAL') return null;
+  if (locked !== undefined && typeof locked !== 'boolean') return null;
   const parsedQuota = parseQuota(quota);
   if (parsedQuota === undefined) return null;
-  return { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, quota: parsedQuota };
+  return { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, locked: locked === true, quota: parsedQuota };
 }
 
 export function parseUserPage(body: unknown): UserPage | null {

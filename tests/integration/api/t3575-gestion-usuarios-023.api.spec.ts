@@ -136,6 +136,18 @@ describe('T3579 revocar sesiones, desbloquear y clave temporal [REQ-USR23-009, R
     expect((await g.api.call('POST', '/api/auth/login', { body: { identifier: 'maria.v', password: PASSWORDS['maria.v'] }, contract: false })).status).toBe(200);
   });
 
+  it('[contrato 0.1.1] el detalle expone locked (solo ACTIVE): false sin fallos, true tras 5 fallos, false tras desbloquear', async () => {
+    const gov = await bootGov();
+    g = gov;
+    const maria = ref(gov, 'maria.v');
+    const lockedOf = async (): Promise<unknown> => (await gov.call(gov.root, 'GET', `/api/admin/users/${maria}`)).json as { locked?: boolean };
+    expect(((await lockedOf()) as { locked?: boolean }).locked).toBe(false);
+    for (let n = 0; n < 5; n += 1) await gov.api.call('POST', '/api/auth/login', { body: { identifier: 'maria.v', password: `mala-${n}` }, contract: false });
+    expect(((await lockedOf()) as { locked?: boolean }).locked).toBe(true);
+    expect((await gov.call(gov.root, 'POST', `/api/admin/users/${maria}/unlock`)).status).toBe(200);
+    expect(((await lockedOf()) as { locked?: boolean }).locked).toBe(false);
+  });
+
   it('la clave temporal sale una vez (no-store), sirve para entrar, cierra la sesion previa y no queda en auditoria ni logs', async () => {
     g = await bootGov();
     const maria = ref(g, 'maria.v');
