@@ -5,11 +5,11 @@ info:
   version: 0.5.0
   description: >
     Enmienda aditiva sobre ai-assistant 0.4.0: GET /api/assistant/status gana monthlyQuota y monthlyRemaining (siempre presentes); la pregunta rechazada por cupo mensual usa ERR-AI-MONTHLY-QUOTA-EXCEEDED (429).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.5.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.5.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3532"
     supersedes: null
     change_type: MINOR
     change_note: "0.5.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."

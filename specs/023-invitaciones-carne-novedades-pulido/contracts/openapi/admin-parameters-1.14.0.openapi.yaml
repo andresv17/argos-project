@@ -5,11 +5,11 @@ info:
   version: 1.14.0
   description: >
     Enmienda MINOR de administracion (1.13.0 de 022 intacta): +clave INTEGER ai.owner.monthly_quota en AdminParameterKey; +POST /admin/ai/quota/reset (reset general del Asistente IA) y +POST /admin/suggestions/quota/reset (reinicia SOLO el contador de cuota; nunca borra sugerencias). La operacion cleanup de suggestions 0.3.0 se CONSERVA sin cambios (D23-18 B: SUPER_ADMIN y frase de confirmacion escrita ya exigidas por el servidor). Los resets nuevos son solo SUPER_ADMIN; confirmacion en cuerpo (confirm=true) y auditoria sin dato personal.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 1.14.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "1.14.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3532"
     supersedes: null
     change_type: MINOR
     change_note: "1.14.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."

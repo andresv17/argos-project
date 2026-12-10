@@ -4,8 +4,8 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | Contrato | Estado | GH | Contenido | Firma |
 |---|---|---|---|---|
 | `openapi/auth-registration-0.1.0.openapi.yaml` (versión interna **0.4.0**; el nombre del archivo se conserva porque `src/` y `tests/` lo citan) | **APPROVED 0.4.0** (E3, D23-24: `birthDateSet` boolean en el perfil propio, nunca la fecha; firmado por Neo 2026-12-10, T3816; 0.3.0 firmada T3813; conservar `displayName`) | #169 | correo obligatorio y único, mayoría de edad por declaración (sin fecha en el registro), login `identifier` (usuario, correo local o de Google), login dual conservando ambos correos, correo principal, verificación de correo por enlace | T3512 (0.1.0), **T3799 (0.2.0)**, **T3813 (0.3.0)**, **T3816 (0.4.0)** |
-| `openapi/ai-assistant-0.5.0.openapi.yaml` | DRAFT | #163 | `monthlyQuota`/`monthlyRemaining` en `getAssistantStatus` | T3532 |
-| `openapi/admin-parameters-1.14.0.openapi.yaml` | DRAFT | #163, #165 | clave `ai.owner.monthly_quota` (defecto 200), resets generales de Asistente IA y Sugerencias; `cleanup` se conserva (D23-18 B: solo `SUPER_ADMIN` y confirmación escrita) | T3532 |
+| `openapi/ai-assistant-0.5.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3532) | #163 | `monthlyQuota`/`monthlyRemaining` en `getAssistantStatus` | T3532 |
+| `openapi/admin-parameters-1.14.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3532) | #163, #165 | clave `ai.owner.monthly_quota` (defecto 200), resets generales de Asistente IA y Sugerencias; `cleanup` se conserva (D23-18 B: solo `SUPER_ADMIN` y confirmación escrita) | T3532 |
 | `openapi/admin-users-0.1.0.openapi.yaml` | DRAFT | #164 | listado, detalle, historial de aceptados, resets por usuario, baja, clave temporal, revocar sesiones | T3572 |
 | `openapi/email-invitations-0.1.0.openapi.yaml` | DRAFT | #76 | enviar, listar, reenviar, revocar, validar token | T3622 |
 | `openapi/emergency-finder-contact-0.1.0.openapi.yaml` | DRAFT | #141 | contacto del lector, listado para dueños, tipo `QR_CONTACT_LEFT` | T3652 |
