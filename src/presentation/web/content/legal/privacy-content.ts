@@ -40,7 +40,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           items: [
             [
               { strong: 'Cuenta' },
-              ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo (obligatorio para crear la cuenta), idioma y zona horaria. El correo es único en todo el sistema: no puede haber dos cuentas con el mismo correo. Una cuenta puede tener hasta dos correos (el local y el de Google, si lo vinculas), y en «Mi cuenta» eliges cuál es tu correo principal; ninguno se borra al vincular Google. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta.',
+              ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo (obligatorio para crear la cuenta), idioma y zona horaria. El correo es único en todo el sistema: no puede haber dos cuentas con el mismo correo. Una cuenta puede tener hasta dos correos (el local y el de Google, si lo vinculas), y en «Mi cuenta» eliges cuál es tu correo principal; ninguno se borra al vincular Google. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta. Si la administración restablece tu contraseña, la clave temporal caduca a las 24 horas y debes cambiarla obligatoriamente en el primer acceso.',
             ],
             [
               { strong: 'Fecha de nacimiento (opcional)' },
