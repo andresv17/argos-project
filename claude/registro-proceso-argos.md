@@ -5181,3 +5181,6 @@
 - 2026-12-10 morpheus: H-T3618 Escena no sigue prototipo (bloques antiguos y filas mal ordenadas); reabro T3618, rehacer fila por fila.
 - 2026-12-10 architect: borrador admin-parameters 1.15.1 DRAFT (6 claves nuevas por prototipo Parametros); sin firma ni commit; D1-D3 pendientes de Neo.
 - 2026-12-10 keymaker: T3618 reabierta, Parametros fila a fila vs prototipo; test nuevo t3618-parametros-fila-a-fila; Sugerencias sin pending_cap; 6 filas pendientes de clave (1.15.1). Gates etapa 1 CUMPLE.
+- 2026-12-10 oracle: T3618 5d5b4be CUMPLE CON HALLAZGO (0 CRIT/ALTA/MEDIA, 1 BAJA, 2 INFO); gates etapa 1 verdes.
+- 2026-12-10 morpheus: decisiones Neo 1-6 registradas; architect cierra 1.15.1; keymaker cablea.
+- 2026-12-10 architect: admin-parameters 1.15.1 APPROVED (firma Neo); +ai.owner.period_quota_max, daily_quota DEPRECATED, INV-BUG17-006 a 14 claves; trazabilidad 023 CUMPLE; commit local de contratos+bitacora.

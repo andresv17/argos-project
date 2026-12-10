@@ -1896,3 +1896,11 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-10 — error-catalog 0.2.3 DRAFT + tareas T3828/T3829 (orden de Neo)
 - Creado `contracts/errors/error-catalog-0.2.3.json` (DRAFT, approval null, amenda 0.2.2): +`ERR-VET-LINK-CAP-REACHED` 429 («Este enlace ya llegó a su límite de consultas.»); sin colisión en v45 ni specs 004-022. README anota 0.2.3 y admin-parameters 1.15.0 como DRAFT.
 - tasks.md: añadidas T3828 y T3829 ([ ], Agente Neo, Dep T3613 y T3615) tras T3619; [x]=22 sin cambio; verify-traceability 023 exit 0. Nada firmado ni commiteado.
+
+## 2026-12-10 — Borrador admin-parameters 1.15.1 (claves nuevas del prototipo T3614)
+- Creado `contracts/openapi/admin-parameters-1.15.1.openapi.yaml` DRAFT (sin firma, sin src/generated): 6 claves nuevas (scene.global_period_quota_max, scene.user_monthly_quota_max, scene.usd_alert_threshold, ai.global_monthly_quota_max, suggestions.global_monthly_quota_max, suggestions.user_monthly_limit).
+- Verificado: ai.usd_alert_threshold ya existe (AI, 1..100, def 80); Escena no tiene alerta propia. Sin codigos de error nuevos. Decisiones D1-D3 pendientes de Neo (periodo personal AI, valores del prototipo vs semillas, claves sin fila).
+
+## 2026-12-10 — admin-parameters 1.15.1 FIRMADA por Neo (orden soberana, decisiones 1-6)
+- Contrato 1.15.1: DRAFT -> APPROVED (firma Neo 2026-12-10) y registrada en contracts/README.md. 7 claves nuevas (6 del prototipo + ai.owner.period_quota_max INTEGER 1..150 def 20, periodo = ai.global_quota_period). ai.owner.daily_quota DEPRECATED sin romper API; plan de retiro en x-sdd-derived (c2) (propuesta 1.16.0).
+- INV-BUG17-006 enmendada de 11 a 14 claves de Escena en el propio contrato (x-sdd-derived d); docs de 017 no editados. Costos imagen 0,039/0,067 USD; claves sin fila no se muestran ni se borran. src/generated intacto (catalogo, no compilable). verify-traceability 023: CUMPLE.
