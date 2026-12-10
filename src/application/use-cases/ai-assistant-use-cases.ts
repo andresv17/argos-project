@@ -12,7 +12,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-016, EDGE-022-003, EDGE-022-013, SC-022-006
  */
-import { shiftIsoDate, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
+import { monthOf, shiftIsoDate, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { AI_PARAMETER_KEYS, interpretAiParameters, type AiParameters } from '../../domain/ai/ai-parameters.ts';
@@ -77,7 +77,6 @@ const requireAi = (deps: ApplicationDeps): AiServices => {
 
 const ownerKey = (userId: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: userId, day, kind });
 const globalKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: '', day, kind: 'CALL' });
-const monthOf = (day: string): string => day.slice(0, 7);
 const COST_FN: AiCostFunction = 'ASSISTANT';
 
 /** Cuerpo `{...}` exacto: objeto sin claves ajenas. */

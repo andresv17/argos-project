@@ -12,7 +12,7 @@ import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
 import type { AiParameters } from '../../domain/ai/ai-parameters.ts';
 import { buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
-import { shiftIsoDate } from '../../domain/ai/ai-days.ts';
+import { monthOf, shiftIsoDate } from '../../domain/ai/ai-days.ts';
 import { hashToken } from '../../domain/sharing/share-token.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError } from '../../generated/v44/index.ts';
@@ -50,7 +50,6 @@ export interface SharedAssistantStatus {
 }
 
 const resetsAtOf = (today: string): string => `${shiftIsoDate(today, 1)}${BOGOTA_MIDNIGHT_UTC}`;
-const monthOf = (day: string): string => day.slice(0, 7);
 const invalidShape = (detail: string, field?: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field ?? null);
 const unavailable = (): DomainError => new DomainError('ERR-VET-UNAVAILABLE');
 

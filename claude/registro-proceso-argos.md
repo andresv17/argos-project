@@ -5086,3 +5086,14 @@
 - 2026-12-10 architect: error-catalog 0.2.1 DRAFT (tilde + INV-023-010 en EMAIL-IN-USE), T3823 nueva (firma Neo), T3818 depende de ella; gates verdes; sin commit/[x]/firma.
 - 2026-12-10 keymaker: T3530 diagnóstico Bloque B (#163) escrito en research.md (cupo diario/tope global asistente vs mensual Escena; retención ai_usage 35d < 62d); solo documento, commit local.
 2026-12-10 keymaker: T3818 sobre catalogo v45 0.2.1 (compile + email-in-use/api.ts + t3818 contrato); gates etapa 1 verdes; T3818 sin [x] (Morpheus/Neo)
+- 2026-12-10 sati: T3531 prototipo cupos en claude/prototipos-023-cupos/ (cupos-limites.html + 3 capturas); axe 0, sin overflow; pendiente firma de Neo; sin commit/[x].
+- 2026-12-10 oracle: validacion 393a3aa..09dae54 (T3818 sobre catalogo v45 0.2.1, T3822) CUMPLE etapa 1 (0 CRIT/ALTA/MEDIA; 1 INFO); MEDIA-1 catalogo resuelta; sin commit/[x].
+- 2026-12-10 rama T3539: validación retención ai_usage: 35 d ya cubre el mes civil (30 d atrás); 62 recomendado por orden de Neo (cubre mes anterior); Política privacy-content.ts:290 a corregir (contador por día y mes, plazo); 0 CRIT/0 ALTA; sin src/tests/textos/commit/[x].
+- 2026-12-10 keymaker: T3533 (ai.owner.monthly_quota, 050edf0) y T3534 parcial (retención 62 d + Política, 605c611) con gates etapa 1 verdes; compile 023 no soporta contratos de Bloque B (sin improvisar); sin push/[x]; T3534 resto, T3535, T3536 pendientes.
+- 2026-12-10 oracle: validacion ff3bd40, 050edf0, 605c611 (T3532 firma, T3533, T3534 parcial) CUMPLE etapa 1 (0 CRIT/ALTA/MEDIA; 2 BAJA); sin commit/[x].
+- 2026-12-10 oracle: validacion e9c8106, db62ac7, b5275b6 (T3534 resto, T3535, T3536 parcial): e9c8106 y b5275b6 CUMPLEN, db62ac7 NO CUMPLE (MEDIA estado D prototipo globalCapReached sin render); 2 BAJA (concurrencia mensual PG, orden refusal/USD); gates etapa 1 verdes; sin commit/[x].
+- 2026-12-10 oracle: revalidacion 4f844e8 (estado D, MEDIA-1 resuelta) y 8c55d88 (Escena, decision 4) CUMPLEN etapa 1 (0 CRIT/ALTA/MEDIA; 1 BAJA); e2e pulido-017 sin correr; sin commit/[x].
+2026-12-10 mifune: T3538 auditoria Bloque B (solo lectura): ALTA contrato 0.5.0 AssistantStatusDelta no casa con v44 (quota.dailyLimit), no compilar sin /architect; BAJA monthOf/MONTH_NAMES duplicados; sin src/tests/specs/[x]/commit.
+2026-12-10 architect: analisis A1 mifune: 0.5.0 es delta aditivo mal redactado (AssistantStatusDelta no casa con runtime quota.*); recomienda enmienda 0.5.1 (opcion a) a Neo; sin cambios, sin firma/[x]/commit.
+2026-12-10 architect: ai-assistant 0.5.1 DRAFT (errata 0.5.0, alinea AssistantStatusDelta con runtime); T3824 firma de Neo, T3534 depende; sin firma/[x]/commit.
+- 2026-12-10 keymaker: T3538 B1/B2/M1 de mifune aplicadas (monthOf única, MONTH_NAMES compartida, estado mensual releído del servidor); gates etapa 1 verdes; commit local; sin [x]/push.

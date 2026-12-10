@@ -24,6 +24,9 @@ const civilFromDays = (z0: number): { y: number; m: number; d: number } => {
 };
 const pad = (n: number, w: number): string => String(n).padStart(w, '0');
 
+/** Mes civil `YYYY-MM` de un dia civil `YYYY-MM-DD` (el dia ya viene en hora de Bogota). */
+export const monthOf = (day: string): string => day.slice(0, 7);
+
 /** Instante ISO UTC (`YYYY-MM-DDTHH:MM:SS.mmmZ`) desplazado `deltaDays` dias exactos (UTC no tiene horario de verano): conserva la hora del dia. Sin `Date` (INV-ARCH-001). */
 export function shiftIsoTimestampDays(isoTimestamp: string, deltaDays: number): string {
   const t = isoTimestamp.indexOf('T');

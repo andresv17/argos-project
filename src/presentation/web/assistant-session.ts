@@ -5,7 +5,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-013, REQ-IAD22-014, INV-022-001, INV-022-002, INV-022-007
  */
-import { AssistantApiError, type AssistantApi } from './assistant-api.ts';
+import { AssistantApiError, type AssistantApi, type AssistantStatusData } from './assistant-api.ts';
 import { QUESTION_INVALID_TEXT, askErrorView, validateDraft, type AskErrorView, type AssistantScope, type Turn } from './assistant-view.ts';
 
 export interface Conversation {
@@ -28,6 +28,15 @@ export type AskOutcome =
   | { readonly kind: 'ANSWERED'; readonly conv: Conversation; readonly remaining: number }
   /** `remaining`: 0 con cuota agotada; `null` = la cuota no cambió (el fallo no la gasta). */
   | { readonly kind: 'FAILED'; readonly conv: Conversation; readonly failure: AskErrorView; readonly remaining: number | null };
+
+/** 023 (M1): tras una respuesta, el estado (cupo mensual incluido) se relee del servidor en vez de recalcular su regla en el cliente; si la reconsulta falla devuelve `null` y quien llama conserva el ultimo estado conocido. */
+export async function refreshStatus(api: Pick<AssistantApi, 'status'>): Promise<AssistantStatusData | null> {
+  try {
+    return await api.status();
+  } catch {
+    return null;
+  }
+}
 
 export interface AskInput {
   readonly pet: { readonly id: string; readonly name: string };

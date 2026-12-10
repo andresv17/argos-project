@@ -5225,3 +5225,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - T3537: suites dirigidas del bloque verdes (297 archivos / 3397 pruebas), tsc 0, oráculos y trazabilidad CUMPLE.
 - DIFERIDAS por orden de Morpheus: BAJA-1 (concurrencia del mensual en PostgreSQL, sin bloqueo en la reserva), BAJA-2 (orden de tope de rechazos/USD respecto al mensual). No se cambian.
 - Pendiente: TODO(T3534 compile) (ai-assistant 0.5.0 y admin-parameters 1.14.0) en ai-assistant-use-cases.ts, assistant-api.ts y parameters-api.ts.
+
+## 2026-12-10 keymaker — T3538 simplificaciones de /mifune (B1, B2, M1)
+- B1: `monthOf` única en domain/ai/ai-days.ts, importada por ai-assistant-use-cases y shared-assistant-use-cases. B2: assistant-view.ts importa MONTH_NAMES de date-calendar.ts.
+- M1: AssistantChat ya no decrementa monthlyRemaining a mano; tras ANSWERED actualiza el diario y relee GET /api/assistant/status (`refreshStatus` en assistant-session.ts; si falla, queda el último estado). Prueba nueva t3538-estado-mensual-servidor-023. A1, contratos, D1-D5 intactos; sin [x]/test:gate/bump.

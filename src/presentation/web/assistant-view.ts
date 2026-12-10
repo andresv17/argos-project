@@ -8,6 +8,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
  */
+import { MONTH_NAMES } from './date-calendar.ts';
 
 /** Versión vigente del aviso (T3281, decisión 1 de Neo); el servidor comunica la suya en `getAssistantStatus` y, si difiere, la interfaz pide recargar. */
 export const ASSISTANT_NOTICE_VERSION = 'ai-1';
@@ -78,7 +79,6 @@ export interface AvailabilityRow {
   readonly text: string;
   readonly exhausted: boolean;
 }
-const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
 /** `resetsAt` diario del servidor (medianoche de Bogota del dia siguiente, `YYYY-MM-DDT05:00:00.000Z`) -> «el 1 de <mes siguiente>». */
 export function monthResetLabel(dailyResetsAt: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})T/.exec(dailyResetsAt);

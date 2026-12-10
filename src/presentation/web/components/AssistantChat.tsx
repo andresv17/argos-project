@@ -44,7 +44,7 @@ import {
   type QuotaView,
   type Turn,
 } from '../assistant-view.ts';
-import { askOnce, conversationFor, emptyConversation, type Conversation } from '../assistant-session.ts';
+import { askOnce, conversationFor, emptyConversation, refreshStatus, type Conversation } from '../assistant-session.ts';
 import { AiNoticePanel } from './AiNoticePanel.tsx';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -474,8 +474,11 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       if (out.kind === 'STALE') return; // se cambió de mascota mientras respondía: nada cruza (REQ-IAD22-014)
       setConv(out.conv);
       if (out.kind === 'ANSWERED') {
-        setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: out.remaining }, monthlyRemaining: out.conv.turns.at(-1)?.refused === true ? s.monthlyRemaining : Math.max(s.monthlyRemaining - 1, 0) }));
+        setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: out.remaining } }));
         focusField.current = true;
+        // El cupo mensual lo calcula el servidor (rechazos no lo gastan): se relee; si falla, queda el ultimo estado conocido.
+        const fresh = await refreshStatus(api);
+        if (fresh !== null) setStatus(fresh);
         return;
       }
       if (out.kind === 'INVALID') return;
