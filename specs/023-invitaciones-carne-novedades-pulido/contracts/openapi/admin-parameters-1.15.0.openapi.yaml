@@ -10,11 +10,11 @@ info:
     Asistente IA (ai.global_daily_cap) por un tope global POR PERIODO configurable (ai.global_quota_max + ai.global_quota_period). (3) Tope de
     consultas del veterinario por enlace, de vida del enlace (ai.vet.link_total_cap, defecto 10, ajustable); el defecto de ai.vet.daily_quota
     pasa de 10 a 5. Requiere error-catalog nuevo para el tope por enlace (ver x-sdd-derived d) y enmienda del contrato del asistente compartido.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 1.15.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "1.15.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3829"
     supersedes: null
     amends: "admin-parameters 1.14.0 (APPROVED; solo las operaciones resetAssistantQuota y resetSuggestionsQuota cambian de alcance)"
     change_type: MINOR
