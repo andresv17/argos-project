@@ -10,7 +10,7 @@ import { AssistantApiError, createAssistantApi } from '../../../src/presentation
 
 const PET = '11111111-1111-4111-8111-111111111111';
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
-const STATUS = { enabled: true, consentRequired: false, noticeVersion: 'assistant-1', quota: { dailyLimit: 20, remaining: 17, resetsAt: '2026-12-08T05:00:00.000Z' }, globalCapReached: false, limits: { maxQuestionChars: 500, maxOutputTokens: 512, maxTurns: 6 } };
+const STATUS = { enabled: true, consentRequired: false, noticeVersion: 'assistant-1', quota: { dailyLimit: 20, remaining: 17, resetsAt: '2026-12-08T05:00:00.000Z' }, globalCapReached: false, monthlyQuota: 200, monthlyRemaining: 148, limits: { maxQuestionChars: 500, maxOutputTokens: 512, maxTurns: 6 } };
 
 function api(response: Response | (() => Response)): { a: ReturnType<typeof createAssistantApi>; spy: ReturnType<typeof vi.fn> } {
   const spy = vi.fn(async () => (typeof response === 'function' ? response() : response));
@@ -28,6 +28,10 @@ describe('T3270 cliente del asistente', () => {
     expect(initOf(spy)).toMatchObject({ url: '/api/assistant/status', method: 'GET', headers: { 'X-Argos-Request': '1' } });
   });
 
+  it('[T3535] status sin monthlyQuota/monthlyRemaining = fallo cerrado (0.5.0 los trae siempre)', async () => {
+    const { monthlyQuota: _q, ...old } = STATUS;
+    await expect(api(json(old)).a.status()).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });
+  });
   it('status mal formado = fallo cerrado (UNEXPECTED), sin pintar datos del servidor', async () => {
     const { a } = api(json({ ...STATUS, quota: 'x' }));
     await expect(a.status()).rejects.toMatchObject({ code: 'ERR-INTERNAL-UNEXPECTED' });

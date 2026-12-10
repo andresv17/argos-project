@@ -21,7 +21,7 @@ const base: AssistantChatViewProps = {
   petName: 'Luna',
   phase: 'CHAT',
   noticeOutdated: false,
-  quota: { dailyLimit: 10, remaining: 6 },
+  quota: { dailyLimit: 10, remaining: 6, monthlyLimit: 200, monthlyRemaining: 148, monthResetsLabel: 'el 1 de enero' },
   turns: [],
   draft: '',
   pending: false,
@@ -117,7 +117,9 @@ describe('T3270 estados 2 y 3: procesando y conversación', () => {
   });
   it('cuota restante visible y asociada al campo', () => {
     const html = render();
-    expect(html).toContain('Te quedan 6 de 10 preguntas hoy. Se reinician mañana a las 00:00.');
+    expect(html).toContain('Tu disponibilidad');
+    expect(html).toContain('Te quedan 6 de 10 preguntas. Se renuevan mañana a las 00:00.');
+    expect(html).toContain('Te quedan 148 de 200 preguntas. Se renuevan el 1 de enero a las 00:00.');
     expect(html).toMatch(/<textarea[^>]*aria-describedby="as-hint as-quota"/);
     expect(html).toContain('Tu pregunta sobre Luna');
     expect(html).toContain('Máximo 500 caracteres. Solo respondo sobre Luna: su historial, peso, vacunas y evolución.');
@@ -136,14 +138,14 @@ describe('T3270 estado 4: rechazo amable', () => {
 
 describe('T3270 estado 5: cuota agotada', () => {
   const failure = askErrorView({ code: 'ERR-AI-QUOTA-EXCEEDED', status: 429, scope: 'USER' }, 'Luna', 'PET', 10);
-  const html = render({ quota: { dailyLimit: 10, remaining: 0 }, failure, turns: [{ question: '¿Y las vacunas?', answer: 'Están al día.', refused: false }] });
+  const html = render({ quota: { dailyLimit: 10, remaining: 0, monthlyLimit: 200, monthlyRemaining: 148, monthResetsLabel: 'el 1 de enero' }, failure, turns: [{ question: '¿Y las vacunas?', answer: 'Están al día.', refused: false }] });
   it('mensaje del equipo con la hora de reinicio, historial conservado y campo inactivo con la razón', () => {
     expect(html).toContain('Hoy ya has hecho todas tus preguntas');
     expect(html).toContain('el historial de Luna sigue a tu disposición en «Historial / archivos»');
     expect(html).toContain('Están al día.');
     expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).toContain('Vuelve mañana a partir de las 00:00 para hacer otra pregunta.');
-    expect(html).toContain('Te quedan 0 de 10 preguntas hoy.');
+    expect(html).toContain('Agotado. Hiciste tus 10 preguntas de hoy. Vuelves a preguntar mañana a las 00:00.');
   });
 });
 

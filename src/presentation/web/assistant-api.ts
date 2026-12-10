@@ -13,6 +13,9 @@ export interface AssistantStatusData {
   readonly noticeVersion: string;
   readonly quota: { readonly dailyLimit: number; readonly remaining: number; readonly resetsAt: string };
   readonly globalCapReached: boolean;
+  // TODO(T3534 compile): tipado a mano hasta compilar ai-assistant 0.5.0 (siempre presentes en el servidor, REQ-CUP23-001).
+  readonly monthlyQuota: number;
+  readonly monthlyRemaining: number;
   readonly limits: { readonly maxQuestionChars: number; readonly maxOutputTokens: number; readonly maxTurns: number };
 }
 export interface AssistantStoredTurnData {
@@ -64,6 +67,7 @@ function parseStatus(raw: unknown): AssistantStatusData | null {
   if (!isRecord(raw) || typeof raw['enabled'] !== 'boolean' || typeof raw['consentRequired'] !== 'boolean' || typeof raw['noticeVersion'] !== 'string' || typeof raw['globalCapReached'] !== 'boolean') return null;
   const q = raw['quota'];
   const l = raw['limits'];
+  if (!isCount(raw['monthlyQuota']) || !isCount(raw['monthlyRemaining'])) return null;
   if (!isRecord(q) || !isCount(q['dailyLimit']) || !isCount(q['remaining']) || typeof q['resetsAt'] !== 'string') return null;
   if (!isRecord(l) || !isCount(l['maxQuestionChars']) || !isCount(l['maxOutputTokens']) || !isCount(l['maxTurns'])) return null;
   return {
@@ -72,6 +76,8 @@ function parseStatus(raw: unknown): AssistantStatusData | null {
     noticeVersion: raw['noticeVersion'],
     quota: { dailyLimit: q['dailyLimit'], remaining: q['remaining'], resetsAt: q['resetsAt'] },
     globalCapReached: raw['globalCapReached'],
+    monthlyQuota: raw['monthlyQuota'],
+    monthlyRemaining: raw['monthlyRemaining'],
     limits: { maxQuestionChars: l['maxQuestionChars'], maxOutputTokens: l['maxOutputTokens'], maxTurns: l['maxTurns'] },
   };
 }

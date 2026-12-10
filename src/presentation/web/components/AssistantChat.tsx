@@ -27,16 +27,20 @@ import {
   LOAD_FAILED_TEXT,
   TYPING_TEXT,
   YOU_LABEL,
+  AVAILABILITY_TITLE,
+  availabilityRows,
   disabledTexts,
   panelHeading,
   placeholderQuestion,
   questionHint,
   questionLabel,
   quotaExhaustedTexts,
-  quotaLine,
+  monthResetLabel,
+  monthlyExhaustedTexts,
   refusalTexts,
   type AskErrorView,
   type AssistantScope,
+  type QuotaView,
   type Turn,
 } from '../assistant-view.ts';
 import { askOnce, conversationFor, emptyConversation, type Conversation } from '../assistant-session.ts';
@@ -63,7 +67,7 @@ export interface AssistantChatViewProps {
   readonly petName: string | null;
   readonly phase: AssistantPhase;
   readonly noticeOutdated: boolean;
-  readonly quota: { readonly dailyLimit: number; readonly remaining: number };
+  readonly quota: QuotaView;
   readonly turns: readonly Turn[];
   readonly draft: string;
   readonly pending: boolean;
@@ -187,8 +191,10 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
     );
   }
 
-  const exhausted = failure?.kind === 'QUOTA' || quota.remaining === 0;
-  const exhaustedTexts = quotaExhaustedTexts(scope, petName, quota.dailyLimit);
+  const monthExhausted = failure?.kind === 'MONTHLY_QUOTA' || quota.monthlyRemaining === 0;
+  const exhausted = failure?.kind === 'QUOTA' || monthExhausted || quota.remaining === 0;
+  // El mensual manda sobre el diario (prototipo T3531, caso C).
+  const exhaustedTexts = monthExhausted ? monthlyExhaustedTexts(scope, petName, quota.monthlyLimit, quota.monthResetsLabel) : quotaExhaustedTexts(scope, petName, quota.dailyLimit);
   const noticePhase = phase === 'NOTICE';
   const fieldDisabled = noticePhase || pending || !canWrite || exhausted;
   const hint = noticePhase ? CONSENT_REASON : exhausted ? exhaustedTexts.hint : !canWrite ? (props.noEligible === true ? HERD_TEXT.noEligibleQuestionHint : questionHint(null)) : questionHint(petName);
@@ -278,13 +284,13 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
 
         {pending ? <StatusBubble variant="guide">{TYPING_TEXT}</StatusBubble> : null}
 
-        {failure === null || failure.kind === 'QUOTA' || failure.kind === 'QUESTION' ? null : (
+        {failure === null || failure.kind === 'QUOTA' || failure.kind === 'MONTHLY_QUOTA' || failure.kind === 'QUESTION' ? null : (
           <StatusBubble variant={failure.kind === 'UNAVAILABLE' ? 'error' : 'warning'}>
             <span className="block font-semibold">{failure.title}</span>
             <span className="block">{failure.body}</span>
           </StatusBubble>
         )}
-        {failure?.kind === 'QUOTA' || (failure === null && exhausted && !noticePhase) ? (
+        {failure?.kind === 'QUOTA' || failure?.kind === 'MONTHLY_QUOTA' || (failure === null && exhausted && !noticePhase) ? (
           <StatusBubble variant="warning">
             <span className="block font-semibold">{exhaustedTexts.title}</span>
             <span className="block">{exhaustedTexts.body}</span>
@@ -332,9 +338,16 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
             ) : null}
           </div>
           {noticePhase || props.noEligible === true ? null : (
-            <p id={quotaId} className="text-sm text-text-muted">
-              {quotaLine(quota.remaining, quota.dailyLimit)}
-            </p>
+            <div id={quotaId} role="group" aria-labelledby={`${quotaId}-title`} className="grid gap-1 text-sm text-text-muted">
+              <p id={`${quotaId}-title`} className="font-semibold text-slate-800">
+                {AVAILABILITY_TITLE}
+              </p>
+              {availabilityRows(quota).map((row) => (
+                <p key={row.label}>
+                  <span className="font-semibold text-slate-800">{row.label}</span> {row.text}
+                </p>
+              ))}
+            </div>
           )}
         </form>
       </div>
@@ -444,18 +457,20 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
   });
 
   const mine = conversationFor(conv, pet?.id ?? null);
-  const quota = status === null ? { dailyLimit: 0, remaining: 0 } : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining };
+  const quota: QuotaView = status === null
+    ? { dailyLimit: 0, remaining: 0, monthlyLimit: 0, monthlyRemaining: 0, monthResetsLabel: monthResetLabel('') }
+    : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining, monthlyLimit: status.monthlyQuota, monthlyRemaining: status.monthlyRemaining, monthResetsLabel: monthResetLabel(status.quota.resetsAt) };
 
   const submit = async (): Promise<void> => {
     if (pet === null || pending) return;
     setConv({ ...mine, failure: null, fieldError: null });
     setPending(true);
     try {
-      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, currentPetId: () => currentPet.current });
+      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, monthly: { limit: quota.monthlyLimit, resetsLabel: quota.monthResetsLabel }, currentPetId: () => currentPet.current });
       if (out.kind === 'STALE') return; // se cambió de mascota mientras respondía: nada cruza (REQ-IAD22-014)
       setConv(out.conv);
       if (out.kind === 'ANSWERED') {
-        setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: out.remaining } }));
+        setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: out.remaining }, monthlyRemaining: out.conv.turns.at(-1)?.refused === true ? s.monthlyRemaining : Math.max(s.monthlyRemaining - 1, 0) }));
         focusField.current = true;
         return;
       }
@@ -466,6 +481,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       else if (kind === 'CONSENT') setPhase('NOTICE');
       else if (kind === 'NOTICE_OUTDATED') setNoticeOutdated(true);
       else if (kind === 'QUOTA') setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: 0 } }));
+      else if (kind === 'MONTHLY_QUOTA') setStatus((s) => (s === null ? s : { ...s, monthlyRemaining: 0 }));
       focusField.current = out.failure.retry;
     } finally {
       setPending(false);

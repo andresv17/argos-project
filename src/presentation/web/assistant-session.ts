@@ -35,11 +35,13 @@ export interface AskInput {
   /** Conversación de ESTA mascota (usar `conversationFor`), con el borrador a enviar. */
   readonly conv: Conversation;
   readonly dailyLimit: number;
+  /** 023 (T3535): limite mensual y su fecha de renovacion para el texto del 429 mensual. */
+  readonly monthly?: { readonly limit: number; readonly resetsLabel: string };
   readonly currentPetId: () => string | null;
 }
 
 export async function askOnce(api: AssistantApi, input: AskInput): Promise<AskOutcome> {
-  const { pet, scope, dailyLimit, currentPetId } = input;
+  const { pet, scope, dailyLimit, monthly, currentPetId } = input;
   const conv = conversationFor(input.conv, pet.id);
   const check = validateDraft(conv.draft);
   if (!check.ok) return { kind: 'INVALID', conv: { ...conv, fieldError: QUESTION_INVALID_TEXT } };
@@ -54,7 +56,7 @@ export async function askOnce(api: AssistantApi, input: AskInput): Promise<AskOu
   } catch (error) {
     if (currentPetId() !== pet.id) return { kind: 'STALE' };
     const err = error instanceof AssistantApiError ? error : new AssistantApiError('ERR-INTERNAL-UNEXPECTED', 0);
-    const failure = askErrorView({ code: err.code, status: err.status, ...(err.scope === undefined ? {} : { scope: err.scope }) }, pet.name, scope, dailyLimit);
+    const failure = askErrorView({ code: err.code, status: err.status, ...(err.scope === undefined ? {} : { scope: err.scope }) }, pet.name, scope, dailyLimit, monthly);
     const next: Conversation = failure.kind === 'PET_GONE' ? emptyConversation(null) : { ...conv, failure, fieldError: failure.kind === 'QUESTION' ? failure.body : null };
     return { kind: 'FAILED', conv: next, failure, remaining: failure.kind === 'QUOTA' ? 0 : null };
   }
