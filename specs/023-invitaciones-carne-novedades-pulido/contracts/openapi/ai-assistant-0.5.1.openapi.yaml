@@ -5,11 +5,11 @@ info:
   version: 0.5.1
   description: >
     Enmienda aditiva sobre ai-assistant 0.1.0 (AssistantStatus de 022): GET /api/assistant/status conserva quota{dailyLimit,remaining,resetsAt}, consentRequired, noticeVersion, globalCapReached y limits tal como los emite el runtime, y gana monthlyQuota y monthlyRemaining (siempre presentes); la pregunta rechazada por cupo mensual usa ERR-AI-MONTHLY-QUOTA-EXCEEDED (429). Corrige la errata de redaccion de 0.5.0, que citaba 0.4.0 como base y listaba campos planos dailyQuota/dailyRemaining inexistentes.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.5.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.5.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3824"
     previous_approval: "0.5.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3532"
     supersedes: 0.5.0
     change_type: PATCH
