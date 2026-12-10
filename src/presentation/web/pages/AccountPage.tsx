@@ -24,6 +24,7 @@ import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
 import { AiConsentProfile } from '../components/AiConsentProfile.tsx';
@@ -228,6 +229,7 @@ function ProfileSection(): JSX.Element {
           <SavedNotice text={saved} />
         </div>
       </form>
+      <AccountBirthDateSection />
       <EmailsBlock />
     </section>
   );

@@ -29,7 +29,7 @@ describe('T3518 errores de fecha de nacimiento (reutilizados por «Mi cuenta») 
     expect(birthDateError(undefined, TODAY)).toBe('Escribe tu fecha de nacimiento.');
     expect(birthDateError('2030-01-01', TODAY)).toBe('La fecha de nacimiento no puede ser futura.');
     expect(birthDateError('2026-12-10', TODAY)).toBe(BIRTH_DATE_FUTURE_MESSAGE);
-    expect(birthDateError('2012-03-02', TODAY)).toBe('Debes tener 18 años cumplidos para crear la cuenta.');
+    expect(birthDateError('2012-03-02', TODAY)).toBe('Debes tener 18 años cumplidos para registrar tu fecha de nacimiento.');
     expect([BIRTH_DATE_REQUIRED_MESSAGE, BIRTH_DATE_FUTURE_MESSAGE, BIRTH_DATE_UNDERAGE_MESSAGE].length).toBe(3);
   });
   it('borde: cumple 18 hoy pasa; cumple 18 manana no pasa; 29 de febrero cuenta desde el 1 de marzo', () => {

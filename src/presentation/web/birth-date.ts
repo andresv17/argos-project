@@ -1,22 +1,23 @@
 /**
- * Fecha de nacimiento y correo del alta, lado cliente (Feature 023, Bloque A, [GH:#169], T3518; prototipo T3511 aprobado por Neo: claude/prototipos-023-auth/).
- * - La fecha se pide solo al marcar «Soy mayor de edad (18+)» y solo para confirmar la edad; no se muestra a nadie. El valor no se guarda en ningun almacenamiento del navegador.
+ * Fecha de nacimiento OPCIONAL de «Mi cuenta» y correo del alta, lado cliente (Feature 023, Bloque A, [GH:#169], T3518 y T3815; E2, D23-23).
+ * - El registro ya NO pide la fecha: es opcional en «Mi cuenta», solo para estadisticas, y no se muestra a nadie. El valor no se guarda en ningun almacenamiento del navegador.
  * - Funciones puras: el dia civil (`America/Bogota`, igual que el servidor) llega como parametro; la regla de 29 de febrero replica la del servidor (cumple el 1 de marzo en anio no bisiesto).
- * - El esquema cerrado vigente de `RegisterUserInput`/`GoogleChooseUsernameInput` aun no conoce `birthDate` (enmienda de contratos a cargo de /architect): se separa del cuerpo antes de validar.
  *
- * @implements REQ-AUT23-001, REQ-AUT23-003, NFR-023-004
+ * @implements REQ-AUT23-001, REQ-AUT23-003, REQ-AUT23-014, NFR-023-004
  */
 
 import { civilFromDays, daysFromCivil } from './civil-days.ts';
 
 /** Textos exactos del prototipo T3511 (aprobado). */
 export const BIRTH_DATE_LABEL = 'Fecha de nacimiento';
-export const BIRTH_DATE_HINT = 'La usamos solo para confirmar tu edad. No se muestra a nadie.';
+export const BIRTH_DATE_OPTIONAL_LABEL = 'Fecha de nacimiento (opcional)';
+export const BIRTH_DATE_HINT = 'Es opcional y la usamos solo para estadísticas. No se muestra a nadie. Debes tener 18 años o más.';
 export const BIRTH_DATE_REQUIRED_MESSAGE = 'Escribe tu fecha de nacimiento.';
 export const BIRTH_DATE_FUTURE_MESSAGE = 'La fecha de nacimiento no puede ser futura.';
-export const BIRTH_DATE_UNDERAGE_MESSAGE = 'Debes tener 18 años cumplidos para crear la cuenta.';
-/** Aviso de lectura de pantalla al aparecer el campo (el foco no se mueve solo). */
-export const BIRTH_DATE_ANNOUNCEMENT = 'Se pidió la fecha de nacimiento';
+export const BIRTH_DATE_UNDERAGE_MESSAGE = 'Debes tener 18 años cumplidos para registrar tu fecha de nacimiento.';
+export const BIRTH_DATE_SAVED_MESSAGE = 'Fecha de nacimiento guardada.';
+export const BIRTH_DATE_ERASED_MESSAGE = 'Fecha de nacimiento borrada.';
+export const BIRTH_DATE_FAILED_MESSAGE = 'No se pudo guardar la fecha de nacimiento. Revisa la fecha e intenta de nuevo.';
 export const EMAIL_LABEL = 'Correo';
 export const EMAIL_HINT = 'Cualquier dominio sirve.';
 export const EMAIL_REQUIRED_MESSAGE = 'Escribe tu correo.';
@@ -67,7 +68,7 @@ function parse(value: string): { readonly y: number; readonly m: number; readonl
 }
 
 /**
- * Error de la fecha de nacimiento (ya declarado 18+): vacia, futura o menor de 18 (mensajes distintos; ninguno revela la regla de huso civil). Una fecha mayor de 120 anios o con formato
+ * Error de la fecha de nacimiento OPCIONAL de «Mi cuenta» (solo al ingresarla): vacia, futura o menor de 18 (mensajes distintos; ninguno revela la regla de huso civil). Una fecha mayor de 120 anios o con formato
  * invalido no se juzga aqui: el servidor responde 422 en el campo `birthDate`.
  */
 export function birthDateError(value: string | undefined, today: string): string | undefined {
