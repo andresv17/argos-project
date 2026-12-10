@@ -5,7 +5,7 @@
  *
  * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, INV-CFG9-003
  */
-import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT } from './ai-limits.ts';
+import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE } from './ai-limits.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from './ai-prompt.ts';
 import { isSafeAiModel } from './ai-provider.ts';
 
@@ -26,12 +26,15 @@ export const AI_PARAMETER_KEYS = [
   'ai.vet.system_prompt',
   'ai.owner.history_max_turns',
   'ai.owner.history_retention_days',
+  'ai.owner.monthly_quota',
 ] as const;
 export type AiParameterKey = (typeof AI_PARAMETER_KEYS)[number];
 
 export interface AiParameters {
   readonly enabled: boolean;
   readonly dailyQuota: number;
+  /** Cupo mensual por persona (023, T3533, REQ-CUP23-001); ilegible = defecto 200. */
+  readonly monthlyQuota: number;
   readonly globalDailyCap: number;
   /** Tope mensual en micro-USD; `null` = sin fijar (Neo, T3275). */
   readonly monthlyUsdCapMicros: number | null;
@@ -87,6 +90,7 @@ export function interpretAiParameters(read: (key: AiParameterKey) => string | nu
     historyRetentionDays: int(read('ai.owner.history_retention_days'), AI_HISTORY_RETENTION_DAYS_RANGE.min, AI_HISTORY_RETENTION_DAYS_RANGE.max) ?? AI_HISTORY_RETENTION_DAYS_DEFAULT,
     vetEnabled: read('ai.vet.enabled') === 'true',
     vetDailyQuota: int(read('ai.vet.daily_quota'), AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max) ?? AI_VET_DAILY_QUOTA_DEFAULT,
+    monthlyQuota: int(read('ai.owner.monthly_quota'), AI_OWNER_MONTHLY_QUOTA_RANGE.min, AI_OWNER_MONTHLY_QUOTA_RANGE.max) ?? AI_OWNER_MONTHLY_QUOTA_DEFAULT,
     dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,
     globalDailyCap: int(read('ai.global_daily_cap'), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max) ?? AI_GLOBAL_DAILY_CAP_DEFAULT,
     monthlyUsdCapMicros: usd * MICROS_PER_USD,

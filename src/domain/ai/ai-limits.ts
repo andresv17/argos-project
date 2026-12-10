@@ -10,6 +10,9 @@ export const AI_ANSWER_MAX_OUTPUT_TOKENS = 512;
 export const AI_CONVERSATION_MAX_TURNS = 6;
 export const AI_OWNER_DAILY_QUOTA_DEFAULT = 20;
 export const AI_GLOBAL_DAILY_CAP_DEFAULT = 150;
+/** Cupo mensual por persona (023, T3533; D23-09 A, valor fijado por Neo 2026-12-09): 200; rango 0..100000 (0 = sin preguntas el mes). El mes es el civil de Bogota. */
+export const AI_OWNER_MONTHLY_QUOTA_DEFAULT = 200;
+export const AI_OWNER_MONTHLY_QUOTA_RANGE = { min: 0, max: 100_000 } as const;
 /** Tope propio de rechazos de dominio = 3x la cuota diaria del usuario (REQ-IAD22-010). */
 export const AI_REFUSAL_CAP_FACTOR = 3;
 /** Tope de caracteres del resumen clinico que viaja al modelo (EDGE-022-010); la ventana por lista acota ademas el numero de registros. */

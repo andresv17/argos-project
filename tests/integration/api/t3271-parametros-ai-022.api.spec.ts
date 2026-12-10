@@ -38,10 +38,10 @@ const put = async (b: Boot, key: string, value: string): Promise<ApiResponse> =>
 const stored = (b: Boot, key: string): string | undefined => (b.a.db.prepare('SELECT value FROM platform_parameters WHERE key = ?').get(key) as { value: string } | undefined)?.value;
 
 describe('T3271 /api/admin/parameters: claves ai.*', () => {
-  it('[REQ-CFG9-001] el listado incluye las 9 claves ai.* con defectos del codigo: interruptor apagado, modelo, tope y tarifas con el defecto de Neo', async () => {
+  it('[REQ-CFG9-001] el listado incluye las 9 claves ai.* (mas el cupo mensual de 023) con defectos del codigo: interruptor apagado, modelo, tope y tarifas con el defecto de Neo', async () => {
     const b = await boot(false);
     const list = await items(b);
-    const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt') && !i.key.startsWith('ai.owner.history_'));
+    const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt') && !i.key.startsWith('ai.owner.history_') && i.key !== 'ai.owner.monthly_quota');
     expect(ai).toHaveLength(9);
     const by = (k: string) => ai.find((i) => i.key === k)!;
     expect(by('ai.owner.enabled')).toMatchObject({ value: 'false', default: 'false', source: 'DEFAULT', writable: true });

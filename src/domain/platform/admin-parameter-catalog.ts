@@ -20,7 +20,7 @@ import {
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
 import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
-import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
+import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE } from '../ai/ai-limits.ts';
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
@@ -54,6 +54,9 @@ export const AI_PROMPT_ADMIN_KEYS = ['ai.owner.system_prompt', 'ai.vet.system_pr
 /** Claves de historial del asistente (022, E1, T3437; enmienda admin 1.13.0 APPROVED): N turnos y D dias de retencion por usuario y mascota. */
 export const AI_HISTORY_ADMIN_KEYS = ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] as const;
 
+/** Cupo mensual del asistente (023, T3533; admin 1.14.0 APPROVED, D23-09 A): entero 0..100000, defecto 200. */
+export const AI_MONTHLY_ADMIN_KEYS = ['ai.owner.monthly_quota'] as const;
+
 /** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
 export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
 export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
@@ -79,6 +82,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...AI_PROMPT_ADMIN_KEYS,
   // Feature 022 (Bloque I, enmienda admin 1.13.0 APPROVED): historial del asistente (N turnos y D dias).
   ...AI_HISTORY_ADMIN_KEYS,
+  // Feature 023 (T3533, enmienda admin 1.14.0 APPROVED): cupo mensual del asistente por persona.
+  ...AI_MONTHLY_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -172,6 +177,14 @@ const AI_HISTORY_SPECS: Readonly<Record<(typeof AI_HISTORY_ADMIN_KEYS)[number], 
   'ai.owner.history_retention_days': (() => {
     const ok = canonicalInRange(AI_HISTORY_RETENTION_DAYS_RANGE.min, AI_HISTORY_RETENTION_DAYS_RANGE.max);
     return { key: 'ai.owner.history_retention_days', valueType: 'INTEGER', defaultValue: String(AI_HISTORY_RETENTION_DAYS_DEFAULT), constraints: { min: AI_HISTORY_RETENTION_DAYS_RANGE.min, max: AI_HISTORY_RETENTION_DAYS_RANGE.max }, writable: true, description: 'Días de conservación del historial del asistente', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+};
+
+/** Cupo mensual (023, T3533): entero canonico 0..100000 (0 valido), defecto 200; ilegible = defecto (INV-CFG9-003). */
+const AI_MONTHLY_SPECS: Readonly<Record<(typeof AI_MONTHLY_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.monthly_quota': (() => {
+    const ok = canonicalInRange(AI_OWNER_MONTHLY_QUOTA_RANGE.min, AI_OWNER_MONTHLY_QUOTA_RANGE.max);
+    return { key: 'ai.owner.monthly_quota', valueType: 'INTEGER', defaultValue: String(AI_OWNER_MONTHLY_QUOTA_DEFAULT), constraints: { min: AI_OWNER_MONTHLY_QUOTA_RANGE.min, max: AI_OWNER_MONTHLY_QUOTA_RANGE.max }, writable: true, description: 'Preguntas al asistente por usuario y mes', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
   })(),
 };
 
@@ -292,6 +305,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...AI_VET_SPECS,
   ...AI_PROMPT_SPECS,
   ...AI_HISTORY_SPECS,
+  ...AI_MONTHLY_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 
