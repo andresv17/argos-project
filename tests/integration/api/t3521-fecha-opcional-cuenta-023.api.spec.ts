@@ -56,9 +56,10 @@ describe('T3521 fecha de nacimiento opcional en Mi cuenta [REQ-AUT23-014, INV-02
     expect((await api.call('POST', '/api/auth/register', { body: registration(), contract: false })).status).toBe(201);
     await activateAccount(sqliteRunner(api.db), 'sqlite', 'nueva.usuaria', REFERENCE_NOW);
     const session = (await api.call('POST', '/api/auth/login', { body: { identifier: 'nueva.usuaria', password: 'Clave2026x!' } })).cookie;
-    const me = async () => api!.call('GET', '/api/auth/me', { cookie: session, contract: false });
-    // `emails` ausente (sin Google ni fecha guardada: forma de siempre) se lee como birthDateSet false.
-    const flag = (response: { json: unknown }) => (response.json as { user: { emails?: { birthDateSet: boolean } } }).user.emails?.birthDateSet ?? false;
+    // T3819: GET /auth/me y PATCH /account/profile validan contra el OpenAPI 002 con `emails` aparte (SelfEmailsDelta de auth-registration 0.4.0, v45); los PUT no estan en 002 (contract:false).
+    const me = async () => api!.call('GET', '/api/auth/me', { cookie: session });
+    // `emails` se emite siempre: sin fecha guardada `birthDateSet === false` ESTA presente (no se infiere por ausencia).
+    const flag = (response: { json: unknown }) => (response.json as { user: { emails: { birthDateSet: boolean } } }).user.emails.birthDateSet;
 
     const before = await me();
     expect([before.status, flag(before)]).toEqual([200, false]);
@@ -66,7 +67,7 @@ describe('T3521 fecha de nacimiento opcional en Mi cuenta [REQ-AUT23-014, INV-02
     expect((await api.call('PUT', '/api/account/birth-date', { cookie: session, body: { birthDate: '1990-05-20' }, contract: false })).status).toBe(200);
     const after = await me();
     expect(flag(after)).toBe(true);
-    const patched = await api.call('PATCH', '/api/account/profile', { cookie: session, body: { displayName: 'Nueva Usuaria' }, contract: false });
+    const patched = await api.call('PATCH', '/api/account/profile', { cookie: session, body: { displayName: 'Nueva Usuaria' } });
     expect([patched.status, (patched.json as { emails: { birthDateSet: boolean } }).emails.birthDateSet]).toEqual([200, true]);
     expect(String(patched.headers['cache-control'])).toContain('no-store');
     for (const body of [JSON.stringify(after.json), JSON.stringify(patched.json)]) expect(body).not.toMatch(/1990|birthDate"|"birth_date|"age"/);
