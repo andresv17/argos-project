@@ -52,7 +52,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             ],
             [
               { strong: 'Declaración de mayoría de edad' },
-              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. Al declararlo también te pedimos tu fecha de nacimiento: la usamos solo para validar que tienes 18 años o más y para mostrar tu edad (no la fecha) en el panel de administración del servicio. Guardamos la fecha completa mientras exista tu cuenta. No pedimos documento de identidad. La declaración y la fecha de nacimiento se eliminan junto con tu cuenta y no se incluyen en el respaldo que descargas.',
+              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. Al declararlo también te pedimos tu fecha de nacimiento: la usamos solo para validar que tienes 18 años o más. Guardamos la fecha completa mientras exista tu cuenta. No pedimos documento de identidad. La declaración y la fecha de nacimiento se eliminan junto con tu cuenta; quedan solo las copias técnicas de respaldo, que se conservan 14 días, y los registros de auditoría, que se conservan 24 meses (plazos sujetos a revisión legal). No se incluyen en el respaldo que descargas.',
             ],
             [
               { strong: 'Técnicos' },
@@ -262,7 +262,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. Pedimos un correo obligatorio, único en todo el sistema (dos correos por cuenta como máximo, el local y el de Google, con correo principal elegible en «Mi cuenta»). Además te pedimos tu fecha de nacimiento para validar que tienes 18 años o más (la guardamos y la usamos solo para eso y para mostrar tu edad en el panel de administración, sin mostrar la fecha). No pedimos ni verificamos documento de identidad. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
+            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. Pedimos un correo obligatorio, único en todo el sistema (dos correos por cuenta como máximo, el local y el de Google, con correo principal elegible en «Mi cuenta»). Además te pedimos tu fecha de nacimiento para validar que tienes 18 años o más (la guardamos y la usamos solo para eso). No pedimos ni verificamos documento de identidad. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
           ],
         },
         {

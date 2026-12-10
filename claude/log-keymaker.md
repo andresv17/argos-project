@@ -5150,3 +5150,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-09 keymaker — limitador de sondeos tambien en el alta con Google
 - Decision de Morpheus: `emailProbeLimiter` unico en app.ts, compartido por `POST /api/auth/register` y `POST /api/auth/google/username` (solo cuenta el 409 ERR-AUTH23-EMAIL-IN-USE; 30/15 min). Test t3801: 31.o sondeo 429 con Retry-After y alta valida no consume.
 - Gates etapa 1 sobre el arbol final: tsc 0; vitest unit+integration+security exit 0; oracles CUMPLE; traceability 023 CUMPLE.
+
+## 2026-12-10 keymaker — textos legales y aviso de escena (D23 Neo, H-RAMA-01/02, edad fuera de /admin, plazos)
+- scene-notice.ts: líneas 88 y 102 (clave operada por Tipi, sin clave propia del usuario) y línea 53 (entrenamiento con matiz «pendiente de validación legal»). privacy-content.ts: quitada la edad en /admin (2 sitios) y plazos de borrado (respaldo 14 d, auditoría 24 meses). terms-content.ts sin cambios (no menciona /admin).
+- t3519 actualizado (sha256 2f03e6f3...), privacy-baseline.html regenerado. Gates etapa 1 verdes: tsc 0; vitest dirigido 58 pass; oracles CUMPLE; traceability 023 CUMPLE. Commit local; sin push, bump, [x] ni registro.

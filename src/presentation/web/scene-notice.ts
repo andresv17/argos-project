@@ -50,7 +50,7 @@ export const NOTICE_SECTIONS: readonly NoticeSection[] = [
   {
     title: '4. Cuánto tiempo las conserva el proveedor',
     paragraphs: [
-      'Según las condiciones de Google Cloud (Cloud Data Processing Addendum y Service Specific Terms de Vertex AI), tus imágenes no se usan para entrenar los modelos fundacionales de Google. Tipi las trata como datos del cliente y las envía solo para generar la escena.',
+      'Según las condiciones de Google Cloud (Cloud Data Processing Addendum y Service Specific Terms de Vertex AI), Google no usa tus imágenes para entrenar sus modelos sin permiso previo; la retención y las condiciones según el tipo de cuenta están pendientes de validación legal. Tipi las trata como datos del cliente y las envía solo para generar la escena.',
       'La retención de la copia que recibe Google y su borrado se rigen por esas mismas condiciones; Tipi no controla esa copia y esos datos siguen pendientes de confirmar con la documentación oficial.',
       'La biografía se lee solo al generar y viaja de forma transitoria en la petición al proveedor; Tipi no la guarda en intentos de escena, instantáneas ni registros del servidor. Según los términos de datos de cliente de Google Cloud (Vertex AI), el proveedor no usa datos del cliente para entrenar sus modelos sin permiso, aunque puede conservar temporalmente peticiones hasta 30 días por prevención de abuso.',
     ],
@@ -85,7 +85,7 @@ export const NOTICE_GEMINI_API_SECTIONS: readonly NoticeSection[] = NOTICE_SECTI
     return {
       title: section.title,
       paragraphs: [
-        'A Google LLC, mediante la API pública Gemini Developer API (modelo Gemini Image), con una clave del propietario de esta instalación de Tipi. Es un uso local y privado de la API pública, no un servicio de Google Cloud contratado por Tipi. Entidad contratante y nombre exacto del modelo: pendientes de confirmar.',
+        'A Google LLC, mediante la API pública Gemini Developer API (modelo Gemini Image), con una clave operada por Tipi, que Tipi gestiona; no necesitas aportar ninguna clave propia. Es el uso de la API pública de desarrolladores, no un servicio de Google Cloud contratado por Tipi. Entidad contratante y nombre exacto del modelo: pendientes de confirmar.',
       ],
     };
   }
@@ -99,7 +99,7 @@ export const NOTICE_GEMINI_API_SECTIONS: readonly NoticeSection[] = NOTICE_SECTI
     return {
       title: section.title,
       paragraphs: [
-        'Los términos de datos de la Gemini Developer API (retención, uso de las imágenes para entrenamiento según el plan de la clave) están pendientes de confirmar con su documentación oficial. Hasta confirmarlos, este uso local con tu propia clave queda bajo tu responsabilidad y no debe incluir fotos de terceros.',
+        'Los términos de datos de la Gemini Developer API (retención, uso de las imágenes para entrenamiento según el plan de la clave) están pendientes de confirmar con su documentación oficial. Hasta confirmarlos, evita incluir fotos de terceros. La clave es de Tipi y nunca se te pide una.',
         'La biografía de tus mascotas se lee únicamente al generar y viaja de forma transitoria en la petición al proveedor: Tipi no la almacena en los intentos de escena, en las instantáneas ni en los registros del servidor. Su uso para entrenamiento por parte del proveedor sigue pendiente de confirmar.',
       ],
     };

@@ -5056,3 +5056,4 @@
 - 2026-12-09 keymaker: MEDIA-1 /trinity T3805 (limitador sondeo correo 30/15min), BAJA-3 (clearEmailVerification) y MEDIA-1 /oracle (Politica correo unico/dos correos) con gates etapa 1 verdes; commit local; sin push ni [x].
 - 2026-12-09 oracle: revalidacion 9c1f923 CUMPLE (0 CRIT/ALTA/MEDIA, 2 BAJA); gates etapa 1 verdes (tsc 0, vitest 327 pass, oraculos 0, trazab 023 CUMPLE). Sin commit/[x].
 - 2026-12-09 keymaker: EMAIL_PROBE_LIMIT tambien en /api/auth/google/username (limitador compartido con registro, solo 409 correo); gates etapa 1 verdes; commit local.
+- 2026-12-10 keymaker: textos legales y scene-notice alineados (H-RAMA-01/02, edad fuera de /admin, plazos 14 d/24 m); gates etapa 1 verdes; commit local.
