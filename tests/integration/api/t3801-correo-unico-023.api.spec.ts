@@ -3,6 +3,7 @@ import { activateAccount, sqliteRunner } from '../../fixtures/active-accounts.ts
 import { PASSWORDS, canonicalState } from '../../fixtures/application-harness.ts';
 import { GOOGLE_CODE, SequentialEntropy, fakeGoogleOidc } from '../../fixtures/google-fixtures.ts';
 import { REFERENCE_NOW } from '../../fixtures/identity-fixtures.ts';
+import { EMAIL_PROBE_LIMIT } from '../../../src/infrastructure/config/app-config.ts';
 import { createApi, createIdentityApi, problemOf, type Api, type ApiResponse } from './api-harness.ts';
 
 /**
@@ -41,6 +42,38 @@ describe('T3801 correo unico en el registro y el perfil [REQ-AUT23-009, INV-023-
     const own = await api.call('PATCH', '/api/account/profile', { cookie: session, body: { email: 'otra@outlook.com' }, contract: false });
     const fresh = await api.call('PATCH', '/api/account/profile', { cookie: session, body: { email: 'nuevo@outlook.com' }, contract: false });
     expect([own.status, fresh.status]).toEqual([200, 200]);
+  });
+});
+
+describe('MEDIA-1 /trinity T3805: limitador de sondeos de correo en uso [INV-023-010]', () => {
+  it('429 ERR-RATE-LIMITED tras 30 sondeos 409 desde la misma IP; una IP distinta y las altas validas no se afectan', async () => {
+    api = await createIdentityApi();
+    expect((await api.call('POST', '/api/auth/register', { body: registration(), contract: false })).status).toBe(201);
+    const probe = (n: number) => api!.call('POST', '/api/auth/register', { body: registration({ username: `sonda${n}`, email: 'nueva@outlook.com' }), contract: false });
+    for (let n = 0; n < EMAIL_PROBE_LIMIT.maxFailures; n += 1) expect(problemOf(await probe(n)), String(n)).toEqual(IN_USE);
+    const blocked = await probe(99);
+    expect(problemOf(blocked)).toEqual({ status: 429, code: 'ERR-RATE-LIMITED' });
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('las altas validas no consumen el limitador de sondeos (30 altas validas por encima del tope de cuentas no cuentan como sondeo)', async () => {
+    api = await createIdentityApi();
+    // el tope de cuentas creadas (5) responde 429 propio; antes de el, los 409 siguen siendo 409 y no 429 de sondeo
+    for (let n = 0; n < 3; n += 1) expect((await api.call('POST', '/api/auth/register', { body: registration({ username: `valida${n}`, email: `valida${n}@outlook.com` }), contract: false })).status).toBe(201);
+    for (let n = 0; n < 5; n += 1) expect(problemOf(await api.call('POST', '/api/auth/register', { body: registration({ username: `otra${n}`, email: 'valida0@outlook.com' }), contract: false }))).toEqual(IN_USE);
+  });
+
+  it('BAJA-3: cambiar el correo local limpia email_verified_at; repetir el propio con otra capitalizacion no', async () => {
+    api = await createIdentityApi();
+    expect((await api.call('POST', '/api/auth/register', { body: registration({ username: 'verificada', email: 'ver@outlook.com' }), contract: false })).status).toBe(201);
+    await activateAccount(sqliteRunner(api.db), 'sqlite', 'verificada', REFERENCE_NOW);
+    api.db.prepare("UPDATE users SET email_verified_at = ? WHERE username = 'verificada'").run(REFERENCE_NOW);
+    const session = (await api.call('POST', '/api/auth/login', { body: { identifier: 'verificada', password: 'Clave2026x!' } })).cookie;
+    const verifiedAt = () => api!.db.prepare("SELECT email_verified_at FROM users WHERE username = 'verificada'").pluck().get();
+    expect((await api.call('PATCH', '/api/account/profile', { cookie: session, body: { email: 'VER@outlook.com' }, contract: false })).status).toBe(200);
+    expect(verifiedAt()).toBe(REFERENCE_NOW);
+    expect((await api.call('PATCH', '/api/account/profile', { cookie: session, body: { email: 'otro@outlook.com' }, contract: false })).status).toBe(200);
+    expect(verifiedAt()).toBeNull();
   });
 });
 

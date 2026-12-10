@@ -219,6 +219,17 @@ export function defineAuthIdentityRepositoryContractSuite(adapterName: string, c
       await uow.runInTransaction((r) => r.users.setPrimaryEmailSource(ANDRES.id, 'LOCAL'));
       expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.primaryEmailSource).toBeUndefined();
     });
+    it('[BAJA-3 T3805, D23-19] clearEmailVerification limpia email_verified_at (paridad) y falla si el usuario no existe', async () => {
+      const uow = await prepare();
+      await uow.runInTransaction(async (r) => {
+        await r.users.update({ ...ANDRES, email: 'verif@example.test' });
+        await r.users.markEmailVerified(ANDRES.id, NOW);
+      });
+      expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.emailVerifiedAt).toBe(NOW);
+      await uow.runInTransaction((r) => r.users.clearEmailVerification(ANDRES.id));
+      expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.emailVerifiedAt).toBeUndefined();
+      expect(await rejects(uow.runInTransaction((r) => r.users.clearEmailVerification('no-existe')))).toBe(true);
+    });
     it('[REQ-DEL9-001, INV-DEL9-001] intención DELETE: la fila exige usuario y sesión de origen; una fila DELETE sin ellos o con pending_email se rechaza', async () => {
       const uow = await prepare();
       const del = (n: string, over: Partial<OAuthFlowStateRecord> = {}) => authorization(n, { intent: 'DELETE', userId: ANDRES.id, originSessionHash: ORIGIN_HASH, ...over });

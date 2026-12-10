@@ -40,6 +40,10 @@ describe('T3519 Terminos: mencion de la fecha de nacimiento [REQ-AUT23-004]', ()
     expect(privacy).not.toContain('No pedimos fecha de nacimiento');
     expect(privacy).not.toContain('No pedimos ni verificamos fecha de nacimiento');
     expect(privacy).not.toContain('correo si lo indicas');
+    expect(privacy).toContain('El correo es único en todo el sistema');
+    expect(privacy).toContain('hasta dos correos (el local y el de Google, si lo vinculas)');
+    expect(privacy).toContain('eliges cuál es tu correo principal');
+    expect(privacy).toContain('dos correos por cuenta como máximo');
   });
 });
 
@@ -52,6 +56,6 @@ describe('T3519 version y re-aceptacion [D23-06 A, REQ-REG21-003]', () => {
 
 describe('T3518 la Politica de Datos alineada con birth_date y correo obligatorio [H-A1]', () => {
   it('la huella del contenido de la Politica es la nueva (cualquier edicion del texto rompe esta prueba)', () => {
-    expect(sha256(PRIVACY_CONTENT)).toBe('c8c7eaa1af6bed4c4099a0d9b51df1c6988dc4f3d9ea9ffbdd2bf52012e58e08');
+    expect(sha256(PRIVACY_CONTENT)).toBe('90bd606d5d9c52d0e545a01d3eef9b79f124f146020fc7d9e44b9db79e6f4d22');
   });
 });

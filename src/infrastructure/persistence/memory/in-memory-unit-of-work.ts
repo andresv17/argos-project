@@ -249,6 +249,12 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const current = state.users[index]!;
       if (current.emailVerifiedAt === undefined) state.users[index] = { ...current, emailVerifiedAt: verifiedAt };
     },
+    async clearEmailVerification(userId) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const { emailVerifiedAt: _previous, ...rest } = state.users[index]!;
+      state.users[index] = rest;
+    },
     async setPrimaryEmailSource(userId, source) {
       const index = state.users.findIndex((u) => u.id === userId);
       if (index < 0) throw new Error('users: el usuario no existe');

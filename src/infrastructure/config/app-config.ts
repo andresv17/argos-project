@@ -436,6 +436,11 @@ export const HTTP_REQUEST_TIMEOUT_MS = 60_000;
 /** 018 (B9, H-018-B6-04, EDGE-018-011): tope de inicios de sesión FALLIDOS por IP efectiva y ventana, consultado antes de scrypt; independiente del bloqueo por identificador (INV-AUTH-005). */
 export const LOGIN_IP_LIMIT = { maxFailures: 30, windowMinutes: 15 } as const;
 /**
+ * 023 (D23-19, INV-023-010, MEDIA-1 /trinity T3805): tope de sondeos de «correo en uso» por IP efectiva y ventana: cuenta los `409 ERR-AUTH23-EMAIL-IN-USE` del registro (el limitador de cuentas creadas no los
+ * consume). Mismo valor que el de inicios de sesión fallidos (`LOGIN_IP_LIMIT`); la siguiente petición responde `429 ERR-RATE-LIMITED` con `Retry-After`. Una alta válida no lo consume.
+ */
+export const EMAIL_PROBE_LIMIT = { maxFailures: 30, windowMinutes: 15 } as const;
+/**
  * Umbral de aviso de solicitudes `PENDING` (feature 009, T1289, EDGE-009-040, REQ-APR9-005, D9-25 aprobado por Neo): con MÁS de este número el operador recibe el aviso (el contador
  * de `/admin` lo muestra; T1247/T1250 lo conectan). Solo aquí vive el número (INV-ARCH-006).
  */

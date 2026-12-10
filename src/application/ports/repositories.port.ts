@@ -108,6 +108,8 @@ export interface UserRepositoryPort {
   isEmailInUse(normalizedEmail: string, exceptUserId: string | null): Promise<boolean>;
   /** 023 (REQ-AUT23-011): marca el correo local como verificado (`email_verified_at`) si aún no lo está; `update` nunca lo modifica. Falla si el usuario no existe. */
   markEmailVerified(userId: string, verifiedAt: string): Promise<void>;
+  /** 023 (BAJA-3 /trinity T3805, D23-19): limpia `email_verified_at` al cambiar el correo local (la dirección nueva no hereda la verificación de la anterior); `update` nunca lo modifica. Falla si el usuario no existe. */
+  clearEmailVerification(userId: string): Promise<void>;
   /** 023 (REQ-AUT23-012): fija la fuente del correo principal. Falla si el usuario no existe. */
   setPrimaryEmailSource(userId: string, source: 'LOCAL' | 'GOOGLE'): Promise<void>;
   /**

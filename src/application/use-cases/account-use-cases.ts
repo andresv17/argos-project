@@ -82,14 +82,18 @@ export class UpdateProfileUseCase {
       const account = await requireAccount(repositories, userId);
       // 023 (REQ-AUT23-009, INV-023-010): el correo nuevo no puede ser el de otra cuenta (local ni de Google); 409 uniforme. Repetir el propio no cambia nada.
       if (typeof patch.email === 'string' && patch.email.toLowerCase() !== (account.email ?? '').toLowerCase() && (await repositories.users.isEmailInUse(patch.email.trim().toLowerCase(), userId))) throw new EmailInUseError();
+      // 023 (BAJA-3 /trinity T3805, D23-19): cambiar el correo local limpia su verificación; repetir el propio (otra capitalización) no la toca.
+      const emailChanged = typeof patch.email === 'string' && patch.email.trim().toLowerCase() !== (account.email ?? '').trim().toLowerCase();
+      const { emailVerifiedAt: _previousVerification, ...unverified } = account;
       const updated: UserAccount = {
-        ...account,
+        ...(emailChanged ? unverified : account),
         ...(patch.displayName === undefined ? {} : { displayName: patch.displayName }),
         ...(patch.email === undefined ? {} : { email: patch.email }),
         ...(patch.preferredLanguage === undefined ? {} : { preferredLanguage: patch.preferredLanguage }),
         ...(patch.timezone === undefined ? {} : { timezone: patch.timezone }),
       };
       await mapEmailViolation(() => repositories.users.update(updated));
+      if (emailChanged && account.emailVerifiedAt !== undefined) await repositories.users.clearEmailVerification(userId);
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: updated });
       const emails = selfEmailsOf(updated, await repositories.authIdentities.listByUser(userId));
       return emails === undefined ? toSelfProfile(updated) : { ...toSelfProfile(updated), emails };

@@ -293,6 +293,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const emailInUse = db.prepare<[string, string, string, string], { readonly n: number }>(
     'SELECT (SELECT COUNT(*) FROM users WHERE lower(email) = lower(?) AND id <> ?) + (SELECT COUNT(*) FROM auth_identities WHERE lower(email) = lower(?) AND user_id <> ?) AS n',
   );
+  const clearVerification = db.prepare('UPDATE users SET email_verified_at = NULL WHERE id = ?');
   const verifyEmail = db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?');
   const writePrimarySource = db.prepare('UPDATE users SET primary_email_source = ? WHERE id = ?');
   const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -381,6 +382,9 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async markEmailVerified(userId, verifiedAt) {
       if (verifyEmail.run(verifiedAt, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async clearEmailVerification(userId) {
+      if (clearVerification.run(userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async setPrimaryEmailSource(userId, source) {
       if (writePrimarySource.run(source, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');

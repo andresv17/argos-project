@@ -199,6 +199,10 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       const result = await client.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1) WHERE id = $2', [verifiedAt, userId]);
       if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
+    async clearEmailVerification(userId) {
+      const result = await client.query('UPDATE users SET email_verified_at = NULL WHERE id = $1', [userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
     async setPrimaryEmailSource(userId, source) {
       const result = await client.query('UPDATE users SET primary_email_source = $1 WHERE id = $2', [source, userId]);
       if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
