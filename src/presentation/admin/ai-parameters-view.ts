@@ -19,6 +19,7 @@ export const AI_KEYS = [
   'ai.cost_output_micro_usd_per_mtok',
   'ai.owner.history_max_turns',
   'ai.owner.history_retention_days',
+  'ai.owner.monthly_quota',
 ] as const satisfies readonly ParameterKey[];
 export type AiKey = (typeof AI_KEYS)[number];
 export const isAiKey = (key: string): key is AiKey => (AI_KEYS as readonly string[]).includes(key);
@@ -41,8 +42,10 @@ interface FieldText {
 }
 
 export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, FieldText>> = {
-  'ai.owner.daily_quota': { heading: 'Preguntas por persona y día', label: 'Preguntas por persona al día', help: 'Cada persona puede hacer hasta este número de preguntas por día (día civil de Bogotá).', kind: 'integer' },
-  'ai.global_daily_cap': { heading: 'Consultas de toda la plataforma por día', label: 'Consultas globales al día', help: 'Tope diario sumando a todas las personas; al agotarse el asistente descansa hasta el día siguiente.', kind: 'integer' },
+  'ai.owner.daily_quota': { heading: 'Preguntas por persona al día', label: 'Preguntas por persona al día', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora de Bogotá).', kind: 'integer' },
+  // 023 (T3536, REQ-CUP23-001/002; admin 1.14.0 APPROVED): cupo mensual por persona, defecto 200, de 0 a 100000.
+  'ai.owner.monthly_quota': { heading: 'Preguntas por persona al mes', label: 'Preguntas por persona al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora de Bogotá).', kind: 'integer' },
+  'ai.global_daily_cap': { heading: 'Consultas por día en toda la plataforma', label: 'Consultas por día en toda la plataforma', help: 'Rango de 1 a 100 000. Defecto 150. Al agotarse, nadie pregunta hasta las 00:00 (hora de Bogotá).', kind: 'integer' },
   'ai.model': { heading: 'Modelo del asistente', label: 'Modelo (por ejemplo gemini-…)', help: 'Identificador del modelo del proveedor. Sin fijar, el proveedor real no puede encenderse.', kind: 'model' },
   'ai.embedding_model': { heading: 'Modelo de embeddings', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
   'ai.monthly_usd_cap': { heading: 'Tope mensual de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
@@ -59,6 +62,7 @@ export const AI_KEY_LABEL: Readonly<Record<AiKey, string>> = {
   'ai.owner.enabled': 'Asistente de IA',
   'ai.owner.daily_quota': AI_FIELD['ai.owner.daily_quota'].heading,
   'ai.global_daily_cap': AI_FIELD['ai.global_daily_cap'].heading,
+  'ai.owner.monthly_quota': AI_FIELD['ai.owner.monthly_quota'].heading,
   'ai.model': AI_FIELD['ai.model'].heading,
   'ai.embedding_model': AI_FIELD['ai.embedding_model'].heading,
   'ai.monthly_usd_cap': AI_FIELD['ai.monthly_usd_cap'].heading,
@@ -130,7 +134,10 @@ export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly 
 /** `ai.embedding_model` se edita en la tarjeta «Sugerencias» (bloque «Modelo»); la clave y el contrato no cambian. */
 /** Grupos de la tarjeta unificada (mismo patrón de bloques que «Generación de escenas»). */
 export const AI_GROUPS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly summary: string; readonly keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> }> = [
-  { id: 'quotas', title: 'Cupos', summary: 'Preguntas por persona y tope diario de la plataforma.', keys: ['ai.owner.daily_quota', 'ai.global_daily_cap'] },
+  // 023 (T3536, prototipo T3531 firmado): mismo orden que el rechazo del backend (funcion apagada, plataforma, mes, dia). Las claves no se renombran.
+  { id: 'platform', title: 'Plataforma', summary: 'Aplica a todas las personas juntas. Se revisa primero.', keys: ['ai.global_daily_cap'] },
+  { id: 'monthly', title: 'Por persona: al mes', summary: 'Aplica a cada persona por separado.', keys: ['ai.owner.monthly_quota'] },
+  { id: 'daily', title: 'Por persona: al día', summary: 'Aplica a cada persona por separado. Se revisa al final.', keys: ['ai.owner.daily_quota'] },
   { id: 'history', title: 'Historial', summary: 'Cuánto se conserva la conversación de cada persona con el asistente. Bajar un valor borra historial de las personas.', keys: ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] },
   { id: 'models', title: 'Modelo', summary: 'Modelo del asistente.', keys: ['ai.model'] },
   { id: 'spend', title: 'Gasto', summary: 'Tope mensual, alerta y tarifas estimadas.', keys: ['ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] },

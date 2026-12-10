@@ -28,6 +28,7 @@ const PARAMS: readonly ParameterView[] = [
   base('ai.cost_output_micro_usd_per_mtok', 'INTEGER', '0', '0', { min: 0, max: 1_000_000_000 }),
   base('ai.owner.history_max_turns', 'INTEGER', '10', '10', { min: 1, max: 50 }), // admin 1.13.0 (E1)
   base('ai.owner.history_retention_days', 'INTEGER', '30', '30', { min: 1, max: 365 }),
+  base('ai.owner.monthly_quota', 'INTEGER', '200', '200', { min: 0, max: 100000 }), // admin 1.14.0 (023, T3536)
 ];
 const render = (params: readonly ParameterView[] = PARAMS): string => renderToStaticMarkup(h(AiParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
@@ -48,8 +49,20 @@ describe('T3271 tarjeta «Asistente IA»', () => {
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
     const html = render();
     for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled' && k !== 'ai.embedding_model')) expect(html, key).toContain(`data-testid="param-${key}"`);
-    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(9); // el modelo es selector; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0)
-    expect((html.match(/<label /g) ?? []).length).toBe(9);
+    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(10); // el modelo es selector; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0); +cupo mensual (admin 1.14.0)
+    expect((html.match(/<label /g) ?? []).length).toBe(10);
+  });
+
+  it('[T3536, REQ-CUP23-001/002] orden homogeneo con Escena y con el rechazo del backend: Interruptor, Plataforma, Por persona al mes, Por persona al día; rotulos del prototipo T3531', () => {
+    const html = render();
+    const at = (text: string): number => html.indexOf(text);
+    expect([at('Plataforma'), at('Por persona: al mes'), at('Por persona: al día')].every((n) => n > 0)).toBe(true);
+    expect(at('Plataforma')).toBeLessThan(at('Por persona: al mes'));
+    expect(at('Por persona: al mes')).toBeLessThan(at('Por persona: al día'));
+    expect(html).toContain('Consultas por día en toda la plataforma');
+    expect(html).toContain('Preguntas por persona al mes');
+    expect(html).toContain('Preguntas por persona al día');
+    expect(html).toContain('data-testid="param-ai.owner.monthly_quota"');
   });
 
   it('[E1, admin 1.13.0] el grupo «Historial» muestra las dos claves con el aviso de que bajar el valor borra historial', () => {
@@ -142,9 +155,9 @@ describe('selector de modelos (orden de Neo 2026-12-09: 2 opciones verificadas e
 });
 
 describe('bloques plegados por defecto (como «Generación de escenas»)', () => {
-  it('los 5 bloques de la tarjeta (con «Historial», E1) inician con aria-expanded="false" y el panel oculto', () => {
+  it('los 7 bloques de la tarjeta (Plataforma, Por persona al mes y al día, Historial, Modelo, Gasto y su interruptor) inician con aria-expanded="false" y el panel oculto', () => {
     const html = render();
-    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(5);
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(7);
     expect(html).not.toContain('aria-expanded="true"');
   });
 });
