@@ -36,6 +36,8 @@ export interface CoreState {
   /** Sube solo con un cambio de identidad: la interfaz reinicia con ella su estado derivado (hogar activo, mascota abierta). */
   readonly identityEpoch: number;
   readonly notice: SessionNotice | null;
+  /** 023 (T3579): el login devolvió `passwordChangeRequired: true`; la sesión es restringida (solo cambiar la clave o cerrar sesión) hasta `completePasswordChange()`. */
+  readonly passwordChangeRequired: boolean;
 }
 
 /** Navegación pendiente: estado de navegación, nunca query (CC-A2). */
@@ -59,6 +61,8 @@ export interface SessionCore {
   /** Cierra la sesión local sin llamar a la API y sin aviso (cuenta eliminada). */
   dropSession(): void;
   setUser(user: UserSelfProfile): void;
+  /** 023 (T3579): tras `POST /account/password/temporary` (204) la sesión deja de ser restringida. */
+  completePasswordChange(): void;
   /** Oculta el aviso de cambio de cuenta («Entendido»). */
   dismissNotice(): void;
   /** Entrega la navegación pendiente UNA sola vez (`null` después). */
@@ -68,7 +72,7 @@ export interface SessionCore {
   dispose(): void;
 }
 
-const INITIAL: CoreState = { status: 'LOADING', user: null, idleExpiresAt: null, lastActivityAt: null, generation: 0, identityEpoch: 0, notice: null };
+const INITIAL: CoreState = { status: 'LOADING', user: null, idleExpiresAt: null, lastActivityAt: null, generation: 0, identityEpoch: 0, notice: null, passwordChangeRequired: false };
 
 /** Rutas bajo `/auth/` (salvo `/auth/me`) y públicas: su `401` no es una sesión vencida (REQ-SES15-003). */
 function isPublicPath(pathname: string): boolean {
@@ -142,6 +146,7 @@ export function createSessionCore(api: ApiClient): SessionCore {
 
   /** Aplica una sesión vigente: login, arranque, reintento o refresco. */
   const applySession = (session: Schemas['SessionView'], source: 'login' | 'me'): void => {
+    const restricted = source === 'login' && (session as { readonly passwordChangeRequired?: unknown }).passwordChangeRequired === true;
     const times = { idleExpiresAt: session.idleExpiresAt, lastActivityAt: session.lastActivityAt };
     const identity = identityOf(session.user);
     const changed = source === 'me' && lastUserId !== null && lastUserId !== identity;
@@ -149,7 +154,7 @@ export function createSessionCore(api: ApiClient): SessionCore {
     lastUserId = identity;
     if (changed) {
       navigation = { to: '/', replace: true, state: { reason: 'identity-changed' } };
-      set({ status: 'AUTHENTICATED', user: session.user, ...times, generation: state.generation + 1, identityEpoch: state.identityEpoch + 1, notice: 'identity-changed' });
+      set({ status: 'AUTHENTICATED', user: session.user, ...times, generation: state.generation + 1, identityEpoch: state.identityEpoch + 1, notice: 'identity-changed', passwordChangeRequired: false });
       return;
     }
     if (source === 'login') navigation = null;
@@ -159,6 +164,7 @@ export function createSessionCore(api: ApiClient): SessionCore {
       ...times,
       generation: source === 'login' || !wasAuthenticated ? state.generation + 1 : state.generation,
       notice: source === 'login' ? null : state.notice,
+      passwordChangeRequired: source === 'login' ? restricted : state.passwordChangeRequired,
     });
   };
 
@@ -180,6 +186,11 @@ export function createSessionCore(api: ApiClient): SessionCore {
     if (result.response.status === 401) {
       if (state.status === 'AUTHENTICATED') expire();
       else if (state.status !== 'ANONYMOUS') toAnonymous();
+      return { ok: false };
+    }
+    // 023 (T3579): con una sesión restringida `GET /auth/me` responde 403 (ERR-ACC-FORBIDDEN). Sin sesión restringida conocida (p. ej. recarga) se vuelve a /login: la clave temporal sigue valiendo 24 h.
+    if (result.response.status === 403 && !state.passwordChangeRequired) {
+      if (state.status !== 'AUTHENTICATED') toAnonymous();
       return { ok: false };
     }
     if (result.error !== undefined || !result.response.ok || result.data === undefined) return unreadable();
@@ -232,6 +243,9 @@ export function createSessionCore(api: ApiClient): SessionCore {
     },
     setUser(user) {
       set({ user });
+    },
+    completePasswordChange() {
+      set({ passwordChangeRequired: false });
     },
     dismissNotice() {
       if (state.notice === 'identity-changed') set({ notice: null });

@@ -30,6 +30,10 @@ export interface SessionState {
   readonly api: ApiClient;
   /** Aviso de cambio de cuenta (E5) pendiente de «Entendido»; el de sesión vencida (E3) viaja por estado de navegación y el Guard lo conserva en su redirección (T2013-F). */
   readonly notice?: SessionNotice | null;
+  /** 023 (T3579): sesión restringida por clave temporal; la SPA solo muestra el cambio de clave. */
+  readonly passwordChangeRequired?: boolean;
+  /** 023 (T3579): la clave se cambió (204): la sesión deja de ser restringida. */
+  completePasswordChange?(): void;
   /** Sustituye el perfil visible tras actualizarlo en `/account/profile`. */
   setUser(user: UserSelfProfile): void;
   /** Cierra la sesión local sin llamar a la API (la cuenta ya fue eliminada y la cookie expiró). */
@@ -85,6 +89,8 @@ export function SessionProvider({ api, children }: { readonly api: ApiClient; re
       lastActivityAt: state.lastActivityAt,
       api: core.api,
       notice: state.notice,
+      passwordChangeRequired: state.passwordChangeRequired,
+      completePasswordChange: core.completePasswordChange,
       setUser: core.setUser,
       dropSession: core.dropSession,
       register: core.register,

@@ -9,6 +9,8 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
 import { ACCOUNT_STATUS_ROUTE } from './account-status.ts';
+import { TEMPORARY_PASSWORD_ROUTE } from './temporary-password.ts';
+import { ChangeTemporaryPasswordPage } from './pages/ChangeTemporaryPasswordPage.tsx';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
 import { AboutBySession } from './pages/AboutRoute.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
@@ -32,7 +34,7 @@ import { SessionProvider, useSession } from './session.tsx';
 import { routeRedirect } from './view-model.ts';
 
 export function Guard({ children }: { readonly children: ReactNode }): JSX.Element {
-  const { status, notice } = useSession();
+  const { status, notice, passwordChangeRequired } = useSession();
   const location = useLocation();
   if (status === 'LOADING') {
     return (
@@ -43,6 +45,10 @@ export function Guard({ children }: { readonly children: ReactNode }): JSX.Eleme
   }
   // E4 (015): sin sesión verificada no se muestra ni la app ni /login (no se sabe si hay sesión).
   if (status === 'UNVERIFIED') return <SessionUnverifiedPage />;
+  // 023 (T3579): con sesión restringida por clave temporal solo existe la pantalla de cambio de clave; sin restricción esa pantalla vuelve a `/`.
+  if (status === 'AUTHENTICATED' && passwordChangeRequired === true && location.pathname !== TEMPORARY_PASSWORD_ROUTE) return <Navigate to={TEMPORARY_PASSWORD_ROUTE} replace />;
+  if (location.pathname === TEMPORARY_PASSWORD_ROUTE && status !== 'AUTHENTICATED') return <Navigate to="/login" replace />;
+  if (location.pathname === TEMPORARY_PASSWORD_ROUTE) return <>{children}</>;
   const redirect = routeRedirect(status === 'AUTHENTICATED', location.pathname);
   if (redirect === null) return <>{children}</>;
   // REQ-SES15-002: tras un 401 el Guard gana la carrera a NavigationBridge; la redirección conserva el motivo para que /login muestre E3.
@@ -54,6 +60,7 @@ export function AppRoutes(): JSX.Element {
     <Routes>
       <Route path="/login" element={<Guard><LoginPage /></Guard>} />
       <Route path="/register" element={<Guard><RegisterPage /></Guard>} />
+      <Route path={TEMPORARY_PASSWORD_ROUTE} element={<Guard><ChangeTemporaryPasswordPage /></Guard>} />
       <Route path="/elige-usuario" element={<Guard><ChooseUsernamePage /></Guard>} />
       <Route path={ACCOUNT_STATUS_ROUTE.PENDING} element={<Guard><AccountStatusPage status="PENDING" /></Guard>} />
       <Route path={ACCOUNT_STATUS_ROUTE.REJECTED} element={<Guard><AccountStatusPage status="REJECTED" /></Guard>} />
