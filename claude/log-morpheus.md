@@ -5288,3 +5288,7 @@
 ## 2026-12-10 — Morpheus: commit del ajuste architect (contrato DRAFT, spec, data-model, tasks sin [x]). Escalo a Neo: step-up deactivate_user (admin-governance nueva versión) y age_years_at_exit (D23-05 a); 401→403 genérico en baja.
 
 ## 2026-12-10 — Morpheus: directiva Neo leída: AUTORIZA enmienda admin-governance DRAFT (deactivate_user, archivo nuevo, sin tocar 015) y retirar age_years_at_exit (D23-05 a, data-model). Despacho en paralelo architect (enmienda + retiro) y sati (T3571 HTML en claude/prototipos-023-usuarios/). Sin firmas.
+
+## 2026-12-10 — Morpheus: commit 90-architect/sati: admin-governance 0.4.0 DRAFT, retiro age_years_at_exit, prototipo T3571 (usuarios.html). Pendiente Neo: firmas; research.md menciona age_years_at_exit (T3573).
+
+## 2026-12-10 — Morpheus: directiva Neo: a)-e) aprobadas; T3571 firmada [x] por Neo en disco (verificado). Ordena: architect inlinea GovernanceStepUpGrant en admin-governance 0.4.0 (sin $ref a 015) y limpia research.md/T3573 (age_years_at_exit). Firmas admin-governance 0.4.0 y T3572 retenidas.

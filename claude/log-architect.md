@@ -1855,3 +1855,4 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 - Creado `specs/023-.../contracts/openapi/admin-governance-0.4.0.openapi.yaml` (DRAFT, sin firma): +`deactivate_user` en StepUpAction de createGovernanceStepUp; grant un solo uso, 5 min, 403 genérico sin código de catálogo. Versión 0.4.0 (no 0.2.0) porque 015 ya está en 0.3.0.
 - `age_years_at_exit` retirado de spec.md (D23-05 a) y data-model.md (`user_existence_trace`); no estaba en admin-users-0.1.0 ni tasks.md. Persiste en research.md (líneas ~79-95, T3573): no tocado, pendiente de decisión.
 - tasks.md T3578: nota con la referencia a la enmienda; ningún `[ ]` cambiado. YAML parsea (ruby); verify-traceability --feature 023 = 0.
+- 2026-12-10 architect: governance-0.4.0 inline GovernanceStepUpGrant; research.md sin age_years_at_exit; T3573 ya sin edad (D23-23). Sin commit.

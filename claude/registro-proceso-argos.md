@@ -5113,3 +5113,5 @@
 - 2026-12-10 morpheus: Neo autoriza admin-governance DRAFT deactivate_user y retirar age_years_at_exit; despacho architect + sati en paralelo; sin firmas.
 - 2026-12-10 architect: admin-governance-0.4.0 DRAFT (deactivate_user) creado; age_years_at_exit retirado de spec/data-model; nota en T3578; sin firmas ni [x].
 - 2026-12-10 Sati: T3571 prototipo /admin Gestión de usuarios rehecho con decisiones de Neo (claude/prototipos-023-usuarios/); axe 0, overflow 0; pendiente de firma de Neo, sin [x].
+- 2026-12-10 morpheus: Neo aprueba a)-e), firma T3571 [x]; architect inlinea GovernanceStepUpGrant y limpia research.md; firmas 0.4.0 y T3572 pendientes.
+- 2026-12-10 architect: admin-governance-0.4.0 sin refs cross-feature; age_years_at_exit retirado de research (grep 0).

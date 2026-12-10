@@ -40,7 +40,7 @@ paths:
           headers: { Cache-Control: { schema: { type: string, enum: ["no-store"] } } }
           content:
             application/json:
-              schema: { $ref: '../../../015-invitaciones-cuidador-qr-admin/contracts/schemas/admin-governance.schema.json#/$defs/GovernanceStepUpGrant' }
+              schema: { $ref: '#/components/schemas/GovernanceStepUpGrant' }
         '401': { description: "Sin sesion de admin (sin cambio respecto de 0.3.0)" }
         '403': { description: "Generico de /admin SIN codigo de catalogo: rol distinto de SUPER_ADMIN, reverificacion fallida o accion no permitida (sin cambio de forma respecto de 0.3.0)" }
         '404': { description: "targetId inexistente (sin cambio)" }
@@ -48,6 +48,14 @@ paths:
         '429': { description: "Limite por admin autenticado e IP, antes de la reverificacion (sin cambio)" }
 components:
   schemas:
+    GovernanceStepUpGrant:
+      type: object
+      additionalProperties: false
+      required: [grantId, expiresAt]
+      description: "Copia inline de GovernanceStepUpGrant (015 admin-governance.schema.json, forma identica)."
+      properties:
+        grantId: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$', minLength: 8, maxLength: 64 }
+        expiresAt: { type: string, format: date-time, minLength: 20, maxLength: 30 }
     StepUpAction:
       type: string
       enum: [set_person_id, enable_solo, execute_solo, deactivate_user]
