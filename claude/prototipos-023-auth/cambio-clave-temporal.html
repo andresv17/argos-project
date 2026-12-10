@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Cambio obligatorio de clave temporal</title><link rel="stylesheet" href="style-fecha.css"><link rel="stylesheet" href="style-clave.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Cambio obligatorio de clave temporal</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">Contrato auth-registration 0.5.0 (T3825) y T3579. Tras iniciar sesión con clave temporal (200 con passwordChangeRequired: true) la sesión es restringida: solo cambia la clave, sin pedir la actual, o cierra sesión. Caduca a las 24 h.</p></header>
+<main id="main" class="mx-auto cl-grid px-4 py-6" style="max-width:72rem">
+<section class="cl-sec" aria-labelledby="s1"><div><h2 id="s1">1. Interactivo</h2><p>Escribe en «Nueva clave» para ver la fortaleza. Prueba: «corta», «Mascota2026» (débil: sin símbolo), «Argos-2026-Luna» y «Temporal-123» (igual a la temporal). Con «Cambiar clave» se simula el 200.</p></div><div id="demo"></div></section>
+<section class="cl-sec" aria-labelledby="s2"><div><h2 id="s2">2. Clave débil (422)</h2><p>El servidor rechaza la clave. El mensaje va en el campo y en un aviso de formulario con role=alert.</p></div><div id="st-weak"></div></section>
+<section class="cl-sec" aria-labelledby="s3"><div><h2 id="s3">3. Igual a la temporal (422)</h2><p>Mismo código; mensaje específico para que la persona sepa qué cambiar.</p></div><div id="st-same"></div></section>
+<section class="cl-sec" aria-labelledby="s4"><div><h2 id="s4">4. Clave temporal vencida (401 uniforme)</h2><p>Mensaje único, sin revelar si la sesión no existe o caducó. El formulario se deshabilita y se ofrece volver al inicio de sesión.</p></div><div id="st-401"></div></section>
+<section class="cl-sec" aria-labelledby="s5"><div><h2 id="s5">5. Error de conexión o del servidor</h2><p>Lo escrito se conserva y se puede reintentar.</p></div><div id="st-err"></div></section>
+<section class="cl-sec" aria-labelledby="s6"><div><h2 id="s6">6. Éxito</h2><p>La sesión deja de ser restringida. El foco pasa al aviso de éxito.</p></div><div id="st-ok"></div></section>
+</main>
+<script>
+const TEMP='Temporal-123';
+function score(v){const r=[v.length>=10&&v.length<=128,/[A-ZÁÉÍÓÚÑ]/.test(v),/\d/.test(v),/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ\s]/.test(v)];return r}
+function level(v){if(!v)return 0;const r=score(v),n=r.filter(Boolean).length;if(!r[0])return 1;return n===4?3:n>=3?2:1}
+const NAMES=['','Débil','Media','Fuerte'];
+const REQS=['10 a 128 caracteres','Una mayúscula','Un número','Un símbolo'];
+function card(id,o={}){
+ const el=document.getElementById(id);const u=id;const exp=o.state==='401',ok=o.state==='ok';
+ const dis=exp||ok?' disabled':'';
+ const wk=o.state==='weak',sm=o.state==='same',er=o.state==='err';
+ const nv=o.nv||'',cf=o.cf||'';
+ const L=level(nv),r=score(nv);
+ const fe=(wk?'Esta clave es débil. Usa 10 o más caracteres con mayúscula, número y símbolo.':sm?'La nueva clave no puede ser igual a la temporal. Elige una distinta.':'');
+ el.innerHTML=`<div class="cl-card" data-id="${u}">
+ <div class="cl-top"><span class="cl-brand">ARGOS</span><button type="button" class="cl-link" data-act="logout">Cerrar sesión</button></div>
+ <h3 class="cl-h" id="${u}-t" ${ok?'':''}>${ok?'Clave actualizada':'Debes cambiar tu clave temporal'}</h3>
+ ${ok?`<p class="cl-msg ok" role="status" tabindex="-1" id="${u}-ok"><span aria-hidden="true">✓</span><span>Listo, tu clave quedó cambiada. Ya puedes usar ARGOS con normalidad.</span></p>
+ <div class="cl-actions" style="margin-top:1rem"><button type="button" class="cl-btn" data-act="go">Continuar a ARGOS</button></div>`:`
+ <p class="cl-p">Tu administrador te dio una clave temporal. Antes de seguir, crea una clave nueva que solo tú conozcas.</p>
+ <p class="cl-note"><span aria-hidden="true">⏱</span><span>La clave temporal vence a las 24 horas de haberla recibido. Mientras no la cambies, solo podrás cambiar la clave o cerrar sesión.</span></p>
+ ${exp?`<p class="cl-msg warn" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>La clave temporal venció. Pide una nueva a tu administrador.</span></p>`:''}
+ ${er?`<p class="cl-msg err" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>No pudimos cambiar tu clave. Revisa tu conexión e inténtalo de nuevo.</span></p>`:''}
+ ${(wk||sm)?`<p class="cl-msg err" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>${fe}</span></p>`:''}
+ <form class="cl-form" novalidate style="${exp||er||wk||sm?'margin-top:1rem':''}" data-form="${u}">
+  <p class="text-xs text-text-muted" style="margin:0"><span class="text-danger" aria-hidden="true">*</span> Campo obligatorio</p>
+  <div class="cl-field"><label class="cl-label" for="${u}-n">Nueva clave <span class="text-danger" aria-hidden="true">*</span></label>
+   <div class="cl-row"><input class="cl-input" id="${u}-n" type="password" autocomplete="new-password" required value="${nv}" ${(wk||sm)?'aria-invalid="true"':''} aria-describedby="${u}-s ${u}-q${(wk||sm)?` ${u}-ne`:''}"${dis}>
+   <button type="button" class="cl-eye" data-eye="${u}-n" aria-label="Ver la nueva clave" aria-pressed="false"${dis}>Ver</button></div>
+   ${(wk||sm)?`<p class="cl-fe" id="${u}-ne"><span aria-hidden="true">⚠</span><span>${fe}</span></p>`:''}
+   <div class="cl-meter" aria-hidden="true" id="${u}-m">${[1,2,3,4].map(i=>`<span class="cl-seg ${i<=Math.min(L+(L===3?1:0),L===3?4:L)&&L?'on-'+L:''}"></span>`).join('')}</div>
+   <p class="cl-str" id="${u}-s" aria-live="polite">Fortaleza: ${L?NAMES[L]:'escribe tu nueva clave'}</p>
+   <ul class="cl-reqs" id="${u}-q" aria-label="Requisitos de la clave">${REQS.map((t,i)=>`<li class="${r[i]&&nv?'ok':''}"><span aria-hidden="true">${r[i]&&nv?'✓':'○'}</span><span>${t}${r[i]&&nv?' (cumple)':''}</span></li>`).join('')}</ul>
+  </div>
+  <div class="cl-field"><label class="cl-label" for="${u}-c">Confirmar la nueva clave <span class="text-danger" aria-hidden="true">*</span></label>
+   <div class="cl-row"><input class="cl-input" id="${u}-c" type="password" autocomplete="new-password" required value="${cf}" aria-describedby="${u}-ce"${dis}>
+   <button type="button" class="cl-eye" data-eye="${u}-c" aria-label="Ver la confirmación" aria-pressed="false"${dis}>Ver</button></div>
+   <p class="cl-fe" id="${u}-ce" hidden><span aria-hidden="true">⚠</span><span>Las dos claves no coinciden.</span></p></div>
+  <div class="cl-actions"><button type="submit" class="cl-btn"${dis}>Cambiar clave</button>
+  ${exp?`<button type="button" class="cl-link" style="justify-content:center;width:100%" data-act="login">Volver a iniciar sesión</button>`:''}</div>
+  <p class="cl-timer">No se te pedirá la clave temporal otra vez: ya iniciaste sesión con ella.</p>
+ </form>`}
+ </div>`;
+ wire(u,o);
+}
+function wire(u,o){
+ const root=document.querySelector(`[data-id="${u}"]`);
+ root.querySelectorAll('[data-eye]').forEach(b=>b.addEventListener('click',()=>{const i=document.getElementById(b.dataset.eye);const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Ocultar':'Ver';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',(show?'Ocultar ':'Ver ')+(b.dataset.eye.endsWith('-n')?'la nueva clave':'la confirmación'))}));
+ const n=document.getElementById(u+'-n');if(!n||n.disabled)return;
+ n.addEventListener('input',()=>{const v=n.value,L=level(v),r=score(v);
+  document.getElementById(u+'-s').textContent='Fortaleza: '+(L?NAMES[L]:'escribe tu nueva clave');
+  document.getElementById(u+'-m').innerHTML=[1,2,3,4].map(i=>`<span class="cl-seg ${L&&i<=(L===3?4:L)?'on-'+L:''}"></span>`).join('');
+  document.getElementById(u+'-q').innerHTML=REQS.map((t,i)=>`<li class="${r[i]&&v?'ok':''}"><span aria-hidden="true">${r[i]&&v?'✓':'○'}</span><span>${t}${r[i]&&v?' (cumple)':''}</span></li>`).join('')});
+ if(u!=='demo')return;
+ root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const v=n.value,c=document.getElementById(u+'-c').value;
+  if(v!==c){const ce=document.getElementById(u+'-ce');ce.hidden=false;document.getElementById(u+'-c').setAttribute('aria-invalid','true');document.getElementById(u+'-c').focus();return}
+  if(v===TEMP){card('demo',{state:'same',nv:v,cf:c});document.getElementById('demo-n').focus();return}
+  if(level(v)<3){card('demo',{state:'weak',nv:v,cf:c});document.getElementById('demo-n').focus();return}
+  card('demo',{state:'ok'});document.getElementById('demo-ok').focus()});
+}
+card('demo');
+card('st-weak',{state:'weak',nv:'corta1',cf:'corta1'});
+card('st-same',{state:'same',nv:'Temporal-123',cf:'Temporal-123'});
+card('st-401',{state:'401',nv:'Argos-2026-Luna',cf:'Argos-2026-Luna'});
+card('st-err',{state:'err',nv:'Argos-2026-Luna',cf:'Argos-2026-Luna'});
+card('st-ok',{state:'ok'});
+</script></body></html>
