@@ -10,7 +10,9 @@ import type { AiUsageKey } from '../ports/ai-usage.port.ts';
 import { bogotaDayBounds, decideSuggestionQuota } from '../../domain/suggestions/suggestion-quota.ts';
 import { countPendingForUser, type GroupNode } from '../../domain/suggestions/suggestion-groups.ts';
 import { pickOperator } from '../../domain/suggestions/suggestion-operators.ts';
-import { DomainError, ERROR_CATALOG } from '../../generated/v44/index.ts';
+import { DomainError } from '../../generated/v44/index.ts';
+// 023 (T3607, error-catalog 0.2.2): las plantillas diarias dicen «hora local»; v44 queda congelado, el texto sale del catalogo v45.
+import { ERROR_CATALOG } from '../../generated/v45/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { UnitOfWorkPort } from '../ports/unit-of-work.port.ts';
 import type { SuggestionGroupRow } from '../ports/suggestions.port.ts';

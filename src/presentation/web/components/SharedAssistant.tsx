@@ -16,7 +16,7 @@ export const SHARED_ASSISTANT_TITLE = 'Pregúntale al asistente';
 export const SHARED_ASSISTANT_LABEL = 'Tu pregunta sobre las mascotas de este enlace';
 /** PROPUESTA de /keymaker (sin texto aprobado): errores de la vista pública. */
 export const SHARED_ASSISTANT_ERRORS: Readonly<Record<'QUOTA' | 'UNAVAILABLE' | 'FAILED', string>> = {
-  QUOTA: 'Este enlace o esta conexión ya usaron todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las 00:00 (hora de Bogotá).',
+  QUOTA: 'Este enlace o esta conexión ya usaron todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las 00:00 (hora local).',
   UNAVAILABLE: 'El asistente no puede responder ahora. Esta consulta no gastó tu cuota; inténtalo de nuevo en un rato.',
   FAILED: 'No se pudo enviar la pregunta. Inténtalo de nuevo.',
 };

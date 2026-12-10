@@ -103,8 +103,8 @@ describe('T2078 textos de error literales', () => {
 
 describe('T2078 fecha absoluta y cuenta atrás (D6 = A)', () => {
   it('[REQ-ADM15-003] la fecha lleva día de la semana, hora de 24 h y zona de Bogotá', () => {
-    expect(formatBogota('2026-12-04T19:35:00.000Z')).toBe('viernes 4 dic a las 14:35 (hora de Bogotá)');
-    expect(formatBogota('2026-12-05T04:05:00.000Z')).toBe('viernes 4 dic a las 23:05 (hora de Bogotá)');
+    expect(formatBogota('2026-12-04T19:35:00.000Z')).toBe('viernes 4 dic a las 14:35 (hora local)');
+    expect(formatBogota('2026-12-05T04:05:00.000Z')).toBe('viernes 4 dic a las 23:05 (hora local)');
     expect(formatBogota('no es fecha')).toBe('no es fecha');
   });
 
@@ -120,7 +120,7 @@ describe('T2078 fecha absoluta y cuenta atrás (D6 = A)', () => {
 
   it('[REQ-ADM15-003] el aviso de habilitación nombra el desenlace sellado y la fecha de ejecución', () => {
     const text = soloEnabledSuccess(view({ state: 'SOLO_ENABLED', outcome: 'REJECT', executesAfter: '2026-12-04T19:35:00.000Z' }));
-    expect(text).toBe('Arbitraje habilitado. La decisión «Rechazar (sin cambios)» quedó sellada y se podrá ejecutar desde el viernes 4 dic a las 14:35 (hora de Bogotá).');
+    expect(text).toBe('Arbitraje habilitado. La decisión «Rechazar (sin cambios)» quedó sellada y se podrá ejecutar desde el viernes 4 dic a las 14:35 (hora local).');
   });
 });
 

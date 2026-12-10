@@ -32,7 +32,7 @@ export class VetQuotaExceededError extends DomainError {
     readonly resetsAt: string,
     readonly retryAfterSeconds: number,
   ) {
-    super('ERR-VET-QUOTA-EXCEEDED', 'Este enlace o esta conexion ya usaron todas las consultas de hoy con el asistente. Vuelve a intentarlo manana a partir de las {resetsAtLocal} (hora de Bogota).'.replace('{resetsAtLocal}', RESET_LOCAL));
+    super('ERR-VET-QUOTA-EXCEEDED', 'Este enlace o esta conexion ya usaron todas las consultas de hoy con el asistente. Vuelve a intentarlo manana a partir de las {resetsAtLocal} (hora local).'.replace('{resetsAtLocal}', RESET_LOCAL));
     this.name = 'VetQuotaExceededError';
   }
 }

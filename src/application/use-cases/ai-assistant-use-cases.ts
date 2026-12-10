@@ -19,8 +19,8 @@ import { AI_PARAMETER_KEYS, interpretAiParameters, type AiParameters } from '../
 import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
 import { buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
-import { DomainError, ERROR_CATALOG, type components } from '../../generated/v44/index.ts';
-import { DomainError as DomainErrorV45, type components as componentsV45 } from '../../generated/v45/index.ts';
+import { DomainError, type components } from '../../generated/v44/index.ts';
+import { DomainError as DomainErrorV45, ERROR_CATALOG, type components as componentsV45 } from '../../generated/v45/index.ts';
 import { hasUnifiedAiConsent, grantUnifiedAiConsent, withdrawUnifiedAiConsent } from './ai-consent-use-cases.ts';
 import { recordAiAudit } from './ai-audit.ts';
 import { purgeObjects } from './media-use-cases.ts';
@@ -52,7 +52,7 @@ export class AiMonthlyQuotaExceededError extends DomainErrorV45 {
     this.name = 'AiMonthlyQuotaExceededError';
   }
 }
-const GLOBAL_DETAIL = 'El asistente ya atendió todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las {resetsAtLocal} (hora de Bogotá).';
+const GLOBAL_DETAIL = 'El asistente ya atendió todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las {resetsAtLocal} (hora local).';
 /** Hora local de reinicio: medianoche civil de America/Bogota (UTC-5, sin horario de verano). */
 const RESET_LOCAL = '00:00';
 const REFUSAL_TEXT = 'Solo puedo ayudarte con la salud y el cuidado de tu mascota. ¿Qué te gustaría saber de ella?';

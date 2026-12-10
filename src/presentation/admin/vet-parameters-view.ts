@@ -20,7 +20,7 @@ export const VET_SAVED_SUFFIX = 'guardado.';
 export const VET_FIELD = {
   heading: 'Consultas por enlace y por conexión al día',
   label: 'Consultas por enlace y por conexión al día',
-  help: 'Cada enlace y cada conexión (IP) pueden hacer hasta este número de preguntas por día (día civil de Bogotá). Se agota el primero que llegue al tope.',
+  help: 'Cada enlace y cada conexión (IP) pueden hacer hasta este número de preguntas por día (día civil, hora local). Se agota el primero que llegue al tope.',
   kind: 'integer',
 } as const;
 

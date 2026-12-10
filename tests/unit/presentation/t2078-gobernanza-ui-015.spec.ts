@@ -101,7 +101,7 @@ describe('T2078 panel «Arbitraje por administrador único»', () => {
     const plain = text(html);
     expect(plain).toContain('Aviso en curso');
     expect(plain).toContain('Decisión sellada: Agregar al reclamante como copropietario.');
-    expect(plain).toContain('Se podrá ejecutar desde el viernes 4 dic a las 14:35 (hora de Bogotá).');
+    expect(plain).toContain('Se podrá ejecutar desde el viernes 4 dic a las 14:35 (hora local).');
     expect(plain).toContain('Faltan 4 d 0 h');
     expect(plain).toContain('Mientras tanto la persona afectada ve «Revisión en curso». Puedes cancelar cuando quieras.');
     expect(plain).toContain('Cancelar no pide reverificación y no tiene efecto sobre la disputa.');

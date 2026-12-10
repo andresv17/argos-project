@@ -42,10 +42,10 @@ interface FieldText {
 }
 
 export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, FieldText>> = {
-  'ai.owner.daily_quota': { heading: 'Preguntas por persona al día', label: 'Preguntas por persona al día', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora de Bogotá).', kind: 'integer' },
+  'ai.owner.daily_quota': { heading: 'Preguntas por persona al día', label: 'Preguntas por persona al día', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora local).', kind: 'integer' },
   // 023 (T3536, REQ-CUP23-001/002; admin 1.14.0 APPROVED): cupo mensual por persona, defecto 200, de 0 a 100000.
-  'ai.owner.monthly_quota': { heading: 'Preguntas por persona al mes', label: 'Preguntas por persona al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora de Bogotá).', kind: 'integer' },
-  'ai.global_daily_cap': { heading: 'Consultas por día en toda la plataforma', label: 'Consultas por día en toda la plataforma', help: 'Rango de 1 a 100 000. Defecto 150. Al agotarse, nadie pregunta hasta las 00:00 (hora de Bogotá).', kind: 'integer' },
+  'ai.owner.monthly_quota': { heading: 'Preguntas por persona al mes', label: 'Preguntas por persona al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora local).', kind: 'integer' },
+  'ai.global_daily_cap': { heading: 'Consultas por día en toda la plataforma', label: 'Consultas por día en toda la plataforma', help: 'Rango de 1 a 100 000. Defecto 150. Al agotarse, nadie pregunta hasta las 00:00 (hora local).', kind: 'integer' },
   'ai.model': { heading: 'Modelo del asistente', label: 'Modelo (por ejemplo gemini-…)', help: 'Identificador del modelo del proveedor. Sin fijar, el proveedor real no puede encenderse.', kind: 'model' },
   'ai.embedding_model': { heading: 'Modelo de embeddings', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
   'ai.monthly_usd_cap': { heading: 'Tope mensual de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },

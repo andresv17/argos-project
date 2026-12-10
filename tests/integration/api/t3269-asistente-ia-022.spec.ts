@@ -190,7 +190,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
     expect(bodyOf(await s.ask(s.andres, '¿peso?'))['remainingQuota']).toBe(0);
     const over = await s.ask(s.andres, '¿peso?');
     expect([over.status, problemOf(over).code, bodyOf(over)['scope'], bodyOf(over)['resetsAt']]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 'USER', '2026-11-06T05:00:00.000Z']);
-    expect(String(bodyOf(over)['detail'])).toContain('(hora de Bogotá)');
+    expect(String(bodyOf(over)['detail'])).toContain('(hora local)');
     expect(String(bodyOf(over)['detail'])).not.toContain('{resetsAtLocal}');
     expect(s.fake.calls).toHaveLength(2);
     api.clock.setClock('2026-11-06', '2026-11-06T09:00:00.000Z');
