@@ -658,3 +658,6 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - axe-core 0 (WCAG 2.2 AA), 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280; disclosure con Enter y Espacio. Valores nuevos sin default confirmado en código son de ejemplo. Sin tocar src/, tests/, contratos; sin commit ni [x].
 - 2026-12-10 Parametros: eliminado micro-USD (4 params: Costo por imagen 2.5/3.1, Tarifa estimada entrada/salida) -> USD (0,039; 0,067; 0,25; 1,5), capturas regeneradas, axe 0 y overflow 0 a 320/1024/1280. Sin tocar src/tests/contratos; sin commit.
 - 2026-12-10 Parametros: quitadas TODAS las notas/subtitulos bajo filas (orden de Neo), rotulos intactos; axe 0, overflow 0 a 320/1024/1280, 0 «micro», capturas regeneradas. Sin tocar src/tests/contratos; sin commit.
+
+## 2026-12-10 — Sati: prototipo Parámetros reaplicado al ADN de Superdesign (draft 13 + tokens/código de /admin), pendiente de firma de Neo
+- Creado ADN-superdesign.md; reescrito style-parametros.css (rótulos y HTML intactos). Drafts 11/12/14 fallaron en CLI (error de servidor), usado código real. axe 0, overflow 0, objetivos >=48 px a 320/1024/1280; capturas regeneradas. Sin tocar src/tests/contratos; sin commit.
