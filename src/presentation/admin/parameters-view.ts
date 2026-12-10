@@ -41,7 +41,7 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   // 022 (T3312): la gestion de sugerencias tiene su propia vista (T3313); aqui solo para el tipo exhaustivo.
   'suggestions.enabled': 'Sugerencias habilitadas',
   'suggestions.daily_limit': 'Sugerencias por persona y día',
-  'suggestions.pending_cap': 'Tope de sugerencias pendientes por grupo',
+  'suggestions.pending_cap': 'Sugerencias pendientes por persona',
   'suggestions.header_text': 'Texto de la cabecera de sugerencias',
 };
 

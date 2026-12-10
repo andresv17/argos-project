@@ -198,7 +198,7 @@ const AI_PROMPT_SPECS: Readonly<Record<(typeof AI_PROMPT_ADMIN_KEYS)[number], Ad
 const SUGGESTIONS_SPECS: Readonly<Record<(typeof SUGGESTIONS_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'suggestions.enabled': { key: 'suggestions.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor de la seccion de sugerencias', isCanonical: isBooleanText, isEffective: isBooleanText },
   'suggestions.daily_limit': suggestionInteger('suggestions.daily_limit', SUGGESTION_DAILY_LIMIT_DEFAULT, 1, 20, 'Sugerencias por usuario y dia'),
-  'suggestions.pending_cap': suggestionInteger('suggestions.pending_cap', SUGGESTION_PENDING_CAP_DEFAULT, 1, 50, 'Tope de sugerencias pendientes por grupo'),
+  'suggestions.pending_cap': suggestionInteger('suggestions.pending_cap', SUGGESTION_PENDING_CAP_DEFAULT, 1, 50, 'Sugerencias pendientes por persona'),
   // `AdminParameterConstraints` (additionalProperties:false) no declara largo: el limite de 600 lo aplica el servidor.
   'suggestions.header_text': { key: 'suggestions.header_text', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Texto de la cabecera de sugerencias', isCanonical: isHeaderText, isEffective: isHeaderText },
 };
