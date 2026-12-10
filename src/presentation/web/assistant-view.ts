@@ -63,6 +63,8 @@ export const panelHeading = (scope: AssistantScope, petName: string | null): str
  * El estado se dice con texto «Agotado», no solo con color. Sin cifras de plataforma ni de otras personas (REQ-CUP23-004).
  */
 export const AVAILABILITY_TITLE = 'Tu disponibilidad';
+/** Estado D del prototipo T3531 (REQ-CUP23-004): limite de TODA la plataforma alcanzado; sin cifras globales ni de otras personas. */
+export const GLOBAL_CAP_NOTICE = 'El asistente llegó hoy a su límite de consultas para todos. Vuelve mañana a las 00:00.';
 export interface QuotaView {
   readonly dailyLimit: number;
   readonly remaining: number;

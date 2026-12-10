@@ -115,6 +115,15 @@ describe('T3270 estados 2 y 3: procesando y conversación', () => {
     expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*>Enviar pregunta<\/button>/);
   });
+  it('[T3535, estado D, REQ-CUP23-004] limite de la plataforma: aviso bajo «Tu disponibilidad» con el texto firmado y sin cifras globales ni de otras personas', () => {
+    const html = render({ globalCapReached: true });
+    expect(html).toContain('El asistente llegó hoy a su límite de consultas para todos. Vuelve mañana a las 00:00.');
+    expect(html.indexOf('Tu disponibilidad')).toBeLessThan(html.indexOf('El asistente llegó hoy a su límite'));
+    expect(html).toContain('Te quedan 6 de 10 preguntas. Se renuevan mañana a las 00:00.');
+    expect(html).not.toMatch(/consultas? (de la plataforma|globales)\D*\d/);
+    expect(render({ globalCapReached: false })).not.toContain('límite de consultas para todos');
+    expect(render()).not.toContain('límite de consultas para todos');
+  });
   it('cuota restante visible y asociada al campo', () => {
     const html = render();
     expect(html).toContain('Tu disponibilidad');

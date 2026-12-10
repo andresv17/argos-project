@@ -28,6 +28,7 @@ import {
   TYPING_TEXT,
   YOU_LABEL,
   AVAILABILITY_TITLE,
+  GLOBAL_CAP_NOTICE,
   availabilityRows,
   disabledTexts,
   panelHeading,
@@ -68,6 +69,8 @@ export interface AssistantChatViewProps {
   readonly phase: AssistantPhase;
   readonly noticeOutdated: boolean;
   readonly quota: QuotaView;
+  /** Estado D: el tope diario de la plataforma ya se alcanzo (`status.globalCapReached`). */
+  readonly globalCapReached?: boolean;
   readonly turns: readonly Turn[];
   readonly draft: string;
   readonly pending: boolean;
@@ -347,6 +350,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
                   <span className="font-semibold text-slate-800">{row.label}</span> {row.text}
                 </p>
               ))}
+              {props.globalCapReached === true ? <p>{GLOBAL_CAP_NOTICE}</p> : null}
             </div>
           )}
         </form>
@@ -531,6 +535,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       phase={phase}
       noticeOutdated={noticeOutdated}
       quota={quota}
+      globalCapReached={status?.globalCapReached === true}
       turns={mine.turns}
       draft={mine.draft}
       pending={pending}
