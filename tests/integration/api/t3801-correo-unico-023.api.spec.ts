@@ -56,6 +56,24 @@ describe('MEDIA-1 /trinity T3805: limitador de sondeos de correo en uso [INV-023
     expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
   });
 
+  it('BAJA-1 /trinity T3522: el PATCH de perfil que cambia el correo comparte el limitador; el 31.o 409 responde 429 con Retry-After y cambiar solo el nombre no consume cupo', async () => {
+    api = await createIdentityApi();
+    for (const [username, email] of [['una', 'una@outlook.com'], ['otra', 'otra@outlook.com']] as const) {
+      expect((await api.call('POST', '/api/auth/register', { body: registration({ username, email }), contract: false })).status).toBe(201);
+      await activateAccount(sqliteRunner(api.db), 'sqlite', username, REFERENCE_NOW);
+    }
+    const session = (await api.call('POST', '/api/auth/login', { body: { identifier: 'otra', password: 'Clave2026x!' } })).cookie;
+    const patch = (body: object) => api!.call('PATCH', '/api/account/profile', { cookie: session, body, contract: false });
+    for (let n = 0; n < EMAIL_PROBE_LIMIT.maxFailures; n += 1) {
+      expect(problemOf(await patch({ email: 'una@outlook.com' })), String(n)).toEqual(IN_USE);
+      expect((await patch({ displayName: `Nombre ${n}` })).status, `nombre ${n}`).toBe(200);
+    }
+    const blocked = await patch({ email: 'una@outlook.com' });
+    expect(problemOf(blocked)).toEqual({ status: 429, code: 'ERR-RATE-LIMITED' });
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await patch({ displayName: 'Sigue pudiendo' })).status).toBe(200);
+  });
+
   it('las altas validas no consumen el limitador de sondeos (30 altas validas por encima del tope de cuentas no cuentan como sondeo)', async () => {
     api = await createIdentityApi();
     // el tope de cuentas creadas (5) responde 429 propio; antes de el, los 409 siguen siendo 409 y no 429 de sondeo

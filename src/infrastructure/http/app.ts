@@ -174,7 +174,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   // Versión del portal (015, Bloque G, T2092): pública y sin datos.
   registerVersionRoutes(app);
   registerPublicMetricsRoutes(app, publicMetrics, new PromoVisitRateLimiter({ secureTokens: deps.tokens, nowMs: () => Date.parse(deps.clock.nowIsoTimestamp()) }));
-  registerAccountRoutes(app, context);
+  registerAccountRoutes(app, context, emailProbeLimiter);
   // País de origen para ordenar el indicativo (020, T2795): propio limitador por usuario, sin medios ni almacenamiento.
   registerCountryHintRoutes(app, context, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   registerPetRoutes(app, context);

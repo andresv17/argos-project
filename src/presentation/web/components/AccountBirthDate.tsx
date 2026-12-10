@@ -98,7 +98,7 @@ export function AccountBirthDateView({ value, today, busy, error, registered, ed
 }
 
 export function AccountBirthDateSection(): JSX.Element {
-  const { api, user, setUser } = useSession();
+  const { api, user, refresh } = useSession();
   const today = useMemo(() => todayCivil(browserEntropy.nowIso()), []);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
@@ -115,7 +115,8 @@ export function AccountBirthDateSection(): JSX.Element {
       .then((set) => {
         setRegistered(set);
         setEditing(false);
-        if (user !== null) setUser({ ...user, emails: { ...((user as { emails?: object }).emails ?? { primarySource: 'LOCAL', local: null, google: null }), birthDateSet: set } } as unknown as typeof user);
+        // BAJA /oracle 5b25104: el cliente guarda solo el flag local; la sesion se relee del servidor (GET /auth/me) en vez de fabricar `emails` con `local: null`.
+        void refresh?.().catch(() => undefined);
         setValue('');
         setNotice(set ? BIRTH_DATE_SAVED_MESSAGE : BIRTH_DATE_ERASED_MESSAGE);
       })

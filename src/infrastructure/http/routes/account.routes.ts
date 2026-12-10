@@ -7,12 +7,13 @@
  */
 
 import type { FastifyInstance } from 'fastify';
+import type { LoginIpRateLimiter } from '../login-rate-limit.ts';
 import { jsonBody } from '../request-input.ts';
 import { clearSessionCookie, requireSession, sessionTokenOf } from '../plugins/session-auth.ts';
 import type { RouteContext } from './use-cases.ts';
 
 /** @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003 */
-export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext): void {
+export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, emailProbeLimiter: LoginIpRateLimiter): void {
   const onRequest = requireSession(useCases.authenticate);
 
   app.post('/api/account/password', { onRequest }, async (request, reply) => {
@@ -20,7 +21,18 @@ export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSe
     return reply.status(204).send();
   });
 
-  app.patch('/api/account/profile', { onRequest }, async (request, reply) => reply.header('cache-control', 'no-store').send(await useCases.updateProfile.execute(request.userId, jsonBody(request.body)))); // E3: el perfil propio lleva birthDateSet
+  app.patch('/api/account/profile', { onRequest }, async (request, reply) => {
+    // 023 (BAJA-1 /trinity T3522, INV-023-010): el PATCH que trae correo comparte el limitador de sondeos «correo en uso» con el registro; solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo (cambiar solo el nombre o repetir el propio correo no).
+    const body = jsonBody(request.body);
+    const probes = typeof body === 'object' && body !== null && typeof (body as { email?: unknown }).email === 'string';
+    if (probes) emailProbeLimiter.assertAllowed(request.ip);
+    try {
+      return reply.header('cache-control', 'no-store').send(await useCases.updateProfile.execute(request.userId, body)); // E3: el perfil propio lleva birthDateSet
+    } catch (error) {
+      if (probes && (error as { code?: unknown }).code === 'ERR-AUTH23-EMAIL-IN-USE') emailProbeLimiter.recordFailure(request.ip);
+      throw error;
+    }
+  });
 
   // 023 (REQ-AUT23-012; `setPrimaryEmail`): el titular elige su correo principal; CSRF (global) y sesión antes de leer el cuerpo.
   app.put('/api/account/primary-email', { onRequest }, async (request, reply) => reply.header('cache-control', 'no-store').send(await useCases.setPrimaryEmail.execute(request.userId, jsonBody(request.body))));
