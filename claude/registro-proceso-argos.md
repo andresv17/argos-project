@@ -5079,3 +5079,4 @@
 - 2026-12-10 keymaker: textos legales (Términos:47, Política:43/54/265) alineados a D23-23; gates etapa 1 verdes; commit local
 - 2026-12-10 rama T3806 revalidación 926f6be: registro sin fecha OK y Términos:47/Política:46,269 alineados; MEDIA auditoría 24 m ausente del texto (privacy:54) y MEDIA Vertex no-entrenamiento sin matiz (privacy:292, scene-notice:53); 0 CRIT/0 ALTA; pendientes abogado; sin src/tests/commit/[x].
 - 2026-12-10 keymaker: T3817 rama --feature 023 de compile-contracts compilada a src/generated/v45 (157 códigos); gates etapa 1 verdes; commit local.
+- 2026-12-10 keymaker: T3818 parcial (catalogo v45 en EmailInUseError/rutas); detail con tilde e invariantRef literales por divergencia con catalogo firmado; gates etapa 1 verdes; commit local.

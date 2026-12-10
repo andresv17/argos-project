@@ -13,6 +13,7 @@
  * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, INV-VIN8-001, INV-VIN8-005, ADR-008-03, EDGE-008-006, INV-AUTH-003, REQ-DEL9-001, INV-DEL9-001, REQ-APR9-002, EDGE-009-040
  */
 
+import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DomainError } from '../../../generated/index.ts';
 import { ONE_TIME_TOKEN_TTL_SECONDS } from '../../../domain/auth/one-time-token.ts';
@@ -112,7 +113,7 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     try {
       result = await useCases.googleChooseUsername.execute(oauthTokenOf(request), jsonBody(request.body));
     } catch (error) {
-      if ((error as { code?: unknown }).code === 'ERR-AUTH23-EMAIL-IN-USE') emailProbeLimiter.recordFailure(request.ip);
+      if (error instanceof EmailInUseError) emailProbeLimiter.recordFailure(request.ip);
       throw error;
     }
     if (isAccountStatusResult(result)) registrationLimiter.recordCreated(request.ip);

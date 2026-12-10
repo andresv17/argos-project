@@ -5184,3 +5184,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — T3817 rama `--feature 023` de compile-contracts (v45)
 - scripts/compile-contracts.sh: rama 023 según el diseño (auth-registration 0.4.0 + error-catalog 0.2.0 APPROVED; valida x-sdd-metadata, info.version = metadata; catálogo 004..020+021+022+023 = 144+13 = 157 códigos sin renombrar, duplicado detiene) y `v45` en los bucles de directorios ajenos. Salida src/generated/v45/ (api/{client,openapi-types}.ts, errors/{error-codes,field-errors}.ts, schemas/{types.ts,validators.cjs,d.cts,d.mts,mjs}, index.ts); v31..v44 y api intactos.
 - Pines de tests actualizados (codegen-drift lista ajena, t3263 regex v44 v45). Gates etapa 1 verdes (ver commit).
+
+## 2026-12-10 keymaker — T3818 (parcial) EmailInUse con catálogo v45
+- email-in-use.ts toma code/title/status/type del ERROR_CATALOG v45 y ProblemDetails v45; las 3 rutas usan `instanceof EmailInUseError`; EMAIL_IN_USE_CODE tipado con ErrorCode v45; comentarios «aún no compila» retirados.
+- DIVERGENCIA (no improvisada): catálogo 0.2.0 detailTemplate «ya esta en uso» (sin tilde) vs texto aprobado/pineado «ya está en uso» (t3801:29, t3803:62), e invariantRef REQ-AUT23-009 vs INV-023-010. Se conservan detail e invariantRef literales; reporto a Morpheus/architect.

@@ -1,32 +1,24 @@
+import { ERROR_CATALOG } from '../../generated/v45/errors/error-codes.ts';
+import type { ProblemDetails } from '../../generated/v45/schemas/types.ts';
+
 /**
  * Correo ya en uso (Feature 023, Bloque A, enmienda E1, [GH:#169]; contrato `auth-registration` 0.2.0 y catalogo 0.2.0 APPROVED por Neo; REQ-AUT23-009, INV-023-010, EDGE-023-019, EDGE-023-020).
  * - Un correo normalizado tiene un solo titular entre `users.email` y `auth_identities.email`; quien lo pide estando en uso recibe 409 `ERR-AUTH23-EMAIL-IN-USE` con el mismo cuerpo siempre.
- * - El error se declara aqui con la forma de `DomainError` (code, status, title, detail, invariantRef, field, `toProblemDetails`) porque `src/generated/` aun no compila la 023 (el script `compile-contracts.sh`
- *   no tiene rama `--feature 023`); al compilarse el catalogo 023 este tipo se sustituye por el generado sin cambiar el contrato HTTP (mismo precedente que `TermsRequiredError`, 021).
- * - Sin revelar el titular: el mensaje es el del catalogo (detailTemplate) y el campo es `email`.
+ * - `code`, `title`, `status` y `type` salen del catalogo compilado `src/generated/v45/` (T3818); `detail` e `invariantRef` conservan el texto aprobado por Neo (con tilde) y la invariante INV-023-010,
+ *   porque el `detailTemplate` del catalogo 0.2.0 dice «esta» sin tilde y su `invariantRef` es REQ-AUT23-009 (divergencia reportada a /architect; el catalogo firmado no se edita).
+ * - Sin revelar el titular: el mensaje es el del catalogo y el campo es `email`.
  *
  * @implements REQ-AUT23-009, INV-023-010, ERR-AUTH23-EMAIL-IN-USE
  */
-
-/** Cuerpo `problem+json` (RFC 9457) de `ERR-AUTH23-EMAIL-IN-USE`. */
-export interface EmailInUseProblemDetails {
-  readonly type: string;
-  readonly code: 'ERR-AUTH23-EMAIL-IN-USE';
-  readonly title: string;
-  readonly status: 409;
-  readonly detail: string;
-  readonly invariantRef: string;
-  readonly field: string | null;
-  readonly instance: string | null;
-}
+const ENTRY = ERROR_CATALOG['ERR-AUTH23-EMAIL-IN-USE'];
 
 /** Texto visible exacto (aprobado por Neo): «El correo seleccionado ya está en uso». */
 export const EMAIL_IN_USE_MESSAGE = 'El correo seleccionado ya está en uso.';
 
 export class EmailInUseError extends Error {
   public readonly code = 'ERR-AUTH23-EMAIL-IN-USE' as const;
-  public readonly title = 'Correo ya en uso';
-  public readonly status = 409 as const;
+  public readonly title = ENTRY.title;
+  public readonly status = ENTRY.status;
   public readonly detail = EMAIL_IN_USE_MESSAGE;
   public readonly invariantRef = 'INV-023-010';
   public readonly field: string | null = 'email';
@@ -37,8 +29,8 @@ export class EmailInUseError extends Error {
     this.name = 'EmailInUseError';
   }
 
-  public toProblemDetails(instance: string | null = null): EmailInUseProblemDetails {
-    return { type: `urn:argos:error:${this.code}`, code: this.code, title: this.title, status: this.status, detail: this.detail, invariantRef: this.invariantRef, field: this.field, instance };
+  public toProblemDetails(instance: string | null = null): ProblemDetails {
+    return { type: ENTRY.type, code: this.code, title: this.title, status: this.status, detail: this.detail, invariantRef: this.invariantRef, field: this.field, instance };
   }
 }
 

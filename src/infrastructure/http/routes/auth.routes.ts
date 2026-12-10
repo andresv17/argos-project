@@ -6,6 +6,7 @@
  * @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED, EDGE-018-014
  */
 
+import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
 import type { FastifyInstance } from 'fastify';
 import { isAccountStatusResult } from '../../../application/use-cases/auth-use-cases.ts';
 import { jsonBody } from '../request-input.ts';
@@ -26,7 +27,7 @@ export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecur
     try {
       result = await useCases.register.execute(jsonBody(request.body));
     } catch (error) {
-      if ((error as { code?: unknown }).code === 'ERR-AUTH23-EMAIL-IN-USE') emailProbeLimiter.recordFailure(request.ip);
+      if (error instanceof EmailInUseError) emailProbeLimiter.recordFailure(request.ip);
       throw error;
     }
     registrationLimiter.recordCreated(request.ip);

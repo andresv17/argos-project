@@ -2,7 +2,7 @@
  * Correos propios de la cuenta en la SPA (Feature 023, Bloque A, E1, T3803; contrato `auth-registration` 0.2.0, `SelfEmailsDelta`; REQ-AUT23-009, REQ-AUT23-011, REQ-AUT23-012).
  * - `readSelfEmails` lee `emails` de la sesión del titular (solo existe si la cuenta tiene un correo de Google); sin él la cuenta muestra solo su correo local.
  * - `resolvePrimaryEmail` replica la función pura del servidor: el elegido si existe y, si falta, el otro.
- * - `setPrimaryEmail` llama `PUT /account/primary-email` por el cliente tipado de la SPA (la ruta aún no está en los tipos generados: la 023 no se compila todavía).
+ * - `setPrimaryEmail` llama `PUT /account/primary-email` por el cliente tipado de la SPA (T3820: cliente tipado `v45`).
  * Sin `localStorage`: el estado vive en la sesión.
  *
  * @implements REQ-AUT23-009, REQ-AUT23-011, REQ-AUT23-012, INV-023-009

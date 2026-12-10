@@ -6,6 +6,7 @@
  * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001
  */
 
+import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
 import type { FastifyInstance } from 'fastify';
 import type { LoginIpRateLimiter } from '../login-rate-limit.ts';
 import { jsonBody } from '../request-input.ts';
@@ -29,7 +30,7 @@ export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSe
     try {
       return reply.header('cache-control', 'no-store').send(await useCases.updateProfile.execute(request.userId, body)); // E3: el perfil propio lleva birthDateSet
     } catch (error) {
-      if (probes && (error as { code?: unknown }).code === 'ERR-AUTH23-EMAIL-IN-USE') emailProbeLimiter.recordFailure(request.ip);
+      if (probes && error instanceof EmailInUseError) emailProbeLimiter.recordFailure(request.ip);
       throw error;
     }
   });
