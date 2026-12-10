@@ -31,9 +31,17 @@ describe('T3521 fecha de nacimiento opcional en Mi cuenta [REQ-AUT23-014, INV-02
     expect(JSON.stringify(saved.json)).not.toMatch(/1990/);
     expect(stored()).toBe('1990-05-20');
 
-    const minor = await api.call('PUT', '/api/account/birth-date', { cookie: session, body: { birthDate: '2030-01-01' }, contract: false });
+    // Fechas relativas al reloj del arnes (no al del sistema): menor = hoy menos 10 anios (pasada); futura = hoy mas 1 anio.
+    const today = api.clock.todayIsoDate();
+    const yearsFromToday = (delta: number) => `${String(Number(today.slice(0, 4)) + delta).padStart(4, '0')}${today.slice(4)}`;
+    const minorDate = yearsFromToday(-10);
+    const futureDate = yearsFromToday(1);
+    const minor = await api.call('PUT', '/api/account/birth-date', { cookie: session, body: { birthDate: minorDate }, contract: false });
     expect(problemOf(minor)).toEqual({ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' });
-    expect(JSON.stringify(minor.json)).not.toMatch(/2030/);
+    expect(JSON.stringify(minor.json)).not.toContain(minorDate);
+    const future = await api.call('PUT', '/api/account/birth-date', { cookie: session, body: { birthDate: futureDate }, contract: false });
+    expect(problemOf(future)).toEqual({ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' });
+    expect(JSON.stringify(future.json)).not.toContain(futureDate);
     expect(stored()).toBe('1990-05-20');
     for (const body of [{}, { birthDate: 5 }, { birthDate: '1990-05-20', extra: 1 }]) expect((await api.call('PUT', '/api/account/birth-date', { cookie: session, body, contract: false })).status).toBe(422);
 

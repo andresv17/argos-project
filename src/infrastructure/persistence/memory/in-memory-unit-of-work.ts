@@ -305,7 +305,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const priorAdultVersion = state.users[index]!.adultNoticeVersion;
       const priorTermsAt = state.users[index]!.termsAcceptedAt; // 021: la aceptacion de T&C solo la fija `insert`
       const priorTermsVersion = state.users[index]!.termsVersion;
-      const priorBirthDate = state.users[index]!.birthDate; // 023: la fecha de nacimiento solo la fija `insert` (INV-023-001)
+      const priorBirthDate = state.users[index]!.birthDate; // 023: la fecha de nacimiento solo la fijan `insert` y `setBirthDate` (INV-023-001)
       const priorPhone = state.users[index]!.phone; // el teléfono (012 #32) solo lo cambia `setPhone`
       const priorPrimary = state.users[index]!.primaryEmailSource; // 023: solo `setPrimaryEmailSource`
       // 023 (REQ-AUT23-009): el correo local nuevo no puede ser el de otra cuenta (índice único users_email_unique)

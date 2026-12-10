@@ -5057,3 +5057,12 @@
 - 2026-12-09 oracle: revalidacion 9c1f923 CUMPLE (0 CRIT/ALTA/MEDIA, 2 BAJA); gates etapa 1 verdes (tsc 0, vitest 327 pass, oraculos 0, trazab 023 CUMPLE). Sin commit/[x].
 - 2026-12-09 keymaker: EMAIL_PROBE_LIMIT tambien en /api/auth/google/username (limitador compartido con registro, solo 409 correo); gates etapa 1 verdes; commit local.
 - 2026-12-10 keymaker: textos legales y scene-notice alineados (H-RAMA-01/02, edad fuera de /admin, plazos 14 d/24 m); gates etapa 1 verdes; commit local.
+- 2026-12-10 architect 023: Enmienda E2 (D23-23): registro sin birthDate (solo adultDeclaration), fecha opcional en Mi cuenta; auth-registration 0.3.0 DRAFT (firma T3813); T3813..T3815; sin src/tests/commit/firmas.
+- 2026-12-10 rama T3806 revalidación 649992a: H-RAMA-01 CERRADA; H-RAMA-02 ABIERTA PARCIAL (MEDIA: scene-notice:53 y privacy:288 afirman no-entrenamiento de Vertex, privacy:169 lo marca pendiente); audit 24 m y copias 14 d verificados en código (sin ALTA); sin src/tests/commit/[x].
+- 2026-12-10 morpheus: T3806 revalidada (plazos OK); MEDIA entrenamiento Vertex a decision Neo; ARBITER 36m a abogado.
+- 2026-12-10 oracle 649992a revalidacion: NO CUMPLE MEDIA-1 (t949:85 falla por scene-notice.ts:53; ordenes Neo textos OK; tsc/oraculos/traza verdes)
+- 2026-12-10 keymaker: T3520 MissingEmailBanner retirado (AccountPage + tests); tsc/oraculos/trazab verdes, vitest 2 fallos preexistentes de scene-notice (649992a); SIN commit, a la espera de decision.
+- 2026-12-10 sati: T3814 prototipos mi-cuenta-fecha.html y registro-sin-fecha.html (+style-fecha.css, 6 capturas); axe 0, overflow 0; pendiente firma Neo; sin commit/[x].
+- 2026-12-10 keymaker: dbb874d (MissingEmailBanner + scene-notice t949/t3241), e8b6ee2 T3515, 61ea7b1 T3518, 7f8cc1d T3521 y T3815 (Mi cuenta fecha opcional) commiteados local; gates etapa 1 verdes; sin push, bump, [x] ni test:gate.
+- 2026-12-10 oracle: dbb874d,e8b6ee2,61ea7b1,7f8cc1d,1e0f1a5 CUMPLE (5 BAJA; MEDIA heredada scene-notice:53 vs privacy:169); T3815 adelantado a T3814 sin firma; gates etapa 1 verdes
+- 2026-12-10 keymaker: limpieza 3 BAJA de /oracle (t3521 menor/futura, google-login, comentario memoria); gates etapa 1 verdes; commit local.

@@ -5154,3 +5154,16 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — textos legales y aviso de escena (D23 Neo, H-RAMA-01/02, edad fuera de /admin, plazos)
 - scene-notice.ts: líneas 88 y 102 (clave operada por Tipi, sin clave propia del usuario) y línea 53 (entrenamiento con matiz «pendiente de validación legal»). privacy-content.ts: quitada la edad en /admin (2 sitios) y plazos de borrado (respaldo 14 d, auditoría 24 meses). terms-content.ts sin cambios (no menciona /admin).
 - t3519 actualizado (sha256 2f03e6f3...), privacy-baseline.html regenerado. Gates etapa 1 verdes: tsc 0; vitest dirigido 58 pass; oracles CUMPLE; traceability 023 CUMPLE. Commit local; sin push, bump, [x] ni registro.
+
+## 2026-12-10 — T3520 retiro de MissingEmailBanner (orden de Neo, D23-08)
+- Retirados `MissingEmailBanner` y su uso en `ProfileSection` (AccountPage.tsx), el `describe` del banner en t3518-registro-ui-023.spec.ts (+ import) y la excepcion `/usando Tipi/` en t3241 (sin otros usos). Campo de correo editable intacto; backend/contratos/registro sin tocar.
+- Gates: tsc 0, oraculos 0 debiles, trazabilidad 023 CUMPLE; vitest dirigido 3039 pass / 2 fail PREEXISTENTES en HEAD 649992a (t3241 barrido «Tipi» en scene-notice.ts:102; t949 REQ-ESC6-028 «no se usan para entrenar»), confirmados con git stash. NO commiteado: gates no verdes; arreglarlos toca texto legal (prohibido).
+
+## 2026-12-10 — Orden de Neo (Opcion A + D23-23): dbb874d, e8b6ee2, 61ea7b1, 7f8cc1d y T3815
+- dbb874d: retiro de MissingEmailBanner + scene-notice.ts: l.53 restaura «tus imágenes no se usan para entrenar los modelos fundacionales de Google» (REQ-ESC6-028) y l.102 «La clave es la del servicio, que la opera por su cuenta, y nunca se te pide una.» (sin «Tipi», t3241). SCENE_NOTICE_VERSION se queda en '3'. Gates etapa 1 verdes.
+- e8b6ee2 (T3515): registro y chooseGoogleUsername rechazan birthDate (422 uniforme); PUT /account/birth-date (SetBirthDateUseCase, users.setBirthDate en memoria/SQLite/PG; migracion 0061/0057 ya existia, NULL); >=18 solo al ingresar; auditoria sin fecha. Gates: tsc 0; vitest unit+integration+security 1000 archivos/13565 pruebas 0 fallos; oraculos 0; trazab 023 CUMPLE.
+- 61ea7b1 (T3518): registro y Google sin campo de fecha (solo checkbox 18+). 7f8cc1d (T3521): suite HTTP t3521 + paridad de repositorios. T3815: seccion «Fecha de nacimiento (opcional)» en Mi cuenta (AccountBirthDate.tsx, birth-date-api.ts); la sesion no trae si hay fecha (contrato 0.3.0 no lo expone): solo se muestra «Fecha registrada» tras guardar en la sesion. Sin push/bump/[x]/test:gate.
+
+## 2026-12-10 keymaker — limpieza BAJA de /oracle (sin cambio de contrato)
+- t3521: caso menor = hoy(reloj del arnes) -10 anios; caso futuro aparte (+1 anio); sigue contract:false (src/generated sin 0.3.0). google-login.ts: quitado 'birthDate' de chooseUsernameFeedback. in-memory-unit-of-work.ts:308 comentario actualizado (insert y setBirthDate).
+- Gates etapa 1 verdes: tsc 0; vitest dirigido 7 archivos 189 pass; oraculos 0 debiles; trazabilidad 023 CUMPLE. Sin test:gate/bump/[x].
