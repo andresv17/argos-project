@@ -142,9 +142,10 @@ describe('T3312 tarjeta «Sugerencias» de Parametros', () => {
     expect(html).toContain('>Activado</b>');
     expect(html).toContain('>Apagar<');
   });
-  it('dos campos de cupos (diario y pendientes) en la tarjeta; el texto de cabecera ya no se edita en Parámetros (vive en la sección Sugerencias)', () => {
+  it('un campo de cupo (diario) en la tarjeta; «pendientes por persona» no tiene fila en el prototipo T3614 (T3618 reabierta); el texto de cabecera ya no se edita en Parámetros (vive en la sección Sugerencias)', () => {
     const html = card();
-    for (const id of ['param-suggestions.daily_limit', 'param-suggestions.pending_cap']) expect(html).toContain(`data-testid="${id}"`);
+    expect(html).toContain('data-testid="param-suggestions.daily_limit"');
+    expect(html).not.toContain('param-suggestions.pending_cap');
     expect(html).not.toContain('param-suggestions.header_text');
     expect(html).toContain('>Sugerencias personales al día</h5>');
     expect(html).toContain('>sugerencias al día<');

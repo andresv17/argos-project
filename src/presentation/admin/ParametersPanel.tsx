@@ -25,6 +25,7 @@ import { LIM_LOADING, LIM_LOAD_ERROR, type LimitKey } from './scene-limits-view.
 import { PromoFieldView, PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { Chips, Disclosure, ROW, ROW_TITLE, SwitchBlock, resetText } from './param-ui.tsx';
+import type { LimitsLoaded } from './scene-limits-api.ts';
 import { fetchParameterCatalog, resetAdministratorsQuota, resetSceneQuota, updateParameter, type ImagesFit, type ParamOutcome, type ParameterKey, type ParameterView } from './parameters-api.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 import {
@@ -55,15 +56,22 @@ const ABSENCE: ParameterKey = 'care.absence_min_inactive_days';
 const PROMO_EDITORS: readonly ParameterKey[] = ['public.stats_threshold', 'public.promo_sources'];
 const EDITORS_5B: readonly ParameterKey[] = ['scene.provider_model', 'scene.provider_driver', 'scene.global_quota_max', 'scene.prompt.blocks'];
 
-export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, self = null }: { readonly viewerId: string | null; readonly onSessionLost: () => void; readonly self?: SelfView | null }): JSX.Element {
+/** Catálogo ya cargado: solo para el render estático de las pruebas (sin jsdom ni red); en producción no se pasa. */
+export interface ParametersPreload {
+  readonly params: readonly ParameterView[];
+  readonly imagesFit: readonly ImagesFit[];
+  readonly limits: LimitsLoaded;
+}
+
+export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, self = null, preload }: { readonly viewerId: string | null; readonly onSessionLost: () => void; readonly self?: SelfView | null; readonly preload?: ParametersPreload }): JSX.Element {
   const onSessionLostRef = useRef(onSessionLostProp);
   onSessionLostRef.current = onSessionLostProp;
   const onSessionLost = useCallback((): void => onSessionLostRef.current(), []);
 
-  const [params, setParams] = useState<readonly ParameterView[]>([]);
-  const [imagesFit, setImagesFit] = useState<readonly ImagesFit[]>([]);
-  const [state, setState] = useState<LoadState>('loading');
-  const [draft, setDraft] = useState('');
+  const [params, setParams] = useState<readonly ParameterView[]>(preload?.params ?? []);
+  const [imagesFit, setImagesFit] = useState<readonly ImagesFit[]>(preload?.imagesFit ?? []);
+  const [state, setState] = useState<LoadState>(preload === undefined ? 'loading' : 'ready');
+  const [draft, setDraft] = useState(preload?.params.find((p) => p.key === ALBUM)?.value ?? '');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +79,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
   // 023 (T3618, REQ-ADM23-009): las seis tarjetas son contraíbles y nacen abiertas; «Expandir todas» y «Contraer todas» las gobiernan a la vez.
   const [closedCards, setClosedCards] = useState<ReadonlySet<string>>(new Set());
   const albumInputRef = useRef<HTMLInputElement>(null);
-  const limits = useSceneLimits(onSessionLost);
+  const limits = useSceneLimits(onSessionLost, preload?.limits);
 
   const load = useCallback(
     async (showLoading: boolean): Promise<void> => {

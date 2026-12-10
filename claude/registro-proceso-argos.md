@@ -5177,3 +5177,7 @@
 - 2026-12-10 oracle: T3618 28c708b CUMPLE CON HALLAZGO (0 CRIT/0 ALTA/1 MEDIA previa/2 BAJA/1 INFO)
 - 2026-12-10 morpheus: oracle 28c708b CUMPLE CON HALLAZGO; T3618 en REVIEW; keymaker corrige test 015.
 - 2026-12-10 keymaker: T3618 BAJA oracle cerrada; test admin-governance-parameter-015 offset at(-23)->at(-25) (test desfasado, backend/contrato intactos); gates etapa 1 verdes.
+- 2026-12-10 morpheus: keymaker 4c1e219 corrige test 015 (at(-23) a at(-25), desfase por claves 023); 26/26; sin push. Commit arrastro cambios ajenos de registro-proceso-argos.md. Verifico con git show.
+- 2026-12-10 morpheus: H-T3618 Escena no sigue prototipo (bloques antiguos y filas mal ordenadas); reabro T3618, rehacer fila por fila.
+- 2026-12-10 architect: borrador admin-parameters 1.15.1 DRAFT (6 claves nuevas por prototipo Parametros); sin firma ni commit; D1-D3 pendientes de Neo.
+- 2026-12-10 keymaker: T3618 reabierta, Parametros fila a fila vs prototipo; test nuevo t3618-parametros-fila-a-fila; Sugerencias sin pending_cap; 6 filas pendientes de clave (1.15.1). Gates etapa 1 CUMPLE.

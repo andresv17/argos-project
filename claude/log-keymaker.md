@@ -5307,3 +5307,10 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Causa: test fijaba `items.at(-23)` para care.absence_min_inactive_days; 2 claves nuevas de 023 posteriores lo desplazaron a at(-25). El contrato 015 no fija posicion absoluta (solo 7->9 claves, extension sin orden). Test desfasado, backend correcto.
 - Cambio: solo tests/integration/api/admin-governance-parameter-015.api.spec.ts (at(-23)->at(-25) y comentario). Sin tocar contratos ni backend.
 - Gates etapa 1: tsc 0; vitest archivo 26/26; verify-oracles CUMPLE (0 debiles); verify-traceability --feature 023 CUMPLE.
+
+## 2026-12-10 keymaker — T3618 reabierta: Parametros fila a fila segun prototipo aprobado
+- Test nuevo tests/unit/presentation/admin/t3618-parametros-fila-a-fila-prototipo-023.spec.ts: extrae del HTML del prototipo los rotulos ordenados por tarjeta (h3, h5, subbloques) y los compara con el DOM de ParametersPanel (render estatico con `preload`, catalogo completo, SUPER_ADMIN). Falla si cambia orden o rotulo.
+- Hallazgo: HEAD ya no pintaba «Plataforma»/«Por persona» en Escena (LIMIT_BLOCKS/SceneLimitsPanel son codigo muerto con tests 017 propios, no borrados). Unica divergencia real: Sugerencias pintaba «Sugerencias pendientes por persona» (suggestions.pending_cap), fila que el prototipo no tiene -> ya no se pinta (clave sigue en catalogo).
+- Pendientes de clave (no inventadas): Escena: «Escenas globales por periodo», «Escenas personales al mes», «Alerta de gasto»; Asistente IA usuario: «Consultas globales al mes»; Sugerencias: «Sugerencias globales al mes», «Sugerencias personales por mes».
+- Cambios de apoyo: prop opcional `preload` en ParametersPanel y useSceneLimits (solo pruebas). t3313 ajustado.
+- Gates: tsc 0; vitest tests/unit/presentation 277 archivos / 3071 pass; verify-oracles CUMPLE (0 debiles); verify-traceability --feature 023 CUMPLE.

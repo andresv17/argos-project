@@ -507,9 +507,9 @@ export function SceneLimitsSection({ viewerId = null, onSessionLost }: { readonl
 }
 
 /** Carga la lista de límites (y su ETag) y la relee tras cada guardado; la usa la tarjeta «Escena» para pintar cada límite como fila plana (T3618). */
-export function useSceneLimits(onSessionLost: () => void): { readonly state: 'loading' | 'ready' | 'error'; readonly loaded: LimitsLoaded | null; readonly reload: () => void } {
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [loaded, setLoaded] = useState<LimitsLoaded | null>(null);
+export function useSceneLimits(onSessionLost: () => void, preload?: LimitsLoaded): { readonly state: 'loading' | 'ready' | 'error'; readonly loaded: LimitsLoaded | null; readonly reload: () => void } {
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>(preload === undefined ? 'loading' : 'ready');
+  const [loaded, setLoaded] = useState<LimitsLoaded | null>(preload ?? null);
   const lost = useRef(onSessionLost);
   lost.current = onSessionLost;
   const load = useCallback(async (): Promise<void> => {

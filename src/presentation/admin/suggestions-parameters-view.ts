@@ -27,7 +27,8 @@ export const SUGGESTIONS_FIELD = {
 /** El texto de cabecera ya no se edita en Parámetros: vive en la sección «Sugerencias» junto a la foto y los operadores (orden de Neo, #34). La clave sigue en el catálogo de la API. */
 /** Unidad junto al campo (prototipo T3614). */
 export const SUGGESTIONS_UNIT: Readonly<Record<string, string>> = { 'suggestions.daily_limit': 'sugerencias al día', 'suggestions.pending_cap': 'sugerencias' };
-export const SUGGESTIONS_FIELD_KEYS = (Object.keys(SUGGESTIONS_FIELD) as ReadonlyArray<keyof typeof SUGGESTIONS_FIELD>).filter((k) => k !== 'suggestions.header_text');
+/** Filas de la tarjeta, según el prototipo aprobado (T3618 reabierta): `suggestions.pending_cap` NO tiene fila en el prototipo y no se pinta (la clave sigue en el catálogo de la API); el texto de cabecera vive en «Cabecera y operadores». */
+export const SUGGESTIONS_FIELD_KEYS = (Object.keys(SUGGESTIONS_FIELD) as ReadonlyArray<keyof typeof SUGGESTIONS_FIELD>).filter((k) => k !== 'suggestions.header_text' && k !== 'suggestions.pending_cap');
 
 const INTEGER = /^[1-9][0-9]{0,3}$/;
 // eslint-disable-next-line no-control-regex
