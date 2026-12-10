@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ArgosDeterministicErrorCatalogIncremental023",
   "x-sdd-metadata": {
-    "version": "0.2.0",
-    "status": "APPROVED",
-    "approval": "0.2.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3799",
-    "previous_approval": "0.1.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3512",
-    "supersedes": "0.1.0",
+    "version": "0.2.1",
+    "status": "DRAFT",
+    "approval": null,
+    "previous_approval": "0.2.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3799",
+    "supersedes": "0.2.0",
     "change_type": "MINOR",
     "extends": "catalogos de 001..022 (sin editar)",
-    "change_note": "0.2.0 APPROVED por firma de Neo el 2026-12-10 (T3799; Architect 2026-12-10, enmienda E1 por decisiones firmadas de Neo M-1 y M-2): se anaden ERR-AUTH23-EMAIL-IN-USE (409) y ERR-AUTH23-EMAIL-NOT-VERIFIED (409); los 11 codigos de 0.1.0 no cambian. Version 0.2.0 firmada por Neo (T3799). El estado lo fija solo Neo.",
+    "change_note": "0.2.1 DRAFT (Architect 2026-12-10, orden de Neo en Logos, opcion a): ERR-AUTH23-EMAIL-IN-USE corrige la tilde de detailTemplate (\"El correo seleccionado ya está en uso.\") y su trazabilidad pasa de REQ-AUT23-009 a INV-023-010; el resto de codigos no cambia. 0.2.0 APPROVED sigue vigente hasta la firma de Neo (T3823). El estado lo fija solo Neo.",
     "traceability": ["REQ-CUP23-001", "REQ-ADM23-001", "REQ-USR23-009", "REQ-INV23-009", "REQ-FOT23-002", "REQ-AUT23-009", "REQ-AUT23-010"]
   },
   "errors": [
@@ -25,7 +25,7 @@
     { "code": "ERR-FOT23-UNSUPPORTED-TYPE", "http_status": 415, "title": "Formato no admitido", "detailTemplate": "El formato de la foto no es admitido.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-002"] },
     { "code": "ERR-FOT23-DAILY-LIMIT", "http_status": 429, "title": "Limite diario de fotos", "detailTemplate": "Alcanzaste el limite diario de fotos.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-005"] }
     ,
-    { "code": "ERR-AUTH23-EMAIL-IN-USE", "http_status": 409, "title": "Correo ya en uso", "detailTemplate": "El correo seleccionado ya esta en uso.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-AUT23-009"] },
+    { "code": "ERR-AUTH23-EMAIL-IN-USE", "http_status": 409, "title": "Correo ya en uso", "detailTemplate": "El correo seleccionado ya está en uso.", "surface": "HTTP", "retryable": false, "traceability": ["INV-023-010"] },
     { "code": "ERR-AUTH23-EMAIL-NOT-VERIFIED", "http_status": 409, "title": "Correo sin verificar", "detailTemplate": "El correo de la cuenta aun no esta verificado.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-AUT23-010"] }
   ]
 }

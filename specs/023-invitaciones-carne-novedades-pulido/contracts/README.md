@@ -10,7 +10,7 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | `openapi/email-invitations-0.1.0.openapi.yaml` | DRAFT | #76 | enviar, listar, reenviar, revocar, validar token | T3622 |
 | `openapi/emergency-finder-contact-0.1.0.openapi.yaml` | DRAFT | #141 | contacto del lector, listado para dueños, tipo `QR_CONTACT_LEFT` | T3652 |
 | `openapi/care-action-photo-0.1.0.openapi.yaml` | DRAFT | #112 | foto de acción de cuidado (cuenta y enlace temporal) | T3692 |
-| `errors/error-catalog.json` | **APPROVED 0.2.0** (firmado por Neo 2026-12-10, T3799) | varios | 13 códigos `ERR-*` nuevos (E1 añade `ERR-AUTH23-EMAIL-IN-USE` y `ERR-AUTH23-EMAIL-NOT-VERIFIED`) | T3512 (0.1.0), **T3799 (0.2.0)** |
+| `errors/error-catalog.json` | **0.2.1 DRAFT** (tilde en `ERR-AUTH23-EMAIL-IN-USE` e `INV-023-010`; firma pendiente: T3823); **0.2.0 APPROVED vigente** hasta esa firma (T3799) | varios | 13 códigos `ERR-*` nuevos (E1 añade `ERR-AUTH23-EMAIL-IN-USE` y `ERR-AUTH23-EMAIL-NOT-VERIFIED`) | T3512 (0.1.0), **T3799 (0.2.0)**, T3823 (0.2.1, pendiente) |
 
 Re-firmados por Neo (enmienda E1, T3799): `auth-registration` 0.2.0 y `errors/error-catalog.json` 0.2.0 (`APPROVED`). Los demás contratos siguen `DRAFT`.
 
