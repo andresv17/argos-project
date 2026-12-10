@@ -1856,3 +1856,43 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 - `age_years_at_exit` retirado de spec.md (D23-05 a) y data-model.md (`user_existence_trace`); no estaba en admin-users-0.1.0 ni tasks.md. Persiste en research.md (líneas ~79-95, T3573): no tocado, pendiente de decisión.
 - tasks.md T3578: nota con la referencia a la enmienda; ningún `[ ]` cambiado. YAML parsea (ruby); verify-traceability --feature 023 = 0.
 - 2026-12-10 architect: governance-0.4.0 inline GovernanceStepUpGrant; research.md sin age_years_at_exit; T3573 ya sin edad (D23-23). Sin commit.
+
+## 2026-12-10 — admin-users 0.1.1 DRAFT (tras informe keymaker bcef8a0)
+- Creado `specs/023-.../contracts/openapi/admin-users-0.1.1.openapi.yaml` (DRAFT, approval null, amends 0.1.0): +userRef, +locked en AdminUserSummary; 403 de rol = ERR-ADM11-ROLE-NOT-AUTHORIZED; roles OPERATIONS/SUPER_ONLY; 409 unlock = ERR-ADM11-INVALID-TRANSITION (sin código nuevo, la spec no lo exige).
+- Creado `contracts/decisiones-admin-users-0.1.1.md`: D-1 «ADMIN» inexistente en roles reales (= OPERATOR), D-2 cambio forzado de clave (flag + sesión restringida, enmienda de auth aparte), D-3 firma. YAML ok (ruby); verify-traceability --feature 023 ver registro. Sin commit.
+## 2026-12-10 — T3583 fix ALTA documental `deleted_at` -> `removed_at`
+- spec.md:59 (D23-05 a), data-model.md:21 y :23, research.md:86-87 corregidos a `removed_at` (alineado con migraciones 0059/0063 y guardia T542). Sin tocar contratos, src/ ni tests/.
+- grep deleted_at en specs/023 = 0 resultados; verify-traceability --feature 023 exit 0. Sin commit.
+
+## 2026-12-10 — Enmiendas DRAFT D-2 y step-up reset_password (ordenes de Neo via Logos)
+- Creados `auth-registration-0.5.0.openapi.yaml` (loginLocal 200 + passwordChangeRequired, POST /account/password/temporary, sesion restringida 24 h, 403 ERR-ACC-FORBIDDEN) y `admin-governance-0.4.1.openapi.yaml` (+reset_password). Ambos DRAFT approval null; 0.4.0 APPROVED sin editar.
+- spec D23-11: nota ADMIN = OPERATOR (D-1). tasks T3578/T3579/T3580: notas de dependencia, sin cambiar [ ]/[x]. README anotado. YAML ok; traceability 023 ver registro. Sin commit.
+
+## 2026-12-10 — admin-users 0.1.2 DRAFT (step-up del reset de clave) + tareas de firma
+- Creado `contracts/openapi/admin-users-0.1.2.openapi.yaml` (DRAFT, approval null, amenda 0.1.1 APPROVED): `adminResetUserPassword` exige `stepUpGrantId` (accion `reset_password` de governance 0.4.1); +403 generico y +429; respuesta 200/409 igual. YAML ok (ruby).
+- tasks.md: nuevas T3825 (firma auth-registration 0.5.0), T3826 (governance 0.4.1), T3827 (admin-users 0.1.2), `[ ]`, al final del bloque C; README anotado. verify-traceability --feature 023 ver registro. Sin commit, sin firma.
+
+## 2026-12-10 — data-model: columnas de clave temporal (H-RAMA-T3579-01)
+- data-model.md: nueva seccion `users.must_change_password` y `temporary_password_issued_at` (SQLite 0064 / PG 0060, TTL 24 h). Verificado contra migraciones.
+- Discrepancia D23-10 «de un solo uso» vs codigo (login repetible en 24 h): spec NO cambiada, reportada a Morpheus/Neo. Sin commit.
+
+## 2026-12-10 — D23-10 enmendada (orden de Neo, opción 2b)
+- spec.md D23-10 y tasks.md T3579: «de un solo uso» -> «válida hasta completar el cambio obligatorio o caducar a las 24 h, mostrada una vez». data-model.md ya coherente. Sin `[ ]`/`[x]` tocados, sin commit. Quedan «un solo uso» solo en tokens/grants no relacionados y en contratos (no tocados).
+
+## 2026-12-10 — error-catalog 0.2.2 DRAFT («hora local», orden de Neo via Logos)
+- Creado `contracts/errors/error-catalog-0.2.2.json` (DRAFT, approval null, amenda 0.2.1): `errors` identico; nuevo `textOverrides` con 4 plantillas (AI-QUOTA detail l.363 + global, SUG-DAILY-LIMIT l.1293, VET-QUOTA l.1341 de v45) «hora de Bogota» -> «hora local». Originales en OpenAPI 022 APPROVED (no editadas).
+- Aviso keymaker: el compilador prohibe duplicados; requiere soporte de `textOverrides` tras firma. America/Bogota (error-codes.ts:520, nota 012) no tocado. README anotado. Sin commit.
+
+## 2026-12-10 — Análisis de impacto Parámetros rediseñado (decisiones A-F de Neo), solo borradores
+- Creado `contracts/openapi/admin-parameters-1.15.0.openapi.yaml` DRAFT (approval null; reinicio admin a todos los SUPER_ADMIN, `ai.global_quota_*`, `ai.vet.link_total_cap`, defecto vet diario 5) y `specs/023-.../bloque-d-replanificacion.md` (9 tareas nuevas T3613-T3619 y T3828-T3829; retira T3605/T3606/T3609; reemplaza T3603/T3604).
+- Código: vet cuenta por token/día (`shared-assistant-use-cases.ts:60,132`), sin tope de vida; global del asistente solo diario (`ai-assistant-use-cases.ts:235-238`, `ai.global_daily_cap`); reinicio general = todas las personas (`admin-quota-reset-use-cases.ts:43`). YAML ok; sin src/tests/commit/firma.
+
+## 2026-12-10 — Decisiones de Parámetros cerradas por Neo -> spec/data-model/replanificación
+- spec.md: creada D23-25 (a-e) y REQ-ADM23-009..013; ajustadas D23-09, D23-11, D23-18 y REQ-ADM23-001..006 y 008. data-model.md: sección «Parámetros rediseñado» (contador de vida del enlace, período del asistente, migración de `ai.global_daily_cap`).
+- bloque-d-replanificacion.md §5: orden T3613 > T3828 > T3829 > T3614 > T3619 > T3615/16/17 > T3618 > T3610-12. Contratos DRAFT sin firma, tasks.md intacto, sin commit; verify-traceability --feature 023 exit 0.
+- 2026-12-10 [architect] tasks.md bloque D: añadidas T3613-T3619 ([ ]) y nota «retirada por replanificación» en T3605/T3606/T3609; mapeo REQ-ADM23-009→T3618, 010→T3617, 011→T3615, 012→T3616, 013→T3618. Sin cambios de estado.
+- verify-traceability --feature 023 sale 0 (147/147); [x] sin cambios (22). Nada firmado ni commiteado.
+
+## 2026-12-10 — error-catalog 0.2.3 DRAFT + tareas T3828/T3829 (orden de Neo)
+- Creado `contracts/errors/error-catalog-0.2.3.json` (DRAFT, approval null, amenda 0.2.2): +`ERR-VET-LINK-CAP-REACHED` 429 («Este enlace ya llegó a su límite de consultas.»); sin colisión en v45 ni specs 004-022. README anota 0.2.3 y admin-parameters 1.15.0 como DRAFT.
+- tasks.md: añadidas T3828 y T3829 ([ ], Agente Neo, Dep T3613 y T3615) tras T3619; [x]=22 sin cambio; verify-traceability 023 exit 0. Nada firmado ni commiteado.

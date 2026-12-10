@@ -333,3 +333,20 @@ MEDIA-1 CERRADA: contentTypeOf por metadatos, 404=null, error saneado; prueba fa
 - Solo lectura, analisis estatico (sin Semgrep). Alcance: registro sin fecha + 409 correo con EMAIL_PROBE_LIMIT, PUT /account/birth-date, birthDateSet en SelfEmails, ruta Google chooseUsername.
 - Conformes: rejectBirthDateAtSignup antes de toda consulta (birth-date.ts:78; auth-use-cases.ts:133; google-auth-use-cases.ts:290); limitador de sondeos en registro y Google (auth.routes.ts:24-30; google-auth.routes.ts:110-116); PUT con sesion+CSRF global+no-store, cuerpo cerrado, 422 uniforme (account.routes.ts:29; birth-date.ts:91-98); auditoria sin birthDate (audit-support.ts:53-56); birthDateSet es solo booleano (self-emails.ts:20), sin inferencia de fecha ni edad.
 - Hallazgos: 0 CRIT, 0 ALTA, 0 MEDIA, 2 BAJA (PATCH profile/PUT primary-email/PUT birth-date sin limitador; limitador en memoria por instancia), 4 INFO. Sin cambios en src/ ni tests/, sin commit, sin [x].
+
+## 2026-12-10 — T3582 auditoria de seguridad Bloque C (4a6fe9f, bcef8a0) — /trinity
+- Solo lectura. Semgrep p/default (--metrics=off) sobre routes/ y casos de uso admin-users: 0 hallazgos del bloque (1 ajeno: dev-media.routes.ts:37, preexistente).
+- Conformes: baja con step-up ligado a (admin, users.id, accion, sesion) de un solo uso, 429 antes de reverificar, raiz obligatoria, doble confirmacion, auditoria con HMAC y motivo cerrado; referencias INACTIVE = id de traza (sin IDOR); username ASCII (sin colisiones por acentos).
+- Hallazgos: 0 CRIT, 0 ALTA, 1 MEDIA (password-reset sin step-up ni limitador, SUPER_ADMIN delegado toma cualquier cuenta), 3 BAJA, 3 INFO. Sin cambios en src/tests, sin commit.
+
+## 2026-12-10 — Reverificacion MEDIA-1 y B-1 (HEAD 828ab84) — /trinity
+- Solo lectura. CERRADOS en codigo: limited() (admin-users.routes.ts:31-37) corre tras gate(true) (sesion, origen) y antes del efecto; cuenta todo intento (consume antes del caso de uso) y aplica a password-reset, sessions/revoke, unlock y quota/reset (lineas 45-57); cupo 10/15 min (feature-023-limits.ts:8). Prueba 429+Retry-After en intento 11 por accion y aislamiento por cubo (t3589 spec).
+- Sin bypass por userRef (no esta en la clave, admin-governance-rate-limit.ts:36). Residual BAJA: la clave incluye IP, un admin con sesion valida que rote IP obtiene cubo nuevo; limitador en memoria por instancia. Abierto (decision de Neo): step-up de password-reset. Sin cambios en src/tests, sin commit.
+
+## 2026-12-10 — Cierre Bloque C: auditoria T3579 (05f0e76, 7b94724) — /trinity
+- Solo lectura. Semgrep p/default (--metrics=off) sobre rutas, guarda de sesion, casos de uso y web tocados: 0 hallazgos. La restriccion vive en authenticate por userId (no por sesion): ninguna ruta con requireSession(DENY) la salta; /auth/me da 403; notifications usa authenticate por defecto (DENY). Grant reset_password de un solo uso (claim ligado a admin, users.id, accion, sesion), limitador 429 antes, raiz obligatoria, no-store.
+- Hallazgos: 0 CRIT, 0 ALTA, 0 MEDIA, 3 BAJA (sin limitador en changeTemporaryPassword; cuenta Google+clave queda sin acceso tras 24 h con marca vencida; 409 GOOGLE-ONLY revela metodo de acceso a raiz), 3 INFO. No bloquea el cierre. Sin cambios en src/tests, sin commit.
+
+## 2026-12-10 — T3611 revision de seguridad Bloque D (94c62fd, ea51d7b, 0df2ccc, 69b8832, 5fb0eeb) — /trinity
+- Solo lectura. Semgrep p/default (--metrics=off) sobre rutas, casos de uso, repos y migraciones tocadas: 0 hallazgos. Conformes: reinicio ai/suggestions SUPER_ONLY en registro + assertSuperAdmin; resetOwner solo scope OWNER (GLOBAL intacto); tope por enlace atomico (UPDATE ... count<max), ligado a share_links.id resuelto por token; tabla solo entero, CASCADE, sin IP ni texto; auditoria sin ids.
+- Hallazgos: 0 CRIT, 0 ALTA, 2 MEDIA (scene-quota/reset OPERATIONS: OPERATOR reinicia su cuota y la de la raiz, admin.routes.ts:213, admin-role-registry.ts:58; sin limitador por accion en los 3 reinicios), 2 BAJA, 3 INFO. Sin cambios en src/tests, sin commit.

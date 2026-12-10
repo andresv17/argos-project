@@ -1760,3 +1760,44 @@ e6e9fe4 CUMPLE; fc75d30 CUMPLE. 0 CRIT/ALTA/MEDIA; 1 BAJA. Sin test:gate, sin co
 - (1) compile --feature 023 re-ejecutado: `git status src/generated` limpio (determinista); (2) diff src/generated/api vacio, el diff de fc75d30 en src/generated toca solo v45; (3) unico cambio v45/api/openapi-types.ts (+181/-1; el -1 es el @implements de auth, ampliado): rutas /assistant/status, /admin/ai/quota/reset, /admin/suggestions/quota/reset y esquemas AssistantStatusDelta, ConfirmBody, AdminParameterKeyDelta="ai.owner.monthly_quota"; (4) FILES23 (compile-contracts.sh:2354) = auth-registration (0.4.0 en archivo 0.1.0), ai-assistant-0.5.1, admin-parameters-1.14.0; 0.5.0 y ai-assistant.openapi (0.1.0) no entran en v45; (5) TODO retirados correctos: ai-assistant-use-cases.ts AssistantStatus = componentsV45 AssistantStatusDelta; assistant-api.ts AssistantStatusData = Omit<AssistantStatusDelta,'limits'> (limits ensanchado a number, justificado: constantes 500/512/6).
 - e6e9fe4: tasks.md T3824 [x] con "Firmado por Neo 2026-12-10" y x-sdd-status APPROVED con approval de Neo en el YAML; coherente con el pedido de Neo, no lo audito como firma de agente.
 - BAJA-1 src/presentation/admin/parameters-api.ts:8 PARAMETER_KEYS conserva TODO(T3534 compile) y la lista local (incl. 'ai.owner.monthly_quota'); AdminParameterKeyDelta de v45 es solo el delta (1 clave), no el catalogo completo, asi que no puede reemplazar la lista; riesgo drift menor. No bloquea el cierre; resolver al reformular el TODO o derivar en una tarea posterior.
+
+## 2026-12-10 oracle — validacion 4a6fe9f (datos T3573/T3574/T3586/T3809) y bcef8a0 (API+UI T3575-T3578, T3580; T3579 parcial), etapa 1
+4a6fe9f CUMPLE CON HALLAZGOS (BAJA/INFO); bcef8a0 CUMPLE CON HALLAZGOS (1 ALTA = T3579 sin cambio forzado, 3 MEDIA). 0 CRIT. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3573,t3575,t3578,t3580,t3519,t1846,t1841,t2078,t2667,t2538,schema-parity,account-deletion) 15 archivos 216 pass 1 skip 0 fallos; oraculos 1163 0 debiles; pureza 0; trazabilidad 023 CUMPLE (23/156 trazados en codigo, informativo). PostgreSQL (0059, repos) sin verificar en vivo: pendiente, no fallo.
+- ALTA-1 T3579 sin cambio forzado (admin-users-use-cases.ts:~268); MEDIA-1 userRef fuera de AdminUserSummary (contrato additionalProperties:false) y sin indicador de bloqueada (prototipo usuarios.html:111); MEDIA-2 403 de rol ERR-ADM11-ROLE-NOT-AUTHORIZED vs ERR-ACC-FORBIDDEN y 409 desbloqueo con ERR-ADM11-INVALID-TRANSITION; MEDIA-3 T3577 SCENES sin prueba y no-op silencioso si sceneQuotaKey indefinido, SUGGESTIONS solo con contador. BAJA: removed_at vs deleted_at (data-model.md:21,23). INFO: Co-Authored-By Sonnet 5.5.
+
+## 2026-12-10 oracle — revalidacion corta d914ef7 (removed_at) y 828ab84 (limite 429, SCENES explicito, purga), etapa 1
+d914ef7 CUMPLE; 828ab84 CUMPLE (MEDIA-4 RESUELTA). 0 CRIT/ALTA/MEDIA; 1 BAJA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 18 archivos 224 pass 9 skip 0 fallos; oraculos 1164 0 debiles; pureza 0; trazabilidad 023 CUMPLE; grep deleted_at en specs/023 = 0. Pruebas t3589 fuertes (SCENES 2 filas->0 y la ajena intacta; sin clave 500 + 0 auditorias; SUGGESTIONS 2->0->1; 429 + Retry-After en 4 acciones, cubo por accion). BAJA-1: el console.error de purga (user-existence-trace-maintenance.ts:13-15) no tiene prueba; solo error.name, sin PII.
+
+## 2026-12-10 oracle — revalidacion corta a552b70 (locked) y cee4c60 (Politica 10), etapa 1
+a552b70 CUMPLE CON HALLAZGO (1 BAJA); cee4c60 CUMPLE (1 INFO). 0 CRIT/ALTA/MEDIA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 6 archivos 59 pass 0 fallos; oraculos 1164 0 debiles; pureza 0; trazabilidad 023 CUMPLE. locked boolean solo ACTIVE via isLockedOut (admin-users-use-cases.ts:132, igual que :262), listado y detalle; 409 ERR-ADM11-INVALID-TRANSITION. Fixture legal-013: diff = solo las 2 frases de 10. BAJA: t3580 solo ajusta fixture locked:false, ningun test asevera boton Desbloquear oculto/visible. INFO: PITR 6 h (rama sin verificar) vs "14 dias" del texto; spec D23-05 no cita copias.
+
+## 2026-12-10 oracle — validacion 05f0e76 (T3579 clave temporal + step-up reset_password), etapa 1
+05f0e76 CUMPLE. 0 CRIT/ALTA/MEDIA; 0 BAJA; 2 INFO. Sin test:gate, sin commit, sin [x]. Contratos 0.5.0/0.4.1/0.1.2 APPROVED cotejados.
+- Gates: tsc 0; vitest dirigido 3 archivos 36 pass 0 fallos (t3579 13); oraculos 1165 0 debiles; pureza 0; trazabilidad 023 CUMPLE. PG 0060 no ejecutada en vivo (pendiente, no fallo); SQLite 0064 y PG 0060 aditivas, SMALLINT/INTEGER con CHECK 0/1.
+- Guarda: auth-use-cases.ts AuthenticateRequestUseCase (403 si restriccion XOR REQUIRE; 401 si vencida); todas las rutas pasan por ella (requireSession DENY por omision, notifications sin opcion = DENY); admin usa sesion propia. INFO-1 sin prueba directa de que la clave nueva no queda en auditoria (recordAudit solo guarda hash de estado). INFO-2 el no-quemado de un grant ajeno se prueba en sentido reset->deactivate (t3579:68), no deactivate->reset.
+
+## 2026-12-10 oracle — validacion c5f022d (compilador REEMPLAZA + v45), 7b94724 (pantalla clave temporal T3579), 0b9e1c3 (bitacora), etapa 1
+c5f022d CUMPLE (relajamiento aceptable, endurecer); 7b94724 CUMPLE CON HALLAZGOS (BAJA); 0b9e1c3 CUMPLE. 0 CRIT/ALTA/MEDIA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 3 archivos 30 pass 0 fallos; oraculos 1167 0 debiles; pureza 0; trazabilidad 023 CUMPLE. compile --feature 023 re-ejecutado: git status src/generated limpio (determinista), diff src/generated/api vacio.
+- BAJA-1 compile-contracts.sh:2405 relajamiento /admin/ 4xx acepta descripcion vacia; BAJA-2 copy «Tipi» vs «ARGOS» del prototipo (guarda t2618-base-global-019:93); BAJA-3 422 SAME heuristico; INFO clearedSession no limpia passwordChangeRequired.
+
+## 2026-12-10 oracle — revalidacion 7e91e43 (Politica caducidad clave temporal) y c07e4ae (retireExpiredTemporaryPassword), etapa 1
+7e91e43 CUMPLE; c07e4ae CUMPLE CON HALLAZGO (1 BAJA, 1 INFO). 0 CRIT/ALTA/MEDIA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 3 archivos 21 pass 0 fallos (t2651* no existe); oraculos 1168 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Fixture legal-013: diff = solo la frase nueva; huella t3519 actualizada. Frase = D23-10 enmendada (24 h, cambio obligatorio).
+- Cambio de acceso seguro: login local 401 (hasPassword + hasher no parsea centinela, auth-use-cases.ts:194); sin ruta de reactivacion (ChangePassword exige verify, link exige hasPassword, admin reset da ERR-USR23-GOOGLE-ONLY admin-users-use-cases.ts:284); BAJA: sesion restringida previa pasa a normal al limpiar la marca (google-auth-use-cases.ts:153).
+
+## 2026-12-10 oracle — revalidacion corta bb27d98 (revoca sesiones restringidas previas en login Google con marca vencida), etapa 1
+bb27d98 CUMPLE. 0 hallazgos. Cierra la BAJA de c07e4ae. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest t3579 4 pass 0 fallos; oraculos 1168 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Revocacion google-auth-use-cases.ts:254 dentro de runInTransaction (:217), solo si sessionAccount !== account, por userId excluyendo el hash de la sesion Google; prueba (d) t3579:76-90 asevera revokedAt exacto, 401 de la previa y userId de la nueva.
+
+## 2026-12-10 oracle — revalidacion corta bcc01db (vaciado solo SUPER_ADMIN) y 6537586 (inventario T3607, solo docs), etapa 1
+CUMPLE, 0 hallazgos. SuggestionsCleanup solo con canSeeAdministrators(self) (SuggestionsPanel.tsx:462); self de AdminPortal (mismo origen que otras secciones); sin cambios en contratos/generated/servidor.
+- Gates: tsc 0; t3313 20 pass; oraculos 1168 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Sin test:gate, commit ni [x].
+
+## 2026-12-10 oracle — validacion Bloque D (94c62fd T3615, ea51d7b T3616, 0df2ccc T3617, 69b8832 T3619, 5fb0eeb T3618 PARCIAL, 78b7f40 v45), etapa 1
+94c62fd/ea51d7b/69b8832/78b7f40 CUMPLE; 0df2ccc CUMPLE CON HALLAZGO (MEDIA: scene-quota/reset sigue OPERATIONS, admin-role-registry.ts:58); 5fb0eeb PARCIAL. Sin test:gate, commit ni [x].
+- Gates: tsc 0; vitest dirigido 9 archivos 71 pass 1 skip 1 fallo (t2538 password-reset 403, previo, ajeno a Bloque D); oraculos 1175 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Cobro vet: consumeLinkTotal atomico (UPDATE count<max), rechazadas cuentan, 503 devuelve unidad.
+- T3618 falta: rotulos campo por campo y campos sin clave en contrato; reinicio de Escena queda en ruta existente (OPERATIONS, solo oculto en UI).

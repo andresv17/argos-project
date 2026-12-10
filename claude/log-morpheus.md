@@ -5330,3 +5330,7 @@
 ## 2026-12-10 — NEO confirma: 1) reset de cuota de administradores reinicia a todos los SUPER_ADMIN a la vez, reemplaza reinicio por persona; 2) tope de 10 por enlace es de vida del enlace; 3) limpieza de bandeja en Parametros con regla SUPER_ADMIN. D: 5 al dia y 10 por enlace son defaults ajustables.
 
 ## 2026-12-10 — NEO recuerda: fotos por defecto de Sugerencias ya listas: public/suggestions/ (header.jpeg cabecera; mara, mota, munchies, pancho = operadores) y FotosSugerencias/ (EquipoCompleto y Equipo<Nombre>). Deben quedar como defaults en la implementacion de cabecera y operadores; no mostrar en capturas. Quitar etiqueta AJUSTABLE de los campos del prototipo.
+
+## 2026-12-10 — NEO aprueba prototipo Parametros: zona Cabecera y operadores confirmada; T3614 [x] (commit).
+
+## 2026-12-10 — Morpheus: CIERRE de sesion (orden de Neo). HEAD 5fb0eeb en 023 (110 sobre origin/main, sin push). A, B y C cerrados; D con T3615-3617 y 3619 validados, T3618 parcial; 6 decisiones pendientes de Neo. Logos OFF. Handover claude/handover-morpheus-2026-12-10.md actualizado.
