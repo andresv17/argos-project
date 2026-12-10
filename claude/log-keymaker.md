@@ -5252,3 +5252,10 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — correcciones locales Bloque C (trinity MEDIA-1/B-1, oracle MEDIA-4, rama BAJA-1)
 - Limitador 429 (cupo de la baja, 10/15 min) en password-reset, sessions/revoke, unlock y quota/reset: 4 scopes propios `USER_*` en AdminGovernanceRateLimiter, instancia compartida desde app.ts, consumo tras sesión/origen y antes del efecto. Sin step-up (decisión de Neo).
 - Cuotas: SCENES ya no es no-op silencioso sin `sceneQuotaKey` (Error -> 500, sin auditoría); pruebas nuevas t3589 (SCENES borra la clave de la persona, SUGGESTIONS con filas vivas y línea base, 429 por acción). purgeUserExistenceTrace ahora registra console.error con solo el nombre del error; reintento intacto.
+
+## 2026-12-10 keymaker — locked (contrato 0.1.1) y Politica de Datos 10
+- `locked` (solo ACTIVE, isLockedOut) en viewOf/AdminUserView, parseUserItem y UsersPanel: «Desbloquear» solo si locked; tras desbloquear se actualiza el item. El 409 ya usaba ERR-ADM11-INVALID-TRANSITION (0.1.1). Prueba nueva en t3575; t3580 ajustada.
+- Politica §10: respaldos de 14 dias (volcados, PITR, scripts de migracion) para la traza y nombre reservado en claro 36 meses; fixture privacy-baseline y huella t3519 regeneradas. Commits: cee4c60 a552b70 
+
+## 2026-12-10 keymaker — BAJA oracle t3580 (boton Desbloquear segun locked)
+- Prueba nueva en t3580: UserDetail con locked true/false (via parseUserPage) afirma presencia/ausencia de «Desbloquear cuenta». Unico cambio en src: `export` de UserDetail (sin cambio de comportamiento). Mutacion (`locked || true`) hizo fallar la prueba; revertida.

@@ -5125,3 +5125,11 @@
 - 2026-12-10 morpheus: consolidado auditorias Bloque C; fixes locales a keymaker/architect; decisiones a Neo en paquete Logos.
 - 2026-12-10 architect: T3583 ALTA documental corregida, deleted_at -> removed_at en spec/data-model/research 023; traceability 023 ok; sin commit.
 - 2026-12-10 keymaker: correcciones locales Bloque C (429 en 4 acciones de usuarios, SCENES falla explicito, pruebas de cuotas t3589, log en purga de traza); sin contratos, sin [x].
+- 2026-12-10 trinity: MEDIA-1 y B-1 cerrados en 828ab84 (429 en 4 acciones, sin bypass por userRef); abierto: step-up de password-reset (Neo); BAJA: clave incluye IP.
+- 2026-12-10 oracle: revalidacion corta d914ef7 y 828ab84 CUMPLE (MEDIA-4 resuelta, 1 BAJA sin prueba del log de purga); gates etapa 1 verdes.
+- 2026-12-10 morpheus: Bloque C sin hallazgos CRIT/ALTA/MEDIA de código; pendientes decisiones Neo (T3579, 0.1.1, step-up, Politica 10). Escalo por Logos.
+- 2026-12-10 architect: DRAFT auth-registration 0.5.0 (cambio forzado clave) y admin-governance 0.4.1 (reset_password); D-1 anotado en spec; notas en T3578-T3580; pendientes firma Neo; sin commit.
+- 2026-12-10 architect: admin-users 0.1.2 DRAFT (step-up reset_password) + T3825/T3826/T3827 [CONTRACT] firma Neo; README anotado; sin commit.
+- 2026-12-10 keymaker: locked 0.1.1 en API/UI y Politica de Datos §10 (respaldos 14 dias, nombre en claro); commits locales cee4c60 a552b70 ; gates etapa 1 verdes; sin [x].
+- 2026-12-10 oracle: revalidacion a552b70 CUMPLE (BAJA t3580 sin asercion del boton), cee4c60 CUMPLE; gates etapa 1 verdes; 0 CRIT/ALTA/MEDIA.
+- 2026-12-10 keymaker: BAJA oracle cerrada; t3580 afirma «Desbloquear cuenta» solo con locked (mutacion detectada); export de UserDetail; gates etapa 1 verdes; sin [x].

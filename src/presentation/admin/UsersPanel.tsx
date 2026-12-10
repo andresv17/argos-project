@@ -232,7 +232,7 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
   );
 }
 
-function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }: { readonly item: UserItem; readonly canAct: boolean; readonly onSessionLost: () => void; readonly onChanged: (next: UserItem) => void; readonly onRemoved: () => void }): JSX.Element {
+export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }: { readonly item: UserItem; readonly canAct: boolean; readonly onSessionLost: () => void; readonly onChanged: (next: UserItem) => void; readonly onRemoved: () => void }): JSX.Element {
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);

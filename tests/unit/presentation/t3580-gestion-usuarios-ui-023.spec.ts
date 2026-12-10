@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { visibleSections } from '../../../src/presentation/admin/admin-sections.ts';
 import type { SelfView } from '../../../src/presentation/admin/administrators-view.ts';
 import { AcceptedHistory } from '../../../src/presentation/admin/AcceptedHistory.tsx';
-import { UsersPanel } from '../../../src/presentation/admin/UsersPanel.tsx';
+import { UserDetail, UsersPanel } from '../../../src/presentation/admin/UsersPanel.tsx';
 import { deactivateUser, fetchUsers, issueTemporaryPassword, parseAccepted, parseUserPage, requestDeactivationGrant, resetQuota } from '../../../src/presentation/admin/users-api.ts';
 import { FILTER_OPTIONS, NO_APPROVAL_FLOW, REASON_OPTIONS, acceptedText, countText } from '../../../src/presentation/admin/users-view.ts';
 
@@ -54,6 +54,12 @@ describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, R
     expect(html).toContain('<option value="ALL" selected="">Todos</option>');
     expect(html).not.toMatch(/Pendiente|edad|correo|nacimiento/i);
     expect(renderToStaticMarkup(h(AcceptedHistory, { onSessionLost: () => undefined }))).toContain('Últimos 10 aceptados');
+  });
+  it('«Desbloquear cuenta» aparece solo si la cuenta esta bloqueada (locked, contrato admin-users 0.1.1) [REQ-USR23-008]', () => {
+    const render = (locked: boolean): string => renderToStaticMarkup(h(UserDetail, { item: parseUserPage({ ...page, items: [{ ...page.items[0], locked }] })!.items[0]!, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }));
+    expect(render(true)).toContain('Desbloquear cuenta');
+    expect(render(false)).not.toContain('Desbloquear cuenta');
+    expect(render(false)).toContain('Revocar sesiones');
   });
 });
 
