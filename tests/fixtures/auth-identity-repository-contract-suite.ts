@@ -219,6 +219,16 @@ export function defineAuthIdentityRepositoryContractSuite(adapterName: string, c
       await uow.runInTransaction((r) => r.users.setPrimaryEmailSource(ANDRES.id, 'LOCAL'));
       expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.primaryEmailSource).toBeUndefined();
     });
+    it('[REQ-AUT23-014, INV-023-001] setBirthDate fija y borra la fecha (paridad), update nunca la toca y falla si el usuario no existe', async () => {
+      const uow = await prepare();
+      await uow.runInTransaction((r) => r.users.setBirthDate(ANDRES.id, '1990-05-20'));
+      expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.birthDate).toBe('1990-05-20');
+      await uow.runInTransaction((r) => r.users.update({ ...ANDRES, displayName: 'Otro nombre' }));
+      expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))).toMatchObject({ birthDate: '1990-05-20', displayName: 'Otro nombre' });
+      await uow.runInTransaction((r) => r.users.setBirthDate(ANDRES.id, null));
+      expect((await uow.runInTransaction((r) => r.users.findById(ANDRES.id)))?.birthDate).toBeUndefined();
+      expect(await rejects(uow.runInTransaction((r) => r.users.setBirthDate('no-existe', '1990-05-20')))).toBe(true);
+    });
     it('[BAJA-3 T3805, D23-19] clearEmailVerification limpia email_verified_at (paridad) y falla si el usuario no existe', async () => {
       const uow = await prepare();
       await uow.runInTransaction(async (r) => {
