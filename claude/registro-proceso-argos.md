@@ -5081,3 +5081,4 @@
 - 2026-12-10 keymaker: T3817 rama --feature 023 de compile-contracts compilada a src/generated/v45 (157 códigos); gates etapa 1 verdes; commit local.
 - 2026-12-10 keymaker: T3818 parcial (catalogo v45 en EmailInUseError/rutas); detail con tilde e invariantRef literales por divergencia con catalogo firmado; gates etapa 1 verdes; commit local.
 - 2026-12-10 keymaker: T3819 (emails siempre), T3820 (clientes v45 sin casts) y T3821 (tests) listos; gates etapa 1 verdes (vitest 13580 pass); commits locales.
+- 2026-12-10 keymaker: comentarios obsoletos fecha 18+ (AuthPages, t3519) corregidos; Política ya trae 24 meses; gates etapa 1 verdes; commit local.

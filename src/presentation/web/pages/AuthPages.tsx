@@ -1,7 +1,7 @@
 /**
  * Pantallas de registro e inicio de sesión con validación en cliente derivada de los contratos y mensajes
  * del catálogo. Tras registrarse, la sesión queda iniciada (REQ-AUTH2-001). El registro aplica la política de
- * contraseña nueva (INV-AUTH2-001) con confirmación, correo obligatorio (023) y fecha de nacimiento al declarar 18+ (023); el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
+ * contraseña nueva (INV-AUTH2-001) con confirmación, correo obligatorio (023) y solo la declaración «Soy mayor de edad (18+)» (D23-23: sin fecha de nacimiento en el registro; es opcional en «Mi cuenta»); el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
  * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001

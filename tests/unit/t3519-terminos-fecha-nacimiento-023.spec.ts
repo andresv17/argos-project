@@ -12,8 +12,8 @@ import { PrivacyPolicyPage } from '../../src/presentation/web/pages/PrivacyPolic
 import { TermsPage } from '../../src/presentation/web/pages/TermsPage.tsx';
 
 /**
- * T3519 (Feature 023, Bloque A, [GH:#169]; D23-06 A, REQ-AUT23-004): los Terminos mencionan que la fecha de nacimiento se pide SOLO para confirmar la edad, el paquete legal sube de version
- * (una sola para terminos y privacidad, 021) y la Politica de Datos se alinea (T3518, orden de Neo 2026-12-10, H-A1): correo obligatorio y fecha de nacimiento SI se pide y se guarda; su huella de contenido queda fijada aqui.
+ * T3519 (Feature 023, Bloque A, [GH:#169]; D23-06 A, REQ-AUT23-004): los Terminos y la Politica reflejan D23-23 (el registro NO pide fecha de nacimiento, solo la declaracion 18+; la fecha es opcional en «Mi cuenta», para estadisticas), el paquete legal sube de version
+ * (una sola para terminos y privacidad, 021) y la Politica de Datos se alinea (T3518, orden de Neo 2026-12-10, H-A1): correo obligatorio; la fecha se guarda solo si la ingresas en «Mi cuenta»; plazos 14 d / 24 meses; su huella de contenido queda fijada aqui.
  * La version 0.2.0 se conserva para ambos (aun no desplegada): un solo paquete legal sin version intermedia.
  */
 const sha256 = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex');
