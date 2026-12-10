@@ -5,11 +5,11 @@ info:
   version: 0.1.0
   description: >
     Contrato NUEVO: consulta de usuarios, historial de aceptados y acciones administrativas. Vista segura: nunca correo, fecha de nacimiento, edad ni contrasena (D23-23: sin edad en /admin). Lectura: ADMIN y SUPER_ADMIN; acciones: SUPER_ADMIN con step-up y auditoria (D23-11).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.1.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3572"
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (decisiones de Neo 2026-12-10, aun sin firma: filtro status solo ACTIVE/INACTIVE/ALL; listAdminUsers pagina con cursor y total; se retira ageYears; revocar sesiones y desbloquear son DOS operaciones (revokeUserSessions, unlockUserAccount); deactivateUser lleva stepUpGrantId del step-up existente de /admin, 403 generico, 429; REJECTED fuera de la traza). Antes: 0.1.0 DRAFT (Architect 2026-12-09; ajustado 2026-12-10 por diagnostico de Bloque C, aun sin firma): deactivateUser exige confirmUsername y reason (enum), y responde 404/409 (hogar o mascotas compartidas bloquean, errores vigentes ERR-ACCOUNT-OWNS-SHARED-*); acceptedAt nulo documentado para cuentas previas a 0020 (x-sdd-derived e, f). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."

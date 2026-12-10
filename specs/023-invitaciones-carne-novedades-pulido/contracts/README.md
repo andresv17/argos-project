@@ -7,7 +7,8 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | `openapi/ai-assistant-0.5.0.openapi.yaml` | APPROVED (T3532), **superado por 0.5.1** (errata de redacción: schema sustitutivo mal redactado; no se edita) | #163 | `monthlyQuota`/`monthlyRemaining` en `getAssistantStatus` | T3532 |
 | `openapi/ai-assistant-0.5.1.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3824; errata de 0.5.0: `AssistantStatusDelta` = base 0.1.0 + `monthlyQuota`/`monthlyRemaining`; reemplaza `getAssistantStatus` de 0.1.0 en la compilación 023) | #163 | alinea el contrato con el runtime v44; `previous_approval` T3532 | **T3824** |
 | `openapi/admin-parameters-1.14.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3532) | #163, #165 | clave `ai.owner.monthly_quota` (defecto 200), resets generales de Asistente IA y Sugerencias; `cleanup` se conserva (D23-18 B: solo `SUPER_ADMIN` y confirmación escrita) | T3532 |
-| `openapi/admin-users-0.1.0.openapi.yaml` | DRAFT | #164 | listado, detalle, historial de aceptados, resets por usuario, baja, clave temporal, revocar sesiones | T3572 |
+| `openapi/admin-users-0.1.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3572) | #164 | listado, detalle, historial de aceptados, resets por usuario, baja, clave temporal, revocar sesiones | T3572 |
+| `openapi/admin-governance-0.4.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3572; enmienda sobre 0.3.0 de 015 con `deactivate_user`) | #164 | `deactivate_user` en `createGovernanceStepUp` | T3572 |
 | `openapi/email-invitations-0.1.0.openapi.yaml` | DRAFT | #76 | enviar, listar, reenviar, revocar, validar token | T3622 |
 | `openapi/emergency-finder-contact-0.1.0.openapi.yaml` | DRAFT | #141 | contacto del lector, listado para dueños, tipo `QR_CONTACT_LEFT` | T3652 |
 | `openapi/care-action-photo-0.1.0.openapi.yaml` | DRAFT | #112 | foto de acción de cuidado (cuenta y enlace temporal) | T3692 |

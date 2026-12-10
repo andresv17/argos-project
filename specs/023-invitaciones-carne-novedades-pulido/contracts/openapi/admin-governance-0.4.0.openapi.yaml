@@ -5,11 +5,11 @@ info:
   version: 0.4.0
   description: >
     Enmienda aditiva sobre admin-governance 0.3.0 (feature 015, firmado; NO se edita). Anade la accion deactivate_user al enum StepUpAction de createGovernanceStepUp (hoy set_person_id, enable_solo, execute_solo). Estructura de 015 intacta: solo SUPER_ADMIN raiz, grant de UN SOLO USO ligado a (adminId, targetId, action), vigente ADMIN_STEPUP_WINDOW_MINUTES = 5, reverificacion de identidad por el mismo mecanismo que stepUpAdminDispute de 012, limite 429 ANTES de la reverificacion contando fallidos. Para action = deactivate_user, targetId es el id de la cuenta (users.id) a dar de baja. Un grant de otra accion no sirve para deactivate_user ni a la inversa. Falla: 403 generico de /admin SIN codigo de catalogo (alineado con 012/015). Sin codigos de error nuevos. El consumidor es deactivateAdminUser de admin-users 0.1.0 (T3578, stepUpGrantId).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.4.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.4.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3572"
     supersedes: null
     amends: "admin-governance 0.3.0 (specs/015-invitaciones-cuidador-qr-admin/contracts/openapi/admin-governance.openapi.yaml)"
     change_type: MINOR
