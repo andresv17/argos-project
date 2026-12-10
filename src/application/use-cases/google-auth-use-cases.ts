@@ -21,7 +21,7 @@ import {
 } from '../../domain/auth/one-time-token.ts';
 import { ADULT_NOTICE_VERSION, requireAdultDeclaration } from '../../domain/auth/adult-declaration.ts';
 import { TERMS_VERSION, requireTermsAcceptance } from '../../domain/auth/terms-acceptance.ts';
-import { requireAdultBirthDate } from '../../domain/auth/birth-date.ts';
+import { rejectBirthDateAtSignup } from '../../domain/auth/birth-date.ts';
 import { assertUsernameAvailable, invalidCredentialsError } from '../../domain/auth/auth-policies.ts';
 import { ACCOUNT_DELETE_REAUTH_MAX_AGE_SECONDS, isRecentAuthentication } from '../../domain/auth/reauthentication-policy.ts';
 import { hashSessionToken, sessionStateAt } from '../../domain/auth/session-policy.ts';
@@ -285,15 +285,16 @@ export class ChooseGoogleUsernameUseCase {
     // Regla 4: el esquema (cuerpo cerrado: ni correo, ni rol, ni estado de cuenta) se valida antes de tocar el estado del flujo.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto).
     const ai = splitAiConsentFields(input);
-    // 023 (REQ-AUT23-003, INV-023-001): la fecha de nacimiento (>= 18) se valida tras 18+ y Terminos y tambien ANTES de consumir el estado OAuth; no se registra ni se audita.
-    const dated = requireAdultBirthDate(requireTermsAcceptance(requireAdultDeclaration(ai.rest)), this.deps.clock.todayIsoDate());
-    const valid = assertMatchesSchema<GoogleChooseUsernameInput>('GoogleChooseUsernameInput', validateGoogleChooseUsernameInput, dated.rest);
+    // 023 E2 (D23-23, REQ-AUT23-003): el alta NO acepta fecha de nacimiento (solo adultDeclaration); si llega, 422 uniforme tras 18+ y Terminos y antes de toda consulta.
+    const checked = requireTermsAcceptance(requireAdultDeclaration(ai.rest));
+    rejectBirthDateAtSignup(checked);
+    const valid = assertMatchesSchema<GoogleChooseUsernameInput>('GoogleChooseUsernameInput', validateGoogleChooseUsernameInput, checked);
     requireGoogle(this.deps);
     const now = this.deps.clock.nowIsoTimestamp();
     const tokenHash = hashOfCookie(oauthToken);
     if (tokenHash === null) throw googleFailed();
     try {
-      return await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted, dated.birthDate));
+      return await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted));
     } catch (error) {
       if (!(error instanceof SubjectAlreadyClaimed)) throw error;
     }
@@ -313,7 +314,7 @@ export class ChooseGoogleUsernameUseCase {
     return startSession(this.deps, repositories, account, now, await authMethodsFor(repositories, account));
   }
 
-  private async createAccount(repositories: RepositorySet, tokenHash: string, username: string, now: string, aiConsentAccepted: boolean, birthDate: string | null): Promise<AuthenticatedSession | AccountStatusResult> {
+  private async createAccount(repositories: RepositorySet, tokenHash: string, username: string, now: string, aiConsentAccepted: boolean): Promise<AuthenticatedSession | AccountStatusResult> {
     const flow = await repositories.oauthFlows.consume(tokenHash, now, 'USERNAME');
     if (flow === null || flow.pendingSubject === null || flow.pendingEmail === null) throw googleFailed();
     const sub = flow.pendingSubject;
@@ -344,7 +345,6 @@ export class ChooseGoogleUsernameUseCase {
       adultNoticeVersion: ADULT_NOTICE_VERSION,
       termsAcceptedAt: now,
       termsVersion: TERMS_VERSION,
-      ...(birthDate === null ? {} : { birthDate }),
     };
     await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));
     if (!(await mapEmailViolation(() => repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId: account.id, createdAt: now, email })))) throw new SubjectAlreadyClaimed();

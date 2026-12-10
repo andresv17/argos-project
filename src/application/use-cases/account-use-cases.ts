@@ -27,6 +27,7 @@ import {
   type UpdateProfileInput,
   type UserSelfProfile,
 } from '../../generated/index.ts';
+import { parseBirthDateChange } from '../../domain/auth/birth-date.ts';
 import { isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
 import type { LegacyHouseholdMember } from '../../domain/households/household-policies.ts';
 import { userAvatarObjectKey } from '../../domain/media/media-keys.ts';
@@ -127,6 +128,26 @@ export class SetPrimaryEmailUseCase {
         local: hasLocal ? { address: account.email!, verified: account.emailVerifiedAt !== undefined } : null,
         google: current?.google ?? null,
       };
+    });
+  }
+}
+
+/**
+ * 023 E2 (D23-23, REQ-AUT23-014, contrato `auth-registration` 0.3.0, `setBirthDate`): el titular ingresa, cambia o borra su fecha de nacimiento OPCIONAL. Si la ingresa se valida >= 18 (y <= 120) en el
+ * día civil del reloj; `null` la borra. Devuelve solo `{ birthDateSet }`: nunca la fecha. La auditoría de `USER` ya retira `birthDate` (INV-023-001) y nada se escribe en logs.
+ * @implements REQ-AUT23-014, INV-023-001, EDGE-023-004
+ */
+export class SetBirthDateUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<{ readonly birthDateSet: boolean }> {
+    const birthDate = parseBirthDateChange(input, this.deps.clock.todayIsoDate());
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      const account = await requireAccount(repositories, userId);
+      await repositories.users.setBirthDate(userId, birthDate);
+      const { birthDate: _previous, ...rest } = account;
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: birthDate === null ? rest : { ...rest, birthDate } });
+      return { birthDateSet: birthDate !== null };
     });
   }
 }

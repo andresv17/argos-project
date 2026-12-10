@@ -33,7 +33,7 @@ import {
   requireRegistrationEmail,
   withLoginIdentifier,
 } from '../../domain/auth/auth-policies.ts';
-import { requireAdultBirthDate } from '../../domain/auth/birth-date.ts';
+import { rejectBirthDateAtSignup } from '../../domain/auth/birth-date.ts';
 import { ADULT_NOTICE_VERSION, requireAdultDeclaration } from '../../domain/auth/adult-declaration.ts';
 import { TERMS_VERSION, requireTermsAcceptance } from '../../domain/auth/terms-acceptance.ts';
 import { authMethodsOf, hasPassword, type AuthMethods } from '../../domain/auth/password-sentinel.ts';
@@ -128,9 +128,10 @@ export class RegisterUserUseCase {
     // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto); sin marcarla el registro sigue igual.
     const ai = splitAiConsentFields(input);
-    // 023 (REQ-AUT23-003, INV-023-001): la fecha de nacimiento se valida (>= 18, huso civil del reloj) justo despues de 18+ y Terminos (orden de 021 intacto) y antes de toda consulta de existencia.
-    const dated = requireAdultBirthDate(requireTermsAcceptance(requireAdultDeclaration(ai.rest)), this.deps.clock.todayIsoDate());
-    const valid = parseRegisterUserInput(dated.rest);
+    // 023 E2 (D23-23, REQ-AUT23-003): el alta NO acepta fecha de nacimiento (solo adultDeclaration); si llega, 422 uniforme tras 18+ y Terminos y antes de toda consulta.
+    const checked = requireTermsAcceptance(requireAdultDeclaration(ai.rest));
+    rejectBirthDateAtSignup(checked);
+    const valid = parseRegisterUserInput(checked);
     // 023 (REQ-AUT23-001, REQ-AUT23-002): correo obligatorio, de cualquier dominio y normalizado (recorte + minusculas).
     const email = requireRegistrationEmail(valid.email);
     const now = this.deps.clock.nowIsoTimestamp();
@@ -153,7 +154,6 @@ export class RegisterUserUseCase {
         adultNoticeVersion: ADULT_NOTICE_VERSION,
         termsAcceptedAt: now,
         termsVersion: TERMS_VERSION,
-        ...(dated.birthDate === null ? {} : { birthDate: dated.birthDate }),
       };
       // Carrera entre dos altas del mismo username (INV-LOG-001): la base es la última defensa y su violación es ERR-AUTH-USERNAME-TAKEN, no un 500.
       await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));

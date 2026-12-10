@@ -47,7 +47,7 @@ describe('T1125 fallo uniforme por HTTP (INV-VIN8-001, REQ-VIN8-001; SC-008-009,
     const holder = await loginFlow(api);
     const step = await callback(api, holder.oauth, `code=${GOOGLE_CODE}&state=${holder.state}`);
     expect(step.status).toBe(200);
-    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'ajena.g', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'ajena.g', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect([chosen.status, (chosen.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
     expect(cookieNamed(chosen, 'argos_session')).toBeUndefined();
     expect(chosen.text).not.toMatch(/persona@|sub-ajeno|maria/i);
@@ -64,7 +64,7 @@ describe('T1125 fallo uniforme por HTTP (INV-VIN8-001, REQ-VIN8-001; SC-008-009,
     const flow = await loginFlow(api);
     const step = await callback(api, flow.oauth, `code=${GOOGLE_CODE}&state=${flow.state}`);
     expect(step.status).toBe(200);
-    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'victima.real', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'victima.real', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect([chosen.status, (chosen.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
     expect(api.db.prepare("SELECT count(*) FROM users WHERE username = 'victima.real'").pluck().get()).toBe(0);
     expect(api.db.prepare("SELECT email FROM users WHERE username = 'maria.v'").pluck().get()).toBe(GOOGLE_EMAIL);

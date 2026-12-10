@@ -120,7 +120,7 @@ describe('T3517 login dual: vincular Google no deshabilita usuario/correo + cont
     const started = await w.start.execute();
     const step = await w.complete.execute({ oauthToken: started.oauthToken, code: GOOGLE_CODE, state: stateOf(started.authorizationUrl) });
     if (step.kind !== 'CHOOSE_USERNAME') throw new Error(`llego ${step.kind}`);
-    expect(await w.choose.execute(step.oauthToken, { username: 'solo.google', adultDeclaration: true, termsAccepted: true, birthDate: '1990-05-20' })).toEqual({ accountStatus: 'PENDING' });
+    expect(await w.choose.execute(step.oauthToken, { username: 'solo.google', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     delete memoryUsers(w.h).find((u) => u.username === 'solo.google')!.accountStatus; // aprobada (arnes: ausente = ACTIVE)
     const byUser = await problem(w.login.execute({ identifier: 'solo.google', password: PASSWORDS['andres'] }));
     const byEmail = await problem(w.login.execute({ identifier: 'nuevo@correo-google.co', password: PASSWORDS['andres'] }));
@@ -147,10 +147,10 @@ describe('T3520 cuentas previas sin correo: no se bloquean y pueden completarlo 
 
   it('completar el correo no toca la fecha de nacimiento ni los demas datos de la cuenta', async () => {
     const h = createHarness();
-    await new RegisterUserUseCase(h.deps).execute({ username: 'nueva.u', displayName: 'Nueva', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'nueva@ej.co', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true });
+    await new RegisterUserUseCase(h.deps).execute({ username: 'nueva.u', displayName: 'Nueva', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'nueva@ej.co', adultDeclaration: true, termsAccepted: true });
     const id = memoryUsers(h).find((u) => u.username === 'nueva.u')!.id;
     await new UpdateProfileUseCase(h.deps).execute(id, { email: 'otra@ej.co', displayName: 'Nueva Dos' });
     const stored = h.uow.snapshot().users.find((u) => u.id === id)!;
-    expect([stored.birthDate, stored.email, stored.displayName]).toEqual(['1990-05-20', 'otra@ej.co', 'Nueva Dos']);
+    expect([stored.birthDate, stored.email, stored.displayName]).toEqual([undefined, 'otra@ej.co', 'Nueva Dos']);
   });
 });

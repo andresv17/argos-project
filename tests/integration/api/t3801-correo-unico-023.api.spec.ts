@@ -17,7 +17,7 @@ afterEach(async () => {
   api = null;
 });
 
-const registration = (overrides: Record<string, unknown> = {}) => ({ username: 'nueva.usuaria', displayName: 'Nueva', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'Nueva@Outlook.com', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true, ...overrides });
+const registration = (overrides: Record<string, unknown> = {}) => ({ username: 'nueva.usuaria', displayName: 'Nueva', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'Nueva@Outlook.com', adultDeclaration: true, termsAccepted: true, ...overrides });
 const IN_USE = { status: 409, code: 'ERR-AUTH23-EMAIL-IN-USE' };
 
 describe('T3801 correo unico en el registro y el perfil [REQ-AUT23-009, INV-023-010]', () => {
@@ -71,7 +71,7 @@ describe('MEDIA-1 /trinity T3805: limitador de sondeos de correo en uso [INV-023
       oidc.identity = { sub: `sub-sonda-${n}`, email };
       const start = await api.call('GET', '/api/auth/google/start', { csrf: false });
       const step = await api.call('GET', `/api/auth/google/callback?code=${GOOGLE_CODE}&state=${stateOfUrl(start.headers['location'] as string)}`, { csrf: false, contract: false, cookie: `argos_oauth=${valueOf(start, 'argos_oauth')}` });
-      return api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(step, 'argos_oauth')}`, body: { username, birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+      return api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(step, 'argos_oauth')}`, body: { username, adultDeclaration: true, termsAccepted: true }, contract: false });
     };
     expect((await choose(0, 'libre@example.test', 'valida.g')).status).toBe(201);
     for (let n = 1; n <= EMAIL_PROBE_LIMIT.maxFailures; n += 1) expect(problemOf(await choose(n, 'persona@example.test', `sonda.g${n}`)), String(n)).toEqual(IN_USE);
@@ -153,7 +153,7 @@ describe('T3802 vincular Google conserva ambos correos [REQ-AUT23-011, INV-023-0
     const start = await api.call('GET', '/api/auth/google/start', { csrf: false });
     const step = await api.call('GET', `/api/auth/google/callback?code=${GOOGLE_CODE}&state=${stateOfUrl(start.headers['location'] as string)}`, { csrf: false, contract: false, cookie: `argos_oauth=${valueOf(start, 'argos_oauth')}` });
     expect(step.status).toBe(200);
-    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(step, 'argos_oauth')}`, body: { username: 'nueva.g', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(step, 'argos_oauth')}`, body: { username: 'nueva.g', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect(problemOf(chosen)).toEqual(IN_USE);
     expect(api.db.prepare("SELECT count(*) FROM users WHERE username = 'nueva.g'").pluck().get()).toBe(0);
     expect(api.db.prepare("SELECT email FROM users WHERE username = 'maria.v'").pluck().get()).toBe('persona@example.test');

@@ -2,16 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleLoginUseCase } from '../../src/application/use-cases/google-auth-use-cases.ts';
 import { RegisterUserUseCase } from '../../src/application/use-cases/auth-use-cases.ts';
 import type { ApplicationDeps } from '../../src/application/use-cases/use-case-support.ts';
-import { stateHash } from '../../src/domain/audit/state-hash.ts';
 import { GOOGLE_CODE, SequentialEntropy, fakeGoogleOidc } from '../fixtures/google-fixtures.ts';
 import { canonicalState, createHarness } from '../fixtures/application-harness.ts';
 
 /**
- * T3514 / T3515 (Feature 023, Bloque A, [GH:#169]): registro local y alta con Google con correo obligatorio (cualquier dominio, normalizado) y fecha de nacimiento >= 18.
- * REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-005, INV-023-001, INV-023-004, EDGE-023-004. Hoy del arnes: 2026-11-05 (America/Bogota).
+ * T3514 / T3515 (Feature 023, Bloque A, [GH:#169]): registro local y alta con Google con correo obligatorio (cualquier dominio, normalizado) y SIN fecha de nacimiento (E2, D23-23: llega 422).
+ * REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-014, INV-023-001, INV-023-004. Hoy del arnes: 2026-11-05 (America/Bogota).
  */
 const PASSWORD = { password: 'Clave2026x!', confirmPassword: 'Clave2026x!' };
-const body = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({ username: 'sofia.m', displayName: 'Sofía', ...PASSWORD, email: 'Sofia@Correo-Empresa.CO', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true, ...extra });
+const body = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({ username: 'sofia.m', displayName: 'Sofía', ...PASSWORD, email: 'Sofia@Correo-Empresa.CO', adultDeclaration: true, termsAccepted: true, ...extra });
 
 async function problem(promise: Promise<unknown>): Promise<{ code: string; status: number; field: string | null; message: string }> {
   try {
@@ -72,59 +71,51 @@ describe('T3514 correo obligatorio y de cualquier dominio en el registro local [
     expect(users(h)).toHaveLength(before);
   });
 
-  it('el orden de 021 se conserva: 18+ y Terminos se rechazan ANTES que el correo y que la fecha', async () => {
+  it('el orden de 021 se conserva: 18+ y Terminos se rechazan ANTES que el correo', async () => {
     const h = createHarness();
     const register = new RegisterUserUseCase(h.deps);
-    const { email: _e, birthDate: _b, ...bare } = body();
+    const { email: _e, ...bare } = body();
     expect((await problem(register.execute({ ...bare, adultDeclaration: false }))).code).toBe('ERR-MEN10-ADULT-DECLARATION-REQUIRED');
     expect((await problem(register.execute({ ...bare, termsAccepted: false }))).code).toBe('ERR-REG21-TERMS-REQUIRED');
   });
 });
 
-describe('T3515 fecha de nacimiento >= 18 en el registro local [REQ-AUT23-003, REQ-AUT23-005, INV-023-001, EDGE-023-004]', () => {
-  it('con 18 anios cumplidos hoy se crea la cuenta y la fecha queda en la cuenta; el perfil propio NO la devuelve', async () => {
+describe('T3515 (E2, D23-23) el registro local NO pide fecha de nacimiento [REQ-AUT23-003, REQ-AUT23-014, INV-023-001]', () => {
+  it('sin fecha, con adultDeclaration=true, se crea la cuenta sin birthDate', async () => {
     const h = createHarness();
-    expect(await new RegisterUserUseCase(h.deps).execute(body({ birthDate: '2008-11-05' }))).toEqual({ accountStatus: 'PENDING' });
-    const account = users(h).find((u) => u.username === 'sofia.m')!;
-    expect(account.birthDate).toBe('2008-11-05');
+    expect(await new RegisterUserUseCase(h.deps).execute(body())).toEqual({ accountStatus: 'PENDING' });
+    expect(users(h).find((u) => u.username === 'sofia.m')!.birthDate).toBeUndefined();
   });
 
-  it('menor de edad (17 anios y 364 dias), futura, ausente e invalida: mismo 422 uniforme sin reflejar la fecha, y no se crea la cuenta', async () => {
+  it('con birthDate (cualquier valor o tipo): 422 uniforme ERR-SCHEMA-VALIDATION-FAILED (campo birthDate) sin reflejar el valor y no se crea la cuenta', async () => {
     const h = createHarness();
     const register = new RegisterUserUseCase(h.deps);
-    const { birthDate: _b, ...withoutDate } = body();
     const seen: string[] = [];
-    for (const input of [body({ birthDate: '2008-11-06' }), body({ birthDate: '2030-01-01' }), withoutDate, body({ birthDate: '1990-02-30' }), body({ birthDate: '1900-01-01' }), body({ birthDate: 19900520 })]) {
-      const rejected = await problem(register.execute(input));
+    for (const value of ['1990-05-20', '2008-11-06', '2030-01-01', '', null, 19900520]) {
+      const rejected = await problem(register.execute(body({ birthDate: value })));
       expect(rejected).toMatchObject({ code: 'ERR-SCHEMA-VALIDATION-FAILED', status: 422, field: 'birthDate' });
-      expect(rejected.message).not.toMatch(/2008|2030|1990|1900|19900520/);
+      expect(rejected.message).not.toMatch(/2008|2030|1990|19900520/);
       seen.push(JSON.stringify(rejected));
     }
     expect(new Set(seen).size).toBe(1);
     expect(h.uow.snapshot()).toEqual(canonicalState());
   });
 
-  it('29 de febrero: valido en anio bisiesto; en anio no bisiesto, la fecha no existe', async () => {
+  it('el orden de 021 se conserva: 18+ y Terminos se rechazan ANTES que birthDate', async () => {
     const h = createHarness();
     const register = new RegisterUserUseCase(h.deps);
-    expect(await register.execute(body({ username: 'bisiesta', birthDate: '1992-02-29' }))).toEqual({ accountStatus: 'PENDING' });
-    expect((await problem(register.execute(body({ username: 'falsa', birthDate: '1991-02-29' })))).code).toBe('ERR-SCHEMA-VALIDATION-FAILED');
+    expect((await problem(register.execute(body({ adultDeclaration: false, birthDate: '1990-05-20' })))).field).toBe('adultDeclaration');
+    expect((await problem(register.execute(body({ termsAccepted: false, birthDate: '1990-05-20' })))).field).toBe('termsAccepted');
   });
 
-  it('la fecha no entra en la auditoria: el hash de la cuenta es el mismo con cualquier fecha [INV-023-001]', async () => {
-    const a = createHarness();
-    const b = createHarness();
-    await new RegisterUserUseCase(a.deps).execute(body({ birthDate: '1990-05-20' }));
-    await new RegisterUserUseCase(b.deps).execute(body({ birthDate: '1975-01-01' }));
-    const hashOf = (h: ReturnType<typeof createHarness>) => h.uow.snapshot().auditLog.at(-1)!.newStateHash;
-    expect(hashOf(a)).toBe(hashOf(b));
-    expect(JSON.stringify(a.uow.snapshot().auditLog)).not.toMatch(/1990-05-20/);
-    const withDate = users(a).find((u) => u.username === 'sofia.m')!;
-    expect(stateHash(withDate)).not.toBe(stateHash({ ...withDate, birthDate: undefined })); // la huella canonica generica SI la vería: por eso recordAudit la retira de USER
+  it('la auditoria de la cuenta nueva no lleva fecha alguna', async () => {
+    const h = createHarness();
+    await new RegisterUserUseCase(h.deps).execute(body());
+    expect(JSON.stringify(h.uow.snapshot().auditLog)).not.toMatch(/birthDate|birth_date/);
   });
 });
 
-describe('T3515 alta con Google: elige usuario con fecha de nacimiento >= 18 [REQ-AUT23-003, EDGE-023-004]', () => {
+describe('T3515 (E2) alta con Google: elige usuario sin fecha de nacimiento [REQ-AUT23-003, REQ-AUT23-014]', () => {
   async function toUsernameStep() {
     const h = createHarness();
     const oidc = fakeGoogleOidc();
@@ -134,18 +125,17 @@ describe('T3515 alta con Google: elige usuario con fecha de nacimiento >= 18 [RE
     if (done.kind !== 'CHOOSE_USERNAME') throw new Error(`se esperaba CHOOSE_USERNAME y llego ${done.kind}`);
     return { h, choose: new ChooseGoogleUsernameUseCase(deps), token: done.oauthToken };
   }
-  const choice = (extra: Record<string, unknown> = {}) => ({ username: 'nueva.persona', adultDeclaration: true, termsAccepted: true, birthDate: '1990-05-20', ...extra });
+  const choice = (extra: Record<string, unknown> = {}) => ({ username: 'nueva.persona', adultDeclaration: true, termsAccepted: true, ...extra });
 
-  it('con fecha valida crea la cuenta PENDING y guarda birthDate', async () => {
+  it('sin fecha crea la cuenta PENDING sin birthDate', async () => {
     const { h, choose, token } = await toUsernameStep();
     expect(await choose.execute(token, choice())).toEqual({ accountStatus: 'PENDING' });
-    expect(users(h).find((u) => u.username === 'nueva.persona')?.birthDate).toBe('1990-05-20');
+    expect(users(h).find((u) => u.username === 'nueva.persona')?.birthDate).toBeUndefined();
   });
 
-  it('menor, futura o ausente: 422 uniforme y el estado OAuth NO se consume (el reintento con fecha valida crea la cuenta)', async () => {
+  it('con birthDate: 422 uniforme y el estado OAuth NO se consume (el reintento sin fecha crea la cuenta)', async () => {
     const { h, choose, token } = await toUsernameStep();
-    const { birthDate: _b, ...withoutDate } = choice();
-    for (const input of [choice({ birthDate: '2008-11-06' }), choice({ birthDate: '2030-01-01' }), withoutDate]) {
+    for (const input of [choice({ birthDate: '1990-05-20' }), choice({ birthDate: '2008-11-06' }), choice({ birthDate: null })]) {
       expect(await problem(choose.execute(token, input))).toMatchObject({ code: 'ERR-SCHEMA-VALIDATION-FAILED', status: 422, field: 'birthDate' });
     }
     expect(users(h).some((u) => u.username === 'nueva.persona')).toBe(false);

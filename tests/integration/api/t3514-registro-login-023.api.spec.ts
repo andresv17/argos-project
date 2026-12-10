@@ -5,7 +5,7 @@ import { createIdentityApi, problemOf, type Api } from './api-harness.ts';
 
 /**
  * T3514 / T3515 / T3516 por HTTP sobre SQLite (Feature 023, Bloque A, [GH:#169]; contrato auth-registration 0.1.0):
- * `POST /auth/register` con correo obligatorio de cualquier dominio y `birthDate` >= 18 (422 sin correo, 201 con correo no Gmail) y `POST /auth/login` con `identifier`.
+ * `POST /auth/register` con correo obligatorio de cualquier dominio y sin `birthDate` (E2: 422 si llega; 422 sin correo, 201 con correo no Gmail) y `POST /auth/login` con `identifier`.
  * REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-007, INV-023-001, INV-023-004.
  */
 let api: Api;
@@ -17,7 +17,6 @@ const registration = (overrides: Record<string, unknown> = {}) => ({
   password: 'Clave2026x!',
   confirmPassword: 'Clave2026x!',
   email: 'Nueva@Outlook.com',
-  birthDate: '1990-05-20',
   adultDeclaration: true,
   termsAccepted: true,
   ...overrides,
@@ -37,33 +36,30 @@ describe('T3514 POST /api/auth/register: correo obligatorio y de cualquier domin
   });
 });
 
-describe('T3515 POST /api/auth/register: fecha de nacimiento >= 18 [REQ-AUT23-003, INV-023-001]', () => {
-  it('menor de edad, futura o ausente = 422 uniforme sin reflejar la fecha; con 18 anios cumplidos = 201 y la columna birth_date guarda la fecha', async () => {
+describe('T3515 (E2, D23-23) POST /api/auth/register: sin fecha de nacimiento [REQ-AUT23-003, REQ-AUT23-014, INV-023-001]', () => {
+  it('con birthDate (cualquier valor) = 422 uniforme sin reflejar la fecha y no crea la cuenta; sin fecha = 201 y birth_date queda NULL', async () => {
     api = await createIdentityApi();
-    const { birthDate: _omitted, ...withoutDate } = registration({ username: 'sin.fecha' });
     const rejections = [];
-    for (const body of [registration({ username: 'menor', birthDate: '2999-01-01' }), registration({ username: 'menor2', birthDate: '2020-06-01' }), withoutDate]) {
-      const r = await register(body);
-      rejections.push([problemOf(r), (r.json as { field: string }).field, JSON.stringify(r.json).match(/2999|2020-06-01/)]);
+    for (const [username, birthDate] of [['con.fecha', '1985-03-17'], ['menor', '2020-06-01'], ['futura', '2999-01-01']] as const) {
+      const r = await register(registration({ username, birthDate }));
+      rejections.push([problemOf(r), (r.json as { field: string }).field, JSON.stringify(r.json).match(/1985|2020-06-01|2999/), api.db.prepare('SELECT count(*) FROM users WHERE username = ?').pluck().get(username)]);
     }
-    expect(rejections).toEqual(Array(3).fill([{ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' }, 'birthDate', null]));
-    const ok = await register(registration({ username: 'mayor', birthDate: '2008-01-01' }));
-    expect(ok.status).toBe(201);
-    expect(api.db.prepare('SELECT birth_date FROM users WHERE username = ?').pluck().get('mayor')).toBe('2008-01-01');
-    expect(api.db.prepare('SELECT count(*) FROM users').pluck().get()).toBeGreaterThan(0);
+    expect(rejections).toEqual(Array(3).fill([{ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' }, 'birthDate', null, 0]));
+    expect((await register(registration({ username: 'mayor' }))).status).toBe(201);
+    expect(api.db.prepare('SELECT birth_date FROM users WHERE username = ?').pluck().get('mayor')).toBeNull();
   });
 
-  it('la fecha no sale por la sesion ni por el perfil y no queda en la auditoria', async () => {
+  it('la sesion y el perfil nunca llevan la fecha y la auditoria no la registra', async () => {
     api = await createIdentityApi();
-    expect((await register(registration({ birthDate: '1985-03-17' }))).status).toBe(201);
+    expect((await register(registration())).status).toBe(201);
     await activateAccount(sqliteRunner(api.db), 'sqlite', 'nueva.usuaria', REFERENCE_NOW);
     const login = await api.call('POST', '/api/auth/login', { body: { identifier: 'nueva.usuaria', password: 'Clave2026x!' } });
     expect(login.status).toBe(200);
-    expect(JSON.stringify(login.json)).not.toMatch(/1985|birth/i);
+    expect(JSON.stringify(login.json)).not.toMatch(/birth/i);
     const me = await api.call('GET', '/api/auth/me', { cookie: login.cookie });
-    expect(JSON.stringify(me.json)).not.toMatch(/1985|birth/i);
-    expect(JSON.stringify(api.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/1985-03-17/);
-    expect(api.db.prepare('SELECT data FROM users WHERE username = ?').pluck().get('nueva.usuaria')).not.toMatch(/1985|birth/i); // columna propia, fuera de users.data
+    expect(JSON.stringify(me.json)).not.toMatch(/birth/i);
+    expect(JSON.stringify(api.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/birth/i);
+    expect(api.db.prepare('SELECT data FROM users WHERE username = ?').pluck().get('nueva.usuaria')).not.toMatch(/birth/i); // columna propia, fuera de users.data
   });
 });
 

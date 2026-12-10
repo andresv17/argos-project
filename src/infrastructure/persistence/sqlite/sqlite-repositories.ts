@@ -296,6 +296,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const clearVerification = db.prepare('UPDATE users SET email_verified_at = NULL WHERE id = ?');
   const verifyEmail = db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?');
   const writePrimarySource = db.prepare('UPDATE users SET primary_email_source = ? WHERE id = ?');
+  const writeBirthDate = db.prepare('UPDATE users SET birth_date = ? WHERE id = ?');
   const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
@@ -388,6 +389,9 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async setPrimaryEmailSource(userId, source) {
       if (writePrimarySource.run(source, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setBirthDate(userId, birthDate) {
+      if (writeBirthDate.run(birthDate, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async listByIds(userIds) {
       return byIds.all(list(userIds)).map(toAccount);

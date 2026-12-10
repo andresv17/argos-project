@@ -18,7 +18,7 @@ afterEach(async () => {
 
 const CODE = 'ERR-REG21-TERMS-REQUIRED';
 const CODE_ADULT = 'ERR-MEN10-ADULT-DECLARATION-REQUIRED';
-const BODY = { username: 'solicitante.t3070', displayName: 'Solicitante', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'solicitante@example.test', birthDate: '1990-05-20', adultDeclaration: true };
+const BODY = { username: 'solicitante.t3070', displayName: 'Solicitante', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'solicitante@example.test', adultDeclaration: true };
 const setCookies = (r: ApiResponse): string[] => ([] as string[]).concat((r.headers['set-cookie'] as string | string[] | undefined) ?? []);
 const cookieNamed = (r: ApiResponse, name: string): string | undefined => setCookies(r).find((c) => c.startsWith(`${name}=`));
 const valueOf = (cookie: string | undefined): string => cookie!.split(';')[0]!.split('=')[1]!;
@@ -88,19 +88,19 @@ describe('T3070 POST /api/auth/google/username [EDGE-021-016]', () => {
 
   it('sin T&C: 422, no retira argos_oauth, no crea cuenta; el reintento con la misma cookie y T&C responde 201 y guarda los dos campos', async () => {
     const { api, oauth } = await toUsernameStep();
-    const rejected = await post(api, oauth, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true });
+    const rejected = await post(api, oauth, { username: 'nueva.persona', adultDeclaration: true });
     expect([rejected.status, codeOf(rejected)]).toEqual([422, CODE]);
     expect(cookieNamed(rejected, 'argos_oauth')).toBeUndefined();
     expect(terms(api, 'nueva.persona')).toBeUndefined();
-    const retry = await post(api, oauth, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true });
+    const retry = await post(api, oauth, { username: 'nueva.persona', adultDeclaration: true, termsAccepted: true });
     expect([retry.status, retry.json]).toEqual([201, { accountStatus: 'PENDING' }]);
     expect(terms(api, 'nueva.persona')).toEqual({ terms_accepted_at: api.clock.nowIsoTimestamp(), terms_version: expect.stringMatching(/^\d+\.\d+\.\d+$/) });
   });
 
   it('el 422 es identico con username libre y ocupado; con las dos casillas ausentes gana 18+', async () => {
     const { api, oauth } = await toUsernameStep();
-    const free = await post(api, oauth, { username: 'nueva.persona', birthDate: '1990-05-20', adultDeclaration: true });
-    const taken = await post(api, oauth, { username: 'andres', birthDate: '1990-05-20', adultDeclaration: true });
+    const free = await post(api, oauth, { username: 'nueva.persona', adultDeclaration: true });
+    const taken = await post(api, oauth, { username: 'andres', adultDeclaration: true });
     expect(free.status).toBe(422);
     expect(taken.json).toEqual(free.json);
     const none = await post(api, oauth, { username: 'andres' });

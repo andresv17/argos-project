@@ -261,6 +261,12 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const { primaryEmailSource: _previous, ...rest } = state.users[index]!;
       state.users[index] = source === 'GOOGLE' ? { ...rest, primaryEmailSource: source } : rest; // LOCAL = valor por defecto de la columna: no se materializa
     },
+    async setBirthDate(userId, birthDate) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const { birthDate: _previous, ...rest } = state.users[index]!;
+      state.users[index] = birthDate === null ? rest : { ...rest, birthDate };
+    },
     async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
       return state.users
         .filter((u) => (u.accountStatus ?? 'ACTIVE') === 'ACTIVE')

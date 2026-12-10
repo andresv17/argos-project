@@ -42,7 +42,7 @@ async function loginFlow(a: Api) {
 
 /** 023 E1: elegir usuario tras el paso intermedio (el 409 de correo en uso llega aqui). */
 const choose = (a: Api, step: ApiResponse, username: string) =>
-  a.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username, birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+  a.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username, adultDeclaration: true, termsAccepted: true }, contract: false });
 
 async function linkFlow(a: Api, user: string) {
   const session = await a.login(user);
@@ -268,10 +268,10 @@ describe('T1133 V-B CSRF de startGoogleLink y del callback (INV-AUTH-007, REQ-VI
     const flow = await loginFlow(api);
     const step = await callback(api, flow.oauth, `code=${GOOGLE_CODE}&state=${flow.state}`);
     const oauth = `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`;
-    const forged = await api.call('POST', '/api/auth/google/username', { cookie: oauth, csrf: false, body: { username: 'forzado.x', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    const forged = await api.call('POST', '/api/auth/google/username', { cookie: oauth, csrf: false, body: { username: 'forzado.x', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect(forged.status).toBe(403);
     expect(identityRows(api)).toEqual([]);
-    const real = await api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'legitimo.x', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true } });
+    const real = await api.call('POST', '/api/auth/google/username', { cookie: oauth, body: { username: 'legitimo.x', adultDeclaration: true, termsAccepted: true } });
     expect(real.status).toBe(201);
   });
 
@@ -335,7 +335,7 @@ describe('T1133 V-B CSRF de startGoogleLink y del callback (INV-AUTH-007, REQ-VI
     const { api } = await boot();
     const mineGoogle = await loginFlow(api);
     const step = await callback(api, mineGoogle.oauth, `code=${GOOGLE_CODE}&state=${mineGoogle.state}`);
-    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'con.google', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'con.google', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect(cookieNamed(chosen, 'argos_session')).toBeUndefined(); // 009 (EDGE-009-006): la cuenta nace PENDING, sin sesión
     await activateAccount(sqliteRunner(api.db), 'sqlite', 'con.google', api.clock.nowIsoTimestamp());
     const second = await loginFlow(api);
@@ -438,7 +438,7 @@ describe('T1133 V-C enumeración y respuesta uniforme (INV-VIN8-001, REQ-VIN8-00
     oidc.identity = { sub: 'sub-nuevo', email: 'nuevo@example.test' };
     const f = await loginFlow(api);
     const step = await callback(api, f.oauth, `code=${GOOGLE_CODE}&state=${f.state}`);
-    const taken = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'andres', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    const taken = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'andres', adultDeclaration: true, termsAccepted: true }, contract: false });
     expect(taken.status).toBeGreaterThanOrEqual(400);
     expect(taken.text).not.toMatch(/nuevo@example|sub-nuevo|andres@/i);
     expect(identityRows(api)).toEqual([]);
@@ -451,7 +451,7 @@ describe('T1133 V-D tiempos y coste deterministas (INV-VIN8-001; sin reloj de pa
     oidc.identity = { sub: 'sub-g', email: 'g@example.test' };
     const f = await loginFlow(api);
     const step = await callback(api, f.oauth, `code=${GOOGLE_CODE}&state=${f.state}`);
-    await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'solo.google', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true } });
+    await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'solo.google', adultDeclaration: true, termsAccepted: true } });
     const attempt = async (user: string, password: string) => {
       api.hasher.reset();
       const r = await api.call('POST', '/api/auth/login', { body: { username: user, password } });
@@ -475,7 +475,7 @@ describe('T1133 V-D tiempos y coste deterministas (INV-VIN8-001; sin reloj de pa
     oidc.identity = { sub: 'sub-g', email: 'g@example.test' };
     const f = await loginFlow(api);
     const step = await callback(api, f.oauth, `code=${GOOGLE_CODE}&state=${f.state}`);
-    await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'solo.google', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true } });
+    await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'solo.google', adultDeclaration: true, termsAccepted: true } });
     for (const password of ['!no-password!', '', 'Cualquiera123x']) {
       const r = await api.call('POST', '/api/auth/login', { body: { username: 'solo.google', password }, contract: false });
       expect(r.status).toBeGreaterThanOrEqual(400);

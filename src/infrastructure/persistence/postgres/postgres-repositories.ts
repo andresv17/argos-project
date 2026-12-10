@@ -207,6 +207,10 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       const result = await client.query('UPDATE users SET primary_email_source = $1 WHERE id = $2', [source, userId]);
       if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
+    async setBirthDate(userId, birthDate) {
+      const result = await client.query('UPDATE users SET birth_date = $1 WHERE id = $2', [birthDate, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
     async listByIds(userIds) {
       const { rows } = await client.query(`${USER_COLUMNS} WHERE id = ANY($1::text[])`, [[...userIds]]);
       return rows.map(toAccount);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageInYears, isAdultBirthDate, parseCivilDate, requireAdultBirthDate } from '../../src/domain/auth/birth-date.ts';
+import { ageInYears, isAdultBirthDate, parseBirthDateChange, parseCivilDate, rejectBirthDateAtSignup } from '../../src/domain/auth/birth-date.ts';
 import { DomainError } from '../../src/generated/index.ts';
 
 /**
@@ -64,29 +64,47 @@ describe('T3515 isAdultBirthDate: >= 18 y <= 120 [REQ-AUT23-003, EDGE-023-004]',
   });
 });
 
-describe('T3515 requireAdultBirthDate: separa el campo del cuerpo y rechaza con 422 uniforme [INV-023-001]', () => {
-  it('devuelve el cuerpo sin el campo y la fecha validada', () => {
-    expect(requireAdultBirthDate({ username: 'ana', birthDate: '1990-05-20' }, TODAY)).toEqual({ rest: { username: 'ana' }, birthDate: '1990-05-20' });
-  });
-
-  it('un cuerpo que no es objeto pasa tal cual (lo rechaza el esquema siguiente)', () => {
-    expect(requireAdultBirthDate(null, TODAY)).toEqual({ rest: null, birthDate: null });
-    expect(requireAdultBirthDate('x', TODAY)).toEqual({ rest: 'x', birthDate: null });
-  });
-
-  it('ausente, menor, futura e invalida dan el MISMO ERR-SCHEMA-VALIDATION-FAILED (campo birthDate) sin reflejar el valor', () => {
-    const seen = ['', '2012-01-01', '2999-01-01', '2000-02-31', undefined, null, 123].map((value) => {
+describe('T3515 rejectBirthDateAtSignup: el alta no acepta fecha (0.3.0) [INV-023-001]', () => {
+  it('sin birthDate pasa; con birthDate (cualquier valor) da 422 uniforme sin reflejar el valor', () => {
+    expect(rejectBirthDateAtSignup({ username: 'ana' })).toBeUndefined();
+    expect(rejectBirthDateAtSignup(null)).toBeUndefined(); // lo rechaza el esquema siguiente
+    const seen = ['1990-05-20', '', null, 123, '2999-01-01'].map((value) => {
       try {
-        requireAdultBirthDate({ username: 'ana', ...(value === undefined ? {} : { birthDate: value }) }, TODAY);
+        rejectBirthDateAtSignup({ username: 'ana', birthDate: value });
       } catch (error) {
         expect(error).toBeInstanceOf(DomainError);
         const e = error as DomainError;
-        expect(JSON.stringify(e.toProblemDetails('/api/auth/register'))).not.toMatch(/2012|2999|2000-02-31|123/);
+        expect(JSON.stringify(e.toProblemDetails('/api/auth/register'))).not.toMatch(/1990|2999|123/);
         return [e.code, e.status, e.field, e.message];
       }
       throw new Error('se esperaba un rechazo');
     });
     expect(new Set(seen.map((s) => JSON.stringify(s))).size).toBe(1);
     expect(seen[0]!.slice(0, 3)).toEqual(['ERR-SCHEMA-VALIDATION-FAILED', 422, 'birthDate']);
+  });
+});
+
+describe('T3515 parseBirthDateChange: PUT /account/birth-date (>= 18 solo al ingresar) [REQ-AUT23-014, EDGE-023-004]', () => {
+  it('null la borra; una fecha adulta valida se devuelve', () => {
+    expect(parseBirthDateChange({ birthDate: null }, TODAY)).toBeNull();
+    expect(parseBirthDateChange({ birthDate: '1990-05-20' }, TODAY)).toBe('1990-05-20');
+    expect(parseBirthDateChange({ birthDate: '2008-12-10' }, TODAY)).toBe('2008-12-10'); // cumple 18 hoy
+    expect(parseBirthDateChange({ birthDate: '1992-02-29' }, TODAY)).toBe('1992-02-29');
+  });
+
+  it('menor, futura, > 120 anios, inexistente, tipo ajeno o cuerpo mal formado: el MISMO 422 sin reflejar el valor', () => {
+    const inputs: unknown[] = [{ birthDate: '2008-12-11' }, { birthDate: '2999-01-01' }, { birthDate: '1900-01-01' }, { birthDate: '1991-02-29' }, { birthDate: 123 }, { birthDate: '' }, {}, { birthDate: '1990-05-20', extra: 1 }, null, 'x', ['1990-05-20']];
+    const seen = inputs.map((input) => {
+      try {
+        parseBirthDateChange(input, TODAY);
+      } catch (error) {
+        const e = error as DomainError;
+        expect(JSON.stringify(e.toProblemDetails('/api/account/birth-date'))).not.toMatch(/2008|2999|1900|1991/);
+        return JSON.stringify([e.code, e.status, e.field, e.message]);
+      }
+      throw new Error('se esperaba un rechazo');
+    });
+    expect(new Set(seen).size).toBe(1);
+    expect(JSON.parse(seen[0]!).slice(0, 3)).toEqual(['ERR-SCHEMA-VALIDATION-FAILED', 422, 'birthDate']);
   });
 });

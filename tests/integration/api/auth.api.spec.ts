@@ -18,7 +18,7 @@ const registration = (overrides: Record<string, unknown> = {}) => ({
   displayName: 'Nueva',
   password: 'Clave2026x!',
   confirmPassword: 'Clave2026x!',
-  birthDate: '1990-05-20', email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true,
+  email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true,
   ...overrides,
 });
 

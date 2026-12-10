@@ -63,7 +63,7 @@ export interface UserAccount extends UserSelfProfile {
   readonly termsAcceptedAt?: string;
   readonly termsVersion?: string;
   /**
-   * Fecha de nacimiento `YYYY-MM-DD` (023, #169, REQ-AUT23-005, D23-04): columna propia de `users` (NO vive en `users.data`); solo la fija `insert` en el alta (registro local o Google); `update` NUNCA la
+   * Fecha de nacimiento `YYYY-MM-DD` (023, #169, REQ-AUT23-005, D23-04): columna propia de `users` (NO vive en `users.data`); solo la fija `setBirthDate` (opcional, `PUT /account/birth-date`; el alta ya no la trae); `update` NUNCA la
    * modifica. Ausente = cuenta anterior a 023 (sin relleno retroactivo). Dato personal solo de la cuenta viva: ninguna vista, log ni auditoría la lleva (INV-023-001; `toSelfProfile` no la incluye).
    */
   readonly birthDate?: string;
@@ -112,6 +112,8 @@ export interface UserRepositoryPort {
   clearEmailVerification(userId: string): Promise<void>;
   /** 023 (REQ-AUT23-012): fija la fuente del correo principal. Falla si el usuario no existe. */
   setPrimaryEmailSource(userId: string, source: 'LOCAL' | 'GOOGLE'): Promise<void>;
+  /** 023 E2 (D23-23, REQ-AUT23-014): fija (`YYYY-MM-DD` ya validada) o borra (`null`) la fecha de nacimiento opcional; `insert` y `update` nunca la modifican. Falla si el usuario no existe. */
+  setBirthDate(userId: string, birthDate: string | null): Promise<void>;
   /**
    * Usernames (capitalización guardada) cuyo `LOWER(username)` empieza por `lowerPrefix`, ordenados por `LOWER(username)` y limitados a `limit`
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.

@@ -1,7 +1,7 @@
 /**
- * Fecha de nacimiento del alta (Feature 023, Bloque A, [GH:#169]; contrato `auth-registration` 0.1.0; REQ-AUT23-003, REQ-AUT23-005, INV-023-001, EDGE-023-004, D23-04).
- * - Se pide solo al declarar 18+ (registro local y elección de usuario con Google) y solo para confirmar la edad y calcularla en `/admin` (D23-04). Se persiste en la cuenta viva; nunca en logs,
- *   auditoría ni API pública (INV-023-001): el módulo no escribe nada ni refleja el valor en los errores.
+ * Fecha de nacimiento OPCIONAL de la cuenta (Feature 023, Bloque A, [GH:#169]; contrato `auth-registration` 0.3.0, E2 D23-23; REQ-AUT23-003, REQ-AUT23-005, INV-023-001, EDGE-023-004, D23-04).
+ * - E2 (D23-23): el alta ya NO la pide; el titular la ingresa, cambia o borra de forma opcional en «Mi cuenta» (`PUT /account/birth-date`) y solo entonces se valida >= 18. Es para estadísticas futuras: se
+ *   persiste en la cuenta viva; nunca en logs, auditoría, API pública ni `/admin` (INV-023-001): el módulo no escribe nada ni refleja el valor en los errores.
  * - La edad se calcula sobre el día civil del reloj inyectado (`ClockPort.todayIsoDate()`, huso `America/Bogota` por configuración): función pura, sin `Date.now` ni entorno.
  * - 29 de febrero: se acepta si el año es bisiesto; en año no bisiesto el cumpleaños cuenta desde el 1 de marzo (la persona cumple 18 el 1 de marzo, no el 28 de febrero: criterio conservador).
  * - Fecha futura, calendario inexistente, formato distinto de `YYYY-MM-DD` o edad mayor de 120 años: el mismo 422 `ERR-SCHEMA-VALIDATION-FAILED` (campo `birthDate`), sin distinguir el motivo.
@@ -71,13 +71,23 @@ export function birthDateRejected(): DomainError {
 }
 
 /**
- * Separa `birthDate` del cuerpo (el esquema cerrado vigente de 004/008 no lo conoce) y exige que sea una fecha válida de una persona de 18 años o más en `today`. Devuelve el cuerpo SIN el campo
- * y la fecha validada. Un cuerpo que no es objeto no se toca: lo rechaza el esquema siguiente. Se invoca DESPUÉS de 18+ y Términos (orden de 021 intacto) y ANTES de consultar existencia alguna.
- * @implements REQ-AUT23-003, INV-023-001, EDGE-023-004
+ * 0.3.0 (E2, D23-23): el alta (registro local y elección de usuario con Google) NO pide ni acepta fecha de nacimiento; la mayoría de edad se declara con `adultDeclaration=true`. Un cuerpo que trae
+ * `birthDate` se rechaza con el mismo 422 uniforme (sin reflejar el valor). Se invoca DESPUÉS de 18+ y Términos (orden de 021 intacto) y ANTES de consultar existencia alguna.
+ * @implements REQ-AUT23-003, REQ-AUT23-014, INV-023-001
  */
-export function requireAdultBirthDate(input: unknown, today: string): { readonly rest: unknown; readonly birthDate: string | null } {
-  if (!isPlainObject(input)) return { rest: input, birthDate: null };
-  const { birthDate, ...rest } = input;
-  if (!isAdultBirthDate(birthDate, today)) throw birthDateRejected();
-  return { rest, birthDate: birthDate as string };
+export function rejectBirthDateAtSignup(input: unknown): void {
+  if (isPlainObject(input) && 'birthDate' in input) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'birthDate: el alta no admite fecha de nacimiento; se ingresa de forma opcional en Mi cuenta.', 'birthDate');
+}
+
+/**
+ * `PUT /account/birth-date` (0.3.0): el cuerpo es exactamente `{ birthDate }`; `null` la borra y una cadena se valida (>= 18 y <= 120 años, día civil de `today`). Devuelve la fecha o `null`.
+ * Cualquier otro caso (campo ausente o extra, tipo ajeno, menor, futura, calendario inexistente) es el mismo 422 uniforme, sin reflejar el valor.
+ * @implements REQ-AUT23-014, INV-023-001, EDGE-023-004
+ */
+export function parseBirthDateChange(input: unknown, today: string): string | null {
+  if (!isPlainObject(input) || Object.keys(input).length !== 1 || !('birthDate' in input)) throw birthDateRejected();
+  const value = input['birthDate'];
+  if (value === null) return null;
+  if (!isAdultBirthDate(value, today)) throw birthDateRejected();
+  return value as string;
 }

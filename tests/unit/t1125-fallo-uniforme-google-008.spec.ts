@@ -82,7 +82,7 @@ describe('T1125 (023 E1) correo ya titular de otra cuenta: 409 al elegir usuario
     const started = await w.start.execute();
     const step = await w.complete.execute({ oauthToken: started.oauthToken, code: GOOGLE_CODE, state: stateOf(started.authorizationUrl) });
     expect(step).toMatchObject({ kind: 'CHOOSE_USERNAME' });
-    return observe(w, () => w.choose.execute((step as { oauthToken: string }).oauthToken, { username: 'victima.real', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }));
+    return observe(w, () => w.choose.execute((step as { oauthToken: string }).oauthToken, { username: 'victima.real', adultDeclaration: true, termsAccepted: true }));
   };
 
   it('verificado o sin verificar, con otra capitalizacion: el mismo 409 (estado y cuerpo), sin crear cuenta ni identidad, y la cuenta duena conserva su correo', async () => {
@@ -112,11 +112,11 @@ describe('T1125 (023 E1) correo ya titular de otra cuenta: 409 al elegir usuario
     w.oidc.identity = { sub: 'sub-primera', email: EMAIL };
     const first = await w.start.execute();
     const step = await w.complete.execute({ oauthToken: first.oauthToken, code: GOOGLE_CODE, state: stateOf(first.authorizationUrl) });
-    expect(await w.choose.execute((step as { oauthToken: string }).oauthToken, { username: 'primera.g', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
+    expect(await w.choose.execute((step as { oauthToken: string }).oauthToken, { username: 'primera.g', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
     w.oidc.identity = { sub: 'sub-segunda', email: EMAIL.toUpperCase() };
     const second = await w.start.execute();
     const step2 = await w.complete.execute({ oauthToken: second.oauthToken, code: GOOGLE_CODE, state: stateOf(second.authorizationUrl) });
-    const rejected = await observe(w, () => w.choose.execute((step2 as { oauthToken: string }).oauthToken, { username: 'segunda.g', birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }));
+    const rejected = await observe(w, () => w.choose.execute((step2 as { oauthToken: string }).oauthToken, { username: 'segunda.g', adultDeclaration: true, termsAccepted: true }));
     expect([rejected.code, rejected.status]).toEqual(['ERR-AUTH23-EMAIL-IN-USE', 409]);
     expect(usersOf(w).some((u) => u.username === 'segunda.g')).toBe(false);
   });
