@@ -36,6 +36,13 @@ export interface AiUsageRepository {
   resetOwner(subjectKey: string, fromDay: string): Promise<number>;
   /** 023 (T3577): fija el contador de la clave (upsert). Solo la linea base del reinicio de sugerencias la usa. */
   setCount(key: AiUsageKey, count: number): Promise<void>;
+  /**
+   * 023 (T3616/T3619, D23-25 a): contador de VIDA del enlace del veterinario (`share_link_ai_usage`, FK `ON DELETE CASCADE` a `share_links`: desaparece con el enlace, sin barrido de 35/62 dias).
+   * `consumeLinkTotal` suma una unidad solo si `count < max` (atomico); `releaseLinkTotal` la devuelve (fallo del proveedor); `usedLinkTotal` lee sin escribir.
+   */
+  consumeLinkTotal(linkId: string, max: number): Promise<boolean>;
+  releaseLinkTotal(linkId: string): Promise<void>;
+  usedLinkTotal(linkId: string): Promise<number>;
   /** Retencion de 62 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
   purgeBefore(day: string): Promise<number>;
 }

@@ -23,6 +23,8 @@ export interface AiConsentRow {
 }
 export interface AiMemoryState {
   aiUsage?: AiUsageRow[];
+  /** 023 (T3619): contador de vida por enlace del veterinario (equivale a `share_link_ai_usage`). */
+  vetLinkTotals?: Array<{ readonly linkId: string; readonly count: number }>;
   aiConsents?: AiConsentRow[];
   aiAssistantTurns?: AssistantTurnRow[];
 }
@@ -71,6 +73,21 @@ export function memoryAiUsageRepository(state: AiMemoryState): AiUsageRepository
       const value = Math.max(Math.floor(count), 0);
       const found = rows().find((r) => same(r, k));
       state.aiUsage = found === undefined ? [...rows(), { ...k, count: value, costMicros: 0 }] : rows().map((r) => (r === found ? { ...r, count: value } : r));
+    },
+    async consumeLinkTotal(linkId, max) {
+      const totals = (state.vetLinkTotals ??= []);
+      const used = totals.find((t) => t.linkId === linkId)?.count ?? 0;
+      if (used >= max) return false;
+      state.vetLinkTotals = [...totals.filter((t) => t.linkId !== linkId), { linkId, count: used + 1 }];
+      return true;
+    },
+    async releaseLinkTotal(linkId) {
+      const totals = (state.vetLinkTotals ??= []);
+      const used = totals.find((t) => t.linkId === linkId)?.count ?? 0;
+      if (used > 0) state.vetLinkTotals = [...totals.filter((t) => t.linkId !== linkId), { linkId, count: used - 1 }];
+    },
+    async usedLinkTotal(linkId) {
+      return (state.vetLinkTotals ??= []).find((t) => t.linkId === linkId)?.count ?? 0;
     },
     async purgeBefore(day) {
       const before = rows().length;

@@ -20,6 +20,10 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
   const resetOwner = db.prepare("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = ? AND day >= ?");
   const setCount = db.prepare('UPDATE ai_usage SET count = ? WHERE scope = ? AND subject_key = ? AND day = ? AND kind = ?');
   const purge = db.prepare('DELETE FROM ai_usage WHERE day < ?');
+  const linkEnsure = db.prepare('INSERT INTO share_link_ai_usage (link_id, count) VALUES (?, 0) ON CONFLICT (link_id) DO NOTHING');
+  const linkBump = db.prepare('UPDATE share_link_ai_usage SET count = count + 1 WHERE link_id = ? AND count < ?');
+  const linkRelease = db.prepare('UPDATE share_link_ai_usage SET count = count - 1 WHERE link_id = ? AND count > 0');
+  const linkSelect = db.prepare<[string], { count: number }>('SELECT count FROM share_link_ai_usage WHERE link_id = ?');
   return {
     async used(k) {
       return select.get(k.scope, k.subjectKey, k.day, k.kind)?.count ?? 0;
@@ -50,6 +54,16 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
     async setCount(k, count) {
       ensure.run(k.scope, k.subjectKey, k.day, k.kind);
       setCount.run(Math.max(Math.floor(count), 0), k.scope, k.subjectKey, k.day, k.kind);
+    },
+    async consumeLinkTotal(linkId, max) {
+      linkEnsure.run(linkId);
+      return linkBump.run(linkId, max).changes === 1;
+    },
+    async releaseLinkTotal(linkId) {
+      linkRelease.run(linkId);
+    },
+    async usedLinkTotal(linkId) {
+      return linkSelect.get(linkId)?.count ?? 0;
     },
     async purgeBefore(day) {
       return purge.run(day).changes;
