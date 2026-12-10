@@ -1,0 +1,197 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Gestion de usuarios en /admin; #164)"
+  version: 0.1.1
+  description: >
+    Contrato NUEVO: consulta de usuarios, historial de aceptados y acciones administrativas. Vista segura: nunca correo, fecha de nacimiento, edad ni contrasena (D23-23: sin edad en /admin). Lectura: SUPER_ADMIN y OPERATOR (registro de roles de 011, grupo OPERATIONS; D23-11 «ADMIN» = OPERATOR, ver decisiones); acciones: solo SUPER_ADMIN (SUPER_ONLY), baja con step-up y auditoria. 403 de rol: ERR-ADM11-ROLE-NOT-AUTHORIZED. Enmienda 0.1.1 sobre 0.1.0 (firmado; NO se edita): AdminUserSummary declara userRef y locked; roles y errores documentados como los aplica la puerta unica de 011.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.1
+    status: APPROVED
+    approval: "0.1.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, D-1 ADMIN=OPERATOR confirmado"
+    supersedes: null
+    amends: "admin-users 0.1.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/admin-users-0.1.0.openapi.yaml, APPROVED)"
+    change_type: PATCH
+    change_note: "0.1.1 DRAFT (Architect 2026-12-10, sin firma; tras el informe de /keymaker del commit bcef8a0): AdminUserSummary +userRef (requerido; = users.id en ACTIVE, id de la fila de traza en INACTIVE) y +locked (booleano, solo ACTIVE); los 403 de rol pasan a ERR-ADM11-ROLE-NOT-AUTHORIZED; roles por operacion documentados (lectura OPERATIONS; acciones SUPER_ONLY); 409 de unlockUserAccount documentado con ERR-ADM11-INVALID-TRANSITION. Sin codigos nuevos. Forma de cambio forzado de clave: fuera del contrato, ver contracts/decisiones-admin-users-0.1.1.md. Resto de 0.1.0 sin cambio. El estado lo fija solo Neo. Historial previo: 0.1.0 DRAFT (decisiones de Neo 2026-12-10, aun sin firma: filtro status solo ACTIVE/INACTIVE/ALL; listAdminUsers pagina con cursor y total; se retira ageYears; revocar sesiones y desbloquear son DOS operaciones (revokeUserSessions, unlockUserAccount); deactivateUser lleva stepUpGrantId del step-up existente de /admin, 403 generico, 429; REJECTED fuera de la traza). Antes: 0.1.0 DRAFT (Architect 2026-12-09; ajustado 2026-12-10 por diagnostico de Bloque C, aun sin firma): deactivateUser exige confirmUsername y reason (enum), y responde 404/409 (hogar o mascotas compartidas bloquean, errores vigentes ERR-ACCOUNT-OWNS-SHARED-*); acceptedAt nulo documentado para cuentas previas a 0020 (x-sdd-derived e, f). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-004, REQ-USR23-005, REQ-USR23-006, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, REQ-USR23-012, INV-023-001, INV-023-002, EDGE-023-006]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      summary: Busca y lista usuarios (activos e inactivos) con conteo. Roles - OPERATIONS (SUPER_ADMIN y OPERATOR)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 64 } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE, ALL], default: ALL } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      description: "Paginacion por cursor (REQ-USR23-001). status: solo ACTIVE, INACTIVE o ALL; las solicitudes pendientes no aparecen aqui (viven en Solicitudes). La UI muestra el conteo (total) al final de la lista."
+      responses:
+        '200':
+          description: Pagina de resultados; total = coincidencias de q y status en todas las paginas
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AdminUserSummary' } }
+                  nextCursor: { type: [string, 'null'], description: "null en la ultima pagina" }
+                  total: { type: integer, minimum: 0 }
+        '401': { description: Sin sesion de admin }
+        '403': { description: "ERR-ADM11-ROLE-NOT-AUTHORIZED (puerta unica de 011: rol fuera del grupo de la operacion)" }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED (cursor, limit o status invalidos) }
+  /admin/users/{userRef}:
+    get:
+      operationId: getAdminUser
+      summary: Detalle seguro de un usuario o de un registro de trazabilidad. Roles - OPERATIONS (SUPER_ADMIN y OPERATOR)
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Detalle, content: { application/json: { schema: { $ref: '#/components/schemas/AdminUserSummary' } } } }
+        '404': { description: ERR-USR23-NOT-FOUND }
+  /admin/users/{userRef}/quota/reset:
+    post:
+      operationId: resetUserQuota
+      summary: Reinicia la cuota de un usuario por funcion. Roles - SUPER_ONLY
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [feature, confirm]
+              properties:
+                feature: { type: string, enum: [SCENES, ASSISTANT, SUGGESTIONS] }
+                confirm: { type: boolean, const: true }
+      responses:
+        '200': { description: Reiniciada }
+        '403': { description: "ERR-ADM11-ROLE-NOT-AUTHORIZED (puerta unica de 011: rol fuera del grupo de la operacion)" }
+  /admin/users/{userRef}/deactivate:
+    post:
+      operationId: deactivateUser
+      summary: SUPER_ONLY. Baja administrativa (elimina la cuenta; canal ADMIN_BAJA; deja trazabilidad). Solo SUPER_ADMIN con step-up; doble confirmacion y motivo codificado
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm, confirmUsername, reason, stepUpGrantId]
+              properties:
+                stepUpGrantId: { type: string, description: "Grant de step-up del mecanismo vigente de /admin (x-sdd-derived g): un solo uso, ligado a (adminId, userRef, accion deactivate_user), vigente ADMIN_STEPUP_WINDOW_MINUTES = 5." }
+                confirm: { type: boolean, const: true }
+                confirmUsername: { type: string, maxLength: 30, description: "El admin reescribe el username; debe coincidir con el de la cuenta. Nunca se registra en la auditoria." }
+                reason: { type: string, enum: [ABUSE, DUPLICATE_ACCOUNT, OWNER_REQUEST, LEGAL_REQUEST, OTHER], description: "Motivo codificado; sin texto libre (INV-023-001). Se audita el codigo, no el username." }
+      responses:
+        '200': { description: Baja realizada }
+        '401': { description: Sin sesion de admin }
+        '403': { description: "ERR-ADM11-ROLE-NOT-AUTHORIZED (rol distinto de SUPER_ADMIN) o 403 generico de /admin SIN codigo de catalogo cuando falta, vencio o no coincide el step-up, como en 012/015" }
+        '404': { description: ERR-USR23-NOT-FOUND (cuenta ya eliminada, p. ej. por baja voluntaria concurrente) }
+        '409': { description: "ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD o ERR-ACCOUNT-OWNS-SHARED-PETS: la cuenta es propietaria de hogar o mascotas compartidas; no se cascadea ni se transfiere (x-sdd-derived f)" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (confirmUsername no coincide o reason fuera del enum)" }
+        '429': { description: "Limite de tasa por admin e IP, antes de reverificar el step-up y contando los fallidos (patron 015)" }
+  /admin/users/{userRef}/password-reset:
+    post:
+      operationId: adminResetUserPassword
+      summary: SUPER_ONLY. Emite una clave temporal de un solo uso (D23-10 A); se muestra una vez; revoca sesiones; fuerza cambio
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Clave temporal en claro UNA vez; Cache-Control no-store; nunca en auditoria ni logs
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [temporaryPassword], properties: { temporaryPassword: { type: string } } } } }
+        '409': { description: ERR-USR23-GOOGLE-ONLY (cuenta sin contrasena local) }
+  /admin/users/{userRef}/sessions/revoke:
+    post:
+      operationId: revokeUserSessions
+      summary: SUPER_ONLY. Revoca las sesiones activas del usuario (no desbloquea; accion distinta de unlockUserAccount)
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Sesiones revocadas }
+        '403': { description: "ERR-ADM11-ROLE-NOT-AUTHORIZED (puerta unica de 011: rol fuera del grupo de la operacion)" }
+        '404': { description: ERR-USR23-NOT-FOUND }
+  /admin/users/{userRef}/unlock:
+    post:
+      operationId: unlockUserAccount
+      summary: SUPER_ONLY. Desbloquea la cuenta bloqueada por intentos fallidos (no revoca sesiones; accion distinta de revokeUserSessions)
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Cuenta desbloqueada (borra los intentos fallidos) }
+        '403': { description: "ERR-ADM11-ROLE-NOT-AUTHORIZED (puerta unica de 011: rol fuera del grupo de la operacion)" }
+        '404': { description: ERR-USR23-NOT-FOUND }
+        '409': { description: "ERR-ADM11-INVALID-TRANSITION: la cuenta no esta bloqueada (codigo vigente de 011 reutilizado; sin codigo propio, ver decisiones)" }
+  /admin/signup-requests/accepted:
+    get:
+      operationId: listAcceptedSignups
+      summary: Ultimos 10 usuarios aceptados (usuario, solicitud, aceptacion)
+      responses:
+        '200':
+          description: Maximo 10 elementos
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [username, requestedAt, acceptedAt]
+                      properties:
+                        username: { type: string }
+                        requestedAt: { type: string, format: date-time }
+                        acceptedAt: { type: string, format: date-time }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    AdminUserSummary:
+      type: object
+      additionalProperties: false
+      required: [userRef, username, status, requestedAt]
+      properties:
+        userRef: { type: string, description: "Identificador opaco para el cliente: users.id en ACTIVE; id propio de la fila de traza en INACTIVE. Es el {userRef} de las rutas y el targetId del step-up deactivate_user (x-sdd-derived a)." }
+        username: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        requestedAt: { type: string, format: date-time }
+        locked: { type: boolean, description: "Solo ACTIVE: true si la cuenta esta bloqueada por intentos fallidos (misma regla isLockedOut que unlockUserAccount). La UI ofrece Desbloquear solo si true. Ausente en INACTIVE." }
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        deletedAt: { type: [string, 'null'], format: date-time }
+        deletionChannel: { type: [string, 'null'], enum: [ADMIN_BAJA, SELF_PORTAL, null] }
+        quota:
+          type: object
+          additionalProperties: false
+          description: "Solo para ACTIVE"
+          properties:
+            scenes: { type: object, additionalProperties: false, properties: { used: { type: integer }, limit: { type: integer } } }
+            assistant: { type: object, additionalProperties: false, properties: { used: { type: integer }, limit: { type: integer } } }
+            suggestions: { type: object, additionalProperties: false, properties: { used: { type: integer }, limit: { type: integer } } }
+x-sdd-derived:
+  - "(a) userRef es un identificador opaco de la lista (no el correo). Sin correo, fecha de nacimiento, edad ni contrasena en ninguna respuesta (INV-023-001, INV-023-002)."
+  - "(b) INACTIVE sale del registro user_existence_trace, que sobrevive a la baja (canal ADMIN_BAJA o SELF_PORTAL) y se purga a los 36 meses de la baja (D23-05)."
+  - "(d) El username de una cuenta INACTIVE queda reservado hasta la purga de su traza (D23-05 b); la reserva no se expone en esta API."
+  - "(c) Toda accion deja auditoria sin dato personal; las sesiones del portal de usuario no autorizan estas rutas: 401."
+  - "(e) acceptedAt es NULL para cuentas previas a la migracion 0020 (sin aprobacion registrada); no se inventa con createdAt. La UI muestra «Anterior al flujo de aprobacion». /admin/signup-requests/accepted solo lista filas con aceptacion real."
+  - "(f) La baja admin reutiliza la cascada de la baja voluntaria sin contrasena ni token de respaldo del titular; conserva el bloqueo por hogar o mascotas compartidas (409). Sin transferencia ni cascada en 023."
+  - "(g) Step-up: se reutiliza el de /admin, sin inventar uno nuevo. Mecanismo vigente: reverificacion de identidad de SUPER_ADMIN que emite un grant de un solo uso, ventana ADMIN_STEPUP_WINDOW_MINUTES = 5, 403 generico sin codigo de catalogo (012 stepUpAdminDispute / AdminStepUpStore; 015 createGovernanceStepUp POST /admin/governance/step-up, grant ligado a (adminId, targetId, action), 429 antes de reverificar). Para la baja hace falta la accion deactivate_user: hoy el enum de 015 es {set_person_id, enable_solo, execute_solo}; anadirla exige una version nueva de admin-governance (decision pendiente de Neo, ver informe de /architect)."
+  - "(h) REJECTED no entra a user_existence_trace ni a ninguna lista de esta API (decision de Neo 2026-12-10). Las solicitudes pendientes viven solo en Solicitudes."
+  - "(i) 0.1.1: roles tal como los aplica el registro de 011 (admin-role-registry): GET /admin/users y /admin/users/{userRef} = OPERATIONS (SUPER_ADMIN y OPERATOR); quota/reset, deactivate, password-reset, sessions/revoke y unlock = SUPER_ONLY; GET /admin/signup-requests/accepted = todos los roles. El 403 de rol es ERR-ADM11-ROLE-NOT-AUTHORIZED (no ERR-ACC-FORBIDDEN, que 0.1.0 citaba por error). El 403 generico del step-up de la baja sigue sin codigo de catalogo."
+  - "(j) 0.1.1: userRef y locked se anaden a AdminUserSummary (additionalProperties false los excluia aunque la implementacion ya los devuelve). locked es derivado, no almacenado; no expone intentos fallidos ni instante de desbloqueo."
