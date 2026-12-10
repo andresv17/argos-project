@@ -28,7 +28,7 @@ import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
 import { AiConsentProfile } from '../components/AiConsentProfile.tsx';
-import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
+import { ApiProblem, CSRF_PARAMS, catalogProblem, createAccountApi, problemMessage, unwrap } from '../api.ts';
 import { DeletionApiError, createAccountDeletionApi, deletionFeedback, type AffectedHousehold, type DeletionFeedback } from '../account-deletion-google.ts';
 import { humanSchemaMessage } from '../schema-messages.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
@@ -141,7 +141,8 @@ function AvatarSection(): JSX.Element {
  * principal (notificaciones y actividad). Si el elegido falta, el principal efectivo vuelve al local. Nada se borra ni se sobrescribe (INV-023-009). Sin correo de Google no se muestra.
  */
 export function EmailsBlock(): JSX.Element | null {
-  const { api, user, setUser } = useSession();
+  const { user, setUser } = useSession();
+  const api = useMemo(() => createAccountApi(), []); // cliente tipado v45 (T3820); referencia estable (lección PR #101)
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ readonly variant: 'success' | 'error'; readonly text: string } | null>(null);
   const emails = readSelfEmails(user);

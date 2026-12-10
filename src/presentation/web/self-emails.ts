@@ -1,13 +1,13 @@
 /**
  * Correos propios de la cuenta en la SPA (Feature 023, Bloque A, E1, T3803; contrato `auth-registration` 0.2.0, `SelfEmailsDelta`; REQ-AUT23-009, REQ-AUT23-011, REQ-AUT23-012).
- * - `readSelfEmails` lee `emails` de la sesión del titular (solo existe si la cuenta tiene un correo de Google); sin él la cuenta muestra solo su correo local.
+ * - `readSelfEmails` lee `emails` de la sesión del titular (desde T3819 siempre existe; `google` es `null` sin Google, y entonces solo se muestra el correo local).
  * - `resolvePrimaryEmail` replica la función pura del servidor: el elegido si existe y, si falta, el otro.
  * - `setPrimaryEmail` llama `PUT /account/primary-email` por el cliente tipado de la SPA (T3820: cliente tipado `v45`).
  * Sin `localStorage`: el estado vive en la sesión.
  *
  * @implements REQ-AUT23-009, REQ-AUT23-011, REQ-AUT23-012, INV-023-009
  */
-import { CSRF_PARAMS, unwrap, type ApiClient } from './api.ts';
+import { unwrap, type AccountApi } from './api.ts';
 
 export type PrimaryEmailSource = 'LOCAL' | 'GOOGLE';
 
@@ -37,9 +37,8 @@ export function resolvePrimaryEmail(emails: SelfEmailsView): { readonly source: 
 }
 
 /** `PUT /account/primary-email`: devuelve los correos propios ya actualizados. */
-export async function setPrimaryEmail(api: ApiClient, source: PrimaryEmailSource): Promise<SelfEmailsView> {
-  const put = (api as unknown as { PUT(path: string, options: object): Promise<{ data?: unknown; error?: unknown; response: Response }> }).PUT;
-  const data = await unwrap(put.call(api, '/account/primary-email', { params: CSRF_PARAMS, body: { source } }));
+export async function setPrimaryEmail(api: AccountApi, source: PrimaryEmailSource): Promise<SelfEmailsView> {
+  const data = await unwrap(api.PUT('/account/primary-email', { body: { source } }));
   const emails = readSelfEmails({ emails: data });
   if (emails === null) throw new Error('respuesta de correo principal inválida');
   return emails;

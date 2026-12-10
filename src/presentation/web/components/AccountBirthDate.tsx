@@ -7,7 +7,7 @@
  * @implements REQ-AUT23-014, INV-023-001
  */
 import { useMemo, useState, type FormEvent } from 'react';
-import { ApiProblem } from '../api.ts';
+import { ApiProblem, createAccountApi } from '../api.ts';
 import { readBirthDateSet, setBirthDate } from '../birth-date-api.ts';
 import { browserEntropy } from '../browser-scheduler.ts';
 import { BIRTH_DATE_ERASED_MESSAGE, BIRTH_DATE_FAILED_MESSAGE, BIRTH_DATE_HINT, BIRTH_DATE_MIN, BIRTH_DATE_OPTIONAL_LABEL, BIRTH_DATE_SAVED_MESSAGE, birthDateError, todayCivil } from '../birth-date.ts';
@@ -98,7 +98,8 @@ export function AccountBirthDateView({ value, today, busy, error, registered, ed
 }
 
 export function AccountBirthDateSection(): JSX.Element {
-  const { api, user, refresh } = useSession();
+  const { user, refresh } = useSession();
+  const api = useMemo(() => createAccountApi(), []); // cliente tipado v45 (T3820); referencia estable (lección PR #101)
   const today = useMemo(() => todayCivil(browserEntropy.nowIso()), []);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);

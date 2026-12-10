@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AccountBirthDateView } from '../../../src/presentation/web/components/AccountBirthDate.tsx';
 import { readBirthDateSet, setBirthDate } from '../../../src/presentation/web/birth-date-api.ts';
 import { BIRTH_DATE_UNDERAGE_MESSAGE, birthDateError } from '../../../src/presentation/web/birth-date.ts';
-import type { ApiClient } from '../../../src/presentation/web/api.ts';
+import type { AccountApi } from '../../../src/presentation/web/api.ts';
 
 /**
  * T3815 (Feature 023, Bloque A, E2, D23-23; contrato auth-registration 0.3.0 APPROVED): «Mi cuenta» con «Fecha de nacimiento (opcional)»: ingresar, cambiar o borrar; >= 18 solo si se ingresa;
@@ -65,6 +65,8 @@ describe('T3815 E3 birthDateSet al recargar [REQ-AUT23-014, INV-023-001]', () =>
   it('readBirthDateSet lee solo el booleano del perfil propio', () => {
     expect(readBirthDateSet({ emails: { birthDateSet: true } })).toBe(true);
     expect(readBirthDateSet({ emails: { birthDateSet: false } })).toBe(false);
+    // T3819: `emails` se emite siempre (sin Google ni correo local: ambos null) y birthDateSet false llega presente.
+    expect(readBirthDateSet({ emails: { primarySource: 'LOCAL', local: null, google: null, birthDateSet: false } })).toBe(false);
     expect([readBirthDateSet(null), readBirthDateSet({}), readBirthDateSet({ emails: { birthDateSet: 'si' } })]).toEqual([false, false, false]);
   });
 });
@@ -72,7 +74,7 @@ describe('T3815 E3 birthDateSet al recargar [REQ-AUT23-014, INV-023-001]', () =>
 describe('T3815 setBirthDate (PUT /account/birth-date) [REQ-AUT23-014, INV-023-001]', () => {
   const clientWith = (respond: () => Promise<unknown>) => {
     const put = vi.fn(respond);
-    return { api: { PUT: put } as unknown as ApiClient, put };
+    return { api: { PUT: put } as unknown as AccountApi, put };
   };
   it('envia { birthDate } con CSRF y devuelve solo si queda registrada; null borra', async () => {
     const ok = (set: boolean) => async () => ({ data: { birthDateSet: set }, response: new Response(null, { status: 200 }) });

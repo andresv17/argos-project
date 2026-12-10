@@ -11,6 +11,7 @@ import type { components } from '../../generated/api/openapi-types.ts';
 import { CLIENT_REJECTED_CODE, CLIENT_UNAVAILABLE_CODE, REJECTED_MESSAGE, UNAVAILABLE_MESSAGE, catalogText, isCatalogCode, type ErrorCode } from './error-translator.ts';
 import { ERROR_CATALOG } from '../../generated/v42/errors/error-codes.ts';
 import type { ErrorCode as ErrorCodeV45 } from '../../generated/v45/errors/error-codes.ts';
+import { createApiClient as createAccountApiClient } from '../../generated/v45/api/client.ts';
 import { notifyActivity } from './activity.ts';
 import { businessRuleMessage, humanSchemaMessage } from './schema-messages.ts';
 
@@ -19,6 +20,13 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 
 export function createWebApi(baseUrl = '/api'): ApiClient {
   return createApiClient(baseUrl);
+}
+
+/** 023 (T3820): cliente tipado de `auth-registration` 0.4.0 (`src/generated/v45`) para `PUT /account/primary-email` y `PUT /account/birth-date`; misma cabecera CSRF. La sesión sigue tipada por `ApiClient` (002). */
+export type AccountApi = ReturnType<typeof createAccountApiClient>;
+
+export function createAccountApi(baseUrl = '/api'): AccountApi {
+  return createAccountApiClient(baseUrl);
 }
 
 /** Transporte HTTP crudo de la SPA: recibe la ruta bajo `baseUrl` y devuelve la `Response` (también en 4xx/5xx; un fallo de red lanza). */
