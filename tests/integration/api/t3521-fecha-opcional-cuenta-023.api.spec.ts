@@ -51,4 +51,27 @@ describe('T3521 fecha de nacimiento opcional en Mi cuenta [REQ-AUT23-014, INV-02
     expect((await api.call('PUT', '/api/account/birth-date', { body: { birthDate: null }, contract: false })).status).toBe(401);
     expect(JSON.stringify(api.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/1990-05-20|birth/i);
   });
+  it('E3 (D23-24): el perfil propio expone SOLO birthDateSet (sesion y PATCH de perfil) antes de guardar, tras guardar y tras borrar; nunca la fecha, la edad ni un rango; no-store', async () => {
+    api = await createIdentityApi();
+    expect((await api.call('POST', '/api/auth/register', { body: registration(), contract: false })).status).toBe(201);
+    await activateAccount(sqliteRunner(api.db), 'sqlite', 'nueva.usuaria', REFERENCE_NOW);
+    const session = (await api.call('POST', '/api/auth/login', { body: { identifier: 'nueva.usuaria', password: 'Clave2026x!' } })).cookie;
+    const me = async () => api!.call('GET', '/api/auth/me', { cookie: session, contract: false });
+    // `emails` ausente (sin Google ni fecha guardada: forma de siempre) se lee como birthDateSet false.
+    const flag = (response: { json: unknown }) => (response.json as { user: { emails?: { birthDateSet: boolean } } }).user.emails?.birthDateSet ?? false;
+
+    const before = await me();
+    expect([before.status, flag(before)]).toEqual([200, false]);
+    expect(String(before.headers['cache-control'])).toContain('no-store');
+    expect((await api.call('PUT', '/api/account/birth-date', { cookie: session, body: { birthDate: '1990-05-20' }, contract: false })).status).toBe(200);
+    const after = await me();
+    expect(flag(after)).toBe(true);
+    const patched = await api.call('PATCH', '/api/account/profile', { cookie: session, body: { displayName: 'Nueva Usuaria' }, contract: false });
+    expect([patched.status, (patched.json as { emails: { birthDateSet: boolean } }).emails.birthDateSet]).toEqual([200, true]);
+    expect(String(patched.headers['cache-control'])).toContain('no-store');
+    for (const body of [JSON.stringify(after.json), JSON.stringify(patched.json)]) expect(body).not.toMatch(/1990|birthDate"|"birth_date|"age"/);
+    expect((await api.call('PUT', '/api/account/birth-date', { cookie: session, body: { birthDate: null }, contract: false })).status).toBe(200);
+    expect(flag(await me())).toBe(false);
+    expect(JSON.stringify(api.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/1990-05-20|birthDateSet/i);
+  });
 });

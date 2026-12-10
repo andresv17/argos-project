@@ -85,7 +85,7 @@ export function toSessionView(account: UserAccount, session: SessionRecord, auth
   // 012 (anexo §1): `phone` aditivo y opcional de la cuenta PROPIA (E.164 o `null`); solo viaja en la sesión de su titular, nunca en vistas públicas ni de miembros.
   const own = { ...toSelfProfile(account), phone: account.phone ?? null };
   const withMethods = authMethods === undefined ? own : { ...own, authMethods };
-  // 023 (REQ-AUT23-011, REQ-AUT23-012): solo el titular ve sus correos (local y de Google) y el principal; ausente si la cuenta no tiene correo de Google (forma de siempre).
+  // 023 (REQ-AUT23-011, REQ-AUT23-012; E3 D23-24): solo el titular ve sus correos (local y de Google), el principal y `birthDateSet` (nunca la fecha); `emails` existe con correo de Google o con fecha guardada.
   const user = emails === undefined ? withMethods : { ...withMethods, emails };
   return { user, createdAt: session.createdAt, lastActivityAt: session.lastActivityAt, ...sessionExpiries(session) };
 }

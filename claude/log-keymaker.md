@@ -5167,3 +5167,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — limpieza BAJA de /oracle (sin cambio de contrato)
 - t3521: caso menor = hoy(reloj del arnes) -10 anios; caso futuro aparte (+1 anio); sigue contract:false (src/generated sin 0.3.0). google-login.ts: quitado 'birthDate' de chooseUsernameFeedback. in-memory-unit-of-work.ts:308 comentario actualizado (insert y setBirthDate).
 - Gates etapa 1 verdes: tsc 0; vitest dirigido 7 archivos 189 pass; oraculos 0 debiles; trazabilidad 023 CUMPLE. Sin test:gate/bump/[x].
+
+## 2026-12-10 keymaker — T3815 birthDateSet en perfil propio (E3/D23-24, contrato 0.4.0 APPROVED)
+- Servidor: `SelfEmails.birthDateSet` (= `account.birthDate !== undefined`, sin columna nueva) en `selfEmailsOf`, sesion, PATCH /account/profile (ahora no-store) y respuesta de setPrimaryEmail. DECISION: `emails` solo existe con Google O con fecha guardada (sin ambos se conserva la forma de siempre, ausente = false) porque los esquemas cerrados generados aun no conocen `emails` y siempre emitirlo rompe el contrato de login en toda la suite.
+- UI: AccountBirthDate.tsx lee `emails.birthDateSet` (`readBirthDateSet`): true = «Fecha guardada.» + Cambiar fecha / Borrar fecha sin valor ni campo; false = campo vacio; Cambiar abre el campo vacio con Cancelar; guardar/borrar actualiza la sesion. EmailsBlock conserva birthDateSet al elegir principal.
+- compile-contracts.sh NO tiene rama `--feature 023` (lista termina en 022): no se compilo, no se quito el cast de birth-date-api.ts, errores 023 siguen declarados a mano, contract:true no activable. Pruebas: t3521 (+caso E3), t3815 (+E3), t3801 ajustado.

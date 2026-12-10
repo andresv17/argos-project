@@ -49,13 +49,15 @@ export interface SelfEmails {
   readonly primarySource: PrimaryEmailSource;
   readonly local: { readonly address: string; readonly verified: boolean } | null;
   readonly google: { readonly address: string } | null;
+  /** E3 (D23-24, contrato 0.4.0): `birth_date IS NOT NULL`. Es lo UNICO de la fecha que sale (INV-023-001): nunca la fecha, la edad ni un rango. */
+  readonly birthDateSet: boolean;
 }
 
 /**
  * Correo principal efectivo (REQ-AUT23-012, funcion pura): el elegido si existe; si falta (p. ej. se desvinculo Google o la cuenta no tiene correo local), la otra fuente; sin ninguna, `null`.
  * @implements REQ-AUT23-012
  */
-export function resolvePrimaryEmail(emails: SelfEmails): { readonly source: PrimaryEmailSource; readonly address: string } | null {
+export function resolvePrimaryEmail(emails: Pick<SelfEmails, 'primarySource' | 'local' | 'google'>): { readonly source: PrimaryEmailSource; readonly address: string } | null {
   const local = emails.local === null ? null : { source: 'LOCAL' as const, address: emails.local.address };
   const google = emails.google === null ? null : { source: 'GOOGLE' as const, address: emails.google.address };
   const chosen = emails.primarySource === 'GOOGLE' ? google : local;

@@ -118,7 +118,7 @@ export class SetPrimaryEmailUseCase {
       const identities = await repositories.authIdentities.listByUser(userId);
       const current = selfEmailsOf(account, identities);
       const hasLocal = account.email !== null && account.email !== '';
-      const hasGoogle = current !== undefined && current.google !== null;
+      const hasGoogle = current?.google != null;
       if ((source === 'LOCAL' && !hasLocal) || (source === 'GOOGLE' && !hasGoogle)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'source: la fuente elegida no existe en la cuenta.', 'source');
       await repositories.users.setPrimaryEmailSource(userId, source);
       const next = { ...account, primaryEmailSource: source };
@@ -127,6 +127,7 @@ export class SetPrimaryEmailUseCase {
         primarySource: source,
         local: hasLocal ? { address: account.email!, verified: account.emailVerifiedAt !== undefined } : null,
         google: current?.google ?? null,
+        birthDateSet: account.birthDate !== undefined,
       };
     });
   }

@@ -20,7 +20,7 @@ export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSe
     return reply.status(204).send();
   });
 
-  app.patch('/api/account/profile', { onRequest }, async (request) => useCases.updateProfile.execute(request.userId, jsonBody(request.body)));
+  app.patch('/api/account/profile', { onRequest }, async (request, reply) => reply.header('cache-control', 'no-store').send(await useCases.updateProfile.execute(request.userId, jsonBody(request.body)))); // E3: el perfil propio lleva birthDateSet
 
   // 023 (REQ-AUT23-012; `setPrimaryEmail`): el titular elige su correo principal; CSRF (global) y sesión antes de leer el cuerpo.
   app.put('/api/account/primary-email', { onRequest }, async (request, reply) => reply.header('cache-control', 'no-store').send(await useCases.setPrimaryEmail.execute(request.userId, jsonBody(request.body))));

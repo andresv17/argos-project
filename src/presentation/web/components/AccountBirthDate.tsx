@@ -1,14 +1,14 @@
 /**
  * Campo «Fecha de nacimiento (opcional)» de «Mi cuenta» (Feature 023, Bloque A, E2, T3815; REQ-AUT23-014, INV-023-001, NFR-023-004).
  * - Ingresar, cambiar o borrar la fecha; si se ingresa se valida >= 18 en el cliente (`birthDateError`, mismo criterio del servidor) y el servidor repite la validacion (422).
- * - La sesion no trae la fecha ni su existencia (el contrato nunca la devuelve): solo se muestra «Fecha registrada» tras guardar en esta sesion. El valor escrito se vacia al guardar y no se guarda
- *   en ningun almacenamiento del navegador ni se repite en mensajes.
+ * - E3 (D23-24, contrato 0.4.0): el perfil propio trae SOLO `emails.birthDateSet`. Al recargar, si es true se muestra «Fecha guardada» con «Cambiar fecha» y «Borrar fecha», SIN el valor; si es false, el campo vacio.
+ *   El valor escrito se vacia al guardar y no se guarda en ningun almacenamiento del navegador ni se repite en mensajes.
  *
  * @implements REQ-AUT23-014, INV-023-001
  */
 import { useMemo, useState, type FormEvent } from 'react';
 import { ApiProblem } from '../api.ts';
-import { setBirthDate } from '../birth-date-api.ts';
+import { readBirthDateSet, setBirthDate } from '../birth-date-api.ts';
 import { browserEntropy } from '../browser-scheduler.ts';
 import { BIRTH_DATE_ERASED_MESSAGE, BIRTH_DATE_FAILED_MESSAGE, BIRTH_DATE_HINT, BIRTH_DATE_MIN, BIRTH_DATE_OPTIONAL_LABEL, BIRTH_DATE_SAVED_MESSAGE, birthDateError, todayCivil } from '../birth-date.ts';
 import { useSession } from '../session.tsx';
@@ -21,8 +21,12 @@ export interface AccountBirthDateViewProps {
   readonly busy: boolean;
   /** Error del campo (menor de 18, futura, vacia al guardar o rechazo del servidor); `role="alert"` por `TextField`. */
   readonly error?: string | undefined;
-  /** Hay fecha registrada (solo se sabe tras guardar o borrar en esta sesion). */
+  /** Hay fecha guardada (`birthDateSet` del perfil propio o resultado de guardar/borrar). */
   readonly registered: boolean;
+  /** Con fecha guardada: el titular pidio cambiarla (se muestra el campo vacio; la guardada nunca se precarga). */
+  readonly editing?: boolean;
+  readonly onStartEdit?: () => void;
+  readonly onCancelEdit?: () => void;
   readonly notice: string | null;
   readonly onChange: (value: string) => void;
   readonly onSave: () => void;
@@ -30,7 +34,27 @@ export interface AccountBirthDateViewProps {
 }
 
 /** Presentacion pura (render estatico en las pruebas). */
-export function AccountBirthDateView({ value, today, busy, error, registered, notice, onChange, onSave, onErase }: AccountBirthDateViewProps): JSX.Element {
+export function AccountBirthDateView({ value, today, busy, error, registered, editing = false, notice, onChange, onSave, onErase, onStartEdit, onCancelEdit }: AccountBirthDateViewProps): JSX.Element {
+  if (registered && !editing) {
+    return (
+      <div role="group" aria-labelledby="profile-birthDate-title" className="mt-4 grid gap-3 border-t border-slate-200 pt-4">
+        <p id="profile-birthDate-title" className="text-sm font-semibold text-slate-800">
+          {BIRTH_DATE_OPTIONAL_LABEL}
+        </p>
+        <p className="text-sm font-semibold text-slate-800">Fecha guardada.</p>
+        <p className="text-xs text-slate-600">Por tu privacidad no la mostramos.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => onStartEdit?.()}>
+            Cambiar fecha
+          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onErase}>
+            Borrar fecha
+          </Button>
+          {notice === null ? null : <StatusBubble variant="success">{notice}</StatusBubble>}
+        </div>
+      </div>
+    );
+  }
   return (
     <form
       noValidate
@@ -54,11 +78,16 @@ export function AccountBirthDateView({ value, today, busy, error, registered, no
         onChange={(_name, next) => onChange(next)}
         errors={error === undefined ? {} : { birthDate: error }}
       />
-      {registered ? <p className="text-sm font-semibold text-slate-800">Fecha registrada.</p> : null}
+      {registered ? <p className="text-sm font-semibold text-slate-800">Fecha guardada.</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy}>
           Guardar fecha
         </Button>
+        {registered ? (
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => onCancelEdit?.()}>
+            Cancelar
+          </Button>
+        ) : null}
         <Button type="button" variant="secondary" disabled={busy} onClick={onErase}>
           Borrar fecha
         </Button>
@@ -69,12 +98,13 @@ export function AccountBirthDateView({ value, today, busy, error, registered, no
 }
 
 export function AccountBirthDateSection(): JSX.Element {
-  const { api } = useSession();
+  const { api, user, setUser } = useSession();
   const today = useMemo(() => todayCivil(browserEntropy.nowIso()), []);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
-  const [registered, setRegistered] = useState(false);
+  const [registered, setRegistered] = useState(readBirthDateSet(user));
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const send = (birthDate: string | null): void => {
@@ -84,6 +114,8 @@ export function AccountBirthDateSection(): JSX.Element {
     setBirthDate(api, birthDate)
       .then((set) => {
         setRegistered(set);
+        setEditing(false);
+        if (user !== null) setUser({ ...user, emails: { ...((user as { emails?: object }).emails ?? { primarySource: 'LOCAL', local: null, google: null }), birthDateSet: set } } as unknown as typeof user);
         setValue('');
         setNotice(set ? BIRTH_DATE_SAVED_MESSAGE : BIRTH_DATE_ERASED_MESSAGE);
       })
@@ -100,5 +132,5 @@ export function AccountBirthDateSection(): JSX.Element {
     }
     send(value);
   };
-  return <AccountBirthDateView value={value} today={today} busy={busy} error={error} registered={registered} notice={notice} onChange={(next) => { setValue(next); setError(undefined); }} onSave={onSave} onErase={() => send(null)} />;
+  return <AccountBirthDateView value={value} today={today} busy={busy} error={error} registered={registered} editing={editing} notice={notice} onChange={(next) => { setValue(next); setError(undefined); }} onSave={onSave} onErase={() => send(null)} onStartEdit={() => { setEditing(true); setNotice(null); }} onCancelEdit={() => { setEditing(false); setValue(''); setError(undefined); }} />;
 }

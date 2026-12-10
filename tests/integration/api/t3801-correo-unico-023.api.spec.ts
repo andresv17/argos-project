@@ -169,7 +169,7 @@ describe('T3803 correo principal [REQ-AUT23-012]', () => {
     oidc.identity = { sub: 'sub-c', email: 'c@gmail.com' };
     const { session } = await link(api, 'maria.v');
     const google = await api.call('PUT', '/api/account/primary-email', { cookie: session, body: { source: 'GOOGLE' }, contract: false });
-    expect([google.status, google.json]).toEqual([200, { primarySource: 'GOOGLE', local: { address: 'b@hotmail.com', verified: false }, google: { address: 'c@gmail.com' } }]);
+    expect([google.status, google.json]).toEqual([200, { primarySource: 'GOOGLE', local: { address: 'b@hotmail.com', verified: false }, google: { address: 'c@gmail.com' }, birthDateSet: false }]);
     expect(api.db.prepare("SELECT primary_email_source FROM users WHERE username = 'maria.v'").pluck().get()).toBe('GOOGLE');
     const local = await api.call('PUT', '/api/account/primary-email', { cookie: session, body: { source: 'LOCAL' }, contract: false });
     expect((local.json as { primarySource: string }).primarySource).toBe('LOCAL');

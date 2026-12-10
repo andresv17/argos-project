@@ -3,7 +3,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountBirthDateView } from '../../../src/presentation/web/components/AccountBirthDate.tsx';
-import { setBirthDate } from '../../../src/presentation/web/birth-date-api.ts';
+import { readBirthDateSet, setBirthDate } from '../../../src/presentation/web/birth-date-api.ts';
 import { BIRTH_DATE_UNDERAGE_MESSAGE, birthDateError } from '../../../src/presentation/web/birth-date.ts';
 import type { ApiClient } from '../../../src/presentation/web/api.ts';
 
@@ -26,14 +26,14 @@ describe('T3815 AccountBirthDateView [REQ-AUT23-014, NFR-023-004]', () => {
     expect(markup).not.toMatch(/required=""/);
     expect(markup).toContain('Guardar fecha');
     expect(markup).toContain('Borrar fecha');
-    expect(markup).not.toContain('Fecha registrada.');
+    expect(markup).not.toContain('Fecha guardada.');
   });
   it('error de menor de edad accesible (aria-invalid, aria-describedby) y estado registrado solo cuando se sabe', () => {
-    const markup = view({ error: BIRTH_DATE_UNDERAGE_MESSAGE, registered: true, notice: 'Fecha de nacimiento guardada.' });
+    const markup = view({ error: BIRTH_DATE_UNDERAGE_MESSAGE, registered: true, editing: true, notice: 'Fecha de nacimiento guardada.' });
     expect(markup).toContain('aria-invalid="true"');
     expect(markup).toContain('aria-describedby="profile-birthDate-hint profile-birthDate-error"');
     expect(markup).toContain(BIRTH_DATE_UNDERAGE_MESSAGE);
-    expect(markup).toContain('Fecha registrada.');
+    expect(markup).toContain('Fecha guardada.');
     expect(markup).toContain('Fecha de nacimiento guardada.');
   });
   it('validacion >= 18 solo al ingresar: menor y futura se rechazan, adulta y bisiesta pasan', () => {
@@ -41,6 +41,31 @@ describe('T3815 AccountBirthDateView [REQ-AUT23-014, NFR-023-004]', () => {
     expect(birthDateError('2030-01-01', TODAY)).toBe('La fecha de nacimiento no puede ser futura.');
     expect(birthDateError('1990-05-14', TODAY)).toBeUndefined();
     expect(birthDateError('2008-12-10', TODAY)).toBeUndefined();
+  });
+});
+
+describe('T3815 E3 birthDateSet al recargar [REQ-AUT23-014, INV-023-001]', () => {
+  it('birthDateSet true: «Fecha guardada» con Cambiar y Borrar, sin campo ni valor; false: campo vacio', () => {
+    const saved = view({ registered: true });
+    expect(saved).toContain('Fecha guardada.');
+    expect(saved).toContain('Cambiar fecha');
+    expect(saved).toContain('Borrar fecha');
+    expect(saved).not.toContain('type="date"');
+    expect(saved).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    const empty = view({ registered: false });
+    expect(empty).toContain('type="date"');
+    expect(empty).not.toContain('Fecha guardada.');
+  });
+  it('Cambiar muestra el campo vacio (la guardada no se precarga) con Cancelar', () => {
+    const editing = view({ registered: true, editing: true });
+    expect(editing).toContain('type="date"');
+    expect(editing).toContain('value=""');
+    expect(editing).toContain('Cancelar');
+  });
+  it('readBirthDateSet lee solo el booleano del perfil propio', () => {
+    expect(readBirthDateSet({ emails: { birthDateSet: true } })).toBe(true);
+    expect(readBirthDateSet({ emails: { birthDateSet: false } })).toBe(false);
+    expect([readBirthDateSet(null), readBirthDateSet({}), readBirthDateSet({ emails: { birthDateSet: 'si' } })]).toEqual([false, false, false]);
   });
 });
 

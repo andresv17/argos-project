@@ -145,7 +145,7 @@ export function EmailsBlock(): JSX.Element | null {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ readonly variant: 'success' | 'error'; readonly text: string } | null>(null);
   const emails = readSelfEmails(user);
-  if (user === null || emails === null) return null;
+  if (user === null || emails === null || emails.google === null) return null; // sin correo de Google no hay nada que elegir (`emails` siempre existe desde 0.4.0 por `birthDateSet`)
   const effective = resolvePrimaryEmail(emails);
   const choose = (source: PrimaryEmailSource): void => {
     if (busy || effective?.source === source) return;
@@ -153,7 +153,7 @@ export function EmailsBlock(): JSX.Element | null {
     setNotice(null);
     setPrimaryEmail(api, source)
       .then((next) => {
-        setUser({ ...user, emails: next } as unknown as typeof user);
+        setUser({ ...user, emails: { ...(user as { emails?: object }).emails, ...next } } as unknown as typeof user); // conserva `birthDateSet`
         setNotice({ variant: 'success', text: 'Correo principal actualizado.' });
       })
       .catch(() => setNotice({ variant: 'error', text: 'No se pudo cambiar el correo principal. Intenta de nuevo.' }))

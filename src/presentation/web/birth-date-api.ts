@@ -7,6 +7,12 @@
  */
 import { CSRF_PARAMS, unwrap, type ApiClient } from './api.ts';
 
+/** E3 (D23-24, contrato 0.4.0): `emails.birthDateSet` del perfil propio. Solo el booleano; la fecha nunca llega al navegador (INV-023-001). Sin perfil o sin el campo: false. */
+export function readBirthDateSet(user: unknown): boolean {
+  const emails = typeof user === 'object' && user !== null ? (user as { emails?: unknown }).emails : undefined;
+  return typeof emails === 'object' && emails !== null && (emails as { birthDateSet?: unknown }).birthDateSet === true;
+}
+
 /** `PUT /account/birth-date`: `birthDate` `YYYY-MM-DD` o `null` para borrarla; devuelve si la cuenta queda con fecha registrada. */
 export async function setBirthDate(api: ApiClient, birthDate: string | null): Promise<boolean> {
   const put = (api as unknown as { PUT(path: string, options: object): Promise<{ data?: unknown; error?: unknown; response: Response }> }).PUT;
