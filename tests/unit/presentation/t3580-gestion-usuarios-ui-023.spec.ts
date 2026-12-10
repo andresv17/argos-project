@@ -89,10 +89,13 @@ describe('T3580 cliente: formas del contrato y peticiones [REQ-USR23-001, REQ-US
     expect(calls[0]!.url).toBe('/api/admin/users?status=ACTIVE&limit=20&q=marcela&cursor=abc');
     expect(new Headers(calls[0]!.init.headers).has('x-argos-request')).toBe(false);
     const bodies = calls.slice(1).map((c) => ({ url: c.url, method: c.init.method, csrf: new Headers(c.init.headers).get('x-argos-request'), body: JSON.parse(String(c.init.body ?? '{}')) as Record<string, unknown> }));
-    expect(bodies.map((b) => b.csrf)).toEqual(['1', '1', '1', '1']);
+    expect(bodies.map((b) => b.csrf)).toEqual(['1', '1', '1', '1', '1']);
     expect(bodies[0]).toMatchObject({ url: `/api/admin/users/${REF}/quota/reset`, body: { feature: 'ASSISTANT', confirm: true } });
-    expect(bodies[2]).toMatchObject({ url: '/api/admin/governance/step-up', body: { action: 'deactivate_user', targetId: REF } });
-    expect(Object.keys(bodies[3]!.body).sort()).toEqual(['confirm', 'confirmUsername', 'reason', 'stepUpGrantId']);
+    // 0.1.2: el restablecimiento pide antes el grant `reset_password` y lo envia como stepUpGrantId.
+    expect(bodies[1]).toMatchObject({ url: '/api/admin/governance/step-up', body: { action: 'reset_password', targetId: REF } });
+    expect(bodies[2]).toMatchObject({ url: `/api/admin/users/${REF}/password-reset`, body: { stepUpGrantId: 'grant-12345678' } });
+    expect(bodies[3]).toMatchObject({ url: '/api/admin/governance/step-up', body: { action: 'deactivate_user', targetId: REF } });
+    expect(Object.keys(bodies[4]!.body).sort()).toEqual(['confirm', 'confirmUsername', 'reason', 'stepUpGrantId']);
   });
 
   it('traduce 401/404 de texto plano, 403, 409 con codigo, 422 y 429', async () => {

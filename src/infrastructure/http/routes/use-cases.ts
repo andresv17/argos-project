@@ -34,7 +34,7 @@ import { AuthorizeGovernanceStepUpUseCase, ListAdministratorPersonsUseCase, SetA
 import { ListAdminParametersUseCase, ResetAdminSceneQuotaUseCase, UpdateAdminParameterUseCase } from '../../../application/use-cases/admin-parameter-use-cases.ts';
 import { ListSceneLimitsUseCase, PreviewSceneLimitUseCase, UpdateSceneLimitUseCase } from '../../../application/use-cases/scene-limits-use-cases.ts';
 import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendingRegistrationsUseCase } from '../../../application/use-cases/admin-registration-use-cases.ts';
-import { ChangePasswordUseCase, DeleteAccountUseCase, SetBirthDateUseCase, SetPrimaryEmailUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
+import { ChangePasswordUseCase, ChangeTemporaryPasswordUseCase, DeleteAccountUseCase, SetBirthDateUseCase, SetPrimaryEmailUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
 import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } from '../../../application/use-cases/account-google-deletion-use-cases.ts';
 import { DeleteAvatarUseCase, GetAvatarUseCase, PatchAvatarFocusUseCase, PutAvatarUseCase } from '../../../application/use-cases/avatar-use-cases.ts';
 import { AssignPetsToHouseholdUseCase, AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
@@ -225,6 +225,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     putAboutPhoto: new PutAboutPhotoUseCase(deps),
     deleteAboutPhoto: new DeleteAboutPhotoUseCase(deps),
     changePassword: new ChangePasswordUseCase(deps),
+    changeTemporaryPassword: new ChangeTemporaryPasswordUseCase(deps),
     updateProfile: new UpdateProfileUseCase(deps),
     setPrimaryEmail: new SetPrimaryEmailUseCase(deps),
     setBirthDate: new SetBirthDateUseCase(deps),

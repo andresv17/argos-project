@@ -177,6 +177,33 @@ export class ChangePasswordUseCase {
   }
 }
 
+/**
+ * `changeTemporaryPassword` (023, T3579; auth-registration 0.5.0): desde la sesion restringida fija la contrasena definitiva SIN pedir la actual; limpia `must_change_password`, invalida la clave temporal (el hash se reemplaza), revoca las demas
+ * sesiones y conserva la actual. La nueva cumple la politica de contrasena y no puede ser igual a la temporal (422 ERR-AUTH-WEAK-PASSWORD). La guarda de sesion ya exigio la restriccion (403 si la sesion es normal).
+ * @implements REQ-USR23-009, REQ-USR23-010, INV-023-001
+ */
+export class ChangeTemporaryPasswordUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, sessionToken: string | null, input: unknown): Promise<204> {
+    const body = typeof input === 'object' && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : null;
+    if (body === null || Object.keys(body).some((key) => key !== 'newPassword')) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'ChangeTemporaryPasswordRequest: solo newPassword.', null);
+    // Misma politica que `Password` (INV-AUTH2-001): se reutiliza el esquema anotado de ChangePasswordInput con un `currentPassword` de relleno que nunca se lee.
+    const valid = assertMatchesAnnotatedSchema<ChangePasswordInput>('ChangePasswordInput', validateChangePasswordInput, { currentPassword: 'x', newPassword: body['newPassword'] });
+    const now = this.deps.clock.nowIsoTimestamp();
+    await this.deps.uow.runInTransaction(async (repositories) => {
+      const account = await requireAccount(repositories, userId);
+      if (await this.deps.hasher.verify(valid.newPassword, account.passwordHash)) throw new DomainError('ERR-AUTH-WEAK-PASSWORD', undefined, 'newPassword');
+      const changedAccount: UserAccount = { ...account, passwordHash: await this.deps.hasher.hash(valid.newPassword) };
+      await repositories.users.update(changedAccount);
+      await repositories.users.setTemporaryPasswordState(userId, null);
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: changedAccount });
+      if (sessionToken !== null) await repositories.sessions.revokeOthers(userId, sessionToken, now);
+    });
+    return 204;
+  }
+}
+
 /** @implements REQ-ACC-002, STATE-ACCOUNT-DELETE-001, REQ-AUD-001 */
 export class DeleteAccountUseCase {
   constructor(private readonly deps: ApplicationDeps) {}

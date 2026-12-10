@@ -22,6 +22,12 @@ export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSe
     return reply.status(204).send();
   });
 
+  // 023 (T3579; `changeTemporaryPassword`): UNICA ruta autenticada que admite la sesion restringida (y la exige); sin contrasena actual. Sin cache.
+  app.post('/api/account/password/temporary', { onRequest: requireSession(useCases.authenticate, 'REQUIRE') }, async (request, reply) => {
+    await useCases.changeTemporaryPassword.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
+    return reply.header('cache-control', 'no-store').status(204).send();
+  });
+
   app.patch('/api/account/profile', { onRequest }, async (request, reply) => {
     // 023 (BAJA-1 /trinity T3522, INV-023-010): el PATCH que trae correo comparte el limitador de sondeos «correo en uso» con el registro; solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo (cambiar solo el nombre o repetir el propio correo no).
     const body = jsonBody(request.body);

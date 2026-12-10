@@ -5133,3 +5133,4 @@
 - 2026-12-10 keymaker: locked 0.1.1 en API/UI y Politica de Datos §10 (respaldos 14 dias, nombre en claro); commits locales cee4c60 a552b70 ; gates etapa 1 verdes; sin [x].
 - 2026-12-10 oracle: revalidacion a552b70 CUMPLE (BAJA t3580 sin asercion del boton), cee4c60 CUMPLE; gates etapa 1 verdes; 0 CRIT/ALTA/MEDIA.
 - 2026-12-10 keymaker: BAJA oracle cerrada; t3580 afirma «Desbloquear cuenta» solo con locked (mutacion detectada); export de UserDetail; gates etapa 1 verdes; sin [x].
+- 2026-12-10 keymaker: T3579 completo (must_change_password, sesion restringida, 24 h, changeTemporaryPassword) y step-up reset_password (0.5.0/0.4.1/0.1.2); compilador sin tocar; sin [x]; pendiente UI de cambio forzado (sati).

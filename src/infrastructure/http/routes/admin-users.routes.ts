@@ -54,7 +54,5 @@ export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pic
     await useCases.adminUnlockUser.execute(actor(request), request.params.userRef);
     return noStore(reply).status(200).send({});
   });
-  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/password-reset', { onRequest: limited('USER_PASSWORD_RESET') }, async (request, reply) =>
-    noStore(reply).status(200).send(await useCases.adminResetUserPassword.execute(actor(request), request.params.userRef)),
-  );
+  // `password-reset` vive en admin-governance.routes.ts (step-up `reset_password`, admin-users 0.1.2).
 }

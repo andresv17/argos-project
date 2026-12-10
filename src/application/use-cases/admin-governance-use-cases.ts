@@ -31,9 +31,9 @@ export const GOVERNANCE_AUDIT_ACTIONS = {
 } as const;
 
 /** Acciones del `StepUpGrant` de gobernanza (`cancel_solo` NO existe: H-12). */
-/** 023 (T3578, admin-governance 0.4.0): `deactivate_user` (targetId = users.id de la cuenta a dar de baja). */
-export type GovernanceStepUpAction = 'set_person_id' | 'enable_solo' | 'execute_solo' | 'deactivate_user';
-export const GOVERNANCE_STEP_UP_ACTIONS: readonly GovernanceStepUpAction[] = ['set_person_id', 'enable_solo', 'execute_solo', 'deactivate_user'];
+/** 023 (T3578, admin-governance 0.4.0): `deactivate_user`; (T3579, 0.4.1): `reset_password` (targetId = users.id de la cuenta). */
+export type GovernanceStepUpAction = 'set_person_id' | 'enable_solo' | 'execute_solo' | 'deactivate_user' | 'reset_password';
+export const GOVERNANCE_STEP_UP_ACTIONS: readonly GovernanceStepUpAction[] = ['set_person_id', 'enable_solo', 'execute_solo', 'deactivate_user', 'reset_password'];
 
 /** Recurso inexistente, desactivado o ajeno: la capa HTTP lo traduce al 404 uniforme. */
 export class GovernanceNotFoundError extends Error {
@@ -100,7 +100,7 @@ export class AuthorizeGovernanceStepUpUseCase {
     await this.deps.uow.runInTransaction(async (repositories) => {
       if (action === 'set_person_id') {
         if (!(await activeIdentities(this.deps, repositories)).some((identity) => identity.adminId === targetId)) throw new GovernanceNotFoundError();
-      } else if (action === 'deactivate_user') {
+      } else if (action === 'deactivate_user' || action === 'reset_password') {
         // 023 (admin-governance 0.4.0): la cuenta debe existir y estar ACTIVE; inexistente o ya dada de baja = 404 uniforme.
         const account = await repositories.users.findById(targetId);
         if (account === null || (account.accountStatus ?? 'ACTIVE') !== 'ACTIVE') throw new GovernanceNotFoundError();
@@ -113,7 +113,7 @@ export class AuthorizeGovernanceStepUpUseCase {
         adminId: actor.adminId,
         action: GOVERNANCE_AUDIT_ACTIONS.stepUpIssued,
         // La baja de una cuenta audita un seudonimo HMAC (nunca el id de la cuenta, INV-023-001); el resto, el id del administrador o de la disputa como en 015.
-        objectRef: action === 'deactivate_user' ? this.deps.auditPseudonym.hmacUserId(targetId, this.deps.auditHmacSecret) : targetId,
+        objectRef: action === 'deactivate_user' || action === 'reset_password' ? this.deps.auditPseudonym.hmacUserId(targetId, this.deps.auditHmacSecret) : targetId,
         occurredAt: this.deps.clock.nowIsoTimestamp(),
         metadata: JSON.stringify({ action }),
       });

@@ -164,18 +164,24 @@ export const fetchAccepted = (): Promise<UsersOutcome<readonly AcceptedItem[]>> 
 export const resetQuota = (userRef: string, feature: QuotaFeature): Promise<UsersOutcome<true>> => call(`${refPath(userRef)}/quota/reset`, { method: 'POST', body: { feature, confirm: true } }, anything);
 export const revokeSessions = (userRef: string): Promise<UsersOutcome<true>> => call(`${refPath(userRef)}/sessions/revoke`, { method: 'POST', body: {} }, anything);
 export const unlockAccount = (userRef: string): Promise<UsersOutcome<true>> => call(`${refPath(userRef)}/unlock`, { method: 'POST', body: {} }, anything);
-export const issueTemporaryPassword = (userRef: string): Promise<UsersOutcome<string>> =>
-  call(`${refPath(userRef)}/password-reset`, { method: 'POST', body: {} }, (body) => {
-    const value = typeof body === 'object' && body !== null ? (body as { temporaryPassword?: unknown }).temporaryPassword : undefined;
-    return typeof value === 'string' && value.length > 0 ? value : null;
-  });
-
-/** Paso 1 de la baja: el grant de un solo uso de la acción `deactivate_user` ligado a esta cuenta (vale 5 minutos). */
-export const requestDeactivationGrant = (userRef: string): Promise<UsersOutcome<string>> =>
-  call('/governance/step-up', { method: 'POST', body: { action: 'deactivate_user', targetId: userRef } }, (body) => {
+/** Pide el grant de un solo uso de `action` ligado a la cuenta (vale 5 minutos). */
+const requestGrant = (userRef: string, action: 'deactivate_user' | 'reset_password'): Promise<UsersOutcome<string>> =>
+  call('/governance/step-up', { method: 'POST', body: { action, targetId: userRef } }, (body) => {
     const grantId = typeof body === 'object' && body !== null ? (body as { grantId?: unknown }).grantId : undefined;
     return typeof grantId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(grantId) ? grantId : null;
   });
+/** Clave temporal (admin-users 0.1.2): primero el grant `reset_password` de esta cuenta y despues el restablecimiento con `stepUpGrantId`. */
+export const issueTemporaryPassword = async (userRef: string): Promise<UsersOutcome<string>> => {
+  const grant = await requestGrant(userRef, 'reset_password');
+  if (grant.kind !== 'OK') return grant as UsersOutcome<string>;
+  return call(`${refPath(userRef)}/password-reset`, { method: 'POST', body: { stepUpGrantId: grant.value } }, (body) => {
+    const value = typeof body === 'object' && body !== null ? (body as { temporaryPassword?: unknown }).temporaryPassword : undefined;
+    return typeof value === 'string' && value.length > 0 ? value : null;
+  });
+};
+
+/** Paso 1 de la baja: el grant de un solo uso de la acción `deactivate_user` ligado a esta cuenta (vale 5 minutos). */
+export const requestDeactivationGrant = (userRef: string): Promise<UsersOutcome<string>> => requestGrant(userRef, 'deactivate_user');
 /** Paso 2: la baja con el grant, el nombre de usuario reescrito y el motivo codificado. */
 export const deactivateUser = (userRef: string, input: { readonly stepUpGrantId: string; readonly confirmUsername: string; readonly reason: DeactivationReason }): Promise<UsersOutcome<true>> =>
   call(`${refPath(userRef)}/deactivate`, { method: 'POST', body: { stepUpGrantId: input.stepUpGrantId, confirm: true, confirmUsername: input.confirmUsername, reason: input.reason } }, anything);

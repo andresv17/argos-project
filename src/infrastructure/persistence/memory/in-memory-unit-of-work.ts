@@ -262,6 +262,12 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const { primaryEmailSource: _previous, ...rest } = state.users[index]!;
       state.users[index] = source === 'GOOGLE' ? { ...rest, primaryEmailSource: source } : rest; // LOCAL = valor por defecto de la columna: no se materializa
     },
+    async setTemporaryPasswordState(userId, issuedAt) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('FOREIGN KEY constraint failed: users');
+      const { mustChangePassword: _flag, temporaryPasswordIssuedAt: _issued, ...rest } = state.users[index]!;
+      state.users[index] = issuedAt === null ? rest : { ...rest, mustChangePassword: true, temporaryPasswordIssuedAt: issuedAt };
+    },
     async setBirthDate(userId, birthDate) {
       const index = state.users.findIndex((u) => u.id === userId);
       if (index < 0) throw new Error('users: el usuario no existe');
@@ -299,7 +305,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async update(user) {
       const index = state.users.findIndex((u) => u.id === user.id && u.username === user.username);
       if (index < 0) throw new Error(`users: el usuario ${user.id} no existe`);
-      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, primaryEmailSource: _primarySource, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
+      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, mustChangePassword: _mustChange, temporaryPasswordIssuedAt: _tempIssued, phone: _phone, primaryEmailSource: _primarySource, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
       const prior = state.users[index]!.emailVerifiedAt;
       const priorStatus = state.users[index]!.accountStatus;
       const priorAdultAt = state.users[index]!.adultDeclaredAt;
@@ -307,11 +313,13 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const priorTermsAt = state.users[index]!.termsAcceptedAt; // 021: la aceptacion de T&C solo la fija `insert`
       const priorTermsVersion = state.users[index]!.termsVersion;
       const priorBirthDate = state.users[index]!.birthDate; // 023: la fecha de nacimiento solo la fijan `insert` y `setBirthDate` (INV-023-001)
+      const priorMustChange = state.users[index]!.mustChangePassword; // 023 (T3579): solo `setTemporaryPasswordState`
+      const priorTempIssued = state.users[index]!.temporaryPasswordIssuedAt;
       const priorPhone = state.users[index]!.phone; // el teléfono (012 #32) solo lo cambia `setPhone`
       const priorPrimary = state.users[index]!.primaryEmailSource; // 023: solo `setPrimaryEmailSource`
       // 023 (REQ-AUT23-009): el correo local nuevo no puede ser el de otra cuenta (índice único users_email_unique)
       if (rest.email !== null && rest.email !== undefined && state.users.some((u) => u.id !== rest.id && u.email?.toLowerCase() === rest.email?.toLowerCase())) throw Object.assign(new Error("UNIQUE constraint failed: index 'users_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
-      state.users[index] = { ...rest, ...(priorPrimary === undefined ? {} : { primaryEmailSource: priorPrimary }), ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }), ...(priorBirthDate === undefined ? {} : { birthDate: priorBirthDate }) };
+      state.users[index] = { ...rest, ...(priorMustChange === undefined ? {} : { mustChangePassword: priorMustChange }), ...(priorTempIssued === undefined ? {} : { temporaryPasswordIssuedAt: priorTempIssued }), ...(priorPrimary === undefined ? {} : { primaryEmailSource: priorPrimary }), ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }), ...(priorBirthDate === undefined ? {} : { birthDate: priorBirthDate }) };
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
@@ -422,6 +430,10 @@ function sessionRepository(state: MemoryState): SessionRepositoryPort {
     async findOwnerAccountStatus(userId) {
       const owner = state.users.find((u) => u.id === userId);
       return owner === undefined ? null : (owner.accountStatus ?? 'ACTIVE');
+    },
+    async findOwnerPasswordRestriction(userId) {
+      const owner = state.users.find((u) => u.id === userId);
+      return owner?.mustChangePassword === true ? { issuedAt: owner.temporaryPasswordIssuedAt ?? null } : null;
     },
   };
 }

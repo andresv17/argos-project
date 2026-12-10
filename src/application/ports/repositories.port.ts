@@ -69,6 +69,12 @@ export interface UserAccount extends UserSelfProfile {
    */
   readonly birthDate?: string;
   /**
+   * 023 (T3579, auth-registration 0.5.0, D23-10 A): clave temporal emitida por un administrador. `mustChangePassword` (columna `users.must_change_password`; presente solo si es `true`) restringe la sesion al cambio de contrasena;
+   * `temporaryPasswordIssuedAt` (instante de emision) fija la caducidad de 24 h. Columnas propias (NO viven en `users.data`); solo las cambia `setTemporaryPasswordState`; `insert` y `update` NUNCA las modifican.
+   */
+  readonly mustChangePassword?: true;
+  readonly temporaryPasswordIssuedAt?: string;
+  /**
    * Teléfono E.164 de la cuenta (012, Bloque D, REQ-QR12-001): columna propia de `users` (NO vive en `users.data`); ausente = sin teléfono. `insert` y `update` NUNCA lo modifican: solo `setPhone`.
    * Solo la cuenta titular lo ve; no entra en `toSelfProfile` ni en ninguna vista.
    */
@@ -115,6 +121,8 @@ export interface UserRepositoryPort {
   setPrimaryEmailSource(userId: string, source: 'LOCAL' | 'GOOGLE'): Promise<void>;
   /** 023 E2 (D23-23, REQ-AUT23-014): fija (`YYYY-MM-DD` ya validada) o borra (`null`) la fecha de nacimiento opcional; `insert` y `update` nunca la modifican. Falla si el usuario no existe. */
   setBirthDate(userId: string, birthDate: string | null): Promise<void>;
+  /** 023 (T3579): marca la clave actual como temporal emitida en `issuedAt` (`must_change_password = true`) o limpia ambos (`null`). Falla si el usuario no existe. `insert` y `update` nunca lo modifican. */
+  setTemporaryPasswordState(userId: string, issuedAt: string | null): Promise<void>;
   /**
    * Usernames (capitalización guardada) cuyo `LOWER(username)` empieza por `lowerPrefix`, ordenados por `LOWER(username)` y limitados a `limit`
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.
@@ -174,6 +182,11 @@ export interface SessionRepositoryPort {
    * decida sin cargar el perfil ni mezclarse con las lecturas de cuentas de la ruta.
    */
   findOwnerAccountStatus(userId: string): Promise<AccountStatus | null>;
+  /**
+   * 023 (T3579, auth-registration 0.5.0): `null` si la cuenta dueña NO tiene clave temporal vigente (sesion normal); `{ issuedAt }` si `must_change_password` es true (sesion restringida; `issuedAt` fija la caducidad de 24 h).
+   * Lectura ligera por PK: la guarda la consulta en cada peticion autenticada.
+   */
+  findOwnerPasswordRestriction(userId: string): Promise<{ readonly issuedAt: string | null } | null>;
 }
 
 export interface LoginAttemptRepositoryPort {

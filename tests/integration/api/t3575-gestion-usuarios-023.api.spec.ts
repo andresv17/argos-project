@@ -23,6 +23,11 @@ interface Item {
   deletionChannel: string | null;
   quota?: { scenes: { used: number; limit: number }; assistant: { used: number; limit: number }; suggestions: { used: number; limit: number } };
 }
+/** 0.1.2: el restablecimiento exige el grant `reset_password` de la cuenta (un solo uso). */
+const resetBody = async (h: Gov, userRef: string): Promise<{ stepUpGrantId: string }> => {
+  const grant = await h.call(h.root, 'POST', '/api/admin/governance/step-up', { action: 'reset_password', targetId: userRef });
+  return { stepUpGrantId: (grant.json as { grantId: string }).grantId };
+};
 const list = async (h: Gov, query = '', who: { cookie: string } = h.root) => h.call(who, 'GET', `/api/admin/users${query}`);
 const registration = (username: string, email: string) => ({ username, displayName: username, password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email, adultDeclaration: true, termsAccepted: true });
 
@@ -152,7 +157,7 @@ describe('T3579 revocar sesiones, desbloquear y clave temporal [REQ-USR23-009, R
     g = await bootGov();
     const maria = ref(g, 'maria.v');
     const before = await g.api.login('maria.v');
-    const res = await g.call(g.root, 'POST', `/api/admin/users/${maria}/password-reset`);
+    const res = await g.call(g.root, 'POST', `/api/admin/users/${maria}/password-reset`, await resetBody(g, maria));
     const { temporaryPassword } = res.json as { temporaryPassword: string };
     expect([res.status, res.headers['cache-control'], Object.keys(res.json as object)]).toEqual([200, 'no-store', ['temporaryPassword']]);
     expect(temporaryPassword.length).toBeGreaterThanOrEqual(12);
@@ -167,6 +172,6 @@ describe('T3579 revocar sesiones, desbloquear y clave temporal [REQ-USR23-009, R
   it('una cuenta solo con Google responde 409 ERR-USR23-GOOGLE-ONLY', async () => {
     g = await bootGov();
     g.api.db.prepare("UPDATE users SET password_hash = '!no-password!' WHERE username = 'andres'").run();
-    expect(problem(await g.call(g.root, 'POST', `/api/admin/users/${ref(g, 'andres')}/password-reset`))).toEqual({ status: 409, code: 'ERR-USR23-GOOGLE-ONLY' });
+    expect(problem(await g.call(g.root, 'POST', `/api/admin/users/${ref(g, 'andres')}/password-reset`, await resetBody(g, ref(g, 'andres'))))).toEqual({ status: 409, code: 'ERR-USR23-GOOGLE-ONLY' });
   });
 });

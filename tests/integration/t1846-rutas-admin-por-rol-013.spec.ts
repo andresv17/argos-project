@@ -37,6 +37,7 @@ const ROOT_ONLY: ReadonlySet<string> = new Set([
   'PUT /api/admin/administrators/{adminId}/person-id',
   'POST /api/admin/governance/step-up',
   'POST /api/admin/users/{userRef}/deactivate', // 023 (T3578): baja con el step-up de gobernanza; solo la raiz lo emite
+  'POST /api/admin/users/{userRef}/password-reset', // 023 (T3579, admin-users 0.1.2): clave temporal con el step-up `reset_password`; solo la raiz lo emite
   'GET /api/admin/disputes/{disputeId}/solo-arbitration',
   'POST /api/admin/disputes/{disputeId}/solo-arbitration',
   'DELETE /api/admin/disputes/{disputeId}/solo-arbitration',

@@ -205,6 +205,9 @@ interface UserRow {
   readonly terms_version: string | null;
   /** 023 (#169, REQ-AUT23-005): fecha de nacimiento `YYYY-MM-DD`; columna propia, solo la escribe `insert`. */
   readonly birth_date: string | null;
+  /** 023 (T3579): clave temporal; columnas propias, solo las escribe `setTemporaryPasswordState`. */
+  readonly must_change_password: number;
+  readonly temporary_password_issued_at: string | null;
   /** 023 (REQ-AUT23-012): fuente del correo principal; columna propia. */
   readonly primary_email_source: string;
   readonly account_status: string;
@@ -281,7 +284,7 @@ interface MembershipRow {
 
 /** @implements INV-ARCH-004, INV-AUTH-003, REQ-ACC-001, REQ-ACC-002, ERR-INTERNAL-UNEXPECTED */
 function userRepository(db: SqliteDatabase): UserRepositoryPort {
-  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
+  const select = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, must_change_password, temporary_password_issued_at, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
   const byId = db.prepare<[string], UserRow>(`${select} WHERE id = ?`);
   const byUsername = db.prepare<[string], UserRow>(`${select} WHERE lower(username) = lower(?)`);
   // substr y no LIKE: el `_` del username no debe actuar como comodín (REQ-INV8-001).
@@ -298,6 +301,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const verifyEmail = db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?');
   const writePrimarySource = db.prepare('UPDATE users SET primary_email_source = ? WHERE id = ?');
   const writeBirthDate = db.prepare('UPDATE users SET birth_date = ? WHERE id = ?');
+  const writeTemporaryPassword = db.prepare('UPDATE users SET must_change_password = ?, temporary_password_issued_at = ? WHERE id = ?');
   const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
@@ -342,12 +346,13 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
       ...(row.terms_accepted_at === null || row.terms_accepted_at === undefined ? {} : { termsAcceptedAt: row.terms_accepted_at }),
       ...(row.terms_version === null || row.terms_version === undefined ? {} : { termsVersion: row.terms_version }),
       ...(row.birth_date === null || row.birth_date === undefined ? {} : { birthDate: row.birth_date }),
+      ...(row.must_change_password === 1 ? { mustChangePassword: true as const, ...(row.temporary_password_issued_at === null ? {} : { temporaryPasswordIssuedAt: row.temporary_password_issued_at }) } : {}),
       ...(row.phone === null || row.phone === undefined ? {} : { phone: row.phone }),
       ...(row.primary_email_source === 'GOOGLE' ? { primaryEmailSource: 'GOOGLE' as const } : {}),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, mustChangePassword: _mustChange, temporaryPasswordIssuedAt: _tempIssued, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -393,6 +398,9 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async setBirthDate(userId, birthDate) {
       if (writeBirthDate.run(birthDate, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setTemporaryPasswordState(userId, issuedAt) {
+      if (writeTemporaryPassword.run(issuedAt === null ? 0 : 1, issuedAt, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async listByIds(userIds) {
       return byIds.all(list(userIds)).map(toAccount);
@@ -449,6 +457,7 @@ function sessionRepository(db: SqliteDatabase): SessionRepositoryPort {
   const removeByUser = db.prepare('DELETE FROM sessions WHERE user_id = ?');
   const lastActivity = db.prepare<[string], { last: string | null }>('SELECT MAX(last_activity_at) AS last FROM sessions WHERE user_id = ?');
   const ownerStatus = db.prepare<[string], { readonly account_status: string }>('SELECT account_status FROM users WHERE id = ?');
+  const ownerRestriction = db.prepare<[string], { readonly temporary_password_issued_at: string | null }>('SELECT temporary_password_issued_at FROM users WHERE id = ? AND must_change_password = 1');
   return {
     async findByToken(token) {
       const hash = sessionTokenHash(token);
@@ -486,6 +495,10 @@ function sessionRepository(db: SqliteDatabase): SessionRepositoryPort {
     async findOwnerAccountStatus(userId) {
       const row = ownerStatus.get(userId);
       return row === undefined ? null : accountStatusOf(row.account_status, userId);
+    },
+    async findOwnerPasswordRestriction(userId) {
+      const row = ownerRestriction.get(userId);
+      return row === undefined ? null : { issuedAt: row.temporary_password_issued_at };
     },
   };
   function revokeExcept(userId: string, keep: string, nowIsoTimestamp: string): number {

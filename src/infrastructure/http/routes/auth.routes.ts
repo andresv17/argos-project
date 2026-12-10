@@ -47,7 +47,7 @@ export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecur
     // EDGE-009-005: una cuenta PENDING o REJECTED con credenciales válidas recibe su estado, sin cookie.
     if (isAccountStatusResult(result)) return reply.status(200).send(result);
     setSessionCookie(reply, result.sessionToken, cookieSecure);
-    return reply.status(200).send(result.session);
+    return reply.header('cache-control', 'no-store').status(200).send(result.session);
   });
 
   app.post('/api/auth/logout', async (request, reply) => {

@@ -284,6 +284,7 @@ export class AdminResetUserPasswordUseCase {
       if (!hasPassword(account.passwordHash)) throw new DomainErrorV45('ERR-USR23-GOOGLE-ONLY');
       const temporaryPassword = generateTemporaryPassword(entropy);
       await r.users.update({ ...account, passwordHash: await this.deps.hasher.hash(temporaryPassword) });
+      await r.users.setTemporaryPasswordState(account.id, now); // T3579: must_change_password = true y hora de emision (caducidad de 24 h)
       await r.sessions.revokeOthersByTokenHash(account.id, '', now);
       await auditUserAction(this.deps, r, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.passwordReset, userId: account.id, now });
       return { temporaryPassword };

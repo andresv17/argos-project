@@ -104,7 +104,7 @@ const isStringArray: Check<string[]> = (value): value is string[] => Array.isArr
 /** COUNT(*) llega como bigint en texto. */
 const count = (row: Row | undefined): number => Number(row?.['n'] ?? 0);
 
-const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
+const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, must_change_password, temporary_password_issued_at, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
 /** `$1` se reutiliza en las 11 subconsultas: un solo parámetro posicional. */
 const COUNT_REFERENCES =
   'SELECT (SELECT COUNT(*) FROM users WHERE id = $1)' +
@@ -135,6 +135,7 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     const termsAt = row['terms_accepted_at'];
     const termsVersion = row['terms_version'];
     const birthDate = row['birth_date'];
+    const tempIssued = row['temporary_password_issued_at'];
     return {
       ...profile,
       email: row['email'] as string | null,
@@ -148,12 +149,13 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       ...(termsAt === null || termsAt === undefined ? {} : { termsAcceptedAt: String(termsAt) }),
       ...(termsVersion === null || termsVersion === undefined ? {} : { termsVersion: String(termsVersion) }),
       ...(birthDate === null || birthDate === undefined ? {} : { birthDate: String(birthDate) }),
+      ...(Number(row['must_change_password']) === 1 ? { mustChangePassword: true as const, ...(tempIssued === null || tempIssued === undefined ? {} : { temporaryPasswordIssuedAt: String(tempIssued) }) } : {}),
       ...(row['phone'] === null || row['phone'] === undefined ? {} : { phone: String(row['phone']) }),
       ...(row['primary_email_source'] === 'GOOGLE' ? { primaryEmailSource: 'GOOGLE' as const } : {}),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, mustChangePassword: _mustChange, temporaryPasswordIssuedAt: _tempIssued, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -210,6 +212,10 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     },
     async setBirthDate(userId, birthDate) {
       const result = await client.query('UPDATE users SET birth_date = $1 WHERE id = $2', [birthDate, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setTemporaryPasswordState(userId, issuedAt) {
+      const result = await client.query('UPDATE users SET must_change_password = $1, temporary_password_issued_at = $2 WHERE id = $3', [issuedAt === null ? 0 : 1, issuedAt, userId]);
       if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async listByIds(userIds) {
@@ -316,6 +322,11 @@ function sessionRepository(client: PoolClientLike): SessionRepositoryPort {
     async findOwnerAccountStatus(userId) {
       const { rows } = await client.query('SELECT account_status FROM users WHERE id = $1', [userId]);
       return rows[0] === undefined ? null : accountStatusOf(rows[0]['account_status'], userId);
+    },
+    async findOwnerPasswordRestriction(userId) {
+      const { rows } = await client.query('SELECT temporary_password_issued_at FROM users WHERE id = $1 AND must_change_password = 1', [userId]);
+      const issuedAt = rows[0]?.['temporary_password_issued_at'];
+      return rows[0] === undefined ? null : { issuedAt: issuedAt === null || issuedAt === undefined ? null : String(issuedAt) };
     },
   };
 

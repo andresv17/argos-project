@@ -18,6 +18,8 @@
  */
 
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
+import { addMillis } from '../../domain/auth/utc-timestamp.ts';
+import { TEMPORARY_PASSWORD_TTL_HOURS } from '../../domain/platform/feature-023-limits.ts';
 import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
 import { DomainError, type SessionView } from '../../generated/index.ts';
 import { DomainError as DomainErrorV35 } from '../../generated/v35/index.ts';
@@ -63,10 +65,16 @@ export function inactiveAccountError(status: AccountStatus): Error {
   return new DomainErrorV35(status === 'REJECTED' ? 'ERR-ACCOUNT-REJECTED' : 'ERR-ACCOUNT-PENDING');
 }
 
+/** 023 (T3579): `issuedAt` = `undefined` (la cuenta no tiene clave temporal) nunca vence; `null` (marca sin hora) falla cerrado. */
+export function isTemporaryPasswordExpired(issuedAt: string | null | undefined, now: string): boolean {
+  if (issuedAt === undefined) return false;
+  return issuedAt === null || now >= addMillis(issuedAt, TEMPORARY_PASSWORD_TTL_HOURS * 3_600_000);
+}
+
 export interface AuthenticatedSession {
   /** Valor de la cookie argos_session; la capa HTTP lo envía con Set-Cookie. */
   readonly sessionToken: string;
-  readonly session: SessionView;
+  readonly session: SessionView & { readonly passwordChangeRequired?: true };
 }
 
 /**
@@ -182,7 +190,8 @@ export class LoginUseCase {
       assertNotLockedOut(failures, now);
       const matches = await this.deps.hasher.verify(credentials.password, account?.passwordHash ?? this.deps.dummyPasswordHash);
       // ADR-008-14: una cuenta sin contraseña (centinela) nunca entra por contraseña, aunque un hasher distinto del scrypt respondiera `true`.
-      if (account !== null && matches && hasPassword(account.passwordHash)) {
+      // 023 (T3579, auth-registration 0.5.0): con la clave temporal vencida (24 h desde la emision) el login es el 401 uniforme, como una clave incorrecta.
+      if (account !== null && matches && hasPassword(account.passwordHash) && !isTemporaryPasswordExpired(account.mustChangePassword === true ? (account.temporaryPasswordIssuedAt ?? null) : undefined, now)) {
         await repositories.loginAttempts.replaceFailures(identifier, []);
         // 018 (H-S4-02): rehash al iniciar sesión si el hash guardado usa un N anterior (la contraseña ya fue verificada; solo cambia el hash).
         if (account.passwordHash !== undefined && this.deps.hasher.needsRehash?.(account.passwordHash) === true) {
@@ -190,7 +199,9 @@ export class LoginUseCase {
         }
         // EDGE-009-005: credenciales válidas de una cuenta PENDING o REJECTED = estado en el cuerpo, sin sesión ni cookie (el fallo con credenciales inválidas sigue siendo el uniforme).
         if (!isAccountActive(account.accountStatus)) return { accountStatus: account.accountStatus! };
-        return startSession(this.deps, repositories, account, now);
+        const started = await startSession(this.deps, repositories, account, now);
+        // Clave temporal vigente: sesion RESTRINGIDA (solo cambiar la contrasena y cerrar sesion); 200 con passwordChangeRequired = true, sin codigo de error.
+        return account.mustChangePassword === true ? { ...started, session: { ...started.session, passwordChangeRequired: true as const } } : started;
       }
       await repositories.loginAttempts.replaceFailures(identifier, [...failures, now]);
       return null;
@@ -227,7 +238,7 @@ export class AuthenticateRequestUseCase {
    * por inactividad o por tope: ERR-AUTH-UNAUTHENTICATED sin escribir nada. Con `renew: false` (renovación pasiva del visor,
    * SC-ALM-036) valida con las mismas reglas y el mismo error pero NO guarda `lastActivityAt`; por omisión renueva (fail-safe).
    */
-  async execute(sessionToken: string | null, options: { readonly renew?: boolean } = {}): Promise<string> {
+  async execute(sessionToken: string | null, options: { readonly renew?: boolean; readonly restriction?: 'DENY' | 'REQUIRE' } = {}): Promise<string> {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
       const passive = options.renew === false;
@@ -237,6 +248,10 @@ export class AuthenticateRequestUseCase {
       const status = await repositories.sessions.findOwnerAccountStatus(renewed.userId);
       if (status === null) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
       if (!isAccountActive(status)) throw inactiveAccountError(status);
+      // 023 (T3579): sesion restringida por clave temporal. Vencida (24 h) = 401 como sin sesion; vigente = 403 ERR-ACC-FORBIDDEN en toda ruta salvo `changeTemporaryPassword` (`restriction: 'REQUIRE'`, que a su vez exige la restriccion).
+      const restriction = await repositories.sessions.findOwnerPasswordRestriction(renewed.userId);
+      if (restriction !== null && isTemporaryPasswordExpired(restriction.issuedAt, now)) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
+      if ((restriction !== null) !== (options.restriction === 'REQUIRE')) throw new DomainError('ERR-ACC-FORBIDDEN');
       if (!passive) await repositories.sessions.save(sessionToken!, renewed);
       return renewed.userId;
     });
