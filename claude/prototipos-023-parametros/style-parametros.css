@@ -109,3 +109,7 @@ textarea{min-height:9rem;resize:vertical;line-height:1.5}
 .min-w-0{min-width:0}
 [hidden]{display:none!important}
 .btn[aria-pressed=true]{}
+
+/* Iteración 4: filas de parámetro directas dentro de la tarjeta, sin secciones numeradas */
+.card-p>.param{border-top:1px solid var(--hair);padding:1rem 0}.card-p>.param:first-child{border-top:0}
+textarea{min-height:9rem}
