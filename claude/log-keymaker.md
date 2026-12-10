@@ -5218,3 +5218,10 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - db62ac7 T3535: «Tu disponibilidad» (Hoy / Este mes, textos del prototipo T3531), 429 mensual con mensaje propio; quotaLine se conserva solo para el asistente del veterinario.
 - T3536 (commit siguiente): clave en cliente (PARAMETER_KEYS, vistas), tarjeta Asistente IA con grupos Plataforma / Por persona: al mes / al día y rótulos del prototipo. NO hecho: renombrar y reagrupar la tarjeta de Escena (fuertemente pineada por tests 017 y e2e t2455); queda pendiente de decisión.
 - Gates etapa 1 verdes; corrida amplia unit+integration+security: solo 2 pruebas de tiempos (t1238, t591) fallaron bajo carga y pasan aisladas.
+
+## 2026-12-10 keymaker — T3535 estado D, T3536 Escena completa, T3537
+- 4f844e8: estado D (GLOBAL_CAP_NOTICE bajo «Tu disponibilidad» si globalCapReached; sin cifras globales; prueba en t3270-chat). Atiende MEDIA-1 de /oracle.
+- 8c55d88: tarjeta de Escena con bloques Plataforma (techo mensual + «Imágenes por mes en toda la plataforma»), Por persona («Generaciones por persona», «Período de la cuota por persona») y Costos propio; claves y reglas sin cambios; sin cupo diario de plataforma (decisión b). Pines t2415, t2442, t2445, t2455, t2461 y e2e t2418/t2455/t2472 actualizados.
+- T3537: suites dirigidas del bloque verdes (297 archivos / 3397 pruebas), tsc 0, oráculos y trazabilidad CUMPLE.
+- DIFERIDAS por orden de Morpheus: BAJA-1 (concurrencia del mensual en PostgreSQL, sin bloqueo en la reserva), BAJA-2 (orden de tope de rechazos/USD respecto al mensual). No se cambian.
+- Pendiente: TODO(T3534 compile) (ai-assistant 0.5.0 y admin-parameters 1.14.0) en ai-assistant-use-cases.ts, assistant-api.ts y parameters-api.ts.
