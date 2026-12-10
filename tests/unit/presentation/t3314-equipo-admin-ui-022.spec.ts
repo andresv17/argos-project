@@ -94,7 +94,7 @@ describe('T3314 validación espejo', () => {
 describe('T3314 panel', () => {
   it('render inicial: encabezado, propósito (sin identidad real) y estado de carga', () => {
     const html = renderToStaticMarkup(h(SuggestionsTeamPanel, { onSessionLost: () => undefined }));
-    expect(html).toContain('Personajes y cabecera del botón de sugerencias');
+    expect(html).toContain('Cabecera y operadores');
     expect(html).toContain('no representan a nadie real');
     expect(html).toContain('Cargando personajes…');
     expect(html).not.toMatch(/correo|email|userId/i);

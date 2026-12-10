@@ -178,14 +178,19 @@ describe('«Modelo de embeddings» vive en el bloque Modelo de Sugerencias (orde
 });
 
 
-describe('T3604 (023) vaciado de la bandeja solo para SUPER_ADMIN', () => {
+describe('T3604 (023) vaciado de la bandeja solo para SUPER_ADMIN; T3618: vive en la tarjeta Sugerencias de Parámetros', () => {
   const selfOf = (role: 'SUPER_ADMIN' | 'OPERATOR' | 'SUPPORT') => ({ delegateId: 'd1', role, isRoot: false });
-  it('SUPER_ADMIN ve «Vaciar la bandeja»', () => {
-    expect(renderToStaticMarkup(h(SuggestionsPanel, { onSessionLost: noop, self: selfOf('SUPER_ADMIN') }))).toContain('Vaciar la bandeja');
+  const card = (self: ReturnType<typeof selfOf> | null) =>
+    renderToStaticMarkup(h(SuggestionsParametersCard, { params: [], viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop, self }));
+  it('SUPER_ADMIN ve «Vaciar la bandeja» dentro de la tarjeta Sugerencias de Parámetros', () => {
+    expect(card(selfOf('SUPER_ADMIN'))).toContain('Vaciar la bandeja');
   });
   it('un ADMIN (OPERATOR), SUPPORT o rol desconocido NO ven el botón de vaciado', () => {
-    for (const self of [selfOf('OPERATOR'), selfOf('SUPPORT'), null]) {
-      expect(renderToStaticMarkup(h(SuggestionsPanel, { onSessionLost: noop, self }))).not.toContain('Vaciar la bandeja');
-    }
+    for (const self of [selfOf('OPERATOR'), selfOf('SUPPORT'), null]) expect(card(self)).not.toContain('Vaciar la bandeja');
+  });
+  it('la pestaña Sugerencias fuera de Parámetros solo gestiona las recibidas: sin vaciado, cabecera ni operadores (D23-25 e)', () => {
+    const html = renderToStaticMarkup(h(SuggestionsPanel, { onSessionLost: noop }));
+    expect(html).not.toContain('Vaciar la bandeja');
+    expect(html).not.toContain('Cabecera y operadores');
   });
 });

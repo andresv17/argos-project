@@ -19,6 +19,7 @@ import {
   AI_DISABLED_TEXT,
   AI_ENABLED_TEXT,
   AI_FIELD,
+  AI_PERIOD_LABEL,
   AI_GROUPS,
   aiOptionsFor,
   aiDefaultFor,
@@ -98,6 +99,7 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
         message={message}
         {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
         {...(options === undefined ? {} : { options })}
+        {...(key === 'ai.global_quota_period' ? { optionLabels: AI_PERIOD_LABEL } : {})}
         onDraft={(value) => {
           setDraft(value);
           setFieldError(null);
@@ -109,7 +111,7 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
   );
 }
 
-export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLost }: CardProps): JSX.Element {
+export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLost, footer = null }: CardProps & { readonly footer?: React.ReactNode }): JSX.Element {
   const enabledParam = params.find((p) => p.key === 'ai.owner.enabled');
   const enabled = enabledParam?.value === 'true';
   const [confirming, setConfirming] = useState(false);
@@ -196,6 +198,7 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
           </ParamGroup>
         );
       })()}
+      {footer}
     </AdminCard>
   );
 }

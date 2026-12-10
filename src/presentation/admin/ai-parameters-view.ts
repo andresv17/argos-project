@@ -10,7 +10,8 @@ import type { ParameterConstraints, ParameterKey, ParameterView } from './parame
 export const AI_KEYS = [
   'ai.owner.enabled',
   'ai.owner.daily_quota',
-  'ai.global_daily_cap',
+  'ai.global_quota_max',
+  'ai.global_quota_period',
   'ai.model',
   'ai.embedding_model',
   'ai.monthly_usd_cap',
@@ -24,7 +25,7 @@ export const AI_KEYS = [
 export type AiKey = (typeof AI_KEYS)[number];
 export const isAiKey = (key: string): key is AiKey => (AI_KEYS as readonly string[]).includes(key);
 
-export const AI_CARD_TITLE = 'Asistente IA';
+export const AI_CARD_TITLE = 'Asistente IA usuario';
 export const AI_CARD_PURPOSE = 'Interruptor, cupos, gasto y modelo del asistente de la ficha y de la Manada. Los cambios se aplican de inmediato en el portal.';
 export const AI_ENABLED_TEXT = 'Asistente habilitado';
 export const AI_DISABLED_TEXT = 'Asistente deshabilitado';
@@ -38,14 +39,16 @@ interface FieldText {
   readonly heading: string;
   readonly label: string;
   readonly help: string;
-  readonly kind: 'integer' | 'model' | 'embedding';
+  readonly kind: 'integer' | 'model' | 'embedding' | 'period';
 }
 
 export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, FieldText>> = {
   'ai.owner.daily_quota': { heading: 'Preguntas por persona al día', label: 'Preguntas por persona al día', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora local).', kind: 'integer' },
   // 023 (T3536, REQ-CUP23-001/002; admin 1.14.0 APPROVED): cupo mensual por persona, defecto 200, de 0 a 100000.
   'ai.owner.monthly_quota': { heading: 'Preguntas por persona al mes', label: 'Preguntas por persona al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora local).', kind: 'integer' },
-  'ai.global_daily_cap': { heading: 'Consultas por día en toda la plataforma', label: 'Consultas por día en toda la plataforma', help: 'Rango de 1 a 100 000. Defecto 150. Al agotarse, nadie pregunta hasta las 00:00 (hora local).', kind: 'integer' },
+  // 023 (T3615, admin 1.15.0 APPROVED, D23-25 b): el tope global es POR PERIODO y reemplaza al tope por día (`ai.global_daily_cap`, retirado).
+  'ai.global_quota_max': { heading: 'Consultas globales por período', label: 'Consultas globales por período', help: 'Rango de 1 a 100 000. Defecto 150. Al agotarse, nadie pregunta hasta que el período se renueve (00:00, hora local).', kind: 'integer' },
+  'ai.global_quota_period': { heading: 'Período de la cuota', label: 'Período de la cuota', help: 'Cada cuánto se reinicia el tope global: Día, Semana (de lunes a domingo) o Mes. Por defecto: Día. Cambiarlo reinicia el conteo.', kind: 'period' },
   'ai.model': { heading: 'Modelo del asistente', label: 'Modelo (por ejemplo gemini-…)', help: 'Identificador del modelo del proveedor. Sin fijar, el proveedor real no puede encenderse.', kind: 'model' },
   'ai.embedding_model': { heading: 'Modelo de embeddings', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
   'ai.monthly_usd_cap': { heading: 'Tope mensual de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
@@ -61,7 +64,8 @@ export const AI_FIELD_KEYS = Object.keys(AI_FIELD) as ReadonlyArray<Exclude<AiKe
 export const AI_KEY_LABEL: Readonly<Record<AiKey, string>> = {
   'ai.owner.enabled': 'Asistente de IA',
   'ai.owner.daily_quota': AI_FIELD['ai.owner.daily_quota'].heading,
-  'ai.global_daily_cap': AI_FIELD['ai.global_daily_cap'].heading,
+  'ai.global_quota_max': AI_FIELD['ai.global_quota_max'].heading,
+  'ai.global_quota_period': AI_FIELD['ai.global_quota_period'].heading,
   'ai.owner.monthly_quota': AI_FIELD['ai.owner.monthly_quota'].heading,
   'ai.model': AI_FIELD['ai.model'].heading,
   'ai.embedding_model': AI_FIELD['ai.embedding_model'].heading,
@@ -78,11 +82,16 @@ const MODEL = /^gemini-[a-z0-9][a-z0-9.-]{1,60}$/;
 const EMBEDDING = /^[a-z0-9][a-z0-9._-]{2,80}$/;
 const INTEGER = /^(0|[1-9][0-9]{0,15})$/;
 
+/** Periodos del tope global (mismos valores que Escena: DAY, WEEK, MONTH) y sus rótulos en pantalla. */
+export const AI_PERIOD_VALUES: readonly string[] = ['DAY', 'WEEK', 'MONTH'];
+export const AI_PERIOD_LABEL: Readonly<Record<string, string>> = { DAY: 'Día', WEEK: 'Semana', MONTH: 'Mes' };
+
 export type AiFieldCheck = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly message: string };
 
 export function validateAiField(key: Exclude<AiKey, 'ai.owner.enabled'>, raw: string, constraints: ParameterConstraints): AiFieldCheck {
   const kind = AI_FIELD[key].kind;
   if (kind === 'model') return MODEL.test(raw) && !raw.includes('..') ? { ok: true, value: raw } : { ok: false, message: 'Escribe un identificador de modelo que empiece por «gemini-», en minúsculas y sin espacios.' };
+  if (kind === 'period') return AI_PERIOD_VALUES.includes(raw) ? { ok: true, value: raw } : { ok: false, message: 'Elige Día, Semana o Mes.' };
   if (kind === 'embedding') return EMBEDDING.test(raw) ? { ok: true, value: raw } : { ok: false, message: 'Escribe un identificador en minúsculas, de 3 a 81 caracteres, sin espacios.' };
   const min = constraints.min ?? 0;
   const max = constraints.max ?? 0;
@@ -94,6 +103,7 @@ export function validateAiField(key: Exclude<AiKey, 'ai.owner.enabled'>, raw: st
 /** Valor para mostrar: vacío = «Sin fijar»; el tope se muestra en dólares. */
 export function aiDisplayValue(param: ParameterView): string {
   if (param.value === '') return AI_UNSET;
+  if (param.key === 'ai.global_quota_period') return AI_PERIOD_LABEL[param.value] ?? param.value;
   return param.key === 'ai.monthly_usd_cap' ? `${param.value} USD` : param.value;
 }
 
@@ -127,7 +137,7 @@ export const aiHelpFor = (key: Exclude<AiKey, 'ai.owner.enabled'>, savedValue: s
 };
 
 export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly string[] | undefined => {
-  const list = key === 'ai.model' ? AI_MODEL_OPTIONS : key === 'ai.embedding_model' ? AI_EMBEDDING_OPTIONS : [];
+  const list = key === 'ai.model' ? AI_MODEL_OPTIONS : key === 'ai.embedding_model' ? AI_EMBEDDING_OPTIONS : key === 'ai.global_quota_period' ? AI_PERIOD_VALUES : [];
   return list.length > 0 ? list : undefined;
 };
 
@@ -135,7 +145,7 @@ export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly 
 /** Grupos de la tarjeta unificada (mismo patrón de bloques que «Generación de escenas»). */
 export const AI_GROUPS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly summary: string; readonly keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> }> = [
   // 023 (T3536, prototipo T3531 firmado): mismo orden que el rechazo del backend (funcion apagada, plataforma, mes, dia). Las claves no se renombran.
-  { id: 'platform', title: 'Plataforma', summary: 'Aplica a todas las personas juntas. Se revisa primero.', keys: ['ai.global_daily_cap'] },
+  { id: 'platform', title: 'Plataforma', summary: 'Aplica a todas las personas juntas. Se revisa primero.', keys: ['ai.global_quota_max', 'ai.global_quota_period'] },
   { id: 'monthly', title: 'Por persona: al mes', summary: 'Aplica a cada persona por separado.', keys: ['ai.owner.monthly_quota'] },
   { id: 'daily', title: 'Por persona: al día', summary: 'Aplica a cada persona por separado. Se revisa al final.', keys: ['ai.owner.daily_quota'] },
   { id: 'history', title: 'Historial', summary: 'Cuánto se conserva la conversación de cada persona con el asistente. Bajar un valor borra historial de las personas.', keys: ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] },

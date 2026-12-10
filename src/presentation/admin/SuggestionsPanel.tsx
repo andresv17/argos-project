@@ -6,11 +6,8 @@
  * @implements REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-012, REQ-SUG22-013
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { canSeeAdministrators, type SelfView } from './administrators-view.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 import { GroupDeleteButton } from './GroupDeleteButton.tsx';
-import { SuggestionsCleanup } from './SuggestionsCleanup.tsx';
-import { SuggestionsTeamPanel } from './SuggestionsTeamPanel.tsx';
 import {
   SUGGESTION_CATEGORIES,
   SUGGESTION_PRIORITIES,
@@ -319,7 +316,7 @@ export function GroupDetailView({ detail, others, onChanged, onSaved, onSessionL
   );
 }
 
-export function SuggestionsPanel({ onSessionLost, self = null }: { readonly onSessionLost: () => void; readonly self?: SelfView | null }): JSX.Element {
+export function SuggestionsPanel({ onSessionLost }: { readonly onSessionLost: () => void }): JSX.Element {
   const [status, setStatus] = useState<SuggestionStatus | ''>('');
   const [category, setCategory] = useState<SuggestionCategory | ''>('');
   const [priority, setPriority] = useState<SuggestionPriority | ''>('');
@@ -459,8 +456,6 @@ export function SuggestionsPanel({ onSessionLost, self = null }: { readonly onSe
         </div>
       ) : null}
     </section>
-    <SuggestionsTeamPanel onSessionLost={onSessionLost} />
-    {canSeeAdministrators(self) ? <SuggestionsCleanup onSessionLost={onSessionLost} onDone={refresh} /> : null}
     </>
   );
 }

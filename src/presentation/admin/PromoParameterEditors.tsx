@@ -49,6 +49,8 @@ interface FieldViewProps {
   readonly options?: readonly string[] | undefined;
   /** Sufijo visible de cada opción (p. ej. «NO VERIFICADO»). */
   readonly optionSuffix?: string | undefined;
+  /** Rótulo visible por valor de opción (el valor enviado no cambia). */
+  readonly optionLabels?: Readonly<Record<string, string>> | undefined;
   readonly onDraft: (value: string) => void;
   readonly onSubmit: () => void;
   readonly inputRef: React.RefObject<HTMLInputElement>;
@@ -86,7 +88,7 @@ export function PromoFieldView(props: FieldViewProps): JSX.Element {
             {props.options.includes(props.draft) ? null : <option value={props.draft}>{props.draft === '' ? 'Sin fijar' : `${props.draft} (valor actual)`}</option>}
             {props.options.map((option) => (
               <option key={option} value={option}>
-                {props.optionSuffix === undefined ? option : `${option} — ${props.optionSuffix}`}
+                {props.optionSuffix === undefined ? (props.optionLabels?.[option] ?? option) : `${option} — ${props.optionSuffix}`}
               </option>
             ))}
           </select>

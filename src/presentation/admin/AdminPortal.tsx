@@ -151,13 +151,13 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
     case 'usuarios':
       return selfResolved && canSeeParameters(self) ? <UsersPanel self={self} onSessionLost={onSessionLost} /> : null;
     case 'parametros':
-      return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} /> : null;
+      return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} self={self} /> : null;
     case 'promocion':
       return <PromoPanel self={self} onSessionLost={onSessionLost} />;
     case 'perfiles':
       return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
     case 'sugerencias':
-      return <SuggestionsPanel onSessionLost={onSessionLost} self={self} />;
+      return <SuggestionsPanel onSessionLost={onSessionLost} />;
     case 'legal':
       return <LegalReferencePanel />;
     case 'acerca-de':

@@ -19,7 +19,8 @@ const base = (key: string, valueType: ParameterView['valueType'], value: string,
 const PARAMS: readonly ParameterView[] = [
   base('ai.owner.enabled', 'BOOLEAN', 'false', 'false', { allowed: ['true', 'false'] }),
   base('ai.owner.daily_quota', 'INTEGER', '20', '20', { min: 1, max: 1000 }),
-  base('ai.global_daily_cap', 'INTEGER', '150', '150', { min: 1, max: 100000 }),
+  base('ai.global_quota_max', 'INTEGER', '150', '150', { min: 1, max: 100000 }),
+  base('ai.global_quota_period', 'STRING', 'DAY', 'DAY', { allowed: ['DAY', 'WEEK', 'MONTH'] }), // admin 1.15.0 (023, T3615)
   base('ai.model', 'STRING', '', ''),
   base('ai.embedding_model', 'STRING', '', ''),
   base('ai.monthly_usd_cap', 'INTEGER', '', '', { min: 1, max: 100000 }),
@@ -33,9 +34,9 @@ const PARAMS: readonly ParameterView[] = [
 const render = (params: readonly ParameterView[] = PARAMS): string => renderToStaticMarkup(h(AiParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
 describe('T3271 tarjeta «Asistente IA»', () => {
-  it('[REQ-ADM17-008] es una tarjeta hermana con h3 propio «Asistente IA» y un solo h3', () => {
+  it('[REQ-ADM17-008] es una tarjeta hermana con h3 propio «Asistente IA usuario» y un solo h3', () => {
     const html = render();
-    expect(html).toMatch(/<h3 id="ai-heading"[^>]*>Asistente IA<\/h3>/);
+    expect(html).toMatch(/<h3 id="ai-heading"[^>]*>Asistente IA usuario<\/h3>/);
     expect((html.match(/<h3[ >]/g) ?? []).length).toBe(1);
   });
 
@@ -49,8 +50,8 @@ describe('T3271 tarjeta «Asistente IA»', () => {
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
     const html = render();
     for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled' && k !== 'ai.embedding_model')) expect(html, key).toContain(`data-testid="param-${key}"`);
-    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(10); // el modelo es selector; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0); +cupo mensual (admin 1.14.0)
-    expect((html.match(/<label /g) ?? []).length).toBe(10);
+    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(11); // el modelo y el período son selectores; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0); +cupo mensual (admin 1.14.0); +período del tope global (admin 1.15.0)
+    expect((html.match(/<label /g) ?? []).length).toBe(11);
   });
 
   it('[T3536, REQ-CUP23-001/002] orden homogeneo con Escena y con el rechazo del backend: Interruptor, Plataforma, Por persona al mes, Por persona al día; rotulos del prototipo T3531', () => {
@@ -59,7 +60,9 @@ describe('T3271 tarjeta «Asistente IA»', () => {
     expect([at('Plataforma'), at('Por persona: al mes'), at('Por persona: al día')].every((n) => n > 0)).toBe(true);
     expect(at('Plataforma')).toBeLessThan(at('Por persona: al mes'));
     expect(at('Por persona: al mes')).toBeLessThan(at('Por persona: al día'));
-    expect(html).toContain('Consultas por día en toda la plataforma');
+    expect(html).toContain('Consultas globales por período'); // 023 (T3615): reemplaza al tope por día en toda la plataforma
+    expect(html).toContain('Período de la cuota');
+    expect(html).not.toContain('Consultas por día en toda la plataforma');
     expect(html).toContain('Preguntas por persona al mes');
     expect(html).toContain('Preguntas por persona al día');
     expect(html).toContain('data-testid="param-ai.owner.monthly_quota"');
@@ -76,8 +79,8 @@ describe('T3271 tarjeta «Asistente IA»', () => {
     const html = render();
     expect(html).toMatch(/dólares/i);
     expect((html.match(/Sin fijar/g) ?? []).length).toBeGreaterThanOrEqual(3);
-    expect(aiDisplayValue(PARAMS[3]!)).toBe('Sin fijar');
-    expect(aiDisplayValue(PARAMS[1]!)).toBe('20');
+    expect(aiDisplayValue(PARAMS.find((p) => p.key === 'ai.model')!)).toBe('Sin fijar');
+    expect(aiDisplayValue(PARAMS.find((p) => p.key === 'ai.owner.daily_quota')!)).toBe('20');
   });
 
   it('[decision 2] las tarifas son editables y se explican como estimacion', () => {

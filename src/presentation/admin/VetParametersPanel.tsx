@@ -12,7 +12,7 @@ import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
-import { VET_CARD_PURPOSE, VET_CARD_TITLE, VET_DISABLED_TEXT, VET_ENABLED_TEXT, VET_FIELD, VET_SAVED_SUFFIX, VET_TOGGLE_HINT_OFF, VET_TOGGLE_HINT_ON, validateVetQuota } from './vet-parameters-view.ts';
+import { VET_CARD_PURPOSE, VET_CARD_TITLE, VET_DISABLED_TEXT, VET_ENABLED_TEXT, VET_FIELD, VET_LINK_FIELD, VET_SAVED_SUFFIX, VET_TOGGLE_HINT_OFF, VET_TOGGLE_HINT_ON, validateVetQuota } from './vet-parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
@@ -31,7 +31,7 @@ interface CardProps {
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 
 function VetQuotaField({ param, onSaved, onPrecondition, onSessionLost }: Pick<CardProps, 'onSaved' | 'onPrecondition' | 'onSessionLost'> & { readonly param: ParameterView }): JSX.Element {
-  const text = VET_FIELD;
+  const text = param.key === 'ai.vet.link_total_cap' ? VET_LINK_FIELD : VET_FIELD;
   const [draft, setDraft] = useState(param.value);
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ function VetQuotaField({ param, onSaved, onPrecondition, onSessionLost }: Pick<C
       </p>
       <PromoFieldView
         testId={`param-${param.key}`}
-        idPrefix="vet-daily-quota"
+        idPrefix={param.key === 'ai.vet.link_total_cap' ? 'vet-link-cap' : 'vet-daily-quota'}
         heading={text.heading}
         label={text.label}
         help={text.help}
@@ -157,10 +157,12 @@ export function VetParametersCard({ params, onSaved, onPrecondition, onSessionLo
         </ParamGroup>
       ) : null}
       {(() => {
-        const quota = params.find((p) => p.key === 'ai.vet.daily_quota');
-        return quota === undefined || !quota.writable ? null : (
-          <ParamGroup idBase="vet-block-quota" title="Cupo" summary="Consultas por enlace y por conexión al día.">
-            <VetQuotaField param={quota} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+        const fields = ['ai.vet.daily_quota', 'ai.vet.link_total_cap'].map((key) => params.find((p) => p.key === key)).filter((p): p is ParameterView => p !== undefined && p.writable);
+        return fields.length === 0 ? null : (
+          <ParamGroup idBase="vet-block-quota" title="Cupo" summary="Consultas al día y consultas por enlace.">
+            {fields.map((quota) => (
+              <VetQuotaField key={quota.key} param={quota} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+            ))}
           </ParamGroup>
         );
       })()}

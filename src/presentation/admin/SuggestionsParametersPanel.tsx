@@ -10,6 +10,9 @@ import { AiField } from './AiParametersPanel.tsx';
 import { ParamGroup } from './ParamGroup.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
+import { SuggestionsCleanup } from './SuggestionsCleanup.tsx';
+import { SuggestionsTeamPanel } from './SuggestionsTeamPanel.tsx';
+import { canSeeAdministrators, type SelfView } from './administrators-view.ts';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
@@ -100,7 +103,8 @@ function SuggestionsField({ param, onSaved, onPrecondition, onSessionLost }: Pic
   );
 }
 
-export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onSessionLost }: CardProps): JSX.Element {
+/** 023 (T3618, D23-25 e): la tarjeta reune tambien la cabecera (texto y foto), los operadores (agregar y eliminar) y la limpieza de bandeja (solo SUPER_ADMIN); la pestaña Sugerencias solo gestiona las recibidas. */
+export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onSessionLost, self = null }: CardProps & { readonly self?: SelfView | null }): JSX.Element {
   const enabledParam = params.find((p) => p.key === 'suggestions.enabled');
   const enabled = enabledParam?.value === 'true';
   const [confirming, setConfirming] = useState(false);
@@ -183,6 +187,8 @@ export function SuggestionsParametersCard({ params, onSaved, onPrecondition, onS
           </ParamGroup>
         );
       })()}
+      <SuggestionsTeamPanel onSessionLost={onSessionLost} />
+      {canSeeAdministrators(self) ? <SuggestionsCleanup onSessionLost={onSessionLost} onDone={() => undefined} /> : null}
     </AdminCard>
   );
 }

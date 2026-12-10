@@ -27,8 +27,7 @@ describe('T2461 (a) tres tarjetas hermanas con h3 propio y h2 «Parámetros» (R
     const html = renderToStaticMarkup(h(ParametersPanel, { viewerId: null, onSessionLost: noop }));
     expect(html).toMatch(/<h2 id="parameters-heading"[^>]*>Parámetros<\/h2>/);
     expect(html).not.toMatch(/<h2[^>]*>Parámetros de la plataforma/);
-    expect(html).toMatch(/<h3 id="platform-heading"[^>]*>Parámetros de la plataforma<\/h3>/);
-    expect(html).toContain('Cargando');
+    expect(html).toContain('Cargando'); // 023 (T3618): las seis tarjetas aparecen al terminar la carga (REQ-ADM23-009)
   });
 
   it('[REQ-ADM17-008] AdminCard: section con aria-labelledby al h3, borde y fondo propios, h3 enfocable por ancla (tabIndex -1)', () => {
@@ -97,12 +96,11 @@ describe('T2461 (b) acordeones de la tarjeta de plataforma (REQ-ADM17-009, EDGE-
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
     for (const id of ['par-block-album', 'par-block-scene', 'par-block-accounts', 'par-block-others']) expect(src).toContain(`idBase="${id}"`);
-    expect(src).toContain('aria-label="En esta pantalla"');
-    expect(src).toContain("jump('platform-heading')");
-    expect(src).toContain("jump('ai-heading')"); // 022: Asistente IA y Sugerencias en el menú, tras «Límites de escenas»
-    expect(src).toContain("jump('suggestions-heading')");
-    expect(src.indexOf("jump('limits-heading')")).toBeLessThan(src.indexOf("jump('ai-heading')"));
-    expect(src.indexOf("jump('ai-heading')")).toBeLessThan(src.indexOf("jump('suggestions-heading')"));
+    // 023 (T3618, REQ-ADM23-009): seis tarjetas contraíbles en pares; «Expandir todas» y «Contraer todas» sustituyen a las anclas «En esta pantalla».
+    expect(src).toContain('Expandir todas');
+    expect(src).toContain('Contraer todas');
+    expect(src).not.toContain('aria-label="En esta pantalla"');
+    for (const id of ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading']) expect(src).toContain(id);
     expect(src).not.toContain('LIM_UNSAVED');
     expect(src).not.toContain('unsavedText');
   });

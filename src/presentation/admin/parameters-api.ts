@@ -5,7 +5,7 @@
  *
  * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-017, SC-009-018, SC-009-026
  */
-export const PARAMETER_KEYS = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_daily_cap', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota'] as const; // 023 (T3536): cupo mensual del asistente (admin 1.14.0; TODO(T3534 compile): el tipo viene de la lista local hasta compilar 1.14.0)
+export const PARAMETER_KEYS = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_quota_max', 'ai.global_quota_period', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota'] as const; // 023 (T3536): cupo mensual del asistente (admin 1.14.0; TODO(T3534 compile): el tipo viene de la lista local hasta compilar 1.14.0)
 // 015 Bloque G (T2093, D-G1): el cliente acepta el catálogo de 9 claves; sus editores son T2095 (mientras tanto, lectura en «Otros parámetros»)
 export type ParameterKey = (typeof PARAMETER_KEYS)[number];
 export type ParameterValueType = 'INTEGER' | 'BOOLEAN' | 'STRING' | 'JSON_BLOCKS';
@@ -177,6 +177,21 @@ export function updateParameter(key: ParameterKey, value: string, etag: string):
     parseParameterView,
   );
 }
+
+/** Reinicio de cuota de ADMINISTRADORES (023, T3617; admin-parameters 1.15.0): solo SUPER_ADMIN, todos los SUPER_ADMIN a la vez. 400 = falta la confirmacion (no ocurre desde la UI: siempre envia `confirm: true`). */
+export interface AdministratorsResetResult {
+  readonly affected: number;
+}
+export const resetAdministratorsQuota = (feature: 'ASSISTANT' | 'SUGGESTIONS'): Promise<ParamOutcome<AdministratorsResetResult>> =>
+  call(
+    feature === 'ASSISTANT' ? '/api/admin/ai/quota/reset' : '/api/admin/suggestions/quota/reset',
+    { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Argos-Request': '1' }, body: JSON.stringify({ confirm: true }) },
+    (body) => {
+      if (typeof body !== 'object' || body === null) return null;
+      const { affected, scope } = body as Record<string, unknown>;
+      return typeof affected === 'number' && Number.isInteger(affected) && affected >= 0 && scope === 'SUPER_ADMIN_ACCOUNTS' ? { affected } : null;
+    },
+  );
 
 export const resetSceneQuota = (): Promise<ParamOutcome<QuotaResetResult>> =>
   call(`${BASE}/scene-quota/reset`, { method: 'POST', headers: { Accept: 'application/json', 'X-Argos-Request': '1' } }, parseQuotaReset);

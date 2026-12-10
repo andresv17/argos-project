@@ -85,7 +85,7 @@ export function validatePublicTitleDraft(raw: string): PublicTitleCheck {
 
 /* ---------- Personajes de presentacion y cabecera (022, T3314) ---------- */
 
-export const TEAM_HEADING = 'Personajes y cabecera del botón de sugerencias';
+export const TEAM_HEADING = 'Cabecera y operadores'; // 023 (T3618, prototipo T3614): una sola zona con la cabecera (texto y foto) y los operadores (agregar y eliminar)
 export const TEAM_PURPOSE = 'Quiénes responden al enviar una sugerencia y la foto de la cabecera. Son personajes de presentación (texto y foto): no representan a nadie real ni se guarda cuál vio cada persona. Debe quedar al menos uno activo.';
 export const TEAM_LOADING = 'Cargando personajes…';
 export const TEAM_LOAD_FAILED = 'No se pudieron cargar los personajes.';

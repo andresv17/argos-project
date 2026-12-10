@@ -5166,3 +5166,5 @@
 - 2026-12-10 Sati: T3614 prototipo Parámetros iteración 4 con rótulos literales de Neo (axe 0, sin overflow a 320/1024/1280); pendiente de firma de Neo.
 - 2026-12-10 sati: prototipo Parametros reaplicado al ADN Superdesign (ADN-superdesign.md, CSS nuevo); axe 0, overflow 0 a 320/1024/1280; sin commit.
 - 2026-12-10 morpheus: recordatorio fotos por defecto Sugerencias (public/suggestions) para implementacion; prototipo sin etiqueta AJUSTABLE.
+- 2026-12-10 keymaker: Bloque D backend: v45 compila con 1.15.0/0.2.3 (78b7f40); T3619 69b8832, T3615 94c62fd, T3616 ea51d7b, T3617 0df2ccc; gates etapa 1 verdes; falta UI T3618; sin push.
+- 2026-12-10 keymaker: T3618 UI Parámetros PARCIAL (seis tarjetas, reinicio admin, Sugerencias reubicada); gates etapa 1 verdes; sin push.
