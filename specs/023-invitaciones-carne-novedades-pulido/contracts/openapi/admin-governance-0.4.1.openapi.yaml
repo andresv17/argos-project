@@ -5,11 +5,11 @@ info:
   version: 0.4.1
   description: >
     Enmienda aditiva sobre admin-governance 0.4.0 (APPROVED T3572, NO se edita). Anade la accion reset_password al enum StepUpAction de createGovernanceStepUp (0.4.0: set_person_id, enable_solo, execute_solo, deactivate_user). Misma forma que deactivate_user: solo SUPER_ADMIN raiz, grant de UN SOLO USO ligado a (adminId, targetId, action), vigente ADMIN_STEPUP_WINDOW_MINUTES = 5, reverificacion de identidad como stepUpAdminDispute de 012, limite 429 antes de la reverificacion. Para action = reset_password, targetId es users.id de la cuenta cuya contrasena se restablece. Un grant de otra accion no sirve para reset_password ni a la inversa. Falla: 403 generico de /admin SIN codigo de catalogo. Sin codigos de error nuevos. El consumidor es adminResetUserPassword de admin-users (T3579, stepUpGrantId), en la enmienda de admin-users que lo declare.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.4.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.4.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3826"
     supersedes: null
     amends: "admin-governance 0.4.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/admin-governance-0.4.0.openapi.yaml, APPROVED T3572)"
     change_type: PATCH

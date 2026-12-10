@@ -5,11 +5,11 @@ info:
   version: 0.5.0
   description: >
     Enmienda aditiva sobre auth-registration 0.4.0 (APPROVED, NO se edita; el archivo auth-registration-0.1.0.openapi.yaml conserva su nombre). Implementa el «cambio forzado» de D23-10 A tras adminResetUserPassword (admin-users). Forma minima aprobada por Neo (Nivel 2, via Logos, 2026-12-10, D-2 de decisiones-admin-users-0.1.1.md): columna users.must_change_password; el login con la clave temporal correcta responde 200 con una sesion RESTRINGIDA y {passwordChangeRequired: true} (no es un fallo, sin codigo de error nuevo); la sesion restringida solo permite cambiar la contrasena (endpoint nuevo, sin pedir la actual) y cerrar sesion; cualquier otra ruta de la API responde 403 ERR-ACC-FORBIDDEN (codigo existente); la sesion restringida caduca a las 24 h. No toca changePassword de 002 (operationId y ruta intactos).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.5.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.5.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3825"
     amends: "auth-registration 0.4.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/auth-registration-0.1.0.openapi.yaml, APPROVED T3816)"
     supersedes: null
     change_type: MINOR

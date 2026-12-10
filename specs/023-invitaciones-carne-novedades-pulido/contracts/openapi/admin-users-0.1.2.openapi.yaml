@@ -5,11 +5,11 @@ info:
   version: 0.1.2
   description: >
     Contrato NUEVO: consulta de usuarios, historial de aceptados y acciones administrativas. Vista segura: nunca correo, fecha de nacimiento, edad ni contrasena (D23-23: sin edad en /admin). Lectura: SUPER_ADMIN y OPERATOR (registro de roles de 011, grupo OPERATIONS; D23-11 «ADMIN» = OPERATOR, ver decisiones); acciones: solo SUPER_ADMIN (SUPER_ONLY), baja con step-up y auditoria. 403 de rol: ERR-ADM11-ROLE-NOT-AUTHORIZED. Enmienda 0.1.2 sobre 0.1.1 (APPROVED; NO se edita): adminResetUserPassword exige stepUpGrantId (accion reset_password de admin-governance 0.4.1 DRAFT); nada mas cambia. Antes, enmienda 0.1.1 sobre 0.1.0 (firmado; NO se edita): AdminUserSummary declara userRef y locked; roles y errores documentados como los aplica la puerta unica de 011.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.2
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "0.1.2 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3827"
     supersedes: null
     amends: "admin-users 0.1.1 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/admin-users-0.1.1.openapi.yaml, APPROVED)"
     change_type: PATCH
