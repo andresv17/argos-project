@@ -610,3 +610,23 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Nuevos en claude/prototipos-023-auth/: correo-en-uso.html, verifica-correo.html, mi-cuenta-correos.html, style-correo.css y 9 capturas captura-<nombre>-320/1024/1280.png. Aprobados de T3511 sin tocar.
 - Cubren REQ-AUT23-009 (correo en uso en registro, Google, Mi cuenta y vinculación), -010 (Revisa tu correo, reenvío, /verificar-correo, insignia en /admin), -011/-012 (correo de Google no editable, selector de principal y regreso al local).
 - axe-core 0 violaciones y 0 overflow-x a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3800 sin [x].
+
+## 2026-12-10 — Sati: T3814 fecha de nacimiento opcional en Mi cuenta (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-auth/: mi-cuenta-fecha.html (7 estados + flujo interactivo), registro-sin-fecha.html (solo casilla 18+), style-fecha.css y 6 capturas captura-<nombre>-320/1024/1280.png. Aprobados sin tocar.
+- Cubren REQ-AUT23-003 (E2) y REQ-AUT23-014 (D23-23, contrato 0.3.0): «Registrada» sin mostrar la fecha, errores menor de 18 / futura, cambiar y borrar con confirmación.
+- axe-core 0 violaciones y 0 overflow-x a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3814 sin [x]. Alta con Google sin fecha no prototipada aparte (mismo patrón; ver bloqueante).
+
+## 2026-12-10 — Sati: T3531 prototipo cupos Asistente IA / Escena (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-cupos/: cupos-limites.html, style-cupos.css y 3 capturas captura-cupos-limites-320/1024/1280.png. Nada existente sobrescrito.
+- Cubren REQ-CUP23-002 (orden homogéneo Interruptor, Plataforma, Por persona en /admin de Asistente y Escena; mensual 200 por defecto) y REQ-CUP23-003 («Tu disponibilidad» con Hoy y Este mes, 4 estados).
+- axe-core 0 violaciones, 0 overflow-x y 0 objetivos < 48 px a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3531 sin [x].
+
+## 2026-12-10 — Sati: T3571 prototipo Gestión de usuarios en /admin (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-usuarios/: usuarios.html (interactivo: lista con búsqueda/estado/conteo, detalle, baja con confirmación en línea, cuotas, clave temporal, revocar, desbloquear, historial de 10 aceptados, 7 estados), style-usuarios.css y capturas captura-usuarios-320/1024/1280.png (+ captura-usuarios-baja-errores-320.png).
+- Cubren REQ-USR23-001/-002/-006 a -011 y D23-05/-10/-11; edad «sin dato» nunca 0; «baja pendiente de decisión» en borrador sin decidir (pregunta 1 de T3570).
+- axe-core 0 violaciones, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3571 sin [x].
+
+## 2026-12-10 — Sati: T3571 prototipo Gestión de usuarios en /admin (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-usuarios/: usuarios.html (interactivo: lista con búsqueda/estado/conteo, detalle, baja con confirmación en línea, cuotas, clave temporal, revocar, desbloquear, historial de 10 aceptados, 7 estados), style-usuarios.css y capturas captura-usuarios-320/1024/1280.png (+ captura-usuarios-baja-errores-320.png).
+- Cubren REQ-USR23-001/-002/-006 a -011 y D23-05/-10/-11; edad «sin dato» nunca 0; «baja pendiente de decisión» en borrador sin decidir (pregunta 1 de T3570).
+- axe-core 0 violaciones, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3571 sin [x].

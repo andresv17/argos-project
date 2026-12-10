@@ -1814,3 +1814,34 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-10 MEDIA-2 change_note 0.2.0 corregido
 - auth-registration y error-catalog 0.2.0: change_note ahora dice APPROVED por firma de Neo 2026-12-10 (T3799); x-sdd-status/metadata.status ya eran APPROVED; README alineado (linea 2). Sin cambios tecnicos, sin commit, sin [x].
 - Gates: yaml/json parsean, traceability 023 y oracles OK.
+
+## 2026-12-10 — /architect 023: Enmienda E2 (D23-23, registro sin fecha de nacimiento)
+- Orden de Neo: se retira `birthDate` del registro (local y Google) y de `chooseGoogleUsername`; queda solo `adultDeclaration: true`. En «Mi cuenta» `birthDate` es OPCIONAL (≥ 18 si se ingresa; nunca en logs/API pública). M-1, M-2 y H-A2 se mantienen.
+- spec.md (D23-23; REQ-AUT23-003/004/005/013 reformulados, REQ-AUT23-014 nuevo, INV-023-001, EDGE-023-004, SC-023-001), plan.md (E2), data-model.md (`birth_date` opcional), tasks.md (T3515/T3518/T3519/T3521/T3522/T3806/T3807 reformuladas; T3813 firma, T3814 sati, T3815 UI nuevas), contracts/README.md.
+- auth-registration 0.3.0 DRAFT (approval null, previous_approval = firma 0.2.0, `PUT /account/birth-date`); error-catalog sin cambios. Vista /admin de edad (REQ-USR23-002/012) no tocada por orden de Neo. Sin src/tests, sin commit, sin [x], sin firmas.
+
+## 2026-12-10 — /architect 023: Enmienda E3 (D23-24, birthDateSet en perfil propio)
+- Orden de Neo: `auth-registration` 0.4.0 DRAFT expone solo `birthDateSet: boolean` (readOnly, requerido) en `SelfEmailsDelta` (perfil propio); nunca la fecha (INV-023-001). PUT /account/birth-date y registro sin cambio.
+- Editados: contrato (version/status/approval null/previous_approval T3813/supersedes 0.3.0/change_note, x-sdd-derived k), spec.md (cabezal E3, REQ-AUT23-014), plan.md, data-model.md, tasks.md (T3816 [CONTRACT] nueva, T3815 depende de T3816 solo para estado guardado), contracts/README.md.
+- Sin src/tests/generated, sin commit, sin [x], sin firmas. Gates: YAML parsea, traceability 023 y oracles verdes.
+
+## 2026-12-10 — Diseño rama `compile-contracts.sh --feature 023` + `emails` siempre (orden de Neo, tooling)
+- Leído compile-contracts.sh (ramas 021/022, salida v43/v44; v43 no existe en disco), contrato auth-registration 0.4.0 y error-catalog 0.2.0 (APPROVED, sin tocar). Diseño documentado en `specs/023-.../contracts/README.md` (sección Tooling): salida `src/generated/v45/`, solo APPROVED/LOCKED, catálogo fusionado 004..022+023 con duplicado = error, `v45` en los bucles de directorios ajenos.
+- Hallazgo: `emails` siempre rompe `openapi-conformance` (UserSelfProfile 002 cerrado); el arreglo va en el test/ayudante, no en el contrato. Tareas nuevas T3817..T3822 bajo [GH:#169] en tasks.md, sin [x]. Gates: traceability 023 y oráculos exit 0. Sin src/tests/scripts, sin commit.
+
+## 2026-12-10 — error-catalog 0.2.1 DRAFT (orden de Neo en Logos, opcion a; cierra MEDIA de oracle)
+- `contracts/errors/error-catalog.json` 0.2.0 -> 0.2.1 DRAFT (approval null, previous_approval = firma T3799, supersedes 0.2.0): solo `ERR-AUTH23-EMAIL-IN-USE` cambia `detailTemplate` (tilde: «está») y `traceability` REQ-AUT23-009 -> INV-023-010. Resto idéntico.
+- tasks.md: T3823 [CONTRACT] firma de Neo (sin [x]); T3818 ahora Dep: T3817, T3823 y recompilación v45. README con fila 0.2.1 DRAFT. JSON parsea, traceability 023 y oracles exit 0. Sin src/tests/scripts/generated, sin commit.
+
+## 2026-12-10 — /architect 023: analisis A1 de /mifune (ai-assistant 0.5.0 AssistantStatusDelta vs runtime) — solo analisis
+- 0.5.0 se declara «enmienda aditiva» (solo +monthlyQuota/+monthlyRemaining), pero su schema es sustitutivo mal redactado: inventa dailyQuota/dailyRemaining planos y omite quota.{dailyLimit,remaining,resetsAt}, consentRequired, noticeVersion, globalCapReached, limits (base real: 0.1.0 AssistantStatus; 0.4.0 no toca ese schema). Error de redaccion mio, no intencion de sustituir.
+- Dos opciones para Neo (a: 0.5.1 alinea contrato al runtime; b: runtime a planos). Recomendada (a). Sin cambios en contratos/src/tests, sin firma, sin [x], sin commit.
+
+## 2026-12-10 — ai-assistant 0.5.1 DRAFT (errata de 0.5.0; orden de Neo, opcion a)
+- Creado `contracts/openapi/ai-assistant-0.5.1.openapi.yaml` DRAFT (approval null, previous_approval T3532, supersedes 0.5.0, PATCH): `AssistantStatusDelta` = base 0.1.0 (quota, consentRequired, noticeVersion, globalCapReached, limits) + monthlyQuota/monthlyRemaining required; descripcion «enmienda sobre 0.1.0». 0.5.0 sin editar.
+- Duplicado getAssistantStatus: reemplazo explicito en x-sdd-derived (c) como ai-consent 0.2.0 vs 0.1.0; la rama 023 compila solo 0.5.1 para esa ruta; schema con nombre distinto de AssistantStatus.
+- tasks.md: T3824 [CONTRACT] firma de Neo (sin [x]); T3534 Dep: T3533, T3824. README con fila 0.5.1 DRAFT. Sin src/tests/scripts/generated, sin commit.
+
+## 2026-12-10 — /architect 023 Bloque C: resolucion propuesta de las 5 preguntas del diagnostico T3570 (sin firma)
+- Propuestas: (1) bloquear con ERR-ACCOUNT-OWNS-SHARED-* (409); (2) accepted_at NULL en cuentas previas a 0020; (3) username_key = NFKD sin marcas, minusculas, sin espacios (el charset valido ya es [a-z0-9._-], asi que coincide con lower()); (4) REJECTED no entra a la traza; (5) baja admin: SUPER_ADMIN + step-up + confirmUsername + reason enum + auditoria opaca.
+- admin-users 0.1.0 DRAFT ajustado (deactivateUser: confirmUsername, reason, 404/409/422; x-sdd-derived e,f; change_note). YAML parsea. Sin src/tests/otros contratos, sin firma, sin [x], sin commit. Requiere decision de Neo en T3572.

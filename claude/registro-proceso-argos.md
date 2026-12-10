@@ -5098,3 +5098,11 @@
 2026-12-10 architect: ai-assistant 0.5.1 DRAFT (errata 0.5.0, alinea AssistantStatusDelta con runtime); T3824 firma de Neo, T3534 depende; sin firma/[x]/commit.
 - 2026-12-10 keymaker: T3538 B1/B2/M1 de mifune aplicadas (monthOf única, MONTH_NAMES compartida, estado mensual releído del servidor); gates etapa 1 verdes; commit local; sin [x]/push.
 - 2026-12-10 keymaker: compile --feature 023 con ai-assistant 0.5.1 + admin-parameters 1.14.0 (v45 openapi-types), TODO(T3534 compile) retirados salvo parameters-api.ts; gates etapa 1 verdes.
+- 2026-12-10 oracle: validacion e6e9fe4 (firma T3824) y fc75d30 (compile 023 con ai-assistant 0.5.1 y admin-parameters 1.14.0, v45) CUMPLEN etapa 1 (0 CRIT/ALTA/MEDIA; 1 BAJA TODO PARAMETER_KEYS parameters-api.ts:8); compile determinista; sin commit/[x].
+- 2026-12-10 keymaker: T3570 diagnóstico Bloque C en research.md (traza no existe; eraseAccountInTransaction punto único de baja; ageInYears sin llamadores); sin [x].
+2026-12-10 architect: Bloque C propuestas Q1-Q5 del diagnostico T3570; admin-users 0.1.0 DRAFT ajustado (deactivate: confirmUsername+reason, 409 bloqueo); pendiente firma Neo T3572; sin [x]/commit.
+- 2026-12-10 sati: T3571 prototipo Gestión de usuarios en claude/prototipos-023-usuarios/ (usuarios.html + 3 capturas); axe 0, sin overflow; pendiente firma de Neo; sin commit/[x].
+- 2026-12-10 sati: T3571 prototipo Gestión de usuarios en claude/prototipos-023-usuarios/ (usuarios.html + 3 capturas); axe 0, sin overflow; pendiente firma de Neo; sin commit/[x].
+- 2026-12-10 morpheus: CIERRE sesion. HEAD b155d65 (023, sin push). A y B cerrados tecnicamente; C esperando 7 decisiones de Neo y firma T3572. Handover claude/handover-morpheus-2026-12-10.md.
+- 2026-12-10 morpheus: INICIO sesión (manual). Estado = handover; esperando decisiones 1..7 de Neo (Bloque C) y firma T3572; sin despachos/commit/[x].
+- 2026-12-10 morpheus: LOGOS ON por orden de Neo; publico consolidado decisiones 1..7 Bloque C; en espera de Neo.

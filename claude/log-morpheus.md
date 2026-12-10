@@ -5264,3 +5264,21 @@
 ## 2026-12-10 — sati T3800 entregado (correo-en-uso, verifica-correo, mi-cuenta-correos; axe 0). Bloqueante B1: resendEmailVerification exige password, Mi cuenta necesita reenvio con sesion (cambio de contrato, requiere firma Neo). B2: estado correo local sin verificar en 023 por confirmar. Pendiente firma diseno T3800 y decision B1/B2 (batch tras keymaker).
 
 ## 2026-12-10 — rama T3806 BLOQUEADA: H-A1 cerrada en Politica; abiertos: H-RAMA-01 ALTA (scene-notice.ts:88/:102 dice clave del propietario, contradice Politica; fuera de T3807), H-02 MEDIA (scene-notice.ts:53 no entrenamiento como hecho), MEDIA edad en /admin sin llamador (REQ-AUT23-005), frase «se eliminan junto con tu cuenta» sin plazos de copias. Decision Neo tras keymaker. Oracle MEDIA-1/MEDIA-2: MEDIA-2 commit dd3496d; MEDIA-1 en curso.
+
+## 2026-12-10 — rama T3806 revalidada sobre 649992a: plazos verificados en codigo (audit 24m PG/SQLite; dumps 14d); H-RAMA-01 cerrada; MEDIA abierta: entrenamiento Vertex (scene-notice.ts:53-55, privacy-content.ts:288) sin matiz vs Gemini pendiente — decision Neo. BAJA: ARBITER_AUDIT_RETENTION 1095d (~36m) no documentado en Politica (abogado).
+
+## 2026-12-10 — NEO decide: (1) Vertex scene-notice L53/L55 sin cambio, SCENE_NOTICE_VERSION 3, diferencia documentada como pendiente de revision legal; (2) T3814 aprobado tal cual implementado (1e0f1a5); (3) enmienda auth-registration 0.4.0 DRAFT: birthDateSet boolean en perfil propio, para firma antes de compile-contracts. Despacho architect 0.4.0.
+
+## 2026-12-10 — NEO firma T3816 (auth-registration 0.4.0 APPROVED; birthDateSet). Despacho keymaker: estado guardado T3815, compile-contracts; luego rama T3806, trinity T3522, oracle.
+
+## 2026-12-10 — LOGOS ON (orden de Neo: enciende la logos y deja tu mensaje). Commit de firma T3816 (0.4.0 APPROVED). HEAD tras 82387d7. Reporte consolidado a Neo: Bloque A validado salvo textos legales (ALTA-1/2 rama T3806) y decisiones 1..3.
+
+## 2026-12-10 — NEO autoriza: (1) textos legales Terminos:47, Politica:43/54/265 y t3519 (registro sin fecha; fecha opcional en Mi cuenta); (2) emails siempre con birthDateSet (0.4.0 firmado, sin 0.4.x); (3) compile-contracts 023 con /architect + /keymaker (patron v45). Despacho keymaker textos y architect diseno compile. Logos en espera tras cierre.
+
+## 2026-12-10 — NEO firma T3531 (diseno, preguntas a/b), T3532 (ai-assistant 0.5.0, admin-parameters 1.14.0 APPROVED), autoriza retencion ai_usage 62-65d en T3534 tras T3539. Despacho rama T3539 y keymaker Bloque B.
+
+## 2026-12-10 — CIERRE de sesion (orden de Neo). HEAD b155d65 en 023-invitaciones-carne-novedades (49 sobre origin/main, sin push). Bloques A y B cerrados tecnicamente (oracle CUMPLE); Bloque C: T3570 hecho, T3571 prototipo sin firma, admin-users 0.1.0 DRAFT sin commit y sin firma (T3572). Logos OFF (modo manual). Sin test:gate. Handover claude/handover-morpheus-2026-12-10.md.
+
+## 2026-12-10 — Morpheus: INICIO de sesión (manual, Logos OFF). Releídos handover, registro, log, tasks 023. HEAD b155d65 (49 sobre origin/main, sin push). Disco = handover: admin-users 0.1.0 DRAFT, prototipos y bitácoras sin versionar. Pendiente: decisiones 1..7 Bloque C de Neo; sin despachos.
+
+## 2026-12-10 — LOGOS ON (orden de Neo: enciende la logos y deja tu mensaje). Mensaje = consolidado de decisiones 1..7 Bloque C (sin cambios respecto al inicio de sesión). Sin despachos.

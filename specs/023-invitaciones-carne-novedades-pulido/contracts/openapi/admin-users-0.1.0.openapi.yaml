@@ -12,7 +12,7 @@ info:
     approval: null
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09; ajustado 2026-12-10 por diagnostico de Bloque C, aun sin firma): deactivateUser exige confirmUsername y reason (enum), y responde 404/409 (hogar o mascotas compartidas bloquean, errores vigentes ERR-ACCOUNT-OWNS-SHARED-*); acceptedAt nulo documentado para cuentas previas a 0020 (x-sdd-derived e, f). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
     traceability: [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-004, REQ-USR23-005, REQ-USR23-006, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, REQ-USR23-012, INV-023-001, INV-023-002, EDGE-023-006]
 servers:
   - url: /api
@@ -73,18 +73,28 @@ paths:
   /admin/users/{userRef}/deactivate:
     post:
       operationId: deactivateUser
-      summary: Baja administrativa (elimina la cuenta; canal ADMIN_BAJA; deja trazabilidad)
+      summary: Baja administrativa (elimina la cuenta; canal ADMIN_BAJA; deja trazabilidad). Solo SUPER_ADMIN con step-up; doble confirmacion y motivo codificado
       parameters:
         - { name: userRef, in: path, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: false, required: [confirm], properties: { confirm: { type: boolean, const: true } } }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm, confirmUsername, reason]
+              properties:
+                confirm: { type: boolean, const: true }
+                confirmUsername: { type: string, maxLength: 30, description: "El admin reescribe el username; debe coincidir con el de la cuenta. Nunca se registra en la auditoria." }
+                reason: { type: string, enum: [ABUSE, DUPLICATE_ACCOUNT, OWNER_REQUEST, LEGAL_REQUEST, OTHER], description: "Motivo codificado; sin texto libre (INV-023-001). Se audita el codigo, no el username." }
       responses:
         '200': { description: Baja realizada }
         '401': { description: Step-up requerido }
         '403': { description: ERR-ACC-FORBIDDEN }
+        '404': { description: ERR-USR23-NOT-FOUND (cuenta ya eliminada, p. ej. por baja voluntaria concurrente) }
+        '409': { description: "ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD o ERR-ACCOUNT-OWNS-SHARED-PETS: la cuenta es propietaria de hogar o mascotas compartidas; no se cascadea ni se transfiere (x-sdd-derived f)" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (confirmUsername no coincide o reason fuera del enum)" }
   /admin/users/{userRef}/password-reset:
     post:
       operationId: adminResetUserPassword
@@ -158,3 +168,5 @@ x-sdd-derived:
   - "(b) INACTIVE sale del registro user_existence_trace, que sobrevive a la baja (canal ADMIN_BAJA o SELF_PORTAL) y se purga a los 36 meses de la baja (D23-05)."
   - "(d) El username de una cuenta INACTIVE queda reservado hasta la purga de su traza (D23-05 b); la reserva no se expone en esta API."
   - "(c) Toda accion deja auditoria sin dato personal; las sesiones del portal de usuario no autorizan estas rutas: 401."
+  - "(e) acceptedAt es NULL para cuentas previas a la migracion 0020 (sin aprobacion registrada); no se inventa con createdAt. La UI muestra «Anterior al flujo de aprobacion». /admin/signup-requests/accepted solo lista filas con aceptacion real."
+  - "(f) La baja admin reutiliza la cascada de la baja voluntaria sin contrasena ni token de respaldo del titular; conserva el bloqueo por hogar o mascotas compartidas (409). Sin transferencia ni cascada en 023."

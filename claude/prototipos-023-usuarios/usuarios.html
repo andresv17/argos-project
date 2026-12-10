@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3571 · Gestión de usuarios en /admin</title><link rel="stylesheet" href="style-usuarios.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo T3571 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">/admin → Gestión de usuarios</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-USR23-001 a -003, -006 a -011 y D23-05, D23-10, D23-11. Los usuarios, fechas y cuotas son de ejemplo. Ningún dato es real.</p>
+<nav aria-label="Secciones del prototipo" class="mt-2 flex flex-wrap gap-x-4"><a class="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline" href="#lista">(a) Lista y detalle</a><a class="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline" href="#historial">(c) Últimos 10 aceptados</a><a class="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline" href="#estados">(b, d) Estados del detalle</a></nav></header>
+<main id="main" class="mx-auto grid min-w-0 gap-10 px-4 py-6" style="max-width:72rem">
+
+<section aria-labelledby="h-lista" id="lista" class="grid min-w-0 gap-3">
+<div><h2 id="h-lista" class="text-xl font-semibold text-primary">(a) Lista de usuarios y detalle</h2>
+<p class="max-w-prose text-sm text-text-muted">Búsqueda por nombre de usuario, estado y conteo al final. Elige un usuario para ver su detalle. «Ver como» solo sirve para revisar el prototipo.</p></div>
+<div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start">
+<div class="min-w-0 rounded-2xl border border-hairline bg-white p-4">
+<div class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+<div class="min-w-0"><label for="q" class="block text-base font-semibold text-text-primary">Buscar por nombre de usuario</label>
+<input id="q" type="search" autocomplete="off" aria-describedby="q-h" class="mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"><p id="q-h" class="mt-1 text-sm text-text-muted">Escribe parte del nombre. Máximo 64 caracteres.</p></div>
+<div class="min-w-0"><label for="st" class="block text-base font-semibold text-text-primary">Estado</label>
+<select id="st" class="mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"><option value="ALL">Todos</option><option value="ACTIVE">Activo</option><option value="PENDING">Pendiente</option><option value="INACTIVE">Inactivo</option></select></div></div>
+<ul id="lista-ul" class="mt-3 list-none p-0" aria-label="Usuarios"></ul>
+<p id="conteo" role="status" class="mt-3 border-t border-hairline pt-3 text-sm font-semibold text-text-primary"></p></div>
+<div class="min-w-0"><div class="mb-3 grid min-w-0 gap-1 rounded-2xl border border-hairline bg-white p-3"><label for="rol" class="block text-sm font-semibold text-text-primary">Ver como</label>
+<select id="rol" class="min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:max-w-xs"><option value="SUPER">Superadministrador</option><option value="ADMIN">Administrador</option></select></div>
+<div id="detalle-vivo" tabindex="-1" class="min-w-0 focus:outline-none"></div></div>
+</div></section>
+
+<section aria-labelledby="h-hist" id="historial" class="grid min-w-0 gap-3">
+<div><h2 id="h-hist" class="text-xl font-semibold text-primary">(c) /admin → Solicitudes: últimos 10 aceptados</h2>
+<p class="max-w-prose text-sm text-text-muted">Va debajo de la lista de solicitudes pendientes. Solo usuario, fecha de solicitud y fecha de aceptación (REQ-USR23-006).</p></div>
+<div class="min-w-0 rounded-2xl border border-hairline bg-white p-4"><h3 class="text-lg font-semibold text-primary" id="h-hist-t">Últimos 10 aceptados</h3>
+<div class="mt-3 hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-hairline pb-2 text-sm font-semibold text-text-muted lg:grid" aria-hidden="true"><span>Usuario</span><span>Solicitud</span><span>Aceptación</span></div>
+<ol id="hist-ol" class="list-none p-0" aria-labelledby="h-hist-t"></ol>
+<p class="mt-3 border-t border-hairline pt-3 text-sm text-text-muted">Se muestran los 10 más recientes. Para buscar a cualquier otra persona usa «Gestión de usuarios».</p></div></section>
+
+<section aria-labelledby="h-est" id="estados" class="grid min-w-0 gap-3">
+<div><h2 id="h-est" class="text-xl font-semibold text-primary">(b, d) Estados del detalle, listos para revisar</h2>
+<p class="max-w-prose text-sm text-text-muted">Cada tarjeta es una instancia viva (puedes pulsar los botones). Cubren los casos que cambian la pantalla.</p></div>
+<div id="galeria" class="grid min-w-0 gap-4 lg:grid-cols-2"></div></section>
+</main>
+<script>
+const F='focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
+const BP='min-h-12 w-full rounded-full bg-primary px-6 text-base font-semibold text-white hover:bg-primary-hover sm:w-auto '+F;
+const BS='min-h-12 w-full rounded-full border-2 border-primary bg-white px-6 text-base font-semibold text-primary sm:w-auto '+F;
+const BD='min-h-12 w-full rounded-full bg-danger px-6 text-base font-semibold text-white sm:w-auto '+F;
+const BDO='min-h-12 w-full rounded-full border-2 border-danger bg-white px-6 text-base font-semibold text-danger sm:w-auto '+F;
+const INP='mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base '+F;
+const USERS=[
+{id:'u1',name:'marcela_r',st:'ACTIVE',age:34,req:'02 nov 2026, 09:14',acc:'02 nov 2026, 11:40',q:{SCENES:[4,10],ASSISTANT:[37,200],SUGGESTIONS:[1,3]}},
+{id:'u2',name:'tomas.gil',st:'ACTIVE',age:null,req:'28 oct 2026, 18:02',acc:'29 oct 2026, 08:15',locked:true,q:{SCENES:[0,10],ASSISTANT:[12,200],SUGGESTIONS:[0,3]}},
+{id:'u3',name:'lucia_pet',st:'ACTIVE',age:41,req:'15 sep 2026, 20:31',acc:'16 sep 2026, 07:50',shared:{people:1,pets:3},q:{SCENES:[9,10],ASSISTANT:[188,200],SUGGESTIONS:[3,3]}},
+{id:'u4',name:'andres.v',st:'ACTIVE',age:29,req:'10 ago 2026, 12:20',acc:'10 ago 2026, 12:45',google:true,q:{SCENES:[2,10],ASSISTANT:[5,200],SUGGESTIONS:[0,3]}},
+{id:'u5',name:'nuevo_usuario',st:'PENDING',age:27,req:'09 dic 2026, 22:10',acc:null},
+{id:'u6',name:'carlos_m',st:'INACTIVE',age:52,req:'03 jun 2026, 10:00',acc:'03 jun 2026, 16:30',del:'14 oct 2026',ch:'ADMIN_BAJA'},
+{id:'u7',name:'pau.ramirez',st:'INACTIVE',age:null,req:'21 jul 2026, 08:44',acc:'21 jul 2026, 09:12',del:'02 dic 2026',ch:'SELF_PORTAL'}];
+const ACC=[['marcela_r','02 nov 2026, 09:14','02 nov 2026, 11:40'],['tomas.gil','28 oct 2026, 18:02','29 oct 2026, 08:15'],['rosa_vet','27 oct 2026, 07:30','27 oct 2026, 09:05'],['camilo88','25 oct 2026, 21:48','26 oct 2026, 08:00'],['ana.pets','24 oct 2026, 13:12','24 oct 2026, 15:22'],['dario_k','22 oct 2026, 19:40','23 oct 2026, 07:41'],['m.sosa','20 oct 2026, 11:05','20 oct 2026, 12:18'],['luna_y_max','18 oct 2026, 16:27','19 oct 2026, 08:03'],['juli.c','15 oct 2026, 09:59','15 oct 2026, 10:30'],['paco.r','12 oct 2026, 14:36','12 oct 2026, 17:02']];
+const FEAT={SCENES:'Escenas',ASSISTANT:'Asistente IA',SUGGESTIONS:'Sugerencias'};
+const BADGE={ACTIVE:['Activo','bg-pastel-mint text-primary'],INACTIVE:['Inactivo','bg-slate-200 text-slate-800'],PENDING:['Pendiente','bg-amber-100 text-amber-900']};
+const badge=s=>`<span class="inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold ${BADGE[s][1]}">${BADGE[s][0]}</span>`;
+const chan=c=>c==='ADMIN_BAJA'?'Dado de baja':'Eliminación voluntaria por portal web';
+const edad=u=>u.age==null?'<span class="italic text-text-muted">sin dato</span>':`<span class="tabular-nums">${u.age} años</span>`;
+const field=(l,v)=>`<div class="min-w-0"><dt class="text-sm text-text-muted">${l}</dt><dd class="text-base font-semibold text-text-primary">${v}</dd></div>`;
+let uid=0;
+function mount(host,user,role,init){
+  const k='d'+(++uid);const S=Object.assign({panel:null,msg:'',err:{},f:{motivo:'',clave:'',conf:''},used:{},key:null,done:false,focus:null,locked:user.locked,quotaDone:{}},init||{});
+  const U=()=>user;
+  function conf(id,title,body,okLabel,okAct,cls){return `<div role="group" aria-labelledby="${k}-${id}-t" class="mt-3 min-w-0 rounded-2xl border-2 border-slate-400 bg-clay p-3"><h5 id="${k}-${id}-t" class="text-base font-semibold text-text-primary">${title}</h5><p class="mt-1 text-sm text-text-muted">${body}</p><div class="mt-3 grid min-w-0 gap-2 sm:flex"><button type="button" data-act="${okAct}" data-key="${id}-ok" class="${cls||BP}">${okLabel}</button><button type="button" data-act="cancel" data-key="${id}-cancel" class="${BS}">Cancelar</button></div></div>`}
+  function render(){
+    const u=U();let h=`<article aria-labelledby="${k}-t" class="min-w-0 rounded-2xl border border-hairline bg-white p-4">`;
+    h+=`<div class="flex min-w-0 flex-wrap items-center gap-2"><h3 id="${k}-t" class="min-w-0 break-words text-xl font-semibold text-primary">${u.name}</h3>${badge(u.st)}</div>`;
+    h+=`<dl class="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">${field('Solicitud',`<span class="tabular-nums">${u.req}</span>`)}${field('Aceptación',u.acc?`<span class="tabular-nums">${u.acc}</span>`:'Sin aceptar')}${field(u.st==='INACTIVE'?'Edad al salir':'Edad',edad(u))}`;
+    if(u.st==='INACTIVE')h+=field('Eliminado el',`<span class="tabular-nums">${u.del}</span>`)+field('Canal',chan(u.ch));
+    h+=`</dl>`;
+    if(S.msg)h+=`<p role="status" data-key="msg" tabindex="-1" class="mt-3 rounded-xl bg-pastel-mint p-3 text-base font-semibold text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">${S.msg}</p>`;
+    if(S.done){h+=`</article>`;host.innerHTML=h;return}
+    if(u.st==='PENDING')h+=`<p class="mt-4 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">Esta solicitud aún no se decidió. Se aprueba o rechaza en la pestaña Solicitudes. Todavía no hay cuotas ni acciones de cuenta.</p>`;
+    if(u.st==='INACTIVE')h+=`<p class="mt-4 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">La cuenta ya no existe. Solo se conserva este registro mínimo (usuario, fechas, canal y edad al salir) hasta 36 meses después de la baja. No hay correo, mascotas ni acciones.</p>`;
+    if(u.st==='ACTIVE'){
+      h+=`<div role="group" aria-labelledby="${k}-q" class="mt-5 min-w-0"><h4 id="${k}-q" class="text-lg font-semibold text-primary">Consumo de cuotas</h4><ul class="mt-1 list-none p-0">`;
+      for(const f of Object.keys(FEAT)){const used=S.quotaDone[f]?0:u.q[f][0],lim=u.q[f][1];
+        h+=`<li class="min-w-0 border-t border-hairline py-3 first:border-t-0"><div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div class="min-w-0"><p class="text-base font-semibold text-text-primary">${FEAT[f]}</p><p class="text-sm text-text-muted tabular-nums">${used} de ${lim} usadas</p></div>`;
+        if(role==='SUPER')h+=`<button type="button" data-act="open" data-p="q-${f}" data-key="q-${f}" aria-label="Reiniciar cuota de ${FEAT[f]} de ${u.name}" class="${BS}">Reiniciar</button>`;
+        h+=`</div>`;
+        if(S.panel==='q-'+f)h+=conf('q'+f,`¿Reiniciar la cuota de ${FEAT[f]} de ${u.name}?`,`El contador vuelve a 0. Queda registrado en la auditoría.`,'Sí, reiniciar','ok-q-'+f);
+        h+=`</li>`}
+      h+=`</ul></div>`;
+      if(role!=='SUPER')h+=`<p class="mt-5 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">Con tu rol solo puedes consultar. Reiniciar cuotas, enviar clave temporal, revocar sesiones, desbloquear y dar de baja corresponde al superadministrador.</p>`;
+      else{
+        h+=`<div role="group" aria-labelledby="${k}-a" class="mt-5 min-w-0"><h4 id="${k}-a" class="text-lg font-semibold text-primary">Acceso a la cuenta</h4>`;
+        if(S.locked)h+=`<p class="mt-1 rounded-xl border-2 border-danger p-3 text-base font-semibold text-danger" role="status">Cuenta bloqueada por intentos fallidos de ingreso.</p>`;else h+=`<p class="mt-1 text-sm text-text-muted">La cuenta no está bloqueada.</p>`;
+        h+=`<div class="mt-3 grid min-w-0 gap-2 sm:flex sm:flex-wrap">`;
+        if(u.google)h+=`<button type="button" aria-disabled="true" aria-describedby="${k}-g" data-act="google" data-key="pw" class="min-h-12 w-full rounded-full border-2 border-slate-400 bg-slate-100 px-6 text-base font-semibold text-slate-700 sm:w-auto ${F}">Enviar clave temporal</button>`;
+        else h+=`<button type="button" data-act="open" data-p="pw" data-key="pw" class="${BS}">Enviar clave temporal</button>`;
+        h+=`<button type="button" data-act="open" data-p="rev" data-key="rev" class="${BS}">Revocar sesiones</button>`;
+        if(S.locked)h+=`<button type="button" data-act="open" data-p="unl" data-key="unl" class="${BS}">Desbloquear</button>`;
+        h+=`</div>`;
+        if(u.google)h+=`<p id="${k}-g" class="mt-2 text-sm text-text-muted" ${S.err.google?'role="alert"':''}>${S.err.google?'No se puede: esta cuenta entra con Google y no tiene contraseña local.':'Esta cuenta entra con Google y no tiene contraseña local; no admite clave temporal.'}</p>`;
+        if(S.panel==='pw')h+=conf('pw',`¿Emitir una clave temporal para ${u.name}?`,`Se muestra una sola vez, aquí. La persona deberá cambiarla al entrar y se cierran sus sesiones activas. Tú se la entregas; no se envía por correo.`,'Sí, emitir clave','ok-pw');
+        if(S.key)h+=`<div role="status" data-key="keybox" tabindex="-1" class="mt-3 min-w-0 rounded-2xl border-2 border-primary bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"><p class="text-base font-semibold text-text-primary">Clave temporal de ${u.name}</p><p class="mt-1 break-all rounded-xl bg-clay p-3 font-mono text-lg font-semibold tabular-nums text-text-primary">${S.key}</p><p class="mt-2 text-sm text-text-muted">Cópiala ahora: no se vuelve a mostrar ni queda en la auditoría. Sesiones anteriores cerradas.</p><div class="mt-2 grid gap-2 sm:flex"><button type="button" data-act="copy" class="${BS}">Copiar clave</button><button type="button" data-act="hidekey" class="${BS}">Ya la copié, ocultar</button></div></div>`;
+        if(S.panel==='rev')h+=conf('rev',`¿Revocar las sesiones de ${u.name}?`,`Se cierra su sesión en todos los dispositivos. Podrá volver a entrar con su clave. Queda en la auditoría.`,'Sí, revocar sesiones','ok-rev');
+        if(S.panel==='unl')h+=conf('unl',`¿Desbloquear la cuenta de ${u.name}?`,`Se borran los intentos fallidos y también se cierran las sesiones activas. Queda en la auditoría.`,'Sí, desbloquear','ok-unl');
+        h+=`</div>`;
+        // Baja
+        h+=`<div role="group" aria-labelledby="${k}-b" class="mt-5 min-w-0 rounded-2xl border-2 border-danger p-3"><h4 id="${k}-b" class="text-lg font-semibold text-danger">Dar de baja</h4>`;
+        if(u.shared){
+          h+=`<p class="mt-1 rounded-xl bg-amber-100 p-3 text-base font-semibold text-amber-900">Baja pendiente de decisión</p>
+          <p class="mt-2 text-base text-text-primary">${u.name} comparte un hogar con ${u.shared.people} persona más y tiene <span class="tabular-nums">${u.shared.pets}</span> mascotas compartidas.</p>
+          <div class="mt-2 min-w-0 rounded-xl border-2 border-dashed border-slate-500 p-3"><p class="text-sm font-semibold text-text-muted">BORRADOR · sin aprobar · el texto final lo fija Neo</p><p class="mt-1 text-base text-text-primary">«No se puede dar de baja a esta cuenta todavía porque comparte un hogar y mascotas con otras personas. Qué se hace en este caso está pendiente de decisión.»</p></div>
+          <button type="button" aria-disabled="true" aria-describedby="${k}-bd" data-act="blocked" data-key="blocked" class="mt-3 min-h-12 w-full rounded-full border-2 border-slate-400 bg-slate-100 px-6 text-base font-semibold text-slate-700 sm:w-auto ${F}">Dar de baja</button>
+          <p id="${k}-bd" class="mt-2 text-sm text-text-muted" ${S.err.blocked?'role="alert"':''}>${S.err.blocked?'Sigue sin poder darse de baja: falta la decisión sobre hogares y mascotas compartidas.':'Desactivado hasta que se decida qué pasa con hogares y mascotas compartidas.'}</p>`;
+        }else{
+          h+=`<p class="mt-1 text-sm text-text-muted">Elimina la cuenta, sus mascotas y sus registros. No se puede deshacer.</p><button type="button" data-act="open" data-p="baja" data-key="baja" class="mt-2 ${BDO}">Dar de baja…</button>`;
+          if(S.panel==='baja'){const e=S.err;
+            h+=`<div role="group" aria-labelledby="${k}-bj-t" class="mt-3 min-w-0 rounded-2xl border-2 border-danger bg-white p-3"><h5 id="${k}-bj-t" class="text-base font-semibold text-text-primary">Confirmar la baja de ${u.name}</h5>
+            <ul class="mt-2 list-disc pl-5 text-sm text-text-primary"><li>Se elimina la cuenta con sus mascotas y registros.</li><li>Durante 36 meses queda un registro mínimo: usuario, fechas, canal «Dado de baja» y edad al salir. Sin correo ni fecha de nacimiento.</li><li>El nombre de usuario queda reservado esos 36 meses y nadie puede registrarlo.</li></ul>`;
+            if(e.n)h+=`<p role="alert" data-key="errsum" tabindex="-1" class="mt-3 rounded-xl border-2 border-danger p-3 text-base font-semibold text-danger focus:outline-none">Revisa ${e.n} ${e.n>1?'campos':'campo'} antes de dar de baja.</p>`;
+            h+=`<div class="mt-3 min-w-0"><label for="${k}-m" class="block text-base font-semibold text-text-primary">Motivo de la baja</label><p id="${k}-m-h" class="text-sm text-text-muted">Entre 10 y 200 caracteres. No escribas correos, teléfonos ni otros datos personales.</p><textarea id="${k}-m" data-f="motivo" rows="3" maxlength="200" aria-describedby="${k}-m-h${e.motivo?' '+k+'-m-e':''}" ${e.motivo?'aria-invalid="true"':''} class="${INP} py-2">${S.f.motivo}</textarea>${e.motivo?`<p id="${k}-m-e" class="mt-1 text-sm font-semibold text-danger">${e.motivo}</p>`:''}</div>`;
+            h+=`<div class="mt-3 min-w-0"><label for="${k}-c" class="block text-base font-semibold text-text-primary">Escribe ${u.name} para confirmar</label><input id="${k}-c" data-f="conf" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${S.f.conf}" ${e.conf?`aria-invalid="true" aria-describedby="${k}-c-e"`:''} class="${INP}">${e.conf?`<p id="${k}-c-e" class="mt-1 text-sm font-semibold text-danger">${e.conf}</p>`:''}</div>`;
+            h+=`<div class="mt-3 min-w-0"><label for="${k}-p" class="block text-base font-semibold text-text-primary">Tu contraseña de administrador</label><p id="${k}-p-h" class="text-sm text-text-muted">Se pide de nuevo para acciones irreversibles.</p><input id="${k}-p" data-f="clave" type="password" autocomplete="current-password" value="${S.f.clave}" aria-describedby="${k}-p-h${e.clave?' '+k+'-p-e':''}" ${e.clave?'aria-invalid="true"':''} class="${INP}">${e.clave?`<p id="${k}-p-e" class="mt-1 text-sm font-semibold text-danger">${e.clave}</p>`:''}</div>`;
+            h+=`<div class="mt-3 grid min-w-0 gap-2 sm:flex"><button type="button" data-act="ok-baja" class="${BD}">Dar de baja definitivamente</button><button type="button" data-act="cancel" data-key="baja-cancel" class="${BS}">Cancelar</button></div></div>`}
+        }
+        h+=`</div>`}
+    }
+    h+=`</article>`;host.innerHTML=h;
+    if(S.focus){const t=host.querySelector(`[data-key="${S.focus}"]`)||host.querySelector('[data-key="msg"]');if(t)t.focus();S.focus=null}
+  }
+  host.addEventListener('input',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(f)S.f[f]=ev.target.value});
+  host.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,u=U();S.msg='';
+    if(a==='open'){S.panel=b.dataset.p;S.err={};S.key=null;S.focus=b.dataset.p==='baja'?null:b.dataset.p.replace('q-','q')+'-ok'}
+    else if(a==='cancel'){const p=S.panel;S.panel=null;S.err={};S.focus=p;}
+    else if(a==='google'){S.err.google=true;S.focus=null}
+    else if(a==='blocked'){S.err.blocked=true;S.focus=null}
+    else if(a.startsWith('ok-q-')){const f=a.slice(5);S.quotaDone[f]=true;S.panel=null;S.msg=`Cuota de ${FEAT[f]} reiniciada para ${u.name}.`;S.focus='msg'}
+    else if(a==='ok-pw'){S.panel=null;S.key='Tm7k-Qx2p-Ra9d';S.msg='';S.focus='keybox'}
+    else if(a==='hidekey'){S.key=null;S.msg='Clave oculta. Ya no se puede volver a ver.';S.focus='msg'}
+    else if(a==='copy'){S.msg='Clave copiada.';S.focus=null}
+    else if(a==='ok-rev'){S.panel=null;S.msg=`Sesiones de ${u.name} revocadas.`;S.focus='msg'}
+    else if(a==='ok-unl'){S.panel=null;S.locked=false;S.msg=`Cuenta de ${u.name} desbloqueada y sesiones revocadas.`;S.focus='msg'}
+    else if(a==='ok-baja'){const e={n:0},m=S.f.motivo.trim();
+      if(m.length<10){e.motivo='Escribe un motivo de al menos 10 caracteres.';e.n++}
+      if(S.f.conf.trim().toLowerCase()!==u.name.toLowerCase()){e.conf=`Escribe exactamente «${u.name}».`;e.n++}
+      if(!S.f.clave){e.clave='Escribe tu contraseña de administrador.';e.n++}
+      if(e.n){S.err=e;S.focus='errsum'}else{S.done=true;S.msg=`Baja registrada: ${u.name} ya no existe. Canal: Dado de baja. Su nombre queda reservado 36 meses.`;S.focus='msg';S.panel=null}}
+    render();if(a==='open'&&b.dataset.p==='baja'){const t=host.querySelector('textarea');if(t)t.focus()}});
+  render();
+  return {setRole:r=>{role=r;S.panel=null;render()}};
+}
+
+// Lista
+const ul=document.getElementById('lista-ul'),cnt=document.getElementById('conteo'),det=document.getElementById('detalle-vivo');
+let sel='u1',live=null,role='SUPER';
+function showDetail(){const u=USERS.find(x=>x.id===sel);det.innerHTML='<div></div>';live=mount(det.firstChild,u,role)}
+function renderList(){const q=document.getElementById('q').value.trim().toLowerCase(),s=document.getElementById('st').value;
+  const r=USERS.filter(u=>(s==='ALL'||u.st===s)&&u.name.toLowerCase().includes(q));
+  ul.innerHTML=r.length?r.map(u=>`<li class="min-w-0 border-t border-hairline py-3 first:border-t-0"><div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div class="min-w-0"><div class="flex min-w-0 flex-wrap items-center gap-2"><span class="min-w-0 break-words text-base font-semibold text-text-primary">${u.name}</span>${badge(u.st)}</div>
+  <p class="mt-1 text-sm text-text-muted">Edad: ${edad(u)} · Solicitud: <span class="tabular-nums">${u.req.split(',')[0]}</span> · ${u.acc?'Aceptación: <span class="tabular-nums">'+u.acc.split(',')[0]+'</span>':'Sin aceptar'}</p>${u.st==='INACTIVE'?`<p class="text-sm text-text-muted">Eliminado el <span class="tabular-nums">${u.del}</span> · ${chan(u.ch)}</p>`:''}</div>
+  <button type="button" data-sel="${u.id}" aria-label="Ver detalle de ${u.name}" ${u.id===sel?'aria-current="true"':''} class="min-h-12 w-full rounded-full border-2 ${u.id===sel?'border-primary bg-primary text-white':'border-primary bg-white text-primary'} px-5 text-base font-semibold sm:w-auto ${F}">Ver detalle</button></div></li>`).join(''):`<li class="py-4 text-base text-text-muted">Ningún usuario coincide con «${document.getElementById('q').value.replace(/</g,'&lt;')}».</li>`;
+  cnt.textContent=`Mostrando ${r.length} de ${USERS.length} usuarios.`}
+ul.addEventListener('click',ev=>{const b=ev.target.closest('[data-sel]');if(!b)return;sel=b.dataset.sel;renderList();showDetail();det.focus()});
+document.getElementById('q').addEventListener('input',renderList);document.getElementById('st').addEventListener('change',renderList);
+document.getElementById('rol').addEventListener('change',e=>{role=e.target.value;showDetail()});
+renderList();showDetail();
+// Historial
+document.getElementById('hist-ol').innerHTML=ACC.map(r=>`<li class="grid min-w-0 gap-1 border-t border-hairline py-3 first:border-t-0 lg:grid-cols-3 lg:gap-3"><p class="min-w-0 break-words text-base font-semibold text-text-primary">${r[0]}</p><p class="text-sm text-text-primary"><span class="text-text-muted lg:sr-only">Solicitud: </span><span class="tabular-nums">${r[1]}</span></p><p class="text-sm text-text-primary"><span class="text-text-muted lg:sr-only">Aceptación: </span><span class="tabular-nums">${r[2]}</span></p></li>`).join('');
+// Galería
+const G=[['1. Superadministrador: baja con confirmación en línea abierta','u1','SUPER',{panel:'baja'}],['2. Clave temporal mostrada una sola vez','u2','SUPER',{key:'Tm7k-Qx2p-Ra9d'}],['3. Baja pendiente de decisión (hogar y mascotas compartidas)','u3','SUPER',{}],['4. Cuenta con Google: sin clave temporal','u4','SUPER',{}],['5. Administrador: solo lectura','u1','ADMIN',{}],['6. Inactivo (dado de baja) con edad sin dato','u7','SUPER',{}],['7. Pendiente de aceptar','u5','SUPER',{}]];
+const gal=document.getElementById('galeria');
+G.forEach((g,i)=>{const w=document.createElement('div');w.className='min-w-0';w.innerHTML=`<h3 class="mb-2 text-base font-semibold text-text-primary">${g[0]}</h3><div></div>`;gal.appendChild(w);mount(w.lastChild,USERS.find(x=>x.id===g[1]),g[2],g[3])});
+</script>
+</body></html>
