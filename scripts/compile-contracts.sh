@@ -2348,6 +2348,26 @@ if (!metaOk(meta23b)) die('023/errors/error-catalog-0.2.2.json: x-sdd-metadata i
 onlyApproved('023/errors/error-catalog-0.2.2.json', meta23b);
 if (meta23b.supersedes !== cat23['x-sdd-metadata'].version) die(`error-catalog 0.2.2 debe sustituir a ${cat23['x-sdd-metadata'].version}`);
 if (JSON.stringify(cat23b.errors.map((e) => e.code)) !== JSON.stringify(cat23.errors.map((e) => e.code))) die('error-catalog 0.2.2: los códigos propios deben ser idénticos a 0.2.1');
+// T3828 (error-catalog 0.2.3 APPROVED): agrega ERR-VET-LINK-CAP-REACHED; sustituye a 0.2.2 conservando sus 13 codigos y sus textOverrides identicos.
+const cat23c = readJson(join(c23, 'errors/error-catalog-0.2.3.json'));
+const meta23c = cat23c['x-sdd-metadata'];
+if (!metaOk(meta23c)) die('023/errors/error-catalog-0.2.3.json: x-sdd-metadata inválido');
+onlyApproved('023/errors/error-catalog-0.2.3.json', meta23c);
+if (meta23c.supersedes !== meta23b.version) die(`error-catalog 0.2.3 debe sustituir a ${meta23b.version}`);
+if (JSON.stringify(cat23c.textOverrides ?? []) !== JSON.stringify(cat23b.textOverrides ?? [])) die('error-catalog 0.2.3: los textOverrides deben ser idénticos a 0.2.2');
+const knownOwn = new Set(cat23.errors.map((e) => e.code));
+for (const code of knownOwn) if (!cat23c.errors.some((e) => e.code === code)) die(`error-catalog 0.2.3: falta el código ${code} de 0.2.1`);
+for (const entry of cat23c.errors) {
+  if (knownOwn.has(entry.code)) {
+    if (JSON.stringify(normalizeEntry(entry)) !== JSON.stringify(normalizeEntry(cat23.errors.find((e) => e.code === entry.code)))) die(`error-catalog 0.2.3: ${entry.code} difiere de 0.2.1`);
+    continue;
+  }
+  if (typeof entry.code !== 'string' || !CODE_SHAPE.test(entry.code)) die(`023: código de error con forma inválida: ${String(entry.code)}`);
+  if (!Number.isInteger(entry.http_status) || typeof entry.title !== 'string' || entry.title === '' || typeof entry.detailTemplate !== 'string' || entry.detailTemplate === '') die(`${entry.code}: se exige http_status entero, title y detailTemplate no vacíos`);
+  if (!Array.isArray(entry.traceability) || entry.traceability.length === 0) die(`${entry.code}: traceability vacía`);
+  add(entry.code, normalizeEntry(entry), `${c23}/errors/error-catalog-0.2.3.json`);
+  own23 += 1;
+}
 let overridden = 0;
 for (const ov of cat23b.textOverrides ?? []) {
   const target = union[ov.code] ?? die(`textOverrides: ${ov.code} ausente del catálogo fusionado`);
@@ -2364,9 +2384,9 @@ for (const ov of cat23b.textOverrides ?? []) {
   target[ov.field] = next;
   overridden += 1;
 }
-console.log(`[SDD Contract Compiler] error-catalog ${meta23b.version}: ${overridden} plantillas sustituidas por textOverrides`);
+console.log(`[SDD Contract Compiler] error-catalog ${meta23c.version}: ${overridden} plantillas sustituidas por textOverrides`);
 mkdirSync(join(stage, 'errors'), { recursive: true });
-writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: meta23b.version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: meta23c.version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
 
 // Esquemas: solo los de la 004 (ProblemDetails/common); la 023 no define esquemas JSON propios. Máquinas: ninguna.
 mkdirSync(join(stage, 'schemas'), { recursive: true });
@@ -2376,8 +2396,8 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 // OpenAPI APPROVED de la 023: auth-registration 0.4.0, ai-assistant 0.5.1 (T3824; reemplaza a getAssistantStatus de 0.1.0 y supera a 0.5.0, que no se compila) y admin-parameters 1.14.0 (T3532).
 mkdirSync(join(stage, 'openapi'), { recursive: true });
 // Modo REEMPLAZA (T3579/T3825-T3827): un archivo marcado en REPLACES23 sustituye las rutas, operationId y componentes ya fusionados por una versión anterior (auth-registration 0.5.0 sobre 0.4.0, admin-governance 0.4.1 sobre 0.4.0, admin-users 0.1.2 sobre 0.1.0/0.1.1; 0.4.1 y 0.1.2 son documentos completos, así que las versiones previas de admin no se listan y solo auth-registration 0.5.0 pisa de verdad /auth/login de 0.4.0). Los 4xx genéricos de /admin sin código de catálogo son válidos (contrato APPROVED). Fuera de ese conjunto, una ruta u operationId repetido sigue deteniendo la compilación.
-const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.1.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml'];
-const REPLACES23 = new Set(['openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml']);
+const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.1.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml'];
+const REPLACES23 = new Set(['openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml']);
 const routeOps = {};
 const opIds = new Set();
 const targets = new Set();
@@ -2452,7 +2472,7 @@ for (const target of targets) {
   for (const seg of pointer.split('/').filter(Boolean)) cur = cur?.[seg];
   if (cur === undefined) die(`$ref no resoluble ${SCHEMA_BASE}${target}`);
 }
-merged.info = { title: 'Argos API - contratos de la feature 023 (auth-registration 0.5.0, ai-assistant 0.5.1, admin-parameters 1.14.0, admin-governance 0.4.1, admin-users 0.1.2)', version: baseVersion, 'x-sdd-metadata': { version: baseVersion, status: 'APPROVED', traceability: [...traceability] } };
+merged.info = { title: 'Argos API - contratos de la feature 023 (auth-registration 0.5.0, ai-assistant 0.5.1, admin-parameters 1.15.0, admin-governance 0.4.1, admin-users 0.1.2)', version: baseVersion, 'x-sdd-metadata': { version: baseVersion, status: 'APPROVED', traceability: [...traceability] } };
 merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'header', required: true, description: 'Marca anti-CSRF común a todas las features.', schema: { type: 'string', const: '1' } };
 writeFileSync(join(stage, 'openapi/feature-023.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
 console.log(`[SDD Contract Compiler] Catálogos fusionados 004..022: ${Object.keys(union).length - own23} + ${own23} (023) = ${Object.keys(union).length} códigos; ${errorResponses} respuestas de error del OpenAPI 023 validadas`);
