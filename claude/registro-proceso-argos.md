@@ -5134,3 +5134,7 @@
 - 2026-12-10 oracle: revalidacion a552b70 CUMPLE (BAJA t3580 sin asercion del boton), cee4c60 CUMPLE; gates etapa 1 verdes; 0 CRIT/ALTA/MEDIA.
 - 2026-12-10 keymaker: BAJA oracle cerrada; t3580 afirma «Desbloquear cuenta» solo con locked (mutacion detectada); export de UserDetail; gates etapa 1 verdes; sin [x].
 - 2026-12-10 keymaker: T3579 completo (must_change_password, sesion restringida, 24 h, changeTemporaryPassword) y step-up reset_password (0.5.0/0.4.1/0.1.2); compilador sin tocar; sin [x]; pendiente UI de cambio forzado (sati).
+- 2026-12-10 oracle: 05f0e76 (T3579) CUMPLE etapa 1; 0 CRIT/ALTA/MEDIA/BAJA, 2 INFO; gates tsc 0, vitest 36 pass, oraculos 1165/0, trazabilidad 023 CUMPLE; PG 0060 sin ejecutar en vivo (pendiente).
+- 2026-12-10 sati: prototipo cambio-clave-temporal.html (+style-clave.css, capturas 320/1024/1280) en prototipos-023-auth; axe 0, sin overflow, objetivos >=48 px; pendiente de aprobacion de Neo.
+- 2026-12-10 morpheus: Neo aprueba prototipo y decisiones 1-6; despacho keymaker (pantalla cambio clave + compilador reemplaza).
+- 2026-12-10 keymaker: pantalla cambio de clave temporal (T3579 UI) y compilador 023 en modo REEMPLAZA (v45 regenerado); gates etapa 1 verdes; T3579 sigue REVIEW; sin push.
