@@ -196,6 +196,20 @@ export function auditUserAction(deps: ApplicationDeps, r: RepositorySet, entry: 
   });
 }
 
+/** Contadores del dia y del mes civil de la persona en el asistente (CALL y REFUSAL): solo numeros, nunca texto. Devuelve las filas borradas. Los usa tambien el reinicio de administradores (023, T3617). */
+export function resetAssistantCounters(r: RepositorySet, userId: string, today: string): Promise<number> {
+  return r.aiUsage.resetOwner(userId, `${today.slice(0, 7)}-01`);
+}
+
+/** Envios de sugerencias del dia: se borra el contador y se fija la linea base de las filas vivas (las ya enviadas dejan de contar; solo cuentan los envios posteriores). Devuelve las filas borradas. */
+export async function resetSuggestionCounters(r: RepositorySet, userId: string, today: string): Promise<number> {
+  const bounds = bogotaDayBounds(today);
+  const live = await r.suggestions.countCreatedBetween(userId, bounds.fromIso, bounds.toIso);
+  const removed = await r.aiUsage.resetOwner(`sug:${userId}`, today);
+  await r.aiUsage.setCount({ ...suggestionDailyKey(userId, today), kind: 'REFUSAL' }, live);
+  return removed;
+}
+
 /** `resetUserQuota`: cuerpo cerrado `{ feature, confirm: true }`. Solo SUPER_ADMIN. @implements REQ-USR23-007 */
 export class ResetUserQuotaUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -217,14 +231,9 @@ export class ResetUserQuotaUseCase {
         if (this.deps.sceneQuotaKey === undefined) throw new Error('El reinicio de la cuota de escenas requiere la clave dedicada de la cuota (sceneQuotaKey).');
         await r.sceneEmailQuota.deleteByKey(await sceneQuotaKeyOf(this.deps, r, account.id));
       } else if (feature === 'ASSISTANT') {
-        // Contadores del dia y del mes civil de la persona (CALL y REFUSAL): solo numeros, nunca texto.
-        await r.aiUsage.resetOwner(account.id, `${today.slice(0, 7)}-01`);
+        await resetAssistantCounters(r, account.id, today);
       } else {
-        // Envios del dia: se borra el contador y se fija la linea base de las filas vivas (las filas ya enviadas dejan de contar; solo cuentan los envios posteriores).
-        const bounds = bogotaDayBounds(today);
-        const live = await r.suggestions.countCreatedBetween(account.id, bounds.fromIso, bounds.toIso);
-        await r.aiUsage.resetOwner(`sug:${account.id}`, today);
-        await r.aiUsage.setCount({ ...suggestionDailyKey(account.id, today), kind: 'REFUSAL' }, live);
+        await resetSuggestionCounters(r, account.id, today);
       }
       await auditUserAction(this.deps, r, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.quotaReset, userId: account.id, now, metadata: { feature } });
     });

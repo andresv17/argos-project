@@ -56,6 +56,9 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'GET', path: '/api/admin/parameters', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/parameters/{key}', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/parameters/scene-quota/reset', access: OPERATIONS },
+  // 023 (T3617, admin-parameters 1.15.0): reinicio de cuota de administradores; solo SUPER_ADMIN (reinicia a todos los SUPER_ADMIN, nunca a usuarios).
+  { method: 'POST', path: '/api/admin/ai/quota/reset', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/quota/reset', access: SUPER_ONLY },
   // 017 (T2412, scene-limits.openapi.yaml 0.1.0): limites de escenas; mismo conjunto que los parametros de 009 (SUPER_ADMIN y OPERATOR).
   { method: 'GET', path: '/api/admin/scene-limits', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/scene-limits/{key}', access: OPERATIONS },

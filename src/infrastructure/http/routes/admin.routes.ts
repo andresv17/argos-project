@@ -220,6 +220,20 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     return noStore(reply).status(200).send({ accountsReset, resetAt });
   });
 
+  // Reinicio de cuota de administradores (023, T3617; admin-parameters 1.15.0): solo SUPER_ADMIN (la puerta unica aplica el registro de roles; el caso de uso lo comprueba de nuevo), cuerpo `{ confirm: true }`,
+  // todos los SUPER_ADMIN a la vez y nunca usuarios. Orden: X-Argos-Request (403, hook global) -> sesion (404) -> origen ajeno (403) -> rol y cuerpo -> reinicio.
+  for (const [path, run] of [
+    ['/api/admin/ai/quota/reset', 'adminResetAssistantQuota'],
+    ['/api/admin/suggestions/quota/reset', 'adminResetSuggestionsQuota'],
+  ] as const) {
+    app.post<{ Body: unknown }>(path, async (request, reply) => {
+      const session = await requireAdminSession(request, reply, true);
+      if (session === null) return reply;
+      if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+      return noStore(reply).status(200).send(await useCases[run].execute({ adminId: session.adminId, role: session.role }, jsonBody(request.body)));
+    });
+  }
+
   // Rol efectivo del administrador (011, DERIVADA (f)): solo para que la interfaz oculte lo no autorizado; no es un control (el servidor autoriza con el registro central). Lectura: no renueva ni audita.
   app.get('/api/admin/me', async (request, reply) => {
     const session = adminSessionOfRequest(request);
