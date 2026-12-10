@@ -54,6 +54,9 @@ export function memoryAiUsageRepository(state: AiMemoryState): AiUsageRepository
     async costOfMonth(month) {
       return rows().filter((r) => r.scope === 'COST' && r.day.startsWith(`${month}-`)).reduce((sum, r) => sum + r.costMicros, 0);
     },
+    async usedInMonth(userId, month) {
+      return rows().filter((r) => r.scope === 'OWNER' && r.kind === 'CALL' && r.subjectKey === userId && r.day.startsWith(`${month}-`)).reduce((sum, r) => sum + r.count, 0);
+    },
     async deleteOwner(userId) {
       const before = rows().length;
       state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && (r.subjectKey === userId || r.subjectKey === `sug:${userId}`)));

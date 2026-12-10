@@ -20,6 +20,7 @@ import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
 import { buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError, ERROR_CATALOG, type components } from '../../generated/v44/index.ts';
+import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
 import { hasUnifiedAiConsent, grantUnifiedAiConsent, withdrawUnifiedAiConsent } from './ai-consent-use-cases.ts';
 import { recordAiAudit } from './ai-audit.ts';
 import { purgeObjects } from './media-use-cases.ts';
@@ -28,7 +29,8 @@ import type { RepositorySet } from '../ports/repositories.port.ts';
 import { requirePetAction, type AiServices, type ApplicationDeps } from './use-case-support.ts';
 
 export type AssistantAnswer = components['schemas']['AssistantAnswer'];
-export type AssistantStatus = components['schemas']['AssistantStatus'];
+// TODO(T3534 compile): ai-assistant 0.5.0 aun no se compila (rama --feature 023 de /architect); `monthlyQuota`/`monthlyRemaining` se tipan a mano hasta entonces.
+export type AssistantStatus = components['schemas']['AssistantStatus'] & { readonly monthlyQuota: number; readonly monthlyRemaining: number };
 export type AssistantConsent = components['schemas']['AssistantConsent'];
 export type AssistantStoredTurn = components['schemas']['AssistantStoredTurn'];
 export type AssistantHistory = components['schemas']['AssistantHistory'];
@@ -41,6 +43,13 @@ export class AiQuotaExceededError extends DomainError {
   ) {
     super('ERR-AI-QUOTA-EXCEEDED', (scope === 'USER' ? ERROR_CATALOG['ERR-AI-QUOTA-EXCEEDED'].detailTemplate : GLOBAL_DETAIL).replace('{resetsAtLocal}', RESET_LOCAL));
     this.name = 'AiQuotaExceededError';
+  }
+}
+/** 429 `ERR-AI-MONTHLY-QUOTA-EXCEEDED` (023, T3534; catalogo v45 0.2.1, REQ-CUP23-001): cupo mensual por persona agotado con el diario libre. */
+export class AiMonthlyQuotaExceededError extends DomainErrorV45 {
+  constructor() {
+    super('ERR-AI-MONTHLY-QUOTA-EXCEEDED');
+    this.name = 'AiMonthlyQuotaExceededError';
   }
 }
 const GLOBAL_DETAIL = 'El asistente ya atendió todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las {resetsAtLocal} (hora de Bogotá).';
@@ -94,12 +103,15 @@ export class GetAssistantStatusUseCase {
       const consent = enabled && (await hasUnifiedAiConsent(r, userId)) ? true : null;
       const used = await r.aiUsage.used(ownerKey(userId, today));
       const globalUsed = await r.aiUsage.used(globalKey(today));
+      const monthUsed = await r.aiUsage.usedInMonth(userId, monthOf(today));
       return {
         enabled,
         consentRequired: enabled && consent === null,
         noticeVersion,
         quota: { dailyLimit: params.dailyQuota, remaining: Math.max(params.dailyQuota - used, 0), resetsAt: resetsAtOf(today) },
         globalCapReached: globalUsed >= params.globalDailyCap,
+        monthlyQuota: params.monthlyQuota,
+        monthlyRemaining: Math.max(params.monthlyQuota - monthUsed, 0),
         limits: { maxQuestionChars: AI_QUESTION_MAX_CHARS, maxOutputTokens: AI_ANSWER_MAX_OUTPUT_TOKENS, maxTurns: AI_CONVERSATION_MAX_TURNS },
       } as AssistantStatus;
     });
@@ -220,6 +232,9 @@ export class AskPetAssistantUseCase {
     await deps.uow.runInTransaction(async (r) => {
       if ((await r.aiUsage.used(ownerKey(userId, today, 'REFUSAL'))) >= refusalCapFor(params.dailyQuota)) throw new AiQuotaExceededError('USER', resetsAt);
       if (!(await this.usdAllows(r, params, today, ai))) throw new AiQuotaExceededError('GLOBAL', resetsAt);
+      // 023 (T3534, REQ-CUP23-001, EDGE-023-014): orden funcion apagada, tope global, mensual, diario. El mensual se mide dentro de la transaccion de reserva (suma neta de los dias del mes civil de Bogota).
+      if ((await r.aiUsage.used(globalKey(today))) >= params.globalDailyCap) throw new AiQuotaExceededError('GLOBAL', resetsAt);
+      if ((await r.aiUsage.usedInMonth(userId, monthOf(today))) >= params.monthlyQuota) return 'MONTHLY' as const;
       if (!(await r.aiUsage.consume(ownerKey(userId, today), params.dailyQuota))) throw new AiQuotaExceededError('USER', resetsAt);
       if (!(await r.aiUsage.consume(globalKey(today), params.globalDailyCap))) {
         await r.aiUsage.release(ownerKey(userId, today));
@@ -229,6 +244,7 @@ export class AskPetAssistantUseCase {
       return 'OK' as const;
     }).then((outcome) => {
       if (outcome === 'GLOBAL') throw new AiQuotaExceededError('GLOBAL', resetsAt);
+      if (outcome === 'MONTHLY') throw new AiMonthlyQuotaExceededError();
     });
 
     // 7: llamada al proveedor (fuera de toda transaccion). Prompt y respuesta solo viven en memoria.

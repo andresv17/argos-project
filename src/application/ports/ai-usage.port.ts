@@ -22,6 +22,8 @@ export interface AiUsageRepository {
   used(key: AiUsageKey): Promise<number>;
   /** Consumo ATOMICO (`INSERT ... ON CONFLICT DO NOTHING` y `UPDATE ... WHERE count < max`): `true` si sumo una unidad, `false` si ya estaba en el tope. */
   consume(key: AiUsageKey, max: number): Promise<boolean>;
+  /** Preguntas netas del mes `YYYY-MM` de un usuario del asistente (023, T3534; suma de sus dias CALL, scope OWNER, sin contar `sug:`/vet); lo cubre la retencion de 62 dias. */
+  usedInMonth(userId: string, month: string): Promise<number>;
   /** Devuelve una unidad (fallo del proveedor o rechazo de dominio); nunca baja de 0. */
   release(key: AiUsageKey): Promise<void>;
   /** Suma el costo estimado (micro-USD) y una llamada a la fila COST de la funcion del dia. */

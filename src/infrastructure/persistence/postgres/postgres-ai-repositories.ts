@@ -32,6 +32,10 @@ export function postgresAiUsageRepository(client: PoolClientLike): AiUsageReposi
       const { rows } = await client.query("SELECT COALESCE(SUM(cost_micros), 0) AS total FROM ai_usage WHERE scope = 'COST' AND day >= $1 AND day < $2", [`${m}-01`, `${m}-32`]);
       return Number(rows[0]?.['total'] ?? 0);
     },
+    async usedInMonth(userId, m) {
+      const { rows } = await client.query("SELECT COALESCE(SUM(count), 0) AS total FROM ai_usage WHERE scope = 'OWNER' AND kind = 'CALL' AND subject_key = $1 AND day >= $2 AND day < $3", [userId, `${m}-01`, `${m}-32`]);
+      return Number(rows[0]?.['total'] ?? 0);
+    },
     async deleteOwner(userId) {
       const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN ($1, 'sug:' || $1)", [userId]);
       return result.rowCount ?? 0;

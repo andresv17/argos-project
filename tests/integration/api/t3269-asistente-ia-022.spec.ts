@@ -67,7 +67,7 @@ describe('T3269 interruptor y estado [REQ-IAD22-005, INV-022-005]', () => {
     const s = await setup();
     const status = bodyOf(await api.call('GET', '/api/assistant/status', { cookie: s.andres, contract: false }));
     expect(status).toEqual({
-      enabled: true, consentRequired: true, noticeVersion: AI_NOTICE_VERSION, globalCapReached: false,
+      enabled: true, consentRequired: true, noticeVersion: AI_NOTICE_VERSION, globalCapReached: false, monthlyQuota: 200, monthlyRemaining: 200, // 023 (T3534)
       quota: { dailyLimit: 20, remaining: 20, resetsAt: '2026-11-06T05:00:00.000Z' },
       limits: { maxQuestionChars: 500, maxOutputTokens: 512, maxTurns: 6 },
     });
