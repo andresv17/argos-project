@@ -59,6 +59,8 @@ const BRAND = [
   /([Aa]sistente|el) de Tipi/, /Tipi guarda/,
   // 022 (T3315): aviso de copias (§3.2, H-08 cerrado) y de sugerencias (`suggestions-1`): «Tipi» es la marca/operador, no el hogar.
   // 022 (E1, T3441): aviso unificado `ai-1` (`ai-notice-unified.md`, APPROVED): «Tipi» es la marca/operador, no el hogar.
+  // 023 (T3520, banner D23-08 aprobado en el prototipo T3511): «seguir usando Tipi» = la aplicacion, no el hogar.
+  /usando Tipi/,
   /inteligencia artificial de Tipi/, /resto de Tipi/, /funciones de IA de Tipi/,
   /Tipi conserva/, /equipo de Tipi/, /Copias y registros de Tipi/, /Hagamos de Tipi un sitio mejor/,
 ];

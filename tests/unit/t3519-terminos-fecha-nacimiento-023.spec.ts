@@ -13,7 +13,8 @@ import { TermsPage } from '../../src/presentation/web/pages/TermsPage.tsx';
 
 /**
  * T3519 (Feature 023, Bloque A, [GH:#169]; D23-06 A, REQ-AUT23-004): los Terminos mencionan que la fecha de nacimiento se pide SOLO para confirmar la edad, el paquete legal sube de version
- * (una sola para terminos y privacidad, 021) y la Politica de Datos NO cambia de texto (su huella de contenido queda fijada aqui).
+ * (una sola para terminos y privacidad, 021) y la Politica de Datos se alinea (T3518, orden de Neo 2026-12-10, H-A1): correo obligatorio y fecha de nacimiento SI se pide y se guarda; su huella de contenido queda fijada aqui.
+ * La version 0.2.0 se conserva para ambos (aun no desplegada): un solo paquete legal sin version intermedia.
  */
 const sha256 = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const render = (Page: typeof TermsPage): string => renderToStaticMarkup(h(MemoryRouter, null, h(Page)));
@@ -26,11 +27,19 @@ describe('T3519 Terminos: mencion de la fecha de nacimiento [REQ-AUT23-004]', ()
     expect(text).toContain('solo para confirmar que eres mayor de edad');
   });
 
-  it('/terminos lo muestra y /privacidad no menciona un cambio (sigue con su texto vigente)', () => {
+  it('/terminos lo muestra y /privacidad dice lo mismo sin contradecirlo (finalidad: validar 18+ y mostrar la edad, no la fecha)', () => {
     const terms = render(TermsPage);
     expect(terms).toContain('te pedimos tu fecha de nacimiento');
     expect(terms).toContain('<strong>solo para confirmar que eres mayor de edad</strong>');
-    expect(render(PrivacyPolicyPage)).not.toContain('te pedimos tu fecha de nacimiento');
+    const privacy = render(PrivacyPolicyPage);
+    expect(privacy).toContain('te pedimos tu fecha de nacimiento');
+    expect(privacy).toContain('validar que tienes 18 años o más');
+    expect(privacy).toContain('mostrar tu edad (no la fecha) en el panel de administración');
+    expect(privacy).toContain('Guardamos la fecha completa mientras exista tu cuenta');
+    expect(privacy).toContain('correo (obligatorio para crear la cuenta)');
+    expect(privacy).not.toContain('No pedimos fecha de nacimiento');
+    expect(privacy).not.toContain('No pedimos ni verificamos fecha de nacimiento');
+    expect(privacy).not.toContain('correo si lo indicas');
   });
 });
 
@@ -41,8 +50,8 @@ describe('T3519 version y re-aceptacion [D23-06 A, REQ-REG21-003]', () => {
   });
 });
 
-describe('T3519 la Politica de Datos queda SIN cambios [D23-06 A]', () => {
-  it('la huella del contenido de la Politica es la de 022 (cualquier edicion del texto rompe esta prueba)', () => {
-    expect(sha256(PRIVACY_CONTENT)).toBe('b5f4056463cc547a8d5b9e141a0540fa801870d48ffe1aa1ed8982d56b2900a7');
+describe('T3518 la Politica de Datos alineada con birth_date y correo obligatorio [H-A1]', () => {
+  it('la huella del contenido de la Politica es la nueva (cualquier edicion del texto rompe esta prueba)', () => {
+    expect(sha256(PRIVACY_CONTENT)).toBe('c8c7eaa1af6bed4c4099a0d9b51df1c6988dc4f3d9ea9ffbdd2bf52012e58e08');
   });
 });

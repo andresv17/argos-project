@@ -36,7 +36,7 @@ export interface ChooseUsernameFeedback {
 /** Reparto de un error de `chooseGoogleUsername` entre el campo, el mensaje global neutro y la salida «volver al acceso». */
 export function chooseUsernameFeedback(problem: ProblemDetails): ChooseUsernameFeedback {
   if (problem.code === GOOGLE_FAILED_CODE) return { errors: {}, message: problemMessage(problem), restart: true };
-  return { ...problemFeedback(problem, ['username']), restart: false };
+  return { ...problemFeedback(problem, ['username', 'birthDate']), restart: false };
 }
 
 /** Campo del formulario «Vincular Google» (contrato `GoogleLinkStartInput`). */

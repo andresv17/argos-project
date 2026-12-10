@@ -42,7 +42,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
           ],
         },
         {
-          // 023 (REQ-AUT23-004, D23-06 A): mención mínima; la política de privacidad no se modifica en esta versión.
+          // 023 (REQ-AUT23-004, D23-06 A): mención mínima; la política de privacidad se alinea en T3518 (Neo autorizó 2026-12-10: correo obligatorio y fecha de nacimiento).
           kind: 'p',
           segments: ['Para confirmar tu edad, al marcar «Soy mayor de edad (18+)» te pedimos tu fecha de nacimiento. La pedimos ', { strong: 'solo para confirmar que eres mayor de edad' }, '.'],
         },

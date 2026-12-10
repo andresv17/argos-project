@@ -40,7 +40,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           items: [
             [
               { strong: 'Cuenta' },
-              ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo si lo indicas, idioma y zona horaria. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta.',
+              ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo (obligatorio para crear la cuenta), idioma y zona horaria. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta.',
             ],
             [
               { strong: `Mascotas y ${HP.s}` },
@@ -52,7 +52,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             ],
             [
               { strong: 'Declaración de mayoría de edad' },
-              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. No pedimos fecha de nacimiento ni documento de identidad. La conservamos mientras exista tu cuenta y se elimina junto con ella; no se incluye en el respaldo que descargas.',
+              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. Al declararlo también te pedimos tu fecha de nacimiento: la usamos solo para validar que tienes 18 años o más y para mostrar tu edad (no la fecha) en el panel de administración del servicio. Guardamos la fecha completa mientras exista tu cuenta. No pedimos documento de identidad. La declaración y la fecha de nacimiento se eliminan junto con tu cuenta y no se incluyen en el respaldo que descargas.',
             ],
             [
               { strong: 'Técnicos' },
@@ -262,7 +262,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. No pedimos ni verificamos fecha de nacimiento ni documento, de modo que la declaración se basa en tu palabra. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
+            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. Además te pedimos tu fecha de nacimiento para validar que tienes 18 años o más (la guardamos y la usamos solo para eso y para mostrar tu edad en el panel de administración, sin mostrar la fecha). No pedimos ni verificamos documento de identidad. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
           ],
         },
         {

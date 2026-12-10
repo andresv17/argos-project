@@ -49,9 +49,11 @@ async function registerViaUi(page: Page, username: string, displayName: string):
   await page.goto('/register');
   await page.getByLabel(/^Usuario/).fill(username);
   await page.getByLabel(/^Nombre visible/).fill(displayName);
+  await page.getByLabel(/^Correo/).fill(`${username}@example.test`);
   await page.getByLabel(/^Contraseña \(/).fill(PASSWORD);
   await page.getByLabel(/^Confirmar contraseña/).fill(PASSWORD);
   await page.getByLabel('Soy mayor de edad (18+)').check();
+  await page.getByLabel('Fecha de nacimiento').fill('1990-05-14');
   await page.getByLabel(/Acepto los Términos y Condiciones/).check();
   await page.getByRole('button', { name: 'Registrarme' }).click();
   await expect(page).toHaveURL(/\/solicitud-en-revision$/);
@@ -132,9 +134,11 @@ test('[REQ-APR9-002][REQ-APR9-007][SC-009-002][SC-009-007][SC-009-049] registro 
   await page.goto('/register');
   await page.getByLabel(/^Usuario/).fill(username);
   await page.getByLabel(/^Nombre visible/).fill('Otra Vez');
+  await page.getByLabel(/^Correo/).fill(`${username}@example.test`);
   await page.getByLabel(/^Contraseña \(/).fill(PASSWORD);
   await page.getByLabel(/^Confirmar contraseña/).fill(PASSWORD);
   await page.getByLabel('Soy mayor de edad (18+)').check();
+  await page.getByLabel('Fecha de nacimiento').fill('1990-05-14');
   await page.getByLabel(/Acepto los Términos y Condiciones/).check();
   await page.getByRole('button', { name: 'Registrarme' }).click();
   await expect(page).toHaveURL(/\/register$/);

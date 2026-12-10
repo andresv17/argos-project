@@ -16,7 +16,9 @@ import { useSession } from '../session.tsx';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 import { registerAiFields } from '../ai-consent-view.ts';
-import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, RequiredLegend, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
+import { browserEntropy } from '../browser-scheduler.ts';
+import { birthDateError, todayCivil } from '../birth-date.ts';
+import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, BirthDateSection, RequiredLegend, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
 
 interface ChooseUsernameViewProps {
   readonly values: Readonly<Record<string, string>>;
@@ -49,6 +51,7 @@ export function ChooseUsernameView({ values, errors, message, restart, busy, ann
         <RequiredLegend />
         <TextField id="choose-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" required value={values['username'] ?? ''} onChange={onChange} errors={errors} />
         <CheckboxField id="choose-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => onAdultChange(checked)} errors={adultErrorsFor(errors, adult)} />
+        <BirthDateSection id="choose-birthDate" adult={adult} value={values['birthDate'] ?? ''} onChange={onChange} errors={errors} />
         <TermsAcceptanceField id="choose-termsAccepted" checked={terms} onChange={onTermsChange} errors={errors} />
         <AiConsentField id="choose-aiConsentAccepted" checked={ai} onChange={onAiChange} />
         <FormError message={message} />
@@ -68,7 +71,7 @@ export function ChooseUsernamePage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [values, setValues] = useState<Readonly<Record<string, string>>>({ username: '' });
+  const [values, setValues] = useState<Readonly<Record<string, string>>>({ username: '', birthDate: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [restart, setRestart] = useState(false);
@@ -104,18 +107,22 @@ export function ChooseUsernamePage(): JSX.Element {
     event.preventDefault();
     submittedInField.current = document.activeElement?.id === 'choose-username';
     setAnnouncement('');
-    const body = formValues(values, [], []);
+    const { birthDate, ...body } = formValues(values, [], []);
+    const birthDateText = typeof birthDate === 'string' ? birthDate : undefined;
+    // 023 (REQ-AUT23-003, T3518): la fecha de nacimiento aún no está en el esquema cerrado de `GoogleChooseUsernameInput`; se valida aparte y viaja solo con 18+ marcada.
+    const birthError = adult ? birthDateError(birthDateText, todayCivil(browserEntropy.nowIso())) : undefined;
     // 010 (REQ-MEN10-001): la casilla no forma parte del esquema 004 (cuerpo cerrado); se exige aparte y se envía solo si está marcada.
-    const clientErrors: FieldErrors = { ...validateInput('GoogleChooseUsernameInput', body), ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) };
+    const clientErrors: FieldErrors = { ...validateInput('GoogleChooseUsernameInput', body), ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }), ...(birthError === undefined ? {} : { birthDate: birthError }) };
     setErrors(clientErrors);
     setMessage(null);
     if (clientErrors['username'] !== undefined) setErrorFocus((n) => n + 1);
     else if (clientErrors['adultDeclaration'] !== undefined) document.getElementById('choose-adultDeclaration')?.focus();
+    else if (clientErrors['birthDate'] !== undefined) document.getElementById('choose-birthDate')?.focus();
     else if (clientErrors['termsAccepted'] !== undefined) document.getElementById('choose-termsAccepted')?.focus();
     if (Object.keys(clientErrors).length > 0) return;
     setBusy(true);
     session
-      .chooseGoogleUsername({ ...(body as Schemas['GoogleChooseUsernameInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['GoogleChooseUsernameInput'])
+      .chooseGoogleUsername({ ...(body as Schemas['GoogleChooseUsernameInput']), adultDeclaration: true, termsAccepted: true, birthDate: birthDateText, ...registerAiFields(ai) } as unknown as Schemas['GoogleChooseUsernameInput'])
       .then((pending) => navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true }))
       .catch((error: unknown) => {
         const feedback = chooseUsernameFeedback(error instanceof ApiProblem ? error.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED'));

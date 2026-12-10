@@ -33,6 +33,7 @@ import { humanSchemaMessage } from '../schema-messages.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../google-login.ts';
 import { useSession } from '../session.tsx';
+import { EMAIL_FORMAT_MESSAGE, EMAIL_HINT, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import { nextFocusIndex, type Schemas } from '../view-model.ts';
@@ -133,11 +134,43 @@ function AvatarSection(): JSX.Element {
   );
 }
 
+/**
+ * Banner D23-08 (023, T3520, prototipo T3511 aprobado): cuenta sin correo. Informativo: no bloquea ni cubre la pantalla, no se puede descartar y no usa `localStorage`; desaparece solo cuando la
+ * cuenta ya tiene correo. Usa la variante «Advertencia» del catálogo `StatusBubble` (ámbar, ícono y rótulo; el catálogo es cerrado, REQ-UXM21-005); el enlace lleva el foco al campo de correo.
+ *
+ * @implements REQ-AUT23-008
+ */
+export function MissingEmailBanner(): JSX.Element {
+  return (
+    <StatusBubble variant="warning" id="missing-email-banner">
+      <p className="mt-1 font-semibold">Aún no tienes un correo en tu cuenta</p>
+      <p className="mt-1">Agrégalo para completar tu cuenta. No pierdes acceso a nada: puedes seguir usando Tipi como siempre.</p>
+      <a
+        href="#profile-email"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('profile-email')?.focus();
+        }}
+        className="mt-2 inline-flex min-h-12 items-center font-semibold text-primary underline"
+      >
+        Ir al campo de correo
+      </a>
+    </StatusBubble>
+  );
+}
+
 function ProfileSection(): JSX.Element {
   const { api, user, setUser } = useSession();
   const [saved, setSaved] = useState<string | null>(null);
+  const hadEmail = user?.email !== null && user?.email !== undefined && user.email !== '';
   const form = useContractForm({
     schema: 'UpdateProfileInput',
+    // 023 (T3520): un correo con formato inválido muestra el mensaje del prototipo; vacío sigue permitido (cuentas previas sin correo no se bloquean).
+    validateOverride: (body) => {
+      const { email: _email, ...rest } = validateInput('UpdateProfileInput', body);
+      const email = typeof body['email'] === 'string' && !isEmailShaped(body['email']) ? EMAIL_FORMAT_MESSAGE : undefined;
+      return { ...rest, ...(email === undefined ? {} : { email }) };
+    },
     initial: {
       displayName: user?.displayName ?? '',
       email: user?.email ?? '',
@@ -149,7 +182,7 @@ function ProfileSection(): JSX.Element {
       // Un correo vacío sobre un perfil que tenía correo lo borra (el contrato admite `null`).
       const payload = body.email === undefined && user?.email !== null && user?.email !== undefined ? { ...body, email: null } : body;
       setUser(await unwrap(api.PATCH('/account/profile', { params: CSRF_PARAMS, body: payload as Schemas['UpdateProfileInput'] })));
-      setSaved('Perfil actualizado.');
+      setSaved(hadEmail || body.email === undefined ? 'Perfil actualizado.' : 'Correo guardado.');
     },
   });
   return (
@@ -157,11 +190,12 @@ function ProfileSection(): JSX.Element {
       <h2 id="profile-title" className={H2}>
         Datos de perfil
       </h2>
+      {hadEmail ? null : <MissingEmailBanner />}
       <form noValidate aria-label="Perfil" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
         <p className="text-sm text-text-muted">{`Usuario: ${user?.username ?? ''} (no editable)`}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField id="profile-displayName" label="Nombre visible" name="displayName" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
-          <TextField id="profile-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TextField id="profile-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
           <SelectField id="profile-preferredLanguage" label="Idioma" name="preferredLanguage" value={form.values.preferredLanguage ?? 'es'} options={LANGUAGES} onChange={form.onChange} errors={form.errors} />
           <TimeZoneSelect id="profile-timezone" label="Zona horaria" value={form.values.timezone ?? ''} onChange={(zone) => form.onChange('timezone', zone)} />
         </div>
