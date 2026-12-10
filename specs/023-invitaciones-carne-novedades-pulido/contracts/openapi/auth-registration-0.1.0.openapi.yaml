@@ -1,20 +1,20 @@
 openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
-  title: "Argos API - delta 023 (correo obligatorio, fecha de nacimiento 18+, login dual; #169)"
-  version: 0.2.0
+  title: "Argos API - delta 023 (correo obligatorio, mayoria de edad por declaracion, login dual; #169)"
+  version: 0.3.0
   description: >
-    Enmienda aditiva sobre registerUser/chooseGoogleUsername (021 terms-acceptance, 010 adult-declaration) y el login local. registerUser: email pasa a obligatorio (cualquier dominio) y birthDate obligatoria cuando adultDeclaration=true. El login acepta identifier (username o correo) con error uniforme (ERR-AUTH-INVALID-CREDENTIALS existente); los duplicados historicos de correo solo entran por username (D23-07). Tras vincular Google se conservan ambos metodos. La fecha de nacimiento nunca se devuelve ni se registra (INV-023-001). ENMIENDA 0.2.0 (E1, decisiones de Neo 2026-12-10, D23-19 y D23-20): el correo es UNICO en todo el sistema (local y de Google) y un correo en uso responde 409 ERR-AUTH23-EMAIL-IN-USE; vincular Google nunca borra ni sobrescribe el correo local; la cuenta elige su correo principal; con email.verification_required activo el registro nuevo se verifica por enlace. La regla de duplicados historicos de 0.1.0 (D23-07) queda sustituida. El nombre del archivo conserva 0.1.0 porque src/ y tests/ lo citan en comentarios; la version vigente es x-sdd-metadata.version.
-  x-sdd-status: APPROVED
+    Enmienda aditiva sobre registerUser/chooseGoogleUsername (021 terms-acceptance, 010 adult-declaration) y el login local. registerUser: email pasa a obligatorio (cualquier dominio) y adultDeclaration=true sigue siendo la unica prueba de mayoria de edad en el registro (0.3.0: sin fecha de nacimiento). El login acepta identifier (username o correo) con error uniforme (ERR-AUTH-INVALID-CREDENTIALS existente); los duplicados historicos de correo solo entran por username (D23-07). Tras vincular Google se conservan ambos metodos. La fecha de nacimiento (OPCIONAL, solo desde Mi cuenta, 0.3.0) nunca se registra ni se expone en API publica (INV-023-001). ENMIENDA 0.2.0 (E1, decisiones de Neo 2026-12-10, D23-19 y D23-20): el correo es UNICO en todo el sistema (local y de Google) y un correo en uso responde 409 ERR-AUTH23-EMAIL-IN-USE; vincular Google nunca borra ni sobrescribe el correo local; la cuenta elige su correo principal; con email.verification_required activo el registro nuevo se verifica por enlace. La regla de duplicados historicos de 0.1.0 (D23-07) queda sustituida. ENMIENDA 0.3.0 (D23-23, decision de Neo 2026-12-10, reduccion de friccion): se RETIRA birthDate de POST /auth/register y de POST /auth/google/username; se anade PUT /account/birth-date (opcional, >= 18 anios si se ingresa). El nombre del archivo conserva 0.1.0 porque src/ y tests/ lo citan en comentarios; la version vigente es x-sdd-metadata.version.
+  x-sdd-status: DRAFT
   x-sdd-metadata:
-    version: 0.2.0
-    status: APPROVED
-    approval: "0.2.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3799"
-    previous_approval: "0.1.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3512. Nota de Neo: displayName es el campo existente de REQ-AUTH-001 (identity.schema.json#/$defs/DisplayName), obligatorio 1..60 sin espacios extremos; se CONSERVA tal cual en RegisterUserRequestDelta."
-    supersedes: "0.1.0"
+    version: 0.3.0
+    status: DRAFT
+    approval: null
+    previous_approval: "0.2.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3799 (0.1.0 firmado 2026-12-10, T3512; displayName obligatorio 1..60 se conserva)"
+    supersedes: "0.2.0"
     change_type: MINOR
-    change_note: "0.2.0 APPROVED por firma de Neo el 2026-12-10 (T3799; Architect 2026-12-10, enmienda E1 por decisiones firmadas de Neo M-1, M-2 y H-A2): aditivo sobre 0.1.0 (nuevo 409 ERR-AUTH23-EMAIL-IN-USE, POST /auth/email/verify, POST /auth/email/verification/resend, PUT /account/primary-email, esquema SelfEmailsDelta; login por correo de Google; sustituye la regla de duplicados historicos). Version 0.2.0 firmada por Neo (T3799); src/ de 0.1.0 sigue valido hasta la implementacion de 0.2.0."
-    traceability: [REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-005, REQ-AUT23-006, REQ-AUT23-007, REQ-AUT23-009, REQ-AUT23-010, REQ-AUT23-011, REQ-AUT23-012, INV-023-001, INV-023-004, INV-023-009, INV-023-010, EDGE-023-004, EDGE-023-005, EDGE-023-015, EDGE-023-018, EDGE-023-019, EDGE-023-020, EDGE-023-021]
+    change_note: "0.3.0 DRAFT (Architect 2026-12-10, D23-23, orden de Neo para reducir friccion en el registro): RETIRA birthDate de RegisterUserRequestDelta y del cuerpo de chooseGoogleUsername (el registro conserva solo adultDeclaration=true; sin validacion 18+ por fecha); AÑADE PUT /account/birth-date (sesion y CSRF; fecha OPCIONAL en Mi cuenta, >= 18 anios en America/Bogota si se ingresa, null la borra) y el 422 uniforme asociado. Retirar un campo de entrada es cambio de contrato (MINOR por compatibilidad: additionalProperties false rechaza ahora birthDate en registro; el unico consumidor es la UI propia). Sin cambios en 409, verificacion, correo principal, login ni error-catalog (ERR-SCHEMA-VALIDATION-FAILED existente cubre la fecha invalida). Requiere firma de Neo (T3813)."
+    traceability: [REQ-AUT23-001, REQ-AUT23-002, REQ-AUT23-003, REQ-AUT23-005, REQ-AUT23-006, REQ-AUT23-014, REQ-AUT23-007, REQ-AUT23-009, REQ-AUT23-010, REQ-AUT23-011, REQ-AUT23-012, INV-023-001, INV-023-004, INV-023-009, INV-023-010, EDGE-023-004, EDGE-023-005, EDGE-023-015, EDGE-023-018, EDGE-023-019, EDGE-023-020, EDGE-023-021]
 servers:
   - url: /api
 security: []
@@ -22,7 +22,7 @@ paths:
   /auth/register:
     post:
       operationId: registerUser
-      summary: Alta local con correo obligatorio y fecha de nacimiento
+      summary: Alta local con correo obligatorio y declaracion de mayoria de edad (sin fecha de nacimiento)
       requestBody:
         required: true
         content:
@@ -33,11 +33,11 @@ paths:
         '409':
           description: ERR-AUTH23-EMAIL-IN-USE (el correo ya es local o de Google de otra cuenta; mensaje «El correo seleccionado ya está en uso» con enlace a iniciar sesion). Excepcion de Neo a INV-023-004 (D23-19); el alta esta limitada por IP.
         '422':
-          description: ERR-SCHEMA-VALIDATION-FAILED (correo ausente/invalido, fecha ausente, menor de 18 o futura); mensaje uniforme sin reflejar valores. ERR-REG21-TERMS-REQUIRED conserva su orden de validacion.
+          description: ERR-SCHEMA-VALIDATION-FAILED (correo ausente/invalido, adultDeclaration ausente o false, o birthDate enviada, que ya no existe en el registro); mensaje uniforme sin reflejar valores. ERR-REG21-TERMS-REQUIRED conserva su orden de validacion.
   /auth/google/username:
     post:
       operationId: chooseGoogleUsername
-      summary: Eleccion de usuario tras Google; gana birthDate cuando adultDeclaration=true
+      summary: "Eleccion de usuario tras Google (0.3.0, sin birthDate)"
       requestBody:
         required: true
         content:
@@ -48,7 +48,6 @@ paths:
               required: [username]
               properties:
                 username: { type: string }
-                birthDate: { type: string, format: date, description: "Obligatoria si se declara 18+; >= 18 anios en America/Bogota" }
       responses:
         '200': { description: Usuario elegido }
         '409': { description: ERR-AUTH23-EMAIL-IN-USE (el correo verificado por Google ya pertenece a otra cuenta; no se libera ni se sobrescribe nada, D23-20) }
@@ -123,6 +122,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SelfEmailsDelta' }
         '422': { description: ERR-SCHEMA-VALIDATION-FAILED (la fuente elegida no existe, es decir sin correo local o sin Google vinculado) }
+  /account/birth-date:
+    put:
+      operationId: setBirthDate
+      summary: El titular ingresa, cambia o borra su fecha de nacimiento (OPCIONAL, para estadisticas; sesion y CSRF)
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [birthDate]
+              properties:
+                birthDate: { type: [string, 'null'], format: date, description: "null la borra; si se ingresa, >= 18 anios en America/Bogota (dia civil, 29 de febrero valido)" }
+      responses:
+        '200':
+          description: Guardada o borrada; Cache-Control no-store. Solo indica si existe, nunca devuelve la fecha ni se registra en logs ni auditoria.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [birthDateSet]
+                properties:
+                  birthDateSet: { type: boolean }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED (menor de 18, fecha futura o mayor de 120 anios, formato invalido); mensaje uniforme sin reflejar el valor }
 components:
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: argos_session }
@@ -156,18 +183,18 @@ components:
         password: { type: string }
         displayName: { type: string, minLength: 1, maxLength: 60, pattern: '^\S(.*\S)?$', description: "Campo EXISTENTE de REQ-AUTH-001 (no es nuevo): OBLIGATORIO, 1..60 caracteres, sin espacios extremos. Replica identity.schema.json#/$defs/DisplayName (maxLength 60, allOf common.schema.json#/$defs/NonEmptyTrimmedString: minLength 1, pattern ^\\S(.*\\S)?$)" }
         email: { type: string, format: email, maxLength: 254, description: "OBLIGATORIO (antes opcional); cualquier dominio" }
-        adultDeclaration: { type: boolean }
-        birthDate: { type: string, format: date, description: "Obligatoria si adultDeclaration=true; nunca se devuelve ni se registra" }
+        adultDeclaration: { type: boolean, description: "Debe ser true (checkbox obligatorio «Soy mayor de edad (18+)»); unica prueba de mayoria de edad en el registro (D23-23)" }
         termsAccepted: { type: boolean }
         aiConsentAccepted: { type: boolean }
         aiNoticeVersion: { type: string }
 x-sdd-derived:
   - "(a) Orden de validacion de 021 intacto: terminos antes de existencia de usuario/correo; 422 uniforme."
-  - "(b) Edad calculada en dia civil America/Bogota; 29 de febrero valido; fecha futura o > 120 anios = 422."
+  - "(b) 0.3.0, D23-23: la edad por fecha se valida SOLO en PUT /account/birth-date (dia civil America/Bogota; 29 de febrero valido; menor de 18, fecha futura o > 120 anios = 422). El registro local y la eleccion de usuario con Google NO piden ni aceptan fecha; la mayoria de edad se declara con adultDeclaration=true. La fecha es opcional, solo para estadisticas futuras; nunca en logs, auditoria ni API publica ni /admin (INV-023-001)."
   - "(c) Cuentas previas sin correo no se bloquean (D23-08); el correo se completa en Mi cuenta."
   - "(d) Login: username, correo local o correo de Google, unicos y normalizados (D23-07, D23-20). 0.2.0: la regla de duplicados historicos queda sustituida por la unicidad global; si la consulta previa de produccion hallara un duplicado, la migracion se detiene y Neo decide."
   - "(f) 0.2.0, unicidad (D23-19, INV-023-010): un correo normalizado tiene un solo titular entre users.email y auth_identities.email; indices unicos por columna mas comprobacion cruzada transaccional. El mismo correo en las dos columnas de la MISMA cuenta es valido."
   - "(g) 0.2.0, D23-20: vincular Google nunca borra ni sobrescribe users.email (se retira releaseUnverifiedEmail); el correo de Google se guarda en auth_identities.email; si coincide con el correo local de la misma cuenta, ese correo queda verificado; si pertenece a otra cuenta, 409 sin cambios."
   - "(h) 0.2.0, verificacion (D23-19): con email.verification_required activo (nace apagado, lo enciende Neo con T3637) el registro nuevo envia un enlace (24 h, un solo uso, solo hash en BD) por EmailSenderPort (Bloque F) y la aprobacion de la cuenta exige correo verificado (ERR-AUTH23-EMAIL-NOT-VERIFIED en la API de aprobacion de 009, sin editar ese contrato). Las cuentas con Google nacen verificadas; las cuentas previas no se obligan."
   - "(i) 0.2.0, Terminos (D23-21): sin pantalla ni endpoint de re-aceptacion; las cuentas existentes se asumen aceptadas."
+  - "(j) 0.3.0, M-1 (correo unico y verificacion), M-2 (conservar ambos correos) y H-A2 (sin re-aceptacion) se mantienen sin cambios."
   - "(e) Un username de cuenta eliminada queda reservado 36 meses (D23-05 b): registerUser y chooseGoogleUsername lo rechazan con el mismo error uniforme que un username ocupado, sin revelar la reserva (INV-023-004)."

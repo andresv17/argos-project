@@ -12,7 +12,7 @@ info:
     approval: null
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09; nota E1 2026-12-10 en x-sdd-derived d). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
     traceability: [REQ-INV23-002, REQ-INV23-003, REQ-INV23-004, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, EDGE-023-001, EDGE-023-002, EDGE-023-003, EDGE-023-007]
 servers:
   - url: /api
@@ -80,3 +80,4 @@ x-sdd-derived:
   - "(a) El registro con invitacion usa auth-registration 0.1.0 con campo opcional inviteToken (en cuerpo, no en la ruta de la API); el token viaja en el query de la pagina /registro y se mueve a fragmento tras leerlo."
   - "(b) Consumir el token ocurre en la misma transaccion que el alta; el invitado entra PENDING marcado «Invitado por X» (D23-02 A)."
   - "(c) EmailSenderPort: sin proveedor real hasta firma de D23-03."
+  - "(d) E1 (2026-12-10, aun DRAFT 0.1.0): el mismo puerto envia el enlace de verificacion de correo de los registros nuevos (auth-registration 0.2.0, D23-19). Invitar un correo ya en uso sigue respondiendo 202 neutro (INV-023-004: la excepcion de Neo cubre solo registro y vinculacion). El registro con inviteToken aplica la unicidad global: correo en uso = 409 ERR-AUTH23-EMAIL-IN-USE."
