@@ -153,3 +153,27 @@ Diagnóstico sin código (solo lectura de `src/presentation/admin/**`). Rutas re
 ### Decisiones pendientes para Neo
 1. Alcance de «Bogotá» (T3607): ¿solo admin y asistente/sugerencias, o también cuidado 012 (pendientes «hora de Bogotá»)? Y si se aprueba tocar plantillas de errores del catálogo.
 2. Rótulo único del tope de pendientes (`por grupo` vs `por persona`).
+
+## Inventario T3607 — textos visibles con «Bogotá» (`/keymaker`, 2026-12-10, preparación sin cambio de código)
+
+Barrido de `src/` y `web/` (`.ts`, `.tsx`, `.html`), excluyendo comentarios y el identificador IANA `America/Bogota` (p. ej. `promo-view.ts:31`, `time-zone.ts`, `system-clock.adapter.ts`, que NO son visibles). Resultado: **12 hallazgos visibles** (9 en código + 3 plantillas del catálogo generado).
+
+| # | Superficie | Archivo:línea | Texto visible |
+|---|---|---|---|
+| 1 | Admin, Asistente IA | `src/presentation/admin/ai-parameters-view.ts:45` | ayuda de `ai.owner.daily_quota` «(hora de Bogotá)» |
+| 2 | Admin, Asistente IA | `ai-parameters-view.ts:47` | ayuda de `ai.owner.monthly_quota` (mes civil de Bogotá) |
+| 3 | Admin, Asistente IA | `ai-parameters-view.ts:48` | ayuda de `ai.global_daily_cap` |
+| 4 | Admin, Sugerencias | `src/presentation/admin/suggestions-parameters-view.ts:23` | ayuda de `suggestions.daily_limit` «día civil de Bogotá» |
+| 5 | Admin, Vet | `src/presentation/admin/vet-parameters-view.ts:23` | ayuda «(día civil de Bogotá)» |
+| 6 | Admin, gobernanza | `src/presentation/admin/governance-view.ts:143` | `formatBogota` añade «(hora de Bogotá)» a la fecha; se consume en `:160` y `:164` (la función se llama `formatBogota`, nombre técnico) |
+| 7 | Asistente (usuario) | `src/application/use-cases/ai-assistant-use-cases.ts:55` | `GLOBAL_DETAIL` «(hora de Bogotá)» |
+| 8 | Asistente compartido (vet) | `src/application/use-cases/shared-assistant-use-cases.ts:35` | detalle de `ERR-VET-QUOTA-EXCEEDED` «(hora de Bogota)» |
+| 9 | Asistente compartido (UI) | `src/presentation/web/components/SharedAssistant.tsx:19` | `QUOTA` «a partir de las 00:00 (hora de Bogotá)» |
+| 10 | Catálogo generado | `src/generated/v45/errors/error-codes.ts:363` | `ERR-AI-QUOTA-EXCEEDED` (cuota por persona) |
+| 11 | Catálogo generado | `error-codes.ts:1293` | `ERR-SUG-DAILY-LIMIT` |
+| 12 | Catálogo generado | `error-codes.ts:1341` | `ERR-VET-QUOTA-EXCEEDED` |
+
+- Sugerencias (pantalla de usuario): sin texto propio con Bogotá; el límite diario llega por la plantilla #11. Cuidado 012 (`care-*`, `CarePanel`, `CareLinkPublic`, `HouseholdCarePanel`): CERO cadenas visibles; ya quedó limpio en 021 (prueba `t2921-ausencia-rotulo-bogota-021.spec.ts`); las menciones restantes son comentarios o nombres de función (`bogotaMoment`, `todayBogota`, `toBogotaCivilDate`).
+- Plantillas 10-12 (y su origen en OpenAPI 022 APPROVED): ya existe `contracts/errors/error-catalog-0.2.2.json` en estado DRAFT con `textOverrides` («hora local»); NO se tocan hasta que Neo lo firme. Los hallazgos 7, 8 y 9 duplican en código la misma plantilla y se cambiarán con ella.
+- Pruebas que fijan hoy las cadenas y se romperán por diseño (T3610/T3607): `t2078-governance-view-015.spec.ts:105-123` (formatBogota), `t3270-asistente-vista-022.spec.ts:76` (solo el nombre del caso), y las de `ai-parameters-view`/`suggestions-parameters-view`/`vet-parameters-view`/SharedAssistant. La prueba nueva debe prohibir `/Bogot/i` en superficies visibles excluyendo `America/Bogota`.
+- Decisión pendiente (Neo): el texto de reemplazo de #1-#6 (admin) no lo dicta el catálogo; proponer «hora local de cada persona» para cupos diarios y mensuales, y retirar el sufijo de `formatBogota` o mostrar la zona del navegador del administrador.
