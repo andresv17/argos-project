@@ -3,7 +3,7 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 
 | Contrato | Estado | GH | Contenido | Firma |
 |---|---|---|---|---|
-| `openapi/auth-registration-0.1.0.openapi.yaml` (versión interna **0.2.0**; el nombre del archivo se conserva porque `src/` y `tests/` lo citan) | **DRAFT 0.3.0** (E2, D23-23: sin `birthDate` en registro, `PUT /account/birth-date` opcional; espera firma de Neo T3813; 0.2.0 fue firmada 2026-12-10, T3799; conservar `displayName`) | #169 | correo obligatorio y único, mayoría de edad por declaración (sin fecha en el registro), login `identifier` (usuario, correo local o de Google), login dual conservando ambos correos, correo principal, verificación de correo por enlace | T3512 (0.1.0), **T3799 (0.2.0)**, **T3813 (0.3.0)** |
+| `openapi/auth-registration-0.1.0.openapi.yaml` (versión interna **0.4.0**; el nombre del archivo se conserva porque `src/` y `tests/` lo citan) | **DRAFT 0.4.0** (E3, D23-24: `birthDateSet` boolean en el perfil propio, nunca la fecha; pendiente firma de Neo, T3816). Vigente firmado: APPROVED 0.3.0 (E2, D23-23: sin `birthDate` en registro, `PUT /account/birth-date` opcional; T3813; conservar `displayName`) | #169 | correo obligatorio y único, mayoría de edad por declaración (sin fecha en el registro), login `identifier` (usuario, correo local o de Google), login dual conservando ambos correos, correo principal, verificación de correo por enlace | T3512 (0.1.0), **T3799 (0.2.0)**, **T3813 (0.3.0)**, **T3816 (0.4.0, pendiente)** |
 | `openapi/ai-assistant-0.5.0.openapi.yaml` | DRAFT | #163 | `monthlyQuota`/`monthlyRemaining` en `getAssistantStatus` | T3532 |
 | `openapi/admin-parameters-1.14.0.openapi.yaml` | DRAFT | #163, #165 | clave `ai.owner.monthly_quota` (defecto 200), resets generales de Asistente IA y Sugerencias; `cleanup` se conserva (D23-18 B: solo `SUPER_ADMIN` y confirmación escrita) | T3532 |
 | `openapi/admin-users-0.1.0.openapi.yaml` | DRAFT | #164 | listado, detalle, historial de aceptados, resets por usuario, baja, clave temporal, revocar sesiones | T3572 |
@@ -16,4 +16,6 @@ Re-firmados por Neo (enmienda E1, T3799): `auth-registration` 0.2.0 y `errors/er
 
 Sin contrato: #160 (UI), #103 carné (cliente, D23-13), #113 novedades (contenido estático) y el bloque K (caché de cliente, sin GH).
 
-Enmienda E2 (2026-12-10, D23-23): `auth-registration` 0.3.0 `DRAFT` espera firma de Neo (T3813); `error-catalog` 0.2.0 no cambia.
+Enmienda E2 (2026-12-10, D23-23): `auth-registration` 0.3.0 firmado `APPROVED` por Neo (T3813); `error-catalog` 0.2.0 no cambia.
+
+Enmienda E3 (2026-12-10, D23-24): `auth-registration` 0.4.0 `DRAFT` (añade `birthDateSet` al perfil propio; nunca la fecha); firma de Neo en T3816; `error-catalog` 0.2.0 no cambia.
