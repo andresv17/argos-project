@@ -24,8 +24,8 @@ export const AI_HISTORY_MAX_TURNS_DEFAULT = 10;
 export const AI_HISTORY_MAX_TURNS_RANGE = { min: 1, max: 50 } as const;
 export const AI_HISTORY_RETENTION_DAYS_DEFAULT = 30;
 export const AI_HISTORY_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
-/** Retencion de `ai_usage` (REQ-IAD22-007, D22-14): 35 dias; el mantenimiento borra lo anterior. */
-export const AI_USAGE_RETENTION_DAYS = 35;
+/** Retencion de `ai_usage` (REQ-IAD22-007; 023 T3534, REQ-CUP23-001, INV-023-001): 62 dias (cubre el mes civil del cupo mensual; recomendacion de /rama T3539, orden de Neo); el mantenimiento borra lo anterior. */
+export const AI_USAGE_RETENTION_DAYS = 62;
 /** Dia civil de la cuota (D22-09). */
 export const AI_QUOTA_DAY_TIMEZONE = 'America/Bogota';
 

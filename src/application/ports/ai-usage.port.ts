@@ -30,7 +30,7 @@ export interface AiUsageRepository {
   costOfMonth(month: string): Promise<number>;
   /** Borrado explicito del `scope='OWNER'` del usuario (sin FK) al eliminar la cuenta; devuelve el conteo. */
   deleteOwner(userId: string): Promise<number>;
-  /** Retencion de 35 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
+  /** Retencion de 62 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
   purgeBefore(day: string): Promise<number>;
 }
 

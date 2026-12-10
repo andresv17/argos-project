@@ -1,5 +1,5 @@
 /**
- * T3268 (022): eliminar la cuenta borra de forma EXPLICITA su `ai_usage` OWNER y por cascada su `ai_consents` (0 filas, INV-022-009, EDGE-022-006); el mantenimiento aplica la retencion de 35 dias
+ * T3268 (022): eliminar la cuenta borra de forma EXPLICITA su `ai_usage` OWNER y por cascada su `ai_consents` (0 filas, INV-022-009, EDGE-022-006); el mantenimiento aplica la retencion de 62 dias
  * a `ai_usage` de cualquier ambito (REQ-IAD22-007) sin tocar los dias vigentes.
  *
  * @implements INV-022-009, EDGE-022-006, REQ-IAD22-007
@@ -33,16 +33,16 @@ describe('T3268 baja de cuenta y retencion de ai_usage', () => {
     expect(snap.aiUsage?.map((r) => r.scope).sort()).toEqual(['COST', 'GLOBAL']);
   });
 
-  it('[REQ-IAD22-007] la retencion es de 35 dias y el mantenimiento borra solo lo anterior', async () => {
-    expect(AI_USAGE_RETENTION_DAYS).toBe(35);
+  it('[REQ-IAD22-007] la retencion es de 62 dias (023, T3534) y el mantenimiento borra solo lo anterior', async () => {
+    expect(AI_USAGE_RETENTION_DAYS).toBe(62);
     const h = createHarness(identityState());
     h.clock.setClock('2026-12-07', '2026-12-07T10:00:00.000Z');
     await h.uow.runInTransaction(async (r) => {
-      await r.aiUsage.consume(key(ELENA, '2026-11-01'), 20); // 36 dias: vence
-      await r.aiUsage.consume(key(ELENA, '2026-11-02'), 20); // 35 dias: se conserva
+      await r.aiUsage.consume(key(ELENA, '2026-10-05'), 20); // 63 dias: vence
+      await r.aiUsage.consume(key(ELENA, '2026-10-06'), 20); // 62 dias: se conserva
       await r.aiUsage.consume(key(ELENA, '2026-12-07'), 20);
     });
     expect(await purgeAiUsage(h.deps)).toBe(1);
-    expect(h.uow.snapshot().aiUsage?.map((r) => r.day).sort()).toEqual(['2026-11-02', '2026-12-07']);
+    expect(h.uow.snapshot().aiUsage?.map((r) => r.day).sort()).toEqual(['2026-10-06', '2026-12-07']);
   });
 });
