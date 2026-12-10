@@ -5146,3 +5146,6 @@
 - 2026-12-10 morpheus: Neo decide 1-5 Bloque C; keymaker (Politica + vencimiento Google) y architect (D23-10 2b).
 - 2026-12-10 architect: D23-10 enmendada en spec.md y tasks.md T3579 (clave temporal válida hasta cambio o 24 h); traceability 023 exit 0.
 - 2026-12-10 keymaker: Politica con caducidad de clave temporal (7e91e43) y fix Google con clave temporal vencida (ver log); gates etapa 1 verdes; sin push.
+- 2026-12-10 oracle: revalidacion 7e91e43 CUMPLE / c07e4ae CUMPLE CON HALLAZGO (1 BAJA, 1 INFO); gates etapa 1 verdes; detalle en log-oracle.
+- 2026-12-10 morpheus: Neo decide A, BAJA revocar sesiones restringidas (keymaker ya), summary como nota; T3579 [x] tras validar BAJA.
+- 2026-12-10 keymaker: login con Google que limpia la marca de clave temporal vencida revoca las sesiones restringidas previas (t3579 (d)); gates etapa 1 verdes; sin push.

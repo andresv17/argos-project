@@ -72,4 +72,20 @@ describe('T3579 clave temporal vencida y acceso con Google [BAJA trinity]', () =
     expect(account.passwordHash).not.toBe(NO_PASSWORD_SENTINEL);
     expect(account.mustChangePassword).toBe(true);
   });
+
+  it('(d) el login con Google que limpia la marca revoca las sesiones restringidas previas y deja abierta la de Google', async () => {
+    const w = await accountWithTemporary();
+    at(w.h, '2026-11-06T11:00:00.000Z'); // clave temporal aun vigente: el login local abre sesion restringida
+    const local = await new LoginUseCase(w.deps).execute({ username: 'nueva.persona', password: TEMPORARY });
+    const restricted = (local as { sessionToken: string }).sessionToken;
+    expect(await w.h.uow.runInTransaction((r) => r.sessions.findOwnerPasswordRestriction(w.userId))).toEqual({ issuedAt: ISSUED });
+    at(w.h, '2026-11-06T12:00:00.000Z'); // vencida
+    const done = await w.googleLogin();
+    expect(done.kind).toBe('SESSION');
+    if (done.kind !== 'SESSION') return;
+    const previous = await w.h.uow.runInTransaction((r) => r.sessions.findByToken(restricted));
+    expect(previous?.revokedAt).toBe('2026-11-06T12:00:00.000Z');
+    await expect(new AuthenticateRequestUseCase(w.deps).execute(restricted)).rejects.toMatchObject({ status: 401 });
+    await expect(new AuthenticateRequestUseCase(w.deps).execute(done.sessionToken)).resolves.toBe(w.userId);
+  });
 });

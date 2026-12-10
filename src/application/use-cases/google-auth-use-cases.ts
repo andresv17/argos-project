@@ -249,7 +249,10 @@ export class CompleteGoogleLoginUseCase {
       if (!isAccountActive(account.accountStatus)) return { kind: 'ACCOUNT_STATUS', accountStatus: account.accountStatus as Exclude<AccountStatus, 'ACTIVE'> };
       // 023 (T3579): la clave temporal vencida (24 h) no bloquea el acceso con Google. Se retira la clave local (centinela: el login local con ella sigue dando 401) y se limpia la marca, para que la sesion no quede restringida por una clave ya muerta.
       const sessionAccount = await retireExpiredTemporaryPassword(repositories, account, now);
-      return { kind: 'SESSION', ...(await startSession(this.deps, repositories, sessionAccount, now, await authMethodsFor(repositories, sessionAccount))) };
+      const started = await startSession(this.deps, repositories, sessionAccount, now, await authMethodsFor(repositories, sessionAccount));
+      // Orden de Neo: las sesiones restringidas previas (login local con la clave temporal antes de las 24 h) se revocan en la misma transaccion; solo queda abierta la de Google.
+      if (sessionAccount !== account) await repositories.sessions.revokeOthersByTokenHash(account.id, hashSessionToken(started.sessionToken), now);
+      return { kind: 'SESSION', ...started };
     }
     // 023 (D23-20, REQ-AUT23-009): el correo de Google ya no se «reclama» ni se libera: si ya es de otra cuenta, el paso de elegir usuario responde 409 ERR-AUTH23-EMAIL-IN-USE sin cambiar nada.
     const issued = issueOneTimeToken(google.entropy, now);

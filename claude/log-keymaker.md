@@ -5273,3 +5273,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — Politica (clave temporal 24 h) y vencimiento con Google (BAJA trinity)
 - Politica de Datos, apartado Cuenta: una frase (caducidad 24 h, cambio obligatorio en el primer acceso); fixture privacy-baseline (misma frase en el HTML) y huella t3519 (526788c9...) regeneradas como en cee4c60.
 - Google: `retireExpiredTemporaryPassword` en el login con Google (google-auth-use-cases.ts): marca vencida = clave local a centinela + marca limpia; vigente no se toca. Prueba t3579-google-clave-temporal-vencida-023 (3; (a) y (b) fallan sin el fix). Gates etapa 1 verdes.
+
+## 2026-12-10 keymaker — revocar sesiones restringidas al vencer la clave temporal con Google (orden de Neo, BAJA trinity)
+- `CompleteGoogleLoginUseCase.login`: si `retireExpiredTemporaryPassword` limpio la marca, `sessions.revokeOthersByTokenHash(userId, hash(sesion Google), now)` en la misma transaccion. Prueba (d) en t3579 (4); falla sin el cambio (mutado y revertido). Gates etapa 1 verdes; sin push.
