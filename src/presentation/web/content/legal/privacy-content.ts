@@ -43,6 +43,10 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
               ': nombre de usuario, contraseña (guardada solo de forma protegida, nunca en claro), nombre para mostrar, correo (obligatorio para crear la cuenta), idioma y zona horaria. El correo es único en todo el sistema: no puede haber dos cuentas con el mismo correo. Una cuenta puede tener hasta dos correos (el local y el de Google, si lo vinculas), y en «Mi cuenta» eliges cuál es tu correo principal; ninguno se borra al vincular Google. Si te registras con Google, usamos tu identificador de cuenta de Google (no tu contraseña de Google) y el correo verificado para crear tu cuenta.',
             ],
             [
+              { strong: 'Fecha de nacimiento (opcional)' },
+              ': la ingresas tú, si quieres, en «Mi cuenta»; no se pide al registrarte. La usamos para estadísticas. Nunca es pública ni aparece en el panel de administración.',
+            ],
+            [
               { strong: `Mascotas y ${HP.s}` },
               `: fichas, registros de salud, archivos y fotos que subes tú, y la composición de tu ${HP.s} y de sus miembros.`,
             ],
@@ -52,7 +56,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             ],
             [
               { strong: 'Declaración de mayoría de edad' },
-              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. Al declararlo también te pedimos tu fecha de nacimiento: la usamos solo para validar que tienes 18 años o más. Guardamos la fecha completa mientras exista tu cuenta. No pedimos documento de identidad. La declaración y la fecha de nacimiento se eliminan junto con tu cuenta; quedan solo las copias técnicas de respaldo, que se conservan 14 días, y los registros de auditoría, que se conservan 24 meses (plazos sujetos a revisión legal). No se incluyen en el respaldo que descargas.',
+              ': la fecha en que declaraste ser mayor de edad y la versión del texto vigente en ese momento. La declaración 18+ es la que se pide al registrarte. Si ingresas tu fecha de nacimiento (opcional, en «Mi cuenta»), la usamos para estadísticas y la guardamos completa mientras exista tu cuenta. No pedimos documento de identidad. La declaración y la fecha de nacimiento se eliminan junto con tu cuenta; quedan solo las copias técnicas de respaldo, que se conservan 14 días, y los registros de auditoría, que se conservan 24 meses (plazos sujetos a revisión legal). No se incluyen en el respaldo que descargas.',
             ],
             [
               { strong: 'Técnicos' },
@@ -262,7 +266,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. Pedimos un correo obligatorio, único en todo el sistema (dos correos por cuenta como máximo, el local y el de Google, con correo principal elegible en «Mi cuenta»). Además te pedimos tu fecha de nacimiento para validar que tienes 18 años o más (la guardamos y la usamos solo para eso). No pedimos ni verificamos documento de identidad. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
+            'Para registrarte, con usuario y contraseña o con Google, debes marcar la casilla «Soy mayor de edad (18+)». El servidor rechaza el registro si no la marcas, y guarda con tu cuenta la fecha de la declaración y la versión del texto. Pedimos un correo obligatorio, único en todo el sistema (dos correos por cuenta como máximo, el local y el de Google, con correo principal elegible en «Mi cuenta»). El registro no pide fecha de nacimiento: la fecha es opcional y la ingresas tú en «Mi cuenta». No pedimos ni verificamos documento de identidad. Las cuentas creadas antes de que existiera esta casilla siguen funcionando y no se les exige una declaración retroactiva.',
           ],
         },
         {

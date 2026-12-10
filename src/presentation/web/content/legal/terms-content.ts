@@ -42,9 +42,9 @@ export const TERMS_CONTENT: LegalDocumentContent = {
           ],
         },
         {
-          // 023 (REQ-AUT23-004, D23-06 A): mención mínima; la política de privacidad se alinea en T3518 (Neo autorizó 2026-12-10: correo obligatorio y fecha de nacimiento).
+          // 023 (REQ-AUT23-004, D23-06 A; D23-23): el registro NO pide fecha de nacimiento (solo la declaración 18+); la fecha es opcional en «Mi cuenta» (Neo autorizó 2026-12-10).
           kind: 'p',
-          segments: ['Para confirmar tu edad, al marcar «Soy mayor de edad (18+)» te pedimos tu fecha de nacimiento. La pedimos ', { strong: 'solo para confirmar que eres mayor de edad' }, '.'],
+          segments: ['Para crear la cuenta debes marcar «Soy mayor de edad (18+)»: esa declaración es obligatoria y la usamos ', { strong: 'solo para confirmar que eres mayor de edad' }, '. La fecha de nacimiento es opcional: puedes ingresarla en «Mi cuenta», se usa para estadísticas y no se muestra a nadie.'],
         },
       ],
     },
