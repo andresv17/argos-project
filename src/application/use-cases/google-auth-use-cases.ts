@@ -26,6 +26,7 @@ import { assertUsernameAvailable, invalidCredentialsError } from '../../domain/a
 import { ACCOUNT_DELETE_REAUTH_MAX_AGE_SECONDS, isRecentAuthentication } from '../../domain/auth/reauthentication-policy.ts';
 import { hashSessionToken, sessionStateAt } from '../../domain/auth/session-policy.ts';
 import { NO_PASSWORD_SENTINEL, authMethodsOf, hasPassword } from '../../domain/auth/password-sentinel.ts';
+import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
 import { DomainError } from '../../generated/index.ts';
 import {
   validateGoogleChooseUsernameInput,
@@ -327,7 +328,10 @@ export class ChooseGoogleUsernameUseCase {
       return this.outcomeFor(repositories, account, now);
     }
     const sameUsername = await repositories.users.findByUsername(username);
+    // 023 (Bloque C, T3586, D23-05 b, INV-023-004): reserva de 36 meses del nombre de una cuenta eliminada; mismo error uniforme que un usuario ocupado.
+    const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(username));
     if (sameUsername !== null) assertUsernameAvailable(username, [sameUsername.username]);
+    if (reserved) throw new DomainError('ERR-AUTH-USERNAME-TAKEN', undefined, 'username');
     // 023 (D23-20, REQ-AUT23-009): el correo verificado por Google ya no libera el de otra cuenta (retirado D8-14); si es de otra cuenta (local o de Google) = 409 ERR-AUTH23-EMAIL-IN-USE y no cambia nada.
     if (await repositories.users.isEmailInUse(email, null)) throw new EmailInUseError();
     const account: UserAccount = {

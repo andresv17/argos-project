@@ -46,6 +46,7 @@ import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './
 import { applyLeave } from './co-ownership-use-cases.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
+import { purgeAfterOf, type DeletionChannel } from '../../domain/account/user-existence-trace.ts';
 import { selfEmailsOf } from './self-emails.ts';
 import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesAnnotatedSchema, assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
@@ -213,6 +214,7 @@ export class DeleteAccountUseCase {
         account,
         pseudonym,
         now,
+        channel: 'SELF_PORTAL',
         rejectBlocked: (block) => new DomainError(block.blockingHouseholdIds.length > 0 ? 'ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD' : 'ERR-ACCOUNT-OWNS-SHARED-PETS'),
       });
       objectKeys.push(...erased.objectKeys);
@@ -252,9 +254,9 @@ export interface ErasureOutcome {
 export async function eraseAccountInTransaction(
   deps: ApplicationDeps,
   repositories: RepositorySet,
-  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly rejectBlocked: (block: ErasureBlock) => Error },
+  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly rejectBlocked: (block: ErasureBlock) => Error },
 ): Promise<ErasureOutcome> {
-  const { userId, account, pseudonym, now } = params;
+  const { userId, account, pseudonym, now, channel } = params;
   const objectKeys: string[] = [];
   // B4: hogares de la persona con otro miembro ACTIVE (releído dentro de la transacción).
   const own = await repositories.households.listMembershipsOfUsers([userId]);
@@ -363,6 +365,8 @@ export async function eraseAccountInTransaction(
   await repositories.aiAssistantTurns.deleteByUser(userId);
   // 022 (T3316, D22-14, REQ-SUG22-012): las sugerencias caen por la cascada de la FK; el grupo que se queda SIN autores (los de grupos fusionados cuentan) se borra con su embedding y titulos, en esta transaccion.
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
+  // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `purge_after` = baja + 36 meses). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
+  await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, purgeAfter: purgeAfterOf(now) });
   await repositories.users.delete(userId);
   await reconcileSuggestionGroups(repositories, suggestionGroupIds);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).

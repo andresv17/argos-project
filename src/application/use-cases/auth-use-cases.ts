@@ -18,6 +18,7 @@
  */
 
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
+import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
 import { DomainError, type SessionView } from '../../generated/index.ts';
 import { DomainError as DomainErrorV35 } from '../../generated/v35/index.ts';
 import { INITIAL_ACCOUNT_STATUS, isAccountActive, type AccountStatus } from '../../domain/account/account-status.ts';
@@ -137,7 +138,10 @@ export class RegisterUserUseCase {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
       const existing = await repositories.users.findByUsername(valid.username);
+      // 023 (Bloque C, T3586, D23-05 b, INV-023-004): las dos comprobaciones corren siempre y comparten el error uniforme de usuario no disponible (sin revelar si el nombre esta reservado por una baja).
+      const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(valid.username));
       if (existing !== null) assertUsernameAvailable(valid.username, [existing.username]);
+      if (reserved) throw new DomainError('ERR-AUTH-USERNAME-TAKEN', undefined, 'username');
       // 023 (REQ-AUT23-009, INV-023-010, EDGE-023-020): el correo es unico en todo el sistema (local y de Google); en PostgreSQL esta comprobacion toma antes un bloqueo consultivo por correo. 409 uniforme.
       if (await repositories.users.isEmailInUse(email, null)) throw new EmailInUseError();
       const account: UserAccount = {

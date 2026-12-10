@@ -66,6 +66,7 @@ import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCareg
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
+import { postgresUserExistenceTraceRepository } from './postgres-user-existence-trace.ts';
 import { postgresAiAssistantTurnRepository, postgresAiConsentRepository, postgresAiUsageRepository } from './postgres-ai-repositories.ts';
 import { postgresSuggestionGroupRepository, postgresSuggestionOperatorRepository, postgresSuggestionRepository } from './postgres-suggestion-repositories.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
@@ -968,6 +969,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     aiUsage: postgresAiUsageRepository(client),
     aiConsents: postgresAiConsentRepository(client),
     aiAssistantTurns: postgresAiAssistantTurnRepository(client),
+    userExistenceTrace: postgresUserExistenceTraceRepository(client),
     suggestionGroups: postgresSuggestionGroupRepository(client),
     suggestions: postgresSuggestionRepository(client),
     suggestionOperators: postgresSuggestionOperatorRepository(client),

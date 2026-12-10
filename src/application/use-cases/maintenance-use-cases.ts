@@ -25,6 +25,7 @@ import { purgeDueCareLinks } from '../../domain/care/care-link-lifecycle.ts';
 import { purgeIpRateEvents } from './chip-ip-rate-limit.ts';
 import { purgeSceneEmailQuota } from './scene-email-quota-support.ts';
 import { purgeAiAssistantTurns, purgeAiUsage } from './ai-maintenance.ts';
+import { purgeUserExistenceTrace } from './user-existence-trace-maintenance.ts';
 import { purgeExpiredSuggestions } from './suggestion-retention.ts';
 import { runNotificationSweep } from './notification-sweep.ts';
 import { ADMIN_NOTIFICATION_READ_PURGE_BATCH, ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS, ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS, EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
@@ -621,6 +622,7 @@ export async function runMaintenance(
   await purgeShareData(deps);
   await purgeSceneData(deps);
   await purgeAiAssistantTurns(deps); // 022 E1 (REQ-IAD22-017): barrido diario del historial del asistente (> D dias); nunca lanza
+  await purgeUserExistenceTrace(deps); // 023 (Bloque C, T3574, REQ-USR23-005): traza de usuarios con baja de mas de 36 meses; libera tambien la reserva del nombre; solo conteo
   await purgeAiUsage(deps); // 022 (T3268, REQ-IAD22-007): retencion de 62 dias de ai_usage (solo contadores); solo conteo
   await purgeExpiredSuggestions(deps); // 022 (T3316, D22-14): retencion de 12 meses de sugerencias y grupos sin autores; nunca lanza
   await purgeSceneEmailQuota(deps); // 017 (AD-17-30, opcion A): ventanas vencidas de la cuota por correo

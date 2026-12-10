@@ -5115,3 +5115,4 @@
 - 2026-12-10 Sati: T3571 prototipo /admin Gestión de usuarios rehecho con decisiones de Neo (claude/prototipos-023-usuarios/); axe 0, overflow 0; pendiente de firma de Neo, sin [x].
 - 2026-12-10 morpheus: Neo aprueba a)-e), firma T3571 [x]; architect inlinea GovernanceStepUpGrant y limpia research.md; firmas 0.4.0 y T3572 pendientes.
 - 2026-12-10 architect: admin-governance-0.4.0 sin refs cross-feature; age_years_at_exit retirado de research (grep 0).
+- 2026-12-10 keymaker: Bloque C datos T3573/T3574/T3586/T3809 implementados (migración 0063/0059 user_existence_trace, traza en aceptar/baja, purga 36 m, reserva de username, Política §10); commit local; sin [x]/push/test:gate.

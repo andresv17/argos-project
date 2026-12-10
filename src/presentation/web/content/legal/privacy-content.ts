@@ -251,6 +251,14 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
               `, zona de peligro). Si tu cuenta usa contraseña, debes confirmar con tu contraseña, escribir la frase de confirmación y haber descargado antes el respaldo de la cuenta. Si tu cuenta se creó con Google (sin contraseña), confirmas de nuevo con Google y escribes la frase de confirmación; descargar el respaldo es opcional. La eliminación borra tu cuenta, tus mascotas con sus registros, tus archivos, fotos y avatares y tus sesiones. Si eres propietario de ${HP.una} y su único miembro activo, ${HP.la} se elimina con la cuenta. La eliminación se bloquea mientras seas propietario de ${HP.una} con otros miembros activos o tengas mascotas asignadas a ${HP.una} con otros miembros activos: antes debes transferirlas o desasignarlas.`,
             ],
             [
+              { strong: 'Registro mínimo de cuentas eliminadas' },
+              '. Cuando una cuenta se elimina (por ti desde «Cuenta» o por la administración del servicio) conservamos, durante 36 meses desde la baja, un registro mínimo: el nombre de usuario, la fecha y hora de la solicitud de registro, la fecha y hora de aceptación (si la hubo), la fecha de la baja y el canal de la baja (por la administración o por el portal web). No guarda correo, fecha de nacimiento, edad, mascotas, hogares, dirección IP ni el identificador interno de la cuenta, y solo lo consulta la administración del servicio. Pasados los 36 meses se borra.',
+            ],
+            [
+              { strong: 'Reserva del nombre de usuario' },
+              '. Para evitar que otra persona se haga pasar por ti, el nombre de usuario de una cuenta eliminada queda reservado durante esos mismos 36 meses y no puede registrarse de nuevo; se libera cuando se borra el registro mínimo.',
+            ],
+            [
               'Restos técnicos pueden permanecer en respaldos internos temporales con retención acotada que se purgan automáticamente.',
             ],
             ['También puedes pedir la eliminación o consultar tus datos escribiendo a {contact}.'],

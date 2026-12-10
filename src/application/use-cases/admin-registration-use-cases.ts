@@ -113,6 +113,11 @@ export class DecideRegistrationUseCase {
       if (!(await repositories.registrations.decide(input.registrationId, target, input.adminId, now, createdAfter))) return false;
       // Un rechazo revoca todas las sesiones de la cuenta (no hay sesion que conservar: la cadena vacia no coincide con ningun hash).
       if (target === 'REJECTED') await repositories.sessions.revokeOthersByTokenHash(input.registrationId, '', now);
+      // 023 (Bloque C, T3573, D23-05 a): al ACEPTAR se abre la traza minima de la cuenta (nombre y fechas; sin correo ni nacimiento) en la misma transaccion. El RECHAZO no entra a la traza (decision de Neo 2026-12-10).
+      if (target === 'ACTIVE') {
+        const account = await repositories.users.findById(input.registrationId);
+        if (account !== null) await repositories.userExistenceTrace.recordAcceptance({ id: this.deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: now });
+      }
       const action = target === 'ACTIVE' ? ADMIN_AUDIT_ACTIONS.registrationApprove : ADMIN_AUDIT_ACTIONS.registrationReject;
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action, objectRef: null, occurredAt: now });
       return true;

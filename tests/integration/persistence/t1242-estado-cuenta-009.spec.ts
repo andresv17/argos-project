@@ -85,7 +85,8 @@ function productionDatabase(): { db: SqliteDatabase; migrationsDir: string } {
   dirs.push(dir);
   const migrationsDir = join(dir, 'migraciones');
   mkdirSync(migrationsDir);
-  for (const name of readdirSync(DEFAULT_MIGRATIONS_DIR)) if (name !== MIGRATION && /^\d{4}_.+\.sql$/.test(name)) copyFileSync(join(DEFAULT_MIGRATIONS_DIR, name), join(migrationsDir, name));
+  // 023 (T3573): la 0063 (traza de usuarios) rellena desde `account_status`, que esta base aun no tiene (la 0020 se aplica despues): se excluye de este escenario previo a 0020.
+  for (const name of readdirSync(DEFAULT_MIGRATIONS_DIR)) if (name !== MIGRATION && !name.startsWith('0063_') && /^\d{4}_.+\.sql$/.test(name)) copyFileSync(join(DEFAULT_MIGRATIONS_DIR, name), join(migrationsDir, name));
   const db = openSqliteDatabase(join(dir, 'base.sqlite'), { migrationsDir });
   opened.push(db);
   for (const [id, name] of [['u1', 'ana'], ['u2', 'beto']] as const) db.prepare('INSERT INTO users (id, username, password_hash, data) VALUES (?, ?, ?, ?)').run(id, name, 'hash', JSON.stringify({ id, username: name }));

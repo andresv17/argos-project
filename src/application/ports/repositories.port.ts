@@ -19,6 +19,7 @@ import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import type { RecordModule, RecordOf } from '../../domain/records/record-invariants.ts';
 import type { SceneEmailQuotaRepository } from './scene-email-quota.port.ts';
 import type { AssistantTurnRepository } from './ai-assistant-turns.port.ts';
+import type { UserExistenceTraceRepository } from './user-existence-trace.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from './ai-usage.port.ts';
 import type { SuggestionGroupRepository, SuggestionOperatorRepository, SuggestionRepository } from './suggestions.port.ts';
 import type { SceneConsentRepository, SceneRepository } from './scene-repositories.port.ts';
@@ -496,6 +497,8 @@ export interface RepositorySet {
   readonly aiConsents: AiConsentRepository;
   /** 022 Bloque I (T3435, D22-17): historial del asistente del dueno por (usuario, mascota); unico lugar con texto de preguntas y respuestas. */
   readonly aiAssistantTurns: AssistantTurnRepository;
+  /** 023 Bloque C (T3573, D23-05): traza minima de usuarios (sin FK a `users`; 36 meses desde la baja) y directorio de /admin. */
+  readonly userExistenceTrace: UserExistenceTraceRepository;
   /** 022 Bloque F (T3311): grupos, sugerencias y personajes de presentacion; sin identidad de operador en la BD (decision 10). */
   readonly suggestionGroups: SuggestionGroupRepository;
   readonly suggestions: SuggestionRepository;

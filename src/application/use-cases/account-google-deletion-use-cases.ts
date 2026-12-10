@@ -144,6 +144,7 @@ export class DeleteAccountWithGoogleUseCase {
         account,
         pseudonym,
         now,
+        channel: 'SELF_PORTAL',
         rejectBlocked: (block) => new HouseholdsActiveErrorPending(block),
       });
       objectKeys.push(...erased.objectKeys);

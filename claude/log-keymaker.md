@@ -5236,3 +5236,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 
 ## 2026-12-10 keymaker — T3570 diagnóstico Bloque C (#164)
 - research.md: sección «Bloque C (#164) — usuarios y bajas» (baja/rechazo, traza inexistente, datos a borrar/conservar, edad con ageInYears sin llamadores en producción, integración /admin). Solo documento; sin src/tests/contratos, sin [x], sin test:gate. 5 preguntas abiertas para T3571/T3572.
+
+## 2026-12-10 keymaker — Bloque C datos: T3573, T3574, T3586, T3809
+- Migración SQLite 0063 / PG 0059 `user_existence_trace` (sin FK a users; username_key único; relleno de cuentas ACTIVE, accepted_at NULL si previas a 0020; REJECTED/PENDING no entran). Columna de baja llamada `removed_at` (NO `deleted_at`): el guardia de retención cero T542 prohíbe `deleted_at` en cualquier tabla; desvío documental frente a data-model.md (reportado).
+- Traza escrita al aceptar (DecideRegistration) y en `eraseAccountInTransaction` (parámetro `channel`: SELF_PORTAL en las dos bajas voluntarias, ADMIN_BAJA para la admin); barrido `purgeUserExistenceTrace` en el mantenimiento; reserva del nombre por `usernameKeyOf` (minúsculas sin acentos) en registro y alta con Google con el mismo ERR-AUTH-USERNAME-TAKEN. Política de Datos §10: dos viñetas (traza 36 meses, reserva); fixture legal-013 y huella t3519 regeneradas.
+- Pruebas: t3573 (5), pines de migraciones/tablas/repositorios (persistence), t1242 sin 0063, account-deletion ajustada (la traza guarda el username a propósito).
