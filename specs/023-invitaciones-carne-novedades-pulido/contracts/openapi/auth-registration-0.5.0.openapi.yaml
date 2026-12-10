@@ -1,0 +1,89 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (cambio forzado de la clave temporal; T3579, D23-10 A, D-2)"
+  version: 0.5.0
+  description: >
+    Enmienda aditiva sobre auth-registration 0.4.0 (APPROVED, NO se edita; el archivo auth-registration-0.1.0.openapi.yaml conserva su nombre). Implementa el «cambio forzado» de D23-10 A tras adminResetUserPassword (admin-users). Forma minima aprobada por Neo (Nivel 2, via Logos, 2026-12-10, D-2 de decisiones-admin-users-0.1.1.md): columna users.must_change_password; el login con la clave temporal correcta responde 200 con una sesion RESTRINGIDA y {passwordChangeRequired: true} (no es un fallo, sin codigo de error nuevo); la sesion restringida solo permite cambiar la contrasena (endpoint nuevo, sin pedir la actual) y cerrar sesion; cualquier otra ruta de la API responde 403 ERR-ACC-FORBIDDEN (codigo existente); la sesion restringida caduca a las 24 h. No toca changePassword de 002 (operationId y ruta intactos).
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.5.0
+    status: DRAFT
+    approval: null
+    amends: "auth-registration 0.4.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/auth-registration-0.1.0.openapi.yaml, APPROVED T3816)"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.5.0 DRAFT (Architect 2026-12-10, orden de Neo D-2, sin firma): +passwordChangeRequired (opcional) en la respuesta 200 de loginLocal; +POST /account/password/temporary (changeTemporaryPassword); define la sesion restringida (solo ese endpoint y logout; resto 403 ERR-ACC-FORBIDDEN; 24 h). Sin codigos de error nuevos; sin cambio en registro, 409, verificacion ni error-catalog 0.2.0. Requiere firma de Neo (tarea [CONTRACT] nueva a anadir por /morpheus) antes de implementar T3579."
+    traceability: [REQ-USR23-009, REQ-USR23-010, INV-023-001]
+servers:
+  - url: /api
+security: []
+paths:
+  /auth/login:
+    post:
+      operationId: loginLocal
+      summary: "Login con usuario o correo (0.5.0: puede devolver sesion restringida si hay clave temporal vigente)"
+      x-sdd-change: MODIFIED
+      description: "Igual que 0.4.0. Con credenciales correctas y users.must_change_password = true, responde 200 con sesion RESTRINGIDA y passwordChangeRequired = true. Con la clave temporal vencida (24 h desde la emision) el login responde el 401 uniforme ERR-AUTH-INVALID-CREDENTIALS."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [identifier, password]
+              properties:
+                identifier: { type: string, maxLength: 254 }
+                password: { type: string }
+      responses:
+        '200':
+          description: "Sesion iniciada. Si passwordChangeRequired = true la sesion es restringida (solo cambiar contrasena y cerrar sesion). Cache-Control no-store."
+          headers: { Cache-Control: { schema: { type: string, enum: ["no-store"] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResultDelta' }
+        '401': { description: "ERR-AUTH-INVALID-CREDENTIALS uniforme (tambien si la clave temporal vencio)" }
+        '429': { description: ERR-RATE-LIMITED }
+  /account/password/temporary:
+    post:
+      operationId: changeTemporaryPassword
+      summary: "Fija la contrasena definitiva desde la sesion restringida (sin pedir la actual); limpia must_change_password"
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeTemporaryPasswordRequest' }
+      responses:
+        '204':
+          description: "Contrasena cambiada; must_change_password = false; la clave temporal queda invalidada y la sesion deja de ser restringida; las demas sesiones se revocan. Cache-Control no-store."
+        '401': { description: "ERR-AUTH-UNAUTHENTICATED (sin sesion)" }
+        '403': { description: "ERR-ACC-FORBIDDEN (la sesion no es restringida: debe usar changePassword de 002, que pide la contrasena actual)" }
+        '422': { description: "ERR-AUTH-WEAK-PASSWORD o ERR-SCHEMA-VALIDATION-FAILED; la nueva contrasena no puede ser igual a la temporal" }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    LoginResultDelta:
+      type: object
+      additionalProperties: true
+      description: "Cuerpo 200 de loginLocal: conserva la forma vigente (perfil/sesion) y AÑADE passwordChangeRequired solo cuando es true. Ausente = sesion normal."
+      properties:
+        passwordChangeRequired: { type: boolean, const: true, description: "Presente y true solo con sesion restringida por clave temporal." }
+    ChangeTemporaryPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [newPassword]
+      properties:
+        newPassword: { type: string, minLength: 8, maxLength: 128, description: "Misma politica de contrasena que identity.schema.json#/$defs/Password; distinta de la temporal." }
+x-sdd-derived:
+  - "(a) Persistencia: users.must_change_password boolean NOT NULL DEFAULT false; adminResetUserPassword la pone en true y registra la hora de emision (para la caducidad de 24 h, parametro); cambiar la contrasena la pone en false."
+  - "(b) Sesion restringida: la cookie de sesion lleva el indicador restricted; el guardia de la API autoriza unicamente POST /account/password/temporary y el cierre de sesion; el resto responde 403 ERR-ACC-FORBIDDEN (codigo existente, sin catalogo nuevo). Caduca a las 24 h de la emision de la clave temporal."
+  - "(c) Sin enumeracion: el login no revela si una cuenta tiene clave temporal salvo tras credenciales correctas."
+  - "(d) La clave temporal nunca se registra en logs ni auditoria (INV-023-001); adminResetUserPassword sigue mostrandola una sola vez."
+  - "(e) Dependencia: el step-up de adminResetUserPassword vive en admin-governance 0.4.1 (reset_password); este contrato no lo cambia."

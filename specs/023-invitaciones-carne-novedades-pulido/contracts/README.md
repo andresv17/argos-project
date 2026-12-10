@@ -71,3 +71,5 @@ Hoy `selfEmailsOf` (`src/application/use-cases/self-emails.ts:14-16`) devuelve `
 
 ### 7. Gates de la etapa 1 (CLAUDE.md §7; sin `test:gate`)
 `bash scripts/compile-contracts.sh --feature 023` (exit 0 y solo `v45/` nuevo), `npx tsc --noEmit`, `vitest` dirigido a las suites citadas más `openapi-conformance`, `bash scripts/verify-oracles.sh`, `bash scripts/verify-traceability.sh --feature 023`.
+
+Enmienda D-2 (2026-12-10, orden de Neo): DRAFT sin firma `openapi/auth-registration-0.5.0.openapi.yaml` (cambio forzado de clave temporal; amenda 0.4.0 APPROVED) y `openapi/admin-governance-0.4.1.openapi.yaml` (+`reset_password`; amenda 0.4.0 APPROVED). Pendientes de firma de Neo (tareas [CONTRACT] a anadir por /morpheus).
