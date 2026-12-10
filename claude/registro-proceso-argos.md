@@ -5138,3 +5138,5 @@
 - 2026-12-10 sati: prototipo cambio-clave-temporal.html (+style-clave.css, capturas 320/1024/1280) en prototipos-023-auth; axe 0, sin overflow, objetivos >=48 px; pendiente de aprobacion de Neo.
 - 2026-12-10 morpheus: Neo aprueba prototipo y decisiones 1-6; despacho keymaker (pantalla cambio clave + compilador reemplaza).
 - 2026-12-10 keymaker: pantalla cambio de clave temporal (T3579 UI) y compilador 023 en modo REEMPLAZA (v45 regenerado); gates etapa 1 verdes; T3579 sigue REVIEW; sin push.
+- 2026-12-10 oracle: validados c5f022d/7b94724/0b9e1c3 (T3579 pantalla + compilador REEMPLAZA): CUMPLE, 0 CRIT/ALTA/MEDIA, 3 BAJA; gates etapa 1 verdes.
+- 2026-12-10 keymaker: BAJA de oracle sobre compile-contracts.sh (4xx /admin/ exige descripcion); gates etapa 1 verdes; sin push.

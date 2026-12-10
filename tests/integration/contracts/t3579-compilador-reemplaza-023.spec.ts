@@ -44,4 +44,19 @@ describe('T3579: compilador 023 en modo REEMPLAZA (v45)', () => {
     expect(script).toMatch(/REPLACES23 = new Set\(\[[^\]]*auth-registration-0\.5\.0/);
     expect(script).toContain('ruta duplicada entre contratos de la 023');
   });
+
+  it('el relajamiento 4xx de /admin/ exige descripción no vacía y no usa la condición redundante', () => {
+    const script = readFileSync(join(ROOT, 'scripts/compile-contracts.sh'), 'utf8');
+    const line = script.split('\n').find((l) => l.includes('no cita un código ERR-* ni es ProblemDetails/uniforme') && l.includes("route.startsWith('/admin/')"));
+    expect(typeof line).toBe('string');
+    expect(line).toContain("description.trim() !== ''");
+    expect(line).not.toContain('!/ERR-/.test(description)');
+    // Descripción ausente o vacía en un 4xx de /admin/ ya no se relaja: cited=0, sin ProblemDetails y trim()==='' => die.
+    const relax = (route: string, status: string, description: string) => route.startsWith('/admin/') && /^4\d\d$/.test(status) && description.trim() !== '';
+    expect(relax('/admin/users', '409', '')).toBe(false);
+    expect(relax('/admin/users', '409', '   ')).toBe(false);
+    expect(relax('/admin/users', '409', 'Conflicto')).toBe(true);
+    expect(relax('/auth/login', '409', 'Conflicto')).toBe(false);
+    expect(relax('/admin/users', '500', 'Fallo')).toBe(false);
+  });
 });

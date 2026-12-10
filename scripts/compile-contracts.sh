@@ -2402,7 +2402,7 @@ for (const FILE of FILES23) {
         errorResponses += 1;
         const description = String(resp.description ?? '');
         const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
-        if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description) && !(route.startsWith('/admin/') && /^4\d\d$/.test(status) && !/ERR-/.test(description))) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
+        if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description) && !(route.startsWith('/admin/') && /^4\d\d$/.test(status) && description.trim() !== '')) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
         for (const code of cited) if (!(code in union)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..023`);
       }
     }
