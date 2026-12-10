@@ -95,19 +95,19 @@ Neo aprobó D23-01..D23-18 el 2026-12-09 (con los ajustes de D23-12, D23-14 y D2
 - **REQ-CUP23-004**: `GET /api/assistant/status` expone `monthlyQuota` y `monthlyRemaining` sin datos de otros usuarios.
 
 ### Bloque C — Gestión de usuarios [GH:#164]
-- **REQ-USR23-001**: pestaña `/admin → Gestión de usuarios` con búsqueda por `username`, listado paginado y conteo de resultados al final.
-- **REQ-USR23-002**: por usuario: fecha y hora de solicitud, de aceptación, estado `Activo`/`Inactivo`, edad, y consumo de cuotas (Escenas, Asistente IA, Sugerencias).
+- **REQ-USR23-001**: pestaña `/admin → Gestión de usuarios` con búsqueda por `username`, listado paginado (cursor) y conteo de resultados al final. Filtro de estado: solo `Activo`, `Inactivo` o `Todos` (ACTIVE/INACTIVE/ALL); NO hay «Pendiente» (las solicitudes pendientes viven en «Solicitudes»; REJECTED no entra a la traza ni a esta lista).
+- **REQ-USR23-002**: por usuario: fecha y hora de solicitud, de aceptación, estado `Activo`/`Inactivo` (sin edad, D23-23) y consumo de cuotas (Escenas, Asistente IA, Sugerencias).
 - **REQ-USR23-003**: filtro/sección de usuarios eliminados con fecha de eliminación y canal (`Dado de baja` o `Eliminación voluntaria por portal web`).
 - **REQ-USR23-004**: al eliminar una cuenta por cualquier canal se conserva el registro mínimo de trazabilidad (D23-05).
 - **REQ-USR23-005**: el registro de trazabilidad no conserva datos operativos ni personales distintos de los listados en D23-05 (a) y se purga a los 36 meses de la baja.
 - **REQ-USR23-013**: el nombre de usuario de una cuenta eliminada queda reservado hasta la purga de su traza (D23-05 b); el registro y la elección de usuario con Google lo rechazan con el error uniforme de usuario no disponible.
 - **REQ-USR23-006**: `/admin → Solicitudes` muestra el historial de los últimos 10 usuarios aceptados (usuario, solicitud, aceptación).
 - **REQ-USR23-007**: reinicio individual de cuota de Escenas, Asistente IA y Sugerencias por usuario, con confirmación y auditoría.
-- **REQ-USR23-008**: baja del usuario con confirmación explícita, step-up, auditoría y canal `Dado de baja`.
+- **REQ-USR23-008**: baja del usuario (solo `SUPER_ADMIN`) con doble confirmación (`confirm` + `confirmUsername`), motivo cerrado (`reason`: ABUSE, DUPLICATE_ACCOUNT, OWNER_REQUEST, LEGAL_REQUEST, OTHER), step-up (el mecanismo vigente de `/admin`, 5 min, un solo uso, 403 genérico), límite de tasa, auditoría sin datos personales (ni username ni texto libre) y canal `Dado de baja`. Si la cuenta es propietaria de hogar o mascotas compartidas se bloquea con `ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD`/`-PETS` (409); sin cascada ni transferencia en 023.
 - **REQ-USR23-009**: restablecimiento administrativo de contraseña (D23-10), revocando sesiones.
-- **REQ-USR23-010**: revocar sesiones activas y desbloquear cuenta cuando aplique.
+- **REQ-USR23-010**: revocar sesiones activas y desbloquear cuenta son DOS acciones y DOS endpoints separados (`revokeUserSessions`, `unlockUserAccount`).
 - **REQ-USR23-011**: control de acceso por rol (D23-11); sin dato de contacto ni contraseña en la vista.
-- **REQ-USR23-012**: la edad se calcula a partir de la fecha de nacimiento (no se muestra la fecha).
+- **REQ-USR23-012**: RETIRADO (D23-23, decisión de Neo 2026-12-10): `/admin` no muestra edad ni fecha de nacimiento; `admin-users` no expone `ageYears`. El identificador se conserva por trazabilidad.
 
 ### Bloque D — Parámetros y Sugerencias [GH:#165]
 - **REQ-ADM23-001**: reset general de la cuota de consultas del Asistente IA en `/admin → Parámetros`, con confirmación en línea y auditoría.

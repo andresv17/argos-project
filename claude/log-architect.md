@@ -1845,3 +1845,8 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-10 — /architect 023 Bloque C: resolucion propuesta de las 5 preguntas del diagnostico T3570 (sin firma)
 - Propuestas: (1) bloquear con ERR-ACCOUNT-OWNS-SHARED-* (409); (2) accepted_at NULL en cuentas previas a 0020; (3) username_key = NFKD sin marcas, minusculas, sin espacios (el charset valido ya es [a-z0-9._-], asi que coincide con lower()); (4) REJECTED no entra a la traza; (5) baja admin: SUPER_ADMIN + step-up + confirmUsername + reason enum + auditoria opaca.
 - admin-users 0.1.0 DRAFT ajustado (deactivateUser: confirmUsername, reason, 404/409/422; x-sdd-derived e,f; change_note). YAML parsea. Sin src/tests/otros contratos, sin firma, sin [x], sin commit. Requiere decision de Neo en T3572.
+
+## 2026-12-10 — /architect 023 Bloque C: decisiones de Neo aplicadas a admin-users 0.1.0 DRAFT (sin firma)
+- Contrato: status solo ACTIVE/INACTIVE/ALL; paginación por cursor con total; sin ageYears; revocar sesiones y desbloquear = dos operaciones (unlockUserAccount nueva); deactivateUser +stepUpGrantId, 403 genérico, 429; x-sdd-derived g (step-up) y h (REJECTED fuera).
+- spec REQ-USR23-001/002/008/010/012, data-model (accepted_at NULL, REJECTED), tasks T3571/T3573/T3575/T3576/T3578/T3579/T3586 propagados; ningún [ ] cambia. YAML parsea; verify-traceability --feature 023 = 0. Sin src/tests/commit.
+- Hallazgos: el step-up vigente (012 stepUpAdminDispute; 015 createGovernanceStepUp) no tiene acción deactivate_user (enum 015 cerrado); age_years_at_exit sigue en D23-05 (a).

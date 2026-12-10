@@ -5282,3 +5282,5 @@
 ## 2026-12-10 — Morpheus: INICIO de sesión (manual, Logos OFF). Releídos handover, registro, log, tasks 023. HEAD b155d65 (49 sobre origin/main, sin push). Disco = handover: admin-users 0.1.0 DRAFT, prototipos y bitácoras sin versionar. Pendiente: decisiones 1..7 Bloque C de Neo; sin despachos.
 
 ## 2026-12-10 — LOGOS ON (orden de Neo: enciende la logos y deja tu mensaje). Mensaje = consolidado de decisiones 1..7 Bloque C (sin cambios respecto al inicio de sesión). Sin despachos.
+
+## 2026-12-10 — Morpheus: directiva de Neo leída (acepta 1..7; autoriza commit prototipos/bitácoras/DRAFT). Commit 58aa716 (prototipos cupos+usuarios, borrador admin-users, bitácoras; sin settings/logos.py/hooks/auth-prototipos). Despacho architect (ajuste final admin-users 0.1.0 + propagación T3573/T3575/T3576/T3578/T3586), sin firma ni [x].

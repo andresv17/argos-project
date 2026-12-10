@@ -5106,3 +5106,6 @@
 - 2026-12-10 morpheus: CIERRE sesion. HEAD b155d65 (023, sin push). A y B cerrados tecnicamente; C esperando 7 decisiones de Neo y firma T3572. Handover claude/handover-morpheus-2026-12-10.md.
 - 2026-12-10 morpheus: INICIO sesión (manual). Estado = handover; esperando decisiones 1..7 de Neo (Bloque C) y firma T3572; sin despachos/commit/[x].
 - 2026-12-10 morpheus: LOGOS ON por orden de Neo; publico consolidado decisiones 1..7 Bloque C; en espera de Neo.
+- 2026-12-10 morpheus: directiva Neo leída; commit 58aa716; architect despachado para ajuste admin-users 0.1.0 (sin firma/[x]).
+- 2026-12-10 architect: admin-users 0.1.0 DRAFT ajustado a decisiones de Neo (status 3 valores, paginación+total, sin ageYears, unlock separado, stepUpGrantId, REJECTED fuera); sin firma.
+- 2026-12-10 architect: spec (USR23-001/002/008/010/012), data-model y tasks (T3571,3573,3575,3576,3578,3579,3586) propagados; verify-traceability 023 = 0; sin [x] ni commit.
