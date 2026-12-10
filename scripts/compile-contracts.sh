@@ -2341,8 +2341,32 @@ for (const entry of cat23.errors) {
   add(entry.code, normalizeEntry(entry), `${c23}/errors/error-catalog.json`);
   own23 += 1;
 }
+// T3607 (error-catalog 0.2.2 APPROVED): `textOverrides` sustituye SOLO el texto de plantillas ya fusionadas (p. ej. de OpenAPI 022); codigos, estados HTTP, titulos y campos no cambian. 0.2.2 no puede cambiar los codigos propios de 0.2.1.
+const cat23b = readJson(join(c23, 'errors/error-catalog-0.2.2.json'));
+const meta23b = cat23b['x-sdd-metadata'];
+if (!metaOk(meta23b)) die('023/errors/error-catalog-0.2.2.json: x-sdd-metadata inválido');
+onlyApproved('023/errors/error-catalog-0.2.2.json', meta23b);
+if (meta23b.supersedes !== cat23['x-sdd-metadata'].version) die(`error-catalog 0.2.2 debe sustituir a ${cat23['x-sdd-metadata'].version}`);
+if (JSON.stringify(cat23b.errors.map((e) => e.code)) !== JSON.stringify(cat23.errors.map((e) => e.code))) die('error-catalog 0.2.2: los códigos propios deben ser idénticos a 0.2.1');
+let overridden = 0;
+for (const ov of cat23b.textOverrides ?? []) {
+  const target = union[ov.code] ?? die(`textOverrides: ${ov.code} ausente del catálogo fusionado`);
+  if (ov.field !== 'detailTemplate' && ov.field !== 'globalDetailTemplate') die(`textOverrides ${ov.code}: campo no admitido ${String(ov.field)}`);
+  if (typeof ov.from !== 'string' || typeof ov.to !== 'string' || ov.from === '') die(`textOverrides ${ov.code}: se exige from y to`);
+  // globalDetailTemplate no lo emite la normalizacion: solo se aplica si la entrada fusionada lo trae.
+  if (typeof target[ov.field] !== 'string') {
+    if (ov.field === 'globalDetailTemplate') continue;
+    die(`textOverrides ${ov.code}: la plantilla ${ov.field} no existe`);
+  }
+  if (!target[ov.field].includes(ov.from)) die(`textOverrides ${ov.code}.${ov.field}: no contiene «${ov.from}»`);
+  const next = target[ov.field].replaceAll(ov.from, ov.to);
+  if (typeof ov[ov.field] === 'string' && ov[ov.field] !== next) die(`textOverrides ${ov.code}.${ov.field}: el texto resultante difiere del declarado`);
+  target[ov.field] = next;
+  overridden += 1;
+}
+console.log(`[SDD Contract Compiler] error-catalog ${meta23b.version}: ${overridden} plantillas sustituidas por textOverrides`);
 mkdirSync(join(stage, 'errors'), { recursive: true });
-writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: cat23['x-sdd-metadata'].version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: meta23b.version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
 
 // Esquemas: solo los de la 004 (ProblemDetails/common); la 023 no define esquemas JSON propios. Máquinas: ninguna.
 mkdirSync(join(stage, 'schemas'), { recursive: true });
