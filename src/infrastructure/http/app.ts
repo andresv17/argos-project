@@ -140,8 +140,10 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
-  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()), EMAIL_PROBE_LIMIT));
-  registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter);
+  // 023 (MEDIA-1 /trinity T3805): un solo limitador de sondeos «correo en uso» por IP, compartido por el registro y el alta con Google.
+  const emailProbeLimiter = new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()), EMAIL_PROBE_LIMIT);
+  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), emailProbeLimiter);
+  registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter, emailProbeLimiter);
   // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
   const publicMetrics = createPublicMetricsUseCases(deps);
   // Portal de administración (feature 009, Fase 3): solo si la composición conectó Google de administración; sin él `/api/admin/*` no existe (404).

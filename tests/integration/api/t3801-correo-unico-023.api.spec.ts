@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { activateAccount, sqliteRunner } from '../../fixtures/active-accounts.ts';
 import { PASSWORDS, canonicalState } from '../../fixtures/application-harness.ts';
 import { GOOGLE_CODE, SequentialEntropy, fakeGoogleOidc } from '../../fixtures/google-fixtures.ts';
-import { REFERENCE_NOW } from '../../fixtures/identity-fixtures.ts';
+import { REFERENCE_NOW, REFERENCE_TODAY } from '../../fixtures/identity-fixtures.ts';
 import { EMAIL_PROBE_LIMIT } from '../../../src/infrastructure/config/app-config.ts';
 import { createApi, createIdentityApi, problemOf, type Api, type ApiResponse } from './api-harness.ts';
 
@@ -61,6 +61,23 @@ describe('MEDIA-1 /trinity T3805: limitador de sondeos de correo en uso [INV-023
     // el tope de cuentas creadas (5) responde 429 propio; antes de el, los 409 siguen siendo 409 y no 429 de sondeo
     for (let n = 0; n < 3; n += 1) expect((await api.call('POST', '/api/auth/register', { body: registration({ username: `valida${n}`, email: `valida${n}@outlook.com` }), contract: false })).status).toBe(201);
     for (let n = 0; n < 5; n += 1) expect(problemOf(await api.call('POST', '/api/auth/register', { body: registration({ username: `otra${n}`, email: 'valida0@outlook.com' }), contract: false }))).toEqual(IN_USE);
+  });
+
+  it('alta con Google: 429 ERR-RATE-LIMITED en el 31.o sondeo 409 de la misma IP (limitador compartido con el registro); un alta valida no lo consume', async () => {
+    const { api, oidc } = await boot({ 'maria.v': 'persona@example.test' });
+    const t0 = Date.parse(REFERENCE_NOW);
+    const choose = async (n: number, email: string, username: string) => {
+      api.clock.setClock(REFERENCE_TODAY, new Date(t0 + n * 8_000).toISOString());
+      oidc.identity = { sub: `sub-sonda-${n}`, email };
+      const start = await api.call('GET', '/api/auth/google/start', { csrf: false });
+      const step = await api.call('GET', `/api/auth/google/callback?code=${GOOGLE_CODE}&state=${stateOfUrl(start.headers['location'] as string)}`, { csrf: false, contract: false, cookie: `argos_oauth=${valueOf(start, 'argos_oauth')}` });
+      return api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(step, 'argos_oauth')}`, body: { username, birthDate: '1990-05-20', adultDeclaration: true, termsAccepted: true }, contract: false });
+    };
+    expect((await choose(0, 'libre@example.test', 'valida.g')).status).toBe(201);
+    for (let n = 1; n <= EMAIL_PROBE_LIMIT.maxFailures; n += 1) expect(problemOf(await choose(n, 'persona@example.test', `sonda.g${n}`)), String(n)).toEqual(IN_USE);
+    const blocked = await choose(EMAIL_PROBE_LIMIT.maxFailures + 1, 'persona@example.test', 'sonda.gx');
+    expect(problemOf(blocked)).toEqual({ status: 429, code: 'ERR-RATE-LIMITED' });
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
   });
 
   it('BAJA-3: cambiar el correo local limpia email_verified_at; repetir el propio con otra capitalizacion no', async () => {

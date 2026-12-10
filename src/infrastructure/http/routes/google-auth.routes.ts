@@ -17,6 +17,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DomainError } from '../../../generated/index.ts';
 import { ONE_TIME_TOKEN_TTL_SECONDS } from '../../../domain/auth/one-time-token.ts';
 import type { GoogleRateLimiter } from '../google-rate-limit.ts';
+import type { LoginIpRateLimiter } from '../login-rate-limit.ts';
 import type { RegistrationRateLimiter } from '../registration-rate-limit.ts';
 import { isAccountStatusResult } from '../../../application/use-cases/auth-use-cases.ts';
 import { ipLimitKey } from '../../../domain/sharing/ip-limit-key.ts';
@@ -64,7 +65,7 @@ function landingPage(path: string): string {
 }
 
 /** @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, ADR-008-03, EDGE-008-006 */
-export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, limiter: GoogleRateLimiter, registrationLimiter: RegistrationRateLimiter): void {
+export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, limiter: GoogleRateLimiter, registrationLimiter: RegistrationRateLimiter, emailProbeLimiter: LoginIpRateLimiter): void {
   app.get('/api/auth/google/start', async (request, reply) => {
     limiter.consume('start', ipLimitKey(request.ip));
     const { authorizationUrl, oauthToken } = await useCases.googleStart.execute();
@@ -105,7 +106,15 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     limiter.consume('username', ipLimitKey(request.ip));
     // EDGE-009-040: el primer acceso con Google (elegir username) comparte el tope de registros nuevos por IP efectiva; solo una cuenta NUEVA (PENDING) gasta cupo.
     registrationLimiter.assertAllowed(request.ip);
-    const result = await useCases.googleChooseUsername.execute(oauthTokenOf(request), jsonBody(request.body));
+    // 023 (MEDIA-1 /trinity T3805, INV-023-010): mismo limitador de sondeos de correo en uso que el registro; solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo.
+    emailProbeLimiter.assertAllowed(request.ip);
+    let result;
+    try {
+      result = await useCases.googleChooseUsername.execute(oauthTokenOf(request), jsonBody(request.body));
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 'ERR-AUTH23-EMAIL-IN-USE') emailProbeLimiter.recordFailure(request.ip);
+      throw error;
+    }
     if (isAccountStatusResult(result)) registrationLimiter.recordCreated(request.ip);
     clearOAuthCookie(reply, cookieSecure);
     // 009 (EDGE-009-006): la cuenta nueva nace PENDING y no hay sesión; una cuenta existente ACTIVE (carrera perdida) conserva la sesión.
