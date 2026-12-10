@@ -5172,3 +5172,15 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Servidor: `SelfEmails.birthDateSet` (= `account.birthDate !== undefined`, sin columna nueva) en `selfEmailsOf`, sesion, PATCH /account/profile (ahora no-store) y respuesta de setPrimaryEmail. DECISION: `emails` solo existe con Google O con fecha guardada (sin ambos se conserva la forma de siempre, ausente = false) porque los esquemas cerrados generados aun no conocen `emails` y siempre emitirlo rompe el contrato de login en toda la suite.
 - UI: AccountBirthDate.tsx lee `emails.birthDateSet` (`readBirthDateSet`): true = «Fecha guardada.» + Cambiar fecha / Borrar fecha sin valor ni campo; false = campo vacio; Cambiar abre el campo vacio con Cancelar; guardar/borrar actualiza la sesion. EmailsBlock conserva birthDateSet al elegir principal.
 - compile-contracts.sh NO tiene rama `--feature 023` (lista termina en 022): no se compilo, no se quito el cast de birth-date-api.ts, errores 023 siguen declarados a mano, contract:true no activable. Pruebas: t3521 (+caso E3), t3815 (+E3), t3801 ajustado.
+
+## 2026-12-10 keymaker — BAJA /trinity T3522 (BAJA-1) y /oracle 5b25104 (BAJA-2), sin cambio de contrato
+- PATCH /api/account/profile: con `email` en el cuerpo consulta `emailProbeLimiter` (assertAllowed) y registra fallo solo en 409 ERR-AUTH23-EMAIL-IN-USE; cambiar solo nombre no consume cupo (registerAccountRoutes recibe el limitador desde app.ts). Test en t3801: 30 x 409 + nombres intercalados, el 31.o responde 429 con Retry-After.
+- AccountBirthDate.tsx: se quita la fabricacion de `emails` con `local: null`; queda el flag local `registered` y `refresh?.()` (GET /auth/me). Gates etapa 1 verdes (tsc, vitest dirigido 252 ok, oraculos, trazabilidad 023). Sin [x], sin test:gate ni bump.
+
+## 2026-12-10 keymaker — textos legales alineados a D23-23 (ALTA-1/2 de /rama T3806)
+- terms-content.ts:47 y privacy-content.ts (item nuevo «Fecha de nacimiento (opcional)», Declaración 18+, sección del registro): el registro NO pide fecha (solo 18+); fecha opcional en «Mi cuenta», para estadísticas, nunca pública ni en /admin. Plazos 14 d / 24 meses intactos. Versiones 0.2.0 sin cambio (paquete aún no desplegado, el código no lo exige).
+- t3519 actualizado (sha256 ff989c4b...), baselines privacy y terms regenerados. Gates etapa 1 verdes (tsc 0, vitest dirigido, oráculos 0, trazab. 023 CUMPLE). Sin test:gate/bump/[x].
+
+## 2026-12-10 keymaker — T3817 rama `--feature 023` de compile-contracts (v45)
+- scripts/compile-contracts.sh: rama 023 según el diseño (auth-registration 0.4.0 + error-catalog 0.2.0 APPROVED; valida x-sdd-metadata, info.version = metadata; catálogo 004..020+021+022+023 = 144+13 = 157 códigos sin renombrar, duplicado detiene) y `v45` en los bucles de directorios ajenos. Salida src/generated/v45/ (api/{client,openapi-types}.ts, errors/{error-codes,field-errors}.ts, schemas/{types.ts,validators.cjs,d.cts,d.mts,mjs}, index.ts); v31..v44 y api intactos.
+- Pines de tests actualizados (codegen-drift lista ajena, t3263 regex v44 v45). Gates etapa 1 verdes (ver commit).

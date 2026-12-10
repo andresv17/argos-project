@@ -5066,3 +5066,16 @@
 - 2026-12-10 keymaker: dbb874d (MissingEmailBanner + scene-notice t949/t3241), e8b6ee2 T3515, 61ea7b1 T3518, 7f8cc1d T3521 y T3815 (Mi cuenta fecha opcional) commiteados local; gates etapa 1 verdes; sin push, bump, [x] ni test:gate.
 - 2026-12-10 oracle: dbb874d,e8b6ee2,61ea7b1,7f8cc1d,1e0f1a5 CUMPLE (5 BAJA; MEDIA heredada scene-notice:53 vs privacy:169); T3815 adelantado a T3814 sin firma; gates etapa 1 verdes
 - 2026-12-10 keymaker: limpieza 3 BAJA de /oracle (t3521 menor/futura, google-login, comentario memoria); gates etapa 1 verdes; commit local.
+- 2026-12-10 morpheus: NEO decide Vertex (sin cambio, pendiente legal), T3814 aprobado, birthDateSet via contrato 0.4.0 DRAFT; despacho architect.
+- 2026-12-10 architect: E3/D23-24 auth-registration 0.4.0 DRAFT (birthDateSet en perfil propio), T3816 firma Neo nueva, T3815 ajustada; sin commit.
+- 2026-12-10 keymaker: T3815 birthDateSet en perfil propio (servidor+UI Mi cuenta, E3/D23-24); compile-contracts sin rama 023 (no compilado); gates etapa 1 verdes; commit local.
+- 2026-12-10 oracle: 5b25104 (T3815 birthDateSet, contrato 0.4.0) CUMPLE (2 BAJA; emails condicional implicito en contrato); gates etapa 1 verdes
+- 2026-12-10 trinity: T3522 Bloque A (5b25104) re-auditado: 0 CRIT/0 ALTA/0 MEDIA/2 BAJA/4 INFO; birthDateSet no filtra fecha ni edad; solo lectura, sin [x].
+- 2026-12-10 rama T3806 auditoría D23-23/24: registro sin fecha OK y birthDateSet/no-store OK; ALTA Términos:47 y Política:54/:265 aún piden fecha al registrarse (t3519:32/:35 lo fijan); MEDIA Política sin 'opcional en Mi cuenta/nunca pública'; sin src/tests/commit/[x].
+- 2026-12-10 keymaker: BAJA trinity T3522 (limitador sondeos en PATCH perfil) y BAJA oracle 5b25104 (estado fecha en cliente) corregidas; gates etapa 1 verdes; commit local
+- 2026-12-10 morpheus: LOGOS ON; firma T3816 commiteada; reporte consolidado de Bloque A a Neo (textos legales, emails opcional, compile-contracts 023).
+- 2026-12-10 morpheus: NEO autoriza textos legales, emails siempre y compile-contracts 023; despacho keymaker textos y architect compile.
+- 2026-12-10 architect: diseño compile-contracts --feature 023 (v45) y emails siempre en contracts/README.md; tareas T3817..T3822 (#169); gates traza/oráculos OK; sin commit.
+- 2026-12-10 keymaker: textos legales (Términos:47, Política:43/54/265) alineados a D23-23; gates etapa 1 verdes; commit local
+- 2026-12-10 rama T3806 revalidación 926f6be: registro sin fecha OK y Términos:47/Política:46,269 alineados; MEDIA auditoría 24 m ausente del texto (privacy:54) y MEDIA Vertex no-entrenamiento sin matiz (privacy:292, scene-notice:53); 0 CRIT/0 ALTA; pendientes abogado; sin src/tests/commit/[x].
+- 2026-12-10 keymaker: T3817 rama --feature 023 de compile-contracts compilada a src/generated/v45 (157 códigos); gates etapa 1 verdes; commit local.

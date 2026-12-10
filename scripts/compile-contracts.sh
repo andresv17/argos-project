@@ -3,7 +3,7 @@
 #
 # Uso:
 #   bash scripts/compile-contracts.sh                      feature 002 por defecto (override: ARGOS_FEATURE=NNN), salida en src/generated/
-#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017|020|021|022  elige la feature cuyos contratos se compilan
+#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017|020|021|022|023  elige la feature cuyos contratos se compilan
 #   bash scripts/compile-contracts.sh --contracts DIR      (solo 004, pruebas) lee los contratos de DIR en vez de <feature>/contracts
 #   bash scripts/compile-contracts.sh --out DIR            escribe en DIR en vez del destino por defecto (pruebas, comparaciones)
 #
@@ -72,6 +72,8 @@
 #
 # Feature 022 (T3263 y T3303, Bloques E y F): compila los contratos ai-assistant 0.1.0 y suggestions 0.1.0 (APPROVED por Neo, T3262 y T3301) a <out>/v44/ (nunca v31, v33..v43, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + los ERR-AI-* de info.x-sdd-error-catalog (duplicados prohibidos; `inherited` debe existir en la unión) y rechaza compilar un contrato que no esté APPROVED/LOCKED.
 #
+# Feature 023 (T3817, orden de Neo): compila auth-registration 0.4.0 y errors/error-catalog.json 0.2.0 (ambos APPROVED, T3816/T3799) a <out>/v45/ (nunca v31, v33..v44, api, errors, machines, schemas, ops ni catalogs). Fusiona 004..020 + 021 + 022 + 023 sin renombrar códigos (duplicado = error), valida x-sdd-metadata y rechaza compilar un contrato que no esté APPROVED/LOCKED. Diseño: specs/023-invitaciones-carne-novedades-pulido/contracts/README.md (Tooling).
+#
 # Salida: 0 = compilado; 1 = falta un contrato o falla el generador; 2 = uso inválido o feature desconocida.
 set -euo pipefail
 
@@ -82,7 +84,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021 o 022)" >&2
+        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022 o 023)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -128,8 +130,9 @@ case "$FEATURE" in
   020) FEATURE_DIR="specs/020-pulido-ux-qr-localizacion" ;;
   021) FEATURE_DIR="specs/021-fotos-invitaciones-pulido-residual" ;;
   022) FEATURE_DIR="specs/022-integracion-llm-ia-pulido" ;;
+  023) FEATURE_DIR="specs/023-invitaciones-carne-novedades-pulido" ;;
   *)
-    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022)" >&2
+    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022, 023)" >&2
     exit 2
     ;;
 esac
@@ -147,6 +150,12 @@ echo "[SDD Contract Compiler] Verificando existencia de contratos en $CONTRACTS_
 if [[ "$FEATURE" == "003" ]]; then
   CONTRACT_FILES=(
     "openapi/ops.openapi.yaml"
+  )
+elif [[ "$FEATURE" == "023" ]]; then
+  # T3817: solo auth-registration 0.4.0 (APPROVED, T3816) y el catálogo de errores 0.2.0 (APPROVED, T3799); el resto de OpenAPI de 023 es DRAFT y no se compila.
+  CONTRACT_FILES=(
+    "openapi/auth-registration-0.1.0.openapi.yaml"
+    "errors/error-catalog.json"
   )
 elif [[ "$FEATURE" == "022" ]]; then
   # T3263/T3303: ai-assistant 0.1.0 y suggestions 0.1.0 (APPROVED); sus ERR-* viajan en info.x-sdd-error-catalog del OpenAPI.
@@ -2199,6 +2208,214 @@ JS
   exit 0
 fi
 
+if [[ "$FEATURE" == "023" ]]; then
+  # T3817 (REQ-AUT23-009, REQ-AUT23-014, INV-023-001): compila auth-registration 0.4.0 (APPROVED, T3816) y errors/error-catalog.json 0.2.0 (APPROVED, T3799) a <out>/v45. El resto de OpenAPI de la 023 (DRAFT) no se compila.
+  OUT_DIR="${OUT_DIR:-src/generated}"
+  case "${OUT_DIR%/}" in
+    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/catalogs|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/v44|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/v41"|"$PWD/src/generated/v42"|"$PWD/src/generated/v43"|"$PWD/src/generated/v44")
+      echo "[ERROR] La 023 no puede escribir sobre artefactos de la 002..022 ($OUT_DIR); destino admitido: src/generated/ (raíz) o un directorio ajeno" >&2
+      exit 2
+      ;;
+  esac
+  INHERITED_DIRS=(
+    "specs/004-catalogos-registros-archivos/contracts"
+    "specs/005-album-archivos-clinicos/contracts"
+    "specs/006-escena-hogar-pixel-art/contracts"
+    "specs/009-aprobacion-admin-correo/contracts"
+    "specs/010-tipi-identidad-legal-borde/contracts"
+    "specs/011-pulido-portal-hogares-admin/contracts"
+    "specs/012-multiduenio-microchip-cuidador/contracts"
+    "specs/015-invitaciones-cuidador-qr-admin/contracts"
+    "specs/016-centro-notificaciones-tipi/contracts"
+    "specs/017-pulido-post-pruebas-reales/contracts"
+    "specs/020-pulido-ux-qr-localizacion/contracts"
+  )
+  for inherited_dir in "${INHERITED_DIRS[@]}"; do
+    if [[ ! -d "$inherited_dir" ]]; then
+      echo "[ERROR] La 023 hereda de 004..020 y falta $inherited_dir" >&2
+      exit 1
+    fi
+  done
+  C21_DIR="specs/021-fotos-invitaciones-pulido-residual/contracts"
+  C22_DIR="specs/022-integracion-llm-ia-pulido/contracts"
+  for extra_dir in "$C21_DIR" "$C22_DIR"; do
+    if [[ ! -d "$extra_dir" ]]; then
+      echo "[ERROR] La 023 hereda de 021 y 022 y falta $extra_dir" >&2
+      exit 1
+    fi
+  done
+  STAGE_DIR="$(mktemp -d)"
+  trap 'rm -rf "$STAGE_DIR"' EXIT
+  echo "[SDD Contract Compiler] Fusionando catálogos 004..020 + 021 + 022 + 023 y preparando ensayo (feature 023)..."
+  SDD_INHERITED="$(IFS=:; echo "${INHERITED_DIRS[*]}")" SDD_C21="$C21_DIR" SDD_C22="$C22_DIR" SDD_C23="$CONTRACTS_DIR" SDD_STAGE="$STAGE_DIR" node --input-type=module - <<'JS'
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+
+// T3817: catálogo fusionado = 004..020 + 021 + 022 + 023, sin renombrar ni pisar códigos (un duplicado detiene la compilación nombrando los dos orígenes).
+const { SDD_INHERITED: inherited, SDD_C21: c21, SDD_C22: c22, SDD_C23: c23, SDD_STAGE: stage } = process.env;
+const dirs = inherited.split(':');
+const c4 = dirs[0];
+const die = (message) => {
+  console.error(`[ERROR] ${message}`);
+  process.exit(1);
+};
+const readJson = (path) => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    return die(`no se pudo leer ${path}: ${e.message}`);
+  }
+};
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const STATUS = new Set(['DRAFT', 'REVIEW', 'APPROVED', 'LOCKED']);
+const metaOk = (meta) => meta && SEMVER.test(meta.version ?? '') && STATUS.has(meta.status) && Array.isArray(meta.traceability) && meta.traceability.length > 0;
+const onlyApproved = (label, meta) => {
+  if (meta.status !== 'APPROVED' && meta.status !== 'LOCKED') die(`${label} ${meta.version} está ${meta.status}: solo se compila APPROVED o LOCKED`);
+};
+const SCHEMA_BASE = 'https://argos.local/contracts/schemas/';
+const CODE_SHAPE = /^ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
+const normalizeEntry = (entry) => ({
+  type: `urn:argos:error:${entry.code}`,
+  status: entry.http_status,
+  title: entry.title,
+  invariantRef: entry.traceability.find((id) => id.startsWith('INV-')) ?? entry.traceability[0],
+  detailTemplate: entry.detailTemplate,
+  requirementRef: entry.traceability.join(', '),
+});
+const union = {};
+const origin = {};
+const add = (code, entry, from) => {
+  if (code in union) die(`código de error duplicado: ${code} (${origin[code]} y ${from})`);
+  union[code] = entry;
+  origin[code] = from;
+};
+// 004..020 (el de la 020 es una LISTA y se normaliza).
+for (const dir of dirs) {
+  const raw = readJson(join(dir, 'errors/error-catalog.json')).errors ?? die(`el catálogo de ${dir} no declara "errors"`);
+  const entries = Array.isArray(raw) ? Object.fromEntries(raw.map((entry) => [entry.code, normalizeEntry(entry)])) : raw;
+  for (const [code, entry] of Object.entries(entries)) add(code, entry, dir);
+}
+// 021: todo errors/*.json (listas incrementales con x-sdd-metadata válido).
+for (const file of readdirSync(join(c21, 'errors')).filter((f) => f.endsWith('.json')).sort()) {
+  const cat = readJson(join(c21, 'errors', file));
+  if (!Array.isArray(cat.errors) || cat.errors.length === 0) die(`021/${file}: el catálogo debe declarar "errors" como lista no vacía`);
+  if (!metaOk(cat['x-sdd-metadata'])) die(`021/${file}: x-sdd-metadata inválido`);
+  for (const entry of cat.errors) {
+    if (typeof entry.code !== 'string' || !CODE_SHAPE.test(entry.code)) die(`021/${file}: código de error con forma inválida: ${String(entry.code)}`);
+    if (!Number.isInteger(entry.http_status) || typeof entry.title !== 'string' || typeof entry.detailTemplate !== 'string') die(`${entry.code}: se exige http_status entero, title y detailTemplate`);
+    if (!Array.isArray(entry.traceability) || entry.traceability.length === 0) die(`${entry.code}: traceability vacía`);
+    add(entry.code, normalizeEntry(entry), `${c21}/errors/${file}`);
+  }
+}
+// 022: info.x-sdd-error-catalog de los OpenAPI APPROVED (misma lista y misma normalización que la rama 022).
+const FILES22 = ['openapi/ai-assistant.openapi.yaml', 'openapi/suggestions-0.1.0.openapi.yaml', 'openapi/suggestions-0.2.0.openapi.yaml', 'openapi/suggestions-0.3.0.openapi.yaml', 'openapi/suggestions-0.4.0.openapi.yaml', 'openapi/suggestions-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.3.0.openapi.yaml', 'openapi/ai-assistant-0.4.0.openapi.yaml', 'openapi/ai-consent-0.2.0.openapi.yaml', 'openapi/suggestions-0.6.0.openapi.yaml'];
+for (const file of FILES22) {
+  let doc;
+  try {
+    doc = parseYaml(readFileSync(join(c22, file), 'utf8'));
+  } catch (e) {
+    die(`022/${file} mal formado: ${e.message}`);
+  }
+  const m = doc.info?.['x-sdd-metadata'];
+  if (!metaOk(m)) die(`022/${file}: x-sdd-metadata inválido`);
+  onlyApproved(`022/${file}`, m);
+  const own = doc.info['x-sdd-error-catalog'] ?? die(`022/${file}: falta info.x-sdd-error-catalog`);
+  for (const [code, entry] of Object.entries(own.errors ?? {})) {
+    if (!CODE_SHAPE.test(code)) die(`código de error con forma inválida: ${code}`);
+    const norm = { ...entry, type: entry.type ?? `urn:argos:error:${code}`, detailTemplate: entry.detailTemplate ?? entry.detail, requirementRef: entry.requirementRef ?? (m.traceability ?? []).join(', ') };
+    if (!Number.isInteger(norm.status) || typeof norm.title !== 'string' || typeof norm.detailTemplate !== 'string' || typeof norm.requirementRef !== 'string' || norm.requirementRef === '') die(`${code}: se exige status entero, title, detailTemplate y requirementRef`);
+    add(code, { type: norm.type, status: norm.status, title: norm.title, invariantRef: norm.requirementRef.split(',')[0].trim(), detailTemplate: norm.detailTemplate, requirementRef: norm.requirementRef }, `${c22}/${file}`);
+  }
+}
+// 023: errors/error-catalog.json (lista APPROVED/LOCKED).
+const cat23 = readJson(join(c23, 'errors/error-catalog.json'));
+if (!metaOk(cat23['x-sdd-metadata'])) die('023/errors/error-catalog.json: x-sdd-metadata inválido (se exige version semver, status y traceability no vacía)');
+onlyApproved('023/errors/error-catalog.json', cat23['x-sdd-metadata']);
+if (!Array.isArray(cat23.errors) || cat23.errors.length === 0) die('023/errors/error-catalog.json: "errors" debe ser una lista no vacía');
+let own23 = 0;
+for (const entry of cat23.errors) {
+  if (typeof entry.code !== 'string' || !CODE_SHAPE.test(entry.code)) die(`023: código de error con forma inválida: ${String(entry.code)}`);
+  if (!Number.isInteger(entry.http_status) || typeof entry.title !== 'string' || entry.title === '' || typeof entry.detailTemplate !== 'string' || entry.detailTemplate === '') die(`${entry.code}: se exige http_status entero, title y detailTemplate no vacíos`);
+  if (!Array.isArray(entry.traceability) || entry.traceability.length === 0) die(`${entry.code}: traceability vacía`);
+  add(entry.code, normalizeEntry(entry), `${c23}/errors/error-catalog.json`);
+  own23 += 1;
+}
+mkdirSync(join(stage, 'errors'), { recursive: true });
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: '0.2.0', status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
+
+// Esquemas: solo los de la 004 (ProblemDetails/common); la 023 no define esquemas JSON propios. Máquinas: ninguna.
+mkdirSync(join(stage, 'schemas'), { recursive: true });
+cpSync(join(c4, 'schemas'), join(stage, 'schemas'), { recursive: true });
+mkdirSync(join(stage, 'state-machines'), { recursive: true });
+
+// OpenAPI: auth-registration 0.4.0.
+mkdirSync(join(stage, 'openapi'), { recursive: true });
+const FILE = 'openapi/auth-registration-0.1.0.openapi.yaml';
+const raw = readFileSync(join(c23, FILE), 'utf8');
+if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${FILE}: sin x-sdd-metadata ni traceability`);
+let api;
+try {
+  api = parseYaml(raw);
+} catch (e) {
+  die(`${FILE} mal formado: ${e.message}`);
+}
+const meta = api.info?.['x-sdd-metadata'];
+if (!metaOk(meta)) die(`${FILE}: x-sdd-metadata inválido`);
+onlyApproved(FILE, meta);
+if (api.info.version !== meta.version) die(`${FILE}: info.version (${api.info.version}) difiere de x-sdd-metadata.version (${meta.version})`);
+const opIds = new Set();
+let errorResponses = 0;
+for (const [route, item] of Object.entries(api.paths ?? {})) {
+  for (const [method, op] of Object.entries(item)) {
+    if (typeof op !== 'object' || op === null || Array.isArray(op) || !op.responses) continue;
+    if (op.operationId) {
+      if (opIds.has(op.operationId)) die(`operationId duplicado: ${op.operationId}`);
+      opIds.add(op.operationId);
+    }
+    for (const [status, resp] of Object.entries(op.responses)) {
+      if (!/^[45]\d\d$/.test(status)) continue;
+      errorResponses += 1;
+      const description = String(resp.description ?? '');
+      const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
+      if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description)) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
+      for (const code of cited) if (!(code in union)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..023`);
+    }
+  }
+}
+const refTargets = (node, out) => {
+  if (Array.isArray(node)) node.forEach((n) => refTargets(n, out));
+  else if (node !== null && typeof node === 'object') {
+    if (typeof node.$ref === 'string' && node.$ref.startsWith(SCHEMA_BASE)) out.add(node.$ref.slice(SCHEMA_BASE.length));
+    for (const v of Object.values(node)) refTargets(v, out);
+  }
+};
+const targets = new Set();
+refTargets(api, targets);
+for (const target of targets) {
+  const [name, pointer = ''] = target.split('#');
+  let cur = readJson(join(c4, 'schemas', name));
+  for (const seg of pointer.split('/').filter(Boolean)) cur = cur?.[seg];
+  if (cur === undefined) die(`$ref no resoluble ${SCHEMA_BASE}${target}`);
+}
+const merged = { ...api, info: { title: 'Argos API - contratos de la feature 023 (auth-registration)', version: meta.version, 'x-sdd-metadata': { version: meta.version, status: meta.status, traceability: meta.traceability } } };
+delete merged['x-sdd-derived'];
+merged.components.parameters ??= {};
+merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'header', required: true, description: 'Marca anti-CSRF común a todas las features.', schema: { type: 'string', const: '1' } };
+writeFileSync(join(stage, 'openapi/feature-023.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
+console.log(`[SDD Contract Compiler] Catálogos fusionados 004..022: ${Object.keys(union).length - own23} + ${own23} (023) = ${Object.keys(union).length} códigos; ${errorResponses} respuestas de error del OpenAPI 023 validadas`);
+JS
+  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v45 (feature 023)..."
+  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/v45"
+  if [[ -n "$(git diff --stat -- src/generated/api 2>/dev/null)" ]]; then
+    echo "[ERROR] La compilación de la 023 modificó src/generated/api (INV-ARCH-003)" >&2
+    exit 1
+  fi
+  echo "[SDD Contract Compiler] git diff --stat -- src/generated/api vacío: OK"
+  exit 0
+fi
+
+
 CODEGEN_ARGS=( --contracts "$CONTRACTS_DIR")
 if [[ -n "$OUT_DIR" ]]; then
   CODEGEN_ARGS+=(--out "$OUT_DIR")
@@ -2210,14 +2427,14 @@ fi
 TARGET_DIR="${OUT_DIR:-src/generated}"
 KEEP_DIR="$(mktemp -d)"
 trap 'rm -rf "$KEEP_DIR"' EXIT
-for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44; do
+for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45; do
   if [[ -d "$TARGET_DIR/$foreign" ]]; then
     mv "$TARGET_DIR/$foreign" "$KEEP_DIR/$foreign"
   fi
 done
 restore_foreign() {
   mkdir -p "$TARGET_DIR"
-  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44; do
+  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45; do
     if [[ -d "$KEEP_DIR/$foreign" ]]; then
       rm -rf "${TARGET_DIR:?}/$foreign"
       mv "$KEEP_DIR/$foreign" "$TARGET_DIR/$foreign"
