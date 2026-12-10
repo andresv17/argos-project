@@ -5276,3 +5276,11 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 
 ## 2026-12-10 keymaker — revocar sesiones restringidas al vencer la clave temporal con Google (orden de Neo, BAJA trinity)
 - `CompleteGoogleLoginUseCase.login`: si `retireExpiredTemporaryPassword` limpio la marca, `sessions.revokeOthersByTokenHash(userId, hash(sesion Google), now)` en la misma transaccion. Prueba (d) en t3579 (4); falla sin el cambio (mutado y revertido). Gates etapa 1 verdes; sin push.
+
+## 2026-12-10 keymaker — T3600 diagnóstico Bloque D (GH #165)
+- research.md §Bloque D: (a) ubicación y claves de Parámetros (Escena, Asistente, Sugerencias, Vet), (b) «Texto base» = 6 textarea no contraíbles + patrones AccordionBlock/ParamGroup/details, (c) panel Sugerencias sin conteo; foto operadores sin contar (tope 512 KiB servidor); cleanup sin rol en UI, (d) nomenclatura y Bogotá visibles, NO VERIFICADO ausente, (e) 7 riesgos. Sin código ni [x].
+
+## 2026-12-10 keymaker — Bloque D: T3608 verificación, vaciado solo SUPER_ADMIN, inventario T3607
+- T3608 sin cambio: modelos VERIFICADOS por Neo (ai-parameters-view.ts:111-112), «NO VERIFICADO» solo en comentarios; ya fijado por t3271 (:149) y t3313 (:173).
+- Vaciado: SuggestionsPanel recibe `self` (AdminPortal) y monta SuggestionsCleanup solo con canSeeAdministrators (SUPER_ADMIN; sin rol = oculto); 2 pruebas nuevas en t3313 (bcc01db). Servidor intacto.
+- Inventario T3607 en research.md (12 hallazgos visibles, 6537586); sin tocar plantillas ni [x]. Gates etapa 1 verdes.

@@ -5149,3 +5149,8 @@
 - 2026-12-10 oracle: revalidacion 7e91e43 CUMPLE / c07e4ae CUMPLE CON HALLAZGO (1 BAJA, 1 INFO); gates etapa 1 verdes; detalle en log-oracle.
 - 2026-12-10 morpheus: Neo decide A, BAJA revocar sesiones restringidas (keymaker ya), summary como nota; T3579 [x] tras validar BAJA.
 - 2026-12-10 keymaker: login con Google que limpia la marca de clave temporal vencida revoca las sesiones restringidas previas (t3579 (d)); gates etapa 1 verdes; sin push.
+- 2026-12-10 oracle: revalidacion corta bb27d98 CUMPLE (0 hallazgos; tsc 0, t3579 4/4, oraculos 1168/0, traz 023 CUMPLE)
+- 2026-12-10 keymaker: T3600 diagnóstico Bloque D escrito en research.md (sin código, sin [x]); 2 decisiones para Neo (alcance Bogotá, rótulo pending_cap).
+- 2026-12-10 sati: T3601 prototipo Parámetros en claude/prototipos-023-parametros/ (axe 0, sin overflow, 48 px); pendiente de firma de Neo, sin [x].
+- 2026-12-10 architect: error-catalog-0.2.2.json DRAFT (4 plantillas «hora local» via textOverrides, amenda 0.2.1); sin firma ni commit.
+- 2026-12-10 keymaker: Bloque D: T3608 sin cambio (modelos verificados, ya con prueba); vaciado de bandeja solo SUPER_ADMIN (bcc01db); inventario T3607 en research.md (6537586); gates etapa 1 verdes; sin push.
