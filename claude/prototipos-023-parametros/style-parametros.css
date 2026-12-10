@@ -82,3 +82,30 @@ textarea{min-height:9rem;resize:vertical;line-height:1.5}
 .chk{display:flex;align-items:flex-start;gap:.5rem}.chk input{width:1.5rem;height:1.5rem;flex:none;margin:.75rem .25rem .75rem 0;accent-color:var(--primary)}.chk label{display:flex;align-items:center;min-height:48px;font-weight:600}
 .reset .status{margin-top:.75rem}
 .absent{border:2px dashed var(--field);border-radius:.75rem;padding:1rem;background:#fff}
+
+/* Iteración 3 (T3614): seis tarjetas contraíbles con secciones estándar */
+.rolebar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.75rem}
+.rolebar .btn{width:auto;min-width:48px}
+.rolebar .btn[aria-pressed=true]{background:var(--primary);color:#fff}
+.nav{gap:.5rem;margin:.75rem 0}.nav .btn{width:auto}
+.nav a{min-height:48px}
+.cards+.cards{margin-top:1rem}
+.card-h{font-size:1.125rem}
+.card-btn{border:0;padding:.5rem 0;background:transparent;border-radius:.5rem}
+.card-btn .ct{display:block;font-size:1.25rem;color:var(--primary)}
+.card-btn .cs{display:block;font-weight:400}
+.card-p{margin-top:.5rem;display:grid;gap:0}
+.card-p[hidden]{display:none}
+.sec{border-top:2px solid var(--hair);padding:1rem 0;display:grid;gap:.75rem;min-width:0}
+.sec-t{display:flex;align-items:center;gap:.5rem;font-size:1rem;font-weight:700;color:var(--primary)}
+.num{flex:none;display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--primary);color:#fff;font-size:.875rem;font-variant-numeric:tabular-nums}
+.na{border:2px dashed var(--field);border-radius:.75rem;padding:.75rem;background:var(--info-bg);font-size:.875rem;color:var(--ink)}
+.sec .param{border-top:1px solid var(--hair);padding:.75rem 0}.sec .param:first-of-type{border-top:0;padding-top:0}
+.param h5,.confirm h5{font-size:1rem;font-weight:600;color:var(--ink);margin:0}
+.chip.adj{background:var(--ok-bg);color:var(--ok-ink);border-color:#A7F3D0;font-weight:600}
+.trail{border-top:2px solid var(--hair);padding-top:1rem}
+.op h6{margin:0;font-size:1rem;color:var(--ink)}
+.op .wide{grid-column:1/-1;display:grid;gap:.5rem}
+.min-w-0{min-width:0}
+[hidden]{display:none!important}
+.btn[aria-pressed=true]{}

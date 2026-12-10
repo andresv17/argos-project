@@ -648,3 +648,7 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-10 — Sati: T3601 iteración 2 con decisiones de Neo (pendiente de firma de Neo)
 - Reescrito claude/prototipos-023-parametros/parametros.html (+ CSS y 3 capturas): «00:00, hora local» sin Bogotá, rótulo «Sugerencias pendientes por persona», valores por defecto reales del código (no inventados), reset de cuota de Asistente y Sugerencias (confirmación con casilla, alcance, estado, éxito) separado del vaciado, que muestra vistas SUPER_ADMIN y ADMIN (sin botón).
 - Corregido: Escena es cupo mensual de plataforma 80 y 5 por persona/período (antes inventado «por día»). axe-core 0, 0 overflow-x a 320/1024/1280. Sin tocar src/, tests/, contratos; sin commit ni [x].
+
+## 2026-12-10 — Sati: T3614 prototipo iteración 3, Parámetros en seis tarjetas contraíbles (pendiente de firma de Neo)
+- Reescrito claude/prototipos-023-parametros/parametros.html (+ CSS ampliado y 3 capturas): pares Escena | Asistente usuario y Sugerencias | Veterinario, más Cuentas estadísticas y Parámetros generales. Las cuatro tarjetas de uso llevan las mismas 8 secciones en el mismo orden («no aplica» donde corresponde); vista «Ver como» super administrador/administrador oculta reinicio y limpieza de bandeja.
+- Defaults reales del código (modelo gemini-3.1-flash-lite, USD 5, alerta 80 %, tarifas 250 000/1 500 000, vet 5 al día y 10 por enlace). axe-core 0, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280; disclosure con Enter y Espacio. Sin tocar src/, tests/, contratos; sin commit ni [x].
