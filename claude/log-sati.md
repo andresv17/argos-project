@@ -635,3 +635,16 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Reescrito claude/prototipos-023-usuarios/usuarios.html y style-usuarios.css (recompilado) y 4 capturas (320/1024/1280 + baja-errores-320). Filtro solo Activos/Inactivos/Todos, sin «Pendiente»; paginación por cursor («Cargar más») y conteo al final; sin edad.
 - Baja: step-up de reverificación (paso 1), `reason` enum cerrado (ABUSE, DUPLICATE_ACCOUNT, OWNER_REQUEST, LEGAL_REQUEST, OTHER), `confirmUsername` exacto + casilla `confirm`, error 409 HOUSEHOLD/PETS tras enviar. Revocar sesiones y desbloquear separados; historial de 10 aceptados incluido.
 - axe-core 0 violaciones, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280; flujo probado con Playwright. Sin tocar src/, tests/, specs ni contratos; sin commit; T3571 sin [x].
+
+## 2026-12-10 — Sati: prototipo Cambio obligatorio de clave temporal (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-auth/: cambio-clave-temporal.html, style-clave.css (complemento de style-fecha.css) y captura-cambio-clave-320/1024/1280.png. Estados: interactivo, 422 debil, 422 igual a la temporal, 401 vencida, error de red, exito; sin clave actual, sin edad ni fecha.
+- axe-core 0 violaciones, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280; flujo de exito probado con Playwright.
+- Sin tocar src/, tests/, specs ni contratos; sin commit; sin [x]; sin Logos.
+
+## 2026-12-10 — Sati: T3601 prototipo Parámetros y Sugerencias en /admin (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-parametros/: parametros.html, style-parametros.css y captura-parametros-320/1024/1280.png. Tarjeta estándar (vigente/por defecto) para Escena y Asistente IA, texto base con disclosure aria-expanded, panel Sugerencias (estado, conteo, vaciado SUPER_ADMIN con frase), foto de operadores en 4 estados.
+- axe-core 0 violaciones (WCAG 2.2 AA), 0 overflow-x y 0 objetivos < 48 px a 320/1024/1280; disclosure probado con Enter y Espacio. Sin tocar src/, tests/ ni contratos; sin commit; T3601 sin [x].
+
+## 2026-12-10 — Sati: T3601 iteración 2 con decisiones de Neo (pendiente de firma de Neo)
+- Reescrito claude/prototipos-023-parametros/parametros.html (+ CSS y 3 capturas): «00:00, hora local» sin Bogotá, rótulo «Sugerencias pendientes por persona», valores por defecto reales del código (no inventados), reset de cuota de Asistente y Sugerencias (confirmación con casilla, alcance, estado, éxito) separado del vaciado, que muestra vistas SUPER_ADMIN y ADMIN (sin botón).
+- Corregido: Escena es cupo mensual de plataforma 80 y 5 por persona/período (antes inventado «por día»). axe-core 0, 0 overflow-x a 320/1024/1280. Sin tocar src/, tests/, contratos; sin commit ni [x].
