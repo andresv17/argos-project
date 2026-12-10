@@ -5154,3 +5154,15 @@
 - 2026-12-10 sati: T3601 prototipo Parámetros en claude/prototipos-023-parametros/ (axe 0, sin overflow, 48 px); pendiente de firma de Neo, sin [x].
 - 2026-12-10 architect: error-catalog-0.2.2.json DRAFT (4 plantillas «hora local» via textOverrides, amenda 0.2.1); sin firma ni commit.
 - 2026-12-10 keymaker: Bloque D: T3608 sin cambio (modelos verificados, ya con prueba); vaciado de bandeja solo SUPER_ADMIN (bcc01db); inventario T3607 en research.md (6537586); gates etapa 1 verdes; sin push.
+- 2026-12-10 sati: T3601 iteración 2 (valores reales del código, resets de cuota T3603/T3604 separados del vaciado, sin Bogotá); axe 0; pendiente de firma de Neo, sin [x].
+- 2026-12-10 oracle: revalidacion corta bcc01db/6537586 CUMPLE, 0 hallazgos; gates etapa 1 verdes (ver log-oracle).
+- 2026-12-10 morpheus: Neo redefine Parametros (6 tarjetas, reset solo admins, vet 10 por enlace, Sugerencias config a Parametros). Pausado, pendiente confirmacion.
+- 2026-12-10 morpheus: Neo confirma reset admins global SUPER_ADMIN, vet 10 por vida de enlace (default ajustable), bandeja en Parametros.
+- 2026-12-10 architect: admin-parameters 1.15.0 DRAFT + bloque-d-replanificacion.md (A-F de Neo); tasks.md sin tocar; sin firma ni commit.
+2026-12-10 | architect | D23-25 y REQ-ADM23-009..013 en spec; data-model y bloque-d-replanificacion §5 actualizados; sin commit, tasks.md intacto
+- 2026-12-10 [architect] tasks.md 023: T3613-T3619 añadidas para mapear REQ-ADM23-009..013; traceability 023 CUMPLE, [x]=22 sin cambio.
+- 2026-12-10 [architect] error-catalog-0.2.3.json DRAFT (+ERR-VET-LINK-CAP-REACHED) y tareas T3828/T3829 añadidas; README anotado; sin firma ni commit; traceability 023 exit 0.
+2026-12-10 | Sati | T3614 prototipo iteración 3 Parámetros en seis tarjetas (claude/prototipos-023-parametros/); axe 0, sin overflow a 320/1024/1280; pendiente de Neo.
+- 2026-12-10 Sati: T3614 prototipo Parámetros iteración 4 con rótulos literales de Neo (axe 0, sin overflow a 320/1024/1280); pendiente de firma de Neo.
+- 2026-12-10 sati: prototipo Parametros reaplicado al ADN Superdesign (ADN-superdesign.md, CSS nuevo); axe 0, overflow 0 a 320/1024/1280; sin commit.
+- 2026-12-10 morpheus: recordatorio fotos por defecto Sugerencias (public/suggestions) para implementacion; prototipo sin etiqueta AJUSTABLE.

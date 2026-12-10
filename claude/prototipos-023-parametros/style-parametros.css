@@ -61,8 +61,6 @@ section{min-width:0}
 /* Valores: mosaicos «Valor vigente / Por defecto» de ParametersPanel (slate-50, borde slate-200, rounded-2xl) */
 .chip{display:inline-flex;align-items:center;min-height:32px;padding:.25rem .75rem;border-radius:1rem;background:var(--slate-50);border:1px solid var(--slate-200);font-size:.875rem;color:var(--muted)}
 .chip b{font-weight:600;margin-left:.25rem;color:var(--text);font-variant-numeric:tabular-nums}
-.chip.adj{background:var(--emerald-100);color:var(--emerald-700);border-color:var(--emerald-100);font-weight:600;border-radius:9999px}
-.chip.adj b{color:var(--emerald-700)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;min-width:0}
 label.f{display:block;font-size:.875rem;font-weight:600;color:var(--midnight)}
 /* Campos: FIELD de AbsenceParameterEditor (h-12, borde slate-500, rounded-xl, texto base) */

@@ -5292,3 +5292,41 @@
 ## 2026-12-10 — Morpheus: commit 90-architect/sati: admin-governance 0.4.0 DRAFT, retiro age_years_at_exit, prototipo T3571 (usuarios.html). Pendiente Neo: firmas; research.md menciona age_years_at_exit (T3573).
 
 ## 2026-12-10 — Morpheus: directiva Neo: a)-e) aprobadas; T3571 firmada [x] por Neo en disco (verificado). Ordena: architect inlinea GovernanceStepUpGrant en admin-governance 0.4.0 (sin $ref a 015) y limpia research.md/T3573 (age_years_at_exit). Firmas admin-governance 0.4.0 y T3572 retenidas.
+
+## 2026-12-10 — Morpheus: commit GovernanceStepUpGrant inline + research.md limpio + T3571 [x] (Neo). compile-contracts --feature 023 exit 0 sin cambios en src/generated. Pendiente firmas admin-governance 0.4.0 y T3572.
+
+## 2026-12-10 — Morpheus: NEO firma admin-governance 0.4.0 y admin-users 0.1.0 (T3572 [x]). Commit firma. compile 023 exit 0. Despacho keymaker Bloque C (T3573..T3580, T3586, T3809).
+
+## 2026-12-10 — Morpheus: keymaker Bloque C: commits 4a6fe9f (datos T3573,T3574,T3586,T3809) y bcef8a0 (API+UI T3575-3578,T3580; T3579 parcial). Bloqueantes: T3579 cambio forzado sin contrato; admin-users 0.1.1 (userRef, indicador bloqueada); removed_at vs deleted_at; roles; PG no verificado. Despacho oracle + trinity + rama (validación) y architect (0.1.1 DRAFT).
+
+## 2026-12-10 — Morpheus: llegan architect (admin-users 0.1.1 DRAFT + decisiones D-1 ADMIN=OPERATOR, D-2 cambio forzado, D-3 firma) y trinity T3582 (0 CRIT/ALTA, 1 MEDIA password-reset sin step-up ni limitador, 3 BAJA, 3 INFO). Pendiente oracle y rama. Fixes se despachan en lote tras ellos.
+
+## 2026-12-10 — Morpheus: consolidado auditorias Bloque C: oracle (4a6fe9f CUMPLE c/h; bcef8a0 CUMPLE c/h: ALTA T3579 cambio forzado, MEDIA contrato 0.1.1, MEDIA roles, MEDIA cuotas tests), trinity (MEDIA-1 password-reset sin step-up/limitador), rama (ALTA documental deleted_at->removed_at; MEDIA copias 14d; MEDIA username dato personal). Despacho keymaker (limitadores + tests cuotas + log purga) y architect (removed_at). Decisiones para Neo en paquete Logos tras ambos.
+
+## 2026-12-10 — Morpheus: cierre de ronda de auditorias Bloque C. oracle revalidacion d914ef7 y 828ab84 CUMPLE (MEDIA-4 resuelta; 0 CRIT/ALTA/MEDIA). trinity MEDIA-1 y B-1 cerradas; abiertos step-up password-reset y BAJA rotacion IP. Pendientes para Neo: ALTA-1 T3579 cambio forzado, firma admin-users 0.1.1 (+D-1 ADMIN=OPERATOR), step-up password-reset, copias 14d y username dato personal en 10, rotacion IP. Escalo por Logos.
+
+## 2026-12-10 — Morpheus: NEO aprueba 5 puntos y firma admin-users 0.1.1 (commit). Despacho architect (auth must_change_password DRAFT, admin-governance 0.4.1 reset_password DRAFT, nota D-1 en spec) y keymaker (locked + Politica 10).
+
+## 2026-12-10 — Morpheus: NEO firma T3825 (auth 0.5.0), T3826 (governance 0.4.1), T3827 (admin-users 0.1.2). Commit firma. Despacho keymaker: T3579 + step-up reset_password en adminResetUserPassword.
+
+## 2026-12-10 — Morpheus: NEO aprueba prototipo cambio obligatorio (1b14579), copy 2a-d, TTL constante 24h, reset solo raiz, compilador modo reemplaza (auth 0.5.0, governance 0.4.1, admin-users 0.1.2), PG pendiente para ventana HUM. T3579 queda en REVIEW hasta pantalla web. Despacho keymaker.
+
+## 2026-12-10 — Morpheus: data-model con columnas de clave temporal (commit). Todas las auditorias del Bloque C recibidas. Pendiente Neo: Politica clave temporal, D23-10 uso unico (codigo vs spec), BAJA-2 trinity (Google+clave vencida), copy Tipi, PG 0060 y recorrido HUM, firma T3579.
+
+## 2026-12-10 — Morpheus: NEO decide: 1) Politica frase clave temporal 24h y cambio obligatorio; 2b) enmienda D23-10 a valida hasta cambio o 24h (architect); 3) corregir ahora BAJA Google+clave vencida (keymaker); 4) acepta Tipi; 5) HUM pendientes. Despacho keymaker (1+3) y architect (2b).
+
+## 2026-12-10 — Morpheus: NEO decide: 1) A mantener cuenta solo-Google tras vencer; 2) BAJA revocar sesiones restringidas previas -> keymaker ya; 3) summary admin-users como nota de terminologia (sin 0.1.3); 4) T3579 [x] tras BAJA validada; 5) HUM PG 0060 y visual. Despacho keymaker BAJA (revocar sesiones restringidas) + Bloque D T3600/T3601 tras validar.
+
+## 2026-12-10 — Morpheus: NEO marca T3579 [x]; Bloque C CERRADO. Bloque D arranca: despacho keymaker T3600 y sati T3601 en paralelo.
+
+## 2026-12-10 — Morpheus: NEO decide 1-7 Bloque D: copy 00:00 hora local; vaciado SUPER_ADMIN en prototipo + ocultar a no-SUPER; valores reales desde src; reset de cuota en esta iteracion; Bogota fuera de texto visible + error-catalog 0.2.2 DRAFT autorizado; pending_cap por persona; T3600 [x]. Despacho sati (iteracion T3601), architect (error-catalog 0.2.2 DRAFT), keymaker (T3608 y ocultar vaciado).
+
+## 2026-12-10 — Morpheus: NEO firma error-catalog 0.2.2 (textOverrides), T3601 prototipo; [x] T3601, T3608; dudas a-d resueltas (reset solo OWNER y SUPER_ADMIN; global no). Despacho keymaker: textOverrides + T3603-T3607, T3609, T3610.
+
+## 2026-12-10 — Morpheus: NEO detiene avances (orden). Agente keymaker Bloque D (a0e3bf05) detenido con TaskStop. Sin Logos. Pendiente: lo que Neo quiere agregar.
+
+## 2026-12-10 — Morpheus: NEO redefine estructura de Parametros (SC-* producto, pausado, sin implementar). 6 tarjetas contraibles en pares: Escena | Asistente usuario; Sugerencias | Asistente veterinario; Cuentas estadisticas y visitas; Parametros generales. Secciones estandar. A) Sugerencias pendientes por persona. B) Consultas globales por periodo (nuevo en asistente usuario, reemplaza consultas por dia de toda la plataforma). C) Reinicio de cuota de administradores: solo cuentas admin, SUPER_ADMIN; reinicia la cuota de todos los superadmin; usuarios siguen en gestion de usuarios. Contradice decision previa (solo OWNER por persona). D) Veterinario: 5 al dia y tope total de 10 por enlace (nueva logica). E) Sugerencias: parametros de cabecera, foto de cabecera, modelo, textos y fotos de operadores, limpieza de bandeja se mueven a Parametros; la pestana Sugerencias queda solo para gestionar las recibidas. F) Solo reubicacion. Pendiente confirmar antes de re-iterar sati y replanear T3603-T3610.
+
+## 2026-12-10 — NEO confirma: 1) reset de cuota de administradores reinicia a todos los SUPER_ADMIN a la vez, reemplaza reinicio por persona; 2) tope de 10 por enlace es de vida del enlace; 3) limpieza de bandeja en Parametros con regla SUPER_ADMIN. D: 5 al dia y 10 por enlace son defaults ajustables.
+
+## 2026-12-10 — NEO recuerda: fotos por defecto de Sugerencias ya listas: public/suggestions/ (header.jpeg cabecera; mara, mota, munchies, pancho = operadores) y FotosSugerencias/ (EquipoCompleto y Equipo<Nombre>). Deben quedar como defaults en la implementacion de cabecera y operadores; no mostrar en capturas. Quitar etiqueta AJUSTABLE de los campos del prototipo.
