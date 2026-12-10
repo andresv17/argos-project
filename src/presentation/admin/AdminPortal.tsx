@@ -157,7 +157,7 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
     case 'perfiles':
       return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
     case 'sugerencias':
-      return <SuggestionsPanel onSessionLost={onSessionLost} />;
+      return <SuggestionsPanel onSessionLost={onSessionLost} self={self} />;
     case 'legal':
       return <LegalReferencePanel />;
     case 'acerca-de':

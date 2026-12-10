@@ -177,3 +177,15 @@ describe('«Modelo de embeddings» vive en el bloque Modelo de Sugerencias (orde
   });
 });
 
+
+describe('T3604 (023) vaciado de la bandeja solo para SUPER_ADMIN', () => {
+  const selfOf = (role: 'SUPER_ADMIN' | 'OPERATOR' | 'SUPPORT') => ({ delegateId: 'd1', role, isRoot: false });
+  it('SUPER_ADMIN ve «Vaciar la bandeja»', () => {
+    expect(renderToStaticMarkup(h(SuggestionsPanel, { onSessionLost: noop, self: selfOf('SUPER_ADMIN') }))).toContain('Vaciar la bandeja');
+  });
+  it('un ADMIN (OPERATOR), SUPPORT o rol desconocido NO ven el botón de vaciado', () => {
+    for (const self of [selfOf('OPERATOR'), selfOf('SUPPORT'), null]) {
+      expect(renderToStaticMarkup(h(SuggestionsPanel, { onSessionLost: noop, self }))).not.toContain('Vaciar la bandeja');
+    }
+  });
+});
