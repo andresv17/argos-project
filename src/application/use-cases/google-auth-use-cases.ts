@@ -39,7 +39,7 @@ import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { verifyCurrentPassword } from './account-use-cases.ts';
 import { recordAudit } from './audit-support.ts';
 import { INITIAL_ACCOUNT_STATUS, isAccountActive, type AccountStatus } from '../../domain/account/account-status.ts';
-import { startSession, type AccountStatusResult, type AuthenticatedSession } from './auth-use-cases.ts';
+import { isTemporaryPasswordExpired, startSession, type AccountStatusResult, type AuthenticatedSession } from './auth-use-cases.ts';
 import { googleFailed, googleLinkConflict } from './google-errors.ts';
 import { mapUsernameViolation } from './username-violation.ts';
 import { EmailInUseError } from '../../domain/auth/email-in-use.ts';
@@ -145,6 +145,16 @@ async function authMethodsFor(repositories: RepositorySet, account: UserAccount)
   return authMethodsOf(account.passwordHash, (await repositories.authIdentities.listByUser(account.id)).length);
 }
 
+/** 023 (T3579): cuenta con marca de clave temporal vencida = clave local retirada (centinela) y marca limpia; sin marca vencida devuelve la cuenta intacta. */
+async function retireExpiredTemporaryPassword(repositories: RepositorySet, account: UserAccount, now: string): Promise<UserAccount> {
+  if (account.mustChangePassword !== true || !isTemporaryPasswordExpired(account.temporaryPasswordIssuedAt ?? null, now)) return account;
+  const { mustChangePassword: _mark, temporaryPasswordIssuedAt: _issuedAt, ...rest } = account;
+  const retired: UserAccount = { ...rest, passwordHash: NO_PASSWORD_SENTINEL };
+  await repositories.users.update(retired);
+  await repositories.users.setTemporaryPasswordState(account.id, null);
+  return retired;
+}
+
 /** @implements REQ-SSO8-001, REQ-SSO8-004, ADR-008-03 */
 export class StartGoogleLoginUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -237,7 +247,9 @@ export class CompleteGoogleLoginUseCase {
       if (account === null) throw googleFailed();
       // 009 (REQ-APR9-002, EDGE-009-005, EDGE-009-038): solo una cuenta ACTIVE recibe sesión; PENDING y REJECTED no crean fila de sesión ni cookie (el estado se muestra tras Google verificado).
       if (!isAccountActive(account.accountStatus)) return { kind: 'ACCOUNT_STATUS', accountStatus: account.accountStatus as Exclude<AccountStatus, 'ACTIVE'> };
-      return { kind: 'SESSION', ...(await startSession(this.deps, repositories, account, now, await authMethodsFor(repositories, account))) };
+      // 023 (T3579): la clave temporal vencida (24 h) no bloquea el acceso con Google. Se retira la clave local (centinela: el login local con ella sigue dando 401) y se limpia la marca, para que la sesion no quede restringida por una clave ya muerta.
+      const sessionAccount = await retireExpiredTemporaryPassword(repositories, account, now);
+      return { kind: 'SESSION', ...(await startSession(this.deps, repositories, sessionAccount, now, await authMethodsFor(repositories, sessionAccount))) };
     }
     // 023 (D23-20, REQ-AUT23-009): el correo de Google ya no se «reclama» ni se libera: si ya es de otra cuenta, el paso de elegir usuario responde 409 ERR-AUTH23-EMAIL-IN-USE sin cambiar nada.
     const issued = issueOneTimeToken(google.entropy, now);
