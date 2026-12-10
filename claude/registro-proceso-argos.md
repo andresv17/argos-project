@@ -5140,3 +5140,9 @@
 - 2026-12-10 keymaker: pantalla cambio de clave temporal (T3579 UI) y compilador 023 en modo REEMPLAZA (v45 regenerado); gates etapa 1 verdes; T3579 sigue REVIEW; sin push.
 - 2026-12-10 oracle: validados c5f022d/7b94724/0b9e1c3 (T3579 pantalla + compilador REEMPLAZA): CUMPLE, 0 CRIT/ALTA/MEDIA, 3 BAJA; gates etapa 1 verdes.
 - 2026-12-10 keymaker: BAJA de oracle sobre compile-contracts.sh (4xx /admin/ exige descripcion); gates etapa 1 verdes; sin push.
+- 2026-12-10 /trinity: auditoria seguridad T3579 (05f0e76, 7b94724): 0 CRIT/ALTA/MEDIA, 3 BAJA, 3 INFO; Semgrep 0; no bloquea cierre Bloque C.
+- 2026-12-10 rama: Bloque C datos clave temporal (05f0e76/7b94724): sin CRIT/ALTA; MEDIA documental (data-model.md sin must_change_password ni temporary_password_issued_at; Política sin clave temporal); clave nunca en claro, borrado y migración PG 0060 PASS; sin cambios en src/tests/specs.
+- 2026-12-10 architect: data-model.md documenta must_change_password/temporary_password_issued_at (H-RAMA-T3579-01); D23-10 «un solo uso» queda como discrepancia para Neo.
+- 2026-12-10 morpheus: Neo decide 1-5 Bloque C; keymaker (Politica + vencimiento Google) y architect (D23-10 2b).
+- 2026-12-10 architect: D23-10 enmendada en spec.md y tasks.md T3579 (clave temporal válida hasta cambio o 24 h); traceability 023 exit 0.
+- 2026-12-10 keymaker: Politica con caducidad de clave temporal (7e91e43) y fix Google con clave temporal vencida (ver log); gates etapa 1 verdes; sin push.
