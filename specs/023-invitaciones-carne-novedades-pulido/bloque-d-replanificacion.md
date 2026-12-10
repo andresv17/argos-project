@@ -38,3 +38,12 @@ Autor: /architect, 2026-12-10. Decisiones A-F de Neo (Nivel 2, producto). Sin fi
 Resumen: 9 nuevas, 3 retiradas (T3605, T3606, T3609), 2 reemplazadas/divididas (T3603, T3604), 3 retargeteadas (T3610-T3612).
 IDs: T3613-T3619 (libres, sin colisión con Bloque E T3620+) y T3828-T3829 (libres tras T3827).
 Orden de gate: T3829 firma antes de T3619/T3617; `test:gate` completo solo en el cierre final (CLAUDE.md §7).
+
+## 5. Decisiones CERRADAS por Neo (2026-12-10) — aplicadas a spec.md y data-model.md por `/architect`
+- Spec: creada D23-25 (a-e) y REQ-ADM23-009..013; ajustadas D23-09, D23-11, D23-18 y REQ-ADM23-001..006 y 008. data-model.md: sección «Parámetros rediseñado». T3613 queda cumplida en spec y data-model; solo falta research.md (opcional) y su marca, que decide Morpheus (no se tocó tasks.md).
+- Cerrado, sin más preguntas: el asistente de usuario tiene Período; la clave `ai.global_daily_cap` se migra y retira (la nota de «decisión de Neo» del borrador 1.15.0 queda resuelta: se retira); veterinario 5 al día y 10 por enlace, cuentan las rechazadas; reinicio de administradores global a todos los `SUPER_ADMIN`.
+- Pendiente de Neo/keymaker solo: valores exactos del enum de período (copiar los de Escena).
+
+### Tareas que quedan y orden (contra tasks.md, sin cambiarlo)
+1. T3613 [ARCH] (hecha en spec/data-model; falta research.md y marca) → 2. T3828 [CONTRACT] (error-catalog 0.2.3 + enmienda compartida; revisar admin-parameters 1.15.0 y quitar su nota de «retiro por decidir») → 3. T3829 [CONTRACT] firma de Neo → 4. T3614 [DESIGN] prototipo iteración 3 (puede ir en paralelo a T3828/T3829) → 5. T3619 [IMPL] migraciones → 6. T3615, T3616, T3617 [IMPL] (en paralelo entre sí) → 7. T3618 [IMPL] UI de seis tarjetas y reubicación de Sugerencias (dep: T3614-T3617) → 8. T3610, T3611, T3612 (pruebas, revisión de seguridad, cierre) con los retargets de la sección 4.
+Retiradas: T3605, T3606, T3609. Reemplazada: T3603 (por T3617). Dividida: T3604 (T3617 y T3618). Sin cambio: T3600-T3602, T3607, T3608.
