@@ -1,0 +1,4 @@
+T2722 gates etapa 1 bloque A (2026-12-03)
+vitest dirigido (t2711 t2712 t2714 t2715 t2716 t2717 t2718 t2719 t2721 t2709 t2705 t2312 t2352 t2626 t1538 t1810 t1831 t851 t853 t857 t1262 t875): 24 archivos, 253 pruebas; 1 fallo inicial (t2709 idempotencia: drift de cabecera DRAFT->APPROVED en generated/v42) corregido regenerando con el script; t2709 5/5 verde.
+Presentacion completa (tests/unit/presentation + tests/integration/presentation): 179 archivos verdes tras ajustes; escena/integracion/seguridad dirigidos verdes.
+npx tsc --noEmit: EXIT 0 | verify-oracles: CUMPLE (954 archivos, 0 debiles) | verify-traceability --feature 020: CUMPLE | test:gate: NO ejecutado (regla de etapa).

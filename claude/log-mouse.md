@@ -182,3 +182,122 @@
 - Traza: verify-traceability --feature 017 CUMPLE (54/54 1:1, pureza 0). Historias US-A..H con tareas, 0 huérfanas; 72 tareas con GH y Linked PR; 0 [x]; 0 APPROVED/LOCKED.
 - H-M017-01 (MENOR): AD-17-04 y AD-17-06 solo por rango en tasks.md:44-45; AD-17-03 solo como «02/03» en tasks.md:57.
 - Veredicto: BLOCKED (corrección menor por /architect). Acta claude/mouse-017-T2304-2026-11-30.md.
+
+### 2026-12-02 — Gate estructural 018 (T2592)
+- CC-M018-01: gate único de 018 sobre paquete DRAFT. Solo lectura de specs/; escritura en claude/ (acta y bus).
+- Traza: 0 historias huérfanas; 68 tareas únicas T2500..T2597; 68/68 con Linked PR; 0 [x]; sin colisiones con 001..017.
+- H-M018-01 (ALTA): verify-traceability --feature 018 RC=2 (contracts/ ausente; 018 no soportada en script:57 y :181). No corregido.
+- H-M018-02 (MEDIA): feature-012-limits.ts existe (src/domain/platform/); spec:30, spec:69 y T2517 lo dan por inexistente. T2584 sin gate traceability; T2587 sin enumerar.
+- Veredicto: BLOCKED. Acta claude/mouse-018-estructural-2026-12-02.md.
+- Revalidación 07:27: D-2 y D-10 resueltos; sigue BLOCKED (D-1 ALTA; D-3/D-4 MEDIA).
+
+### 2026-12-02 — Revalidación acotada 018 (D-1, D-3, D-4)
+- CC-M018-02: revalidación acotada sobre paquete DRAFT. Solo lectura de specs/.
+- verify-traceability --feature 018: RC=0 (contracts/ opcional, Neo opción A). T2584 incluye el gate; T2587 enumera los 4 gates de §7.1.
+- 68 tareas [ ], 0 [x], 0 APPROVED/LOCKED; Q18-01..06 RESUELTAS; ADR-018-07/08 y deuda ClamAV coherentes con T2512/T2516/T2517/T2594.
+- Veredicto: PASS. Acta claude/mouse-018-revalidacion-2026-12-02.md.
+
+### 2026-12-02 — Gate estructural 019 (T2601, única pasada)
+- CC-M019-01: gate único de 019 sobre specs/019-rediseno-visual-2/ (spec, plan, tasks). Solo lectura de specs/; sin [x], sin commit, sin tests, sin logos.*.
+- Traza: 31 IDs en spec, 29 referenciados en tasks; 0 huérfanos en tasks; 57 tareas T2600..T2692 con [GH:#29], Linked PR y formato conforme; 0 [x]; 0 APPROVED/LOCKED.
+- H-M019-01 (MEDIA): EDGE-019-003 (spec.md:71) y EDGE-019-004 (spec.md:72) sin tarea que los cite. H-M019-02 (MEDIA doc): rangos de bloque B/C/D erróneos en tasks.md:14-16, plan.md:28 y resumen tasks.md:100 (T2631, T2655, T2671 no existen).
+- Veredicto: BLOCKED (corrección por /architect). verify-traceability --feature 019 no ejecutado (T2604 pendiente).
+
+### 2026-12-02 — Revalidación acotada 019 (T2601, única)
+- CC-M019-02: revalidación acotada de los 4 puntos sobre specs/019-rediseno-visual-2/ (spec, plan, tasks). Solo lectura; sin tests, gates, commits ni [x].
+- Punto 1: EDGE-019-004 en tasks.md:48, :93; EDGE-019-003 en tasks.md:92. PASS.
+- Punto 2: rangos B T2620..T2628, C T2640..T2653, D T2660..T2669 coinciden con IDs reales (tasks.md:14-16, plan.md:28, resumen tasks.md:100). PASS.
+- Punto 3: Q19-01..06 RESUELTAS en spec.md:76-81; coherentes con plan.md:20 (AD-19-05), :24 (AD-19-09), :40 (R19-03) y tasks.md:26-28, 36-37, 94. PASS.
+- Punto 4: T2605 (tasks.md:36) y T2606 (tasks.md:37) sin dependencia de zip externo. PASS. Veredicto: PASS.
+
+## 2026-12-04 — Compuerta estructural única Feature 021 (CC-M021-01)
+- Alcance: spec.md, plan.md, tasks.md, contracts/ (4 JSON DRAFT 0.1.0). Solo lectura; sin tests, sin edición de contratos, sin [x], sin APPROVED/LOCKED.
+- H-M021-01 (BLOQUEANTE, trazabilidad): REQ-SAN21-002 sin ninguna tarea que lo cite (huérfano formal).
+- H-M021-02 (BLOQUEANTE, trazabilidad): T2910 [ARCH] cita solo AD-21-07; no lleva REQ/NFR/INV.
+- H-M021-03 (BLOQUEANTE, plantilla): spec.md no tiene la sección obligatoria «Success Criteria» de .specify/templates/spec-template.md (020 sí la trae, con Trazabilidad).
+- H-M021-04 (BLOQUEANTE, consistencia): respuestas Neo Q21-01..07/09/10 declaradas «aplicadas» en spec, pero tasks T2915/T2970/T2980 y contratos (R2 machine, change_note care-time-display, README) siguen condicionales o «firma pendiente».
+- H-M021-05 (Nivel 2, Q21-08): sin [GH:#N] (CLAUDE.md §6); Issues [021] #137-#150 fuera del inbox. Decisión de Neo, no de /architect.
+- Observaciones no bloqueantes: contrato stored-media sin cobertura de REQ-FOT21-001/002 en traceability; suma de storageErrorCauses no forzable en JSON Schema; machine JSON no es JSON Schema (closed-object N/A); compile/verify --feature 021 pendientes de T2910 (esperado).
+- Verificado OK: 74 tareas T2909..T3004 sin duplicados ni huecos no previstos; 0 [x]; cada tarea con Dep/Agente/Linked PR; deps existentes sin forward deps; REQ/INV/NFR de spec cubiertos salvo SAN21-002; 4 contratos DRAFT bien formados; rutas extends existentes; ERR-* reutilizados existen en 004/020.
+- Veredicto: BLOCKED (Requires Architect adjustment). Sin edición de archivos de spec/contratos.
+
+## 2026-12-04 — Re-validación ÚNICA Feature 021 (CC-M021-02, segunda y última)
+- Alcance: spec.md, plan.md, tasks.md, research.md, data-model.md, quickstart.md (sin contracts/, retirado a propósito). Solo lectura; sin tests, sin [x], sin APPROVED/LOCKED, sin edición de specs.
+- Hallazgos previos H-M021-01..04 (REQ-SAN21-002, T2910 con REQ/NFR/SC, Success Criteria presente, respuestas Q21 coherentes): CERRADOS en disco. H-M021-05 (sin [GH:#N]) queda como decisión pendiente de Neo, no bloqueo estructural. Nota: no existen etiquetas «B-01..B-04» en este log; se mapea a H-M021-01..05.
+- Trazabilidad 1:1: 62 IDs en spec, 0 en tasks sin definir; todo REQ/EDGE/SC/NFR/INV de spec citado en tasks; sin prefijos fuera de T2910 (CUI21, CAD21, FOT21, SAN21, DEU21, VER21, NFR/EDGE/SC/INV-021). Solo sin cita: SAN21-001/003 (retirados a nota N-21-01, D-E 2), IDs de otras features (INV-020-005, INV-HOUSE-003) y formas cortas de cabecera.
+- Tareas: 51 `[ ]`, 0 `[x]`; Dep/Agente/Linked PR en las 51; 0 dependencias hacia adelante; 0 Dep a retirados; 0 citas de retirados.
+- H-M021-06 (BLOQUEANTE, encabezado de retirados): el rango T2909..T3004 tiene 96 números, 51 definidos y 45 huecos; el encabezado de tasks.md:5 declara 23. Quedan 22 huecos sin declarar: T2917..T2919, T2928..T2929, T2941..T2949, T2964..T2969, T2978..T2979.
+- H-M021-07 (MENOR): el gate de bloque se reejecuta en /oracle (T2962) con «los cuatro gates»; es auditoría según CLAUDE.md §7.4, pero la spec no lo aclara.
+- H-M021-08 (MENOR, precedente 020): spec.md no usa «User Scenarios & Testing» ni sección «Requirements»; igual que 020.
+- Bloques D y E: sin gate de código, con GOV + HUM de firma; coherentes con AD-21-11 y CLAUDE.md §7. Verdict: conforme.
+- Veredicto: BLOCKED (corrección por /architect: declarar los 22 huecos o explicar la regla del rango).
+
+## 2026-12-04 — PASS final /mouse (021)
+- Re-validación única tras corrección de encabezado de tasks.md (22 IDs no asignados declarados). Veredicto: PASS. Sin nueva ronda.
+
+## 2026-12-04 — Revalidación estructural ÚNICA del delta 021-bis (T3007, CC-M021-03)
+- Alcance: spec.md (sección delta), tasks.md (delta T3005..T3089), plan.md (sin revisar en detalle), contracts/ terms-acceptance (3 archivos DRAFT). Solo lectura; sin tests, sin [x], sin APPROVED/LOCKED, sin edición de specs.
+- Trazabilidad: REQ-UXM21/PER21/ADM21/PRF21/REG21/CIC21/BUG21, EDGE-021-015..021, INV-021-004..006, NFR-021-006/007 y SC-021-009..014 citados en tasks delta; 0 huérfanos; 0 IDs citados sin definir (NFR-021-002/003 y REQ-VER21-001 viven en la parte original de spec.md).
+- Tareas: 85 (T3005..T3089) sin huecos ni duplicados; 0 [x] en el delta (los [x] de T2909/T2911..T2915 son firmas Nivel 2 de 8f7a6e2); 85/85 con Dep, Agente, Linked PR y [GH:#N]; bloques G..M con rangos que coinciden con el Mapa; encabezado de retirados sin cambios (git diff 2eb7dcd: solo inserciones en tasks.md).
+- Contrato terms-acceptance: JSON parsea; YAML parsea; status DRAFT; objetos cerrados (additionalProperties false) en RegisterUserWithTermsInput y GoogleChooseUsernameWithTermsInput; $ref internos resuelven; catálogo con ERR-REG21-TERMS-REQUIRED.
+- D-1 (MENOR, formato): etiqueta [DESIGN] en T3010, T3027, T3053 no figura en la línea «Format» de tasks.md (GOV|HUM|ARCH|LOCAL|IMPL|TEST|AUDIT).
+- D-2 (MENOR, dependencias): T3000 Dep no incluye T3020, T3036, T3047, T3052, T3067, T3080, T3086 aunque T3087 declara que T3000/T3001 no inician hasta firmar G..M.
+- O-1 (observación): DD-21-03, DD-21-12 y DD-21-13 sin cita en tasks.md (no pertenecen al conjunto 1:1 del encargo).
+- O-2 (observación): tasks.md:3 sigue diciendo «Rango de IDs: T2909..T3004» sin mencionar el delta.
+- Veredicto: BLOCKED (corrección de texto por /architect, D-1 y D-2). Sin nueva ronda según §7.3 si la corrección es solo texto.
+
+## 2026-12-04 — Compuerta estructural del delta 021-quinquies (Bloques P y Q, T3153..T3171)
+- Alcance: spec.md (sección DELTA 021-quinquies, líneas 381-395, y encabezados de deltas previos), tasks.md (Bloques P/Q, Mapa delta, cabecera), admin-notifications-annex.md, assignments-read-annex.md, plan.md (solo búsqueda de cobertura), contracts 004/002 (solo existencia de operationId). Solo lectura: sin tests, sin [x], sin APPROVED/LOCKED, sin edición de specs, sin tocar logos.json.
+- H-M021q-01 (ALTA, identidad): US-021-N duplicada en spec.md:295 («Foto de perfil sin recorte») y spec.md:327 («Perfil propio del administrador»). La fila de trazabilidad spec.md:394 mapea REQ-ADM21-015 a «US-021-N/O», ambiguo; annex §3 también. Corrección: un ID único para la campaña (p. ej. US-021-P) y reasignar la fila.
+- H-M021q-02 (ALTA, consistencia spec/plan/tasks): NFR-021-005 (spec.md:136) y AD-21-07 (plan.md:6, :27) fijan «cero contratos nuevos», y la cabecera de tasks.md:3 dice «Contratos: ninguno». El delta NFR-021-010 (spec.md:390), T3155 y T3169 crean/modifican contratos. El delta no enmienda NFR-021-005 ni el plan. Precedente: admin-profile y terms-acceptance ya son DRAFT en contracts/ (deriva previa, no bloqueante por sí sola).
+- H-M021q-03 (ALTA, cobertura de plan): plan.md no menciona admin_notification_reads, migraciones 0051/0055, REQ-ADM21-015 ni el delta quinquies (0 coincidencias). La capacidad nueva no tiene blueprint técnico (prueba: grep de plan.md = 0).
+- H-M021q-04 (MEDIA, plantilla de tareas): tag [CONTRACT] en T3155 y T3169 (y T3111 de O) no figura en la línea «Format» (tasks.md:11: GOV|HUM|ARCH|LOCAL|IMPL|TEST|AUDIT|DESIGN).
+- H-M021q-05 (MEDIA, plantilla de spec): el delta quinquies no tiene las secciones que traen los deltas previos (User Stories del delta, Success Criteria del delta, Trazabilidad del delta, Strategic gates). SC-021-018 solo aparece en línea (spec.md:390, :394); no tiene entrada en una sección de Success Criteria.
+- H-M021q-06 (MEDIA, mapa GH): el Mapa GH→bloque del delta (tasks.md:121-131) no lista los bloques N, I-bis, O, P ni Q; P/Q usan [GH:#139]/[GH:#148] sin fila de mapa.
+- Verificado OK: T3153..T3171 completos (19 IDs, sin huecos ni duplicados); 0 [x] en P/Q; Dep de P/Q apuntan a tareas existentes (T3005, T3130, T3133, T3087 y T3000/T3001 existen) y sin dependencias hacia adelante; Agente y Linked PR en las 19; REQ-ADM21-015, REQ-PRF21-011, INV-021-014, EDGE-021-033/034/035, EDGE-021-021, NFR-021-010 y SC-021-018 citados en tareas y definidos en spec; REQ-ADM15-002 definido en 015; numeración PG 0051 / SQLite 0055 sin colisión con 0050/0054 (T3133) ni 0048/0049/0052/0053; 004 y 002 contienen listPetAssignments (operationId presente en ambos).
+- Observaciones (no bloqueantes): DD-21-27 solo vive en el anexo (correcto por diseño); tasks.md:3 sigue con «Rango de IDs: T2909..T3004» y el encabezado «D-F: #137..#150 no se asocian a 021» contradice el delta; las líneas de tarea de P/Q suman 217 (cifra de cabecera coincide).
+- Veredicto: BLOCKED (Requires Architect adjustment). Defectos a resolver: H-M021q-01, -02, -03 (ALTA); -04, -05, -06 (MEDIA). Según §7.3 de CLAUDE.md, la revalidación sería una sola ronda corta tras corregir.
+
+## 2026-12-04 — Revalidación corta ÚNICA del delta 021-quinquies (CC-M021-04)
+- Alcance: H-M021q-01, -03, -04, -05, -06 sobre spec.md, plan.md, tasks.md, admin-notifications-annex.md y assignments-read-annex.md. Solo lectura; sin tests, sin [x], sin APPROVED/LOCKED, sin tocar contracts/ ni logos.*.
+- H-M021q-01 CERRADO: US-021-N solo en spec.md:295 (Bloque N); Perfil propio del administrador pasa a US-021-I-bis (spec.md:327); US-021-P (spec.md:389) y US-021-Q (spec.md:397) con filas de trazabilidad inequívocas (spec.md:409-410). Sin «N/O» residual en annex.
+- H-M021q-03 CERRADO: plan.md:99 sección «DELTA 021-quinquies» con resumen (P/Q), AD-21-22..24, constitution check, riesgos y compuertas; cubre admin_notification_reads, 0051/0055 y REQ-ADM21-015.
+- H-M021q-04 CERRADO: tasks.md:11 Format incluye [CONTRACT].
+- H-M021q-05 CERRADO: spec.md delta con User Stories (:381-403), Success Criteria (:402) con SC-021-018 (:403), Trazabilidad (:407-410) y Strategic gates (:412).
+- H-M021q-06 CERRADO: Mapa GH→bloque (tasks.md:121-135) con N, I-bis, O, P y Q.
+- Observación no bloqueante: assignments-read-annex.md no cita US-021-Q ni REQ-PRF21-011 por ID (la trazabilidad vive en spec.md:398-410). Observación previa: tasks.md:3 sigue con «Contratos: ninguno» (dentro de H-M021q-02).
+- H-M021q-02 (NFR-021-005 vs contratos nuevos): PENDIENTE DE NEO (Nivel 2), no defecto de /architect. Decisión en admin-notifications-annex.md §8.
+- Veredicto: PASS condicionado solo a la decisión de Neo sobre H-M021q-02. Acta en esta entrada. Sin commit, sin [x], sin logos.*.
+
+## 2026-12-07 — Compuerta estructural T3202 (Feature 022, revalidación única)
+- Alcance: spec.md, plan.md, tasks.md, data-model.md, research.md, quickstart.md, contracts/README.md. Solo lectura; sin tests, sin [x], sin APPROVED/LOCKED, sin commit. Informe: claude/mouse-022-T3202.md.
+- verify-traceability --feature 022: CUMPLE (91/91), pero no detecta VER22-001 (patrón solo REQ-VER22-NNN).
+- H-022-01 (ALTA, trazabilidad): VER22-001 citado en tasks.md:154,155,160,161 (T3400, T3401, T3406, T3407) y no definido en spec.md.
+- H-022-02 (MEDIA, contrato): contracts/README.md:6 y :8 declaran consentimiento sin ruta ni respuesta; T3261, T3269, T3300 lo exigen.
+- H-022-03..07 (MENOR): [GH:#28] en Bloque G diferido (tasks.md:143); EDGE-013..017 e INV-007..009 fuera de sección (spec.md:175, :206-207); US B/C/D/F/G sin Aceptación; campo Agente inconsistente (84 Dep-agente vs 5 Agente:), T3200 sin Dep/Agente; T3208 sin dependientes.
+- Veredicto: BLOCKED (Validation Required para /architect). Una revalidación corta tras corregir H-01/H-02 (cambia contrato).
+
+## 2026-12-07 — Revalidación corta T3202 (Feature 022, §7.3)
+- Alcance: D-01..D-07 de claude/mouse-022-T3202.md sobre HEAD 6a2b247 (spec.md, tasks.md, data-model.md, contracts/README.md). Solo lectura; sin tests, sin [x], sin APPROVED/LOCKED, sin commit.
+- verify-traceability --feature 022: CUMPLE (exit 0). VER22 no visible al gate; REQ-VER22-001 definido en spec.md:159 y citado en T3400/T3401/T3406/T3407 (resuelve).
+- D-01 ALTA, D-02 MEDIA y D-03..D-07 MENOR: CORREGIDOS, verificados en disco.
+- Sin defectos estructurales nuevos. Observación no bloqueante: spec.md:144 conserva [GH:#28] en US-022-G.
+- Pendientes (T3203, N-5, D22-15 jurídica, T3207, H-08) marcados como pendientes.
+- Veredicto: PASS. Informe claude/mouse-022-T3202-revalidacion.md.
+
+## 2026-12-09 — Compuerta estructural T3503 (Feature 023, una sola vez)
+- Alcance: spec.md, plan.md, tasks.md, data-model.md, contracts/README.md, contracts/openapi/*.yaml y error-catalog.json. Solo lectura; sin tests ni `test:gate`; sin `[x]`; sin commit.
+- Gates: verify-traceability --feature 023 CUMPLE (128/128); verify-oracles CUMPLE (0 débiles).
+- Trazabilidad 1:1: 118 IDs de spec en tasks, 0 huérfanos, 0 IDs citados sin definir. GH 10/10 presentes; K sin número inventado (sin GH).
+- H-023-01 (ALTA, contratos): 0 de 7 OpenAPI declaran additionalProperties (022 sí). Corregir en DRAFT.
+- H-023-02 (MEDIA/ALTA, regla 6): 54 tareas usan «Prueba local previa:» sin el literal «Prueba local:»; varias son solo punteros de dependencia.
+- H-023-03 (MEDIA, plantilla): spec sin «Alcance y no-alcance»; plan sin «Constitution Check» ni «Estrategia de pruebas» (presentes en 022).
+- Veredicto: BLOCKED (Requires Architect adjustment). Informe: specs/023-invitaciones-carne-novedades-pulido/mouse-validacion.md. Revalidación corta única tras corregir.
+
+## 2026-12-09 — Revalidación corta T3503 (Feature 023, §7.3, única)
+- Alcance: D-1, D-2, D-3 de specs/023-invitaciones-carne-novedades-pulido/mouse-validacion.md y no-regresión de trazabilidad/GH. Solo lectura; sin test:gate, sin [x], sin commit.
+- D-1 PASS: 7/7 YAML parsean; 20 objetos de esquema detectados, 20 con additionalProperties: false, 0 abiertos (el informe previo decía 22; anotado como observación no bloqueante).
+- D-2 PASS: 150 tareas; «Prueba local previa:» = 0; «Prueba local:» en 150/150; [x] = 0; Dep: en 149 (T3501 sin predecesora, intencional); IDs de Dep existentes.
+- D-3 PASS: spec.md:57 «Alcance y no-alcance»; plan.md:8 «Constitution Check», plan.md:39 «Estrategia de pruebas».
+- Gates: verify-traceability --feature 023 exit 0 (CUMPLE); verify-oracles exit 0 (CUMPLE, 0 débiles).
+- Veredicto: PASS. Acta en specs/023-invitaciones-carne-novedades-pulido/mouse-validacion.md (sección de revalidación).

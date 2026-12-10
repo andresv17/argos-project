@@ -94,3 +94,17 @@
 - CC: veredicto PASS CON CAMBIOS, 0 ALTA. MEDIA-1 (precondición SPA §8.2.3), MEDIA-2 (§8.3 completa, líneas verificadas) y MEDIA-3 (semántica de activeCount declarada en §1(c), §5.5 y change_notes) CERRADAS en texto; BAJA-1 y BAJA-2 cerradas; BAJA-3 abierta.
 - Hallazgos nuevos: MEDIA-4 (inventario §8.5 mal localizado: resolveShare está en shared-view-use-cases.ts:58, no en share-link-use-cases.ts:144 que es mayRevoke); MEDIA-5 (activeCount de la lista se calcula en ListShareLinksUseCase:136 sobre items, no en countActive); MEDIA-6 (MINOR frente a cambio semántico, regla SemVer de spec-system.md:17, decisión de Neo); BAJA-N1..N3 (bandera: lectura al arrancar, posición en §3.4, openapi preview; cota 300 s no forzada).
 - Bandera ARGOS_SHARE_PETS_CREATE_ENABLED: sin efecto en contratos de 005 (ni enum, ni openapi 3.5.0, ni deploy). Sin dependencias nuevas. Acta .specify/memory/audits/merovingian-012-T1691-r3-2026-11-28.md. Sin commit, sin [x], contratos intactos.
+
+## 2026-12-02 | Fase 0 Feature 018 (T2502, gate causa-efecto, solo lectura)
+- CC: analizados Terraform (secret_manager/variables/iam), workflows infraestructura y deploy, guardia de plan y validador de secretos. Sin plan, apply ni cambios en src/ o terraform/.
+- H: 11 riesgos (3 ALTA: variable sin default rompe todos los pasos TF; rotación silenciosa de cuota por Q18-06=B; cambio de dirección del count de origen; 4 ALTA operativa: orden de activación de origen). Herramientas: knip en ruta efímera de fnm.
+- Acta: claude/merovingian-018-fase0-2026-12-02.md. Gate: VALIDACIÓN REQUERIDA para Neo (R2, R4).
+- 2026-12-07 · 022 D22-01/02/03 causa-efecto (read-only): A/A/A recomendados; IAM aiplatform.user de proyecto ya en terraform/iam.tf:193 para argos-run; riesgo: listas cerradas de modelo/región son de escena. Sin cambios en specs/src/.specify.
+- 2026-12-07 | T3203 (/merovingian, Feature 022, solo lectura + acta nueva sin commit): precios oficiales Vertex leídos (Flash-Lite 3.1 global $0.25/$1.50 por 1M; 3.8 Flash promo a 2026-12-31). Acta: claude/merovingian-022-T3203-costo.md. Tope $5/mes: con cuotas D22-09 (500/día) se supera en techo; respeta ~175 consultas/día con Flash-Lite. Región us-central1 y permiso de embeddings NO confirmados.
+- Hallazgo: D22-02 A sí usa embeddings (F2); la petición decía que no. Solo sugerencias; coste marginal.
+- T3203 queda en REVIEW para Neo; no marcado [x]. Sin push, sin cambios en src/contratos.
+
+## 2026-12-07 | T3203 cita documental INV-022-010 (/merovingian, Feature 022, solo lectura + acta nueva sin commit)
+- CC: fuentes oficiales leídas 2026-12-07 (docs.cloud.google.com): ZDR (no entrenamiento «sin permiso previo», actualizada 2026-12-07), abuse-monitoring (90 días región/multirregión para modelos Google por exclusión; exención por Master Agreement), data-residency (us-central1 procesa en EE. UU.; reposo estable).
+- H: (d) contradicción entre página del modelo (solo global, us, eu) y ubicaciones (Iowa us-central1 con Flash-Lite); no resuelto. Caché y desactivación de abuso NO confirmados.
+- Acta: claude/merovingian-022-T3203-cita.md (redacción propuesta INV-022-010 solo con lo confirmado). Sin cambios en specs/src, sin commit, sin [x]. T3203 en REVIEW; /link validar us-central1 con prueba real si Neo lo pide.

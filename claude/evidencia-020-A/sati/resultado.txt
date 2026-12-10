@@ -1,0 +1,66 @@
+PASO|invitar lector READER 202; aceptar 200
+CAP|riel-mas-cerrado-320.png|320|Mis mascotas: riel con + cerrado|overflowX=0
+CAP|riel-mas-cerrado-640.png|640|Mis mascotas: riel con + cerrado|overflowX=0
+CAP|riel-mas-cerrado-1024.png|1024|Mis mascotas: riel con + cerrado|overflowX=0
+WCAG|Beta AppShell (barra)|ratio=13.17|texto=rgb(239, 232, 216)|fondo=rgb(29,33,45)|12px/600|AA
+PASO|1er clic: aria-expanded=true formulario=1
+CAP|riel-mas-abierto-320.png|320|Mis mascotas: + abierto|overflowX=0
+CAP|riel-mas-abierto-640.png|640|Mis mascotas: + abierto|overflowX=0
+CAP|riel-mas-abierto-1024.png|1024|Mis mascotas: + abierto|overflowX=0
+PASO|2do clic: aria-expanded=false formulario=0 foco en +=true (foco tras 1er clic=true)
+CAP|riel-mas-recerrado-320.png|320|Mis mascotas: + tras 2do clic (cerrado)|overflowX=0
+CAP|riel-mas-recerrado-640.png|640|Mis mascotas: + tras 2do clic (cerrado)|overflowX=0
+CAP|riel-mas-recerrado-1024.png|1024|Mis mascotas: + tras 2do clic (cerrado)|overflowX=0
+CAP|beta-appshell-320.png|320|AppShell con insignia Beta|overflowX=0
+CAP|beta-appshell-640.png|640|AppShell con insignia Beta|overflowX=0
+CAP|beta-appshell-1024.png|1024|AppShell con insignia Beta|overflowX=0
+PASO|beta aria-label=Plataforma en fase Beta role=img foco-tab=no interactivo
+PASO|aviso tras gestionar: ["","Ficha de Luna en Mis mascotas."]
+CAP|aviso-ficha-visible-320.png|320|Mis mascotas: aviso Ficha de Luna visible|overflowX=0
+CAP|aviso-ficha-visible-640.png|640|Mis mascotas: aviso Ficha de Luna visible|overflowX=0
+CAP|aviso-ficha-visible-1024.png|1024|Mis mascotas: aviso Ficha de Luna visible|overflowX=0
+WCAG|Aviso Ficha de X|ratio=9.23|texto=rgb(6, 78, 59)|fondo=rgb(236,253,245)|14px/400|AA
+PASO|aviso tras cambiar pestaña: [""]
+CAP|aviso-tras-cambiar-pestana-320.png|320|Mis mascotas > Álbum tras cambiar pestaña (aviso debe haber desaparecido)|overflowX=0
+CAP|aviso-tras-cambiar-pestana-640.png|640|Mis mascotas > Álbum tras cambiar pestaña (aviso debe haber desaparecido)|overflowX=0
+CAP|aviso-tras-cambiar-pestana-1024.png|1024|Mis mascotas > Álbum tras cambiar pestaña (aviso debe haber desaparecido)|overflowX=0
+CAP|tipis-burbuja-dueno-320.png|320|Tipis (titular): burbuja Dueño neutra|overflowX=0
+CAP|tipis-burbuja-dueno-640.png|640|Tipis (titular): burbuja Dueño neutra|overflowX=0
+CAP|tipis-burbuja-dueno-1024.png|1024|Tipis (titular): burbuja Dueño neutra|overflowX=0
+WCAG|Burbuja Dueño en Tipis|NO ENCONTRADO
+PASO|tabs=Resumen|Miembros|Mascotas|Compartir|Modo cuidador|Álbum|Escena
+CAP|escena-sin-mascotas-320.png|320|Tipis > Escena en hogar sin mascotas|overflowX=0
+CAP|escena-sin-mascotas-640.png|640|Tipis > Escena en hogar sin mascotas|overflowX=0
+CAP|escena-sin-mascotas-1024.png|1024|Tipis > Escena en hogar sin mascotas|overflowX=0
+PASO|escena sin mascotas: texto="Mi Tipi\nTodavía no hay imagen.\n\nAún no hay imagen.\n\nGeneraciones restantes del período: 5 de 5. Se renuevan el 1 de enero.\n\nTu disponibilidad\n\nTe quedan 5 de 5 generaciones este mes. Se renueva el 1 de enero de 2027.\n\nLímites de uso\nCrear imagen\n\nAgrega al menos una mascota a este Tipi antes de generar la escena.\n\nCrear la imagen de tu Tipi con inteligencia artificial\n\nPara dibujar tu Tipi y tus mascotas en pixel art, enviamos imágenes a un servicio de inteligencia artificial de terceros. Antes de continuar, lee esto.\n\n1. Qué se envía\n\nSe envía la foto de tu hogar, si la subiste y consentiste; el avatar de cada mascota de la que eres Propietario Legal, si consentiste; la imagen de la escena "
+PASO|boton «Crear imagen» disabled=true aria-disabled=null
+PASO|boton «Consentir y continuar» disabled=true aria-disabled=null
+PASO|boton «Ahora no» disabled=false aria-disabled=null
+PASO|boton «» disabled=false aria-disabled=null
+PASO|boton «Subir foto» disabled=true aria-disabled=null
+WCAG|Sugerencia fotos|ratio=10.58|texto=rgb(31, 61, 54)|fondo=rgb(235,248,201)|14px/400|AA
+WCAG|Motivo NO_PETS|ratio=14.63|texto=rgb(30, 41, 59)|fondo=rgb(255,255,255)|14px/400|AA
+WCAG|Boton generar deshabilitado (informativo, exento 1.4.3)|ratio=18.03|texto=rgb(255, 255, 255)|fondo=rgb(18,22,35)|14px/600|AA
+CAP|tipi-ajeno-reader-320.png|320|READER > Tipi ajeno: Luna (sin alertas)|overflowX=0
+CAP|tipi-ajeno-reader-640.png|640|READER > Tipi ajeno: Luna (sin alertas)|overflowX=0
+CAP|tipi-ajeno-reader-1024.png|1024|READER > Tipi ajeno: Luna (sin alertas)|overflowX=0
+PASO|READER: «Alertas:»=0; «Sin alertas»=0; «alertas activas»=0; «Todo al día»=0; «Estado de vacunación»=0; «Dueño»=2
+PASO|titular ficha Luna: «Dueño»=3; «Estado de vacunación»=1
+CAP|estado-vacunacion-titular-320.png|320|Mis mascotas: Estado de vacunación (titular)|overflowX=0
+CAP|estado-vacunacion-titular-640.png|640|Mis mascotas: Estado de vacunación (titular)|overflowX=0
+CAP|estado-vacunacion-titular-1024.png|1024|Mis mascotas: Estado de vacunación (titular)|overflowX=0
+CAP|tipis-reader-burbuja-dueno-320.png|320|READER > Tipis: burbuja Dueño|overflowX=0
+CAP|tipis-reader-burbuja-dueno-640.png|640|READER > Tipis: burbuja Dueño|overflowX=0
+CAP|tipis-reader-burbuja-dueno-1024.png|1024|READER > Tipis: burbuja Dueño|overflowX=0
+CAP|beta-admin-acceso-320.png|320|/admin acceso con Beta|overflowX=0
+CAP|beta-admin-acceso-640.png|640|/admin acceso con Beta|overflowX=0
+CAP|beta-admin-acceso-1024.png|1024|/admin acceso con Beta|overflowX=0
+CAP|beta-admin-portal-320.png|320|/admin portal con Beta|overflowX=0
+CAP|beta-admin-portal-640.png|640|/admin portal con Beta|overflowX=0
+CAP|beta-admin-portal-1024.png|1024|/admin portal con Beta|overflowX=0
+WCAG|Beta /admin (barra)|ratio=14.77|texto=rgb(239, 232, 216)|fondo=rgb(18,22,35)|12px/600|AA
+PASO|admin beta count=1 aria=Plataforma en fase Beta
+CAP|beta-login-320.png|320|/login con Beta|overflowX=0
+CAP|beta-login-640.png|640|/login con Beta|overflowX=0
+CAP|beta-login-1024.png|1024|/login con Beta|overflowX=0
+WCAG|Beta /login|ratio=1.14|texto=rgb(239, 232, 216)|fondo=rgb(250,247,244)|12px/600|FALLA AA

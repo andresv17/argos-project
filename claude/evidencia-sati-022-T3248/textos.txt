@@ -1,0 +1,878 @@
+### ana-mascotas-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Mascotas
+Mis mascotas
+Mis Manadas
+Buscar mascota
+Filtrar por especie
+Todos
+Perros
+Gatos
+Otros
+Con alertas sanitarias
+N
+Nube
+✓
+Nueva mascota
+N
+Perfil activo
+Sin Manada asignada
+Nube
+
+Perro · Mestiza · Macho · nació 01/05/2020
+
+Dueño: Ana
+Editar
+Transferir propiedad
+Eliminar
+Estado de vacunación
+
+0 alertas activas
+
+0 vencidas
+0 próximas
+0 al día
+
+Todo al día
+
+Edad
+
+6 años, 7 meses
+
+Último peso
+
+Sin peso
+
+Registro
+Compartir
+Propietarios
+Modo cuidador
+Álbum
+QR
+Peso
+Medidas
+Vacunas
+Desparasitación
+Consultas
+Salud
+Historial / archivos
+Registrar peso
+Fecha *
+/
+/
+Sin fecha elegida
+Peso (kg) *
+Notas
+Guardar
+
+Sin mediciones de peso.
+
+Registra el primer peso para ver la evolución.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### ana-manadas-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Volver a Mascotas
+Comunidad
+Manadas
+
+Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar.
+
+Crear una Manada
+Nombre de la nueva Manada *
+Mascotas para asignar (opcional)
+
+Solo aparecen las mascotas de las que eres titular o co-propietario. Podrás asignar más después.
+
+Nube
+Perro
+
+Ninguna mascota seleccionada.
+
+Crear Manada
+Casa Ana
+
+1 miembro activo · Creado el 07/12/2026
+
+Resumen
+Miembros
+Mascotas
+Compartir
+Modo cuidador
+Álbum
+Escena
+Miembros
+Casa Ana
+tu rol: Administrador (Propietario)
+1 miembro activo
+Eliminar Manada
+Miembros actuales (1)
+A
+Ana
+@ana.s3248
+Administrador
+Activo
+Propietario
+Invitaciones enviadas
+
+@beto.s3248 · Pendiente
+
+Enviada 2026-12-07 · vence 2026-12-14
+
+Cancelar
+Invitar a una persona
+Invitar por usuario o correo *
+
+Rol al unirse
+Administrador
+Cuidador
+Lector
+Solo puede consultar. No puede registrar ni editar nada.
+Invitar
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### ana-cuenta-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Volver a Mascotas
+Ajustes
+Configuración de cuenta
+Perfil
+
+Gestiona tus datos personales, preferencias de idioma y seguridad para mantener tu experiencia en Tipi siempre protegida.
+
+Datos personales y contacto
+Seguridad y sesión
+Preferencias
+Foto de perfil
+A
+Sin foto: se muestran tus iniciales.
+
+Solo tú ves esta foto. Sube una imagen y elige qué parte se ve en el círculo; al pulsar la foto se ve completa. Con «Eliminar foto» vuelven tus iniciales.
+
+Elegir una foto (JPEG, PNG o WebP)
+Datos de perfil
+
+Usuario: ana.s3248 (no editable)
+
+Nombre visible *
+Correo (opcional)
+Idioma
+Español
+Inglés
+Portugués
+Zona horaria
+Guardar cambios
+Teléfono de contacto
+
+Opcional. Elige tu país y escribe solo tu número, sin el código. Solo se muestra en la ficha QR de una mascota si lo marcas allí; no se muestra en ningún otro lugar.
+
+Teléfono (opcional)
+País o región
+▾
+Número, sin el código de país
+
+Ejemplo para Colombia: 300 1234567. Puedes pegar el número con espacios o guiones.
+
+Guardar
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### ana-acerca-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Volver a Mascotas
+Acerca de Tipi
+
+Aún no hay información publicada. Vuelve pronto.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### beto-solicitudes-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+1
+1 pendiente
+Gestionar Manadas
+0 Manadas
+0 Manadas
+Respaldo
+Acerca de
+1
+Volver a Mascotas
+Solicitudes
+
+Invitaciones y aprobaciones que esperan tu respuesta.
+
+Aprobaciones y solicitudes de propiedad
+
+Solicitudes para transferir o asignar propietarios
+
+No tienes aprobaciones ni solicitudes de propiedad pendientes.
+
+Ver mis mascotas
+Invitaciones de co-propiedad recibidas
+
+Invitaciones para compartir el cuidado
+
+No tienes invitaciones de co-propiedad pendientes.
+
+Ver mis mascotas
+Invitaciones de Manada recibidas
+
+Invitaciones para unirte a una Manada de otra persona
+
+Casa Ana · invita Ana (@ana.s3248)
+
+Aceptar
+Rechazar
+Reclamaciones y disputas
+
+Casos abiertos de microchips o propiedad
+
+No tienes reclamaciones ni disputas de microchip.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### beto-notificaciones-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+1
+1 pendiente
+Gestionar Manadas
+0 Manadas
+0 Manadas
+Respaldo
+Acerca de
+1
+Notificaciones
+Marcar todo como leído
+Pendientes de acción
+
+Se quitan cuando se resuelven.
+
+No leída.
+Te invitaron a una Manada.
+ahora
+Mascotas
+Mis mascotas
+Buscar mascota
+Filtrar por especie
+Todos
+Perros
+Gatos
+Otros
+Con alertas sanitarias
+B
+Bruma
+✓
+Nueva mascota
+B
+Perfil activo
+Sin Manada asignada
+Bruma
+
+Gato · Mestiza · Macho · nació 01/05/2020
+
+Dueño: Beto
+Editar
+Transferir propiedad
+Eliminar
+Estado de vacunación
+
+0 alertas activas
+
+0 vencidas
+0 próximas
+0 al día
+
+Todo al día
+
+Edad
+
+6 años, 7 meses
+
+Último peso
+
+Sin peso
+
+Registro
+Compartir
+Propietarios
+Modo cuidador
+Álbum
+QR
+Peso
+Medidas
+Vacunas
+Desparasitación
+Consultas
+Salud
+Historial / archivos
+Registrar peso
+Fecha *
+/
+/
+Sin fecha elegida
+Peso (kg) *
+Notas
+Guardar
+
+Sin mediciones de peso.
+
+Registra el primer peso para ver la evolución.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### beto-manadas-320 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Volver a Mascotas
+Comunidad
+Manadas
+
+Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar.
+
+Crear una Manada
+Nombre de la nueva Manada *
+Mascotas para asignar (opcional)
+
+Solo aparecen las mascotas de las que eres titular o co-propietario. Podrás asignar más después.
+
+Bruma
+Gato
+
+Ninguna mascota seleccionada.
+
+Crear Manada
+Casa Ana
+
+2 miembros activos · Creado el 07/12/2026
+
+Resumen
+Miembros
+Mascotas
+Compartir
+Modo cuidador
+Álbum
+Escena
+Miembros
+Casa Ana
+tu rol: Lector
+2 miembros activos
+Miembros actuales (2)
+A
+Ana
+@ana.s3248
+Administrador
+Activo
+Propietario
+B
+Beto
+@beto.s3248
+Lector
+Activo
+
+Solo puede consultar. No puede registrar ni editar nada.
+
+Abandonar Manada
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### registro-320 (desborde 0px)
+Iniciar sesión
+Crear cuenta
+Crear cuenta
+
+Comienza a trackear la salud de tus mascotas.
+
+Usuario (letras, números, . _ -) *
+Nombre visible *
+Correo (opcional)
+Contraseña (10 a 128, con mayúscula, número y símbolo) *
+Mostrar contraseña
+
+Escribe tu contraseña para ver su seguridad.
+
+Falta: 10 a 128 caracteres
+Falta: mayúscula
+Falta: número
+Falta: símbolo
+Confirmar contraseña *
+Mostrar contraseña
+Soy mayor de edad (18+) *
+Acepto los Términos y Condiciones y la Política de privacidad *
+
+Lee los Términos y Condiciones y la Política de privacidad.
+
+Registrarme
+
+¿Ya tienes cuenta? Inicia sesión
+
+Acceso rápido
+
+O crea tu cuenta con Google, sin contraseña.
+
+Continuar con Google
+Beta
+Privacidad
+Términos
+Acerca de
+
+v1.2.0
+
+### ana-mascotas-1024 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+1
+Ana
+Mascotas
+Mis mascotas
+Mis Manadas
+Buscar mascota
+Filtrar por especie
+Todos
+Perros
+Gatos
+Otros
+Con alertas sanitarias
+N
+Nube
+Perro · 6 años, 7 meses · Sin peso
+Alertas: 0 vencidas · 0 próximas
+Dueño: Ana
+Nueva mascota
+N
+Perfil activo
+Sin Manada asignada
+Nube
+
+Perro · Mestiza · Macho · nació 01/05/2020
+
+Dueño: Ana
+Editar
+Transferir propiedad
+Eliminar
+Estado de vacunación
+
+0 alertas activas
+
+0 vencidas
+0 próximas
+0 al día
+
+Todo al día
+
+Edad
+
+6 años, 7 meses
+
+Último peso
+
+Sin peso
+
+Registro
+Compartir
+Propietarios
+Modo cuidador
+Álbum
+QR
+Peso
+Medidas
+Vacunas
+Desparasitación
+Consultas
+Salud
+Historial / archivos
+Registrar peso
+Fecha *
+/
+/
+Sin fecha elegida
+Peso (kg) *
+Notas
+Guardar
+
+Sin mediciones de peso.
+
+Registra el primer peso para ver la evolución.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### ana-manadas-1024 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+1
+Ana
+Volver a Mascotas
+Comunidad
+Manadas
+
+Gestiona los espacios compartidos donde viven tus mascotas. Invita a cuidadores, administra permisos y coordina su bienestar.
+
+Crear una Manada
+Nombre de la nueva Manada *
+Mascotas para asignar (opcional)
+
+Solo aparecen las mascotas de las que eres titular o co-propietario. Podrás asignar más después.
+
+Nube
+Perro
+
+Ninguna mascota seleccionada.
+
+Crear Manada
+Casa Ana
+
+2 miembros activos · Creado el 07/12/2026
+
+Resumen
+Miembros
+Mascotas
+Compartir
+Modo cuidador
+Álbum
+Escena
+Miembros
+Casa Ana
+tu rol: Administrador (Propietario)
+2 miembros activos
+Eliminar Manada
+Miembros actuales (2)
+A
+Ana
+@ana.s3248
+Administrador
+Activo
+Propietario
+B
+Beto
+@beto.s3248
+Lector
+Activo
+
+Solo puede consultar. No puede registrar ni editar nada.
+
+Rol de Beto
+Administrador
+Cuidador
+Lector
+Transferir propiedad
+Retirar
+Invitaciones enviadas
+
+No hay invitaciones enviadas.
+
+Invitar a una persona
+Invitar por usuario o correo *
+
+Rol al unirse
+Administrador
+Cuidador
+Lector
+Solo puede consultar. No puede registrar ni editar nada.
+Invitar
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### ana-cuenta-1024 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+1
+Ana
+Volver a Mascotas
+Ajustes
+Configuración de cuenta
+Perfil
+
+Gestiona tus datos personales, preferencias de idioma y seguridad para mantener tu experiencia en Tipi siempre protegida.
+
+Datos personales y contacto
+Seguridad y sesión
+Preferencias
+Foto de perfil
+A
+Sin foto: se muestran tus iniciales.
+
+Solo tú ves esta foto. Sube una imagen y elige qué parte se ve en el círculo; al pulsar la foto se ve completa. Con «Eliminar foto» vuelven tus iniciales.
+
+Elegir una foto (JPEG, PNG o WebP)
+Datos de perfil
+
+Usuario: ana.s3248 (no editable)
+
+Nombre visible *
+Correo (opcional)
+Idioma
+Español
+Inglés
+Portugués
+Zona horaria
+Guardar cambios
+Teléfono de contacto
+
+Opcional. Elige tu país y escribe solo tu número, sin el código. Solo se muestra en la ficha QR de una mascota si lo marcas allí; no se muestra en ningún otro lugar.
+
+Teléfono (opcional)
+País o región
+▾
+Número, sin el código de país
+
+Ejemplo para Colombia: 300 1234567. Puedes pegar el número con espacios o guiones.
+
+Guardar
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### ana-acerca-1024 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+1
+Ana
+Volver a Mascotas
+Acerca de Tipi
+
+Aún no hay información publicada. Vuelve pronto.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### beto-solicitudes-1024 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Beto
+Volver a Mascotas
+Solicitudes
+
+No tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.
+
+Ver mis mascotas
+Aprobaciones y solicitudes de propiedad
+
+Solicitudes para transferir o asignar propietarios
+
+No tienes aprobaciones ni solicitudes de propiedad pendientes.
+
+Ver mis mascotas
+Invitaciones de co-propiedad recibidas
+
+Invitaciones para compartir el cuidado
+
+No tienes invitaciones de co-propiedad pendientes.
+
+Ver mis mascotas
+Invitaciones de Manada recibidas
+
+Invitaciones para unirte a una Manada de otra persona
+
+No tienes invitaciones de Manada pendientes.
+
+Ver mis Manadas
+Reclamaciones y disputas
+
+Casos abiertos de microchips o propiedad
+
+No tienes reclamaciones ni disputas de microchip.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0
+
+### beto-notificaciones-1024 (desborde 0px)
+Saltar al contenido
+Beta
+Mascotas
+Solicitudes
+Gestionar Manadas
+1 Manada
+1 Manada
+Respaldo
+Acerca de
+Notificaciones
+Actividad reciente
+Te invitaron a una Manada.
+ahora
+Beto
+Mascotas
+Mis mascotas
+Mis Manadas
+Buscar mascota
+Filtrar por especie
+Todos
+Perros
+Gatos
+Otros
+Con alertas sanitarias
+B
+Bruma
+Gato · 6 años, 7 meses · Sin peso
+Alertas: 0 vencidas · 0 próximas
+Dueño: Beto
+Nueva mascota
+B
+Perfil activo
+Sin Manada asignada
+Bruma
+
+Gato · Mestiza · Macho · nació 01/05/2020
+
+Dueño: Beto
+Editar
+Transferir propiedad
+Eliminar
+Estado de vacunación
+
+0 alertas activas
+
+0 vencidas
+0 próximas
+0 al día
+
+Todo al día
+
+Edad
+
+6 años, 7 meses
+
+Último peso
+
+Sin peso
+
+Registro
+Compartir
+Propietarios
+Modo cuidador
+Álbum
+QR
+Peso
+Medidas
+Vacunas
+Desparasitación
+Consultas
+Salud
+Historial / archivos
+Registrar peso
+Fecha *
+/
+/
+Sin fecha elegida
+Peso (kg) *
+Notas
+Guardar
+
+Sin mediciones de peso.
+
+Registra el primer peso para ver la evolución.
+
+Términos de uso
+Política de privacidad
+
+v1.2.0

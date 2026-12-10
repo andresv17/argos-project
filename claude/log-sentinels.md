@@ -48,3 +48,35 @@
 - Token malformado, de otra mascota, regenerado/desactivado, Host forjado, cabeceras anómalas, cuerpo hasta 2 MB y 429: 404/200/429 idénticos a la referencia. Sin fuga de token ni de datos.
 - H-T1678-01 (BAJO): /api/emergency/%2e%2e responde el 404 genérico de Fastify (sin no-store ni X-Robots-Tag; sale del prefijo). H-T1678-02 (BAJO): sin CSP en 404 de URL mal codificada (%, %zz).
 - Veredicto CUMPLE CON RESERVAS. Acta .specify/memory/audits/sentinels-012-T1678-2026-11-28.md. Sin commit, sin [x], sin push.
+- 2026-12-02 08:11 sentinels (018 Bloque B, misión Morpheus): arranque en solo lectura. Alcance: T2535, T2537, T2540, T2549, T2550, T2551, T2564, T2566 (Agente /sentinels dentro de B2/B3/B6/ZAP-k6). Fuera de alcance explícito y no ejecutado: T2544, T2545, T2561, T2565 (se reportan). Reglas: solo 127.0.0.1, sin prod activa, sin commit/push, sin tocar terraform/, .github/, tasks.md.
+- 2026-12-02 08:17 sentinels T2537/T2549/T2550/T2564/T2566/T2540: specs creadas en tests/security/sentinels-018-bloqueB-{idor,limites,uploads,superficie}.security.spec.ts. Servidor local 127.0.0.1:3199 (runner en scratchpad). Hallazgos vivos: XFF rotación esquiva límite registro con trustProxyHops=1 sin origin-verify; login sin límite por IP (60 intentos sin 429); 0.000000e+00/..0.000000 → 500. Lanzo ZAP baseline (docker, objetivo local).
+
+## 2026-12-02 08:20 — 018 Bloque B (misión Morpheus, solo local)
+- Specs nuevas (sin commit): tests/security/sentinels-018-bloqueB-{idor,limites,uploads,superficie}.security.spec.ts. Vitest 22 pruebas: 18 PASS, 4 FAIL = hallazgos H-018-B6-01 (login sin límite por IP, ALTA), H-018-B6-02 (XFF con trustProxyHops=1 en entrada directa, MEDIA), H-018-B3-01 (%2e/..%2f → 500, BAJA), H-018-B3-02 (originalName sin saneado de <>, BAJA).
+- Vivo local 127.0.0.1:3199 (runner en scratchpad, PID terminado, puerto libre): ZAP baseline PASS 65 / WARN 3 / FAIL 0; k6 60 VU ~55 s, p95 2,26 ms, 0 % fallos; sin punto de quiebre.
+- Gates: tsc RC 0; verify-traceability --feature 018 RC 0 CUMPLE; verify-oracles RC 1 por 7 oráculos débiles en t2538 y t2542 (no míos; owner /seraph y /trinity+/seraph).
+- No ejecutadas: T2544, T2545, T2561, T2565. Parciales: T2549 (sin recuperación/escenas), T2550 (sin multipart de disputas), T2566 (sin chunked ni requestTimeout).
+- Acta: claude/sentinels-018-bloqueB-2026-12-02.md. Sin cambios en src/, terraform/, .github/, tasks.md. Sin [x], sin commit, sin push.
+
+## 2026-12-02 — 018 Bloque B, auditoría PROFUNDA en local (misión Morpheus/Neo)
+- 13:31 Servidor aislado 127.0.0.1:3299 sobre `dist/` real; SQLite de scratchpad; usuario `dast-local-018` (ACTIVE solo en esa BD). PG: `argos_test` 127.0.0.1:55432, esquema temporal aislado.
+- ZAP activo (`zap-api-scan -a`, OpenAPI local, cookie inyectada por reemplazo): corrida 2 autenticada, FAIL 0, WARN 2 (BAJA CORP y Content-Type), PASS 122 con SQLi/XSS/CRLF/traversal/SSTI/cmd en PASS. Corrida 1 descartada: el escaneo llamó a logout. Evidencia en claude/evidencia-018-zap-activo/.
+- k6 (T2551): escenario ramping-arrival-rate hasta ~1 500 req/s (1 200 healthz + 300 pets auth), 2m30s, 0 fallos, 0 descartadas, p95 0,45 ms. Quiebre NO alcanzado. Evidencia en claude/evidencia-018-k6/.
+- T2544 (10 pruebas) y T2565 (4 pruebas PG+SQLite): tests/security/sentinels-018-bloqueB-{enlaces-un-uso,cuota-concurrencia}.security.spec.ts, 14/14 PASS. T2565 es puerto atómico (consume), no flujo generate completo. Recuperación de contraseña no existe en código.
+- T2566 en vivo: chunked 11 MiB sin Content-Length → 413 en 19 ms; cuerpo detenido sin cierre a 70 s (sin requestTimeout, app.ts:87); 4 cuerpos detenidos bloquean subidas legítimas (429). Nuevos H-018-B6-03 (MEDIA, media.routes.ts:74) y H-018-B6-04 (MEDIA, app.ts:87).
+- Gates: tsc RC 0; vitest bloque B 32 PASS / 4 FAIL (hallazgos reales, sin adaptar); verify-oracles RC 0 (0 débiles, 909 archivos); verify-traceability 018 RC 0 CUMPLE.
+- Acta: claude/sentinels-018-bloqueB-profundo-2026-12-02.md. Sin cambios en src/, terraform/, .github/, tasks.md. Sin [x], sin commit, sin push.
+
+## 2026-12-02 09:33 — 018 Bloque B, SEGUNDA PASADA (misión Morpheus, solo local)
+- 09:33 T2561 re-test (PG activo): 36/36 PASS en las suites sentinels-018-bloqueB-* originales; los 4 FAIL previos (login IP, XFF, %2e%2e, originalName) ya PASS tras B9. Evidencia claude/evidencia-018-segunda-pasada/t2561-retest-vitest.log.
+- 09:33 T2545 matriz IDs ajenos (tests/security/sentinels-018-bloqueB-matriz-ids.security.spec.ts): 84 sondas path/body/query. H-018-T2545-01 (BAJA): PUT /api/pets/{petId}/assignments/{householdId} da 403 ERR-ACC-FORBIDDEN para hogar ajeno e inexistente (assignment-use-cases.ts:69). Prueba roja, no adaptada; decisión /architect + Neo.
+- 09:33 T2550 multipart disputas (tests/security/sentinels-018-bloqueB-disputas-multipart.security.spec.ts): 10/10 PASS (firmas disfrazadas 6/6 → 422, tope por archivo 413, píxeles, separador, cupo usuario e IP).
+- 09:33 T2549 escenas (tests/security/sentinels-018-bloqueB-escenas-limite.security.spec.ts): 6/6 PASS. GENERATE 6/h por usuario compartido entre hogar y /me; re-login y XFF no reinician.
+- 09:33 T2551 k6 2 500 req/s pico en 127.0.0.1:3399 (k6-018-quiebre-2000.js): 0 fallos, 0 descartadas, 0 5xx; CPU servidor pico ≈44% de un núcleo. Quiebre NO alcanzado. Acta claude/sentinels-018-bloqueB-segunda-pasada-2026-12-02.md. Sin commit, sin push, sin [x].
+
+## 2026-12-02 — 018 Bloque B, TERCERA PASADA (misión Morpheus, solo local)
+- 14:44 Servidor propio 127.0.0.1:3599 (tsx, SQLite desechable en scratchpad, usuarios de prueba y mascotas solo en esa BD). Cookies leídas de ficheros 0600, nunca impresas.
+- 14:44-14:48 H-018-B6-04: cuerpo detenido en login → 408 y cierre a 64,7 s y 64,2 s (plazo 60 s + ≤5 s). Subida de medios detenida → cierre a 10,0 s por guarda de inactividad.
+- 14:43 H-018-B6-03: 4 cuerpos detenidos de A → 2 retenidas (corte a 10 s), 2 rechazadas 429. Legítima de B = 201 con las de A retenidas; legítima de A con cupo lleno = 429; tras el corte A = 201 y B = 201. Verificado.
+- Gates: tsc RC 0; vitest dirigido 19/19 (3 archivos); verify-oracles 0 débiles CUMPLE; verify-traceability 018 CUMPLE. Sin cambios en src/terraform/.github/specs/tasks.md. Sin commit, sin push, sin [x].
+- Acta: claude/sentinels-018-tercera-pasada-2026-12-02.md. Evidencia: claude/evidencia-018-tercera-pasada/.

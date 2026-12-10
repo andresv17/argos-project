@@ -1,0 +1,67 @@
+  OK    admin acceso@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    axe admin acceso@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    admin acceso@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    admin acceso@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    admin acceso@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    axe admin acceso@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    foco admin acceso: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin acceso: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    admin Solicitudes@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Solicitudes@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    admin Solicitudes@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Solicitudes@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Solicitudes@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Solicitudes@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    foco admin Solicitudes: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Solicitudes: animaciones infinitas activas=0 transiciones transform/all=2 (informativo)
+  OK    admin Parámetros@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Parámetros@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    admin Parámetros@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Parámetros@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Parámetros@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Parámetros@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco admin Parámetros: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Parámetros: animaciones infinitas activas=0 transiciones transform/all=10 (informativo)
+  OK    admin Visitas y QR@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Visitas y QR@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=27
+  OK    admin Visitas y QR@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Visitas y QR@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Visitas y QR@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Visitas y QR@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=27
+  OK    foco admin Visitas y QR: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Visitas y QR: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    admin Perfiles y roles@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Perfiles y roles@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    admin Perfiles y roles@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Perfiles y roles@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Perfiles y roles@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Perfiles y roles@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    foco admin Perfiles y roles: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Perfiles y roles: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    admin Sugerencias@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Sugerencias@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=23
+  OK    admin Sugerencias@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Sugerencias@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Sugerencias@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Sugerencias@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=23
+  OK    foco admin Sugerencias: 10 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Sugerencias: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    admin Términos y privacidad@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Términos y privacidad@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    admin Términos y privacidad@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Términos y privacidad@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Términos y privacidad@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Términos y privacidad@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    foco admin Términos y privacidad: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Términos y privacidad: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    admin Acerca de@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Acerca de@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    admin Acerca de@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Acerca de@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Acerca de@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe admin Acerca de@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=25
+  OK    foco admin Acerca de: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion admin Acerca de: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+## Resumen: pantallas=8 con_desborde=0 con_titulo_desbordado=0 con_recortes_no_ellipsis=4
+## Resumen: pantallas=8 axe_serias_criticas=0 axe_moderadas_menores=0 foco_sin_indicador=0 reduced_motion_infinitas=0
+ADMIN_RC=0

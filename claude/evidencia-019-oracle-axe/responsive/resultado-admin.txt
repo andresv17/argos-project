@@ -1,0 +1,34 @@
+## Responsividad 320/768/1024/1280 (admin)
+  OK    admin acceso@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    admin acceso@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    admin acceso@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    admin acceso@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 div.relative.flex.min-h-screen
+  OK    admin Solicitudes@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Solicitudes@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Solicitudes@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Solicitudes@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Parámetros@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Parámetros@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Parámetros@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Parámetros@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Visitas y QR@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Visitas y QR@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Visitas y QR@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Visitas y QR@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Perfiles y roles@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Perfiles y roles@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Perfiles y roles@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Perfiles y roles@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Sugerencias@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Sugerencias@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Sugerencias@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Sugerencias@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Términos y privacidad@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Términos y privacidad@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Términos y privacidad@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Términos y privacidad@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Acerca de@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Acerca de@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Acerca de@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    admin Acerca de@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+## Resumen: pantallas=8 con_desborde=0 con_titulo_desbordado=0 con_recortes_no_ellipsis=4

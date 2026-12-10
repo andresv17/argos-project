@@ -1,0 +1,17 @@
+# Acta T3237 — /oracle, Bloque C (#155), etapa 1 — 2026-12-07
+HEAD 778fcb8. Veredicto: **CUMPLE CON ESCALADA (NO CUMPLE en REQ-PUL22-001)**.
+
+## Gates etapa 1 (literales, ejecutados por oracle)
+tsc 0; vitest tests/unit + t3231c + t1428: 534 archivos, 7381 verdes, 1 omitida; verify-oracles CUMPLE (0 débiles); verify-traceability --feature 022 CUMPLE. test:gate y Docker no ejecutados.
+
+## Hallazgos
+- **ALTA-1 REQ-PUL22-001 mal aplicado.** Inbox #155: "el texto de la columna IZQUIERDA se centra verticalmente y empieza mucho más abajo ... mantener el bloque de texto izquierdo a una altura fija/superior". T3232 cambió la columna del FORMULARIO (derecha, `justify-center`->`justify-start pt-8 lg:pt-12`); la izquierda (AuthPages.tsx l.40-61) no se tocó. Causa probable real: la mitad oscura usa `justify-between` con 3 hijos; `aside` (PublicStatsBlock) solo lo pasa Login (l.198), Registro no (l.308), así que el hijo 3 mide 0 en Registro y el bloque del medio (titular) se desplaza. La suposición del diag T3230 ("la mitad oscura ya es idéntica") es falsa. La spec t3231a oracula la clase equivocada (valida lo implementado, no la intención). Además, mover el formulario arriba cambia el diseño de ambas pantallas sin que Neo lo pidiera. Acción: /keymaker corrige la columna izquierda (bloque central anclado arriba o aside con altura reservada en Registro) y reescribe la prueba; revisar si el cambio del formulario se revierte.
+- **MEDIA-1 REQ-PUL22-002 alcance y a11y.** Se retiró el foco al h2 en TODAS las secciones de /admin (no solo Parámetros), regresión de REQ-ADM13-004 (anuncio de sección a teclado/lector). Solo queda `role="status"` "Cargando…" (pending) y no anuncia la sección activa. Recomendación: sustituir por región `aria-live="polite"` sr-only con el nombre de la sección (sin foco) o limitar la retirada a Parámetros; el `:focus-visible` del h2 es inerte si ya no recibe foco programático (solo tab, y h2 sin tabindex no es tabulable salvo el de otros paneles). Decisión de producto/a11y: /sati.
+- **BAJA-1** `consumeUserNav/markUserNav` quedan exportados en admin-sections.ts sin uso (código muerto); `sectionRef` sigue usado.
+- **t1841 (l.96)**: cambio legítimo (REQ-PUL22-002 supera REQ-ADM13-004 para el foco); la aserción invertida es estricta (`not.toMatch`) y no debilita más de lo necesario. El título del `it` sigue diciendo "el foco al h2 solo tras acción", desfasado (BAJA).
+- **T3234 OK**: solo se borró `<Icon name="notes">` junto a «Registro» (1 línea en PetDashboard.tsx); sin otros textos tocados.
+- **T3235 OK**: SWR en memoria (`sessionCache`, clave `public`, sin storage; INV-021-004), ETag sha256 + `no-cache` + 304 con If-None-Match (soporta W/ y listas). Contrato: `GET /api/about` vive en `specs/010-.../contracts/openapi/about.openapi.yaml` (LOCKED de 010), que no documenta ETag/Cache-Control/304. El cambio es aditivo (cabeceras y 304 estándar HTTP; el 200 y su esquema no cambian; el cliente que ignora ETag sigue funcionando) y la spec 022 no declara contrato para #155 (tabla l.17: "ninguno"). No es ruptura, pero deja el comportamiento sin documentar: **ESCALADA a Neo (Nivel 2)**: ¿autoriza una enmienda aditiva del contrato about (v44 si hay compilación) o acepta registrar la cabecera solo en spec/plan 022?
+- T3230..T3236 siguen en `[ ]` (verificado).
+
+## Pendiente (no simulado)
+Revisión visual 320/1024/1280 y axe sobre Registro/Login: /sati o Neo (requiere navegador y, por ALTA-1, tras la corrección).

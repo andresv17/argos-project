@@ -1,0 +1,308 @@
+PASO|marcar fallecida: 200 {"id":"3c923848-9dc5-48b4-ae9e-bd69de1fac43","ownerUserId":"b100d0d7-8177-4d0f-85e6-c13f44b4849a","name":"Recuerdo","species":"CANINE","speciesOther":null,"breed":"Mestiza","breedCode":null,"birthDate
+PASO|mascota sin ficha: 37f6d4
+CAP|publica-con-foto-320.png|overflowX=0
+CAP|publica-con-foto-640.png|overflowX=0
+CAP|publica-con-foto-1024.png|overflowX=0
+PASO|publica-con-foto: img=1; alt=["Foto de Luna"]
+PASO|publica-con-foto: texto visible="Identificación Crítica\nFicha de emergencia de Luna\nAlergias críticas\nPenicilina\nTeléfonos de contacto\n+573001234567\n\nEsta información la registró el dueño de la mascota y puede no estar actualizada. No es un diagnóstico ni una indicación médica. Si la mascota necesita atención, comunícate con su veterinario o con una clínica veterinaria de urgencias."
+W-publica-con-foto|TXT|Beta|12px|11.21
+W-publica-con-foto|TXT|Identificación Crítica|10px|18.03
+W-publica-con-foto|TXT|Ficha de emergencia de Luna|30px|18.03
+W-publica-con-foto|TXT|Alergias críticas|14px|9.50
+W-publica-con-foto|TXT|Penicilina|16px|18.03
+W-publica-con-foto|TXT|Teléfonos de contacto|14px|18.03
+W-publica-con-foto|TXT|+573001234567|24px|18.03
+W-publica-con-foto|TXT|Esta información la registró el dueño de|14px|18.03
+CAP|publica-sin-foto-320.png|overflowX=0
+CAP|publica-sin-foto-640.png|overflowX=0
+CAP|publica-sin-foto-1024.png|overflowX=0
+PASO|publica-sin-foto: img=0; alt=[]
+PASO|publica-sin-foto: texto visible="Identificación Crítica\nFicha de emergencia de Sin Foto\nAlergias críticas\nPolen\nTeléfonos de contacto\n+573001234567\n\nEsta información la registró el dueño de la mascota y puede no estar actualizada. No es un diagnóstico ni una indicación médica. Si la mascota necesita atención, comunícate con su veterinario o con una clínica veterinaria de urgencias."
+W-publica-sin-foto|TXT|Beta|12px|11.21
+W-publica-sin-foto|TXT|Identificación Crítica|10px|18.03
+W-publica-sin-foto|TXT|Ficha de emergencia de Sin Foto|30px|18.03
+W-publica-sin-foto|TXT|Alergias críticas|14px|9.50
+W-publica-sin-foto|TXT|Polen|16px|18.03
+W-publica-sin-foto|TXT|Teléfonos de contacto|14px|18.03
+W-publica-sin-foto|TXT|+573001234567|24px|18.03
+W-publica-sin-foto|TXT|Esta información la registró el dueño de|14px|18.03
+PASO|badge emergencia (Luna): Emergencia activa
+CAP|badge-emergencia-320.png|overflowX=0
+CAP|badge-emergencia-640.png|overflowX=0
+CAP|badge-emergencia-1024.png|overflowX=0
+B-emergencia|TXT|Emergencia activa|12px|9.19
+PASO|badge perfil (Sin Ficha): Perfil activo
+CAP|badge-perfil-320.png|overflowX=0
+CAP|badge-perfil-640.png|overflowX=0
+CAP|badge-perfil-1024.png|overflowX=0
+B-perfil|TXT|Perfil activo|12px|9.19
+PASO|badge memoria (Recuerdo): En memoria
+CAP|badge-memoria-320.png|overflowX=0
+CAP|badge-memoria-640.png|overflowX=0
+CAP|badge-memoria-1024.png|overflowX=0
+B-memoria|TXT|En memoria|12px|1.14
+PASO|orden pestanas: ["Mis mascotas","Registro","Compartir","Propietarios","Modo cuidador","Álbum","QR","Peso","Medidas","Vacunas","Desparasitación","Consultas","Parámetros","Historial / archivos"]
+PASO|botones Compartir: ["2","Bea Bloque Be","Nueva mascota","","Editar","","Transferir propiedad","Eliminar","Crear enlace","Cancelar","Ver vista previa del resumen","Revocar","Guardar"]
+CAP|compartir-320.png|overflowX=0
+CAP|compartir-640.png|overflowX=0
+CAP|compartir-1024.png|overflowX=0
+C|TXT|Buscar mascota|14px|12.79
+C|TXT|Filtrar por especie|14px|12.79
+C|TXT|Luna|14px|18.03
+C|TXT|Perro · 6 años, 7 meses · Sin peso|12px|18.03
+C|TXT|Alertas: 0 vencidas · 0 próximas|12px|13.35
+C|TXT|Dueño: Bea Bloque Be|12px|14.63
+C|TXT|R|12px|8.67
+C|TXT|Recuerdo|14px|15.76
+C|TXT|Perro · Vivió 6 años, 1 mes · Sin peso|12px|15.76
+C|TXT|Fallecido · 10/06/2026|12px|16.30
+C|TXT|Dueño: Bea Bloque Be|12px|14.63
+C|TXT|SF|12px|8.67
+C|TXT|Sin Ficha|14px|15.76
+C|TXT|Gato · 6 años, 7 meses · Sin peso|12px|15.76
+C|TXT|Alertas: 0 vencidas · 0 próximas|12px|13.35
+C|TXT|Dueño: Bea Bloque Be|12px|14.63
+C|TXT|SF|12px|8.67
+C|TXT|Sin Foto|14px|15.76
+C|TXT|Perro · 6 años, 7 meses · Sin peso|12px|15.76
+C|TXT|Alertas: 0 vencidas · 0 próximas|12px|13.35
+C|TXT|Dueño: Bea Bloque Be|12px|14.63
+C|TXT|Nueva mascota|16px|15.76
+C|TXT|Emergencia activa|12px|9.19
+C|TXT|Luna|96px|1.14
+C|TXT|Perro|20px|1.14
+C|TXT|Dueño: Bea Bloque Be|12px|14.63
+C|TXT|Editar|14px|18.03
+C|TXT|Transferir propiedad|14px|1.14
+C|TXT|Eliminar|14px|6.47
+C|TXT|Estado de vacunación|18px|9.67
+C|TXT|0 alertas activas|24px|9.67
+C|TXT|0 vencidas|14px|9.67
+C|TXT|0 próximas|14px|9.67
+C|TXT|0 al día|14px|9.67
+C|TXT|Todo al día|14px|9.67
+C|TXT|Edad|14px|7.58
+C|TXT|6 años, 7 meses|24px|16.28
+C|TXT|Último peso|14px|7.58
+C|TXT|Sin peso|24px|16.28
+C|TXT|Registro|14px|18.03
+C|TXT|Compartir|14px|9.19
+C|TXT|Propietarios|14px|18.03
+C|TXT|Modo cuidador|14px|18.03
+C|TXT|Álbum|14px|18.03
+C|TXT|QR|14px|18.03
+C|TXT|Si quieres compartir la información de v|14px|17.85
+C|TXT|Para qué sirve compartir con tu veterina|18px|11.80
+C|TXT|Compartir sirve para que tu veterinario |14px|11.80
+C|TXT|Compartir con mi veterinario|16px|17.85
+C|TXT|Mascota: Luna|14px|17.85
+C|TXT|¿Cuánto tiempo estará disponible?|14px|17.85
+C|TXT|1 día|14px|17.85
+C|TXT|7 días|14px|17.85
+C|TXT|30 días|14px|17.85
+C|TXT|Vence el 10 dic 2026|14px|7.58
+C|TXT|Incluir el número de microchip|14px|17.85
+C|TXT|Si no la marcas, el resumen no muestra e|14px|7.58
+C|TXT|Incluir archivos clínicos|14px|17.85
+C|TXT|Si no la marcas, el veterinario no ve ni|14px|7.58
+C|TXT|Incluir la fecha de fallecimiento|14px|17.85
+C|TXT|Solo aplica a mascotas fallecidas. Si no|14px|7.58
+C|TXT|Quien tenga el enlace puede ver el resum|14px|17.85
+C|TXT|Crear enlace|14px|18.03
+C|TXT|Cancelar|14px|11.80
+C|TXT|Ver vista previa del resumen|14px|9.19
+C|TXT|Enlaces compartidos|14px|17.85
+C|TXT|1 de 20 enlaces activos|14px|7.58
+C|TXT|Alcance|14px|17.85
+C|TXT|Luna|14px|17.85
+C|TXT|Creado|14px|17.85
+C|TXT|3 dic 2026|14px|17.85
+C|TXT|Vence|14px|17.85
+C|TXT|10 dic 2026|14px|17.85
+C|TXT|Datos|14px|17.85
+C|TXT|Microchip: No incluido · Archivos clínic|14px|17.85
+C|TXT|Estado|14px|17.85
+C|TXT|●|12px|9.35
+C|TXT|Activo|12px|9.35
+C|TXT|Revocar|14px|11.80
+C|TXT|Alergias críticas|18px|16.28
+C|TXT|Anota solo alergias confirmadas o con ri|14px|17.85
+C|TXT|Una alergia por línea (hasta 5, máximo 6|14px|14.63
+C|TXT|Penicilina|16px|16.28
+C|TXT|Guardar|14px|18.03
+C|CTL||466x48
+C|CTL|TodosPerrosGatosOtrosCon alert|466x48
+C|CTL|Nueva mascota|48x48
+C|CTL||184x184
+C|CTL|Editar|97x36
+C|CTL||36x36
+C|CTL|Transferir propiedad|173x36
+C|CTL|Eliminar|86x36
+C|CTL|Registro|104x48
+C|CTL|Compartir|116x48
+C|CTL|Propietarios|130x48
+C|CTL|Modo cuidador|150x48
+C|CTL|Álbum|92x48
+C|CTL|QR|68x48
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL|Crear enlace|126x48
+C|CTL|Cancelar|103x48
+C|CTL|Ver vista previa del resumen|232x48
+C|CTL|Revocar|97x48
+C|CTL|Penicilina|876x146
+C|CTL|Guardar|95x48
+C|TXT|Si quieres compartir la información de v|14px|17.85
+C|TXT|Para qué sirve compartir con tu veterina|18px|11.80
+C|TXT|Compartir sirve para que tu veterinario |14px|11.80
+C|TXT|Compartir con mi veterinario|16px|17.85
+C|TXT|Mascota: Luna|14px|17.85
+C|TXT|¿Cuánto tiempo estará disponible?|14px|17.85
+C|TXT|1 día|14px|17.85
+C|TXT|7 días|14px|17.85
+C|TXT|30 días|14px|17.85
+C|TXT|Vence el 10 dic 2026|14px|7.58
+C|TXT|Incluir el número de microchip|14px|17.85
+C|TXT|Si no la marcas, el resumen no muestra e|14px|7.58
+C|TXT|Incluir archivos clínicos|14px|17.85
+C|TXT|Si no la marcas, el veterinario no ve ni|14px|7.58
+C|TXT|Incluir la fecha de fallecimiento|14px|17.85
+C|TXT|Solo aplica a mascotas fallecidas. Si no|14px|7.58
+C|TXT|Quien tenga el enlace puede ver el resum|14px|17.85
+C|TXT|Crear enlace|14px|18.03
+C|TXT|Cancelar|14px|11.80
+C|TXT|Ver vista previa del resumen|14px|9.19
+C|TXT|Enlaces compartidos|14px|17.85
+C|TXT|1 de 20 enlaces activos|14px|7.58
+C|TXT|Alcance|14px|17.85
+C|TXT|Luna|14px|17.85
+C|TXT|Creado|14px|17.85
+C|TXT|3 dic 2026|14px|17.85
+C|TXT|Vence|14px|17.85
+C|TXT|10 dic 2026|14px|17.85
+C|TXT|Datos|14px|17.85
+C|TXT|Microchip: No incluido · Archivos clínic|14px|17.85
+C|TXT|Estado|14px|17.85
+C|TXT|●|12px|9.35
+C|TXT|Activo|12px|9.35
+C|TXT|Revocar|14px|11.80
+C|TXT|Alergias críticas|18px|16.28
+C|TXT|Anota solo alergias confirmadas o con ri|14px|17.85
+C|TXT|Una alergia por línea (hasta 5, máximo 6|14px|14.63
+C|TXT|Penicilina|16px|16.28
+C|TXT|Guardar|14px|18.03
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL||20x20
+C|CTL|Crear enlace|126x48
+C|CTL|Cancelar|103x48
+C|CTL|Ver vista previa del resumen|232x48
+C|CTL|Revocar|97x48
+C|CTL|Penicilina|876x146
+C|CTL|Guardar|95x48
+PASO|candidatos formulario: ["Crear enlace"]
+PASO|vista previa controles: 1
+CAP|vista-previa-cta-320.png|overflowX=0
+CAP|vista-previa-cta-640.png|overflowX=0
+CAP|vista-previa-cta-1024.png|overflowX=0
+PASO|foco vista previa: bg=rgb(197, 243, 90)|color=rgb(31, 61, 54)|outline=solid 2px rgba(0, 0, 0, 0)|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, rgba(197, 
+V|TXT|Ver vista previa del resumen|14px|9.19
+V|CTL|Ver vista previa del resumen|232x48
+CAP|qr-320.png|overflowX=0
+CAP|qr-640.png|overflowX=0
+CAP|qr-1024.png|overflowX=0
+Q|TXT|Buscar mascota|14px|12.79
+Q|TXT|Filtrar por especie|14px|12.79
+Q|TXT|Luna|14px|18.03
+Q|TXT|Perro · 6 años, 7 meses · Sin peso|12px|18.03
+Q|TXT|Alertas: 0 vencidas · 0 próximas|12px|13.35
+Q|TXT|Dueño: Bea Bloque Be|12px|14.63
+Q|TXT|R|12px|8.67
+Q|TXT|Recuerdo|14px|15.76
+Q|TXT|Perro · Vivió 6 años, 1 mes · Sin peso|12px|15.76
+Q|TXT|Fallecido · 10/06/2026|12px|16.30
+Q|TXT|Dueño: Bea Bloque Be|12px|14.63
+Q|TXT|SF|12px|8.67
+Q|TXT|Sin Ficha|14px|15.76
+Q|TXT|Gato · 6 años, 7 meses · Sin peso|12px|15.76
+Q|TXT|Alertas: 0 vencidas · 0 próximas|12px|13.35
+Q|TXT|Dueño: Bea Bloque Be|12px|14.63
+Q|TXT|SF|12px|8.67
+Q|TXT|Sin Foto|14px|15.76
+Q|TXT|Perro · 6 años, 7 meses · Sin peso|12px|15.76
+Q|TXT|Alertas: 0 vencidas · 0 próximas|12px|13.35
+Q|TXT|Dueño: Bea Bloque Be|12px|14.63
+Q|TXT|Nueva mascota|16px|15.76
+Q|TXT|Emergencia activa|12px|9.19
+Q|TXT|Luna|96px|1.14
+Q|TXT|Perro|20px|1.14
+Q|TXT|Dueño: Bea Bloque Be|12px|14.63
+Q|TXT|Editar|14px|18.03
+Q|TXT|Transferir propiedad|14px|1.14
+Q|TXT|Eliminar|14px|6.47
+Q|TXT|Estado de vacunación|18px|9.67
+Q|TXT|0 alertas activas|24px|9.67
+Q|TXT|0 vencidas|14px|9.67
+Q|TXT|0 próximas|14px|9.67
+Q|TXT|0 al día|14px|9.67
+Q|TXT|Todo al día|14px|9.67
+Q|TXT|Edad|14px|7.58
+Q|TXT|6 años, 7 meses|24px|16.28
+Q|TXT|Último peso|14px|7.58
+Q|TXT|Sin peso|24px|16.28
+Q|TXT|Registro|14px|18.03
+Q|TXT|Compartir|14px|18.03
+Q|TXT|Propietarios|14px|18.03
+Q|TXT|Modo cuidador|14px|18.03
+Q|TXT|Álbum|14px|18.03
+Q|TXT|QR|14px|9.19
+Q|TXT|La ficha pública que se abre al escanear|14px|16.81
+Q|TXT|Ficha QR de emergencia|18px|16.28
+Q|TXT|La ficha QR está activa.|14px|14.63
+Q|TXT|Alergias críticas visibles: 1|14px|7.58
+Q|TXT|Teléfonos visibles: 1|14px|7.58
+Q|TXT|Tu teléfono se muestra en esta ficha.|14px|7.58
+Q|TXT|Dejar de mostrar mi teléfono|14px|11.80
+Q|TXT|Generar un código nuevo|14px|18.03
+Q|TXT|Desactivar ficha QR|14px|6.47
+Q|CTL||466x48
+Q|CTL|TodosPerrosGatosOtrosCon alert|466x48
+Q|CTL|Nueva mascota|48x48
+Q|CTL||184x184
+Q|CTL|Editar|97x36
+Q|CTL||36x36
+Q|CTL|Transferir propiedad|173x36
+Q|CTL|Eliminar|86x36
+Q|CTL|Registro|104x48
+Q|CTL|Compartir|116x48
+Q|CTL|Propietarios|130x48
+Q|CTL|Modo cuidador|150x48
+Q|CTL|Álbum|92x48
+Q|CTL|QR|68x48
+Q|CTL|Dejar de mostrar mi teléfono|234x48
+Q|CTL|Generar un código nuevo|210x48
+Q|CTL|Desactivar ficha QR|174x48
+Q|TXT|La ficha pública que se abre al escanear|14px|16.81
+Q|TXT|Ficha QR de emergencia|18px|16.28
+Q|TXT|La ficha QR está activa.|14px|14.63
+Q|TXT|Alergias críticas visibles: 1|14px|7.58
+Q|TXT|Teléfonos visibles: 1|14px|7.58
+Q|TXT|Tu teléfono se muestra en esta ficha.|14px|7.58
+Q|TXT|Dejar de mostrar mi teléfono|14px|11.80
+Q|TXT|Generar un código nuevo|14px|18.03
+Q|TXT|Desactivar ficha QR|14px|6.47
+Q|CTL|Dejar de mostrar mi teléfono|234x48
+Q|CTL|Generar un código nuevo|210x48
+Q|CTL|Desactivar ficha QR|174x48
+PASO|foco pestana QR: outline=solid 2px rgba(0, 0, 0, 0)|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px
+PASO|alergias criticas en QR: 2; en Compartir (tras volver): n/a
+## Errores: 2
+ERR|http://127.0.0.1:5800/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5800/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

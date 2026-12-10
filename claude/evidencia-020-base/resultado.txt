@@ -1,0 +1,95 @@
+CAP|login-flujo-login-320.png|320|Acceso /login|overflowX=0
+CAP|login-flujo-login-640.png|640|Acceso /login|overflowX=0
+CAP|login-flujo-login-1024.png|1024|Acceso /login|overflowX=0
+CAP|login-flujo-register-320.png|320|Acceso /register|overflowX=0
+CAP|login-flujo-register-640.png|640|Acceso /register|overflowX=0
+CAP|login-flujo-register-1024.png|1024|Acceso /register|overflowX=0
+CAP|login-flujo-google-elige-usuario-320.png|320|Acceso: Google simulado, elegir usuario|overflowX=0
+CAP|login-flujo-google-elige-usuario-640.png|640|Acceso: Google simulado, elegir usuario|overflowX=0
+CAP|login-flujo-google-elige-usuario-1024.png|1024|Acceso: Google simulado, elegir usuario|overflowX=0
+CAP|mascotas-ficha-320.png|320|Mascotas (ficha de Luna, riel)|overflowX=0
+CAP|mascotas-ficha-640.png|640|Mascotas (ficha de Luna, riel)|overflowX=0
+CAP|mascotas-ficha-1024.png|1024|Mascotas (ficha de Luna, riel)|overflowX=0
+CAP|mascotas-care-320.png|320|Ficha > Modo cuidador|overflowX=0
+CAP|mascotas-care-640.png|640|Ficha > Modo cuidador|overflowX=0
+CAP|mascotas-care-1024.png|1024|Ficha > Modo cuidador|overflowX=0
+CAP|mascotas-compartir-320.png|320|Ficha > Compartir|overflowX=0
+CAP|mascotas-compartir-640.png|640|Ficha > Compartir|overflowX=0
+CAP|mascotas-compartir-1024.png|1024|Ficha > Compartir|overflowX=0
+CAP|mascotas-album-320.png|320|Ficha > Álbum|overflowX=0
+CAP|mascotas-album-640.png|640|Ficha > Álbum|overflowX=0
+CAP|mascotas-album-1024.png|1024|Ficha > Álbum|overflowX=0
+CAP|mascotas-edicion-320.png|320|Ficha > Editar mascota|overflowX=0
+CAP|mascotas-edicion-640.png|640|Ficha > Editar mascota|overflowX=0
+CAP|mascotas-edicion-1024.png|1024|Ficha > Editar mascota|overflowX=0
+CAP|mascotas-alta-320.png|320|Alta de mascota (formulario)|overflowX=0
+CAP|mascotas-alta-640.png|640|Alta de mascota (formulario)|overflowX=0
+CAP|mascotas-alta-1024.png|1024|Alta de mascota (formulario)|overflowX=0
+CAP|tipis-320.png|320|Tipis (hogares)|overflowX=0
+CAP|tipis-640.png|640|Tipis (hogares)|overflowX=0
+CAP|tipis-1024.png|1024|Tipis (hogares)|overflowX=0
+CAP|mi-cuenta-320.png|320|Mi cuenta|overflowX=0
+CAP|mi-cuenta-640.png|640|Mi cuenta|overflowX=0
+CAP|mi-cuenta-1024.png|1024|Mi cuenta|overflowX=0
+CAP|solicitudes-320.png|320|Solicitudes|overflowX=0
+CAP|solicitudes-640.png|640|Solicitudes|overflowX=0
+CAP|solicitudes-1024.png|1024|Solicitudes|overflowX=0
+CAP|respaldo-320.png|320|Respaldo|overflowX=0
+CAP|respaldo-640.png|640|Respaldo|overflowX=0
+CAP|respaldo-1024.png|1024|Respaldo|overflowX=0
+CAP|acerca-de-con-sesion-320.png|320|Acerca de (con sesion)|overflowX=0
+CAP|acerca-de-con-sesion-640.png|640|Acerca de (con sesion)|overflowX=0
+CAP|acerca-de-con-sesion-1024.png|1024|Acerca de (con sesion)|overflowX=0
+## Vistas publicas (sin sesion)
+CAP|publico-qr-emergencia-320.png|320|Vista publica QR /e/<token>|overflowX=0
+CAP|publico-qr-emergencia-640.png|640|Vista publica QR /e/<token>|overflowX=0
+CAP|publico-qr-emergencia-1024.png|1024|Vista publica QR /e/<token>|overflowX=0
+CAP|publico-cuidador-320.png|320|Vista publica cuidador /c/#<token>|overflowX=0
+CAP|publico-cuidador-640.png|640|Vista publica cuidador /c/#<token>|overflowX=0
+CAP|publico-cuidador-1024.png|1024|Vista publica cuidador /c/#<token>|overflowX=0
+CAP|publico-ficha-compartida-320.png|320|Vista publica ficha compartida /shared/<token>|overflowX=0
+CAP|publico-ficha-compartida-640.png|640|Vista publica ficha compartida /shared/<token>|overflowX=0
+CAP|publico-ficha-compartida-1024.png|1024|Vista publica ficha compartida /shared/<token>|overflowX=0
+CAP|publico-acerca-de-320.png|320|Acerca de (sin sesion)|overflowX=0
+CAP|publico-acerca-de-640.png|640|Acerca de (sin sesion)|overflowX=0
+CAP|publico-acerca-de-1024.png|1024|Acerca de (sin sesion)|overflowX=0
+## Admin
+CAP|admin-acceso-320.png|320|/admin acceso (sin sesion)|overflowX=0
+CAP|admin-acceso-640.png|640|/admin acceso (sin sesion)|overflowX=0
+CAP|admin-acceso-1024.png|1024|/admin acceso (sin sesion)|overflowX=0
+CAP|admin-solicitudes-320.png|320|/admin > Solicitudes|overflowX=0
+CAP|admin-solicitudes-640.png|640|/admin > Solicitudes|overflowX=0
+CAP|admin-solicitudes-1024.png|1024|/admin > Solicitudes|overflowX=0
+CAP|admin-parametros-320.png|320|/admin > Parámetros|overflowX=0
+CAP|admin-parametros-640.png|640|/admin > Parámetros|overflowX=0
+CAP|admin-parametros-1024.png|1024|/admin > Parámetros|overflowX=0
+CAP|admin-visitas-y-qr-320.png|320|/admin > Visitas y QR|overflowX=0
+CAP|admin-visitas-y-qr-640.png|640|/admin > Visitas y QR|overflowX=0
+CAP|admin-visitas-y-qr-1024.png|1024|/admin > Visitas y QR|overflowX=0
+CAP|admin-perfiles-y-roles-320.png|320|/admin > Perfiles y roles|overflowX=0
+CAP|admin-perfiles-y-roles-640.png|640|/admin > Perfiles y roles|overflowX=0
+CAP|admin-perfiles-y-roles-1024.png|1024|/admin > Perfiles y roles|overflowX=0
+CAP|admin-sugerencias-320.png|320|/admin > Sugerencias|overflowX=0
+CAP|admin-sugerencias-640.png|640|/admin > Sugerencias|overflowX=0
+CAP|admin-sugerencias-1024.png|1024|/admin > Sugerencias|overflowX=0
+CAP|admin-terminos-y-privacidad-320.png|320|/admin > Términos y privacidad|overflowX=0
+CAP|admin-terminos-y-privacidad-640.png|640|/admin > Términos y privacidad|overflowX=0
+CAP|admin-terminos-y-privacidad-1024.png|1024|/admin > Términos y privacidad|overflowX=0
+CAP|admin-acerca-de-320.png|320|/admin > Acerca de|overflowX=0
+CAP|admin-acerca-de-640.png|640|/admin > Acerca de|overflowX=0
+CAP|admin-acerca-de-1024.png|1024|/admin > Acerca de|overflowX=0
+## Errores de consola/pagina: 14
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/register :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/elige-usuario :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|pub http://127.0.0.1:5500/acerca-de :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|pub http://127.0.0.1:5500/acerca-de :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)
+ERR|admin http://127.0.0.1:5600/admin :: Failed to load resource: the server responded with a status of 404 (Not Found)

@@ -1,0 +1,68 @@
+PASO|PUT /api/households/<id>/photo -> 200 {"tag":"12281995-cd22-4d64-a805-e042b0c27f8e","mime":"image/jpeg","sizeBytes":16519,"createdAt":"2026-12-03T15:12:17.712Z"}
+CAP|riel-mas-cerrado-320.png|320|Mis mascotas: riel con + (formulario cerrado)|overflowX=0
+CAP|riel-mas-cerrado-640.png|640|Mis mascotas: riel con + (formulario cerrado)|overflowX=0
+CAP|riel-mas-cerrado-1024.png|1024|Mis mascotas: riel con + (formulario cerrado)|overflowX=0
+PASO|boton + aria-expanded antes=null
+PASO|tras 1er clic: aria-expanded=null; formulario visible=1
+CAP|riel-mas-abierto-320.png|320|Mis mascotas: tras clic en + (formulario de alta abierto)|overflowX=0
+CAP|riel-mas-abierto-640.png|640|Mis mascotas: tras clic en + (formulario de alta abierto)|overflowX=0
+CAP|riel-mas-abierto-1024.png|1024|Mis mascotas: tras clic en + (formulario de alta abierto)|overflowX=0
+PASO|tras 2do clic en +: formulario visible=1 (T2711 espera que cierre)
+CAP|riel-mas-segundo-clic-320.png|320|Mis mascotas: tras 2do clic en + (estado actual)|overflowX=0
+CAP|riel-mas-segundo-clic-640.png|640|Mis mascotas: tras 2do clic en + (estado actual)|overflowX=0
+CAP|riel-mas-segundo-clic-1024.png|1024|Mis mascotas: tras 2do clic en + (estado actual)|overflowX=0
+PASO|invitar miembro020 como ADMIN -> 202
+PASO|miembro020 acepta -> 200
+CAP|tipis-duena-burbuja-dueno-320.png|320|Tipis (duena): burbuja Dueno en miembros y mascotas|overflowX=0
+CAP|tipis-duena-burbuja-dueno-640.png|640|Tipis (duena): burbuja Dueno en miembros y mascotas|overflowX=0
+CAP|tipis-duena-burbuja-dueno-1024.png|1024|Tipis (duena): burbuja Dueno en miembros y mascotas|overflowX=0
+PASO|Tipis duena: botones «Ver foto» visibles=0
+PASO|pestañas en Tipis: Resumen | Miembros | Mascotas | Compartir | Modo cuidador | Álbum | Escena
+CAP|tipis-duena-escena-320.png|320|Tipis (duena) > Escena|overflowX=0
+CAP|tipis-duena-escena-640.png|640|Tipis (duena) > Escena|overflowX=0
+CAP|tipis-duena-escena-1024.png|1024|Tipis (duena) > Escena|overflowX=0
+PASO|clic «Ver foto del hogar»: red ["GET /api/households/1fea6142-73f8-4853-a495-2dfdaf57fdcf/photo","  -> 302 /api/households/1fea6142-73f8-4853-a495-2dfdaf57fdcf/photo","GET /__dev/media/households/1fea6142-73f8-4853-a495-2dfdaf57fdcf/photo/12281995-cd22-4d64-a805-e042b0c27f8e","  -> 200 /__dev/media/households/1fea6142-73f8-4853-a495-2dfdaf57fdcf/photo/12281995-cd22-4d64-a805-e042b0c27f8e"]; miniatura img=1; alert=
+CAP|foto-hogar-tras-ver-foto-320.png|320|Tipis > Escena: tras clic en «Ver foto»|overflowX=0
+CAP|foto-hogar-tras-ver-foto-640.png|640|Tipis > Escena: tras clic en «Ver foto»|overflowX=0
+CAP|foto-hogar-tras-ver-foto-1024.png|1024|Tipis > Escena: tras clic en «Ver foto»|overflowX=0
+NOTA|no hay pestaña «Foto»
+CAP|escena-hogares-320.png|320|Tipis > Escena (estado actual del driver local)|overflowX=0
+CAP|escena-hogares-640.png|640|Tipis > Escena (estado actual del driver local)|overflowX=0
+CAP|escena-hogares-1024.png|1024|Tipis > Escena (estado actual del driver local)|overflowX=0
+PASO|escena: botones=["Crear imagen","Consentir y continuar","Ahora no","Ampliar","","Reemplazar foto","Quitar foto"]
+PASO|miembro020 crea mascota propia Rocco a7a6547d… y la asigna a Casa Base A
+PASO|asignar -> 200
+CAP|tipi-ficha-consulta-titular-320.png|320|Mascotas > Tipi Casa Base A: Luna en consulta (titular)|overflowX=0
+CAP|tipi-ficha-consulta-titular-640.png|640|Mascotas > Tipi Casa Base A: Luna en consulta (titular)|overflowX=0
+CAP|tipi-ficha-consulta-titular-1024.png|1024|Mascotas > Tipi Casa Base A: Luna en consulta (titular)|overflowX=0
+PASO|«Gestionar en Mis mascotas» visible=1
+PASO|aviso: ["","Ficha de Luna en Mis mascotas."]
+CAP|aviso-ficha-en-mis-mascotas-320.png|320|Mis mascotas: aviso «Ficha de Luna en Mis mascotas.» tras gestionar|overflowX=0
+CAP|aviso-ficha-en-mis-mascotas-640.png|640|Mis mascotas: aviso «Ficha de Luna en Mis mascotas.» tras gestionar|overflowX=0
+CAP|aviso-ficha-en-mis-mascotas-1024.png|1024|Mis mascotas: aviso «Ficha de Luna en Mis mascotas.» tras gestionar|overflowX=0
+PASO|tras cambiar a «Compartir»: avisos=["","Ficha de Luna en Mis mascotas."]
+PASO|tras cambiar a «Álbum»: avisos=["","Ficha de Luna en Mis mascotas."]
+CAP|aviso-persiste-tras-cambiar-pestana-320.png|320|Mis mascotas > Álbum: el aviso tras cambiar de pestaña (estado actual)|overflowX=0
+CAP|aviso-persiste-tras-cambiar-pestana-640.png|640|Mis mascotas > Álbum: el aviso tras cambiar de pestaña (estado actual)|overflowX=0
+CAP|aviso-persiste-tras-cambiar-pestana-1024.png|1024|Mis mascotas > Álbum: el aviso tras cambiar de pestaña (estado actual)|overflowX=0
+PASO|tras cambiar a mascota Nube: avisos=["","Ficha de Luna en Mis mascotas."]
+CAP|aviso-persiste-tras-cambiar-mascota-320.png|320|Mis mascotas > Nube: el aviso tras cambiar de mascota (estado actual)|overflowX=0
+CAP|aviso-persiste-tras-cambiar-mascota-640.png|640|Mis mascotas > Nube: el aviso tras cambiar de mascota (estado actual)|overflowX=0
+CAP|aviso-persiste-tras-cambiar-mascota-1024.png|1024|Mis mascotas > Nube: el aviso tras cambiar de mascota (estado actual)|overflowX=0
+CAP|tipi-ajeno-luna-consulta-320.png|320|Cuenta miembro020 > Tipi ajeno: Luna (dueña otra cuenta)|overflowX=0
+CAP|tipi-ajeno-luna-consulta-640.png|640|Cuenta miembro020 > Tipi ajeno: Luna (dueña otra cuenta)|overflowX=0
+CAP|tipi-ajeno-luna-consulta-1024.png|1024|Cuenta miembro020 > Tipi ajeno: Luna (dueña otra cuenta)|overflowX=0
+PASO|miembro: «Estado de vacunación» visible=1; «Dueño:»=["Dueño: Bea Bloque Be","Dueño: Mia Miembro","Dueño: Bea Bloque Be","Dueño: Bea Bloque Be"]
+PASO|miembro: regiones=9
+CAP|tipis-miembro-burbuja-dueno-320.png|320|Cuenta miembro020 > Tipis: burbuja Dueno (Tipi ajeno)|overflowX=0
+CAP|tipis-miembro-burbuja-dueno-640.png|640|Cuenta miembro020 > Tipis: burbuja Dueno (Tipi ajeno)|overflowX=0
+CAP|tipis-miembro-burbuja-dueno-1024.png|1024|Cuenta miembro020 > Tipis: burbuja Dueno (Tipi ajeno)|overflowX=0
+## Errores de consola/pagina: 8
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|miembro http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|miembro http://127.0.0.1:5500/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:5500/ :: Failed to load resource: the server responded with a status of 404 (Not Found)
+ERR|miembro http://127.0.0.1:5500/ :: Failed to load resource: the server responded with a status of 404 (Not Found)
+ERR|miembro http://127.0.0.1:5500/ :: Failed to load resource: the server responded with a status of 403 (Forbidden)
+ERR|miembro http://127.0.0.1:5500/households :: Failed to load resource: the server responded with a status of 404 (Not Found)

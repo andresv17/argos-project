@@ -1597,3 +1597,95 @@ Gates 4/4 verdes (tsc 0, oraculos 0 debiles, traza 39/39 con 18 excluidos, ci-re
 
 ## 2026-12-04 — Oracle B (correcciones) y F (T2999)
 - CUMPLE CON ESCALADA. Sin CRIT/ALTA. MEDIA de gobernanza: lotes y presupuesto (H-02) contradicen recorte D-E n.º 3 de spec/T2933; requiere ratificación de Neo. BAJA: e2e WCAG y 44 px sin navegador (Chromium no instalado).
+
+## 2026-12-07 — T3212 auditoría forense (022, #157)
+- Veredicto CUMPLE CON ESCALADA. Gates etapa 1 verdes (tsc, vitest 27, oracles 0 débiles, traza 022 CUMPLE).
+- MEDIA: no corrige causa raíz (solo diagnóstico); MEDIA: t3211 spec untracked. BAJA/INFO: bitácoras ajenas en commit.
+- Acta: claude/acta-022-T3212-oracle.md
+
+## 2026-12-07 oracle — T3213 auditoría
+Auditado b7f35bb (solo 1 test, src intacto); 4 gates etapa 1 verdes (70 tests); T3213 sigue [ ]. Veredicto CUMPLE; acta claude/acta-022-T3213-oracle.md. Hallazgos solo INFO.
+
+## 2026-12-07 oracle — T3215 auditoría bloque A
+HEAD b7f35bb; 4 gates etapa 1 verdes (70 tests); t3211/t3213 tracked con oráculos fuertes; diagnóstico no sensible, texto base intacto; hueco PG aceptable (T3214 admite omisión); causa raíz no declarada, REQ-BUG22-001/002 abiertos; T3213/T3214 `[ ]`. Veredicto CUMPLE CON ESCALADA. Acta claude/acta-022-T3215-oracle.md.
+
+## 2026-12-07 oracle — T3225 auditoría bloque B (#154)
+HEAD 40d36f3; 4 gates etapa 1 verdes (tsc 0; presentation 247/2758; oráculos débiles 0; trazabilidad 022 CUMPLE). Orden POST->PUT, 409 sin subida, fallo conserva mascota: verificados en disco. Excepción t3014 PetPhotoPicker max:1 justificada (WHY.A, precedente AvatarFramer). T3222..T3225 `[ ]`; prueba manual pendiente de Neo. Veredicto CUMPLE; hallazgos MEDIA-1 (manual pendiente), BAJA. Acta claude/acta-022-T3225-oracle.md.
+
+## 2026-12-07 oracle — T3237 auditoría bloque C (#155)
+HEAD 778fcb8; 4 gates etapa 1 verdes (tsc 0; 534/7381; oráculos 0 débiles; trazabilidad CUMPLE). ALTA-1: PUL22-001 aplicado a la columna del formulario, no a la izquierda pedida (aside solo en Login). MEDIA-1: foco h2 retirado en todo /admin sin aviso aria-live. ESCALADA: ETag/304 en GET /api/about no documentado en contrato 010 (aditivo). Acta claude/acta-022-T3237-oracle.md.
+
+## 2026-12-07 oracle - T3237 revalidacion corta (#155)
+HEAD bdba6fc; tsc 0; 42/42 vitest; oraculos 0 debiles; trazabilidad 022 CUMPLE. ALTA-1 CUMPLE (justify-start+mt-24, form justify-center, t3231a valida estructura). MEDIA-1 CUMPLE (aria-live sr-only sin foco; pendiente lector de pantalla /sati o Neo). bdba6fc solo comentarios. T3230..T3238 en [ ]. Acta claude/acta-022-T3237-revalidacion.md.
+
+## 2026-12-07 oracle — T3250 auditoría bloque D (#151 Manada)
+HEAD 06bac54; tsc 0; unit 7367 pass; security+integration 5447 pass (PG omitida); oráculos 0 débiles; trazabilidad 022 CUMPLE. Paridad terms OK, 0 «Tipi» funcional visible, sin cambios en specs/migraciones. CUMPLE CON ESCALADA (solo BAJA/INFO). T3240..T3251 siguen [ ]. Acta: claude/acta-022-T3250-oracle.md
+
+## 2026-12-07 oracle — auditoría Bloque E parte servidor (T3263..T3269, T3272 srv)
+HEAD f5f17e1; tsc 0; vitest ai+security+api 1293/1293; oráculos 0 débiles; trazabilidad 022 CUMPLE. Driver real apagado y fake por defecto; contrato 0.1.0 respetado; gates-004 12/12 en HEAD y en 5aa6915 (no reproducen los 4 fallos; flake). CUMPLE CON ESCALADA: M-1 tope USD ineficaz con tarifas 0, M-2 T3267 sin catálogo/oráculos (T3271), M-3 day TEXT vs data-model. PG real omitida: pendiente /link. T3263..T3272 siguen [ ]. Acta: claude/acta-022-E-servidor-oracle.md.
+
+## 2026-12-07 oracle — auditoría Bloque E parte CLIENTE (T3270/T3271/T3279/T3280)
+HEAD 82f7e91; tsc 0; vitest 265 archivos/2980 verde; oráculos 0 débiles; trazabilidad 022 CUMPLE. Respuesta solo texto, sin storage, turnos en memoria (6 enviados, sin rechazos), gris sin llamada, texto de aviso exacto assistant-1. ALTA-1 publicación: [H-08 PENDIENTE] visible sin gate; MEDIA-1 retiro sin servidor (0.2.0 DRAFT); YAML admin 009 sigue 1.7.1. CUMPLE CON ESCALADA. T3270..T3280 siguen [ ]. Acta claude/acta-022-E-cliente-oracle.md.
+
+## 2026-12-07 oracle — retiro consentimiento (1cef774), M-2 (51075b0), gate de build (222c05b)
+HEAD 222c05b; tsc 0; vitest 80/80; oraculos 0 debiles; trazabilidad 022 CUMPLE; verify-notice rc 1 (H-08). Retiro CUMPLE 0.2.0 opcion B (PG real no corrio). M-2 CUMPLE al encender; MEDIA-1: tarifas bajables a 0 tras encender (usdAllows no falla cerrado). Gate CUMPLE; e2e --mode e2e no debilita CSP/WCAG. ALTA-1: deploy de produccion bloqueado por H-08 y no documentado para Neo/link. T3270..T3281 [ ]. Acta: claude/acta-022-retiro-M2-build-oracle.md. CUMPLE CON ESCALADA.
+
+## 2026-12-07 — Revalidación corta MEDIA-1 (2c93351): CUMPLE
+Gates tsc/vitest 192/oracles/traceability 022 verdes. Única vía de escritura ai.* verificada; 422 sin escribir; usdAllows cierra con tarifa 0 (429, 0 llamadas). Tests solo añadidos. Acta: claude/acta-022-MEDIA1-revalidacion.md.
+
+## 2026-12-07 oracle — auditoría F1 datos y núcleo (T3303/T3310/T3311/T3316)
+HEAD 1df5a22; tsc 0; vitest 97/97 (+29 sqlite/paridad estática, 5 PG omitidos); oráculos 0 débiles; trazabilidad 022 CUMPLE. Cupo Bogotá, pendientes derivados, operadores sin identidad en BD, retención 12 m constante, olvido recursivo, update nunca inserta: CUMPLE. 0054/0058 y embedding TEXT aceptables. PG real NO corrió (pendiente). 201/NOT_ANALYZED y 400 NOTICE-OUTDATED son rutas T3312 (F2, aún no). CUMPLE CON ESCALADA (solo BAJA/INFO). Tareas siguen [ ]. Acta: claude/acta-022-F1-datos-oracle.md.
+
+## 2026-12-08 T3318 oracle F1
+Gates tsc/vitest dirigido (563 pass)/oracles/traceability/notice en verde. Veredicto CUMPLE CON ESCALADA (mapeo PLATFORM_ADMIN y textos PROPUESTA a Neo; mine esta en contrato 0.1.0). Acta claude/acta-022-T3318-oracle.md. Sin [x].
+
+## 2026-12-08 oracle — auditoria PULIDO UX/UI (#27/#34) y LIMPIEZA sugerencias (0.3.0)
+HEAD 22a667f; tsc 0; vitest dirigido 186 pass/8 omitidas (PG); oraculos 0 debiles; trazabilidad 022 CUMPLE; verify:notice rc 0; compile 022 rc 0. Veredicto CUMPLE (0 CRIT/ALTA/MEDIA; 4 BAJA, 4 INFO). Orden CSRF->404->403->422, frase, auditoria sin PII, borrado en 3 bases (PG por lectura), assistant-2/suggestions-2, legal 12 y 7.1, selector y embeddings NO VERIFICADO, contrato 0.3.0 igual a 0.1.0 verificados. E2E sugerencias 7/7 x3: intermitencia no reproducible, sin riesgo de producto. Acta: claude/acta-022-pulido-limpieza-oracle.md
+
+## 2026-12-08 oracle — T3334 F2 clasificador (db72898)
+tsc 0; vitest 17 pass; oraculos 0 debiles; trazabilidad 022 CUMPLE; notice ok. CUMPLE (0 CRIT/ALTA/MEDIA; 3 BAJA, 3 INFO). PG sin ejecutar; driver real no verificado. Acta claude/acta-022-T3334-oracle.md.
+
+## 2026-12-08 oracle — T3386 etapa 1 Bloque G (5d8e545, 6b3ec08)
+tsc 0; vitest dirigido 112 pass; oraculos 0 debiles; trazabilidad 022 CUMPLE; verify:notice rc 0. CUMPLE CON ESCALADA: 1 MEDIA (fixes M-1/B-1/B-2 de trinity sin commitear), 3 BAJA, 3 INFO. PG sin ejecutar; driver real no verificado. Acta claude/acta-022-T3386-oracle.md
+revalidacion 4421255: CUMPLE, H-G1 cerrado, gates verdes (tsc 0, 112 pass, oraculos, trazabilidad, notice).
+
+## 2026-12-08 oracle — entrega keymaker pulido (1,2,4,6,H,0.4.0), árbol sin commit
+tsc 0; vitest dirigido 29 archivos 512 pass/22 omitidos (PG); oráculos 0 débiles; trazabilidad 022 CUMPLE. CUMPLE CON ESCALADA: ALTA-1 (category en POST fuera de contrato 0.1.0 cerrado), MEDIA-1 (0.1.0 APPROVED editado; contradicción interna de 0.4.0 (g)), MEDIA-2 (sin commit, FotosSugerencias/), 3 BAJA/3 INFO. compile-contracts relajado correcto; INV-022-011 y token local sin fugas. Acta claude/acta-022-pulido-entrega-oracle.md
+
+## 2026-12-08 oracle — revalidacion corta 6 commits (13fbb15..0b00748)
+CUMPLE: ALTA-1 (category) y MEDIA-1 (publicDescription 0.1.0) cerradas; gates etapa 1 verdes (vitest dirigido 2034 pass/371 omitidos PG). Mezclas de tema BAJA/INFO. Acta claude/acta-022-pulido-revalidacion-oracle.md
+
+## 2026-12-09 — Revalidacion corta e96d39c^..a193160: CUMPLE
+- Global/seguridad/selector/privacidad verificados en disco; gates etapa 1 verdes; 2 BAJA documentales (ai-notice-retention l.90; comentarios us-central1). Acta: claude/acta-022-global-vertex-oracle.md.
+
+## 2026-12-09 revalidacion corta embeddings/defectos/422
+Veredicto CUMPLE; ver claude/acta-022-embeddings-oracle.md. Rojos previos confirmados en c4512ee^.
+
+## 2026-12-09 revalidacion 954481c/e568fd2
+CUMPLE CON ESCALADA: rechazo del modelo OK (echo/sobre intactos); ALTA-1 bloqueo Sugerencias sin consentimiento vs REQ-SUG22-005/D22-16. Acta: claude/acta-022-rechazo-consentimiento-oracle.md
+
+## 2026-12-09 oracle — Bloque I E1
+Veredicto CUMPLE (0 CRIT/ALTA/MEDIA; 3 BAJA; 5 INFO). Acta claude/acta-022-bloque-I-oracle.md. Sin commit.
+
+## 2026-12-09 oracle — revalidacion ai-consent 0.2.0 N/D
+CUMPLE (0 CRIT/ALTA/MEDIA; 1 BAJA; 3 INFO). tsc 0, oraculos 0 debiles, trazabilidad 022 CUMPLE, vitest dirigido 688 pass (t3111 falla por generated sin commit). Acta claude/acta-022-notice-limits-oracle.md. Sin commit.
+
+## 2026-12-09 revalidacion 5bf48aa + 2a/2b
+CUMPLE (2 BAJA, 3 INFO); gates etapa 1 verdes. Acta claude/acta-022-cupo-textos-oracle.md
+
+## 2026-12-09 oracle
+- Cierre cuatro commits 022: CUMPLE CON ESCALADA (MEDIA-1: texto casilla en ai-notice-unified.md APPROVED requiere ratificacion Neo). Gates etapa 1 verdes. Acta: claude/acta-022-cierre-cuatro-commits-oracle.md
+
+## 2026-12-09 oracle — Bloque A (e7d3b26 T3518/T3520 UI; 908287c T3801..T3803), etapa 1
+tsc 0; vitest dirigido 32 archivos, 493 pass/38 omitidos (PG), exit 0; oraculos 1153 archivos 0 debiles; trazabilidad 023 CUMPLE (20/154 IDs con codigo, informativo). e7d3b26 CUMPLE CON ESCALADA; 908287c CUMPLE.
+- MEDIA-1: Politica (privacy-content.ts:42-55, 265) dice correo obligatorio y fecha de nacimiento, pero NO dice correo unico ni dos correos con principal elegible (T3807 exige ambos); hash pin t3519:55 fija el texto incompleto. Politica/Terminos 0.2.0.
+- MEDIA-2: contratos 0.2.0 APPROVED estan sin commitear (M en working tree: auth-registration, error-catalog); los commits dependen de ellos. change_note aun dice "DRAFT/vuelve a DRAFT" (auth-registration l.16; error-catalog l.12).
+- BAJA: ERR-AUTH23-EMAIL-IN-USE declarado a mano en src/domain/auth/email-in-use.ts y web/api.ts:67-68 hasta compilar 023.
+- e2e 3 fallos: NO contrastados en worktree f63f426 (requiere node_modules+browsers+servidor; no es barato).
+
+## 2026-12-09 oracle — revalidacion corta 9c1f923 (MEDIA-1 /trinity T3805, BAJA-3, MEDIA-1 Politica)
+CUMPLE (0 CRIT/ALTA/MEDIA; 2 BAJA). Gates etapa 1: tsc 0; vitest dirigido 30 archivos 327 pass/24 omitidos (PG), exit 0; oraculos 1153 archivos 0 debiles; trazabilidad 023 CUMPLE. Sin test:gate, sin commit, sin [x].
+- MEDIA-1 /trinity: auth.routes.ts:23-31 limitador propio (EMAIL_PROBE_LIMIT app-config.ts:442, 30/15 min), solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo; 429 ERR-RATE-LIMITED con Retry-After probado (t3801 api). MEDIA-1 /oracle: privacy-content.ts:43 y :265 + t3519 (texto y sha256) cerrada para T3807.
+- BAJA-3: account-use-cases.ts:85-96 limpia verificacion solo si cambia (case-insensitive); clearEmailVerification en port, memoria, SQLite, PG con paridad (contract suite) y conteo PG 38.
+- BAJA-1: en 9c1f923 el alta con Google no usa el limitador (solo /api/auth/register); el working tree (app.ts, google-auth.routes.ts sin commit) ya lo comparte: verificar al commitear.
+- BAJA-2: segundo test t3801 se titula "30 altas validas" pero solo hace 3 altas + 5 409; no prueba el contrato de "alta valida no consume".

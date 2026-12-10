@@ -444,3 +444,169 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Acta: claude/sati-017-Bloque-J-2026-12-01.md. Parámetros: 3 tarjetas h3 independientes (plataforma con acordeones, límites, texto base), `AdminCard` + `AccordionBlock`. DateField: recomiendo calendario propio (diálogo modal, grilla APG, sin deps) sobre forzar cierre/nativo/librería; excepción 44x48 px a 320 (D-J1).
 - Descripciones: `SectionPurpose` común (CarePurpose pasa a envoltorio) y copy es-CO de Compartir, Escena, Historial/Archivos. Mi perfil: 3 grupos; `?tab=legal` se normaliza solo con replace. Ficha de cuidador: `CareBlock` + Historial por mascota (`useRoutineHistory`, solo lectura).
 - Hallazgos H-17-J1..J9 (MEDIA J1..J3), decisiones D-J1..J6 para Neo. Sin src/tests/spec/tasks; sin [x]/push.
+
+## 2026-12-02 — T2602 (019, Fase 0) ui_blueprint.md v3.0
+- Orden de Neo (vía Morpheus): documentar los 14 drafts de Superdesign tal cual, solo ajustes mínimos al código/textos reales; sin rediseño. Los 14 drafts descargados con `superdesign get-design` y contrastados con web/ y admin/.
+- `ui_blueprint.md` pasa a v3.0: Parte I (V1..V16: reemplazos, tokens, tipografía, barra flotante #121623, menú de perfil, selector horizontal, escena oculta Q19-02, «Volver» fijo, capitalización Q19-04, PublicStatsBlock Q19-03, marca Q19-06/Q19-01, cobertura 14/14, 26 diferencias DIF-19-01..26, textos NO copiados, decisiones D19-01..04 y D19-T1/T2). v2.5 intacta como Parte II y archivada en claude/archivo/ui_blueprint-v2.5.md.
+- Hallazgos: drafts con hex distintos entre sí (midnight/forest/terracota); draft 1 con barra inferior móvil y engranaje sin contraparte; admin draft con pestañas inexistentes. Sin src/specs/contratos; sin [x]/commit/push.
+
+## 2026-12-02 — T2627 (019, Bloque B) acta de fidelidad: contraste draft 1/2/9 vs codigo (DETENIDA por orden de Neo)
+- Orden de Neo (via Morpheus): NO clasificar ni recomendar aceptar desviaciones; listar solo diferencias concretas (archivo:linea) contra los drafts 1, 2 y 9 tal cual. Descargados con `superdesign get-design`; comparado con capturas claude/evidencia-019-bloqueB-impl/ (320 y 1280).
+- Hallazgo: las «burbujas verdes Seguridad/Ajustes/Comunidad» pertenecen al draft 3 (Hogares, Bloque C), no a 1/2/9; la «huella junto a Mascotas» y el «DB junto a Respaldo» son los iconos Iconify de la barra del draft 1 (heart-pulse, shield-check), hoy omitidos (AppShell.tsx:76-100).
+- Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-02 — Blueprint v3.1: fidelidad total a los drafts (Logos iter 164, resoluciones D-A..D-D de Neo)
+- Orden: V14 ya no excluye elementos visuales como «copy de muestra». Se re-descargaron los drafts 1,2,3,4,5,9,12 y se buscaron burbujas/iconos: nav icons (draft 1 heart-pulse/home-smile/mailbox/shield-check; 3 paw-print/home/mail; 4 dog/home/database), burbujas lime «Comunidad» (draft 3), «Seguridad» (4), «Ajustes» (5); draft 12 y 6-8,10,11,13,14 no tienen burbujas.
+- ui_blueprint.md: cabecera (regla de fidelidad), R9, V3 (iconos), V4 (+tabla iconos nav y burbujas), V6/V7 (engranaje, tarjetas, Compartir a decision), V10 (draft 2 completo, foto tipi-login.jpg, copy autorizado), V11 (D-A, deroga K4), V12 fila 2, V13 (criterio y DIF-05/06/07/09/10/11), V14 (tabla IMPLEMENTAR vs DECISION DE NEO), V15.
+- Nota: las listas D1/D2/D9 anteriores solo estaban en el chat; numeracion regenerada. Sin src/tests/specs; sin [x]/commit/push.
+
+## 2026-12-02 — T2627 (019, Bloque B reabierto) acta de fidelidad drafts 1, 2, 9, 12 vs codigo (HEAD 13be616)
+- Orden de Morpheus: contrastar HTML exacto (`superdesign get-design`) con capturas `claude/evidencia-019-bloqueB-fix/` (320 y 1280) y clasificar (a) aceptada por Neo, (b) ajuste menor, (c) desviacion no justificada. Sin tocar src/tests/blueprint.
+- Draft 2: casi fiel; (b) fondo `bg-cream` (#EFE8D8) vs `clay` (#F4EFE8) en AuthPages.tsx:30,137; enlaces «¿No tienes cuenta?» extra (203, 263). Draft 1: (b) barra (max-w, agrupacion logo+nav, blur, iconos 14px, nombre semibold); (c) selector de contexto fuera de la fila de pildoras (PetsPage.tsx:357), estado vacio/formulario D1-17 sin implementar, campana en disco blanco.
+- Draft 9: (b) fondo cream vs #FAF9F6; (c) aviso de emergencia (copy contrato vs draft), logo «Tipi» como texto en cuidador (D-A), tiles Peso/Edad ausentes en resumen forest, `bg-white` envolvente en SharedSummary. Draft 12: barra fiel; (b) bg-cream vs admin-cream, gap; paneles = Bloque D; sin capturas admin en la evidencia.
+- Sin src/tests/spec/blueprint; sin [x]/commit/push.
+
+## 2026-12-02 — T2652 (019, Bloque C) acta de fidelidad drafts 3..8 y 10 vs codigo (HEAD 011543d)
+- Orden de Morpheus: contrastar HTML (`superdesign get-design`) con capturas `claude/evidencia-019-bloqueC/final/`; excluidas las decisiones ya tomadas. Sin tocar src/tests/blueprint.
+- (b): AvatarCropper.tsx:58 y PhotoAlbum.tsx:160 input file nativo sin estilo; UploadList.tsx:65 progress verde por defecto; HouseholdsPage.tsx:127 punto suelto «· tu rol»; TipiPetsSelector.tsx:82 checkbox sobre forest; HouseholdsPage.tsx:155-180 fila de miembro plana; PhotoAlbum.tsx:211 Borrar sin estilo de peligro. Capturas album/respaldo-preview con nav fija a media pagina (artefacto de captura).
+- (c): D5 Perfil en pestañas laterales en vez de columnas 8/4 y sin tarjeta Soporte (AccountPage.tsx:614); D5 avatar 96 sin boton camara (AccountPage.tsx:90); D6 sin barra de herramientas del album.
+- Sin src/tests/spec/blueprint; sin [x]/commit/push.
+
+## 2026-12-02 — T2668 (019, Bloque D) acta de fidelidad drafts 11..14 vs /admin (HEAD d4fa99d)
+- Contraste HTML (`superdesign get-design`) con capturas bloqueD-fix/ y bloqueD/final/. Excluidas decisiones ya tomadas. Sin tocar src/tests/blueprint.
+- D11 acceso: sin (b)/(c). D12/D13/D14 shell, nav, avatar, tarjetas, iconos de AdminCard: cubiertos.
+- (b) unico transversal: max-w-3xl en paneles deja ~35% de ancho vacio a 1280 (Registrations:150, Disputes:177, Administrators:119, Parameters:277, Suggestions:8); Promo ya lg:max-w-none. Sin (c).
+- Sin [x]/commit/push.
+
+## 2026-12-03 — T2723 (020, Bloque A) acta de fidelidad visual y WCAG (HEAD 7ae5330)
+- 42 capturas 320/640/1024 en claude/evidencia-020-A/sati/ (script capturas-sati.ts, harness aislado 3500/5500 y 3600/5600), desborde 0 px. Indice y tabla de contraste: claude/evidencia-020-A/sati/INDICE.md.
+- REQ-UXM20-001/002/004/005/006/008/009 verificados visualmente: CUMPLE. Contraste Beta 13.17 (AppShell), 14.77 (/admin), ~8.2 (/login sobre foto); textos nuevos 9.2 a 14.6: todo AA.
+- Observaciones: (1) a 320 la barra apila el nav y el logo queda diminuto con «Beta» suelto a la izquierda, lejos del logo (bloque E, T2731); (2) en Tipis no hay burbuja «Dueño» visible (Miembros muestra «Propietario»); (3) hero de ficha a 1024 parte «Luna» en «Lun/a» con la tarjeta de acciones (preexistente, bloque E). Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-03 — T2741 (020, Bloque E) acta de fidelidad visual/WCAG + aprobacion de prototipos T2732 (HEAD 89d50a1)
+- Capturas 320/640/768/1024/1280 (login, mascotas, scroll, menu perfil, tipis, cuenta, ficha) en claude/evidencia-020-E/sati/ (capturas-sati.ts, harness 3800/5800; el 5500 sigue ocupado por Vite huerfano pid 1553, no tocado). resultado.txt: desborde 0 px en todas.
+- CUMPLE: REQ-RSP20-001/002/003/004/005/006(movil)/007 (header position relative en 320, sticky en 1280); menu de perfil dentro del viewport; botones de ficha 44 px de alto a 320/640, 36 px desde 768; cuerpo >= 14 px. Contraste: script automatico dio falsos 1.1 (fondo degradado/foto); valores de A (13.17 Beta) y tokens forest/cream sin cambios.
+- Hallazgos: (M) 768 px: titular «Luna» se rompe en vertical L/u/n/a en el hero (ficha, hero 2 columnas antes de lg); cabecera a 768 apila nav en 3 filas (~180 px) y es sticky -> come viewport. (B) 1024: nav en 2 filas (Respaldo/Acerca de). (B) 768 tablet: acciones 36 px (< 44) fuera del alcance movil de RSP20-006. (B) selectores Dia/Mes del formulario de peso 37-40 x 48 (ancho < 44) a 320/640.
+- Veredicto T2732: aprobados cabecera movil, riel compacto y escala sm (por capturas). Q-E1 aceptar; Q-E2 aceptar (foco = marca, nav, campana, perfil, mismo orden DOM; en 320 el clúster queda arriba-derecha junto a la marca). Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-03 — T2759 (020, Bloque B) acta de fidelidad visual y WCAG: pestana QR y ficha publica (HEAD a468ba7)
+- 27 capturas 320/640/1024 en claude/evidencia-020-B/sati/ (capturas-sati.ts, harness 3800/5800; 5500/5173 no tocados). Desborde 0 px en todas. Indice: claude/evidencia-020-B/sati/INDICE.md.
+- CUMPLE: REQ-QRF20-001 (QR tras Album), 003 (aviso literal visible en Compartir), 004 (3 badges correctos: Emergencia activa / Perfil activo / En memoria), 005 (boton lime de acento 232x48, 9.19:1, foco visible), 002/EDGE-020-001 (publica con foto: 1 img, alt «Foto de Luna», sin datos del dueno; sin foto: 0 img). Aviso de privacidad de la foto en la pestana QR legible (14 px, ~8:1 sobre fondo crema/ambar).
+- Hallazgos: (B) publica a 320 con foto: titulo «Ficha de emergenci/a de Luna» se parte a mitad de palabra (EmergencyCard publica; foto ocupa la columna derecha); a 640/1024 bien. (B) controles Editar/Eliminar/Transferir 36 px de alto a 1024 (fuera de RSP20-006 movil; preexistente, E). (B) en Compartir el panel de resumen y Alergias criticas siguen debajo (ver Q-B4).
+- Q-B4 recomendacion: mover CriticalAllergiesEditor a la pestana QR (las alergias solo alimentan la ficha QR; la pestana ya muestra «Alergias criticas visibles: N» y el aviso de privacidad sin permitir editarlas; Compartir queda solo para el resumen veterinario). Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-03 — 020 prototipo pestaña «Tipis» dentro de Mascotas (orden de Morpheus/Neo)
+- Prototipo estático claude/prototipos-020-tipis-tab/index.html (+style.css compilado con tailwind.config.ts/styles.css del proyecto, fuentes locales) y capturas 320/768/1280 (desborde 0). Acta: claude/sati-020-tipis-tab-acta.md.
+- Diseño: pestaña «Tipis [N Tipi]» tras «Mis mascotas» en el ContextSelector; panel = crear Tipi + detalle actual; se quita «Tipis» de la barra. Sin estilos nuevos. 4 dudas en el acta. Sin src/contratos; sin [x]/commit/push.
+
+## 2026-12-03 — 020 prototipo v2 «Mis Tipis» junto a «Mis mascotas» (orden de Morpheus/Neo, requisito final)
+- Creado claude/prototipos-020-tipis-tab-v2/ (index, mis-mascotas, sin-tipis, style.css, capturas 320/768/1280 + sin-tipis-320). Cabecera solo renombra «Gestionar Tipis»; héroe «Comunidad/Tipis» intacto; botón único «Mis Tipis» con lista de Tipis; oculto si 0 Tipis. Desborde 0. Acta v2 reescrita. Sin src/contratos; sin [x]/commit/push.
+
+## 2026-12-03 — T2783 (C) + T2799 (D) actas de fidelidad visual y WCAG (HEAD 6a73bd7)
+- Harness aislado 4300/6300 y admin 4400/6400 (5500/5173 no tocados); script claude/evidencia-020-C/capturas-sati.ts; mediciones y actas en claude/evidencia-020-C/resultado.txt y claude/evidencia-020-D/resultado.txt (PNG fuera del repo).
+- C: CUMPLE CON ESCALADA. C-1 (MEDIA) ImageLightbox: con zoom >1 a 640/1024 la imagen tapa la barra (-/+/Descargar/Siguiente); C-2 (BAJA) AccountPage.tsx:114 dice «Quitar foto» y el control es «Eliminar foto». Album, Mi cuenta, Acerca de OK.
+- D: CUMPLE CON ESCALADA. D-1 (ALTA) SolicitudesPage: 10 px de desborde a 320 por la fila titulo+InfoTip (base 0); D-2 (MEDIA) AccountPage.tsx:151 Zona horaria sigue libre (REQ-LOC20-005); D-3 (BAJA) orden de busqueda «lon». InfoTip/zona/indicativo OK en viewport, 48 px, foco, contraste. 4 textos GROUP_TIP con propuesta en el acta D. Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-03 — T2822 (020, Bloque F) acta de fidelidad visual/WCAG (HEAD 3f3cd06)
+- Harness aislado 4700/6700; mediciones DOM en claude/evidencia-020-F/resultado.txt (capturas-sati.ts, sonda-scroll.ts; sin PNG). 
+- CUMPLE puntos 2..7 (cajas contrasena alineadas, Modo cuidador sin «Hora de Bogota» y huecos iguales 16/24 px, InfoTip accesible dentro de 320, «Salud», Editar sin Eliminar, correo sin sugerencias, AA, desborde 0).
+- FALLA punto 1 (MEDIA, dev): saltar a «Propietarios» mueve el scroll; causa CoOwners.tsx:103-118 focus sin preventScroll en doble efecto de StrictMode. Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-03 — T2822 (020, Bloque F) acta de fidelidad a 320/640/1024 (HEAD 82f3e14)
+- Harness aislado 4700/6700 (script capturas-sati.ts + sondas); mediciones y acta en claude/evidencia-020-F/resultado.txt (sin PNG). 5500/5173 no tocados.
+- CUMPLE: puntos 2 (cajas 50/50), 3 (sin «Hora de Bogotá», huecos 16/24 px iguales, titulos, InfoTip con foco y dentro del viewport), 4, 5 (solo «Editar» 79x48), 6 (sin sugerencias por correo), 7 (AA 11.8-18, desborde 0).
+- FALLA punto 1 (MEDIA): al entrar a Propietarios el scroll salta (1024 Y=400 -> 685). Causa: CoOwners.tsx:109/118 focus() sin preventScroll, guardas anuladas por StrictMode en dev (main.tsx:17). Resto de pestañas conserva.
+- (B) InfoTip 24x24 y selectores Dia/Mes/Anio <44 de ancho (preexistente). Sin src/tests/spec; sin [x]/commit/push.
+
+## 2026-12-03 — T2822 re-medicion scroll «Propietarios» (HEAD 165b873)
+- sonda4.ts, harness 4700/6700. 320/640/1024: Y=400 -> 400 (dif 0) desde Compartir y Registro; cadena Compartir->Propietarios->Modo cuidador sin destello (rAF min=max=400). CUMPLE; punto 1 del acta cerrado. Resultados en evidencia-020-F/resultado.txt. Sin cambios de codigo/[x]/commit.
+
+## 2026-12-03 — 020 prototipo pestaña «Propietarios» en tarjetas (orden de Morpheus/Neo)
+- Prototipo claude/prototipos-020-propietarios/index.html (+style.css) y capturas 320/640/1024 (desborde 0, hueco título→fila 16 px, padding-bottom 96 px). Acta: claude/sati-020-propietarios-acta.md.
+- Diseño: tarjeta «Propietarios de X» con filas estilo miembros (avatar, nombre, rol, acción), «Invitaciones enviadas» en tarjeta aparte (estilo CareBlock), acciones críticas en tarjeta propia. 5 dudas. Sin src; sin [x]/commit/push.
+
+## 2026-12-03 — 020 Propietarios v2 (correcciones de Neo)
+- Tres tarjetas (Propietarios solo lista estilo miembros Tipi, Invitar, Invitaciones enviadas); acción «Pasar el principal a @x» solo con 2+; críticas/Salir sin tarjeta. Capturas 320/640/1024 y acta actualizadas; desborde 0, hueco 16 px. Sin src.
+
+## 2026-12-03 — 020 Propietarios v2.1
+- «Acciones que necesitan la aprobación…» pasa a tarjeta estándar (sin terracota); capturas 320/640/1024 y acta actualizadas. Sin src.
+
+## 2026-12-04 — Prototipos 021-bis (G,H,K,I-notif)
+- Creados claude/prototipos-021-{G,H,K,I-notificaciones}/index.html, base css/js y acta claude/prototipos-021-acta-sati.md. Sin tocar src/specs. Contraste por script; render NO VERIFICADO (sin Chromium). Hallazgo: lime sobre crema 1,05:1 -> borde forest en el boton +.
+
+## 2026-12-04 — Sati: auditoria T3104 del Bloque N (AvatarFramer.tsx, commits 773cc1b y 01790d7)
+- Metodo: lectura del componente + medicion en Chromium (puertos aislados 3197/5197, spec temporal de medicion ya borrado; la suite foto-sin-recorte-021 no se modifico). Capturas en `claude/evidencia-sati-021-N/framer-{320,1024,1280}-{foco,flecha}.png`.
+- OK: sin desborde horizontal a 320/1024/1280 (scrollWidth = ancho); deslizadores 44 px de alto; botones 48 px; selector de archivo 48 px; anillo de foco terracota (4,5:1 sobre blanco, >= 3:1) visible en el circulo tras teclado; marco de doble trazo (oscuro + blanco) legible; texto muted #475569 >= 7:1; aria-valuetext en deslizadores; foco vuelve a #avatar-file al cerrar; Tab desde el circulo pasa al deslizador X; eje sin desborde deshabilitado.
+- Hallazgos: H1 MEDIA role="img" focusable con teclas de flecha (rol no interactivo; AT no anuncia que es operable). H2 MEDIA mover con flechas/arrastre no anuncia valor (region role=status vacia tras ArrowRight). H3 BAJA deslizador deshabilitado sin motivo textual cuando solo un eje desborda. H4 BAJA falta onPointerCancel/lostpointercapture (arrastre atascado). H5 BAJA texto de ayuda dice "Arrastra la foto" pero se arrastra el circulo; area del circulo es de 256 px (objetivo tactil OK). H6 BAJA el input file muestra "Choose File/No file chosen" en ingles del navegador (nativo, fuera de alcance).
+- D-N5 (visor ya conectado) y D-N6 (hero con foto completa difuminada sin foco): aceptables; D-N6 BAJA informativo, el hero no respeta el encuadre.
+- Estado: T3092 (prototipo) no se entrego como prototipo previo; el encuadrador implementado cubre su contenido, queda [ ] a decision de Neo/Morpheus. T3104: veredicto APROBADO CON OBSERVACIONES (0 ALTA, 2 MEDIA); no marco [x].
+
+## 2026-12-04 — Prototipos T3122 (acceso/cambio/alta con contraseña) y T3142 («Mi perfil» editable)
+- Entregado claude/prototipos-021-admin/{index.html,style.css,proto.js} (+3 capturas). 4 vistas con selector de ancho 320/1024/1280 y de estado: acceso (formulario, credenciales incorrectas, bloqueo, entrando), cambio obligatorio (6 estados, requisitos con texto Cumple/Falta), alta con temporal (una sola vez, copiar, casilla «ya la copié» que habilita cerrar, tras cerrar el valor sale del DOM) y Mi perfil (solo Google, con contraseña, raíz con Google, sin foto, error, 412, éxito, otras sesiones cerradas). Copy tomado del catálogo de errores; sin «olvidé mi contraseña» (EXT-21-01).
+- Medición Chromium (file://, sin servidor; el servidor 5197 no llegó a usarse): 0 desborde horizontal en 3 anchos x 23 estados; axe wcag2a/aa/21aa + best-practice: 0 violaciones. Contrastes: texto 7,6–16,3:1, bordes de campo 4,76:1, borde advertencia 4,84:1, foco forest+lime visible.
+- Hallazgos: (1) casilla «ya copié» de 28 px (la fila-etiqueta mide 48 px); (2) base.css usa `font:600 1rem inherit` (inválido, botones al tamaño por defecto): corregido solo en style.css del prototipo; (3) interruptores llevan «Sí/No» además de posición; (4) 5 dudas para Neo en el reporte. Sin src/tests/specs; sin [x]; logos.json intacto.
+
+## 2026-12-05 — Orden Neo: casillas de 28 px a 44 px en prototipos-021-admin
+- Revisión de style.css/index.html/proto.js: la casilla «ya copié» (.check input) ya mide 44x44 (label 48 px) y el interruptor .sw mide 64x44; no quedan casillas con área táctil de 28 px. Cero ediciones.
+- Los dos «28px» restantes no son áreas táctiles: .chrome svg (icono decorativo, style.css:11) y el pulgar interno del interruptor (::after, style.css:49), contenido dentro de la caja de 64x44.
+- No se tocaron otros prototipos ni src/. Sin commit ni push.
+
+## 2026-12-05 — Revision de diseno/accesibilidad: ajustes 3 y 5 de Neo en /admin (HEAD 81b2dd8; commits 8024645 y 8b47c6a)
+- Solo lectura (AccountPage, ImageLightbox, ProfilePanel, AdminImageViewer, PasswordChangeLauncher). Sin Chromium: verificacion por codigo. Sin ediciones de src/contratos; sin [x]/commit/push.
+- Ajuste 3: pestanas identicas a web (Datos personales y contacto / Seguridad y sesion / Preferencias, mismo orden). Divergencias de titulos: «Cuenta de Google» (admin) vs «Google vinculado» (web); «Tu contraseña» vs «Cambiar contraseña». «Sesiones» solo existe en admin. Propuesta (sin aplicar) en el reporte.
+- Ajuste 5: AdminImageViewer cumple Esc, clic fuera, foco al disparador, «Cerrar» primero (48 px), alt. Diferencias con ImageLightbox: sin descarga, sin zoom por rueda/pellizco/doble toque/arrastre/teclas +,-,0, sin reintento automatico.
+
+## 2026-12-07 — T3221 [DESIGN] selector de foto al crear mascota (#154)
+- Entregado claude/prototipos/022-154-selector-foto-creacion.html (estados vacío, recorte, seleccionada, error x3, foco) + capturas 320/1024/1280 + claude/sati-022-T3221-selector.md. Reutiliza AvatarCropperView/avatar-crop 512x512, 2 MiB y 64 px; sin componentes nuevos.
+- axe-core local + Chromium a 320/1024/1280: 0 violaciones, 0 desborde (se corrigió un desborde de 18 px a 320 en el prototipo). Contrastes en la nota.
+- Sin src/tests/specs/tasks.md; sin [x]; sin commit. Pendiente aprobación de Neo antes de T3222.
+
+## 2026-12-07 — T3233 consulta foco h2 /admin (MEDIA-1, #155)
+- Decisión: (c) región aria-live="polite" sr-only con "Sección <nombre>" sin mover foco (WCAG 4.1.3; 2.4.3 sin violación). Descartadas (a) y (b). Nota: claude/sati-022-T3233-admin-foco.md.
+- Sin src/tests/specs; sin commit. Requiere keymaker + enmienda textual de REQ-ADM13-004.
+
+## 2026-12-07 — T3248 [DESIGN] revisión copy «Manada» (#151)
+- Playwright real en 3911/5911 (BD temporal), 320 y 1024, 14 capturas + textos en claude/evidencia-sati-022-T3248/; nota claude/sati-022-T3248-manada-copy.md.
+- Errores de concordancia: A1 «el Manada base» (schema-messages), A2 «alguno/otro» (household-limit), A3 «elimínalos» (account-deletion-google). Estilo: B1..B7. CARE_ACCESS_TITLE ratificado.
+- Sin src/tests; sin commit; sin [x].
+
+## 2026-12-07 — T3260 [DESIGN] asistente IA en la ficha (#27)
+- Prototipo `claude/prototipos/022-27-asistente-ficha.html` (8 escenas) + capturas `captura-022-27-{320,1024,1280}.png`; nota `claude/sati-022-T3260-asistente-ficha.md`.
+- axe 0 violaciones a 320/1024/1280; 0 controles < 44 px; sin desborde. Discrepancia: «no mostrar» (encargo) vs «gris» (spec REQ-IAD22-005): prototipado gris.
+- Sin src/tests/specs/tasks.md; sin commit; sin [x].
+
+## 2026-12-07 — T3278 [DESIGN] asistente IA en la Manada junto a Escena (#27)
+- Prototipo `claude/prototipos/022-27-asistente-manada.html` (9 escenas, demo de reinicio al cambiar mascota) + capturas `022-27-manada-{320,1024,1280}.png`; nota `claude/sati-022-T3278-asistente-manada.md`.
+- axe 0 violaciones a 320/1024/1280; 0 controles < 44 px; sin desborde. Textos aprobados de T3260 reutilizados; nuevos marcados PROPUESTA (reinicio, cero elegibles, inaccesible, ayuda del selector).
+- Sin src/tests/specs/tasks.md; sin commit; sin [x].
+
+## 2026-12-07 — T3302 [DESIGN] sugerencias de usuarios con operadores (#34)
+- Prototipo `claude/prototipos/022-34-sugerencias.html` (11 escenas, escena 2 interactiva) + capturas `022-34-sugerencias-{320,1024,1280}.png`; nota `claude/sati-022-T3302-sugerencias.md`.
+- axe 0 violaciones a 320/1024/1280; 0 controles < 44 px; sin desborde. Textos del inbox verificados literales; nuevos marcados PROPUESTA (10). Fuera de alcance: /admin (bandeja, agrupada, operadores) y aviso de proveedor.
+- Sin src/tests/specs/tasks.md; sin commit; sin [x].
+
+## 2026-12-08 — T3302 [DESIGN] prototipo /admin de sugerencias (#34), entrega aparte
+- Creado `claude/prototipos/022-34-sugerencias-admin.html` (5 escenas: bandeja con filtros y tabla/tarjetas, edición de sugerencia, vista agrupada con título público y textos originales, operadores y cabecera, vacíos/errores) + capturas `022-34-sugerencias-admin-{320,1024,1280}.png`.
+- axe (wcag2a/2aa/21a/21aa/22aa + best-practice) a 320/1024/1280: 0 violaciones; 0 controles < 44 px; sin desborde (corregido input file).
+- Decisiones (a) sin comillas y (b) ocultar zona pública vacía ya estaban aplicadas en el prototipo público; sin cambios allí. Textos nuevos del admin marcados «Propuesta».
+- Sin src/contracts/tasks.md; sin commit; sin [x].
+
+## 2026-12-08 — Sati: retiro insignias «Propuesta» (022-34 admin)
+- Neo aprobó textos escenas 2-5; retiradas 12 insignias y las aclaraciones «requieren aprobación»/«son propuesta» en 022-34-sugerencias-admin.html (textos intactos).
+- grep Propuesta/aprobación en admin: 0. Capturas 320/1024/1280 regeneradas (fullPage).
+- axe-core 0 violaciones y 0 overflow-x a 320/1024/1280. Público 022-34-sugerencias.html sin tocar (13 coincidencias «propuesta»).
+
+## 2026-12-08 — Sati: retiro insignias «Propuesta» (022-34 público)
+- Por decisión de Morpheus (CC reversible) retiradas 11 insignias PROPUESTA y 3 aclaraciones («todo texto nuevo lleva la insignia», «PROPUESTA de concordancia», «PROPUESTA de rótulos») en 022-34-sugerencias.html; también la regla CSS .prop sin uso. Textos, N sin comillas y zona oculta sin grupos intactos.
+- grep propuesta/insignia/.prop: 0 restantes. Capturas 320/1024/1280 regeneradas (fullPage).
+- axe-core 0 violaciones y 0 overflow-x a 320/1024/1280.
+
+## 2026-12-10 — Sati: T3511 prototipos auth 023 (pendiente de firma de Neo)
+- Creados en claude/prototipos-023-auth/: registro.html, google.html, mi-cuenta.html (+index.html, style.css compilado con tailwind.config.ts del proyecto) y 9 capturas 320/1024/1280.
+- Cubren REQ-AUT23-001 (correo obligatorio), -003 (fecha al marcar 18+, errores vacío/futura/menor de 18), -008 (banner D23-08, rótulo «Correo» sin «(opcional)»), NFR-023-004.
+- 0 overflow-x a 320/1024/1280. Sin tocar src/, tests/ ni contratos. Sin commit; T3511 NO marcada [x] (decisión de Neo).
+
+## 2026-12-10 — Sati: T3800 delta de correo (pendiente de firma de Neo)
+- Nuevos en claude/prototipos-023-auth/: correo-en-uso.html, verifica-correo.html, mi-cuenta-correos.html, style-correo.css y 9 capturas captura-<nombre>-320/1024/1280.png. Aprobados de T3511 sin tocar.
+- Cubren REQ-AUT23-009 (correo en uso en registro, Google, Mi cuenta y vinculación), -010 (Revisa tu correo, reenvío, /verificar-correo, insignia en /admin), -011/-012 (correo de Google no editable, selector de principal y regreso al local).
+- axe-core 0 violaciones y 0 overflow-x a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3800 sin [x].

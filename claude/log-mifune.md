@@ -55,3 +55,23 @@
 - Exports internos sin uso externo (~25) y alias `countrySelectLabelOf`. Entregable en claude/mifune-017-T2392-sobreingenieria-2026-12-01.md.
 - Entregable escrito: claude/mifune-017-T2392-sobreingenieria-2026-12-01.md. Veredicto: ningun hallazgo bloquea T2393 (NO). Clasificados H-1..H-11 (ELIMINAR, SIMPLIFICAR, MANTENER) y 6 deudas propuestas; sin contratos LOCKED tocados.
 - Correccion: REQ-UI-002 (specs/001 spec.md:206) no contiene la regla "sin Date" que cita care-view.ts; queda anotado en H-3. Sin ediciones de src/tests, sin [x], sin push.
+
+2026-12-02 Mifune (T2504 gate Fase 0, feature 018; solo lectura de specs, vite.config.ts, verify-traceability.sh; sin [x], sin push):
+- Hallazgo: verify-traceability.sh --feature 018 ya da CUMPLE (FEAT18/OWNED_018 ya existen); T2501 se reduce a la matriz de amenazas. Riesgo: IDs solo de proceso fallaran en SDD_STRICT_EVIDENCE=1 (T2591); fijar lista de exclusion en T2501.
+- Podas M18-01..M18-18 (T2501, T2503, T2504, T2510, T2516, T2518-T2520, T2537, T2545, T2538, T2580-T2587, vite.config.ts). Ninguna reduce criterios de Neo (95 % ramas, pre-autorizaciones).
+- Entregable: claude/mifune-018-fase0-2026-12-02.md. Veredicto APTO CON PODAS. Decision pendiente de Neo/Morpheus: ubicacion de /rama y /lock/mifune (tasks Fase 0 vs plan B5/B6/C).
+
+2026-12-04 Mifune (filtro KISS de plan.md, feature 021; solo lectura, sin [x], sin APPROVED, sin codigo):
+- Hallazgo: D2 ya tiene patron vigente (CO_OWNER_UNRESOLVED_RETENTION_DAYS=30 en feature-015-limits.ts; purga en maintenance-use-cases.ts:297). Propuesta: reusar ese patron, sin modulo ni lotes/presupuesto.
+- Hallazgo: Q21-01 (aceptar residual), Q21-02 (sin cambios), Q21-03 (Compartir), Q21-06 (borrado duro) vacian los bloques D y E y los contratos household-invite-expiry y care-time-display.
+- Entregable: lista priorizada de recortes entregada por SubagentHandback. Sin cambios en disco salvo esta bitacora.
+
+2026-12-07 Mifune (T3206 [AUDIT] feature 022, filtro KISS sobre alcance y contratos; solo lectura de spec/plan/tasks/contracts README; sin [x], sin commit, sin push):
+- Hallazgo principal: G (T3380..T3387) y contrato ai-assistant 0.2.0 siguen en el documento pese al diferimiento; quedan 2 contratos en el nucleo (ai-assistant 0.1.0, suggestions 0.1.0).
+- Sobrediseno: 3 mecanismos para PENDING en F2 (T3332 barrido, boton Reclasificar, sincrona), 5 mecanismos de cuota (REQ-IAD22-011), 3 copias de terms.ts, cadenas de fusion F1. Propuestas H-01..H-13; decisiones para Neo en seccion 5.
+- Entregable: claude/mifune-022-T3206-kiss.md. Sin cambios en specs ni src.
+
+2026-12-07 Mifune (T3206 [AUDIT] feature 022, filtro KISS sobre alcance y contratos; solo lectura de spec/plan/tasks/contracts README; sin [x], sin commit, sin push):
+- Hallazgo principal: G (T3380..T3387) y contrato ai-assistant 0.2.0 siguen listados como activos en tasks.md pese al diferimiento aprobado (1ae968d); quedan 2 contratos en el nucleo (ai-assistant 0.1.0, suggestions 0.1.0).
+- Sobrediseno: 3 mecanismos para PENDING en F2 (T3332 barrido, boton Reclasificar, sincrona), 5 mecanismos de cuota (REQ-IAD22-011), 3 copias de terms.ts, cadenas de fusion F1. Propuestas H-01..H-13; decisiones para Neo en seccion 5.
+- Entregable: claude/mifune-022-T3206-kiss.md. Sin cambios en specs ni src.
