@@ -5117,3 +5117,11 @@
 - 2026-12-10 architect: admin-governance-0.4.0 sin refs cross-feature; age_years_at_exit retirado de research (grep 0).
 - 2026-12-10 keymaker: Bloque C datos T3573/T3574/T3586/T3809 implementados (migración 0063/0059 user_existence_trace, traza en aceptar/baja, purga 36 m, reserva de username, Política §10); commit local; sin [x]/push/test:gate.
 - 2026-12-10 keymaker: Bloque C API+UI T3575/T3576/T3577/T3578/T3580 implementados y T3579 parcial (sin cambio forzado de clave); contratos admin-users/governance NO compilan a tipos (tipado a mano); commit local pendiente de wide run; sin [x]/push/test:gate.
+- 2026-12-10 architect: admin-users-0.1.1 DRAFT + decisiones-admin-users-0.1.1.md (userRef, locked, roles, cambio forzado de clave pendiente de Neo); sin firma ni commit.
+- 2026-12-10 oracle: validacion 4a6fe9f y bcef8a0 (Bloque C): 0 CRIT, 1 ALTA (T3579 sin cambio forzado), 3 MEDIA; gates tsc 0, vitest 216 pass, oraculos 0 debiles, trazabilidad CUMPLE; PG sin verificar.
+- 2026-12-10 /trinity T3582 auditoria Bloque C: 0 CRIT, 0 ALTA, 1 MEDIA (password-reset sin step-up/limite), 3 BAJA, 3 INFO; Semgrep 0 hallazgos del bloque. Solo lectura.
+- 2026-12-10 morpheus: architect 0.1.1 DRAFT y trinity T3582 (MEDIA-1 password-reset) recibidos; esperando oracle y rama para lote de fixes.
+- 2026-12-10 rama: T3583 auditoría datos Bloque C (4a6fe9f, bcef8a0): sin CRIT; ALTA documental `removed_at` vs `deleted_at` (data-model/D23-05 a corregir); MEDIA copias dumps/PITR no citadas en §10 para la traza; solo lectura, sin [x]/commit.
+- 2026-12-10 morpheus: consolidado auditorias Bloque C; fixes locales a keymaker/architect; decisiones a Neo en paquete Logos.
+- 2026-12-10 architect: T3583 ALTA documental corregida, deleted_at -> removed_at en spec/data-model/research 023; traceability 023 ok; sin commit.
+- 2026-12-10 keymaker: correcciones locales Bloque C (429 en 4 acciones de usuarios, SCENES falla explicito, pruebas de cuotas t3589, log en purga de traza); sin contratos, sin [x].

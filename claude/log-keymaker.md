@@ -5248,3 +5248,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Reinicio de sugerencias: línea base en `ai_usage` (kind REFUSAL de `sug:<uid>`); `suggestionDailyUsed` resta la base a las filas vivas. Auditoría con seudónimo HMAC y solo códigos en metadata.
 - UI: `UsersPanel.tsx`, `AcceptedHistory.tsx`, `users-api.ts`, `users-view.ts`, sección «Gestión de usuarios» (OPERATOR/SUPER leen; solo SUPER actúa). Mensajes con StatusBubble (guardia t3014 intacto). Pendiente [HUM]: recorrido a 320 y 1280 px.
 - PARCIAL T3579: el «cambio forzado» de la clave temporal NO se implementó (no hay estado ni código de catálogo en el contrato de login de usuarios finales); reportado a Morpheus.
+
+## 2026-12-10 keymaker — correcciones locales Bloque C (trinity MEDIA-1/B-1, oracle MEDIA-4, rama BAJA-1)
+- Limitador 429 (cupo de la baja, 10/15 min) en password-reset, sessions/revoke, unlock y quota/reset: 4 scopes propios `USER_*` en AdminGovernanceRateLimiter, instancia compartida desde app.ts, consumo tras sesión/origen y antes del efecto. Sin step-up (decisión de Neo).
+- Cuotas: SCENES ya no es no-op silencioso sin `sceneQuotaKey` (Error -> 500, sin auditoría); pruebas nuevas t3589 (SCENES borra la clave de la persona, SUGGESTIONS con filas vivas y línea base, 429 por acción). purgeUserExistenceTrace ahora registra console.error con solo el nombre del error; reintento intacto.

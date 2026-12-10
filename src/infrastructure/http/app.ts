@@ -164,13 +164,14 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     // Cola de disputas de chip y arbitraje (feature 012, T1636): bajo la misma puerta única de /api/admin/*.
     registerAdminDisputeRoutes(app, context);
     // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias (limitador y almacén de grants propios de la instancia).
-    registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), () => deps.tokens.nextConfirmationToken());
+    const adminGovernanceLimiter = new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+    registerAdminGovernanceRoutes(app, context, adminGovernanceLimiter, () => deps.tokens.nextConfirmationToken());
     // Visitas por fuente y QR promocionales (015, Bloque G, T2094): lectura para los tres roles bajo la misma puerta.
     registerAdminPromoRoutes(app, context, publicMetrics);
     // Gestion de sugerencias (022, T3313): bandeja, detalle, edicion, fusion y mover; mismos tres roles bajo la puerta unica.
     registerAdminSuggestionsRoutes(app, context);
     // Gestion de usuarios (023, Bloque C, #164): consulta, historial de aceptados, reinicio de cuota, clave temporal, sesiones y desbloqueo; la baja vive con el step-up en las rutas de gobernanza.
-    registerAdminUsersRoutes(app, context);
+    registerAdminUsersRoutes(app, context, adminGovernanceLimiter);
   }
   // «Acerca de» público (010, D10-07): anónimo, fuera de toda sesión; la foto solo se sirve si hay medios conectados (sin ellos, 404).
   registerPublicAboutRoutes(app, context);

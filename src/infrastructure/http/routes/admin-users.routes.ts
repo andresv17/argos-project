@@ -10,10 +10,11 @@ import { DomainError } from '../../../generated/index.ts';
 import { adminSessionOfRequest } from '../admin-session-context.ts';
 import { jsonBody } from '../request-input.ts';
 import { ADMIN_API_CONTENT_SECURITY_POLICY, hasForeignOrigin, uniformNotFound } from './admin.routes.ts';
+import type { AdminGovernanceRateLimiter, GovernanceRateScope } from '../admin-governance-rate-limit.ts';
 import type { RouteContext } from './use-cases.ts';
 import type { AdminActor } from '../../../application/use-cases/admin-users-use-cases.ts';
 
-export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pick<RouteContext, 'useCases'>): void {
+export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pick<RouteContext, 'useCases'>, limiter: AdminGovernanceRateLimiter): void {
   const noStore = (reply: FastifyReply): FastifyReply => reply.header('cache-control', 'no-store').header('content-security-policy', ADMIN_API_CONTENT_SECURITY_POLICY).header('x-content-type-options', 'nosniff');
   const gate = (write: boolean) => async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | undefined> => {
     if (adminSessionOfRequest(request) === undefined) return uniformNotFound(reply);
@@ -26,6 +27,14 @@ export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pic
     if (session === undefined) throw new Error('La puerta de administracion no resolvio la sesion.');
     return { adminId: session.adminId, role: session.role };
   };
+  /** Limite 429 por accion, administrador e IP (cupo de la baja, 10/15 min): tras la puerta (sesion, origen) y ANTES del efecto; cuenta tambien los intentos que fallaran. */
+  const limited = (scope: GovernanceRateScope) => async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | undefined> => {
+    const denied = await gate(true)(request, reply);
+    if (denied !== undefined) return denied;
+    const { adminId } = actor(request);
+    limiter.consume(scope, adminId, request.ip);
+    return undefined;
+  };
 
   app.get<{ Querystring: { q?: unknown; status?: unknown; cursor?: unknown; limit?: unknown } }>('/api/admin/users', { onRequest: gate(false) }, async (request, reply) =>
     noStore(reply).status(200).send(await useCases.adminListUsers.execute(request.query)),
@@ -33,19 +42,19 @@ export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pic
   app.get<{ Params: { userRef: string } }>('/api/admin/users/:userRef', { onRequest: gate(false) }, async (request, reply) => noStore(reply).status(200).send(await useCases.adminGetUser.execute(request.params.userRef)));
   app.get('/api/admin/signup-requests/accepted', { onRequest: gate(false) }, async (_request, reply) => noStore(reply).status(200).send(await useCases.adminListAcceptedSignups.execute()));
 
-  app.post<{ Params: { userRef: string }; Body: unknown }>('/api/admin/users/:userRef/quota/reset', { onRequest: gate(true) }, async (request, reply) => {
+  app.post<{ Params: { userRef: string }; Body: unknown }>('/api/admin/users/:userRef/quota/reset', { onRequest: limited('USER_QUOTA_RESET') }, async (request, reply) => {
     await useCases.adminResetUserQuota.execute(actor(request), request.params.userRef, jsonBody(request.body));
     return noStore(reply).status(200).send({});
   });
-  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/sessions/revoke', { onRequest: gate(true) }, async (request, reply) => {
+  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/sessions/revoke', { onRequest: limited('USER_SESSIONS_REVOKE') }, async (request, reply) => {
     await useCases.adminRevokeUserSessions.execute(actor(request), request.params.userRef);
     return noStore(reply).status(200).send({});
   });
-  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/unlock', { onRequest: gate(true) }, async (request, reply) => {
+  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/unlock', { onRequest: limited('USER_UNLOCK') }, async (request, reply) => {
     await useCases.adminUnlockUser.execute(actor(request), request.params.userRef);
     return noStore(reply).status(200).send({});
   });
-  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/password-reset', { onRequest: gate(true) }, async (request, reply) =>
+  app.post<{ Params: { userRef: string } }>('/api/admin/users/:userRef/password-reset', { onRequest: limited('USER_PASSWORD_RESET') }, async (request, reply) =>
     noStore(reply).status(200).send(await useCases.adminResetUserPassword.execute(actor(request), request.params.userRef)),
   );
 }

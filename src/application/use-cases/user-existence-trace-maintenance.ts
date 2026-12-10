@@ -10,7 +10,9 @@ export async function purgeUserExistenceTrace(deps: Pick<ApplicationDeps, 'uow' 
   try {
     const now = deps.clock.nowIsoTimestamp();
     return await deps.uow.runInTransaction((r) => r.userExistenceTrace.purgeDue(now));
-  } catch {
+  } catch (error) {
+    // Sin datos personales: solo el tipo del error; la siguiente pasada reintenta.
+    console.error('[maintenance] purgeUserExistenceTrace fallo; se reintenta en la siguiente pasada', error instanceof Error ? error.name : typeof error);
     return 0;
   }
 }

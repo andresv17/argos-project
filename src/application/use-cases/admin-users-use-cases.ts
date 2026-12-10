@@ -211,7 +211,9 @@ export class ResetUserQuotaUseCase {
     await this.deps.uow.runInTransaction(async (r) => {
       const account = await requireActiveAccount(r, ref);
       if (feature === 'SCENES') {
-        if (this.deps.sceneQuotaKey !== undefined) await r.sceneEmailQuota.deleteByKey(await sceneQuotaKeyOf(this.deps, r, account.id));
+        // Sin la clave dedicada de la cuota no se puede derivar la clave de la persona: fallo explicito (500) en lugar de un 200 falso sin efecto ni auditoria de un reinicio que no ocurrio.
+        if (this.deps.sceneQuotaKey === undefined) throw new Error('El reinicio de la cuota de escenas requiere la clave dedicada de la cuota (sceneQuotaKey).');
+        await r.sceneEmailQuota.deleteByKey(await sceneQuotaKeyOf(this.deps, r, account.id));
       } else if (feature === 'ASSISTANT') {
         // Contadores del dia y del mes civil de la persona (CALL y REFUSAL): solo numeros, nunca texto.
         await r.aiUsage.resetOwner(account.id, `${today.slice(0, 7)}-01`);
