@@ -18,6 +18,8 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | `openapi/care-action-photo-0.1.0.openapi.yaml` | DRAFT | #112 | foto de acción de cuidado (cuenta y enlace temporal) | T3692 |
 | `errors/error-catalog.json` | **APPROVED 0.2.1** (tilde en `ERR-AUTH23-EMAIL-IN-USE` e `INV-023-010`; firmado por Neo 2026-12-10, T3823; 0.2.0 firmada T3799) | varios | 13 códigos `ERR-*` nuevos (E1 añade `ERR-AUTH23-EMAIL-IN-USE` y `ERR-AUTH23-EMAIL-NOT-VERIFIED`) | T3512 (0.1.0), **T3799 (0.2.0)**, **T3823 (0.2.1)** |
 | `errors/error-catalog-0.2.2.json` | **APPROVED 0.2.2** (firmado por Neo 2026-12-10, T3607; amenda 0.2.1 APPROVED sin editarlo): 4 plantillas de cuota («hora de Bogotá» → «hora local») en `textOverrides` (`ERR-AI-QUOTA-EXCEEDED` detail+global, `ERR-SUG-DAILY-LIMIT`, `ERR-VET-QUOTA-EXCEEDED`). Keymaker añade al compilador soporte de `textOverrides` | varios | ninguno nuevo | **Neo 2026-12-10 (T3607)** |
+| `errors/error-catalog-0.2.3.json` | **DRAFT 0.2.3** (approval null; amenda 0.2.2 APPROVED sin editarlo): agrega `ERR-VET-LINK-CAP-REACHED` (429, «Este enlace ya llegó a su límite de consultas.», REQ-ADM23-012); resto idéntico a 0.2.2. Firma: T3828 | varios | ninguno nuevo | pendiente (Neo) |
+| `openapi/admin-parameters-1.15.0.openapi.yaml` | **DRAFT 1.15.0** (approval null): reinicio de cuota a todos los `SUPER_ADMIN`, `ai.global_quota_*`, `ai.vet.link_total_cap`. Firma: T3829 | admin | ninguno nuevo | pendiente (Neo) |
 
 Re-firmados por Neo (enmienda E1, T3799): `auth-registration` 0.2.0 y `errors/error-catalog.json` 0.2.0 (`APPROVED`). Los demás contratos siguen `DRAFT`.
 
