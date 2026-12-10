@@ -76,7 +76,7 @@ describe('T3534 cupo mensual del asistente [REQ-CUP23-001, REQ-CUP23-004, EDGE-0
     expect((await s.ask()).status).toBe(200);
     // mensual y diario agotados a la vez: manda el mensual
     expect(problemOf(await s.ask()).code).toBe('ERR-AI-MONTHLY-QUOTA-EXCEEDED');
-    await s.setParam('ai.global_daily_cap', '1');
+    await s.setParam('ai.global_quota_max', '1');
     const global = await s.ask();
     expect([global.status, problemOf(global).code, (global.json as Record<string, unknown>)['scope']]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 'GLOBAL']);
   });

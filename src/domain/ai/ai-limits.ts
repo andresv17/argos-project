@@ -9,7 +9,13 @@ export const AI_QUESTION_MAX_CHARS = 500;
 export const AI_ANSWER_MAX_OUTPUT_TOKENS = 512;
 export const AI_CONVERSATION_MAX_TURNS = 6;
 export const AI_OWNER_DAILY_QUOTA_DEFAULT = 20;
-export const AI_GLOBAL_DAILY_CAP_DEFAULT = 150;
+/** Tope global de consultas por periodo (023, T3615, D23-25 b; reemplaza el tope diario `ai.global_daily_cap`): defecto 150 y periodo DAY (hereda el valor migrado). */
+export const AI_GLOBAL_QUOTA_MAX_DEFAULT = 150;
+export const AI_GLOBAL_QUOTA_PERIOD_DEFAULT = 'DAY' as const;
+export const AI_GLOBAL_QUOTA_PERIODS = ['DAY', 'WEEK', 'MONTH'] as const;
+export type AiGlobalQuotaPeriod = (typeof AI_GLOBAL_QUOTA_PERIODS)[number];
+/** Tope de consultas de VIDA del enlace del veterinario (023, T3616, D23-25 a): defecto 10, rango 1..1000. */
+export const AI_VET_LINK_TOTAL_CAP_DEFAULT = 10;
 /** Cupo mensual por persona (023, T3533; D23-09 A, valor fijado por Neo 2026-12-09): 200; rango 0..100000 (0 = sin preguntas el mes). El mes es el civil de Bogota. */
 export const AI_OWNER_MONTHLY_QUOTA_DEFAULT = 200;
 export const AI_OWNER_MONTHLY_QUOTA_RANGE = { min: 0, max: 100_000 } as const;

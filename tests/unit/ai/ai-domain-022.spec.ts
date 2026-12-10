@@ -9,7 +9,7 @@ import type { ClinicalPetSummary } from '../../../src/generated/v33/index.ts';
 import {
   AI_ANSWER_MAX_OUTPUT_TOKENS,
   AI_CONVERSATION_MAX_TURNS,
-  AI_GLOBAL_DAILY_CAP_DEFAULT,
+  AI_GLOBAL_QUOTA_MAX_DEFAULT,
   AI_OWNER_DAILY_QUOTA_DEFAULT,
   AI_QUESTION_MAX_CHARS,
   AI_SUMMARY_MAX_CHARS,
@@ -42,7 +42,7 @@ const pet = (over: Partial<ClinicalPetSummary> = {}): ClinicalPetSummary =>
 
 describe('T3264 limites (D22-09) [REQ-IAD22-004]', () => {
   it('valores iniciales de Neo: 20/dia, 150/dia global, 500 caracteres, 512 tokens, 6 turnos; tope de rechazos 3x', () => {
-    expect([AI_OWNER_DAILY_QUOTA_DEFAULT, AI_GLOBAL_DAILY_CAP_DEFAULT, AI_QUESTION_MAX_CHARS, AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS]).toEqual([20, 150, 500, 512, 6]);
+    expect([AI_OWNER_DAILY_QUOTA_DEFAULT, AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_QUESTION_MAX_CHARS, AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS]).toEqual([20, 150, 500, 512, 6]);
     expect(refusalCapFor(20)).toBe(60);
     expect(refusalCapFor(0)).toBe(0);
   });

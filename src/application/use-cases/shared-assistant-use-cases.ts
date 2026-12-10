@@ -16,9 +16,10 @@ import { monthOf, shiftIsoDate } from '../../domain/ai/ai-days.ts';
 import { hashToken } from '../../domain/sharing/share-token.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError } from '../../generated/v44/index.ts';
+import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
 import type { AiUsageKey } from '../ports/ai-usage.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
-import { readAiParameters } from './ai-assistant-use-cases.ts';
+import { globalWindowKey, readAiParameters } from './ai-assistant-use-cases.ts';
 import { PublicAccess, readSnapshot, resolveShare } from './shared-view-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -34,6 +35,14 @@ export class VetQuotaExceededError extends DomainError {
   ) {
     super('ERR-VET-QUOTA-EXCEEDED', 'Este enlace o esta conexion ya usaron todas las consultas de hoy con el asistente. Vuelve a intentarlo manana a partir de las {resetsAtLocal} (hora local).'.replace('{resetsAtLocal}', RESET_LOCAL));
     this.name = 'VetQuotaExceededError';
+  }
+}
+
+/** 429 `ERR-VET-LINK-CAP-REACHED` (023, T3616; catalogo v45 0.2.3, REQ-ADM23-012): el enlace gasto sus consultas de toda la vida (`ai.vet.link_total_cap`); cuentan tambien las rechazadas por fuera de tema. */
+export class VetLinkCapReachedError extends DomainErrorV45 {
+  constructor() {
+    super('ERR-VET-LINK-CAP-REACHED');
+    this.name = 'VetLinkCapReachedError';
   }
 }
 
@@ -59,11 +68,12 @@ const SUBJECT_HASH_CHARS = 48;
 /** Contadores del veterinario: dos filas independientes (hash del token e IP efectiva) en `ai_usage` (ambito OWNER con clave propia `vet:*`; sin migracion; se purgan a los 35 dias como el resto). */
 const tokenKey = (token: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: `vet:t:${hashToken(token).slice(0, SUBJECT_HASH_CHARS)}`, day, kind });
 const ipKey = (ipHmac: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: `vet:i:${ipHmac.slice(0, SUBJECT_HASH_CHARS)}`, day, kind });
-const globalKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: '', day, kind: 'CALL' });
 
-async function remaining(r: RepositorySet, params: AiParameters, token: string, ipHmac: string, day: string): Promise<number> {
+/** Consultas que aun quedan: lo menor entre el cupo del dia (token e IP) y las de vida del enlace (023, T3616). */
+async function remaining(r: RepositorySet, params: AiParameters, token: string, ipHmac: string, day: string, linkId: string): Promise<number> {
   const used = Math.max(await r.aiUsage.used(tokenKey(token, day)), await r.aiUsage.used(ipKey(ipHmac, day)));
-  return Math.max(params.vetDailyQuota - used, 0);
+  const lifetimeLeft = Math.max(params.vetLinkTotalCap - (await r.aiUsage.usedLinkTotal(linkId)), 0);
+  return Math.min(Math.max(params.vetDailyQuota - used, 0), lifetimeLeft);
 }
 
 /** Tope USD con corte (mismo criterio que el asistente del dueno): sin tope fijado solo pasa el `fake`. */
@@ -86,7 +96,7 @@ export class GetSharedAssistantStatusUseCase {
       const params = await readAiParameters(r);
       const resolved = await resolveShare(r, token, access.now);
       if (resolved === null || !params.vetEnabled || deps.ai === undefined) return null;
-      return { params, left: await remaining(r, params, token, access.ipHmac, today) };
+      return { params, left: await remaining(r, params, token, access.ipHmac, today, resolved.link.id) };
     });
     if (found === null) return access.fail();
     return {
@@ -149,12 +159,25 @@ export class AskSharedAssistantUseCase {
       return { linkId: resolved.link.id, context: { text: (contexts.length === 1 ? contexts[0]!.text : contexts.map((c, i) => `MASCOTA ${i + 1}:\n${c.text}`).join('\n\n')).slice(0, AI_SUMMARY_MAX_CHARS), truncated: contexts.some((c) => c.truncated) } };
     });
     if (found === null) return access.fail();
+    const linkId = found.linkId;
 
-    const release = (units: { token: boolean; ip: boolean; global: boolean }): Promise<void> =>
+    // 6b) Tope de VIDA del enlace (023, T3616, D23-25 a): cada consulta cuenta, tambien las que se rechazan por fuera de tema; agotado = 429 `ERR-VET-LINK-CAP-REACHED` y se devuelven las unidades del dia.
+    const linkLeft = await deps.uow.runInTransaction((r) => r.aiUsage.consumeLinkTotal(linkId, params.vetLinkTotalCap));
+    if (!linkLeft) {
+      await deps.uow.runInTransaction(async (r) => {
+        await r.aiUsage.release(tokenKey(token, today));
+        await r.aiUsage.release(ipKey(access.ipHmac, today));
+      });
+      throw new VetLinkCapReachedError();
+    }
+
+    // Fallo del proveedor o sin capacidad (503): la consulta no ocurrio, se devuelven tambien la unidad de vida y la del tope global compartido.
+    const release = (units: { token: boolean; ip: boolean; global: boolean; link?: boolean }): Promise<void> =>
       deps.uow.runInTransaction(async (r) => {
         if (units.token) await r.aiUsage.release(tokenKey(token, today));
         if (units.ip) await r.aiUsage.release(ipKey(access.ipHmac, today));
-        if (units.global) await r.aiUsage.release(globalKey(today));
+        if (units.global) await r.aiUsage.release(globalWindowKey(params, today));
+        if (units.link === true) await r.aiUsage.releaseLinkTotal(linkId);
       });
     /** Rechazo de dominio: devuelve la unidad de cuota y suma un rechazo por token e IP (tope `refusalCap`). */
     const refuse = (): Promise<void> =>
@@ -164,7 +187,7 @@ export class AskSharedAssistantUseCase {
         await r.aiUsage.consume(tokenKey(token, today, 'REFUSAL'), refusalCap);
         await r.aiUsage.consume(ipKey(access.ipHmac, today, 'REFUSAL'), refusalCap);
       });
-    const left = (): Promise<number> => deps.uow.runInTransaction((r) => remaining(r, params, token, access.ipHmac, today));
+    const left = (): Promise<number> => deps.uow.runInTransaction((r) => remaining(r, params, token, access.ipHmac, today, linkId));
 
     // 7) Guardia local: rechaza sin llamar y devuelve la unidad.
     if (!localGuard(question).allowed) {
@@ -176,10 +199,10 @@ export class AskSharedAssistantUseCase {
     // 8) Tope global y USD compartidos con el dueno: sin cupo = 503 (sin gastar cuota propia).
     const capacity = await deps.uow.runInTransaction(async (r) => {
       if (!(await usdAllows(r, params, today, ai.realDriver))) return false;
-      return r.aiUsage.consume(globalKey(today), params.globalDailyCap);
+      return r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax);
     });
     if (!capacity) {
-      await release({ token: true, ip: true, global: false });
+      await release({ token: true, ip: true, global: false, link: true });
       throw unavailable();
     }
 
@@ -190,7 +213,7 @@ export class AskSharedAssistantUseCase {
     if (!result.ok || output === null) {
       // B-1: si el proveedor respondio (ya se facturo) pero la salida es invalida, el costo cuenta aunque se devuelva el 503.
       if (result.ok) await deps.uow.runInTransaction((r) => r.aiUsage.addCost('VET', today, result.costMicros));
-      await release({ token: true, ip: true, global: true });
+      await release({ token: true, ip: true, global: true, link: true });
       throw unavailable();
     }
     // 10) Contabilidad: el costo cuenta siempre; un rechazo del modelo devuelve la unidad propia.

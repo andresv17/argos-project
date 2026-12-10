@@ -199,7 +199,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
   });
   it('tope global: agotado por otro usuario, el siguiente recibe 429 scope GLOBAL sin consumir su cuota personal; el estado lo indica', async () => {
     const s = await setup();
-    await s.setParam('ai.global_daily_cap', '1');
+    await s.setParam('ai.global_quota_max', '1');
     await s.consent(s.andres);
     expect((await s.ask(s.andres, '¿peso?')).status).toBe(200);
     const maria = await api.login(username(MARIA));

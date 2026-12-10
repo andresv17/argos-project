@@ -12,7 +12,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-016, EDGE-022-003, EDGE-022-013, SC-022-006
  */
-import { monthOf, shiftIsoDate, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
+import { monthOf, nextPeriodStartDay, periodStartDay, shiftIsoDate, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { AI_PARAMETER_KEYS, interpretAiParameters, type AiParameters } from '../../domain/ai/ai-parameters.ts';
@@ -77,6 +77,10 @@ const requireAi = (deps: ApplicationDeps): AiServices => {
 
 const ownerKey = (userId: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: userId, day, kind });
 const globalKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: '', day, kind: 'CALL' });
+/** Fila GLOBAL de la ventana vigente del tope por periodo (023, T3615): su `day` es el primer dia civil de la ventana (DAY/WEEK/MONTH); cambiar el periodo cambia la clave y el contador parte de cero. Compartida con el veterinario. */
+export const globalWindowKey = (params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): AiUsageKey => globalKey(periodStartDay(params.globalQuotaPeriod, today));
+/** Instante de renovacion de la ventana global (00:00 local del primer dia de la ventana siguiente). */
+export const globalResetsAtOf = (params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): string => `${nextPeriodStartDay(params.globalQuotaPeriod, today)}${BOGOTA_MIDNIGHT_UTC}`;
 const COST_FN: AiCostFunction = 'ASSISTANT';
 
 /** Cuerpo `{...}` exacto: objeto sin claves ajenas. */
@@ -101,14 +105,14 @@ export class GetAssistantStatusUseCase {
       const enabled = ai !== undefined && params.enabled;
       const consent = enabled && (await hasUnifiedAiConsent(r, userId)) ? true : null;
       const used = await r.aiUsage.used(ownerKey(userId, today));
-      const globalUsed = await r.aiUsage.used(globalKey(today));
+      const globalUsed = await r.aiUsage.used(globalWindowKey(params, today));
       const monthUsed = await r.aiUsage.usedInMonth(userId, monthOf(today));
       return {
         enabled,
         consentRequired: enabled && consent === null,
         noticeVersion,
         quota: { dailyLimit: params.dailyQuota, remaining: Math.max(params.dailyQuota - used, 0), resetsAt: resetsAtOf(today) },
-        globalCapReached: globalUsed >= params.globalDailyCap,
+        globalCapReached: globalUsed >= params.globalQuotaMax,
         monthlyQuota: params.monthlyQuota,
         monthlyRemaining: Math.max(params.monthlyQuota - monthUsed, 0),
         limits: { maxQuestionChars: AI_QUESTION_MAX_CHARS, maxOutputTokens: AI_ANSWER_MAX_OUTPUT_TOKENS, maxTurns: AI_CONVERSATION_MAX_TURNS },
@@ -232,17 +236,17 @@ export class AskPetAssistantUseCase {
       if ((await r.aiUsage.used(ownerKey(userId, today, 'REFUSAL'))) >= refusalCapFor(params.dailyQuota)) throw new AiQuotaExceededError('USER', resetsAt);
       if (!(await this.usdAllows(r, params, today, ai))) throw new AiQuotaExceededError('GLOBAL', resetsAt);
       // 023 (T3534, REQ-CUP23-001, EDGE-023-014): orden funcion apagada, tope global, mensual, diario. El mensual se mide dentro de la transaccion de reserva (suma neta de los dias del mes civil de Bogota).
-      if ((await r.aiUsage.used(globalKey(today))) >= params.globalDailyCap) throw new AiQuotaExceededError('GLOBAL', resetsAt);
+      if ((await r.aiUsage.used(globalWindowKey(params, today))) >= params.globalQuotaMax) throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       if ((await r.aiUsage.usedInMonth(userId, monthOf(today))) >= params.monthlyQuota) return 'MONTHLY' as const;
       if (!(await r.aiUsage.consume(ownerKey(userId, today), params.dailyQuota))) throw new AiQuotaExceededError('USER', resetsAt);
-      if (!(await r.aiUsage.consume(globalKey(today), params.globalDailyCap))) {
+      if (!(await r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax))) {
         await r.aiUsage.release(ownerKey(userId, today));
         // Tope global agotado: la unidad de usuario se devuelve y se confirma ANTES de responder 429 GLOBAL (lanzar dentro revertiria el release).
         return 'GLOBAL' as const;
       }
       return 'OK' as const;
     }).then((outcome) => {
-      if (outcome === 'GLOBAL') throw new AiQuotaExceededError('GLOBAL', resetsAt);
+      if (outcome === 'GLOBAL') throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       if (outcome === 'MONTHLY') throw new AiMonthlyQuotaExceededError();
     });
 
@@ -253,7 +257,7 @@ export class AskPetAssistantUseCase {
     if (!result.ok || output === null) {
       await deps.uow.runInTransaction(async (r) => {
         await r.aiUsage.release(ownerKey(userId, today));
-        await r.aiUsage.release(globalKey(today));
+        await r.aiUsage.release(globalWindowKey(params, today));
       });
       throw new DomainError('ERR-AI-UNAVAILABLE');
     }

@@ -39,3 +39,27 @@ export function shiftIsoDate(isoDate: string, delta: number): string {
   const c = civilFromDays(daysFromCivil(y, m, d) + delta);
   return `${pad(c.y, 4)}-${pad(c.m, 2)}-${pad(c.d, 2)}`;
 }
+
+/** Dia de la semana ISO (0 = lunes) de un dia civil `YYYY-MM-DD`. */
+const mondayIndex = (isoDate: string): number => {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  return (((daysFromCivil(y, m, d) + 3) % 7) + 7) % 7;
+};
+
+/**
+ * Primer dia civil de la ventana de un periodo (023, T3615, D23-25 b): `DAY` = el propio dia, `WEEK` = el lunes ISO, `MONTH` = el dia 1. Es el `day` de la fila GLOBAL de `ai_usage` (sin tabla nueva):
+ * cambiar el periodo cambia la clave y el contador efectivo parte de cero. Dominio puro.
+ */
+export function periodStartDay(period: 'DAY' | 'WEEK' | 'MONTH', today: string): string {
+  if (period === 'DAY') return today;
+  if (period === 'WEEK') return shiftIsoDate(today, -mondayIndex(today));
+  return `${today.slice(0, 7)}-01`;
+}
+
+/** Primer dia civil de la ventana SIGUIENTE (instante de reinicio a las 00:00 locales de ese dia). */
+export function nextPeriodStartDay(period: 'DAY' | 'WEEK' | 'MONTH', today: string): string {
+  if (period === 'DAY') return shiftIsoDate(today, 1);
+  if (period === 'WEEK') return shiftIsoDate(today, 7 - mondayIndex(today));
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  return m === 12 ? `${pad(y + 1, 4)}-01-01` : `${pad(y, 4)}-${pad(m + 1, 2)}-01`;
+}

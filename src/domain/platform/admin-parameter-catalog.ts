@@ -19,8 +19,8 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
-import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
-import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE } from '../ai/ai-limits.ts';
+import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE, AI_VET_LINK_TOTAL_CAP_RANGE } from '../ai/ai-parameters.ts';
+import { AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_GLOBAL_QUOTA_PERIOD_DEFAULT, AI_GLOBAL_QUOTA_PERIODS, AI_VET_LINK_TOTAL_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE } from '../ai/ai-limits.ts';
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
@@ -36,7 +36,8 @@ export { PROMPT_BLOCK_MAX_LENGTH };
 export const AI_ADMIN_KEYS = [
   'ai.owner.enabled',
   'ai.owner.daily_quota',
-  'ai.global_daily_cap',
+  'ai.global_quota_max',
+  'ai.global_quota_period',
   'ai.model',
   'ai.embedding_model',
   'ai.monthly_usd_cap',
@@ -46,7 +47,7 @@ export const AI_ADMIN_KEYS = [
 ] as const;
 
 /** Claves `ai.vet.*` (022, Bloque G; enmienda admin 1.11.0 APPROVED, ajustada a mano en T3384): asistente del veterinario por enlace, interruptor independiente. */
-export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as const;
+export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap'] as const;
 
 /** Claves de prompt (022, Bloque H; enmienda admin 1.12.0): bloque EDITABLE del prompt de sistema del asistente del dueno y del veterinario (el sobre de seguridad NO es parametro, INV-022-011). */
 export const AI_PROMPT_ADMIN_KEYS = ['ai.owner.system_prompt', 'ai.vet.system_prompt'] as const;
@@ -137,7 +138,9 @@ function aiInteger(key: (typeof AI_ADMIN_KEYS)[number], defaultValue: string, mi
 const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'ai.owner.enabled': { key: 'ai.owner.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente de IA del dueño', isCanonical: isBooleanText, isEffective: isBooleanText },
   'ai.owner.daily_quota': aiInteger('ai.owner.daily_quota', String(AI_OWNER_DAILY_QUOTA_DEFAULT), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max, 'Preguntas al asistente por usuario y día'),
-  'ai.global_daily_cap': aiInteger('ai.global_daily_cap', String(AI_GLOBAL_DAILY_CAP_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por día'),
+  // 023 (T3615/T3619, admin 1.15.0 APPROVED, D23-25 b): el tope global POR PERIODO reemplaza al tope diario `ai.global_daily_cap` (retirado del catalogo; su valor se migra en SQL).
+  'ai.global_quota_max': aiInteger('ai.global_quota_max', String(AI_GLOBAL_QUOTA_MAX_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por período'),
+  'ai.global_quota_period': { key: 'ai.global_quota_period', valueType: 'STRING', defaultValue: AI_GLOBAL_QUOTA_PERIOD_DEFAULT, constraints: { allowed: [...AI_GLOBAL_QUOTA_PERIODS] }, writable: true, description: 'Período del tope global del asistente: DAY, WEEK o MONTH', isCanonical: (raw) => (AI_GLOBAL_QUOTA_PERIODS as readonly string[]).includes(raw), isEffective: (raw) => (AI_GLOBAL_QUOTA_PERIODS as readonly string[]).includes(raw) },
   'ai.model': { key: 'ai.model', valueType: 'STRING', defaultValue: AI_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo del asistente de IA', isCanonical: isSafeAiModel, isEffective: isSafeAiModel },
   'ai.embedding_model': { key: 'ai.embedding_model', valueType: 'STRING', defaultValue: AI_EMBEDDING_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo de embeddings de las sugerencias', isCanonical: (raw) => AI_EMBEDDING_PATTERN.test(raw), isEffective: (raw) => AI_EMBEDDING_PATTERN.test(raw) },
   // Decision 5 (Neo): USD ENTEROS; el dominio lo convierte a micro-USD.
@@ -165,6 +168,11 @@ const AI_VET_SPECS: Readonly<Record<(typeof AI_VET_ADMIN_KEYS)[number], AdminPar
   'ai.vet.daily_quota': (() => {
     const ok = canonicalInRange(AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max);
     return { key: 'ai.vet.daily_quota', valueType: 'INTEGER', defaultValue: String(AI_VET_DAILY_QUOTA_DEFAULT), constraints: { min: AI_VET_QUOTA_RANGE.min, max: AI_VET_QUOTA_RANGE.max }, writable: true, description: 'Consultas del veterinario por enlace y por IP al día', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+  // 023 (T3616, admin 1.15.0, D23-25 a): consultas de VIDA del enlace del veterinario; cuentan tambien las rechazadas por fuera de tema.
+  'ai.vet.link_total_cap': (() => {
+    const ok = canonicalInRange(AI_VET_LINK_TOTAL_CAP_RANGE.min, AI_VET_LINK_TOTAL_CAP_RANGE.max);
+    return { key: 'ai.vet.link_total_cap', valueType: 'INTEGER', defaultValue: String(AI_VET_LINK_TOTAL_CAP_DEFAULT), constraints: { min: AI_VET_LINK_TOTAL_CAP_RANGE.min, max: AI_VET_LINK_TOTAL_CAP_RANGE.max }, writable: true, description: 'Consultas de toda la vida de cada enlace del veterinario', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
   })(),
 };
 
