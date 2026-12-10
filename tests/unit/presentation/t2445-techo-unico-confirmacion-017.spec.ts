@@ -50,9 +50,10 @@ describe('T2445 (2) catalogo de 11 claves en la interfaz (REQ-ADM17-005)', () =>
     }
   });
 
-  it('[2] LIMIT_BLOCKS: el bloque 1 tiene 4 claves (techo, cupo, dos costos) sin el absoluto; en total 11 claves en los cuatro bloques', () => {
+  it('[2] LIMIT_BLOCKS: «Plataforma» tiene techo y cupo y «Costos» (023, T3536) los dos costos, sin el absoluto; en total 11 claves en los cinco bloques', () => {
     const blocks = mod['LIMIT_BLOCKS'] as readonly { keys: readonly string[] }[];
-    expect(blocks[0]?.keys).toEqual([CAP, 'scene.global_quota_max', 'scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image']);
+    expect(blocks[0]?.keys).toEqual([CAP, 'scene.global_quota_max']);
+    expect(blocks[2]?.keys).toEqual(['scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image']);
     expect(blocks.flatMap((b) => [...b.keys]).sort()).toEqual([...KEYS11].sort());
   });
 

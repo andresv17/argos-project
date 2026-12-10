@@ -7,7 +7,7 @@ import { apiCall, createPetViaApi, registerViaApi } from '../visual/e2e-support.
  * T2418 (Feature 017, Bloque A2, GH #119; `/keymaker`): E2E dirigido con la API REAL (servidor de produccion de `createProductionApp`, base SQLite nueva, `/admin` y portal reales; puertos aislados del
  * harness de 009: API 3300 y web 5373 con los valores por defecto). Lo unico simulado es Google del administrador y el generador de imagen. Recorridos: (1) usuario NUEVO genera con su cuota propia
  * (5 de 5 -> 4 de 5) y el portal muestra «Tu disponibilidad»; (2) cada bloqueo que el servidor devuelve y el simulado permite provocar (techo USD, cuota propia, actor, enfriamiento) se muestra con SU mensaje, con fecha o
- * ventana, sin «409», USD ni texto generico; (3) `/admin` edita un limite («Generaciones por usuario») y rechaza uno que viola la regla (cupo global 250) con «caben 111 imagenes» sin escribir.
+ * ventana, sin «409», USD ni texto generico; (3) `/admin` edita un limite («Generaciones por persona») y rechaza uno que viola la regla (cupo global 250) con «caben 111 imagenes» sin escribir.
  * NO cubre (limite del generador simulado): el cupo global agotado (solo el driver real descuenta el contador de la plataforma) y los bloqueos de fallos y de cerrados sin llamada (exigen intentos fallidos); los cubren los unitarios t2404, t2416 y t2406.
  *
  * @implements REQ-BUG17-007, REQ-BUG17-009, REQ-BUG17-010, REQ-BUG17-011
@@ -161,34 +161,34 @@ test('[SC-017-013] cada bloqueo muestra su propio mensaje con fecha o ventana (t
   expect(new Set(seen.values()).size).toBe(4); // un texto propio por causa
 });
 
-test('[SC-017-012][SC-017-015] /admin lista los 11 limites, edita «Generaciones por usuario» y rechaza el cupo global 250 con «caben 111 imagenes» sin escribir', async () => {
+test('[SC-017-012][SC-017-015] /admin lista los 11 limites, edita «Generaciones por persona» y rechaza el cupo global 250 con «caben 111 imagenes» sin escribir', async () => {
   await adminPage.goto('/admin#parametros');
   const section = adminPage.getByTestId('scene-limits');
   await expect(section.getByRole('heading', { level: 3, name: 'Límites de escenas' })).toBeVisible({ timeout: 20_000 });
   await expect(section.locator('[data-limit-key]')).toHaveCount(11);
   await expect(section.getByText(/T_GEN|T_LEASE/)).toHaveCount(0);
-  await openBlock(section, 'Cuota por usuario');
+  await openBlock(section, 'Por persona');
 
   // Edicion valida: guarda, anuncia y el servidor lo conserva.
   const quotaCard = section.locator('[data-limit-key="scene.user_quota.max"]');
-  await quotaCard.getByLabel('Generaciones por usuario (generaciones)').fill('7');
+  await quotaCard.getByLabel('Generaciones por persona (generaciones)').fill('7');
   await quotaCard.getByRole('button', { name: 'Guardar' }).click();
-  await expect(quotaCard.getByRole('status').filter({ hasText: 'Guardado: Generaciones por usuario. Puede tardar hasta 1 minuto en aplicarse.' })).toBeVisible();
+  await expect(quotaCard.getByRole('status').filter({ hasText: 'Guardado: Generaciones por persona. Puede tardar hasta 1 minuto en aplicarse.' })).toBeVisible();
   expect(await limitValue('scene.user_quota.max')).toBe(7);
   await putLimit('scene.user_quota.max', SEEDED.quota); // restaurar por la API cambia el ETag de la lista: se recarga la pantalla para no editar con un ETag viejo (412 legitimo)
   await adminPage.reload();
   await expect(section.locator('[data-limit-key]')).toHaveCount(11, { timeout: 20_000 });
 
   // Regla de guardado: 250 x 0,045 USD supera el techo de 5 USD; la vista previa lo dice y el guardado se rechaza sin escribir.
-  await openBlock(section, 'Presupuesto y costos de escenas');
+  await openBlock(section, 'Plataforma');
   const globalCard = section.locator('[data-limit-key="scene.global_quota_max"]');
-  const field = globalCard.getByLabel('Cupo global de imágenes (imágenes)');
+  const field = globalCard.getByLabel('Imágenes por mes en toda la plataforma (imágenes)');
   await field.fill('250');
   await field.blur();
   await expect(globalCard.getByRole('status')).toContainText('Caben 111 imágenes');
   await globalCard.getByRole('button', { name: 'Guardar' }).click();
   const alert = globalCard.getByRole('alert');
-  await expect(alert).toContainText('No se guardó Cupo global de imágenes.');
+  await expect(alert).toContainText('No se guardó Imágenes por mes en toda la plataforma.');
   await expect(alert).toContainText('caben 111 imágenes');
   await expect(alert).toBeFocused();
   await expect(field).toHaveAttribute('aria-invalid', 'true');

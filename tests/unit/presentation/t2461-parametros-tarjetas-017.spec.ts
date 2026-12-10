@@ -129,7 +129,7 @@ describe('T2461 (e) cero regresión de límites y editores (REQ-ADM17-010)', () 
   it('[REQ-ADM17-010] los 11 límites y sus formularios siguen en la tarjeta de límites; los títulos de los editores bajan a h5 dentro del acordeón (h3 > h4 > h5)', () => {
     const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
     expect((html.match(/<form aria-label="Editar /g) ?? []).length).toBe(11);
-    expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(4);
+    expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(5);
   });
 });
 

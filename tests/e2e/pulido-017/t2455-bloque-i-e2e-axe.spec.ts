@@ -94,7 +94,7 @@ async function putLimit(key: string, value: number | string): Promise<number> {
   return response.status();
 }
 
-const TITLES = ['Presupuesto y costos de escenas', 'Cuota por usuario', 'Protección antiabuso', 'Límites de escena y plataforma'] as const;
+const TITLES = ['Plataforma', 'Por persona', 'Costos', 'Protección antiabuso', 'Límites de escena y plataforma'] as const; // 023 (T3536, decisión 4 de Neo)
 const headerOf = (section: Locator, title: string): Locator => section.getByRole('button', { name: new RegExp(`^${title}`) });
 /** H-17-I5: abre el bloque (si esta plegado) y espera su region antes de interactuar. */
 async function openBlock(section: Locator, title: string): Promise<Locator> {
@@ -115,17 +115,18 @@ async function openParametros(width = 1280): Promise<Locator> {
   return section;
 }
 
-test('[SC-017-023][SC-017-025] acordeon: cuatro bloques plegados con resumen, teclado, borrador sobrevive al plegar y «● Cambios sin guardar»', async () => {
+test('[SC-017-023][SC-017-025] acordeon: cinco bloques plegados con resumen, teclado, borrador sobrevive al plegar y «● Cambios sin guardar»', async () => {
   const section = await openParametros();
   // Plegados al inicio, con resumen visible y panel oculto.
   for (const title of TITLES) {
     const header = headerOf(section, title);
     await expect(header).toHaveAttribute('aria-expanded', 'false');
   }
-  await expect(headerOf(section, TITLES[0])).toContainText(/Techo [\d.,]+ USD · Cupo \d+ imágenes/);
-  await expect(headerOf(section, TITLES[1])).toContainText(/\d+ generaciones? por usuario, por (día|semana|mes)/);
-  await expect(headerOf(section, TITLES[2])).toContainText(/intentos al día/);
-  await expect(headerOf(section, TITLES[3])).toContainText(/Hasta \d+ mascotas? por escena/);
+  await expect(headerOf(section, TITLES[0])).toContainText(/Techo [\d.,]+ USD · \d+ imágenes? al mes/);
+  await expect(headerOf(section, TITLES[1])).toContainText(/\d+ generaciones? por persona, por (día|semana|mes)/);
+  await expect(headerOf(section, TITLES[2])).toContainText(/Gemini [\d.]+: [\d.,]+ USD por imagen/);
+  await expect(headerOf(section, TITLES[3])).toContainText(/intentos al día/);
+  await expect(headerOf(section, TITLES[4])).toContainText(/Hasta \d+ mascotas? por escena/);
   await expect(section.getByText(/T_GEN|T_LEASE|micro/)).toHaveCount(0);
 
   // Teclado: Enter abre y Espacio pliega, sin trampa de foco.
@@ -139,7 +140,7 @@ test('[SC-017-023][SC-017-025] acordeon: cuatro bloques plegados con resumen, te
   // Borrador: se abre antes de escribir; el periodo en borrador actualiza el alcance sin guardar (EDGE-017-024).
   const region = await openBlock(section, TITLES[1]);
   const maxCard = region.locator('[data-limit-key="scene.user_quota.max"]');
-  const field = maxCard.getByLabel('Generaciones por usuario (generaciones)');
+  const field = maxCard.getByLabel('Generaciones por persona (generaciones)');
   const saved = await field.inputValue();
   await field.fill('9');
   await expect(quota).toContainText('● Cambios sin guardar');
@@ -281,7 +282,7 @@ test('[SC-017-027][EDGE-017-025][EDGE-017-026] Escena: «Tu disponibilidad» dir
 
 for (const width of VIEWPORT_WIDTHS) {
   test(`[SC-017-023..027][NFR-017-004] ${width} px: axe sin serious/critical y medidas en Parametros (bloques abiertos), Modo cuidador (Tipi y ficha) y Escena`, async () => {
-    // /admin → Parametros con los cuatro bloques abiertos.
+    // /admin → Parametros con los cinco bloques abiertos.
     const section = await openParametros(width);
     await minSize(section.getByRole('button', { name: new RegExp(`^(${TITLES.join('|')})`) }), `encabezados de bloque ${width}`, 56);
     for (const title of TITLES) await openBlock(section, title);
@@ -328,7 +329,7 @@ for (const width of VIEWPORT_WIDTHS) {
 test('[SC-017-023] un bloque plegado queda realmente oculto (display none), sin campos enfocables', async () => {
   const section = await openParametros();
   for (const title of TITLES) {
-    const panel = section.locator(`#lim-block-${{ [TITLES[0]]: 'budget', [TITLES[1]]: 'user', [TITLES[2]]: 'abuse', [TITLES[3]]: 'scene' }[title]}-panel`);
+    const panel = section.locator(`#lim-block-${{ [TITLES[0]]: 'budget', [TITLES[1]]: 'user', [TITLES[2]]: 'costs', [TITLES[3]]: 'abuse', [TITLES[4]]: 'scene' }[title]}-panel`);
     expect(await panel.evaluate((el) => getComputedStyle(el).display), `«${title}» plegado`).toBe('none');
     await expect(section.getByRole('region', { name: new RegExp(`^${title}`) })).toBeHidden();
   }

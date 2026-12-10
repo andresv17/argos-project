@@ -30,10 +30,10 @@ describe('T2455 plegado oculto y select sin desborde', () => {
     expect(opened).toMatch(/class="[^"]*\bgrid\b/);
   });
 
-  it('[2] panel inicial: cuatro regiones montadas y ocultas sin display grid', () => {
+  it('[2] panel inicial: cinco regiones montadas y ocultas sin display grid', () => {
     const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
     const regions = html.match(/<div[^>]*role="region"[^>]*>/g) ?? [];
-    expect(regions.length).toBe(4);
+    expect(regions.length).toBe(5);
     for (const r of regions) {
       expect(r).toContain('hidden=""');
       expect(r).not.toMatch(/class="[^"]*\bgrid\b/);

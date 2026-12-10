@@ -29,32 +29,32 @@ const cardOf = (html: string, key: string): string => new RegExp(`<li data-limit
 describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002, SC-017-023)', () => {
   it('[REQ-ADM17-001] [1] LIMIT_BLOCKS: cuatro bloques con titulo y claves; el bloque 4 contiene SOLO scene.limit.max_pets (H-17-I1); el cupo va antes de los costos', () => {
     const blocks = mod['LIMIT_BLOCKS'] as readonly { id: string; title: string; description: string; keys: readonly string[] }[];
-    expect(blocks.map((b) => b.title)).toEqual(['Presupuesto y costos de escenas', 'Cuota por usuario', 'Protección antiabuso', 'Límites de escena y plataforma']);
-    expect(blocks[3]?.keys).toEqual(['scene.limit.max_pets']);
+    expect(blocks.map((b) => b.title)).toEqual(['Plataforma', 'Por persona', 'Costos', 'Protección antiabuso', 'Límites de escena y plataforma']); // 023 (T3536, decisión 4 de Neo): Plataforma, Por persona y Costos propio
+    expect(blocks[4]?.keys).toEqual(['scene.limit.max_pets']);
     expect(blocks[1]?.keys).toEqual(['scene.user_quota.max', 'scene.user_quota.period']);
-    const budget = blocks[0]?.keys ?? [];
-    expect(budget.indexOf('scene.global_quota_max')).toBeLessThan(budget.indexOf('scene.cost_micro_usd.gemini-2.5-flash-image'));
+    expect(blocks[0]?.keys).toEqual(['scene.monthly_cap_micro_usd', 'scene.global_quota_max']);
+    expect(blocks[2]?.keys).toEqual(['scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image']);
     expect(blocks.flatMap((b) => [...b.keys]).sort()).toEqual([...LIMIT_KEYS].sort());
-    expect(blocks[0]?.description).toBe('Cuánto se puede gastar al mes en crear imágenes y cuántas imágenes se permiten en total.');
+    expect(blocks[0]?.description).toBe('Aplica a todas las personas juntas: cuánto se puede gastar al mes en crear imágenes y cuántas imágenes se permiten en total.');
   });
 
-  it('[1] el panel pinta cuatro encabezados-boton plegados (aria-expanded=false), con aria-controls, resumen visible y descripcion por aria-describedby', () => {
+  it('[1] el panel pinta cinco encabezados-boton plegados (aria-expanded=false), con aria-controls, resumen visible y descripcion por aria-describedby', () => {
     const html = panel();
     const buttons = [...html.matchAll(/<button[^>]*id="lim-block-([a-z]+)-btn"[^>]*>/g)];
-    expect(buttons).toHaveLength(4);
+    expect(buttons).toHaveLength(5);
     for (const b of buttons) {
       expect(b[0]).toContain('aria-expanded="false"');
       expect(b[0]).toMatch(/aria-controls="lim-block-[a-z]+-panel"/);
       expect(b[0]).toMatch(/aria-describedby="lim-block-[a-z]+-summary/);
     }
-    for (const title of ['Presupuesto y costos de escenas', 'Cuota por usuario', 'Protección antiabuso', 'Límites de escena y plataforma']) expect(html).toContain(title);
+    for (const title of ['Plataforma', 'Por persona', 'Costos', 'Protección antiabuso', 'Límites de escena y plataforma']) expect(html).toContain(title);
     expect(html).not.toMatch(/\?sub=|[&?]sub=|localStorage/);
   });
 
   it('[REQ-ADM17-002] [1] resumen del encabezado con valores vigentes (visible plegado): presupuesto, cuota, antiabuso y escena', () => {
     const html = panel();
-    expect(html).toContain('Techo 5,00 USD · Cupo 80 imágenes · Gemini 2.5: 0,045 USD por imagen');
-    expect(html).toContain('5 generaciones por usuario, por mes');
+    expect(html).toContain('Techo 5,00 USD · 80 imágenes al mes');
+    expect(html).toContain('5 generaciones por persona, por mes');
     expect(html).toContain('15 intentos al día · espera de 60 s · 10 con error y 20 sin imagen por escena');
     expect(html).toContain('Hasta 8 mascotas por escena');
   });
@@ -62,17 +62,18 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
   it('[1] blockSummary: singulares, espera 0, periodo desconocido y otro modelo activo', () => {
     const summary = mod['blockSummary'] as (id: string, l: typeof list) => string;
     const withValues = (over: Record<string, number | string>, extra: Partial<typeof list> = {}) => ({ ...list, ...extra, items: list.items.map((i) => (i.key in over ? { ...i, value: over[i.key] as never } : i)) });
-    expect(summary('user', withValues({ 'scene.user_quota.max': 1, 'scene.user_quota.period': 'DAY' }))).toBe('1 generación por usuario, por día');
-    expect(summary('user', withValues({ 'scene.user_quota.period': 'YEAR' }))).toBe('5 generaciones por usuario, por período');
+    expect(summary('user', withValues({ 'scene.user_quota.max': 1, 'scene.user_quota.period': 'DAY' }))).toBe('1 generación por persona, por día');
+    expect(summary('user', withValues({ 'scene.user_quota.period': 'YEAR' }))).toBe('5 generaciones por persona, por período');
     expect(summary('abuse', withValues({ 'scene.limit.cooldown_seconds': 0 }))).toContain('sin espera');
     expect(summary('scene', withValues({ 'scene.limit.max_pets': 1 }))).toBe('Hasta 1 mascota por escena');
-    expect(summary('budget', withValues({ 'scene.global_quota_max': 1 }, { activeModel: 'gemini-3.1-flash-image' }))).toBe('Techo 5,00 USD · Cupo 1 imagen · Gemini 3.1: 0,075 USD por imagen');
+    expect(summary('budget', withValues({ 'scene.global_quota_max': 1 }, { activeModel: 'gemini-3.1-flash-image' }))).toBe('Techo 5,00 USD · 1 imagen al mes');
+    expect(summary('costs', withValues({ 'scene.global_quota_max': 1 }, { activeModel: 'gemini-3.1-flash-image' }))).toBe('Gemini 3.1: 0,075 USD por imagen');
   });
 
-  it('[1] los cuatro paneles se montan SIEMPRE con hidden (los borradores sobreviven al plegar) y conservan los 11 campos editables con el mismo formulario', () => {
+  it('[1] los cinco paneles se montan SIEMPRE con hidden (los borradores sobreviven al plegar) y conservan los 11 campos editables con el mismo formulario', () => {
     const html = panel();
     const panels = [...html.matchAll(/<div[^>]*id="lim-block-([a-z]+)-panel"[^>]*>/g)].map((m) => m[0]);
-    expect(panels).toHaveLength(4);
+    expect(panels).toHaveLength(5);
     for (const p of panels) {
       expect(p).toMatch(/\bhidden(=""|\s|>)/);
       expect(p).toContain('role="region"');
@@ -95,11 +96,11 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
     const html = panel();
     expect(html).not.toMatch(/<h4 id="lim-[a-z0-9-]+-name"/);
     expect((html.match(/<h5 id="lim-[a-z0-9-]+-name"/g) ?? []).length).toBe(11);
-    expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(4);
+    expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(5);
   });
 
   it('[1] LimitBlock: abierto quita hidden y marca aria-expanded=true; plegado conserva los hijos con hidden', () => {
-    const block = { id: 'user', title: 'Cuota por usuario', description: 'Descripcion del bloque', keys: [] };
+    const block = { id: 'user', title: 'Por persona', description: 'Descripcion del bloque', keys: [] };
     const closed = renderToStaticMarkup(h(LimitBlock, { block, open: false, unsaved: false, summary: 'Resumen X', onToggle: () => undefined }, h('p', null, 'Hijo vivo')));
     const open = renderToStaticMarkup(h(LimitBlock, { block, open: true, unsaved: false, summary: 'Resumen X', onToggle: () => undefined }, h('p', null, 'Hijo vivo')));
     expect(closed).toContain('Hijo vivo');
@@ -112,7 +113,7 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
 
   it('[1] «● Cambios sin guardar»: aparece (texto + marca) solo con unsaved y entra en aria-describedby del boton', () => {
     expect(mod['LIM_UNSAVED']).toBe('● Cambios sin guardar');
-    const block = { id: 'budget', title: 'Presupuesto y costos de escenas', description: 'd', keys: [] };
+    const block = { id: 'budget', title: 'Plataforma', description: 'd', keys: [] };
     const dirty = renderToStaticMarkup(h(LimitBlock, { block, open: false, unsaved: true, summary: 'Resumen', onToggle: () => undefined }));
     const clean = renderToStaticMarkup(h(LimitBlock, { block, open: false, unsaved: false, summary: 'Resumen', onToggle: () => undefined }));
     expect(dirty).toContain('● Cambios sin guardar');
@@ -188,12 +189,12 @@ describe('T2442 (3) alcance dinamico de «Generaciones por usuario» con periodD
     expect(renderToStaticMarkup(h(LimitCard, cardProps({ period: 'X', savedPeriod: 'X' })))).toContain('Cada usuario, por período');
   });
 
-  it('[3] el panel con periodo vigente DAY pinta «por día» en Generaciones por usuario y «5 generaciones por usuario, por día» en el resumen', () => {
+  it('[3] el panel con periodo vigente DAY pinta «por día» en Generaciones por usuario y «5 generaciones por persona, por día» en el resumen', () => {
     const withDay = { ...list, items: list.items.map((i) => (i.key === 'scene.user_quota.period' ? { ...i, value: 'DAY' as never } : i)) };
     const html = panel(withDay);
     expect(cardOf(html, 'scene.user_quota.max')).toContain('Cada usuario, por día');
     expect(cardOf(html, 'scene.user_quota.max')).not.toContain('sin guardar');
-    expect(html).toContain('5 generaciones por usuario, por día');
+    expect(html).toContain('5 generaciones por persona, por día');
   });
 
   it('[3] cableado: el panel eleva period como periodDraft (estado del panel) hacia las dos tarjetas', async () => {

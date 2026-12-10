@@ -38,7 +38,7 @@ describe('T2415 formato y conversion de USD (sin coma flotante)', () => {
 describe('T2415 borradores y rechazo de la regla de guardado (REQ-BUG17-007, SC-017-015)', () => {
   it('[SC-017-015] entero fuera de rango o no entero = error en linea que nombra el limite; dentro de rango = valor', () => {
     expect(draftToValue('scene.user_quota.max', '5', { min: 1, max: 50 })).toEqual({ value: 5 });
-    expect(draftToValue('scene.user_quota.max', '51', { min: 1, max: 50 })).toMatchObject({ error: expect.stringContaining('Generaciones por usuario') });
+    expect(draftToValue('scene.user_quota.max', '51', { min: 1, max: 50 })).toMatchObject({ error: expect.stringContaining('Generaciones por persona') });
     expect(draftToValue('scene.user_quota.max', '5.5', { min: 1, max: 50 })).toHaveProperty('error');
     expect(draftToValue('scene.cost_micro_usd.gemini-2.5-flash-image', '0,045', { min: 1, max: 1_000_000 })).toEqual({ value: 45_000 });
   });
@@ -46,7 +46,7 @@ describe('T2415 borradores y rechazo de la regla de guardado (REQ-BUG17-007, SC-
   it('[REQ-BUG17-007] el rechazo y la vista previa dicen cuantas imagenes caben (111) y que no se guardo', () => {
     const preview = { accepted: false, fits: 111, globalQuotaMax: 250, capacityMicroUsd: 11_250_000, monthlyCapMicroUsd: 5_000_000 };
     expect(previewText(preview)).toContain('Caben 111 imágenes');
-    expect(limErrCap('scene.global_quota_max', preview)).toMatch(/No se guardó Cupo global de imágenes\..*11,25 USD.*5,00 USD.*caben 111 imágenes/);
+    expect(limErrCap('scene.global_quota_max', preview)).toMatch(/No se guardó Imágenes por mes en toda la plataforma\..*11,25 USD.*5,00 USD.*caben 111 imágenes/);
     expect(previewText({ ...preview, accepted: true, globalQuotaMax: 80, capacityMicroUsd: 3_600_000 })).toContain('caben 111 imágenes al mes');
   });
 });
@@ -89,6 +89,6 @@ describe('T2415 tarjetas', () => {
     expect(new Set(forms).size).toBe(11);
     // El texto visible («Guardar») va al inicio del nombre accesible (WCAG 2.5.3) y ningun nombre es solo «Guardar».
     for (const name of buttons) expect(name).toMatch(/^Guardar \S.+/);
-    expect(buttons).toContain('Guardar Cupo global de imágenes');
+    expect(buttons).toContain('Guardar Imágenes por mes en toda la plataforma');
   });
 });

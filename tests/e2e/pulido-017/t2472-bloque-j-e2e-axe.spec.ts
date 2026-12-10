@@ -192,9 +192,9 @@ test('[SC-017-028][REQ-ADM17-008..011] /admin Parametros: h2 «Parametros», tre
   await openParameterBlocks(adminPage);
   for (let i = 0; i < n; i += 1) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true');
   await expect(adminPage.getByLabel('Máximo de fotos por mascota')).toBeVisible();
-  // Acordeones de Limites (cuatro) tambien plegados al inicio.
+  // Acordeones de Limites (cinco) tambien plegados al inicio.
   const limitToggles = limits.locator('button[id^="lim-block-"][id$="-btn"]');
-  await expect(limitToggles).toHaveCount(4);
+  await expect(limitToggles).toHaveCount(5);
   await expect(limitToggles.first()).toHaveAttribute('aria-expanded', 'false');
   await limitToggles.first().click();
   await expect(limitToggles.first()).toHaveAttribute('aria-expanded', 'true');
