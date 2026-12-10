@@ -5302,3 +5302,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Decision: tarifas IA en USD (`aiFormValue`/`validateAiField` convierten micro-USD <-> USD); el interruptor conserva la confirmacion en linea; limpieza de bandeja = zona danger con campo siempre visible y boton aria-disabled hasta la frase.
 - Decision: rotulos literales (incl. «album» sin tilde, «Espera entre intento», «Encender»). Claves del contrato sin cambio; filas del prototipo sin clave NO inventadas (ver informe).
 - Gates etapa 1: tsc 0; vitest dirigido 103 archivos / 1559 pass (2 fallos ajenos: t2538 previo y admin-governance-parameter-015 de orden de catalogo, backend); verify-oracles CUMPLE (0 debiles); verify-traceability --feature 023 CUMPLE. Sin revision visual en navegador ni e2e axe.
+
+## 2026-12-10 — T3618 BAJA oracle: orden de catalogo en admin-governance-parameter-015
+- Causa: test fijaba `items.at(-23)` para care.absence_min_inactive_days; 2 claves nuevas de 023 posteriores lo desplazaron a at(-25). El contrato 015 no fija posicion absoluta (solo 7->9 claves, extension sin orden). Test desfasado, backend correcto.
+- Cambio: solo tests/integration/api/admin-governance-parameter-015.api.spec.ts (at(-23)->at(-25) y comentario). Sin tocar contratos ni backend.
+- Gates etapa 1: tsc 0; vitest archivo 26/26; verify-oracles CUMPLE (0 debiles); verify-traceability --feature 023 CUMPLE.

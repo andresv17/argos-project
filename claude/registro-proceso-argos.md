@@ -5171,3 +5171,9 @@
 - 2026-12-10 /trinity T3611: revision seguridad Bloque D (5 commits): 0 CRIT/ALTA, 2 MEDIA (scene-quota/reset abierto a OPERATOR; sin limitador en reinicios), 2 BAJA, 3 INFO; Semgrep 0. Detalle en log-trinity.
 - 2026-12-10 oracle: Bloque D (T3615-T3619, v45) validado: 0 CRIT/ALTA, 1 MEDIA (scene-quota/reset abierto a OPERATOR), t2538 previo falla; gates etapa 1 verdes; sin commit.
 - 2026-12-10 morpheus: CIERRE sesion. HEAD 5fb0eeb (023, sin push). Bloque D en curso (T3618 parcial); 6 decisiones pendientes de Neo; handover actualizado; Logos OFF.
+- 2026-12-10 morpheus: H-T3618 estructura Parametros no coincide con prototipo aprobado (acordeones anidados vs filas planas); despacho keymaker para rehacer segun prototipo.
+- 2026-12-10 keymaker: T3618 rehecho con estructura/estilo del prototipo (filas planas, 6 tarjetas, subbloques solo donde el prototipo los tiene); gates etapa 1 verdes; commit local sin push.
+- 2026-12-10 morpheus: keymaker 28c708b T3618 estructura prototipo entregada; oracle etapa 1 en curso.
+- 2026-12-10 oracle: T3618 28c708b CUMPLE CON HALLAZGO (0 CRIT/0 ALTA/1 MEDIA previa/2 BAJA/1 INFO)
+- 2026-12-10 morpheus: oracle 28c708b CUMPLE CON HALLAZGO; T3618 en REVIEW; keymaker corrige test 015.
+- 2026-12-10 keymaker: T3618 BAJA oracle cerrada; test admin-governance-parameter-015 offset at(-23)->at(-25) (test desfasado, backend/contrato intactos); gates etapa 1 verdes.
