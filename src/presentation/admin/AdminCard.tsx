@@ -57,6 +57,22 @@ export function AdminCard({ titleId, title, testId, purpose, icon, onKeyDown, to
   }
   const open = layout === null ? true : layout.isOpen(titleId);
   const panelId = `${titleId}-panel`;
+  if (layout !== null) {
+    // Tarjeta contraíble del prototipo aprobado (T3618): sin icono ni descripción, título Tipi Display en el botón de ancho completo, rounded-3xl y filas planas dentro.
+    return (
+      <section aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown} className="grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-3xl border border-slate-200 bg-white p-5 shadow-admin [overflow-wrap:anywhere] sm:p-8">
+        <h3 id={titleId} className="[overflow-wrap:anywhere] font-display text-2xl leading-tight text-midnight">
+          <button type="button" aria-expanded={open ? 'true' : 'false'} aria-controls={panelId} onClick={() => layout.toggle(titleId)} className="-mx-3 -my-2 flex min-h-12 w-[calc(100%+1.5rem)] items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+            <span>{title}</span>
+            {CHEVRON(open)}
+          </button>
+        </h3>
+        <div id={panelId} hidden={!open} className={`${open ? 'grid' : 'hidden'} mt-4 min-w-0 grid-cols-[minmax(0,1fr)] gap-0`}>
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown} className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-border-strong ${tone === 'dark' ? 'bg-midnight text-white' : 'bg-white'} p-4 shadow-admin [overflow-wrap:anywhere] sm:p-6`}>
       <div className="flex items-start gap-3">
@@ -66,26 +82,13 @@ export function AdminCard({ titleId, title, testId, purpose, icon, onKeyDown, to
           </span>
         ) : null}
         <div className="grid min-w-0 flex-1 gap-1">
-          <h3 id={titleId} tabIndex={layout === null ? -1 : undefined} className={`[overflow-wrap:anywhere] font-display text-2xl focus:outline-none ${tone === 'dark' ? 'text-white' : 'text-midnight'}`}>
-            {layout === null ? (
-              title
-            ) : (
-              <button type="button" aria-expanded={open ? 'true' : 'false'} aria-controls={panelId} onClick={() => layout.toggle(titleId)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
-                <span>{title}</span>
-                {CHEVRON(open)}
-              </button>
-            )}
+          <h3 id={titleId} tabIndex={-1} className={`[overflow-wrap:anywhere] font-display text-2xl focus:outline-none ${tone === 'dark' ? 'text-white' : 'text-midnight'}`}>
+            {title}
           </h3>
           {purpose !== undefined ? <p className={`text-sm ${tone === 'dark' ? 'text-white/70' : 'text-text-muted'}`}>{purpose}</p> : null}
         </div>
       </div>
-      {layout === null ? (
-        children
-      ) : (
-        <div id={panelId} hidden={!open} className={`${open ? 'grid' : 'hidden'} min-w-0 grid-cols-[minmax(0,1fr)] gap-4`}>
-          {children}
-        </div>
-      )}
+      {children}
     </section>
   );
 }

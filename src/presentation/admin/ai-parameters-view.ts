@@ -6,6 +6,7 @@
  * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001
  */
 import type { ParameterConstraints, ParameterKey, ParameterView } from './parameters-api.ts';
+import { microToUsdField, parseUsdToMicro } from './scene-limits-view.ts';
 
 export const AI_KEYS = [
   'ai.owner.enabled',
@@ -43,21 +44,46 @@ interface FieldText {
 }
 
 export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, FieldText>> = {
-  'ai.owner.daily_quota': { heading: 'Preguntas por persona al día', label: 'Preguntas por persona al día', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora local).', kind: 'integer' },
+  'ai.owner.daily_quota': { heading: 'Consultas personales por período', label: 'Consultas personales por período', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora local).', kind: 'integer' },
   // 023 (T3536, REQ-CUP23-001/002; admin 1.14.0 APPROVED): cupo mensual por persona, defecto 200, de 0 a 100000.
-  'ai.owner.monthly_quota': { heading: 'Preguntas por persona al mes', label: 'Preguntas por persona al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora local).', kind: 'integer' },
+  'ai.owner.monthly_quota': { heading: 'Consultas personales al mes', label: 'Consultas personales al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora local).', kind: 'integer' },
   // 023 (T3615, admin 1.15.0 APPROVED, D23-25 b): el tope global es POR PERIODO y reemplaza al tope por día (`ai.global_daily_cap`, retirado).
   'ai.global_quota_max': { heading: 'Consultas globales por período', label: 'Consultas globales por período', help: 'Rango de 1 a 100 000. Defecto 150. Al agotarse, nadie pregunta hasta que el período se renueve (00:00, hora local).', kind: 'integer' },
   'ai.global_quota_period': { heading: 'Período de la cuota', label: 'Período de la cuota', help: 'Cada cuánto se reinicia el tope global: Día, Semana (de lunes a domingo) o Mes. Por defecto: Día. Cambiarlo reinicia el conteo.', kind: 'period' },
-  'ai.model': { heading: 'Modelo del asistente', label: 'Modelo (por ejemplo gemini-…)', help: 'Identificador del modelo del proveedor. Sin fijar, el proveedor real no puede encenderse.', kind: 'model' },
-  'ai.embedding_model': { heading: 'Modelo de embeddings', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
-  'ai.monthly_usd_cap': { heading: 'Tope mensual de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
+  'ai.model': { heading: 'Modelo de asistente', label: 'Modelo (por ejemplo gemini-…)', help: 'Identificador del modelo del proveedor. Sin fijar, el proveedor real no puede encenderse.', kind: 'model' },
+  'ai.embedding_model': { heading: 'Modelo para agrupar sugerencias', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
+  'ai.monthly_usd_cap': { heading: 'Techo mensual global de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
   'ai.usd_alert_threshold': { heading: 'Alerta de gasto', label: 'Alerta al llegar a este porcentaje del tope', help: 'Se avisa cuando el gasto estimado alcanza este porcentaje del tope mensual.', kind: 'integer' },
   'ai.cost_input_micro_usd_per_mtok': { heading: 'Tarifa estimada de entrada', label: 'Tarifa de entrada (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
   'ai.owner.history_max_turns': { heading: 'Mensajes que se recuerdan por mascota', label: 'Mensajes guardados por persona y mascota', help: 'Cada persona conserva como máximo este número de preguntas con sus respuestas por mascota (de 1 a 50). Bajar el valor borra el historial más antiguo de las personas.', kind: 'integer' },
   'ai.owner.history_retention_days': { heading: 'Días que se conserva el historial', label: 'Días de conservación del historial', help: 'Pasado este número de días cada conversación se borra sola (de 1 a 365). Bajar el valor borra el historial más antiguo de las personas.', kind: 'integer' },
   'ai.cost_output_micro_usd_per_mtok': { heading: 'Tarifa estimada de salida', label: 'Tarifa de salida (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
 };
+
+/** Claves de tarifa: se guardan en micro-USD por millón de tokens, pero la pantalla las pide y las muestra en USD (el código convierte; nunca se ven micro-USD). */
+export const AI_COST_KEYS: readonly string[] = ['ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'];
+export const isAiCostKey = (key: string): boolean => AI_COST_KEYS.includes(key);
+
+/** Unidad junto al campo en las filas planas (prototipo T3614). Modelo, embeddings y período no llevan unidad. */
+export const AI_UNIT: Readonly<Partial<Record<Exclude<AiKey, 'ai.owner.enabled'>, string>>> = {
+  'ai.global_quota_max': 'consultas por período',
+  'ai.owner.monthly_quota': 'consultas al mes',
+  'ai.owner.daily_quota': 'consultas al día',
+  'ai.monthly_usd_cap': 'USD al mes',
+  'ai.usd_alert_threshold': '% del techo',
+  'ai.cost_input_micro_usd_per_mtok': 'USD por millón de tokens',
+  'ai.cost_output_micro_usd_per_mtok': 'USD por millón de tokens',
+  'ai.owner.history_max_turns': 'mensajes',
+  'ai.owner.history_retention_days': 'días',
+};
+
+/** Valor tal como se muestra y se edita: tarifas en USD, período con su rótulo en «vigente/defecto» (el borrador del selector sigue siendo el código). */
+export const aiFormValue = (key: string, value: string): string => (isAiCostKey(key) && /^\d+$/.test(value) ? microToUsdField(Number(value)) : value);
+export const aiShownValue = (key: string, value: string): string => (value === '' ? AI_UNSET : key === 'ai.global_quota_period' ? (AI_PERIOD_LABEL[value] ?? value) : aiFormValue(key, value));
+
+/** Orden de las filas de la tarjeta «Asistente IA usuario» (prototipo T3614); el texto base y el reinicio los coloca la tarjeta. */
+export const AI_ROWS_BEFORE_PROMPT: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> = ['ai.global_quota_max', 'ai.owner.monthly_quota', 'ai.owner.daily_quota', 'ai.global_quota_period', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold'];
+export const AI_ROWS_AFTER_PROMPT: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> = ['ai.model', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days'];
 
 export const AI_FIELD_KEYS = Object.keys(AI_FIELD) as ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>>;
 
@@ -95,6 +121,11 @@ export function validateAiField(key: Exclude<AiKey, 'ai.owner.enabled'>, raw: st
   if (kind === 'embedding') return EMBEDDING.test(raw) ? { ok: true, value: raw } : { ok: false, message: 'Escribe un identificador en minúsculas, de 3 a 81 caracteres, sin espacios.' };
   const min = constraints.min ?? 0;
   const max = constraints.max ?? 0;
+  if (isAiCostKey(key)) {
+    const micro = parseUsdToMicro(raw);
+    const bad = `Escribe un monto en USD entre ${microToUsdField(min)} y ${microToUsdField(max)}, con hasta 6 decimales (por ejemplo 0,25).`;
+    return typeof micro === 'number' && micro >= min && micro <= max ? { ok: true, value: String(micro) } : { ok: false, message: bad };
+  }
   const usd = key === 'ai.monthly_usd_cap';
   const message = usd ? `Escribe una cantidad de dólares enteros entre ${min} y ${max}, sin decimales ni símbolos.` : `Escribe un número entero entre ${min} y ${max}, sin espacios.`;
   return INTEGER.test(raw) && Number(raw) >= min && Number(raw) <= max ? { ok: true, value: raw } : { ok: false, message };

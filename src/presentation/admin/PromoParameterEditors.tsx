@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
+import { Chips, FIELD, resetText, FIELD_LABEL, PRIMARY, OUTLINE, ROW, ROW_TITLE, SELECT_FIELD } from './param-ui.tsx';
 import { SAVE_FAILED, SAVE_PRECONDITION } from './parameters-view.ts';
 import {
   PROMO_SAVE_INVALID,
@@ -23,10 +24,6 @@ import {
   validateThreshold,
 } from './promo-view.ts';
 
-const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
-const FIELD = `min-h-12 w-full rounded-xl border border-slate-500 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
-
 interface EditorProps {
   readonly param: ParameterView;
   readonly onSaved: (view: ParameterView) => void;
@@ -38,92 +35,117 @@ interface FieldViewProps {
   readonly testId: string;
   readonly idPrefix: string;
   readonly heading: string;
-  readonly label: string;
-  readonly help: string;
+  /** Se acepta por compatibilidad: el prototipo rotula siempre «Nuevo valor». */
+  readonly label?: string;
+  /** Ayuda larga: ya no se pinta bajo la fila (prototipo T3614); el error de validación lleva el rango. */
+  readonly help?: string;
   readonly draft: string;
   readonly busy: boolean;
   readonly fieldError: string | null;
   readonly message: { readonly kind: 'ok' | 'error'; readonly text: string } | null;
-  readonly inputMode?: 'numeric';
+  readonly inputMode?: 'numeric' | 'decimal';
   /** Lista cerrada: si llega (no vacía), el campo es un selector nativo en lugar de texto libre. */
   readonly options?: readonly string[] | undefined;
   /** Sufijo visible de cada opción (p. ej. «NO VERIFICADO»). */
   readonly optionSuffix?: string | undefined;
   /** Rótulo visible por valor de opción (el valor enviado no cambia). */
   readonly optionLabels?: Readonly<Record<string, string>> | undefined;
+  /** «Valor vigente» y «Por defecto» ya formateados; sin ellos no se pintan los mosaicos. */
+  readonly current?: string | undefined;
+  readonly fallback?: string | undefined;
+  /** Unidad junto al campo («días», «USD al mes»…). */
+  readonly unit?: string | undefined;
+  /** Si llega, aparece «Restablecer al valor por defecto» (solo reescribe el borrador; falta guardar). */
+  readonly onReset?: (() => void) | undefined;
+  readonly children?: React.ReactNode;
   readonly onDraft: (value: string) => void;
   readonly onSubmit: () => void;
   readonly inputRef: React.RefObject<HTMLInputElement>;
 }
 
-/** Vista pura de un editor de un solo campo (sin efectos). */
+/** Vista pura de una fila plana de parámetro (sin efectos): título, mosaicos, «Nuevo valor» con unidad, Guardar y «Restablecer al valor por defecto». */
 export function PromoFieldView(props: FieldViewProps): JSX.Element {
   const { idPrefix, fieldError, message } = props;
+  const describedBy = fieldError !== null ? `${idPrefix}-error` : undefined;
+  const labelledBy = `${idPrefix}-label ${idPrefix}-title`;
   return (
-    <div data-testid={props.testId} className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
-      <h5 className="break-words text-base font-semibold text-text-primary">{props.heading}</h5>
+    <div data-testid={props.testId} className={ROW}>
+      <h5 id={`${idPrefix}-title`} className={ROW_TITLE}>
+        {props.heading}
+      </h5>
+      {props.current !== undefined && props.fallback !== undefined ? <Chips title={props.heading} current={props.current} fallback={props.fallback} /> : null}
       <form
-        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
+        className="grid min-w-0 gap-3"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           props.onSubmit();
         }}
       >
-        <label htmlFor={`${idPrefix}-input`} className="text-sm font-semibold text-text-primary">
-          {props.label}
-        </label>
-        <p id={`${idPrefix}-help`} className="text-sm text-text-muted">
-          {props.help}
-        </p>
-        {props.options !== undefined && props.options.length > 0 ? (
-          <select
-            id={`${idPrefix}-input`}
-            value={props.draft}
-            aria-invalid={fieldError !== null ? 'true' : undefined}
-            aria-describedby={fieldError !== null ? `${idPrefix}-help ${idPrefix}-error` : `${idPrefix}-help`}
-            onChange={(event) => props.onDraft(event.target.value)}
-            className={FIELD}
-          >
-            {props.options.includes(props.draft) ? null : <option value={props.draft}>{props.draft === '' ? 'Sin fijar' : `${props.draft} (valor actual)`}</option>}
-            {props.options.map((option) => (
-              <option key={option} value={option}>
-                {props.optionSuffix === undefined ? (props.optionLabels?.[option] ?? option) : `${option} — ${props.optionSuffix}`}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            id={`${idPrefix}-input`}
-            ref={props.inputRef}
-            type="text"
-            {...(props.inputMode === undefined ? {} : { inputMode: props.inputMode })}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={props.draft}
-            aria-invalid={fieldError !== null ? 'true' : undefined}
-            aria-describedby={fieldError !== null ? `${idPrefix}-help ${idPrefix}-error` : `${idPrefix}-help`}
-            onChange={(event) => props.onDraft(event.target.value)}
-            className={FIELD}
-          />
-        )}
+        <div className="grid gap-1">
+          <label id={`${idPrefix}-label`} htmlFor={`${idPrefix}-input`} className={FIELD_LABEL}>
+            Nuevo valor
+          </label>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            {props.options !== undefined && props.options.length > 0 ? (
+              <select
+                id={`${idPrefix}-input`}
+                value={props.draft}
+                aria-labelledby={labelledBy}
+                aria-invalid={fieldError !== null ? 'true' : undefined}
+                aria-describedby={describedBy}
+                onChange={(event) => props.onDraft(event.target.value)}
+                className={SELECT_FIELD}
+              >
+                {props.options.includes(props.draft) ? null : <option value={props.draft}>{props.draft === '' ? 'Sin fijar' : `${props.draft} (valor actual)`}</option>}
+                {props.options.map((option) => (
+                  <option key={option} value={option}>
+                    {props.optionSuffix === undefined ? (props.optionLabels?.[option] ?? option) : `${option} — ${props.optionSuffix}`}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`${idPrefix}-input`}
+                ref={props.inputRef}
+                type="text"
+                {...(props.inputMode === undefined ? {} : { inputMode: props.inputMode })}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={props.draft}
+                aria-labelledby={labelledBy}
+                aria-invalid={fieldError !== null ? 'true' : undefined}
+                aria-describedby={describedBy}
+                onChange={(event) => props.onDraft(event.target.value)}
+                className={`${FIELD} ${props.unit !== undefined ? 'max-w-40' : ''}`}
+              />
+            )}
+            {props.unit !== undefined ? <span className="text-sm text-text-muted">{props.unit}</span> : null}
+          </div>
+        </div>
         {fieldError !== null ? (
-          <p id={`${idPrefix}-error`} role="alert" className="text-sm font-medium text-danger">
+          <p id={`${idPrefix}-error`} role="alert" className="text-sm font-semibold text-danger">
             {fieldError}
           </p>
         ) : null}
-        <div>
-          <button type="submit" aria-disabled={props.busy ? 'true' : undefined} className={`${PRIMARY} ${props.busy ? 'opacity-70' : ''}`}>
+        {props.children}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" aria-describedby={`${idPrefix}-title`} aria-disabled={props.busy ? 'true' : undefined} className={`${PRIMARY} ${props.busy ? 'opacity-70' : ''}`}>
             {props.busy ? 'Guardando…' : 'Guardar'}
           </button>
+          {props.onReset !== undefined ? (
+            <button type="button" aria-describedby={`${idPrefix}-title`} aria-disabled={props.busy ? 'true' : undefined} className={OUTLINE} onClick={() => !props.busy && props.onReset?.()}>
+              Restablecer al valor por defecto
+            </button>
+          ) : null}
         </div>
       </form>
-      <div role="status" className="mt-3 text-sm font-medium text-text-primary">
+      <div role="status" className="text-sm font-semibold text-text-primary empty:hidden">
         {message !== null && message.kind === 'ok' ? message.text : ''}
       </div>
       {message !== null && message.kind === 'error' ? (
-        <p role="alert" className="mt-3 text-sm font-medium text-danger">
+        <p role="alert" className="text-sm font-semibold text-danger">
           {message.text}
         </p>
       ) : null}
@@ -172,6 +194,13 @@ function useParameterEditor(props: EditorProps, normalize: (draft: string) => st
     fieldError,
     message,
     inputRef,
+    current: param.value,
+    fallback: param.default,
+    onReset: (): void => {
+      setDraft(param.default);
+      setFieldError(null);
+      setMessage({ kind: 'ok', text: resetText(param.default) });
+    },
     onDraft: (value: string): void => {
       setDraft(value);
       setFieldError(null);
@@ -192,6 +221,7 @@ export function StatsThresholdEditor(props: EditorProps): JSX.Element {
       label={THRESHOLD_LABEL}
       help={thresholdHelp(props.param.value, min, max)}
       inputMode="numeric"
+      unit="cuentas"
       {...editor}
     />
   );

@@ -172,7 +172,8 @@ describe('T2078 panel «Arbitraje por administrador único»', () => {
     for (const file of ['SoloArbitrationPanel.tsx', 'AbsenceParameterEditor.tsx']) {
       const source = readFileSync(`src/presentation/admin/${file}`, 'utf8');
       expect(source, file).not.toContain('aria-live');
-      expect(source, file).toContain('min-h-12');
+      // 023 (T3618): los campos y botones de 48 px viven en `param-ui.tsx` (fila plana del prototipo); el archivo propio los importa o los declara.
+      expect(source.includes('min-h-12') || source.includes("from './param-ui.tsx'"), file).toBe(true);
     }
   });
 });
@@ -266,18 +267,23 @@ describe('T2078 parámetro de ausencia en #parametros (D5 = A)', () => {
   const absence = (over: Partial<AbsenceViewProps> = {}): string =>
     renderToStaticMarkup(h(AbsenceParameterView, { current: '30', min: 14, max: 180, draft: '30', reason: '', busy: false, fieldError: null, reasonError: null, message: null, onDraft: noop, onReason: noop, onSubmit: noop, ...over }));
 
-  it('[REQ-ADM15-001] muestra el título, la etiqueta, el rango 14 a 180 como ayuda previa, el valor actual y la nota de aplicación', () => {
-    const html = absence();
+  it('[REQ-ADM15-001][T3618] muestra el título, «Nuevo valor» con la unidad, los mosaicos vigente y por defecto y los botones del prototipo (sin ayuda ni nota bajo la fila)', () => {
+    const html = absence({ fallback: '30', onReset: noop });
     const plain = text(html);
     expect(plain).toContain('Días de inactividad para abrir una disputa por ausencia');
-    expect(plain).toContain('Días de inactividad mínimos');
-    expect(plain).toContain('Cuántos días sin actividad debe acumular alguien antes de que se pueda abrir una disputa por ausencia. Valor actual: 30 días. Debe estar entre 14 y 180.');
-    expect(plain).toContain('El cambio aplica a las disputas que se abran desde ahora. Las disputas ya abiertas conservan el valor con el que se abrieron.');
+    expect(plain).toContain('Nuevo valor');
+    expect(plain).toContain('Valor vigente 30');
+    expect(plain).toContain('Por defecto 30');
+    expect(plain).toContain('días');
+    expect(plain).toContain('Guardar');
+    expect(plain).toContain('Restablecer al valor por defecto');
+    expect(plain).not.toContain('Días de inactividad mínimos');
+    expect(plain).not.toContain('Debe estar entre 14 y 180.');
+    expect(plain).not.toContain('El cambio aplica a las disputas que se abran desde ahora.');
     expect(html).toContain('type="number"');
     expect(html).toContain('inputMode="numeric"');
     expect(html).toContain('min="14"');
     expect(html).toContain('max="180"');
-    expect(html).toContain('aria-describedby="absence-help absence-note"');
     expect(plain).not.toContain('Motivo (obligatorio si reduces el valor)');
   });
 

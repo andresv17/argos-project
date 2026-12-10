@@ -115,6 +115,39 @@ export const LIMIT_DESCRIPTION: Readonly<Record<LimitKey, string>> = {
   'scene.limit.max_pets': 'Cuántas mascotas pueden aparecer juntas en una misma escena.',
 };
 
+/** Título y unidad de cada límite en las filas planas del prototipo T3614 (rótulos literales; las claves del catálogo no cambian). */
+export const LIMIT_ROW_TITLE: Readonly<Record<LimitKey, string>> = {
+  'scene.monthly_cap_micro_usd': 'Techo mensual global de gasto',
+  'scene.cost_micro_usd.gemini-2.5-flash-image': 'Costo por imagen, Gemini 2.5',
+  'scene.cost_micro_usd.gemini-3.1-flash-image': 'Costo por imagen, Gemini 3.1',
+  'scene.global_quota_max': 'Escenas globales al mes',
+  'scene.user_quota.max': 'Escenas personales por período',
+  'scene.user_quota.period': 'Período de la cuota',
+  'scene.limit.failed_per_user_scene_day': 'Intentos con error por usuario y escena',
+  'scene.limit.closed_without_call_per_user_scene_day': 'Intentos cerrados sin imagen por usuario y escena',
+  'scene.limit.attempts_per_user_day': 'Intentos iniciados por usuario',
+  'scene.limit.cooldown_seconds': 'Espera entre intento',
+  'scene.limit.max_pets': 'Mascotas por escena',
+};
+export const LIMIT_ROW_UNIT: Readonly<Partial<Record<LimitKey, string>>> = {
+  'scene.monthly_cap_micro_usd': 'USD al mes',
+  'scene.cost_micro_usd.gemini-2.5-flash-image': 'USD por imagen',
+  'scene.cost_micro_usd.gemini-3.1-flash-image': 'USD por imagen',
+  'scene.global_quota_max': 'escenas al mes',
+  'scene.user_quota.max': 'escenas por período',
+  'scene.limit.failed_per_user_scene_day': 'intentos',
+  'scene.limit.closed_without_call_per_user_scene_day': 'intentos',
+  'scene.limit.attempts_per_user_day': 'intentos',
+  'scene.limit.cooldown_seconds': 'segundos',
+  'scene.limit.max_pets': 'mascotas',
+};
+/** Valor sin unidad para los mosaicos «Valor vigente / Por defecto» (la unidad va junto al campo; USD con coma, nunca micro-USD). */
+export function limitPlainValue(key: LimitKey, value: number | string): string {
+  const unit = LIMIT_UNIT[key];
+  if (unit === 'PERIOD') return periodLabel(String(value));
+  return unit === 'MICRO_USD' ? usdAmount(Number(value)) : String(value);
+}
+
 export const isLimitKey = (value: unknown): value is LimitKey => typeof value === 'string' && (LIMIT_KEYS as readonly string[]).includes(value);
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

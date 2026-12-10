@@ -11,10 +11,7 @@ import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_INVALID, SAVE_PRECONDITION } from './parameters-view.ts';
 import { PROMPT_DEFAULT_LABEL, PROMPT_RESTORE, PROMPT_RESTORED, PROMPT_SAVED_SUFFIX, PROMPT_TEXT, PROMPT_WARNING, isPromptKey, promptCounter, validatePromptDraft } from './prompt-parameters-view.ts';
 
-const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
-const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
+import { FIELD_LABEL, FOCUS_RING, OUTLINE, PRIMARY } from './param-ui.tsx';
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 
 export interface PromptViewProps {
@@ -37,22 +34,18 @@ export function PromptEditorView(props: PromptViewProps): JSX.Element {
   const id = `prompt-${key.replace(/[^a-z]+/g, '-')}`;
   const max = param.constraints.max ?? 2000;
   return (
-    <div data-testid={`param-${param.key}`} className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
-      <h5 className="break-words text-base font-semibold text-text-primary">{text.heading}</h5>
+    <div data-testid={`param-${param.key}`} className="grid min-w-0 max-w-full gap-3 [overflow-wrap:anywhere]">
       <form
-        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           props.onSubmit();
         }}
       >
-        <label htmlFor={`${id}-input`} className="text-sm font-semibold text-text-primary">
-          {text.label}
+        <label htmlFor={`${id}-input`} className={FIELD_LABEL}>
+          {text.heading}
         </label>
-        <p id={`${id}-help`} className="text-sm text-text-muted">
-          {text.help}
-        </p>
         <p id={`${id}-warning`} className="rounded-lg border border-slate-300 bg-cream p-2 text-sm text-text-primary">
           {PROMPT_WARNING}
         </p>
@@ -64,9 +57,9 @@ export function PromptEditorView(props: PromptViewProps): JSX.Element {
           spellCheck
           value={draft}
           aria-invalid={fieldError !== null ? 'true' : undefined}
-          aria-describedby={fieldError !== null ? `${id}-help ${id}-warning ${id}-error ${id}-counter` : `${id}-help ${id}-warning ${id}-counter`}
+          aria-describedby={fieldError !== null ? `${id}-warning ${id}-error ${id}-counter` : `${id}-warning ${id}-counter`}
           onChange={(event) => props.onDraft(event.target.value)}
-          className={`min-h-48 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-text-primary ${FOCUS_RING}`}
+          className={`min-h-36 w-full rounded-xl border border-slate-500 bg-white px-3 py-2 text-base text-text-primary ${FOCUS_RING}`}
         />
         <p id={`${id}-counter`} className="text-sm text-text-muted" aria-live="polite">
           {promptCounter(draft.length, max)}
@@ -82,9 +75,9 @@ export function PromptEditorView(props: PromptViewProps): JSX.Element {
             {param.default}
           </p>
         </details>
-        <div className="grid gap-2 sm:flex sm:flex-wrap">
+        <div className="flex flex-wrap items-center gap-3">
           <button type="submit" aria-disabled={props.busy ? 'true' : undefined} className={`${PRIMARY} ${props.busy ? 'opacity-70' : ''}`}>
-            {props.busy ? 'Guardando…' : 'Guardar'}
+            {props.busy ? 'Guardando…' : 'Guardar texto'}
           </button>
           <button type="button" aria-disabled={props.busy ? 'true' : undefined} className={OUTLINE} onClick={() => !props.busy && props.onRestore()}>
             {PROMPT_RESTORE}

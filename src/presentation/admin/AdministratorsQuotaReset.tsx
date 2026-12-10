@@ -17,10 +17,7 @@ export const RESET_ADMINS_DONE = 'Cuota reiniciada para todos los SUPER_ADMIN. Q
 export const RESET_ADMINS_FAILED = 'No se pudo reiniciar la cuota. Inténtalo de nuevo.';
 export const RESET_ADMINS_CONFLICT = 'Otra operación cambió el contador mientras se reiniciaba. Inténtalo de nuevo.';
 
-const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
+import { DANGER, FOCUS_RING, OUTLINE, ROW, ROW_TITLE } from './param-ui.tsx';
 
 export function AdministratorsQuotaReset({ idBase, run, onSessionLost }: { readonly idBase: string; readonly run: () => Promise<ParamOutcome<unknown>>; readonly onSessionLost: () => void }): JSX.Element {
   const [open, setOpen] = useState(false);
@@ -61,20 +58,20 @@ export function AdministratorsQuotaReset({ idBase, run, onSessionLost }: { reado
     setMessage({ kind: 'ok', text: RESET_ADMINS_DONE });
   };
   return (
-    <div data-testid={`${idBase}-admins-reset`} className="grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-5" onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <h5 className="break-words text-base font-semibold text-text-primary">{RESET_ADMINS_LABEL}</h5>
+    <div data-testid={`${idBase}-admins-reset`} className={ROW} onKeyDown={(e) => e.key === 'Escape' && close()}>
+      <h5 className={ROW_TITLE}>{RESET_ADMINS_LABEL}</h5>
       <div>
         <button ref={openRef} type="button" aria-expanded={open ? 'true' : 'false'} aria-controls={`${idBase}-admins-panel`} className={OUTLINE} onClick={() => (open ? close() : setOpen(true))}>
           {RESET_ADMINS_LABEL}
         </button>
       </div>
-      <div id={`${idBase}-admins-panel`} role="group" aria-labelledby={`${idBase}-admins-title`} hidden={!open} className="grid gap-3 rounded-xl border border-slate-300 bg-cream p-4">
-        <h5 id={`${idBase}-admins-title`} className="break-words text-base font-semibold text-text-primary">
+      <div id={`${idBase}-admins-panel`} role="group" aria-labelledby={`${idBase}-admins-title`} hidden={!open} className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <h5 id={`${idBase}-admins-title`} className={ROW_TITLE}>
           {RESET_ADMINS_CONFIRM_TITLE}
         </h5>
         <p className="text-sm text-text-primary">{RESET_ADMINS_CONFIRM_TEXT}</p>
         <div className="flex min-h-12 items-center gap-3">
-          <input ref={checkRef} id={`${idBase}-admins-ok`} type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className={`h-5 w-5 ${FOCUS_RING}`} />
+          <input ref={checkRef} id={`${idBase}-admins-ok`} type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className={`h-6 w-6 shrink-0 accent-midnight ${FOCUS_RING}`} />
           <label htmlFor={`${idBase}-admins-ok`} className="text-sm font-semibold text-text-primary">
             {RESET_ADMINS_CHECK}
           </label>

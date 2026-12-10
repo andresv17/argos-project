@@ -40,11 +40,13 @@ describe('T3271 tarjeta «Asistente IA»', () => {
     expect((html.match(/<h3[ >]/g) ?? []).length).toBe(1);
   });
 
-  it('[INV-022-005] interruptor: apagado por defecto con texto claro y boton «Habilitar el asistente»', () => {
+  it('[INV-022-005][T3618] interruptor: bloque «Interruptor» apagado por defecto, «Valor vigente Apagado», botón «Encender» y, encendido, «Apagar»', () => {
     const html = render();
-    expect(html).toContain('Asistente deshabilitado');
-    expect(html).toContain('Habilitar el asistente');
-    expect(render(PARAMS.map((p) => (p.key === 'ai.owner.enabled' ? { ...p, value: 'true', source: 'DATABASE' as const } : p)))).toContain('Deshabilitar el asistente');
+    expect(html).toContain('Interruptor');
+    expect(html).toContain('Valor vigente<b class="ml-1 font-semibold tabular-nums text-text-primary">Apagado</b>');
+    expect(html).toContain('>Encender<');
+    expect(html).not.toContain('Habilitar el asistente');
+    expect(render(PARAMS.map((p) => (p.key === 'ai.owner.enabled' ? { ...p, value: 'true', source: 'DATABASE' as const } : p)))).toContain('>Apagar<');
   });
 
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
@@ -54,39 +56,42 @@ describe('T3271 tarjeta «Asistente IA»', () => {
     expect((html.match(/<label /g) ?? []).length).toBe(11);
   });
 
-  it('[T3536, REQ-CUP23-001/002] orden homogeneo con Escena y con el rechazo del backend: Interruptor, Plataforma, Por persona al mes, Por persona al día; rotulos del prototipo T3531', () => {
+  it('[T3536, T3618] filas planas en el orden del prototipo T3614 con sus rótulos literales (sin acordeones Plataforma / Por persona)', () => {
     const html = render();
-    const at = (text: string): number => html.indexOf(text);
-    expect([at('Plataforma'), at('Por persona: al mes'), at('Por persona: al día')].every((n) => n > 0)).toBe(true);
-    expect(at('Plataforma')).toBeLessThan(at('Por persona: al mes'));
-    expect(at('Por persona: al mes')).toBeLessThan(at('Por persona: al día'));
-    expect(html).toContain('Consultas globales por período'); // 023 (T3615): reemplaza al tope por día en toda la plataforma
-    expect(html).toContain('Período de la cuota');
+    const at = (text: string): number => html.indexOf(`>${text}</h5>`);
+    const order = ['Interruptor', 'Consultas globales por período', 'Consultas personales al mes', 'Consultas personales por período', 'Período de la cuota', 'Techo mensual global de gasto', 'Alerta de gasto', 'Modelo de asistente', 'Tarifa estimada de entrada', 'Tarifa estimada de salida', 'Mensajes que se recuerdan por mascota', 'Días que se conserva el historial'].map(at);
+    expect(order.every((n) => n > 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+    expect(html).not.toContain('Por persona: al mes');
+    expect(html).not.toContain('Plataforma');
     expect(html).not.toContain('Consultas por día en toda la plataforma');
-    expect(html).toContain('Preguntas por persona al mes');
-    expect(html).toContain('Preguntas por persona al día');
+    expect(html).toContain('Restablecer al valor por defecto');
     expect(html).toContain('data-testid="param-ai.owner.monthly_quota"');
   });
 
-  it('[E1, admin 1.13.0] el grupo «Historial» muestra las dos claves con el aviso de que bajar el valor borra historial', () => {
+  it('[E1, admin 1.13.0] las dos claves de historial son filas planas con su unidad', () => {
     const html = render();
     expect(html).toContain('data-testid="param-ai.owner.history_max_turns"');
     expect(html).toContain('data-testid="param-ai.owner.history_retention_days"');
-    expect(html).toContain('Bajar un valor borra historial de las personas.');
+    expect(html).toContain('>mensajes<');
+    expect(html).toContain('>días<');
   });
 
   it('[decision 5] el tope mensual se pide en dolares enteros y «Sin fijar» aparece para modelo, embeddings y tope vacios', () => {
     const html = render();
-    expect(html).toMatch(/dólares/i);
-    expect((html.match(/Sin fijar/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('>USD al mes<');
+    expect((html.match(/Sin fijar/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(aiDisplayValue(PARAMS.find((p) => p.key === 'ai.model')!)).toBe('Sin fijar');
     expect(aiDisplayValue(PARAMS.find((p) => p.key === 'ai.owner.daily_quota')!)).toBe('20');
   });
 
-  it('[decision 2] las tarifas son editables y se explican como estimacion', () => {
-    const html = render();
+  it('[decision 2][T3618] las tarifas son editables y se muestran y piden en USD (nunca micro-USD)', () => {
+    const html = render(PARAMS.map((p) => (p.key === 'ai.cost_input_micro_usd_per_mtok' ? { ...p, value: '250000', default: '250000' } : p)));
     expect(html).toContain('data-testid="param-ai.cost_input_micro_usd_per_mtok"');
-    expect(html).toMatch(/estimaci[óo]n/i);
+    expect(html).toContain('>USD por millón de tokens<');
+    expect(html).toContain('>0,25</b>');
+    expect(html.replace(/<[^>]*>/g, ' ')).not.toMatch(/micro-?USD/i);
+    expect(html).not.toContain('250000');
   });
 
   it('el resumen refleja estado, cupos y tope', () => {
@@ -101,6 +106,13 @@ describe('T3271 validaciones previas al envio', () => {
     const c = { min: 1, max: 1000 };
     expect(validateAiField('ai.owner.daily_quota', '20', c)).toEqual({ ok: true, value: '20' });
     for (const bad of ['0', '1001', '', '05', '2.5', ' 3', 'abc']) expect(validateAiField('ai.owner.daily_quota', bad, c).ok, bad).toBe(false);
+  });
+
+  it('[T3618] tarifas: el campo se pide en USD y se envía en micro-USD (0,25 -> 250000); rechaza texto, negativos y más de 6 decimales', () => {
+    const c = { min: 0, max: 1_000_000_000 };
+    expect(validateAiField('ai.cost_input_micro_usd_per_mtok', '0,25', c)).toEqual({ ok: true, value: '250000' });
+    expect(validateAiField('ai.cost_output_micro_usd_per_mtok', '1.5', c)).toEqual({ ok: true, value: '1500000' });
+    for (const bad of ['', 'abc', '-1', '0,1234567', '2000']) expect(validateAiField('ai.cost_input_micro_usd_per_mtok', bad, c).ok, bad).toBe(false);
   });
 
   it('[decision 5] tope USD: solo enteros (2.5 y $5 se rechazan con mensaje en dolares enteros)', () => {
@@ -157,11 +169,14 @@ describe('selector de modelos (orden de Neo 2026-12-09: 2 opciones verificadas e
   });
 });
 
-describe('bloques plegados por defecto (como «Generación de escenas»)', () => {
-  it('los 7 bloques de la tarjeta (Plataforma, Por persona al mes y al día, Historial, Modelo, Gasto y su interruptor) inician con aria-expanded="false" y el panel oculto', () => {
+describe('filas planas (T3618)', () => {
+  it('ninguna fila ni bloque de la tarjeta se pliega: sin texto base no hay subbloque colapsable', () => {
     const html = render();
-    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(7);
-    expect(html).not.toContain('aria-expanded="true"');
+    expect(html).not.toContain('aria-expanded');
+  });
+  it('con la clave del texto base aparece el subbloque «Texto base de asistente de usuario», plegado por defecto', () => {
+    const html = render([...PARAMS, base('ai.owner.system_prompt', 'STRING', 'Eres Tipi, el asistente de ARGOS.', 'Eres Tipi, el asistente de ARGOS.', { min: 20, max: 2000 })]);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>\s*<span>Texto base de asistente de usuario<\/span>/);
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(1);
   });
 });
-

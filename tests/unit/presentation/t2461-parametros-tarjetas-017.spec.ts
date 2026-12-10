@@ -95,7 +95,10 @@ describe('T2461 (b) acordeones de la tarjeta de plataforma (REQ-ADM17-009, EDGE-
   it('[REQ-ADM17-009] el panel cablea 3 acordeones (+ solo lectura), anclas «En esta pantalla» (D-J3) y ningún «Cambios sin guardar» (D-J4)', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
-    for (const id of ['par-block-album', 'par-block-scene', 'par-block-accounts', 'par-block-others']) expect(src).toContain(`idBase="${id}"`);
+    // 023 (T3618): sin acordeones por parámetro; solo el subbloque «Texto base de la escena» colapsa (Disclosure) y las filas son planas.
+    for (const id of ['par-block-album', 'par-block-scene', 'par-block-accounts', 'par-block-others']) expect(src).not.toContain(`idBase="${id}"`);
+    expect(src).toContain('idBase="scene-blocks"');
+    expect(src).not.toContain('AccordionBlock');
     // 023 (T3618, REQ-ADM23-009): seis tarjetas contraíbles en pares; «Expandir todas» y «Contraer todas» sustituyen a las anclas «En esta pantalla».
     expect(src).toContain('Expandir todas');
     expect(src).toContain('Contraer todas');
@@ -117,7 +120,8 @@ describe('T2461 (c) «Texto base de la escena»: tarjeta propia con un solo h3 (
   it('[REQ-ADM17-011] el aviso ámbar queda dentro de la tarjeta de texto base', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
-    const card = /<AdminCard titleId="blocks-heading"[\s\S]*?<\/AdminCard>/.exec(src)?.[0] ?? '';
+    // 023 (T3618): el texto base es un subbloque colapsable («Texto base de la escena») dentro de la tarjeta Escena; el aviso va dentro de él.
+    const card = /<Disclosure idBase="scene-blocks"[\s\S]*?<\/Disclosure>/.exec(src)?.[0] ?? '';
     expect(card).toContain('blocks-personal-data-warning');
     expect(card).toContain('<BlocksEditor');
   });
@@ -133,11 +137,12 @@ describe('T2461 (e) cero regresión de límites y editores (REQ-ADM17-010)', () 
 
 describe('T2472 la tarjeta del álbum no desborda a 320 px con texto al 200 %', () => {
   const source = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
-  it('[REQ-PAR17-006][T2472] CARD es encogible (min-w-0 max-w-full), el formulario es una columna minmax(0,1fr) y el texto largo parte (break-words)', () => {
-    expect(source).toMatch(/const CARD = 'min-w-0 max-w-full /);
-    expect(source).toMatch(/<form className="mt-3 grid min-w-0 grid-cols-\[minmax\(0,1fr\)\] gap-2"/);
+  it('[REQ-PAR17-006][T2472] la fila del álbum es encogible (min-w-0, break-words por overflow-wrap) y el formulario es una columna minmax(0,1fr)', () => {
+    const ui = readFileSync('src/presentation/admin/param-ui.tsx', 'utf8');
+    const field = readFileSync('src/presentation/admin/PromoParameterEditors.tsx', 'utf8');
+    expect(ui).toMatch(/export const ROW = '[^']*min-w-0[^']*\[overflow-wrap:anywhere\]/);
+    expect(field).toContain('grid min-w-0 gap-3');
+    expect(source).toContain('idPrefix="album-cap"');
     expect(source).toContain('[overflow-wrap:anywhere]');
-    expect(readFileSync('src/presentation/admin/AccordionBlock.tsx', 'utf8')).toContain('[overflow-wrap:anywhere]');
-    expect(source).toMatch(/<dl className="mt-2 grid min-w-0 gap-1 break-words /);
   });
 });

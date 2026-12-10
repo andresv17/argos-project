@@ -11,27 +11,25 @@ import {
   ABSENCE_FAILED,
   ABSENCE_FORBIDDEN,
   ABSENCE_HEADING,
-  ABSENCE_LABEL,
-  ABSENCE_NOTE,
   ABSENCE_OUT_OF_RANGE,
   ABSENCE_RANGE_FALLBACK,
   ABSENCE_REASON_INVALID,
   ABSENCE_REASON_LABEL,
   RATE_LIMITED_TEXT,
   REASON_MAX,
-  absenceHelp,
   absenceNeedsReason,
   absenceSaved,
   validateAbsenceDays,
 } from './governance-view.ts';
 import { SAVE_PRECONDITION } from './parameters-view.ts';
 
-const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
-const FIELD = `w-full rounded-xl border border-slate-500 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+import { Chips, FIELD, FIELD_LABEL, OUTLINE, PRIMARY, ROW, ROW_TITLE, resetText } from './param-ui.tsx';
 
 export interface AbsenceViewProps {
   readonly current: string;
+  /** Valor por defecto (mosaico «Por defecto» y «Restablecer al valor por defecto»). */
+  readonly fallback?: string;
+  readonly onReset?: () => void;
   readonly min: number;
   readonly max: number;
   readonly draft: string;
@@ -52,45 +50,51 @@ export function AbsenceParameterView(props: AbsenceViewProps): JSX.Element {
   const { current, min, max, draft, reason, busy, fieldError, reasonError, message } = props;
   const needsReason = absenceNeedsReason(draft, current);
   return (
-    <div data-testid="param-care.absence_min_inactive_days" className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
-      <h5 className="break-words text-base font-semibold text-text-primary">{ABSENCE_HEADING}</h5>
+    <div data-testid="param-care.absence_min_inactive_days" className={ROW}>
+      <h5 id="absence-title" className={ROW_TITLE}>
+        {ABSENCE_HEADING}
+      </h5>
+      {props.fallback === undefined ? null : <Chips title={ABSENCE_HEADING} current={current} fallback={props.fallback} />}
       <form
-        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           props.onSubmit();
         }}
       >
-        <label htmlFor="absence-days" className="text-sm font-semibold text-text-primary">
-          {ABSENCE_LABEL}
-        </label>
-        <p id="absence-help" className="text-sm text-text-muted">
-          {absenceHelp(current, min, max)}
-        </p>
-        <input
-          id="absence-days"
-          ref={props.inputRef}
-          type="number"
-          inputMode="numeric"
-          autoComplete="off"
-          min={min}
-          max={max}
-          step={1}
-          value={draft}
-          aria-invalid={fieldError !== null ? 'true' : undefined}
-          aria-describedby={fieldError !== null ? 'absence-help absence-error absence-note' : 'absence-help absence-note'}
-          onChange={(event) => props.onDraft(event.target.value)}
-          className={`min-h-12 sm:max-w-xs ${FIELD}`}
-        />
+        <div className="grid gap-1">
+          <label id="absence-label" htmlFor="absence-days" className={FIELD_LABEL}>
+            Nuevo valor
+          </label>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <input
+              id="absence-days"
+              ref={props.inputRef}
+              type="number"
+              inputMode="numeric"
+              autoComplete="off"
+              min={min}
+              max={max}
+              step={1}
+              value={draft}
+              aria-labelledby="absence-label absence-title"
+              aria-invalid={fieldError !== null ? 'true' : undefined}
+              aria-describedby={fieldError !== null ? 'absence-error' : undefined}
+              onChange={(event) => props.onDraft(event.target.value)}
+              className={`max-w-40 ${FIELD}`}
+            />
+            <span className="text-sm text-text-muted">días</span>
+          </div>
+        </div>
         {fieldError !== null ? (
-          <p id="absence-error" role="alert" className="text-sm font-medium text-danger">
+          <p id="absence-error" role="alert" className="text-sm font-semibold text-danger">
             {fieldError}
           </p>
         ) : null}
         {needsReason ? (
           <div className="grid gap-1">
-            <label htmlFor="absence-reason" className="text-sm font-semibold text-text-primary">
+            <label htmlFor="absence-reason" className={FIELD_LABEL}>
               {ABSENCE_REASON_LABEL}
             </label>
             <textarea
@@ -105,26 +109,28 @@ export function AbsenceParameterView(props: AbsenceViewProps): JSX.Element {
               className={`min-h-20 py-2 ${FIELD}`}
             />
             {reasonError !== null ? (
-              <p id="absence-reason-error" role="alert" className="text-sm font-medium text-danger">
+              <p id="absence-reason-error" role="alert" className="text-sm font-semibold text-danger">
                 {reasonError}
               </p>
             ) : null}
           </div>
         ) : null}
-        <p id="absence-note" className="text-sm text-text-muted">
-          {ABSENCE_NOTE}
-        </p>
-        <div>
-          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" aria-describedby="absence-title" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
             {busy ? 'Guardando…' : 'Guardar'}
           </button>
+          {props.onReset === undefined ? null : (
+            <button type="button" aria-describedby="absence-title" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={() => !busy && props.onReset?.()}>
+              Restablecer al valor por defecto
+            </button>
+          )}
         </div>
       </form>
-      <div role="status" className="mt-3 text-sm font-medium text-text-primary">
+      <div role="status" className="text-sm font-semibold text-text-primary empty:hidden">
         {message !== null && message.kind === 'ok' ? message.text : ''}
       </div>
       {message !== null && message.kind === 'error' ? (
-        <p role="alert" className="mt-3 text-sm font-medium text-danger">
+        <p role="alert" className="text-sm font-semibold text-danger">
           {message.text}
         </p>
       ) : null}
@@ -211,6 +217,12 @@ export function AbsenceParameterEditor({
   return (
     <AbsenceParameterView
       current={param.value}
+      fallback={param.default}
+      onReset={() => {
+        setDraft(param.default);
+        setFieldError(null);
+        setMessage({ kind: 'ok', text: resetText(param.default) });
+      }}
       min={min}
       max={max}
       draft={draft}

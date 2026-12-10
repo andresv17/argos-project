@@ -78,12 +78,12 @@ describe('/admin: tarjeta «Asistente para veterinarios»', () => {
   it('interruptor apagado por defecto, independiente, y el cupo con su valor vigente', () => {
     const html = card();
     expect(html).toMatch(/<h3 id="vet-heading"[^>]*>Asistente IA veterinario<\/h3>/);
-    expect(html).toContain('Asistente para veterinarios deshabilitado');
-    expect(html).toContain('Habilitar el asistente para veterinarios');
+    expect(html).toContain('>Apagado</b>'); // 023 (T3618): bloque «Interruptor» del prototipo
+    expect(html).toContain('>Encender<');
     expect(html).toContain('data-testid="param-ai.vet.daily_quota"');
     expect(html).toContain('data-testid="param-ai.vet.link_total_cap"'); // 023 (T3616)
-    expect(html).toContain('Consultas al día');
-    expect(html).toContain('Consultas por enlace');
+    expect(html).toContain('>Consultas al día</h5>');
+    expect(html).toContain('>Consultas por enlace</h5>');
     expect(html).toContain('Valor vigente');
   });
   it('validador espejo: entero canónico de 1 a 1000', () => {

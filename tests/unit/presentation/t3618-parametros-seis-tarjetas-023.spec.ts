@@ -79,9 +79,9 @@ describe('T3618 Sugerencias en Parámetros [REQ-ADM23-013]', () => {
     const card = (role: 'SUPER_ADMIN' | 'OPERATOR' | null) =>
       renderToStaticMarkup(h(SuggestionsParametersCard, { params: [], viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop, self: role === null ? null : { delegateId: 'd1', role, isRoot: false } }));
     expect(card('SUPER_ADMIN')).toContain('Cabecera y operadores');
-    expect(card('SUPER_ADMIN')).toContain('Vaciar la bandeja');
+    expect(card('SUPER_ADMIN')).toContain('Vaciar sugerencias');
     expect(card('OPERATOR')).toContain('Cabecera y operadores');
-    expect(card('OPERATOR')).not.toContain('Vaciar la bandeja');
-    expect(card(null)).not.toContain('Vaciar la bandeja');
+    expect(card('OPERATOR')).not.toContain('Vaciar sugerencias');
+    expect(card(null)).not.toContain('Vaciar sugerencias');
   });
 });

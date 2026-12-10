@@ -31,8 +31,9 @@ describe('T3414 editor de prompts', () => {
     expect(html).toContain('Texto por defecto');
     expect(html).toContain('Defecto &lt;b&gt;visible&lt;/b&gt; del codigo');
     expect(html).not.toContain('<b>visible</b>');
-    expect(html).toContain('Instrucciones del asistente (dueño)');
-    expect(view({ param: prompt('ai.vet.system_prompt', 'x'.repeat(30), 'y'.repeat(30)) })).toContain('Instrucciones del asistente (veterinario)');
+    expect(html).toContain('Texto base de asistente de usuario'); // 023 (T3618): rótulo literal del prototipo
+    expect(html).toContain('Guardar texto');
+    expect(view({ param: prompt('ai.vet.system_prompt', 'x'.repeat(30), 'y'.repeat(30)) })).toContain('Texto base de asistente de veterinario');
   });
   it('error de campo accesible y estado ocupado', () => {
     const html = view({ fieldError: 'Escribe entre 20 y 2000 caracteres.', busy: true });

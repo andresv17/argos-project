@@ -7,38 +7,30 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AdminCard } from './AdminCard.tsx';
-import { StatusBubble } from './StatusBubble.tsx';
-import { ParamGroup } from './ParamGroup.tsx';
 import { PromptParameterEditor } from './PromptParameterEditor.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
+import { Disclosure, SwitchBlock, resetText } from './param-ui.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
   AI_CARD_PURPOSE,
   AI_CARD_TITLE,
-  AI_DISABLED_TEXT,
-  AI_ENABLED_TEXT,
   AI_FIELD,
   AI_PERIOD_LABEL,
-  AI_GROUPS,
+  AI_ROWS_AFTER_PROMPT,
+  AI_ROWS_BEFORE_PROMPT,
+  AI_UNIT,
   aiOptionsFor,
   aiDefaultFor,
-  aiHelpFor,
+  aiFormValue,
+  aiShownValue,
   AI_SAVED_SUFFIX,
   AI_TOGGLE_BLOCKED,
   AI_TOGGLE_HINT_OFF,
   AI_TOGGLE_HINT_ON,
-  aiDisplayValue,
   validateAiField,
   type AiKey,
 } from './ai-parameters-view.ts';
-
-const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
-const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:border-red-800 hover:text-red-800`;
-const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 
 interface CardProps {
   readonly params: readonly ParameterView[];
@@ -53,7 +45,8 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
   const key = param.key as Exclude<AiKey, 'ai.owner.enabled'>;
   const text = AI_FIELD[key];
   const options = aiOptionsFor(key);
-  const initial = (value: string): string => (value === '' && options !== undefined ? aiDefaultFor(key) ?? '' : value);
+  const initial = (value: string): string => (value === '' && options !== undefined ? aiDefaultFor(key) ?? '' : aiFormValue(key, value));
+  const defaultValue = param.default !== '' ? param.default : (aiDefaultFor(key) ?? '');
   const [draft, setDraft] = useState(initial(param.value));
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -82,32 +75,34 @@ export function AiField({ param, onSaved, onPrecondition, onSessionLost }: Pick<
     onSaved(result.value);
     setMessage({ kind: 'ok', text: `${text.heading} ${AI_SAVED_SUFFIX}` });
   };
+  const unit = AI_UNIT[key];
   return (
-    <div className="grid min-w-0 gap-2">
-      <p className="text-sm text-text-muted">
-        Valor vigente: <span className="font-semibold text-text-primary">{aiDisplayValue(param)}</span>
-      </p>
-      <PromoFieldView
-        testId={`param-${param.key}`}
-        idPrefix={`ai-${key.replace(/[^a-z]+/g, '-')}`}
-        heading={text.heading}
-        label={text.label}
-        help={aiHelpFor(key, param.value)}
-        draft={draft}
-        busy={busy}
-        fieldError={fieldError}
-        message={message}
-        {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
-        {...(options === undefined ? {} : { options })}
-        {...(key === 'ai.global_quota_period' ? { optionLabels: AI_PERIOD_LABEL } : {})}
-        onDraft={(value) => {
-          setDraft(value);
-          setFieldError(null);
-        }}
-        onSubmit={() => void submit()}
-        inputRef={inputRef}
-      />
-    </div>
+    <PromoFieldView
+      testId={`param-${param.key}`}
+      idPrefix={`ai-${key.replace(/[^a-z]+/g, '-')}`}
+      heading={text.heading}
+      current={aiShownValue(key, param.value)}
+      fallback={aiShownValue(key, defaultValue)}
+      draft={draft}
+      busy={busy}
+      fieldError={fieldError}
+      message={message}
+      {...(unit === undefined ? {} : { unit })}
+      {...(text.kind === 'integer' ? { inputMode: (key === 'ai.cost_input_micro_usd_per_mtok' || key === 'ai.cost_output_micro_usd_per_mtok' ? 'decimal' : 'numeric') as 'numeric' | 'decimal' } : {})}
+      {...(options === undefined ? {} : { options })}
+      {...(key === 'ai.global_quota_period' ? { optionLabels: AI_PERIOD_LABEL } : {})}
+      onReset={() => {
+        setDraft(aiFormValue(key, defaultValue));
+        setFieldError(null);
+        setMessage({ kind: 'ok', text: resetText(aiShownValue(key, defaultValue)) });
+      }}
+      onDraft={(value) => {
+        setDraft(value);
+        setFieldError(null);
+      }}
+      onSubmit={() => void submit()}
+      inputRef={inputRef}
+    />
   );
 }
 
@@ -117,14 +112,6 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
-  const confirmRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const wasConfirming = useRef(false);
-  useEffect(() => {
-    if (confirming) confirmRef.current?.focus();
-    else if (wasConfirming.current) toggleRef.current?.focus();
-    wasConfirming.current = confirming;
-  }, [confirming]);
   const toggle = async (): Promise<void> => {
     if (busy || enabledParam === undefined) return;
     setBusy(true);
@@ -142,62 +129,36 @@ export function AiParametersCard({ params, onSaved, onPrecondition, onSessionLos
     setConfirming(false);
     setMessage({ kind: 'ok', text: result.value.value === 'true' ? 'Asistente habilitado.' : 'Asistente deshabilitado.' });
   };
+  const rows = (keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>>): Array<JSX.Element | null> =>
+    keys.map((key) => {
+      const param = params.find((p) => p.key === key);
+      return param === undefined || !param.writable ? null : <AiField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
+    });
+  const prompt = params.find((p) => p.key === 'ai.owner.system_prompt');
   return (
-    <AdminCard titleId="ai-heading" icon="settings" title={AI_CARD_TITLE} purpose={AI_CARD_PURPOSE} testId="ai-parameters" onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)}>
+    <AdminCard titleId="ai-heading" title={AI_CARD_TITLE} purpose={AI_CARD_PURPOSE} testId="ai-parameters" onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)}>
       {enabledParam !== undefined ? (
-        <ParamGroup idBase="ai-block-switch" title="Interruptor" summary={enabled ? AI_ENABLED_TEXT : AI_DISABLED_TEXT}>
-        <div data-testid="param-ai.owner.enabled" className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white p-4 [overflow-wrap:anywhere]">
-          <h4 className="break-words text-base font-semibold text-text-primary">Interruptor del asistente</h4>
-          <p className="mt-1 text-base font-semibold text-text-primary">{enabled ? AI_ENABLED_TEXT : AI_DISABLED_TEXT}</p>
-          <p className="mt-1 text-sm text-text-muted">Por defecto: {AI_DISABLED_TEXT.toLowerCase()}.</p>
-          {!confirming ? (
-            <div className="mt-3">
-              <button ref={toggleRef} type="button" className={enabled ? DANGER_OUTLINE : PRIMARY} onClick={() => setConfirming(true)}>
-                {enabled ? 'Deshabilitar el asistente' : 'Habilitar el asistente'}
-              </button>
-            </div>
-          ) : (
-            <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby="confirm-ai-toggle" className="mt-3 rounded-lg border border-slate-300 bg-cream p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
-              <p id="confirm-ai-toggle" className="break-words text-base font-semibold text-text-primary">
-                {enabled ? '¿Deshabilitar el asistente?' : '¿Habilitar el asistente?'}
-              </p>
-              <p className="mt-1 text-sm text-text-primary">{enabled ? AI_TOGGLE_HINT_OFF : AI_TOGGLE_HINT_ON}</p>
-              <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
-                <button type="button" aria-disabled={busy ? 'true' : undefined} className={`${enabled ? DANGER : PRIMARY} ${busy ? 'opacity-70' : ''}`} onClick={() => void toggle()}>
-                  {busy ? 'Guardando…' : enabled ? 'Confirmar deshabilitar' : 'Confirmar habilitar'}
-                </button>
-                <button type="button" aria-disabled={busy ? 'true' : undefined} className={OUTLINE} onClick={() => !busy && setConfirming(false)}>
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
-          {message === null ? null : (
-            <div className="mt-3">
-              <StatusBubble variant={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</StatusBubble>
-            </div>
-          )}
-        </div>
-        </ParamGroup>
+        <SwitchBlock
+          idBase="ai-switch"
+          testId="param-ai.owner.enabled"
+          enabled={enabled}
+          fallbackEnabled={enabledParam.default === 'true'}
+          message={message}
+          onAsk={() => setConfirming(true)}
+          confirm={
+            confirming
+              ? { title: enabled ? '¿Deshabilitar el asistente?' : '¿Habilitar el asistente?', hint: enabled ? AI_TOGGLE_HINT_OFF : AI_TOGGLE_HINT_ON, yes: enabled ? 'Confirmar deshabilitar' : 'Confirmar habilitar', danger: enabled, busy, onYes: () => void toggle(), onNo: () => setConfirming(false) }
+              : null
+          }
+        />
       ) : null}
-      {AI_GROUPS.map((group) => {
-        const fields = group.keys.map((key) => params.find((p) => p.key === key)).filter((p): p is ParameterView => p !== undefined && p.writable);
-        return fields.length === 0 ? null : (
-          <ParamGroup key={group.id} idBase={`ai-block-${group.id}`} title={group.title} summary={group.summary}>
-            {fields.map((param) => (
-              <AiField key={param.key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
-            ))}
-          </ParamGroup>
-        );
-      })}
-      {(() => {
-        const prompt = params.find((p) => p.key === 'ai.owner.system_prompt');
-        return prompt === undefined || !prompt.writable ? null : (
-          <ParamGroup idBase="ai-block-prompt" title="Instrucciones" summary="Rol, tono y alcance de ayuda del asistente (las reglas de seguridad son fijas).">
-            <PromptParameterEditor param={prompt} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
-          </ParamGroup>
-        );
-      })()}
+      {rows(AI_ROWS_BEFORE_PROMPT)}
+      {prompt === undefined || !prompt.writable ? null : (
+        <Disclosure idBase="ai-prompt" title="Texto base de asistente de usuario">
+          <PromptParameterEditor param={prompt} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />
+        </Disclosure>
+      )}
+      {rows(AI_ROWS_AFTER_PROMPT)}
       {footer}
     </AdminCard>
   );

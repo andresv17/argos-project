@@ -130,23 +130,24 @@ const PARAMS: readonly ParameterView[] = [
 const card = (params: readonly ParameterView[] = PARAMS): string => renderToStaticMarkup(h(SuggestionsParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
 describe('T3312 tarjeta «Sugerencias» de Parametros', () => {
-  it('[INV-022-005] interruptor apagado por defecto con texto claro y boton «Habilitar las sugerencias»; un solo h3', () => {
+  it('[INV-022-005][T3618] bloque «Interruptor» apagado por defecto, botón «Encender»; un solo h3', () => {
     const html = card();
     expect(html).toMatch(/<h3 id="suggestions-heading"[^>]*>Sugerencias<\/h3>/);
     expect((html.match(/<h3[ >]/g) ?? []).length).toBe(1);
-    expect(html).toContain('Sugerencias deshabilitadas');
-    expect(html).toContain('Habilitar las sugerencias');
+    expect(html).toContain('>Apagado</b>');
+    expect(html).toContain('>Encender<');
   });
-  it('encendido: texto y boton «Deshabilitar las sugerencias»', () => {
+  it('encendido: «Valor vigente Activado» y botón «Apagar»', () => {
     const html = card([base('suggestions.enabled', 'BOOLEAN', 'true', 'false', { allowed: ['true', 'false'] }), ...PARAMS.slice(1)]);
-    expect(html).toContain('Sugerencias habilitadas');
-    expect(html).toContain('Deshabilitar las sugerencias');
+    expect(html).toContain('>Activado</b>');
+    expect(html).toContain('>Apagar<');
   });
   it('dos campos de cupos (diario y pendientes) en la tarjeta; el texto de cabecera ya no se edita en Parámetros (vive en la sección Sugerencias)', () => {
     const html = card();
     for (const id of ['param-suggestions.daily_limit', 'param-suggestions.pending_cap']) expect(html).toContain(`data-testid="${id}"`);
     expect(html).not.toContain('param-suggestions.header_text');
-    expect(html).toContain('Sugerencias por persona al día');
+    expect(html).toContain('>Sugerencias personales al día</h5>');
+    expect(html).toContain('>sugerencias al día<');
   });
   it('validadores espejo del servidor: enteros dentro del rango canonico y cabecera <= 600 sin control', () => {
     expect(SUGGESTIONS_KEYS).toHaveLength(4);
@@ -166,14 +167,13 @@ describe('«Modelo de embeddings» vive en el bloque Modelo de Sugerencias (orde
   it('campo con su etiqueta y ayuda exactas, clave ai.embedding_model, selector con las 2 opciones verificadas (sin etiqueta NO VERIFICADO) y el defecto preseleccionado', () => {
     const html = card();
     expect(html).toContain('data-testid="param-ai.embedding_model"');
-    expect(html).toContain('Modelo de embeddings');
-    expect(html).toContain('Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.');
+    expect(html).toContain('>Modelo para agrupar sugerencias</h5>');
+    expect(html).not.toContain('Lo usan las sugerencias para agruparlas.');
     expect(html).toMatch(/<select[^>]*id="ai-ai-embedding-model-input"/);
     expect(html).toContain('>gemini-embedding-001</option>');
     expect(html).not.toContain('NO VERIFICADO');
     expect(html).not.toContain('Opciones pendientes');
     expect(html).toMatch(/<option value="text-multilingual-embedding-002" selected="">/);
-    expect(html).toContain('Modelo');
   });
 });
 
@@ -182,15 +182,16 @@ describe('T3604 (023) vaciado de la bandeja solo para SUPER_ADMIN; T3618: vive e
   const selfOf = (role: 'SUPER_ADMIN' | 'OPERATOR' | 'SUPPORT') => ({ delegateId: 'd1', role, isRoot: false });
   const card = (self: ReturnType<typeof selfOf> | null) =>
     renderToStaticMarkup(h(SuggestionsParametersCard, { params: [], viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop, self }));
-  it('SUPER_ADMIN ve «Vaciar la bandeja» dentro de la tarjeta Sugerencias de Parámetros', () => {
-    expect(card(selfOf('SUPER_ADMIN'))).toContain('Vaciar la bandeja');
+  it('SUPER_ADMIN ve «Vaciar sugerencias» dentro de la tarjeta Sugerencias de Parámetros', () => {
+    expect(card(selfOf('SUPER_ADMIN'))).toContain('Vaciar sugerencias');
+    expect(card(selfOf('SUPER_ADMIN'))).toContain('Escribe VACIAR SUGERENCIAS para confirmar');
   });
   it('un ADMIN (OPERATOR), SUPPORT o rol desconocido NO ven el botón de vaciado', () => {
-    for (const self of [selfOf('OPERATOR'), selfOf('SUPPORT'), null]) expect(card(self)).not.toContain('Vaciar la bandeja');
+    for (const self of [selfOf('OPERATOR'), selfOf('SUPPORT'), null]) expect(card(self)).not.toContain('Vaciar sugerencias');
   });
   it('la pestaña Sugerencias fuera de Parámetros solo gestiona las recibidas: sin vaciado, cabecera ni operadores (D23-25 e)', () => {
     const html = renderToStaticMarkup(h(SuggestionsPanel, { onSessionLost: noop }));
-    expect(html).not.toContain('Vaciar la bandeja');
+    expect(html).not.toContain('Vaciar sugerencias');
     expect(html).not.toContain('Cabecera y operadores');
   });
 });

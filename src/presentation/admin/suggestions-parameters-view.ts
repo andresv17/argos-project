@@ -20,11 +20,13 @@ export const SUGGESTIONS_SAVED_SUFFIX = 'guardado.';
 export const SUGGESTIONS_HEADER_EMPTY = 'Texto por defecto';
 
 export const SUGGESTIONS_FIELD = {
-  'suggestions.daily_limit': { heading: 'Sugerencias por persona y día', label: 'Sugerencias por persona al día', help: 'Cada persona puede enviar hasta este número de sugerencias por día (día civil, hora local).', kind: 'integer' },
+  'suggestions.daily_limit': { heading: 'Sugerencias personales al día', label: 'Sugerencias personales al día', help: 'Cada persona puede enviar hasta este número de sugerencias por día (día civil, hora local).', kind: 'integer' },
   'suggestions.pending_cap': { heading: 'Sugerencias pendientes por persona', label: 'Sugerencias pendientes por persona', help: 'Mientras la persona tenga este número de sugerencias esperando revisión no puede enviar otra; el cupo se libera cuando el equipo avanza con alguna.', kind: 'integer' },
   'suggestions.header_text': { heading: 'Texto de la cabecera', label: 'Texto de la cabecera (hasta 600 caracteres)', help: 'Se muestra dentro de la tarjeta de la pantalla de sugerencias. Solo texto: no escribas datos de personas. Vacío usa el texto por defecto.', kind: 'text' },
 } as const satisfies Readonly<Record<Exclude<SuggestionsKey, 'suggestions.enabled'>, { readonly heading: string; readonly label: string; readonly help: string; readonly kind: 'integer' | 'text' }>>;
 /** El texto de cabecera ya no se edita en Parámetros: vive en la sección «Sugerencias» junto a la foto y los operadores (orden de Neo, #34). La clave sigue en el catálogo de la API. */
+/** Unidad junto al campo (prototipo T3614). */
+export const SUGGESTIONS_UNIT: Readonly<Record<string, string>> = { 'suggestions.daily_limit': 'sugerencias al día', 'suggestions.pending_cap': 'sugerencias' };
 export const SUGGESTIONS_FIELD_KEYS = (Object.keys(SUGGESTIONS_FIELD) as ReadonlyArray<keyof typeof SUGGESTIONS_FIELD>).filter((k) => k !== 'suggestions.header_text');
 
 const INTEGER = /^[1-9][0-9]{0,3}$/;
