@@ -5204,3 +5204,11 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — T3818 con catálogo 0.2.1 (firmado T3823)
 - Commit 393a3aa (specs firmados). compile-contracts.sh --feature 023: la lista ya aceptaba 0.2.1; solo se ajustó la metadata fusionada (version leída del catálogo 023, antes fija 0.2.0). v45 regenerado: solo errors/error-codes.ts cambia (EMAIL-IN-USE: tilde + INV-023-010); api y v31..v44 intactos.
 - email-in-use.ts (message, invariantRef) y api.ts (EMAIL_IN_USE_MESSAGE) leen del catálogo v45; nueva t3818-catalogo-email-in-use-023.spec.ts (registro y vinculación Google: detail e invariantRef = catálogo). Gates etapa 1 verdes. Sin [x], sin test:gate/bump.
+
+## 2026-12-10 keymaker — T3533 clave ai.owner.monthly_quota (Bloque B, #163)
+- Commit ff3bd40 (firmas T3531/T3532). compile-contracts `--feature 023` NO soporta ai-assistant 0.5.0 ni admin-parameters 1.14.0 (el diseño del README Tooling compila solo auth-registration 0.4.0 + catálogo); no se improvisó rama: v45/v31..v44 intactos (ERR-AI-MONTHLY-QUOTA-EXCEEDED ya está en v45 por el catálogo 0.2.1).
+- Commit 050edf0: clave en ai-limits (defecto 200, 0..100000), ai-parameters (monthlyQuota), admin-parameter-catalog (al final, 29 claves); pines de t1258/t3271/ai-parameters-022/t3437 actualizados; nueva t3533 (defecto, escritura 0/100000, 422 en -1/100001/2.5/05/espacio/abc/vacío). Gates etapa 1 verdes.
+
+## 2026-12-10 keymaker — T3534 parcial: retención ai_usage 62 días (orden Morpheus/Neo, /rama T3539)
+- Commit 605c611: AI_USAGE_RETENTION_DAYS 35→62; ai-account-retention-022 (63 d vence, 62 d se conserva); Política §12 «Asistente»: contador por día y por mes, se borra a los 62 días (privacy-content.ts:290; línea 294 intacta); baseline privacy y huella t3519 regenerados. Gates etapa 1 verdes.
+- PENDIENTE DE ARCHIVO: specs/022-…/ai-notice-retention.md y data-model.md siguen con 35 días (feature cerrada, no tocados). Falta de T3534: contador mensual, rechazo ERR-AI-MONTHLY-QUOTA-EXCEEDED y monthlyQuota/monthlyRemaining en el estado; T3535 depende de ello; T3536 sin iniciar.
