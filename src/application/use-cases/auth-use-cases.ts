@@ -81,12 +81,12 @@ function parseLoginInput(input: unknown): LoginInput {
  * SessionView 3.0.0: perfil propio, actividad y vencimientos derivados (INV-AUTH2-002). Con `authMethods` (008, contrato de identidad 3.2.0: campo opcional de
  * `UserSelfProfile`) añade los dos booleanos de métodos de acceso; sin él la forma es la de siempre.
  */
-export function toSessionView(account: UserAccount, session: SessionRecord, authMethods?: AuthMethods, emails?: SelfEmails): SessionView {
+export function toSessionView(account: UserAccount, session: SessionRecord, authMethods: AuthMethods | undefined, emails: SelfEmails): SessionView {
   // 012 (anexo §1): `phone` aditivo y opcional de la cuenta PROPIA (E.164 o `null`); solo viaja en la sesión de su titular, nunca en vistas públicas ni de miembros.
   const own = { ...toSelfProfile(account), phone: account.phone ?? null };
   const withMethods = authMethods === undefined ? own : { ...own, authMethods };
-  // 023 (REQ-AUT23-011, REQ-AUT23-012; E3 D23-24): solo el titular ve sus correos (local y de Google), el principal y `birthDateSet` (nunca la fecha); `emails` existe con correo de Google o con fecha guardada.
-  const user = emails === undefined ? withMethods : { ...withMethods, emails };
+  // 023 (REQ-AUT23-011, REQ-AUT23-012; E3 D23-24): solo el titular ve sus correos (local y de Google), el principal y `birthDateSet` (nunca la fecha); `emails` se emite siempre (google/local en null cuando no aplican, birthDateSet booleano).
+  const user = { ...withMethods, emails };
   return { user, createdAt: session.createdAt, lastActivityAt: session.lastActivityAt, ...sessionExpiries(session) };
 }
 

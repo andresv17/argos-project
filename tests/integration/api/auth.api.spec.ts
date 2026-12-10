@@ -32,7 +32,7 @@ describe('registro por HTTP (src/infrastructure/http/routes/auth.routes.ts)', ()
     const view = r.json as { user: Record<string, unknown> };
     expect([r.status, r.setCookie]).toEqual([200, 'argos_session=token-0001; Max-Age=86400; Path=/; HttpOnly; SameSite=Strict']);
     expect(r.json).toEqual({
-      user: { id: view.user['id'], username: 'nueva.usuaria', displayName: 'Nueva', createdAt: REFERENCE_NOW, email: 'u1@ejemplo.test', preferredLanguage: 'es', timezone: 'America/Bogota', phone: null },
+      user: { id: view.user['id'], username: 'nueva.usuaria', displayName: 'Nueva', createdAt: REFERENCE_NOW, email: 'u1@ejemplo.test', preferredLanguage: 'es', timezone: 'America/Bogota', phone: null, emails: { primarySource: 'LOCAL', local: { address: 'u1@ejemplo.test', verified: false }, google: null, birthDateSet: false } },
       createdAt: REFERENCE_NOW,
       lastActivityAt: REFERENCE_NOW,
       idleExpiresAt: instant(30 * MINUTE),

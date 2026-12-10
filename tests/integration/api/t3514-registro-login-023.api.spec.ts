@@ -55,9 +55,11 @@ describe('T3515 (E2, D23-23) POST /api/auth/register: sin fecha de nacimiento [R
     await activateAccount(sqliteRunner(api.db), 'sqlite', 'nueva.usuaria', REFERENCE_NOW);
     const login = await api.call('POST', '/api/auth/login', { body: { identifier: 'nueva.usuaria', password: 'Clave2026x!' } });
     expect(login.status).toBe(200);
-    expect(JSON.stringify(login.json)).not.toMatch(/birth/i);
+    // T3819: `emails.birthDateSet` (booleano) es lo UNICO de la fecha que sale; ni la fecha ni su columna.
+    expect(JSON.stringify(login.json)).not.toMatch(/birth(?!DateSet)/i);
+    expect((login.json as { user: { emails: { birthDateSet: unknown } } }).user.emails.birthDateSet).toBe(false);
     const me = await api.call('GET', '/api/auth/me', { cookie: login.cookie });
-    expect(JSON.stringify(me.json)).not.toMatch(/birth/i);
+    expect(JSON.stringify(me.json)).not.toMatch(/birth(?!DateSet)/i);
     expect(JSON.stringify(api.db.prepare('SELECT * FROM audit_log').all())).not.toMatch(/birth/i);
     expect(api.db.prepare('SELECT data FROM users WHERE username = ?').pluck().get('nueva.usuaria')).not.toMatch(/birth/i); // columna propia, fuera de users.data
   });

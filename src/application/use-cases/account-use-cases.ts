@@ -97,7 +97,7 @@ export class UpdateProfileUseCase {
       if (emailChanged && account.emailVerifiedAt !== undefined) await repositories.users.clearEmailVerification(userId);
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: updated });
       const emails = selfEmailsOf(updated, await repositories.authIdentities.listByUser(userId));
-      return emails === undefined ? toSelfProfile(updated) : { ...toSelfProfile(updated), emails };
+      return { ...toSelfProfile(updated), emails };
     });
   }
 }
@@ -118,7 +118,7 @@ export class SetPrimaryEmailUseCase {
       const identities = await repositories.authIdentities.listByUser(userId);
       const current = selfEmailsOf(account, identities);
       const hasLocal = account.email !== null && account.email !== '';
-      const hasGoogle = current?.google != null;
+      const hasGoogle = current.google !== null;
       if ((source === 'LOCAL' && !hasLocal) || (source === 'GOOGLE' && !hasGoogle)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'source: la fuente elegida no existe en la cuenta.', 'source');
       await repositories.users.setPrimaryEmailSource(userId, source);
       const next = { ...account, primaryEmailSource: source };
@@ -126,7 +126,7 @@ export class SetPrimaryEmailUseCase {
       return {
         primarySource: source,
         local: hasLocal ? { address: account.email!, verified: account.emailVerifiedAt !== undefined } : null,
-        google: current?.google ?? null,
+        google: current.google,
         birthDateSet: account.birthDate !== undefined,
       };
     });

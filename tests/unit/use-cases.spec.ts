@@ -49,6 +49,8 @@ const ABSOLUTE_AT = '2026-11-06T12:00:00.000Z';
 const MISSING_PET = '11111111-1111-4111-8111-111111111999';
 const edge = (prefix: string) => fixtures.invalidEdgeCases.find((c: { caseId: string }) => c.caseId.startsWith(prefix));
 const publicUser = (id: string) => USERS.find((u) => u.id === id)!;
+/** T3819: el perfil propio de la sesión emite siempre `emails` (sin correo local ni Google, `birthDateSet` false). */
+const NO_EMAILS = { emails: { primarySource: 'LOCAL', local: null, google: null, birthDateSet: false } } as const;
 const selfProfile = (id: string) => ({ ...publicUser(id), email: null, preferredLanguage: 'es', timezone: 'America/Bogota', phone: null });
 
 async function outcome(promise: Promise<unknown>): Promise<string> {
@@ -112,7 +114,7 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     const result = await login.execute({ username: 'andres', password: PASSWORDS['andres'] });
     expect(result).toEqual({
       sessionToken: 'token-0002',
-      session: { user: selfProfile(ANDRES), createdAt: NOW, lastActivityAt: NOW, idleExpiresAt: IDLE_AT, absoluteExpiresAt: ABSOLUTE_AT },
+      session: { user: { ...selfProfile(ANDRES), ...NO_EMAILS }, createdAt: NOW, lastActivityAt: NOW, idleExpiresAt: IDLE_AT, absoluteExpiresAt: ABSOLUTE_AT },
     });
     expect([uow.snapshot().loginFailures['andres'], uow.snapshot().sessions['token-0002']]).toEqual([[], { userId: ANDRES, createdAt: NOW, lastActivityAt: NOW, revokedAt: null }]);
   });
@@ -203,7 +205,7 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     expect(await authenticate.execute('t1')).toBe(ANDRES);
     expect(uow.snapshot().sessions['t1']!.lastActivityAt).toBe('2026-11-05T12:29:59.999Z');
     clock.setClock('2026-11-05', '2026-11-05T12:59:59.000Z');
-    expect(await current.execute('t1')).toEqual({ user: { ...selfProfile(ANDRES), authMethods: { password: true, google: false } }, createdAt: NOW, lastActivityAt: '2026-11-05T12:29:59.999Z', idleExpiresAt: '2026-11-05T12:59:59.999Z', absoluteExpiresAt: ABSOLUTE_AT });
+    expect(await current.execute('t1')).toEqual({ user: { ...selfProfile(ANDRES), authMethods: { password: true, google: false }, ...NO_EMAILS }, createdAt: NOW, lastActivityAt: '2026-11-05T12:29:59.999Z', idleExpiresAt: '2026-11-05T12:59:59.999Z', absoluteExpiresAt: ABSOLUTE_AT });
     clock.setClock('2026-11-05', '2026-11-05T13:00:00.000Z');
     expect(await Promise.all([authenticate.execute('t1'), current.execute('t1'), authenticate.execute(null), current.execute('revocada'), authenticate.execute('desconocido')].map(outcome))).toEqual(
       Array(5).fill('ERR-AUTH-UNAUTHENTICATED@null'),
