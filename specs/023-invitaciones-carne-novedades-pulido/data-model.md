@@ -4,6 +4,13 @@ Migraciones aditivas por motor; sin cambios destructivos. Todo propuesto hasta l
 ## `users.birth_date` (A, D23-04)
 `birth_date DATE NULL` (E2, D23-23: OPCIONAL; NULL por defecto, para cuentas previas y nuevas; el registro ya no la pide y solo la escribe `PUT /account/birth-date` desde «Mi cuenta»). Dato personal; si se ingresa se valida ≥ 18 años y sirve para estadísticas futuras. Nunca en logs, auditoría, telemetría ni respuesta pública; `/admin` no la recibe. Se borra con la cuenta. **E3 (D23-24):** sin columna nueva; el perfil propio deriva `birthDateSet = (birth_date IS NOT NULL)` (booleano, readOnly) y es lo único de la fecha que se expone; nunca la fecha ni la edad. Correo: columna existente pasa a obligatoria **solo en el alta** (validación de aplicación; las filas previas sin correo no se alteran, D23-08). Unicidad global del correo: ver la sección «Correos de la cuenta» (Enmienda E1).
 
+## `users.must_change_password` y `users.temporary_password_issued_at` (C, D23-10 A, REQ-USR23-009, auth-registration 0.5.0)
+Migraciones aditivas: SQLite `0064_users_must_change_password_023.sql` y PostgreSQL `0060_users_must_change_password_023.sql` (implementadas en 05f0e76, T3579).
+- `must_change_password`: SQLite `INTEGER NOT NULL DEFAULT 0 CHECK (must_change_password IN (0, 1))`; PostgreSQL `SMALLINT NOT NULL DEFAULT 0 CHECK (must_change_password IN (0, 1))`. Vale `1` mientras la contraseña vigente sea una clave temporal emitida por un administrador; la sesión queda RESTRINGIDA al cambio de contraseña. Toda cuenta previa queda en `0`.
+- `temporary_password_issued_at`: `TEXT NULL` en ambos motores, sin relleno. Instante de emisión de la clave temporal.
+- Caducidad: la clave temporal vence 24 h después de `temporary_password_issued_at` (constante `TEMPORARY_PASSWORD_TTL_HOURS = 24`, `src/domain/platform/feature-023-limits.ts`); vencida, el login responde el 401 uniforme `ERR-AUTH-INVALID-CREDENTIALS`.
+- Ciclo: el reset administrativo escribe ambas columnas (`setTemporaryPasswordState`); el cambio de contraseña desde la sesión restringida limpia `must_change_password` y reemplaza el hash. Ninguna vista, log ni auditoría lleva la clave (INV-023-001).
+
 ## Correos de la cuenta (A y F, Enmienda E1: D23-19 correo único y D23-20 conservar ambos correos)
 Una cuenta puede tener **dos correos**, cada uno en su columna, y los dos cuentan para la unicidad y el login:
 - **Correo local**: `users.email` (existente). Nunca se borra ni se sobrescribe al vincular Google; cambia solo por orden del titular en «Mi cuenta». En cuentas nacidas con Google, `users.email` ya trae el correo de Google (igual al de la identidad; es la misma cuenta, sin conflicto).
