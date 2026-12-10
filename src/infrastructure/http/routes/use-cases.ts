@@ -4,6 +4,8 @@
  * @implements INV-ARCH-004
  */
 
+import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
+import { DeactivateUserUseCase } from '../../../application/use-cases/admin-user-deactivation-use-case.ts';
 import { ChangeAdminPasswordUseCase, CreatePasswordAdminUseCase, CreateRootCredentialUseCase, ListPasswordAdminsUseCase, PasswordLoginAdminUseCase, SetPasswordAdminStatusUseCase } from '../../../application/use-cases/admin-credential-use-cases.ts';
 import {
   DeleteAdminOwnAvatarUseCase,
@@ -201,6 +203,15 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminPendingCount: new CountPendingRegistrationsUseCase(deps),
     adminListRegistrations: new ListPendingRegistrationsUseCase(deps),
     adminDecideRegistration: new DecideRegistrationUseCase(deps),
+    // 023 (Bloque C, #164): Gestion de usuarios de /admin (admin-users 0.1.0).
+    adminListUsers: new ListAdminUsersUseCase(deps),
+    adminGetUser: new GetAdminUserUseCase(deps),
+    adminListAcceptedSignups: new ListAcceptedSignupsUseCase(deps),
+    adminResetUserQuota: new ResetUserQuotaUseCase(deps),
+    adminRevokeUserSessions: new RevokeUserSessionsUseCase(deps),
+    adminUnlockUser: new UnlockUserAccountUseCase(deps),
+    adminResetUserPassword: new AdminResetUserPasswordUseCase(deps),
+    adminDeactivateUser: new DeactivateUserUseCase(deps),
     adminListParameters: new ListAdminParametersUseCase(deps),
     adminUpdateParameter: new UpdateAdminParameterUseCase(deps),
     adminResetSceneQuota: new ResetAdminSceneQuotaUseCase(deps),

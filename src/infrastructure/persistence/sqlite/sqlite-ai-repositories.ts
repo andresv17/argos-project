@@ -17,6 +17,8 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
   const month = db.prepare<[string, string], { total: number | null }>("SELECT SUM(cost_micros) AS total FROM ai_usage WHERE scope = 'COST' AND day >= ? AND day < ?");
   const monthOwner = db.prepare<[string, string, string], { total: number | null }>("SELECT SUM(count) AS total FROM ai_usage WHERE scope = 'OWNER' AND kind = 'CALL' AND subject_key = ? AND day >= ? AND day < ?");
   const removeOwner = db.prepare("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN (?, 'sug:' || ?)");
+  const resetOwner = db.prepare("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = ? AND day >= ?");
+  const setCount = db.prepare('UPDATE ai_usage SET count = ? WHERE scope = ? AND subject_key = ? AND day = ? AND kind = ?');
   const purge = db.prepare('DELETE FROM ai_usage WHERE day < ?');
   return {
     async used(k) {
@@ -41,6 +43,13 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
     },
     async deleteOwner(userId) {
       return removeOwner.run(userId, userId).changes;
+    },
+    async resetOwner(subjectKey, fromDay) {
+      return resetOwner.run(subjectKey, fromDay).changes;
+    },
+    async setCount(k, count) {
+      ensure.run(k.scope, k.subjectKey, k.day, k.kind);
+      setCount.run(Math.max(Math.floor(count), 0), k.scope, k.subjectKey, k.day, k.kind);
     },
     async purgeBefore(day) {
       return purge.run(day).changes;

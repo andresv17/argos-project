@@ -62,6 +62,16 @@ export function memoryAiUsageRepository(state: AiMemoryState): AiUsageRepository
       state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && (r.subjectKey === userId || r.subjectKey === `sug:${userId}`)));
       return before - state.aiUsage.length;
     },
+    async resetOwner(subjectKey, fromDay) {
+      const before = rows().length;
+      state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && r.subjectKey === subjectKey && r.day >= fromDay));
+      return before - state.aiUsage.length;
+    },
+    async setCount(k, count) {
+      const value = Math.max(Math.floor(count), 0);
+      const found = rows().find((r) => same(r, k));
+      state.aiUsage = found === undefined ? [...rows(), { ...k, count: value, costMicros: 0 }] : rows().map((r) => (r === found ? { ...r, count: value } : r));
+    },
     async purgeBefore(day) {
       const before = rows().length;
       state.aiUsage = rows().filter((r) => r.day >= day);

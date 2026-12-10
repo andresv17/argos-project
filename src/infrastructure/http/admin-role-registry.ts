@@ -107,6 +107,16 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'PUT', path: '/api/admin/suggestions/operators/{operatorId}/photo', access: SUPER_ONLY },
   { method: 'GET', path: '/api/admin/suggestions/header', access: SUPER_ONLY },
   { method: 'PUT', path: '/api/admin/suggestions/header/photo', access: SUPER_ONLY },
+  // 023 (Bloque C, #164; admin-users 0.1.0 + admin-governance 0.4.0, firmados por Neo T3572): Gestion de usuarios. Lectura: SUPER_ADMIN y OPERATOR (mapeo derivado del «ADMIN» de D23-11; a confirmar por Neo); acciones: solo SUPER_ADMIN
+  // (baja con step-up y la raiz; el historial de aceptados vive en Solicitudes, igual que sus aprobaciones: los tres roles).
+  { method: 'GET', path: '/api/admin/users', access: OPERATIONS },
+  { method: 'GET', path: '/api/admin/users/{userRef}', access: OPERATIONS },
+  { method: 'POST', path: '/api/admin/users/{userRef}/quota/reset', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/deactivate', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/password-reset', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/sessions/revoke', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/unlock', access: SUPER_ONLY },
+  { method: 'GET', path: '/api/admin/signup-requests/accepted', access: ALL_ROLES },
 ];
 
 /** Resultado de consultar el registro para una ruta montada. */

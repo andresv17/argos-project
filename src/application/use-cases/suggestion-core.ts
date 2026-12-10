@@ -74,10 +74,14 @@ export async function loadGroupClosure(r: RepositorySet, ids: readonly string[])
 export const suggestionDailyKey = (userId: string, day: string): AiUsageKey => ({ scope: 'OWNER', subjectKey: `sug:${userId}`, day, kind: 'CALL' });
 const SUGGESTION_DAILY_COUNTER_MAX = 1_000_000;
 
-/** Envios del dia: el mayor entre el contador y las filas vivas (las filas cubren lo enviado antes de existir el contador). */
+/**
+ * Envios del dia: el mayor entre el contador y las filas vivas (las filas cubren lo enviado antes de existir el contador). 023 (T3577): el reinicio por usuario de `/admin` deja una LINEA BASE (el conteo de filas
+ * vivas del dia en ese instante, fila `REFUSAL` de `sug:<usuario>`, no usada de otro modo): las filas ya enviadas no cuentan de nuevo y solo suman los envios posteriores.
+ */
 export async function suggestionDailyUsed(r: RepositorySet, userId: string, day: string, fromIso: string, toIso: string): Promise<number> {
   const counted = await r.aiUsage.used(suggestionDailyKey(userId, day));
-  return Math.max(counted, await r.suggestions.countCreatedBetween(userId, fromIso, toIso));
+  const baseline = await r.aiUsage.used({ ...suggestionDailyKey(userId, day), kind: 'REFUSAL' });
+  return Math.max(counted, Math.max((await r.suggestions.countCreatedBetween(userId, fromIso, toIso)) - baseline, 0));
 }
 
 export async function submitSuggestionCore(uow: UnitOfWorkPort, input: SubmitSuggestionInput): Promise<SubmitSuggestionResult> {

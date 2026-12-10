@@ -32,6 +32,10 @@ export interface AiUsageRepository {
   costOfMonth(month: string): Promise<number>;
   /** Borrado explicito del `scope='OWNER'` del usuario (sin FK) al eliminar la cuenta; devuelve el conteo. */
   deleteOwner(userId: string): Promise<number>;
+  /** 023 (T3577, reinicio por usuario): borra los contadores OWNER de `subjectKey` (usuario o `sug:<usuario>`) desde `fromDay` (`YYYY-MM-DD`, inclusive); solo numeros. Devuelve el conteo. */
+  resetOwner(subjectKey: string, fromDay: string): Promise<number>;
+  /** 023 (T3577): fija el contador de la clave (upsert). Solo la linea base del reinicio de sugerencias la usa. */
+  setCount(key: AiUsageKey, count: number): Promise<void>;
   /** Retencion de 62 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
   purgeBefore(day: string): Promise<number>;
 }

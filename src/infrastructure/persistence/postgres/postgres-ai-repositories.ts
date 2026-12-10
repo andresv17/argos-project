@@ -40,6 +40,14 @@ export function postgresAiUsageRepository(client: PoolClientLike): AiUsageReposi
       const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN ($1, 'sug:' || $1)", [userId]);
       return result.rowCount ?? 0;
     },
+    async resetOwner(subjectKey, fromDay) {
+      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = $1 AND day >= $2", [subjectKey, fromDay]);
+      return result.rowCount ?? 0;
+    },
+    async setCount(k, count) {
+      await ensure(k.scope, k.subjectKey, k.day, k.kind);
+      await client.query('UPDATE ai_usage SET count = $1 WHERE scope = $2 AND subject_key = $3 AND day = $4 AND kind = $5', [Math.max(Math.floor(count), 0), k.scope, k.subjectKey, k.day, k.kind]);
+    },
     async purgeBefore(day) {
       const result = await client.query('DELETE FROM ai_usage WHERE day < $1', [day]);
       return result.rowCount ?? 0;

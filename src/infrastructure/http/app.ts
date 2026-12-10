@@ -61,6 +61,7 @@ import { registerHouseholdPhotoRoutes } from './routes/household-photo.routes.ts
 import { registerSceneConsentRoutes } from './routes/scene-consent.routes.ts';
 import { registerAiAssistantRoutes } from './routes/ai-assistant.routes.ts';
 import { registerAdminSuggestionsRoutes } from './routes/admin-suggestions.routes.ts';
+import { registerAdminUsersRoutes } from './routes/admin-users.routes.ts';
 import { registerSuggestionsRoutes } from './routes/suggestions.routes.ts';
 import { registerSceneHeaders } from './routes/scene-headers.ts';
 import { registerSceneAllowancesRoute, registerSceneRoutes } from './routes/scene.routes.ts';
@@ -168,6 +169,8 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     registerAdminPromoRoutes(app, context, publicMetrics);
     // Gestion de sugerencias (022, T3313): bandeja, detalle, edicion, fusion y mover; mismos tres roles bajo la puerta unica.
     registerAdminSuggestionsRoutes(app, context);
+    // Gestion de usuarios (023, Bloque C, #164): consulta, historial de aceptados, reinicio de cuota, clave temporal, sesiones y desbloqueo; la baja vive con el step-up en las rutas de gobernanza.
+    registerAdminUsersRoutes(app, context);
   }
   // «Acerca de» público (010, D10-07): anónimo, fuera de toda sesión; la foto solo se sirve si hay medios conectados (sin ellos, 404).
   registerPublicAboutRoutes(app, context);

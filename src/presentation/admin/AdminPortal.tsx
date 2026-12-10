@@ -25,6 +25,8 @@ import { BetaBadge } from './BetaBadge.tsx';
 import { ParametersPanel } from './ParametersPanel.tsx';
 import { PromoPanel } from './PromoPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
+import { UsersPanel } from './UsersPanel.tsx';
+import { AcceptedHistory } from './AcceptedHistory.tsx';
 import { SessionExpiryNotice } from './SessionExpiryNotice.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { NotificationBell } from './NotificationBell.tsx';
@@ -142,9 +144,12 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
       return (
         <>
           <RegistrationsPanel onSessionLost={onSessionLost} />
+          <AcceptedHistory onSessionLost={onSessionLost} />
           {selfResolved && canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} isRoot={self !== null && self.isRoot} /> : null}
         </>
       );
+    case 'usuarios':
+      return selfResolved && canSeeParameters(self) ? <UsersPanel self={self} onSessionLost={onSessionLost} /> : null;
     case 'parametros':
       return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} /> : null;
     case 'promocion':
