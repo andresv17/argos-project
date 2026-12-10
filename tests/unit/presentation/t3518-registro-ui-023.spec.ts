@@ -3,13 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { BIRTH_DATE_FUTURE_MESSAGE, BIRTH_DATE_REQUIRED_MESSAGE, BIRTH_DATE_UNDERAGE_MESSAGE, EMAIL_FORMAT_MESSAGE, EMAIL_REQUIRED_MESSAGE, birthDateError, registrationEmailError, todayCivil } from '../../../src/presentation/web/birth-date.ts';
-import { MissingEmailBanner } from '../../../src/presentation/web/pages/AccountPage.tsx';
 import { BirthDateSection, registrationErrors, withoutBirthDate } from '../../../src/presentation/web/pages/AuthPages.tsx';
 import { ChooseUsernameView } from '../../../src/presentation/web/pages/ChooseUsernamePage.tsx';
 
 /**
- * T3518 / T3520 UI (Feature 023, Bloque A, [GH:#169]; prototipo T3511 aprobado por Neo): correo obligatorio, fecha de nacimiento al marcar 18+ (selector nativo, max = hoy), textos exactos
- * del prototipo y banner D23-08. La fecha NO viaja al esquema cerrado vigente (la enmienda de contratos es de /architect).
+ * T3518 UI (Feature 023, Bloque A, [GH:#169]; prototipo T3511 aprobado por Neo): correo obligatorio, fecha de nacimiento al marcar 18+ (selector nativo, max = hoy), textos exactos
+ * del prototipo. La fecha NO viaja al esquema cerrado vigente (la enmienda de contratos es de /architect).
  */
 const render = (el: Parameters<typeof renderToStaticMarkup>[0]): string => renderToStaticMarkup(h(MemoryRouter, null, el));
 const TODAY = '2026-12-09';
@@ -85,17 +84,5 @@ describe('T3518 marcado: la fecha aparece solo con 18+ y es un input date nativo
     expect(on).toContain('id="choose-birthDate"');
     expect(on.indexOf('choose-adultDeclaration')).toBeLessThan(on.indexOf('choose-birthDate'));
     expect(on.indexOf('choose-birthDate')).toBeLessThan(on.indexOf('choose-termsAccepted'));
-  });
-});
-
-describe('T3520 banner D23-08 [REQ-AUT23-008]', () => {
-  it('texto del prototipo, sin boton de descartar ni almacenamiento, con enlace al campo de correo', () => {
-    const banner = render(h(MissingEmailBanner));
-    expect(banner).toContain('Aún no tienes un correo en tu cuenta');
-    expect(banner).toContain('Agrégalo para completar tu cuenta. No pierdes acceso a nada: puedes seguir usando Tipi como siempre.');
-    expect(banner).toContain('href="#profile-email"');
-    expect(banner).toContain('Ir al campo de correo');
-    expect(banner).not.toMatch(/<button/);
-    expect(banner).not.toMatch(/localStorage|sessionStorage/);
   });
 });

@@ -136,31 +136,6 @@ function AvatarSection(): JSX.Element {
 }
 
 /**
- * Banner D23-08 (023, T3520, prototipo T3511 aprobado): cuenta sin correo. Informativo: no bloquea ni cubre la pantalla, no se puede descartar y no usa `localStorage`; desaparece solo cuando la
- * cuenta ya tiene correo. Usa la variante «Advertencia» del catálogo `StatusBubble` (ámbar, ícono y rótulo; el catálogo es cerrado, REQ-UXM21-005); el enlace lleva el foco al campo de correo.
- *
- * @implements REQ-AUT23-008
- */
-export function MissingEmailBanner(): JSX.Element {
-  return (
-    <StatusBubble variant="warning" id="missing-email-banner">
-      <p className="mt-1 font-semibold">Aún no tienes un correo en tu cuenta</p>
-      <p className="mt-1">Agrégalo para completar tu cuenta. No pierdes acceso a nada: puedes seguir usando Tipi como siempre.</p>
-      <a
-        href="#profile-email"
-        onClick={(e) => {
-          e.preventDefault();
-          document.getElementById('profile-email')?.focus();
-        }}
-        className="mt-2 inline-flex min-h-12 items-center font-semibold text-primary underline"
-      >
-        Ir al campo de correo
-      </a>
-    </StatusBubble>
-  );
-}
-
-/**
  * Correos de la cuenta (023, T3803, REQ-AUT23-011, REQ-AUT23-012): con un correo de Google vinculado se muestran el local (con su estado de verificación) y el de Google, y el titular elige cuál es el
  * principal (notificaciones y actividad). Si el elegido falta, el principal efectivo vuelve al local. Nada se borra ni se sobrescribe (INV-023-009). Sin correo de Google no se muestra.
  */
@@ -237,7 +212,6 @@ function ProfileSection(): JSX.Element {
       <h2 id="profile-title" className={H2}>
         Datos de perfil
       </h2>
-      {hadEmail ? null : <MissingEmailBanner />}
       <form noValidate aria-label="Perfil" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
         <p className="text-sm text-text-muted">{`Usuario: ${user?.username ?? ''} (no editable)`}</p>
         <div className="grid gap-3 sm:grid-cols-2">
