@@ -5212,3 +5212,9 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 keymaker — T3534 parcial: retención ai_usage 62 días (orden Morpheus/Neo, /rama T3539)
 - Commit 605c611: AI_USAGE_RETENTION_DAYS 35→62; ai-account-retention-022 (63 d vence, 62 d se conserva); Política §12 «Asistente»: contador por día y por mes, se borra a los 62 días (privacy-content.ts:290; línea 294 intacta); baseline privacy y huella t3519 regenerados. Gates etapa 1 verdes.
 - PENDIENTE DE ARCHIVO: specs/022-…/ai-notice-retention.md y data-model.md siguen con 35 días (feature cerrada, no tocados). Falta de T3534: contador mensual, rechazo ERR-AI-MONTHLY-QUOTA-EXCEEDED y monthlyQuota/monthlyRemaining en el estado; T3535 depende de ello; T3536 sin iniciar.
+
+## 2026-12-10 keymaker — Bloque B: T3534 completo, T3535 y T3536 (parcial)
+- e9c8106 T3534: puerto `usedInMonth` (memory/sqlite/pg, suma neta de días CALL del mes civil de Bogotá; sin migración), reserva con orden apagada→global→mensual→diario, `AiMonthlyQuotaExceededError` (DomainError v45) y `monthlyQuota`/`monthlyRemaining` en status (TODO(T3534 compile): tipado a mano). Nota: en PG el chequeo mensual es dentro de la transacción de reserva, sin bloqueo; el diario sí es atómico.
+- db62ac7 T3535: «Tu disponibilidad» (Hoy / Este mes, textos del prototipo T3531), 429 mensual con mensaje propio; quotaLine se conserva solo para el asistente del veterinario.
+- T3536 (commit siguiente): clave en cliente (PARAMETER_KEYS, vistas), tarjeta Asistente IA con grupos Plataforma / Por persona: al mes / al día y rótulos del prototipo. NO hecho: renombrar y reagrupar la tarjeta de Escena (fuertemente pineada por tests 017 y e2e t2455); queda pendiente de decisión.
+- Gates etapa 1 verdes; corrida amplia unit+integration+security: solo 2 pruebas de tiempos (t1238, t591) fallaron bajo carga y pasan aisladas.
