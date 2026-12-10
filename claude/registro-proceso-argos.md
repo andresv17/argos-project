@@ -5109,3 +5109,7 @@
 - 2026-12-10 morpheus: directiva Neo leída; commit 58aa716; architect despachado para ajuste admin-users 0.1.0 (sin firma/[x]).
 - 2026-12-10 architect: admin-users 0.1.0 DRAFT ajustado a decisiones de Neo (status 3 valores, paginación+total, sin ageYears, unlock separado, stepUpGrantId, REJECTED fuera); sin firma.
 - 2026-12-10 architect: spec (USR23-001/002/008/010/012), data-model y tasks (T3571,3573,3575,3576,3578,3579,3586) propagados; verify-traceability 023 = 0; sin [x] ni commit.
+- 2026-12-10 morpheus: commit ajuste admin-users (architect) hecho; escalo a Neo step-up deactivate_user y age_years_at_exit.
+- 2026-12-10 morpheus: Neo autoriza admin-governance DRAFT deactivate_user y retirar age_years_at_exit; despacho architect + sati en paralelo; sin firmas.
+- 2026-12-10 architect: admin-governance-0.4.0 DRAFT (deactivate_user) creado; age_years_at_exit retirado de spec/data-model; nota en T3578; sin firmas ni [x].
+- 2026-12-10 Sati: T3571 prototipo /admin Gestión de usuarios rehecho con decisiones de Neo (claude/prototipos-023-usuarios/); axe 0, overflow 0; pendiente de firma de Neo, sin [x].

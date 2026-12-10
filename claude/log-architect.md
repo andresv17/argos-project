@@ -1850,3 +1850,8 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 - Contrato: status solo ACTIVE/INACTIVE/ALL; paginación por cursor con total; sin ageYears; revocar sesiones y desbloquear = dos operaciones (unlockUserAccount nueva); deactivateUser +stepUpGrantId, 403 genérico, 429; x-sdd-derived g (step-up) y h (REJECTED fuera).
 - spec REQ-USR23-001/002/008/010/012, data-model (accepted_at NULL, REJECTED), tasks T3571/T3573/T3575/T3576/T3578/T3579/T3586 propagados; ningún [ ] cambia. YAML parsea; verify-traceability --feature 023 = 0. Sin src/tests/commit.
 - Hallazgos: el step-up vigente (012 stepUpAdminDispute; 015 createGovernanceStepUp) no tiene acción deactivate_user (enum 015 cerrado); age_years_at_exit sigue en D23-05 (a).
+
+## 2026-12-10 — Enmienda admin-governance 0.4.0 DRAFT + retiro age_years_at_exit (decisión de Neo, Nivel 2)
+- Creado `specs/023-.../contracts/openapi/admin-governance-0.4.0.openapi.yaml` (DRAFT, sin firma): +`deactivate_user` en StepUpAction de createGovernanceStepUp; grant un solo uso, 5 min, 403 genérico sin código de catálogo. Versión 0.4.0 (no 0.2.0) porque 015 ya está en 0.3.0.
+- `age_years_at_exit` retirado de spec.md (D23-05 a) y data-model.md (`user_existence_trace`); no estaba en admin-users-0.1.0 ni tasks.md. Persiste en research.md (líneas ~79-95, T3573): no tocado, pendiente de decisión.
+- tasks.md T3578: nota con la referencia a la enmienda; ningún `[ ]` cambiado. YAML parsea (ruby); verify-traceability --feature 023 = 0.

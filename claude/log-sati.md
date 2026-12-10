@@ -630,3 +630,8 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - Nuevos en claude/prototipos-023-usuarios/: usuarios.html (interactivo: lista con búsqueda/estado/conteo, detalle, baja con confirmación en línea, cuotas, clave temporal, revocar, desbloquear, historial de 10 aceptados, 7 estados), style-usuarios.css y capturas captura-usuarios-320/1024/1280.png (+ captura-usuarios-baja-errores-320.png).
 - Cubren REQ-USR23-001/-002/-006 a -011 y D23-05/-10/-11; edad «sin dato» nunca 0; «baja pendiente de decisión» en borrador sin decidir (pregunta 1 de T3570).
 - axe-core 0 violaciones, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280. Sin tocar src/, tests/ ni contratos; sin commit; T3571 sin [x].
+
+## 2026-12-10 — Sati: T3571 REHECHO con decisiones de Neo (pendiente de firma de Neo)
+- Reescrito claude/prototipos-023-usuarios/usuarios.html y style-usuarios.css (recompilado) y 4 capturas (320/1024/1280 + baja-errores-320). Filtro solo Activos/Inactivos/Todos, sin «Pendiente»; paginación por cursor («Cargar más») y conteo al final; sin edad.
+- Baja: step-up de reverificación (paso 1), `reason` enum cerrado (ABUSE, DUPLICATE_ACCOUNT, OWNER_REQUEST, LEGAL_REQUEST, OTHER), `confirmUsername` exacto + casilla `confirm`, error 409 HOUSEHOLD/PETS tras enviar. Revocar sesiones y desbloquear separados; historial de 10 aceptados incluido.
+- axe-core 0 violaciones, 0 overflow-x, 0 objetivos < 48 px a 320/1024/1280; flujo probado con Playwright. Sin tocar src/, tests/, specs ni contratos; sin commit; T3571 sin [x].

@@ -5284,3 +5284,7 @@
 ## 2026-12-10 — LOGOS ON (orden de Neo: enciende la logos y deja tu mensaje). Mensaje = consolidado de decisiones 1..7 Bloque C (sin cambios respecto al inicio de sesión). Sin despachos.
 
 ## 2026-12-10 — Morpheus: directiva de Neo leída (acepta 1..7; autoriza commit prototipos/bitácoras/DRAFT). Commit 58aa716 (prototipos cupos+usuarios, borrador admin-users, bitácoras; sin settings/logos.py/hooks/auth-prototipos). Despacho architect (ajuste final admin-users 0.1.0 + propagación T3573/T3575/T3576/T3578/T3586), sin firma ni [x].
+
+## 2026-12-10 — Morpheus: commit del ajuste architect (contrato DRAFT, spec, data-model, tasks sin [x]). Escalo a Neo: step-up deactivate_user (admin-governance nueva versión) y age_years_at_exit (D23-05 a); 401→403 genérico en baja.
+
+## 2026-12-10 — Morpheus: directiva Neo leída: AUTORIZA enmienda admin-governance DRAFT (deactivate_user, archivo nuevo, sin tocar 015) y retirar age_years_at_exit (D23-05 a, data-model). Despacho en paralelo architect (enmienda + retiro) y sati (T3571 HTML en claude/prototipos-023-usuarios/). Sin firmas.
