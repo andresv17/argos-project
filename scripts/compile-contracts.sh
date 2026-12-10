@@ -2209,7 +2209,7 @@ JS
 fi
 
 if [[ "$FEATURE" == "023" ]]; then
-  # T3817 (REQ-AUT23-009, REQ-AUT23-014, INV-023-001): compila auth-registration 0.4.0 (APPROVED, T3816) y errors/error-catalog.json 0.2.0 (APPROVED, T3799) a <out>/v45. El resto de OpenAPI de la 023 (DRAFT) no se compila.
+  # T3817 (REQ-AUT23-009, REQ-AUT23-014, INV-023-001): compila auth-registration 0.4.0 (APPROVED, T3816) y errors/error-catalog.json 0.2.1 (APPROVED, T3823; 0.2.0 por T3799) a <out>/v45. El resto de OpenAPI de la 023 (DRAFT) no se compila.
   OUT_DIR="${OUT_DIR:-src/generated}"
   case "${OUT_DIR%/}" in
     src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/catalogs|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/v44|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/v41"|"$PWD/src/generated/v42"|"$PWD/src/generated/v43"|"$PWD/src/generated/v44")
@@ -2342,7 +2342,7 @@ for (const entry of cat23.errors) {
   own23 += 1;
 }
 mkdirSync(join(stage, 'errors'), { recursive: true });
-writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: '0.2.0', status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: cat23['x-sdd-metadata'].version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
 
 // Esquemas: solo los de la 004 (ProblemDetails/common); la 023 no define esquemas JSON propios. Máquinas: ninguna.
 mkdirSync(join(stage, 'schemas'), { recursive: true });

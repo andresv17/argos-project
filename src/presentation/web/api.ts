@@ -10,7 +10,7 @@ import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE, createApiClient } from '../../gene
 import type { components } from '../../generated/api/openapi-types.ts';
 import { CLIENT_REJECTED_CODE, CLIENT_UNAVAILABLE_CODE, REJECTED_MESSAGE, UNAVAILABLE_MESSAGE, catalogText, isCatalogCode, type ErrorCode } from './error-translator.ts';
 import { ERROR_CATALOG } from '../../generated/v42/errors/error-codes.ts';
-import type { ErrorCode as ErrorCodeV45 } from '../../generated/v45/errors/error-codes.ts';
+import { ERROR_CATALOG as ERROR_CATALOG_V45, type ErrorCode as ErrorCodeV45 } from '../../generated/v45/errors/error-codes.ts';
 import { createApiClient as createAccountApiClient } from '../../generated/v45/api/client.ts';
 import { notifyActivity } from './activity.ts';
 import { businessRuleMessage, humanSchemaMessage } from './schema-messages.ts';
@@ -73,9 +73,9 @@ export const RECORD_CONFLICT_CODE = 'ERR-REC-CONFLICT';
 export const RECORD_CONFLICT_MESSAGE = 'El registro cambió; recarga y vuelve a intentarlo.';
 
 /** Código del 409 «microchip registrado por otra cuenta» (012, REQ-CHP12-001): tampoco está en el catálogo 002 de la SPA; abre el diálogo de tres salidas. @implements REQ-CHP12-001 */
-/** 023 (T3803, T3818, REQ-AUT23-009): el código viene del catálogo `v45` (tipado con su `ErrorCode`); el texto visible es el aprobado por Neo (con tilde; el catálogo 0.2.0 lo trae sin ella). */
+/** 023 (T3803, T3818, REQ-AUT23-009): el código viene del catálogo `v45` (tipado con su `ErrorCode`); el texto visible es su `detailTemplate` (catálogo 0.2.1 APPROVED, T3823, con tilde). */
 export const EMAIL_IN_USE_CODE: ErrorCodeV45 = 'ERR-AUTH23-EMAIL-IN-USE';
-export const EMAIL_IN_USE_MESSAGE = 'El correo seleccionado ya está en uso.';
+export const EMAIL_IN_USE_MESSAGE: string = ERROR_CATALOG_V45['ERR-AUTH23-EMAIL-IN-USE'].detailTemplate;
 export const MICROCHIP_REGISTERED_CODE = 'ERR-CHP12-MICROCHIP-REGISTERED';
 export const MICROCHIP_REGISTERED_MESSAGE = 'Ese número de microchip no se puede usar en este registro. Revisa que esté bien escrito o elige una de las opciones.';
 export const isMicrochipRegistered = (error: unknown): boolean => error instanceof ApiProblem && error.problem.code === MICROCHIP_REGISTERED_CODE;

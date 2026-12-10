@@ -5082,3 +5082,7 @@
 - 2026-12-10 keymaker: T3818 parcial (catalogo v45 en EmailInUseError/rutas); detail con tilde e invariantRef literales por divergencia con catalogo firmado; gates etapa 1 verdes; commit local.
 - 2026-12-10 keymaker: T3819 (emails siempre), T3820 (clientes v45 sin casts) y T3821 (tests) listos; gates etapa 1 verdes (vitest 13580 pass); commits locales.
 - 2026-12-10 keymaker: comentarios obsoletos fecha 18+ (AuthPages, t3519) corregidos; Política ya trae 24 meses; gates etapa 1 verdes; commit local.
+- 2026-12-10 oracle: 926f6be..3ec3bb1 (T3817..T3821) CUMPLE (0 CRIT/ALTA, 1 MEDIA divergencia catalogo 0.2.0 tilde/invariantRef no detectada por gates, 2 BAJA); gates etapa 1 verdes; sin commit/[x].
+- 2026-12-10 architect: error-catalog 0.2.1 DRAFT (tilde + INV-023-010 en EMAIL-IN-USE), T3823 nueva (firma Neo), T3818 depende de ella; gates verdes; sin commit/[x]/firma.
+- 2026-12-10 keymaker: T3530 diagnóstico Bloque B (#163) escrito en research.md (cupo diario/tope global asistente vs mensual Escena; retención ai_usage 35d < 62d); solo documento, commit local.
+2026-12-10 keymaker: T3818 sobre catalogo v45 0.2.1 (compile + email-in-use/api.ts + t3818 contrato); gates etapa 1 verdes; T3818 sin [x] (Morpheus/Neo)

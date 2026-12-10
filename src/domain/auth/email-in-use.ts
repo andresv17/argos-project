@@ -4,23 +4,22 @@ import type { ProblemDetails } from '../../generated/v45/schemas/types.ts';
 /**
  * Correo ya en uso (Feature 023, Bloque A, enmienda E1, [GH:#169]; contrato `auth-registration` 0.2.0 y catalogo 0.2.0 APPROVED por Neo; REQ-AUT23-009, INV-023-010, EDGE-023-019, EDGE-023-020).
  * - Un correo normalizado tiene un solo titular entre `users.email` y `auth_identities.email`; quien lo pide estando en uso recibe 409 `ERR-AUTH23-EMAIL-IN-USE` con el mismo cuerpo siempre.
- * - `code`, `title`, `status` y `type` salen del catalogo compilado `src/generated/v45/` (T3818); `detail` e `invariantRef` conservan el texto aprobado por Neo (con tilde) y la invariante INV-023-010,
- *   porque el `detailTemplate` del catalogo 0.2.0 dice «esta» sin tilde y su `invariantRef` es REQ-AUT23-009 (divergencia reportada a /architect; el catalogo firmado no se edita).
+ * - `code`, `title`, `status`, `type`, `detail` e `invariantRef` salen del catalogo compilado `src/generated/v45/` (T3818; catalogo 0.2.1 APPROVED, T3823: texto con tilde e invariante INV-023-010).
  * - Sin revelar el titular: el mensaje es el del catalogo y el campo es `email`.
  *
  * @implements REQ-AUT23-009, INV-023-010, ERR-AUTH23-EMAIL-IN-USE
  */
 const ENTRY = ERROR_CATALOG['ERR-AUTH23-EMAIL-IN-USE'];
 
-/** Texto visible exacto (aprobado por Neo): «El correo seleccionado ya está en uso». */
-export const EMAIL_IN_USE_MESSAGE = 'El correo seleccionado ya está en uso.';
+/** Texto visible exacto: el `detailTemplate` del catalogo v45 («El correo seleccionado ya está en uso.»). */
+export const EMAIL_IN_USE_MESSAGE: string = ENTRY.detailTemplate;
 
 export class EmailInUseError extends Error {
   public readonly code = 'ERR-AUTH23-EMAIL-IN-USE' as const;
   public readonly title = ENTRY.title;
   public readonly status = ENTRY.status;
   public readonly detail = EMAIL_IN_USE_MESSAGE;
-  public readonly invariantRef = 'INV-023-010';
+  public readonly invariantRef: string = ENTRY.invariantRef;
   public readonly field: string | null = 'email';
   public readonly finalState = null;
 

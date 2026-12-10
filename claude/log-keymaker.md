@@ -5196,3 +5196,11 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 
 ## 2026-12-10 keymaker — comentarios obsoletos (orden Neo vía Morpheus)
 - AuthPages.tsx:4 y t3519:16/17 ya no dicen «fecha de nacimiento al declarar 18+». Política ya contiene «registros de auditoría, que se conservan 24 meses» (privacy-content.ts:59; sin cambio de texto, sha256/baseline de t3519 intactos). Vertex no tocado.
+
+## 2026-12-10 keymaker — T3530 diagnóstico Bloque B (#163)
+- research.md: sección «Bloque B (#163) — cupo y tope del asistente» (cupo diario/tope global en ai_usage por día de Bogotá, Escena mensual vía scene.user_quota.period y scene.global_quota_used.YYYY-MM, tabla de nombres/estructura admin y usuario, 5 diferencias). Reproducido en el arnés (node strip-types) sin servidor.
+- Hallazgo: retención ai_usage 35 días (ai-limits.ts:25, ai-maintenance.ts:26) no cubre el mensual; T3539/T3534 exigen >= 62. Sin cambios en src/tests/contratos; sin [x]; sin gates.
+
+## 2026-12-10 keymaker — T3818 con catálogo 0.2.1 (firmado T3823)
+- Commit 393a3aa (specs firmados). compile-contracts.sh --feature 023: la lista ya aceptaba 0.2.1; solo se ajustó la metadata fusionada (version leída del catálogo 023, antes fija 0.2.0). v45 regenerado: solo errors/error-codes.ts cambia (EMAIL-IN-USE: tilde + INV-023-010); api y v31..v44 intactos.
+- email-in-use.ts (message, invariantRef) y api.ts (EMAIL_IN_USE_MESSAGE) leen del catálogo v45; nueva t3818-catalogo-email-in-use-023.spec.ts (registro y vinculación Google: detail e invariantRef = catálogo). Gates etapa 1 verdes. Sin [x], sin test:gate/bump.
