@@ -5556,3 +5556,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-11 — Orden A/B de Neo: genero «Sin Tipi asignado» y commit de bitacoras
 - PetsPage.tsx:560 `Sin ${HP.s} asignada` -> `asignado` (cambios previos de Neo en el archivo conservados, incluidos en el commit de codigo por su autorizacion). Pin t1617 (linea 167/169) ajustado minimo.
 - Gates etapa 1: tsc 0; t1617 20 verdes; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].
+
+## 2026-12-11 — T3670 diagnóstico del carné digital (Bloque H, GH:#103)
+- Leído: registro, lecciones, tasks T3670..T3677, spec bloque H (REQ-CAR23-001..005), D23-13, emergency-view.ts, qr-encoder, PetAvatar, view-model, EmergencyCard, emergency-api, token.ts.
+- Entregable: sección T3670 en research.md. Hallazgo central: el QR solo es conocible al activar/regenerar (servidor guarda solo hash; "shown once"), así que carné con QR desde la ficha exige opción QR-1 (sin QR salvo en el momento de activar), QR-2 (regenerar) o QR-3 (contrato nuevo). Recomendada QR-1.
+- Sin cambios en src/tests/contracts/generated; 5 archivos de Neo intactos; sin [x], sin push.

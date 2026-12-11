@@ -5410,3 +5410,4 @@
 - 2026-12-11 oracle: T3784 migración v45->v46 (dab1b7b) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO; retiro manual pendiente); claude/veredicto-oracle-T3784-migracion-dab1b7b-2026-12-11.md; sin push, sin [x]
 - 2026-12-11 morpheus: directiva Neo 1-5; despacho architect (lista tipos T3784) y Bloque H (T3670, T3671).
 - 2026-12-11 keymaker: «Sin Tipi asignado» (PetsPage.tsx:560 + pin t1617) y commit docs de bitacoras/tasks; gates etapa 1 CUMPLE; sin push.
+- 2026-12-11 keymaker T3670: diagnóstico carné digital en research.md (QR solo conocible al activar; recomendada opción QR-1; 5 decisiones D-H-01..05); sin push, sin [x]
