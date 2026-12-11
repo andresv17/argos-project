@@ -12,6 +12,7 @@ import { computeCareOccurrences, bogotaCivilDate, type CareOccurrence } from '..
 import { speciesToDoseGroup } from '../../domain/care/care-species-group.ts';
 import { isIsoCalendarDate } from '../../domain/shared/date-utils.ts';
 import { requireActiveMembership } from '../../domain/households/household-policies.ts';
+import { careUntilEndsAt } from '../../domain/care/care-action-photo.ts';
 import { purgeAssistantHistoryOfPair } from './ai-history-access.ts';
 import type { CareRoutineRecord, CaregiverAccessRecord, CareLevelValue } from '../ports/care.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -235,6 +236,7 @@ export class SetCaregiverAccessUseCase {
       if (existing !== null && rawExpected !== existing.version) throw new DomainError('ERR-CAR12-ROUTINE-STALE');
       const row: CaregiverAccessRecord = { petId, userId: targetUserId, level: level as CareLevelValue, careUntil: careUntil as string | null, grantedByUserId: actorUserId, grantedAt: now, version: existing === null ? 1 : existing.version + 1 };
       await repositories.caregiverAccess.upsert(row);
+      if (row.careUntil !== null) await repositories.careActionPhotos.capPurgeForUserOnPet(targetUserId, petId, careUntilEndsAt(row.careUntil)); // 023 I (T3695): un `care_until` acota la retencion de sus fotos
       const names = await usernamesById(repositories, [targetUserId]);
       return { access: presentAccess(row, names.get(targetUserId) ?? '', now), created: existing === null };
     });
@@ -253,6 +255,7 @@ export class RemoveCaregiverAccessUseCase {
       afterAuthorization?.();
       const removed = await repositories.caregiverAccess.remove(petId, targetUserId);
       // 022 E1 (orden de Neo, D22-20): revocar el acceso de cuidado de ESTA mascota borra el historial del asistente de ese par, misma transaccion (solo si la fila existia).
+      if (removed) await repositories.careActionPhotos.capPurgeForUserOnPet(targetUserId, petId, this.deps.clock.nowIsoTimestamp()); // 023 I (T3695, D23-12): la foto del cuidador termina con la revocacion de su acceso a ESTA mascota
       if (removed) await purgeAssistantHistoryOfPair(this.deps, repositories, { executorUserId: actorUserId, cause: 'CAREGIVER_REVOKED', userId: targetUserId, petId });
       return { removed };
     });

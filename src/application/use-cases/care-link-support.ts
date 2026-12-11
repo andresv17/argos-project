@@ -24,6 +24,7 @@ export function presentCareLink(link: CareLinkRecord, now: string): Record<strin
 /** Traza interna `REVOKED` de los enlaces revocados (solo `care_links.id`; idempotente por enlace y evento). */
 export async function recordRevoked(repositories: RepositorySet, links: readonly CareLinkRecord[], revocation: { readonly revokedAt: string; readonly revokedByUserId: string | null; readonly reason: CareLinkRevokeReason }): Promise<void> {
   for (const link of links) {
+    await repositories.careActionPhotos.capPurgeForLink(link.id, revocation.revokedAt); // 023 I (T3695, D23-12): la foto del cuidador termina con el enlace; el barrido borra fila y objeto
     await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: revocation.revokedByUserId, occurredAt: revocation.revokedAt, expiresAt: link.expiresAt, revokeReason: revocation.reason });
   }
   await dropCareLinkNotices(repositories, links); // 016 REQ-RET16-003: fin del Modo Cuidador; el aviso programado de un enlace revocado deja de tener sentido
