@@ -13,6 +13,8 @@ import { Button } from './Field.tsx';
 import { Icon } from './icons.tsx';
 import { PublicHeader } from './PublicHeader.tsx';
 import { ModalShell } from './CareLinksPanel.tsx';
+import { CarePhotoFailure, CarePhotoPicker } from './CarePhoto.tsx';
+import { CARE_PHOTO_RETENTION_LINK, CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const domId = (key: string): string => key.replace(/[^0-9a-zA-Z]/g, '');
@@ -88,14 +90,26 @@ export function StatusScreen({ kind, lostWork = false, retryReady = true, onRetr
   );
 }
 
+/** Foto opcional de una tarjeta del enlace (023, Bloque I, T3696): archivo elegido y, si el registro funciono y la foto fallo, sus tres salidas. Ausente = sin foto, flujo de siempre. */
+export interface PublicCardPhoto {
+  readonly file: File | null;
+  readonly onFile: (file: File | null) => void;
+  readonly failure: { readonly text: string } | null;
+  readonly busy: boolean;
+  readonly onRetry: () => void;
+  readonly onSkip: () => void;
+  readonly onCancel: () => void;
+}
+
 /** Una tarjeta de ocurrencia (acta §1.3). Cada estado dice su texto: nunca solo color. */
-export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo }: {
+export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo, photo }: {
   readonly card: PublicCard;
   readonly label: string;
   readonly busy: boolean;
   readonly error: string | null;
   readonly onMark: (card: PublicCard) => void;
   readonly onUndo: (card: PublicCard) => void;
+  readonly photo?: PublicCardPhoto | undefined;
 }): JSX.Element {
   const medication = card.kind === 'MEDICATION';
   const warnId = `pub-warn-${domId(card.key)}`;
@@ -120,12 +134,16 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo 
         <p className="w-fit rounded-full border border-slate-700 px-3 py-1 text-sm font-semibold text-slate-900">{`Estado: ${t.PUBLIC_BADGE[card.status]}`}</p>
         {card.status === 'DONE' ? <p className="text-sm text-slate-800">{t.cardDoneText(card, label)}</p> : null}
         {t.cardShowsMedOverdue(card) ? <p className="text-sm font-semibold text-slate-900">{t.PUBLIC_MED_OVERDUE}</p> : null}
+        {photo !== undefined && t.cardCanMark(card) ? <CarePhotoPicker idPrefix={`pub-${domId(card.key)}`} file={photo.file} onFile={photo.onFile} disabled={busy} retention={CARE_PHOTO_RETENTION_LINK} /> : null}
+        {photo?.failure != null && card.status === 'DONE' ? (
+          <CarePhotoFailure idPrefix={`pub-${domId(card.key)}`} text={photo.failure.text} busy={photo.busy || busy} canCancel={!medication && own && card.canRevert} onRetry={photo.onRetry} onSkip={photo.onSkip} onCancel={photo.onCancel} />
+        ) : null}
         {t.cardCanMark(card) ? (
           <div className="grid gap-2 sm:flex-row sm:items-center sm:justify-between sm:flex">
             {medication ? <p id={warnId} className="text-sm font-semibold text-slate-900">{t.PUBLIC_DOUBLE_DOSE}</p> : null}
             <div className="grid sm:flex sm:ml-auto">
               <Button id={`pub-mark-${domId(card.key)}`} ariaLabel={t.markLabel(card.title, card.time)} {...(medication ? { describedBy: warnId } : {})} onClick={() => { if (!busy) onMark(card); }}>
-                {t.PUBLIC_MARK}
+                {photo?.file == null ? t.PUBLIC_MARK : CARE_PHOTO_TEXTS.markWithPhotoFem}
               </Button>
             </div>
           </div>
@@ -159,7 +177,7 @@ function CompletionBar({ cards }: { readonly cards: readonly PublicCard[] }): JS
 }
 
 /** Vista válida (acta §1.1): nombre de la mascota, etiqueta y vencimiento, alcance, «Hoy», próxima y pie. Sin alergias ni historial; el servidor no los envía. */
-export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, onMark, onUndo }: {
+export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, onMark, onUndo, photoFor }: {
   readonly view: CareLinkPublicView;
   readonly cards: readonly PublicCard[];
   readonly nowMs: number;
@@ -168,6 +186,8 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
   readonly notice: string | null;
   readonly onMark: (card: PublicCard) => void;
   readonly onUndo: (card: PublicCard) => void;
+  /** 023 Bloque I: foto opcional por tarjeta; ausente = sin foto. */
+  readonly photoFor?: ((card: PublicCard) => PublicCardPhoto | undefined) | undefined;
 }): JSX.Element {
   return (
     <Frame>
@@ -196,7 +216,7 @@ export function PublicReady({ view, cards, nowMs, busyKey, cardErrors, notice, o
           ) : (
             <ul className="grid gap-3">
               {cards.map((card) => (
-                <PublicOccurrenceCard key={card.key} card={card} label={view.label} busy={busyKey === card.key} error={(cardErrors[card.key] ?? '') === '' ? null : cardErrors[card.key]!} onMark={onMark} onUndo={onUndo} />
+                <PublicOccurrenceCard key={card.key} card={card} label={view.label} busy={busyKey === card.key} error={(cardErrors[card.key] ?? '') === '' ? null : cardErrors[card.key]!} onMark={onMark} onUndo={onUndo} photo={photoFor?.(card)} />
               ))}
             </ul>
           )}

@@ -157,6 +157,15 @@ export function careProblemMessage(code: string, field: string | null = null, re
       return 'Solo se pueden registrar las últimas 24 horas, y una toma futura no se registra como hecha.';
     case 'ERR-CAR12-ALREADY-LOGGED':
       return 'Esa ocurrencia ya fue registrada.';
+    // 023 Bloque I (T3696, [GH:#112]): foto opcional del cuidador. Se llama «foto», nunca «evidencia».
+    case 'ERR-FOT23-TOO-LARGE':
+      return 'La foto pesa más de 2 MB. Elige otra o quítala y marca la tarea sin foto.';
+    case 'ERR-FOT23-UNSUPPORTED-TYPE':
+      return 'No pudimos usar esa foto. Elige una foto JPEG, PNG o WebP, o marca la tarea sin foto.';
+    case 'ERR-FOT23-DAILY-LIMIT':
+      return 'Llegaste al límite de fotos de hoy. La tarea queda registrada sin foto; mañana podrás adjuntar de nuevo.';
+    case 'ERR-FOT23-ALREADY-ATTACHED':
+      return 'Esta tarea ya tiene una foto.';
     case 'ERR-SCHEMA-VALIDATION-FAILED':
       return field === 'confirmHighDose'
         ? 'La dosis escrita es mayor de lo habitual. Confírmala marcando la casilla si es la indicada por tu veterinario.'
@@ -192,10 +201,12 @@ export function createCareSend(fetchImpl: typeof fetch, baseUrl: string): (path:
   return async function send(path: string, method: string, body?: unknown): Promise<Response> {
     let response: Response;
     try {
+      // 023 Bloque I: un `Blob` (foto del cuidador) viaja crudo con su propio tipo; el servidor decide por la firma de los bytes, no por este encabezado.
+      const binary = typeof Blob !== 'undefined' && body instanceof Blob;
       response = await fetchImpl(`${baseUrl}${path}`, {
         method,
-        headers: { 'X-Argos-Request': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        headers: { 'X-Argos-Request': '1', ...(body === undefined ? {} : { 'Content-Type': binary ? ((body as Blob).type || 'application/octet-stream') : 'application/json' }) },
+        ...(body === undefined ? {} : { body: binary ? (body as Blob) : JSON.stringify(body) }),
       });
     } catch {
       throw new CareApiError(UNEXPECTED_CARE_CODE, 0);
@@ -271,5 +282,42 @@ export function createCareApi(fetchImpl: typeof fetch = (...args) => fetch(...ar
     async removeAccess(petId, userId) {
       await send(`${care(petId)}/access/${enc(userId)}`, 'DELETE');
     },
+  };
+}
+
+/** Foto del cuidador de una accion (`GET /pets/{petId}/care-photos`, 023 Bloque I): solo metadatos; la URL firmada se pide aparte y vive 300 s. */
+export interface CarePhotoMeta {
+  readonly actionId: string;
+  readonly uploadedBy: 'ACCOUNT' | 'LINK';
+  readonly createdAt: string;
+  readonly purgeAfter: string;
+}
+
+/**
+ * Cliente de la foto opcional del cuidador CON CUENTA (023, Bloque I, T3696, [GH:#112]; contrato `care-action-photo` 0.1.0): `PUT`/`GET /care-actions/{id}/photo` y `GET /pets/{id}/care-photos`. Reutiliza el transporte
+ * `createCareSend` (CSRF y actividad). `prepare` es opcional: reduce la foto en el cliente a 2 MiB antes de subir (el servidor NO recomprime); sin el, se sube tal cual (pruebas).
+ */
+export interface CarePhotoApi {
+  attach(actionId: string, photo: Blob): Promise<{ readonly purgeAfter: string }>;
+  list(petId: string, entryIds?: readonly string[]): Promise<CarePhotoMeta[]>;
+  readUrl(actionId: string): Promise<string>;
+  prepare?: (file: File) => Promise<Blob>;
+}
+
+export function createCarePhotoApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api', prepare?: (file: File) => Promise<Blob>): CarePhotoApi {
+  const send = createCareSend(fetchImpl, baseUrl);
+  const enc = encodeURIComponent;
+  return {
+    async attach(actionId, photo) {
+      return (await (await send(`/care-actions/${enc(actionId)}/photo`, 'PUT', photo)).json()) as { purgeAfter: string };
+    },
+    async list(petId, entryIds) {
+      const qs = entryIds === undefined || entryIds.length === 0 ? '' : `?entryIds=${enc(entryIds.join(','))}`;
+      return ((await (await send(`/pets/${enc(petId)}/care-photos${qs}`, 'GET')).json()) as { photos?: CarePhotoMeta[] }).photos ?? [];
+    },
+    async readUrl(actionId) {
+      return ((await (await send(`/care-actions/${enc(actionId)}/photo`, 'GET')).json()) as { url: string }).url;
+    },
+    ...(prepare === undefined ? {} : { prepare }),
   };
 }

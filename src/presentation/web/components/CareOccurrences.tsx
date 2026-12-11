@@ -5,9 +5,12 @@
  * @implements REQ-CAR12-003, REQ-CAR12-004, REQ-CUI14-002, REQ-CUI14-006
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import { CareApiError, careProblemMessage, type CareApi, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
+import { CareApiError, careProblemMessage, type CareApi, type CarePhotoApi, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
+import { CarePhotoPrepareError } from '../care-photo-reduce.ts';
+import { CARE_PHOTO_RETENTION_ACCOUNT_PENDING, CARE_PHOTO_RETENTION_OWNER_PENDING, CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
 import { DOUBLE_DOSE_WARNING, KIND_LABEL, REVERT_FORBIDDEN_TEXT, STATE_LABEL, canOfferRevert, conflictText, doseText } from '../care-view.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
+import { CarePhotoFailure, CarePhotoPicker } from './CarePhoto.tsx';
 import { Button } from './Field.tsx';
 
 export const messageOf = (error: unknown): string =>
@@ -33,23 +36,43 @@ export function LiveRegions({ error, notice }: { readonly error: string | null; 
 }
 
 export type Pending = { readonly key: string; readonly mode: 'skip' | 'revert' } | null;
+
+/** 023 Bloque I: la foto fallo tras registrar la tarea (la tarea YA existe). */
+export interface CarePhotoFailureState {
+  readonly key: string;
+  readonly petId: string;
+  readonly entryId: string;
+  readonly file: File;
+  readonly text: string;
+}
+/** Foto opcional en la tarjeta (solo si hay cliente de fotos): el fallo pendiente de la tarjeta y sus tres salidas. Ausente = sin foto, flujo de siempre. */
+export interface CardPhoto {
+  readonly failure: CarePhotoFailureState | null;
+  readonly busy: boolean;
+  readonly onRetry: () => void;
+  readonly onSkip: () => void;
+  readonly onCancel: () => void;
+}
 /** Resultado de una acción: `ok`; `error` (el formulario sigue abierto con la nota); `closed` (la acción ya no aplica: el formulario se cierra). */
 export type ActionResult = 'ok' | 'error' | 'closed';
 
 /** Un pendiente del día con sus acciones. */
-export function OccurrenceCard({ occ, access, busy, pending, onPending, onLog, onRevert, petId, errorText }: {
+export function OccurrenceCard({ occ, access, busy, pending, onPending, onLog, onRevert, petId, errorText, photo }: {
   readonly occ: CareOccurrenceView;
   readonly access: MyCareAccessView;
   readonly busy: boolean;
   readonly pending: Pending;
   readonly onPending: (next: Pending) => void;
-  readonly onLog: (occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string) => Promise<ActionResult>;
+  readonly onLog: (occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string, photo?: File | null) => Promise<ActionResult>;
   readonly onRevert: (occ: CareOccurrenceView, reason: string) => Promise<ActionResult>;
   readonly petId: string;
   readonly errorText: string | null;
+  /** 023 Bloque I (T3696): foto opcional; ausente = sin foto. */
+  readonly photo?: CardPhoto | undefined;
 }): JSX.Element {
   const key = `${occ.routineId}|${occ.occurrenceTime}`;
   const [text, setText] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const open = pending !== null && pending.key === key ? pending.mode : null;
   const entry = occ.logEntry;
   const dose = doseText(occ.doseAmount, occ.doseUnit);
@@ -88,12 +111,16 @@ export function OccurrenceCard({ occ, access, busy, pending, onPending, onLog, o
           {entry.note === '' ? '' : `. Nota: ${entry.note}`}
         </p>
       )}
+      {canAct && photo !== undefined ? <CarePhotoPicker idPrefix={cardId} file={photoFile} onFile={setPhotoFile} disabled={busy} retention={access.canManageRoutines ? CARE_PHOTO_RETENTION_OWNER_PENDING : CARE_PHOTO_RETENTION_ACCOUNT_PENDING} /> : null}
+      {photo?.failure != null && photo.failure.key === key ? (
+        <CarePhotoFailure idPrefix={cardId} text={photo.failure.text} busy={photo.busy} canCancel={canRevert} onRetry={photo.onRetry} onSkip={photo.onSkip} onCancel={photo.onCancel} />
+      ) : null}
       {canAct ? (
         <div className="grid gap-2">
           {isMedication ? <p id={warnId} className="text-sm font-semibold text-slate-900">{DOUBLE_DOSE_WARNING}</p> : null}
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} {...(isMedication ? { describedBy: warnId } : {})} ariaLabel={`Marcar como hecho: ${occ.title} de las ${occ.occurrenceTime}`} onClick={() => void onLog(occ, 'DONE', '').then(settle)}>
-              Marcar como hecho
+            <Button disabled={busy} {...(isMedication ? { describedBy: warnId } : {})} ariaLabel={`Marcar como hecho: ${occ.title} de las ${occ.occurrenceTime}`} onClick={() => void onLog(occ, 'DONE', '', photoFile).then((result) => { if (result === 'ok') setPhotoFile(null); settle(result); })}>
+              {photoFile === null ? 'Marcar como hecho' : CARE_PHOTO_TEXTS.markWithPhoto}
             </Button>
             <Button id={skipId} variant="secondary" disabled={busy} ariaLabel={`Omitir: ${occ.title} de las ${occ.occurrenceTime}`} onClick={() => { setText(''); onPending({ key, mode: 'skip' }); }}>
               Omitir
@@ -158,12 +185,13 @@ export async function runCareAction(work: () => Promise<string>, forbiddenText?:
 }
 
 /** Estado y acciones de registrar/omitir/revertir compartidos por la ficha y el Tipi; `reload` recarga la lista tras cada acción y avisa su error de carga con `onError`. */
-export function useCareActions(api: CareApi, reload: (onError: (message: string) => void) => Promise<void>) {
+export function useCareActions(api: CareApi, reload: (onError: (message: string) => void) => Promise<void>, photoApi: CarePhotoApi | null = null) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [actionError, setActionError] = useState<{ readonly key: string; readonly text: string } | null>(null);
+  const [photoFailure, setPhotoFailure] = useState<CarePhotoFailureState | null>(null);
 
   const run = async (key: string, work: () => Promise<string>, forbiddenText?: string): Promise<ActionResult> => {
     setBusy(true);
@@ -178,11 +206,59 @@ export function useCareActions(api: CareApi, reload: (onError: (message: string)
     await reload(setError);
     return outcome.result;
   };
-  const onLog = (petId: string, occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string): Promise<ActionResult> =>
+  /** 023 Bloque I: reduce la foto en el cliente y la sube; `null` = guardada, texto = por que fallo (la tarea ya esta registrada). */
+  const uploadPhoto = async (entryId: string, file: File): Promise<string | null> => {
+    if (photoApi === null) return null;
+    try {
+      await photoApi.attach(entryId, photoApi.prepare === undefined ? file : await photoApi.prepare(file));
+      return null;
+    } catch (e) {
+      return e instanceof CarePhotoPrepareError ? e.message : messageOf(e);
+    }
+  };
+  const onLog = (petId: string, occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string, photo: File | null = null): Promise<ActionResult> =>
     run(`${occ.routineId}|${occ.occurrenceTime}`, async () => {
-      await api.logEntry(petId, { routineId: occ.routineId, occurrenceDate: occ.occurrenceDate, occurrenceTime: occ.occurrenceTime, status, ...(note === '' ? {} : { note }) });
+      const { entry } = await api.logEntry(petId, { routineId: occ.routineId, occurrenceDate: occ.occurrenceDate, occurrenceTime: occ.occurrenceTime, status, ...(note === '' ? {} : { note }) });
+      if (status === 'DONE' && photo !== null && photoApi !== null) {
+        // Orden registro -> foto (B4): la tarea ya existe; si la foto falla NO se da por hecha en silencio: se ofrece Reintentar, Marcar sin foto o Cancelar.
+        const failure = await uploadPhoto(entry.id, photo);
+        if (failure === null) {
+          setPhotoFailure(null);
+          return CARE_PHOTO_TEXTS.doneWithPhoto;
+        }
+        setPhotoFailure({ key: `${occ.routineId}|${occ.occurrenceTime}`, petId, entryId: entry.id, file: photo, text: failure });
+        return CARE_PHOTO_TEXTS.doneAwaitingPhoto;
+      }
       return status === 'DONE' ? 'Registrado como hecho.' : 'Registrado como omitido.';
     });
+  const retryPhoto = async (): Promise<void> => {
+    if (photoFailure === null) return;
+    setBusy(true);
+    setNotice(null);
+    const failure = await uploadPhoto(photoFailure.entryId, photoFailure.file);
+    if (failure === null) {
+      setPhotoFailure(null);
+      setNotice(CARE_PHOTO_TEXTS.doneWithPhoto);
+    } else setPhotoFailure({ ...photoFailure, text: failure });
+    setBusy(false);
+  };
+  const skipPhoto = (): void => {
+    setPhotoFailure(null);
+    setNotice(CARE_PHOTO_TEXTS.doneWithoutPhoto);
+  };
+  const cancelPhotoAction = async (): Promise<void> => {
+    if (photoFailure === null) return;
+    setBusy(true);
+    try {
+      await api.revertEntry(photoFailure.petId, photoFailure.entryId); // dentro de `canRevertUntil` (la reversion existente de 012)
+      setPhotoFailure(null);
+      setNotice(CARE_PHOTO_TEXTS.cancelled);
+      await reload(setError);
+    } catch {
+      setPhotoFailure({ ...photoFailure, text: CARE_PHOTO_TEXTS.cancelFailed });
+    }
+    setBusy(false);
+  };
   const onRevert = (petId: string, occ: CareOccurrenceView, reason: string): Promise<ActionResult> => {
     const id = occ.logEntry?.id;
     if (id === undefined) return Promise.resolve('error');
@@ -195,5 +271,7 @@ export function useCareActions(api: CareApi, reload: (onError: (message: string)
       REVERT_FORBIDDEN_TEXT,
     );
   };
-  return { error, setError, notice, setNotice, busy, pending, setPending, actionError, onLog, onRevert };
+  const cardPhoto = (failure: CarePhotoFailureState | null): CardPhoto | undefined =>
+    photoApi === null ? undefined : { failure, busy, onRetry: () => void retryPhoto(), onSkip: skipPhoto, onCancel: () => void cancelPhotoAction() };
+  return { error, setError, notice, setNotice, busy, pending, setPending, actionError, onLog, onRevert, photoFailure, cardPhoto };
 }

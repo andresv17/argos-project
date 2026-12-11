@@ -69,9 +69,15 @@ export interface CareLinkPublicApi {
   open(token: string): Promise<CareLinkPublicView>;
   log(token: string, body: { readonly routineId: string; readonly date: string; readonly time: string }): Promise<CareLinkPublicLogEntry>;
   revert(token: string, entryId: string, confirmNotGiven: boolean): Promise<void>;
+  /**
+   * 023 Bloque I (T3696, [GH:#112]; `care-action-photo` 0.1.0): adjunta la foto de una accion propia con `POST /care-links/photo` (multipart: `token`, `actionId`, `photo`; el token viaja en el cuerpo, nunca en la ruta).
+   * Opcional: ausente = el enlace no ofrece foto. `prepare` reduce la foto a 2 MiB en el cliente (el servidor no recomprime).
+   */
+  attachPhoto?: (token: string, actionId: string, photo: Blob) => Promise<{ readonly purgeAfter: string }>;
+  prepare?: (file: File) => Promise<Blob>;
 }
 
-export function createCareLinkPublicApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api'): CareLinkPublicApi {
+export function createCareLinkPublicApi(fetchImpl: typeof fetch = (...args) => fetch(...args), baseUrl = '/api', prepare?: (file: File) => Promise<Blob>): CareLinkPublicApi {
   async function post(path: string, body: unknown): Promise<Response> {
     let response: Response;
     try {
@@ -80,8 +86,9 @@ export function createCareLinkPublicApi(fetchImpl: typeof fetch = (...args) => f
         credentials: 'omit',
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
-        headers: { 'X-Argos-Request': '1', 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        // `FormData` (foto del cuidador): el navegador fija el `Content-Type` multipart con su boundary; no se declara aqui.
+        headers: body instanceof FormData ? { 'X-Argos-Request': '1' } : { 'X-Argos-Request': '1', 'Content-Type': 'application/json' },
+        body: body instanceof FormData ? body : JSON.stringify(body),
       });
     } catch {
       throw new CareLinkPublicError(PUBLIC_UNEXPECTED_CODE, 0);
@@ -109,5 +116,13 @@ export function createCareLinkPublicApi(fetchImpl: typeof fetch = (...args) => f
     async revert(token, entryId, confirmNotGiven) {
       await post('/care-links/log/revert', { token, entryId, ...(confirmNotGiven ? { confirmNotGiven: true } : {}) });
     },
+    async attachPhoto(token, actionId, photo) {
+      const form = new FormData();
+      form.append('token', token);
+      form.append('actionId', actionId);
+      form.append('photo', photo, 'foto');
+      return (await (await post('/care-links/photo', form)).json()) as { purgeAfter: string };
+    },
+    ...(prepare === undefined ? {} : { prepare }),
   };
 }
