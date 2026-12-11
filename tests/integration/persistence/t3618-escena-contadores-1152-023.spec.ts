@@ -142,23 +142,23 @@ describe.each(ENGINE_NAMES.filter((n) => n !== 'PostgreSQL'))('T3618 (c2) scene.
 describe.each(ENGINE_NAMES.filter((n) => n !== 'PostgreSQL'))('T3618 (c3) scene.usd_alert_threshold: alerta de gasto sin bloquear sobre %s', (name) => {
   // OJO (hallazgo H-3618-A, fuera de alcance): el gasto del mes se lee por `scene_attempts.quota_window = YYYY-MM`, asi que solo es exacto con el periodo MONTH (la semilla); con DAY/WEEK el intento
   // guarda la ventana del periodo y no suma. Estas pruebas fijan MONTH.
-  // Costo por imagen del modelo por defecto: 39 000 µUSD. Con techo 48 750 el gasto tras la primera llamada es exactamente el 80 % (3 900 000 >= 48 750 x 80).
+  // Costo por imagen del modelo por defecto: 45 000 µUSD. Con techo 56 250 el gasto tras la primera llamada es exactamente el 80 % (4 500 000 >= 56 250 x 80).
   const spentLog = () => ({ warn: vi.fn(), info: vi.fn(), error: vi.fn() });
 
-  it('no emite con techo 48 751 (79,99 %), emite scene-usd-threshold con 48 750 (80 %) y sigue publicando', async () => {
+  it('no emite con techo 56 251 (79,99 %), emite scene-usd-threshold con 56 250 (80 %) y sigue publicando', async () => {
     const quiet = spentLog();
-    const a = await rig(name, { ...BASE, 'scene.monthly_cap_micro_usd': 48_751, 'scene.usd_alert_threshold': 80, 'scene.user_quota.period': 'MONTH' }, { log: quiet });
+    const a = await rig(name, { ...BASE, 'scene.monthly_cap_micro_usd': 56_251, 'scene.usd_alert_threshold': 80, 'scene.user_quota.period': 'MONTH' }, { log: quiet });
     expect(await a.generate('2026-11-03')).toBe('PUBLISHED');
     expect(quiet.warn).not.toHaveBeenCalled();
     const loud = spentLog();
-    const b = await rig(name, { ...BASE, 'scene.monthly_cap_micro_usd': 48_750, 'scene.usd_alert_threshold': 80, 'scene.user_quota.period': 'MONTH' }, { log: loud });
+    const b = await rig(name, { ...BASE, 'scene.monthly_cap_micro_usd': 56_250, 'scene.usd_alert_threshold': 80, 'scene.user_quota.period': 'MONTH' }, { log: loud });
     expect(await b.generate('2026-11-03')).toBe('PUBLISHED');
     expect(loud.warn).toHaveBeenCalledWith('scene-usd-threshold', { thresholdPercent: 80 });
   });
 
   it('subir el umbral a 90 con el mismo techo deja de emitir (el cambio rige sin reiniciar)', async () => {
     const log = spentLog();
-    const limits: Limits = { ...BASE, 'scene.monthly_cap_micro_usd': 48_750, 'scene.usd_alert_threshold': 90, 'scene.user_quota.period': 'MONTH' };
+    const limits: Limits = { ...BASE, 'scene.monthly_cap_micro_usd': 56_250, 'scene.usd_alert_threshold': 90, 'scene.user_quota.period': 'MONTH' };
     const t = await rig(name, limits, { log });
     expect(await t.generate('2026-11-03')).toBe('PUBLISHED');
     expect(log.warn).not.toHaveBeenCalled();

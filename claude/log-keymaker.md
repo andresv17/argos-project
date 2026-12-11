@@ -5344,3 +5344,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - MEDIA-1: GetAssistantStatusUseCase emite globalCapWindow (MONTH si m:ai agotado; si no quota.period; ambos = MONTH); globalCapReached = globalCapWindow != null. BAJA-1: aviso por globalCapNoticeFor(globalCapWindow). Cliente parsea el campo opcional.
 - Migracion D-2 NO incluida: la orden de Neo llego solo por mensaje del coordinador, no verificada como mensaje de Neo; dictamen rama = APROBADA CON CONDICION (firma de Neo).
 - tsc 0; unit dirigido verde; gates etapa 1 OK. Test ai-parameters-022 desfasado desde 7e043a8 (clave global mensual) corregido. Sin push, sin [x].
+
+## 2026-12-10 T3618 D-2 tests de lista e integracion
+- Migraciones 0066 (SQLite) y 0062 (PG) ya movidas por Neo; incluidas en commit. Tests de lista: sqlite-repositories (0066), postgres-pool (0062, 62 archivos). schema-parity sin cambio (migracion solo de datos).
+- Integracion alineada a 66 y 45000/75000: t2405 (fila sembrada pasa a 66 por D-2; fronteras 2_969_999/2_970_000, costo 75_758), t1258 api, t3618-escena-contadores (techo 56_250). 6 specs: 218 ok, 0 fallos tras ajuste. tsc 0, gates OK.

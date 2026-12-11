@@ -250,20 +250,20 @@ describe('T1258 [REQ-CFG9-001] [P5-06 = B] sin claves nuevas y claves de 5b con 
     expect(((await list(b)).json as { items: View[] }).items.map((i) => i.key)).not.toContain('scene.provider_location');
   });
 
-  it('[REQ-CFG9-004][EDGE-009-036] la combinacion que supera 5_000_000 micro-USD: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar (74 cabe con el de 67_000, 75 no; costo 0,067 USD desde 023)', async () => {
+  it('[REQ-CFG9-004][EDGE-009-036] la combinacion que supera 5_000_000 micro-USD: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar (66 cabe con el de 75_000, 67 no)', async () => {
     const b = await boot();
     setRow(b.a, 'scene.provider_model', 'gemini-3.1-flash-image');
-    expect((await putFresh(b, 'scene.global_quota_max', '74')).status).toBe(200);
+    expect((await putFresh(b, 'scene.global_quota_max', '66')).status).toBe(200);
     const before = row(b.a, 'scene.global_quota_max');
     const auditBefore = auditRows(b.a);
-    const r = await putFresh(b, 'scene.global_quota_max', '75');
+    const r = await putFresh(b, 'scene.global_quota_max', '67');
     expect([r.status, codeOf(r)]).toEqual([422, 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED']);
     expect(row(b.a, 'scene.global_quota_max')).toEqual(before);
     expect(auditRows(b.a)).toEqual(auditBefore);
     expect(r.text).not.toMatch(/\d{5,}/); // sin cifras de coste ni gasto
   });
 
-  it.each(['129', '1000', '5000000'])('[T2422][AD-17-29] scene.global_quota_max = %s cabe en el rango 1..5 000 000 pero la regla de guardado (cupo x costo <= techo, costo 39 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async (value) => {
+  it.each(['112', '1000', '5000000'])('[T2422][AD-17-29] scene.global_quota_max = %s cabe en el rango 1..5 000 000 pero la regla de guardado (cupo x costo <= techo, costo 45 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async (value) => {
     const b = await boot();
     const before = row(b.a, 'scene.global_quota_max');
     const r = await put(b, 'scene.global_quota_max', value, (await viewOf(b, 'scene.global_quota_max')).etag);
