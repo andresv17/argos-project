@@ -43,10 +43,10 @@ function SolicitudesViewForTest(): string {
 }
 
 describe('T3552 banner estándar de Solicitudes [REQ-UXP23-001]', () => {
-  it('usa PortalHero con burbuja «Bandeja», subtítulo y un único h1 «Solicitudes»', () => {
+  it('usa PortalHero con burbuja «Bandeja», sin subtítulo (orden de Neo) y un único h1 «Solicitudes»', () => {
     const html = SolicitudesViewForTest();
     expect(html).toContain('Bandeja');
-    expect(html).toContain('Lo que espera tu respuesta');
+    expect(html).not.toContain('Lo que espera tu respuesta');
     expect(html).toMatch(/<h1[^>]*>Solicitudes<\/h1>/);
     expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
     expect(html).toContain('hero-gradient-radial');

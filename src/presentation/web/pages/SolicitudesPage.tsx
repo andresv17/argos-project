@@ -195,12 +195,7 @@ export function SolicitudesView(props: SolicitudesViewProps): JSX.Element {
       <BackLink to="/">Volver a Mascotas</BackLink>
       <PortalHero
         heading={<h1 className={HERO_TITLE}>Solicitudes</h1>}
-        bubble={
-          <>
-            <span className={HERO_BUBBLE}>Bandeja</span>
-            <small className="text-sm text-white/70">Lo que espera tu respuesta</small>
-          </>
-        }
+        bubble={<span className={HERO_BUBBLE}>Bandeja</span>}
         description={heroDescription}
       />
       {allEmpty ? (
