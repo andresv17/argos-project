@@ -36,7 +36,7 @@ export function buildInvitationEmail(input: InvitationEmailInput): InvitationEma
   const text = [
     `${name} te invita a unirte a Tipi`,
     '',
-    `Hola. ${who} te invitó a crear una cuenta en Tipi, la app para cuidar la salud de las mascotas del hogar.`,
+    `Hola. ${who} te invitó a crear una cuenta en Tipi, la plataforma de seguimiento y bienestar para las mascotas del hogar.`,
     '',
     'Para aceptar, crea tu cuenta con este mismo correo:',
     link,
@@ -48,7 +48,7 @@ export function buildInvitationEmail(input: InvitationEmailInput): InvitationEma
   const html = [
     '<!doctype html><html lang="es"><body style="font-family:Arial,Helvetica,sans-serif;color:#1f2a24;line-height:1.5">',
     `<h1 style="font-size:20px">${escapeHtml(name)} te invita a unirte a Tipi</h1>`,
-    `<p>Hola. ${escapeHtml(who)} te invitó a crear una cuenta en Tipi, la app para cuidar la salud de las mascotas del hogar.</p>`,
+    `<p>Hola. ${escapeHtml(who)} te invitó a crear una cuenta en Tipi, la plataforma de seguimiento y bienestar para las mascotas del hogar.</p>`,
     '<p>Para aceptar, crea tu cuenta con este mismo correo:</p>',
     `<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2f5d46;color:#ffffff;border-radius:8px;text-decoration:none">Crear mi cuenta</a></p>`,
     `<p>Si el botón no funciona, copia este enlace en tu navegador:<br>${escapeHtml(link)}</p>`,

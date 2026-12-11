@@ -30,6 +30,11 @@ describe('T3625 plantilla [REQ-INV23-004]', () => {
     expect(content.html).toContain('Mara &lt;b&gt;');
     expect(`${content.text}${content.html}`).not.toMatch(/vacuna|diagn|manada|co-propiet/i);
   });
+  it('B.3: presenta Tipi como «la plataforma de seguimiento y bienestar para las mascotas del hogar» (texto y HTML)', () => {
+    expect(content.text).toContain('la plataforma de seguimiento y bienestar para las mascotas del hogar.');
+    expect(content.html).toContain('la plataforma de seguimiento y bienestar para las mascotas del hogar.');
+    expect(`${content.text}${content.html}`).not.toContain('la app para cuidar');
+  });
   it('el asunto no admite saltos de linea (sin inyeccion de cabeceras)', () => {
     const injected = buildInvitationEmail({ inviterDisplayName: 'A\r\nBcc: x@y.z', inviterUsername: 'u', publicBaseUrl: 'https://tipi.pet', token: 't', ttlDays: 7 });
     expect(injected.subject).not.toMatch(/[\r\n]/);
