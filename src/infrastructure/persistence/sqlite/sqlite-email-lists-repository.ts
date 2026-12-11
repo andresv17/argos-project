@@ -12,6 +12,7 @@ export function sqliteEmailSubscriptionRepository(db: SqliteDatabase): EmailSubs
     "INSERT INTO email_subscriptions (user_id, list, subscribed, source, consent_at, updated_at) VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT (user_id, list) DO UPDATE SET subscribed = 1, source = excluded.source, consent_at = excluded.consent_at, updated_at = excluded.updated_at",
   );
   const unsubscribe = db.prepare('UPDATE email_subscriptions SET subscribed = 0, source = ?, updated_at = ? WHERE user_id = ? AND list = ?');
+  const listFrom = db.prepare<[string, string, number], { user_id: string }>("SELECT user_id FROM email_subscriptions WHERE list = ? AND subscribed = 1 AND consent_at <> '' AND user_id > ? ORDER BY user_id ASC LIMIT ?");
   const purge = db.prepare('DELETE FROM email_subscriptions WHERE rowid IN (SELECT rowid FROM email_subscriptions WHERE subscribed = 0 AND updated_at <= ? ORDER BY updated_at ASC LIMIT ?)');
   return {
     async get(userId) {
@@ -20,6 +21,9 @@ export function sqliteEmailSubscriptionRepository(db: SqliteDatabase): EmailSubs
     async set(userId, list, subscribed, source, now) {
       if (subscribed) subscribe.run(userId, list, source, now, now);
       else unsubscribe.run(source, now, userId, list);
+    },
+    async listSubscribed(list, afterUserId, limit) {
+      return listFrom.all(list, afterUserId ?? '', limit).map((row) => row.user_id);
     },
     async purgeUnsubscribedBefore(cutoff, limit) {
       return Number(purge.run(cutoff, limit).changes);

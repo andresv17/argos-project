@@ -22,6 +22,10 @@ export function postgresEmailSubscriptionRepository(client: PoolClientLike): Ema
         await client.query('UPDATE email_subscriptions SET subscribed = 0, source = $1, updated_at = $2 WHERE user_id = $3 AND list = $4', [source, now, userId, list]);
       }
     },
+    async listSubscribed(list, afterUserId, limit) {
+      const { rows } = await client.query("SELECT user_id FROM email_subscriptions WHERE list = $1 AND subscribed = 1 AND consent_at <> '' AND user_id > $2 ORDER BY user_id ASC LIMIT $3", [list, afterUserId ?? '', limit]);
+      return rows.map((row) => String((row as Record<string, unknown>)['user_id']));
+    },
     async purgeUnsubscribedBefore(cutoff, limit) {
       const result = await client.query('DELETE FROM email_subscriptions WHERE (user_id, list) IN (SELECT user_id, list FROM email_subscriptions WHERE subscribed = 0 AND updated_at <= $1 ORDER BY updated_at ASC LIMIT $2)', [cutoff, limit]);
       return result.rowCount ?? 0;

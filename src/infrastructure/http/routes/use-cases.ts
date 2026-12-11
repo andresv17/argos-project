@@ -4,6 +4,7 @@
  * @implements INV-ARCH-004
  */
 
+import { SendNovedadesNoticeUseCase } from '../../../application/use-cases/novedades-notice.ts';
 import { ResetAdministratorsQuotaUseCase } from '../../../application/use-cases/admin-administrators-quota-reset-use-cases.ts';
 import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
 import { DeactivateUserUseCase } from '../../../application/use-cases/admin-user-deactivation-use-case.ts';
@@ -240,6 +241,8 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     // 023 (Bloque D, T3617): reinicio de cuota de administradores (todos los SUPER_ADMIN a la vez; admin-parameters 1.15.0).
     adminResetAssistantQuota: new ResetAdministratorsQuotaUseCase(deps, 'ASSISTANT'),
     adminResetSuggestionsQuota: new ResetAdministratorsQuotaUseCase(deps, 'SUGGESTIONS'),
+    // 023 (Bloque F, R5, T3768): aviso de Novedades por correo, envio manual de un SUPER_ADMIN. SIN ruta HTTP montada: ningun contrato APPROVED declara aun el endpoint (pendiente de /architect).
+    adminSendNovedadesNotice: new SendNovedadesNoticeUseCase(deps),
     adminRevokeUserSessions: new RevokeUserSessionsUseCase(deps),
     adminUnlockUser: new UnlockUserAccountUseCase(deps),
     adminResetUserPassword: new AdminResetUserPasswordUseCase(deps),

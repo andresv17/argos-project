@@ -78,6 +78,10 @@ export class HmacUnsubscribeLinks implements NotificationUnsubscribePort {
     return this.linksFor(userId, topic);
   }
 
+  linkForList(userId: string, list: 'NOVEDADES'): UnsubscribeLinks {
+    return this.linksFor(userId, list);
+  }
+
   linksFor(userId: string, topic: UnsubscribeTopic): UnsubscribeLinks {
     const base = this.publicBaseUrl.replace(/\/+$/, '');
     const token = signUnsubscribeToken(this.key(), userId, topic);

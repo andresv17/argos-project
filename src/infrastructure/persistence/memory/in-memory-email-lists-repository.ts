@@ -27,6 +27,13 @@ export function memoryEmailSubscriptionRepository(state: EmailListsMemoryState):
       existing.updatedAt = now;
       if (subscribed) existing.consentAt = now;
     },
+    async listSubscribed(list, afterUserId, limit) {
+      return rows()
+        .filter((row) => row.list === list && row.subscribed && row.consentAt !== '' && (afterUserId === null || row.userId > afterUserId))
+        .map((row) => row.userId)
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        .slice(0, limit);
+    },
     async purgeUnsubscribedBefore(cutoff, limit) {
       const doomed = rows()
         .filter((row) => !row.subscribed && row.updatedAt <= cutoff)

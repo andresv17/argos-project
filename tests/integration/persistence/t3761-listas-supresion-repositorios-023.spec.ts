@@ -52,6 +52,18 @@ describe.each(engines)('repositorios de listas y supresion [%s]', (_name, make) 
     expect(await uow.runInTransaction((r) => r.emailSubscriptions.purgeUnsubscribedBefore('2030-01-01T00:00:00.000Z', 10))).toBe(0); // una alta vigente nunca se purga
   });
 
+  it('listSubscribed (T3768): solo suscritos vigentes, orden estable por user_id, paginado con cursor y limite; la baja y las filas ausentes no aparecen', async () => {
+    const { uow } = await make();
+    const users = canonicalState().users.map((u) => u.id).sort();
+    expect(users.length).toBeGreaterThanOrEqual(3);
+    for (const id of users.slice(0, 3)) await uow.runInTransaction((r) => r.emailSubscriptions.set(id, 'NOVEDADES', true, 'ACCOUNT', T1));
+    await uow.runInTransaction((r) => r.emailSubscriptions.set(users[1]!, 'NOVEDADES', false, 'UNSUBSCRIBE_LINK', T2));
+    expect(await uow.runInTransaction((r) => r.emailSubscriptions.listSubscribed('NOVEDADES', null, 10))).toEqual([users[0], users[2]]);
+    expect(await uow.runInTransaction((r) => r.emailSubscriptions.listSubscribed('NOVEDADES', null, 1))).toEqual([users[0]]);
+    expect(await uow.runInTransaction((r) => r.emailSubscriptions.listSubscribed('NOVEDADES', users[0]!, 10))).toEqual([users[2]]);
+    expect(await uow.runInTransaction((r) => r.emailSubscriptions.listSubscribed('NOVEDADES', users[2]!, 10))).toEqual([]);
+  });
+
   it('supresion: insert idempotente por provider_event_id; rebote duro suprime ambos alcances, queja solo el de marketing; hash y version exactos', async () => {
     const { uow } = await make();
     const hash = 'a'.repeat(64);

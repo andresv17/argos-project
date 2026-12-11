@@ -37,6 +37,8 @@ export interface UnsubscribeLinks {
 /** Enlace de baja de un tema; `null` si no hay conexion de baja (R3 sin R4). */
 export interface NotificationUnsubscribePort {
   linkFor(userId: string, topic: EmailNotificationTopic): UnsubscribeLinks | null;
+  /** Enlace de baja de una LISTA (`NOVEDADES`, R5 T3768); ausente o `null` = sin conexion de baja (con `requireUnsubscribe` el aviso no sale). */
+  linkForList?(userId: string, list: 'NOVEDADES'): UnsubscribeLinks | null;
 }
 
 /** `email_subscriptions` (R4, T3761): lista Novedades; fila ausente = false (sin relleno masivo). */
@@ -49,6 +51,8 @@ export interface EmailSubscriptionRepositoryPort {
    * Alta (`subscribed = true`): escribe la fila con `consent_at = now`. Baja: pone `subscribed = false` y CONSERVA `consent_at` como prueba; sin fila previa no escribe nada (ausente = false). Idempotente.
    */
   set(userId: string, list: 'NOVEDADES', subscribed: boolean, source: EmailSubscriptionSource, now: string): Promise<void>;
+  /** Ids de usuario con `subscribed = 1` y `consent_at` registrado, orden ascendente por `user_id`, estrictamente posteriores a `afterUserId` (`null` = desde el inicio); hasta `limit` (aviso de Novedades, R5 T3768). */
+  listSubscribed(list: 'NOVEDADES', afterUserId: string | null, limit: number): Promise<string[]>;
   /** Borra por lotes las filas de baja con `updated_at <= cutoff` (24 meses); devuelve cuantas. */
   purgeUnsubscribedBefore(cutoff: string, limit: number): Promise<number>;
 }
