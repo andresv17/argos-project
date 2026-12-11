@@ -26,6 +26,7 @@ import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
+import { EmailInvitationsSection } from '../components/EmailInvitations.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
 import { AiConsentProfile } from '../components/AiConsentProfile.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, createAccountApi, problemMessage, unwrap } from '../api.ts';
@@ -656,6 +657,7 @@ export function AccountPage(): JSX.Element {
         <AvatarSection />
         <ProfileSection />
         <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} refresh={refresh} />
+        <EmailInvitationsSection />
       </>
     ),
     seguridad: (

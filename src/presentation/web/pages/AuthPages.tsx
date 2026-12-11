@@ -6,7 +6,7 @@
  *
  * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001
  */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -23,8 +23,10 @@ import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { useSession } from '../session.tsx';
+import { createEmailInvitationsApi, type ValidatedInvitationView } from '../email-invitations-api.ts';
+import { INVITE_INVALID_MESSAGE, INVITE_MISMATCH_MESSAGE, inviteFragmentPath, readInviteToken } from '../invite-link.ts';
 import { useContractForm } from '../use-contract-form.ts';
-import { EMAIL_IN_USE_MESSAGE } from '../api.ts';
+import { ApiProblem, EMAIL_IN_USE_MESSAGE } from '../api.ts';
 import { EMAIL_HINT, EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
 import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
@@ -347,14 +349,48 @@ export function RegisterPage(): JSX.Element {
   const [terms, setTerms] = useState(false);
   // 022 (E1, D22-19): casilla única de IA; opcional y nunca premarcada.
   const [ai, setAi] = useState(false);
+  // 023 F (T3631, REQ-INV23-006): `/register?invite=<token>`. El token se lee una vez, pasa al fragmento y vive solo en memoria; el correo NO se precarga (la persona lo escribe y el servidor valida contra el hash).
+  const location = useLocation();
+  const invitesApi = useMemo(() => createEmailInvitationsApi(), []);
+  const [inviteToken, setInviteToken] = useState<string | null>(() => readInviteToken(location.search, location.hash));
+  const [invite, setInvite] = useState<{ readonly state: 'none' } | { readonly state: 'checking' } | { readonly state: 'valid'; readonly view: ValidatedInvitationView } | { readonly state: 'invalid' }>(() => (inviteToken === null ? { state: 'none' } : { state: 'checking' }));
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (inviteToken === null) return;
+    if (location.search !== '') navigate(inviteFragmentPath(location.pathname, inviteToken), { replace: true });
+    let live = true;
+    invitesApi
+      .validate(inviteToken)
+      .then((view) => live && setInvite({ state: 'valid', view }))
+      .catch(() => live && setInvite({ state: 'invalid' }));
+    return () => {
+      live = false;
+    };
+  }, [inviteToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dropInvite = (): void => {
+    setInviteToken(null);
+    setInvite({ state: 'none' });
+    setInviteMessage(null);
+    navigate(location.pathname, { replace: true });
+  };
   const form = useContractForm({
     schema: 'RegisterUserInput',
     initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '' },
     validateOverride: (body) => registrationErrors(body),
     extraErrors: () => ({ ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) }),
     send: async (body) => {
-      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['RegisterUserInput']);
-      navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
+      const withInvite = invite.state === 'valid' && inviteToken !== null ? { inviteToken } : {};
+      try {
+        const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai), ...withInvite } as unknown as Schemas['RegisterUserInput']);
+        navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
+      } catch (cause) {
+        // 404 uniforme: enlace inservible o correo distinto del invitado (no se distingue cual); el usuario puede corregir el correo o seguir sin invitacion.
+        if (cause instanceof ApiProblem && cause.problem.code === 'ERR-INV23-NOT-FOUND') {
+          setInviteMessage(INVITE_MISMATCH_MESSAGE);
+          return;
+        }
+        throw cause;
+      }
     },
   });
   const onSubmit = (e: FormEvent): void => {
@@ -369,6 +405,30 @@ export function RegisterPage(): JSX.Element {
   };
   return (
     <AuthLayout tabs="register" title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
+      {invite.state === 'valid' ? (
+        <div className="mb-3 grid gap-1" role="status">
+          <p className="font-semibold text-slate-900">
+            {invite.view.inviter.displayName} (@{invite.view.inviter.username}) te invitó a Tipi
+          </p>
+          <p className="text-sm text-slate-800">Crea tu cuenta con el correo al que llegó la invitación.</p>
+        </div>
+      ) : null}
+      {invite.state === 'invalid' ? (
+        <div className="mb-3 grid gap-2">
+          <StatusBubble variant="warning">{INVITE_INVALID_MESSAGE}</StatusBubble>
+          <button type="button" onClick={dropInvite} className="justify-self-start text-sm font-semibold text-primary underline">
+            Crear cuenta sin invitación
+          </button>
+        </div>
+      ) : null}
+      {inviteMessage === null ? null : (
+        <div className="mb-3 grid gap-2" role="alert">
+          <StatusBubble variant="error">{inviteMessage}</StatusBubble>
+          <button type="button" onClick={dropInvite} className="justify-self-start text-sm font-semibold text-primary underline">
+            Crear cuenta sin invitación
+          </button>
+        </div>
+      )}
       <form noValidate aria-label="Crear cuenta" onSubmit={onSubmit} className="grid gap-3">
         <RequiredLegend />
         <div className="grid gap-3 sm:grid-cols-2">
