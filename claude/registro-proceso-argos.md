@@ -5425,3 +5425,4 @@
 - 2026-12-11 oracle: T3677 Bloque H carné digital (587f247, 0332115) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; M-02 y M-04 de Neo); claude/veredicto-oracle-T3677-bloque-h-587f247-2026-12-11.md; sin push, sin [x]
 - 2026-12-11 morpheus: directiva Neo Bloque H cerrado; arranco M-02/M-04 y Bloque I (T3690, T3691).
 - 2026-12-11 sati: T3691 prototipo foto opcional del cuidador (claude/prototipos-023-foto-evidencia/, 3 capturas; axe 0); 7 decisiones pendientes de Neo; sin [x], sin push.
+- 2026-12-11 keymaker: Bloque H M-02 aviso carné con tarjeta desactivada e534b6e; M-04 READER excluido registrado en spec/research; ADMIN incluido; gates etapa 1 verdes; sin push

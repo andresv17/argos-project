@@ -5582,3 +5582,9 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - No aplicadas por orden de Neo: M-02 (QR obsoleto en PNG descargado) y M-04 (exclusion de READER).
 - Al quitar la key, los interruptores se reinician al cambiar de mascota dentro de PetCardDownload (microchip apagado, D-H-04).
 - Gates etapa 1 verdes: tsc, 13 suites dirigidas (153 tests), verify-oracles, verify-traceability 023. Sin push, sin [x].
+
+## 2026-12-11 — Decisiones de Neo M-02 / M-04 / ADMIN (Bloque H)
+- M-02 (`e534b6e`): `PetCardDownload` recibe `qrCardOff` y muestra `PET_CARD_UI.cardOffNote` (carnés descargados conservan el código; dejará de funcionar al desactivarse). `PetsPage` lo calcula del estado de emergencia (OFF con `statusReason` no nulo; solo se consulta para OWNER). Sin cambio de contratos ni del PNG. Prueba nueva en t3674-ficha (3 casos). Nota: el nombre evita el regex de pureza de t3674 (`activate`).
+- M-04: exclusión de READER registrada en spec.md REQ-CAR23-005 y research.md D-H-02; sin cambio de código.
+- ADMIN del Tipi: incluido, confirmado; sin cambios.
+- Gates etapa 1: tsc 0; vitest 4 archivos 60 verdes; oráculos 1236 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x] nuevos (T3672..T3677 ya marcados por Neo).

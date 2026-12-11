@@ -215,7 +215,7 @@ Sub-bloques de ejecución: **R1** restablecimiento (REQ-INV23-012..014), **R2** 
 - **REQ-CAR23-002**: contenido: foto o avatar, nombre, especie, raza, edad o fecha de nacimiento, sexo, microchip opcional y QR de emergencia si está activo.
 - **REQ-CAR23-003**: el QR solo aparece con la tarjeta de emergencia activa; sin teléfono ni datos del dueño.
 - **REQ-CAR23-004**: la generación es una función pura reutilizable (adopciones futuras, Feature 025) sin acoplarse a la ficha.
-- **REQ-CAR23-005**: accesible por quien ve la mascota, según permisos existentes.
+- **REQ-CAR23-005**: accesible por quien ve la mascota, según permisos existentes. Decisión de Neo (2026-12-11): el rol READER queda excluido de la descarga; OWNER, CO_OWNER, ADMIN del Tipi y cuidador sí la tienen.
 
 ### Bloque I — Foto del cuidador [GH:#112]
 - **REQ-FOT23-001**: foto opcional al completar una acción de cuidado (cuidador con cuenta o con enlace temporal).

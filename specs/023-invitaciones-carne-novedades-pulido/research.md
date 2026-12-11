@@ -509,7 +509,7 @@ Base: `1c3a29d`. Solo lectura de código; sin cambios en `src/`, `tests/`, `cont
 
 ### 5. Decisiones requeridas
 - **D-H-01 (Neo, antes de T3671/T3672):** opción QR-1 (recomendada), QR-2 o QR-3 para el carné con QR.
-- **D-H-02 (Neo/`/sati`, T3671):** quién descarga el carné: OWNER y co-propietarios (CO_OWNER, que ya ven la mascota) y miembros del hogar; propuesta: todos los que ven la ficha, sin QR salvo el OWNER en el panel de activación.
+- **D-H-02 (Neo/`/sati`, T3671):** quién descarga el carné: OWNER y co-propietarios (CO_OWNER, que ya ven la mascota) y miembros del hogar; propuesta: todos los que ven la ficha, sin QR salvo el OWNER en el panel de activación. **Resuelto por Neo (2026-12-11):** READER excluido de la descarga; ADMIN del Tipi incluido; M-02: un PNG ya descargado conserva el QR y la ficha avisa al desactivar la tarjeta.
 - **D-H-03 (Neo):** mascota fallecida: ¿carné con «Vivió …» / «In memoriam», sin carné, o igual que una viva? Propuesta: permitir, con la edad en pasado, sin QR.
 - **D-H-04 (`/sati`):** valor por defecto de los interruptores (propuesto: microchip y fecha de nacimiento apagados; edad aproximada siempre visible).
 - **D-H-05 (`/morpheus`):** cómo montar el botón evitando `PetsPage.tsx` mientras tenga edición sin commit de Neo.
