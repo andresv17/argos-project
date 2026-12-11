@@ -1,0 +1,67 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (alta con Google desde invitacion por correo; 4B)"
+  version: 0.1.2
+  description: >
+    DRAFT 0.1.2 (Architect 2026-12-11). Enmienda PATCH aditiva sobre email-invitations 0.1.1 (APPROVED, no se edita). Declara la ruta POST /auth/google/start-invite que el codigo ya implementa
+    (commit 94aebb8, Bloque F 4B) y que 0.1.1 no cubria. Se ubica en email-invitations (y no en auth-registration) porque su unico proposito es consumir una invitacion por correo; el inicio
+    de Google sin invitacion sigue en el contrato de 008. Sin cambios en las rutas de 0.1.1. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.2
+    status: DRAFT
+    approval: null
+    supersedes: null
+    amends: "email-invitations 0.1.1 (APPROVED; no se edita)"
+    change_type: PATCH
+    change_note: "0.1.2 DRAFT (Architect 2026-12-11, punto 1 del informe de /keymaker Bloque F cero deuda). +POST /auth/google/start-invite (token en el cuerpo, 200 {authorizationUrl} + cookie argos_oauth, 404 ERR-INV23-NOT-FOUND uniforme, sin precarga del correo). Sin cambios de rutas previas. El estado lo fija solo Neo."
+    traceability: [REQ-INV23-006, REQ-INV23-005, INV-023-003, INV-023-004]
+servers:
+  - url: /api
+security: []
+paths:
+  /auth/google/start-invite:
+    post:
+      operationId: startGoogleInvite
+      x-sdd-change: NEW
+      summary: Inicia el alta con Google desde una invitacion por correo
+      description: >
+        Publico, sin sesion y sin CSRF previo (igual que el resto del inicio de Google). El token de la invitacion viaja SIEMPRE en el cuerpo, nunca en la URL ni en el fragmento enviado al servidor.
+        Si el token corresponde a una invitacion viva (no vencida, no usada, no revocada), responde 200 con { authorizationUrl } y fija la cookie argos_oauth (HttpOnly, el mismo flujo OAuth que /auth/google/start);
+        el identificador de la invitacion queda en el estado OAuth del servidor (oauth_flow_states.invitation_id), no en la URL de Google. NO precarga el correo: la pantalla no recibe ni muestra el correo invitado;
+        al volver de Google, el correo de la cuenta de Google se compara contra el HMAC guardado de la invitacion (la comparacion ocurre en el callback). Token invalido, vencido, usado o revocado = el mismo
+        404 ERR-INV23-NOT-FOUND, indistinguible. Cache-Control no-store. Cuenta contra el limitador de inicios de Google por IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [inviteToken]
+              properties:
+                inviteToken: { type: string, minLength: 1, description: "Token opaco recibido en el enlace del correo (el mismo que valida POST /invitations/email/validate)" }
+      responses:
+        '200':
+          description: Autorizacion iniciada; Set-Cookie argos_oauth; Cache-Control no-store
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+            Set-Cookie: { description: "argos_oauth (HttpOnly, de un solo uso, vigencia del flujo OAuth)", schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [authorizationUrl]
+                properties:
+                  authorizationUrl: { type: string, format: uri, pattern: '^https://accounts\.google\.com/', description: "URL de Google con state, nonce y PKCE S256; no contiene el token ni el correo" }
+        '404': { description: ERR-INV23-NOT-FOUND uniforme (token invalido, vencido, usado o revocado) }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED (cuerpo con campos distintos de inviteToken o sin inviteToken) }
+        '429': { description: ERR-RATE-LIMITED }
+        '500': { description: ERR-INTERNAL-UNEXPECTED (Google no configurado en el servidor) }
+x-sdd-derived:
+  - "(a) Ubicacion. La ruta vive en email-invitations (no en auth-registration) porque solo existe para consumir una invitacion; el callback /auth/google/callback de 008 no cambia de forma, solo agrega internamente la comparacion del correo de Google con el HMAC de la invitacion."
+  - "(b) Sin precarga. Coherente con validate 0.1.1 (no devuelve correo) y con el registro con inviteToken: ninguna respuesta de la API entrega el correo invitado."
+  - "(c) Uniformidad. El 404 es el mismo codigo y cuerpo para todo token que no sirva, para no revelar el estado de la invitacion; el mismo codigo del catalogo (ERR-INV23-NOT-FOUND, 404) ya existe, sin codigos nuevos."
+  - "(d) Cuerpo estricto. Cualquier campo distinto de inviteToken es 422; el token no se acepta en query."

@@ -13,7 +13,8 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | `openapi/admin-users-0.1.2.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3827; enmienda sobre 0.1.1) | #164 | `adminResetUserPassword` exige `stepUpGrantId` (`reset_password`) | **T3827** |
 | `openapi/admin-governance-0.4.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3572; enmienda sobre 0.3.0 de 015 con `deactivate_user`), **enmendado por 0.4.1** | #164 | `deactivate_user` en `createGovernanceStepUp` | T3572 |
 | `openapi/admin-governance-0.4.1.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3826; enmienda sobre 0.4.0) | #164 | `reset_password` en `createGovernanceStepUp` | **T3826** |
-| `openapi/email-invitations-0.1.0.openapi.yaml` | **APPROVED 0.1.0** (firmado por Neo 2026-12-10, T3622) | #76 | enviar, listar, reenviar, revocar, validar token | **T3622 (0.1.0)** |
+| `openapi/email-invitations-0.1.0.openapi.yaml` | **APPROVED 0.1.0** (firmado por Neo 2026-12-10, T3622; **enmendado por 0.1.1**) | #76 | enviar, listar, reenviar, revocar, validar token | **T3622 (0.1.0)** |
+| `openapi/email-invitations-0.1.1.openapi.yaml` | **APPROVED 0.1.1** (firmado por Neo 2026-12-11; PATCH sobre 0.1.0): `resend` exige `{email}` comparado contra HMAC; `validate` sin correo enmascarado; `contextKind`/`contextRef` ignorados en POST público | #76 | enmienda resend/validate | **Neo 2026-12-11 (0.1.1)** |
 | `openapi/email-invitations-0.1.1.openapi.yaml` | **DRAFT 0.1.1** (pendiente de firma de Neo; `approval: null`) | #76 | enmienda aditiva sobre 0.1.0: `resend` exige cuerpo `{email}` (HMAC, 404 uniforme), `validate` sin correo, `contextKind`/`contextRef` reservados e ignorados | pendiente |
 | `openapi/emergency-finder-contact-0.1.0.openapi.yaml` | DRAFT | #141 | contacto del lector, listado para dueños, tipo `QR_CONTACT_LEFT` | T3652 |
 | `openapi/care-action-photo-0.1.0.openapi.yaml` | DRAFT | #112 | foto de acción de cuidado (cuenta y enlace temporal) | T3692 |
@@ -89,6 +90,13 @@ Enmienda `admin-parameters` 1.15.2 (2026-12-10, orden de Neo, T3618): `openapi/a
 
 Enmienda `admin-parameters` 1.15.3 (2026-12-10, orden de Neo, T3618): `openapi/admin-parameters-1.15.3.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-10; amenda 1.15.2 APPROVED; costos Anexo A 45000/75000, defecto `scene.global_quota_max` 66, migración D-2 `80 → 66`).
 
+Enmienda `admin-parameters` 1.15.4 (2026-12-11, orden de Neo, Bloque F): `openapi/admin-parameters-1.15.4.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-11; amenda 1.15.3 APPROVED; 4 claves nuevas de invitaciones por correo, catálogo 38 → 42).
+
 Enmienda `email-invitations` 0.1.1 (2026-12-10, Architect, desvíos 1-3 de /keymaker Bloque F): `openapi/email-invitations-0.1.1.openapi.yaml` **DRAFT pendiente de firma de Neo** (0.1.0 APPROVED no se edita).
 
 Enmienda `admin-parameters` 1.15.4 (2026-12-10, Architect, desvío 4 de /keymaker Bloque F): `openapi/admin-parameters-1.15.4.openapi.yaml` **DRAFT pendiente de firma de Neo**; 4 claves nuevas (`invitations.email.ttl_days` 7, `invitations.email.max_active_per_user` 10, `invitations.email.ip_limit_per_hour` 20, `email.sending_paused` false); catálogo 38 → 42 (1.15.3 APPROVED no se edita).
+
+Enmiendas DRAFT sin firma (2026-12-11, Architect, punto 1 del informe de /keymaker Bloque F cero deuda; cubren lo que el código ya implementa; ningún APPROVED se edita; pendientes de firma de Neo):
+- `openapi/email-invitations-0.1.2.openapi.yaml` **DRAFT pendiente de firma de Neo** (amenda 0.1.1 APPROVED): `POST /auth/google/start-invite` (token en el cuerpo, 200 `{authorizationUrl}` + cookie `argos_oauth`, 404 `ERR-INV23-NOT-FOUND` uniforme, sin precarga del correo).
+- `openapi/admin-parameters-1.15.5.openapi.yaml` **DRAFT pendiente de firma de Neo** (amenda 1.15.4 APPROVED): `email.verification_required` (false, nace apagado) y `email.verification.ttl_hours` (24, 1..168); catálogo 42 → 44.
+- `openapi/admin-registrations-1.8.1.openapi.yaml` **DRAFT pendiente de firma de Neo** (amenda admin 1.8.0 de 011, APPROVED): `AdminRegistrationItem` +`invitedBy` (opcional, username) y +`emailVerified` (boolean), sin correo.
