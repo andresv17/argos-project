@@ -5396,3 +5396,6 @@
 - 2026-12-11 morpheus: inicio de sesión; estado leído; espera decisiones de Neo (9) y destino de 5 archivos editados a mano.
 - 2026-12-11 morpheus: Logos ON; directiva Neo (firmas 0.1.0/0.1.4, decisiones 1-9); commit firmas y despacho keymaker.
 - 2026-12-11 merovingian: T3775 revalidación proveedor 5.000/envío (claude/informe-merovingian-T3775-2026-12-11.md); H: Free Resend límite diario 100 y falta prueba de List-Unsubscribe-Post; sin [x], sin push.
+- 2026-12-11 link: T3774 informe de secretos (webhook, baja, supresión y _PREV) y exclusiones de logs en terraform/logging.tf (escrito, sin apply); claude/informe-link-T3774-2026-12-11.md; sin [x], sin push.
+- 2026-12-11 keymaker: ruta POST /api/admin/email/novedades-notice (ef33198, sincrona segun contrato: desviacion), M-02 dia civil y Tipi (dab96aa); gates verdes; sin push, sin [x]
+- 2026-12-11 oracle: R5 ruta Novedades + dedupe M-02/Tipi (ef33198, dab96aa) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 INFO; desviacion sincrona conocida); claude/veredicto-oracle-R5-ruta-dedupe-ef33198-dab96aa-2026-12-11.md; sin push, sin [x]

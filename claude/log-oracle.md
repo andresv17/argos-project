@@ -1894,3 +1894,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA nuevas). Plantillas y mapa conformes con email-transactional-0.1.3; dedupe 016 + ventana W:; CARE_LINK_EXPIRING falla cerrado; Novedades: ALL, relectura de modo (M-01 cerrada), capReached por escaneo (M-04 cerrada), consent_at, MARKETING, RFC 8058.
 - Condiciones: M-05 ruta HTTP de Novedades sin montar (firma admin-novedades-notice 0.1.0 pendiente); M-02 y M-03 decisiones de Neo.
 - Gates: tsc 0; vitest dirigido 15 archivos 206 verdes/17 omitidos; oráculos CUMPLE; trazabilidad 023 CUMPLE. Contratos y generated intactos. Acta: claude/veredicto-oracle-R5-T3782-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — R5 ruta Novedades y dedupe (ef33198, dab96aa)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO). Ruta conforme con admin-novedades-notice 0.1.0: SUPER_ONLY sin step-up, 400 confirm, 422 solo cuerpo, 503; M-02 día civil Bogotá y "Tipi" conformes; M-03 aceptado.
+- Desviación conocida DEV-R5-SYNC: ruta síncrona vs preferencia de Neo de segundo plano (contrato fija 200 con conteos).
+- Gates: tsc 0; vitest dirigido 7 archivos verdes; oráculos CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R5-ruta-dedupe-ef33198-dab96aa-2026-12-11.md. Sin [x], sin push.
