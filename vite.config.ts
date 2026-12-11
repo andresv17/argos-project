@@ -81,8 +81,12 @@ export default defineConfig({
     // Orden de Neo: tiempo límite por prueba 15 s (las suites API/security con PG real excedían los 5 s por defecto).
     testTimeout: 15000,
     // Una sola hebra para el grupo PG (ver arriba); el resto usa el grupo por defecto (forks) en paralelo.
+    // Tope local de 2 workers en macOS (8 GB RAM) para evitar saturación/swap; en CI sin tope.
     poolMatchGlobs: POSTGRES_SUITES.map((file): [string, 'threads'] => ['**/' + file, 'threads']),
-    poolOptions: { threads: { singleThread: true } },
+    poolOptions: {
+      threads: { singleThread: true },
+      ...(process.env['CI'] ? {} : { forks: { minForks: 1, maxForks: 2 } }),
+    },
     include: [
       'tests/unit/**/*.spec.ts',
       'tests/property/**/*.spec.ts',

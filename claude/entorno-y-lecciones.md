@@ -38,3 +38,8 @@
 - **Oráculos de conteo:** el catálogo de parámetros del Bloque G sube a 24 claves; los oráculos de conteo deben coincidir.
 - **Diferidos aceptados por Neo:** (1) F3 de #34; (2) veterinario con cuenta propia (hoy solo enlace con token); (3) BAJA documentales (conteo 21 vs 24 en documentos); (4) paridad PostgreSQL de Bloque G y de F2 pendiente (validado solo en SQLite).
 - **Pruebas físicas [HUM] pendientes de Neo:** T3227, T3238, T3251, T3340, T3387; y las de #157: T3210..T3212, T3215..T3217. No se marcan sin orden de Neo.
+
+## Entorno local — tope de workers y pruebas acotadas (orden de Neo, 2026-12-10)
+- **Tope de workers en local:** `vite.config.ts` fija `forks: { minForks: 1, maxForks: 2 }` solo fuera de CI (`CI` no definido), para no saturar los 8 GB de RAM del Mac. No subirlo sin orden de Neo.
+- **Pruebas en bloques intermedios:** solo los `.spec.ts` del bloque o módulo tocado, o `npx vitest run --changed`. Prohibido en bloques intermedios lanzar suites completas, carpetas enteras (`tests/integration/`, `tests/security/`) o `npm run test:gate` antes del cierre final y de las pruebas manuales de Neo.
+- **Incidente 2026-12-10:** pruebas amplias siguieron corriendo tras orden de detención y obligaron a apagar el equipo. Ante "detén", parar por PID/task id lo lanzado, verificar con `ps` y no relanzar sin orden.

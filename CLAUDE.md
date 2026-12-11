@@ -71,7 +71,7 @@ La ventana de conversación es efímera; **el disco es la única fuente de verda
   - Al iniciar o cerrar bloques (`[x]`) en `tasks.md`, `/morpheus` ejecuta `node scripts/gh-project-sync.mjs sync --tasks specs/<NNN-...>/tasks.md` para mover ítems a `In Progress` / `Done` y dejar comentario breve en el Issue.
 
 ## 7. Compuertas por Etapa (regla de Neo, Nivel 2, vigente desde Feature 014 y permanente desde Feature 015)
-1. **Bloques intermedios (A, B, C, etc.):** se valida solo con `npx tsc --noEmit`, `vitest` dirigido a las suites del bloque o módulo tocado, `bash scripts/verify-oracles.sh` y `bash scripts/verify-traceability.sh --feature NNN`. No se corre la suite completa en cada bloque.
+1. **Bloques intermedios (A, B, C, etc.):** se valida solo con `npx tsc --noEmit`, `vitest` dirigido a las suites del bloque o módulo tocado, `bash scripts/verify-oracles.sh` y `bash scripts/verify-traceability.sh --feature NNN`. No se corre la suite completa en cada bloque. En local, `vite.config.ts` limita los workers a `maxForks: 2` (fuera de CI) por la RAM de 8 GB; solo los `.spec.ts` tocados o `npx vitest run --changed`. Prohibidas en bloques intermedios las carpetas enteras (`tests/integration/`, `tests/security/`) y los lotes masivos.
 2. **`npm run test:gate` completo:** una sola vez, al cierre final de la feature (tarea `[GOV]` de cierre, p. ej. T1950 en 014), y en la corrida de CI al abrir el PR. No se repite por ajustes cosméticos ni de texto.
 3. **Auditoría:** no se repiten rondas de `/oracle` por hallazgos BAJA o INFO. Una revalidación corta solo cuando haya un fallo CRIT/ALTA o MEDIA que cambie código o contrato.
 4. **Aplicación por rol:**
