@@ -5,7 +5,7 @@
  * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003, REQ-UXM20-002, EDGE-022-001, REQ-PUL22-003
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { locatePetContext, parsePetParam, PET_PARAM } from '../pet-deep-link.ts';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
@@ -76,6 +76,11 @@ export function PetsPage(): JSX.Element {
   const [households, setHouseholds] = useState<HouseholdView[]>([]);
   const [householdsLoaded, setHouseholdsLoaded] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const [finderScrollSignal, setFinderScrollSignal] = useState<string | null>(() => (location.hash === '#contactos-qr' ? location.key : null));
+  useEffect(() => {
+    if (location.hash === '#contactos-qr') setFinderScrollSignal(location.key);
+  }, [location.hash, location.key]);
   const [options, setOptions] = useState<ContextOption[]>(contextOptions([]));
   const [contextId, setContextId] = useState(MINE_CONTEXT_ID);
   const [q, setQ] = useState('');
@@ -292,6 +297,7 @@ export function PetsPage(): JSX.Element {
     ).then((foundContextId) => {
       dropParam();
       if (foundContextId === null) {
+        setFinderScrollSignal(null);
         urlTab.reset(); // acta sati §5: una ficha ajena descarta también tab/sub
         setNotice('Ya no tienes acceso a esa mascota.');
         return;
@@ -307,8 +313,8 @@ export function PetsPage(): JSX.Element {
   useEffect(() => {
     if (deepLinkFocus === null || dashboard === null || dashboard.profile.id !== deepLinkFocus) return;
     setDeepLinkFocus(null);
-    document.getElementById('pet-title')?.focus();
-  }, [dashboard, deepLinkFocus]);
+    if (finderScrollSignal === null) document.getElementById('pet-title')?.focus();
+  }, [dashboard, deepLinkFocus, finderScrollSignal]);
 
   const onSelectContext = (rawId: string): void => {
     let id = rawId;
@@ -551,7 +557,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? `Sin ${HP.s} asignada` : petTipis.names) : ''}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? `Sin ${HP.s} asignado` : petTipis.names) : ''}
                 {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
@@ -647,7 +653,7 @@ export function PetsPage(): JSX.Element {
                           {qrTabPolicy(dashboard.myRole).showCard && <QrPublicPhotoNotice />}
                           {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />}
                           {/* 023 (T3656): contactos que dejo el lector del QR; solo titulares (OWNER). */}
-                          {qrTabPolicy(dashboard.myRole).showCard && <FinderContactsPanel key={`finder-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} />}
+                          {qrTabPolicy(dashboard.myRole).showCard && <FinderContactsPanel key={`finder-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} scrollSignal={finderScrollSignal} />}
                           {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR» (OWNER y ADMIN). */}
                           {qrTabPolicy(dashboard.myRole).showAllergies && <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />}
                         </>
