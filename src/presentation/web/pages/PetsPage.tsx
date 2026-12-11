@@ -33,6 +33,7 @@ import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
 import { createEmergencyApi } from '../emergency-api.ts';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
+import { PetCardDownload } from '../components/PetCardDownload.tsx';
 import { FinderContactsPanel } from '../components/FinderContactsPanel.tsx';
 import { QrPublicPhotoNotice, ShareMultiPetNotice } from '../components/PetQrNotices.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
@@ -572,6 +573,9 @@ export function PetsPage(): JSX.Element {
                       ),
                     })}
                 dashboard={dashboard}
+                {...(consult === undefined && dashboard.myRole !== 'READER' // 023 (T3673, REQ-CAR23-005): descargan quienes ven la ficha con acceso (titular, copropietarios, administrador del Tipi y cuidador); el lector y el modo consulta no
+                  ? { cardSlot: <PetCardDownload key={`card-${dashboard.profile.id}`} profile={dashboard.profile} age={dashboard.computedAge} /> }
+                  : {})}
                 emergencyCardOn={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.on}
                 activeTab={activeTab}
                 onTabChange={onTabChange}
@@ -651,7 +655,7 @@ export function PetsPage(): JSX.Element {
                       qrSlot: (
                         <>
                           {qrTabPolicy(dashboard.myRole).showCard && <QrPublicPhotoNotice />}
-                          {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />}
+                          {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} issuedSlot={(qrSvg) => <PetCardDownload key={`card-qr-${dashboard.profile.id}`} profile={dashboard.profile} age={dashboard.computedAge} qrSvg={qrSvg} />} />}
                           {/* 023 (T3656): contactos que dejo el lector del QR; solo titulares (OWNER). */}
                           {qrTabPolicy(dashboard.myRole).showCard && <FinderContactsPanel key={`finder-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} scrollSignal={finderScrollSignal} />}
                           {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR» (OWNER y ADMIN). */}

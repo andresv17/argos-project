@@ -109,7 +109,7 @@ const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glas
 
 const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, assistantSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, assistantSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot, cardSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -152,6 +152,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly consult?: ConsultPolicy | undefined;
   /** 014, Bloque D: bloque «Alergias críticas» entre la cabecera y el Registro; solo se dibuja en modo consulta. */
   readonly allergiesSlot?: ReactNode;
+  /** 023 (T3673, `[GH:#103]`): bloque «Carné digital» bajo el hero; la página lo pasa solo a quien puede ver la ficha fuera del modo consulta. */
+  readonly cardSlot?: ReactNode;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
   const statusBadge = heroStatusBadge({ lifeStatus: profile.lifeStatus, emergencyCardOn });
@@ -379,6 +381,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           </div>
           {deleteSlot}
           {transferSlot}
+          {cardSlot}
         </>
       )}
       <div className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
