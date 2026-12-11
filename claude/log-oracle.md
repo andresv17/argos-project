@@ -1904,3 +1904,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Secretos sin versión, accessor solo run, viewer solo deployer, deploy sin latest ni _PREV, HMAC fail-closed con Resend; versión legal 0.2.0 intacta; Asistente sin tocar.
 - INFO-1: PetsPage.tsx:560 «Sin Tipi asignada» a dejar en «asignado» cuando Neo suelte el archivo (no tocado).
 - Gates: tsc 0; vitest dirigido 17 archivos 136/136; oráculos y trazabilidad 023 CUMPLE; terraform fmt OK. Acta: claude/veredicto-oracle-T3774-terms-4b75b3a-1c8965a-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 compilacion v46 (3ed47af) y T3776 R1..R6 consolidados
+- T3784 PASS CON CONDICIONES: 21 OpenAPI APPROVED compilados, DRAFT fuera, v45 y api intactos, catalogo 0.2.1..0.2.6 cubierto. Desviaciones (a)(b)(c) aceptables; BAJA-1 estrechar 413. Riesgo: 19 src + 4 tests aun importan v45 (tarea separada).
+- T3776 PASS CON CONDICIONES: tsc 0; vitest dirigido 13 archivos 95 verdes; oraculos y trazabilidad 023 CUMPLE. Actas T3780..T3783 existen; T3778/T3779 solo cubiertas por la revalidacion R1/R2 (BAJA-2). Sin [x] ajenas. Pendientes T3774 [HUM] y T3775.
+- Acta: claude/veredicto-oracle-T3784-T3776-3ed47af-2026-12-11.md. Sin [x], sin push.
