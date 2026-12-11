@@ -25,6 +25,7 @@ import { SCENE_LIMIT_CATALOG, SCENE_LIMITS_SEED } from '../scene/scene-limits.ts
 import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE, SUGGESTION_PENDING_CAP_DEFAULT, SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
+import { EMAIL_INVITATION_IP_PER_HOUR_DEFAULT, EMAIL_INVITATION_MAX_ACTIVE_DEFAULT, EMAIL_INVITATION_TTL_DAYS_DEFAULT } from '../invitations/email-invitation.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
 import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
 import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
@@ -58,6 +59,12 @@ export const AI_HISTORY_ADMIN_KEYS = ['ai.owner.history_max_turns', 'ai.owner.hi
 
 /** Cupo mensual del asistente (023, T3533; admin 1.14.0 APPROVED, D23-09 A): entero 0..100000, defecto 200. */
 export const AI_MONTHLY_ADMIN_KEYS = ['ai.owner.monthly_quota'] as const;
+
+/**
+ * Claves de invitaciones por correo (023, Bloque F, T3630; REQ-INV23-009): vigencia del enlace, tope de invitaciones ACTIVAS por persona, tope por IP y por hora, e interruptor de pausa de envios (`email.sending_paused`,
+ * nace apagado). Fila ausente o ilegible = defecto del codigo (INV-CFG9-003). Quedan en el catalogo cerrado existente; el contrato `admin-parameters` no las lista aun (pendiente de enmienda de /architect).
+ */
+export const EMAIL_INVITATION_ADMIN_KEYS = ['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused'] as const;
 
 /**
  * Claves nuevas de 023 (T3618; admin-parameters 1.15.1 APPROVED por Neo, 2026-12-10), las que muestra el prototipo aprobado y no existian. Las tres `scene.*` tambien viven en el catalogo cerrado de
@@ -102,6 +109,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...AI_MONTHLY_ADMIN_KEYS,
   // Feature 023 (T3618, enmienda admin 1.15.1 APPROVED): 7 claves del prototipo aprobado (3 de Escena, 1 global y 1 personal de Sugerencias, 1 global mensual y 1 personal por periodo del Asistente).
   ...DELTA_1151_ADMIN_KEYS,
+  // Feature 023 (T3630): invitaciones por correo (vigencia, tope por persona, tope por IP, pausa de envios), al final del catalogo.
+  ...EMAIL_INVITATION_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -238,6 +247,19 @@ const sceneDelta = (key: Extract<(typeof DELTA_1151_ADMIN_KEYS)[number], `scene.
   return deltaInteger(key, SCENE_LIMITS_SEED[key] as number, entry?.min ?? 1, entry?.max ?? 1, description);
 };
 
+function emailInteger(key: (typeof EMAIL_INVITATION_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+
+/** Claves de invitaciones por correo (023, T3630): enteros canonicos en rango; la pausa es booleana y nace APAGADA. */
+const EMAIL_INVITATION_SPECS: Readonly<Record<(typeof EMAIL_INVITATION_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'invitations.email.ttl_days': emailInteger('invitations.email.ttl_days', EMAIL_INVITATION_TTL_DAYS_DEFAULT, 1, 30, 'Dias de vigencia del enlace de una invitacion por correo'),
+  'invitations.email.max_active_per_user': emailInteger('invitations.email.max_active_per_user', EMAIL_INVITATION_MAX_ACTIVE_DEFAULT, 1, 100, 'Invitaciones por correo activas por persona'),
+  'invitations.email.ip_limit_per_hour': emailInteger('invitations.email.ip_limit_per_hour', EMAIL_INVITATION_IP_PER_HOUR_DEFAULT, 1, 1000, 'Envios de invitaciones por correo por IP y por hora'),
+  'email.sending_paused': { key: 'email.sending_paused', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Pausa de envio de invitaciones por correo', isCanonical: isBooleanText, isEffective: isBooleanText },
+};
+
 /** Claves de 1.15.1: enteros canonicos en rango; fila ausente o ilegible = defecto (INV-CFG9-003). */
 const DELTA_1151_SPECS: Readonly<Record<(typeof DELTA_1151_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'scene.global_period_quota_max': sceneDelta('scene.global_period_quota_max', 'Cupo global de imágenes de escena por período'),
@@ -353,6 +375,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...AI_HISTORY_SPECS,
   ...AI_MONTHLY_SPECS,
   ...DELTA_1151_SPECS,
+  ...EMAIL_INVITATION_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

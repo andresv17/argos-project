@@ -53,6 +53,11 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'suggestions.global_monthly_quota_max': 'Sugerencias globales al mes',
   'suggestions.user_monthly_limit': 'Sugerencias personales por mes',
   'ai.owner.period_quota_max': 'Consultas personales por período',
+  // 023 (T3630): invitaciones por correo.
+  'invitations.email.ttl_days': 'Días de vigencia de la invitación por correo',
+  'invitations.email.max_active_per_user': 'Invitaciones por correo activas por persona',
+  'invitations.email.ip_limit_per_hour': 'Envíos de invitaciones por IP y hora',
+  'email.sending_paused': 'Envío de invitaciones por correo en pausa',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

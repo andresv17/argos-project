@@ -25,7 +25,7 @@ describe('T3618 las 7 claves de admin-parameters 1.15.1 en el catalogo', () => {
 
   it('[REQ-ADM23-009] las 7 claves, en este orden, cierran el catalogo', () => {
     expect([...DELTA_1151_ADMIN_KEYS]).toEqual(EXPECTED.map((e) => e[0]));
-    expect(ADMIN_PARAMETER_KEYS.slice(-7)).toEqual(EXPECTED.map((e) => e[0]));
+    expect(ADMIN_PARAMETER_KEYS.slice(-11, -4)).toEqual(EXPECTED.map((e) => e[0]));
   });
 
   it.each(EXPECTED)('%s: entero escribible, defecto %s, rango %i..%i', (key, def, min, max) => {
