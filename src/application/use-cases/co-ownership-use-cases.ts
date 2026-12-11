@@ -40,6 +40,7 @@ import { notifyPetOwnerLeft } from './activity-notifications.ts';
 import { dropNoticesForUnassignedPet, dropNoticesWithoutAccess } from './notification-retention.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
+import { deliverIntegrationInvitation, issueForIntegration, type PendingDelivery } from './email-invitation-use-cases.ts';
 import { validateInviteCoOwnerByEmail, type InviteCoOwnerByEmail } from '../../generated/v42/index.ts';
 import { emailInviteLabel, isEmailInvite, withNormalizedEmail } from './invite-by-email.ts';
 import { assertMatchesSchema, type ApplicationDeps } from './use-case-support.ts';
@@ -94,7 +95,8 @@ export class InviteCoOwnerUseCase {
     const { deps } = this;
     // Transacción 1 (confirma aunque el intento falle después): autorización y contador por intento del ámbito propio CO_OWNER_INVITE (H-02).
     await chargeOwnershipAttempt(deps, 'CO_OWNER_INVITE', actorUserId, async () => petId);
-    return runOwnershipTransaction(deps, async (repositories) => {
+    let delivery: PendingDelivery | null = null;
+    const outcome = await runOwnershipTransaction(deps, async (repositories) => {
       await requireOwner(repositories, actorUserId, petId);
       const state = await repositories.pets.findOwnershipForUpdate(petId);
       if (state === null) throw notFound();
@@ -108,6 +110,8 @@ export class InviteCoOwnerUseCase {
       const eligible = target !== null && (target.accountStatus ?? 'ACTIVE') === 'ACTIVE' && !(email !== null && alreadyOwner); // PENDING_APPROVAL y cuentas no activas no son elegibles (misma respuesta)
       if (email === null && alreadyOwner) throw new DomainError('ERR-OWN12-ALREADY-OWNER');
       assertRoomForCoOwner(rows);
+      // 023 F (T3629, REQ-INV23-002): por correo, la fila de la invitacion por correo se escribe siempre (token solo como hash); el correo sale despues de la respuesta solo si no hay cuenta. El 202 no cambia.
+      if (email !== null) delivery = await issueForIntegration(deps, repositories, { inviterUserId: actorUserId, email, context: { kind: 'CO_OWNER', ref: petId, role: null }, now });
       const owners = ownersOf(state.ownerUserId, rows);
       if (requiresJointApproval(owners.length)) {
         // Con más de un propietario ACTIVE, invitar es una acción crítica: solicitud sellada (con el username digitado) para que los demás decidan informados.
@@ -179,6 +183,8 @@ export class InviteCoOwnerUseCase {
       }
       return { status: 'RECEIVED' } as const;
     });
+    deliverIntegrationInvitation(deps, delivery);
+    return outcome;
   }
 }
 

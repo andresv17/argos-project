@@ -129,6 +129,22 @@ export class EmailInvitationService {
   }
 }
 
+/**
+ * Integración con invitar a Manada, co-propiedad y cuidador (T3629): la fila de la invitación por correo se escribe SIEMPRE que haya correo conectado, sin pausa y con cupo (mismas lecturas y escrituras exista o no la cuenta,
+ * INV-020-005); no cambia el `202` ni lanza errores propios (tope, duplicado y pausa se omiten en silencio). Devuelve la entrega pendiente si el correo no tiene cuenta.
+ */
+export async function issueForIntegration(deps: ApplicationDeps, r: RepositorySet, input: { readonly inviterUserId: string; readonly email: string; readonly context: InvitationContext; readonly now: string }): Promise<PendingDelivery | null> {
+  const params = await readEmailInvitationParameters(r);
+  const service = new EmailInvitationService(deps);
+  const active = await r.emailInvitations.countActiveByInviter(input.inviterUserId, input.now);
+  const duplicate = await r.emailInvitations.findActiveByInviterAndEmail(input.inviterUserId, service.emailHash(input.email), input.now);
+  if (deps.email === undefined || params.sendingPaused || active >= params.maxActive || duplicate !== null) return null;
+  return service.issue(r, { ...input, params });
+}
+
+/** Entrega posterior a la respuesta de una integración (misma ruta que el envío directo). */
+export const deliverIntegrationInvitation = (deps: ApplicationDeps, delivery: PendingDelivery | null): void => new EmailInvitationService(deps).deliverAfterResponse(delivery);
+
 /** Fuerza el 503 cuando el correo no está conectado o el interruptor `email.sending_paused` está activo (solo lo ve el invitador). */
 function assertSendingAllowed(deps: ApplicationDeps, params: EmailInvitationParameters): void {
   if (deps.email === undefined || params.sendingPaused) throw sendingPaused();
