@@ -282,8 +282,8 @@ resource "google_secret_manager_secret_version" "scene_quota_hmac_secret" {
 # repositorio ni al state. Carga inicial (fuera de Terraform, por Neo):
 #   printf '%s' "$RESEND_API_KEY" | gcloud secrets versions add argos-resend-api-key --data-file=- --project=<project_id>
 #   printf '%s' "$INVITE_HMAC_SECRET" | gcloud secrets versions add argos-invite-hmac-secret --data-file=- --project=<project_id>
-# Opcionales en el despliegue: sin versión habilitada, deploy-argos.yml no define EMAIL_DRIVER y el correo queda desconectado
-# (las invitaciones por correo responden 503, fail-closed). Nunca latest: solo la versión numérica más alta.
+# En el despliegue: argos-invite-hmac-secret es OBLIGATORIO (sin versión, deploy-argos.yml aborta). argos-resend-api-key es opcional: sin
+# versión habilitada, no se define EMAIL_DRIVER y el correo queda desconectado (503 en invitaciones). Nunca latest: solo la versión numérica más alta.
 resource "google_secret_manager_secret" "resend_api_key" {
   project   = var.project_id
   secret_id = "${var.project_prefix}-resend-api-key"
