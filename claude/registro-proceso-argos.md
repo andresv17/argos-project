@@ -5329,3 +5329,7 @@
 - 2026-12-11 keymaker: R3 T3752..T3755 (preferencias de correo y despachador, migraciones PG 0070/0071 y SQLite 0074/0075, UI en Mi cuenta); gates verdes; commits locales sin push, sin [x]
 - 2026-12-11 morpheus: R3 implementado (6a6e690..7af2234); oracle T3780, rama T3756 y architect 0.1.2 despachados.
 - 2026-12-11 architect: email-transactional 0.1.2 DRAFT (username en QR_CONTACT_LEFT/QR_SCANNED/QR_AUTO_DEACTIVATED); pendiente firma de Neo.
+- 2026-12-11 morpheus: architect 0.1.2 DRAFT (26ce562) listo; pendiente firma con oracle y rama.
+- 2026-12-11 rama: T3756 dictamen R3 correo APROBADO CON CONDICIÓN (0 CRIT; C1 ALTA §13 «no se envía por correo» falso; C2 ALTA §12 sin canal de correo; C3 MEDIA base legal default; C4 MEDIA supresión R4); claude/dictamen-rama-R3-correo-2026-12-11.md; commit local sin push; sin [x]
+- 2026-12-11 morpheus: rama R3 APROBADO CON CONDICIÓN (536b9e6); C1/C2 ALTA texto de Política; C3 decisión Neo.
+- 2026-12-11 oracle: T3780 validación R3 PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO); claude/veredicto-oracle-R3-T3780-2026-12-11.md; commit local sin push

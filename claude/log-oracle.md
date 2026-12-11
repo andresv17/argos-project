@@ -1801,3 +1801,75 @@ CUMPLE, 0 hallazgos. SuggestionsCleanup solo con canSeeAdministrators(self) (Sug
 94c62fd/ea51d7b/69b8832/78b7f40 CUMPLE; 0df2ccc CUMPLE CON HALLAZGO (MEDIA: scene-quota/reset sigue OPERATIONS, admin-role-registry.ts:58); 5fb0eeb PARCIAL. Sin test:gate, commit ni [x].
 - Gates: tsc 0; vitest dirigido 9 archivos 71 pass 1 skip 1 fallo (t2538 password-reset 403, previo, ajeno a Bloque D); oraculos 1175 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Cobro vet: consumeLinkTotal atomico (UPDATE count<max), rechazadas cuentan, 503 devuelve unidad.
 - T3618 falta: rotulos campo por campo y campos sin clave en contrato; reinicio de Escena queda en ruta existente (OPERATIONS, solo oculto en UI).
+
+## 2026-12-10 oracle — T3618 28c708b (etapa 1)
+- CUMPLE CON HALLAZGO: tsc/oracles/trazabilidad verdes; vitest 3127/3128; fallo governance-parameter-015 PREVIO (verificado en 5fb0eeb). UI de reinicio/bandeja solo SUPER_ADMIN. Veredicto en claude/veredicto-oracle-T3618-28c708b-2026-12-10.md.
+
+## 2026-12-10 oracle — T3618 5d5b4be (Parametros fila a fila, etapa 1)
+- CUMPLE CON HALLAZGO: 0 CRIT/ALTA/MEDIA, 1 BAJA (codigo muerto LIMIT_BLOCKS/LimitBlock/LimitCard/SceneLimitsPanel/AI_GROUPS), 2 INFO (pending_cap sin fila; 6 filas pendientes de enmienda 1.15.1). Sin test:gate, commit ni [x].
+- Gates: tsc 0; t3618 9/9 + t3313 + governance-parameter-015: 81 pass 0 fallos; oraculos 1176 0 debiles; trazabilidad 023 CUMPLE. `preload` aislado (undefined en produccion). Veredicto en claude/veredicto-oracle-T3618-5d5b4be-2026-12-10.md.
+
+## 2026-12-10 oracle — T3618 64b5b45 + a78672e (cableado 1.15.1 + codigo muerto, etapa 1)
+- CUMPLE CON HALLAZGO: 0 CRIT/ALTA, 2 MEDIA, 1 BAJA, 2 INFO. Catalogo igual al contrato 1.15.1 (7 claves, rangos, defectos, 39000/67000, respaldo daily_quota).
+- H-1 MEDIA (funcionalidad no entregada): contador personal del asistente por dia (ownerKey sin periodStartDay), no respeta ai.global_quota_period. H-2 MEDIA (funcionalidad no entregada): 6 claves de limite sin contador ni aplicacion en runtime. H-3 BAJA (contrato): scene-cost.ts sigue 45000/75000.
+- Gates: tsc 0; vitest 28 archivos/518 tests verdes; oraculos 0 debiles; trazabilidad 023 CUMPLE. Sin cambios en generated/tasks/package.json. Veredicto en claude/veredicto-oracle-T3618-64b5b45-a78672e-2026-12-10.md
+
+- 2026-12-10 oracle: revalidación corta T3618 pasos 3 y 7 (7e043a8, bd44fb0, 80a788e). Gates etapa 1 verdes (tsc 0, vitest dirigido unit 22/22, oráculos y trazabilidad CUMPLE; integration no corrida por orden de Neo).
+- Textos 0.2.4/0.5.2/1.15.2 (f) literales OK; /assistant/status acepta campos nuevos (sin esquema de respuesta); costo no cambió en estos commits.
+- Hallazgo MEDIA-1: globalCapReached ignora el tope global mensual (contrato 0.5.2) y no hay ventana que bloqueó para el aviso. 1 BAJA, 3 INFO. Veredicto FAIL: claude/veredicto-oracle-T3618-pasos-3-7-2026-12-10.md
+
+## 2026-12-10 — T3618 7629bf4 revalidacion corta
+- PASS: MEDIA-1 (globalCapWindow 0.5.3, MONTH gana) y BAJA-1 (aviso por ventana) cerradas; costos 45000/75000 y defecto 66 sin restos 39000/67000/74 en src/.
+- Gates etapa 1 verdes (tsc 0, vitest 16 specs/431, oraculos y trazabilidad CUMPLE). INFO: D-2 pendiente, 1.15.3 DRAFT, generated 0.5.1.
+- Veredicto: claude/veredicto-oracle-T3618-7629bf4-2026-12-10.md
+
+- 2026-12-10 oracle: T3618 20d3454+208e654 PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Migraciones 0066/0062 condicionales e idempotentes, listas coinciden, v45 coherente con 0.5.3/0.2.4, assistant-api.ts limpio. Gates etapa 1 verdes (tsc 0, 23 archivos vitest, oraculos, trazabilidad). Veredicto: claude/veredicto-oracle-T3618-20d3454-208e654-2026-12-10.md
+
+## 2026-12-10 — T3563 Bloque E (dcc8c2c+71d0213): FAIL por 1 MEDIA
+- Gates: tsc 0, oraculos y trazabilidad CUMPLE, vitest dirigido 146/147 (falla t2618-base-global-019:66).
+- M-1: hex #1F3D36/#C4552D sueltos en SceneBlock.tsx:81-88 (regresion de T3555); corregir con clases fill-/stroke- de token y revalidar t2618+t3561+t875+tsc.
+- Riesgo 404 en caliente = BAJA aceptable; e2e solo texto; T3559 y M-1 de sati OK. Veredicto: claude/veredicto-oracle-T3563-bloque-e-2026-12-10.md
+
+## 2026-12-10 — T3563 revalidación corta a1c5c55
+PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accent-soft existen; role img, aria-label y aria-hidden intactos. tsc 0, 48 tests verdes, oracles y trazabilidad CUMPLE. Sin push, sin [x].
+
+## 2026-12-10 oracle: revalidación corta 1609e53 Bloque E PASS
+- SceneBlock (estado vacío izq., sin img/descarga si falla, reinicio por src) y PetForm (solo layout) OK.
+- tsc, 14 specs/187 tests, oracles, trazabilidad 023 OK; 1 INFO.
+- Veredicto: claude/veredicto-oracle-bloque-e-1609e53-2026-12-10.md
+
+## 2026-12-10 oracle: revalidación 324c7d0 (PetForm 1 columna)
+- PASS: solo layout; tsc exit 0; t3561 17/17. 1 BAJA: ReviveConfirmation conserva sm:col-span-2 como hijo directo (crea columna implícita, ~24px). Veredicto: claude/veredicto-oracle-bloque-e-324c7d0-2026-12-10.md
+
+## 2026-12-11 oracle: T3638 Bloque F (362a759..c89c37d)
+- PASS con condiciones: 0 CRIT/ALTA, 2 MEDIA (código usa contratos DRAFT 0.1.2/1.15.5/1.8.1; .env local con EMAIL_DRIVER=resend), 3 BAJA, 3 INFO.
+- Gates etapa 1: tsc 0, vitest 30 archivos/433 OK, oracles CUMPLE, trazabilidad 023 CUMPLE. H-01, H-02, H-07, H-08, H-10, T-3 cubiertas sin regresión.
+- Veredicto: claude/veredicto-oracle-T3638-bloque-f-2026-12-11.md; sin [x] ni push.
+
+## 2026-12-11 oracle: revalidacion cierre Bloque F (2bb8019..1d722aa, 231bd77)
+- Gates etapa 1 OK (tsc, 19 specs 217 pasan, oracles, trazabilidad). 8 puntos de la orden de Neo cubiertos en codigo.
+- FAIL: A-1 ALTA workflow inyecta HMAC solo con Resend pero NODE_ENV=production exige ARGOS_INVITE_HMAC_SECRET (revision no arranca). M-1 MEDIA firmas APPROVED sin commit. Veredicto: claude/veredicto-oracle-cierre-bloque-f-2026-12-11.md
+
+## 2026-12-11 Revalidación A-1 (3bb3ac6)
+- A-1 resuelta: HMAC por latest_version, abort si no numérica, inyectado fuera del if de Resend; Resend opcional y junto; sin secretos; comentarios corregidos; coherente con invite-hmac-config.ts.
+- tsc OK; 21 specs/240 tests OK; traceability CUMPLE; verify-oracles FALLA: oráculo débil t3637 spec L17 (M-1 MEDIA).
+- Veredicto: claude/veredicto-oracle-A1-3bb3ac6-2026-12-11.md (FAIL por M-1).
+
+## 2026-12-11 oracle: Bloque G T3653..T3655 + b60c2b7 PASS
+- Gates etapa 1: tsc 0; vitest 15 archivos/237 OK (35 PG omitidos); oracles y trazabilidad 023 CUMPLE. PG real no ejecutado.
+- 0 CRIT/ALTA; 1 MEDIA documental (envoltorio {contacts} fuera de 0.1.1), 2 BAJA, 4 INFO. Excepcion h07 legitima.
+- Veredicto: claude/veredicto-oracle-bloque-g-2026-12-11.md
+
+## 2026-12-11 — Bloque G T3650..T3659 + T3656 (HEAD 4bb3e0e)
+- Gates etapa 1: tsc 0; vitest dirigido 15 archivos 195 passed/19 skipped (PG real); verify-oracles CUMPLE; traceability 023 CUMPLE.
+- Veredicto PASS con condiciones: 0 CRIT/ALTA, 2 MEDIA (contrato 0.2.0 con código DAILY-CAP/DRAFT residual y firmas sin commit; PG real no verificado), 3 BAJA, 5 INFO.
+- Acta: claude/veredicto-oracle-bloque-g-T3656-2026-12-11.md. Sin [x], sin push, sin cambios en src/tests.
+
+## 2026-12-11 oracle — revalidación R1/R2 (e42b7fe, fc4c5e7)
+- PASS: 0 CRIT/ALTA/MEDIA de código; CAS mata mutación; gates verdes. Acta: claude/veredicto-oracle-R1-R2-revalidacion-2026-12-11.md
+
+## 2026-12-11 — Revalidación corta S-R1-02 + Política §12 borrador (c0f3687, 6405690, cd4d88e)
+- PASS (0 CRIT/ALTA/MEDIA, 1 BAJA: aviso sin referencia a T3808; 2 INFO). Mutación (quitar deleteFailures) mata t3738 api; restaurado sin cambios. Gates tsc/vitest dirigido/oracles/traceability verdes. Acta: claude/veredicto-oracle-S-R1-02-politica-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3780 validación R3 (6a6e690, a77a609, 5e45760, 7af2234)
+- PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). Entrega tras commit con decorador withNotificationEmail/emitAfterResponse, orden de comprobaciones, reserva ON CONFLICT DO NOTHING, sin reintento, purga 45 d, GET sin escritura, PUT 422, correo mínimo sin datos del lector: conformes. Gates tsc/vitest dirigido 38+151/oracles/traceability 023 verdes. Falla preexistente ui-invitation-logs registrada fuera de R3. Acta: claude/veredicto-oracle-R3-T3780-2026-12-11.md. Sin [x], sin push.
