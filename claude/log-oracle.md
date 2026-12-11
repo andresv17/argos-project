@@ -1929,3 +1929,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Un solo carné (cardSlot + onIssued, issuedSlot retirado), QR-1 y D-H-01..04, PNG por fillRect/toDataURL/atob sin toBlob, sin PDF, M-01 con tope 10 s y reintento de foto, nombre maxLength 50 en contrato y validadores (sin ruta admin/pets), B-01..B-04 corregidos.
 - Condiciones: M-02 (QR obsoleto) y M-04 (READER) son decisiones de Neo.
 - Gates: tsc 0; vitest dirigido 13 archivos 153 verdes; oráculos 1236 CUMPLE; trazabilidad 023 CUMPLE. contracts/generated/archivos de Neo sin diff. Acta: claude/veredicto-oracle-T3677-bloque-h-587f247-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — M-02/M-04 aviso carné con tarjeta desactivada (e534b6e, 0971f0c)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 3 INFO). Aviso solo OWNER (BAJA-1) y dependiente de statusReason en ventana de retención (BAJA-2); cardOffNote no toca el PNG; contracts/generated sin diff; sin archivos de Neo en el commit; READER excluido documentado y coherente con el código.
+- Gates: tsc 0; vitest dirigido 4 archivos 60 verdes; oraculos 1236 CUMPLE; trazabilidad 023 CUMPLE. [x] T3670..T3677: Neo debe confirmar autoría.
+- Acta: claude/veredicto-oracle-M02-M04-e534b6e-2026-12-11.md. Sin [x], sin push.
