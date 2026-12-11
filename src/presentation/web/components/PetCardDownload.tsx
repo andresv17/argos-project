@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { avatarFocusOf, avatarVersionOf, isDeceased, type ComputedAge, type PetProfile } from '../view-model.ts';
 import { downloadBlobAs } from '../emergency-view.ts';
-import { buildPetCardModel, PET_CARD_TEXTS, petCardInputFromProfile } from '../pet-card-view.ts';
+import { buildPetCardModel, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardModel } from '../pet-card-view.ts';
 import { canSharePng, loadPetCardPhoto, renderPetCardPng, sharePetCard, type PetCardPhoto, type PetCardPng } from '../pet-card-render.ts';
 import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
@@ -30,6 +30,8 @@ export const PET_CARD_UI = {
   failed: 'No pudimos preparar la imagen del carné. Inténtalo de nuevo; si sigue fallando, recarga la página.',
   shared: 'Carné compartido.',
   cancelled: 'Cancelaste el envío. No se compartió nada.',
+  photoFailed: 'No pudimos cargar la foto de tu mascota. El carné se dibuja con su inicial. Reintenta para volver a pedir la foto antes de descargarlo.',
+  retryPhoto: 'Reintentar foto',
   shareFailed: 'No pudimos compartir el carné. Descárgalo y envíalo desde tu galería.',
   memorialNote: 'En memoria: el carné no incluye el código QR de emergencia.',
   downloaded: (fileName: string): string => `Listo: guardamos «${fileName}» en tu dispositivo.`,
@@ -41,28 +43,39 @@ export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profi
   const hasChip = typeof profile.microchipId === 'string' && profile.microchipId.trim() !== '';
   const [includeChip, setIncludeChip] = useState(false);
   const [includeBirth, setIncludeBirth] = useState(true);
-  const [photo, setPhoto] = useState<{ readonly key: string; readonly asset: PetCardPhoto | null } | null>(null);
-  const [png, setPng] = useState<PetCardPng | null>(null);
+  const [photo, setPhoto] = useState<{ readonly key: string; readonly asset: PetCardPhoto | null; readonly failed: boolean } | null>(null);
+  const [rendered, setRendered] = useState<{ readonly model: PetCardModel; readonly asset: PetCardPhoto | null; readonly result: PetCardPng } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [photoAttempt, setPhotoAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice>(null);
+  // Sin `key` por mascota (el carné es un único slot): al cambiar de mascota los interruptores vuelven a su valor por defecto (microchip apagado, D-H-04) y se limpia el aviso.
+  const [forPet, setForPet] = useState(profile.id);
+  if (forPet !== profile.id) {
+    setForPet(profile.id);
+    setIncludeChip(false);
+    setIncludeBirth(true);
+    setNotice(null);
+  }
+  const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false);
   const canShare = useMemo(() => canSharePng(), []);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const avatarVersion = avatarVersionOf(profile);
   const focus = avatarFocusOf(profile);
-  const photoKey = `${profile.id}:${avatarVersion ?? 'none'}`;
+  const photoKey = `${profile.id}:${avatarVersion ?? 'none'}:${photoAttempt}`;
   const deceased = isDeceased(profile);
 
   useEffect(() => {
     let alive = true;
-    void loadPetCardPhoto(profile.id, avatarVersion, focus).then((asset) => {
-      if (alive) setPhoto({ key: photoKey, asset });
+    void loadPetCardPhoto(profile.id, avatarVersion, focus).then((loaded) => {
+      if (alive) setPhoto({ key: photoKey, asset: loaded.kind === 'ok' ? loaded.photo : null, failed: loaded.kind === 'failed' });
     });
     return () => {
       alive = false;
     };
-    // `focus` es un objeto nuevo por render; la clave de la foto (mascota + versión) es la identidad real.
+    // `focus` es un objeto nuevo por render; la clave de la foto (mascota + versión + reintento) es la identidad real.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photoKey]);
 
@@ -71,22 +84,24 @@ export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profi
     [profile, age, includeChip, includeBirth, hasChip, qrSvg],
   );
   const photoReady = photo !== null && photo.key === photoKey;
+  const photoFailed = photoReady && photo.failed;
 
   useEffect(() => {
     if (!photoReady) return;
     let alive = true;
-    setPng(null);
     setFailed(false);
     void renderPetCardPng(model, { photo: photo.asset }).then((result) => {
       if (!alive) return;
       if (result === null) setFailed(true);
-      else setPng(result);
+      else setRendered({ model, asset: photo.asset, result });
     });
     return () => {
       alive = false;
     };
   }, [model, photo, photoReady, attempt]);
 
+  // B-03: el PNG solo vale para el modelo y la foto con que se pintó; tras regenerar el QR (o cambiar un interruptor) no se muestra ni se descarga el anterior.
+  const png = photoReady && rendered !== null && rendered.model === model && rendered.asset === photo.asset ? rendered.result : null;
   const preparing = !failed && png === null;
 
   const onDownload = (): void => {
@@ -95,8 +110,12 @@ export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profi
     setNotice({ kind: 'ok', text: PET_CARD_UI.downloaded(model.fileName) });
   };
   const onShare = async (): Promise<void> => {
-    if (png === null) return;
+    if (png === null || sharingRef.current) return; // B-01: un segundo toque mientras la hoja está abierta no vuelve a llamar a share
+    sharingRef.current = true;
+    setSharing(true);
     const outcome = await sharePetCard(png.blob, model.fileName, `${PET_CARD_TEXTS.kind}: ${model.name}`);
+    sharingRef.current = false;
+    setSharing(false);
     setNotice(outcome === 'shared' ? { kind: 'ok', text: PET_CARD_UI.shared } : outcome === 'cancelled' ? { kind: 'info', text: PET_CARD_UI.cancelled } : { kind: 'err', text: PET_CARD_UI.shareFailed });
   };
 
@@ -136,7 +155,7 @@ export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profi
               </Button>
             )}
             {canShare ? (
-              <Button variant="secondary" onClick={() => void onShare()} disabled={png === null}>
+              <Button variant="secondary" onClick={() => void onShare()} disabled={png === null || sharing}>
                 {PET_CARD_UI.share}
               </Button>
             ) : null}
@@ -159,6 +178,16 @@ export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profi
             <p role="alert" className="rounded-xl border border-red-700 bg-red-50 p-3 text-sm font-semibold text-red-900">
               {PET_CARD_UI.failed}
             </p>
+          ) : null}
+          {photoFailed ? (
+            <div role="status" className="grid gap-2 rounded-xl border border-amber-700 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+              <p>{PET_CARD_UI.photoFailed}</p>
+              <div>
+                <Button variant="secondary" onClick={() => setPhotoAttempt((n) => n + 1)}>
+                  {PET_CARD_UI.retryPhoto}
+                </Button>
+              </div>
+            </div>
           ) : null}
           {preparing && photoReady ? (
             <p role="status" className="text-sm text-slate-800">

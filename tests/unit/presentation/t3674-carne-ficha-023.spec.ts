@@ -58,14 +58,20 @@ describe('T3674 PetCardDownload (marcado inicial)', () => {
 
 describe('T3674 montaje y permisos (REQ-CAR23-005)', () => {
   const page = read('src/presentation/web/pages/PetsPage.tsx');
-  it('la ficha monta el carne fuera del modo consulta y sin el rol lector; el QR recien emitido lo recibe por issuedSlot', () => {
-    expect(page).toMatch(/consult === undefined && dashboard\.myRole !== 'READER'[\s\S]{0,260}cardSlot: <PetCardDownload/);
-    expect(page).toMatch(/issuedSlot=\{\(qrSvg\) => <PetCardDownload[^>]*qrSvg=\{qrSvg\}/);
-    expect(page).not.toMatch(/cardSlot[^\n]*qrSvg/);
+  it('[M-1] UN solo carne: la ficha lo monta (cardSlot) fuera del modo consulta y sin el rol lector, y recibe el QR recien emitido por onIssued', () => {
+    expect(page).toMatch(/const cardSlot =\s*dashboard !== null && consult === undefined && dashboard\.myRole !== 'READER' \? \(\s*<PetCardDownload[^>]*qrSvg=\{issuedQr !== null && issuedQr\.petId === dashboard\.profile\.id \? issuedQr\.qrSvg : null\}/);
+    expect(page).toMatch(/onIssued=\{\(qrSvg\) => setIssuedQr\(/);
+    expect(page.match(/<PetCardDownload/g)?.length).toBe(1);
+    expect(page).not.toContain('issuedSlot');
+    expect(page).not.toMatch(/<PetCardDownload[^>]*\bkey=/);
   });
-  it('PetDashboard pinta cardSlot bajo el hero y EmergencyCardPanel solo lo pinta con el codigo recien emitido', () => {
+  it('[M-1] PetDashboard pinta cardSlot bajo el hero y EmergencyCardPanel solo avisa con onIssued (sin segunda instancia del carne)', () => {
     expect(read('src/presentation/web/components/PetDashboard.tsx')).toMatch(/\{transferSlot\}\s*\{cardSlot\}/);
-    expect(read('src/presentation/web/components/EmergencyCard.tsx')).toMatch(/issued !== null && issuedSlot !== undefined \? issuedSlot\(issued\.result\.qrSvg\)/);
+    const panel = read('src/presentation/web/components/EmergencyCard.tsx');
+    expect(panel).not.toContain('issuedSlot');
+    expect(panel).not.toContain('PetCardDownload');
+    expect(panel).toMatch(/onIssuedRef\.current\?\.\(issuedSvg\)/);
+    expect(panel).toMatch(/\(\) => onIssuedRef\.current\?\.\(null\)/);
   });
   it('el servidor y los contratos no cambian: el carne es solo cliente (sin rutas ni token nuevos)', () => {
     const src = read('src/presentation/web/components/PetCardDownload.tsx') + read('src/presentation/web/pet-card-render.ts') + read('src/presentation/web/pet-card-view.ts');

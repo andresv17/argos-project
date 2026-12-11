@@ -71,18 +71,25 @@ export const PET_CARD_TEXTS = {
   noQrNote: 'El código QR se incluye al activar o regenerar la tarjeta de emergencia.',
 } as const;
 
+/** Días reales del mes (con año bisiesto): el 31 de febrero no es una fecha. */
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28;
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
 /** `YYYY-MM-DD` → «12 ago 2023»; `null` si no es una fecha de calendario. Sin `Date` (sin zonas horarias). */
-export function formatCardDate(iso: string): string | null {
+function formatCardDate(iso: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (m === null) return null;
   const month = Number(m[2]);
   const day = Number(m[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const year = Number(m[1]);
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
   return `${day} ${MONTHS[month - 1]} ${m[1]}`;
 }
 
 /** «3 años y 4 meses», «8 meses», «7 años»; «menos de un mes» si ambos son cero. */
-export function formatCardAge(age: { readonly years: number; readonly months: number }): string {
+function formatCardAge(age: { readonly years: number; readonly months: number }): string {
   const parts: string[] = [];
   if (age.years > 0) parts.push(`${age.years} ${age.years === 1 ? 'año' : 'años'}`);
   if (age.months > 0) parts.push(`${age.months} ${age.months === 1 ? 'mes' : 'meses'}`);
@@ -90,19 +97,19 @@ export function formatCardAge(age: { readonly years: number; readonly months: nu
 }
 
 /** Microchip de 15 dígitos agrupado de a 3; cualquier otro formato se muestra tal cual. */
-export function formatChip(chip: string): string {
+function formatChip(chip: string): string {
   const clean = chip.trim();
   return /^\d{15}$/.test(clean) ? (clean.match(/.{3}/g) ?? [clean]).join(' ') : clean;
 }
 
 /** Tramos del nombre (prototipo): hasta 14 caracteres grande, hasta 28 mediano, más largo pequeño; nunca se trunca. */
-export function nameFontPx(name: string): number {
+function nameFontPx(name: string): number {
   const length = [...name].length;
   return length > 28 ? 53 : length > 14 ? 67 : 89;
 }
 
 /** `carne-{nombre}.png`: minúsculas, sin tildes ni símbolos, máximo 40 caracteres del nombre. */
-export function cardFileName(name: string): string {
+function cardFileName(name: string): string {
   const slug = name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')

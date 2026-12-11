@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
 import { parseQrModules } from '../../../src/presentation/web/emergency-view.ts';
-import { buildPetCardModel, cardFileName, formatCardAge, formatCardDate, formatChip, nameFontPx, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardInput } from '../../../src/presentation/web/pet-card-view.ts';
+import { buildPetCardModel, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardInput } from '../../../src/presentation/web/pet-card-view.ts';
 
 const SVG = qrToSvg(encodeQr('https://argos.example/e/token-de-prueba'));
 const base: PetCardInput = {
@@ -27,7 +27,7 @@ describe('T3674 pet-card-view: filas e interruptores (REQ-CAR23-002)', () => {
     expect(buildPetCardModel({ ...base, includeMicrochip: true }).rows.find((r) => r.label === 'Microchip')?.value).toBe('985 112 004 558 213');
     expect(buildPetCardModel({ ...base, includeMicrochip: true, microchipId: '  ' }).rows.some((r) => r.label === 'Microchip')).toBe(false);
     expect(buildPetCardModel({ ...base, includeMicrochip: true, microchipId: null }).rows.some((r) => r.label === 'Microchip')).toBe(false);
-    expect(formatChip('ABC123')).toBe('ABC123');
+    expect(buildPetCardModel({ ...base, includeMicrochip: true, microchipId: 'ABC123' }).rows.find((r) => r.label === 'Microchip')?.value).toBe('ABC123');
   });
   it('fecha apagada: no hay fila «Nació»; fecha estimada se marca «aprox.»', () => {
     expect(buildPetCardModel({ ...base, includeBirthDate: false }).rows.some((r) => r.label === 'Nació')).toBe(false);
@@ -43,21 +43,33 @@ describe('T3674 pet-card-view: filas e interruptores (REQ-CAR23-002)', () => {
     expect(JSON.stringify(m)).not.toContain('—');
     expect(buildPetCardModel({ name: 'Pepa', speciesLabel: '', includeMicrochip: false, includeBirthDate: true }).subtitle).toBe('');
   });
-  it('formatos de edad y fecha', () => {
-    expect(formatCardAge({ years: 0, months: 8 })).toBe('8 meses');
-    expect(formatCardAge({ years: 7, months: 0 })).toBe('7 años');
-    expect(formatCardAge({ years: 1, months: 1 })).toBe('1 año y 1 mes');
-    expect(formatCardAge({ years: 0, months: 0 })).toBe('menos de un mes');
-    expect(formatCardDate('2025-10-03')).toBe('3 oct 2025');
-    expect(formatCardDate('2025-13-03')).toBeNull();
-    expect(formatCardDate('no-es-fecha')).toBeNull();
+  it('formatos de edad y fecha (por la API publica del modelo)', () => {
+    const value = (label: string, input: Partial<PetCardInput>): string | undefined => buildPetCardModel({ ...base, ...input }).rows.find((r) => r.label === label)?.value;
+    expect(value('Edad', { age: { years: 0, months: 8 } })).toBe('8 meses');
+    expect(value('Edad', { age: { years: 7, months: 0 } })).toBe('7 años');
+    expect(value('Edad', { age: { years: 1, months: 1 } })).toBe('1 año y 1 mes');
+    expect(value('Edad', { age: { years: 0, months: 0 } })).toBe('menos de un mes');
+    expect(value('Nació', { birthDate: '2025-10-03' })).toBe('3 oct 2025');
+    expect(value('Nació', { birthDate: '2025-13-03' })).toBeUndefined();
+    expect(value('Nació', { birthDate: 'no-es-fecha' })).toBeUndefined();
+  });
+  it('[B-04] fechas de calendario imposibles se rechazan; el 29 de febrero solo en bisiesto', () => {
+    const born = (birthDate: string): string | undefined => buildPetCardModel({ ...base, birthDate }).rows.find((r) => r.label === 'Nació')?.value;
+    expect(born('2023-02-31')).toBeUndefined();
+    expect(born('2023-02-29')).toBeUndefined();
+    expect(born('2023-04-31')).toBeUndefined();
+    expect(born('2024-02-29')).toBe('29 feb 2024');
+    expect(born('1900-02-29')).toBeUndefined();
+    expect(born('2000-02-29')).toBe('29 feb 2000');
+    expect(born('2023-12-31')).toBe('31 dic 2023');
   });
 });
 
 describe('T3674 pet-card-view: nombre largo y sin foto (EDGE-023-010)', () => {
   it('el nombre baja de tamano por tramos (14 y 28) y nunca se trunca', () => {
-    expect(nameFontPx('Luna')).toBeGreaterThan(nameFontPx('Sir Bartholomew'));
-    expect(nameFontPx('Sir Bartholomew')).toBeGreaterThan(nameFontPx('Sir Bartholomew Fernández de la Vega'));
+    const px = (name: string): number => buildPetCardModel({ ...base, name }).nameFontPx;
+    expect(px('Luna')).toBeGreaterThan(px('Sir Bartholomew'));
+    expect(px('Sir Bartholomew')).toBeGreaterThan(px('Sir Bartholomew Fernández de la Vega'));
     const long = 'Sir Bartholomew Fernández de la Vega';
     expect(buildPetCardModel({ ...base, name: long }).name).toBe(long);
   });
@@ -66,9 +78,10 @@ describe('T3674 pet-card-view: nombre largo y sin foto (EDGE-023-010)', () => {
     expect(buildPetCardModel({ ...base, name: 'émile' }).initial).toBe('É');
   });
   it('nombre de archivo saneado: sin tildes ni simbolos, maximo 40, y de reserva', () => {
-    expect(cardFileName('Ñoño & Cía.')).toBe('carne-nono-cia.png');
-    expect(cardFileName('!!!')).toBe('carne-mascota.png');
-    expect(cardFileName('a'.repeat(80))).toBe(`carne-${'a'.repeat(40)}.png`);
+    const file = (name: string): string => buildPetCardModel({ ...base, name }).fileName;
+    expect(file('Ñoño & Cía.')).toBe('carne-nono-cia.png');
+    expect(file('!!!')).toBe('carne-mascota.png');
+    expect(file('a'.repeat(80))).toBe(`carne-${'a'.repeat(40)}.png`);
   });
 });
 

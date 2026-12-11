@@ -6,21 +6,23 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
-import { drawPetCard, canSharePng, loadPetCardPhoto, renderPetCardPng, sharePetCard, wrapText } from '../../../src/presentation/web/pet-card-render.ts';
+import { drawPetCard, canSharePng, loadPetCardPhoto, PET_CARD_FONT_TIMEOUT_MS, PET_CARD_PHOTO_TIMEOUT_MS, renderPetCardPng, sharePetCard, wrapText } from '../../../src/presentation/web/pet-card-render.ts';
 import { buildPetCardModel, PET_CARD_HEIGHT, PET_CARD_WIDTH } from '../../../src/presentation/web/pet-card-view.ts';
 
 const SVG = qrToSvg(encodeQr('https://argos.example/e/token-de-prueba'));
 const input = { name: 'Luna', speciesLabel: 'Perro', breed: 'Criollo', sexLabel: 'Hembra', birthDate: '2023-08-12', age: { years: 3, months: 4 }, microchipId: '985112004558213', includeMicrochip: true, includeBirthDate: true } as const;
 
 interface Call { readonly fn: string; readonly args: readonly unknown[]; readonly fill: unknown }
-function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
+/** Medida sensible a la letra (0,62 em por caracter, como un titular ancho): el nombre baja de tamano de verdad. */
+const fontAware = (text: string, font: string): number => [...text].length * Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 0) * 0.62;
+function fakeCtx(measure: (text: string, font: string) => number = (text) => text.length * 22): { ctx: CanvasRenderingContext2D; calls: Call[] } {
   const calls: Call[] = [];
   const state: Record<string, unknown> = { fillStyle: '', font: '' };
   const record = (fn: string) => (...args: unknown[]): void => {
     calls.push({ fn, args, fill: state.fillStyle });
   };
   const target = {
-    measureText: (text: string) => ({ width: text.length * 22 }),
+    measureText: (text: string) => ({ width: measure(text, String(state.font)) }),
     ...Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'arcTo', 'closePath', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'drawImage'].map((n) => [n, record(n)])),
   };
   const ctx = new Proxy(target, { get: (t, k: string) => (k in t ? (t as Record<string, unknown>)[k] : state[k]), set: (_t, k: string, v) => { state[k] = v; return true; } }) as unknown as CanvasRenderingContext2D;
@@ -67,6 +69,32 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.join(' ')).toBe(name);
     expect(texts(calls).join('')).not.toContain('…');
+  });
+  it('[M-03] nombre en el limite del contrato (50) y mucho mas largo (170): el heroe no pasa de la foto y las filas no tocan el QR', () => {
+    const photoBottom = 15 * (PET_CARD_WIDTH / 100) + 5 * (PET_CARD_WIDTH / 100) + 30 * (PET_CARD_WIDTH / 100);
+    const U = PET_CARD_WIDTH / 100;
+    const qrTop = PET_CARD_HEIGHT - 5 * U - 3.4 * U - 3 * U - (24 * U + 6 * U);
+    for (const name of ['W'.repeat(50), `${'Wolfgang '.repeat(6)}Wolfgang`.slice(0, 50), 'Wolfgang Amadeus '.repeat(10).trim().slice(0, 170), 'W'.repeat(170)]) {
+      const model = buildPetCardModel({ ...input, name, breed: 'Perro de agua portugues de pelo largo y rizado muy muy largo', qrSvg: SVG });
+      const { ctx, calls } = fakeCtx(fontAware);
+      drawPetCard(ctx, model);
+      const yOf = (text: string): number[] => calls.filter((c) => c.fn === 'fillText' && c.args[0] === text).map((c) => Number(c.args[2]));
+      const nameLines = calls.filter((c) => c.fn === 'fillText' && c.args[1] === 5 * U + 30 * U + 4.5 * U && String(c.args[0]).trim() !== '' && name.includes(String(c.args[0])));
+      expect(nameLines.map((c) => String(c.args[0])).join('').replace(/\s/g, '')).toBe(name.replace(/\s/g, ''));
+      expect(Math.max(...nameLines.map((c) => Number(c.args[2])))).toBeLessThanOrEqual(photoBottom);
+      const rowTexts = model.rows.flatMap((r) => [r.label.toUpperCase(), r.value]);
+      const lowest = Math.max(...rowTexts.flatMap((t) => yOf(t)));
+      expect(lowest).toBeLessThan(qrTop);
+    }
+  });
+  it('[M-03] nombre corto conserva su tamano de tramo (sin encogerse de mas)', () => {
+    const model = buildPetCardModel({ ...input, name: 'Luna' });
+    const { ctx, calls } = fakeCtx(fontAware);
+    const fonts: string[] = [];
+    const spy = new Proxy(ctx, { set: (t, k, v) => { if (k === 'font') fonts.push(String(v)); return Reflect.set(t, k, v); } });
+    drawPetCard(spy, model);
+    expect(fonts).toContain(`800 ${model.nameFontPx}px "Tipi Display", Inter, sans-serif`);
+    expect(texts(calls)).toContain('Luna');
   });
   it('palabra mas ancha que la caja se corta por letras sin perder ninguna', () => {
     const { ctx } = fakeCtx();
@@ -118,16 +146,45 @@ describe('T3674 renderPetCardPng, foto y compartir', () => {
     stubDocument({ getContext: () => { throw new Error('boom'); } });
     expect(await renderPetCardPng(buildPetCardModel(input))).toBeNull();
   });
-  it('foto: sin version o con fallo de red/404 cae a null (inicial)', async () => {
-    expect(await loadPetCardPhoto('p1', null, null)).toBeNull();
+  it('foto: «sin avatar» (none) se distingue de «fallo de red o descarga» (failed, M-01)', async () => {
+    expect(await loadPetCardPhoto('p1', null, null)).toEqual({ kind: 'none' });
     vi.stubGlobal('createImageBitmap', async () => ({ width: 10, height: 20 }));
     const notFound = vi.fn(async () => new Response(null, { status: 404 }));
-    expect(await loadPetCardPhoto('p1', 3, null, notFound as unknown as typeof fetch)).toBeNull();
-    expect(notFound).toHaveBeenCalledWith('/api/pets/p1/avatar?v=3', { credentials: 'same-origin' });
+    expect(await loadPetCardPhoto('p1', 3, null, notFound as unknown as typeof fetch)).toEqual({ kind: 'failed' });
+    expect(notFound).toHaveBeenCalledWith('/api/pets/p1/avatar?v=3', expect.objectContaining({ credentials: 'same-origin', signal: expect.any(AbortSignal) }));
     const boom = vi.fn(async () => { throw new Error('red'); });
-    expect(await loadPetCardPhoto('p1', 3, null, boom as unknown as typeof fetch)).toBeNull();
+    expect(await loadPetCardPhoto('p1', 3, null, boom as unknown as typeof fetch)).toEqual({ kind: 'failed' });
     const ok = vi.fn(async () => new Response(new Blob(['x']), { status: 200 }));
-    expect(await loadPetCardPhoto('p1', 3, { x: 1, y: 2 }, ok as unknown as typeof fetch)).toMatchObject({ width: 10, height: 20, focus: { x: 1, y: 2 } });
+    expect(await loadPetCardPhoto('p1', 3, { x: 1, y: 2 }, ok as unknown as typeof fetch)).toMatchObject({ kind: 'ok', photo: { width: 10, height: 20, focus: { x: 1, y: 2 } } });
+  });
+  it('foto: una red colgada se corta por tiempo limite y cada llamada vuelve a pedir la foto (M-01)', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal('createImageBitmap', async () => ({ width: 10, height: 20 }));
+      const hang = vi.fn((_path: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => { init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))); }));
+      const pending = loadPetCardPhoto('p1', 3, null, hang as unknown as typeof fetch);
+      await vi.advanceTimersByTimeAsync(PET_CARD_PHOTO_TIMEOUT_MS + 1);
+      expect(await pending).toEqual({ kind: 'failed' });
+      const again = loadPetCardPhoto('p1', 3, null, hang as unknown as typeof fetch);
+      await vi.advanceTimersByTimeAsync(PET_CARD_PHOTO_TIMEOUT_MS + 1);
+      expect(await again).toEqual({ kind: 'failed' });
+      expect(hang).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('fuentes: fonts.load que nunca resuelve no cuelga el PNG (B-02)', async () => {
+    vi.useFakeTimers();
+    try {
+      const { ctx } = fakeCtx();
+      const canvas = { width: 0, height: 0, getContext: () => ctx, toDataURL: () => `data:image/png;base64,${PNG_B64}` };
+      vi.stubGlobal('document', { createElement: () => canvas, fonts: { load: () => new Promise(() => undefined) } });
+      const pending = renderPetCardPng(buildPetCardModel(input));
+      await vi.advanceTimersByTimeAsync(PET_CARD_FONT_TIMEOUT_MS + 1);
+      expect((await pending)?.blob.type).toBe('image/png');
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('Web Share: oculto sin share o canShare; compartir distingue exito, cancelacion y fallo', async () => {
     expect(canSharePng(undefined)).toBe(false);

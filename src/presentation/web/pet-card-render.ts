@@ -7,6 +7,7 @@
  * @implements REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010
  */
 import { coverSource, type AvatarFocusValue } from './avatar-framing.ts';
+import { pngDataUrlToBlob } from './emergency-view.ts';
 import { PET_CARD_HEIGHT, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
@@ -20,6 +21,11 @@ const DISPLAY = '"Tipi Display", Inter, sans-serif';
 const BODY = 'Inter, ui-sans-serif, system-ui, sans-serif';
 /** 1 % del ancho (equivale a 1 cqw del prototipo). */
 const U = PET_CARD_WIDTH / 100;
+/** Letra mínima del nombre en el PNG (px). */
+const NAME_MIN_PX = 20;
+/** Tiempos límite (ms): ninguna espera del carné puede quedar colgada. */
+export const PET_CARD_FONT_TIMEOUT_MS = 3000;
+export const PET_CARD_PHOTO_TIMEOUT_MS = 10000;
 
 /** Símbolo Tipi (viewBox 120): tipi con huella y dos varas; `Path2D` interpreta el trazado SVG. */
 const SYMBOL_FILL =
@@ -159,21 +165,33 @@ export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, 
 
   const textX = photoX + photoSize + 4.5 * U;
   const textW = W - pad - textX;
+  // Subtítulo (especie · raza) primero: su altura se descuenta del bloque del nombre para que el héroe nunca crezca más que la foto.
+  const subLead = 4.2 * U * 1.3;
+  ctx.font = `600 ${4.2 * U}px ${BODY}`;
+  const subtitleLines = model.subtitle === '' ? [] : wrapText(ctx, model.subtitle, textW);
+  // El nombre baja de letra (paso de 2 px, mínimo NAME_MIN_PX) hasta caber entre el borde superior de la foto y su borde inferior; así las filas y el QR no se solapan (M-03; el contrato limita el nombre a 50).
+  const nameBudget = photoSize - 1.5 * U - subtitleLines.length * subLead;
+  let namePx = model.nameFontPx;
+  let nameLines: string[];
+  for (;;) {
+    ctx.font = `800 ${namePx}px ${DISPLAY}`;
+    nameLines = wrapText(ctx, model.name, textW);
+    if (nameLines.length * namePx * 1.1 <= nameBudget || namePx - 2 < NAME_MIN_PX) break;
+    namePx -= 2;
+  }
   let y = photoY;
   ctx.fillStyle = FOREST;
-  ctx.font = `800 ${model.nameFontPx}px ${DISPLAY}`;
-  const nameLines = wrapText(ctx, model.name, textW);
-  const nameLead = model.nameFontPx * 1.1;
+  const nameLead = namePx * 1.1;
   for (const line of nameLines) {
     y += nameLead;
-    ctx.fillText(line, textX, y - model.nameFontPx * 0.15);
+    ctx.fillText(line, textX, y - namePx * 0.15);
   }
   y += 1.5 * U;
-  if (model.subtitle !== '') {
+  if (subtitleLines.length > 0) {
     ctx.fillStyle = INK;
     ctx.font = `600 ${4.2 * U}px ${BODY}`;
-    for (const line of wrapText(ctx, model.subtitle, textW)) {
-      y += 4.2 * U * 1.3;
+    for (const line of subtitleLines) {
+      y += subLead;
       ctx.fillText(line, textX, y - 4.2 * U * 0.2);
     }
   }
@@ -243,28 +261,18 @@ export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, 
   }
 }
 
-/** Espera las tipografías de la marca antes de pintar (sin esto la primera descarga sale con la fuente de reserva). Un fallo no impide el carné. */
-async function loadBrandFonts(): Promise<void> {
+/** Espera las tipografías de la marca antes de pintar (sin esto la primera descarga sale con la fuente de reserva). Un fallo o una espera más larga que `timeoutMs` no impide el carné: se pinta con la de reserva. */
+async function loadBrandFonts(timeoutMs = PET_CARD_FONT_TIMEOUT_MS): Promise<void> {
   const fonts = typeof document === 'undefined' ? undefined : document.fonts;
   if (fonts === undefined || typeof fonts.load !== 'function') return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.all([fonts.load('800 48px "Tipi Display"'), fonts.load('400 24px Inter'), fonts.load('600 24px Inter')]);
+    const loading = Promise.all([fonts.load('800 48px "Tipi Display"'), fonts.load('400 24px Inter'), fonts.load('600 24px Inter')]);
+    await Promise.race([loading, new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
   } catch {
     /* se pinta con la fuente de reserva */
-  }
-}
-
-/** Decodifica `dataUrl` PNG a bytes (síncrono; mismo camino que el QR). */
-function dataUrlToBytes(dataUrl: string): Uint8Array | null {
-  const prefix = 'data:image/png;base64,';
-  if (!dataUrl.startsWith(prefix)) return null;
-  try {
-    const bin = atob(dataUrl.slice(prefix.length));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-    return bytes;
-  } catch {
-    return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
@@ -285,24 +293,37 @@ export async function renderPetCardPng(model: PetCardModel, assets: PetCardAsset
     if (ctx === null) return null;
     drawPetCard(ctx, model, assets);
     const dataUrl = canvas.toDataURL('image/png');
-    const bytes = dataUrlToBytes(dataUrl);
-    return bytes === null ? null : { blob: new Blob([bytes as BlobPart], { type: 'image/png' }), dataUrl };
+    const blob = pngDataUrlToBlob(dataUrl);
+    return blob === null ? null : { blob, dataUrl };
   } catch {
     return null;
   }
 }
 
-/** Carga la foto de la mascota por el proxy autenticado de la misma origen; cualquier fallo devuelve `null` (se pinta la inicial). */
-export async function loadPetCardPhoto(petId: string, avatarVersion: number | null, focus: AvatarFocusValue | null, fetcher: typeof fetch = fetch): Promise<PetCardPhoto | null> {
+/** Resultado de pedir la foto: sin avatar (se pinta la inicial a propósito), cargada, o fallo de red/descarga/decodificación (la UI avisa y deja reintentar). */
+export type PetCardPhotoResult = { readonly kind: 'none' } | { readonly kind: 'ok'; readonly photo: PetCardPhoto } | { readonly kind: 'failed' };
+
+/** Carga la foto por el proxy autenticado de la misma origen, con tiempo límite. Sin avatar (o sin `createImageBitmap`) = `none`; cualquier fallo de red, estado no 2xx, tiempo agotado o imagen ilegible = `failed`. Nunca lanza. */
+export async function loadPetCardPhoto(
+  petId: string,
+  avatarVersion: number | null,
+  focus: AvatarFocusValue | null,
+  fetcher: typeof fetch = fetch,
+  timeoutMs = PET_CARD_PHOTO_TIMEOUT_MS,
+): Promise<PetCardPhotoResult> {
   const path = avatarImagePath(petId, avatarVersion);
-  if (path === null || typeof createImageBitmap !== 'function') return null;
+  if (path === null || typeof createImageBitmap !== 'function') return { kind: 'none' };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetcher(path, { credentials: 'same-origin' });
-    if (!response.ok) return null;
+    const response = await fetcher(path, { credentials: 'same-origin', signal: controller.signal });
+    if (!response.ok) return { kind: 'failed' };
     const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: 'from-image' });
-    return { bitmap, width: bitmap.width, height: bitmap.height, focus };
+    return { kind: 'ok', photo: { bitmap, width: bitmap.width, height: bitmap.height, focus } };
   } catch {
-    return null;
+    return { kind: 'failed' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

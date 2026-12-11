@@ -6,7 +6,7 @@
  *
  * @implements REQ-QR15-003, INV-QR15-001, INV-QR15-002, REQ-QR12-003, REQ-QR12-005, REQ-QR12-006, REQ-QR12-009, REQ-QR12-010, INV-QR12-003
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button } from './Field.tsx';
 import {
@@ -224,7 +224,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
 }
 
 /** Contenedor con estado: pide el estado, envía las acciones y conserva el token solo en memoria mientras se muestra. */
-export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api, issuedSlot }: { readonly petId: string; readonly petName: string; readonly hasPhone: boolean; readonly onChanged?: () => void; readonly api?: EmergencyApi; /** 023 (T3673, QR-1): bloque extra que recibe el SVG del QR solo mientras se muestra el código recién emitido (el carné digital con QR). */ readonly issuedSlot?: (qrSvg: string) => ReactNode }): JSX.Element {
+export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api, onIssued }: { readonly petId: string; readonly petName: string; readonly hasPhone: boolean; readonly onChanged?: () => void; readonly api?: EmergencyApi; /** 023 (T3673, QR-1): avisa al montador con el SVG del QR solo mientras se muestra el código recién emitido (activar o regenerar) y con `null` al descartarlo o desmontar; el carné digital único lo incluye mientras tanto. */ readonly onIssued?: (qrSvg: string | null) => void }): JSX.Element {
   const client = useMemo(() => api ?? createEmergencyApi(), [api]);
   const [status, setStatus] = useState<EmergencyCardOwnerView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -250,6 +250,14 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api, i
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const onIssuedRef = useRef(onIssued);
+  onIssuedRef.current = onIssued;
+  const issuedSvg = issued === null ? null : issued.result.qrSvg;
+  useEffect(() => {
+    onIssuedRef.current?.(issuedSvg);
+  }, [issuedSvg]);
+  useEffect(() => () => onIssuedRef.current?.(null), []);
 
   const clearIssued = useCallback(() => {
     setQrSrc(null);
@@ -364,7 +372,6 @@ export function EmergencyCardPanel({ petId, petName, hasPhone, onChanged, api, i
           })
         }
       />
-      {issued !== null && issuedSlot !== undefined ? issuedSlot(issued.result.qrSvg) : null}
       {qrSrc !== null ? <EmergencyPrintPortal petName={petName} qrSrc={qrSrc} /> : null}
     </>
   );
