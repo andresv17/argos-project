@@ -5,11 +5,11 @@ info:
   version: 0.1.0
   description: >
     Contrato NUEVO. Foto opcional asociada a una accion de cuidado ya registrada, para cuidador con cuenta (cookie) o con enlace temporal (token en el cuerpo multipart, nunca en la ruta, patron de 015). El cliente reduce la imagen a 2 MiB como maximo y el servidor valida y sanea (sin EXIF/GPS, sin recomprimir pixeles ni libreria de imagenes: NFR-023-003). Tope 2 MiB, 1 foto por accion, opcional, gratis con cuota diaria de 10 fotos por cuenta o enlace y dia. Retencion (D23-12): hasta que termine o se revoque el acceso de cuidador (enlace temporal o acceso de cuenta a esa mascota), o 90 dias, lo que ocurra primero, con purga de fila y objeto. URL firmada de lectura de vida corta. No toca ningun contrato APPROVED: la marca de foto en el historial se resuelve con un listado propio de este contrato (GET /pets/{petId}/care-photos) y la miniatura se muestra a 80 px en el cliente.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3692"
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-09; ajustado 2026-12-11 por B1..B4 de Neo en T3692: cliente reduce y servidor valida y sanea; regla de fin para cuenta; cuota 10/dia; listado de fotos en lugar de hasPhoto; multipart acotado; ventana de adjuntar y orden registro->foto). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
