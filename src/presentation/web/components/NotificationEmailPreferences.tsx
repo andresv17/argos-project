@@ -7,6 +7,7 @@
  * @implements REQ-INV23-018, EDGE-023-026
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createEmailListsApi, type EmailListsApi } from '../email-lists-api.ts';
 import { createNotificationEmailPreferencesApi, type EmailStatus, type EmailTopic, type NotificationEmailPreferences, type NotificationEmailPreferencesApi } from '../notifications-api.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -25,7 +26,19 @@ export const EMAIL_TOPIC_ROWS: ReadonlyArray<{ readonly topic: EmailTopic; reado
   { topic: 'CAREGIVER', label: 'Cuidadores', coverage: 'Rutinas de cuidado atrasadas y enlaces de cuidador por vencer.', defaultOn: false },
 ];
 
+/** Lista «Novedades de Tipi» (023 R4, T3764; prototipo aprobado `claude/prototipos-023-r4/preferencias-novedades.html`): lista aparte de los avisos, apagada por defecto, un solo interruptor con guardado inmediato. */
+export const NOVEDADES_LABEL = 'Novedades de Tipi';
+export const NOVEDADES_COVERAGE = 'Mejoras y novedades de la app. Es una lista aparte de tus avisos: no es un aviso de tu mascota. Sin activar, no te escribimos.';
+export const LIST_GROUP_TITLE = 'Lista de correo';
+export const NOTICE_GROUP_TITLE = 'Avisos por correo';
+
 export type TopicState = 'idle' | 'saving' | 'saved' | 'error';
+
+/** Estado de la lista Novedades en la vista (`null` = no se conoce). */
+export interface NovedadesView {
+  readonly on: boolean;
+  readonly state: TopicState;
+}
 
 const labelOf = (topic: EmailTopic): string => EMAIL_TOPIC_ROWS.find((row) => row.topic === topic)?.label ?? '';
 
@@ -42,6 +55,8 @@ const CARD = 'grid scroll-mt-6 gap-4 rounded-panel border border-white/80 bg-whi
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const SWITCH_BASE = `inline-flex min-h-12 min-w-[5.5rem] items-center gap-2 rounded-full border-2 px-1 py-1 text-sm font-bold ${FOCUS_RING}`;
 
+const switchClass = (on: boolean, blocked: boolean): string => `${SWITCH_BASE} ${blocked ? 'cursor-not-allowed border-slate-400 bg-slate-100 text-slate-600' : on ? 'flex-row-reverse border-primary bg-meadow text-slate-900' : 'border-slate-600 bg-white text-slate-800'}`;
+
 export interface NotificationEmailPreferencesViewProps {
   /** `null` = todavía no se conocen (cargando o `GET` fallido): no se pinta ningún interruptor ni se supone «activo». */
   readonly preferences: NotificationEmailPreferences | null;
@@ -50,6 +65,10 @@ export interface NotificationEmailPreferencesViewProps {
   readonly failedTopic: EmailTopic | null;
   readonly onToggle: (topic: EmailTopic, next: boolean) => void;
   readonly onRetry: () => void;
+  /** Lista Novedades (R4); ausente = no se pinta el grupo «Lista de correo». */
+  readonly novedades?: NovedadesView | null;
+  readonly failedList?: boolean;
+  readonly onToggleList?: (next: boolean) => void;
 }
 
 function StatusNotice({ status }: { readonly status: EmailStatus }): JSX.Element | null {
@@ -67,7 +86,7 @@ function StatusNotice({ status }: { readonly status: EmailStatus }): JSX.Element
 }
 
 /** Presentación pura (render estático en las pruebas). */
-export function NotificationEmailPreferencesView({ preferences, loadFailed, states, failedTopic, onToggle, onRetry }: NotificationEmailPreferencesViewProps): JSX.Element {
+export function NotificationEmailPreferencesView({ preferences, loadFailed, states, failedTopic, onToggle, onRetry, novedades = null, failedList = false, onToggleList }: NotificationEmailPreferencesViewProps): JSX.Element {
   const loading = preferences === null && !loadFailed;
   const blocked = preferences !== null && preferences.emailStatus !== 'VERIFIED';
   return (
@@ -91,6 +110,32 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
           No pudimos guardar «{labelOf(failedTopic)}». Se mantiene como estaba.
         </p>
       )}
+      {failedList ? (
+        <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
+          No pudimos guardar «{NOVEDADES_LABEL}». Se mantiene como estaba.
+        </p>
+      ) : null}
+      {preferences === null || novedades === null ? null : (
+        <>
+          <h3 id="email-list-group" className="text-base font-bold text-slate-900">{LIST_GROUP_TITLE}</h3>
+          <ul aria-labelledby="email-list-group" className="m-0 grid list-none gap-0 p-0">
+            <li className="flex min-w-0 items-start justify-between gap-3 py-2">
+              <div className="min-w-0 flex-1">
+                <span id="email-NOVEDADES-l" className="block text-base font-bold text-slate-900">{NOVEDADES_LABEL}</span>
+                <span id="email-NOVEDADES-d" className="mt-1 block text-sm text-slate-700">{NOVEDADES_COVERAGE}</span>
+                <span id="email-NOVEDADES-st" role="status" className={`mt-1.5 block min-h-5 text-xs font-semibold ${novedades.state === 'error' ? 'text-red-800' : 'text-emerald-900'}`}>
+                  {novedades.state === 'saving' ? 'Guardando…' : novedades.state === 'saved' ? '✓ Guardado' : novedades.state === 'error' ? '⚠ No se guardó. Reintenta.' : ''}
+                </span>
+              </div>
+              <button type="button" role="switch" aria-checked={novedades.on} aria-labelledby="email-NOVEDADES-l" aria-describedby="email-NOVEDADES-d email-NOVEDADES-st" disabled={blocked} onClick={() => onToggleList?.(!novedades.on)} className={switchClass(novedades.on, blocked)}>
+                <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full text-white ${blocked ? 'bg-slate-500' : novedades.on ? 'bg-primary' : 'bg-slate-600'}`}>{novedades.on ? '✓' : '✕'}</span>
+                <span className="px-1">{novedades.on ? 'Sí' : 'No'}</span>
+              </button>
+            </li>
+          </ul>
+          <h3 id="email-notice-group" className="text-base font-bold text-slate-900">{NOTICE_GROUP_TITLE}</h3>
+        </>
+      )}
       {preferences === null ? null : (
         <ul className="m-0 grid list-none gap-0 p-0">
           {EMAIL_TOPIC_ROWS.map(({ topic, label, coverage, defaultOn }) => {
@@ -113,7 +158,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
                   aria-describedby={`email-${topic}-d email-${topic}-st`}
                   disabled={blocked}
                   onClick={() => onToggle(topic, !on)}
-                  className={`${SWITCH_BASE} ${blocked ? 'cursor-not-allowed border-slate-400 bg-slate-100 text-slate-600' : on ? 'flex-row-reverse border-primary bg-meadow text-slate-900' : 'border-slate-600 bg-white text-slate-800'}`}
+                  className={switchClass(on, blocked)}
                 >
                   <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full text-white ${blocked ? 'bg-slate-500' : on ? 'bg-primary' : 'bg-slate-600'}`}>{on ? '✓' : '✕'}</span>
                   <span className="px-1">{on ? 'Sí' : 'No'}</span>
@@ -129,8 +174,12 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
 }
 
 /** Contenedor: carga con `GET` y guarda por tema con una sola petición por cambio; un fallo revierte al último estado confirmado. */
-export function NotificationEmailPreferencesSection({ api: apiProp }: { readonly api?: NotificationEmailPreferencesApi }): JSX.Element {
+export function NotificationEmailPreferencesSection({ api: apiProp, listsApi: listsApiProp }: { readonly api?: NotificationEmailPreferencesApi; readonly listsApi?: EmailListsApi }): JSX.Element {
   const api = useMemo(() => apiProp ?? createNotificationEmailPreferencesApi(), [apiProp]);
+  const listsApi = useMemo(() => listsApiProp ?? createEmailListsApi(), [listsApiProp]);
+  const [novedades, setNovedades] = useState<NovedadesView | null>(null);
+  const [failedList, setFailedList] = useState(false);
+  const confirmedList = useRef<boolean | null>(null);
   const [shown, setShown] = useState<NotificationEmailPreferences | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [states, setStates] = useState<Partial<Record<EmailTopic, TopicState>>>({});
@@ -141,15 +190,17 @@ export function NotificationEmailPreferencesSection({ api: apiProp }: { readonly
   const load = useCallback(async (): Promise<void> => {
     setLoadFailed(false);
     try {
-      const got = await api.get();
+      const [got, lists] = await Promise.all([api.get(), listsApi.getSubscriptions()]);
       if (!alive.current) return;
       confirmed.current = got;
+      confirmedList.current = lists.lists.NOVEDADES;
       setShown(got);
+      setNovedades({ on: lists.lists.NOVEDADES, state: 'idle' });
     } catch {
       if (!alive.current) return;
       setLoadFailed(true);
     }
-  }, [api]);
+  }, [api, listsApi]);
 
   useEffect(() => {
     alive.current = true;
@@ -174,5 +225,25 @@ export function NotificationEmailPreferencesSection({ api: apiProp }: { readonly
     });
   };
 
-  return <NotificationEmailPreferencesView preferences={shown} loadFailed={loadFailed} states={states} failedTopic={failedTopic} onToggle={onToggle} onRetry={() => void load()} />;
+  const onToggleList = (next: boolean): void => {
+    const base = confirmed.current;
+    const was = confirmedList.current;
+    if (base === null || was === null || base.emailStatus !== 'VERIFIED') return;
+    setFailedList(false);
+    setNovedades({ on: next, state: 'saving' });
+    listsApi.putSubscriptions(next).then(
+      (saved) => {
+        if (!alive.current) return;
+        confirmedList.current = saved.lists.NOVEDADES;
+        setNovedades({ on: saved.lists.NOVEDADES, state: 'saved' });
+      },
+      () => {
+        if (!alive.current) return;
+        setNovedades({ on: was, state: 'error' });
+        setFailedList(true);
+      },
+    );
+  };
+
+  return <NotificationEmailPreferencesView preferences={shown} loadFailed={loadFailed} states={states} failedTopic={failedTopic} onToggle={onToggle} onRetry={() => void load()} novedades={novedades} failedList={failedList} onToggleList={onToggleList} />;
 }

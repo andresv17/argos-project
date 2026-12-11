@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { VerifyEmailPage } from './pages/VerifyEmailPage.tsx';
 import { PasswordResetPage } from './pages/PasswordResetPage.tsx';
+import { UnsubscribePage } from './pages/UnsubscribePage.tsx';
 import { matchPath, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
@@ -64,6 +65,7 @@ export function AppRoutes(): JSX.Element {
       <Route path="/register" element={<Guard><RegisterPage /></Guard>} />
       <Route path="/verificar-correo" element={<VerifyEmailPage />} />
       <Route path="/restablecer-clave" element={<PasswordResetPage />} />
+      <Route path="/baja-correo" element={<UnsubscribePage />} />
       <Route path={TEMPORARY_PASSWORD_ROUTE} element={<Guard><ChangeTemporaryPasswordPage /></Guard>} />
       <Route path="/elige-usuario" element={<Guard><ChooseUsernamePage /></Guard>} />
       <Route path={ACCOUNT_STATUS_ROUTE.PENDING} element={<Guard><AccountStatusPage status="PENDING" /></Guard>} />

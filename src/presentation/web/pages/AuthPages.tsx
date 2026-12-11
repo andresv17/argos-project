@@ -302,6 +302,10 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
   );
 }
 
+/** Casilla de Novedades del registro (023 R4, T3764; prototipo aprobado `registro-novedades.html`): texto exacto de REQ-INV23-021; separada de los Terminos y de la Politica; no condiciona el registro. */
+export const NEWSLETTER_CHECKBOX_LABEL = 'Quiero recibir las novedades de Tipi';
+export const NEWSLETTER_CHECKBOX_HINT = 'Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.';
+
 /** Leyenda de campos obligatorios (Neo, 022): explica el asterisco «*» de las etiquetas. */
 export const REQUIRED_LEGEND = 'Los campos marcados con * son obligatorios.';
 export function RequiredLegend(): JSX.Element {
@@ -367,6 +371,8 @@ export function RegisterPage(): JSX.Element {
   const [terms, setTerms] = useState(false);
   // 022 (E1, D22-19): casilla única de IA; opcional y nunca premarcada.
   const [ai, setAi] = useState(false);
+  // 023 F R4 (T3764, auth-registration 0.6.0): casilla de Novedades; opcional, NUNCA premarcada; solo viaja `newsletterOptIn: true` cuando se marca.
+  const [newsletter, setNewsletter] = useState(false);
   // 023 F (T3631, REQ-INV23-006): `/register?invite=<token>`. El token se lee una vez, pasa al fragmento y vive solo en memoria; el correo NO se precarga (la persona lo escribe y el servidor valida contra el hash).
   const location = useLocation();
   const invitesApi = useMemo(() => createEmailInvitationsApi(), []);
@@ -399,7 +405,7 @@ export function RegisterPage(): JSX.Element {
     send: async (body) => {
       const withInvite = invite.state === 'valid' && inviteToken !== null ? { inviteToken } : {};
       try {
-        const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai), ...withInvite } as unknown as Schemas['RegisterUserInput']);
+        const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai), ...(newsletter ? { newsletterOptIn: true } : {}), ...withInvite } as unknown as Schemas['RegisterUserInput']);
         navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
       } catch (cause) {
         // 404 uniforme: enlace inservible o correo distinto del invitado (no se distingue cual); el usuario puede corregir el correo o seguir sin invitacion.
@@ -461,6 +467,7 @@ export function RegisterPage(): JSX.Element {
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
         <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
+        <CheckboxField id="register-newsletterOptIn" label={NEWSLETTER_CHECKBOX_LABEL} name="newsletterOptIn" checked={newsletter} onChange={(_name, checked) => setNewsletter(checked)} errors={{}} hint={NEWSLETTER_CHECKBOX_HINT} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme
