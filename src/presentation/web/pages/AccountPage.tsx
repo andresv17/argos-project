@@ -28,6 +28,7 @@ import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { EmailInvitationsSection } from '../components/EmailInvitations.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
+import { NotificationEmailPreferencesSection } from '../components/NotificationEmailPreferences.tsx';
 import { AiConsentProfile } from '../components/AiConsentProfile.tsx';
 import { ApiProblem, CSRF_PARAMS, catalogProblem, createAccountApi, problemMessage, unwrap } from '../api.ts';
 import { DeletionApiError, createAccountDeletionApi, deletionFeedback, type AffectedHousehold, type DeletionFeedback } from '../account-deletion-google.ts';
@@ -676,6 +677,7 @@ export function AccountPage(): JSX.Element {
     preferencias: (
       <>
         <NotificationPreferences onSettled={onNotificationsSettled} />
+        <NotificationEmailPreferencesSection />
         <AiConsentProfile />
       </>
     ),

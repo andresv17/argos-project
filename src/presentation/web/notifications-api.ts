@@ -147,3 +147,26 @@ export function createNotificationsApi(fetchImpl: typeof fetch = (...args) => fe
     markAllRead: () => sendJson<{ readonly marked: number }>(fetchImpl, 'POST', '/api/notifications/read-all'),
   };
 }
+
+/** Temas del canal de correo (023 R3; `notification-email-preferences` 0.1.0). `ACTIVITY` no existe aquí (Cero Dead UI). */
+export type EmailTopic = 'QR_CONTACT_LEFT' | 'QR_SCANNED' | 'ACTION_REQUIRED' | 'HEALTH_REMINDERS' | 'CAREGIVER';
+export type EmailStatus = 'VERIFIED' | 'UNVERIFIED' | 'NO_PRIMARY_EMAIL';
+export interface NotificationEmailPreferences {
+  readonly emailStatus: EmailStatus;
+  readonly topics: Readonly<Record<EmailTopic, boolean>>;
+}
+export interface NotificationEmailPreferencesApi {
+  get(): Promise<NotificationEmailPreferences>;
+  /** `PUT` parcial e idempotente: solo se envían los temas que cambian. */
+  put(topics: Readonly<Partial<Record<EmailTopic, boolean>>>): Promise<NotificationEmailPreferences>;
+}
+
+const EMAIL_PREFERENCES_PATH = '/api/notifications/email-preferences';
+
+/** Cliente de «Preferencias de correo» (023 R3, T3754). Sin almacenamiento del navegador; nunca recibe ni muestra correos. */
+export function createNotificationEmailPreferencesApi(fetchImpl: typeof fetch = (...args) => fetch(...args)): NotificationEmailPreferencesApi {
+  return {
+    get: () => sendJson<NotificationEmailPreferences>(fetchImpl, 'GET', EMAIL_PREFERENCES_PATH),
+    put: (topics) => sendJson<NotificationEmailPreferences>(fetchImpl, 'PUT', EMAIL_PREFERENCES_PATH, { body: { topics } }),
+  };
+}
