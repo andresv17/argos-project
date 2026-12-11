@@ -1944,3 +1944,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA cambio de apariencia StatusBubble a decidir por Neo, 2 INFO). cardCaps equivalente en `es`; excepción hex por ruta exacta; sin archivos de Neo/contracts/generated; roles y aria-live adecuados.
 - Gates: tsc 0; vitest dirigido 9 archivos 100 verdes; oráculos 1237 CUMPLE; trazabilidad 023 CUMPLE.
 - Acta: claude/veredicto-oracle-8641e46-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Bloque I foto del cuidador (d79c4b1, eebfc70, da6d1a6, 2860278, 3881e05)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 BAJA, 3 INFO). Orden de guardas del enlace, 404 uniforme apagado, purgeAfter min(90 d, fin de acceso) con recalculo, cuota 10 sin consumo en 409/413/415, saneo sin recompresion, clave care/ y paridad 0074/0078 conformes. BAJA: 415 por dimensiones (contrato mudo), sin prueba de limite por token/IP, PG real no corrido.
+- Gates: tsc 0; vitest dirigido 9 archivos 178 verdes (2 omitidos PG); oraculos 1241 CUMPLE; trazabilidad 023 CUMPLE. contracts/generated/privacy-content sin diff. ui-invitation-logs.security preexistente (Bloque H), no ejecutado.
+- Acta: claude/veredicto-oracle-T3693-T3697-bloque-i-2026-12-11.md. Sin [x], sin push.
