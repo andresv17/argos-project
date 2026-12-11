@@ -97,3 +97,8 @@
 - Revisados 3cf297d, cbcc256 y 42769e5 con evidencia de archivo y línea: dispatch (sin correo verificado, cuenta en baja, dedupe 016 y ventana, enlace revocado fail-cerrado), Novedades (tope, reanudación NEWS_PUBLISHED, supresión MARKETING, cabecera de baja) y C-1.
 - Hallazgos: CRIT 0, ALTA 0, MEDIA 5 (M-01 pausa no respetada a mitad de envío; M-02 dedupe de rutinas por hora y no por día, contradice el comentario; M-03 reserva de Novedades purgada a los 45 días; M-04 corte silencioso por tope de escaneo; M-05 sin ruta HTTP), BAJA 3, INFO 9.
 - Acta: claude/informe-lock-T3770-r5-2026-12-11.md. Commit local solo del informe; sin push, sin [x], sin tocar src/tests/contracts/logos.json.
+
+## 2026-12-11 — T3676 [AUDIT] casos límite carné digital Bloque H (lock, solo lectura, sin [x])
+- Revisados 408bfd2, fcd10b2 y 6384e96: pet-card-view, pet-card-render, PetCardDownload, cableado en PetsPage/PetDashboard/EmergencyCard y suites t3674.
+- Hallazgos: CRIT 0, ALTA 0, MEDIA 4 (M-01 foto por red sin reintento real y sin tiempo límite; M-02 QR obsoleto en PNG tras desactivar; M-03 nombre largo sin tope vertical, solapa filas y QR; M-04 READER excluido sin decisión registrada), BAJA 5, INFO 13.
+- Acta: claude/informe-lock-T3676-bloque-h-2026-12-11.md. Sin cambios en src/tests/contratos; sin [x], sin push.
