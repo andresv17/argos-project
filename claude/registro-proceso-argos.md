@@ -5365,3 +5365,5 @@
 - 2026-12-11 keymaker: directiva 270 Politica §9/§12 Novedades + fallos preexistentes ui-invitation-logs y FinderContactsPanel; ver log-keymaker
 - 2026-12-11 morpheus: keymaker A (0ffb779, 7b7bca6) listo; espera B (_PREV) para tsc y revalidación de rama.
 - 2026-12-11 keymaker: directiva 270 soporte _PREV de baja y supresion (H-R4-A/B) con pruebas; gates verdes; sin push, sin [x]
+- 2026-12-11 · /rama · Revalidación textos Política §9/§12 Novedades (0ffb779): BLOQUEADO. §9 conforme; §12:316 con 3 ALTA (queja suprime la lista; 730 días no purga suscripciones activas; «o antes si eliminas tu cuenta» falso para supresiones). Dictamen: claude/dictamen-rama-R4-textos-revalidacion-2026-12-11.md; commit local sin push, sin [x].
+- 2026-12-11 oracle: revalidación _PREV/Política §9§12/fallos preexistentes PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO); B-R4-ORA-01 cerrado; claude/veredicto-oracle-PREV-politica-2026-12-11.md; commit local sin push

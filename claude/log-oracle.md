@@ -1877,3 +1877,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 ## 2026-12-11 — T3781 validación R4 (5bb1bb3, ba5ca9d, 4bbf8ca, f04e0af, 8013ab4, f6f06ee)
 - PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). M-R4-01 (límite IP solo en fallo, 404 uniforme), B-R4-02 (bodyLimit 4096), B-R4-03 (aviso sin PII), webhook Svix, token con clave propia y _VERSION, exención CSRF mínima y supresión HMAC conformes. M-R4-02 condición de R5; H-R4-A/B y H-R4-C condiciones de rotación/despliegue.
 - Gates: tsc 0; vitest dirigido 6 archivos 69/69; oráculos CUMPLE; trazabilidad 023 CUMPLE. Sin contracts/generated tocados, sin claves. Acta: claude/veredicto-oracle-R4-T3781-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta _PREV / Política §9 §12 / fallos preexistentes (6a2f71b, 4254a13, 0ffb779, 7b7bca6, cec3660)
+- PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). B-R4-ORA-01 (H-R4-A/B) cerrado en código: _PREV solo por entorno, versión distinta, clave >=32; verify acepta vigente y anterior; isSuppressed consulta ambas; firmado solo vigente.
+- Política §9:233 y §12:316 sin «no enviamos boletines», versión legal 0.2.0, aviso retirado en T3808; fallos preexistentes corregidos.
+- Gates: tsc 0; vitest dirigido 13 archivos 125/125; oráculos CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-PREV-politica-2026-12-11.md. Sin [x], sin push.
