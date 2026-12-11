@@ -33,7 +33,7 @@ export interface NovedadesNoticeResult {
   readonly sent: number;
   /** Tope de destinatarios vigente. */
   readonly cap: number;
-  /** `true` si el envio se corto por el tope (puede quedar gente por avisar: repetir el envio continua). */
+  /** `true` si el envio se corto por el tope de correos o por el limite de escaneo y aun quedan suscritos (puede quedar gente por avisar: repetir el envio continua). */
   readonly capReached: boolean;
   /** Fallos del proveedor (sin direcciones). */
   readonly failed: number;
@@ -84,6 +84,13 @@ export class SendNovedadesNoticeUseCase {
           capReached = true;
           break;
         }
+        const mode = await deps.uow.runInTransaction((r) => readEmailSendingMode(r)); // M-01: parada de emergencia respetada entre destinatarios
+        if (mode !== 'ALL') {
+          const stopAt = deps.clock.nowIsoTimestamp();
+          await deps.uow.runInTransaction((r) => r.adminAudit.insert({ id: deps.auditIds.nextId(), adminId: actor.adminId, action: NEWS_NOTICE_AUDIT_ACTION, objectRef: `news:${version}`, occurredAt: stopAt }));
+          deps.structuredLog?.warn('novedades_email_paused_mid_send', { sent, failed }); // los ya enviados quedan reservados (at-most-once)
+          throw new DomainErrorV45('ERR-INV23-SENDING-PAUSED');
+        }
         scanned += 1;
         try {
           if (await this.deliver(userId, version, headline, dedupeKey)) sent += 1;
@@ -92,7 +99,13 @@ export class SendNovedadesNoticeUseCase {
           deps.structuredLog?.warn('novedades_email_failed', { reason: error instanceof EmailSendError ? error.reason : 'UNKNOWN' });
         }
       }
-      if (capReached || page.length < PAGE || scanned >= maxScanned) break;
+      if (capReached || page.length < PAGE) break;
+      if (scanned >= maxScanned) {
+        // M-04: el escaneo se corta por el limite de lectura; si aun quedan suscritos se informa como `capReached` (repetir el envio continua).
+        const cursor2: string | null = after;
+        capReached = (await deps.uow.runInTransaction((r) => r.emailSubscriptions.listSubscribed('NOVEDADES', cursor2, 1))).length > 0;
+        break;
+      }
     }
     const now = deps.clock.nowIsoTimestamp();
     await deps.uow.runInTransaction((r) => r.adminAudit.insert({ id: deps.auditIds.nextId(), adminId: actor.adminId, action: NEWS_NOTICE_AUDIT_ACTION, objectRef: `news:${version}`, occurredAt: now }));

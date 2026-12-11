@@ -135,6 +135,36 @@ describe('T3768 tope de destinatarios y una vez por version [REQ-INV23-028]', ()
     expect(a.db.prepare("SELECT COUNT(*) FROM notification_email_dispatch WHERE dedupe_key = 'NEWS_PUBLISHED:1.4.0'").pluck().get()).toBe(3);
     expect((await use.execute(SUPER, BODY)).sent).toBe(0); // sin reintento automatico
   });
+
+  it('M-01: si el modo pasa a PAUSED a mitad del envio se corta con 503 antes de agotar a los suscritos; los ya enviados quedan reservados', async () => {
+    const { a, sender, use } = await boot({ count: 5 });
+    const original = sender.send.bind(sender);
+    sender.send = async (message) => {
+      await original(message);
+      if (sender.sent.length === 2) setParam(a, 'email.sending_mode', 'PAUSED');
+    };
+    expect(await codeOf(use.execute(SUPER, BODY))).toBe('ERR-INV23-SENDING-PAUSED');
+    expect(sender.sent).toHaveLength(2);
+    expect(a.db.prepare("SELECT COUNT(*) FROM notification_email_dispatch WHERE dedupe_key = 'NEWS_PUBLISHED:1.4.0'").pluck().get()).toBe(2);
+    setParam(a, 'email.sending_mode', 'ALL');
+    expect((await use.execute(SUPER, BODY)).sent).toBe(3); // continua sin duplicar
+  });
+
+  it('M-04: si el escaneo se corta por su limite y aun quedan suscritos, capReached es true', async () => {
+    const { a, use } = await boot({ count: 1 });
+    setParam(a, 'email.novedades.max_recipients_per_send', '100'); // 100 x 10 < 2000: rige el piso de escaneo
+    for (let i = 0; i < 2100; i += 1) {
+      const id = `e${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`;
+      await a.deps.uow.runInTransaction(async (r) => {
+        const template = (await r.users.findByUsername('andres'))!;
+        await r.users.insert({ ...template, id, username: `sinverificar${i}`, email: `sv${i}@ejemplo.com` });
+        await r.emailSubscriptions.set(id, 'NOVEDADES', true, 'ACCOUNT', '2026-11-02T00:00:00.000Z');
+      });
+    }
+    const result = await use.execute(SUPER, BODY);
+    expect(result.capReached).toBe(true);
+    expect(result.sent).toBe(1);
+  }, 60000);
 });
 
 describe('T3768 compuertas del envio [REQ-INV23-028]', () => {
