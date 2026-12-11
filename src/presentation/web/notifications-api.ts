@@ -7,6 +7,7 @@
  * @implements REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NOT16-003, REQ-NOT16-004, REQ-NOT16-005, REQ-NOT16-006, INV-AUTH-007, INV-AUTH2-002, NFR-016-005
  */
 import { notifyActivity } from './activity.ts';
+import type { components } from '../../generated/v46/api/openapi-types.ts';
 
 /** `NotificationPreferences` del contrato: las tres categorías configurables y `actionRequired` siempre `true` (solo lectura). */
 export interface NotificationPreferences {
@@ -149,12 +150,9 @@ export function createNotificationsApi(fetchImpl: typeof fetch = (...args) => fe
 }
 
 /** Temas del canal de correo (023 R3; `notification-email-preferences` 0.1.0). `ACTIVITY` no existe aquí (Cero Dead UI). */
-export type EmailTopic = 'QR_CONTACT_LEFT' | 'QR_SCANNED' | 'ACTION_REQUIRED' | 'HEALTH_REMINDERS' | 'CAREGIVER';
-export type EmailStatus = 'VERIFIED' | 'UNVERIFIED' | 'NO_PRIMARY_EMAIL';
-export interface NotificationEmailPreferences {
-  readonly emailStatus: EmailStatus;
-  readonly topics: Readonly<Record<EmailTopic, boolean>>;
-}
+export type EmailTopic = components['schemas']['EmailNotificationTopic'];
+export type NotificationEmailPreferences = components['schemas']['NotificationEmailPreferences'];
+export type EmailStatus = NotificationEmailPreferences['emailStatus'];
 export interface NotificationEmailPreferencesApi {
   get(): Promise<NotificationEmailPreferences>;
   /** `PUT` parcial e idempotente: solo se envían los temas que cambian. */

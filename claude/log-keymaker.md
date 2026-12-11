@@ -5561,3 +5561,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Leído: registro, lecciones, tasks T3670..T3677, spec bloque H (REQ-CAR23-001..005), D23-13, emergency-view.ts, qr-encoder, PetAvatar, view-model, EmergencyCard, emergency-api, token.ts.
 - Entregable: sección T3670 en research.md. Hallazgo central: el QR solo es conocible al activar/regenerar (servidor guarda solo hash; "shown once"), así que carné con QR desde la ficha exige opción QR-1 (sin QR salvo en el momento de activar), QR-2 (regenerar) o QR-3 (contrato nuevo). Recomendada QR-1.
 - Sin cambios en src/tests/contracts/generated; 5 archivos de Neo intactos; sin [x], sin push.
+
+## 2026-12-11 — T3784 retiro de declaraciones manuales (11 tipos, 8 entradas RETIRABLES)
+- Sustituidos por alias de `components['schemas']` v46 (mismos nombres exportados, importadores intactos): presentación `notifications-api.ts` (EmailTopic, EmailStatus, NotificationEmailPreferences), `email-lists-api.ts` (UnsubscribeTopic, EmailSubscriptions); aplicación `notification-email-preferences.ts` (EmailStatus, View), `email-lists.ts` (EmailSubscriptionsView), `novedades-notice.ts`, `transactional-email.ts` (EmailSendingMode); puertos `email-webhook.port.ts` (ProviderEvent['type']), `email-sender.port.ts` (category = EmailTemplateFamily).
+- N1..N12 intactos; PetsPage no tocada; los 5 archivos de Neo intactos. Todos los alias asignables sin cambios.
+- Gates etapa 1: tsc 0; vitest 10 archivos 102 verdes; oráculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].

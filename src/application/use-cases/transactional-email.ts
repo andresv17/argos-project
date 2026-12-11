@@ -8,12 +8,13 @@
  * @implements REQ-INV23-012, REQ-INV23-013, REQ-INV23-015, REQ-INV23-017, INV-023-011, INV-023-013
  */
 import { buildTransactionalEmail, templateAllowedInMode, type TransactionalFields, type TransactionalTemplateType } from '../../domain/email/transactional-templates.ts';
+import type { components } from '../../generated/v46/index.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
 import type { AuthIdentityRecord } from '../ports/auth-identity.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
-export type EmailSendingMode = 'ALL' | 'CRITICAL_ONLY' | 'PAUSED';
+export type EmailSendingMode = components['schemas']['EmailSendingMode'];
 
 /** Un correo por enviar: destinatario ya resuelto (en memoria hasta el envio; nunca se guarda ni se registra). */
 export interface PendingTransactional {

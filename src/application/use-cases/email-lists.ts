@@ -9,7 +9,7 @@
  * @implements REQ-INV23-021, REQ-INV23-023, REQ-INV23-024, INV-023-012, INV-023-013, EDGE-023-027, EDGE-023-028
  */
 import { DomainError } from '../../generated/v40/index.ts';
-import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
+import { DomainError as DomainErrorV46, type components } from '../../generated/v46/index.ts';
 import {
   DEVELOPMENT_SUPPRESSION_HMAC_SECRET,
   DEVELOPMENT_UNSUBSCRIBE_HMAC_SECRET,
@@ -146,9 +146,7 @@ export class ValidateUnsubscribeTokenUseCase {
   }
 }
 
-export interface EmailSubscriptionsView {
-  readonly lists: { readonly NOVEDADES: boolean };
-}
+export type EmailSubscriptionsView = components['schemas']['EmailSubscriptions'];
 
 /** @implements REQ-INV23-021 */
 export class GetEmailSubscriptionsUseCase {

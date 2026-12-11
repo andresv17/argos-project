@@ -7,18 +7,15 @@
  * @implements REQ-INV23-018, EDGE-023-026, INV-023-013
  */
 import { DomainError } from '../../generated/v40/index.ts';
+import type { components } from '../../generated/v46/index.ts';
 import { effectiveEmailTopics, isEmailTopic, type EmailNotificationTopic } from '../../domain/notifications/email-topics.ts';
 import type { AuthIdentityRecord } from '../ports/auth-identity.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { primaryEmailOf } from './transactional-email.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
-export type EmailStatus = 'VERIFIED' | 'UNVERIFIED' | 'NO_PRIMARY_EMAIL';
-
-export interface NotificationEmailPreferencesView {
-  readonly emailStatus: EmailStatus;
-  readonly topics: Readonly<Record<EmailNotificationTopic, boolean>>;
-}
+export type NotificationEmailPreferencesView = components['schemas']['NotificationEmailPreferences'];
+export type EmailStatus = NotificationEmailPreferencesView['emailStatus'];
 
 /** Destinatario del correo principal con su estado de verificacion. `address` es `null` sin correo; el correo no sale de la capa de aplicacion. */
 export function primaryEmailTarget(account: UserAccount, identities: readonly AuthIdentityRecord[]): { readonly address: string | null; readonly status: EmailStatus } {

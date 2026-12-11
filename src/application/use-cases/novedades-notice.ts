@@ -17,6 +17,7 @@ import { listUnsubscribeHeaders } from '../../domain/email/list-email-footer.ts'
 import { buildNewsPublishedEmail, newsLinkOf, NEWS_HEADLINE_MAX, NEWS_VERSION } from '../../domain/email/news-template.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
 import { assertSuperAdmin, type AdminActor } from './admin-users-use-cases.ts';
+import type { components } from '../../generated/v46/index.ts';
 import { readNovedadesMaxRecipients } from './email-lists.ts';
 import { primaryEmailTarget } from './notification-email-preferences.ts';
 import { readEmailSendingMode } from './transactional-email.ts';
@@ -28,16 +29,7 @@ const PAGE = 100;
 const MAX_SCANNED_FACTOR = 10;
 const MAX_SCANNED_FLOOR = 2000;
 
-export interface NovedadesNoticeResult {
-  /** Correos entregados al proveedor en esta invocacion. */
-  readonly sent: number;
-  /** Tope de destinatarios vigente. */
-  readonly cap: number;
-  /** `true` si el envio se corto por el tope de correos o por el limite de escaneo y aun quedan suscritos (puede quedar gente por avisar: repetir el envio continua). */
-  readonly capReached: boolean;
-  /** Fallos del proveedor (sin direcciones). */
-  readonly failed: number;
-}
+export type NovedadesNoticeResult = components['schemas']['NovedadesNoticeResult'];
 
 const invalid = (field: string, detail: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
 

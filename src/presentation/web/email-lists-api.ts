@@ -5,6 +5,7 @@
  * @implements REQ-INV23-021, REQ-INV23-023
  */
 import { notifyActivity } from './activity.ts';
+import type { components } from '../../generated/v46/api/openapi-types.ts';
 
 export const EMAIL_LISTS_UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
 
@@ -15,10 +16,8 @@ export class EmailListsApiError extends Error {
   }
 }
 
-export type UnsubscribeTopic = 'NOVEDADES' | 'QR_CONTACT_LEFT' | 'QR_SCANNED' | 'ACTION_REQUIRED' | 'HEALTH_REMINDERS' | 'CAREGIVER';
-export interface EmailSubscriptions {
-  readonly lists: { readonly NOVEDADES: boolean };
-}
+export type UnsubscribeTopic = components['schemas']['UnsubscribeTopic'];
+export type EmailSubscriptions = components['schemas']['EmailSubscriptions'];
 
 export interface EmailListsApi {
   getSubscriptions(): Promise<EmailSubscriptions>;

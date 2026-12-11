@@ -4,7 +4,9 @@
  *
  * @implements REQ-INV23-024, EDGE-023-028
  */
-export type NormalizedEmailEventType = 'HARD_BOUNCE' | 'SOFT_BOUNCE' | 'COMPLAINT' | 'DELIVERED' | 'OTHER';
+import type { components } from '../../generated/v46/index.ts';
+
+export type NormalizedEmailEventType = components['schemas']['ProviderEvent']['type'];
 
 export interface NormalizedEmailEvent {
   readonly type: NormalizedEmailEventType;

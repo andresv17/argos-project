@@ -5413,3 +5413,4 @@
 - 2026-12-11 keymaker T3670: diagnóstico carné digital en research.md (QR solo conocible al activar; recomendada opción QR-1; 5 decisiones D-H-01..05); sin push, sin [x]
 - 2026-12-11 architect: T3784 lista de retiro manual (claude/lista-retiro-declaraciones-manuales-T3784-2026-12-11.md): 11 retirables (tipos), 12 no retirables; H-T3784-A drift FinderContactItem.note; sin cambios de código, sin [x], sin push.
 - 2026-12-11 sati: T3671 prototipo carné digital (claude/prototipos-023-carne/, 3 capturas; axe 0); pendiente aprobación de Neo y cruce con T3670; sin [x], sin push.
+- 2026-12-11 keymaker T3784: retiro de 11 tipos manuales a alias v46 (8 entradas, presentación/aplicación/puertos); N1..N12 intactos; gates etapa 1 OK; commit local; sin push, sin [x].

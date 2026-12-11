@@ -5,6 +5,8 @@
  *
  * @implements REQ-INV23-001, REQ-INV23-010
  */
+import type { components } from '../../generated/v46/index.ts';
+
 export interface EmailMessage {
   /** Destinatario (correo normalizado). Nunca se registra. */
   readonly to: string;
@@ -12,7 +14,7 @@ export interface EmailMessage {
   readonly text: string;
   readonly html: string;
   /** Clase del correo. `NOTIFICATION` y `LIST` DEBEN llevar `List-Unsubscribe` (R4, D-R4-04): el adaptador de Resend no los envia sin esa cabecera. Ausente = transaccional (sin baja). */
-  readonly category?: 'TRANSACTIONAL' | 'NOTIFICATION' | 'LIST';
+  readonly category?: components['schemas']['EmailTemplateFamily'];
   /** Cabeceras RFC 8058 de las clases con baja (`List-Unsubscribe`, `List-Unsubscribe-Post`); los transaccionales no las llevan. */
   readonly headers?: Readonly<Record<string, string>>;
 }
