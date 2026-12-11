@@ -5323,3 +5323,9 @@
 - 2026-12-11 sati: R3 T3750 prototipo Preferencias sin «Reenviar confirmación» (3b); axe 0, sin desborde; commit local en prototipos-023-r3.
 - 2026-12-11 keymaker: lote BAJA Política (directiva 260): aviso borrador con retiro en T3808 antes de T3624; huella y fixture actualizadas; gates verdes.
 - 2026-12-11 architect: R3 H-R3-01/02 aplicadas (data-model notification_email_dispatch, contrato preferencias DRAFT con emailStatus, README, research); migraciones PG 0070/0071, SQLite 0074/0075; commit local sin push
+- 2026-12-11 morpheus: BAJA-1 (ef78017) y sati 3b (34482dd) listos; architect pendiente para T3751.
+- 2026-12-11 morpheus: architect R3 (8f7f46f) listo; consolidado a Neo firma T3751 y decisión PUT.
+- 2026-12-11 morpheus: directiva 262 de Neo; firma T3751 commiteada; despachado keymaker R3 (T3752..T3755).
+- 2026-12-11 keymaker: R3 T3752..T3755 (preferencias de correo y despachador, migraciones PG 0070/0071 y SQLite 0074/0075, UI en Mi cuenta); gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 morpheus: R3 implementado (6a6e690..7af2234); oracle T3780, rama T3756 y architect 0.1.2 despachados.
+- 2026-12-11 architect: email-transactional 0.1.2 DRAFT (username en QR_CONTACT_LEFT/QR_SCANNED/QR_AUTO_DEACTIVATED); pendiente firma de Neo.

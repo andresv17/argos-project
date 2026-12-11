@@ -1970,3 +1970,7 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-11 · R3 decisiones H-R3-01/02 (directiva 260): tabla de despacho y contrato DRAFT
 - data-model.md: `notification_email_dispatch (user_id, dedupe_key, sent_at)`, único `(user_id, dedupe_key)`, purga 45 días; numeración propuesta: preferencias PG 0070/SQLite 0074, despacho PG 0071/SQLite 0075 (últimos aplicados PG 0069, SQLite 0073).
 - notification-email-preferences 0.1.0 sigue DRAFT (`approval: null`): +`emailStatus`, PUT parcial idempotente, sin ACTIVITY, notas (g)(h)(i). README y research.md (nota de decisión) actualizados. YAML validado con ruby. Sin src/tests/tasks.md, sin firma ni [x].
+
+## 2026-12-11 · email-transactional 0.1.2 DRAFT (drift P1 R3: username en QR_*)
+- Creado `contracts/openapi/email-transactional-0.1.2.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.1, PATCH): `username` (titular de la cuenta, saludo; no dato del lector) añadido a QR_CONTACT_LEFT [username, petName, petLink], QR_SCANNED [username, petName, occurredAt] y QR_AUTO_DEACTIVATED [username, petName]; nota (h) en x-sdd-derived. Resto idéntico a 0.1.1.
+- 0.1.0 y 0.1.1 intactos. README: fila DRAFT 0.1.2. YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].
