@@ -5476,3 +5476,9 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-11 — Correccion textos Politica tras revalidacion /rama 10999aa (hallazgos 1, 2 y 4)
 - §13 «Para qué» sin «solo si lo activas»; §12 «si un tema está activo ... (puedes activarlo o desactivarlo cuando quieras)»; registro «Al preparar un envío ... fecha de preparación». «Base: ... con tu activación» intacta (C3 pendiente de Neo); version legal 0.2.0.
 - Fixture privacy-baseline.html y sha256 t3519 -> 470c32d7...; gates tsc 0, vitest t1810+t3519+t2651 29/29, oraculos y trazabilidad 023 CUMPLE.
+
+## 2026-12-11 — Directiva 266 de Neo (C3 Politica, textos Bloque G, enlace QR_CONTACT_LEFT)
+- A) Politica §12 «Correo de notificaciones de mascotas»: «Base: interés legítimo de seguridad de tu mascota; puedes desactivarlo cuando quieras.» QR_CONTACT_LEFT sigue activo por defecto. Fixture privacy-baseline.html y sha256 t3519 -> 26dcf680... Version legal 0.2.0 sin cambio.
+- B) finder-contact-texts.ts: `sub` sin «No necesitas cuenta.»; «Para qué» queda «Solo para que el dueño de ${petName} pueda contactarte.»; `submit` = «Enviar». Tests t3656 UI ajustados (ya no exige «otras empresas» en el aviso; nueva prueba de textos). PENDIENTE al cierre de 023: actualizar la version legal (Politica §13 y Terminos) con el detalle de proveedores; NO se bumpeo ahora.
+- C) notification-routes.ts: target `PET_QR` -> `/?pet=<id>&tab=qr` (el deep link `?pet=` retira solo `pet` y conserva `tab`; la pestana QR contiene FinderContactsPanel). Prueba dirigida en notification-center-016.spec.ts. Sin cambios en contracts ni en el emisor.
+- Gates: tsc 0; vitest t1810+t3519+t3656 (UI y api)+notification-center-016+t3654+t2651 149/149; oraculos CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].

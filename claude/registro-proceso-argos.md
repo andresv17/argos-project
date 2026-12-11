@@ -5344,3 +5344,4 @@
 - 2026-12-11 · /rama · Revalidación 2 textos Política 886ce71 (hallazgos 1, 2 y 4): APROBADO CON CONDICIÓN (solo C3). Dictamen: claude/dictamen-rama-R3-textos-revalidacion2-2026-12-11.md
 - 2026-12-11 morpheus: Logos ON; directiva 266 de Neo; despachados keymaker, architect y sati.
 - 2026-12-11 architect: R4 contratos DRAFT corregidos (email-subscriptions y email-provider-webhooks 0.1.0, auth-registration 0.6.0 nota; D-R4-01..05, H-R4-01/02); T3759/T3761..T3763/T3774 ajustadas; sin firma ni [x]; commit local sin push
+- 2026-12-11 keymaker: directiva 266 (C3 Politica base interes legitimo, textos Bloque G, QR_CONTACT_LEFT abre ?pet=<id>&tab=qr); gates verdes; version legal pendiente al cierre de 023; commits locales sin push
