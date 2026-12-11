@@ -47,7 +47,7 @@ const promoSources = { ...ALBUM, key: 'public.promo_sources', valueType: 'STRING
 const AI_KEYS = ['ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_quota_max', 'ai.global_quota_period', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'];
 const SUG_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'];
 const DELTA_1151 = ['scene.global_period_quota_max', 'scene.user_monthly_quota_max', 'scene.usd_alert_threshold', 'ai.global_monthly_quota_max', 'suggestions.global_monthly_quota_max', 'suggestions.user_monthly_limit', 'ai.owner.period_quota_max'];
-const EMAIL_KEYS = ['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused', 'email.verification_required', 'email.verification.ttl_hours']; // 023 F (T3630, T3810)
+const EMAIL_KEYS = ['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused', 'email.verification_required', 'email.verification.ttl_hours', 'email.sending_mode', 'auth.password_reset.ttl_minutes', 'auth.password_reset.ip_limit_per_hour', 'auth.password_reset.email_limit_per_hour', 'email.unsubscribe.ip_limit_per_hour', 'email.admin_notice.enabled', 'email.admin_notice.min_interval_minutes', 'email.novedades.max_recipients_per_send']; // 023 F (T3630, T3810, T3772)
 const VET_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota', ...DELTA_1151]; // 023 (T3618): +7 claves de admin 1.15.1; 022 E1: +2 claves de historial; 023 (T3536): +cupo mensual al final
 const aiItems = [...AI_KEYS, ...SUG_KEYS, ...VET_KEYS, ...EMAIL_KEYS].map((key) => ({ ...ALBUM, key, valueType: key === 'ai.owner.enabled' || key === 'ai.vet.enabled' ? 'BOOLEAN' : key === 'ai.model' || key === 'ai.embedding_model' ? 'STRING' : 'INTEGER', value: '1', default: '1', constraints: {}, lastEditedAt: null, lastEditedBy: null }));
 const CATALOG = { items: [ALBUM, ENABLED, quota, model, driver, prompt, absence, statsThreshold, promoSources, ...aiItems] };
@@ -207,7 +207,7 @@ describe('T1307 sceneImagesFit en el cliente (contrato 1.5.0)', () => {
     const out = await fetchParameterCatalog();
     expect(out.kind).toBe('OK');
     if (out.kind === 'OK') {
-      expect(out.value.params).toHaveLength(44); // 023 F (T3810): +2 claves de verificacion de correo; 023 F (T3630): +4 claves de invitaciones por correo;
+      expect(out.value.params).toHaveLength(52); // 023 F (T3772, admin 1.16.0): +8 claves de modo de envio y limites del correo; 023 F (T3810): +2 claves de verificacion de correo; 023 F (T3630): +4 claves de invitaciones por correo;
       expect(out.value.imagesFit).toEqual(FIT);
     }
   });

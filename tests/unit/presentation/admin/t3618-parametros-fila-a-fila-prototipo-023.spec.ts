@@ -18,6 +18,16 @@ const PROTO = readFileSync('claude/prototipos-023-parametros/parametros.html', '
 /** Filas de invitaciones y correo aprobadas por Neo (admin-parameters 1.15.4/1.15.5) que el prototipo de Parámetros no recoge: el DOM debe pintarlas, en este orden, tras las filas del prototipo (Opción A). */
 const SIN_PROTOTIPO: Readonly<Record<string, readonly string[]>> = {
   'Parámetros generales': [
+    // 023 (T3772, admin 1.16.0): subbloque «Correo de Tipi» (sin prototipo propio; el prototipo aprobado no cambia) con sus 8 filas, antes de las claves de solo consulta.
+    'Correo de Tipi',
+    'Modo de envío de correos',
+    'Vigencia del enlace de restablecimiento',
+    'Restablecimientos por IP',
+    'Restablecimientos por correo',
+    'Bajas en un clic por IP',
+    'Aviso a administradores de solicitudes pendientes',
+    'Tiempo mínimo entre avisos a administradores',
+    'Destinatarios por envío de Novedades',
     'Días de vigencia de la invitación por correo',
     'Invitaciones por correo activas por persona',
     'Envíos de invitaciones por IP y hora',

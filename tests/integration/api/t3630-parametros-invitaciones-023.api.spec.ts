@@ -27,7 +27,7 @@ const send = (a: Api, cookie: string, email: string, ip?: string) => a.call('POS
 
 describe('T3630 catalogo [REQ-INV23-009]', () => {
   it('las cuatro claves estan al final del catalogo cerrado, escribibles y con sus defectos', () => {
-    expect(ADMIN_PARAMETER_KEYS.slice(-6, -2)).toEqual(['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused']);
+    expect(ADMIN_PARAMETER_KEYS.slice(-14, -10)).toEqual(['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused']);
     const spec = (k: (typeof ADMIN_PARAMETER_KEYS)[number]) => ADMIN_PARAMETER_CATALOG[k];
     expect([spec('invitations.email.ttl_days').defaultValue, spec('invitations.email.max_active_per_user').defaultValue, spec('invitations.email.ip_limit_per_hour').defaultValue, spec('email.sending_paused').defaultValue]).toEqual(['7', '10', '20', 'false']);
     expect(spec('email.sending_paused').isCanonical('true')).toBe(true);
