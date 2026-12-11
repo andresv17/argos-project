@@ -30,6 +30,7 @@ import type { IpRateEventRepositoryPort } from './ip-rate-events.port.ts';
 import type { DisputeEvidenceRepositoryPort } from './dispute-evidence.port.ts';
 import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessRepositoryPort } from './care.port.ts';
 import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
+import type { EmailInvitationRepositoryPort } from './email-invitation.port.ts';
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
@@ -565,4 +566,6 @@ export interface RepositorySet {
   readonly emergencyConsents: EmergencyConsentRepositoryPort;
   /** Centro de Notificaciones Tipi (016 #95, T2221): `notifications` (y, desde T2252, sus preferencias), un único puerto para los tres motores. */
   readonly notifications: NotificationRepositoryPort;
+  /** Invitaciones por correo (023, Bloque F, T3626): `email_invitations`, solo hashes. */
+  readonly emailInvitations: EmailInvitationRepositoryPort;
 }

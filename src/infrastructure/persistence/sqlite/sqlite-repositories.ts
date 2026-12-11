@@ -19,6 +19,7 @@
  * @implements INV-ARCH-004, INV-ARCH-005, INV-AUTH-003, INV-PET-005, INV-HOUSE-003, INV-PET2-001, INV-REC2-002, ERR-INTERNAL-UNEXPECTED
  */
 
+import { sqliteEmailInvitationRepository } from './sqlite-email-invitation-repository.ts';
 import { createHash } from 'node:crypto';
 import {
   DomainError,
@@ -1497,5 +1498,6 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     notifications: sqliteNotificationRepository(db),
     emergencyCards: sqliteEmergencyCardRepository(db),
     emergencyConsents: sqliteEmergencyConsentRepository(db),
+    emailInvitations: sqliteEmailInvitationRepository(db),
   };
 }

@@ -28,6 +28,7 @@ import {
   type UserPublicProfile,
 } from '../../../generated/index.ts';
 // 3.1.0 (feature 004): el `username` admite mayúsculas (REQ-LOG-002); el top-level generado sigue en 3.0.0.
+import { postgresEmailInvitationRepository } from './postgres-email-invitation-repository.ts';
 import { validateUserPublicProfile } from '../../../generated/v31/index.ts';
 import { authIdentityRepository, oauthFlowRepository } from './postgres-auth-repositories.ts';
 import { adminCredentialRepository, adminProfileRepository } from './postgres-admin-credential-repository.ts';
@@ -1012,5 +1013,6 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     notifications: postgresNotificationRepository(client),
     emergencyCards: postgresEmergencyCardRepository(client),
     emergencyConsents: postgresEmergencyConsentRepository(client),
+    emailInvitations: postgresEmailInvitationRepository(client),
   };
 }
