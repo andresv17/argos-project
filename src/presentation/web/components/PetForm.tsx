@@ -245,7 +245,7 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
   // REQ-RAZ-003: una mascota anterior (sin breedCode) de perro o gato conserva su texto como «Raza actual» mientras no cambie raza ni especie.
   const legacyBreed = profile !== null && profile.breedCode == null && hasBreedCatalog(species) && species === profile.species ? profile.breed : null;
   return (
-    <form ref={formRef} noValidate aria-labelledby={`${prefix}-title`} onSubmit={onFormSubmit} className="grid gap-6 rounded border border-slate-300 bg-white p-4 sm:p-6">
+    <form ref={formRef} noValidate aria-labelledby={`${prefix}-title`} onSubmit={onFormSubmit} className="grid grid-cols-1 gap-6 rounded border border-slate-300 bg-white p-4 sm:p-6">
       <h2 id={`${prefix}-title`} className="text-lg font-semibold">
         {profile === null ? 'Nueva mascota' : `Editar a ${profile.name}`}
       </h2>
@@ -399,10 +399,10 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
           form.onChange('lifeStatus', 'DECEASED');
           form.onChange('deceasedAt', profile.deceasedAt ?? '');
         }} /> : null}
-      <div className="sm:col-span-2">
+      <div>
         <FormError errors={form.errors} message={form.message} />
       </div>
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex gap-2">
         <Button type="submit" disabled={form.busy || asking}>
           Guardar
         </Button>

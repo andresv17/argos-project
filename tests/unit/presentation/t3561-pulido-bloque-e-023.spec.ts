@@ -118,6 +118,7 @@ describe('Ajuste Bloque E: PetForm en 2 columnas alineadas [REQ-UXP23-002]', () 
   it('Foto de perfil: selector a la izquierda y URL a la derecha; las cuatro secciones con items-start', () => {
     const src = read('src/presentation/web/components/PetForm.tsx');
     expect((src.match(/sm:grid-cols-2 sm:items-start/g) ?? []).length).toBe(4);
+    expect(src).toMatch(/<form [^>]*className="grid grid-cols-1 gap-6/);
     const html = renderToStaticMarkup(h(PetForm, { profile: null, onSubmit: asyncNoop, onCancel: noop }));
     expect(html.indexOf('photo')).toBeLessThan(html.indexOf('URL del avatar'));
   });
