@@ -5390,3 +5390,4 @@
 - 2026-12-11 lock: T3770 auditoría R5 (CRIT 0, ALTA 0, MEDIA 5, BAJA 3, INFO 9); acta claude/informe-lock-T3770-r5-2026-12-11.md; sin [x], sin push
 - 2026-12-11 morpheus: lock T3770 (1925bb8); keymaker corrige M-01 y M-04; decisiones M-02/M-03 a Neo.
 - 2026-12-11 keymaker: R5 M-01 (pausa a mitad de envio Novedades, 503) y M-04 (capReached en corte de escaneo) corregidas; t3768 +2 pruebas; gates verdes.
+- 2026-12-11 oracle: R5 T3782 PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA nuevas; M-05 ruta HTTP pendiente de firma, M-02/M-03 decisiones de Neo); claude/veredicto-oracle-R5-T3782-2026-12-11.md; commit local sin push

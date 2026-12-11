@@ -1889,3 +1889,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - Gates: tsc 0; vitest dirigido 35/36 archivos (1 falla); oráculos CUMPLE; trazabilidad 023 CUMPLE; src/generated vacío.
 - Acta: claude/veredicto-oracle-R6-T3783-2026-12-11.md. BLOQUEADO a /keymaker (MAX_RETRY=1). Sin [x], sin push.
 - 2026-12-11 Revalidacion corta R6-T3783 sobre 531382f: PASS (R6-ORA-01 cerrada). tsc 0, vitest dirigido 24 archivos 269 verdes, oraculos y trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R6-T3783-revalidacion-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — R5 otras acciones con correo (T3782; 3cf297d, cbcc256, 42769e5, 737ae70, 476ba54, 152c326)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA nuevas). Plantillas y mapa conformes con email-transactional-0.1.3; dedupe 016 + ventana W:; CARE_LINK_EXPIRING falla cerrado; Novedades: ALL, relectura de modo (M-01 cerrada), capReached por escaneo (M-04 cerrada), consent_at, MARKETING, RFC 8058.
+- Condiciones: M-05 ruta HTTP de Novedades sin montar (firma admin-novedades-notice 0.1.0 pendiente); M-02 y M-03 decisiones de Neo.
+- Gates: tsc 0; vitest dirigido 15 archivos 206 verdes/17 omitidos; oráculos CUMPLE; trazabilidad 023 CUMPLE. Contratos y generated intactos. Acta: claude/veredicto-oracle-R5-T3782-2026-12-11.md. Sin [x], sin push.
