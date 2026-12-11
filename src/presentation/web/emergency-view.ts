@@ -114,6 +114,24 @@ function drawQrSvgToCanvas(svg: string, size: number): HTMLCanvasElement | null 
   return drawn > 0 ? canvas : null;
 }
 
+/**
+ * Módulos oscuros del QR (`viewBox="0 0 N N"` y `M<x> <y>h1v1h-1z`) como datos, para dibujarlos con `fillRect` sobre un canvas ajeno (carné digital, T3672).
+ * `null` si el SVG no es seguro, no es cuadrado o no trae módulos.
+ */
+export function parseQrModules(svg: string): { readonly dim: number; readonly modules: ReadonlyArray<readonly [number, number]> } | null {
+  if (!isSafeQrSvg(svg)) return null;
+  const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+  const dim = vb !== null ? Number(vb[1]) : 0;
+  if (!Number.isInteger(dim) || dim <= 0 || Number(vb?.[2]) !== dim) return null;
+  const modules: Array<readonly [number, number]> = [];
+  for (const match of svg.matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    if (x >= 0 && x < dim && y >= 0 && y < dim) modules.push([x, y]);
+  }
+  return modules.length > 0 ? { dim, modules } : null;
+}
+
 /** Genera `data:image/png;base64,...` de forma síncrona (< 1 ms) desde los módulos del QR, sin `blob:` ni `new Image()`. */
 export function svgToPngDataUrl(svg: string, size = 490): string | null {
   try {
