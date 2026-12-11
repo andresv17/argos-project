@@ -50,30 +50,30 @@ describe('T3618 Escena en 14 claves (INV-BUG17-006 enmendada) y costos de imagen
   it('[1.15.1 (g)] defecto de los costos: 0,039 y 0,067 USD; el resto de defectos no cambia', () => {
     expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-2.5-flash-image']).toBe(39_000);
     expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-3.1-flash-image']).toBe(67_000);
-    expect(SCENE_LIMITS_SEED).toMatchObject({ 'scene.monthly_cap_micro_usd': 5_000_000, 'scene.global_quota_max': 80, 'scene.user_quota.max': 5, 'scene.user_quota.period': 'MONTH', 'scene.limit.cooldown_seconds': 60, 'scene.limit.max_pets': 8 });
+    expect(SCENE_LIMITS_SEED).toMatchObject({ 'scene.monthly_cap_micro_usd': 5_000_000, 'scene.global_quota_max': 74, 'scene.user_quota.max': 5, 'scene.user_quota.period': 'MONTH', 'scene.limit.cooldown_seconds': 60, 'scene.limit.max_pets': 8 });
   });
 
-  it('el gasto de intentos viejos sin costo guardado sigue valorandose con la referencia original (45 000 / 75 000), no con la semilla nueva', () => {
+  it('el gasto de intentos viejos sin costo guardado sigue valorandose con la referencia del Anexo A (39 000 / 67 000, una sola cifra por modelo desde 1.15.2)', () => {
     const attempt = (providerModel: string) => ({ providerModel, providerCallStartedAt: '2026-11-10T12:00:00.000Z', providerCostMicroUsd: null });
-    expect(sceneMonthSpend([attempt('gemini-2.5-flash-image'), attempt('gemini-3.1-flash-image')])).toBe(120_000);
+    expect(sceneMonthSpend([attempt('gemini-2.5-flash-image'), attempt('gemini-3.1-flash-image')])).toBe(106_000);
   });
 });
 
 describe('T3618 consultas personales por periodo del Asistente (admin 1.15.1, decision 3 B)', () => {
   it('sin ninguna fila rige el defecto 20', () => {
-    expect(interpretAiParameters(rows({})).dailyQuota).toBe(20);
+    expect(interpretAiParameters(rows({})).ownerPeriodQuota).toBe(20);
   });
 
   it('con valor guardado en la clave nueva, rige la nueva y se ignora ai.owner.daily_quota', () => {
-    expect(interpretAiParameters(rows({ 'ai.owner.period_quota_max': '35', 'ai.owner.daily_quota': '7' })).dailyQuota).toBe(35);
+    expect(interpretAiParameters(rows({ 'ai.owner.period_quota_max': '35', 'ai.owner.daily_quota': '7' })).ownerPeriodQuota).toBe(35);
   });
 
   it('mientras la nueva no tenga valor guardado, rige el respaldo ai.owner.daily_quota (DEPRECATED)', () => {
-    expect(interpretAiParameters(rows({ 'ai.owner.daily_quota': '7' })).dailyQuota).toBe(7);
+    expect(interpretAiParameters(rows({ 'ai.owner.daily_quota': '7' })).ownerPeriodQuota).toBe(7);
   });
 
   it('una fila nueva ilegible o fuera de 1..150 no pisa al respaldo', () => {
-    for (const bad of ['0', '151', 'abc', '1.5', '']) expect(interpretAiParameters(rows({ 'ai.owner.period_quota_max': bad, 'ai.owner.daily_quota': '9' })).dailyQuota, bad).toBe(9);
-    expect(interpretAiParameters(rows({ 'ai.owner.period_quota_max': '150' })).dailyQuota).toBe(150);
+    for (const bad of ['0', '151', 'abc', '1.5', '']) expect(interpretAiParameters(rows({ 'ai.owner.period_quota_max': bad, 'ai.owner.daily_quota': '9' })).ownerPeriodQuota, bad).toBe(9);
+    expect(interpretAiParameters(rows({ 'ai.owner.period_quota_max': '150' })).ownerPeriodQuota).toBe(150);
   });
 });

@@ -111,7 +111,7 @@ export class GetAssistantStatusUseCase {
         enabled,
         consentRequired: enabled && consent === null,
         noticeVersion,
-        quota: { dailyLimit: params.dailyQuota, remaining: Math.max(params.dailyQuota - used, 0), resetsAt: resetsAtOf(today) },
+        quota: { dailyLimit: params.ownerPeriodQuota, remaining: Math.max(params.ownerPeriodQuota - used, 0), resetsAt: resetsAtOf(today) },
         globalCapReached: globalUsed >= params.globalQuotaMax,
         monthlyQuota: params.monthlyQuota,
         monthlyRemaining: Math.max(params.monthlyQuota - monthUsed, 0),
@@ -233,12 +233,12 @@ export class AskPetAssistantUseCase {
 
     // 6: reserva atomica de cuota (rechazos, usuario, global y USD) en su propia transaccion, ANTES de la llamada.
     await deps.uow.runInTransaction(async (r) => {
-      if ((await r.aiUsage.used(ownerKey(userId, today, 'REFUSAL'))) >= refusalCapFor(params.dailyQuota)) throw new AiQuotaExceededError('USER', resetsAt);
+      if ((await r.aiUsage.used(ownerKey(userId, today, 'REFUSAL'))) >= refusalCapFor(params.ownerPeriodQuota)) throw new AiQuotaExceededError('USER', resetsAt);
       if (!(await this.usdAllows(r, params, today, ai))) throw new AiQuotaExceededError('GLOBAL', resetsAt);
       // 023 (T3534, REQ-CUP23-001, EDGE-023-014): orden funcion apagada, tope global, mensual, diario. El mensual se mide dentro de la transaccion de reserva (suma neta de los dias del mes civil de Bogota).
       if ((await r.aiUsage.used(globalWindowKey(params, today))) >= params.globalQuotaMax) throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       if ((await r.aiUsage.usedInMonth(userId, monthOf(today))) >= params.monthlyQuota) return 'MONTHLY' as const;
-      if (!(await r.aiUsage.consume(ownerKey(userId, today), params.dailyQuota))) throw new AiQuotaExceededError('USER', resetsAt);
+      if (!(await r.aiUsage.consume(ownerKey(userId, today), params.ownerPeriodQuota))) throw new AiQuotaExceededError('USER', resetsAt);
       if (!(await r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax))) {
         await r.aiUsage.release(ownerKey(userId, today));
         // Tope global agotado: la unidad de usuario se devuelve y se confirma ANTES de responder 429 GLOBAL (lanzar dentro revertiria el release).
@@ -267,13 +267,13 @@ export class AskPetAssistantUseCase {
       await r.aiUsage.addCost(COST_FN, today, result.costMicros);
       if (output.refused) {
         await r.aiUsage.release(ownerKey(userId, today));
-        await r.aiUsage.consume(ownerKey(userId, today, 'REFUSAL'), refusalCapFor(params.dailyQuota));
+        await r.aiUsage.consume(ownerKey(userId, today, 'REFUSAL'), refusalCapFor(params.ownerPeriodQuota));
       }
       const used = await r.aiUsage.used(ownerKey(userId, today));
       this.alertIfNeeded(await r.aiUsage.costOfMonth(monthOf(today)), params);
       // E1: guarda el turno (solo tras respuesta o rechazo correctos) en la misma transaccion que la contabilidad.
       const turn = await this.saveTurn(r, userId, petId, question, output.answer, output.refused);
-      return { answer: output.answer, refused: output.refused, remainingQuota: Math.max(params.dailyQuota - used, 0), ...(turn === null ? {} : { turn }) };
+      return { answer: output.answer, refused: output.refused, remainingQuota: Math.max(params.ownerPeriodQuota - used, 0), ...(turn === null ? {} : { turn }) };
     });
   }
 
@@ -298,7 +298,7 @@ export class AskPetAssistantUseCase {
 
   private async remaining(userId: string, today: string, params: AiParameters): Promise<number> {
     const used = await this.deps.uow.runInTransaction((r) => r.aiUsage.used(ownerKey(userId, today)));
-    return Math.max(params.dailyQuota - used, 0);
+    return Math.max(params.ownerPeriodQuota - used, 0);
   }
 
   /** Tope USD con corte: gasto del mes >= tope corta; con el driver real y sin tope fijado, o con una tarifa en 0, tambien corta (falla cerrado). */

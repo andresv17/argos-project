@@ -31,7 +31,7 @@ const list = async (h: Gov): Promise<{ status: number; items: Item[]; etag: stri
 const put = (h: Gov, key: string, value: unknown, etag: string | undefined) => h.call(h.root, 'PUT', ONE(key), { value }, { headers: etag === undefined ? {} : { 'if-match': etag } });
 const auditCount = (h: Gov): number => (h.api.db.prepare('SELECT COUNT(*) AS n FROM admin_audit_entries').get() as { n: number }).n;
 /** 023: la semilla de codigo de los costos pasa a 39 000 y 67 000; las pruebas de la regla razonan con 45 000 y 75 000 y los fijan por fila, como lo haria /admin. */
-const CODE_SEED = { ...SEED_VALUES, 'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000, 'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000 } as const;
+const CODE_SEED = { ...SEED_VALUES, 'scene.global_quota_max': 74, 'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000, 'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000 } as const;
 const pinOldCosts = (h: Gov): void => {
   const at = h.api.clock.nowIsoTimestamp();
   h.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, description, updated_at) VALUES ('scene.cost_micro_usd.gemini-2.5-flash-image', '45000', 'prueba T2405', ?)").run(at);
@@ -46,7 +46,8 @@ describe('T2405 listSceneLimits (REQ-BUG17-009, SC-017-012)', () => {
     expect(result.status).toBe(200);
     expect(result.items.map((i) => i.key).sort()).toEqual([...LIMIT_KEYS].sort());
     for (const item of result.items) {
-      expect(item.value, item.key).toEqual(CODE_SEED[item.key as keyof typeof CODE_SEED]);
+      // El valor vigente es la fila sembrada por la migracion 0049/0045 ('80'); el defecto de codigo es 74 desde admin-parameters 1.15.2. La migracion de datos D-2 (pendiente de /rama) llevara la fila a 74.
+      expect(item.value, item.key).toEqual(item.key === 'scene.global_quota_max' ? 80 : CODE_SEED[item.key as keyof typeof CODE_SEED]);
       expect(item.defaultValue, item.key).toEqual(CODE_SEED[item.key as keyof typeof CODE_SEED]);
       expect(item.scope, item.key).toBe(LIMIT_SCOPE[item.key as keyof typeof LIMIT_SCOPE]);
       expect(item.description.length, item.key).toBeGreaterThan(0);

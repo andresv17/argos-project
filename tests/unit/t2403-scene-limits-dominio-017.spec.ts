@@ -18,8 +18,8 @@ const COSTS = { 'gemini-2.5-flash-image': 45_000, 'gemini-3.1-flash-image': 75_0
 const saveRule = async (input: SaveRuleInput): Promise<SaveRule> => (await fn<SaveRule>(M, 'evaluateSceneSaveRule'))(input as never);
 const base: SaveRuleInput = { monthlyCapMicroUsd: 5_000_000, globalQuotaMax: 80, activeModel: 'gemini-2.5-flash-image', costs: COSTS };
 
-/** Semilla vigente del codigo desde 023 (admin-parameters 1.15.1 (g)): los costos pasan a 0,039 y 0,067 USD; el fixture conserva 45 000 y 75 000 para las pruebas de generacion. */
-const CODE_SEED = { ...SEED_VALUES, 'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000, 'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000 };
+/** Semilla vigente del codigo desde 023 (admin-parameters 1.15.1 (g)): los costos pasan a 0,039 y 0,067 USD y el cupo global a 74 (1.15.2); el fixture conserva 45 000 y 75 000 para las pruebas de generacion. */
+const CODE_SEED = { ...SEED_VALUES, 'scene.global_quota_max': 74, 'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000, 'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000 };
 
 describe('T2403 catalogo cerrado de 14 claves (INV-BUG17-006 enmendada por admin-parameters 1.15.1, SC-017-012)', () => {
   it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 14 claves del contrato (11 originales + 3 de 1.15.1), sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
@@ -48,11 +48,11 @@ describe('T2403 catalogo cerrado de 14 claves (INV-BUG17-006 enmendada por admin
     expect(mod['SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD']).toBeUndefined();
   });
 
-  it('[EDGE-017-008][REQ-BUG17-006] la semilla unica SCENE_LIMITS_SEED es la de Neo (cupo 80, techo 5 USD, costos 39 000 y 67 000 desde 023) y cumple la propia regla de guardado', async () => {
+  it('[EDGE-017-008][REQ-BUG17-006] la semilla unica SCENE_LIMITS_SEED es la de Neo (cupo 74, techo 5 USD, costos 39 000 y 67 000 desde 023) y cumple la propia regla de guardado', async () => {
     const seed = await constant<Record<string, number | string>>(M, 'SCENE_LIMITS_SEED');
     expect(seed).toEqual(CODE_SEED);
     const result = await saveRule({ monthlyCapMicroUsd: 5_000_000, globalQuotaMax: Number(seed['scene.global_quota_max']), activeModel: 'gemini-2.5-flash-image', costs: { 'gemini-2.5-flash-image': 39_000, 'gemini-3.1-flash-image': 67_000 } });
-    expect(result).toMatchObject({ accepted: true, capacityMicroUsd: 3_120_000 });
+    expect(result).toMatchObject({ accepted: true, capacityMicroUsd: 2_886_000 });
   });
 });
 
@@ -147,7 +147,7 @@ describe('T2403 gasto del mes solo de costos por intento (INV-BUG17-004, EDGE-01
 
   it('[INV-BUG17-004] un intento previo a la migracion (costo NULL) se lee con la referencia del Anexo A de SU modelo; los intentos sin llamada no suman', async () => {
     const noCall: Attempt = { providerModel: 'gemini-3.1-flash-image', providerCallStartedAt: null, providerCostMicroUsd: null };
-    expect(await spend([call('gemini-3.1-flash-image', null), call('gemini-2.5-flash-image', null), noCall])).toBe(75_000 + 45_000);
+    expect(await spend([call('gemini-3.1-flash-image', null), call('gemini-2.5-flash-image', null), noCall])).toBe(67_000 + 39_000);
   });
 
   it('[EDGE-017-010] bajar el techo bajo el gasto acumulado es valido para guardar (la regla usa cupo x costo) y deja el techo alcanzado: gasto + costo > techo => spendCapReached', async () => {

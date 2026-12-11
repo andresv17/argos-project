@@ -122,7 +122,7 @@ async function quotaReader(deps: ApplicationDeps, r: RepositorySet): Promise<(us
   const bounds = bogotaDayBounds(today);
   return async (userId) => ({
     scenes: { used: deps.sceneQuotaKey === undefined ? 0 : await r.sceneEmailQuota.used(await sceneQuotaKeyOf(deps, r, userId), window), limit: sceneLimits.userQuotaMax },
-    assistant: { used: await r.aiUsage.used({ scope: 'OWNER', subjectKey: userId, day: today, kind: 'CALL' }), limit: ai.dailyQuota },
+    assistant: { used: await r.aiUsage.used({ scope: 'OWNER', subjectKey: userId, day: today, kind: 'CALL' }), limit: ai.ownerPeriodQuota },
     suggestions: { used: await suggestionDailyUsed(r, userId, today, bounds.fromIso, bounds.toIso), limit: suggestions.dailyLimit },
   });
 }

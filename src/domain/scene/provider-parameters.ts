@@ -15,8 +15,8 @@ export const SCENE_PARAM_DRIVER_KEY = 'scene.provider_driver';
 /** Prefijo de la fila contador de la ventana mensual: `scene.global_quota_used.YYYY-MM` (valor entero en texto). */
 export const SCENE_GLOBAL_QUOTA_USED_PREFIX = 'scene.global_quota_used.';
 
-/** Defecto de codigo del cupo global mensual (017, AD-17-29, decision de Neo T2414 (e)): 80 imagenes, igual que la semilla de `/admin` (`SCENE_LIMITS_SEED`) y que la fila sembrada por la migracion 0049/0045. */
-export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 80;
+/** Defecto de codigo del cupo global mensual (017, AD-17-29, decision de Neo T2414 (e)): 74 imagenes (admin-parameters 1.15.2: 74 x 67 000 = 4,958 USD <= techo de 5 USD), igual que la semilla de `/admin` (`SCENE_LIMITS_SEED`). La fila ya sembrada con 80 por la migracion 0049/0045 se lleva a 74 con la migracion de datos D-2. */
+export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 74;
 export const SCENE_DEFAULT_MODEL = 'gemini-2.5-flash-image';
 export const SCENE_DEFAULT_LOCATION = 'us-central1';
 /**

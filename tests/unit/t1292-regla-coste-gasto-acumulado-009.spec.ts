@@ -15,8 +15,8 @@ import { ADMIN_PARAMETER_CATALOG } from '../../src/domain/platform/admin-paramet
  *  - `attempts[i]` = `{ providerModel: string|null, providerLocation: string|null, providerCallStartedAt: string|null }` (columnas de T1298); solo cuentan los de
  *    `providerCallStartedAt` no nulo; un par nulo o ausente de la tabla se valora con el coste MAXIMO de la tabla (cota conservadora).
  *  - `SpendDecision` = `{ ok: true, remainingImages, accumulatedMicroUsd, projectedMicroUsd } | { ok: false, reason: 'PAIR_NOT_SELECTABLE' | 'SPEND_EXCEEDED' | 'TABLE_EMPTY', ... }`.
- *  - `SCENE_GLOBAL_QUOTA_MAX_CEILING = 1000` desaparece de `provider-parameters.ts`; el techo del catalogo y `parseSceneGlobalQuotaMax` derivan de la tabla real (111).
- * Los costes de los casos con tabla propia son de CONFIGURACION DE PRUEBA, no tarifas. Los de la tabla real son los del Anexo A aprobado (45_000 y 75_000 en us-central1).
+ *  - `SCENE_GLOBAL_QUOTA_MAX_CEILING = 1000` desaparece de `provider-parameters.ts`; el techo del catalogo y `parseSceneGlobalQuotaMax` derivan de la tabla real (128).
+ * Los costes de los casos con tabla propia son de CONFIGURACION DE PRUEBA, no tarifas. Los de la tabla real son los del Anexo A (39_000 y 67_000 desde 023).
  */
 const MODULE = '../../src/domain/scene/scene-cost.ts';
 type Table = Readonly<Record<string, Readonly<Record<string, number>>>>;
@@ -45,11 +45,11 @@ const many = (n: number, model: string | null, location: string | null): Attempt
 const TEST_TABLE: Table = { 'm-caro': { [LOC]: 240_000, 'us-east4': 300_000 }, 'm-barato': { [LOC]: 40_000 } };
 
 describe('T1292 [EDGE-009-036] tabla aprobada del Anexo A y techo derivado', () => {
-  it('el tope es 5_000_000 micro-USD y la tabla real trae exactamente los dos pares verificados de us-central1 (45_000 y 75_000)', async () => {
+  it('el tope es 5_000_000 micro-USD y la tabla real trae exactamente los dos pares verificados de us-central1 (39_000 y 67_000)', async () => {
     const m = await load();
     expect(m.SCENE_MONTHLY_CAP_MICRO_USD).toBe(5_000_000);
-    expect(m.sceneUnitCost(m.SCENE_COST_TABLE_MICRO_USD, FLASH, LOC)).toBe(45_000);
-    expect(m.sceneUnitCost(m.SCENE_COST_TABLE_MICRO_USD, FLASH31, LOC31)).toBe(75_000); // D9-27
+    expect(m.sceneUnitCost(m.SCENE_COST_TABLE_MICRO_USD, FLASH, LOC)).toBe(39_000);
+    expect(m.sceneUnitCost(m.SCENE_COST_TABLE_MICRO_USD, FLASH31, LOC31)).toBe(67_000); // D9-27, 023 (admin-parameters 1.15.2)
     for (const [model, byRegion] of Object.entries(m.SCENE_COST_TABLE_MICRO_USD)) for (const cost of Object.values(byRegion)) {
       expect(Number.isInteger(cost), `${model}: micro-USD entero`).toBe(true);
       expect(cost).toBeGreaterThan(0);
@@ -68,9 +68,9 @@ describe('T1292 [EDGE-009-036] tabla aprobada del Anexo A y techo derivado', () 
     expect(m.sceneUnitCost(t, FLASH, 'us-central1/../x')).toBeNull();
   });
 
-  it('el techo deriva de la tabla: floor(5_000_000 / 45_000) = 111 con la real; floor(5_000_000 / 40_000) = 125 con la de prueba; nunca 1000', async () => {
+  it('el techo deriva de la tabla: floor(5_000_000 / 39_000) = 128 con la real; floor(5_000_000 / 40_000) = 125 con la de prueba; nunca 1000', async () => {
     const m = await load();
-    expect(m.sceneCostCeiling(m.SCENE_COST_TABLE_MICRO_USD)).toBe(111);
+    expect(m.sceneCostCeiling(m.SCENE_COST_TABLE_MICRO_USD)).toBe(128);
     expect(m.sceneCostCeiling(TEST_TABLE)).toBe(125);
     expect(m.sceneCostCeiling({ x: { [LOC]: 5_000_000 } })).toBe(1);
   });
@@ -95,14 +95,14 @@ describe('T1292 [EDGE-009-036][SC-009-051] gasto acumulado por intento (provider
   it('filas sin modelo/region (previas a T1298) o con un par ya fuera de la tabla se valoran con el coste MAXIMO de la tabla (300_000 en la de prueba)', async () => {
     const m = await load();
     expect(m.sceneAccumulatedSpend([attempt(null, null), attempt('m-caro', null), attempt(null, LOC), attempt('m-retirado', LOC)], TEST_TABLE)).toBe(4 * 300_000);
-    expect(m.sceneAccumulatedSpend([attempt(null, null)], m.SCENE_COST_TABLE_MICRO_USD)).toBe(75_000);
+    expect(m.sceneAccumulatedSpend([attempt(null, null)], m.SCENE_COST_TABLE_MICRO_USD)).toBe(67_000);
   });
 
   it('un intento FALLIDO con llamada ejecutada cuenta completo (el estado/resultado no reduce el coste)', async () => {
     const m = await load();
     const failed = attempt(FLASH, LOC, STARTED, { status: 'FAILED', errorCode: 'ERR-SCENE-GENERATION-FAILED' });
     const timedOut = attempt(FLASH31, LOC31, STARTED, { status: 'TIMEOUT' });
-    expect(m.sceneAccumulatedSpend([failed, timedOut], m.SCENE_COST_TABLE_MICRO_USD)).toBe(45_000 + 75_000);
+    expect(m.sceneAccumulatedSpend([failed, timedOut], m.SCENE_COST_TABLE_MICRO_USD)).toBe(39_000 + 67_000);
   });
 
   it('el reinicio de cuota de una cuenta NO reduce el gasto: depende solo de los intentos, no de consumed_generations', async () => {
@@ -140,23 +140,23 @@ describe('T1292 [EDGE-009-036][SC-009-051] formula gastoAcumuladoMes + max(0, ma
     expect(m.evaluateSceneSpendRule({ table: TEST_TABLE, attempts: many(10, 'm-barato', LOC), used: 10, model: 'm-caro', location: LOC, max: 3 }).ok).toBe(true);
   });
 
-  it('con la tabla real: 111 imagenes con el barato caben (4_995_000), 112 no; con el de 75_000 caben 66 (4_950_000) y 67 no', async () => {
+  it('con la tabla real: 128 imagenes con el barato caben (4_992_000), 129 no; con el de 67_000 caben 74 (4_958_000) y 75 no', async () => {
     const m = await load();
     const t = m.SCENE_COST_TABLE_MICRO_USD;
     const run = (model: string, max: number): Decision => m.evaluateSceneSpendRule({ table: t, attempts: [], used: 0, model, location: model === FLASH31 ? LOC31 : LOC, max });
-    expect(run(FLASH, 111)).toMatchObject({ ok: true, projectedMicroUsd: 4_995_000 });
-    expect(run(FLASH, 112).ok).toBe(false);
-    expect(run(FLASH31, 66)).toMatchObject({ ok: true, projectedMicroUsd: 4_950_000 });
-    expect(run(FLASH31, 67).ok).toBe(false);
+    expect(run(FLASH, 128)).toMatchObject({ ok: true, projectedMicroUsd: 4_992_000 });
+    expect(run(FLASH, 129).ok).toBe(false);
+    expect(run(FLASH31, 74)).toMatchObject({ ok: true, projectedMicroUsd: 4_958_000 });
+    expect(run(FLASH31, 75).ok).toBe(false);
   });
 
   it('el gasto del mes ya hecho con filas sin modelo (coste maximo) puede bloquear un guardado que con el par real cabria', async () => {
     const m = await load();
     const t = m.SCENE_COST_TABLE_MICRO_USD;
-    const unknown = many(60, null, null); // 60 x 75_000 = 4_500_000
-    const d = m.evaluateSceneSpendRule({ table: t, attempts: unknown, used: 60, model: FLASH, location: LOC, max: 111 });
-    expect(d.ok).toBe(false); // 4_500_000 + 51 x 45_000 = 6_795_000
-    expect(m.evaluateSceneSpendRule({ table: t, attempts: unknown, used: 60, model: FLASH, location: LOC, max: 71 }).ok).toBe(true); // 4_500_000 + 11 x 45_000 = 4_995_000
+    const unknown = many(60, null, null); // 60 x 67_000 (coste maximo) = 4_020_000
+    const d = m.evaluateSceneSpendRule({ table: t, attempts: unknown, used: 60, model: FLASH, location: LOC, max: 128 });
+    expect(d.ok).toBe(false); // 4_020_000 + 68 x 39_000 = 6_672_000
+    expect(m.evaluateSceneSpendRule({ table: t, attempts: unknown, used: 60, model: FLASH, location: LOC, max: 85 }).ok).toBe(true); // 4_020_000 + 25 x 39_000 = 4_995_000
   });
 });
 
@@ -178,11 +178,11 @@ describe('T1292 [EDGE-009-036] pares no seleccionables y fail-closed', () => {
     }
   });
 
-  it('un cambio solo de scene.global_quota_max con el par vigente tambien pasa por la regla (60 gastados a 75_000: max 66 cabe, 67 no)', async () => {
+  it('un cambio solo de scene.global_quota_max con el par vigente tambien pasa por la regla (60 gastados a 67_000: max 74 cabe, 75 no)', async () => {
     const m = await load();
-    const rows = many(60, FLASH31, LOC31); // 4_500_000
+    const rows = many(60, FLASH31, LOC31); // 4_020_000
     const run = (max: number): Decision => m.evaluateSceneSpendRule({ table: m.SCENE_COST_TABLE_MICRO_USD, attempts: rows, used: 60, model: FLASH31, location: LOC31, max });
-    expect(run(66)).toMatchObject({ ok: true, projectedMicroUsd: 4_950_000 }); // 4_500_000 + 6 x 75_000
-    expect(run(67)).toMatchObject({ ok: false, reason: 'SPEND_EXCEEDED' }); // 5_025_000
+    expect(run(74)).toMatchObject({ ok: true, projectedMicroUsd: 4_958_000 }); // 4_020_000 + 14 x 67_000
+    expect(run(75)).toMatchObject({ ok: false, reason: 'SPEND_EXCEEDED' }); // 5_025_000
   });
 });

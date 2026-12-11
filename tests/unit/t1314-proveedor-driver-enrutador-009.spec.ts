@@ -43,10 +43,10 @@ const spyGenerator = () => ({ calls: 0, generate: vi.fn(async () => OK) });
 const sel = (driver: SceneProviderDriver | null, configured: boolean, model = FLASH): SceneProviderSelection => ({ driver, configured, model, location: driver === 'vertex' ? deriveLocation('vertex', model) : null });
 
 describe('T1314 [SC-009-058] costes gemini-api del Anexo A (sin region)', () => {
-  it('gemini-2.5-flash-image 45_000; gemini-3.1-flash-image 75_000 µUSD (el -preview retirado no tiene coste); deriveLocation de gemini-api es null', () => {
-    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, FLASH, 'gemini-api')).toBe(45_000);
-    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, G31, 'gemini-api')).toBe(75_000);
-    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, PREVIEW, 'gemini-api')).toBe(75_000);
+  it('gemini-2.5-flash-image 39_000; gemini-3.1-flash-image 67_000 µUSD (el -preview retirado no tiene coste); deriveLocation de gemini-api es null', () => {
+    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, FLASH, 'gemini-api')).toBe(39_000);
+    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, G31, 'gemini-api')).toBe(67_000);
+    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, PREVIEW, 'gemini-api')).toBe(67_000);
     for (const m of [FLASH, G31, PREVIEW]) expect(deriveLocation('gemini-api', m), m).toBeNull();
     expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, RETIRED, 'gemini-api')).toBeNull();
     expect(deriveLocation('vertex', RETIRED)).toBeNull();
@@ -62,7 +62,7 @@ describe('T1314 [SC-009-058] costes gemini-api del Anexo A (sin region)', () => 
       { providerModel: null, providerLocation: null, providerCallStartedAt: at },
       { providerModel: PREVIEW, providerLocation: null, providerCallStartedAt: null },
     ];
-    expect(sceneAccumulatedSpend(attempts, SCENE_COST_TABLE_MICRO_USD)).toBe(45_000 + 75_000 + 75_000);
+    expect(sceneAccumulatedSpend(attempts, SCENE_COST_TABLE_MICRO_USD)).toBe(39_000 + 67_000 + 67_000);
     const fit = sceneImagesFit(SCENE_COST_TABLE_MICRO_USD, []);
     expect(fit.map((f) => `${f.model}|${f.location}`)).toEqual([`${FLASH}|us-central1`, `${PREVIEW}|global`]);
   });
@@ -258,10 +258,10 @@ describe('T1314 [SC-009-057] /admin: catalogo, vista y 422', () => {
     expect((await t.put('scene.provider_driver', 'vertex')).value).toBe('vertex');
   });
 
-  it('un 5b de coste con gemini-api sigue la regla de gasto (tope de 5 USD/mes): modelo de 75_000 con 100 imagenes se rechaza', async () => {
+  it('un 5b de coste con gemini-api sigue la regla de gasto (tope de 5 USD/mes): modelo de 67_000 con 100 imagenes se rechaza', async () => {
     const t = setup({ 'scene.provider_driver': 'gemini-api', 'scene.provider_model': G31 }, { available: ['gemini-api'], defaultDriver: 'gemini-api' });
     expect(await codeOf(t.put('scene.global_quota_max', '100'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
-    expect(await codeOf(t.put('scene.global_quota_max', '66'))).toBe('OK');
+    expect(await codeOf(t.put('scene.global_quota_max', '74'))).toBe('OK');
   });
 });
 
