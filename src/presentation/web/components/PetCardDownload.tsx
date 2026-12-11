@@ -33,13 +33,14 @@ export const PET_CARD_UI = {
   photoFailed: 'No pudimos cargar la foto de tu mascota. El carné se dibuja con su inicial. Reintenta para volver a pedir la foto antes de descargarlo.',
   retryPhoto: 'Reintentar foto',
   shareFailed: 'No pudimos compartir el carné. Descárgalo y envíalo desde tu galería.',
+  cardOffNote: 'La tarjeta de emergencia está desactivada. Los carnés que descargaste antes conservan el código QR, pero dejará de funcionar al desactivarse.',
   memorialNote: 'En memoria: el carné no incluye el código QR de emergencia.',
   downloaded: (fileName: string): string => `Listo: guardamos «${fileName}» en tu dispositivo.`,
 } as const;
 
 type Notice = { readonly kind: 'ok' | 'info' | 'err'; readonly text: string } | null;
 
-export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null }): JSX.Element {
+export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** M-02 (Neo): tarjeta de emergencia desactivada; avisa que los PNG ya descargados conservan un QR que ya no funciona. */ readonly qrCardOff?: boolean }): JSX.Element {
   const hasChip = typeof profile.microchipId === 'string' && profile.microchipId.trim() !== '';
   const [includeChip, setIncludeChip] = useState(false);
   const [includeBirth, setIncludeBirth] = useState(true);
@@ -200,6 +201,7 @@ export function PetCardDownload({ profile, age, qrSvg = null }: { readonly profi
             </p>
           )}
           {!canShare ? <p className="text-sm text-slate-800">{PET_CARD_UI.noShare}</p> : null}
+          {qrCardOff && !deceased ? <p role="status" className="text-sm text-slate-800">{PET_CARD_UI.cardOffNote}</p> : null}
           {deceased ? <p className="text-sm text-slate-800">{PET_CARD_UI.memorialNote}</p> : model.qr === null ? <p className="text-sm text-slate-800">{PET_CARD_TEXTS.noQrNote}</p> : null}
         </div>
       </div>

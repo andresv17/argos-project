@@ -186,7 +186,7 @@ export function PetsPage(): JSX.Element {
   const emergencyClient = useMemo(() => createEmergencyApi(), []);
   // 023 (M-1): SVG del QR recién emitido (solo en memoria, mientras el panel lo muestra); lo entrega `EmergencyCardPanel` por `onIssued`.
   const [issuedQr, setIssuedQr] = useState<{ readonly petId: string; readonly qrSvg: string } | null>(null);
-  const [emergencyOn, setEmergencyOn] = useState<{ readonly petId: string; readonly on: boolean } | null>(null);
+  const [emergencyOn, setEmergencyOn] = useState<{ readonly petId: string; readonly on: boolean; readonly deactivated: boolean } | null>(null);
   const emergencyPetId = dashboard !== null && dashboard.myRole === 'OWNER' && contextId === MINE_CONTEXT_ID ? dashboard.profile.id : null;
   const loadEmergencyStatus = useCallback(async (): Promise<void> => {
     if (emergencyPetId === null) {
@@ -195,7 +195,7 @@ export function PetsPage(): JSX.Element {
     }
     try {
       const status = await emergencyClient.getStatus(emergencyPetId);
-      setEmergencyOn({ petId: emergencyPetId, on: status.status === 'ON' });
+      setEmergencyOn({ petId: emergencyPetId, on: status.status === 'ON', deactivated: status.status === 'OFF' && status.statusReason !== null });
     } catch {
       setEmergencyOn(null);
     }
@@ -445,7 +445,7 @@ export function PetsPage(): JSX.Element {
   // Con la tarjeta de emergencia recién emitida (activar o regenerar) el carné incluye el QR (QR-1); si no, sale sin QR y con la nota.
   const cardSlot =
     dashboard !== null && consult === undefined && dashboard.myRole !== 'READER' ? (
-      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} />
+      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} qrCardOff={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.deactivated} />
     ) : undefined;
   // 017 (T2322, REQ-TAB17-001..003, AD-17-08): pestaña y subsección de la ficha en `?tab=`/`?sub=`. Hasta que el panel de ESTA mascota está cargado (se conocen los flags del rol) el estado es «pendiente»;
   // la edición del perfil no entra en la lista (solo oculta pestañas; la URL no se reescribe al editar). `?pet` sigue de un solo uso (D-1 = A).

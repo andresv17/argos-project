@@ -56,6 +56,27 @@ describe('T3674 PetCardDownload (marcado inicial)', () => {
   });
 });
 
+describe('M-02 (Neo) aviso con la tarjeta de emergencia desactivada', () => {
+  const withOff = (p: PetProfile, off?: boolean): string => renderToStaticMarkup(h(PetCardDownload, { profile: p, age, ...(off === undefined ? {} : { qrCardOff: off }) }));
+  it('desactivada: el bloque avisa que los carnes descargados conservan el codigo y que dejara de funcionar', () => {
+    const html = withOff(profile, true);
+    expect(html).toContain(PET_CARD_UI.cardOffNote);
+    expect(PET_CARD_UI.cardOffNote).toMatch(/conservan el código/);
+    expect(PET_CARD_UI.cardOffNote).toMatch(/dejará de funcionar/);
+  });
+  it('activa, sin estado o false: no hay aviso; fallecida: solo la nota en memoria', () => {
+    expect(withOff(profile)).not.toContain(PET_CARD_UI.cardOffNote);
+    expect(withOff(profile, false)).not.toContain(PET_CARD_UI.cardOffNote);
+    const dead = withOff({ ...profile, lifeStatus: 'DECEASED' } as unknown as PetProfile, true);
+    expect(dead).not.toContain(PET_CARD_UI.cardOffNote);
+  });
+  it('PetsPage lo cablea desde el estado de emergencia (OFF con motivo) sin tocar contratos', () => {
+    const page = read('src/presentation/web/pages/PetsPage.tsx');
+    expect(page).toContain("deactivated: status.status === 'OFF' && status.statusReason !== null");
+    expect(page).toMatch(/qrCardOff=\{emergencyOn !== null && emergencyOn\.petId === dashboard\.profile\.id && emergencyOn\.deactivated\}/);
+  });
+});
+
 describe('T3674 montaje y permisos (REQ-CAR23-005)', () => {
   const page = read('src/presentation/web/pages/PetsPage.tsx');
   it('[M-1] UN solo carne: la ficha lo monta (cardSlot) fuera del modo consulta y sin el rol lector, y recibe el QR recien emitido por onIssued', () => {
