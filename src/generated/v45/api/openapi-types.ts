@@ -415,16 +415,25 @@ export interface components {
             /** @description Version vigente del aviso de proveedor. */
             noticeVersion: string;
             quota: {
+                /** @description Limite de consultas POR PERIODO (ai.owner.period_quota_max; respaldo ai.owner.daily_quota). El nombre es heredado de 0.1.0 y no se renombra; con period WEEK o MONTH NO es un limite diario. */
                 dailyLimit: number;
+                /** @description Consultas que quedan en la ventana vigente de period. */
                 remaining: number;
                 /**
                  * Format: date-time
-                 * @description Proximo reinicio (medianoche civil America/Bogota).
+                 * @description Inicio de la ventana SIGUIENTE de period (00:00 America/Bogota): DAY = manana; WEEK = el proximo lunes; MONTH = el dia 1 del mes siguiente. Antes (0.5.1) era siempre la medianoche siguiente.
                  */
                 resetsAt: string;
+                /**
+                 * @description NUEVO. Ventana de la cuota personal = ai.global_quota_period. La interfaz elige con este campo la palabra del texto (hoy / esta semana / este mes).
+                 * @enum {string}
+                 */
+                period: "DAY" | "WEEK" | "MONTH";
             };
-            /** @description true si el tope global diario esta agotado (derivada g de 0.1.0): solo indicador, sin consumo ajeno. */
+            /** @description true si el tope global de la ventana vigente (ai.global_quota_period) o el global mensual esta agotado (derivada g de 0.1.0): solo indicador, sin consumo ajeno. 0.5.1 decia «diario». */
             globalCapReached: boolean;
+            /** @description NUEVO en 0.5.3, OPCIONAL (clientes de 0.5.2 lo ignoran; ausente se trata como null). Ventana del tope global que bloquea. null si globalCapReached = false. Si el global mensual (ai.global_monthly_quota_max) esta agotado = MONTH; si no, y el global del periodo (ai.global_quota_period) esta agotado = quota.period. Si ambos estan agotados = MONTH (reabre despues). Fecha de reinicio para el aviso: MONTH -> monthlyResetsAt; DAY|WEEK -> quota.resetsAt (como globalCapWindow = quota.period en ese caso). */
+            globalCapWindow?: null | ("DAY" | "WEEK" | "MONTH");
             limits: {
                 /** @constant */
                 maxQuestionChars: 500;
@@ -437,6 +446,11 @@ export interface components {
             monthlyQuota: number;
             /** @description NUEVO; mes civil America/Bogota */
             monthlyRemaining: number;
+            /**
+             * Format: date-time
+             * @description NUEVO en 0.5.2. Dia 1 del mes siguiente, 00:00 America/Bogota. Antes la interfaz lo derivaba de quota.resetsAt, lo que deja de ser valido con period WEEK o MONTH.
+             */
+            monthlyResetsAt: string;
         };
         ConfirmBody: {
             /** @constant */

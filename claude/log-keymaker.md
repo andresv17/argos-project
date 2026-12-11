@@ -5348,3 +5348,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-10 T3618 D-2 tests de lista e integracion
 - Migraciones 0066 (SQLite) y 0062 (PG) ya movidas por Neo; incluidas en commit. Tests de lista: sqlite-repositories (0066), postgres-pool (0062, 62 archivos). schema-parity sin cambio (migracion solo de datos).
 - Integracion alineada a 66 y 45000/75000: t2405 (fila sembrada pasa a 66 por D-2; fronteras 2_969_999/2_970_000, costo 75_758), t1258 api, t3618-escena-contadores (techo 56_250). 6 specs: 218 ok, 0 fallos tras ajuste. tsc 0, gates OK.
+
+## 2026-12-10 T3618 compilacion de contratos 023
+- compile-contracts.sh --feature 023: FILES23 usa ai-assistant 0.5.3 (en vez de 0.5.1) y se valida error-catalog 0.2.4 (APPROVED, supersedes 0.2.3, codigos y entradas identicos). v45 ahora declara quota.period, monthlyResetsAt y globalCapWindow.
+- admin-parameters 1.15.2/1.15.3: sin paths ni esquemas de datos (solo cifras y catalogo), no se agregan al compilador. AssistantStatusData reducido al ensanche tolerante (period/monthlyResetsAt opcionales por compatibilidad). t3269 api alineado al estado completo.
+- tsc 0; unit/integracion dirigidos verdes; gates OK. Sin push.

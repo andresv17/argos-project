@@ -8,13 +8,12 @@
 import type { components } from '../../generated/v45/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
-/** 023 (T3534/T3824): forma de `GET /assistant/status` tomada de `ai-assistant` 0.5.1 compilado (v45); incluye `monthlyQuota` y `monthlyRemaining`. `limits` se ensancha a `number` porque el contrato los fija como constantes (500/512/6) y el cliente solo los lee del servidor. */
-export type AssistantStatusData = Omit<components['schemas']['AssistantStatusDelta'], 'limits' | 'quota'> & {
-  readonly quota: components['schemas']['AssistantStatusDelta']['quota'] & { readonly period?: 'DAY' | 'WEEK' | 'MONTH' };
-  /** 023 (T3618, ai-assistant 0.5.2): inicio del mes siguiente; el generado v45 (0.5.1) aun no lo declara. */
+/** 023 (T3534/T3824): forma de `GET /assistant/status` tomada de `ai-assistant` 0.5.3 compilado (v45); incluye monthlyQuota, monthlyRemaining, quota.period y globalCapWindow. `limits` se ensancha a `number` porque el contrato los fija como constantes (500/512/6) y el cliente solo los lee del servidor. */
+export type AssistantStatusData = Omit<components['schemas']['AssistantStatusDelta'], 'limits' | 'quota' | 'monthlyResetsAt'> & {
+  /** `period` es requerido en ai-assistant 0.5.2+ (v45 compilado), pero el cliente tolera servidores anteriores: ausente = DAY. */
+  readonly quota: Omit<components['schemas']['AssistantStatusDelta']['quota'], 'period'> & { readonly period?: 'DAY' | 'WEEK' | 'MONTH' };
+  /** Inicio del mes siguiente (0.5.2+); ausente en servidores anteriores, y entonces se deriva de `quota.resetsAt`. */
   readonly monthlyResetsAt?: string;
-  /** 023 (T3618, ai-assistant 0.5.3): ventana del tope global que bloquea (null si no hay tope alcanzado; ausente en servidores 0.5.2). */
-  readonly globalCapWindow?: 'DAY' | 'WEEK' | 'MONTH' | null;
   readonly limits: { readonly maxQuestionChars: number; readonly maxOutputTokens: number; readonly maxTurns: number };
 };
 export interface AssistantStoredTurnData {

@@ -2368,6 +2368,14 @@ for (const entry of cat23c.errors) {
   add(entry.code, normalizeEntry(entry), `${c23}/errors/error-catalog-0.2.3.json`);
   own23 += 1;
 }
+// T3618 D-4 (error-catalog 0.2.4 APPROVED): ERR-AI-QUOTA-EXCEEDED gana plantillas por ventana (`detailTemplateByWindow`, `globalDetailTemplateByWindow`); el selector por ventana lo aplica el use case. Codigos, estados HTTP y titulos son los de 0.2.3 y el texto DAY (respaldo) no cambia, asi que el catalogo compilado conserva los textOverrides de 0.2.2.
+const cat23d = readJson(join(c23, 'errors/error-catalog-0.2.4.json'));
+const meta23d = cat23d['x-sdd-metadata'];
+if (!metaOk(meta23d)) die('023/errors/error-catalog-0.2.4.json: x-sdd-metadata inválido');
+onlyApproved('023/errors/error-catalog-0.2.4.json', meta23d);
+if (meta23d.supersedes !== meta23c.version) die(`error-catalog 0.2.4 debe sustituir a ${meta23c.version}`);
+if (JSON.stringify(cat23d.errors.map((e) => e.code)) !== JSON.stringify(cat23c.errors.map((e) => e.code))) die('error-catalog 0.2.4: los códigos propios deben ser idénticos a 0.2.3');
+for (const entry of cat23d.errors) if (JSON.stringify(normalizeEntry(entry)) !== JSON.stringify(normalizeEntry(cat23c.errors.find((e) => e.code === entry.code)))) die(`error-catalog 0.2.4: ${entry.code} difiere de 0.2.3`);
 let overridden = 0;
 for (const ov of cat23b.textOverrides ?? []) {
   const target = union[ov.code] ?? die(`textOverrides: ${ov.code} ausente del catálogo fusionado`);
@@ -2384,9 +2392,9 @@ for (const ov of cat23b.textOverrides ?? []) {
   target[ov.field] = next;
   overridden += 1;
 }
-console.log(`[SDD Contract Compiler] error-catalog ${meta23c.version}: ${overridden} plantillas sustituidas por textOverrides`);
+console.log(`[SDD Contract Compiler] error-catalog ${meta23d.version}: ${overridden} plantillas sustituidas por textOverrides`);
 mkdirSync(join(stage, 'errors'), { recursive: true });
-writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: meta23c.version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
+writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: meta23d.version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
 
 // Esquemas: solo los de la 004 (ProblemDetails/common); la 023 no define esquemas JSON propios. Máquinas: ninguna.
 mkdirSync(join(stage, 'schemas'), { recursive: true });
@@ -2396,7 +2404,7 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 // OpenAPI APPROVED de la 023: auth-registration 0.4.0, ai-assistant 0.5.1 (T3824; reemplaza a getAssistantStatus de 0.1.0 y supera a 0.5.0, que no se compila) y admin-parameters 1.14.0 (T3532).
 mkdirSync(join(stage, 'openapi'), { recursive: true });
 // Modo REEMPLAZA (T3579/T3825-T3827): un archivo marcado en REPLACES23 sustituye las rutas, operationId y componentes ya fusionados por una versión anterior (auth-registration 0.5.0 sobre 0.4.0, admin-governance 0.4.1 sobre 0.4.0, admin-users 0.1.2 sobre 0.1.0/0.1.1; 0.4.1 y 0.1.2 son documentos completos, así que las versiones previas de admin no se listan y solo auth-registration 0.5.0 pisa de verdad /auth/login de 0.4.0). Los 4xx genéricos de /admin sin código de catálogo son válidos (contrato APPROVED). Fuera de ese conjunto, una ruta u operationId repetido sigue deteniendo la compilación.
-const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.1.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml'];
+const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.3.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml'];
 const REPLACES23 = new Set(['openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml']);
 const routeOps = {};
 const opIds = new Set();
