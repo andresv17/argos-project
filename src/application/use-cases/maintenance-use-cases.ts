@@ -6,6 +6,7 @@
  * @implements REQ-AUD-001, INV-AUD-001, INV-ARCH-001
  */
 
+import { readEmailInvitationParameters } from './email-invitation-use-cases.ts';
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
 import { adminAvatarObjectKey } from '../../domain/media/media-keys.ts';
 import { NO_PASSWORD_SENTINEL } from '../../domain/auth/password-sentinel.ts';
@@ -457,6 +458,47 @@ export async function purgeEmailInvitations(deps: Pick<ApplicationDeps, 'uow' | 
   }
 }
 
+/** Conteos de la retención de las invitaciones por correo (`email_invitations`) y de los tokens de verificación de correo: solo números. */
+export interface EmailInvitationRowsMaintenanceResult {
+  readonly rowsPurged: number;
+  readonly verificationTokensPurged: number;
+}
+const EMAIL_ROWS_PURGE_BATCH = 200;
+const EMAIL_ROWS_PURGE_LOCK_TIMEOUT_MS = 2_000;
+const EMAIL_ROWS_PURGE_STEP_BUDGET_MS = 10_000;
+/** Los tokens de verificación se conservan mientras pueda existir su solicitud PENDING (ventana de 30 días de REQ-APR9-007): así `hasAny` no deja aprobar una cuenta cuyo token venció. */
+const EMAIL_VERIFICATION_RETENTION_DAYS = 30;
+
+/**
+ * Retención de `email_invitations` (023, Bloque F; REQ-INV23-010, INV-023-003): borra, por lotes, las filas CONSUMED o REVOKED y las PENDING ya vencidas con `created_at <= ahora − invitations.email.ttl_days` (el plazo
+ * de la clave del catálogo, 7 por defecto, leída en cada pasada; ilegible = defecto). Una PENDING vigente no se toca. Y de `email_verification_tokens` (consumidos o vencidos con más de 30 días). Una UoW con
+ * `lock_timeout` corto por lote, presupuesto de tiempo entre lotes, idempotente y reanudable; solo conteos, sin identificadores, correos ni hashes en logs. Nunca lanza.
+ * @implements REQ-INV23-010, INV-023-003
+ */
+export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<EmailInvitationRowsMaintenanceResult> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  let rowsPurged = 0;
+  let verificationTokensPurged = 0;
+  try {
+    const ttlDays = (await deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).ttlDays;
+    const invitationCutoff = shiftIsoTimestamp(startedAt, -ttlDays * DAY_MS);
+    const tokenCutoff = shiftIsoTimestamp(startedAt, -EMAIL_VERIFICATION_RETENTION_DAYS * DAY_MS);
+    for (;;) {
+      const batch = await deps.uow.runInTransaction((r) => r.emailInvitations.purgeBefore(invitationCutoff, EMAIL_ROWS_PURGE_BATCH), { lockTimeoutMs: EMAIL_ROWS_PURGE_LOCK_TIMEOUT_MS });
+      rowsPurged += batch;
+      if (batch < EMAIL_ROWS_PURGE_BATCH || Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= EMAIL_ROWS_PURGE_STEP_BUDGET_MS) break;
+    }
+    for (;;) {
+      const batch = await deps.uow.runInTransaction((r) => r.emailVerifications.purgeBefore(tokenCutoff, EMAIL_ROWS_PURGE_BATCH), { lockTimeoutMs: EMAIL_ROWS_PURGE_LOCK_TIMEOUT_MS });
+      verificationTokensPurged += batch;
+      if (batch < EMAIL_ROWS_PURGE_BATCH || Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= EMAIL_ROWS_PURGE_STEP_BUDGET_MS) break;
+    }
+  } catch (error) {
+    reportMaintenanceFailure('purgeEmailInvitationRows', error); // sin identificadores; la siguiente pasada reanuda
+  }
+  return { rowsPurged, verificationTokensPurged };
+}
+
 /** Conteo de la purga de lecturas de la campana de /admin: solo un número. */
 export interface AdminNotificationReadMaintenanceResult {
   readonly readsPurged: number;
@@ -631,6 +673,7 @@ export async function runMaintenance(
   await purgeOwnershipData(deps);
   await purgeAdminNotificationReads(deps); // 021 (T3162): lecturas de la campana de /admin con evento de mas de 90 dias; solo conteo
   await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
+  await purgeEmailInvitationRows(deps); // 023 F: retención de email_invitations (plazo = invitations.email.ttl_days) y de email_verification_tokens; solo conteos
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);
