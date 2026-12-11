@@ -280,12 +280,7 @@ export function BackupPage(): JSX.Element {
       <BackLink to="/">Volver a Mascotas</BackLink>
       <PortalHero
         heading={<h1 className={HERO_TITLE}>Respaldo</h1>}
-        bubble={
-          <span className={`${HERO_BUBBLE} inline-flex items-center gap-1.5`}>
-            <Icon name="shield-check" className="h-3.5 w-3.5" />
-            Seguridad
-          </span>
-        }
+        bubble={<span className={HERO_BUBBLE}>Seguridad</span>}
         description="Exporta tus registros a un archivo JSON o restaura una copia de seguridad previa."
       />
       <div className="grid min-w-0 gap-8 lg:grid-cols-12">

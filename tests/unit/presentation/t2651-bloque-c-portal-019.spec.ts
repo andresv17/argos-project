@@ -30,9 +30,10 @@ describe('T2651 cabecera con degradado y burbujas [REQ-SEC19-001]', () => {
   });
   it('[REQ-SEC19-001] Hogares «Comunidad», Respaldo «Seguridad» y Perfil «Ajustes» usan la burbuja del draft', () => {
     expect(page('HouseholdsPage')).toMatch(/HERO_BUBBLE\}>Comunidad</);
-    expect(page('BackupPage')).toMatch(/Seguridad\n/);
+    expect(page('BackupPage')).toMatch(/HERO_BUBBLE\}>Seguridad</);
     expect(page('AccountPage')).toMatch(/HERO_BUBBLE\}>Ajustes</);
-    expect(page('BackupPage')).toMatch(/name="shield-check"/);
+    // 023 (Neo): las burbujas de banner van sin icono.
+    expect(page('BackupPage')).not.toMatch(/name="shield-check"/);
   });
   it('las seis pantallas empiezan con «Volver» (posicion unica) y conservan su h1 real', () => {
     for (const [file, h1] of [['HouseholdsPage', '{HP.p}'], ['BackupPage', 'Respaldo'], ['AccountPage', 'Perfil'], ['SolicitudesPage', 'Solicitudes']] as const) {
