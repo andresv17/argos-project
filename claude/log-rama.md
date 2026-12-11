@@ -634,3 +634,12 @@
 - H-RAMA-FOT-03 ALTA (legal, Nivel 2): privacy-content.ts no menciona al cuidador ni la foto del cuidador; la Política debe describirla antes de activar el Bloque I (bump + abogado).
 - H-RAMA-FOT-04 BAJA: el prototipo muestra nombres de cuenta en el historial («Camilo (cuenta)») y listCareActionPhotos dice «sin nombres de cuentas ajenas»; decisión pendiente de Neo.
 - Sin edición de src/, tests/, contracts/, spec ni tasks; no se tocan los archivos sin commitear de Neo; sin [x], sin push.
+
+## 2026-12-11 · Feature 023 · T3699 · Auditoría de retención y purga de la foto del cuidador (Bloque I, commits d79c4b1..3881e05) · solo lectura · sin [x]
+- CC-RAMA-T3699-01: regla `purgeAfter` (domain:34-38), recálculo por revocación de enlace (care-link-support:27) y de acceso a la mascota (care-routine:258), purga fila+cola en la misma transacción (maintenance:35-40): conforme.
+- H-RAMA-T3699-01 ALTA: la baja de cuenta revoca enlaces con ACCOUNT_DELETED sin recordRevoked (account-use-cases:404-407); las fotos por enlace conservan el vencimiento original.
+- H-RAMA-T3699-02 ALTA: membresía, asignación o co-propiedad perdidas no recalculan la foto de la cuenta cuidadora (household:402-411, assignment:134, co-ownership:57); es el límite de keymaker. Depende de definir «acceso de cuidador» (fila vs efectivo): pedir a /architect.
+- H-RAMA-T3699-03 ALTA (Nivel 2, confirmado H-RAMA-FOT-03): la Política no describe la foto del cuidador; privacy-content:166 dice que la ven los miembros del hogar, lo que no es cierto para esta categoría. No editada.
+- Hallazgos MEDIA: objeto care/ no encolado en la baja de mascota/cuenta/respaldo (postgres-repositories:623-634; conciliación 15 min); foto de acción deshecha visible hasta 90 días (use-case:204, :241); REQ-FOT23-003 solo nombra enlace.
+- Texto propuesto: no aprobar el de cuenta ni el de enlace tal cual hasta corregir ALTA-1 y ALTA-2.
+- Informe: claude/informe-rama-T3699-retencion-bloque-i-2026-12-11.md. Sin cambios en src/, tests/, contracts/ ni tasks.md.
